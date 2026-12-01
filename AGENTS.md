@@ -31,8 +31,8 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 6. **No personal data.** No names of applicants, agents or clients in git or in answers' stored records.
 7. **Secrets never printed.** Not in chat, logs or commits. Keys live in AWS Parameter Store.
 8. **Plain English.** Short sentences, common words. Diagrams first (Mermaid), few words.
-9. **Small steps.** The manager says what it will do and waits for a yes from Florin or Victor (director); both are
-   points of contact. The manager plans, briefs and reviews; it writes no code. Workers act on the manager's brief
+9. **Small steps.** The manager says what it will do and waits for a yes. Product and scope: Florin. Loop and
+   engineering steps: Florin, or Victor (director) when Florin is away. The manager plans, briefs and reviews; it writes no code. Workers act on the manager's brief
    (item IDs) and report back. Team and review loop: [ADR 0005](decisions/0005-team-and-review-loop.md) (proposed).
 10. **Two environments, kept apart.** Ours (this repo, cloud sessions, our checks) builds the product. The firm's
     (their laptops, the Claude app, the plugin, their storage) uses it. Nothing from the firm's environment comes

@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P12. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P16. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -15,3 +15,7 @@ Shortcuts and open gaps. Next free: P12. IDs are never reused. Remove a row when
 | P9 | review file | The code needs the jsonschema package and lives in `takeoff/`, not in the plugin. Not yet checked where step 2 will run it. | W1.5: test in the Claude app, then ship it in the plugin. |
 | P10 | review file | Units (m, m2, m3, nr, item, t) and the basis words are our guess. | Estimator review session 2, question 2. |
 | P11 | review file | The sum in "how measured" is not checked against the quantity. | Add a simple check if step 1 gets sums wrong in W1.6. |
+| P12 | loop | No rule for when a skill is "released" (DoD 5); only SKILL.md is loaded. | Own ADR: plugin.json version plus a git tag; the gate refuses edits to a tagged release. |
+| P13 | loop | No Claude review in CI on pull requests to main. | Needs a GitHub secret (API key or OAuth token): Florin decides. |
+| P14 | loop | `main` has no branch protection; Florin's merge is the gate. | Needs a paid GitHub plan for a private repo: Florin decides. |
+| P15 | loop | Small gaps from review 1: next_id adr ignores git history; the secret check skips gates.py and its tests wholesale; "Next free" is typed by hand. | Loop engineer, after W1.8. |
