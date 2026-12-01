@@ -114,6 +114,13 @@ def test_isolated_call_line(monkeypatch, tmp_path):
     assert "--setting-sources" not in calls[1] and calls[0][-1] == calls[1][-1] == "p"
 
 
+def test_comment_posted_even_when_the_review_fails(wf):
+    st = by_name(wf, "PR comment")
+    assert st["if"].replace(" ", "") == "${{always()}}"
+    assert review.CI_MARK in st["run"] and "comment.md" in st["run"]
+    assert "${{" not in st["run"]
+
+
 def test_no_secret_reaches_any_other_step(wf):
     for st in steps(wf):
         if "review (" not in st.get("name", ""):
