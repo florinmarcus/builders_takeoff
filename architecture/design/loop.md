@@ -112,7 +112,24 @@ flowchart LR
   `Principal-Review: ship <sha>`, where `<sha>` is the merge's second parent: the gates head the principal engineer
   reviewed. The merge must not change gate files itself. A later gates commit needs a new review.
   The push gate applies the same rule (one function, `range_problems`), so a reviewed merge can be pushed. Fetch
-  the gates branch first (`git fetch origin claude/gates-<item>`).
+  the gates branch first (`git fetch origin claude/gates-<item>`). A pinned `actionlint` job checks the workflows.
+- **Claude review of pull requests into `main`** (`.github/workflows/claude-review.yml`,
+  [ADR 0010](../../decisions/0010-ci-review-with-the-cli.md)): the last gate, on GitHub, where no session can
+  touch it.
+
+```mermaid
+flowchart LR
+    pr["Pull request into main<br/>(opened, new commits)"] --> cli["Install Claude Code CLI,<br/>exact version"]
+    cli --> rv["python tools/review.py --ci<br/>--base PR base --branch PR head"]
+    rv --> sum["Verdict JSON and cost<br/>in the check summary"]
+    rv --> com["One PR comment,<br/>updated each run"]
+    rv -- "fix first, unavailable,<br/>too big, crash" --> red["check fails"]
+    red --> fl["Florin does not merge"]
+```
+
+  Same rubrics, system prompt, read-only tools and model rule as the push gate. Secret `CLAUDE_CODE_OAUTH_TOKEN`
+  only in the review step. Permissions `contents: read`, `pull-requests: write`. `main` has **no branch
+  protection** (no paid plan), so GitHub does not stop a merge: Florin does not merge a red check.
 
 ## When a gate is broken
 

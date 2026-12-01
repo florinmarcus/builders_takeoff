@@ -1,0 +1,62 @@
+name: claude-review
+# ADR 0010 (amends ADR 0005 s3a): Claude reviews every pull request into main with our own reviewer,
+# tools/review.py --ci, on the pinned Claude Code CLI. Same rubrics, system prompt, read-only tools and model rule as
+# the push gate; CI caps: 1.5 MB of diff, 5 USD a run. Fails closed: fix first, unavailable or too big fail the check.
+# main has no branch protection (no paid plan): Florin does not merge a red check.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: claude-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+env:
+  CLAUDE_CODE_VERSION: "2.1.333"
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: install the Claude Code CLI, pinned
+        run: |
+          npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+          claude --version
+      - name: review (verdict JSON in the summary; cost in the summary and this log)
+        id: review
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: python tools/review.py --ci --base "$BASE_SHA" --branch "$HEAD_REF" --comment "$RUNNER_TEMP/comment.md"
+      - name: PR comment (one per pull request, updated on each run)
+        if: ${{ always() && steps.review.outcome != 'skipped' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          f="$RUNNER_TEMP/comment.md"
+          [ -s "$f" ] || printf '%s\n## Claude review: fix first (the review step crashed; see the log)\n' \
+            '<!-- bt-claude-review -->' > "$f"
+          id=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
+            --jq '[.[] | select(.body | startswith("<!-- bt-claude-review -->"))][0].id // empty')
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$REPO/issues/comments/$id" -F "body=@$f" > /dev/null
+          else
+            gh api "repos/$REPO/issues/$PR/comments" -F "body=@$f" > /dev/null
+          fi

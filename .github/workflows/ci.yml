@@ -3,6 +3,14 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  actionlint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: actionlint (pinned) on every workflow
+        uses: docker://rhysd/actionlint:1.7.7
+        with:
+          args: -color
   test:
     runs-on: ubuntu-latest
     steps:

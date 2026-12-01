@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P28. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P32. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -29,7 +29,6 @@ Shortcuts and open gaps. Next free: P28. IDs are never reused. Remove a row when
 | P25 | review file | W1.10 added required drawing fields (file, sha256, pages) but kept the schema name `review.v0`: no review file exists outside our tests yet. | Name a new schema version once "released" is defined (P12). |
 | P26 | take-off | The draft-takeoff skill's output is checked only by the core check and the tester's blind measurement; no eval suite. | W3.1 (with P4). |
 | P27 | take-off | Step 2 leaves `answers.json` in the job folder after saving, and the builder's spoken answers are summarised by Claude, not recorded word for word. | Decide with the estimator (W2.4) whether to keep, rename per version, or delete it. |
-| P28 | gates | `ci.yml` was not checked with `actionlint` (no trusted copy in the session); only YAML parsing and a structure test. | Add a pinned `actionlint` step in CI with W1.13. |
 | P29 | gates | `python3 -c` code that only reads a path under `reviews/` (or a gate path) is treated as a write and blocked. Safe, but a false positive. | Parse the code for open-for-write calls, or leave it: reads work with `cat`/`grep`. |
 | P30 | gates | A claude/* branch merged by fast-forward has its tip on the integration branch's first-parent chain, so the cleanup takes it for "just created" and never deletes it. Merges are `--no-ff` today. | Track branch creation points, or refuse fast-forward merges in the merge step. |
 | P31 | gates | Review-record commit 031d5ca (W1.13 fix first) was made before records were signed, so GitHub shows it as Unverified. It is kept: review records are never rewritten. | None; records from b40d465 on are signed. Ignore the Stop hook's re-sign advice for it. |
