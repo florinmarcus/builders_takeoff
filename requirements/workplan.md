@@ -22,7 +22,8 @@ Next free: see `python tools/next_id.py w`.
 | W1.17 | Scripted builder and step 2 scorer ([ADR 0007](../decisions/0007-evals-outer-loop.md)) | tester | after discovery (W2.4) |
 | W1.13b | Finish W1.13 on a new branch: delete-job fixes, forgery gap, Claude review of PRs into main ([brief](briefs/W1.13b.md)) | loop engineer | in progress |
 | W1.18 | Action log: every tool call and hook, with the model; summary in review records; report tool ([ADR 0009](../decisions/0009-action-log.md), proposed) | loop engineer | after W1.13 |
-| W1.19 | Several sources per line; visible disagreements become questions; self-contained skills ([brief](briefs/W1.19.md)). From the first source-confirmed check: 90% (9 of 10) | take-off builder | in progress |
+| W1.19 | Several sources per line; visible disagreements become questions; self-contained skills ([brief](briefs/W1.19.md)). From the first source-confirmed check: 90% (9 of 10) | take-off builder | done |
+| W1.20 | Measure what the figures give even when the spec is missing; 3-run noise check on Hertsmere ([brief](briefs/W1.20.md)) | take-off builder | in progress |
 | W1.12 | Specs sync: code map (index.py, where.py; not committed), C4 workspace.dsl, flow docs, blocking sync gate (hashes, no renderer) ([ADR 0005](../decisions/0005-team-and-review-loop.md) s4) | loop engineer | in progress, after W1.13 ([brief](briefs/W1.13-W1.12.md)) |
 | W1.13 | Claude review in GitHub on pull requests to main ([ADR 0005](../decisions/0005-team-and-review-loop.md) s3a); plus push-alone, brief lookup, merged-branch deletion ([ADR 0008](../decisions/0008-delete-merged-branches.md)), signed records; CLI not the action ([ADR 0010](../decisions/0010-ci-review-with-the-cli.md)) | loop engineer | in progress ([brief](briefs/W1.13-W1.12.md)) |
 | W1.11 | NRM 8-word-run hash list from the private copy, for the commit gate (ADR 0005, S8) | loop engineer | after W1.8 |
