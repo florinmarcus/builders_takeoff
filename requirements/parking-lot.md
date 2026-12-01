@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P39. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P37. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -36,5 +36,3 @@ Shortcuts and open gaps. Next free: P39. IDs are never reused. Remove a row when
 | P34 | specs | No C4 pictures yet: running a downloaded renderer (Structurizr CLI, PlantUML) was refused in the cloud session, so `architecture/img/` is empty and the hash check has nothing to check. | Render the two views where a renderer is allowed (or in CI), commit `context.svg`, `containers.svg` and their `.src.sha256`; then require a picture for each view. |
 | P35 | specs | The drift check covers only paths in `architecture/flows.md`; a new code file outside every row is not checked. `tools/next_id.py` and `tests/` have no row. | Add a check that every file under `takeoff/`, `tools/` and `plugin/` matches a row. |
 | P36 | specs | Docs waivers are logged (`.git/bt-loop.log`, CI job log) but not counted in a weekly report; there is no weekly report yet. | Count `docs waiver` lines when the weekly report is built. |
-| P37 | gates | A worker can escape the drift check by deleting or narrowing its flows.md row in the same push (rows are read from head only, not logged). | Check against the union of base and head rows. |
-| P38 | gates | Updating a picture's .src.sha256 without re-rendering passes: self-attested, like the waiver. | Render in CI when a renderer can run. |
