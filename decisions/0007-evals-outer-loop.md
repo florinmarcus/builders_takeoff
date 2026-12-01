@@ -1,6 +1,6 @@
 # 0007. Evals: the outer loop
 
-Date: 2026-12-01. Status: **proposed, revision 2**. Asked for by Florin. Built the way planning-harvest does it (Victor). Revision 2
+Date: 2026-12-01. Status: **proposed, revision 3**. Asked for by Florin. Built the way planning-harvest does it (Victor). Revision 2
 adds the planning-harvest evals team's review (metrics, corrections, release blockers, mistakes to skip).
 
 ## Context
@@ -88,6 +88,11 @@ flowchart LR
     dropped; values code can derive are never taken from the model's own labels; evals run on their own with a
     budget, not inside another job; a frozen snapshot freezes inputs only, never derived values; test runs are
     sandboxed and never write shared data; one source of scores (docs link to it, never copy numbers).
+
+13. **Until discovery (Florin, 2026-12-01).** The estimator sessions (W2.3, W2.4) will change the golden set: its
+    items, expected answers and maybe the sections. Until the golden set is rebuilt after them: no pinned baseline,
+    no regression gate, no McNemar. Only the plain-code checks, "source confirmed", and the per-item read by Andrei
+    and Florin. The scorer (W1.16) and the scripted builder (W1.17) are built after discovery, against the new set.
 
 ## Options considered
 
