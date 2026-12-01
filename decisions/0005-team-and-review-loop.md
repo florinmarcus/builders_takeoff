@@ -1,6 +1,6 @@
 # 0005. Team and review loop: the manager delegates, hooks guarantee a review
 
-Date: 2026-12-01. Status: **proposed, revision 8**. Asked for by Florin (product owner) on 2026-12-01. Revision 2
+Date: 2026-12-01. Status: **proposed, revision 9**. Asked for by Florin (product owner) on 2026-12-01. Revision 2
 takes in review 1 of the principal AI engineer (blockers B1-B6, should-fix S1-S9) and Victor's four points.
 Revision 3 takes in the re-check: (a), (b), N-1 to N-6. Revision 4 takes in Florin's points of 2026-12-01:
 deterministic checks first, the model as an add-on; strict blocking at the start; model chosen by task; a cap on
@@ -83,7 +83,7 @@ flowchart LR
 
 **What this guarantees.** These gates stop accidents and shortcuts. They do not stop a session that sets out to
 cheat: the review record is written by the session being reviewed, and the branch name is chosen by the session.
-A full guarantee needs the review to run in CI (P13). Until then, Andrei reads the findings in each record, and
+A full guarantee needs the review to run in CI, where no session can touch it (section 3a). Until it is live, Andrei reads the findings in each record, and
 `git notes` is blocked in Bash outside `tools/review.py` (a).
 
 **Rule: deterministic first, the model as an add-on.** Whatever plain code can check, plain code checks: item IDs,
@@ -157,6 +157,21 @@ The headless review (`tools/review.py`):
 - After one week, Andrei reports reviews run, cost, time and what they caught, including a test with 3-5 planted bugs
   to see what the small model finds (N-4).
 
+### 3a. The final gate: Claude reviews in GitHub
+
+Florin wants the full guarantee. New for us and for planning-harvest (Victor checked: neither runs Claude in CI).
+
+- `anthropics/claude-code-action`, pinned to a version, on every pull request into `main`. It loads the same rubric
+  files from `tools/review/`, read-only tools, verdict `ship` or `fix first` as JSON. Haiku by default; a stronger
+  model when gate files or context files change. Diff size capped, cached by tree hash, cost logged per run.
+- Secret, a repo secret on builders-takeoff only, added by Florin in GitHub settings, never in chat. Florin chooses:
+  `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`, uses his Claude plan) or `ANTHROPIC_API_KEY` (a separate
+  API account, billed per token).
+- It **blocks a merge** only if `main` has branch protection with this check required. For a private repo that
+  needs a paid GitHub plan (Team), or a public repo. Without it, the check is shown on the pull request but Florin's
+  merge is the gate. Florin chooses.
+- Built in W1.13 by the loop engineer, after W1.8.
+
 ### 4. Specs first, a code map, and a sync gate
 
 Florin: specs and diagrams first, minimal and visual, C4 where it fits, checked on every push. Built the way
@@ -211,8 +226,7 @@ tester checking about 10 lines per section against the drawing, blind, and repor
    gate (section 4). Starts right after W1.8's gates, before W1.5 grows the code.
 5. W1.11: the NRM 8-word-run hash list, made from the private copy (S8, N-6).
 
-Later (parking lot): skill release rule (S7, needs its own ADR); a Claude review in CI on pull requests (needs a
-GitHub secret, Florin decides).
+Later (parking lot): skill release rule (S7, needs its own ADR).
 
 ## Options considered
 
@@ -221,7 +235,8 @@ GitHub secret, Florin decides).
 3. Built-in `prompt` or `agent` hook types for review. Rejected for now: the agent type is marked experimental;
    ours keeps the rubric in git, picks the model, returns checked JSON, and the same runner works in CI.
 4. Review on every commit. Rejected: slow and costly; push is the hand-over point.
-5. Claude review in CI only. Rejected as the only gate: needs a secret, and comes after the push.
+5. Claude review in CI only. Rejected as the only gate: it comes after the push, so mistakes travel further. Kept
+   as the final gate (section 3a).
 6. An environment variable to skip the review. Rejected (S1): every session would have it, or none.
 
 ## Consequences
