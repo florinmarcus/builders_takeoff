@@ -25,13 +25,18 @@ def _cell(text: str) -> str:
 
 
 def source_text(line: dict, drawings: dict) -> str:
+    """The main drawing and page, then any other drawings the line's figures come from, '; ' between them."""
     src = line["source"]
     if "drawing" not in src:
         return BASIS_WORD[src["basis"]]
-    d = drawings[src["drawing"]]
-    rev = f" rev {d['revision']}" if d["revision"] not in ("", "-") else ""
-    page = f", p{src['page']}" if "page" in src else ""
-    return f"{d['number']}{rev}{page}"
+    cited = [src] + src.get("also", [])
+    out = []
+    for c in cited:
+        d = drawings[c["drawing"]]
+        rev = f" rev {d['revision']}" if d["revision"] not in ("", "-") else ""
+        page = f", p{c['page']}" if "page" in c else ""
+        out.append(f"{d['number']}{rev}{page}")
+    return "; ".join(out)
 
 
 def change_text(line: dict) -> str:

@@ -19,7 +19,7 @@ flowchart LR
 flowchart LR
     sch[("review.schema.v0.json<br/>the contract")] --> sp["takeoff/schema.py<br/>reads the schema,<br/>standard library only"]
     sp --> rv["takeoff/review.py<br/>schema, then the rules"]
-    rv --> app["Claude app sandbox<br/>plugin/skills/review-check<br/>(a copy, kept the same by a test)"]
+    rv --> app["Claude app sandbox<br/>a copy in each skill that runs it:<br/>review-check, draft-takeoff, review-takeoff<br/>(kept the same by a test)"]
     rv --> srv["council connector server<br/>(planning-harvest)"]
     rv --> ci["our checks<br/>pytest, with no site-packages"]
 ```
@@ -33,6 +33,9 @@ flowchart LR
   `python plugin/skills/review-check/run_check.py --sync` (a test fails until you do). In the kit the example
   files are named `rear-extension.vN.json`, because the commit gate keeps `review.v*.json` to `examples/` and
   `tests/`; the runner reads them under their `review.vN.json` names.
+- Self-contained skills (W1.19): `draft-takeoff` and `review-takeoff` carry their own copy of the core too (and
+  `draft-takeoff` its own `run_check.py` and example), so each skill runs when uploaded alone. `--sync` refreshes
+  every copy; a test runs each skill folder copied alone to a temporary folder.
 
 ## What is in the file
 
@@ -43,7 +46,7 @@ flowchart TB
     f --> q["questions, with answers"]
     s --> st["status: applies, or not applicable + reason"]
     s --> c["confidence: drawings, dimensions,<br/>specification, consistency<br/>(good / partial / missing + reason)"]
-    s --> l["lines: ref, description, quantity, unit,<br/>source (drawing, page, how measured, basis),<br/>NRM 1 code (optional)"]
+    s --> l["lines: ref, description, quantity, unit,<br/>source (drawing, page, how measured, basis,<br/>also: other drawings and pages),<br/>NRM 1 code (optional)"]
     l --> ch["builder changes:<br/>version, field, was, now, why"]
 ```
 
@@ -56,6 +59,8 @@ flowchart TB
 2. "Not applicable" has a reason and no lines. "Applies" has confidence on all four dimensions.
 3. A section that applies but has no lines must have a question.
 4. Line refs are unique. Every line points to a drawing in the header, with a page that the drawing has.
+   A line whose figures come from more than one drawing lists the others in `also` (drawing and page), each
+   checked the same way (W1.19). The main drawing is the one measured from; `also` needs a main drawing.
    Each drawing names its `file`, its `sha256` and its number of `pages`, so anyone can find the same sheet and
    know it is the same file (source tracing, [ADR 0005](../../decisions/0005-team-and-review-loop.md) section 5).
 5. **Basis** says how a quantity was found: `dimensioned` (written on the drawing), `scaled`, `counted`,
