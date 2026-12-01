@@ -12,8 +12,8 @@ Next free: see `python tools/next_id.py w`.
 | W1.3 | Test inputs: 11 public planning jobs with scaled, readable drawings, copied to our private store | planning-harvest stream C | done |
 | W1.4 | ADR 0004: two steps, review file, confidence, versions (proposed) | manager | done |
 | W1.7 | Review file v0: JSON schema, version check, Markdown and spreadsheet makers ([design](../architecture/design/review-file.md)) | manager | done |
-| W1.8 | Review loop: fail-closed gates, CI checks, headless review runner, push and Stop gates, SessionStart, blocked take-off outputs ([ADR 0005](../decisions/0005-team-and-review-loop.md)) | loop engineer | next |
-| W1.5a | Standard-library review file check ([ADR 0006](../decisions/0006-one-core-two-hosts.md)), proved in the Claude app with a runtime test kit (P9) | tester | next |
+| W1.8 | Review loop: fail-closed gates, CI checks, headless review runner, push and Stop gates, SessionStart, blocked take-off outputs ([ADR 0005](../decisions/0005-team-and-review-loop.md)) | loop engineer | in progress |
+| W1.5a | Standard-library review file check ([ADR 0006](../decisions/0006-one-core-two-hosts.md)), proved in the Claude app with a runtime test kit (P9) | tester | in progress |
 | W1.5 | Draft take-off skill v0: one test job (Hertsmere 26/1654/HSE), end to end | take-off builder | after W1.8 and W1.10 |
 | W1.10 | Source tracing in the review file: drawing file, sha256, pages; stricter "scaled" rule ([ADR 0005](../decisions/0005-team-and-review-loop.md) s5) | stream | with W1.5a |
 | W1.12 | Specs sync: code map (index.py, where.py; not committed), C4 workspace.dsl, flow docs, blocking sync gate (hashes, no renderer) ([ADR 0005](../decisions/0005-team-and-review-loop.md) s4) | loop engineer | after W1.8 |
