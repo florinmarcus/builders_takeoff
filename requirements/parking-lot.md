@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P43. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P44. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -42,3 +42,4 @@ Shortcuts and open gaps. Next free: P43. IDs are never reused. Remove a row when
 | P40 | gates | After ADR 0011 deletes the integration branch, `review.INTEGRATION_BRANCH` still names `claude/modest-gates-qavxkg`: the next batch must recreate it from `main` under that name. | New ADR: name the integration branch per batch, or work from `main`. |
 | P41 | gates | A session can re-run the Claude review until it says ship (`gh api POST actions/runs/<id>/rerun` is not blocked; a no-op push also re-runs). | Block session re-runs of claude-review, or refuse a review check from a re-run attempt. |
 | P42 | gates | A pull request that changes only reviews/ is skipped by the CI reviewer, so its review check is green. | Close once review records count on main (P17). |
+| P43 | gates | A merge can roll gate files back to an older checked version, or delete one, and pass: checked_merge accepts any integration parent, and range_problems diffs a merge only against its first parent. | Check a merge's gate files against every parent; the newest version wins and a delete counts as a change. |
