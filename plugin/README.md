@@ -10,14 +10,13 @@ flowchart LR
     sk --> f[("firm's cloud folder<br/>(firm's connector)")]
     sk --> pc[("planning connector")]
     pl --> rc["skills/review-check<br/>runs the review check<br/>and makes the views<br/>(standard library only)"]
-    sk --> rc
     pl --> rt["skills/review-takeoff<br/>step 2 with the builder,<br/>saves the next version"]
-    rt --> rc
+    core["takeoff/ core<br/>(our repo)"] -. "a copy in each skill<br/>run_check.py --sync" .-> sk & rc & rt
 ```
 
 | Part | State |
 |---|---|
-| `skills/draft-takeoff/SKILL.md` | v0 (W1.5): step 1, reads drawings, writes `review.v1.json`, checks it and makes the views with the review-check kit |
+| `skills/draft-takeoff/SKILL.md` | v0 (W1.5): step 1, reads drawings, writes `review.v1.json`, checks it and makes the views with its own copy of the check |
 | `skills/review-takeoff/` | v0 (W1.14): step 2, goes through the draft with the builder, `save_answers.py` saves `review.vN+1.json` and the views |
 | `skills/review-check/` | runtime kit (W1.5a): runs the review check (`--views` writes `review.md` and `review.csv`); steps in `TRY-IT.md` |
 | Agents | none yet |

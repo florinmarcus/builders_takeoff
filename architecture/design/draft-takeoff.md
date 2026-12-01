@@ -24,15 +24,18 @@ flowchart LR
 flowchart TB
     subgraph firm["Firm's environment"]
         app["Claude app<br/>(firm's plan)"] --> sk["draft-takeoff skill<br/>(instructions only)"]
-        sk --> kit["review-check kit<br/>run_check.py + copy of takeoff/<br/>(standard library)"]
+        sk --> kit["in the skill's own folder:<br/>run_check.py + copy of takeoff/ + example<br/>(standard library)"]
         app --> st[("firm's storage<br/>drawings, review files")]
     end
     core["takeoff/ core in our repo"] -. "copied by --sync,<br/>kept the same by a test" .-> kit
 ```
 
 - The skill is text. Claude does the reading and measuring. The check and the views are plain code
-  ([ADR 0006](../../decisions/0006-one-core-two-hosts.md)): the skill calls the review-check kit's copy of the core,
-  so the plugin ships one copy.
+  ([ADR 0006](../../decisions/0006-one-core-two-hosts.md)). Since W1.19 the skill carries its own copy of the
+  core, so it runs when uploaded alone; `run_check.py --sync` keeps every copy the same as `takeoff/`.
+- Two rules from the first source check (W1.19): cite every drawing a figure comes from (`also` beside the main
+  drawing); and when two drawings show the same thing differently, even by eye on a do-not-scale sheet, rate
+  consistency `partial` or `missing` and ask a question. The scaled figure is never a quantity.
 - `run_check.py FOLDER --views` writes `review.md` and `review.csv` only when the check passes.
 
 ## Basis, and what it allows
