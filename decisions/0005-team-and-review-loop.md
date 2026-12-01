@@ -1,6 +1,6 @@
 # 0005. Team and review loop: the manager delegates, hooks guarantee a review
 
-Date: 2026-12-01. Status: **proposed, revision 7**. Asked for by Florin (product owner) on 2026-12-01. Revision 2
+Date: 2026-12-01. Status: **proposed, revision 8**. Asked for by Florin (product owner) on 2026-12-01. Revision 2
 takes in review 1 of the principal AI engineer (blockers B1-B6, should-fix S1-S9) and Victor's four points.
 Revision 3 takes in the re-check: (a), (b), N-1 to N-6. Revision 4 takes in Florin's points of 2026-12-01:
 deterministic checks first, the model as an add-on; strict blocking at the start; model chosen by task; a cap on
@@ -117,7 +117,7 @@ The session hooks:
    `tools/review.py` and `tools/review/` unless the branch is `claude/gates-*`. Block `gh api` writes to `contents`,
    `git/refs` and `pulls/*/merge`. CI catches what slips past.
 5. **Push gate**: in a git worktree at HEAD, not the working tree (S9): pytest (300 s) then the headless review
-   (240 s), both under the hook's 600 s (the hook timeout drops from 700 s to 600 s). Pushes of anything other than
+   (240 s): pytest + sync checks + review under the hook's 600 s (the hook timeout drops from 700 s to 600 s). Pushes of anything other than
    HEAD (`git push origin other:branch`) are blocked (N-3).
 6. **Stop gate** (B4): when a worker tries to end its turn with its own commits unpushed or unreviewed, the turn goes
    on with a reason. Acts only on commits this session made since its start HEAD. Reads cached results; runs
@@ -166,24 +166,26 @@ planning-harvest does it (Victor, 2026-12-01).
 flowchart LR
     c4["C4: context + containers<br/>architecture/workspace.dsl<br/>(tiny, rarely changes)"]
     flow["One flow doc per part<br/>architecture/design/*.md<br/>Mermaid first, few words"]
-    idx["Code map<br/>architecture/index.json<br/>generated, no model"]
+    idx["Code map<br/>index.json, built on demand<br/>not committed, no model"]
     w["where.py topic"] --> idx
     idx --> flow & code["code, tests, ADRs"]
-    g{"push gate:<br/>map rebuilt = same?<br/>diagrams rendered?<br/>path changed = its doc changed?"}
+    g{"push gate:<br/>diagram source hash = picture's?<br/>path changed = its doc changed?"}
     idx & flow --> g
 ```
 
 1. **C4, tiny.** `architecture/workspace.dsl` (Structurizr DSL): context and containers only, with rendered pictures
    in `architecture/img/` for the phone. Detail lives in per-flow Mermaid, next to the code it describes.
 2. **One flow doc per part** (`review-file.md`, `draft-takeoff.md`, `loop.md`...): a diagram first, then a few lines.
-3. **Code map.** `tools/index.py` builds `architecture/index.json` with plain `ast` and regex, deterministic: docs and
-   their headings, ADRs and status, modules with functions and line ranges, skills, tests and what they use.
-   `python tools/where.py <topic>` gives the doc section, code lines, tests and ADRs. AGENTS.md tells every session
-   to run it before reading code.
+3. **Code map.** `tools/index.py` builds `index.json` with plain `ast` and regex, deterministic: docs and their
+   headings, ADRs and status, modules with functions and line ranges, skills, tests and what they use. It is **not
+   committed** (git-ignored), so parallel branches never clash on it; `python tools/where.py <topic>` rebuilds it when
+   it is out of date and gives the doc section, code lines, tests and ADRs. AGENTS.md tells every session to run it
+   before reading code.
 4. **Sync gate, on push and in CI, all blocking:**
-   - `index.py --check`: the rebuilt map must equal the committed one.
-   - Diagram check: a changed Mermaid block or `workspace.dsl` must have its rendered picture updated.
-   - Path-scoped drift: each code path maps to its flow doc (from the index). Code changed with its doc unchanged
+   - Diagram check, no renderer: each rendered picture has the hash of its diagram source next to it
+     (`architecture/img/<name>.src.sha256`). The gate compares hashes only: plain code, under a second. Rendering is
+     the worker's own step (or CI), never the gate's, because renderer versions change pictures.
+   - Path-scoped drift: each code path maps to its flow doc (from a fresh build of the map). Code changed with its doc unchanged
      blocks, unless the commit says `Docs: no change, because <reason>`. Each waiver is logged and counted in the
      weekly report.
 5. Whether the code still matches the doc's diagram is a judgement, so it sits in the headless review rubric, not
