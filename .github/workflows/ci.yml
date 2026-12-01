@@ -1,5 +1,7 @@
 name: ci
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -17,3 +19,33 @@ jobs:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
         run: python tools/gates.py ci "$BASE..$HEAD_SHA"
+  cleanup:
+    # ADR 0008. After the tests pass on a push to the integration branch: delete every remote claude/* branch now
+    # fully merged into it (never the integration branch, main, or a just-created branch). Runs after the tests, so
+    # the gates check still sees a merged claude/gates-* branch.
+    needs: test
+    if: success() && github.event_name == 'push' && github.ref == 'refs/heads/claude/modest-gates-qavxkg'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: delete merged claude/* branches (with a lease on the checked tip)
+        run: |
+          set -euo pipefail
+          python3 tools/gates.py merged-branches > "$RUNNER_TEMP/merged.txt"
+          echo "### Merged branches deleted" >> "$GITHUB_STEP_SUMMARY"
+          [ -s "$RUNNER_TEMP/merged.txt" ] || echo "none" >> "$GITHUB_STEP_SUMMARY"
+          while read -r b sha; do
+            if git push --force-with-lease="refs/heads/$b:$sha" origin --delete "$b"; then
+              echo "- $b ($sha)" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- $b skipped: its tip moved after the check" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done < "$RUNNER_TEMP/merged.txt"
+      - name: check that no merged claude/* branch is left
+        run: |
+          git fetch -q --prune origin
+          python3 tools/gates.py merged-branches --check

@@ -234,3 +234,121 @@ def test_live_review_catches_planted_bug(repo):
     rec = review.run(repo, "claude/gates-w1.8", base="HEAD~1")
     print(json.dumps(rec, indent=2))
     assert rec["verdict"] == "fix first"
+
+
+# ---------- which brief: from the commits, not only the branch (a W1.14 on claude/builder-w1.5) ----------
+
+def briefs_repo(repo):
+    for name in ("W1.5.md", "W1.14.md", "W1.13-W1.12.md", "W1.5-blind.md"):
+        p = repo / "requirements" / "briefs" / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(f"# {name}\n")
+    g(repo, "add", "-A")
+    g(repo, "commit", "-q", "-m", "W1.5: briefs")
+    return g(repo, "rev-parse", "HEAD")
+
+
+def commit_msg(repo, path, text, msg):
+    p = repo / path
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+    g(repo, "add", "-A")
+    g(repo, "commit", "-q", "-m", msg)
+
+
+def test_brief_from_newest_commit_not_branch(repo):
+    base = briefs_repo(repo)
+    commit_msg(repo, "tools/calc.py", "x = 1\n", "W1.14: follow-on item")
+    commit_msg(repo, "reviews/abc.json", "{}\n", "W1.5: review record abc (ship)")   # record-only: skipped
+    assert review.briefs_for(repo, "claude/builder-w1.5", base) == ["requirements/briefs/W1.14.md"]
+    run = FakeRunner(answer())
+    rec = review.run(repo, "claude/builder-w1.5", base=base, runner=run)
+    assert "requirements/briefs/W1.14.md" in run.calls[0]["prompt"]
+    assert "requirements/briefs/W1.5.md" not in run.calls[0]["prompt"]
+    assert rec["briefs"] == ["requirements/briefs/W1.14.md"]
+
+
+def test_every_brief_named_in_the_range(repo):
+    base = briefs_repo(repo)
+    commit_msg(repo, "tools/calc.py", "x = 1\n", "W1.5: first")
+    commit_msg(repo, "tools/calc.py", "x = 2\n", "W1.13, W1.12: both")
+    commit_msg(repo, "tools/calc.py", "x = 3\n", "W1.14: newest")
+    assert review.briefs_for(repo, "claude/builder-w1.5", base) == [
+        "requirements/briefs/W1.14.md", "requirements/briefs/W1.13-W1.12.md", "requirements/briefs/W1.5.md"]
+
+
+def test_brief_falls_back_to_branch(repo):
+    base = briefs_repo(repo)
+    commit_msg(repo, "tools/calc.py", "x = 1\n", "Work plan: no item ID")
+    assert review.briefs_for(repo, "claude/builder-w1.5", base) == ["requirements/briefs/W1.5.md"]
+    assert review.briefs_for(repo, "claude/gates-w1.13", base) == ["requirements/briefs/W1.13-W1.12.md"]
+    assert review.briefs_for(repo, "claude/other", base) == []
+
+
+def test_each_chunk_gets_every_changed_file(repo, monkeypatch):
+    monkeypatch.setattr(review, "SPLIT_BYTES", 50)
+    (repo / "tools" / "a.py").write_text("a = 1\n" * 20)
+    (repo / "tools" / "b.py").write_text("b = 1\n" * 20)
+    g(repo, "add", "-A")
+    g(repo, "commit", "-q", "-m", "W1.8: two files")
+    run = FakeRunner(answer(), answer())
+    review.run(repo, "claude/gates-w1.8", base="HEAD~1", runner=run, cost_cap=1.0)
+    assert len(run.calls) == 2
+    for call in run.calls:
+        assert "tools/a.py" in call["prompt"] and "tools/b.py" in call["prompt"]
+        assert "do not report them as missing" in call["prompt"]
+    assert "tools/b.py" not in run.calls[0]["diff_text"]
+
+
+# ---------- CI mode (W1.13): summary, PR comment, fail closed ----------
+
+@pytest.mark.parametrize("verdict,code", [("ship", 0), ("skipped", 0), ("fix first", 1), ("unavailable", 1),
+                                          ("too big", 1), (None, 1)])
+def test_ci_mode_exit_and_files(repo, tmp_path, monkeypatch, verdict, code):
+    rec = {"verdict": verdict, "tree": "a" * 40, "model": ["haiku"], "cost_usd": 0.01, "seconds": 3.0,
+           "briefs": ["requirements/briefs/W1.13-W1.12.md"], "findings": []}
+    if verdict == "fix first":
+        rec["findings"] = [{"file": "tools/calc.py", "problem": "add subtracts.", "fix": "return a + b"}]
+    if verdict == "unavailable":
+        rec["reason"] = "claude CLI not found"
+    monkeypatch.setattr(review, "run", lambda *a, **k: rec)
+    summary, comment = tmp_path / "summary.md", tmp_path / "comment.md"
+    summary.write_text("earlier step\n")
+    assert review.main(["--repo", str(repo), "--ci", "--branch", "b", "--base", "HEAD",
+                        "--summary", str(summary), "--comment", str(comment)]) == code
+    s, c = summary.read_text(), comment.read_text()
+    assert s.startswith("earlier step\n") and s.endswith(c)          # summary is appended to, comment is written
+    assert c.startswith(review.CI_MARK)
+    assert ("## Claude review: ship" in c) is (code == 0)
+    if verdict == "fix first":
+        assert "`tools/calc.py`: add subtracts. Fix: return a + b" in c
+    if verdict == "unavailable":
+        assert "claude CLI not found" in c
+    assert '"verdict"' in c                                          # the record as JSON
+
+
+def test_ci_mode_does_not_cache(repo, monkeypatch, tmp_path):
+    monkeypatch.setattr(review, "run", lambda *a, **k: {"verdict": "ship", "tree": "b" * 40, "findings": []})
+    review.main(["--repo", str(repo), "--ci", "--base", "HEAD", "--summary", str(tmp_path / "s")])
+    assert not (repo / ".git" / "bt-reviews").exists()
+
+
+def test_ci_mode_caps(repo, monkeypatch, tmp_path):
+    """ADR 0010: in CI only, 1.5 MB of diff and $5 per run; the push gate keeps 400 KB and $1."""
+    seen = []
+    monkeypatch.setattr(review, "run", lambda *a, **k: seen.append(k) or {"verdict": "ship", "findings": []})
+    review.main(["--repo", str(repo), "--ci", "--base", "HEAD", "--summary", str(tmp_path / "s")])
+    review.main(["--repo", str(repo), "--base", "HEAD", "--no-save"])
+    review.main(["--repo", str(repo), "--ci", "--base", "HEAD", "--time-limit", "60", "--summary", str(tmp_path / "s")])
+    assert (seen[0]["cost_cap"], seen[0]["hard_bytes"], seen[0]["time_limit"]) == (5.0, 1_500_000, review.CI_TIME_LIMIT)
+    assert (seen[1]["cost_cap"], seen[1]["hard_bytes"], seen[1]["time_limit"]) == (1.0, 400_000, review.TIME_LIMIT)
+    assert seen[2]["time_limit"] == 60
+
+
+def test_500_kb_diff_is_reviewed_in_ci_but_too_big_for_a_push(repo):
+    commit(repo, "tools/big.py", "".join(f"x{i} = {i}\n" for i in range(50_000)))   # about 600 KB of diff
+    assert review.run(repo, "b", base="HEAD~1", runner=FakeRunner())["verdict"] == "too big"
+    run = FakeRunner(*[answer() for _ in range(20)])
+    rec = review.run(repo, "b", base="HEAD~1", runner=run, cost_cap=review.CI_COST_CAP,
+                     hard_bytes=review.CI_HARD_BYTES, time_limit=review.CI_TIME_LIMIT)
+    assert rec["verdict"] == "ship" and run.calls

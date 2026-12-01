@@ -1,0 +1,144 @@
+{
+  "tree": "c5ae596d84f62864a313e5503b672b8297525ac9",
+  "head": "eb244efa83d07fa6c1179390227ccaa196952b51",
+  "base": "6c648cf0d89da020c1212099c105dad0e74e9ca9",
+  "branch": "claude/gates-w1.13b",
+  "reviewer": "review.py v2",
+  "created": "2026-12-01T17:34:39Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.13b.md",
+    "requirements/briefs/W1.13-W1.12.md",
+    "requirements/briefs/W1.19.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0007-evals-outer-loop.md",
+      "problem": "The change moves ADR 0007 from proposed to accepted. It adds an approval quote, \"Yes, okay, fine, but that's post Thursday\", and says it was said in chat with Andrei. None of the three briefs (W1.13b, W1.13-W1.12, W1.19) asks for this. W1.19 only cites 0007's 95% floor. No file in the change can back the quote. Acceptance is Florin's decision. Once the ADR is accepted it can't be rewritten (AGENTS.md DoD 4). The wording \"post Thursday\" and \"the build starts after Thursday's discovery\" is also unclear to a fresh session.",
+      "fix": "Take this edit out of the change and leave the status as proposed. Florin accepts it in a separate, explicit commit. If he has accepted it, record that on its own item with a source a reader can check."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "takeoff/review.py",
+        "takeoff/review.schema.v0.json",
+        "takeoff/views.py",
+        "tests/test_draft_takeoff.py",
+        "tests/test_gates.py",
+        "tests/test_review.py",
+        "tests/test_review_stdlib.py",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 16.0,
+      "tokens": {
+        "input": 99409,
+        "output": 1234
+      },
+      "cost_usd": 0.12097
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/ci.yml",
+        "architecture/design/draft-takeoff.md",
+        "architecture/design/loop.md",
+        "architecture/design/review-file.md",
+        "decisions/0007-evals-outer-loop.md",
+        "decisions/0008-delete-merged-branches.md",
+        "decisions/0010-ci-review-with-the-cli.md",
+        "examples/rear-extension/review.csv",
+        "examples/rear-extension/review.md",
+        "examples/rear-extension/review.v1.json",
+        "examples/rear-extension/review.v2.json",
+        "plugin/README.md",
+        "plugin/skills/draft-takeoff/SKILL.md",
+        "plugin/skills/draft-takeoff/example/rear-extension.v1.json",
+        "plugin/skills/draft-takeoff/example/rear-extension.v2.json"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0007-evals-outer-loop.md",
+          "problem": "The change moves ADR 0007 from proposed to accepted. It adds an approval quote, \"Yes, okay, fine, but that's post Thursday\", and says it was said in chat with Andrei. None of the three briefs (W1.13b, W1.13-W1.12, W1.19) asks for this. W1.19 only cites 0007's 95% floor. No file in the change can back the quote. Acceptance is Florin's decision. Once the ADR is accepted it can't be rewritten (AGENTS.md DoD 4). The wording \"post Thursday\" and \"the build starts after Thursday's discovery\" is also unclear to a fresh session.",
+          "fix": "Take this edit out of the change and leave the status as proposed. Florin accepts it in a separate, explicit commit. If he has accepted it, record that on its own item with a source a reader can check."
+        }
+      ],
+      "seconds": 15.1,
+      "tokens": {
+        "input": 129618,
+        "output": 1655
+      },
+      "cost_usd": 0.17102
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "plugin/skills/draft-takeoff/run_check.py",
+        "plugin/skills/draft-takeoff/takeoff/__init__.py",
+        "plugin/skills/draft-takeoff/takeoff/review.py",
+        "plugin/skills/draft-takeoff/takeoff/review.schema.v0.json",
+        "plugin/skills/draft-takeoff/takeoff/schema.py",
+        "plugin/skills/draft-takeoff/takeoff/step2.py",
+        "plugin/skills/draft-takeoff/takeoff/views.py",
+        "plugin/skills/review-check/example/rear-extension.v1.json",
+        "plugin/skills/review-check/example/rear-extension.v2.json",
+        "plugin/skills/review-check/run_check.py",
+        "plugin/skills/review-check/takeoff/review.py",
+        "plugin/skills/review-check/takeoff/review.schema.v0.json",
+        "plugin/skills/review-check/takeoff/views.py",
+        "plugin/skills/review-takeoff/save_answers.py",
+        "plugin/skills/review-takeoff/takeoff/__init__.py",
+        "plugin/skills/review-takeoff/takeoff/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.8,
+      "tokens": {
+        "input": 91847,
+        "output": 701
+      },
+      "cost_usd": 0.17681
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "plugin/skills/review-takeoff/takeoff/review.schema.v0.json",
+        "plugin/skills/review-takeoff/takeoff/schema.py",
+        "plugin/skills/review-takeoff/takeoff/step2.py",
+        "plugin/skills/review-takeoff/takeoff/views.py",
+        "requirements/briefs/W1.13-W1.12.md",
+        "requirements/briefs/W1.13b.md",
+        "requirements/briefs/W1.19.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.8,
+      "tokens": {
+        "input": 64083,
+        "output": 777
+      },
+      "cost_usd": 0.10102
+    }
+  ],
+  "seconds": 53.0,
+  "tokens": {
+    "input": 384957,
+    "output": 4367
+  },
+  "cost_usd": 0.56982
+}

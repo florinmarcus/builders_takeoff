@@ -16,11 +16,17 @@ What blocks (exit 2, reason on stderr):
               eval, sh scripts, behind env/sudo/timeout/xargs, as /usr/bin/git, with --no-pager -C -c, and
               through git aliases. A -F message file is read; if it is not there yet, the git commit-msg hook
               (installed by session-start) must be.
-  git push    anything other than HEAD to the current branch (other refspecs, --all, --tags, --delete,
+  git push    a push sharing its Bash call with anything but read-only commands (git log/status/diff/show,
+              tail, head, a cd to the repo root): the hook checks HEAD before the call runs, so a commit or
+              merge in the same call would go out unreviewed (309bc5a). Also git -C/--git-dir with a push;
+              anything other than HEAD to the current branch (other refspecs, --all, --tags, --delete,
               force); a branch refused by the failed-review cap; any pushed commit failing the commit checks;
               pytest failing in a git worktree at HEAD (300 s); tools/review.py not giving "ship" (240 s).
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
               The cap does not apply on the integration branch or main.
+              Exception: git push --force-with-lease=refs/heads/<b>:<sha> origin --delete <b> alone in its
+              call, each branch fully merged into the integration branch after a fresh fetch, <sha> its checked
+              tip (merged_branches). Logged. Anything else refused.
   git notes   any write (records are committed files, reviews/<tree>.json: the git proxy refuses notes refs).
   plumbing    git commit-tree, update-ref, filter-branch, fast-import, replace: reserved for the gates.
   gate files  Edit, Write or a Bash write to .claude/settings*.json, tools/gates.py, tools/gates_boot.py,
@@ -131,6 +137,14 @@ def _git(*args: str, cwd: Path | None = None, check: bool = False, env: dict | N
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {r.stderr.strip()[:300]}")
     return r.stdout
+
+
+def _rc(*args: str) -> int:
+    """The exit code of a git command (fail closed: a timeout counts as failure)."""
+    try:
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=120).returncode
+    except subprocess.TimeoutExpired:
+        return 1
 
 
 def git_dir() -> Path:
@@ -717,8 +731,11 @@ def range_problems(commits: list[str], branch: str) -> list[str]:
     if gate_commits:
         reviewed = principal_reviewed_heads(commits)
         for c, probs in gate_commits:
-            on_gates = _git("branch", "-r", "--contains", c, "--list", f"origin/{GATES_BRANCH}*").strip()
-            if not ((on_gates and any(is_ancestor(c, h) for h in reviewed)) or clean_reviewed_merge(c, reviewed)):
+            # The reviewed head (the Principal-Review merge's second parent) must be a push-gate record commit on a
+            # claude/gates-* branch; the remote branch is checked only while it exists, since the cleanup deletes it
+            # after the merge (ADR 0008) and a CI re-run must still pass.
+            if not (any(is_ancestor(c, h) and reviewed_gates_commit(c, h) for h in reviewed)
+                    or clean_reviewed_merge(c, reviewed)):
                 problems += [p + " (needs a merge commit with 'Principal-Review: ship <sha>', <sha> its second "
                              "parent, the reviewed claude/gates-* head that holds this commit)" for p in probs]
     return problems
@@ -748,7 +765,8 @@ def commit_record(rec: dict, branch: str) -> str:
         tree = _git("write-tree", env=env, check=True).strip()
     iid = item_id(branch)
     msg = f"{iid + ':' if iid else 'Review:'} review record {rec['tree'][:12]} ({rec['verdict']})\n"
-    new = _git("commit-tree", tree, "-p", old, inp=msg, check=True).strip()
+    sign = ["-S"] if _git("config", "--bool", "commit.gpgsign").strip() == "true" else []   # signed like git commit
+    new = _git("commit-tree", *sign, tree, "-p", old, inp=msg, check=True).strip()
     _git("update-ref", "-m", "review record", "HEAD", new, old, check=True)
     _git("update-index", "--add", "--cacheinfo", f"100644,{blob},{path}", check=True)
     (ROOT / path).parent.mkdir(exist_ok=True)
@@ -805,8 +823,78 @@ def findings_text(rec: dict) -> str:
     return "\n".join(f"  {f.get('file')}: {f.get('problem')} -> {f.get('fix')}" for f in rec.get("findings", []))
 
 
+BRANCH_NAME = re.compile(r"^claude/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
+
+
+def merged_branches(remote: str = "origin") -> list[tuple[str, str]]:
+    """Remote claude/* branches fully merged into the integration branch: tip an ancestor of its tip, and the tip
+    not on its first-parent chain (that is a just-created branch with no work yet). Never the integration branch
+    or main. Reads the remote-tracking refs as they are: fetch first. No integration ref: raises Block."""
+    import review
+    integ = review.INTEGRATION_BRANCH
+    iref = f"refs/remotes/{remote}/{integ}"
+    if not review.rev(ROOT, iref):
+        raise Block(f"no {iref}: fetch it first")
+    first_parent = set(_git("rev-list", "--first-parent", iref).split())
+    out = []
+    for ln in _git("for-each-ref", "--format=%(refname)", f"refs/remotes/{remote}/claude/").splitlines():
+        name = ln.strip()[len(f"refs/remotes/{remote}/"):]
+        if name in (integ, "main") or not BRANCH_NAME.match(name):
+            continue
+        tip = _git("rev-parse", ln.strip()).strip()
+        if tip in first_parent:
+            continue
+        if _rc("merge-base", "--is-ancestor", tip, iref) == 0:
+            out.append((name, tip))
+    return sorted(out)
+
+
+def delete_gate(args: list[str]) -> list[str] | None:
+    """None when this is not a delete push. Else the problems with
+    `git push --force-with-lease=refs/heads/<b>:<sha> origin --delete <b>` (empty: ok). The lease makes git refuse
+    the delete if the branch moved after the check (a worker pushed new work)."""
+    if not any(a in ("--delete", "-d") or a.startswith("--delete") or re.match(r"^-[a-zA-Z]*d[a-zA-Z]*$", a)
+               for a in args):
+        return None
+    import review
+    shape = ("only `git push --force-with-lease=refs/heads/<b>:<full sha> origin --delete <b>` (one lease per "
+             "branch, the sha from `python tools/gates.py merged-branches`) is allowed for deletes")
+    leases: dict[str, str] = {}
+    k = 0
+    while k < len(args) and args[k].startswith("--force-with-lease="):
+        m = re.match(r"^--force-with-lease=refs/heads/([^:]+):([0-9a-f]{40})$", args[k])
+        if not m or m.group(1) in leases:
+            return [shape]
+        leases[m.group(1)] = m.group(2)
+        k += 1
+    rest = args[k:]
+    if len(rest) < 3 or rest[:2] != ["origin", "--delete"] or sorted(rest[2:]) != sorted(leases):
+        return [shape]
+    names = rest[2:]
+    for b in names:
+        if b in (review.INTEGRATION_BRANCH, "main") or not BRANCH_NAME.match(b):
+            return [f"git push --delete {b}: only merged claude/* branches can be deleted, never "
+                    f"{review.INTEGRATION_BRANCH} or main"]
+    integ = review.INTEGRATION_BRANCH
+    specs = [f"+refs/heads/{b}:refs/remotes/origin/{b}" for b in [integ, *names]]
+    if _rc("fetch", "-q", "origin", *specs) != 0:
+        return ["git fetch of the branches failed: cannot prove they are merged, so no delete"]
+    merged = dict(merged_branches())
+    bad = [b for b in names if b not in merged]
+    if bad:
+        return [f"not fully merged into {integ} (or just created with no work): {', '.join(bad)}"]
+    moved = [b for b in names if merged[b] != leases[b]]
+    if moved:
+        return [f"the lease sha is not the checked tip of {', '.join(moved)}: run merged-branches again"]
+    for b in names:
+        _log(f"delete {b} (merged into {integ})")
+    return []
+
+
 def push_gate(call: Call, t0: float) -> list[str]:
     import review
+    if (d := delete_gate(call.args)) is not None:
+        return d
     branch = current_branch()
     if branch == "HEAD":
         return ["detached HEAD: check out your branch before pushing"]
@@ -934,10 +1022,52 @@ def protected_problem(paths: list[str], branch: str, what: str) -> str | None:
     return None
 
 
+PUSH_SIDE_OK = {"tail", "head", "cat", "echo", "printf", "true", "grep", "wc", "sort", "uniq", "less"}
+PUSH_SIDE_GIT = {"log", "status", "show", "diff", "rev-parse"}
+
+
+def push_alone_problem(cmd: str) -> str | None:
+    """The hook runs before the command, so it gates the HEAD it sees now. Anything else in the same Bash call that
+    can run first (a commit, a merge, a script) could change HEAD unseen: 309bc5a went out unreviewed that way. So a
+    push shares its Bash call only with read-only commands (git log/status, tail...) and a cd to the repo root."""
+    pushes = 0
+    for c in split_commands(cmd):
+        if any(re.match(r"^GIT_(DIR|WORK_TREE|COMMON_DIR|INDEX_FILE|NAMESPACE)=", a) for a in c.argv):
+            return "GIT_DIR, GIT_WORK_TREE and the like are not allowed beside a push: push from the repo itself"
+        argv = _unwrap(c.argv)
+        if not argv:
+            continue
+        w = os.path.basename(argv[0])
+        if w == "git":
+            k, rest = 0, argv[1:]
+            while k < len(rest) and rest[k].startswith("-"):
+                if rest[k] in ("-C", "--git-dir", "--work-tree") or rest[k].startswith(("--git-dir=", "--work-tree=")):
+                    return f"git {rest[k]} with a push is not allowed: push from {ROOT} itself"
+                k += 2 if rest[k] in GIT_VALUE_OPTS else 1
+            sub = rest[k] if k < len(rest) else None
+            if sub == "push":
+                pushes += 1
+                continue
+            if sub in PUSH_SIDE_GIT:
+                continue
+        elif w in PUSH_SIDE_OK:
+            continue
+        elif w == "cd" and len(argv) == 2 and Path(argv[1]).resolve() == ROOT.resolve():
+            continue
+        return (f"git push must have its own Bash call (only read-only commands like git log or tail beside it): "
+                f"'{' '.join(argv)[:60]}' could change HEAD after the push gate has checked it. Run it first, "
+                f"then push alone")
+    if pushes > 1:
+        return "one git push per Bash call"
+    return None
+
+
 def bash_gate(cmd: str, t0: float) -> list[str]:
     calls, problems = find_calls(cmd)
     if problems:
         return problems
+    if any(c.kind == "git:push" for c in calls) and (r := push_alone_problem(cmd)):
+        return [r]
     branch = None
     for c in calls:
         if c.kind == "write" or (c.kind.startswith("git:") and c.kind[4:] in GIT_WRITE_SUBS):
@@ -1055,9 +1185,10 @@ def session_start(stdin: str) -> int:
     install(quiet=True)
     iid = item_id(branch)
     out = [f"Branch: {branch}. Start HEAD: {st['start'][:12]}."]
-    brief = ROOT / "requirements" / "briefs" / f"{iid}.md" if iid else None
-    if brief and brief.is_file():
-        out.append(f"Brief {iid} (requirements/briefs/{iid}.md):\n" + brief.read_text())
+    import review
+    rel = review.brief_path(ROOT, iid) if iid else None
+    if rel:
+        out.append(f"Brief {iid} ({rel}):\n" + (ROOT / rel).read_text())
     else:
         out.append(f"No brief found for this branch ({iid or 'no item ID in the branch name'}).")
     out.append(RULES_DIGEST)
@@ -1179,6 +1310,33 @@ def clean_reviewed_merge(c: str, reviewed: list[str]) -> bool:
     return all(_git("rev-parse", f"{c}:{p}") == _git("rev-parse", f"{parents[1]}:{p}") for p in changed)
 
 
+def gates_record_branch(head: str) -> str | None:
+    """The claude/gates-* branch named by the push-gate record that `head` adds, else None. `head` must be a
+    record commit: one parent, it only adds reviews/<tree>.json, and <tree> is its parent's reviewed tree."""
+    import review
+    parents = _git("log", "-1", "--format=%P", head).split()
+    if len(parents) != 1:
+        return None
+    rows = [ln.split("\t", 1) for ln in _git("diff-tree", "-r", "--no-renames", "--name-status", parents[0],
+                                             head).splitlines() if "\t" in ln]
+    tree = review.review_tree(ROOT, parents[0])
+    if rows != [["A", f"{RECORDS}{tree}.json"]]:
+        return None
+    rec = record_for(tree, head) or {}
+    branch = rec.get("branch")
+    return branch if isinstance(branch, str) and is_gates_branch(branch) and rec.get("tree") == tree else None
+
+
+def reviewed_gates_commit(c: str, head: str) -> bool:
+    """A gate commit under a reviewed head counts only if that head is a push-gate record commit on a claude/gates-*
+    branch (a forged merge of some other branch fails), and, while that branch is still on the remote, it holds c."""
+    branch = gates_record_branch(head)
+    if not branch:
+        return False
+    remote = f"refs/remotes/origin/{branch}"
+    return not _git("rev-parse", "--verify", "-q", remote).strip() or is_ancestor(c, remote)
+
+
 def principal_reviewed_heads(commits: list[str]) -> list[str]:
     """Second parents of merge commits that carry 'Principal-Review: ship <that parent>'. The line counts only in a
     merge commit that is not itself on a claude/gates-* branch."""
@@ -1265,6 +1423,14 @@ def main(argv: list[str]) -> int:
         branch = argv[argv.index("--branch") + 1] if "--branch" in argv else (
             os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME") or current_branch())
         return ci(argv[1], branch)
+    if cmd == "merged-branches":                       # "name sha" lines; --check: exit 1 if any is left
+        left = merged_branches()
+        print("\n".join(f"{b} {sha}" for b, sha in left))
+        if "--check" in argv[1:] and left:
+            print("merged claude/* branches still present after the cleanup: " + ", ".join(b for b, _ in left),
+                  file=sys.stderr)
+            return 1
+        return 0
     if cmd == "install":
         return install()
     if cmd == "commit-msg":

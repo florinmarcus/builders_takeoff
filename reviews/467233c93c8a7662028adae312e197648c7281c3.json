@@ -1,0 +1,103 @@
+{
+  "tree": "467233c93c8a7662028adae312e197648c7281c3",
+  "head": "536cefedb509b12e4fd0c7e923838bc44b086233",
+  "base": "e403c4c625e526107bc6ca13bde3d19f3772a32c",
+  "branch": "claude/gates-w1.13",
+  "reviewer": "review.py v2",
+  "created": "2026-12-01T17:04:18Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.13-W1.12.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/gates.py",
+      "problem": "Out of scope. The brief W1.13-W1.12 asks for the Claude PR review workflow (W1.13) and the spec-sync gate (W1.12). This change adds something else: a new push-gate exception that lets `git push origin --delete claude/<b>` through, a `merged-branches` command, and a CI check that fails while merged branches remain. The brief does not mention any of this. It loosens a security gate (it carves a hole in the push gate), so it needs its own brief and review.",
+      "fix": "Take the merged-branch cleanup out of this change (delete_gate, merged_branches, _rc, the `merged-branches` command and the BT_CHECK_MERGED check in ci). Also take out the matching tests, the ci.yml cleanup job and the loop.md edits. Put them in their own item with its own brief. Or get the brief amended to cover them first."
+    },
+    {
+      "file": "tests/test_gates.py",
+      "problem": "These tests cover the out-of-scope branch cleanup, not W1.13 or W1.12. They also bring in a ci.yml `cleanup` job that the brief does not ask for. The brief asks for a PR-review workflow instead.",
+      "fix": "Move these tests with the cleanup feature into its own item. Keep this change to tests for W1.13 and W1.12."
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "problem": "The change adds a `cleanup` job, which deletes remote claude/* branches with `contents: write`. It also adds a CI check, `BT_CHECK_MERGED`, that fails when a merged branch is left. The brief W1.13-W1.12.md asks for neither. Its scope is the Claude PR review in GitHub (W1.13) and the spec-sync gate (W1.12). Branch cleanup is a separate feature. It gives CI write access to the repo and loosens the push gate so `git push origin --delete` is allowed. The brief does not cover that.",
+      "fix": "Take the cleanup job, the `needs: cleanup` and `if:` lines on `test`, and the `BT_CHECK_MERGED` env out of this change. Put them in their own commit under their own work item with its own brief. The gates.py, tests and loop.md parts of the cleanup feature belong in that commit too. If Florin wants it in this change, add it to the brief or a new ADR/work item first."
+    },
+    {
+      "file": "architecture/design/loop.md",
+      "problem": "The new \"Merged branches are deleted\" section and its diagram describe the out-of-scope cleanup feature. The brief asks for loop.md diagrams to be updated for W1.13 (the PR review check, and a note that `main` has no branch protection) and for W1.12 (the sync gate). Neither appears here. The section also hard-codes a manual fallback that tells sessions to run a delete command. That widens what the push gate allows without a decision record.",
+      "fix": "Move this section out with the cleanup feature. In this change, document only the W1.13 and W1.12 work: the PR review check, the no-branch-protection note, and the spec-sync gate. Record the new gate exception for deleting merged branches in an ADR or a work item brief before it lands."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tools/gates.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "problem": "Out of scope. The brief W1.13-W1.12 asks for the Claude PR review workflow (W1.13) and the spec-sync gate (W1.12). This change adds something else: a new push-gate exception that lets `git push origin --delete claude/<b>` through, a `merged-branches` command, and a CI check that fails while merged branches remain. The brief does not mention any of this. It loosens a security gate (it carves a hole in the push gate), so it needs its own brief and review.",
+          "fix": "Take the merged-branch cleanup out of this change (delete_gate, merged_branches, _rc, the `merged-branches` command and the BT_CHECK_MERGED check in ci). Also take out the matching tests, the ci.yml cleanup job and the loop.md edits. Put them in their own item with its own brief. Or get the brief amended to cover them first."
+        },
+        {
+          "file": "tests/test_gates.py",
+          "problem": "These tests cover the out-of-scope branch cleanup, not W1.13 or W1.12. They also bring in a ci.yml `cleanup` job that the brief does not ask for. The brief asks for a PR-review workflow instead.",
+          "fix": "Move these tests with the cleanup feature into its own item. Keep this change to tests for W1.13 and W1.12."
+        }
+      ],
+      "seconds": 14.1,
+      "tokens": {
+        "input": 24727,
+        "output": 1100
+      },
+      "cost_usd": 0.05498
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/ci.yml",
+        "architecture/design/loop.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "problem": "The change adds a `cleanup` job, which deletes remote claude/* branches with `contents: write`. It also adds a CI check, `BT_CHECK_MERGED`, that fails when a merged branch is left. The brief W1.13-W1.12.md asks for neither. Its scope is the Claude PR review in GitHub (W1.13) and the spec-sync gate (W1.12). Branch cleanup is a separate feature. It gives CI write access to the repo and loosens the push gate so `git push origin --delete` is allowed. The brief does not cover that.",
+          "fix": "Take the cleanup job, the `needs: cleanup` and `if:` lines on `test`, and the `BT_CHECK_MERGED` env out of this change. Put them in their own commit under their own work item with its own brief. The gates.py, tests and loop.md parts of the cleanup feature belong in that commit too. If Florin wants it in this change, add it to the brief or a new ADR/work item first."
+        },
+        {
+          "file": "architecture/design/loop.md",
+          "problem": "The new \"Merged branches are deleted\" section and its diagram describe the out-of-scope cleanup feature. The brief asks for loop.md diagrams to be updated for W1.13 (the PR review check, and a note that `main` has no branch protection) and for W1.12 (the sync gate). Neither appears here. The section also hard-codes a manual fallback that tells sessions to run a delete command. That widens what the push gate allows without a decision record.",
+          "fix": "Move this section out with the cleanup feature. In this change, document only the W1.13 and W1.12 work: the PR review check, the no-branch-protection note, and the spec-sync gate. Record the new gate exception for deleting merged branches in an ADR or a work item brief before it lands."
+        }
+      ],
+      "seconds": 17.4,
+      "tokens": {
+        "input": 37561,
+        "output": 1586
+      },
+      "cost_usd": 0.06163
+    }
+  ],
+  "seconds": 31.6,
+  "tokens": {
+    "input": 62288,
+    "output": 2686
+  },
+  "cost_usd": 0.11661
+}

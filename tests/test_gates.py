@@ -508,13 +508,19 @@ def test_gate_state_not_writable(monkeypatch):
     assert hook("rm .git/bt-session-x") == 2
 
 
+def gates_record(repo, branch):
+    """The push gate's record commit on top of HEAD, as a gates push leaves it; returns the new head."""
+    rec = {"tree": review.review_tree(repo), "branch": branch, "verdict": "ship", "findings": []}
+    return gates.commit_record(rec, branch)
+
+
 def principal_repo(repo, line_for):
     """A gates branch changing tools/gates.py, merged into the integration branch with a Principal-Review line."""
     base = g(repo, "rev-parse", "HEAD")
     g(repo, "checkout", "-q", "-b", "claude/gates-w9.9")
     (repo / "tools").mkdir(exist_ok=True)
     change(repo, name="tools/gates.py", text="# v2\n", msg="W9.9: gate change")
-    gates_head = g(repo, "rev-parse", "HEAD")
+    gates_head = gates_record(repo, "claude/gates-w9.9")
     g(repo, "update-ref", "refs/remotes/origin/claude/gates-w9.9", "HEAD")
     g(repo, "checkout", "-q", "-b", review.INTEGRATION_BRANCH, base)
     (repo / "b.py").write_text("y = 1\n")
@@ -569,7 +575,7 @@ def test_evil_merge_changing_gate_file_fails(repo, capsys):
     g(repo, "checkout", "-q", "-b", "claude/gates-w9.9")
     (repo / "tools").mkdir(exist_ok=True)
     change(repo, name="tools/gates.py", text="# v2\n", msg="W9.9: gate change")
-    head = g(repo, "rev-parse", "HEAD")
+    head = gates_record(repo, "claude/gates-w9.9")
     g(repo, "update-ref", "refs/remotes/origin/claude/gates-w9.9", "HEAD")
     g(repo, "checkout", "-q", "-b", review.INTEGRATION_BRANCH, base)
     change(repo, name="b.py", text="y = 1\n", msg="W1.5: other work")
@@ -581,6 +587,43 @@ def test_evil_merge_changing_gate_file_fails(repo, capsys):
     gates.commit_record(rec, review.INTEGRATION_BRANCH)
     assert gates.ci(f"{base}..HEAD", review.INTEGRATION_BRANCH) == 1
     capsys.readouterr()
+
+
+@pytest.mark.parametrize("named", ["claude/builder-w9.9", "claude/gates-w9.9"])
+def test_forged_principal_merge_of_other_branch_fails(repo, capsys, named):
+    """A gate change made on a non-gates branch, merged with a Principal-Review line naming that branch's head,
+    is refused while the branch is on the remote and after it is deleted. A record that claims a gates branch it
+    is not on is refused too while that gates branch exists."""
+    base = g(repo, "rev-parse", "HEAD")
+    g(repo, "update-ref", "refs/remotes/origin/claude/gates-w9.9", base)
+    g(repo, "checkout", "-q", "-b", "claude/builder-w9.9")
+    (repo / "tools").mkdir(exist_ok=True)
+    change(repo, name="tools/gates.py", text="# forged\n", msg="W9.9: gate change off gates")
+    head = gates_record(repo, named)
+    g(repo, "update-ref", "refs/remotes/origin/claude/builder-w9.9", "HEAD")
+    g(repo, "checkout", "-q", "-b", review.INTEGRATION_BRANCH, base)
+    change(repo, name="b.py", text="y = 1\n", msg="W1.5: other work")
+    g(repo, "merge", "-q", "--no-ff", "claude/builder-w9.9", "-m", f"Merge\n\nPrincipal-Review: ship {head}")
+    rec = {"tree": review.review_tree(repo), "branch": review.INTEGRATION_BRANCH, "verdict": "ship", "findings": []}
+    gates.commit_record(rec, review.INTEGRATION_BRANCH)
+    assert gates.ci(f"{base}..HEAD", review.INTEGRATION_BRANCH) == 1
+    assert "Principal-Review" in capsys.readouterr().err
+    g(repo, "update-ref", "-d", "refs/remotes/origin/claude/builder-w9.9")
+    assert gates.ci(f"{base}..HEAD", review.INTEGRATION_BRANCH) == 1
+    capsys.readouterr()
+
+
+def test_reviewed_gates_merge_passes_after_branch_deleted(repo, capsys):
+    base, _ = principal_repo(repo, lambda h: f"Principal-Review: ship {h}")
+    g(repo, "update-ref", "-d", "refs/remotes/origin/claude/gates-w9.9")
+    assert gates.ci(f"{base}..HEAD", review.INTEGRATION_BRANCH) == 0
+    capsys.readouterr()
+
+
+def test_plain_head_is_not_a_reviewed_gates_head(repo):
+    change(repo, name="c.py", text="z = 1\n", msg="W9.9: plain")
+    assert gates.gates_record_branch(g(repo, "rev-parse", "HEAD")) is None
+    assert gates.gates_record_branch(gates_record(repo, "claude/gates-w9.9")) == "claude/gates-w9.9"
 
 
 # ---------- boot: a broken gates.py must not lock a gates session out ----------
@@ -663,3 +706,225 @@ def test_push_gate_and_ci_share_the_range_rule():
     import inspect
     assert "range_problems(commits, branch)" in inspect.getsource(gates.push_gate)
     assert "range_problems(commits, branch)" in inspect.getsource(gates.ci)
+
+
+# ---------- a push must have its own Bash call (309bc5a went out unreviewed) ----------
+
+ANDREI_309BC5A = ('git add -A && git commit -q -m "W1.13, W1.12: brief" && git fetch -q origin claude/modest-gates-qavxkg'
+                  ' && git merge -q origin/claude/modest-gates-qavxkg; git push -q origin claude/modest-gates-qavxkg'
+                  ' 2>&1 | tail -3; git log --oneline -3')
+
+
+@pytest.mark.parametrize("cmd", [
+    ANDREI_309BC5A,
+    'git commit -q -m "W1.5: x" && git push',
+    "git merge -q origin/x; git push",
+    "git push $(git commit -q -m 'W1.5: x')",
+    "python3 tools/x.py && git push",
+    "bash -c 'git commit -m W1.5:x; git push'",
+    "git push; git push",
+    "git pull && git push",
+    "cd /tmp && git push",
+    "git -C /tmp/other push",
+    "GIT_DIR=/tmp/x git push",
+    "env GIT_WORK_TREE=/tmp/x git push",
+])
+def test_push_not_alone_blocks_before_any_review(repo, monkeypatch, cmd):
+    ran = []
+    monkeypatch.setattr(gates, "push_gate", lambda call, t0: ran.append(1) or [])
+    monkeypatch.setattr(gates, "check_commit", lambda call: [])
+    assert hook(cmd) == 2
+    assert ran == []
+
+
+@pytest.mark.parametrize("cmd", [
+    "git push -q origin claude/builder-w1.5 2>&1 | tail -3; git log --oneline -3",
+    "git push -u origin claude/builder-w1.5",
+    "git status && git push && git log -1",
+])
+def test_push_alone_reaches_push_gate(repo, monkeypatch, cmd):
+    ran = []
+    monkeypatch.setattr(gates, "push_gate", lambda call, t0: ran.append(1) or [])
+    assert hook(cmd) == 0 and ran == [1]
+    assert hook(f"cd {repo} && {cmd}") == 0 and ran == [1, 1]
+
+
+def test_309bc5a_shape_real_repo_is_blocked_and_head_unchanged(repo, monkeypatch):
+    """The exact shape on a real repo whose HEAD is already reviewed: before the fix the gate passed on the old HEAD."""
+    monkeypatch.setattr(gates, "run_review", fake_review(["ship"]))
+    change(repo)
+    assert push(repo) == []                                  # HEAD reviewed and recorded
+    (repo / "a.py").write_text("x = 3\n")                    # new unreviewed work, to be committed in the same call
+    assert hook(ANDREI_309BC5A.replace("claude/modest-gates-qavxkg", "claude/builder-w1.5")) == 2
+
+
+def test_session_start_finds_a_shared_brief(repo, monkeypatch, capsys):
+    (repo / "requirements" / "briefs").mkdir(parents=True)
+    (repo / "requirements" / "briefs" / "W1.13-W1.12.md").write_text("# Brief W1.13, then W1.12\n")
+    g(repo, "checkout", "-q", "-b", "claude/gates-w1.13")
+    monkeypatch.setattr(gates, "install", lambda quiet=False: 0)
+    assert gates.session_start(json.dumps({"session_id": "s2"})) == 0
+    out = capsys.readouterr().out
+    assert "Brief W1.13 (requirements/briefs/W1.13-W1.12.md)" in out
+
+
+# ---------- merged branches: auto-delete selection, CI check, gated manual delete ----------
+
+INTEG = review.INTEGRATION_BRANCH
+
+
+@pytest.fixture
+def remote_repo(tmp_path, monkeypatch):
+    """A clone with a bare origin: main, the integration branch, and claude/* branches in every state."""
+    origin = tmp_path / "origin.git"
+    g(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    r = tmp_path / "work"
+    g(tmp_path, "clone", "-q", str(origin), str(r))
+    g(r, "config", "user.email", "t@example.com")
+    g(r, "config", "user.name", "t")
+    g(r, "checkout", "-q", "-b", "main")
+    (r / "a.py").write_text("x = 1\n")
+    g(r, "add", "-A")
+    g(r, "commit", "-q", "-m", "W0.1: start")
+    g(r, "push", "-q", "origin", "main")
+    g(r, "checkout", "-q", "-b", INTEG)
+    g(r, "push", "-q", "origin", INTEG)
+    g(r, "push", "-q", "origin", f"{INTEG}:claude/fresh-w2.1")             # just created: on the first-parent chain
+    for name, merge in (("claude/builder-w1.5", True), ("claude/open-w1.9", False), ("other/merged", True)):
+        g(r, "checkout", "-q", "-b", name, INTEG)
+        (r / f"{name.replace('/', '_')}.py").write_text("y = 1\n")
+        g(r, "add", "-A")
+        g(r, "commit", "-q", "-m", "W1.5: work")
+        g(r, "push", "-q", "origin", name)
+        g(r, "checkout", "-q", INTEG)
+        if merge:
+            g(r, "merge", "-q", "--no-ff", "-m", "Merge branch x", name)
+    g(r, "push", "-q", "origin", INTEG)
+    g(r, "fetch", "-q", "origin")
+    monkeypatch.setattr(gates, "ROOT", r)
+    return r
+
+
+def test_merged_branches_selection(remote_repo):
+    tip = g(remote_repo, "rev-parse", "origin/claude/builder-w1.5")
+    assert gates.merged_branches() == [("claude/builder-w1.5", tip)]   # not unmerged, just created, integ, main, other/
+
+
+def lease(repo, b):
+    return f"--force-with-lease=refs/heads/{b}:{g(repo, 'rev-parse', 'origin/' + b)}"
+
+
+def test_manual_delete_of_a_merged_branch(remote_repo):
+    cmd = f"git push {lease(remote_repo, 'claude/builder-w1.5')} origin --delete claude/builder-w1.5"
+    assert hook(cmd) == 0
+    assert "delete claude/builder-w1.5" in (remote_repo / ".git" / "bt-loop.log").read_text()
+    g(remote_repo, *cmd.split()[1:])                                   # the shape git itself accepts
+    assert "claude/builder-w1.5" not in g(remote_repo, "ls-remote", "--heads", "origin")
+
+
+def test_lease_refuses_a_branch_that_moved(remote_repo, tmp_path):
+    old = lease(remote_repo, "claude/builder-w1.5")
+    other = tmp_path / "other"                                          # a worker pushes new work after the check
+    g(tmp_path, "clone", "-q", "-b", "claude/builder-w1.5", g(remote_repo, "remote", "get-url", "origin"), str(other))
+    g(other, "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "W1.5: more")
+    g(other, "push", "-q", "origin", "claude/builder-w1.5")
+    assert hook(f"git push {old} origin --delete claude/builder-w1.5") == 2   # gate: not merged any more
+    r = subprocess.run(["git", "push", old, "origin", "--delete", "claude/builder-w1.5"], cwd=remote_repo,
+                       capture_output=True, text=True)
+    assert r.returncode != 0                                            # git: the lease refuses it too
+    assert "claude/builder-w1.5" in g(remote_repo, "ls-remote", "--heads", "origin")
+
+
+@pytest.mark.parametrize("cmd", [
+    "git push origin --delete claude/builder-w1.5",                 # no lease
+    "git push --force-with-lease=refs/heads/claude/builder-w1.5:" + "0" * 40 + " origin --delete claude/builder-w1.5",
+    "git push --force-with-lease origin --delete claude/builder-w1.5",
+    "git push origin --delete claude/open-w1.9",                    # unmerged
+    "git push origin --delete claude/fresh-w2.1",                   # just created
+    f"git push origin --delete {INTEG}",
+    "git push origin --delete main",
+    "git push origin --delete other/merged",                        # not claude/*
+    "git push origin --delete claude/builder-w1.5 claude/open-w1.9",  # one bad name refuses all
+    "git push origin --delete claude/gone",                         # not on the remote: fetch fails
+    "git push --force origin --delete claude/builder-w1.5",
+    "git push other --delete claude/builder-w1.5",
+    "git push origin :claude/builder-w1.5",
+    "git fetch -q origin && git push origin --delete claude/builder-w1.5",   # not alone
+])
+def test_manual_delete_refused(remote_repo, cmd):
+    for b in ("claude/open-w1.9", "claude/fresh-w2.1"):         # a true lease, so only the merge rule refuses
+        if cmd == f"git push origin --delete {b}":
+            cmd = f"git push {lease(remote_repo, b)} origin --delete {b}"
+    assert hook(cmd) == 2
+    log = remote_repo / ".git" / "bt-loop.log"
+    assert not log.exists() or "delete" not in log.read_text()
+
+
+def test_check_fails_while_a_merged_branch_is_left(remote_repo, capsys):
+    assert gates.main(["merged-branches", "--check"]) == 1
+    assert "claude/builder-w1.5 " in capsys.readouterr().out
+    g(remote_repo, "push", "-q", "origin", "--delete", "claude/builder-w1.5")
+    g(remote_repo, "fetch", "-q", "--prune", "origin")
+    assert gates.main(["merged-branches", "--check"]) == 0
+
+
+def test_ci_passes_a_reviewed_gates_merge_after_the_branch_is_deleted(remote_repo, monkeypatch):
+    """The principal engineer's case: cleanup deletes claude/gates-* after the merge; a CI re-run must still pass."""
+    r = remote_repo
+    g(r, "checkout", "-q", "-b", "claude/gates-w9.9", INTEG)
+    (r / "tools").mkdir(exist_ok=True)
+    (r / "tools" / "gates.py").write_text("# gate change\n")
+    g(r, "add", "-A")
+    g(r, "commit", "-q", "-m", "W9.9: gate change")
+    head = gates_record(r, "claude/gates-w9.9")                        # the pushed head is the push gate's record
+    g(r, "push", "-q", "origin", "claude/gates-w9.9")
+    g(r, "checkout", "-q", INTEG)
+    g(r, "merge", "-q", "--no-ff", "-m", f"Merge branch 'claude/gates-w9.9'\n\nPrincipal-Review: ship {head}",
+      "claude/gates-w9.9")
+    g(r, "fetch", "-q", "origin")
+    real = gates.record_for                                             # no record for the merge itself: say ship
+    monkeypatch.setattr(gates, "record_for", lambda tree, head="HEAD": real(tree, head) or {"verdict": "ship"})
+    assert gates.ci("HEAD~1..HEAD", INTEG) == 0
+    g(r, "push", "-q", "origin", "--delete", "claude/gates-w9.9")
+    g(r, "fetch", "-q", "--prune", "origin")
+    g(r, "branch", "-q", "-D", "claude/gates-w9.9")
+    assert gates.ci("HEAD~1..HEAD", INTEG) == 0                         # still passes: trusts the reviewed head
+    g(r, "commit", "-q", "--amend", "-m", "Merge branch 'claude/gates-w9.9'")   # no Principal-Review line
+    assert gates.ci("HEAD~1..HEAD", INTEG) == 1
+
+
+def test_ci_workflow_cleans_up_then_checks():
+    yaml = pytest.importorskip("yaml")
+    wf = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text())
+    clean, test = wf["jobs"]["cleanup"], wf["jobs"]["test"]
+    assert wf["permissions"] == {"contents": "read"} and clean["permissions"] == {"contents": "write"}
+    assert f"refs/heads/{INTEG}" in clean["if"] and "push" in clean["if"]
+    assert "gates.py merged-branches" in clean["steps"][1]["run"] and "GITHUB_STEP_SUMMARY" in clean["steps"][1]["run"]
+    assert clean["needs"] == "test" and clean["if"].startswith("success()") and "needs" not in test
+    steps = [st.get("run", "") for st in clean["steps"]]
+    assert "--force-with-lease=" in steps[1] and "skipped" in steps[1]
+    assert "--prune" in steps[2] and "merged-branches --check" in steps[2]
+
+
+# ---------- record commits are signed when this environment signs commits ----------
+
+@pytest.mark.parametrize("signing", [True, False])
+def test_record_commit_signed_like_git_commit(repo, tmp_path, signing):
+    if signing:                                    # a stand-in ssh signer: git calls it as `-Y sign ... <file>`
+        signer = tmp_path / "fake-ssh-keygen"
+        signer.write_text('#!/bin/sh\nfor f; do :; done\nprintf -- "-----BEGIN SSH SIGNATURE-----\\nZmFrZQ==\\n'
+                          '-----END SSH SIGNATURE-----\\n" > "$f.sig"\n')
+        signer.chmod(0o755)
+        (tmp_path / "k.pub").write_text("ssh-ed25519 AAAA test\n")
+        g(repo, "config", "gpg.format", "ssh")
+        g(repo, "config", "gpg.ssh.program", str(signer))
+        g(repo, "config", "user.signingkey", str(tmp_path / "k.pub"))
+        g(repo, "config", "commit.gpgsign", "true")
+    else:
+        g(repo, "config", "commit.gpgsign", "false")
+    change(repo)
+    new = gates.commit_record({"tree": review.review_tree(repo), "verdict": "ship", "findings": []},
+                              "claude/builder-w1.5")
+    raw = g(repo, "cat-file", "-p", new)
+    assert ("gpgsig " in raw) is signing
+    assert "committer t <t@example.com>" in raw                      # the committer comes from git config
