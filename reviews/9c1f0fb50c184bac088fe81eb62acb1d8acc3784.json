@@ -1,0 +1,61 @@
+{
+  "tree": "9c1f0fb50c184bac088fe81eb62acb1d8acc3784",
+  "head": "e50c12eeed19a2e0a9107d4717d9d4fb25ad2d72",
+  "base": "e5c77b295c53c4d36e4d031462534e82a05c824e",
+  "branch": "claude/builder-w1.5",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T16:40:55Z",
+  "verdict": "ship",
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_draft_takeoff.py",
+        "tests/test_review_stdlib.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.1,
+      "tokens": {
+        "input": 110076,
+        "output": 2673
+      },
+      "cost_usd": 0.00646
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft-takeoff.md",
+        "plugin/README.md",
+        "plugin/skills/draft-takeoff/SKILL.md",
+        "plugin/skills/review-check/run_check.py",
+        "plugin/skills/review-check/takeoff/views.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.2,
+      "tokens": {
+        "input": 90643,
+        "output": 1277
+      },
+      "cost_usd": 0.08559
+    }
+  ],
+  "seconds": 32.3,
+  "tokens": {
+    "input": 200719,
+    "output": 3950
+  },
+  "cost_usd": 0.09205
+}
