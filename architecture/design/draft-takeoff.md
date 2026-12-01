@@ -36,6 +36,9 @@ flowchart TB
 - Two rules from the first source check (W1.19): cite every drawing a figure comes from (`also` beside the main
   drawing); and when two drawings show the same thing differently, even by eye on a do-not-scale sheet, rate
   consistency `partial` or `missing` and ask a question. The scaled figure is never a quantity.
+- W1.20: when written figures give an area or length but the build-up or finish is not stated, the line is still
+  written, basis `dimensioned`, "build-up not shown", with a question for the specification. Only a quantity
+  that needs a missing dimension is `assumed`. A section that applies gets every line the figures support.
 - `run_check.py FOLDER --views` writes `review.md` and `review.csv` only when the check passes.
 
 ## Basis, and what it allows
