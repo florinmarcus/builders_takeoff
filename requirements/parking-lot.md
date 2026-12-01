@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P39. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P41. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -38,3 +38,5 @@ Shortcuts and open gaps. Next free: P39. IDs are never reused. Remove a row when
 | P36 | specs | Docs waivers are logged (`.git/bt-loop.log`, CI job log) but not counted in a weekly report; there is no weekly report yet. | Count `docs waiver` lines when the weekly report is built. |
 | P37 | specs | The drift check reads `architecture/flows.md` at HEAD, so a push that deletes a row and changes that row's code path is not checked for it (principal engineer, W1.12). The deleted row shows in the diff for the review. | Also read the map at the base and check each path against both maps. |
 | P38 | specs | A `.src.sha256` can be updated by hand without rendering again: the hash proves which source the file names, not that the picture was made from it (principal engineer, W1.12). | Render in CI and compare, or record the renderer's output hash next to the source hash. |
+| P39 | gates | The merge gate (W1.22) checks the PR, then the merge runs: without `-f sha=<head>`, a commit pushed in between could be merged unchecked. | Make `-f sha=` required once ADR 0011's command is amended. |
+| P40 | gates | After ADR 0011 deletes the integration branch, `review.INTEGRATION_BRANCH` still names `claude/modest-gates-qavxkg`: the next batch must recreate it from `main` under that name. | New ADR: name the integration branch per batch, or work from `main`. |
