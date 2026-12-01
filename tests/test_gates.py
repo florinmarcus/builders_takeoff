@@ -613,11 +613,34 @@ def test_forged_principal_merge_of_other_branch_fails(repo, capsys, named):
     capsys.readouterr()
 
 
-def test_reviewed_gates_merge_passes_after_branch_deleted(repo, capsys):
+def test_reviewed_gates_merge_after_branch_deleted(repo, capsys):
+    """Branch gone: the merge counts once it is on origin/<integration>, for a later range (a PR into main); the
+    integration range that holds the merge itself fails closed (the cleanup runs only after its CI passed)."""
     base, _ = principal_repo(repo, lambda h: f"Principal-Review: ship {h}")
     g(repo, "update-ref", "-d", "refs/remotes/origin/claude/gates-w9.9")
-    assert gates.ci(f"{base}..HEAD", review.INTEGRATION_BRANCH) == 0
+    assert gates.ci(f"{base}..HEAD", "main") == 1                       # merge not on origin/<integration> yet
+    g(repo, "update-ref", f"refs/remotes/origin/{review.INTEGRATION_BRANCH}", "HEAD")
+    assert gates.ci(f"{base}..HEAD", "main") == 0
+    assert gates.ci(f"{base}..HEAD", review.INTEGRATION_BRANCH) == 1
     capsys.readouterr()
+
+
+def test_record_naming_an_invented_gates_branch_fails(repo, capsys):
+    """A record that names a claude/gates-* branch that never existed, with no earlier reviewed merge, never counts."""
+    base = g(repo, "rev-parse", "HEAD")
+    g(repo, "checkout", "-q", "-b", "claude/builder-w9.9")
+    (repo / "tools").mkdir(exist_ok=True)
+    change(repo, name="tools/gates.py", text="# forged\n", msg="W9.9: gate change off gates")
+    head = gates_record(repo, "claude/gates-invented")
+    g(repo, "checkout", "-q", "-b", review.INTEGRATION_BRANCH, base)
+    change(repo, name="b.py", text="y = 1\n", msg="W1.5: other work")
+    g(repo, "merge", "-q", "--no-ff", "claude/builder-w9.9", "-m", f"Merge\n\nPrincipal-Review: ship {head}")
+    rec = {"tree": review.review_tree(repo), "branch": review.INTEGRATION_BRANCH, "verdict": "ship", "findings": []}
+    gates.commit_record(rec, review.INTEGRATION_BRANCH)
+    assert gates.ci(f"{base}..HEAD", review.INTEGRATION_BRANCH) == 1
+    g(repo, "update-ref", f"refs/remotes/origin/{review.INTEGRATION_BRANCH}", "HEAD")   # pushed past the gate
+    assert gates.ci(f"{base}..HEAD", review.INTEGRATION_BRANCH) == 1                    # CI still refuses it
+    assert "Principal-Review" in capsys.readouterr().err
 
 
 def test_plain_head_is_not_a_reviewed_gates_head(repo):
@@ -868,8 +891,9 @@ def test_check_fails_while_a_merged_branch_is_left(remote_repo, capsys):
     assert gates.main(["merged-branches", "--check"]) == 0
 
 
-def test_ci_passes_a_reviewed_gates_merge_after_the_branch_is_deleted(remote_repo, monkeypatch):
-    """The principal engineer's case: cleanup deletes claude/gates-* after the merge; a CI re-run must still pass."""
+def test_ci_reviewed_gates_merge_after_the_branch_is_deleted(remote_repo, monkeypatch):
+    """Cleanup deletes claude/gates-* after the merge (only after CI passed). Then the merge counts for later
+    ranges such as a PR into main; a re-run of the same integration range fails closed (W1.13b, Andrei)."""
     r = remote_repo
     g(r, "checkout", "-q", "-b", "claude/gates-w9.9", INTEG)
     (r / "tools").mkdir(exist_ok=True)
@@ -888,9 +912,13 @@ def test_ci_passes_a_reviewed_gates_merge_after_the_branch_is_deleted(remote_rep
     g(r, "push", "-q", "origin", "--delete", "claude/gates-w9.9")
     g(r, "fetch", "-q", "--prune", "origin")
     g(r, "branch", "-q", "-D", "claude/gates-w9.9")
-    assert gates.ci("HEAD~1..HEAD", INTEG) == 0                         # still passes: trusts the reviewed head
+    assert gates.ci("HEAD~1..HEAD", INTEG) == 1                         # fail closed: no branch, no earlier merge
+    g(r, "push", "-q", "origin", INTEG)
+    g(r, "fetch", "-q", "origin")
+    assert gates.ci("HEAD~1..HEAD", INTEG) == 1                         # the merge being checked is not "earlier"
+    assert gates.ci("HEAD~1..HEAD", "main") == 0                        # a PR into main: merge already on INTEG
     g(r, "commit", "-q", "--amend", "-m", "Merge branch 'claude/gates-w9.9'")   # no Principal-Review line
-    assert gates.ci("HEAD~1..HEAD", INTEG) == 1
+    assert gates.ci("HEAD~1..HEAD", "main") == 1
 
 
 def test_ci_workflow_cleans_up_then_checks():

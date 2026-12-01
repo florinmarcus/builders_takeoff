@@ -92,8 +92,10 @@ flowchart LR
   Cleanup runs only after the tests pass, so the gates check still sees a merged `claude/gates-*` branch. The
   gates-merge rule: `<sha>` in `Principal-Review: ship <sha>` is the merge's second parent, and it must be a push-gate
   record commit whose `reviews/<tree>.json` names a `claude/gates-*` branch. While that branch is on the remote, it
-  must hold the gate commits; after the delete, the record is enough, so a re-run still passes. A forged merge of
-  another branch fails. Never deleted: the integration branch, `main`, branches outside `claude/`,
+  must hold the gate commits. After the delete, the head counts only if an earlier `Principal-Review` merge already
+  on the integration branch merged it (so a pull request into `main` passes). Fails closed: a record naming an
+  invented or deleted branch with no earlier merge fails, and so does a re-run of the very integration push that
+  holds the merge, once its branch is gone. A forged merge of another branch fails. Never deleted: the integration branch, `main`, branches outside `claude/`,
   unmerged branches, and a branch whose tip is on the integration branch's first-parent chain (just created, no
   work yet). Each delete carries a lease on the tip that was checked: if a worker pushed new work since, git
   refuses and the job skips it. Fallback by hand, in its own Bash call:
@@ -112,7 +114,33 @@ flowchart LR
   `Principal-Review: ship <sha>`, where `<sha>` is the merge's second parent: the gates head the principal engineer
   reviewed. The merge must not change gate files itself. A later gates commit needs a new review.
   The push gate applies the same rule (one function, `range_problems`), so a reviewed merge can be pushed. Fetch
-  the gates branch first (`git fetch origin claude/gates-<item>`).
+  the gates branch first (`git fetch origin claude/gates-<item>`). A pinned `actionlint` job checks the workflows.
+- **Claude review of pull requests into `main`** (`.github/workflows/claude-review.yml`,
+  [ADR 0010](../../decisions/0010-ci-review-with-the-cli.md)): the last gate, on GitHub, where no session can
+  touch it.
+
+```mermaid
+flowchart LR
+    pr["Pull request into main<br/>(opened, new commits)"] --> co["Two checkouts: main at the PR base<br/>(trusted code), PR head (data)"]
+    co --> bs{"main has<br/>tools/review.py?"}
+    bs -- no --> red
+    bs -- yes --> cli["Install from main's pyproject;<br/>Claude Code CLI, exact version"]
+    cli --> rv["main's review.py --ci --repo pr<br/>(diff PR base..PR head)"]
+    rv --> sum["Verdict JSON and cost<br/>in the check summary"]
+    rv --> com["One PR comment,<br/>updated each run"]
+    rv -- "fix first, unavailable,<br/>too big, crash" --> red["check fails"]
+    red --> fl["Florin does not merge"]
+```
+
+  Same rubrics, system prompt, read-only tools and model rule as the push gate. **Trusted code on untrusted
+  data**: the step that holds the secret `CLAUDE_CODE_OAUTH_TOKEN` runs main's `tools/review.py`, with main's
+  prompts and rubrics, pointed at the PR head checkout; nothing from the PR head runs there, so a PR that edits
+  `review.py` cannot print `ship` or read the token. The CLI loads no project settings or MCP servers from the PR
+  (`--setting-sources user --strict-mcp-config`); the PR's files, `CLAUDE.md` included, are data the reviewer
+  reads. **Bootstrap**: main has no `tools/review.py` yet, so the check fails closed with "reviewer not on main
+  yet: first merge is Florin's manual review". A change to the reviewer takes effect on PRs only after it is on
+  main. Permissions `contents: read`, `pull-requests: write`. `main` has **no branch
+  protection** (no paid plan), so GitHub does not stop a merge: Florin does not merge a red check.
 
 ## When a gate is broken
 
