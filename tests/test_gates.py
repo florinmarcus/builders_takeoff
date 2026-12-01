@@ -284,6 +284,21 @@ def test_push_ship_commits_record_and_caches(repo, monkeypatch):
     assert push(repo) == [] and calls == ["ship"]                           # cached by tree: no second review
 
 
+def test_push_uses_by_hand_review_of_same_tree(repo, monkeypatch):
+    calls, ran = [], []
+    monkeypatch.setattr(gates, "run_review", fake_review(["ship"], calls))
+    monkeypatch.setattr(gates, "run_pytest", lambda cwd, timeout: ran.append(1))
+    change(repo)
+    rec = fake_review(["ship"])(repo, "claude/builder-w1.5", "HEAD~1", 10)
+    review.save_cached(repo, rec)
+    assert push(repo) == [] and calls == [] and ran == [1]                  # pytest still runs; no second review
+    assert gates.record_for(review.review_tree(repo))["verdict"] == "ship"
+    change(repo, text="x = 9\n")
+    review.save_cached(repo, fake_review(["fix first"])(repo, "claude/builder-w1.5", "HEAD~1", 10))
+    assert "fix first" in push(repo)[0] and calls == []
+    assert gates.record_for(review.review_tree(repo))["verdict"] == "fix first"   # it counts toward the cap
+
+
 def test_push_pytest_fail_blocks(repo, monkeypatch):
     monkeypatch.setattr(gates, "run_pytest", lambda cwd, timeout: "pytest failed: 1 failed")
     change(repo)

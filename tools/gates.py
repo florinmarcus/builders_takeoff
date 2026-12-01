@@ -746,7 +746,7 @@ def run_review(cwd: Path, branch: str, base: str, timeout: float) -> dict:
     """tools/review.py in the worktree, as a child process with a hard timeout. Any failure is 'unavailable'."""
     try:
         r = subprocess.run([sys.executable, str(ROOT / "tools" / "review.py"), "--repo", str(cwd), "--branch",
-                            branch, "--base", base, "--time-limit", str(max(int(timeout) - 15, 1))],
+                            branch, "--base", base, "--time-limit", str(max(int(timeout) - 15, 1)), "--no-save"],
                            capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return {"verdict": "unavailable", "reason": f"review.py took longer than {int(timeout)} s"}
@@ -757,6 +757,17 @@ def run_review(cwd: Path, branch: str, base: str, timeout: float) -> dict:
     except ValueError:
         return {"verdict": "unavailable", "reason": f"review.py exit {r.returncode}: {r.stderr.strip()[-300:]}"}
     return rec
+
+
+def load_cached(tree: str) -> dict | None:
+    """A record review.py saved in .git/bt-reviews/ for this tree: ship, skipped or fix first only."""
+    p = git_dir() / "bt-reviews" / f"{tree}.json"
+    try:
+        rec = json.loads(p.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+    ok = isinstance(rec, dict) and rec.get("tree") == tree and rec.get("verdict") in ("ship", "skipped", "fix first")
+    return rec if ok else None
 
 
 def findings_text(rec: dict) -> str:
@@ -779,19 +790,15 @@ def push_gate(call: Call, t0: float) -> list[str]:
         return probs
     tree = review.review_tree(ROOT)
     rec = record_for(tree)
-    if rec is None:
-        cached = git_dir() / "bt-reviews" / f"{tree}.json"
-        if cached.is_file():
-            rec = json.loads(cached.read_text())
-            if rec.get("verdict") in PASS_VERDICTS + ("fix first",):
-                commit_record(rec, branch)
-            else:
-                rec = None
-    if rec is not None:
+    if rec is not None:                                 # committed by an earlier push: pytest and review ran
         if rec.get("verdict") in PASS_VERDICTS:
             return []
         if rec.get("verdict") == "fix first":
             return [f"review said 'fix first' for this tree. Fix these, commit, push again:\n{findings_text(rec)}"]
+    cached = load_cached(tree)                          # a by-hand tools/review.py run of this same tree
+    if cached is not None and cached.get("verdict") == "fix first":
+        commit_record(cached, branch)
+        return [f"review said 'fix first' for this tree. Fix these, commit, push again:\n{findings_text(cached)}"]
     wt = Path(tempfile.mkdtemp(prefix="bt-push-"))
     try:
         _git("worktree", "add", "--detach", str(wt), "HEAD", check=True)
@@ -799,9 +806,12 @@ def push_gate(call: Call, t0: float) -> list[str]:
         if (r := run_pytest(wt, min(PYTEST_TIMEOUT, left - 30))):
             return [r]
         left = PUSH_DEADLINE - (time.monotonic() - t0)
-        if left < 30:
+        if cached is not None:
+            rec = cached
+        elif left < 30:
             return ["no time left for the review: push again (pytest results are not cached)"]
-        rec = run_review(wt, branch, base, min(REVIEW_TIMEOUT, left - 10))
+        else:
+            rec = run_review(wt, branch, base, min(REVIEW_TIMEOUT, left - 10))
     finally:
         _git("worktree", "remove", "--force", str(wt))
         shutil.rmtree(wt, ignore_errors=True)

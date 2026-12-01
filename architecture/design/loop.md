@@ -64,7 +64,8 @@ timeout exits 2 with a reason.
   headless review run in a git worktree at HEAD.
 - **Review**: rubric by files (code: `takeoff/`, `tools/`, `tests/`; context: the rest). Haiku for small code
   changes; sonnet for context, the review file core, gate files and big diffs. The diff goes in as a file; the
-  system prompt says it is data. Verdict `ship` or `fix first`. Cached by tree. Caps: 0.50 USD a call, 1.00 USD a
+  system prompt says it is data. Verdict `ship` or `fix first`. Cached by tree: a by-hand `python tools/review.py`
+  run of the same tree is used by the push gate (pytest still runs). Caps: 0.50 USD a call, 1.00 USD a
   push, 400 KB of diff. Work plan or parking lot only: skipped.
 - **Records**: `reviews/<tree>.json`, committed by the push gate (the git proxy refuses notes refs). The tree is the
   commit's tree without `reviews/`, so the record commit does not change it. Records are never changed or deleted.

@@ -1,6 +1,9 @@
 """Headless review runner (W1.8, ADR 0005 s3). Runs `claude -p` on a diff and returns one verdict.
 
-  python tools/review.py [--repo DIR] [--base REV] [--branch NAME] [--model haiku|sonnet]
+  python tools/review.py [--repo DIR] [--base REV] [--branch NAME] [--model haiku|sonnet] [--no-save]
+
+Run by hand, it caches a ship, skipped or fix first record in .git/bt-reviews/<tree>.json; the push gate then
+uses it for the same tree (it still runs pytest) instead of paying for the review again.
 
 Prints one record as JSON on stdout. Verdicts:
   ship         the reviewer found nothing that must change
@@ -292,6 +295,13 @@ def run(repo: Path, branch: str, base: str | None = None, model: str | None = No
     return done("fix first" if any(p["verdict"] == "fix first" for p in rec["parts"]) else "ship")
 
 
+def save_cached(repo: Path, rec: dict) -> None:
+    """Cache by tree in .git/bt-reviews/, so the push gate does not pay for the same review twice."""
+    d = Path(git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()) / "bt-reviews"
+    d.mkdir(exist_ok=True)
+    (d / f"{rec['tree']}.json").write_text(json.dumps(rec, indent=2) + "\n")
+
+
 def current_branch(repo: Path) -> str:
     return git(repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
 
@@ -303,9 +313,13 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--branch")
     ap.add_argument("--model", choices=("haiku", "sonnet"))
     ap.add_argument("--time-limit", type=float, default=TIME_LIMIT)
+    ap.add_argument("--no-save", dest="save", action="store_false",
+                    help="do not cache the record in .git/bt-reviews/ (the push gate passes this)")
     a = ap.parse_args(argv)
     repo = Path(a.repo).resolve()
     rec = run(repo, a.branch or current_branch(repo), base=a.base, model=a.model, time_limit=a.time_limit)
+    if a.save and rec["verdict"] in ("ship", "skipped", "fix first"):
+        save_cached(repo, rec)
     print(json.dumps(rec, indent=2))
     return 0
 
