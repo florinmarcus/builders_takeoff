@@ -170,6 +170,8 @@ flowchart LR
   naming a doc that is not there blocks. Paths not in the map are not checked.
 - One function, `sync_problems` in `tools/gates.py`, in the push gate and in `gates.py ci`, so they agree. Whether
   the code still matches the diagram is a judgement: the review rubric (doc drift), not this gate.
+- Fails closed: any git failure (an unknown base or head, a crash, a timeout) blocks with
+  "sync gate could not read git". Only a map or picture that is really not in the commit counts as absent.
 
 ## When a gate is broken
 

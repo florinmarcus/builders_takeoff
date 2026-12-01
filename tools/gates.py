@@ -852,15 +852,23 @@ def docs_for(path: str, rows: list[tuple[str, str]]) -> list[str]:
 
 
 def _blob(commit: str, path: str) -> bytes | None:
+    """The file at commit, or None only when the path is not in that commit. Any other git failure (a bad commit,
+    a crash) raises RuntimeError, so the sync gate fails closed."""
     r = subprocess.run(["git", "show", f"{commit}:{path}"], cwd=ROOT, capture_output=True, timeout=60)
-    return r.stdout if r.returncode == 0 else None
+    if r.returncode == 0:
+        return r.stdout
+    if _rc("cat-file", "-e", f"{commit}^{{commit}}") != 0:
+        raise RuntimeError(f"no commit {commit}")
+    if _rc("cat-file", "-e", f"{commit}:{path}") != 0:
+        return None
+    raise RuntimeError(f"git show {commit}:{path} failed: {r.stderr.decode(errors='replace').strip()[:200]}")
 
 
 def picture_problems(head: str) -> list[str]:
     """Each picture in architecture/img/ has <name>.src.sha256: '<sha256>  <diagram source path>', and the hash
     matches the source at head. Hashes only: the gate never renders."""
     import hashlib
-    files = _git("ls-tree", "-r", "--name-only", head, IMG_DIR).splitlines()
+    files = _git("ls-tree", "-r", "--name-only", head, IMG_DIR, check=True).splitlines()
     have = set(files)
     probs = []
     for f in files:
@@ -892,16 +900,16 @@ def drift_problems(base: str, head: str, commits: list[str]) -> tuple[list[str],
         return [], []
     probs = [f"{FLOW_MAP}: {d} (row {p}) is not in the commit" for p, d in rows if _blob(head, d) is None]
     mb = base if base == EMPTY_TREE else (_git("merge-base", base, head).strip() or base)   # a PR base moves on
-    changed = set(_git("diff", "--name-only", "--no-renames", mb, head).splitlines())
+    changed = set(_git("diff", "--name-only", "--no-renames", mb, head, check=True).splitlines())
     missing = {p: ds for p in sorted(changed) if (ds := docs_for(p, rows)) and not changed.intersection(ds)}
     waivers = []
     for c in commits:
-        m = WAIVER_RE.search(_git("log", "-1", "--format=%B", c))
+        m = WAIVER_RE.search(_git("log", "-1", "--format=%B", c, check=True))
         if not m or not missing:
             continue
-        parents = _git("log", "-1", "--format=%P", c).split()
+        parents = _git("log", "-1", "--format=%P", c, check=True).split()
         touched = set(_git("diff-tree", "-r", "--no-renames", "--name-only", "--no-commit-id",
-                           parents[0] if parents else EMPTY_TREE, c).splitlines())
+                           parents[0] if parents else EMPTY_TREE, c, check=True).splitlines())
         for p in sorted(touched.intersection(missing)):
             waivers.append(f"{c[:9]} {p}: {m.group(0)}")
             del missing[p]
@@ -912,11 +920,15 @@ def drift_problems(base: str, head: str, commits: list[str]) -> tuple[list[str],
 
 def sync_problems(base: str, head: str, commits: list[str]) -> list[str]:
     """The sync gate, the same in the push gate and CI: picture hashes, then drift. Waivers are logged."""
-    probs, waivers = drift_problems(base, head, commits)
+    try:
+        probs, waivers = drift_problems(base, head, commits)
+        probs = picture_problems(head) + probs
+    except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:
+        return [f"sync gate could not read git: {e}"]
     for w in waivers:
         _log(f"docs waiver: {w}")
         print(f"docs waiver (logged): {w}", file=sys.stderr)
-    return picture_problems(head) + probs
+    return probs
 
 
 BRANCH_NAME = re.compile(r"^claude/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
