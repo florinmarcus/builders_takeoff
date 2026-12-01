@@ -1,0 +1,261 @@
+"""W1.5a: the review file check uses the standard library only (ADR 0006), and runs from the plugin.
+
+The schema file stays the contract. `takeoff.schema` reads it with plain code. The table below says, for every bad
+case, whether the schema rejects it; the plain code must agree, and so must `jsonschema` when it happens to be
+installed (it is no longer a dependency).
+"""
+import copy
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+import pytest
+
+from takeoff.review import SCHEMA, load, validate
+from takeoff.schema import KEYWORDS, schema_problems
+
+ROOT = Path(__file__).resolve().parents[1]
+EX = ROOT / "examples" / "rear-extension"
+KIT = ROOT / "plugin" / "skills" / "review-check"
+
+
+def _line(doc, ref):
+    return next(ln for s in doc["sections"] for ln in s["lines"] if ln["ref"] == ref)
+
+
+def _section(doc, sid):
+    return next(s for s in doc["sections"] if s["id"] == sid)
+
+
+def _set(path_fn, value):
+    def mut(doc):
+        obj, key = path_fn(doc)
+        obj[key] = value
+    return mut
+
+
+def _del(path_fn):
+    def mut(doc):
+        obj, key = path_fn(doc)
+        del obj[key]
+    return mut
+
+
+def _na_with_line(doc):
+    _section(doc, "fittings")["lines"].append(copy.deepcopy(_line(doc, "8.1")) | {"ref": "13.1"})
+
+
+def _swap_sections(doc):
+    doc["sections"][0], doc["sections"][1] = doc["sections"][1], doc["sections"][0]
+
+
+def _drop_questions(pred):
+    def mut(doc):
+        doc["questions"] = [q for q in doc["questions"] if not pred(q)]
+    return mut
+
+
+# (name, version file, mutation, schema rejects it, text the problems must contain)
+CASES = [
+    # the schema rejects these
+    ("unit not in list", 1, _set(lambda d: (_line(d, "5.1"), "unit"), "sq m"), True, "sq m"),
+    ("how measured missing", 1, _del(lambda d: (_line(d, "4.1")["source"], "how_measured")), True, "how_measured"),
+    ("not applicable, no reason", 1, _del(lambda d: (_section(d, "fittings"), "reason")), True, "reason"),
+    ("not applicable, has a line", 1, _na_with_line, True, "lines"),
+    ("confidence dimension missing", 1,
+     _del(lambda d: (_section(d, "roof")["confidence"], "consistency")), True, "consistency"),
+    ("confidence level not a word", 1,
+     _set(lambda d: (_section(d, "roof")["confidence"]["drawings"], "level"), "73%"), True, "73%"),
+    ("applies, no confidence", 1, _del(lambda d: (_section(d, "roof"), "confidence")), True, "confidence"),
+    ("extra top field", 1, _set(lambda d: (d, "price"), 1000), True, "price"),
+    ("extra line field", 1, _set(lambda d: (_line(d, "5.1"), "rate"), 45), True, "rate"),
+    ("wrong schema name", 1, _set(lambda d: (d, "schema"), "review.v9"), True, "schema"),
+    ("version 0", 1, _set(lambda d: (d, "version"), 0), True, "version"),
+    ("version as text", 1, _set(lambda d: (d, "version"), "1"), True, "version"),
+    ("version 1.5", 1, _set(lambda d: (d, "version"), 1.5), True, "version"),
+    ("made by step3", 1, _set(lambda d: (d, "made_by"), "step3"), True, "made_by"),
+    ("date not a date", 1, _set(lambda d: (d, "saved_at"), "1 December"), True, "saved_at"),
+    ("quantity true", 1, _set(lambda d: (_line(d, "5.1"), "quantity"), True), True, "quantity"),
+    ("quantity negative", 1, _set(lambda d: (_line(d, "5.1"), "quantity"), -1), True, "quantity"),
+    ("quantity as text", 1, _set(lambda d: (_line(d, "5.1"), "quantity"), "12"), True, "quantity"),
+    ("ref bad pattern", 1, _set(lambda d: (_line(d, "5.1"), "ref"), "A.1"), True, "ref"),
+    ("drawing id bad pattern", 1, _set(lambda d: (d["header"]["drawings"][0], "id"), "X1"), True, "id"),
+    ("no drawings", 1, _set(lambda d: (d["header"], "drawings"), []), True, "drawings"),
+    ("14 sections", 1, lambda d: d["sections"].pop(), True, "sections"),
+    ("unknown section id", 1, _set(lambda d: (d["sections"][5], "id"), "loft"), True, "loft"),
+    ("empty description", 1, _set(lambda d: (_line(d, "5.1"), "description"), ""), True, "description"),
+    ("page 0", 1, _set(lambda d: (_line(d, "5.1")["source"], "page"), 0), True, "page"),
+    ("page 1.5", 1, _set(lambda d: (_line(d, "5.1")["source"], "page"), 1.5), True, "page"),
+    ("bad NRM code", 1, _set(lambda d: (_line(d, "5.1"), "nrm1_code"), "two.one"), True, "nrm1_code"),
+    ("job id empty", 1, _set(lambda d: (d["header"]["job"], "id"), ""), True, "id"),
+    ("sections not a list", 1, _set(lambda d: (d, "sections"), {}), True, "sections"),
+    ("question id bad pattern", 1, _set(lambda d: (d["questions"][0], "id"), "question 1"), True, "id"),
+    ("change in version 1", 2,
+     _set(lambda d: (_line(d, "3.1")["changes"][0], "version"), 1), True, "version"),
+    ("change field unknown", 2,
+     _set(lambda d: (_line(d, "3.1")["changes"][0], "field"), "rate"), True, "rate"),
+    ("answer in version 1", 2,
+     _set(lambda d: (d["questions"][0]["answers"][0], "version"), 1), True, "version"),
+    # the schema accepts these; the rules in plain code catch them
+    ("sections out of order", 1, _swap_sections, False, "build order"),
+    ("applies, no lines, no question", 1,
+     _drop_questions(lambda q: q["section"] == "external_works"), False, "no lines"),
+    ("drawing not in header", 1, _set(lambda d: (_line(d, "5.1")["source"], "drawing"), "D9"), False,
+     "drawing from the header"),
+    ("page missing", 1, _del(lambda d: (_line(d, "5.1")["source"], "page")), False, "page"),
+    ("guess without question", 1, _drop_questions(lambda q: q.get("line_ref") == "10.2"), False, "a guess"),
+    ("scaled from unchecked drawing", 1,
+     _set(lambda d: (_line(d, "7.3")["source"], "basis"), "scaled"), False, "scale is not checked"),
+    ("ref used twice", 1, _set(lambda d: (_line(d, "8.2"), "ref"), "8.1"), False, "used twice"),
+    ("ref in wrong section", 1, _set(lambda d: (_line(d, "8.2"), "ref"), "9.1"), False, "section number 8"),
+    ("question to no line", 1, _set(lambda d: (d["questions"][0], "line_ref"), "2.9"), False, "does not exist"),
+    ("version 1 by step2", 1, _set(lambda d: (d, "made_by"), "step2"), False, "made by step1"),
+    ("change was wrong", 2,
+     lambda d: next(c for c in _line(d, "3.1")["changes"] if c["field"] == "quantity").__setitem__("was", 7.0),
+     False, "was 7.0, but it was 6.96"),
+    ("change now wrong type", 2,
+     lambda d: next(c for c in _line(d, "3.1")["changes"] if c["field"] == "quantity").__setitem__("now", "lots"),
+     False, "quantity must be a number"),
+]
+
+
+def _bad(version, mutate):
+    doc = load(EX / f"review.v{version}.json")
+    mutate(doc)
+    return doc
+
+
+@pytest.mark.parametrize("version", [1, 2])
+def test_examples_pass_the_schema(version):
+    assert schema_problems(load(EX / f"review.v{version}.json"), SCHEMA) == []
+
+
+@pytest.mark.parametrize("name,version,mutate,schema_rejects,text", CASES, ids=[c[0] for c in CASES])
+def test_bad_case(name, version, mutate, schema_rejects, text):
+    doc = _bad(version, mutate)
+    assert bool(schema_problems(doc, SCHEMA)) == schema_rejects, schema_problems(doc, SCHEMA)
+    problems = validate(doc)
+    assert any(text in p for p in problems), problems
+
+
+@pytest.mark.parametrize("name,version,mutate,schema_rejects,text", CASES, ids=[c[0] for c in CASES])
+def test_jsonschema_agrees_when_installed(name, version, mutate, schema_rejects, text):
+    jsonschema = pytest.importorskip("jsonschema")
+    doc = _bad(version, mutate)
+    assert bool(list(jsonschema.Draft202012Validator(SCHEMA).iter_errors(doc))) == schema_rejects
+
+
+def test_problem_names_the_place_in_plain_english():
+    doc = _bad(1, _set(lambda d: (_line(d, "5.1"), "unit"), "sq m"))
+    [p] = schema_problems(doc, SCHEMA)
+    assert p.startswith("sections/4/lines/0/unit: ")
+    assert "'sq m'" in p and "m2" in p
+    doc = _bad(1, _del(lambda d: (_line(d, "4.1")["source"], "how_measured")))
+    assert schema_problems(doc, SCHEMA) == ["sections/3/lines/0/source: how_measured is missing"]
+    assert schema_problems([], SCHEMA)[0].startswith("(top): ")
+
+
+def test_every_schema_keyword_is_known():
+    """The plain code must not quietly skip a keyword someone adds to the schema."""
+    seen = set()
+
+    def walk(node):
+        if isinstance(node, dict):
+            for k, v in node.items():
+                seen.add(k)
+                if k in ("properties", "$defs"):
+                    for sub in v.values():
+                        walk(sub)
+                elif k not in ("enum", "const", "required", "description", "title"):
+                    walk(v)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(SCHEMA)
+    assert seen <= set(KEYWORDS), seen - set(KEYWORDS)
+
+
+def test_unknown_keyword_is_refused():
+    with pytest.raises(ValueError, match="oneOf"):
+        schema_problems(1, {"oneOf": [{"type": "integer"}]})
+
+
+# ---------------------------------------------------------------- no third-party packages
+
+def test_jsonschema_is_not_a_dependency():
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    deps = project.get("dependencies", []) + sum(project.get("optional-dependencies", {}).values(), [])
+    assert not [d for d in deps if d.lower().startswith("jsonschema")]
+
+
+def test_core_runs_with_no_site_packages():
+    """-I -S: no site-packages, no user site, no current folder. Only the standard library is there."""
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); "
+            "from takeoff.review import check_folder; from takeoff.views import to_csv; "
+            "print(check_folder(sys.argv[2]) or 'ok')")
+    out = subprocess.run([sys.executable, "-I", "-S", "-c", code, str(ROOT), str(EX)],
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip() == "ok"
+
+
+# ---------------------------------------------------------------- the runtime kit in the plugin
+
+KIT_COPIES = {
+    "takeoff/__init__.py": ROOT / "takeoff" / "__init__.py",
+    "takeoff/review.py": ROOT / "takeoff" / "review.py",
+    "takeoff/schema.py": ROOT / "takeoff" / "schema.py",
+    "takeoff/review.schema.v0.json": ROOT / "takeoff" / "review.schema.v0.json",
+    "example/review.v1.json": EX / "review.v1.json",
+    "example/review.v2.json": EX / "review.v2.json",
+}
+
+
+@pytest.mark.parametrize("kit_path", sorted(KIT_COPIES))
+def test_kit_copy_matches_the_core(kit_path):
+    assert (KIT / kit_path).read_bytes() == KIT_COPIES[kit_path].read_bytes(), \
+        f"run: python {KIT.relative_to(ROOT)}/run_check.py --sync"
+
+
+def test_kit_skill_front_matter():
+    text = (KIT / "SKILL.md").read_text()
+    front = re.match(r"^---\n(.*?)\n---\n", text, re.S)
+    assert front, "SKILL.md needs front matter"
+    assert re.search(r"^name: review-check$", front.group(1), re.M)
+    assert re.search(r"^description: \S.{20,}$", front.group(1), re.M)
+    assert "run_check.py" in text
+
+
+def _run_kit(*args, cwd):
+    return subprocess.run([sys.executable, "-I", "-S", str(KIT / "run_check.py"), *args],
+                          capture_output=True, text=True, cwd=cwd)
+
+
+def test_kit_prints_ok_on_the_bundled_example(tmp_path):
+    out = _run_kit(cwd=tmp_path)
+    assert out.returncode == 0, out.stderr
+    assert out.stdout.strip().splitlines()[-1] == "ok"
+
+
+def test_kit_prints_problems_on_a_broken_folder(tmp_path):
+    for p in (KIT / "example").glob("review.v*.json"):
+        shutil.copy(p, tmp_path / p.name)
+    doc = json.loads((tmp_path / "review.v1.json").read_text())
+    _line(doc, "5.1")["unit"] = "sq m"
+    (tmp_path / "review.v1.json").write_text(json.dumps(doc))
+    out = _run_kit(str(tmp_path), cwd=tmp_path)
+    assert out.returncode == 1
+    assert "sq m" in out.stdout
+    assert "ok" not in out.stdout.splitlines()
+
+
+def test_try_it_has_at_most_five_steps():
+    text = (KIT / "TRY-IT.md").read_text()
+    steps = re.findall(r"^\d+\. ", text, re.M)
+    assert 1 <= len(steps) <= 5
+    assert "ok" in text

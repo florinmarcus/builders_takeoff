@@ -13,6 +13,25 @@ flowchart LR
     chk -- not ok --> err["list of problems,<br/>plain English"]
 ```
 
+## Where the check runs (W1.5a, ADR 0006)
+
+```mermaid
+flowchart LR
+    sch[("review.schema.v0.json<br/>the contract")] --> sp["takeoff/schema.py<br/>reads the schema,<br/>standard library only"]
+    sp --> rv["takeoff/review.py<br/>schema, then the rules"]
+    rv --> app["Claude app sandbox<br/>plugin/skills/review-check<br/>(a copy, kept the same by a test)"]
+    rv --> srv["council connector server<br/>(planning-harvest)"]
+    rv --> ci["our checks<br/>pytest, with no site-packages"]
+```
+
+- No third-party packages. `takeoff/schema.py` knows only the schema keywords we use. A new keyword is refused,
+  not skipped, until the code learns it.
+- A table of bad cases in `tests/test_review_stdlib.py` says which ones the schema rejects. The plain code must
+  agree on every case, and so must `jsonschema` when it happens to be installed (it is not a dependency).
+- Runtime kit: `plugin/skills/review-check/` runs the check on the example inside the Claude app and prints `ok`
+  or the problems. Steps for a person: its `TRY-IT.md`. After changing `takeoff/`, refresh the copy with
+  `python plugin/skills/review-check/run_check.py --sync` (a test fails until you do).
+
 ## What is in the file
 
 ```mermaid
