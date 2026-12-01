@@ -24,6 +24,8 @@ What blocks (exit 2, reason on stderr):
               pytest failing in a git worktree at HEAD (300 s); tools/review.py not giving "ship" (240 s).
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
               The cap does not apply on the integration branch or main.
+              Exception: git push origin --delete claude/<b>... alone in its call, each branch fully merged
+              into the integration branch after a fresh fetch (merged_branches). Logged. Anything else refused.
   git notes   any write (records are committed files, reviews/<tree>.json: the git proxy refuses notes refs).
   plumbing    git commit-tree, update-ref, filter-branch, fast-import, replace: reserved for the gates.
   gate files  Edit, Write or a Bash write to .claude/settings*.json, tools/gates.py, tools/gates_boot.py,
@@ -134,6 +136,14 @@ def _git(*args: str, cwd: Path | None = None, check: bool = False, env: dict | N
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {r.stderr.strip()[:300]}")
     return r.stdout
+
+
+def _rc(*args: str) -> int:
+    """The exit code of a git command (fail closed: a timeout counts as failure)."""
+    try:
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=120).returncode
+    except subprocess.TimeoutExpired:
+        return 1
 
 
 def git_dir() -> Path:
@@ -808,8 +818,62 @@ def findings_text(rec: dict) -> str:
     return "\n".join(f"  {f.get('file')}: {f.get('problem')} -> {f.get('fix')}" for f in rec.get("findings", []))
 
 
+BRANCH_NAME = re.compile(r"^claude/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
+
+
+def merged_branches(remote: str = "origin") -> list[str]:
+    """Remote claude/* branches fully merged into the integration branch: tip an ancestor of its tip, and the tip
+    not on its first-parent chain (that is a just-created branch with no work yet). Never the integration branch
+    or main. Reads the remote-tracking refs as they are: fetch first. No integration ref: raises Block."""
+    import review
+    integ = review.INTEGRATION_BRANCH
+    iref = f"refs/remotes/{remote}/{integ}"
+    if not review.rev(ROOT, iref):
+        raise Block(f"no {iref}: fetch it first")
+    first_parent = set(_git("rev-list", "--first-parent", iref).split())
+    out = []
+    for ln in _git("for-each-ref", "--format=%(refname)", f"refs/remotes/{remote}/claude/").splitlines():
+        name = ln.strip()[len(f"refs/remotes/{remote}/"):]
+        if name in (integ, "main") or not BRANCH_NAME.match(name):
+            continue
+        tip = _git("rev-parse", ln.strip()).strip()
+        if tip in first_parent:
+            continue
+        if _rc("merge-base", "--is-ancestor", tip, iref) == 0:
+            out.append(name)
+    return sorted(out)
+
+
+def delete_gate(args: list[str]) -> list[str] | None:
+    """None when this is not a delete push. Else the problems with `git push origin --delete <b>...` (empty: ok)."""
+    if not any(a in ("--delete", "-d") or a.startswith("--delete") or re.match(r"^-[a-zA-Z]*d[a-zA-Z]*$", a)
+               for a in args):
+        return None
+    import review
+    if len(args) < 3 or set(args[:2]) != {"origin", "--delete"} and set(args[:2]) != {"origin", "-d"}:
+        return ["only `git push origin --delete claude/<branch>...` is allowed for deletes"]
+    names = args[2:]
+    for b in names:
+        if b in (review.INTEGRATION_BRANCH, "main") or not BRANCH_NAME.match(b):
+            return [f"git push --delete {b}: only merged claude/* branches can be deleted, never "
+                    f"{review.INTEGRATION_BRANCH} or main"]
+    integ = review.INTEGRATION_BRANCH
+    specs = [f"+refs/heads/{b}:refs/remotes/origin/{b}" for b in [integ, *names]]
+    if _rc("fetch", "-q", "origin", *specs) != 0:
+        return ["git fetch of the branches failed: cannot prove they are merged, so no delete"]
+    merged = set(merged_branches())
+    bad = [b for b in names if b not in merged]
+    if bad:
+        return [f"not fully merged into {integ} (or just created with no work): {', '.join(bad)}"]
+    for b in names:
+        _log(f"delete {b} (merged into {integ})")
+    return []
+
+
 def push_gate(call: Call, t0: float) -> list[str]:
     import review
+    if (d := delete_gate(call.args)) is not None:
+        return d
     branch = current_branch()
     if branch == "HEAD":
         return ["detached HEAD: check out your branch before pushing"]
@@ -1268,6 +1332,14 @@ def ci(rng: str, branch: str) -> int:
                 problems.append(f"reviews/{tree}.json is 'unreviewed', allowed only on {GATES_BRANCH}*")
         elif rec.get("verdict") not in ("ship", "skipped"):
             problems.append(f"reviews/{tree}.json verdict is {rec.get('verdict')!r}, not 'ship'")
+    if branch == review.INTEGRATION_BRANCH and os.environ.get("BT_CHECK_MERGED") == "1":
+        try:
+            left = merged_branches()
+        except Block as e:
+            left = []
+            problems.append(f"merged-branch check: {e}")
+        if left:
+            problems.append("merged claude/* branches still present after the cleanup: " + ", ".join(left))
     for w in warnings:
         print(f"::warning::{w}")
     print(f"ci: checked {len(commits)} commit(s) on {branch}")
@@ -1309,6 +1381,9 @@ def main(argv: list[str]) -> int:
         branch = argv[argv.index("--branch") + 1] if "--branch" in argv else (
             os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME") or current_branch())
         return ci(argv[1], branch)
+    if cmd == "merged-branches":
+        print("\n".join(merged_branches()))
+        return 0
     if cmd == "install":
         return install()
     if cmd == "commit-msg":

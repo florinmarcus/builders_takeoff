@@ -721,3 +721,88 @@ def test_session_start_finds_a_shared_brief(repo, monkeypatch, capsys):
     assert gates.session_start(json.dumps({"session_id": "s2"})) == 0
     out = capsys.readouterr().out
     assert "Brief W1.13 (requirements/briefs/W1.13-W1.12.md)" in out
+
+
+# ---------- merged branches: auto-delete selection, CI check, gated manual delete ----------
+
+INTEG = review.INTEGRATION_BRANCH
+
+
+@pytest.fixture
+def remote_repo(tmp_path, monkeypatch):
+    """A clone with a bare origin: main, the integration branch, and claude/* branches in every state."""
+    origin = tmp_path / "origin.git"
+    g(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    r = tmp_path / "work"
+    g(tmp_path, "clone", "-q", str(origin), str(r))
+    g(r, "config", "user.email", "t@example.com")
+    g(r, "config", "user.name", "t")
+    g(r, "checkout", "-q", "-b", "main")
+    (r / "a.py").write_text("x = 1\n")
+    g(r, "add", "-A")
+    g(r, "commit", "-q", "-m", "W0.1: start")
+    g(r, "push", "-q", "origin", "main")
+    g(r, "checkout", "-q", "-b", INTEG)
+    g(r, "push", "-q", "origin", INTEG)
+    g(r, "push", "-q", "origin", f"{INTEG}:claude/fresh-w2.1")             # just created: on the first-parent chain
+    for name, merge in (("claude/builder-w1.5", True), ("claude/open-w1.9", False), ("other/merged", True)):
+        g(r, "checkout", "-q", "-b", name, INTEG)
+        (r / f"{name.replace('/', '_')}.py").write_text("y = 1\n")
+        g(r, "add", "-A")
+        g(r, "commit", "-q", "-m", "W1.5: work")
+        g(r, "push", "-q", "origin", name)
+        g(r, "checkout", "-q", INTEG)
+        if merge:
+            g(r, "merge", "-q", "--no-ff", "-m", "Merge branch x", name)
+    g(r, "push", "-q", "origin", INTEG)
+    g(r, "fetch", "-q", "origin")
+    monkeypatch.setattr(gates, "ROOT", r)
+    return r
+
+
+def test_merged_branches_selection(remote_repo):
+    assert gates.merged_branches() == ["claude/builder-w1.5"]   # not unmerged, just-created, integration, main, other/
+
+
+def test_manual_delete_of_a_merged_branch(remote_repo):
+    assert hook("git push origin --delete claude/builder-w1.5") == 0
+    assert "delete claude/builder-w1.5" in (remote_repo / ".git" / "bt-loop.log").read_text()
+
+
+@pytest.mark.parametrize("cmd", [
+    "git push origin --delete claude/open-w1.9",                    # unmerged
+    "git push origin --delete claude/fresh-w2.1",                   # just created
+    f"git push origin --delete {INTEG}",
+    "git push origin --delete main",
+    "git push origin --delete other/merged",                        # not claude/*
+    "git push origin --delete claude/builder-w1.5 claude/open-w1.9",  # one bad name refuses all
+    "git push origin --delete claude/gone",                         # not on the remote: fetch fails
+    "git push --force origin --delete claude/builder-w1.5",
+    "git push other --delete claude/builder-w1.5",
+    "git push origin :claude/builder-w1.5",
+    "git fetch -q origin && git push origin --delete claude/builder-w1.5",   # not alone
+])
+def test_manual_delete_refused(remote_repo, cmd):
+    assert hook(cmd) == 2
+    log = remote_repo / ".git" / "bt-loop.log"
+    assert not log.exists() or "delete" not in log.read_text()
+
+
+def test_ci_fails_on_integration_while_a_merged_branch_is_left(remote_repo, monkeypatch):
+    monkeypatch.setattr(gates, "record_for", lambda tree, head="HEAD": {"verdict": "ship"})
+    monkeypatch.setenv("BT_CHECK_MERGED", "1")
+    assert gates.ci("HEAD~1..HEAD", INTEG) == 1
+    g(remote_repo, "push", "-q", "origin", "--delete", "claude/builder-w1.5")
+    g(remote_repo, "fetch", "-q", "--prune", "origin")
+    assert gates.ci("HEAD~1..HEAD", INTEG) == 0
+
+
+def test_ci_workflow_cleans_up_then_checks():
+    yaml = pytest.importorskip("yaml")
+    wf = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text())
+    clean, test = wf["jobs"]["cleanup"], wf["jobs"]["test"]
+    assert wf["permissions"] == {"contents": "read"} and clean["permissions"] == {"contents": "write"}
+    assert f"refs/heads/{INTEG}" in clean["if"] and "push" in clean["if"]
+    assert "gates.py merged-branches" in clean["steps"][-1]["run"] and "GITHUB_STEP_SUMMARY" in clean["steps"][-1]["run"]
+    assert test["needs"] == "cleanup" and "failure" in test["if"]
+    assert "BT_CHECK_MERGED" in test["steps"][-1]["env"]

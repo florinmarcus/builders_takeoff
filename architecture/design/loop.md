@@ -76,6 +76,21 @@ so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the
   review records skipped), so a follow-on item on the same branch is judged by its own brief. The branch
   name is the fallback. A shared brief counts (`W1.13-W1.12.md`). A big diff is split by file; every part
   gets the full list of changed files, so a file in another part is not reported as missing.
+- **Merged branches are deleted**: after Andrei merges a worker branch into the integration branch and pushes,
+  CI deletes it. No one has to remember.
+
+```mermaid
+flowchart LR
+    m["Andrei merges claude/x<br/>into the integration branch,<br/>pushes"] --> c["CI job cleanup<br/>(contents: write)"]
+    c --> s{"gates.py merged-branches:<br/>claude/*, tip merged,<br/>not just created"}
+    s -->|each| d["git push --delete,<br/>listed in the job summary"]
+    d --> t["CI job test: gates.py ci<br/>fails if a merged<br/>branch is still there"]
+```
+
+  Never deleted: the integration branch, `main`, branches outside `claude/`, unmerged branches, and a branch whose
+  tip is on the integration branch's first-parent chain (just created, no work yet). Fallback by hand:
+  `git push origin --delete claude/<b>...` in its own Bash call; the gate fetches and allows it only for branches
+  the same rule selects, and logs each delete in `.git/bt-loop.log`.
 - **Records**: `reviews/<tree>.json`, committed by the push gate (the git proxy refuses notes refs). The tree is the
   commit's tree without `reviews/`, so the record commit does not change it. Records are never changed or deleted.
 - **Reviewer down**: the push is blocked. On `claude/gates-*` only, it goes through as `unreviewed`.
