@@ -1,0 +1,59 @@
+# Context
+
+Why this exists, who uses it, and what a draft take-off is. Sources are marked; guesses are marked as guesses.
+
+## The problem
+
+Small UK building firms price jobs from drawings. Someone measures quantities by hand or with on-screen software:
+lengths, areas, volumes, counts. It takes hours for each tender, and most tenders are lost, so most of that time is
+unpaid (guess, from talks with pilot firms; to be measured).
+
+## Users
+
+```mermaid
+flowchart LR
+    est["Estimator or owner<br/>measures, prices"] --> tk["Draft take-off"]
+    sd["Sales director<br/>finds jobs"] -.->|"jobs from council<br/>planning connector"| est
+    tk --> q["Quote to the client<br/>(written by the firm)"]
+```
+
+- First users: small Romanian-run firms in and around London, 5-30 people. They work on laptops, keep files in a
+  cloud folder, and use the Claude app.
+- They already price in their own spreadsheet layout. The draft must be easy to copy into it.
+
+## What a draft take-off is
+
+A list of measured quantities, grouped by building element, each with:
+
+| Column | Example |
+|---|---|
+| Element | External walls |
+| Item | Cavity wall, brick outer leaf, block inner leaf |
+| Quantity, unit | 42.6 m2 |
+| How measured | Length 14.2 m x height 3.0 m, less openings |
+| Source | Drawing 102 rev B, page 3, scale 1:50 |
+| Confidence | Measured / Scaled from drawing / Question |
+
+The exact layout is decided in the draft take-off format ADR (W1.4). Research: [public samples](../research/takeoff-samples.md).
+
+## NRM: the measurement rules
+
+- RICS NRM 1 (cost estimating and cost planning, by element) is the main basis. NRM 2 (detailed measurement) may
+  apply later for full bills of quantities.
+- NRM is RICS copyright. A word-for-word, checked copy (PDF, Markdown, section index) is kept in our private store,
+  outside git. Our rules cite NRM section numbers and say things in our own words.
+- A pilot firm's own past take-offs are a guide to layout and level of detail, not the rule.
+
+## Inputs
+
+| Input | Where from | Note |
+|---|---|---|
+| Planning drawings | Council planning portals, through the planning connector | Public. Often scaled (1:50, 1:100), but some say "do not scale". |
+| The firm's drawings | The firm's cloud folder, through its own connector | Never copied into our repo. |
+| Specifications | Same | Often missing at planning stage: becomes questions. |
+
+## Related projects
+
+- **planning-harvest**: finds council planning applications and stores their documents. Our first test inputs come
+  from there.
+- **builders_lab**: the firm assistant and regulations library.

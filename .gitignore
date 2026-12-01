@@ -1,0 +1,12 @@
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+# Firms' files and test inputs never go in git (AGENTS.md rule 1)
+samples/
+*.pdf
+*.dwg
+*.dxf
+*.xlsx
+*.xls
+.env
