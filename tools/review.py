@@ -47,6 +47,7 @@ SONNET_PREFIXES = ("takeoff/review", "takeoff/views", "takeoff/review.schema") +
 TIME_LIMIT = 240                                         # seconds for the whole review
 CALL_BUDGET = 0.50                                       # USD per claude call
 COST_CAP = 1.00                                          # USD per push, all calls together
+MIN_CALL_SECONDS = 20                                    # less time than this left: stop, time limit reached
 MIN_CALL_BUDGET = 0.05                                   # less than this left under the cap: stop, cap reached
 SONNET_BYTES = 40_000                                    # a diff bigger than this goes to sonnet
 SPLIT_BYTES = 80_000                                     # bigger: split by file
@@ -265,7 +266,7 @@ def run(repo: Path, branch: str, base: str | None = None, model: str | None = No
                 m = pick_model(rubric, files, len(diff.encode()), model)
                 left_time = time_limit - (time.monotonic() - start)
                 left_cost = cost_cap - rec["cost_usd"]
-                if left_time < 20:
+                if left_time < MIN_CALL_SECONDS:
                     raise ReviewerDown(f"review time limit ({time_limit} s) reached")
                 if left_cost < MIN_CALL_BUDGET:
                     raise ReviewerDown(f"cost cap ({cost_cap:.2f} USD per push) reached")

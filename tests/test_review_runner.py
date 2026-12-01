@@ -2,6 +2,7 @@
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -165,9 +166,23 @@ def test_cost_cap_per_push(repo, monkeypatch):
     assert rec["verdict"] == "unavailable" and "cost cap" in rec["reason"]   # over the cap is never a ship
 
 
-def test_time_limit(repo):
-    commit(repo, "tools/calc.py", "def add(a, b):\n    return b + a\n")
-    rec = review.run(repo, "claude/x", base="HEAD~1", runner=FakeRunner(answer()), time_limit=5)
+def test_time_limit(repo, monkeypatch):
+    monkeypatch.setattr(review, "SPLIT_BYTES", 100)
+    monkeypatch.setattr(review, "MIN_CALL_SECONDS", 0.2)
+    for i in range(2):
+        (repo / "tools" / f"m{i}.py").write_text(f"v = {i}\n" * 20)
+    g(repo, "add", "-A")
+    g(repo, "commit", "-q", "-m", "W1.8: two chunks")
+    fast = FakeRunner(answer(), answer())
+    assert review.run(repo, "claude/x", base="HEAD~1", runner=fast, time_limit=60)["verdict"] == "ship"
+
+    class Slow(FakeRunner):
+        def __call__(self, **kw):
+            time.sleep(0.4)                                             # the first call eats the time
+            return super().__call__(**kw)
+    slow = Slow(answer(), answer())
+    rec = review.run(repo, "claude/x", base="HEAD~1", runner=slow, time_limit=0.5)
+    assert len(slow.calls) == 1 and slow.calls[0]["timeout"] <= 0.5    # each call gets only the time left
     assert rec["verdict"] == "unavailable" and "time limit" in rec["reason"]
 
 
