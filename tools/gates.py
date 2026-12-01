@@ -23,7 +23,8 @@ What blocks (exit 2, reason on stderr):
               The cap does not apply on the integration branch or main.
   git notes   any write (records are committed files, reviews/<tree>.json: the git proxy refuses notes refs).
   plumbing    git commit-tree, update-ref, filter-branch, fast-import, replace: reserved for the gates.
-  gate files  Edit, Write or a Bash write to .claude/settings*.json, tools/gates.py, tools/review.py or
+  gate files  Edit, Write or a Bash write to .claude/settings*.json, tools/gates.py, tools/gates_boot.py,
+              tools/review.py or
               tools/review/, unless the branch is claude/gates-*. reviews/ and .git/bt-* are written only by
               the gates.
   gh api      writes to contents, git/refs, merges or pulls/*/merge; gh pr merge.
@@ -59,7 +60,7 @@ IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".tif", ".tiff", ".webp", ".bmp", 
 IMAGE_OK_DIRS = ("architecture/img/", "plugin/assets/")
 OUTPUT_OK_DIRS = ("examples/", "tests/")
 OUTPUT_NAMES = ("review.v*.json", "review.md", "review.csv", "*.csv")
-GATE_PATHS = (".claude/settings", "tools/gates.py", "tools/review.py", "tools/review/")
+GATE_PATHS = (".claude/settings", "tools/gates.py", "tools/gates_boot.py", "tools/review.py", "tools/review/")
 RECORDS = "reviews/"
 GATES_BRANCH = "claude/gates-"
 SECRET_RES = [

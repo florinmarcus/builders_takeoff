@@ -45,14 +45,14 @@ flowchart LR
 
 Spec: [ADR 0005](../../decisions/0005-team-and-review-loop.md) section 3. Code: `tools/gates.py` (its docstring is
 the full list), `tools/review.py`, rubrics in `tools/review/`. Every gate fails closed: a crash, bad input or a
-timeout exits 2 with a reason. In `.claude/settings.json` the hook and SessionStart commands end in `|| exit 2`,
+timeout exits 2 with a reason. In `.claude/settings.json` the hook and SessionStart commands (through `tools/gates_boot.py`) end in `|| exit 2`,
 so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the turn, not loop.
 
 | Hook (`.claude/settings.json`) | What it does |
 |---|---|
 | SessionStart | Prints the brief for the branch's item ID, the branch and a rules digest. Saves the start HEAD in `.git/bt-session-<id>`. Installs the git commit hooks. |
 | PreToolUse: Bash | Finds `git` anywhere a command can start (`bash -c`, `$( )`, quotes, `/usr/bin/git`, `--no-pager`, aliases). Commit gate, push gate, no `git notes` writes, no plumbing that writes commits, no `gh api` writes to contents, refs or merges. |
-| PreToolUse: Edit, Write | Gate files (`.claude/settings*.json`, `tools/gates.py`, `tools/review.py`, `tools/review/`) change only on `claude/gates-*`. `reviews/` is written only by the push gate. |
+| PreToolUse: Edit, Write | Gate files (`.claude/settings*.json`, `tools/gates.py`, `tools/gates_boot.py`, `tools/review.py`, `tools/review/`) change only on `claude/gates-*`. `reviews/` is written only by the push gate. |
 | Stop | Your own commits unpushed or unreviewed: the turn goes on, at most twice. `BLOCKED: <reason>` ends it, and so do a second try in a row (`stop_hook_active`) and any crash ("left unreviewed"), so it never loops. Logged in `.git/bt-loop.log`. |
 
 - **Commit message**: first line starts with an item ID (`W1.2: ...`, `P3: ...`), or `Merge`, `Revert`,
@@ -83,18 +83,21 @@ so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the
 
 ## When a gate is broken
 
+`.claude/settings.json` calls `tools/gates_boot.py` (standard library, tiny), which imports and runs `gates.py`.
+
 ```mermaid
 flowchart LR
-    b["gate bug blocks<br/>every Bash call"] --> s["fresh session on<br/>claude/gates-fix-*"]
-    s --> e["Edit tools/gates.py<br/>(the Edit gate does not<br/>use the Bash parser)"]
-    e --> t["tests, commit, push"]
-    b2["SyntaxError in gates.py:<br/>Edit is blocked too"] --> h["Florin fixes it in GitHub<br/>or a clone without the hooks"]
+    h["hook call"] --> bt{"gates_boot.py:<br/>gates.py imports?"}
+    bt -- yes --> gt["gates.py runs<br/>as normal"]
+    bt -- "no, on claude/gates-*" --> rp["only Edit/Write of a gate file,<br/>git checkout -- / git restore<br/>of a gate file; else exit 2"]
+    bt -- "no, other branch" --> x["everything exit 2"]
+    pb["runtime bug in the<br/>Bash parser"] --> fs["fresh session on<br/>claude/gates-fix-*:<br/>Edit does not use the parser"]
 ```
 
+- A SyntaxError or ImportError in `tools/gates.py`: on a `claude/gates-*` branch, fix it with Edit, or throw the
+  change away with `git checkout -- tools/gates.py`. On any other branch everything is blocked: ask the loop engineer.
 - A runtime bug in the Bash parser blocks every Bash call. Start a fresh session on a `claude/gates-fix-<item>`
   branch: Edit and Write still work on gate files there.
-- A SyntaxError or ImportError in `tools/gates.py` blocks Edit too (same hook command). Fix it outside Claude Code:
-  the GitHub web editor, or a clone without `.claude/settings.json` hooks. CI still checks that commit.
-- **Clones outside Claude Code**: `python tools/gates.py install` adds the commit checks as git hooks.
+- The Stop hook never blocks when `gates.py` is broken: the turn ends.
 
 Shortcuts in this set-up are in the [parking lot](../../requirements/parking-lot.md).

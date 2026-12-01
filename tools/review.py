@@ -41,7 +41,7 @@ EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 CODE_PREFIXES = ("takeoff/", "tools/", "tests/")
 SKIP_ONLY = ("requirements/workplan.md", "requirements/parking-lot.md")
 RECORD_DIR = "reviews/"                                  # committed records, never reviewed themselves
-GATE_FILES = (".claude/settings", "tools/gates.py", "tools/review.py", "tools/review/")
+GATE_FILES = (".claude/settings", "tools/gates.py", "tools/gates_boot.py", "tools/review.py", "tools/review/")
 SONNET_PREFIXES = ("takeoff/review", "takeoff/views", "takeoff/review.schema") + GATE_FILES
 
 TIME_LIMIT = 240                                         # seconds for the whole review

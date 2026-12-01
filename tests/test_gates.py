@@ -581,3 +581,60 @@ def test_evil_merge_changing_gate_file_fails(repo, capsys):
     gates.commit_record(rec, review.INTEGRATION_BRANCH)
     assert gates.ci(f"{base}..HEAD", review.INTEGRATION_BRANCH) == 1
     capsys.readouterr()
+
+
+# ---------- boot: a broken gates.py must not lock a gates session out ----------
+
+def boot_repo(tmp_path, branch, broken=True):
+    r = tmp_path / "boot"
+    (r / "tools").mkdir(parents=True)
+    for f in ("gates_boot.py", "gates.py", "review.py"):
+        (r / "tools" / f).write_text((ROOT / "tools" / f).read_text())
+    if broken:
+        (r / "tools" / "gates.py").write_text("def broken(:\n")
+    g(r, "init", "-q", "-b", branch)
+    return r
+
+
+def boot(r, mode, data):
+    return subprocess.run([sys.executable, str(r / "tools" / "gates_boot.py"), mode], input=json.dumps(data),
+                          capture_output=True, text=True, timeout=60).returncode
+
+
+def edit(path):
+    return {"tool_name": "Edit", "tool_input": {"file_path": path}}
+
+
+def bash(cmd):
+    return {"tool_name": "Bash", "tool_input": {"command": cmd}}
+
+
+def test_boot_lists_same_gate_files():
+    import gates_boot
+    assert gates_boot.GATE_PATHS == gates.GATE_PATHS
+
+
+def test_boot_repair_on_gates_branch(tmp_path):
+    r = boot_repo(tmp_path, "claude/gates-w1.8")
+    assert boot(r, "hook", edit("tools/gates.py")) == 0
+    assert boot(r, "hook", edit(str(r / "tools" / "review" / "code.md"))) == 0
+    assert boot(r, "hook", bash("git checkout -- tools/gates.py")) == 0
+    assert boot(r, "hook", bash("git restore --staged tools/gates.py")) == 0
+    for bad in (bash("ls"), edit("takeoff/x.py"), bash("git checkout -- tools/gates.py; git push"),
+                bash("git checkout -- takeoff/x.py"), bash("git checkout main -- tools/gates.py"), "not json"):
+        data = bad if isinstance(bad, dict) else {}
+        assert boot(r, "hook", data) == 2, bad
+    assert boot(r, "stop", {"session_id": "x"}) == 0                    # never loops
+    assert boot(r, "session-start", {}) == 2
+
+
+def test_boot_blocks_all_off_gates_branch(tmp_path):
+    r = boot_repo(tmp_path, "claude/builder-w1.5")
+    assert boot(r, "hook", edit("tools/gates.py")) == 2
+    assert boot(r, "hook", bash("git checkout -- tools/gates.py")) == 2
+
+
+def test_boot_runs_gates_when_it_imports(tmp_path):
+    r = boot_repo(tmp_path, "claude/builder-w1.5", broken=False)
+    assert boot(r, "hook", bash("ls")) == 0
+    assert boot(r, "hook", {"tool_name": "Bash", "tool_input": {}}) == 2
