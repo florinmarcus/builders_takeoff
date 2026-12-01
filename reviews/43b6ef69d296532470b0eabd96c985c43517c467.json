@@ -1,0 +1,39 @@
+{
+  "tree": "43b6ef69d296532470b0eabd96c985c43517c467",
+  "head": "4d043ebfa3c1d98be9a3fcc69065a60ad41cb731",
+  "base": "9586b97335548de805f00f48789cc4bb7f1f2f6c",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T16:52:11Z",
+  "verdict": "ship",
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0007-evals-outer-loop.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.0,
+      "tokens": {
+        "input": 32526,
+        "output": 536
+      },
+      "cost_usd": 0.03824
+    }
+  ],
+  "seconds": 8.0,
+  "tokens": {
+    "input": 32526,
+    "output": 536
+  },
+  "cost_usd": 0.03824
+}

@@ -1,0 +1,89 @@
+{
+  "tree": "152acacdf067821fd5a6abb1ac4a1594f7c245c7",
+  "head": "55d61d45539c7ca2b5d2fad11b9e79271d04f7c3",
+  "base": "309bc5af027c0e3ac0724a3ed682e1dbe1745d98",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T16:47:55Z",
+  "verdict": "ship",
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "takeoff/review.py",
+        "takeoff/review.schema.v0.json",
+        "takeoff/views.py",
+        "tests/test_draft_takeoff.py",
+        "tests/test_review.py",
+        "tests/test_review_stdlib.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.8,
+      "tokens": {
+        "input": 84857,
+        "output": 1173
+      },
+      "cost_usd": 0.08204
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft-takeoff.md",
+        "architecture/design/review-file.md",
+        "examples/rear-extension/review.md",
+        "examples/rear-extension/review.v1.json",
+        "examples/rear-extension/review.v2.json",
+        "plugin/README.md",
+        "plugin/skills/draft-takeoff/SKILL.md",
+        "plugin/skills/review-check/SKILL.md",
+        "plugin/skills/review-check/example/rear-extension.v1.json",
+        "plugin/skills/review-check/example/rear-extension.v2.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.3,
+      "tokens": {
+        "input": 120818,
+        "output": 1359
+      },
+      "cost_usd": 0.15604
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "plugin/skills/review-check/example/review.v1.json",
+        "plugin/skills/review-check/example/review.v2.json",
+        "plugin/skills/review-check/run_check.py",
+        "plugin/skills/review-check/takeoff/review.py",
+        "plugin/skills/review-check/takeoff/review.schema.v0.json",
+        "plugin/skills/review-check/takeoff/views.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.6,
+      "tokens": {
+        "input": 124481,
+        "output": 949
+      },
+      "cost_usd": 0.15768
+    }
+  ],
+  "seconds": 42.8,
+  "tokens": {
+    "input": 330156,
+    "output": 3481
+  },
+  "cost_usd": 0.39576
+}

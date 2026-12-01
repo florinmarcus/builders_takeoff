@@ -1,0 +1,64 @@
+{
+  "tree": "6bf9f6290d4efe395dffc76a0807f03762f2b149",
+  "head": "e4e7725a486c9502547baf333407ad7186fc210d",
+  "base": "b31999f787caa507a2af03f7d541bcda1e0ad4c0",
+  "branch": "claude/builder-w1.14",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T17:04:18Z",
+  "verdict": "ship",
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "takeoff/step2.py",
+        "tests/test_review_stdlib.py",
+        "tests/test_step2.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.5,
+      "tokens": {
+        "input": 87359,
+        "output": 2748
+      },
+      "cost_usd": 0.00874
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/review-file.md",
+        "architecture/design/review-takeoff.md",
+        "plugin/README.md",
+        "plugin/skills/review-check/run_check.py",
+        "plugin/skills/review-check/takeoff/step2.py",
+        "plugin/skills/review-takeoff/SKILL.md",
+        "plugin/skills/review-takeoff/save_answers.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.5,
+      "tokens": {
+        "input": 72626,
+        "output": 1372
+      },
+      "cost_usd": 0.08585
+    }
+  ],
+  "seconds": 33.1,
+  "tokens": {
+    "input": 159985,
+    "output": 4120
+  },
+  "cost_usd": 0.09459
+}

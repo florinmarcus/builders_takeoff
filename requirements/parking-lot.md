@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P23. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P28. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -9,7 +9,7 @@ Shortcuts and open gaps. Next free: P23. IDs are never reused. Remove a row when
 | P3 | plugin | No connector for firms' cloud folders in the plugin yet; the firm adds its own in the Claude app. | Decide after W2.1 discovery. |
 | P4 | quality | No take-off evals yet; v0 is checked by eye. | W3.1. |
 | P5 | review file | The spreadsheet is a CSV in our own columns, not the firm's layout or an .xlsx. | After estimator review session 2 (W2.4). |
-| P6 | review file | In step 2 the builder can change lines, add lines, notes, questions and answers, but not the header (drawings, scale check) or a section's status and confidence. | Add header and section changes when step 2 is built (W1.5) or the estimator asks. |
+| P6 | review file | In step 2 the builder can change lines, add lines, notes, questions and answers, but not the header (drawings, scale check) or a section's status and confidence. | W1.14 (step 2 v0) did not add them. Add when the estimator asks. |
 | P7 | review file | No register file yet (ADR 0004, decision 9). | With the first firm pilot. |
 | P8 | review file | NRM 1 codes are checked for shape only, not against the NRM list in our private store. The example uses group-element codes. | Check against a code list kept outside git. |
 | P9 | review file | The check is standard library only (W1.5a), but not yet run in the Claude app by a person; the plugin ships only a copy for the runtime kit (`plugin/skills/review-check/`), kept the same by a test. | Florin runs `TRY-IT.md` once; then W1.5 uses the same copy for step 2. |
@@ -24,7 +24,12 @@ Shortcuts and open gaps. Next free: P23. IDs are never reused. Remove a row when
 | P20 | gates | The failed-review cap counts committed records. Before a push, a worker could rewrite local history to drop its `fix first` records. Once pushed, CI refuses changes to records. | Keep the count in GitHub with W1.13. |
 | P21 | gates | A SyntaxError in `tools/gates_boot.py` itself still locks the session out (every hook call fails, Edit too). | Write the boot file to a temp path, `py_compile` it, then move it into place; or a CI-only test. |
 | P22 | gates | The Principal-Review merge rule (push gate and CI) needs the reviewed `claude/gates-*` branch in `origin/` refs. The merging session must `git fetch origin claude/gates-<item>` first, or the push is refused. | Say it in the merge step of the brief template, or fall back to checking the merge's second parent only. |
-| P23 | gates | `ci.yml` was not checked with `actionlint` (no trusted copy in the session); only YAML parsing and a structure test. | Add a pinned `actionlint` step in CI with W1.13. |
-| P24 | gates | `python3 -c` code that only reads a path under `reviews/` (or a gate path) is treated as a write and blocked. Safe, but a false positive. | Parse the code for open-for-write calls, or leave it: reads work with `cat`/`grep`. |
-| P25 | gates | A claude/* branch merged by fast-forward has its tip on the integration branch's first-parent chain, so the cleanup takes it for "just created" and never deletes it. Merges are `--no-ff` today. | Track branch creation points, or refuse fast-forward merges in the merge step. |
-| P26 | gates | Review-record commit 031d5ca (W1.13 fix first) was made before records were signed, so GitHub shows it as Unverified. It is kept: review records are never rewritten. | None; records from b40d465 on are signed. Ignore the Stop hook's re-sign advice for it. |
+| P23 | take-off | When wall thickness is not written, lengths are on the outer face of the walls (foundations, wall area), not the centre line, and internal areas use a guessed thickness with a question. | Measurement rules in W1.9. |
+| P24 | take-off | Window and door openings are not deducted from wall areas when their sizes are not written; the line says so. | Measurement rules in W1.9. |
+| P25 | review file | W1.10 added required drawing fields (file, sha256, pages) but kept the schema name `review.v0`: no review file exists outside our tests yet. | Name a new schema version once "released" is defined (P12). |
+| P26 | take-off | The draft-takeoff skill's output is checked only by the core check and the tester's blind measurement; no eval suite. | W3.1 (with P4). |
+| P27 | take-off | Step 2 leaves `answers.json` in the job folder after saving, and the builder's spoken answers are summarised by Claude, not recorded word for word. | Decide with the estimator (W2.4) whether to keep, rename per version, or delete it. |
+| P28 | gates | `ci.yml` was not checked with `actionlint` (no trusted copy in the session); only YAML parsing and a structure test. | Add a pinned `actionlint` step in CI with W1.13. |
+| P29 | gates | `python3 -c` code that only reads a path under `reviews/` (or a gate path) is treated as a write and blocked. Safe, but a false positive. | Parse the code for open-for-write calls, or leave it: reads work with `cat`/`grep`. |
+| P30 | gates | A claude/* branch merged by fast-forward has its tip on the integration branch's first-parent chain, so the cleanup takes it for "just created" and never deletes it. Merges are `--no-ff` today. | Track branch creation points, or refuse fast-forward merges in the merge step. |
+| P31 | gates | Review-record commit 031d5ca (W1.13 fix first) was made before records were signed, so GitHub shows it as Unverified. It is kept: review records are never rewritten. | None; records from b40d465 on are signed. Ignore the Stop hook's re-sign advice for it. |

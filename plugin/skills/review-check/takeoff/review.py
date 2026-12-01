@@ -39,6 +39,7 @@ UNITS = SCHEMA["$defs"]["unit"]["enum"]
 BASES = SCHEMA["$defs"]["line"]["properties"]["source"]["properties"]["basis"]["enum"]
 CHANGE_FIELDS = SCHEMA["$defs"]["change"]["properties"]["field"]["enum"]
 NO_DRAWING_BASES = {"provisional", "builder"}            # no drawing needed: a provisional sum, the builder's word
+NO_SCALE = {"no_scale", "do_not_scale"}                 # never measure by scale from these (ADR 0005, section 5)
 TOP_MAY_DIFFER = {"version", "saved_at", "made_by"}      # the only top-level values a new version may change
 FILE_RE = re.compile(r"^review\.v(\d+)\.json$")
 
@@ -160,10 +161,16 @@ def _line_problems(line: dict, n: int, sec_id: str, v: int, drawings: dict, q_li
             out.append(f"{where}: needs a drawing from the header and a page (basis {basis})")
     elif "drawing" in src and src["drawing"] not in drawings:
         out.append(f"{where}: drawing {src['drawing']} is not in the header")
+    drawing = drawings.get(src.get("drawing"))
+    if drawing and "page" in src and src["page"] > drawing["pages"]:
+        out.append(f"{where}: page {src['page']} is not in {src['drawing']}, which has {drawing['pages']} page(s)")
+    if basis == "scaled" and drawing and drawing["scale_check"]["status"] in NO_SCALE:
+        out.append(f"{where}: scaled from {src['drawing']}, which is marked "
+                   f"{drawing['scale_check']['status'].replace('_', ' ')}; use basis assumed with a question")
     if basis == "assumed" and ref not in q_lines:
         out.append(f"{where}: a guess (basis assumed) needs a question on this line")
-    if (basis == "scaled" and src.get("drawing") in drawings
-            and drawings[src["drawing"]]["scale_check"]["status"] != "checked" and ref not in q_lines):
+    if (basis == "scaled" and drawing and drawing["scale_check"]["status"] == "not_checked"
+            and ref not in q_lines):
         out.append(f"{where}: scaled from {src['drawing']}, whose scale is not checked; needs a question")
 
     if line["origin"] == "step1" and line["added_in_version"] != 1:

@@ -1,0 +1,61 @@
+{
+  "tree": "542ab0688d2e9a21976caf1bdcff9ff803ff104c",
+  "head": "3795bfdbedb21bedb7c2a900d5058cd409813998",
+  "base": "9586b97335548de805f00f48789cc4bb7f1f2f6c",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T16:51:13Z",
+  "verdict": "fix first",
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0007-evals-outer-loop.md",
+      "problem": "The Consequences section says W1.16 builds the step 1 scorer and W1.17 builds the step 2 scorer. Neither row exists in requirements/workplan.md. The workplan only goes up to W1.15, which is this ADR's own design item. A fresh session cannot find the work or its done criteria, and the ADR points at IDs that nothing defines.",
+      "fix": "Add W1.16 and W1.17 rows to requirements/workplan.md (take them from `python tools/next_id.py w`). Or reword the consequence to say the items will be created once the ADR is accepted, without naming IDs."
+    },
+    {
+      "file": "decisions/0007-evals-outer-loop.md",
+      "problem": "The ADR names a real person, \"Eddie\", the pilot estimator, in the diagram label, in point 8 and in Consequences. It also says \"his take-off\" and \"his answers\". This puts a named person at a firm into git, which AGENTS.md rules 1 and 6 say must not happen (no personal data, no firm names). The \"Thursday\" deadline is also relative and cannot be acted on later.",
+      "fix": "Replace \"Eddie\" with \"the pilot estimator\" everywhere, including the Mermaid label. Use neutral wording instead of \"his\". Replace \"on Thursday\" with a work item or a date."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0007-evals-outer-loop.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0007-evals-outer-loop.md",
+          "problem": "The Consequences section says W1.16 builds the step 1 scorer and W1.17 builds the step 2 scorer. Neither row exists in requirements/workplan.md. The workplan only goes up to W1.15, which is this ADR's own design item. A fresh session cannot find the work or its done criteria, and the ADR points at IDs that nothing defines.",
+          "fix": "Add W1.16 and W1.17 rows to requirements/workplan.md (take them from `python tools/next_id.py w`). Or reword the consequence to say the items will be created once the ADR is accepted, without naming IDs."
+        },
+        {
+          "file": "decisions/0007-evals-outer-loop.md",
+          "problem": "The ADR names a real person, \"Eddie\", the pilot estimator, in the diagram label, in point 8 and in Consequences. It also says \"his take-off\" and \"his answers\". This puts a named person at a firm into git, which AGENTS.md rules 1 and 6 say must not happen (no personal data, no firm names). The \"Thursday\" deadline is also relative and cannot be acted on later.",
+          "fix": "Replace \"Eddie\" with \"the pilot estimator\" everywhere, including the Mermaid label. Use neutral wording instead of \"his\". Replace \"on Thursday\" with a work item or a date."
+        }
+      ],
+      "seconds": 13.2,
+      "tokens": {
+        "input": 45060,
+        "output": 1302
+      },
+      "cost_usd": 0.04823
+    }
+  ],
+  "seconds": 13.2,
+  "tokens": {
+    "input": 45060,
+    "output": 1302
+  },
+  "cost_usd": 0.04823
+}

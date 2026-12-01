@@ -1,0 +1,84 @@
+{
+  "tree": "369b604c68adbf333480cf807d1462ade0dabb1d",
+  "head": "e3be30932e8b8ebfc9d98f0133bcdd77d7a198b0",
+  "base": "65b2687e6166a5d0306e3efce11ca06b9189956f",
+  "branch": "claude/builder-w1.5",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T16:35:31Z",
+  "verdict": "ship",
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "takeoff/review.py",
+        "takeoff/review.schema.v0.json",
+        "takeoff/views.py",
+        "tests/test_review.py",
+        "tests/test_review_stdlib.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.3,
+      "tokens": {
+        "input": 41818,
+        "output": 795
+      },
+      "cost_usd": 0.05966
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/review-file.md",
+        "examples/rear-extension/review.md",
+        "examples/rear-extension/review.v1.json",
+        "examples/rear-extension/review.v2.json",
+        "plugin/skills/review-check/SKILL.md",
+        "plugin/skills/review-check/example/rear-extension.v1.json",
+        "plugin/skills/review-check/example/rear-extension.v2.json",
+        "plugin/skills/review-check/example/review.v1.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.0,
+      "tokens": {
+        "input": 90753,
+        "output": 865
+      },
+      "cost_usd": 0.17943
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "plugin/skills/review-check/example/review.v2.json",
+        "plugin/skills/review-check/run_check.py",
+        "plugin/skills/review-check/takeoff/review.py",
+        "plugin/skills/review-check/takeoff/review.schema.v0.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.7,
+      "tokens": {
+        "input": 61749,
+        "output": 812
+      },
+      "cost_usd": 0.10015
+    }
+  ],
+  "seconds": 28.1,
+  "tokens": {
+    "input": 194320,
+    "output": 2472
+  },
+  "cost_usd": 0.33925
+}

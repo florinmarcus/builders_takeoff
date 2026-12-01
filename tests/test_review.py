@@ -129,6 +129,34 @@ def test_scaled_from_unchecked_drawing_needs_a_question(v1):
     assert validate(ok) == []
 
 
+def test_source_tracing_page_within_pages(v1):
+    """ADR 0005 section 5: a line's page must be a page of its drawing."""
+    ok = copy.deepcopy(v1)
+    ok["header"]["drawings"][0]["pages"] = 3
+    line(ok, "5.1")["source"]["page"] = 3
+    assert validate(ok) == []
+    line(ok, "5.1")["source"]["page"] = 4
+    assert has(validate(ok), "line 5.1: page 4 is not in D1, which has 3 page(s)")
+
+
+@pytest.mark.parametrize("status", ["no_scale", "do_not_scale"])
+def test_never_scaled_from_a_no_scale_drawing(v1, status):
+    """A drawing marked no scale or do not scale: scaled is an error even with a question; assumed is the way."""
+    bad = copy.deepcopy(v1)
+    bad["header"]["drawings"][0]["scale_check"]["status"] = status
+    line(bad, "5.1")["source"]["basis"] = "scaled"
+    bad["questions"].append({"id": "Q99", "section": "external_walls", "line_ref": "5.1", "text": "Scale?",
+                             "asked_in_version": 1, "answers": []})
+    assert has(validate(bad), "use basis assumed with a question")
+    line(bad, "5.1")["source"]["basis"] = "assumed"
+    assert validate(bad) == []
+
+
+def test_drawings_carry_file_hash_and_pages(v1):
+    for d in v1["header"]["drawings"]:
+        assert d["file"] and len(d["sha256"]) == 64 and d["pages"] >= 1
+
+
 def test_refs_unique_and_in_their_section(v1):
     bad = copy.deepcopy(v1)
     line(bad, "8.2")["ref"] = "8.1"

@@ -70,10 +70,12 @@ def to_markdown(doc: dict) -> str:
            + f". Version {doc['version']}, saved {doc['saved_at']}.", "",
            "A draft for the estimator to check. Not a price.", "",
            "## Drawings used", "",
-           "| Drawing | Title | Rev | Scale | Scale checked |", "|---|---|---|---|---|"]
+           "| Drawing | Title | Rev | Scale | File (pages, SHA-256 start) | Scale checked |",
+           "|---|---|---|---|---|---|"]
     for d in h["drawings"]:
         sc = d["scale_check"]
         out.append(f"| {_cell(d['number'])} | {_cell(d['title'])} | {_cell(d['revision'])} | {_cell(d['scale'])} "
+                   f"| {_cell(d['file'])} ({d['pages']} p, {d['sha256'][:12]}) "
                    f"| {sc['status'].replace('_', ' ')}: {_cell(sc['how'])} |")
 
     for n, sec in enumerate(doc["sections"], start=1):

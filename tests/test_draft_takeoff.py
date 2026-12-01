@@ -1,0 +1,51 @@
+"""W1.5: the draft-takeoff skill (step 1). The skill is text; these tests keep it in step with the core."""
+import re
+from pathlib import Path
+
+from takeoff.review import BASES, SECTIONS, UNITS
+
+ROOT = Path(__file__).resolve().parents[1]
+SKILL_DIR = ROOT / "plugin" / "skills" / "draft-takeoff"
+TEXT = (SKILL_DIR / "SKILL.md").read_text()
+
+
+def test_front_matter():
+    front = re.match(r"^---\n(.*?)\n---\n", TEXT, re.S)
+    assert front
+    assert re.search(r"^name: draft-takeoff$", front.group(1), re.M)
+    assert re.search(r"^description: \S.{40,}$", front.group(1), re.M)
+    assert "stub" not in TEXT.lower()
+
+
+def test_under_two_pages():
+    assert len(TEXT.splitlines()) <= 110 and len(TEXT) <= 7000
+
+
+def test_names_the_15_sections_in_build_order():
+    step = re.search(r"\*\*Measure, section by section\*\*(.*?)\n\d+\. ", TEXT, re.S).group(1)
+    words = " ".join(step.lower().split())
+    titles = [t.lower().replace("provisional sums, exclusions and assumptions", "provisional sums")
+              for _, t in SECTIONS]
+    positions = [words.find(t) for t in titles]
+    assert -1 not in positions, dict(zip(titles, positions))
+    assert positions == sorted(positions)
+
+
+def test_names_every_step1_basis_and_unit():
+    for basis in BASES:
+        if basis != "builder":                               # step 2 only
+            assert f"`{basis}`" in TEXT, basis
+    for unit in UNITS:
+        assert f"`{unit}`" in TEXT, unit
+
+
+def test_points_at_the_kit_that_exists():
+    for rel in re.findall(r"python (\.\./\S+\.py)", TEXT):
+        assert (SKILL_DIR / rel).resolve().is_file(), rel
+    assert "--views" in TEXT
+    assert (SKILL_DIR / "../review-check/example").resolve().is_dir()
+
+
+def test_core_rules_are_in_the_skill():
+    for words in ("do_not_scale", "no_scale", "question", "never a price", "nrm"):
+        assert words in TEXT.lower(), words
