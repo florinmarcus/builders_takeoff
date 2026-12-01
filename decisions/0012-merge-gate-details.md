@@ -10,7 +10,8 @@ pull request #1 found the mismatch.
    cleanup job). The checks `test`, `actionlint` and `review` must each be **success**, from GitHub Actions.
 2. **A pull request that changes anything under `.github/` is never merged by Andrei.** Florin merges it himself,
    because a pull request could change the workflow that reviews it.
-3. **Caps:** at most 300 changed files and 100 check runs; above that the gate refuses (fail closed).
+3. **Caps:** fewer than 300 changed files (300 or more is refused) and at most 100 check runs (the gate reads one
+   page of 100 and refuses if it cannot read every run). Fail closed.
 4. **Optional sha pin:** the merge command may add `-f sha=<head>` so GitHub refuses if the head moved. Making it
    required is parking lot P39.
 
