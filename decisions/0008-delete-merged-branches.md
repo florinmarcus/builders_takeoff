@@ -1,6 +1,6 @@
 # 0008. Merged branches are deleted, by CI
 
-Date: 2026-12-01. Status: **accepted** (Florin asked for it: "make sure merges delete branches after merge, enforce
+Date: 2026-12-01. Status: **proposed**, for Florin to accept (he asked for it: "make sure merges delete branches after merge, enforce
 this somehow").
 
 ## Context
