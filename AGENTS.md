@@ -33,7 +33,7 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 8. **Plain English.** Short sentences, common words. Diagrams first (Mermaid), few words.
 9. **Small steps.** The manager says what it will do and waits for a yes. Product and scope: Florin. Loop and
    engineering steps: Florin, or Victor (director) when Florin is away. The manager plans, briefs and reviews; it writes no code. Workers act on the manager's brief
-   (item IDs) and report back. Team and review loop: [ADR 0005](decisions/0005-team-and-review-loop.md) (proposed).
+   (item IDs) and report back. Team and review loop: [ADR 0005](decisions/0005-team-and-review-loop.md).
 10. **Two environments, kept apart.** Ours (this repo, cloud sessions, our checks) builds the product. The firm's
     (their laptops, the Claude app, the plugin, their storage) uses it. Nothing from the firm's environment comes
     into ours without their consent and a decision record. See [ADR 0001](decisions/0001-scope-and-two-environments.md).

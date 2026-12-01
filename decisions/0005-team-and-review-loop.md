@@ -1,6 +1,6 @@
 # 0005. Team and review loop: the manager delegates, hooks guarantee a review
 
-Date: 2026-12-01. Status: **proposed, revision 9**. Asked for by Florin (product owner) on 2026-12-01. Revision 2
+Date: 2026-12-01. Status: **accepted**, revision 9, by Florin on 2026-12-01. Asked for by Florin (product owner) on 2026-12-01. Revision 2
 takes in review 1 of the principal AI engineer (blockers B1-B6, should-fix S1-S9) and Victor's four points.
 Revision 3 takes in the re-check: (a), (b), N-1 to N-6. Revision 4 takes in Florin's points of 2026-12-01:
 deterministic checks first, the model as an add-on; strict blocking at the start; model chosen by task; a cap on
@@ -169,7 +169,9 @@ Florin wants the full guarantee. New for us and for planning-harvest (Victor che
   API account, billed per token).
 - It **blocks a merge** only if `main` has branch protection with this check required. For a private repo that
   needs a paid GitHub plan (Team), or a public repo. Without it, the check is shown on the pull request but Florin's
-  merge is the gate. Florin chooses.
+  merge is the gate. **Florin chose (2026-12-01):** the Claude plan token, added as the repo secret
+  `CLAUDE_CODE_OAUTH_TOKEN`; no paid GitHub plan for now, so Florin does not merge a pull request whose review is
+  `fix first`.
 - Built in W1.13 by the loop engineer, after W1.8.
 
 ### 4. Specs first, a code map, and a sync gate

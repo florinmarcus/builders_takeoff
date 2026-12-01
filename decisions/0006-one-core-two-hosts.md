@@ -1,6 +1,6 @@
 # 0006. One take-off core, two hosts
 
-Date: 2026-12-01. Status: **proposed**. Product rule from Florin, passed on by Victor (director) on 2026-12-01.
+Date: 2026-12-01. Status: **accepted** by Florin on 2026-12-01. Product rule from Florin, passed on by Victor (director) on 2026-12-01.
 
 ## Context
 
