@@ -298,3 +298,36 @@ def test_each_chunk_gets_every_changed_file(repo, monkeypatch):
         assert "tools/a.py" in call["prompt"] and "tools/b.py" in call["prompt"]
         assert "do not report them as missing" in call["prompt"]
     assert "tools/b.py" not in run.calls[0]["diff_text"]
+
+
+# ---------- CI mode (W1.13): summary, PR comment, fail closed ----------
+
+@pytest.mark.parametrize("verdict,code", [("ship", 0), ("skipped", 0), ("fix first", 1), ("unavailable", 1),
+                                          ("too big", 1), (None, 1)])
+def test_ci_mode_exit_and_files(repo, tmp_path, monkeypatch, verdict, code):
+    rec = {"verdict": verdict, "tree": "a" * 40, "model": ["haiku"], "cost_usd": 0.01, "seconds": 3.0,
+           "briefs": ["requirements/briefs/W1.13-W1.12.md"], "findings": []}
+    if verdict == "fix first":
+        rec["findings"] = [{"file": "tools/calc.py", "problem": "add subtracts.", "fix": "return a + b"}]
+    if verdict == "unavailable":
+        rec["reason"] = "claude CLI not found"
+    monkeypatch.setattr(review, "run", lambda *a, **k: rec)
+    summary, comment = tmp_path / "summary.md", tmp_path / "comment.md"
+    summary.write_text("earlier step\n")
+    assert review.main(["--repo", str(repo), "--ci", "--branch", "b", "--base", "HEAD",
+                        "--summary", str(summary), "--comment", str(comment)]) == code
+    s, c = summary.read_text(), comment.read_text()
+    assert s.startswith("earlier step\n") and s.endswith(c)          # summary is appended to, comment is written
+    assert c.startswith(review.CI_MARK)
+    assert ("## Claude review: ship" in c) is (code == 0)
+    if verdict == "fix first":
+        assert "`tools/calc.py`: add subtracts. Fix: return a + b" in c
+    if verdict == "unavailable":
+        assert "claude CLI not found" in c
+    assert '"verdict"' in c                                          # the record as JSON
+
+
+def test_ci_mode_does_not_cache(repo, monkeypatch, tmp_path):
+    monkeypatch.setattr(review, "run", lambda *a, **k: {"verdict": "ship", "tree": "b" * 40, "findings": []})
+    review.main(["--repo", str(repo), "--ci", "--base", "HEAD", "--summary", str(tmp_path / "s")])
+    assert not (repo / ".git" / "bt-reviews").exists()

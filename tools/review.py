@@ -1,6 +1,7 @@
 """Headless review runner (W1.8, ADR 0005 s3). Runs `claude -p` on a diff and returns one verdict.
 
   python tools/review.py [--repo DIR] [--base REV] [--branch NAME] [--model haiku|sonnet] [--no-save]
+  python tools/review.py --ci --base SHA --branch NAME [--comment FILE]   # GitHub: summary, PR comment, exit 1 unless ship
 
 Run by hand, it caches a ship, skipped or fix first record in .git/bt-reviews/<tree>.json; the push gate then
 uses it for the same tree (it still runs pytest) instead of paying for the review again.
@@ -23,6 +24,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -356,6 +358,44 @@ def save_cached(repo: Path, rec: dict) -> None:
     (d / f"{rec['tree']}.json").write_text(json.dumps(rec, indent=2) + "\n")
 
 
+CI_MARK = "<!-- bt-claude-review -->"
+CI_PASS = ("ship", "skipped")
+
+
+def ci_markdown(rec: dict) -> str:
+    """The check summary and the PR comment: the verdict first, then findings, then the record as JSON."""
+    v = rec.get("verdict")
+    head = {"ship": "ship", "skipped": "ship (skipped: nothing to review)", "fix first": "fix first"}.get(
+        v, f"fix first (reviewer {v}: {rec.get('reason', 'no reason given')})")
+    lines = [CI_MARK, f"## Claude review: {head}", "",
+             f"Models: {', '.join(rec.get('model') or []) or 'none'}. Cost: {rec.get('cost_usd', 0):.2f} USD. "
+             f"Time: {rec.get('seconds', 0)} s. Tree: `{str(rec.get('tree', ''))[:12]}`. "
+             f"Briefs: {', '.join(rec.get('briefs') or []) or 'none'}.", ""]
+    for f in rec.get("findings") or []:
+        lines.append(f"- `{f.get('file')}`: {f.get('problem')} Fix: {f.get('fix')}")
+    if v not in CI_PASS:
+        lines += ["", "Do not merge until this check is green."]
+    short = {k: rec.get(k) for k in ("verdict", "findings", "tree", "head", "base", "model", "cost_usd", "reason")
+             if k in rec}
+    lines += ["", "<details><summary>Record (JSON)</summary>", "", "```json", json.dumps(short, indent=2), "```",
+              "", "</details>", ""]
+    return "\n".join(lines)
+
+
+def ci_report(rec: dict, summary: str | None, comment: str | None) -> int:
+    """Write the summary and the comment file. 0 only for ship or skipped: anything else fails the check."""
+    md = ci_markdown(rec)
+    for path in (summary, comment):
+        if path:
+            with open(path, "a" if path == summary else "w") as f:
+                f.write(md)
+    ok = rec.get("verdict") in CI_PASS
+    if not ok:
+        print(f"::error::Claude review: {rec.get('verdict')}", file=sys.stderr)
+    print(f"cost_usd={rec.get('cost_usd', 0)}", file=sys.stderr)
+    return 0 if ok else 1
+
+
 def current_branch(repo: Path) -> str:
     return git(repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
 
@@ -369,9 +409,16 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--time-limit", type=float, default=TIME_LIMIT)
     ap.add_argument("--no-save", dest="save", action="store_false",
                     help="do not cache the record in .git/bt-reviews/ (the push gate passes this)")
+    ap.add_argument("--ci", action="store_true",
+                    help="CI mode: no cache; write the check summary and PR comment; exit 1 unless ship or skipped")
+    ap.add_argument("--summary", default=os.environ.get("GITHUB_STEP_SUMMARY"), help="CI: append markdown here")
+    ap.add_argument("--comment", help="CI: write the PR comment markdown here")
     a = ap.parse_args(argv)
     repo = Path(a.repo).resolve()
     rec = run(repo, a.branch or current_branch(repo), base=a.base, model=a.model, time_limit=a.time_limit)
+    if a.ci:
+        print(json.dumps(rec, indent=2))
+        return ci_report(rec, a.summary, a.comment)
     if a.save and rec["verdict"] in ("ship", "skipped", "fix first"):
         save_cached(repo, rec)
     print(json.dumps(rec, indent=2))
