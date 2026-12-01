@@ -9,11 +9,13 @@ flowchart LR
     pl --> sk["skills/draft-takeoff<br/>reads drawings, measures, writes the draft"]
     sk --> f[("firm's cloud folder<br/>(firm's connector)")]
     sk --> pc[("planning connector")]
+    pl --> rc["skills/review-check<br/>runs the review check<br/>(standard library only)"]
 ```
 
 | Part | State |
 |---|---|
 | `skills/draft-takeoff/SKILL.md` | stub (W1.5 builds v0) |
+| `skills/review-check/` | runtime kit (W1.5a): runs the review check on the example; steps in `TRY-IT.md` |
 | Agents | none yet |
 | Connectors | none bundled yet (P3) |
 

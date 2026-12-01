@@ -10,11 +10,10 @@ import re
 from pathlib import Path
 from typing import Any
 
-from jsonschema import Draft202012Validator
+from .schema import schema_problems
 
 SCHEMA_PATH = Path(__file__).with_name("review.schema.v0.json")
 SCHEMA = json.loads(SCHEMA_PATH.read_text())
-_VALIDATOR = Draft202012Validator(SCHEMA)
 
 # The 15 fixed sections, in build order (ADR 0004, decision 4).
 SECTIONS: list[tuple[str, str]] = [
@@ -92,10 +91,10 @@ def _value_problem(field: str, value: Any) -> str | None:
 # ---------------------------------------------------------------- one file
 
 def validate(doc: Any) -> list[str]:
-    """Schema, then the rules the schema cannot say (architecture/design/review-file.md)."""
-    errors = sorted(_VALIDATOR.iter_errors(doc), key=lambda e: [str(p) for p in e.path])
+    """Schema (takeoff/schema.py), then the rules the schema cannot say (architecture/design/review-file.md)."""
+    errors = schema_problems(doc, SCHEMA)
     if errors:
-        return [f"{'/'.join(str(p) for p in e.path) or '(top)'}: {e.message}" for e in errors]
+        return errors
 
     problems: list[str] = []
     v = doc["version"]

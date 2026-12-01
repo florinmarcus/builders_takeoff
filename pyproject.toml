@@ -3,7 +3,7 @@ name = "builders-takeoff"
 version = "0.0.1"
 description = "Draft quantity take-offs for small UK building firms"
 requires-python = ">=3.11"
-dependencies = ["jsonschema>=4.18"]
+dependencies = []          # standard library only (ADR 0006)
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
