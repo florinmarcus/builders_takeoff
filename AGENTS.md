@@ -61,7 +61,7 @@ Hooks enforce 1, 4 and 5, and every push also gets a headless review, verdict `s
 
 ## Branches
 
-Work on a branch. Fetch and merge the remote branch before every push. Andrei merges a green pull request into `main` ([ADR 0011](decisions/0011-manager-merges-to-main.md)); the merged branch is deleted.
+Work on a branch. Fetch and merge the remote branch before every push. Florin merges into `main` until W1.22 lands; then Andrei merges a green pull request ([ADR 0011](decisions/0011-manager-merges-to-main.md)).
 
 ## Commands
 
