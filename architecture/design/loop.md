@@ -80,6 +80,8 @@ so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the
   `claude/gates-*` commits. Off a gates branch they need a merge commit (not on a gates branch) with the line
   `Principal-Review: ship <sha>`, where `<sha>` is the merge's second parent: the gates head the principal engineer
   reviewed. The merge must not change gate files itself. A later gates commit needs a new review.
+  The push gate applies the same rule (one function, `range_problems`), so a reviewed merge can be pushed. Fetch
+  the gates branch first (`git fetch origin claude/gates-<item>`).
 
 ## When a gate is broken
 

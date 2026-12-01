@@ -702,6 +702,28 @@ def commit_problems(c: str, branch: str) -> list[str]:
     return probs
 
 
+def range_problems(commits: list[str], branch: str) -> list[str]:
+    """The commit checks on every commit in a push or a CI range. A gate-file change off a claude/gates-* branch
+    passes only under a 'Principal-Review: ship <sha>' merge (see principal_reviewed_heads). The push gate and CI
+    both call this, so they always agree."""
+    problems: list[str] = []
+    gate_commits = []
+    for c in commits:
+        probs = commit_problems(c, branch)
+        gate_off = [p for p in probs if "gate file changed off" in p]
+        problems += [p for p in probs if "gate file changed off" not in p]
+        if gate_off:
+            gate_commits.append((c, gate_off))
+    if gate_commits:
+        reviewed = principal_reviewed_heads(commits)
+        for c, probs in gate_commits:
+            on_gates = _git("branch", "-r", "--contains", c, "--list", f"origin/{GATES_BRANCH}*").strip()
+            if not ((on_gates and any(is_ancestor(c, h) for h in reviewed)) or clean_reviewed_merge(c, reviewed)):
+                problems += [p + " (needs a merge commit with 'Principal-Review: ship <sha>', <sha> its second "
+                             "parent, the reviewed claude/gates-* head that holds this commit)" for p in probs]
+    return problems
+
+
 def record_for(tree: str, commit: str = "HEAD") -> dict | None:
     out = subprocess.run(["git", "show", f"{commit}:{RECORDS}{tree}.json"], cwd=ROOT, capture_output=True,
                          text=True, timeout=60)
@@ -794,7 +816,7 @@ def push_gate(call: Call, t0: float) -> list[str]:
         return [r]
     base = review.default_base(ROOT, branch)
     commits = _git("rev-list", "--reverse", "HEAD" if base == review.EMPTY_TREE else f"{base}..HEAD").split()
-    probs = [p for c in commits for p in commit_problems(c, branch)]
+    probs = range_problems(commits, branch)
     if probs:
         return probs
     tree = review.review_tree(ROOT)
@@ -1187,22 +1209,8 @@ def ci(rng: str, branch: str) -> int:
                 base = _git("merge-base", head, cand).strip() or None
                 break
     commits = _git("rev-list", "--reverse", f"{base}..{head}").split() if base else [head]
-    problems: list[str] = []
+    problems = range_problems(commits, branch)
     warnings: list[str] = []
-    gate_commits = []
-    for c in commits:
-        probs = commit_problems(c, branch)
-        gate_off = [p for p in probs if "gate file changed off" in p]
-        problems += [p for p in probs if "gate file changed off" not in p]
-        if gate_off:
-            gate_commits.append((c, gate_off))
-    if gate_commits:
-        reviewed = principal_reviewed_heads(commits)
-        for c, probs in gate_commits:
-            on_gates = _git("branch", "-r", "--contains", c, "--list", f"origin/{GATES_BRANCH}*").strip()
-            if not ((on_gates and any(is_ancestor(c, h) for h in reviewed)) or clean_reviewed_merge(c, reviewed)):
-                problems += [p + " (needs a merge commit with 'Principal-Review: ship <sha>', <sha> its second "
-                             "parent, the reviewed claude/gates-* head that holds this commit)" for p in probs]
     if branch != "main":
         tree = review.review_tree(ROOT, head)
         rec = record_for(tree, head)

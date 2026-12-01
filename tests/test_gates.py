@@ -638,3 +638,28 @@ def test_boot_runs_gates_when_it_imports(tmp_path):
     r = boot_repo(tmp_path, "claude/builder-w1.5", broken=False)
     assert boot(r, "hook", bash("ls")) == 0
     assert boot(r, "hook", {"tool_name": "Bash", "tool_input": {}}) == 2
+
+
+# ---------- the push gate applies the same Principal-Review rule as CI ----------
+
+@pytest.mark.parametrize("line,ok", [(lambda h: f"Principal-Review: ship {h}", True),
+                                     (lambda h: f"Principal-Review: ship {h[:9]}", True),
+                                     (lambda h: "Principal-Review: ship", False),
+                                     (lambda h: "Principal-Review: ship 0000000", False)])
+def test_push_gate_reviewed_gates_merge_into_integration(repo, monkeypatch, line, ok):
+    calls = []
+    monkeypatch.setattr(gates, "run_review", fake_review(["ship"], calls))
+    principal_repo(repo, line)
+    g(repo, "reset", "-q", "--hard", "HEAD~1")                              # drop the record: the gate reviews
+    out = push(repo)
+    if ok:
+        assert out == [] and calls == ["ship"]
+        assert gates.record_for(review.review_tree(repo))["verdict"] == "ship"
+    else:
+        assert any("Principal-Review" in p for p in out) and calls == []
+
+
+def test_push_gate_and_ci_share_the_range_rule():
+    import inspect
+    assert "range_problems(commits, branch)" in inspect.getsource(gates.push_gate)
+    assert "range_problems(commits, branch)" in inspect.getsource(gates.ci)

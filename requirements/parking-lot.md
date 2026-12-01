@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P21. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P23. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -22,3 +22,5 @@ Shortcuts and open gaps. Next free: P21. IDs are never reused. Remove a row when
 | P18 | gates | CI accepts a `skipped` record without re-checking the skip rule, and checks no record on `main` (Florin's merge is the gate there). | Recheck the skip rule in CI with W1.13. |
 | P19 | gates | A merge into the integration branch makes a new tree, so it is reviewed again in full even when both sides were reviewed. | Measure the cost in the one-week report; skip if both parents have ship records and the merge is clean. |
 | P20 | gates | The failed-review cap counts committed records. Before a push, a worker could rewrite local history to drop its `fix first` records. Once pushed, CI refuses changes to records. | Keep the count in GitHub with W1.13. |
+| P21 | gates | A SyntaxError in `tools/gates_boot.py` itself still locks the session out (every hook call fails, Edit too). | Write the boot file to a temp path, `py_compile` it, then move it into place; or a CI-only test. |
+| P22 | gates | The Principal-Review merge rule (push gate and CI) needs the reviewed `claude/gates-*` branch in `origin/` refs. The merging session must `git fetch origin claude/gates-<item>` first, or the push is refused. | Say it in the merge step of the brief template, or fall back to checking the merge's second parent only. |
