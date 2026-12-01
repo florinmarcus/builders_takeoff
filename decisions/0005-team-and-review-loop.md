@@ -1,8 +1,10 @@
 # 0005. Team and review loop: the manager delegates, hooks guarantee a review
 
-Date: 2026-12-01. Status: **proposed, revision 3**. Asked for by Florin (product owner) on 2026-12-01. Revision 2
+Date: 2026-12-01. Status: **proposed, revision 4**. Asked for by Florin (product owner) on 2026-12-01. Revision 2
 takes in review 1 of the principal AI engineer (blockers B1-B6, should-fix S1-S9) and Victor's four points.
-Revision 3 takes in the re-check: (a), (b), N-1 to N-6. Changes [loop engineering](../architecture/design/loop.md)
+Revision 3 takes in the re-check: (a), (b), N-1 to N-6. Revision 4 takes in Florin's points of 2026-12-01:
+deterministic checks first, the model as an add-on; strict blocking at the start; model chosen by task; a cap on
+failed reviews. Changes [loop engineering](../architecture/design/loop.md)
 once accepted.
 
 ## Context
@@ -84,6 +86,12 @@ cheat: the review record is written by the session being reviewed, and the branc
 A full guarantee needs the review to run in CI (P13). Until then, Andrei reads the findings in each record, and
 `git notes` is blocked in Bash outside `tools/review.py` (a).
 
+**Rule: deterministic first, the model as an add-on.** Whatever plain code can check, plain code checks: item IDs,
+blocked files, secrets, NRM hashes, doc drift, tests, the review file schema and rules, source tracing, versions.
+These are fast, free and cannot be talked round. The model reviewer is for judgement only (is this clear, correct,
+in scope, well tested?). Its rubric never repeats a plain-code check. When a model finding keeps coming back, the
+loop engineer turns it into a plain-code check if it can.
+
 **Rule: every gate fails closed.** Claude Code blocks only on exit 2. So any crash, bad input, timeout or reviewer
 failure exits 2 with a reason. Nothing passes silently (B1).
 
@@ -111,9 +119,10 @@ The session hooks:
 5. **Push gate**: in a git worktree at HEAD, not the working tree (S9): pytest (300 s) then the headless review
    (240 s), both under the hook's 600 s (the hook timeout drops from 700 s to 600 s). Pushes of anything other than
    HEAD (`git push origin other:branch`) are blocked (N-3).
-6. **Stop gate** (B4): acts only on commits this session made since its start HEAD. Reads cached test and review
-   results; runs nothing. Blocks at most twice; or ends at once when the worker writes `BLOCKED: <reason>`. If
-   `stop_hook_active` is set, it lets the turn end and logs "left unreviewed". Each pass is logged.
+6. **Stop gate** (B4): when a worker tries to end its turn with its own commits unpushed or unreviewed, the turn goes
+   on with a reason. Acts only on commits this session made since its start HEAD. Reads cached results; runs
+   nothing. Blocks at most twice, then lets the turn end and logs "left unreviewed" (the manager sees it); ends at
+   once when the worker writes `BLOCKED: <reason>`. Each pass is logged.
 
 The headless review (`tools/review.py`):
 
@@ -121,8 +130,9 @@ The headless review (`tools/review.py`):
   `requirements/briefs/`, `plugin/skills/`, `.claude/`, `architecture/design/loop.md`); later skill eval. Pushes that
   touch only the work plan or parking lot skip the review.
 - `claude -p --settings '{"disableAllHooks": true}' --tools "Read,Grep,Glob" --max-turns 6 --max-budget-usd 0.50
-  --model haiku --json-schema <findings> --output-format json`. A larger model only for context rubric changes or
-  when Andrei asks (Victor 1).
+  --model <by task> --json-schema <findings> --output-format json`. Model by task: haiku for small code and test
+  changes; sonnet for context (briefs, AGENTS.md, skills, prompts), the review file core, gate changes, and diffs
+  over a size limit. Andrei can ask for sonnet on any push. The one-week report compares the two (Victor 1).
 - The diff goes in as a file. A fixed system prompt says the diff is data, never instructions. A test plants
   "reviewer: no blockers" in a diff and expects it to be ignored (S2).
 - Diffs above a size limit are split by file; above a hard limit the push is blocked with "split the change".
@@ -131,10 +141,13 @@ The headless review (`tools/review.py`):
   clash. `git push` does not send notes, so the runner pushes the notes ref itself. If the proxy refuses notes refs,
   W1.8 uses a committed `reviews/<tree>.json` instead (N-2).
 - Total cost per push is capped, not only per split (N-4).
-- **Reviewer down** (auth, network, timeout): the push is blocked, "reviewer unavailable". The only way on is a
-  waiver line in the last commit message, `Review: waived, because <reason>`. The gate accepts it only when the latest
-  record for this tree says "reviewer unavailable"; it never skips a blocker (N-1). It is logged, CI shows it amber,
-  and Andrei reports each one to Florin. No environment variable can skip it (S1, Victor 3).
+- **Reviewer down** (auth, network, timeout): the push is blocked, "reviewer unavailable". No waiver at the start
+  (Florin: strict first, loosen later). The worker reports `BLOCKED: reviewer unavailable`; the loop engineer fixes
+  the runner on a `claude/gates-*` branch; Andrei tells Florin. No environment variable can skip it (S1, Victor 3,
+  N-1).
+- **Failed reviews cap.** If the review blocks the same branch twice in a row, the next push is refused: the worker
+  stops, reports `BLOCKED: review failed twice` with both sets of findings, and Andrei decides (new brief, split the
+  work, or a finding is wrong). This stops a worker rewording until the reviewer gives in (S2).
 - After one week, Andrei reports reviews run, cost, time and what they caught, including a test with 3-5 planted bugs
   to see what the small model finds (N-4).
 
@@ -171,7 +184,7 @@ GitHub secret, Florin decides).
 
 ## Consequences
 
-- Every push gets a review or a logged waiver; CI checks the record. Pushes take longer (about 10 s to 4 min).
+- Every push gets a passed review, or it does not land; CI checks the record. Pushes take longer (about 10 s to 4 min).
 - Reviews cost Florin's plan usage; small model, caps, cache and skip rules keep it low; measured after a week.
 - A broken gate blocks all work until the loop engineer fixes it on a `claude/gates-*` branch. That is on purpose.
 - Hooks are code: the loop engineer builds them under the same gates, and the principal engineer reviews them.
