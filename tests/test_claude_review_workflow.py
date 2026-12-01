@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml  # dev dependency (pyproject.toml): a missing package fails the run, never skips it
 
 ROOT = Path(__file__).resolve().parents[1]
 WF = ROOT / ".github" / "workflows" / "claude-review.yml"
@@ -14,7 +15,6 @@ import review  # noqa: E402
 
 @pytest.fixture
 def wf():
-    yaml = pytest.importorskip("yaml")
     return yaml.safe_load(WF.read_text())
 
 
@@ -79,7 +79,6 @@ def test_review_cli_shape_matches_the_workflow(tmp_path):
 
 
 def test_ci_runs_a_pinned_actionlint():
-    yaml = pytest.importorskip("yaml")
     ci = yaml.safe_load((ROOT / ".github" / "workflows" / "ci.yml").read_text())
     uses = [s.get("uses", "") for s in ci["jobs"]["actionlint"]["steps"]]
     assert any(re.fullmatch(r"docker://rhysd/actionlint:\d+\.\d+\.\d+", u) for u in uses)
