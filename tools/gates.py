@@ -16,7 +16,10 @@ What blocks (exit 2, reason on stderr):
               eval, sh scripts, behind env/sudo/timeout/xargs, as /usr/bin/git, with --no-pager -C -c, and
               through git aliases. A -F message file is read; if it is not there yet, the git commit-msg hook
               (installed by session-start) must be.
-  git push    anything other than HEAD to the current branch (other refspecs, --all, --tags, --delete,
+  git push    a push sharing its Bash call with anything but read-only commands (git log/status/diff/show,
+              tail, head, a cd to the repo root): the hook checks HEAD before the call runs, so a commit or
+              merge in the same call would go out unreviewed (309bc5a). Also git -C/--git-dir with a push;
+              anything other than HEAD to the current branch (other refspecs, --all, --tags, --delete,
               force); a branch refused by the failed-review cap; any pushed commit failing the commit checks;
               pytest failing in a git worktree at HEAD (300 s); tools/review.py not giving "ship" (240 s).
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
@@ -934,10 +937,50 @@ def protected_problem(paths: list[str], branch: str, what: str) -> str | None:
     return None
 
 
+PUSH_SIDE_OK = {"tail", "head", "cat", "echo", "printf", "true", "grep", "wc", "sort", "uniq", "less"}
+PUSH_SIDE_GIT = {"log", "status", "show", "diff", "rev-parse"}
+
+
+def push_alone_problem(cmd: str) -> str | None:
+    """The hook runs before the command, so it gates the HEAD it sees now. Anything else in the same Bash call that
+    can run first (a commit, a merge, a script) could change HEAD unseen: 309bc5a went out unreviewed that way. So a
+    push shares its Bash call only with read-only commands (git log/status, tail...) and a cd to the repo root."""
+    pushes = 0
+    for c in split_commands(cmd):
+        argv = _unwrap(c.argv)
+        if not argv:
+            continue
+        w = os.path.basename(argv[0])
+        if w == "git":
+            k, rest = 0, argv[1:]
+            while k < len(rest) and rest[k].startswith("-"):
+                if rest[k] in ("-C", "--git-dir", "--work-tree") or rest[k].startswith(("--git-dir=", "--work-tree=")):
+                    return f"git {rest[k]} with a push is not allowed: push from {ROOT} itself"
+                k += 2 if rest[k] in GIT_VALUE_OPTS else 1
+            sub = rest[k] if k < len(rest) else None
+            if sub == "push":
+                pushes += 1
+                continue
+            if sub in PUSH_SIDE_GIT:
+                continue
+        elif w in PUSH_SIDE_OK:
+            continue
+        elif w == "cd" and len(argv) == 2 and Path(argv[1]).resolve() == ROOT.resolve():
+            continue
+        return (f"git push must have its own Bash call (only read-only commands like git log or tail beside it): "
+                f"'{' '.join(argv)[:60]}' could change HEAD after the push gate has checked it. Run it first, "
+                f"then push alone")
+    if pushes > 1:
+        return "one git push per Bash call"
+    return None
+
+
 def bash_gate(cmd: str, t0: float) -> list[str]:
     calls, problems = find_calls(cmd)
     if problems:
         return problems
+    if any(c.kind == "git:push" for c in calls) and (r := push_alone_problem(cmd)):
+        return [r]
     branch = None
     for c in calls:
         if c.kind == "write" or (c.kind.startswith("git:") and c.kind[4:] in GIT_WRITE_SUBS):

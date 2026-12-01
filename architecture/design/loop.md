@@ -32,7 +32,7 @@ flowchart LR
     d --> c["2 skill or code<br/>3 tests"]
     c --> cm{"git commit gate:<br/>item ID, blocked files,<br/>secrets, gate files"}
     cm -- no --> x1["blocked, reason"]
-    cm -- yes --> p{"git push gate:<br/>HEAD only, cap,<br/>commit checks"}
+    cm -- yes --> p{"git push gate:<br/>push alone in its call,<br/>HEAD only, cap,<br/>commit checks"}
     p -- no --> x2["blocked, reason"]
     p -- yes --> wt["worktree at HEAD:<br/>pytest 300 s"]
     wt --> rv{"tools/review.py<br/>claude -p, 240 s<br/>ship?"}
@@ -61,6 +61,9 @@ so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the
   anything under `samples/`; take-off outputs (`review.v*.json`, `review.md`, `review.csv`, any `.csv`) outside
   `examples/` and `tests/`; images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.tif`, `.tiff`, `.webp`, `.bmp`, `.heic`)
   outside `architecture/img/` and `plugin/assets/`; anything that looks like a key or a password.
+- **Push alone**: `git push` gets its own Bash call; only read-only commands (`git log`, `tail`...) may sit beside
+  it. The hook runs before the call, so it checks the HEAD it sees then: a `commit && push` in one call pushed
+  309bc5a with no review. Commit and merge first, then push in a new call.
 - **Push**: only HEAD, to the current branch. Every commit in the push passes the commit checks. Then pytest and the
   headless review run in a git worktree at HEAD.
 - **Review**: rubric by files (code: `takeoff/`, `tools/`, `tests/`; context: the rest). Haiku for small code

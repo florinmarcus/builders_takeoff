@@ -663,3 +663,51 @@ def test_push_gate_and_ci_share_the_range_rule():
     import inspect
     assert "range_problems(commits, branch)" in inspect.getsource(gates.push_gate)
     assert "range_problems(commits, branch)" in inspect.getsource(gates.ci)
+
+
+# ---------- a push must have its own Bash call (309bc5a went out unreviewed) ----------
+
+ANDREI_309BC5A = ('git add -A && git commit -q -m "W1.13, W1.12: brief" && git fetch -q origin claude/modest-gates-qavxkg'
+                  ' && git merge -q origin/claude/modest-gates-qavxkg; git push -q origin claude/modest-gates-qavxkg'
+                  ' 2>&1 | tail -3; git log --oneline -3')
+
+
+@pytest.mark.parametrize("cmd", [
+    ANDREI_309BC5A,
+    'git commit -q -m "W1.5: x" && git push',
+    "git merge -q origin/x; git push",
+    "git push $(git commit -q -m 'W1.5: x')",
+    "python3 tools/x.py && git push",
+    "bash -c 'git commit -m W1.5:x; git push'",
+    "git push; git push",
+    "git pull && git push",
+    "cd /tmp && git push",
+    "git -C /tmp/other push",
+])
+def test_push_not_alone_blocks_before_any_review(repo, monkeypatch, cmd):
+    ran = []
+    monkeypatch.setattr(gates, "push_gate", lambda call, t0: ran.append(1) or [])
+    monkeypatch.setattr(gates, "check_commit", lambda call: [])
+    assert hook(cmd) == 2
+    assert ran == []
+
+
+@pytest.mark.parametrize("cmd", [
+    "git push -q origin claude/builder-w1.5 2>&1 | tail -3; git log --oneline -3",
+    "git push -u origin claude/builder-w1.5",
+    "git status && git push && git log -1",
+])
+def test_push_alone_reaches_push_gate(repo, monkeypatch, cmd):
+    ran = []
+    monkeypatch.setattr(gates, "push_gate", lambda call, t0: ran.append(1) or [])
+    assert hook(cmd) == 0 and ran == [1]
+    assert hook(f"cd {repo} && {cmd}") == 0 and ran == [1, 1]
+
+
+def test_309bc5a_shape_real_repo_is_blocked_and_head_unchanged(repo, monkeypatch):
+    """The exact shape on a real repo whose HEAD is already reviewed: before the fix the gate passed on the old HEAD."""
+    monkeypatch.setattr(gates, "run_review", fake_review(["ship"]))
+    change(repo)
+    assert push(repo) == []                                  # HEAD reviewed and recorded
+    (repo / "a.py").write_text("x = 3\n")                    # new unreviewed work, to be committed in the same call
+    assert hook(ANDREI_309BC5A.replace("claude/modest-gates-qavxkg", "claude/builder-w1.5")) == 2
