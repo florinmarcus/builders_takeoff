@@ -91,7 +91,7 @@ flowchart LR
   tip is on the integration branch's first-parent chain (just created, no work yet). Fallback by hand:
   `git push origin --delete claude/<b>...` in its own Bash call; the gate fetches and allows it only for branches
   the same rule selects, and logs each delete in `.git/bt-loop.log`.
-- **Records**: `reviews/<tree>.json`, committed by the push gate (the git proxy refuses notes refs). The tree is the
+- **Records**: `reviews/<tree>.json`, committed by the push gate (the git proxy refuses notes refs), signed when `commit.gpgsign` is set, like a normal commit. The tree is the
   commit's tree without `reviews/`, so the record commit does not change it. Records are never changed or deleted.
 - **Reviewer down**: the push is blocked. On `claude/gates-*` only, it goes through as `unreviewed`.
 - **Failed-review cap**: two `fix first` in a row on a branch refuse the next push. Report

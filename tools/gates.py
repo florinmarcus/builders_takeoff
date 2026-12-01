@@ -761,7 +761,8 @@ def commit_record(rec: dict, branch: str) -> str:
         tree = _git("write-tree", env=env, check=True).strip()
     iid = item_id(branch)
     msg = f"{iid + ':' if iid else 'Review:'} review record {rec['tree'][:12]} ({rec['verdict']})\n"
-    new = _git("commit-tree", tree, "-p", old, inp=msg, check=True).strip()
+    sign = ["-S"] if _git("config", "--bool", "commit.gpgsign").strip() == "true" else []   # signed like git commit
+    new = _git("commit-tree", *sign, tree, "-p", old, inp=msg, check=True).strip()
     _git("update-ref", "-m", "review record", "HEAD", new, old, check=True)
     _git("update-index", "--add", "--cacheinfo", f"100644,{blob},{path}", check=True)
     (ROOT / path).parent.mkdir(exist_ok=True)

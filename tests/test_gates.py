@@ -806,3 +806,27 @@ def test_ci_workflow_cleans_up_then_checks():
     assert "gates.py merged-branches" in clean["steps"][-1]["run"] and "GITHUB_STEP_SUMMARY" in clean["steps"][-1]["run"]
     assert test["needs"] == "cleanup" and "failure" in test["if"]
     assert "BT_CHECK_MERGED" in test["steps"][-1]["env"]
+
+
+# ---------- record commits are signed when this environment signs commits ----------
+
+@pytest.mark.parametrize("signing", [True, False])
+def test_record_commit_signed_like_git_commit(repo, tmp_path, signing):
+    if signing:                                    # a stand-in ssh signer: git calls it as `-Y sign ... <file>`
+        signer = tmp_path / "fake-ssh-keygen"
+        signer.write_text('#!/bin/sh\nfor f; do :; done\nprintf -- "-----BEGIN SSH SIGNATURE-----\\nZmFrZQ==\\n'
+                          '-----END SSH SIGNATURE-----\\n" > "$f.sig"\n')
+        signer.chmod(0o755)
+        (tmp_path / "k.pub").write_text("ssh-ed25519 AAAA test\n")
+        g(repo, "config", "gpg.format", "ssh")
+        g(repo, "config", "gpg.ssh.program", str(signer))
+        g(repo, "config", "user.signingkey", str(tmp_path / "k.pub"))
+        g(repo, "config", "commit.gpgsign", "true")
+    else:
+        g(repo, "config", "commit.gpgsign", "false")
+    change(repo)
+    new = gates.commit_record({"tree": review.review_tree(repo), "verdict": "ship", "findings": []},
+                              "claude/builder-w1.5")
+    raw = g(repo, "cat-file", "-p", new)
+    assert ("gpgsig " in raw) is signing
+    assert "committer t <t@example.com>" in raw                      # the committer comes from git config
