@@ -1,6 +1,7 @@
 # 0007. Evals: the outer loop
 
-Date: 2026-12-01. Status: **proposed, revision 3**. Asked for by Florin. Built the way planning-harvest does it (Victor). Revision 2
+Date: 2026-12-01. Status: **accepted** by Florin on 2026-12-01 (revision 3), in chat with Andrei: "Yes, okay, fine, but that's post
+Thursday." The build starts after Thursday's discovery. Asked for by Florin. Built the way planning-harvest does it (Victor). Revision 2
 adds the planning-harvest evals team's review (metrics, corrections, release blockers, mistakes to skip).
 Revision 3: until discovery, no baseline, regression or McNemar (item 13); no tracking of how the estimator works.
 
