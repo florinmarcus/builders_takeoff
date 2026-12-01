@@ -104,6 +104,10 @@ def test_v3_builds_on_v2_was_is_the_value_as_it_stands(v1):
      "no section"),
     ({"do": "add_line", "section": "fittings", "description": "x", "quantity": 1, "unit": "nr",
       "how_measured": "x"}, "not applicable"),
+    ({"do": "ask", "section": "roof", "text": "x", "line_ref": "3.1"}, "not in section"),
+    ({"do": "ask", "section": "loft", "text": "x"}, "no section"),
+    ({"do": "add_line", "section": "roof", "description": "x", "quantity": 1, "unit": "nr", "how_measured": "x",
+      "page": 1}, "page needs its drawing"),
     ({"do": "answer", "question": "Q1"}, "text is missing"),
     ({"do": "price", "ref": "5.1"}, "do must be one of"),
 ])
@@ -111,6 +115,40 @@ def test_bad_actions_are_reported_plainly(v1, action, text):
     v2 = next_version(v1, "2026-12-02")
     problems = apply(v2, [action])
     assert len(problems) == 1 and text in problems[0], problems
+
+
+def test_ask_adds_the_next_open_question(v1):
+    v2 = next_version(v1, "2026-12-02")
+    assert apply(v2, [{"do": "ask", "section": "roof", "text": "Which tiles?"},
+                      {"do": "ask", "section": "roof", "text": "Fascia colour?", "line_ref": "7.1"}]) == []
+    q7, q8 = v2["questions"][-2:]
+    assert q7 == {"id": "Q7", "section": "roof", "text": "Which tiles?", "asked_in_version": 2, "answers": []}
+    assert (q8["id"], q8["line_ref"], q8["asked_in_version"], q8["answers"]) == ("Q8", "7.1", 2, [])
+    assert [q["id"] for q in open_questions(v2)][-2:] == ["Q7", "Q8"]
+    assert validate(v2) == [] and compare_versions(v1, v2) == []
+
+
+def test_ask_with_a_line_in_another_section_or_an_unknown_section(v1):
+    v2 = next_version(v1, "2026-12-02")
+    problems = apply(v2, [{"do": "ask", "section": "roof", "text": "x", "line_ref": "3.1"},
+                          {"do": "ask", "section": "loft", "text": "x"}])
+    assert len(problems) == 2
+    assert "line 3.1 is not in section roof" in problems[0] and "no section 'loft'" in problems[1]
+
+
+def test_add_line_with_drawing_and_page(v1):
+    v2 = next_version(v1, "2026-12-02")
+    line = add_line(v2, "roof", "Lead flashing", 4.2, "m", "Scaled from D3", drawing="D3", page=1)
+    assert (line["source"]["drawing"], line["source"]["page"]) == ("D3", 1)
+    assert validate(v2) == [] and compare_versions(v1, v2) == []
+
+
+def test_add_line_page_without_drawing_is_refused(v1):
+    v2 = next_version(v1, "2026-12-02")
+    before = len(next(s for s in v2["sections"] if s["id"] == "roof")["lines"])
+    with pytest.raises(Step2Error, match="page needs its drawing"):
+        add_line(v2, "roof", "Lead flashing", 4.2, "m", "Scaled", page=1)
+    assert len(next(s for s in v2["sections"] if s["id"] == "roof")["lines"]) == before
 
 
 def test_a_bad_value_is_caught_by_the_check(v1):
