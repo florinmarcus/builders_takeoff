@@ -3,7 +3,7 @@ name: draft-takeoff
 description: Draft a quantity take-off from a job's drawings (floor plans, elevations, sections), for a small UK building firm's estimator to check. Use when the user asks for a take-off, quantities or measurements from drawings. Writes review.v1.json, review.md and review.csv. Not a price or a quote.
 ---
 
-# Draft take-off, step 1 (v0, W1.5)
+# Draft take-off, step 1 (v0, W1.5; opening table W1.21)
 
 You read the drawings and measure on your own. The builder checks the result later (step 2, not in this skill).
 Design: `architecture/design/draft-takeoff.md` in the builders-takeoff repo. File format: the review file v0.
@@ -26,11 +26,17 @@ Design: `architecture/design/draft-takeoff.md` in the builders-takeoff repo. Fil
 2. **Check each scale.** Read the notes first. If a note says do not scale, the status is `do_not_scale`; with
    no scale printed, `no_scale`. Otherwise measure one written dimension on the sheet: if it agrees with the
    printed scale, `checked`; if you cannot test it, `not_checked`. Write in `how` what you compared.
-3. **Measure, section by section**, in the 15 fixed sections, in this order: preliminaries; demolition and
+3. **Compare every opening** before writing any line. Make a short table, one row per door, window and
+   rooflight, with how it shows on each plan and each elevation: label, leaves or panes, and rough width by eye
+   against a written dimension nearby (for example "about a third of the 9.0 m wall"). Fill it for every opening,
+   not only the ones that look wrong. **Any row where the drawings differ** (missing on one, other leaves, other
+   width) makes consistency `partial` for windows and doors and gets a question naming both drawings and pages.
+   The by-eye width is never a quantity on a `do_not_scale` or `no_scale` sheet. Keep the table in your notes.
+4. **Measure, section by section**, in the 15 fixed sections, in this order: preliminaries; demolition and
    openings; groundworks and drainage; ground floor; external walls; frame and upper floors; roof; windows and
    doors; internal walls and stairs; insulation; services; finishes; fittings; external works; provisional
    sums, exclusions and assumptions. A section that does not apply is `not_applicable` with a reason.
-4. **Write each line**: ref `section.n` (for example `5.2`), description with the specification shown, quantity,
+5. **Write each line**: ref `section.n` (for example `5.2`), description with the specification shown, quantity,
    unit (`m`, `m2`, `m3`, `nr`, `item`, `t`), drawing, page, how measured, and basis:
    - `dimensioned`: worked out from figures written on the drawing. Show the sum.
    - `scaled`: measured off a drawing whose scale you checked. Never from `do_not_scale` or `no_scale`.
@@ -46,24 +52,24 @@ Design: `architecture/design/draft-takeoff.md` in the builders-takeoff repo. Fil
    the others in `also`, for example a girth from the plan and a height from the elevation:
    `"also": [{"drawing": "D2", "page": 1}]`.
    Optional: an NRM 1 element code (`nrm1_code`), hidden from the builder.
-5. **Turn every gap into a question**: missing scale, missing dimension, missing specification, drawings that
+6. **Turn every gap into a question**: missing scale, missing dimension, missing specification, drawings that
    disagree. **When two drawings show the same thing differently**, even by eye on a do-not-scale sheet (a door
    wider on the elevation than on the plan), rate that section's consistency `partial` or `missing` and ask a
    question naming both drawings. Never use the scaled figure as a quantity. One question per guessed line (with
    `line_ref`). **A section that applies gets every line the figures support**; only a section with truly
    nothing to measure gets a section question and no lines.
-6. **Rate confidence** for every section that applies, on four dimensions, each `good`, `partial` or `missing`
+7. **Rate confidence** for every section that applies, on four dimensions, each `good`, `partial` or `missing`
    with a short reason: drawings (are the right ones there?), dimensions (written, scaled or absent?),
    specification (stated or assumed?), consistency (do plans, elevations and sections agree?). No percentages.
-7. **Write `review.v1.json`**: `schema` `review.v0`, `version` 1, `saved_at` today, `made_by` `step1`, a
+8. **Write `review.v1.json`**: `schema` `review.v0`, `version` 1, `saved_at` today, `made_by` `step1`, a
    header (job id, short title, planning reference, drawings), the 15 sections and the questions. Every line has
    `origin` `step1`, `added_in_version` 1 and `changes` `[]`. Example: `example/` in this skill's folder.
-8. **Run the check** and fix every problem it lists, until it prints `ok`:
+9. **Run the check** and fix every problem it lists, until it prints `ok`:
    `python run_check.py JOB_FOLDER` (from this skill's folder; it carries its own copy of the check)
    Never change the check to make a file pass.
-9. **Make the views**: `python run_check.py JOB_FOLDER --views` writes `review.md` (for reading)
+10. **Make the views**: `python run_check.py JOB_FOLDER --views` writes `review.md` (for reading)
    and `review.csv` (for pricing, rate column blank) next to the JSON.
-10. **Tell the user**: the three files and where they are saved, the line counts by basis, and the open
+11. **Tell the user**: the three files and where they are saved, the line counts by basis, and the open
     questions. Say plainly that it is a draft for the estimator to check.
 
 ## Where the files go

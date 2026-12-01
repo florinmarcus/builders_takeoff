@@ -63,3 +63,12 @@ def test_w120_measure_without_a_specification():
 def test_core_rules_are_in_the_skill():
     for words in ("do_not_scale", "no_scale", "question", "never a price", "nrm"):
         assert words in TEXT.lower(), words
+
+
+def test_w121_compare_every_opening_before_lines():
+    text = " ".join(TEXT.lower().split())
+    assert "compare every opening" in text
+    assert text.find("compare every opening") < text.find("measure, section by section")
+    for words in ("door, window and rooflight", "each plan and each elevation", "any row where the drawings differ",
+                  "naming both drawings", "by-eye width is never a quantity"):
+        assert words in text, words
