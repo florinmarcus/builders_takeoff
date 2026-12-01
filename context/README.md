@@ -34,7 +34,7 @@ A list of measured quantities, grouped by building element, each with:
 | Source | Drawing 102 rev B, page 3, scale 1:50 |
 | Confidence | Measured / Scaled from drawing / Question |
 
-The exact layout is decided in the draft take-off format ADR (W1.4). Research: [public samples](../research/takeoff-samples.md).
+The layout: [ADR 0004](../decisions/0004-review-file-and-two-steps.md) (proposed, for estimator review). Research: [public samples](../research/takeoff-samples.md).
 
 ## NRM: the measurement rules
 

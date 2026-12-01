@@ -9,8 +9,9 @@ Next free: see `python tools/next_id.py w`.
 |---|---|---|---|
 | W1.1 | Repo set-up: README, rules, context, architecture, loop, hooks, plugin skeleton | manager | done |
 | W1.2 | Research: public UK take-off and BoQ samples, typical length, NRM 1 vs NRM 2 ([findings](../research/takeoff-samples.md)) | helper agent | done |
-| W1.3 | Test inputs: about 10 public planning jobs with scaled, readable drawings (from planning-harvest) | planning-harvest stream C | running |
-| W1.4 | ADR: the draft take-off format (sections, columns, units, confidence) | manager | next |
+| W1.3 | Test inputs: 11 public planning jobs with scaled, readable drawings, copied to our private store | planning-harvest stream C | done |
+| W1.4 | ADR 0004: two steps, review file, confidence, versions (proposed) | manager | done |
+| W1.7 | Review file v0: JSON schema, version check, Markdown and spreadsheet makers (plain code, tests) | stream | next |
 | W1.5 | Draft take-off skill v0: one test job, end to end | stream | next |
 | W1.6 | Run v0 on five test jobs; list what fails | stream | later |
 
@@ -20,6 +21,8 @@ Next free: see `python tools/next_id.py w`.
 |---|---|---|---|
 | W2.1 | Discovery: what a pilot firm keeps in its cloud folder (read-only, with consent); questions for the estimator | manager | next |
 | W2.2 | Plugin install guide for a firm's laptop | stream | later |
+| W2.3 | Estimator review session 1, before discovery ([questions](estimator-review.md)) | Florin, manager | Thursday |
+| W2.4 | Estimator review session 2, after discovery; new ADR from the answers | Florin, manager | after W2.1 |
 
 ## Area 3: quality
 
