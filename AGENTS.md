@@ -40,8 +40,10 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 
 ## How to do a work item
 
-1. Diagram and doc first.  2. Code or skill.  3. Tests.  4. Checks: `pytest -q`.
-5. Commit message starts with the item ID (`W1.2: ...`).  6. The manager reviews before it is merged.
+1. Spec and diagram first: C4 where it fits, minimal and visual, few words.  2. Code or skill.  3. Tests.
+4. Checks: `pytest -q`.
+5. Commit message starts with the item ID (`W1.2: ...`).  6. The manager reviews before it is merged. Every review
+   ends in `ship` or `fix first`, nothing else.
 
 Hooks enforce 1, 4 and 5 ([loop engineering](architecture/design/loop.md)).
 
