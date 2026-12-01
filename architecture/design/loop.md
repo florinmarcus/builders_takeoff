@@ -14,7 +14,7 @@ flowchart LR
     fk -->|"summary"| m
     s --> b[("branch")]
     m --> b
-    b -->|"Florin merges"| main[("main")]
+    b -->|"PR, every check green:<br/>Andrei merges (ADR 0011)"| main[("main")]
 ```
 
 - **Florin** owns decisions. The manager says what it will do in a few lines and waits for a yes.
@@ -51,7 +51,7 @@ so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the
 | Hook (`.claude/settings.json`) | What it does |
 |---|---|
 | SessionStart | Prints the brief for the branch's item ID, the branch and a rules digest. Saves the start HEAD in `.git/bt-session-<id>`. Installs the git commit hooks. |
-| PreToolUse: Bash | Finds `git` anywhere a command can start (`bash -c`, `$( )`, quotes, `/usr/bin/git`, `--no-pager`, aliases). Commit gate, push gate, no `git notes` writes, no plumbing that writes commits, no `gh api` writes to contents, refs or merges. |
+| PreToolUse: Bash | Finds `git` anywhere a command can start (`bash -c`, `$( )`, quotes, `/usr/bin/git`, `--no-pager`, aliases). Commit gate, push gate (never while on `main`), no `git notes` writes, no plumbing that writes commits, no `gh api` writes to contents, refs or merges, except the one gated merge of a green PR into `main`. |
 | PreToolUse: Edit, Write | Gate files (`.claude/settings*.json`, `tools/gates.py`, `tools/gates_boot.py`, `tools/review.py`, `tools/review/`) change only on `claude/gates-*`. `reviews/` is written only by the push gate. |
 | Stop | Your own commits unpushed or unreviewed: the turn goes on, at most twice. `BLOCKED: <reason>` ends it, and so do a second try in a row (`stop_hook_active`) and any crash ("left unreviewed"), so it never loops. Logged in `.git/bt-loop.log`. |
 
@@ -140,7 +140,37 @@ flowchart LR
   reads. **Bootstrap**: main has no `tools/review.py` yet, so the check fails closed with "reviewer not on main
   yet: first merge is Florin's manual review". A change to the reviewer takes effect on PRs only after it is on
   main. Permissions `contents: read`, `pull-requests: write`. `main` has **no branch
-  protection** (no paid plan), so GitHub does not stop a merge: Florin does not merge a red check.
+  protection** (no paid plan), so GitHub does not stop a merge: the merge gate below refuses a red check.
+
+- **Andrei merges a green pull request into `main`** ([ADR 0011](../../decisions/0011-manager-merges-to-main.md),
+  W1.22). One command, alone in its Bash call, and nothing else under `pulls/*/merge`:
+
+```mermaid
+flowchart LR
+    cmd["gh api -X PUT repos/&lt;owner&gt;/&lt;repo&gt;/pulls/&lt;n&gt;/merge<br/>-f merge_method=merge<br/>(optional -f sha=&lt;head&gt;)"] --> sh{"exact shape,<br/>alone in its call,<br/>this repo?"}
+    sh -- no --> x["blocked"]
+    sh -- yes --> pr{"gh api GET the PR:<br/>open, base main,<br/>head claude/* of this repo?"}
+    pr -- no --> x
+    pr -- yes --> fl{"gh api GET compare:<br/>under 300 files,<br/>nothing in .github/?"}
+    fl -- no --> x
+    fl -- yes --> ck{"gh api GET check runs on the head sha:<br/>all completed, success or skipped;<br/>test, actionlint, review green"}
+    ck -- no --> x
+    ck -- yes --> m["merge runs; logged in<br/>.git/bt-loop.log"]
+    m --> cl["CI merged-pr-cleanup:<br/>merged-head check, then delete<br/>the head branch, lease on its tip"]
+```
+
+  The gate reads the PR, its files and its checks itself, with `gh api` GETs (30 s each), and fails closed: an API
+  error, an odd answer, a pending, failed, cancelled or missing check, more than 100 check runs, or another merge
+  method blocks. `skipped` counts only for jobs that do not run on that event (the integration cleanup); the three
+  named checks must be `success`, from GitHub Actions. A PR that changes `.github/` changes the checks themselves:
+  the gate refuses it, and Florin merges it. `-f sha=<head>` makes GitHub refuse the merge if new commits land
+  after the check. `gh pr merge` stays blocked. **No direct pushes to `main`**: the push gate refuses any push while
+  on `main`, and a push from another branch goes only to that branch.
+- **The merged head branch is deleted** (`.github/workflows/merged-pr-cleanup.yml`): when a PR into `main` closes
+  merged, CI runs the merge commit's `python tools/gates.py merged-head <branch> <sha>`: a `claude/*` branch of this
+  repo, its tip on `main`. Then `git push --force-with-lease=refs/heads/<branch>:<sha> origin --delete <branch>`.
+  This deletes the integration branch too (ADR 0011 amends ADR 0008); the ordinary cleanup above still never does.
+  Work goes on in a fresh `claude/*` branch from `main`.
 
 ## Specs and the sync gate (W1.12)
 
