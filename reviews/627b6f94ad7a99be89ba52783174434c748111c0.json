@@ -1,0 +1,83 @@
+{
+  "tree": "627b6f94ad7a99be89ba52783174434c748111c0",
+  "head": "fde9e1408c7bba7291cd67c947fa1f098b207702",
+  "base": "802d00bd878e6762922b7dab3129438f5f3b7882",
+  "branch": "claude/gates-loop",
+  "reviewer": "review.py v2",
+  "created": "2026-12-01T20:22:18Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.22.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/gates.py",
+      "problem": "The change adds `checked_merge`. It is a new way past the gate-file rule in `range_problems`. The code, tests and loop.md call it W1.23. The only brief given is W1.22, and the workplan has no W1.23 row and no brief. The W1.22 brief covers the PR-merge gate, the branch cleanup and loop.md. It says nothing about relaxing the gate-file check for merges back into the integration branch. This is out of scope. It also loosens a security gate with no brief to say what it should do.",
+      "fix": "Take `checked_merge`, its call in `range_problems`, its tests and its loop.md and ADR 0012 text out of this change. Then re-submit them as their own item. Add a W1.23 row to the workplan and a brief, and use a `W1.23:` commit ID. Or, if W1.22 should cover this, amend the W1.22 brief and workplan first."
+    },
+    {
+      "file": "architecture/design/loop.md",
+      "problem": "The new paragraph documents `checked_merge` as item W1.23. The only brief for this change is W1.22, and its scope (gate for merging a green PR into main, deleting the merged branch, loop.md diagram and text) does not include a new merge-acceptance rule for the push and CI gates. W1.23 appears in no workplan row or brief under requirements/. So this is out-of-scope work with no brief, and the rule it describes is a new gate path that no ADR covers.",
+      "fix": "Take the `checked_merge` paragraph out of this change, along with its code and tests in tools/gates.py and tests/test_gates.py. Put it in its own W1.23 item, with a brief and a workplan row. If it has to stay here, add a W1.23 brief and workplan row and an ADR for the rule, and give the commit that adds it the W1.23 ID."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tools/gates.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "problem": "The change adds `checked_merge`. It is a new way past the gate-file rule in `range_problems`. The code, tests and loop.md call it W1.23. The only brief given is W1.22, and the workplan has no W1.23 row and no brief. The W1.22 brief covers the PR-merge gate, the branch cleanup and loop.md. It says nothing about relaxing the gate-file check for merges back into the integration branch. This is out of scope. It also loosens a security gate with no brief to say what it should do.",
+          "fix": "Take `checked_merge`, its call in `range_problems`, its tests and its loop.md and ADR 0012 text out of this change. Then re-submit them as their own item. Add a W1.23 row to the workplan and a brief, and use a `W1.23:` commit ID. Or, if W1.22 should cover this, amend the W1.22 brief and workplan first."
+        }
+      ],
+      "seconds": 17.4,
+      "tokens": {
+        "input": 51018,
+        "output": 1558
+      },
+      "cost_usd": 0.06448
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md",
+        "decisions/0012-merge-gate-details.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/loop.md",
+          "problem": "The new paragraph documents `checked_merge` as item W1.23. The only brief for this change is W1.22, and its scope (gate for merging a green PR into main, deleting the merged branch, loop.md diagram and text) does not include a new merge-acceptance rule for the push and CI gates. W1.23 appears in no workplan row or brief under requirements/. So this is out-of-scope work with no brief, and the rule it describes is a new gate path that no ADR covers.",
+          "fix": "Take the `checked_merge` paragraph out of this change, along with its code and tests in tools/gates.py and tests/test_gates.py. Put it in its own W1.23 item, with a brief and a workplan row. If it has to stay here, add a W1.23 brief and workplan row and an ADR for the rule, and give the commit that adds it the W1.23 ID."
+        }
+      ],
+      "seconds": 23.7,
+      "tokens": {
+        "input": 89072,
+        "output": 2079
+      },
+      "cost_usd": 0.08193
+    }
+  ],
+  "seconds": 41.1,
+  "tokens": {
+    "input": 140090,
+    "output": 3637
+  },
+  "cost_usd": 0.14642
+}
