@@ -14,8 +14,10 @@ Next free: see `python tools/next_id.py w`.
 | W1.7 | Review file v0: JSON schema, version check, Markdown and spreadsheet makers ([design](../architecture/design/review-file.md)) | manager | done |
 | W1.8 | Review loop: fail-closed gates, CI checks, headless review runner, push and Stop gates, SessionStart, blocked take-off outputs ([ADR 0005](../decisions/0005-team-and-review-loop.md)) | loop engineer | done |
 | W1.5a | Standard-library review file check ([ADR 0006](../decisions/0006-one-core-two-hosts.md)), proved in the Claude app with a runtime test kit (P9) | tester | done; Florin to run TRY-IT |
-| W1.5 | Draft take-off skill v0: one test job (Hertsmere 26/1654/HSE), end to end; W1.10 first ([brief](briefs/W1.5.md)); tester measures blind ([brief](briefs/W1.5-blind.md)) | take-off builder, tester | in progress; blind measurement done |
-| W1.10 | Source tracing in the review file: drawing file, sha256, pages; stricter "scaled" rule ([ADR 0005](../decisions/0005-team-and-review-loop.md) s5) | take-off builder (part 1 of W1.5) | today |
+| W1.5 | Draft take-off skill v0: one test job (Hertsmere 26/1654/HSE), end to end; W1.10 first ([brief](briefs/W1.5.md)); tester measures blind ([brief](briefs/W1.5-blind.md)) | take-off builder, tester | done (merged 92f09cf) |
+| W1.10 | Source tracing in the review file: drawing file, sha256, pages; stricter "scaled" rule ([ADR 0005](../decisions/0005-team-and-review-loop.md) s5) | take-off builder (part 1 of W1.5) | done |
+| W1.14 | Step 2 skill v0: review the draft with the builder, save v2 ([brief](briefs/W1.14.md)) | take-off builder | in progress |
+| W1.15 | Eval design (outer loop): golden set, held-out jobs, human labels, deterministic scores first, LLM judge where needed | manager, principal engineer | next |
 | W1.12 | Specs sync: code map (index.py, where.py; not committed), C4 workspace.dsl, flow docs, blocking sync gate (hashes, no renderer) ([ADR 0005](../decisions/0005-team-and-review-loop.md) s4) | loop engineer | in progress, after W1.13 ([brief](briefs/W1.13-W1.12.md)) |
 | W1.13 | Claude review in GitHub on pull requests to main ([ADR 0005](../decisions/0005-team-and-review-loop.md) s3a); needs Florin's secret | loop engineer | in progress ([brief](briefs/W1.13-W1.12.md)) |
 | W1.11 | NRM 8-word-run hash list from the private copy, for the commit gate (ADR 0005, S8) | loop engineer | after W1.8 |
