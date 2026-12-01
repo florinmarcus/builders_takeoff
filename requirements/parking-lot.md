@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P27. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P28. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -9,7 +9,7 @@ Shortcuts and open gaps. Next free: P27. IDs are never reused. Remove a row when
 | P3 | plugin | No connector for firms' cloud folders in the plugin yet; the firm adds its own in the Claude app. | Decide after W2.1 discovery. |
 | P4 | quality | No take-off evals yet; v0 is checked by eye. | W3.1. |
 | P5 | review file | The spreadsheet is a CSV in our own columns, not the firm's layout or an .xlsx. | After estimator review session 2 (W2.4). |
-| P6 | review file | In step 2 the builder can change lines, add lines, notes, questions and answers, but not the header (drawings, scale check) or a section's status and confidence. | Add header and section changes when step 2 is built (W1.5) or the estimator asks. |
+| P6 | review file | In step 2 the builder can change lines, add lines, notes, questions and answers, but not the header (drawings, scale check) or a section's status and confidence. | W1.14 (step 2 v0) did not add them. Add when the estimator asks. |
 | P7 | review file | No register file yet (ADR 0004, decision 9). | With the first firm pilot. |
 | P8 | review file | NRM 1 codes are checked for shape only, not against the NRM list in our private store. The example uses group-element codes. | Check against a code list kept outside git. |
 | P9 | review file | The check is standard library only (W1.5a), but not yet run in the Claude app by a person; the plugin ships only a copy for the runtime kit (`plugin/skills/review-check/`), kept the same by a test. | Florin runs `TRY-IT.md` once; then W1.5 uses the same copy for step 2. |
@@ -28,3 +28,4 @@ Shortcuts and open gaps. Next free: P27. IDs are never reused. Remove a row when
 | P24 | take-off | Window and door openings are not deducted from wall areas when their sizes are not written; the line says so. | Measurement rules in W1.9. |
 | P25 | review file | W1.10 added required drawing fields (file, sha256, pages) but kept the schema name `review.v0`: no review file exists outside our tests yet. | Name a new schema version once "released" is defined (P12). |
 | P26 | take-off | The draft-takeoff skill's output is checked only by the core check and the tester's blind measurement; no eval suite. | W3.1 (with P4). |
+| P27 | take-off | Step 2 leaves `answers.json` in the job folder after saving, and the builder's spoken answers are summarised by Claude, not recorded word for word. | Decide with the estimator (W2.4) whether to keep, rename per version, or delete it. |

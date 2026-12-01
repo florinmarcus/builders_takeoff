@@ -93,6 +93,8 @@ python -m takeoff markdown examples/rear-extension > review.md
 python -m takeoff csv      examples/rear-extension > review.csv
 ```
 
+Step 2 writes the next version with `takeoff/step2.py` ([review-takeoff.md](review-takeoff.md)).
+
 The views use the latest version. The builder's view hides the NRM 1 code (ADR 0004). Removed lines are struck out
 in Markdown and left out of the spreadsheet.
 

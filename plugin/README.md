@@ -11,11 +11,14 @@ flowchart LR
     sk --> pc[("planning connector")]
     pl --> rc["skills/review-check<br/>runs the review check<br/>and makes the views<br/>(standard library only)"]
     sk --> rc
+    pl --> rt["skills/review-takeoff<br/>step 2 with the builder,<br/>saves the next version"]
+    rt --> rc
 ```
 
 | Part | State |
 |---|---|
 | `skills/draft-takeoff/SKILL.md` | v0 (W1.5): step 1, reads drawings, writes `review.v1.json`, checks it and makes the views with the review-check kit |
+| `skills/review-takeoff/` | v0 (W1.14): step 2, goes through the draft with the builder, `save_answers.py` saves `review.vN+1.json` and the views |
 | `skills/review-check/` | runtime kit (W1.5a): runs the review check (`--views` writes `review.md` and `review.csv`); steps in `TRY-IT.md` |
 | Agents | none yet |
 | Connectors | none bundled yet (P3) |
