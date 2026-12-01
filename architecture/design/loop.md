@@ -92,8 +92,10 @@ flowchart LR
   Cleanup runs only after the tests pass, so the gates check still sees a merged `claude/gates-*` branch. The
   gates-merge rule: `<sha>` in `Principal-Review: ship <sha>` is the merge's second parent, and it must be a push-gate
   record commit whose `reviews/<tree>.json` names a `claude/gates-*` branch. While that branch is on the remote, it
-  must hold the gate commits; after the delete, the record is enough, so a re-run still passes. A forged merge of
-  another branch fails. Never deleted: the integration branch, `main`, branches outside `claude/`,
+  must hold the gate commits. After the delete, the head counts only if an earlier `Principal-Review` merge already
+  on the integration branch merged it (so a pull request into `main` passes). Fails closed: a record naming an
+  invented or deleted branch with no earlier merge fails, and so does a re-run of the very integration push that
+  holds the merge, once its branch is gone. A forged merge of another branch fails. Never deleted: the integration branch, `main`, branches outside `claude/`,
   unmerged branches, and a branch whose tip is on the integration branch's first-parent chain (just created, no
   work yet). Each delete carries a lease on the tip that was checked: if a worker pushed new work since, git
   refuses and the job skips it. Fallback by hand, in its own Bash call:

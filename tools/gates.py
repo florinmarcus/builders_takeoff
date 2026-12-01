@@ -732,9 +732,9 @@ def range_problems(commits: list[str], branch: str) -> list[str]:
         reviewed = principal_reviewed_heads(commits)
         for c, probs in gate_commits:
             # The reviewed head (the Principal-Review merge's second parent) must be a push-gate record commit on a
-            # claude/gates-* branch; the remote branch is checked only while it exists, since the cleanup deletes it
-            # after the merge (ADR 0008) and a CI re-run must still pass.
-            if not (any(is_ancestor(c, h) and reviewed_gates_commit(c, h) for h in reviewed)
+            # claude/gates-* branch that is on the remote and holds c, or a head already merged into the integration
+            # branch by an earlier Principal-Review merge (the cleanup deletes the branch after the merge, ADR 0008).
+            if not (any(is_ancestor(c, h) and reviewed_gates_commit(c, h, branch, commits) for h in reviewed)
                     or clean_reviewed_merge(c, reviewed)):
                 problems += [p + " (needs a merge commit with 'Principal-Review: ship <sha>', <sha> its second "
                              "parent, the reviewed claude/gates-* head that holds this commit)" for p in probs]
@@ -1327,14 +1327,31 @@ def gates_record_branch(head: str) -> str | None:
     return branch if isinstance(branch, str) and is_gates_branch(branch) and rec.get("tree") == tree else None
 
 
-def reviewed_gates_commit(c: str, head: str) -> bool:
-    """A gate commit under a reviewed head counts only if that head is a push-gate record commit on a claude/gates-*
-    branch (a forged merge of some other branch fails), and, while that branch is still on the remote, it holds c."""
-    branch = gates_record_branch(head)
-    if not branch:
+def reviewed_gates_commit(c: str, head: str, branch: str, commits: list[str]) -> bool:
+    """A gate commit under a reviewed head counts only if that head is a push-gate record commit naming a
+    claude/gates-* branch, and either that branch is on the remote and holds c, or the head was already merged by a
+    Principal-Review merge on the integration branch (see earlier_reviewed_heads). Fails closed: a record naming an
+    invented or deleted branch, with no earlier reviewed merge, does not count."""
+    gb = gates_record_branch(head)
+    if not gb:
         return False
-    remote = f"refs/remotes/origin/{branch}"
-    return not _git("rev-parse", "--verify", "-q", remote).strip() or is_ancestor(c, remote)
+    remote = f"refs/remotes/origin/{gb}"
+    if _git("rev-parse", "--verify", "-q", remote).strip():
+        return is_ancestor(c, remote)
+    return any(is_ancestor(head, h) for h in earlier_reviewed_heads(branch, commits))
+
+
+def earlier_reviewed_heads(branch: str, commits: list[str]) -> list[str]:
+    """Reviewed heads of Principal-Review merges already on origin/<integration branch>. When the integration branch
+    itself is checked, merges in the checked range do not count: they are what is being checked."""
+    import review
+    iref = f"refs/remotes/origin/{review.INTEGRATION_BRANCH}"
+    if not _git("rev-parse", "--verify", "-q", iref).strip():
+        return []
+    merges = _git("log", "--merges", "--format=%H", "--grep=^Principal-Review: ship ", iref).split()
+    if branch == review.INTEGRATION_BRANCH:
+        merges = [m for m in merges if m not in set(commits)]
+    return principal_reviewed_heads(merges)
 
 
 def principal_reviewed_heads(commits: list[str]) -> list[str]:
