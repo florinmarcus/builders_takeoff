@@ -1,10 +1,10 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P16. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P21. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
-| P1 | gates | Push gate runs only pytest; no diagram rendering or doc-drift check yet. | Add when there are diagrams for the phone and code worth checking. |
+| P1 | gates | Push gate runs pytest and the headless review; no diagram or doc-drift check yet. | W1.12 (sync gate). |
 | P2 | gates | The secrets check is a short list of patterns, not a full scanner. | Add a proper scanner in CI if the repo grows. |
 | P3 | plugin | No connector for firms' cloud folders in the plugin yet; the firm adds its own in the Claude app. | Decide after W2.1 discovery. |
 | P4 | quality | No take-off evals yet; v0 is checked by eye. | W3.1. |
@@ -17,3 +17,8 @@ Shortcuts and open gaps. Next free: P16. IDs are never reused. Remove a row when
 | P11 | review file | The sum in "how measured" is not checked against the quantity. | Add a simple check if step 1 gets sums wrong in W1.6. |
 | P12 | loop | No rule for when a skill is "released" (DoD 5); only SKILL.md is loaded. | Own ADR: plugin.json version plus a git tag; the gate refuses edits to a tagged release. |
 | P15 | loop | Small gaps from review 1: next_id adr ignores git history; the secret check skips gates.py and its tests wholesale; "Next free" is typed by hand. | Loop engineer, after W1.8. |
+| P16 | gates | Bash writes to gate files are caught by shape (`>`, `sed -i`, `cp`, `rm`, `git checkout --`, `python -c`). A script file or `curl` to the GitHub API can still write; the commit gate, push gate and CI catch the commit, not the write. | Widen when a real slip shows up. |
+| P17 | gates | The review record and the branch name are written by the session being reviewed, so a session set on cheating can forge a record or name its branch `claude/gates-*`. | W1.13: the review runs in GitHub, where no session can touch it. |
+| P18 | gates | CI accepts a `skipped` record without re-checking the skip rule, and checks no record on `main` (Florin's merge is the gate there). | Recheck the skip rule in CI with W1.13. |
+| P19 | gates | A merge into the integration branch makes a new tree, so it is reviewed again in full even when both sides were reviewed. | Measure the cost in the one-week report; skip if both parents have ship records and the merge is clean. |
+| P20 | gates | The failed-review cap counts committed records. Before a push, a worker could rewrite local history to drop its `fix first` records. Once pushed, CI refuses changes to records. | Keep the count in GitHub with W1.13. |

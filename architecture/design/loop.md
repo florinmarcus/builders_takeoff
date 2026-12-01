@@ -30,23 +30,74 @@ flowchart LR
 flowchart LR
     b["Brief<br/>(item ID)"] --> d["1 diagram, doc"]
     d --> c["2 skill or code<br/>3 tests"]
-    c --> cm{"git commit:<br/>item ID first?<br/>no firm files?<br/>no secrets?"}
+    c --> cm{"git commit gate:<br/>item ID, blocked files,<br/>secrets, gate files"}
     cm -- no --> x1["blocked, reason"]
-    cm -- yes --> p{"git push:<br/>pytest passes?"}
-    p -- no --> x2["blocked, last lines"]
-    p -- yes --> r["manager review"] --> mg["merge, release plugin"]
+    cm -- yes --> p{"git push gate:<br/>HEAD only, cap,<br/>commit checks"}
+    p -- no --> x2["blocked, reason"]
+    p -- yes --> wt["worktree at HEAD:<br/>pytest 300 s"]
+    wt --> rv{"tools/review.py<br/>claude -p, 240 s<br/>ship?"}
+    rv -- "fix first" --> x3["blocked, findings<br/>2 in a row: branch refused"]
+    rv -- ship --> rec["commit reviews/&lt;tree&gt;.json"] --> ci["CI: gates.py ci<br/>same checks + record"]
+    ci --> r["manager review"] --> mg["merge"]
 ```
 
 ## The gates
 
-- **Claude Code hook** (`.claude/settings.json`): `tools/gates.py hook` runs before each Bash call, and acts only on
-  `git commit` and `git push`.
+Spec: [ADR 0005](../../decisions/0005-team-and-review-loop.md) section 3. Code: `tools/gates.py` (its docstring is
+the full list), `tools/review.py`, rubrics in `tools/review/`. Every gate fails closed: a crash, bad input or a
+timeout exits 2 with a reason. In `.claude/settings.json` the hook and SessionStart commands (through `tools/gates_boot.py`) end in `|| exit 2`,
+so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the turn, not loop.
+
+| Hook (`.claude/settings.json`) | What it does |
+|---|---|
+| SessionStart | Prints the brief for the branch's item ID, the branch and a rules digest. Saves the start HEAD in `.git/bt-session-<id>`. Installs the git commit hooks. |
+| PreToolUse: Bash | Finds `git` anywhere a command can start (`bash -c`, `$( )`, quotes, `/usr/bin/git`, `--no-pager`, aliases). Commit gate, push gate, no `git notes` writes, no plumbing that writes commits, no `gh api` writes to contents, refs or merges. |
+| PreToolUse: Edit, Write | Gate files (`.claude/settings*.json`, `tools/gates.py`, `tools/gates_boot.py`, `tools/review.py`, `tools/review/`) change only on `claude/gates-*`. `reviews/` is written only by the push gate. |
+| Stop | Your own commits unpushed or unreviewed: the turn goes on, at most twice. `BLOCKED: <reason>` ends it, and so do a second try in a row (`stop_hook_active`) and any crash ("left unreviewed"), so it never loops. Logged in `.git/bt-loop.log`. |
+
 - **Commit message**: first line starts with an item ID (`W1.2: ...`, `P3: ...`), or `Merge`, `Revert`,
-  `Work plan:`.
-- **Staged files**: blocks drawings and documents (`.pdf`, `.dwg`, `.dxf`, `.xlsx`, `.xls`, `.csv` under `samples/`,
-  images outside `architecture/img/` and `plugin/`), and anything that looks like a key or a password.
-- **Push**: `pytest -q` must pass within 600 s.
-- **Clones outside Claude Code**: `python tools/gates.py install` adds the commit checks as git hooks.
-- **CI** (`.github/workflows/ci.yml`): the same tests on every push.
+  `Work plan:`. `Review:` is for review record commits only.
+- **Blocked files**: drawings and documents (`.pdf`, `.dwg`, `.dxf`, `.xlsx`, `.xls`, `.doc`, `.docx`, `.zip`);
+  anything under `samples/`; take-off outputs (`review.v*.json`, `review.md`, `review.csv`, any `.csv`) outside
+  `examples/` and `tests/`; images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.tif`, `.tiff`, `.webp`, `.bmp`, `.heic`)
+  outside `architecture/img/` and `plugin/assets/`; anything that looks like a key or a password.
+- **Push**: only HEAD, to the current branch. Every commit in the push passes the commit checks. Then pytest and the
+  headless review run in a git worktree at HEAD.
+- **Review**: rubric by files (code: `takeoff/`, `tools/`, `tests/`; context: the rest). Haiku for small code
+  changes; sonnet for context, the review file core, gate files and big diffs. The diff goes in as a file; the
+  system prompt says it is data. Verdict `ship` or `fix first`. Cached by tree: a by-hand `python tools/review.py`
+  run is used by the push gate only for the same tree, the same base and the models the rule picks (pytest still
+  runs). Tools cannot write `.git/bt-*`. Caps: 0.50 USD a call, 1.00 USD a
+  push, 400 KB of diff. Work plan or parking lot only: skipped.
+- **Records**: `reviews/<tree>.json`, committed by the push gate (the git proxy refuses notes refs). The tree is the
+  commit's tree without `reviews/`, so the record commit does not change it. Records are never changed or deleted.
+- **Reviewer down**: the push is blocked. On `claude/gates-*` only, it goes through as `unreviewed`.
+- **Failed-review cap**: two `fix first` in a row on a branch refuse the next push. Report
+  `BLOCKED: review failed twice`; the manager decides. Not on the integration branch or `main`: there `fix first`
+  blocks that push only.
+- **CI** (`.github/workflows/ci.yml`): pytest, then `python tools/gates.py ci <base>..<head>`: the commit checks on
+  every commit, a passing record for the pushed tree (not on `main`), and gate-file changes only from
+  `claude/gates-*` commits. Off a gates branch they need a merge commit (not on a gates branch) with the line
+  `Principal-Review: ship <sha>`, where `<sha>` is the merge's second parent: the gates head the principal engineer
+  reviewed. The merge must not change gate files itself. A later gates commit needs a new review.
+
+## When a gate is broken
+
+`.claude/settings.json` calls `tools/gates_boot.py` (standard library, tiny), which imports and runs `gates.py`.
+
+```mermaid
+flowchart LR
+    h["hook call"] --> bt{"gates_boot.py:<br/>gates.py imports?"}
+    bt -- yes --> gt["gates.py runs<br/>as normal"]
+    bt -- "no, on claude/gates-*" --> rp["only Edit/Write of a gate file,<br/>git checkout -- / git restore<br/>of a gate file; else exit 2"]
+    bt -- "no, other branch" --> x["everything exit 2"]
+    pb["runtime bug in the<br/>Bash parser"] --> fs["fresh session on<br/>claude/gates-fix-*:<br/>Edit does not use the parser"]
+```
+
+- A SyntaxError or ImportError in `tools/gates.py`: on a `claude/gates-*` branch, fix it with Edit, or throw the
+  change away with `git checkout -- tools/gates.py`. On any other branch everything is blocked: ask the loop engineer.
+- A runtime bug in the Bash parser blocks every Bash call. Start a fresh session on a `claude/gates-fix-<item>`
+  branch: Edit and Write still work on gate files there.
+- The Stop hook never blocks when `gates.py` is broken: the turn ends.
 
 Shortcuts in this set-up are in the [parking lot](../../requirements/parking-lot.md).

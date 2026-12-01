@@ -10,3 +10,4 @@ samples/
 *.xlsx
 *.xls
 .env
+.bt-review/

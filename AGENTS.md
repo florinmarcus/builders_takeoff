@@ -45,7 +45,8 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 5. Commit message starts with the item ID (`W1.2: ...`).  6. The manager reviews before it is merged. Every review
    ends in `ship` or `fix first`, nothing else.
 
-Hooks enforce 1, 4 and 5 ([loop engineering](architecture/design/loop.md)).
+Hooks enforce 1, 4 and 5, and every push also gets a headless review, verdict `ship` or `fix first`
+([loop engineering](architecture/design/loop.md)). Blocked by a gate you cannot fix? Report `BLOCKED: <reason>`.
 
 ## Definition of done
 
@@ -66,6 +67,9 @@ Work on a branch. Fetch and merge the remote branch before every push. Florin me
 pip install -e ".[dev]"
 pytest -q
 python tools/gates.py install          # git commit-msg hook for clones outside Claude Code
+python tools/gates.py ci BASE..HEAD    # CI checks: every commit in the range, plus a review record
+python tools/review.py [--model sonnet]  # headless review of your unpushed change (the push gate runs it)
+pytest --live-review -k live           # one real headless review on a planted bug (costs a cent)
 python tools/next_id.py adr|p|w [N]    # next free number
 claude plugin validate ./plugin        # plugin check
 ```
