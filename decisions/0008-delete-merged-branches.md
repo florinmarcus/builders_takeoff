@@ -1,7 +1,7 @@
 # 0008. Merged branches are deleted, by CI
 
-Date: 2026-12-01. Status: **proposed**, for Florin to accept (he asked for it: "make sure merges delete branches after merge, enforce
-this somehow").
+Date: 2026-12-01. Status: **accepted** by Florin on 2026-12-01, in chat with Andrei ("Yes"). He asked for it: "make sure merges
+delete branches after merge, enforce this somehow". First automatic run on 2026-12-01 deleted six merged branches.
 
 ## Context
 
