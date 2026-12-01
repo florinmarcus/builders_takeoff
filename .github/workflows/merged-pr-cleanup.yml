@@ -1,0 +1,35 @@
+name: merged-pr-cleanup
+# ADR 0011. After a pull request into main is merged: delete its head branch, the integration branch included (ADR
+# 0008 kept it before). Only a claude/* branch of this repo whose tip is on main, with a lease on that tip: if new
+# work was pushed since, git refuses and the job says so. Runs main's code (the merge commit), never the PR head.
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+permissions:
+  contents: read
+jobs:
+  delete-head:
+    if: github.event.pull_request.merged == true && startsWith(github.event.pull_request.head.ref, 'claude/') && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+      - name: delete the merged head branch (lease on the checked tip)
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch -q origin "+refs/heads/main:refs/remotes/origin/main"
+          python3 tools/gates.py merged-head "$HEAD_REF" "$HEAD_SHA"
+          echo "### Merged head branch" >> "$GITHUB_STEP_SUMMARY"
+          if git push --force-with-lease="refs/heads/$HEAD_REF:$HEAD_SHA" origin --delete "$HEAD_REF"; then
+            echo "- $HEAD_REF ($HEAD_SHA) deleted" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- $HEAD_REF skipped: its tip moved after the merge, or it is gone" >> "$GITHUB_STEP_SUMMARY"
+          fi

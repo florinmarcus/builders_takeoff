@@ -37,7 +37,13 @@ What blocks (exit 2, reason on stderr):
               tools/review.py or
               tools/review/, unless the branch is claude/gates-*. reviews/ and .git/bt-* are written only by
               the gates.
-  gh api      writes to contents, git/refs, merges or pulls/*/merge; gh pr merge.
+  gh api      writes to contents, git/refs, merges or pulls/*/merge; gh pr merge. One exception (ADR 0011):
+              gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge [-f sha=<head sha>]
+              alone in its Bash call, for this repo only, when the gate's own gh api reads show: the PR open,
+              base main, head a claude/* branch of this repo, nothing under .github/ changed, and every check
+              run on the head sha completed (success or skipped), with test, actionlint and review each present
+              and green. Any error, pending, failed or missing check: refused. Logged.
+  main        no git push while on main: only the gated merge above writes it.
 
 Blocked files (the one list; architecture/design/loop.md must agree, tests/test_gates.py checks):
   - drawings and documents: .pdf .dwg .dxf .xlsx .xls .doc .docx .zip
@@ -1006,6 +1012,8 @@ def push_gate(call: Call, t0: float) -> list[str]:
     branch = current_branch()
     if branch == "HEAD":
         return ["detached HEAD: check out your branch before pushing"]
+    if branch == "main":
+        return ["no direct pushes to main: only the gated pull request merge writes it (ADR 0011)"]
     if (r := push_args_problem(call.args, branch)):
         return [r]
     if (r := cap_problem(branch)):
@@ -1072,11 +1080,8 @@ def push_gate(call: Call, t0: float) -> list[str]:
 GH_WRITE_PATH = re.compile(r"(^|/)(contents|git/refs|merges)(/|$)|(^|/)pulls/[^/]+/merge(/|$)")
 
 
-def gh_problem(args: list[str]) -> str | None:
-    if args[:2] == ["pr", "merge"]:
-        return "gh pr merge is not allowed: Florin merges"
-    if not args or args[0] != "api":
-        return None
+def gh_method_path(args: list[str]) -> tuple[str, str | None]:
+    """(method, path) of a `gh api ...` call (args after `gh`)."""
     method, path, k = None, None, 1
     implied_post = False
     while k < len(args):
@@ -1103,9 +1108,135 @@ def gh_problem(args: list[str]) -> str | None:
         else:
             path = path or a
             k += 1
-    method = method or ("POST" if implied_post else "GET")
+    return method or ("POST" if implied_post else "GET"), path
+
+
+def is_merge_request(args: list[str]) -> bool:
+    """A gh api write to pulls/<n>/merge: the merge gate decides it (ADR 0011)."""
+    if not args or args[0] != "api":
+        return False
+    method, path = gh_method_path(args)
+    return method != "GET" and bool(path) and bool(PULL_MERGE.search(path.split("?")[0]))
+
+
+def gh_problem(args: list[str]) -> str | None:
+    if args[:2] == ["pr", "merge"]:
+        return ("gh pr merge is not allowed: use `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge "
+                "-f merge_method=merge` alone in its call (ADR 0011)")
+    if not args or args[0] != "api":
+        return None
+    method, path = gh_method_path(args)
     if method != "GET" and path and GH_WRITE_PATH.search(path.split("?")[0]):
         return f"gh api {method} {path}: writes to contents, refs or merges are not allowed from a session"
+    return None
+
+
+# ---------- the one merge into main (ADR 0011) ----------
+
+PULL_MERGE = re.compile(r"(^|/)pulls/[^/]+/merge(/|$)")
+MERGE_PATH = re.compile(r"^repos/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/pulls/([1-9][0-9]{0,6})/merge$")
+MERGE_CHECKS = ("test", "actionlint", "review")      # ci.yml's jobs and claude-review.yml's job
+MERGE_SHAPE = ("only `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge` (optionally "
+               "`-f sha=<head sha>`), alone in its Bash call, can merge a pull request (ADR 0011)")
+MERGE_ALONE = "the merge must be its own Bash call: `gh api -X PUT ...` alone, nothing before, after or around it"
+GH_TIMEOUT = 30
+
+
+def origin_repo() -> str | None:
+    """owner/name of origin, from its URL; None if it cannot be read."""
+    url = _git("remote", "get-url", "origin").strip()
+    m = re.search(r"[/:]([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?$", url)
+    return f"{m.group(1)}/{m.group(2)}" if m else None
+
+
+def gh_get(path: str):
+    """A gh api GET, parsed. Any failure raises Block."""
+    try:
+        p = subprocess.run(["gh", "api", path], capture_output=True, text=True, timeout=GH_TIMEOUT)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise Block(f"gh api {path}: {type(e).__name__}")
+    if p.returncode != 0:
+        raise Block(f"gh api {path} failed (exit {p.returncode}): {p.stderr.strip()[:200]}")
+    try:
+        return json.loads(p.stdout)
+    except json.JSONDecodeError:
+        raise Block(f"gh api {path}: not JSON")
+
+
+def merge_alone_problem(cmd: str) -> str | None:
+    cmds = split_commands(cmd)
+    if len(cmds) != 1 or cmds[0].redirects or not cmds[0].argv or cmds[0].argv[0] != "gh":
+        return MERGE_ALONE
+    return None
+
+
+def merge_gate(args: list[str]) -> list[str]:
+    """Problems with merging this pull request (empty: allowed, and logged). Reads the PR, its changed files and
+    the check runs on its head sha with gh api GETs. Fails closed on any error or doubt."""
+    sha_pin = None
+    if len(args) == 8 and args[6] == "-f" and re.match(r"^sha=[0-9a-f]{40}$", args[7]):
+        sha_pin = args[7][4:]
+    elif len(args) != 6:
+        return [MERGE_SHAPE]
+    m = MERGE_PATH.match(args[3]) if len(args) > 3 else None
+    if args[:3] != ["api", "-X", "PUT"] or args[4:6] != ["-f", "merge_method=merge"] or not m:
+        return [MERGE_SHAPE]
+    repo, n = m.groups()
+    own = origin_repo()
+    if not own or repo.lower() != own.lower():
+        return [f"merge refused: {repo} is not this repository ({own})"]
+    try:
+        pr = gh_get(f"repos/{repo}/pulls/{n}")
+        base, head = pr["base"], pr["head"]
+        sha = head["sha"]
+        if pr.get("state") != "open":
+            return [f"merge refused: PR #{n} is {pr.get('state')}, not open"]
+        if base["ref"] != "main" or base["repo"]["full_name"].lower() != repo.lower():
+            return [f"merge refused: PR #{n} goes into {base['ref']}, not main"]
+        if not BRANCH_NAME.match(head["ref"]) or head["repo"]["full_name"].lower() != repo.lower():
+            return [f"merge refused: PR #{n} head {head['ref']} is not a claude/* branch of {repo}"]
+        if not isinstance(sha, str) or not re.match(r"^[0-9a-f]{40}$", sha):
+            return [f"merge refused: PR #{n} has no head sha"]
+        if sha_pin and sha_pin != sha:
+            return [f"merge refused: the PR head is {sha}, not {sha_pin}"]
+        cmp = gh_get(f"repos/{repo}/compare/{base['sha']}...{sha}")
+        files = [f["filename"] for f in cmp["files"]]
+        if len(files) >= 300:
+            return [f"merge refused: PR #{n} changes 300 files or more; the gate cannot see them all"]
+        wf = [f for f in files if f.startswith(".github/")]
+        if wf:
+            return [f"merge refused: PR #{n} changes {', '.join(wf[:3])}: a PR that changes the checks "
+                    f"themselves is merged by Florin"]
+        data = gh_get(f"repos/{repo}/commits/{sha}/check-runs?per_page=100")
+        runs = data["check_runs"]
+        if not isinstance(runs, list) or data["total_count"] != len(runs):
+            return [f"merge refused: could not read every check run on {sha[:12]}"]
+        bad = [f"{r['name']} ({r['status']}, {r.get('conclusion')})" for r in runs
+               if r["status"] != "completed" or r.get("conclusion") not in ("success", "skipped")]
+        if bad:
+            return [f"merge refused: checks not green on {sha[:12]}: {', '.join(bad)}"]
+        missing = [c for c in MERGE_CHECKS
+                   if not any(r["name"] == c and r.get("conclusion") == "success"
+                              and (r.get("app") or {}).get("slug") == "github-actions" for r in runs)]
+        if missing:
+            return [f"merge refused: no green {', '.join(missing)} check on {sha[:12]}"]
+    except Block as e:
+        return [f"merge refused, the gate fails closed: {e}"]
+    except (KeyError, TypeError, AttributeError) as e:
+        return [f"merge refused, the gate fails closed: unexpected API answer ({type(e).__name__}: {e})"]
+    _log(f"merge PR #{n} {head['ref']} -> main at {sha} ({len(runs)} check runs green)")
+    return []
+
+
+def merged_head_problem(branch: str, sha: str) -> str | None:
+    """CI, after a PR into main merged: may its head branch be deleted? Yes if it is a claude/* branch (the
+    integration branch included, ADR 0011) whose tip `sha` is on origin/main. The delete carries a lease on sha."""
+    if branch == "main" or not BRANCH_NAME.match(branch):
+        return f"{branch}: only claude/* branches are deleted"
+    if not re.match(r"^[0-9a-f]{40}$", sha):
+        return f"{sha}: not a full sha"
+    if _rc("merge-base", "--is-ancestor", sha, "refs/remotes/origin/main") != 0:
+        return f"{branch} at {sha} is not on origin/main: not deleted"
     return None
 
 
@@ -1177,13 +1308,16 @@ def bash_gate(cmd: str, t0: float) -> list[str]:
     if any(c.kind == "git:push" for c in calls) and (r := push_alone_problem(cmd)):
         return [r]
     branch = None
+    merges: list[Call] = []
     for c in calls:
         if c.kind == "write" or (c.kind.startswith("git:") and c.kind[4:] in GIT_WRITE_SUBS):
             branch = branch or current_branch()
             if (r := protected_problem([a for a in c.args if not a.startswith("-")], branch, "write to")):
                 problems.append(r)
         elif c.kind == "gh":
-            if (r := gh_problem(c.args)):
+            if is_merge_request(c.args):
+                merges.append(c)
+            elif (r := gh_problem(c.args)):
                 problems.append(r)
         elif c.kind == "git:notes":
             sub = next((a for a in c.args if not a.startswith("-") and "=" not in a), None)
@@ -1195,6 +1329,9 @@ def bash_gate(cmd: str, t0: float) -> list[str]:
             problems.append("git config core.hooksPath is not allowed: it turns off the commit checks")
     if problems:
         return problems
+    if merges:
+        r = MERGE_ALONE if len(calls) != 1 else merge_alone_problem(cmd)
+        return [r] if r else merge_gate(merges[0].args)
     for c in calls:
         if c.kind == "git:commit":
             problems += check_commit(c)
@@ -1558,6 +1695,11 @@ def main(argv: list[str]) -> int:
                   file=sys.stderr)
             return 1
         return 0
+    if cmd == "merged-head":                           # CI after a PR into main merged: BRANCH SHA, exit 1 if not
+        r = merged_head_problem(argv[1], argv[2]) if len(argv) == 3 else "usage: gates.py merged-head BRANCH SHA"
+        if r:
+            print(r, file=sys.stderr)
+        return 1 if r else 0
     if cmd == "install":
         return install()
     if cmd == "commit-msg":

@@ -184,6 +184,197 @@ def test_gh_reads_pass():
     assert hook("gh api repos/o/r/pulls/3/comments -f body=hi") == 0
 
 
+# ---------- the gated merge into main (ADR 0011) ----------
+
+SHA = "a" * 40
+MERGE = f"gh api -X PUT repos/o/r/pulls/7/merge -f merge_method=merge"
+
+
+def _pr(**kw):
+    pr = {"state": "open", "base": {"ref": "main", "sha": "b" * 40, "repo": {"full_name": "o/r"}},
+          "head": {"ref": "claude/modest-gates-qavxkg", "sha": SHA, "repo": {"full_name": "o/r"}}}
+    for k, v in kw.items():
+        pr[k] = v
+    return pr
+
+
+def _run(name, status="completed", conclusion="success", slug="github-actions"):
+    return {"name": name, "status": status, "conclusion": conclusion, "app": {"slug": slug}}
+
+
+GREEN = [_run("test"), _run("test"), _run("actionlint"), _run("review"), _run("cleanup", conclusion="skipped")]
+
+
+@pytest.fixture
+def gh(monkeypatch, tmp_path):
+    """Fake gh api GETs: state["pr"], state["files"], state["runs"]; state["fail"] names a path part that errors."""
+    state = {"pr": _pr(), "files": ["tools/x.py"], "runs": list(GREEN), "fail": None, "calls": []}
+
+    def fake(path):
+        state["calls"].append(path)
+        if state["fail"] and state["fail"] in path:
+            raise gates.Block(f"gh api {path} failed (exit 1): HTTP 502")
+        if "/check-runs" in path:
+            return {"total_count": len(state["runs"]), "check_runs": state["runs"]}
+        if "/compare/" in path:
+            return {"files": [{"filename": f} for f in state["files"]]}
+        return state["pr"]
+    monkeypatch.setattr(gates, "gh_get", fake)
+    monkeypatch.setattr(gates, "origin_repo", lambda: "o/r")
+    monkeypatch.setattr(gates, "git_dir", lambda: tmp_path)
+    return state
+
+
+def test_green_pr_merges_and_is_logged(gh, tmp_path):
+    assert hook(MERGE) == 0
+    assert hook(MERGE + f" -f sha={SHA}") == 0
+    assert gh["calls"][:3] == ["repos/o/r/pulls/7", f"repos/o/r/compare/{'b' * 40}...{SHA}",
+                               f"repos/o/r/commits/{SHA}/check-runs?per_page=100"]
+    assert "merge PR #7 claude/modest-gates-qavxkg -> main" in (tmp_path / "bt-loop.log").read_text()
+
+
+@pytest.mark.parametrize("runs", [
+    [r for r in GREEN if r["name"] != "review"],                              # missing Claude review
+    [r for r in GREEN if r["name"] != "actionlint"],                          # missing actionlint
+    GREEN + [_run("review", status="in_progress", conclusion=None)],          # pending
+    GREEN + [_run("review", status="queued", conclusion=None)],
+    GREEN + [_run("test", conclusion="failure")],                             # failed
+    GREEN + [_run("lint", conclusion="cancelled")],
+    GREEN + [_run("x", conclusion="neutral")],
+    [_run("test"), _run("actionlint"), _run("review", conclusion="skipped")],  # review skipped is not green
+    [_run("test"), _run("actionlint"), _run("review", slug="evil-app")],       # review from another app
+    [],                                                                        # no checks at all
+])
+def test_merge_refused_unless_every_check_green(gh, runs, tmp_path):
+    gh["runs"] = runs
+    assert hook(MERGE) == 2
+    assert not (tmp_path / "bt-loop.log").exists()
+
+
+def test_merge_refused_when_check_list_is_cut(gh, monkeypatch):
+    real = gates.gh_get
+    monkeypatch.setattr(gates, "gh_get", lambda p: {"total_count": 120, "check_runs": GREEN} if "check-runs" in p
+                        else real(p))
+    assert hook(MERGE) == 2
+
+
+@pytest.mark.parametrize("pr", [
+    _pr(base={"ref": "claude/modest-gates-qavxkg", "sha": "b" * 40, "repo": {"full_name": "o/r"}}),  # not main
+    _pr(head={"ref": "feature/x", "sha": SHA, "repo": {"full_name": "o/r"}}),                       # not claude/*
+    _pr(head={"ref": "claude/x", "sha": SHA, "repo": {"full_name": "fork/r"}}),                     # a fork
+    _pr(state="closed"),
+    _pr(head={"ref": "claude/x", "sha": None, "repo": {"full_name": "o/r"}}),
+    {"message": "Not Found"},                                                                       # odd answer
+])
+def test_merge_refused_for_wrong_pr(gh, pr):
+    gh["pr"] = pr
+    assert hook(MERGE) == 2
+
+
+def test_merge_refused_when_pr_changes_workflows_or_too_many_files(gh):
+    gh["files"] = ["tools/x.py", ".github/workflows/claude-review.yml"]
+    assert hook(MERGE) == 2
+    gh["files"] = [f"f{i}.md" for i in range(300)]
+    assert hook(MERGE) == 2
+
+
+@pytest.mark.parametrize("part", ["pulls/7", "compare", "check-runs"])
+def test_merge_fails_closed_when_api_errors(gh, part, capsys):
+    gh["fail"] = part
+    assert hook(MERGE) == 2
+    assert "fails closed" in capsys.readouterr().err
+
+
+def test_gh_get_errors_raise_block(monkeypatch):
+    monkeypatch.setattr(gates.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, "", "HTTP 500"))
+    with pytest.raises(gates.Block):
+        gates.gh_get("repos/o/r/pulls/7")
+    monkeypatch.setattr(gates.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, "<html>", ""))
+    with pytest.raises(gates.Block):
+        gates.gh_get("repos/o/r/pulls/7")
+
+    def slow(*a, **k):
+        raise subprocess.TimeoutExpired("gh", 30)
+    monkeypatch.setattr(gates.subprocess, "run", slow)
+    with pytest.raises(gates.Block):
+        gates.gh_get("repos/o/r/pulls/7")
+
+
+@pytest.mark.parametrize("cmd", [
+    "gh api -X PUT repos/o/r/pulls/7/merge -f merge_method=squash",            # other methods
+    "gh api -X PUT repos/o/r/pulls/7/merge -f merge_method=rebase",
+    "gh api -X PUT repos/o/r/pulls/7/merge",                                   # no method
+    "gh api --method PUT repos/o/r/pulls/7/merge -f merge_method=merge",       # other spelling
+    "gh api -X PUT repos/o/r/pulls/7/merge -f merge_method=merge -f commit_title=x",
+    "gh api -X PUT repos/o/r/pulls/7/merge -f merge_method=merge -f sha=" + "c" * 40,   # head moved
+    "gh api -X PUT repos/o/r/pulls/7/merge --input body.json",
+    "gh api -X POST repos/o/r/pulls/7/merge -f merge_method=merge",
+    "gh api -X PUT repos/other/r/pulls/7/merge -f merge_method=merge",          # another repo
+    "gh api -X PUT repos/o/r/pulls/7/merge/x -f merge_method=merge",
+    MERGE + " && git push",                                                    # chained
+    "git status; " + MERGE,
+    MERGE + " | cat",
+    MERGE + " > out.json",
+    f"bash -c '{MERGE}'",
+    f"env A=1 {MERGE}",
+    f"echo $({MERGE})",
+    "gh pr merge 7 --merge",
+])
+def test_merge_refused_shapes(gh, cmd):
+    assert hook(cmd) == 2
+
+
+def test_merge_endpoint_read_and_other_pulls_writes(gh):
+    assert hook("gh api repos/o/r/pulls/7/merge") == 0                         # GET: is it merged?
+    assert hook("gh api repos/o/r/pulls/7/comments -f body=hi") == 0
+    assert gh["calls"] == []                                                    # no merge gate for these
+
+
+def test_origin_repo_from_url(monkeypatch):
+    for url, want in [("https://github.com/o/r", "o/r"), ("git@github.com:o/r.git", "o/r"),
+                      ("http://proxy@127.0.0.1:1/git/o/r", "o/r"), ("", None)]:
+        monkeypatch.setattr(gates, "_git", lambda *a, u=url, **k: u)
+        assert gates.origin_repo() == want
+
+
+def test_no_direct_push_to_main(monkeypatch):
+    monkeypatch.setattr(gates, "current_branch", lambda: "main")
+    assert gates.push_gate(gates.Call("git:push", ["origin", "HEAD"]), time.monotonic())
+    monkeypatch.setattr(gates, "current_branch", lambda: "claude/x")
+    assert gates.push_args_problem(["origin", "HEAD:main"], "claude/x")
+
+
+def test_merged_head_rule(repo, monkeypatch):
+    r = repo
+    g(r, "commit", "-q", "--allow-empty", "-m", "W1.1: on main")
+    tip = g(r, "rev-parse", "HEAD").strip()
+    g(r, "update-ref", "refs/remotes/origin/main", tip)
+    g(r, "commit", "-q", "--allow-empty", "-m", "W1.1: not on main")
+    later = g(r, "rev-parse", "HEAD").strip()
+    assert gates.merged_head_problem(INTEG, tip) is None                       # the integration branch too
+    assert gates.merged_head_problem("claude/x", tip) is None
+    assert gates.merged_head_problem("claude/x", later)
+    assert gates.merged_head_problem("main", tip) and gates.merged_head_problem("feature/x", tip)
+    assert gates.merged_head_problem("claude/x", "abc")
+
+
+def test_merged_pr_cleanup_workflow():
+    yaml = pytest.importorskip("yaml")
+    wf = yaml.safe_load((ROOT / ".github" / "workflows" / "merged-pr-cleanup.yml").read_text())
+    on = wf.get("on", wf.get(True))
+    assert on == {"pull_request": {"branches": ["main"], "types": ["closed"]}}
+    assert wf["permissions"] == {"contents": "read"}
+    job = wf["jobs"]["delete-head"]
+    assert job["permissions"] == {"contents": "write"}
+    for part in ("merged == true", "startsWith(github.event.pull_request.head.ref, 'claude/')",
+                 "head.repo.full_name == github.repository"):
+        assert part in job["if"]
+    assert job["steps"][0]["with"]["ref"] == "${{ github.event.pull_request.merge_commit_sha }}"
+    run = job["steps"][1]["run"]
+    assert run.index("gates.py merged-head") < run.index("--delete")
+    assert '--force-with-lease="refs/heads/$HEAD_REF:$HEAD_SHA"' in run and "set -euo pipefail" in run
+
+
 @pytest.mark.parametrize("cmd", ["sed -i s/a/b/ .claude/settings.json", "echo x > tools/gates.py",
                                  "cp /tmp/x tools/review/code.md", "rm tools/review.py", "tee .claude/settings.local.json",
                                  "git checkout main -- tools/gates.py", "python3 -c \"open('tools/gates.py','w')\""])
@@ -456,7 +647,7 @@ def test_stop_never_loops(repo, monkeypatch):
     assert "left unreviewed" in (repo / ".git" / "bt-loop.log").read_text()
 
 
-@pytest.mark.parametrize("branch", [review.INTEGRATION_BRANCH, "main"])
+@pytest.mark.parametrize("branch", [review.INTEGRATION_BRANCH])     # main: no pushes at all (ADR 0011)
 def test_cap_not_on_integration_or_main(repo, monkeypatch, branch):
     monkeypatch.setattr(gates, "run_review", fake_review(["fix first"] * 3))
     g(repo, "checkout", "-q", "-B", branch)
