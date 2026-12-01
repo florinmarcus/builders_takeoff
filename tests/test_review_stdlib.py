@@ -59,6 +59,16 @@ def _drop_questions(pred):
     return mut
 
 
+def _scaled_from(status):
+    """Line 5.1 (from D1) scaled, D1 marked no scale; a question on the line does not make it right."""
+    def mut(doc):
+        doc["header"]["drawings"][0]["scale_check"]["status"] = status
+        _line(doc, "5.1")["source"]["basis"] = "scaled"
+        doc["questions"].append({"id": "Q99", "section": "external_walls", "line_ref": "5.1",
+                                 "text": "Scale?", "asked_in_version": 1, "answers": []})
+    return mut
+
+
 # (name, version file, mutation, schema rejects it, text the problems must contain)
 CASES = [
     # the schema rejects these
@@ -100,7 +110,16 @@ CASES = [
      _set(lambda d: (_line(d, "3.1")["changes"][0], "field"), "rate"), True, "rate"),
     ("answer in version 1", 2,
      _set(lambda d: (d["questions"][0]["answers"][0], "version"), 1), True, "version"),
+    ("drawing file missing", 1, _del(lambda d: (d["header"]["drawings"][0], "file")), True, "file"),
+    ("drawing sha256 not hex", 1, _set(lambda d: (d["header"]["drawings"][0], "sha256"), "abc"), True, "sha256"),
+    ("drawing sha256 missing", 1, _del(lambda d: (d["header"]["drawings"][0], "sha256")), True, "sha256"),
+    ("drawing pages 0", 1, _set(lambda d: (d["header"]["drawings"][0], "pages"), 0), True, "pages"),
+    ("drawing pages missing", 1, _del(lambda d: (d["header"]["drawings"][0], "pages")), True, "pages"),
     # the schema accepts these; the rules in plain code catch them
+    ("page beyond the drawing's pages", 1, _set(lambda d: (_line(d, "5.1")["source"], "page"), 2), False,
+     "page 2 is not in D1"),
+    ("scaled from a no-scale drawing", 1, _scaled_from("no_scale"), False, "marked no scale"),
+    ("scaled from a do-not-scale drawing", 1, _scaled_from("do_not_scale"), False, "marked do not scale"),
     ("sections out of order", 1, _swap_sections, False, "build order"),
     ("applies, no lines, no question", 1,
      _drop_questions(lambda q: q["section"] == "external_works"), False, "no lines"),
@@ -211,8 +230,8 @@ KIT_COPIES = {
     "takeoff/review.py": ROOT / "takeoff" / "review.py",
     "takeoff/schema.py": ROOT / "takeoff" / "schema.py",
     "takeoff/review.schema.v0.json": ROOT / "takeoff" / "review.schema.v0.json",
-    "example/review.v1.json": EX / "review.v1.json",
-    "example/review.v2.json": EX / "review.v2.json",
+    "example/rear-extension.v1.json": EX / "review.v1.json",
+    "example/rear-extension.v2.json": EX / "review.v2.json",
 }
 
 
@@ -243,15 +262,28 @@ def test_kit_prints_ok_on_the_bundled_example(tmp_path):
 
 
 def test_kit_prints_problems_on_a_broken_folder(tmp_path):
-    for p in (KIT / "example").glob("review.v*.json"):
-        shutil.copy(p, tmp_path / p.name)
-    doc = json.loads((tmp_path / "review.v1.json").read_text())
+    for p in (KIT / "example").glob("rear-extension.v*.json"):
+        shutil.copy(p, tmp_path / p.name)          # a copy of the bundled example keeps its kit names
+    doc = json.loads((tmp_path / "rear-extension.v1.json").read_text())
     _line(doc, "5.1")["unit"] = "sq m"
-    (tmp_path / "review.v1.json").write_text(json.dumps(doc))
+    (tmp_path / "rear-extension.v1.json").write_text(json.dumps(doc))
     out = _run_kit(str(tmp_path), cwd=tmp_path)
     assert out.returncode == 1
     assert "sq m" in out.stdout
     assert "ok" not in out.stdout.splitlines()
+
+
+def test_kit_reads_a_folder_of_review_files(tmp_path):
+    for p in EX.glob("review.v*.json"):
+        shutil.copy(p, tmp_path / p.name)
+    out = _run_kit(str(tmp_path), cwd=tmp_path)
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert out.stdout.strip().splitlines()[-1] == "ok"
+
+
+def test_kit_example_has_no_review_file_names():
+    """The commit gate keeps review.v*.json to examples/ and tests/ (rule 1)."""
+    assert not list((KIT / "example").glob("review.*"))
 
 
 def test_try_it_has_at_most_five_steps():

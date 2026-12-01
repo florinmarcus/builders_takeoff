@@ -11,6 +11,9 @@
     "drawings": [
       {
         "id": "D1",
+        "file": "EX-101.pdf",
+        "sha256": "6e5cb2ee9c7bed377a77889708637a84127f97ecaf307fc7f45b0c8d3552dadd",
+        "pages": 1,
         "number": "EX-101",
         "title": "Ground floor plan, proposed",
         "revision": "B",
@@ -22,6 +25,9 @@
       },
       {
         "id": "D2",
+        "file": "EX-201.pdf",
+        "sha256": "110220100ceeeeef59ec4f525b1d81c51b57bd2a89f4570c465c927282562c87",
+        "pages": 1,
         "number": "EX-201",
         "title": "Elevations, proposed",
         "revision": "B",
@@ -33,6 +39,9 @@
       },
       {
         "id": "D3",
+        "file": "EX-301.pdf",
+        "sha256": "9899ed5e3b5734d2fe54970599f1f2695679e4de3938f866b408153300226f1c",
+        "pages": 1,
         "number": "EX-301",
         "title": "Section A-A, proposed",
         "revision": "A",

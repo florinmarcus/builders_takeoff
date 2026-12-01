@@ -30,13 +30,15 @@ flowchart LR
   agree on every case, and so must `jsonschema` when it happens to be installed (it is not a dependency).
 - Runtime kit: `plugin/skills/review-check/` runs the check on the example inside the Claude app and prints `ok`
   or the problems. Steps for a person: its `TRY-IT.md`. After changing `takeoff/`, refresh the copy with
-  `python plugin/skills/review-check/run_check.py --sync` (a test fails until you do).
+  `python plugin/skills/review-check/run_check.py --sync` (a test fails until you do). In the kit the example
+  files are named `rear-extension.vN.json`, because the commit gate keeps `review.v*.json` to `examples/` and
+  `tests/`; the runner reads them under their `review.vN.json` names.
 
 ## What is in the file
 
 ```mermaid
 flowchart TB
-    f["review.vN.json"] --> h["header: job, drawings<br/>(number, revision, scale, scale checked)"]
+    f["review.vN.json"] --> h["header: job, drawings<br/>(file, sha256, pages, number,<br/>revision, scale, scale checked)"]
     f --> s["15 sections, fixed, in build order"]
     f --> q["questions, with answers"]
     s --> st["status: applies, or not applicable + reason"]
@@ -53,12 +55,15 @@ flowchart TB
 1. The 15 sections are all there, in build order, each once.
 2. "Not applicable" has a reason and no lines. "Applies" has confidence on all four dimensions.
 3. A section that applies but has no lines must have a question.
-4. Line refs are unique. Every line points to a drawing in the header, with a page.
+4. Line refs are unique. Every line points to a drawing in the header, with a page that the drawing has.
+   Each drawing names its `file`, its `sha256` and its number of `pages`, so anyone can find the same sheet and
+   know it is the same file (source tracing, [ADR 0005](../../decisions/0005-team-and-review-loop.md) section 5).
 5. **Basis** says how a quantity was found: `dimensioned` (written on the drawing), `scaled`, `counted`,
    `assumed` (a guess), `provisional` (a provisional sum), `builder` (said by the builder in step 2). Provisional
    and builder lines need no drawing.
 6. A guess (`assumed`) must have a question on that line. So does a quantity scaled from a drawing whose scale was
-   not checked.
+   not checked. Nothing may be `scaled` from a drawing marked `no_scale` or `do_not_scale`: that is an error even
+   with a question. Use `assumed`, with a question.
 7. Step 1 writes version 1. Builder lines, changes, notes and answers belong to version 2 or later.
    A builder may change a line's description, quantity, unit, how measured, basis, or remove it. Nothing else
    changes in v0 (parking lot P6).
