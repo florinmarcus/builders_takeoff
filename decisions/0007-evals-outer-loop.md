@@ -13,18 +13,18 @@ good. For that we need ground truth, a held-out set, and scores we can compare f
 flowchart LR
     subgraph gold["Golden set (private store, never in git)"]
         j["Jobs: drawings"]
-        gt["Ground truth:<br/>estimator's take-off<br/>+ his questions"]
-        ans["Answer key:<br/>his answers to<br/>our questions"]
+        gt["Ground truth:<br/>estimator's take-off<br/>+ the estimator's questions"]
+        ans["Answer key:<br/>the estimator's answers<br/>to our questions"]
     end
     j --> s1["Step 1 skill"] --> v1["v1"]
     v1 & gt --> e1{"Score step 1<br/>code first,<br/>judge for wording"}
     v1 & ans --> sb["Scripted builder<br/>(headless)"] --> s2["Step 2 skill"] --> v2["v2"]
     v2 & ans --> e2{"Score step 2<br/>code first,<br/>judge for the talk"}
     e1 & e2 --> r[("Scores only in git:<br/>job ref, hash, numbers")]
-    real["Eddie's real v1 to v2<br/>corrections (consent)"] -.->|"new labels"| gt
+    real["The pilot estimator's real<br/>v1 to v2 corrections (consent)"] -.->|"new labels"| gt
 ```
 
-1. **Ground truth** is the estimator's own take-off per job, and his answers to our questions. These are firm
+1. **Ground truth** is the estimator's own take-off per job, and the estimator's answers to our questions. These are firm
    files: they live in the private store, with consent and a decision record (ADR 0001), never in git. Git holds
    only job references, file hashes and scores.
 2. **Golden set files** are versioned and never edited (`golden.v1`, `holdout.v1`); a change is a new version.
@@ -45,7 +45,7 @@ flowchart LR
    release and on a schedule. A skill version must be no worse on the holdout than the pinned baseline (McNemar's
    exact test per item when the set is big enough). The manager checks scores before asking Florin to release.
 8. **The real loop:** with the firm's consent, each v1 to v2 difference shows where step 1 was wrong. Those become
-   new golden cases. More jobs from Eddie, the pilot estimator, means better tests.
+   new golden cases. More jobs from the pilot estimator means better tests.
 
 ## Options considered
 
@@ -56,5 +56,5 @@ flowchart LR
 ## Consequences
 
 - W1.16 builds the step 1 scorer and the weak golden set; W1.17 the scripted builder and the step 2 scorer.
-- Florin asks Eddie on Thursday for 2 or 3 past jobs with drawings and his take-off, with written consent.
+- W2.3 (estimator review session 1): Florin asks the pilot estimator for 2 or 3 past jobs, with drawings and the estimator's own take-off, and written consent.
 - A new ADR records that consent and where the files live before any firm file enters our private store.
