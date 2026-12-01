@@ -26,15 +26,24 @@ flowchart LR
 
 1. **Ground truth** is the estimator's own take-off per job, and the estimator's answers to our questions. These are firm
    files: they live in the private store, with consent and a decision record (ADR 0001), never in git. Git holds
-   only job references, file hashes and scores.
+   only job references, file hashes and scores. A firm's job gets an opaque id in git (`F-001`); the map from id to
+   job stays in the private store, because an address, client or firm job number identifies the client.
 2. **Golden set files** are versioned and never edited (`golden.v1`, `holdout.v1`); a change is a new version.
    Their hashes are listed in a manifest in git.
 3. **Holdout.** A fixed split is never used while improving a skill. Start: the 11 public council jobs, with the
-   tester's blind measurements as a weak golden set, split 8 to work on and 3 held out. Replace with the
-   estimator's take-offs as they arrive.
+   tester's blind measurements as a weak golden set, split 8 to work on and 3 held out. Hertsmere 26/1654/HSE is
+   in the 8 (it was W1.5's development job). The tester draws the other 7 and the 3 at random with a fixed seed in
+   W1.16; the split file lives in the private store, and git holds only its hash. Holdout job references and their
+   ground truth go only to the eval runner and the tester, never in a builder's brief or first message; a holdout
+   score from a builder session is void. Andrei checks this in every brief. Replace with the estimator's take-offs
+   as they arrive.
+   **Weak set scores are labelled "consistency"**, never accuracy: same model family.
 4. **Step 1 scores, plain code first:** per line matched to the ground truth, quantity within a tolerance per unit
    and basis; items missed; items invented; sections present or not applicable as the estimator agrees; guesses
    where the estimator had a written figure; questions raised where the estimator also had doubts.
+   **Source confirmed (rule 4):** on a sample of lines per job, the tester, or a judge given the drawing page, marks
+   whether the cited drawing and page really show that figure: found or not found. The share found is reported for
+   every run.
 5. **Step 2 scores:** a scripted builder answers from the answer key, run in headless Claude Code. Plain code checks
    that v2 is valid, keeps every v1 value, and that each answer lands as the expected change.
 6. **LLM judge only where code cannot judge:** matching lines worded differently, whether each question is
@@ -42,8 +51,10 @@ flowchart LR
    three runs per case. Calibrated against Florin's or the estimator's labels on a sample (agreement and Cohen's
    kappa, with n).
 7. **When:** plain-code scores on every skill change (headless, small, cheap); judge evals by hand before a skill
-   release and on a schedule. A skill version must be no worse on the holdout than the pinned baseline (McNemar's
-   exact test per item when the set is big enough). The manager checks scores before asking Florin to release.
+   release and on a schedule. **A release needs:** "source confirmed" at or above a floor Florin sets; no worse on
+   the holdout than the pinned baseline; and, once one exists, at least one estimator-measured job. The weak set
+   alone can never pass a release. While the set is small, the decision is the per-item difference read by Andrei
+   and Florin, not an automatic pass; McNemar's exact test per item once n is big enough.
 8. **The real loop:** with the firm's consent, each v1 to v2 difference shows where step 1 was wrong. Those become
    new golden cases. More jobs from the pilot estimator means better tests.
 
