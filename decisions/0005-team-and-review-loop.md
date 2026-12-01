@@ -1,6 +1,6 @@
 # 0005. Team and review loop: the manager delegates, hooks guarantee a review
 
-Date: 2026-12-01. Status: **proposed, revision 4**. Asked for by Florin (product owner) on 2026-12-01. Revision 2
+Date: 2026-12-01. Status: **proposed, revision 5**. Asked for by Florin (product owner) on 2026-12-01. Revision 2
 takes in review 1 of the principal AI engineer (blockers B1-B6, should-fix S1-S9) and Victor's four points.
 Revision 3 takes in the re-check: (a), (b), N-1 to N-6. Revision 4 takes in Florin's points of 2026-12-01:
 deterministic checks first, the model as an add-on; strict blocking at the start; model chosen by task; a cap on
@@ -143,11 +143,14 @@ The headless review (`tools/review.py`):
 - Total cost per push is capped, not only per split (N-4).
 - **Reviewer down** (auth, network, timeout): the push is blocked, "reviewer unavailable". No waiver at the start
   (Florin: strict first, loosen later). The worker reports `BLOCKED: reviewer unavailable`; the loop engineer fixes
-  the runner on a `claude/gates-*` branch; Andrei tells Florin. No environment variable can skip it (S1, Victor 3,
+  the runner on a `claude/gates-*` branch; Andrei tells Florin. Only on `claude/gates-*`, so the fix itself can land,
+  "reviewer unavailable" lets the push through: the record says "unreviewed", CI shows it amber, and the principal
+  engineer reviews it before Andrei merges. No environment variable can skip it (S1, Victor 3,
   N-1).
 - **Failed reviews cap.** If the review blocks the same branch twice in a row, the next push is refused: the worker
   stops, reports `BLOCKED: review failed twice` with both sets of findings, and Andrei decides (new brief, split the
-  work, or a finding is wrong). This stops a worker rewording until the reviewer gives in (S2).
+  work, or a finding is wrong). The work goes on only in a new branch under a new brief; the old branch stays refused,
+  so a worker cannot reset the cap itself. This stops a worker rewording until the reviewer gives in (S2).
 - After one week, Andrei reports reviews run, cost, time and what they caught, including a test with 3-5 planted bugs
   to see what the small model finds (N-4).
 
