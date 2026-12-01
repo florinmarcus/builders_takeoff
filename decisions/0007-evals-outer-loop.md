@@ -53,9 +53,9 @@ flowchart LR
    three runs per case. Calibrated against Florin's or the estimator's labels on a sample (agreement and Cohen's
    kappa, with n).
 7. **When:** plain-code scores on every skill change (headless, small, cheap); judge evals by hand before a skill
-   release and on a schedule. **A release needs:** "source confirmed" at or above a floor Florin sets; no worse on
+   release and on a schedule. **A release needs:** "source confirmed" at or above 95% (floor set by Florin, 2026-12-01); no worse on
    the holdout than the pinned baseline (from when W1.16 has built the golden set; until then, item 13 applies:
-   "source confirmed" at or above Florin's floor plus the per-item read); and, once one exists, at least one
+   "source confirmed" at or above 95% plus the per-item read); and, once one exists, at least one
    estimator-measured job. The weak set
    alone can never pass a release. While the set is small, the decision is the per-item difference read by Andrei
    and Florin, not an automatic pass; McNemar's exact test per item once n is big enough.
