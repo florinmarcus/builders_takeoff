@@ -19,7 +19,7 @@ drawings and makes no take-off.
 2. Show the user the output exactly as printed. The first line names the Python version. The last line is `ok`,
    or the problems are listed one per line.
 3. If the user asks to try a broken file: copy the `example` folder somewhere you can write, change one value in
-   the copy (for example line 5.1's `unit` to `"sq m"`), then run `python run_check.py <that folder>` and show
+   the copy (for example line 5.1's `unit` to `"sq m"` in `rear-extension.v1.json`), then run `python run_check.py <that folder>` and show
    the problems.
 4. If Python is missing or the script fails to start, say so plainly and show the error. Do not install anything.
    Do not fix the code.
@@ -31,4 +31,5 @@ drawings and makes no take-off.
 - No price, no quote, no email.
 
 Files: `run_check.py` (the runner), `takeoff/` (a copy of the core check, kept the same by a test),
-`example/` (the made-up rear extension, versions 1 and 2).
+`example/` (the made-up rear extension, versions 1 and 2, named `rear-extension.v1.json` and
+`rear-extension.v2.json`; the runner reads them as `review.v1.json` and `review.v2.json`).

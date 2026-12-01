@@ -31,9 +31,12 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["id", "number", "title", "revision", "scale", "scale_check"],
+            "required": ["id", "file", "sha256", "pages", "number", "title", "revision", "scale", "scale_check"],
             "properties": {
               "id": {"type": "string", "pattern": "^D\\d+$"},
+              "file": {"type": "string", "minLength": 1, "description": "The drawing's file name, as found in the job folder."},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the file, lower-case hex."},
+              "pages": {"type": "integer", "minimum": 1, "description": "Number of pages in the file."},
               "number": {"type": "string", "minLength": 1},
               "title": {"type": "string", "minLength": 1},
               "revision": {"type": "string", "description": "As printed on the drawing; '-' if none."},
