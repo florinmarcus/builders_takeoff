@@ -121,16 +121,25 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    pr["Pull request into main<br/>(opened, new commits)"] --> cli["Install Claude Code CLI,<br/>exact version"]
-    cli --> rv["python tools/review.py --ci<br/>--base PR base --branch PR head"]
+    pr["Pull request into main<br/>(opened, new commits)"] --> co["Two checkouts: main at the PR base<br/>(trusted code), PR head (data)"]
+    co --> bs{"main has<br/>tools/review.py?"}
+    bs -- no --> red
+    bs -- yes --> cli["Install from main's pyproject;<br/>Claude Code CLI, exact version"]
+    cli --> rv["main's review.py --ci --repo pr<br/>(diff PR base..PR head)"]
     rv --> sum["Verdict JSON and cost<br/>in the check summary"]
     rv --> com["One PR comment,<br/>updated each run"]
     rv -- "fix first, unavailable,<br/>too big, crash" --> red["check fails"]
     red --> fl["Florin does not merge"]
 ```
 
-  Same rubrics, system prompt, read-only tools and model rule as the push gate. Secret `CLAUDE_CODE_OAUTH_TOKEN`
-  only in the review step. Permissions `contents: read`, `pull-requests: write`. `main` has **no branch
+  Same rubrics, system prompt, read-only tools and model rule as the push gate. **Trusted code on untrusted
+  data**: the step that holds the secret `CLAUDE_CODE_OAUTH_TOKEN` runs main's `tools/review.py`, with main's
+  prompts and rubrics, pointed at the PR head checkout; nothing from the PR head runs there, so a PR that edits
+  `review.py` cannot print `ship` or read the token. The CLI loads no project settings or MCP servers from the PR
+  (`--setting-sources user --strict-mcp-config`); the PR's files, `CLAUDE.md` included, are data the reviewer
+  reads. **Bootstrap**: main has no `tools/review.py` yet, so the check fails closed with "reviewer not on main
+  yet: first merge is Florin's manual review". A change to the reviewer takes effect on PRs only after it is on
+  main. Permissions `contents: read`, `pull-requests: write`. `main` has **no branch
   protection** (no paid plan), so GitHub does not stop a merge: Florin does not merge a red check.
 
 ## When a gate is broken

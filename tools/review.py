@@ -173,15 +173,18 @@ def user_prompt(diff_rel: str, files: list[str], briefs: list[str] | None = None
     return "\n".join(lines)
 
 
-def call_claude(*, model: str, system: str, prompt: str, budget: float, timeout: float, cwd: Path) -> dict:
-    """One headless call, the command line from ADR 0005 s3. Returns the CLI's JSON output."""
+def call_claude(*, model: str, system: str, prompt: str, budget: float, timeout: float, cwd: Path,
+                isolated: bool = False) -> dict:
+    """One headless call, the command line from ADR 0005 s3. Returns the CLI's JSON output. isolated (CI): cwd is
+    an untrusted pull-request checkout, so its project settings and MCP servers are not loaded."""
     exe = shutil.which("claude")
     if not exe:
         raise ReviewerDown("claude CLI not found")
     cmd = [exe, "-p", "--settings", '{"disableAllHooks": true}', "--tools", "Read,Grep,Glob",
            "--max-turns", str(MAX_TURNS), "--max-budget-usd", f"{budget:.2f}", "--model", model,
            "--append-system-prompt", system, "--json-schema", json.dumps(load_schema()),
-           "--output-format", "json", prompt]
+           "--output-format", "json", *(["--setting-sources", "user", "--strict-mcp-config"] if isolated else []),
+           prompt]
     try:
         r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout,
                            stdin=subprocess.DEVNULL)
@@ -281,7 +284,7 @@ def planned_models(repo: Path, base: str, model: str | None = None) -> list[str]
 
 def run(repo: Path, branch: str, base: str | None = None, model: str | None = None,
         runner: Runner = call_claude, time_limit: float = TIME_LIMIT, cost_cap: float = COST_CAP,
-        hard_bytes: int | None = None) -> dict:
+        hard_bytes: int | None = None, isolated: bool = False) -> dict:
     start = time.monotonic()
     hard_bytes = HARD_BYTES if hard_bytes is None else hard_bytes
     head = git(repo, "rev-parse", "HEAD").strip()
@@ -334,7 +337,8 @@ def run(repo: Path, branch: str, base: str | None = None, model: str | None = No
                 (repo / rel).write_text(diff)
                 t0 = time.monotonic()
                 out = runner(model=m, system=system_prompt(rubric), prompt=user_prompt(rel, files, briefs, all_files),
-                             budget=min(CALL_BUDGET, left_cost), timeout=left_time, cwd=repo)
+                             budget=min(CALL_BUDGET, left_cost), timeout=left_time, cwd=repo,
+                             **({"isolated": True} if isolated else {}))
                 tokens, cost = usage_of(out)
                 rec["cost_usd"] += cost
                 rec["tokens"]["input"] += tokens["input"]
@@ -420,7 +424,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--comment", help="CI: write the PR comment markdown here")
     a = ap.parse_args(argv)
     repo = Path(a.repo).resolve()
-    caps = (dict(cost_cap=CI_COST_CAP, hard_bytes=CI_HARD_BYTES, time_limit=CI_TIME_LIMIT) if a.ci else
+    caps = (dict(cost_cap=CI_COST_CAP, hard_bytes=CI_HARD_BYTES, time_limit=CI_TIME_LIMIT, isolated=True) if a.ci else
             dict(cost_cap=COST_CAP, hard_bytes=HARD_BYTES, time_limit=TIME_LIMIT))
     if a.time_limit is not None:
         caps["time_limit"] = a.time_limit

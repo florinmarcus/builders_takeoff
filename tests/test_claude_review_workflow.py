@@ -38,31 +38,80 @@ def test_permissions_are_the_two_adr_0010_names(wf):
 
 def test_cli_pinned_to_an_exact_version(wf):
     assert re.fullmatch(r"\d+\.\d+\.\d+", wf["env"]["CLAUDE_CODE_VERSION"])
-    run = by_name(wf, "install")["run"]
+    run = by_name(wf, "Claude Code CLI")["run"]
     assert '@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}' in run
 
 
-def test_review_step_runs_our_reviewer_with_the_secret(wf):
+def checkout(wf, path):
+    return next(s for s in steps(wf) if s.get("uses", "").startswith("actions/checkout@") and
+                s["with"]["path"] == path)
+
+
+def test_review_step_runs_mains_reviewer_on_the_pr_head(wf):
+    """Trusted code on untrusted data: the step with the secret runs review.py from the base checkout only."""
     st = by_name(wf, "review (")
-    assert st["run"].startswith("python tools/review.py --ci --base \"$BASE_SHA\" --branch \"$HEAD_REF\"")
+    run = " ".join(st["run"].split())
+    assert run.startswith('python trusted/tools/review.py --ci --repo pr --base "$BASE_SHA" --branch "$HEAD_REF"')
+    assert "pr/" not in run and "cd pr" not in run and "working-directory" not in st
     assert st["env"]["CLAUDE_CODE_OAUTH_TOKEN"] == "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}"
     assert st["env"]["BASE_SHA"] == "${{ github.event.pull_request.base.sha }}"
     assert "${{" not in st["run"]                                    # PR fields go in by env, never inline
     assert "continue-on-error" not in st                             # fail closed: its exit fails the job
 
 
-def test_checkout_is_the_pr_head_without_a_stored_token(wf):
-    co = steps(wf)[0]
-    assert co["uses"].startswith("actions/checkout@")
-    assert co["with"]["ref"] == "${{ github.event.pull_request.head.sha }}" and co["with"]["fetch-depth"] == 0
-    assert co["with"]["persist-credentials"] is False
+def test_two_checkouts_base_trusted_head_data(wf):
+    t, h = checkout(wf, "trusted"), checkout(wf, "pr")
+    assert t["with"]["ref"] == "${{ github.event.pull_request.base.sha }}"
+    assert h["with"]["ref"] == "${{ github.event.pull_request.head.sha }}" and h["with"]["fetch-depth"] == 0
+    assert t["with"]["persist-credentials"] is False and h["with"]["persist-credentials"] is False
+    names = [s.get("name", "") for s in steps(wf)]
+    assert names.index(t["name"]) < names.index("install from main's pyproject")
+    assert by_name(wf, "main's pyproject")["run"] == "pip install ./trusted"
 
 
-def test_comment_posted_even_when_the_review_fails(wf):
-    st = by_name(wf, "PR comment")
-    assert "always()" in st["if"]
-    assert review.CI_MARK in st["run"] and "comment.md" in st["run"]
-    assert "${{" not in st["run"]
+def test_nothing_from_the_pr_head_is_run(wf):
+    for st in steps(wf):
+        run = st.get("run", "")
+        assert not re.search(r"(^|[\s/])pr/[\w./-]+\.(py|sh)\b|pip install[^\n]*\bpr\b|cd pr\b", run), st.get("name")
+        assert st.get("working-directory") is None
+
+
+def test_bootstrap_fails_closed_when_main_has_no_reviewer(wf, tmp_path):
+    st = by_name(wf, "bootstrap")
+    assert "trusted/tools/review.py" in st["run"] and "exit 1" in st["run"]
+    names = [s.get("name", "") for s in steps(wf)]
+    assert names.index(st["name"]) < names.index(by_name(wf, "review (")["name"])
+    (tmp_path / "trusted").mkdir()                                  # run it: main without the reviewer
+    r = subprocess.run(["bash", "-c", st["run"]], cwd=tmp_path, capture_output=True, text=True,
+                       env={"RUNNER_TEMP": str(tmp_path), "GITHUB_STEP_SUMMARY": str(tmp_path / "s.md"),
+                            "PATH": "/usr/bin:/bin"})
+    assert r.returncode == 1
+    text = (tmp_path / "comment.md").read_text()
+    assert text.startswith(review.CI_MARK)
+    assert "reviewer not on main yet: first merge is Florin's manual review" in text + r.stdout
+
+
+def test_ci_mode_isolates_the_cli_from_the_pr_checkout(tmp_path, monkeypatch):
+    """--ci passes isolated=True, so the PR's project settings and MCP servers are not loaded."""
+    seen = []
+    monkeypatch.setattr(review, "run", lambda *a, **k: seen.append(k) or {"verdict": "ship", "findings": []})
+    review.main(["--repo", str(ROOT), "--ci", "--base", "HEAD", "--summary", str(tmp_path / "s")])
+    review.main(["--repo", str(ROOT), "--base", "HEAD", "--no-save"])
+    assert seen[0]["isolated"] is True and seen[1].get("isolated", False) is False
+
+
+def test_isolated_call_line(monkeypatch, tmp_path):
+    calls = []
+
+    def fake(cmd, **kw):
+        calls.append(cmd)
+        return subprocess.CompletedProcess(cmd, 0, stdout="{}", stderr="")
+    monkeypatch.setattr(review.shutil, "which", lambda _: "/bin/claude")
+    monkeypatch.setattr(review.subprocess, "run", fake)
+    for iso in (True, False):
+        review.call_claude(model="haiku", system="s", prompt="p", budget=0.1, timeout=5, cwd=tmp_path, isolated=iso)
+    assert "--strict-mcp-config" in calls[0] and calls[0][calls[0].index("--setting-sources") + 1] == "user"
+    assert "--setting-sources" not in calls[1] and calls[0][-1] == calls[1][-1] == "p"
 
 
 def test_no_secret_reaches_any_other_step(wf):
