@@ -113,6 +113,11 @@ flowchart LR
   `claude/gates-*` commits. Off a gates branch they need a merge commit (not on a gates branch) with the line
   `Principal-Review: ship <sha>`, where `<sha>` is the merge's second parent: the gates head the principal engineer
   reviewed. The merge must not change gate files itself. A later gates commit needs a new review.
+  **Merges that add no gate change** (W1.23, `checked_merge`): GitHub's "Merge pull request" commit on `main`,
+  brought back into the integration branch, has no `Principal-Review` line. It passes when every parent is on
+  `origin/main` or `origin/<integration>`, and each gate file it changes (against its first parent) is byte for
+  byte the one in a parent already on `origin/<integration>`, where it passed the gates. A gate file the merge
+  edits itself, a parent on neither branch, or no integration ref: refused.
   The push gate applies the same rule (one function, `range_problems`), so a reviewed merge can be pushed. Fetch
   the gates branch first (`git fetch origin claude/gates-<item>`). A pinned `actionlint` job checks the workflows.
 - **Claude review of pull requests into `main`** (`.github/workflows/claude-review.yml`,

@@ -745,7 +745,7 @@ def range_problems(commits: list[str], branch: str) -> list[str]:
             # claude/gates-* branch that is on the remote and holds c, or a head already merged into the integration
             # branch by an earlier Principal-Review merge (the cleanup deletes the branch after the merge, ADR 0008).
             if not (any(is_ancestor(c, h) and reviewed_gates_commit(c, h, branch, commits) for h in reviewed)
-                    or clean_reviewed_merge(c, reviewed)):
+                    or clean_reviewed_merge(c, reviewed) or checked_merge(c)):
                 problems += [p + " (needs a merge commit with 'Principal-Review: ship <sha>', <sha> its second "
                              "parent, the reviewed claude/gates-* head that holds this commit)" for p in probs]
     return problems
@@ -1553,6 +1553,25 @@ def clean_reviewed_merge(c: str, reviewed: list[str]) -> bool:
         return False
     changed = [p for p in _git("diff", "--name-only", "--no-renames", parents[0], c).splitlines() if is_gate_path(p)]
     return all(_git("rev-parse", f"{c}:{p}") == _git("rev-parse", f"{parents[1]}:{p}") for p in changed)
+
+
+def checked_merge(c: str) -> bool:
+    """A merge that adds no new gate change (W1.23), such as GitHub's "Merge pull request" commit on main brought
+    back into the integration branch. Every parent is on origin/main or origin/<integration>, and each gate file the
+    merge changes (against its first parent) is byte for byte the one in a parent already on origin/<integration>,
+    where it passed the gates. A gate file that differs from every such parent, or no integration ref: not counted."""
+    import review
+    parents = _git("log", "-1", "--format=%P", c).split()
+    iref, mref = f"refs/remotes/origin/{review.INTEGRATION_BRANCH}", "refs/remotes/origin/main"
+    if len(parents) < 2 or not _git("rev-parse", "--verify", "-q", iref).strip():
+        return False
+    has_main = bool(_git("rev-parse", "--verify", "-q", mref).strip())
+    if not all(is_ancestor(p, iref) or (has_main and is_ancestor(p, mref)) for p in parents):
+        return False
+    checked = [p for p in parents if is_ancestor(p, iref)]
+    changed = [p for p in _git("diff", "--name-only", "--no-renames", parents[0], c).splitlines() if is_gate_path(p)]
+    return all(any(_git("rev-parse", f"{c}:{f}") == _git("rev-parse", f"{q}:{f}") for q in checked)
+               for f in changed)
 
 
 def gates_record_branch(head: str) -> str | None:
