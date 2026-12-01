@@ -331,3 +331,24 @@ def test_ci_mode_does_not_cache(repo, monkeypatch, tmp_path):
     monkeypatch.setattr(review, "run", lambda *a, **k: {"verdict": "ship", "tree": "b" * 40, "findings": []})
     review.main(["--repo", str(repo), "--ci", "--base", "HEAD", "--summary", str(tmp_path / "s")])
     assert not (repo / ".git" / "bt-reviews").exists()
+
+
+def test_ci_mode_caps(repo, monkeypatch, tmp_path):
+    """ADR 0010: in CI only, 1.5 MB of diff and $5 per run; the push gate keeps 400 KB and $1."""
+    seen = []
+    monkeypatch.setattr(review, "run", lambda *a, **k: seen.append(k) or {"verdict": "ship", "findings": []})
+    review.main(["--repo", str(repo), "--ci", "--base", "HEAD", "--summary", str(tmp_path / "s")])
+    review.main(["--repo", str(repo), "--base", "HEAD", "--no-save"])
+    review.main(["--repo", str(repo), "--ci", "--base", "HEAD", "--time-limit", "60", "--summary", str(tmp_path / "s")])
+    assert (seen[0]["cost_cap"], seen[0]["hard_bytes"], seen[0]["time_limit"]) == (5.0, 1_500_000, review.CI_TIME_LIMIT)
+    assert (seen[1]["cost_cap"], seen[1]["hard_bytes"], seen[1]["time_limit"]) == (1.0, 400_000, review.TIME_LIMIT)
+    assert seen[2]["time_limit"] == 60
+
+
+def test_500_kb_diff_is_reviewed_in_ci_but_too_big_for_a_push(repo):
+    commit(repo, "tools/big.py", "".join(f"x{i} = {i}\n" for i in range(50_000)))   # about 600 KB of diff
+    assert review.run(repo, "b", base="HEAD~1", runner=FakeRunner())["verdict"] == "too big"
+    run = FakeRunner(*[answer() for _ in range(20)])
+    rec = review.run(repo, "b", base="HEAD~1", runner=run, cost_cap=review.CI_COST_CAP,
+                     hard_bytes=review.CI_HARD_BYTES, time_limit=review.CI_TIME_LIMIT)
+    assert rec["verdict"] == "ship" and run.calls

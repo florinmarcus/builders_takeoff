@@ -54,6 +54,9 @@ MIN_CALL_BUDGET = 0.05                                   # less than this left u
 SONNET_BYTES = 40_000                                    # a diff bigger than this goes to sonnet
 SPLIT_BYTES = 80_000                                     # bigger: split by file
 HARD_BYTES = 400_000                                     # bigger: "split the change"
+CI_HARD_BYTES = 1_500_000                                # --ci only (ADR 0010): a pull request into main is bigger
+CI_COST_CAP = 5.00                                       # --ci only: USD per run
+CI_TIME_LIMIT = 1200                                     # --ci only: seconds, enough for a 1.5 MB diff in parts
 MAX_TURNS = 6
 
 Runner = Callable[..., dict]
@@ -277,8 +280,10 @@ def planned_models(repo: Path, base: str, model: str | None = None) -> list[str]
 
 
 def run(repo: Path, branch: str, base: str | None = None, model: str | None = None,
-        runner: Runner = call_claude, time_limit: float = TIME_LIMIT, cost_cap: float = COST_CAP) -> dict:
+        runner: Runner = call_claude, time_limit: float = TIME_LIMIT, cost_cap: float = COST_CAP,
+        hard_bytes: int | None = None) -> dict:
     start = time.monotonic()
+    hard_bytes = HARD_BYTES if hard_bytes is None else hard_bytes
     head = git(repo, "rev-parse", "HEAD").strip()
     base = base or default_base(repo, branch)
     rec: dict = {"tree": review_tree(repo), "head": head, "base": base, "branch": branch, "reviewer": VERSION,
@@ -303,8 +308,8 @@ def run(repo: Path, branch: str, base: str | None = None, model: str | None = No
         per_file = [(f, git(repo, "diff", "--no-renames", base, "HEAD", "--", f)) for f in groups[rubric]]
         total += sum(len(d.encode()) for _, d in per_file)
         per_rubric.append((rubric, per_file))
-    if total > HARD_BYTES:
-        return done("too big", f"diff is {total // 1000} KB, over the {HARD_BYTES // 1000} KB limit: split the change")
+    if total > hard_bytes:
+        return done("too big", f"diff is {total // 1000} KB, over the {hard_bytes // 1000} KB limit: split the change")
 
     briefs = briefs_for(repo, branch, base)
     all_files = [f for _, per_file in per_rubric for f, _ in per_file]
@@ -406,7 +411,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--base")
     ap.add_argument("--branch")
     ap.add_argument("--model", choices=("haiku", "sonnet"))
-    ap.add_argument("--time-limit", type=float, default=TIME_LIMIT)
+    ap.add_argument("--time-limit", type=float, help=f"seconds (default {TIME_LIMIT}; --ci: {CI_TIME_LIMIT})")
     ap.add_argument("--no-save", dest="save", action="store_false",
                     help="do not cache the record in .git/bt-reviews/ (the push gate passes this)")
     ap.add_argument("--ci", action="store_true",
@@ -415,7 +420,11 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--comment", help="CI: write the PR comment markdown here")
     a = ap.parse_args(argv)
     repo = Path(a.repo).resolve()
-    rec = run(repo, a.branch or current_branch(repo), base=a.base, model=a.model, time_limit=a.time_limit)
+    caps = (dict(cost_cap=CI_COST_CAP, hard_bytes=CI_HARD_BYTES, time_limit=CI_TIME_LIMIT) if a.ci else
+            dict(cost_cap=COST_CAP, hard_bytes=HARD_BYTES, time_limit=TIME_LIMIT))
+    if a.time_limit is not None:
+        caps["time_limit"] = a.time_limit
+    rec = run(repo, a.branch or current_branch(repo), base=a.base, model=a.model, **caps)
     if a.ci:
         print(json.dumps(rec, indent=2))
         return ci_report(rec, a.summary, a.comment)
