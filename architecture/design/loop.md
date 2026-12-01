@@ -63,7 +63,7 @@ so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the
   outside `architecture/img/` and `plugin/assets/`; anything that looks like a key or a password.
 - **Push alone**: `git push` gets its own Bash call; only read-only commands (`git log`, `tail`...) may sit beside
   it. The hook runs before the call, so it checks the HEAD it sees then: a `commit && push` in one call pushed
-  309bc5a with no review. Commit and merge first, then push in a new call.
+  309bc5a with no review. Commit and merge first, then push in a new call. No `git -C`, `--git-dir` or `GIT_DIR=` with a push.
 - **Push**: only HEAD, to the current branch. Every commit in the push passes the commit checks. Then pytest and the
   headless review run in a git worktree at HEAD.
 - **Review**: rubric by files (code: `takeoff/`, `tools/`, `tests/`; context: the rest). Haiku for small code
@@ -81,16 +81,22 @@ so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the
 
 ```mermaid
 flowchart LR
-    m["Andrei merges claude/x<br/>into the integration branch,<br/>pushes"] --> c["CI job cleanup<br/>(contents: write)"]
+    m["Andrei merges claude/x<br/>into the integration branch,<br/>pushes"] --> t["CI job test:<br/>pytest, gates.py ci"]
+    t -- green --> c["CI job cleanup<br/>(contents: write)"]
     c --> s{"gates.py merged-branches:<br/>claude/*, tip merged,<br/>not just created"}
-    s -->|each| d["git push --delete,<br/>listed in the job summary"]
-    d --> t["CI job test: gates.py ci<br/>fails if a merged<br/>branch is still there"]
+    s -->|"each, name and tip"| d["git push --delete with a<br/>lease on that tip; moved: skip.<br/>Listed in the job summary"]
+    d --> k["fetch --prune, then<br/>merged-branches --check:<br/>fails if one is left"]
 ```
 
-  Never deleted: the integration branch, `main`, branches outside `claude/`, unmerged branches, and a branch whose
-  tip is on the integration branch's first-parent chain (just created, no work yet). Fallback by hand:
-  `git push origin --delete claude/<b>...` in its own Bash call; the gate fetches and allows it only for branches
-  the same rule selects, and logs each delete in `.git/bt-loop.log`.
+  Cleanup runs only after the tests pass, so the gates check still sees a merged `claude/gates-*` branch. The
+  gates-merge rule trusts the `Principal-Review: ship <sha>` merge's second parent, not the remote branch, so a
+  re-run after the delete still passes. Never deleted: the integration branch, `main`, branches outside `claude/`,
+  unmerged branches, and a branch whose tip is on the integration branch's first-parent chain (just created, no
+  work yet). Each delete carries a lease on the tip that was checked: if a worker pushed new work since, git
+  refuses and the job skips it. Fallback by hand, in its own Bash call:
+  `git push --force-with-lease=refs/heads/<b>:<sha> origin --delete <b>`, with `<b> <sha>` from
+  `python tools/gates.py merged-branches`; the gate fetches, allows it only for branches the same rule selects
+  with that exact tip, and logs each delete in `.git/bt-loop.log`.
 - **Records**: `reviews/<tree>.json`, committed by the push gate (the git proxy refuses notes refs), signed when `commit.gpgsign` is set, like a normal commit. The tree is the
   commit's tree without `reviews/`, so the record commit does not change it. Records are never changed or deleted.
 - **Reviewer down**: the push is blocked. On `claude/gates-*` only, it goes through as `unreviewed`.

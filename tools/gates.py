@@ -24,8 +24,9 @@ What blocks (exit 2, reason on stderr):
               pytest failing in a git worktree at HEAD (300 s); tools/review.py not giving "ship" (240 s).
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
               The cap does not apply on the integration branch or main.
-              Exception: git push origin --delete claude/<b>... alone in its call, each branch fully merged
-              into the integration branch after a fresh fetch (merged_branches). Logged. Anything else refused.
+              Exception: git push --force-with-lease=refs/heads/<b>:<sha> origin --delete <b> alone in its
+              call, each branch fully merged into the integration branch after a fresh fetch, <sha> its checked
+              tip (merged_branches). Logged. Anything else refused.
   git notes   any write (records are committed files, reviews/<tree>.json: the git proxy refuses notes refs).
   plumbing    git commit-tree, update-ref, filter-branch, fast-import, replace: reserved for the gates.
   gate files  Edit, Write or a Bash write to .claude/settings*.json, tools/gates.py, tools/gates_boot.py,
@@ -730,8 +731,9 @@ def range_problems(commits: list[str], branch: str) -> list[str]:
     if gate_commits:
         reviewed = principal_reviewed_heads(commits)
         for c, probs in gate_commits:
-            on_gates = _git("branch", "-r", "--contains", c, "--list", f"origin/{GATES_BRANCH}*").strip()
-            if not ((on_gates and any(is_ancestor(c, h) for h in reviewed)) or clean_reviewed_merge(c, reviewed)):
+            # Trust the reviewed head (the Principal-Review merge's second parent), not the remote branch: the
+            # branch is deleted after the merge (ADR 0008), and a CI re-run must still pass.
+            if not (any(is_ancestor(c, h) for h in reviewed) or clean_reviewed_merge(c, reviewed)):
                 problems += [p + " (needs a merge commit with 'Principal-Review: ship <sha>', <sha> its second "
                              "parent, the reviewed claude/gates-* head that holds this commit)" for p in probs]
     return problems
@@ -822,7 +824,7 @@ def findings_text(rec: dict) -> str:
 BRANCH_NAME = re.compile(r"^claude/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
 
 
-def merged_branches(remote: str = "origin") -> list[str]:
+def merged_branches(remote: str = "origin") -> list[tuple[str, str]]:
     """Remote claude/* branches fully merged into the integration branch: tip an ancestor of its tip, and the tip
     not on its first-parent chain (that is a just-created branch with no work yet). Never the integration branch
     or main. Reads the remote-tracking refs as they are: fetch first. No integration ref: raises Block."""
@@ -841,19 +843,32 @@ def merged_branches(remote: str = "origin") -> list[str]:
         if tip in first_parent:
             continue
         if _rc("merge-base", "--is-ancestor", tip, iref) == 0:
-            out.append(name)
+            out.append((name, tip))
     return sorted(out)
 
 
 def delete_gate(args: list[str]) -> list[str] | None:
-    """None when this is not a delete push. Else the problems with `git push origin --delete <b>...` (empty: ok)."""
+    """None when this is not a delete push. Else the problems with
+    `git push --force-with-lease=refs/heads/<b>:<sha> origin --delete <b>` (empty: ok). The lease makes git refuse
+    the delete if the branch moved after the check (a worker pushed new work)."""
     if not any(a in ("--delete", "-d") or a.startswith("--delete") or re.match(r"^-[a-zA-Z]*d[a-zA-Z]*$", a)
                for a in args):
         return None
     import review
-    if len(args) < 3 or set(args[:2]) != {"origin", "--delete"} and set(args[:2]) != {"origin", "-d"}:
-        return ["only `git push origin --delete claude/<branch>...` is allowed for deletes"]
-    names = args[2:]
+    shape = ("only `git push --force-with-lease=refs/heads/<b>:<full sha> origin --delete <b>` (one lease per "
+             "branch, the sha from `python tools/gates.py merged-branches`) is allowed for deletes")
+    leases: dict[str, str] = {}
+    k = 0
+    while k < len(args) and args[k].startswith("--force-with-lease="):
+        m = re.match(r"^--force-with-lease=refs/heads/([^:]+):([0-9a-f]{40})$", args[k])
+        if not m or m.group(1) in leases:
+            return [shape]
+        leases[m.group(1)] = m.group(2)
+        k += 1
+    rest = args[k:]
+    if len(rest) < 3 or rest[:2] != ["origin", "--delete"] or sorted(rest[2:]) != sorted(leases):
+        return [shape]
+    names = rest[2:]
     for b in names:
         if b in (review.INTEGRATION_BRANCH, "main") or not BRANCH_NAME.match(b):
             return [f"git push --delete {b}: only merged claude/* branches can be deleted, never "
@@ -862,10 +877,13 @@ def delete_gate(args: list[str]) -> list[str] | None:
     specs = [f"+refs/heads/{b}:refs/remotes/origin/{b}" for b in [integ, *names]]
     if _rc("fetch", "-q", "origin", *specs) != 0:
         return ["git fetch of the branches failed: cannot prove they are merged, so no delete"]
-    merged = set(merged_branches())
+    merged = dict(merged_branches())
     bad = [b for b in names if b not in merged]
     if bad:
         return [f"not fully merged into {integ} (or just created with no work): {', '.join(bad)}"]
+    moved = [b for b in names if merged[b] != leases[b]]
+    if moved:
+        return [f"the lease sha is not the checked tip of {', '.join(moved)}: run merged-branches again"]
     for b in names:
         _log(f"delete {b} (merged into {integ})")
     return []
@@ -1012,6 +1030,8 @@ def push_alone_problem(cmd: str) -> str | None:
     push shares its Bash call only with read-only commands (git log/status, tail...) and a cd to the repo root."""
     pushes = 0
     for c in split_commands(cmd):
+        if any(re.match(r"^GIT_(DIR|WORK_TREE|COMMON_DIR|INDEX_FILE|NAMESPACE)=", a) for a in c.argv):
+            return "GIT_DIR, GIT_WORK_TREE and the like are not allowed beside a push: push from the repo itself"
         argv = _unwrap(c.argv)
         if not argv:
             continue
@@ -1333,14 +1353,6 @@ def ci(rng: str, branch: str) -> int:
                 problems.append(f"reviews/{tree}.json is 'unreviewed', allowed only on {GATES_BRANCH}*")
         elif rec.get("verdict") not in ("ship", "skipped"):
             problems.append(f"reviews/{tree}.json verdict is {rec.get('verdict')!r}, not 'ship'")
-    if branch == review.INTEGRATION_BRANCH and os.environ.get("BT_CHECK_MERGED") == "1":
-        try:
-            left = merged_branches()
-        except Block as e:
-            left = []
-            problems.append(f"merged-branch check: {e}")
-        if left:
-            problems.append("merged claude/* branches still present after the cleanup: " + ", ".join(left))
     for w in warnings:
         print(f"::warning::{w}")
     print(f"ci: checked {len(commits)} commit(s) on {branch}")
@@ -1382,8 +1394,13 @@ def main(argv: list[str]) -> int:
         branch = argv[argv.index("--branch") + 1] if "--branch" in argv else (
             os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME") or current_branch())
         return ci(argv[1], branch)
-    if cmd == "merged-branches":
-        print("\n".join(merged_branches()))
+    if cmd == "merged-branches":                       # "name sha" lines; --check: exit 1 if any is left
+        left = merged_branches()
+        print("\n".join(f"{b} {sha}" for b, sha in left))
+        if "--check" in argv[1:] and left:
+            print("merged claude/* branches still present after the cleanup: " + ", ".join(b for b, _ in left),
+                  file=sys.stderr)
+            return 1
         return 0
     if cmd == "install":
         return install()

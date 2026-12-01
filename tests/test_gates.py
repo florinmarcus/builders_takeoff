@@ -683,6 +683,8 @@ ANDREI_309BC5A = ('git add -A && git commit -q -m "W1.13, W1.12: brief" && git f
     "git pull && git push",
     "cd /tmp && git push",
     "git -C /tmp/other push",
+    "GIT_DIR=/tmp/x git push",
+    "env GIT_WORK_TREE=/tmp/x git push",
 ])
 def test_push_not_alone_blocks_before_any_review(repo, monkeypatch, cmd):
     ran = []
@@ -761,15 +763,39 @@ def remote_repo(tmp_path, monkeypatch):
 
 
 def test_merged_branches_selection(remote_repo):
-    assert gates.merged_branches() == ["claude/builder-w1.5"]   # not unmerged, just-created, integration, main, other/
+    tip = g(remote_repo, "rev-parse", "origin/claude/builder-w1.5")
+    assert gates.merged_branches() == [("claude/builder-w1.5", tip)]   # not unmerged, just created, integ, main, other/
+
+
+def lease(repo, b):
+    return f"--force-with-lease=refs/heads/{b}:{g(repo, 'rev-parse', 'origin/' + b)}"
 
 
 def test_manual_delete_of_a_merged_branch(remote_repo):
-    assert hook("git push origin --delete claude/builder-w1.5") == 0
+    cmd = f"git push {lease(remote_repo, 'claude/builder-w1.5')} origin --delete claude/builder-w1.5"
+    assert hook(cmd) == 0
     assert "delete claude/builder-w1.5" in (remote_repo / ".git" / "bt-loop.log").read_text()
+    g(remote_repo, *cmd.split()[1:])                                   # the shape git itself accepts
+    assert "claude/builder-w1.5" not in g(remote_repo, "ls-remote", "--heads", "origin")
+
+
+def test_lease_refuses_a_branch_that_moved(remote_repo, tmp_path):
+    old = lease(remote_repo, "claude/builder-w1.5")
+    other = tmp_path / "other"                                          # a worker pushes new work after the check
+    g(tmp_path, "clone", "-q", "-b", "claude/builder-w1.5", g(remote_repo, "remote", "get-url", "origin"), str(other))
+    g(other, "-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "W1.5: more")
+    g(other, "push", "-q", "origin", "claude/builder-w1.5")
+    assert hook(f"git push {old} origin --delete claude/builder-w1.5") == 2   # gate: not merged any more
+    r = subprocess.run(["git", "push", old, "origin", "--delete", "claude/builder-w1.5"], cwd=remote_repo,
+                       capture_output=True, text=True)
+    assert r.returncode != 0                                            # git: the lease refuses it too
+    assert "claude/builder-w1.5" in g(remote_repo, "ls-remote", "--heads", "origin")
 
 
 @pytest.mark.parametrize("cmd", [
+    "git push origin --delete claude/builder-w1.5",                 # no lease
+    "git push --force-with-lease=refs/heads/claude/builder-w1.5:" + "0" * 40 + " origin --delete claude/builder-w1.5",
+    "git push --force-with-lease origin --delete claude/builder-w1.5",
     "git push origin --delete claude/open-w1.9",                    # unmerged
     "git push origin --delete claude/fresh-w2.1",                   # just created
     f"git push origin --delete {INTEG}",
@@ -783,18 +809,44 @@ def test_manual_delete_of_a_merged_branch(remote_repo):
     "git fetch -q origin && git push origin --delete claude/builder-w1.5",   # not alone
 ])
 def test_manual_delete_refused(remote_repo, cmd):
+    for b in ("claude/open-w1.9", "claude/fresh-w2.1"):         # a true lease, so only the merge rule refuses
+        if cmd == f"git push origin --delete {b}":
+            cmd = f"git push {lease(remote_repo, b)} origin --delete {b}"
     assert hook(cmd) == 2
     log = remote_repo / ".git" / "bt-loop.log"
     assert not log.exists() or "delete" not in log.read_text()
 
 
-def test_ci_fails_on_integration_while_a_merged_branch_is_left(remote_repo, monkeypatch):
-    monkeypatch.setattr(gates, "record_for", lambda tree, head="HEAD": {"verdict": "ship"})
-    monkeypatch.setenv("BT_CHECK_MERGED", "1")
-    assert gates.ci("HEAD~1..HEAD", INTEG) == 1
+def test_check_fails_while_a_merged_branch_is_left(remote_repo, capsys):
+    assert gates.main(["merged-branches", "--check"]) == 1
+    assert "claude/builder-w1.5 " in capsys.readouterr().out
     g(remote_repo, "push", "-q", "origin", "--delete", "claude/builder-w1.5")
     g(remote_repo, "fetch", "-q", "--prune", "origin")
+    assert gates.main(["merged-branches", "--check"]) == 0
+
+
+def test_ci_passes_a_reviewed_gates_merge_after_the_branch_is_deleted(remote_repo, monkeypatch):
+    """The principal engineer's case: cleanup deletes claude/gates-* after the merge; a CI re-run must still pass."""
+    r = remote_repo
+    g(r, "checkout", "-q", "-b", "claude/gates-w9.9", INTEG)
+    (r / "tools").mkdir(exist_ok=True)
+    (r / "tools" / "gates.py").write_text("# gate change\n")
+    g(r, "add", "-A")
+    g(r, "commit", "-q", "-m", "W9.9: gate change")
+    head = g(r, "rev-parse", "HEAD")
+    g(r, "push", "-q", "origin", "claude/gates-w9.9")
+    g(r, "checkout", "-q", INTEG)
+    g(r, "merge", "-q", "--no-ff", "-m", f"Merge branch 'claude/gates-w9.9'\n\nPrincipal-Review: ship {head}",
+      "claude/gates-w9.9")
+    g(r, "fetch", "-q", "origin")
+    monkeypatch.setattr(gates, "record_for", lambda tree, head="HEAD": {"verdict": "ship"})
     assert gates.ci("HEAD~1..HEAD", INTEG) == 0
+    g(r, "push", "-q", "origin", "--delete", "claude/gates-w9.9")
+    g(r, "fetch", "-q", "--prune", "origin")
+    g(r, "branch", "-q", "-D", "claude/gates-w9.9")
+    assert gates.ci("HEAD~1..HEAD", INTEG) == 0                         # still passes: trusts the reviewed head
+    g(r, "commit", "-q", "--amend", "-m", "Merge branch 'claude/gates-w9.9'")   # no Principal-Review line
+    assert gates.ci("HEAD~1..HEAD", INTEG) == 1
 
 
 def test_ci_workflow_cleans_up_then_checks():
@@ -803,9 +855,11 @@ def test_ci_workflow_cleans_up_then_checks():
     clean, test = wf["jobs"]["cleanup"], wf["jobs"]["test"]
     assert wf["permissions"] == {"contents": "read"} and clean["permissions"] == {"contents": "write"}
     assert f"refs/heads/{INTEG}" in clean["if"] and "push" in clean["if"]
-    assert "gates.py merged-branches" in clean["steps"][-1]["run"] and "GITHUB_STEP_SUMMARY" in clean["steps"][-1]["run"]
-    assert test["needs"] == "cleanup" and "failure" in test["if"]
-    assert "BT_CHECK_MERGED" in test["steps"][-1]["env"]
+    assert "gates.py merged-branches" in clean["steps"][1]["run"] and "GITHUB_STEP_SUMMARY" in clean["steps"][1]["run"]
+    assert clean["needs"] == "test" and clean["if"].startswith("success()") and "needs" not in test
+    steps = [st.get("run", "") for st in clean["steps"]]
+    assert "--force-with-lease=" in steps[1] and "skipped" in steps[1]
+    assert "--prune" in steps[2] and "merged-branches --check" in steps[2]
 
 
 # ---------- record commits are signed when this environment signs commits ----------
