@@ -76,10 +76,13 @@ flowchart LR
     text in git. Builder preference is kept apart from errors. Record whether the correction was considered
     (drawing opened, time spent): quick clicks are weak labels. Labels are promoted into versioned sets; the public
     jobs stay a frozen benchmark.
-11. **Release blockers:** paired McNemar per line against a pinned baseline, on the benchmark and the holdout; any
-    loss on a small must-not-miss set (structural and high-cost items); schema validity 100%; calibration no worse;
-    source confirmed at or above Florin's floor.
-12. **Mistakes to skip:** holdout misses hidden by default, and the split redrawn if they are seen; the judge made
+11. **Release blockers, adding to item 7 (one rule):** everything in item 7 still holds, including "the weak set
+    alone never passes" and "at least one estimator-measured job once one exists". Added: any loss on a small
+    must-not-miss set (structural and high-cost items) blocks; schema validity must be 100%; calibration must be no
+    worse. Paired McNemar per line, on the benchmark and the holdout, becomes a blocker only once n is big enough;
+    until then, the per-item difference read by Andrei and Florin decides.
+12. **Mistakes to skip:** holdout misses hidden by default; if they are seen, the split is redrawn as a new version (`holdout.v2`), the old
+    hash stays in the manifest, and the old holdout is retired as a benchmark; the judge made
     blind (strip job and skill identity first); judge calibration on 30+ items, one plain question each, the
     context shown, kappa per criterion; scores keyed by full job, run and line id, with failed runs counted, never
     dropped; values code can derive are never taken from the model's own labels; evals run on their own with a
