@@ -1,0 +1,64 @@
+{
+  "tree": "b1b273da46e5c77c63282f3951dbfe3bcd2d2fa1",
+  "head": "22e3ff5b472bb9982b8a5fa7ffc19aeca3dcbe55",
+  "base": "88ae9b44985265adc7b57b6d968497e1b4738a19",
+  "branch": "claude/gates-w1.13b",
+  "reviewer": "review.py v2",
+  "created": "2026-12-01T17:46:17Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.13b.md",
+    "requirements/briefs/W1.20.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_claude_review_workflow.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.0,
+      "tokens": {
+        "input": 54155,
+        "output": 1515
+      },
+      "cost_usd": 0.00325
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/claude-review.yml",
+        "architecture/design/loop.md",
+        "pyproject.toml",
+        "requirements/briefs/W1.20.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.6,
+      "tokens": {
+        "input": 38215,
+        "output": 951
+      },
+      "cost_usd": 0.05244
+    }
+  ],
+  "seconds": 17.6,
+  "tokens": {
+    "input": 92370,
+    "output": 2466
+  },
+  "cost_usd": 0.05569
+}
