@@ -7,13 +7,14 @@ its own, and writes a review file that the core checks. Skill: [plugin/skills/dr
 flowchart LR
     dr[("job folder<br/>drawings (PDF)")] --> l["1. list drawings<br/>file, sha256, pages"]
     l --> sc["2. check each scale<br/>checked / not checked /<br/>no scale / do not scale"]
-    sc --> m["3-4. measure in the<br/>15 fixed sections<br/>source + basis per line"]
-    m --> q["5. every gap<br/>becomes a question"]
-    q --> c["6. confidence<br/>4 dimensions per section"]
+    sc --> op["3. compare every opening<br/>plan vs elevation table"]
+    op --> m["4-5. measure in the<br/>15 fixed sections<br/>source + basis per line"]
+    m --> q["6. every gap<br/>becomes a question"]
+    q --> c["7. confidence<br/>4 dimensions per section"]
     c --> j[("review.v1.json")]
-    j --> chk{"8. core check<br/>run_check.py"}
+    j --> chk{"9. core check<br/>run_check.py"}
     chk -- problems --> m
-    chk -- ok --> v["9. --views"]
+    chk -- ok --> v["10. --views"]
     v --> md[("review.md")]
     v --> csv[("review.csv<br/>rate blank")]
 ```
@@ -39,6 +40,11 @@ flowchart TB
 - W1.20: when written figures give an area or length but the build-up or finish is not stated, the line is still
   written, basis `dimensioned`, "build-up not shown", with a question for the specification. Only a quantity
   that needs a missing dimension is `assumed`. A section that applies gets every line the figures support.
+- W1.21: before any line, a table of every door, window and rooflight, one row each, as it shows on each plan
+  and each elevation (label, leaves, width by eye against a written dimension). A row that differs makes
+  windows-and-doors consistency `partial` and a question naming both drawings. The by-eye width is never a
+  quantity. Reason: the general rule above missed a patio door drawn narrower on the plan than the elevation in
+  3 of 3 runs.
 - `run_check.py FOLDER --views` writes `review.md` and `review.csv` only when the check passes.
 
 ## Basis, and what it allows
