@@ -1,0 +1,21 @@
+{
+  "tree": "4e0a0162f53bec67129caee8507ead67855383ec",
+  "head": "6093ae0c4ca152c09e0efcb72e1bc83234d92465",
+  "base": "baf605d5991d09ca91200d6ea5217c814f529d13",
+  "branch": "claude/gates-w1.13b",
+  "reviewer": "review.py v2",
+  "created": "2026-12-01T18:03:04Z",
+  "verdict": "skipped",
+  "briefs": [],
+  "rubric": [],
+  "model": [],
+  "findings": [],
+  "parts": [],
+  "seconds": 0.0,
+  "tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "cost_usd": 0.0,
+  "reason": "only the work plan, the parking lot or nothing changed"
+}

@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P32. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P34. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -32,3 +32,5 @@ Shortcuts and open gaps. Next free: P32. IDs are never reused. Remove a row when
 | P29 | gates | `python3 -c` code that only reads a path under `reviews/` (or a gate path) is treated as a write and blocked. Safe, but a false positive. | Parse the code for open-for-write calls, or leave it: reads work with `cat`/`grep`. |
 | P30 | gates | A claude/* branch merged by fast-forward has its tip on the integration branch's first-parent chain, so the cleanup takes it for "just created" and never deletes it. Merges are `--no-ff` today. | Track branch creation points, or refuse fast-forward merges in the merge step. |
 | P31 | gates | Review-record commit 031d5ca (W1.13 fix first) was made before records were signed, so GitHub shows it as Unverified. It is kept: review records are never rewritten. | None; records from b40d465 on are signed. Ignore the Stop hook's re-sign advice for it. |
+| P32 | gates | A CI re-run of the integration push that holds a `Principal-Review` merge fails once its `claude/gates-*` branch is deleted: the gates rule fails closed and counts only merges already on the integration branch before that range (accepted by Andrei, W1.13b). Later pushes and PRs into `main` pass. | Re-run before the cleanup, or keep proof that the branch held the commit (for example in the integration push record). |
+| P33 | gates | The push review diffs against the branch's last push. After merging the integration branch, other items' work lands in the diff and is judged against their briefs (W1.13b got a fix first on W1.21). | Diff against the merge-base with the integration branch as well, and review only commits not on it. |
