@@ -21,7 +21,7 @@ Next free: see `python tools/next_id.py w`.
 | W1.16 | Step 1 scorer and weak golden set (11 public jobs, tester's blind measurements, 8/3 split) ([ADR 0007](../decisions/0007-evals-outer-loop.md)) | tester | after discovery (W2.4) |
 | W1.17 | Scripted builder and step 2 scorer ([ADR 0007](../decisions/0007-evals-outer-loop.md)) | tester | after discovery (W2.4) |
 | W1.12 | Specs sync: code map (index.py, where.py; not committed), C4 workspace.dsl, flow docs, blocking sync gate (hashes, no renderer) ([ADR 0005](../decisions/0005-team-and-review-loop.md) s4) | loop engineer | in progress, after W1.13 ([brief](briefs/W1.13-W1.12.md)) |
-| W1.13 | Claude review in GitHub on pull requests to main ([ADR 0005](../decisions/0005-team-and-review-loop.md) s3a); needs Florin's secret | loop engineer | in progress ([brief](briefs/W1.13-W1.12.md)) |
+| W1.13 | Claude review in GitHub on pull requests to main ([ADR 0005](../decisions/0005-team-and-review-loop.md) s3a); plus push-alone, brief lookup, merged-branch deletion ([ADR 0008](../decisions/0008-delete-merged-branches.md)), signed records | loop engineer | in progress ([brief](briefs/W1.13-W1.12.md)) |
 | W1.11 | NRM 8-word-run hash list from the private copy, for the commit gate (ADR 0005, S8) | loop engineer | after W1.8 |
 | W1.9 | Measurement rules per section, our own words, citing NRM section numbers | rules writer | after the first Hertsmere run |
 | W1.6 | Run v0 on five test jobs; list what fails | stream | later |
