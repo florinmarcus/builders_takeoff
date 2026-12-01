@@ -275,6 +275,8 @@ def run(repo: Path, branch: str, base: str | None = None, model: str | None = No
                 rec["cost_usd"] += cost
                 rec["tokens"]["input"] += tokens["input"]
                 rec["tokens"]["output"] += tokens["output"]
+                if rec["cost_usd"] > cost_cap:
+                    raise ReviewerDown(f"cost cap ({cost_cap:.2f} USD per push) passed: {rec['cost_usd']:.2f} USD")
                 v = check_verdict(out)
                 rec["parts"].append({"rubric": rubric, "model": m, "files": files, "verdict": v["verdict"],
                                      "findings": v["findings"], "seconds": round(time.monotonic() - t0, 1),
