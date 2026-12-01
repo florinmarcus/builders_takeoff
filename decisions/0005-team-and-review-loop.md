@@ -1,6 +1,6 @@
 # 0005. Team and review loop: the manager delegates, hooks guarantee a review
 
-Date: 2026-12-01. Status: **proposed, revision 6**. Asked for by Florin (product owner) on 2026-12-01. Revision 2
+Date: 2026-12-01. Status: **proposed, revision 7**. Asked for by Florin (product owner) on 2026-12-01. Revision 2
 takes in review 1 of the principal AI engineer (blockers B1-B6, should-fix S1-S9) and Victor's four points.
 Revision 3 takes in the re-check: (a), (b), N-1 to N-6. Revision 4 takes in Florin's points of 2026-12-01:
 deterministic checks first, the model as an add-on; strict blocking at the start; model chosen by task; a cap on
@@ -157,14 +157,46 @@ The headless review (`tools/review.py`):
 - After one week, Andrei reports reviews run, cost, time and what they caught, including a test with 3-5 planted bugs
   to see what the small model finds (N-4).
 
-### 4. Source tracing (B6)
+### 4. Specs first, a code map, and a sync gate
+
+Florin: specs and diagrams first, minimal and visual, C4 where it fits, checked on every push. Built the way
+planning-harvest does it (Victor, 2026-12-01).
+
+```mermaid
+flowchart LR
+    c4["C4: context + containers<br/>architecture/workspace.dsl<br/>(tiny, rarely changes)"]
+    flow["One flow doc per part<br/>architecture/design/*.md<br/>Mermaid first, few words"]
+    idx["Code map<br/>architecture/index.json<br/>generated, no model"]
+    w["where.py topic"] --> idx
+    idx --> flow & code["code, tests, ADRs"]
+    g{"push gate:<br/>map rebuilt = same?<br/>diagrams rendered?<br/>path changed = its doc changed?"}
+    idx & flow --> g
+```
+
+1. **C4, tiny.** `architecture/workspace.dsl` (Structurizr DSL): context and containers only, with rendered pictures
+   in `architecture/img/` for the phone. Detail lives in per-flow Mermaid, next to the code it describes.
+2. **One flow doc per part** (`review-file.md`, `draft-takeoff.md`, `loop.md`...): a diagram first, then a few lines.
+3. **Code map.** `tools/index.py` builds `architecture/index.json` with plain `ast` and regex, deterministic: docs and
+   their headings, ADRs and status, modules with functions and line ranges, skills, tests and what they use.
+   `python tools/where.py <topic>` gives the doc section, code lines, tests and ADRs. AGENTS.md tells every session
+   to run it before reading code.
+4. **Sync gate, on push and in CI, all blocking:**
+   - `index.py --check`: the rebuilt map must equal the committed one.
+   - Diagram check: a changed Mermaid block or `workspace.dsl` must have its rendered picture updated.
+   - Path-scoped drift: each code path maps to its flow doc (from the index). Code changed with its doc unchanged
+     blocks, unless the commit says `Docs: no change, because <reason>`. Each waiver is logged and counted in the
+     weekly report.
+5. Whether the code still matches the doc's diagram is a judgement, so it sits in the headless review rubric, not
+   in a separate model check.
+
+### 5. Source tracing (B6)
 
 Rule 4 must be checkable, not just well-formed. Before W1.5 runs on a real job, the review file gains: per drawing,
 `file`, `sha256` and `pages`; a check that each line's page is within `pages`; and "scaled" from a drawing marked
 `no_scale` or `do_not_scale` becomes an error (it must be `assumed` with a question). W1.5's done means includes the
 tester checking about 10 lines per section against the drawing, blind, and reporting the share found.
 
-### 5. Order of work
+### 6. Order of work
 
 1. W1.8 Loop engineer, on `claude/gates-w1.8`. First step: test from a worker session that the proxy accepts pushes to
    `claude/<role>-<item>` branches and to a notes ref. Then: fail-closed gates, CI checks, review runner, Stop and SessionStart hooks,
@@ -173,7 +205,9 @@ tester checking about 10 lines per section against the drawing, blind, and repor
    not there. Plus W1.10: source tracing in the review file (B6).
 3. Then W1.5 Take-off builder and W1.9 Rules writer; the tester measures sample lines blind. W1.10 must be merged
    before W1.5 touches a real job.
-4. W1.11: the NRM 8-word-run hash list, made from the private copy (S8, N-6).
+4. W1.12 Loop engineer: `index.py`, `where.py`, `workspace.dsl`, flow docs for the existing parts, and the sync
+   gate (section 4). Starts right after W1.8's gates, before W1.5 grows the code.
+5. W1.11: the NRM 8-word-run hash list, made from the private copy (S8, N-6).
 
 Later (parking lot): skill release rule (S7, needs its own ADR); a Claude review in CI on pull requests (needs a
 GitHub secret, Florin decides).
