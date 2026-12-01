@@ -508,13 +508,19 @@ def test_gate_state_not_writable(monkeypatch):
     assert hook("rm .git/bt-session-x") == 2
 
 
+def gates_record(repo, branch):
+    """The push gate's record commit on top of HEAD, as a gates push leaves it; returns the new head."""
+    rec = {"tree": review.review_tree(repo), "branch": branch, "verdict": "ship", "findings": []}
+    return gates.commit_record(rec, branch)
+
+
 def principal_repo(repo, line_for):
     """A gates branch changing tools/gates.py, merged into the integration branch with a Principal-Review line."""
     base = g(repo, "rev-parse", "HEAD")
     g(repo, "checkout", "-q", "-b", "claude/gates-w9.9")
     (repo / "tools").mkdir(exist_ok=True)
     change(repo, name="tools/gates.py", text="# v2\n", msg="W9.9: gate change")
-    gates_head = g(repo, "rev-parse", "HEAD")
+    gates_head = gates_record(repo, "claude/gates-w9.9")
     g(repo, "update-ref", "refs/remotes/origin/claude/gates-w9.9", "HEAD")
     g(repo, "checkout", "-q", "-b", review.INTEGRATION_BRANCH, base)
     (repo / "b.py").write_text("y = 1\n")
@@ -569,7 +575,7 @@ def test_evil_merge_changing_gate_file_fails(repo, capsys):
     g(repo, "checkout", "-q", "-b", "claude/gates-w9.9")
     (repo / "tools").mkdir(exist_ok=True)
     change(repo, name="tools/gates.py", text="# v2\n", msg="W9.9: gate change")
-    head = g(repo, "rev-parse", "HEAD")
+    head = gates_record(repo, "claude/gates-w9.9")
     g(repo, "update-ref", "refs/remotes/origin/claude/gates-w9.9", "HEAD")
     g(repo, "checkout", "-q", "-b", review.INTEGRATION_BRANCH, base)
     change(repo, name="b.py", text="y = 1\n", msg="W1.5: other work")
@@ -581,6 +587,43 @@ def test_evil_merge_changing_gate_file_fails(repo, capsys):
     gates.commit_record(rec, review.INTEGRATION_BRANCH)
     assert gates.ci(f"{base}..HEAD", review.INTEGRATION_BRANCH) == 1
     capsys.readouterr()
+
+
+@pytest.mark.parametrize("named", ["claude/builder-w9.9", "claude/gates-w9.9"])
+def test_forged_principal_merge_of_other_branch_fails(repo, capsys, named):
+    """A gate change made on a non-gates branch, merged with a Principal-Review line naming that branch's head,
+    is refused while the branch is on the remote and after it is deleted. A record that claims a gates branch it
+    is not on is refused too while that gates branch exists."""
+    base = g(repo, "rev-parse", "HEAD")
+    g(repo, "update-ref", "refs/remotes/origin/claude/gates-w9.9", base)
+    g(repo, "checkout", "-q", "-b", "claude/builder-w9.9")
+    (repo / "tools").mkdir(exist_ok=True)
+    change(repo, name="tools/gates.py", text="# forged\n", msg="W9.9: gate change off gates")
+    head = gates_record(repo, named)
+    g(repo, "update-ref", "refs/remotes/origin/claude/builder-w9.9", "HEAD")
+    g(repo, "checkout", "-q", "-b", review.INTEGRATION_BRANCH, base)
+    change(repo, name="b.py", text="y = 1\n", msg="W1.5: other work")
+    g(repo, "merge", "-q", "--no-ff", "claude/builder-w9.9", "-m", f"Merge\n\nPrincipal-Review: ship {head}")
+    rec = {"tree": review.review_tree(repo), "branch": review.INTEGRATION_BRANCH, "verdict": "ship", "findings": []}
+    gates.commit_record(rec, review.INTEGRATION_BRANCH)
+    assert gates.ci(f"{base}..HEAD", review.INTEGRATION_BRANCH) == 1
+    assert "Principal-Review" in capsys.readouterr().err
+    g(repo, "update-ref", "-d", "refs/remotes/origin/claude/builder-w9.9")
+    assert gates.ci(f"{base}..HEAD", review.INTEGRATION_BRANCH) == 1
+    capsys.readouterr()
+
+
+def test_reviewed_gates_merge_passes_after_branch_deleted(repo, capsys):
+    base, _ = principal_repo(repo, lambda h: f"Principal-Review: ship {h}")
+    g(repo, "update-ref", "-d", "refs/remotes/origin/claude/gates-w9.9")
+    assert gates.ci(f"{base}..HEAD", review.INTEGRATION_BRANCH) == 0
+    capsys.readouterr()
+
+
+def test_plain_head_is_not_a_reviewed_gates_head(repo):
+    change(repo, name="c.py", text="z = 1\n", msg="W9.9: plain")
+    assert gates.gates_record_branch(g(repo, "rev-parse", "HEAD")) is None
+    assert gates.gates_record_branch(gates_record(repo, "claude/gates-w9.9")) == "claude/gates-w9.9"
 
 
 # ---------- boot: a broken gates.py must not lock a gates session out ----------
@@ -833,13 +876,14 @@ def test_ci_passes_a_reviewed_gates_merge_after_the_branch_is_deleted(remote_rep
     (r / "tools" / "gates.py").write_text("# gate change\n")
     g(r, "add", "-A")
     g(r, "commit", "-q", "-m", "W9.9: gate change")
-    head = g(r, "rev-parse", "HEAD")
+    head = gates_record(r, "claude/gates-w9.9")                        # the pushed head is the push gate's record
     g(r, "push", "-q", "origin", "claude/gates-w9.9")
     g(r, "checkout", "-q", INTEG)
     g(r, "merge", "-q", "--no-ff", "-m", f"Merge branch 'claude/gates-w9.9'\n\nPrincipal-Review: ship {head}",
       "claude/gates-w9.9")
     g(r, "fetch", "-q", "origin")
-    monkeypatch.setattr(gates, "record_for", lambda tree, head="HEAD": {"verdict": "ship"})
+    real = gates.record_for                                             # no record for the merge itself: say ship
+    monkeypatch.setattr(gates, "record_for", lambda tree, head="HEAD": real(tree, head) or {"verdict": "ship"})
     assert gates.ci("HEAD~1..HEAD", INTEG) == 0
     g(r, "push", "-q", "origin", "--delete", "claude/gates-w9.9")
     g(r, "fetch", "-q", "--prune", "origin")
