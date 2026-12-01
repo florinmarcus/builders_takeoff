@@ -48,5 +48,5 @@ flowchart TB
 ## First run (Hertsmere 26/1654/HSE)
 
 Run in the take-off builder's session on 2026-12-01. The output stays out of git (AGENTS.md rule 1) and went to
-the manager. All three drawings say do not scale, so the draft uses written figures, counts and guesses with
-questions only. What we learned is in the parking lot.
+the manager. It showed two gaps for the measurement rules: wall thickness not written (parking lot P23) and
+window and door sizes not written (P24).
