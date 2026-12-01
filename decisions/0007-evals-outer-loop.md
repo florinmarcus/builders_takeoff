@@ -1,0 +1,60 @@
+# 0007. Evals: the outer loop
+
+Date: 2026-12-01. Status: **proposed**. Asked for by Florin. Built the way planning-harvest does it (Victor).
+
+## Context
+
+The inner loop (ADR 0005) checks that the code and the files are right. It does not say whether a take-off is
+good. For that we need ground truth, a held-out set, and scores we can compare from one skill version to the next.
+
+## Decision
+
+```mermaid
+flowchart LR
+    subgraph gold["Golden set (private store, never in git)"]
+        j["Jobs: drawings"]
+        gt["Ground truth:<br/>estimator's take-off<br/>+ his questions"]
+        ans["Answer key:<br/>his answers to<br/>our questions"]
+    end
+    j --> s1["Step 1 skill"] --> v1["v1"]
+    v1 & gt --> e1{"Score step 1<br/>code first,<br/>judge for wording"}
+    v1 & ans --> sb["Scripted builder<br/>(headless)"] --> s2["Step 2 skill"] --> v2["v2"]
+    v2 & ans --> e2{"Score step 2<br/>code first,<br/>judge for the talk"}
+    e1 & e2 --> r[("Scores only in git:<br/>job ref, hash, numbers")]
+    real["Eddie's real v1 to v2<br/>corrections (consent)"] -.->|"new labels"| gt
+```
+
+1. **Ground truth** is the estimator's own take-off per job, and his answers to our questions. These are firm
+   files: they live in the private store, with consent and a decision record (ADR 0001), never in git. Git holds
+   only job references, file hashes and scores.
+2. **Golden set files** are versioned and never edited (`golden.v1`, `holdout.v1`); a change is a new version.
+   Their hashes are listed in a manifest in git.
+3. **Holdout.** A fixed split is never used while improving a skill. Start: the 11 public council jobs, with the
+   tester's blind measurements as a weak golden set, split 8 to work on and 3 held out. Replace with the
+   estimator's take-offs as they arrive.
+4. **Step 1 scores, plain code first:** per line matched to the ground truth, quantity within a tolerance per unit
+   and basis; items missed; items invented; sections present or not applicable as the estimator agrees; guesses
+   where the estimator had a written figure; questions raised where the estimator also had doubts.
+5. **Step 2 scores:** a scripted builder answers from the answer key, run in headless Claude Code. Plain code checks
+   that v2 is valid, keeps every v1 value, and that each answer lands as the expected change.
+6. **LLM judge only where code cannot judge:** matching lines worded differently, whether each question is
+   needed and clear, and the step 2 conversation (one question at a time, plain words, turn count). A rubric file,
+   three runs per case. Calibrated against Florin's or the estimator's labels on a sample (agreement and Cohen's
+   kappa, with n).
+7. **When:** plain-code scores on every skill change (headless, small, cheap); judge evals by hand before a skill
+   release and on a schedule. A skill version must be no worse on the holdout than the pinned baseline (McNemar's
+   exact test per item when the set is big enough). The manager checks scores before asking Florin to release.
+8. **The real loop:** with the firm's consent, each v1 to v2 difference shows where step 1 was wrong. Those become
+   new golden cases. More jobs from Eddie, the pilot estimator, means better tests.
+
+## Options considered
+
+1. Judge everything with a model. Rejected: quantities can be checked by code, which is free and exact.
+2. Only human review. Rejected: does not scale and cannot compare versions.
+3. Keep labels in git, like planning-harvest. Rejected: our labels are firm files (rule 1).
+
+## Consequences
+
+- W1.16 builds the step 1 scorer and the weak golden set; W1.17 the scripted builder and the step 2 scorer.
+- Florin asks Eddie on Thursday for 2 or 3 past jobs with drawings and his take-off, with written consent.
+- A new ADR records that consent and where the files live before any firm file enters our private store.
