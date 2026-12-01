@@ -1,0 +1,96 @@
+{
+  "tree": "110b5bfde2426ef891a5eea2072a431ef163e258",
+  "head": "7432f92dbf31e82982c3bae5862fd1a610f142a7",
+  "base": "6a2087f208dd79a9b48c043c2676ed10874c7657",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T16:25:18Z",
+  "verdict": "ship",
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/conftest.py",
+        "tests/test_gates.py",
+        "tests/test_review_runner.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.2,
+      "tokens": {
+        "input": 74460,
+        "output": 801
+      },
+      "cost_usd": 0.12716
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tools/gates.py",
+        "tools/gates_boot.py",
+        "tools/review.py",
+        "tools/review/code.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 48.7,
+      "tokens": {
+        "input": 140918,
+        "output": 5127
+      },
+      "cost_usd": 0.24898
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tools/review/context.md",
+        "tools/review/findings.schema.json",
+        "tools/review/system.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.2,
+      "tokens": {
+        "input": 19292,
+        "output": 335
+      },
+      "cost_usd": 0.02611
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        ".github/workflows/ci.yml",
+        ".gitignore",
+        "AGENTS.md",
+        "architecture/design/loop.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.2,
+      "tokens": {
+        "input": 70538,
+        "output": 888
+      },
+      "cost_usd": 0.06029
+    }
+  ],
+  "seconds": 77.5,
+  "tokens": {
+    "input": 305208,
+    "output": 7151
+  },
+  "cost_usd": 0.46253
+}
