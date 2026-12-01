@@ -1,0 +1,20 @@
+{
+  "tree": "83f13a75b00507f34161fac02638fa2a00fcf004",
+  "head": "65b2687e6166a5d0306e3efce11ca06b9189956f",
+  "base": "65b2687e6166a5d0306e3efce11ca06b9189956f",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T16:31:50Z",
+  "verdict": "skipped",
+  "rubric": [],
+  "model": [],
+  "findings": [],
+  "parts": [],
+  "seconds": 0.0,
+  "tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "cost_usd": 0.0,
+  "reason": "only the work plan, the parking lot or nothing changed"
+}
