@@ -12,7 +12,10 @@ Next free: see `python tools/next_id.py w`.
 | W1.3 | Test inputs: 11 public planning jobs with scaled, readable drawings, copied to our private store | planning-harvest stream C | done |
 | W1.4 | ADR 0004: two steps, review file, confidence, versions (proposed) | manager | done |
 | W1.7 | Review file v0: JSON schema, version check, Markdown and spreadsheet makers ([design](../architecture/design/review-file.md)) | manager | done |
-| W1.5 | Draft take-off skill v0: one test job, end to end | stream | next |
+| W1.8 | Review loop: headless review runner, push and Stop gates, SessionStart, commit checks ([ADR 0005](../decisions/0005-team-and-review-loop.md)) | loop engineer | next |
+| W1.5a | Claude app runtime test kit for the review file check (P9); standard-library check if needed | tester | next |
+| W1.5 | Draft take-off skill v0: one test job (Hertsmere 26/1654/HSE), end to end | take-off builder | after W1.8 |
+| W1.9 | Measurement rules per section, our own words, citing NRM section numbers | rules writer | with W1.5 |
 | W1.6 | Run v0 on five test jobs; list what fails | stream | later |
 
 ## Area 2: the firm's side
