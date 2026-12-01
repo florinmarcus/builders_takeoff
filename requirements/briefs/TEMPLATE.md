@@ -7,7 +7,9 @@ take-off outputs) never go here: the manager gives them in the session's first m
 One or two sentences: what changes for the user or for us.
 
 ## Branch and hand-over
-- Your branch: `<role>/<item-id>` (gates work: `gates/<item-id>`).
+- Your branch: `claude/<role>-<item-id>` (gates work: `claude/gates-<item-id>`).
+- Your session: role, model, and any rule on independence (for example: the tester uses a different prompt and never
+  reads the builder's outputs).
 - You push to your branch only. Andrei (manager) reviews and merges into the integration branch. Florin merges to `main`.
 
 ## Read first

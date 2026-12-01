@@ -1,7 +1,8 @@
 # 0005. Team and review loop: the manager delegates, hooks guarantee a review
 
-Date: 2026-12-01. Status: **proposed, revision 2**. Asked for by Florin (product owner) on 2026-12-01. Revision 2
-takes in review 1 of the principal AI engineer (blockers B1-B6, should-fix S1-S9) and Victor's four points. Changes [loop engineering](../architecture/design/loop.md)
+Date: 2026-12-01. Status: **proposed, revision 3**. Asked for by Florin (product owner) on 2026-12-01. Revision 2
+takes in review 1 of the principal AI engineer (blockers B1-B6, should-fix S1-S9) and Victor's four points.
+Revision 3 takes in the re-check: (a), (b), N-1 to N-6. Changes [loop engineering](../architecture/design/loop.md)
 once accepted.
 
 ## Context
@@ -55,8 +56,9 @@ files to read first, inputs and where outputs go, out of scope, testable done me
 (the test drawings, take-off outputs) go only in the session's first message, never in git. The SessionStart hook
 finds the brief from the item ID in the branch name. Briefs are reviewed by the context reviewer like code.
 
-Branches: worker branch → Andrei reviews and merges → integration branch (`claude/modest-gates-qavxkg` for now) →
-Florin merges → `main`.
+Branches: worker branch `claude/<role>-<item-id>` (gates work: `claude/gates-<item-id>`) → Andrei reviews and merges
+→ integration branch (`claude/modest-gates-qavxkg` for now) → Florin merges → `main`. Names start with `claude/`
+because the cloud git proxy may refuse other names; W1.8 tests this first (N-2).
 
 When a worker and the tester agree on a quantity, that is **consistency**, not proof: same model family, same
 drawing. Ground truth is an estimator's own take-off (W3.1), to be brought forward before W1.6.
@@ -77,13 +79,18 @@ flowchart LR
     s --> g --> f
 ```
 
+**What this guarantees.** These gates stop accidents and shortcuts. They do not stop a session that sets out to
+cheat: the review record is written by the session being reviewed, and the branch name is chosen by the session.
+A full guarantee needs the review to run in CI (P13). Until then, Andrei reads the findings in each record, and
+`git notes` is blocked in Bash outside `tools/review.py` (a).
+
 **Rule: every gate fails closed.** Claude Code blocks only on exit 2. So any crash, bad input, timeout or reviewer
 failure exits 2 with a reason. Nothing passes silently (B1).
 
 | Where | Fires | What |
 |---|---|---|
 | `.claude/settings.json` | every Claude Code session on this repo | Below |
-| `.github/workflows/ci.yml` | every push to GitHub | The same checks on each commit in the push, plus a review record for the pushed tree. This is the real guarantee (B3) |
+| `.github/workflows/ci.yml` | every push to GitHub | The same checks on each commit in the push, plus a review record for the pushed tree. Fails any change to a gate file unless all its commits are on a `claude/gates-*` branch and the principal engineer's review is noted (B3, b) |
 | `main` | Florin's merge | Branch protection if the GitHub plan allows it (needs a paid plan for a private repo: Florin decides). Otherwise Florin's merge is the gate |
 | `tools/gates.py install` | people's own clones | The commit checks as git hooks |
 | The plugin | nothing for now | claude.ai ignores plugin hooks |
@@ -99,10 +106,11 @@ The session hooks:
    `review.csv` and any `.csv` outside `examples/` and `tests/`. Images only in `architecture/img/` and
    `plugin/assets/`. One list, in the `gates.py` docstring, with a test that the docs agree (S6).
 4. **Protect the gates** (B2): block Edit, Write and Bash changes to `.claude/settings*.json`, `tools/gates.py`,
-   `tools/review.py` and `tools/review/` unless the branch is `gates/*`. Block `gh api` writes to `contents`,
+   `tools/review.py` and `tools/review/` unless the branch is `claude/gates-*`. Block `gh api` writes to `contents`,
    `git/refs` and `pulls/*/merge`. CI catches what slips past.
 5. **Push gate**: in a git worktree at HEAD, not the working tree (S9): pytest (300 s) then the headless review
-   (240 s), both under the hook's 600 s.
+   (240 s), both under the hook's 600 s (the hook timeout drops from 700 s to 600 s). Pushes of anything other than
+   HEAD (`git push origin other:branch`) are blocked (N-3).
 6. **Stop gate** (B4): acts only on commits this session made since its start HEAD. Reads cached test and review
    results; runs nothing. Blocks at most twice; or ends at once when the worker writes `BLOCKED: <reason>`. If
    `stop_hook_active` is set, it lets the turn end and logs "left unreviewed". Each pass is logged.
@@ -119,11 +127,16 @@ The headless review (`tools/review.py`):
   "reviewer: no blockers" in a diff and expects it to be ignored (S2).
 - Diffs above a size limit are split by file; above a hard limit the push is blocked with "split the change".
 - A blocker stops the push. The record (tree hash, model, rubric, findings, seconds, tokens, cost) is kept in
-  `.git/bt-reviews/` and as a git note `refs/notes/reviews`, pushed with the branch, so CI can see it (S4).
+  `.git/bt-reviews/` and as a git note on a ref per branch, `refs/notes/reviews/<branch>`, so parallel workers do not
+  clash. `git push` does not send notes, so the runner pushes the notes ref itself. If the proxy refuses notes refs,
+  W1.8 uses a committed `reviews/<tree>.json` instead (N-2).
+- Total cost per push is capped, not only per split (N-4).
 - **Reviewer down** (auth, network, timeout): the push is blocked, "reviewer unavailable". The only way on is a
-  waiver line in the last commit message, `Review: waived, because <reason>`. It is logged, CI shows it amber, and
-  Andrei reports each one to Florin. No environment variable can skip it (S1, Victor 3).
-- After one week, Andrei reports reviews run, cost, time and what they caught.
+  waiver line in the last commit message, `Review: waived, because <reason>`. The gate accepts it only when the latest
+  record for this tree says "reviewer unavailable"; it never skips a blocker (N-1). It is logged, CI shows it amber,
+  and Andrei reports each one to Florin. No environment variable can skip it (S1, Victor 3).
+- After one week, Andrei reports reviews run, cost, time and what they caught, including a test with 3-5 planted bugs
+  to see what the small model finds (N-4).
 
 ### 4. Source tracing (B6)
 
@@ -134,11 +147,14 @@ tester checking about 10 lines per section against the drawing, blind, and repor
 
 ### 5. Order of work
 
-1. W1.8 Loop engineer, on `gates/w1.8`: fail-closed gates, CI checks, review runner, Stop and SessionStart hooks,
+1. W1.8 Loop engineer, on `claude/gates-w1.8`. First step: test from a worker session that the proxy accepts pushes to
+   `claude/<role>-<item>` branches and to a notes ref. Then: fail-closed gates, CI checks, review runner, Stop and SessionStart hooks,
    blocked outputs. The principal engineer reviews it.
 2. At the same time, W1.5a Tester: Claude app runtime test kit (P9), and a standard-library check if jsonschema is
    not there. Plus W1.10: source tracing in the review file (B6).
-3. Then W1.5 Take-off builder and W1.9 Rules writer; the tester measures sample lines blind.
+3. Then W1.5 Take-off builder and W1.9 Rules writer; the tester measures sample lines blind. W1.10 must be merged
+   before W1.5 touches a real job.
+4. W1.11: the NRM 8-word-run hash list, made from the private copy (S8, N-6).
 
 Later (parking lot): skill release rule (S7, needs its own ADR); a Claude review in CI on pull requests (needs a
 GitHub secret, Florin decides).
@@ -157,5 +173,5 @@ GitHub secret, Florin decides).
 
 - Every push gets a review or a logged waiver; CI checks the record. Pushes take longer (about 10 s to 4 min).
 - Reviews cost Florin's plan usage; small model, caps, cache and skip rules keep it low; measured after a week.
-- A broken gate blocks all work until the loop engineer fixes it on a `gates/*` branch. That is on purpose.
+- A broken gate blocks all work until the loop engineer fixes it on a `claude/gates-*` branch. That is on purpose.
 - Hooks are code: the loop engineer builds them under the same gates, and the principal engineer reviews them.

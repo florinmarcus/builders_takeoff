@@ -51,7 +51,8 @@ Hooks enforce 1, 4 and 5 ([loop engineering](architecture/design/loop.md)).
 2. Diagrams and docs updated in the same commit.
 3. Shortcuts go into the parking lot with a new, unique ID. When an item is done, remove its row. IDs are never reused.
 4. A decision made or changed: a new ADR. Never rewrite an accepted one.
-5. A skill or prompt changed: a new version file (`*.vN.md`), never edit a released one.
+5. A skill or prompt changed: a new version file (`*.vN.md`), never edit a released one. Until "released" is defined
+   (parking lot P12), edit `SKILL.md` and say what changed in the commit.
 
 ## Branches
 
