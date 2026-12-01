@@ -32,7 +32,7 @@ flowchart LR
     d --> c["2 skill or code<br/>3 tests"]
     c --> cm{"git commit gate:<br/>item ID, blocked files,<br/>secrets, gate files"}
     cm -- no --> x1["blocked, reason"]
-    cm -- yes --> p{"git push gate:<br/>push alone in its call,<br/>HEAD only, cap,<br/>commit checks"}
+    cm -- yes --> p{"git push gate:<br/>push alone in its call,<br/>HEAD only, cap,<br/>commit checks,<br/>sync: pictures, docs"}
     p -- no --> x2["blocked, reason"]
     p -- yes --> wt["worktree at HEAD:<br/>pytest 300 s"]
     wt --> rv{"tools/review.py<br/>claude -p, 240 s<br/>ship?"}
@@ -141,6 +141,35 @@ flowchart LR
   yet: first merge is Florin's manual review". A change to the reviewer takes effect on PRs only after it is on
   main. Permissions `contents: read`, `pull-requests: write`. `main` has **no branch
   protection** (no paid plan), so GitHub does not stop a merge: Florin does not merge a red check.
+
+## Specs and the sync gate (W1.12)
+
+Spec: [ADR 0005](../../decisions/0005-team-and-review-loop.md) section 4. Specs first, kept in step with the code.
+
+```mermaid
+flowchart LR
+    c4["architecture/workspace.dsl<br/>C4: context, containers"] -.->|"worker renders"| img["architecture/img/&lt;view&gt;.svg<br/>+ &lt;view&gt;.src.sha256"]
+    fm["architecture/flows.md<br/>code path -> flow doc"] --> fd["flow docs<br/>architecture/design/*.md<br/>Mermaid first"]
+    ix["tools/index.py<br/>ast + regex"] --> j[("index.json<br/>git-ignored")]
+    wh["where.py topic"] -->|"rebuilds if out of date"| j
+    j --> ans["flow doc, doc sections,<br/>code lines, tests, ADRs"]
+    img & fm --> g{"sync gate<br/>push gate + CI"}
+    g -- "hash stale, or code<br/>changed and doc not" --> x["blocked"]
+    g -- "Docs: no change,<br/>because ..." --> lg["passes, logged in<br/>.git/bt-loop.log"]
+```
+
+- **Code map**: `python tools/where.py <topic>` before reading code. It rebuilds `index.json` (never committed)
+  when any indexed file changed: docs and headings, ADRs and status, modules with functions and line ranges,
+  skills, tests and the names they use, the flow map. Same files, same bytes.
+- **Pictures, no renderer**: each picture in `architecture/img/` has `<name>.src.sha256`, one line of
+  `sha256sum <diagram source>` output. The gate compares hashes only. Change `workspace.dsl`: render the views again
+  and update the hash files. A picture with no hash file, a stale hash, or a hash with no picture blocks.
+- **Drift**: each code path in [flows.md](../flows.md) has its flow doc. Over the push (base...HEAD), a mapped path
+  changed with its doc unchanged blocks, unless a commit that changes that path says, on a line of its own,
+  `Docs: no change, because <reason>`. Each waiver is logged in `.git/bt-loop.log` (in CI: the job log). A row
+  naming a doc that is not there blocks. Paths not in the map are not checked.
+- One function, `sync_problems` in `tools/gates.py`, in the push gate and in `gates.py ci`, so they agree. Whether
+  the code still matches the diagram is a judgement: the review rubric (doc drift), not this gate.
 
 ## When a gate is broken
 
