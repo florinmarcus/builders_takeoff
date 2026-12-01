@@ -1,0 +1,105 @@
+{
+  "tree": "0b7b87c5d907e76429630ec3d03c1d6391abe400",
+  "head": "535e4f81aafa2bd0fa8279467e9f85fb8ef243ec",
+  "base": "5ce06e3fc4f866371000bd175a5da239d8c0a4d5",
+  "branch": "claude/gates-w1.8",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T15:52:12Z",
+  "verdict": "fix first",
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_review_runner.py",
+      "problem": "test_cost_cap_per_push does not reach the cap with its own numbers. Calls cost 0.6, then 0.39 (total 0.99), and the third fake answer costs 0.003, so the total is 0.993, which is under cap_cost 1.0. The test expects 'unavailable' with 'cost cap', which only passes if review.run has an undocumented minimum-remaining-budget rule. A correct cap implementation that only refuses once the total exceeds the cap would fail this test, so the test can pass or fail for the wrong reason.",
+      "fix": "Make the third fake answer cost more than the 0.01 left, e.g. answer(cost=0.02), so the cumulative cost (1.013) exceeds cost_cap=1.0 and the cap check is what triggers. Optionally assert len(run.calls) == 3 so the test shows the third call happened and was the one that tripped the cap."
+    },
+    {
+      "file": "tools/gates.py",
+      "problem": "The gates-branch exception for a down reviewer does not work for the most likely failures. run_review() returns {\"verdict\":\"unavailable\",\"reason\":...} with no \"tree\" when review.py times out, crashes or prints bad JSON. push_gate() only converts to \"unreviewed\" when \"tree\" is in rec, so on claude/gates-* those cases are blocked. That contradicts the docstring and brief item 7. The outer subprocess timeout (240 s) is also shorter than review.py's own limit (about 240 s from its later start), so a hung reviewer usually hits the outer timeout and returns the tree-less record.",
+      "fix": "In push_gate, set rec.setdefault(\"tree\", tree), plus head, base, branch, created, findings=[] and cost_usd=0, before the unavailable branch. Alternatively make run_review add them. Then add a test that uses the real run_review timeout and crash records (not fake_review, which always adds a tree) on a claude/gates-* branch and expects an \"unreviewed\" record."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/conftest.py",
+        "tests/test_gates.py",
+        "tests/test_review_runner.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_review_runner.py",
+          "problem": "test_cost_cap_per_push does not reach the cap with its own numbers. Calls cost 0.6, then 0.39 (total 0.99), and the third fake answer costs 0.003, so the total is 0.993, which is under cap_cost 1.0. The test expects 'unavailable' with 'cost cap', which only passes if review.run has an undocumented minimum-remaining-budget rule. A correct cap implementation that only refuses once the total exceeds the cap would fail this test, so the test can pass or fail for the wrong reason.",
+          "fix": "Make the third fake answer cost more than the 0.01 left, e.g. answer(cost=0.02), so the cumulative cost (1.013) exceeds cost_cap=1.0 and the cap check is what triggers. Optionally assert len(run.calls) == 3 so the test shows the third call happened and was the one that tripped the cap."
+        }
+      ],
+      "seconds": 32.4,
+      "tokens": {
+        "input": 50695,
+        "output": 6964
+      },
+      "cost_usd": 0.01065
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tools/gates.py",
+        "tools/review.py",
+        "tools/review/code.md",
+        "tools/review/context.md",
+        "tools/review/findings.schema.json",
+        "tools/review/system.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "problem": "The gates-branch exception for a down reviewer does not work for the most likely failures. run_review() returns {\"verdict\":\"unavailable\",\"reason\":...} with no \"tree\" when review.py times out, crashes or prints bad JSON. push_gate() only converts to \"unreviewed\" when \"tree\" is in rec, so on claude/gates-* those cases are blocked. That contradicts the docstring and brief item 7. The outer subprocess timeout (240 s) is also shorter than review.py's own limit (about 240 s from its later start), so a hung reviewer usually hits the outer timeout and returns the tree-less record.",
+          "fix": "In push_gate, set rec.setdefault(\"tree\", tree), plus head, base, branch, created, findings=[] and cost_usd=0, before the unavailable branch. Alternatively make run_review add them. Then add a test that uses the real run_review timeout and crash records (not fake_review, which always adds a tree) on a claude/gates-* branch and expects an \"unreviewed\" record."
+        }
+      ],
+      "seconds": 49.4,
+      "tokens": {
+        "input": 191547,
+        "output": 4681
+      },
+      "cost_usd": 0.26934
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        ".github/workflows/ci.yml",
+        ".gitignore",
+        "AGENTS.md",
+        "architecture/design/loop.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.1,
+      "tokens": {
+        "input": 40478,
+        "output": 710
+      },
+      "cost_usd": 0.0613
+    }
+  ],
+  "seconds": 90.9,
+  "tokens": {
+    "input": 282720,
+    "output": 12355
+  },
+  "cost_usd": 0.34129
+}
