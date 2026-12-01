@@ -17,7 +17,7 @@ Next free: see `python tools/next_id.py w`.
 | W1.5 | Draft take-off skill v0: one test job (Hertsmere 26/1654/HSE), end to end; W1.10 first ([brief](briefs/W1.5.md)); tester measures blind ([brief](briefs/W1.5-blind.md)) | take-off builder, tester | done (merged 92f09cf) |
 | W1.10 | Source tracing in the review file: drawing file, sha256, pages; stricter "scaled" rule ([ADR 0005](../decisions/0005-team-and-review-loop.md) s5) | take-off builder (part 1 of W1.5) | done |
 | W1.14 | Step 2 skill v0: review the draft with the builder, save v2 ([brief](briefs/W1.14.md)) | take-off builder | in progress |
-| W1.15 | Eval design (outer loop): [ADR 0007](../decisions/0007-evals-outer-loop.md) (proposed) | manager, principal engineer | in review |
+| W1.15 | Eval design (outer loop): [ADR 0007](../decisions/0007-evals-outer-loop.md) (proposed) | manager, principal engineer | done |
 | W1.16 | Step 1 scorer and weak golden set (11 public jobs, tester's blind measurements, 8/3 split) ([ADR 0007](../decisions/0007-evals-outer-loop.md)) | tester | after discovery (W2.4) |
 | W1.17 | Scripted builder and step 2 scorer ([ADR 0007](../decisions/0007-evals-outer-loop.md)) | tester | after discovery (W2.4) |
 | W1.18 | Action log: every tool call and hook, with the model; summary in review records; report tool ([ADR 0009](../decisions/0009-action-log.md), proposed) | loop engineer | after W1.13 |
