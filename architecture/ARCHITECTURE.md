@@ -31,6 +31,7 @@ flowchart TB
 | Plugin | `plugin/` | Skills and rules the Claude app loads on the firm's laptop. The gateway. |
 | Draft take-off skill | `plugin/skills/draft-takeoff/` | Reads drawings, finds the scale, measures, writes the draft. |
 | Rules | `plugin/skills/draft-takeoff/` (to come) | Our own words for how each element is measured, citing NRM sections. |
+| Review file | `takeoff/`, [design](design/review-file.md) | Schema, checks, version check, Markdown and spreadsheet views. Plain code. |
 | Gates | `tools/gates.py`, `.claude/settings.json` | Commit and push checks. See [loop engineering](design/loop.md). |
 | Tests | `tests/` | Plain-code tests. Take-off quality evals come later (parking lot). |
 
@@ -44,9 +45,12 @@ sequenceDiagram
     E->>C: "Draft a take-off for this job"
     C->>S: list and read drawings
     S-->>C: PDF pages (text and images)
-    C->>C: find scale, measure by element
+    C->>C: find scale, measure by section
+    C->>S: save review.v1.json (step 1)
     C-->>E: draft take-off + questions
-    E->>E: check, correct, price
+    E->>C: step 2: answers and corrections
+    C->>S: save review.v2.json, view, spreadsheet
+    E->>E: check, price
 ```
 
 No server of ours sees the firm's drawings in this design. If that changes, it needs an ADR and the firm's consent.

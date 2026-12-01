@@ -3,13 +3,17 @@ name = "builders-takeoff"
 version = "0.0.1"
 description = "Draft quantity take-offs for small UK building firms"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = ["jsonschema>=4.18"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 
 [tool.setuptools]
-packages = []
+packages = ["takeoff"]
+
+[tool.setuptools.package-data]
+takeoff = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]

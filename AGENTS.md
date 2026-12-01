@@ -12,6 +12,7 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 | To... | Read |
 |---|---|
 | Change the take-off layout or rules | `decisions/` (the draft take-off format ADR), `plugin/skills/draft-takeoff/` |
+| Change the review file (schema, checks, views) | [review file design](architecture/design/review-file.md), `takeoff/` |
 | Change a skill, agent or connector | [plugin/README.md](plugin/README.md) |
 | Change a hook or check | [loop engineering](architecture/design/loop.md), `tools/gates.py` |
 | Make a decision | `decisions/` (add an ADR; check the next free number) |

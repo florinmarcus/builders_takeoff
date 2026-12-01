@@ -7,7 +7,7 @@ number. It is the first step of a price. This project gives the estimator a **dr
 drawing and page, in a fixed layout. The estimator checks it, corrects it and prices it. We never send a price
 to anyone.
 
-Status: **set-up only.** No working take-off yet. What is next: [work plan](requirements/workplan.md).
+Status: **early.** The review file (schema, checks, views) is built; no working take-off skill yet. What is next: [work plan](requirements/workplan.md).
 
 ```mermaid
 flowchart LR

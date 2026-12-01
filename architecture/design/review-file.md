@@ -1,0 +1,75 @@
+# Review file v0
+
+The file a draft take-off lives in (W1.7, [ADR 0004](../../decisions/0004-review-file-and-two-steps.md)). JSON is the
+source of truth. Plain code checks it and makes the views. No model on any server.
+
+```mermaid
+flowchart LR
+    s1["Step 1<br/>(Claude reads drawings)"] --> v1[("review.v1.json")]
+    v1 --> s2["Step 2<br/>(with the builder)"] --> v2[("review.v2.json, v3 ...")]
+    v1 & v2 --> chk{"check<br/>schema + rules<br/>+ versions"}
+    chk -- ok --> md["review.md<br/>for reading"]
+    chk -- ok --> csv["review.csv<br/>for pricing, rate blank"]
+    chk -- not ok --> err["list of problems,<br/>plain English"]
+```
+
+## What is in the file
+
+```mermaid
+flowchart TB
+    f["review.vN.json"] --> h["header: job, drawings<br/>(number, revision, scale, scale checked)"]
+    f --> s["15 sections, fixed, in build order"]
+    f --> q["questions, with answers"]
+    s --> st["status: applies, or not applicable + reason"]
+    s --> c["confidence: drawings, dimensions,<br/>specification, consistency<br/>(good / partial / missing + reason)"]
+    s --> l["lines: ref, description, quantity, unit,<br/>source (drawing, page, how measured, basis),<br/>NRM 1 code (optional)"]
+    l --> ch["builder changes:<br/>version, field, was, now, why"]
+```
+
+- Schema: [takeoff/review.schema.v0.json](../../takeoff/review.schema.v0.json). Code: [takeoff/](../../takeoff/).
+- Example (a made-up rear extension): [examples/rear-extension/](../../examples/rear-extension/).
+
+## Rules the code checks, beyond the schema
+
+1. The 15 sections are all there, in build order, each once.
+2. "Not applicable" has a reason and no lines. "Applies" has confidence on all four dimensions.
+3. A section that applies but has no lines must have a question.
+4. Line refs are unique. Every line points to a drawing in the header, with a page.
+5. **Basis** says how a quantity was found: `dimensioned` (written on the drawing), `scaled`, `counted`,
+   `assumed` (a guess), `provisional` (a provisional sum), `builder` (said by the builder in step 2). Provisional
+   and builder lines need no drawing.
+6. A guess (`assumed`) must have a question on that line. So does a quantity scaled from a drawing whose scale was
+   not checked.
+7. Step 1 writes version 1. Builder lines, changes, notes and answers belong to version 2 or later.
+   A builder may change a line's description, quantity, unit, how measured, basis, or remove it. Nothing else
+   changes in v0 (parking lot P6).
+8. Each change's "was" equals the value before it. Values after changes keep their type (quantity a number, unit
+   from the list).
+
+## Versions
+
+```mermaid
+flowchart LR
+    a[("vN")] --> cmp{"vN+1 compared to vN"}
+    b[("vN+1")] --> cmp
+    cmp --> r1["every earlier value unchanged"]
+    cmp --> r2["lists only grow at the end:<br/>lines, changes, notes, questions, answers"]
+    cmp --> r3["new items carry version N+1"]
+    cmp --> r4["version = N + 1, same job"]
+```
+
+Only `version`, `saved_at` and `made_by` may differ at the top. Files are named `review.v1.json`, `review.v2.json`.
+The check runs on the whole folder: versions 1..N, no gaps.
+
+## Commands
+
+```
+python -m takeoff check  examples/rear-extension          # all versions valid and append-only
+python -m takeoff markdown examples/rear-extension > review.md
+python -m takeoff csv      examples/rear-extension > review.csv
+```
+
+The views use the latest version. The builder's view hides the NRM 1 code (ADR 0004). Removed lines are struck out
+in Markdown and left out of the spreadsheet.
+
+Shortcuts are in the [parking lot](../../requirements/parking-lot.md) (P5 to P11).

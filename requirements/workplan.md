@@ -11,7 +11,7 @@ Next free: see `python tools/next_id.py w`.
 | W1.2 | Research: public UK take-off and BoQ samples, typical length, NRM 1 vs NRM 2 ([findings](../research/takeoff-samples.md)) | helper agent | done |
 | W1.3 | Test inputs: 11 public planning jobs with scaled, readable drawings, copied to our private store | planning-harvest stream C | done |
 | W1.4 | ADR 0004: two steps, review file, confidence, versions (proposed) | manager | done |
-| W1.7 | Review file v0: JSON schema, version check, Markdown and spreadsheet makers (plain code, tests) | stream | next |
+| W1.7 | Review file v0: JSON schema, version check, Markdown and spreadsheet makers ([design](../architecture/design/review-file.md)) | manager | done |
 | W1.5 | Draft take-off skill v0: one test job, end to end | stream | next |
 | W1.6 | Run v0 on five test jobs; list what fails | stream | later |
 
