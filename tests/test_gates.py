@@ -840,6 +840,60 @@ def test_plain_head_is_not_a_reviewed_gates_head(repo):
     assert gates.gates_record_branch(gates_record(repo, "claude/gates-w9.9")) == "claude/gates-w9.9"
 
 
+def github_merge_repo(repo, evil=False):
+    """main <- PR merge of the integration branch, GitHub style (W1.23). The integration branch holds a gate change
+    that passed there. Returns the merge commit."""
+    integ = review.INTEGRATION_BRANCH
+    (repo / "tools").mkdir(exist_ok=True)
+    g(repo, "checkout", "-q", "-b", integ)
+    change(repo, name="tools/gates.py", text="# checked on the integration branch\n", msg="W9.9: gate change")
+    g(repo, "update-ref", f"refs/remotes/origin/{integ}", "HEAD")
+    g(repo, "checkout", "-q", "main")
+    change(repo, name="m.md", text="main only\n", msg="W9.8: on main")
+    g(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    g(repo, "merge", "-q", "--no-ff", "--no-commit", integ)
+    if evil:
+        (repo / "tools" / "gates.py").write_text("# slipped in by the merge\n")
+        g(repo, "add", "-A")
+    g(repo, "commit", "-q", "-m", f"Merge pull request #1 from o/{integ}")
+    return g(repo, "rev-parse", "HEAD")
+
+
+def test_github_pr_merge_back_into_integration_passes(repo):
+    m = github_merge_repo(repo)
+    assert gates.checked_merge(m)
+    assert gates.range_problems([m], review.INTEGRATION_BRANCH) == []
+
+
+def test_merge_that_changes_a_gate_file_itself_fails(repo):
+    m = github_merge_repo(repo, evil=True)
+    assert not gates.checked_merge(m)
+    assert any("gate file changed off" in p for p in gates.range_problems([m], review.INTEGRATION_BRANCH))
+
+
+def test_checked_merge_fails_closed(repo):
+    m = github_merge_repo(repo)
+    g(repo, "update-ref", "-d", f"refs/remotes/origin/{review.INTEGRATION_BRANCH}")      # no integration ref
+    assert not gates.checked_merge(m)
+    assert gates.range_problems([m], "claude/x")
+
+
+def test_checked_merge_needs_parents_on_main_or_integration(repo):
+    base = g(repo, "rev-parse", "HEAD")
+    (repo / "tools").mkdir(exist_ok=True)
+    g(repo, "checkout", "-q", "-b", "claude/builder-w9.9")
+    change(repo, name="tools/gates.py", text="# never checked\n", msg="W9.9: gate change off gates")
+    g(repo, "update-ref", f"refs/remotes/origin/{review.INTEGRATION_BRANCH}", base)
+    g(repo, "checkout", "-q", "main")
+    change(repo, name="m.md", text="x\n", msg="W9.8: on main")
+    g(repo, "merge", "-q", "--no-ff", "claude/builder-w9.9", "-m", "Merge pull request #2 from o/claude/builder-w9.9")
+    m = g(repo, "rev-parse", "HEAD")
+    assert not gates.checked_merge(m)                          # second parent is on neither branch
+    g(repo, "update-ref", "refs/remotes/origin/main", m)       # even with the merge itself on main:
+    assert not gates.checked_merge(m)                          # its gate file is from no integration parent
+    assert gates.range_problems([m], review.INTEGRATION_BRANCH)
+
+
 # ---------- boot: a broken gates.py must not lock a gates session out ----------
 
 def boot_repo(tmp_path, branch, broken=True):

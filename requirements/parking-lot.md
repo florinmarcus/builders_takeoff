@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P41. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P44. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -40,3 +40,6 @@ Shortcuts and open gaps. Next free: P41. IDs are never reused. Remove a row when
 | P38 | specs | A `.src.sha256` can be updated by hand without rendering again: the hash proves which source the file names, not that the picture was made from it (principal engineer, W1.12). | Render in CI and compare, or record the renderer's output hash next to the source hash. |
 | P39 | gates | The merge gate (W1.22) checks the PR, then the merge runs: without `-f sha=<head>`, a commit pushed in between could be merged unchecked. | Make `-f sha=` required once ADR 0011's command is amended. |
 | P40 | gates | After ADR 0011 deletes the integration branch, `review.INTEGRATION_BRANCH` still names `claude/modest-gates-qavxkg`: the next batch must recreate it from `main` under that name. | New ADR: name the integration branch per batch, or work from `main`. |
+| P41 | gates | A session can re-run the Claude review until it says ship (`gh api POST actions/runs/<id>/rerun` is not blocked; a no-op push also re-runs). | Block session re-runs of claude-review, or refuse a review check from a re-run attempt. |
+| P42 | gates | A pull request that changes only reviews/ is skipped by the CI reviewer, so its review check is green. | Close once review records count on main (P17). |
+| P43 | gates | A merge can roll gate files back to an older checked version, or delete one, and pass: checked_merge accepts any integration parent, and range_problems diffs a merge only against its first parent. | Check a merge's gate files against every parent; the newest version wins and a delete counts as a change. |
