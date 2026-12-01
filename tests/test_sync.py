@@ -214,3 +214,40 @@ def test_index_json_is_not_committed():
 
 def test_agents_md_says_run_where_first():
     assert "python tools/where.py" in (ROOT / "AGENTS.md").read_text()
+
+
+# ---------- fails closed when git fails ----------
+
+def test_bad_base_blocks(repo, monkeypatch):
+    sync_repo(repo, monkeypatch)
+    change(repo, "lib/x.py", "x = 8\n", "W1.5: x")
+    probs = gates.sync_problems("f" * 40, "HEAD", [g(repo, "rev-parse", "HEAD")])
+    assert len(probs) == 1 and probs[0].startswith("sync gate could not read git: ")
+
+
+def test_bad_head_blocks_even_without_a_map(repo):
+    probs = gates.sync_problems(g(repo, "rev-parse", "HEAD"), "f" * 40, [])
+    assert len(probs) == 1 and probs[0].startswith("sync gate could not read git: ")
+
+
+def test_git_crash_in_diff_blocks(repo, monkeypatch):
+    sync_repo(repo, monkeypatch)
+    change(repo, "lib/x.py", "x = 9\n", "W1.5: x")
+    real = gates._git
+
+    def broken(*args, **kw):
+        if args[0] == "diff":
+            if kw.get("check"):
+                raise RuntimeError("git diff failed: boom")
+            return ""
+        return real(*args, **kw)
+    monkeypatch.setattr(gates, "_git", broken)
+    assert gates.sync_problems(g(repo, "rev-parse", "HEAD~1"), "HEAD", []) == [
+        "sync gate could not read git: git diff failed: boom"]
+
+
+def test_blob_tells_absent_from_git_failure(repo):
+    assert gates._blob("HEAD", "a.py") == b"x = 1\n"
+    assert gates._blob("HEAD", "architecture/flows.md") is None             # absent: no map, nothing to check
+    with pytest.raises(RuntimeError):
+        gates._blob("f" * 40, "a.py")
