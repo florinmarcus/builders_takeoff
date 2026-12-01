@@ -33,6 +33,7 @@ flowchart TB
 | Rules | `plugin/skills/draft-takeoff/` (to come) | Our own words for how each element is measured, citing NRM sections. |
 | Review file | `takeoff/`, [design](design/review-file.md) | Schema, checks, version check, Markdown and spreadsheet views. Plain code. |
 | Gates | `tools/gates.py`, `.claude/settings.json` | Commit and push checks. See [loop engineering](design/loop.md). |
+| Specs | `architecture/workspace.dsl`, [flow map](flows.md) | C4 context and containers; each code path's flow doc, kept in step by the sync gate. `python tools/where.py <topic>`. |
 | Tests | `tests/` | Plain-code tests. Take-off quality evals come later (parking lot). |
 
 ## Data flow for one take-off (planned)

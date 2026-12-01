@@ -1,10 +1,9 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P34. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P37. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
-| P1 | gates | Push gate runs pytest and the headless review; no diagram or doc-drift check yet. | W1.12 (sync gate). |
 | P2 | gates | The secrets check is a short list of patterns, not a full scanner. | Add a proper scanner in CI if the repo grows. |
 | P3 | plugin | No connector for firms' cloud folders in the plugin yet; the firm adds its own in the Claude app. | Decide after W2.1 discovery. |
 | P4 | quality | No take-off evals yet; v0 is checked by eye. | W3.1. |
@@ -34,3 +33,6 @@ Shortcuts and open gaps. Next free: P34. IDs are never reused. Remove a row when
 | P31 | gates | Review-record commit 031d5ca (W1.13 fix first) was made before records were signed, so GitHub shows it as Unverified. It is kept: review records are never rewritten. | None; records from b40d465 on are signed. Ignore the Stop hook's re-sign advice for it. |
 | P32 | gates | A CI re-run of the integration push that holds a `Principal-Review` merge fails once its `claude/gates-*` branch is deleted: the gates rule fails closed and counts only merges already on the integration branch before that range (accepted by Andrei, W1.13b). Later pushes and PRs into `main` pass. | Re-run before the cleanup, or keep proof that the branch held the commit (for example in the integration push record). |
 | P33 | gates | The push review diffs against the branch's last push. After merging the integration branch, other items' work lands in the diff and is judged against their briefs (W1.13b got a fix first on W1.21). | Diff against the merge-base with the integration branch as well, and review only commits not on it. |
+| P34 | specs | No C4 pictures yet: running a downloaded renderer (Structurizr CLI, PlantUML) was refused in the cloud session, so `architecture/img/` is empty and the hash check has nothing to check. | Render the two views where a renderer is allowed (or in CI), commit `context.svg`, `containers.svg` and their `.src.sha256`; then require a picture for each view. |
+| P35 | specs | The drift check covers only paths in `architecture/flows.md`; a new code file outside every row is not checked. `tools/next_id.py` and `tests/` have no row. | Add a check that every file under `takeoff/`, `tools/` and `plugin/` matches a row. |
+| P36 | specs | Docs waivers are logged (`.git/bt-loop.log`, CI job log) but not counted in a weekly report; there is no weekly report yet. | Count `docs waiver` lines when the weekly report is built. |

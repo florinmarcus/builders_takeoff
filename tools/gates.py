@@ -21,6 +21,10 @@ What blocks (exit 2, reason on stderr):
               merge in the same call would go out unreviewed (309bc5a). Also git -C/--git-dir with a push;
               anything other than HEAD to the current branch (other refspecs, --all, --tags, --delete,
               force); a branch refused by the failed-review cap; any pushed commit failing the commit checks;
+              the sync gate (also in CI, sync_problems): a picture in architecture/img/ whose .src.sha256 is
+              missing or no longer the sha256 of its diagram source; a code path in architecture/flows.md
+              changed with its flow doc unchanged, unless a commit touching it says
+              'Docs: no change, because <reason>' (logged);
               pytest failing in a git worktree at HEAD (300 s); tools/review.py not giving "ship" (240 s).
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
               The cap does not apply on the integration branch or main.
@@ -823,6 +827,98 @@ def findings_text(rec: dict) -> str:
     return "\n".join(f"  {f.get('file')}: {f.get('problem')} -> {f.get('fix')}" for f in rec.get("findings", []))
 
 
+# ---------- sync gate (W1.12, ADR 0005 s4): plain code, no renderer ----------
+
+FLOW_MAP = "architecture/flows.md"
+FLOW_ROW = re.compile(r"^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|\s*$", re.M)
+IMG_DIR = "architecture/img/"
+PICTURE_EXT = {".svg", ".png"}
+WAIVER_RE = re.compile(r"(?m)^Docs: no change, because \S.*$")
+EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+
+
+def flow_rows(text: str) -> list[tuple[str, str]]:
+    """(code path, flow doc) rows of the architecture/flows.md table. tools/index.py uses it too."""
+    return [(a, b) for a, b in FLOW_ROW.findall(text) if a != "Code path"]
+
+
+def docs_for(path: str, rows: list[tuple[str, str]]) -> list[str]:
+    """The flow docs for one path. A row ending in / is a folder; * matches anything; a file row beats a folder
+    row; several matches of the same kind: any one of their docs will do."""
+    files = [d for p, d in rows if not p.endswith("/") and fnmatch.fnmatchcase(path, p)]
+    if files:
+        return sorted(set(files))
+    return sorted({d for p, d in rows if p.endswith("/") and fnmatch.fnmatchcase(path, p + "*")})
+
+
+def _blob(commit: str, path: str) -> bytes | None:
+    r = subprocess.run(["git", "show", f"{commit}:{path}"], cwd=ROOT, capture_output=True, timeout=60)
+    return r.stdout if r.returncode == 0 else None
+
+
+def picture_problems(head: str) -> list[str]:
+    """Each picture in architecture/img/ has <name>.src.sha256: '<sha256>  <diagram source path>', and the hash
+    matches the source at head. Hashes only: the gate never renders."""
+    import hashlib
+    files = _git("ls-tree", "-r", "--name-only", head, IMG_DIR).splitlines()
+    have = set(files)
+    probs = []
+    for f in files:
+        stem = f[: -len(Path(f).suffix)] if Path(f).suffix else f
+        if Path(f).suffix.lower() in PICTURE_EXT and f"{stem}.src.sha256" not in have:
+            probs.append(f"{f}: no {stem}.src.sha256 (the sha256 of its diagram source)")
+        if not f.endswith(".src.sha256"):
+            continue
+        stem = f[: -len(".src.sha256")]
+        if not any(f"{stem}{e}" in have for e in PICTURE_EXT):
+            probs.append(f"{f}: no picture {stem}.svg or {stem}.png beside it")
+        parts = (_blob(head, f) or b"").decode(errors="replace").split()
+        if len(parts) != 2 or not re.fullmatch(r"[0-9a-f]{64}", parts[0]):
+            probs.append(f"{f}: must be one line '<sha256>  <diagram source path>' (sha256sum output)")
+            continue
+        src = _blob(head, parts[1].lstrip("*"))
+        if src is None:
+            probs.append(f"{f}: diagram source {parts[1]} is not in the commit")
+        elif hashlib.sha256(src).hexdigest() != parts[0]:
+            probs.append(f"{f}: {parts[1]} changed since the picture was made: render it again and update the hash")
+    return probs
+
+
+def drift_problems(base: str, head: str, commits: list[str]) -> tuple[list[str], list[str]]:
+    """Path-scoped drift over base...head: a mapped code path changed with none of its flow docs changed blocks,
+    unless a commit that changes the path says 'Docs: no change, because <reason>'. Returns (problems, waivers)."""
+    rows = flow_rows((_blob(head, FLOW_MAP) or b"").decode(errors="replace"))
+    if not rows:
+        return [], []
+    probs = [f"{FLOW_MAP}: {d} (row {p}) is not in the commit" for p, d in rows if _blob(head, d) is None]
+    mb = base if base == EMPTY_TREE else (_git("merge-base", base, head).strip() or base)   # a PR base moves on
+    changed = set(_git("diff", "--name-only", "--no-renames", mb, head).splitlines())
+    missing = {p: ds for p in sorted(changed) if (ds := docs_for(p, rows)) and not changed.intersection(ds)}
+    waivers = []
+    for c in commits:
+        m = WAIVER_RE.search(_git("log", "-1", "--format=%B", c))
+        if not m or not missing:
+            continue
+        parents = _git("log", "-1", "--format=%P", c).split()
+        touched = set(_git("diff-tree", "-r", "--no-renames", "--name-only", "--no-commit-id",
+                           parents[0] if parents else EMPTY_TREE, c).splitlines())
+        for p in sorted(touched.intersection(missing)):
+            waivers.append(f"{c[:9]} {p}: {m.group(0)}")
+            del missing[p]
+    probs += [f"{p} changed but its flow doc {' or '.join(ds)} did not: update the doc, or say in that commit "
+              f"'Docs: no change, because <reason>' ({FLOW_MAP})" for p, ds in missing.items()]
+    return probs, waivers
+
+
+def sync_problems(base: str, head: str, commits: list[str]) -> list[str]:
+    """The sync gate, the same in the push gate and CI: picture hashes, then drift. Waivers are logged."""
+    probs, waivers = drift_problems(base, head, commits)
+    for w in waivers:
+        _log(f"docs waiver: {w}")
+        print(f"docs waiver (logged): {w}", file=sys.stderr)
+    return picture_problems(head) + probs
+
+
 BRANCH_NAME = re.compile(r"^claude/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
 
 
@@ -904,7 +1000,7 @@ def push_gate(call: Call, t0: float) -> list[str]:
         return [r]
     base = review.default_base(ROOT, branch)
     commits = _git("rev-list", "--reverse", "HEAD" if base == review.EMPTY_TREE else f"{base}..HEAD").split()
-    probs = range_problems(commits, branch)
+    probs = range_problems(commits, branch) + sync_problems(base, "HEAD", commits)
     if probs:
         return probs
     tree = review.review_tree(ROOT)
@@ -1385,6 +1481,8 @@ def ci(rng: str, branch: str) -> int:
                 break
     commits = _git("rev-list", "--reverse", f"{base}..{head}").split() if base else [head]
     problems = range_problems(commits, branch)
+    first = _git("log", "-1", "--format=%P", commits[0]).split() if commits else []
+    problems += sync_problems(base or (first[0] if first else EMPTY_TREE), head, commits)
     warnings: list[str] = []
     if branch != "main":
         tree = review.review_tree(ROOT, head)

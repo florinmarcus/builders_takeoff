@@ -1,0 +1,37 @@
+# Flow map: code path to flow doc
+
+Each code path has the flow doc that describes it (ADR 0005 s4). The push gate and CI read this table: a code path
+changed with its flow doc unchanged blocks the push, unless a commit that changes the path says
+`Docs: no change, because <reason>`. Code: `tools/gates.py` (`sync_problems`). Lookup: `python tools/where.py <topic>`.
+
+```mermaid
+flowchart LR
+    code["code path changed<br/>(base..HEAD)"] --> map["this table:<br/>a file row beats a folder row"]
+    map --> doc{"its flow doc<br/>changed too?"}
+    doc -- yes --> ok["passes"]
+    doc -- no --> w{"a commit touching it says<br/>Docs: no change, because ..."}
+    w -- yes --> log["passes, logged"]
+    w -- no --> x["blocked"]
+```
+
+- A row ending in `/` is a folder: every file under it. `*` matches any characters. A file row beats a folder row.
+  If several rows of the same kind match, changing any one of their docs is enough.
+- Paths not in the table are not checked. A new part gets a flow doc and a row here.
+
+| Code path | Flow doc |
+|---|---|
+| `tools/gates.py` | `architecture/design/loop.md` |
+| `tools/gates_boot.py` | `architecture/design/loop.md` |
+| `tools/review.py` | `architecture/design/loop.md` |
+| `tools/review/` | `architecture/design/loop.md` |
+| `tools/index.py` | `architecture/design/loop.md` |
+| `tools/where.py` | `architecture/design/loop.md` |
+| `.claude/settings.json` | `architecture/design/loop.md` |
+| `.github/workflows/` | `architecture/design/loop.md` |
+| `takeoff/` | `architecture/design/review-file.md` |
+| `plugin/skills/*/takeoff/` | `architecture/design/review-file.md` |
+| `plugin/skills/review-check/` | `architecture/design/review-file.md` |
+| `takeoff/step2.py` | `architecture/design/review-takeoff.md` |
+| `plugin/skills/*/takeoff/step2.py` | `architecture/design/review-takeoff.md` |
+| `plugin/skills/review-takeoff/` | `architecture/design/review-takeoff.md` |
+| `plugin/skills/draft-takeoff/` | `architecture/design/draft-takeoff.md` |

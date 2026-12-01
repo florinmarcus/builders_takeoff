@@ -6,7 +6,8 @@ for any small firm, not one client. Private repo. Overview: [README](README.md).
 ## Read first
 
 [Context](context/README.md), [architecture](architecture/ARCHITECTURE.md), [loop engineering](architecture/design/loop.md).
-Then the [work plan](requirements/workplan.md) item you were given. Search the [parking lot](requirements/parking-lot.md)
+Then the [work plan](requirements/workplan.md) item you were given. **Before reading code, run
+`python tools/where.py <topic>`**: it names the flow doc, doc sections, code lines, tests and ADRs for a topic. Search the [parking lot](requirements/parking-lot.md)
 for your area. Next free number: `python tools/next_id.py adr|p|w`.
 
 | To... | Read |
@@ -15,6 +16,7 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 | Change the review file (schema, checks, views) | [review file design](architecture/design/review-file.md), `takeoff/` |
 | Change a skill, agent or connector | [plugin/README.md](plugin/README.md) |
 | Change a hook or check | [loop engineering](architecture/design/loop.md), `tools/gates.py` |
+| Change code that has a flow doc | its doc in the same push ([flow map](architecture/flows.md)), or say `Docs: no change, because <reason>` in the commit |
 | Make a decision | `decisions/` (add an ADR; check the next free number) |
 
 ## Rules
@@ -70,6 +72,7 @@ python tools/gates.py install          # git commit-msg hook for clones outside 
 python tools/gates.py ci BASE..HEAD    # CI checks: every commit in the range, plus a review record
 python tools/review.py [--model sonnet]  # headless review of your unpushed change (the push gate runs it)
 pytest --live-review -k live           # one real headless review on a planted bug (costs a cent)
+python tools/where.py <topic>          # where a topic lives: flow doc, sections, code lines, tests, ADRs
 python tools/next_id.py adr|p|w [N]    # next free number
 claude plugin validate ./plugin        # plugin check
 ```
