@@ -1,0 +1,63 @@
+{
+  "tree": "d0afd9d6f22db097caa14d4758d2377006bfdd34",
+  "head": "f627bfaa9c8d02f7f35cc90f2487c926f5f616ca",
+  "base": "332b31db2d3c84c0c8e3f0b5b01e12c1ba0eb602",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-01T17:44:01Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.13b.md",
+    "requirements/briefs/W1.13-W1.12.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tests/test_review_runner.py",
+        "tools/gates.py",
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.9,
+      "tokens": {
+        "input": 45186,
+        "output": 1796
+      },
+      "cost_usd": 0.14365
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/ci.yml",
+        "architecture/design/loop.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.9,
+      "tokens": {
+        "input": 60689,
+        "output": 1126
+      },
+      "cost_usd": 0.06932
+    }
+  ],
+  "seconds": 25.9,
+  "tokens": {
+    "input": 105875,
+    "output": 2922
+  },
+  "cost_usd": 0.21297
+}
