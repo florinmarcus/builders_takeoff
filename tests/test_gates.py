@@ -711,3 +711,13 @@ def test_309bc5a_shape_real_repo_is_blocked_and_head_unchanged(repo, monkeypatch
     assert push(repo) == []                                  # HEAD reviewed and recorded
     (repo / "a.py").write_text("x = 3\n")                    # new unreviewed work, to be committed in the same call
     assert hook(ANDREI_309BC5A.replace("claude/modest-gates-qavxkg", "claude/builder-w1.5")) == 2
+
+
+def test_session_start_finds_a_shared_brief(repo, monkeypatch, capsys):
+    (repo / "requirements" / "briefs").mkdir(parents=True)
+    (repo / "requirements" / "briefs" / "W1.13-W1.12.md").write_text("# Brief W1.13, then W1.12\n")
+    g(repo, "checkout", "-q", "-b", "claude/gates-w1.13")
+    monkeypatch.setattr(gates, "install", lambda quiet=False: 0)
+    assert gates.session_start(json.dumps({"session_id": "s2"})) == 0
+    out = capsys.readouterr().out
+    assert "Brief W1.13 (requirements/briefs/W1.13-W1.12.md)" in out

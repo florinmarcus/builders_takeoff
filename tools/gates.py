@@ -1098,9 +1098,10 @@ def session_start(stdin: str) -> int:
     install(quiet=True)
     iid = item_id(branch)
     out = [f"Branch: {branch}. Start HEAD: {st['start'][:12]}."]
-    brief = ROOT / "requirements" / "briefs" / f"{iid}.md" if iid else None
-    if brief and brief.is_file():
-        out.append(f"Brief {iid} (requirements/briefs/{iid}.md):\n" + brief.read_text())
+    import review
+    rel = review.brief_path(ROOT, iid) if iid else None
+    if rel:
+        out.append(f"Brief {iid} ({rel}):\n" + (ROOT / rel).read_text())
     else:
         out.append(f"No brief found for this branch ({iid or 'no item ID in the branch name'}).")
     out.append(RULES_DIGEST)

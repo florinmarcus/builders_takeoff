@@ -234,3 +234,67 @@ def test_live_review_catches_planted_bug(repo):
     rec = review.run(repo, "claude/gates-w1.8", base="HEAD~1")
     print(json.dumps(rec, indent=2))
     assert rec["verdict"] == "fix first"
+
+
+# ---------- which brief: from the commits, not only the branch (a W1.14 on claude/builder-w1.5) ----------
+
+def briefs_repo(repo):
+    for name in ("W1.5.md", "W1.14.md", "W1.13-W1.12.md", "W1.5-blind.md"):
+        p = repo / "requirements" / "briefs" / name
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(f"# {name}\n")
+    g(repo, "add", "-A")
+    g(repo, "commit", "-q", "-m", "W1.5: briefs")
+    return g(repo, "rev-parse", "HEAD")
+
+
+def commit_msg(repo, path, text, msg):
+    p = repo / path
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(text)
+    g(repo, "add", "-A")
+    g(repo, "commit", "-q", "-m", msg)
+
+
+def test_brief_from_newest_commit_not_branch(repo):
+    base = briefs_repo(repo)
+    commit_msg(repo, "tools/calc.py", "x = 1\n", "W1.14: follow-on item")
+    commit_msg(repo, "reviews/abc.json", "{}\n", "W1.5: review record abc (ship)")   # record-only: skipped
+    assert review.briefs_for(repo, "claude/builder-w1.5", base) == ["requirements/briefs/W1.14.md"]
+    run = FakeRunner(answer())
+    rec = review.run(repo, "claude/builder-w1.5", base=base, runner=run)
+    assert "requirements/briefs/W1.14.md" in run.calls[0]["prompt"]
+    assert "requirements/briefs/W1.5.md" not in run.calls[0]["prompt"]
+    assert rec["briefs"] == ["requirements/briefs/W1.14.md"]
+
+
+def test_every_brief_named_in_the_range(repo):
+    base = briefs_repo(repo)
+    commit_msg(repo, "tools/calc.py", "x = 1\n", "W1.5: first")
+    commit_msg(repo, "tools/calc.py", "x = 2\n", "W1.13, W1.12: both")
+    commit_msg(repo, "tools/calc.py", "x = 3\n", "W1.14: newest")
+    assert review.briefs_for(repo, "claude/builder-w1.5", base) == [
+        "requirements/briefs/W1.14.md", "requirements/briefs/W1.13-W1.12.md", "requirements/briefs/W1.5.md"]
+
+
+def test_brief_falls_back_to_branch(repo):
+    base = briefs_repo(repo)
+    commit_msg(repo, "tools/calc.py", "x = 1\n", "Work plan: no item ID")
+    assert review.briefs_for(repo, "claude/builder-w1.5", base) == ["requirements/briefs/W1.5.md"]
+    assert review.briefs_for(repo, "claude/gates-w1.13", base) == ["requirements/briefs/W1.13-W1.12.md"]
+    assert review.briefs_for(repo, "claude/other", base) == []
+
+
+def test_each_chunk_gets_every_changed_file(repo, monkeypatch):
+    monkeypatch.setattr(review, "SPLIT_BYTES", 50)
+    (repo / "tools" / "a.py").write_text("a = 1\n" * 20)
+    (repo / "tools" / "b.py").write_text("b = 1\n" * 20)
+    g(repo, "add", "-A")
+    g(repo, "commit", "-q", "-m", "W1.8: two files")
+    run = FakeRunner(answer(), answer())
+    review.run(repo, "claude/gates-w1.8", base="HEAD~1", runner=run, cost_cap=1.0)
+    assert len(run.calls) == 2
+    for call in run.calls:
+        assert "tools/a.py" in call["prompt"] and "tools/b.py" in call["prompt"]
+        assert "do not report them as missing" in call["prompt"]
+    assert "tools/b.py" not in run.calls[0]["diff_text"]

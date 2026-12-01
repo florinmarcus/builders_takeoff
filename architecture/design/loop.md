@@ -72,6 +72,10 @@ so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the
   run is used by the push gate only for the same tree, the same base and the models the rule picks (pytest still
   runs). Tools cannot write `.git/bt-*`. Caps: 0.50 USD a call, 1.00 USD a
   push, 400 KB of diff. Work plan or parking lot only: skipped.
+- **Briefs**: the reviewer gets every brief named by the item IDs of the commits in the push (newest first;
+  review records skipped), so a follow-on item on the same branch is judged by its own brief. The branch
+  name is the fallback. A shared brief counts (`W1.13-W1.12.md`). A big diff is split by file; every part
+  gets the full list of changed files, so a file in another part is not reported as missing.
 - **Records**: `reviews/<tree>.json`, committed by the push gate (the git proxy refuses notes refs). The tree is the
   commit's tree without `reviews/`, so the record commit does not change it. Records are never changed or deleted.
 - **Reviewer down**: the push is blocked. On `claude/gates-*` only, it goes through as `unreviewed`.
