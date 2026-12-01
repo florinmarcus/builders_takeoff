@@ -229,6 +229,7 @@ KIT_COPIES = {
     "takeoff/__init__.py": ROOT / "takeoff" / "__init__.py",
     "takeoff/review.py": ROOT / "takeoff" / "review.py",
     "takeoff/schema.py": ROOT / "takeoff" / "schema.py",
+    "takeoff/views.py": ROOT / "takeoff" / "views.py",
     "takeoff/review.schema.v0.json": ROOT / "takeoff" / "review.schema.v0.json",
     "example/rear-extension.v1.json": EX / "review.v1.json",
     "example/rear-extension.v2.json": EX / "review.v2.json",
@@ -279,6 +280,27 @@ def test_kit_reads_a_folder_of_review_files(tmp_path):
     out = _run_kit(str(tmp_path), cwd=tmp_path)
     assert out.returncode == 0, out.stdout + out.stderr
     assert out.stdout.strip().splitlines()[-1] == "ok"
+
+
+def test_kit_writes_the_views(tmp_path):
+    """W1.5: the draft-takeoff skill uses --views to make review.md and review.csv from the checked file."""
+    for p in EX.glob("review.v*.json"):
+        shutil.copy(p, tmp_path / p.name)
+    out = _run_kit(str(tmp_path), "--views", cwd=tmp_path)
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert (tmp_path / "review.md").read_text() == (EX / "review.md").read_text()
+    assert (tmp_path / "review.csv").read_text() == (EX / "review.csv").read_text()
+
+
+def test_kit_writes_no_views_when_the_check_fails(tmp_path):
+    shutil.copy(EX / "review.v1.json", tmp_path / "review.v1.json")
+    doc = json.loads((tmp_path / "review.v1.json").read_text())
+    _line(doc, "5.1")["source"]["page"] = 9
+    (tmp_path / "review.v1.json").write_text(json.dumps(doc))
+    out = _run_kit(str(tmp_path), "--views", cwd=tmp_path)
+    assert out.returncode == 1
+    assert "page 9 is not in D1" in out.stdout
+    assert not (tmp_path / "review.md").exists()
 
 
 def test_kit_example_has_no_review_file_names():

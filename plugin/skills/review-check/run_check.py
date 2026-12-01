@@ -2,6 +2,7 @@
 
   python run_check.py            # the bundled example (a made-up rear extension)
   python run_check.py FOLDER     # a folder of review.v1.json, review.v2.json, ... (or NAME.v1.json, NAME.v2.json)
+  python run_check.py FOLDER --views   # check, then write review.md and review.csv of the latest version into FOLDER
   python run_check.py --sync     # (in the repo only) refresh the bundled copies from takeoff/ and examples/
 
 Prints 'ok', or one problem per line. Exit code 0 for ok, 1 for problems.
@@ -22,7 +23,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))                       # the bundled copy of takeoff/, next to this file
 
-COPIES = ["takeoff/__init__.py", "takeoff/review.py", "takeoff/schema.py", "takeoff/review.schema.v0.json"]
+COPIES = ["takeoff/__init__.py", "takeoff/review.py", "takeoff/schema.py", "takeoff/views.py",
+          "takeoff/review.schema.v0.json"]
 EXAMPLES = {"rear-extension.v1.json": "review.v1.json", "rear-extension.v2.json": "review.v2.json"}
 OTHER_NAME = re.compile(r"^[A-Za-z0-9_-]+\.v(\d+)\.json$")
 
@@ -55,19 +57,28 @@ def as_review_files(folder: Path, tmp: Path) -> Path:
 def main(argv: list[str]) -> int:
     if argv == ["--sync"]:
         return sync()
-    if len(argv) > 1:
+    views = "--views" in argv
+    args = [a for a in argv if a != "--views"]
+    if len(args) > 1 or (views and not args):
         print(__doc__, file=sys.stderr)
         return 1
-    from takeoff.review import check_folder
+    from takeoff.review import check_folder, latest
+    from takeoff.views import to_csv, to_markdown
 
-    folder = Path(argv[0]) if argv else HERE / "example"
+    folder = Path(args[0]) if args else HERE / "example"
     print(f"review-check: Python {platform.python_version()}, standard library only, folder {folder.name}")
     with tempfile.TemporaryDirectory() as tmp:
-        problems = check_folder(as_review_files(folder, Path(tmp)))
+        checked = as_review_files(folder, Path(tmp))
+        problems = check_folder(checked)
+        doc = latest(checked) if views and not problems else None
     for p in problems:
         print(p)
     if not problems:
         print("ok")
+    if doc is not None:
+        (folder / "review.md").write_text(to_markdown(doc), encoding="utf-8")
+        (folder / "review.csv").write_text(to_csv(doc), encoding="utf-8")
+        print(f"wrote review.md and review.csv (version {doc['version']})")
     return 1 if problems else 0
 
 
