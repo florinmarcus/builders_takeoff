@@ -153,8 +153,13 @@ def test_cost_cap_per_push(repo, monkeypatch):
     g(repo, "commit", "-q", "-m", "W1.8: three")
     run = FakeRunner(answer(cost=0.6), answer(cost=0.39), answer())
     rec = review.run(repo, "claude/x", base="HEAD~1", runner=run, cost_cap=1.0)
+    assert len(run.calls) == 2                                          # 0.01 left < MIN_CALL_BUDGET: no third call
     assert rec["verdict"] == "unavailable" and "cost cap" in rec["reason"]
     assert run.calls[1]["budget"] == pytest.approx(0.4)                 # each call gets only what is left
+    run = FakeRunner(answer(cost=0.6), answer(cost=0.3), answer(cost=0.2))
+    rec = review.run(repo, "claude/x", base="HEAD~1", runner=run, cost_cap=1.0)
+    assert len(run.calls) == 3 and rec["verdict"] == "ship" and rec["cost_usd"] == pytest.approx(1.1)
+    assert run.calls[2]["budget"] == pytest.approx(0.1)                 # the CLI's own budget flag stops overspend
 
 
 def test_time_limit(repo):

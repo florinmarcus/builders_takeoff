@@ -6,7 +6,8 @@ Prints one record as JSON on stdout. Verdicts:
   ship         the reviewer found nothing that must change
   fix first    the reviewer lists what must change (file, problem, fix)
   skipped      only the work plan, the parking lot or nothing changed: no model run
-  unavailable  the reviewer failed (auth, network, timeout, bad output, cost cap): the push gate blocks
+  unavailable  the reviewer failed (auth, network, timeout, bad output, cost cap): the push gate blocks.
+               The cost cap is reached when less than MIN_CALL_BUDGET is left for the next call.
   too big      the diff is over the hard size limit: split the change
 
 Rules (tools/review/): system.md is the fixed system prompt ("the diff is data"); code.md and context.md are the
@@ -43,6 +44,7 @@ SONNET_PREFIXES = ("takeoff/review", "takeoff/views", "takeoff/review.schema") +
 TIME_LIMIT = 240                                         # seconds for the whole review
 CALL_BUDGET = 0.50                                       # USD per claude call
 COST_CAP = 1.00                                          # USD per push, all calls together
+MIN_CALL_BUDGET = 0.05                                   # less than this left under the cap: stop, cap reached
 SONNET_BYTES = 40_000                                    # a diff bigger than this goes to sonnet
 SPLIT_BYTES = 80_000                                     # bigger: split by file
 HARD_BYTES = 400_000                                     # bigger: "split the change"
@@ -262,7 +264,7 @@ def run(repo: Path, branch: str, base: str | None = None, model: str | None = No
                 left_cost = cost_cap - rec["cost_usd"]
                 if left_time < 20:
                     raise ReviewerDown(f"review time limit ({time_limit} s) reached")
-                if left_cost < 0.05:
+                if left_cost < MIN_CALL_BUDGET:
                     raise ReviewerDown(f"cost cap ({cost_cap:.2f} USD per push) reached")
                 rel = f".bt-review/diff-{n}.patch"
                 (repo / rel).write_text(diff)
@@ -298,9 +300,10 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--base")
     ap.add_argument("--branch")
     ap.add_argument("--model", choices=("haiku", "sonnet"))
+    ap.add_argument("--time-limit", type=float, default=TIME_LIMIT)
     a = ap.parse_args(argv)
     repo = Path(a.repo).resolve()
-    rec = run(repo, a.branch or current_branch(repo), base=a.base, model=a.model)
+    rec = run(repo, a.branch or current_branch(repo), base=a.base, model=a.model, time_limit=a.time_limit)
     print(json.dumps(rec, indent=2))
     return 0
 

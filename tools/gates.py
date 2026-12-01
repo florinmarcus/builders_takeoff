@@ -746,7 +746,8 @@ def run_review(cwd: Path, branch: str, base: str, timeout: float) -> dict:
     """tools/review.py in the worktree, as a child process with a hard timeout. Any failure is 'unavailable'."""
     try:
         r = subprocess.run([sys.executable, str(ROOT / "tools" / "review.py"), "--repo", str(cwd), "--branch",
-                            branch, "--base", base], capture_output=True, text=True, timeout=timeout)
+                            branch, "--base", base, "--time-limit", str(max(int(timeout) - 15, 1))],
+                           capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return {"verdict": "unavailable", "reason": f"review.py took longer than {int(timeout)} s"}
     try:
@@ -816,7 +817,11 @@ def push_gate(call: Call, t0: float) -> list[str]:
     if v == "too big":
         return [f"review: {rec.get('reason')}"]
     reason = rec.get("reason", "no reason given")
-    if is_gates_branch(branch) and "tree" in rec:
+    if is_gates_branch(branch):
+        for k, val in (("tree", tree), ("head", _git("rev-parse", "HEAD").strip()), ("base", base),
+                       ("branch", branch), ("created", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
+                       ("findings", []), ("cost_usd", 0.0), ("reason", reason)):
+            rec.setdefault(k, val)
         rec["verdict"] = "unreviewed"
         commit_record(rec, branch)
         print(f"reviewer unavailable ({reason}); {branch} is a gates branch, so this push goes through as "

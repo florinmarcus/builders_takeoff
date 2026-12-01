@@ -318,6 +318,29 @@ def test_reviewer_down_blocks_except_on_gates_branch(repo, monkeypatch):
     assert gates.record_for(review.review_tree(repo))["verdict"] == "unreviewed"
 
 
+@pytest.mark.parametrize("script", ["import time\ntime.sleep(30)\n", "raise SystemExit(2)\n", "print('no json')\n"])
+def test_gates_branch_real_reviewer_failures_go_through_unreviewed(repo, monkeypatch, tmp_path, script):
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    (tools / "review.py").write_text(script)
+    real_root = repo
+    orig = gates.run_review
+    monkeypatch.setattr(gates, "REVIEW_TIMEOUT", 3)
+
+    def run_review(cwd, branch, base, timeout):
+        monkeypatch.setattr(gates, "ROOT", tmp_path)
+        try:
+            return orig(cwd, branch, base, timeout)
+        finally:
+            monkeypatch.setattr(gates, "ROOT", real_root)
+    monkeypatch.setattr(gates, "run_review", run_review)
+    g(repo, "checkout", "-q", "-b", "claude/gates-w9.9")
+    change(repo, msg="W9.9: fix runner")
+    assert push(repo) == []
+    rec = gates.record_for(review.review_tree(repo))
+    assert rec["verdict"] == "unreviewed" and rec["reason"] and rec["branch"] == "claude/gates-w9.9"
+
+
 def test_timed_out_reviewer_is_unavailable(repo, monkeypatch, tmp_path):
     slow = tmp_path / "tools"
     slow.mkdir()
