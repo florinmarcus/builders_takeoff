@@ -1,6 +1,6 @@
 # 0012. Merge gate details: skipped checks, .github changes, caps, sha pin
 
-Date: 2026-12-01. Status: **proposed**. Amends ADR 0011 (accepted), whose rule "every check run completed with
+Date: 2026-12-01. Status: **accepted** by Florin on 2026-12-01, in chat with Andrei ("Yes"). Amends ADR 0011 (accepted), whose rule "every check run completed with
 success" did not match the gate as built (W1.22) and reviewed (principal engineer: ship 802d00b). The Claude review on
 pull request #1 found the mismatch.
 
