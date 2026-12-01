@@ -12,14 +12,14 @@ Next free: see `python tools/next_id.py w`.
 | W1.3 | Test inputs: 11 public planning jobs with scaled, readable drawings, copied to our private store | planning-harvest stream C | done |
 | W1.4 | ADR 0004: two steps, review file, confidence, versions (proposed) | manager | done |
 | W1.7 | Review file v0: JSON schema, version check, Markdown and spreadsheet makers ([design](../architecture/design/review-file.md)) | manager | done |
-| W1.8 | Review loop: fail-closed gates, CI checks, headless review runner, push and Stop gates, SessionStart, blocked take-off outputs ([ADR 0005](../decisions/0005-team-and-review-loop.md)) | loop engineer | in progress |
+| W1.8 | Review loop: fail-closed gates, CI checks, headless review runner, push and Stop gates, SessionStart, blocked take-off outputs ([ADR 0005](../decisions/0005-team-and-review-loop.md)) | loop engineer | done |
 | W1.5a | Standard-library review file check ([ADR 0006](../decisions/0006-one-core-two-hosts.md)), proved in the Claude app with a runtime test kit (P9) | tester | done; Florin to run TRY-IT |
-| W1.5 | Draft take-off skill v0: one test job (Hertsmere 26/1654/HSE), end to end; W1.10 first ([brief](briefs/W1.5.md)); tester measures blind ([brief](briefs/W1.5-blind.md)) | take-off builder, tester | today, after W1.8 merge |
+| W1.5 | Draft take-off skill v0: one test job (Hertsmere 26/1654/HSE), end to end; W1.10 first ([brief](briefs/W1.5.md)); tester measures blind ([brief](briefs/W1.5-blind.md)) | take-off builder, tester | in progress; blind measurement done |
 | W1.10 | Source tracing in the review file: drawing file, sha256, pages; stricter "scaled" rule ([ADR 0005](../decisions/0005-team-and-review-loop.md) s5) | take-off builder (part 1 of W1.5) | today |
-| W1.12 | Specs sync: code map (index.py, where.py; not committed), C4 workspace.dsl, flow docs, blocking sync gate (hashes, no renderer) ([ADR 0005](../decisions/0005-team-and-review-loop.md) s4) | loop engineer | after W1.8 |
-| W1.13 | Claude review in GitHub on pull requests to main ([ADR 0005](../decisions/0005-team-and-review-loop.md) s3a); needs Florin's secret | loop engineer | after W1.8 |
+| W1.12 | Specs sync: code map (index.py, where.py; not committed), C4 workspace.dsl, flow docs, blocking sync gate (hashes, no renderer) ([ADR 0005](../decisions/0005-team-and-review-loop.md) s4) | loop engineer | after Thursday |
+| W1.13 | Claude review in GitHub on pull requests to main ([ADR 0005](../decisions/0005-team-and-review-loop.md) s3a); needs Florin's secret | loop engineer | after Thursday |
 | W1.11 | NRM 8-word-run hash list from the private copy, for the commit gate (ADR 0005, S8) | loop engineer | after W1.8 |
-| W1.9 | Measurement rules per section, our own words, citing NRM section numbers | rules writer | with W1.5 |
+| W1.9 | Measurement rules per section, our own words, citing NRM section numbers | rules writer | after the first Hertsmere run |
 | W1.6 | Run v0 on five test jobs; list what fails | stream | later |
 
 ## Area 2: the firm's side
