@@ -1,6 +1,7 @@
 # 0007. Evals: the outer loop
 
-Date: 2026-12-01. Status: **proposed**. Asked for by Florin. Built the way planning-harvest does it (Victor).
+Date: 2026-12-01. Status: **proposed, revision 2**. Asked for by Florin. Built the way planning-harvest does it (Victor). Revision 2
+adds the planning-harvest evals team's review (metrics, corrections, release blockers, mistakes to skip).
 
 ## Context
 
@@ -57,6 +58,33 @@ flowchart LR
    and Florin, not an automatic pass; McNemar's exact test per item once n is big enough.
 8. **The real loop:** with the firm's consent, each v1 to v2 difference shows where step 1 was wrong. Those become
    new golden cases. More jobs from the pilot estimator means better tests.
+
+9. **Metrics (step 1), all by code, each with n beside it:**
+   - **Coverage first:** the share of the estimator's line items found, weighted by cost (a missed item hurts
+     more than a rough one).
+   - **Quantity error:** cost-weighted, per line and per section; and a per-line pass or fail within a tolerance
+     per unit, so two runs can be paired (McNemar).
+   - **Spurious lines** (precision).
+   - **Asked versus guessed:** where a dimension is missing, did it ask, or invent one?
+   - **Confidence calibration** per dimension: does "missing" or "partial" really predict bigger error? A
+     reliability table, not one score.
+   - **Run noise:** 2-3 runs of the same job, so a real change can be told from noise.
+   - Code also checks schema, units, arithmetic in "how measured", section sums, and quantities against the
+     dimensions shown. The judge only asks "is the how-measured note honest?", after calibration.
+10. **Corrections as labels.** Each builder change (was, now, why) becomes a candidate label with a fixed reason:
+    missed item, misread dimension, wrong unit, scale, specification assumption, or builder preference. No free
+    text in git. Builder preference is kept apart from errors. Record whether the correction was considered
+    (drawing opened, time spent): quick clicks are weak labels. Labels are promoted into versioned sets; the public
+    jobs stay a frozen benchmark.
+11. **Release blockers:** paired McNemar per line against a pinned baseline, on the benchmark and the holdout; any
+    loss on a small must-not-miss set (structural and high-cost items); schema validity 100%; calibration no worse;
+    source confirmed at or above Florin's floor.
+12. **Mistakes to skip:** holdout misses hidden by default, and the split redrawn if they are seen; the judge made
+    blind (strip job and skill identity first); judge calibration on 30+ items, one plain question each, the
+    context shown, kappa per criterion; scores keyed by full job, run and line id, with failed runs counted, never
+    dropped; values code can derive are never taken from the model's own labels; evals run on their own with a
+    budget, not inside another job; a frozen snapshot freezes inputs only, never derived values; test runs are
+    sandboxed and never write shared data; one source of scores (docs link to it, never copy numbers).
 
 ## Options considered
 
