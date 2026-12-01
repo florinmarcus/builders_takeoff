@@ -231,7 +231,8 @@
             "drawing": "D3",
             "page": 1,
             "how_measured": "11.60 m (girth on external face, not centreline) x 0.60 x 1.00; sizes written on D3",
-            "basis": "dimensioned"
+            "basis": "dimensioned",
+            "also": [{"drawing": "D1", "page": 1}]
           },
           "nrm1_code": "1.1",
           "origin": "step1",
@@ -381,7 +382,8 @@
             "drawing": "D1",
             "page": 1,
             "how_measured": "11.60 x 2.70 = 31.32, less openings 5.04 + 1.26 = 25.02",
-            "basis": "dimensioned"
+            "basis": "dimensioned",
+            "also": [{"drawing": "D2", "page": 1}]
           },
           "nrm1_code": "2.5",
           "origin": "step1",

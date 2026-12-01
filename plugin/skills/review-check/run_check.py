@@ -3,7 +3,7 @@
   python run_check.py            # the bundled example (a made-up rear extension)
   python run_check.py FOLDER     # a folder of review.v1.json, review.v2.json, ... (or NAME.v1.json, NAME.v2.json)
   python run_check.py FOLDER --views   # check, then write review.md and review.csv of the latest version into FOLDER
-  python run_check.py --sync     # (in the repo only) refresh the bundled copies from takeoff/ and examples/
+  python run_check.py --sync     # (in the repo only) refresh the bundled copies in every skill that carries one
 
 Prints 'ok', or one problem per line. Exit code 0 for ok, 1 for problems.
 
@@ -29,17 +29,29 @@ EXAMPLES = {"rear-extension.v1.json": "review.v1.json", "rear-extension.v2.json"
 OTHER_NAME = re.compile(r"^[A-Za-z0-9_-]+\.v(\d+)\.json$")
 
 
+# Skill folders that carry their own copy of the core, so each runs when uploaded alone (W1.19).
+BUNDLES = {"review-check": {"example": True, "runner": False},
+           "draft-takeoff": {"example": True, "runner": True},
+           "review-takeoff": {"example": False, "runner": False}}
+
+
 def sync() -> int:
     root = HERE.parents[2]
     if not (root / "takeoff" / "review.py").exists():
         print("--sync works only inside the builders-takeoff repo", file=sys.stderr)
         return 1
-    for rel in COPIES:
-        (HERE / rel).parent.mkdir(exist_ok=True)
-        shutil.copyfile(root / rel, HERE / rel)
-    (HERE / "example").mkdir(exist_ok=True)
-    for kit_name, name in EXAMPLES.items():
-        shutil.copyfile(root / "examples" / "rear-extension" / name, HERE / "example" / kit_name)
+    skills = root / "plugin" / "skills"
+    for name, opts in BUNDLES.items():
+        target = skills / name
+        for rel in COPIES:
+            (target / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(root / rel, target / rel)
+        if opts["example"]:
+            (target / "example").mkdir(exist_ok=True)
+            for kit_name, name_in_repo in EXAMPLES.items():
+                shutil.copyfile(root / "examples" / "rear-extension" / name_in_repo, target / "example" / kit_name)
+        if opts["runner"]:
+            shutil.copyfile(skills / "review-check" / "run_check.py", target / "run_check.py")
     print("synced")
     return 0
 

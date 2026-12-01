@@ -115,7 +115,18 @@ CASES = [
     ("drawing sha256 missing", 1, _del(lambda d: (d["header"]["drawings"][0], "sha256")), True, "sha256"),
     ("drawing pages 0", 1, _set(lambda d: (d["header"]["drawings"][0], "pages"), 0), True, "pages"),
     ("drawing pages missing", 1, _del(lambda d: (d["header"]["drawings"][0], "pages")), True, "pages"),
+    ("also source without a page", 1, _set(lambda d: (_line(d, "5.1")["source"], "also"), [{"drawing": "D2"}]),
+     True, "page"),
+    ("also source, bad drawing id", 1,
+     _set(lambda d: (_line(d, "5.1")["source"], "also"), [{"drawing": "X2", "page": 1}]), True, "drawing"),
+    ("also empty", 1, _set(lambda d: (_line(d, "5.1")["source"], "also"), []), True, "also"),
     # the schema accepts these; the rules in plain code catch them
+    ("also source not in header", 1,
+     _set(lambda d: (_line(d, "5.1")["source"], "also"), [{"drawing": "D9", "page": 1}]), False,
+     "also source 1: drawing D9 is not in the header"),
+    ("also source page beyond pages", 1,
+     _set(lambda d: (_line(d, "5.1")["source"], "also"), [{"drawing": "D2", "page": 3}]), False,
+     "also source 1: page 3 is not in D2"),
     ("page beyond the drawing's pages", 1, _set(lambda d: (_line(d, "5.1")["source"], "page"), 2), False,
      "page 2 is not in D1"),
     ("scaled from a no-scale drawing", 1, _scaled_from("no_scale"), False, "marked no scale"),
@@ -241,6 +252,56 @@ KIT_COPIES = {
 def test_kit_copy_matches_the_core(kit_path):
     assert (KIT / kit_path).read_bytes() == KIT_COPIES[kit_path].read_bytes(), \
         f"run: python {KIT.relative_to(ROOT)}/run_check.py --sync"
+
+
+# W1.19: every skill that runs the core carries its own copy, so it runs when uploaded alone.
+SKILLS = ROOT / "plugin" / "skills"
+CORE = [k for k in KIT_COPIES if k.startswith("takeoff/")]
+BUNDLED = ([("draft-takeoff", k) for k in KIT_COPIES] + [("draft-takeoff", "run_check.py")]
+           + [("review-takeoff", k) for k in CORE])
+
+
+@pytest.mark.parametrize("skill,path", BUNDLED, ids=[f"{s}/{p}" for s, p in BUNDLED])
+def test_bundled_copy_matches(skill, path):
+    source = KIT / "run_check.py" if path == "run_check.py" else KIT_COPIES[path]
+    assert (SKILLS / skill / path).read_bytes() == source.read_bytes(), \
+        f"run: python {KIT.relative_to(ROOT)}/run_check.py --sync"
+
+
+def test_every_skill_with_a_script_is_bundled():
+    from importlib.util import spec_from_file_location, module_from_spec
+    spec = spec_from_file_location("run_check", KIT / "run_check.py")
+    mod = module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    with_scripts = {p.parent.name for p in SKILLS.glob("*/*.py")}
+    assert with_scripts <= set(mod.BUNDLES), with_scripts - set(mod.BUNDLES)
+
+
+def _alone(skill, tmp_path):
+    """A copy of one skill folder, with nothing else of the plugin or the repo beside it."""
+    dest = tmp_path / "upload" / skill
+    shutil.copytree(SKILLS / skill, dest, ignore=shutil.ignore_patterns("__pycache__"))
+    return dest
+
+
+@pytest.mark.parametrize("skill", ["review-check", "draft-takeoff"])
+def test_skill_runs_alone_on_its_example(skill, tmp_path):
+    dest = _alone(skill, tmp_path)
+    out = subprocess.run([sys.executable, "-I", "-S", str(dest / "run_check.py")],
+                         capture_output=True, text=True, cwd=tmp_path)
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert out.stdout.strip().splitlines()[-1] == "ok"
+
+
+def test_review_takeoff_runs_alone_on_the_example(tmp_path):
+    dest = _alone("review-takeoff", tmp_path)
+    job = tmp_path / "job"
+    job.mkdir()
+    shutil.copy(EX / "review.v1.json", job)
+    out = subprocess.run([sys.executable, "-I", "-S", str(dest / "save_answers.py"), str(job)],
+                         capture_output=True, text=True, cwd=tmp_path)
+    assert out.returncode == 0, out.stdout + out.stderr
+    assert out.stdout.startswith("ok. ")
 
 
 def test_kit_skill_front_matter():

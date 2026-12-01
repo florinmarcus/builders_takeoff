@@ -40,10 +40,16 @@ def test_names_every_step1_basis_and_unit():
 
 
 def test_points_at_the_kit_that_exists():
-    for rel in re.findall(r"python (\.\./\S+\.py)", TEXT):
-        assert (SKILL_DIR / rel).resolve().is_file(), rel
+    for rel in re.findall(r"python (\S+\.py)", TEXT):
+        assert (SKILL_DIR / rel).is_file(), rel
+    assert "../" not in TEXT, "the skill must run when uploaded alone (W1.19)"
     assert "--views" in TEXT
-    assert (SKILL_DIR / "../review-check/example").resolve().is_dir()
+    assert (SKILL_DIR / "example").is_dir()
+
+
+def test_w119_rules_are_in_the_skill():
+    assert '"also"' in TEXT and "cite every drawing" in TEXT.lower()
+    assert "two drawings show the same thing differently" in TEXT.lower()
 
 
 def test_core_rules_are_in_the_skill():

@@ -164,6 +164,15 @@ def _line_problems(line: dict, n: int, sec_id: str, v: int, drawings: dict, q_li
     drawing = drawings.get(src.get("drawing"))
     if drawing and "page" in src and src["page"] > drawing["pages"]:
         out.append(f"{where}: page {src['page']} is not in {src['drawing']}, which has {drawing['pages']} page(s)")
+    for k, extra in enumerate(src.get("also", []), start=1):
+        other = drawings.get(extra["drawing"])
+        if other is None:
+            out.append(f"{where}: also source {k}: drawing {extra['drawing']} is not in the header")
+        elif extra["page"] > other["pages"]:
+            out.append(f"{where}: also source {k}: page {extra['page']} is not in {extra['drawing']}, "
+                       f"which has {other['pages']} page(s)")
+    if "also" in src and "drawing" not in src:
+        out.append(f"{where}: also sources need a main drawing and page first")
     if basis == "scaled" and drawing and drawing["scale_check"]["status"] in NO_SCALE:
         out.append(f"{where}: scaled from {src['drawing']}, which is marked "
                    f"{drawing['scale_check']['status'].replace('_', ' ')}; use basis assumed with a question")

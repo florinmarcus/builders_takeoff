@@ -152,6 +152,37 @@ def test_never_scaled_from_a_no_scale_drawing(v1, status):
     assert validate(bad) == []
 
 
+def test_a_line_can_cite_more_than_one_drawing(v1):
+    """W1.19: 'also' names other drawings a line's figures come from, each checked like the main one."""
+    assert line(v1, "5.1")["source"]["also"] == [{"drawing": "D2", "page": 1}]
+    assert validate(v1) == []
+    bad = copy.deepcopy(v1)
+    line(bad, "5.1")["source"]["also"].append({"drawing": "D9", "page": 1})
+    assert has(validate(bad), "line 5.1: also source 2: drawing D9 is not in the header")
+    bad = copy.deepcopy(v1)
+    line(bad, "5.1")["source"]["also"][0]["page"] = 2
+    assert has(validate(bad), "line 5.1: also source 1: page 2 is not in D2, which has 1 page(s)")
+
+
+def test_also_needs_a_main_drawing(v1):
+    bad = copy.deepcopy(v1)
+    line(bad, "15.1")["source"]["also"] = [{"drawing": "D1", "page": 1}]       # a provisional sum, no drawing
+    assert has(validate(bad), "also sources need a main drawing")
+
+
+def test_old_files_without_also_stay_valid(v1):
+    old = copy.deepcopy(v1)
+    for sec in old["sections"]:
+        for ln in sec["lines"]:
+            ln["source"].pop("also", None)
+    assert validate(old) == []
+
+
+def test_views_show_every_cited_drawing(v1):
+    md, out = to_markdown(v1), to_csv(v1)
+    assert "EX-101 rev B, p1; EX-201 rev B, p1" in md and "EX-101 rev B, p1; EX-201 rev B, p1" in out
+
+
 def test_drawings_carry_file_hash_and_pages(v1):
     for d in v1["header"]["drawings"]:
         assert d["file"] and len(d["sha256"]) == 64 and d["pages"] >= 1

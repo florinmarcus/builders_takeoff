@@ -1,0 +1,117 @@
+{
+  "tree": "7017fdc84cc7e27d54f4bc0c0a117e43ed8a63cf",
+  "head": "ff8f0219e516a9c4261572144c8c2aa781a72801",
+  "base": "b4c2c254e20d6dcd6fe11bfc2505f45a6a94c5ec",
+  "branch": "claude/builder-w1.19",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T17:26:12Z",
+  "verdict": "ship",
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "takeoff/review.py",
+        "takeoff/review.schema.v0.json",
+        "takeoff/views.py",
+        "tests/test_draft_takeoff.py",
+        "tests/test_review.py",
+        "tests/test_review_stdlib.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.7,
+      "tokens": {
+        "input": 56733,
+        "output": 717
+      },
+      "cost_usd": 0.05722
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft-takeoff.md",
+        "architecture/design/review-file.md",
+        "examples/rear-extension/review.csv",
+        "examples/rear-extension/review.md",
+        "examples/rear-extension/review.v1.json",
+        "examples/rear-extension/review.v2.json",
+        "plugin/README.md",
+        "plugin/skills/draft-takeoff/SKILL.md",
+        "plugin/skills/draft-takeoff/example/rear-extension.v1.json",
+        "plugin/skills/draft-takeoff/example/rear-extension.v2.json",
+        "plugin/skills/draft-takeoff/run_check.py",
+        "plugin/skills/draft-takeoff/takeoff/__init__.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.8,
+      "tokens": {
+        "input": 88169,
+        "output": 881
+      },
+      "cost_usd": 0.16475
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "plugin/skills/draft-takeoff/takeoff/review.py",
+        "plugin/skills/draft-takeoff/takeoff/review.schema.v0.json",
+        "plugin/skills/draft-takeoff/takeoff/schema.py",
+        "plugin/skills/draft-takeoff/takeoff/step2.py",
+        "plugin/skills/draft-takeoff/takeoff/views.py",
+        "plugin/skills/review-check/example/rear-extension.v1.json",
+        "plugin/skills/review-check/example/rear-extension.v2.json",
+        "plugin/skills/review-check/run_check.py",
+        "plugin/skills/review-check/takeoff/review.py",
+        "plugin/skills/review-check/takeoff/review.schema.v0.json",
+        "plugin/skills/review-check/takeoff/views.py",
+        "plugin/skills/review-takeoff/save_answers.py",
+        "plugin/skills/review-takeoff/takeoff/__init__.py",
+        "plugin/skills/review-takeoff/takeoff/review.py",
+        "plugin/skills/review-takeoff/takeoff/review.schema.v0.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.6,
+      "tokens": {
+        "input": 138084,
+        "output": 1225
+      },
+      "cost_usd": 0.19225
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "plugin/skills/review-takeoff/takeoff/schema.py",
+        "plugin/skills/review-takeoff/takeoff/step2.py",
+        "plugin/skills/review-takeoff/takeoff/views.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.4,
+      "tokens": {
+        "input": 114257,
+        "output": 1580
+      },
+      "cost_usd": 0.0952
+    }
+  ],
+  "seconds": 52.6,
+  "tokens": {
+    "input": 397243,
+    "output": 4403
+  },
+  "cost_usd": 0.50943
+}

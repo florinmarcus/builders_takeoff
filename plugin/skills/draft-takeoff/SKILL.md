@@ -38,20 +38,26 @@ Design: `architecture/design/draft-takeoff.md` in the builders-takeoff repo. Fil
    - `assumed`: a guess. It must have a question on that line.
    - `provisional`: a provisional sum. No drawing needed.
    Say what you measured to (outer face, centre line, gross or net) and what you did not deduct, and why.
+   **Cite every drawing a figure comes from.** The main `drawing` and `page` are the one you measured from; list
+   the others in `also`, for example a girth from the plan and a height from the elevation:
+   `"also": [{"drawing": "D2", "page": 1}]`.
    Optional: an NRM 1 element code (`nrm1_code`), hidden from the builder.
 5. **Turn every gap into a question**: missing scale, missing dimension, missing specification, drawings that
-   disagree. One question per guessed line (with `line_ref`). A section that applies but has nothing to measure
+   disagree. **When two drawings show the same thing differently**, even by eye on a do-not-scale sheet (a door
+   wider on the elevation than on the plan), rate that section's consistency `partial` or `missing` and ask a
+   question naming both drawings. Never use the scaled figure as a quantity. One question per guessed line (with
+   `line_ref`). A section that applies but has nothing to measure
    gets a section question and no lines.
 6. **Rate confidence** for every section that applies, on four dimensions, each `good`, `partial` or `missing`
    with a short reason: drawings (are the right ones there?), dimensions (written, scaled or absent?),
    specification (stated or assumed?), consistency (do plans, elevations and sections agree?). No percentages.
 7. **Write `review.v1.json`**: `schema` `review.v0`, `version` 1, `saved_at` today, `made_by` `step1`, a
    header (job id, short title, planning reference, drawings), the 15 sections and the questions. Every line has
-   `origin` `step1`, `added_in_version` 1 and `changes` `[]`. Example: `../review-check/example/`.
+   `origin` `step1`, `added_in_version` 1 and `changes` `[]`. Example: `example/` in this skill's folder.
 8. **Run the check** and fix every problem it lists, until it prints `ok`:
-   `python ../review-check/run_check.py JOB_FOLDER`
+   `python run_check.py JOB_FOLDER` (from this skill's folder; it carries its own copy of the check)
    Never change the check to make a file pass.
-9. **Make the views**: `python ../review-check/run_check.py JOB_FOLDER --views` writes `review.md` (for reading)
+9. **Make the views**: `python run_check.py JOB_FOLDER --views` writes `review.md` (for reading)
    and `review.csv` (for pricing, rate column blank) next to the JSON.
 10. **Tell the user**: the three files and where they are saved, the line counts by basis, and the open
     questions. Say plainly that it is a draft for the estimator to check.
