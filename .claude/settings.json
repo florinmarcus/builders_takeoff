@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/gates.py\" session-start",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/gates.py\" session-start || exit 2",
             "timeout": 30
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/gates.py\" hook",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/gates.py\" hook || exit 2",
             "timeout": 600
           }
         ]

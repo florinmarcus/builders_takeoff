@@ -289,12 +289,16 @@ def test_push_uses_by_hand_review_of_same_tree(repo, monkeypatch):
     monkeypatch.setattr(gates, "run_review", fake_review(["ship"], calls))
     monkeypatch.setattr(gates, "run_pytest", lambda cwd, timeout: ran.append(1))
     change(repo)
-    rec = fake_review(["ship"])(repo, "claude/builder-w1.5", "HEAD~1", 10)
+    base = review.default_base(repo, "claude/builder-w1.5")
+    rec = fake_review(["ship"])(repo, "claude/builder-w1.5", base, 10)
+    rec.update(base=base, model=review.planned_models(repo, base))
     review.save_cached(repo, rec)
     assert push(repo) == [] and calls == [] and ran == [1]                  # pytest still runs; no second review
     assert gates.record_for(review.review_tree(repo))["verdict"] == "ship"
     change(repo, text="x = 9\n")
-    review.save_cached(repo, fake_review(["fix first"])(repo, "claude/builder-w1.5", "HEAD~1", 10))
+    rec = fake_review(["fix first"])(repo, "claude/builder-w1.5", base, 10)
+    rec.update(base=base, model=review.planned_models(repo, base))
+    review.save_cached(repo, rec)
     assert "fix first" in push(repo)[0] and calls == []
     assert gates.record_for(review.review_tree(repo))["verdict"] == "fix first"   # it counts toward the cap
 
@@ -435,3 +439,145 @@ def test_commit_gate_blocks_record_and_gate_edits(repo, monkeypatch):
     (repo / "reviews").mkdir()
     (repo / "reviews" / "x.json").write_text("{}")
     assert any("reviews/" in p for p in gates.files_check(staged_only=False))
+
+
+# ---------- principal engineer's review 1 of W1.8 ----------
+
+def test_stop_never_loops(repo, monkeypatch):
+    def boom(st):
+        raise RuntimeError("kaput")
+    monkeypatch.setattr(gates, "stop_reasons", boom)
+    assert gates.stop(json.dumps({"session_id": "s2", "stop_hook_active": True})) == 0
+    assert gates.stop(json.dumps({"session_id": "s2"})) == 0                    # a crash ends the turn
+    assert "crashed" in (repo / ".git" / "bt-loop.log").read_text()
+    monkeypatch.setattr(gates, "stop_reasons", lambda st: ["unpushed"])
+    assert gates.stop(json.dumps({"session_id": "s3"})) == 2
+    assert gates.stop(json.dumps({"session_id": "s3", "stop_hook_active": True})) == 0
+    assert "left unreviewed" in (repo / ".git" / "bt-loop.log").read_text()
+
+
+@pytest.mark.parametrize("branch", [review.INTEGRATION_BRANCH, "main"])
+def test_cap_not_on_integration_or_main(repo, monkeypatch, branch):
+    monkeypatch.setattr(gates, "run_review", fake_review(["fix first"] * 3))
+    g(repo, "checkout", "-q", "-B", branch)
+    for i in range(3):
+        change(repo, text=f"x = {10 + i}\n", msg="Merge branch x")
+        out = push(repo)[0]
+        assert "fix first" in out and "BLOCKED" not in out
+
+
+def test_settings_map_crash_to_exit_2():
+    s = json.loads((ROOT / ".claude" / "settings.json").read_text())["hooks"]
+    for event in ("PreToolUse", "SessionStart"):
+        assert s[event][0]["hooks"][0]["command"].endswith("|| exit 2"), event
+    r = subprocess.run(["bash", "-c", f"{sys.executable} -c 'import nosuchmodule' || exit 2"])
+    assert r.returncode == 2
+
+
+def test_parser_crash_leaves_edit_open_on_gates_branch(monkeypatch):
+    def boom(cmd, _depth=0):
+        raise RuntimeError("parser bug")
+    monkeypatch.setattr(gates, "find_calls", boom)
+    monkeypatch.setattr(gates, "current_branch", lambda: "claude/gates-fix-w1.8")
+    assert gates.hook(json.dumps({"tool_name": "Edit", "tool_input": {"file_path": "tools/gates.py"}})) == 0
+    with pytest.raises(RuntimeError):
+        gates.hook(json.dumps({"tool_name": "Bash", "tool_input": {"command": "ls"}}))  # cli() turns this into 2
+
+
+def test_cached_review_must_match_base_and_model(repo, monkeypatch):
+    calls = []
+    monkeypatch.setattr(gates, "run_review", fake_review(["ship", "ship"], calls))
+    change(repo)
+    base = review.default_base(repo, "claude/builder-w1.5")
+    rec = fake_review(["ship"])(repo, "claude/builder-w1.5", base, 10)
+    rec.update(base="0" * 40, model=review.planned_models(repo, base))
+    review.save_cached(repo, rec)
+    assert push(repo) == [] and calls == ["ship"]                               # wrong base: reviewed again
+    change(repo, text="x = 7\n")
+    rec = fake_review(["ship"])(repo, "claude/builder-w1.5", base, 10)
+    rec.update(base=base, model=["haiku-but-wrong"])
+    review.save_cached(repo, rec)
+    assert push(repo) == [] and calls == ["ship", "ship"]                       # wrong model: reviewed again
+
+
+def test_gate_state_not_writable(monkeypatch):
+    monkeypatch.setattr(gates, "current_branch", lambda: "claude/gates-w1.8")
+    assert gates.hook(json.dumps({"tool_name": "Write", "tool_input": {
+        "file_path": str(ROOT / ".git" / "bt-reviews" / "abc.json")}})) == 2
+    assert hook("echo '{}' > .git/bt-reviews/abc.json") == 2
+    assert hook("rm .git/bt-session-x") == 2
+
+
+def principal_repo(repo, line_for):
+    """A gates branch changing tools/gates.py, merged into the integration branch with a Principal-Review line."""
+    base = g(repo, "rev-parse", "HEAD")
+    g(repo, "checkout", "-q", "-b", "claude/gates-w9.9")
+    (repo / "tools").mkdir(exist_ok=True)
+    change(repo, name="tools/gates.py", text="# v2\n", msg="W9.9: gate change")
+    gates_head = g(repo, "rev-parse", "HEAD")
+    g(repo, "update-ref", "refs/remotes/origin/claude/gates-w9.9", "HEAD")
+    g(repo, "checkout", "-q", "-b", review.INTEGRATION_BRANCH, base)
+    (repo / "b.py").write_text("y = 1\n")
+    g(repo, "add", "-A")
+    g(repo, "commit", "-q", "-m", "W1.5: other work")
+    g(repo, "merge", "-q", "--no-ff", "claude/gates-w9.9", "-m", f"Merge gates\n\n{line_for(gates_head)}")
+    rec = {"tree": review.review_tree(repo), "branch": review.INTEGRATION_BRANCH, "verdict": "ship", "findings": []}
+    gates.commit_record(rec, review.INTEGRATION_BRANCH)
+    return base, gates_head
+
+
+@pytest.mark.parametrize("line,ok", [(lambda h: f"Principal-Review: ship {h}", 0),
+                                     (lambda h: f"Principal-Review: ship {h[:9]}", 0),
+                                     (lambda h: "Principal-Review: ship", 1),
+                                     (lambda h: "Principal-Review: ship 0000000", 1)])
+def test_principal_review_line(repo, capsys, line, ok):
+    base, _ = principal_repo(repo, line)
+    assert gates.ci(f"{base}..HEAD", review.INTEGRATION_BRANCH) == ok
+    capsys.readouterr()
+
+
+def test_principal_review_line_ignored_on_gates_branch(repo, capsys):
+    base = g(repo, "rev-parse", "HEAD")
+    g(repo, "checkout", "-q", "-b", "claude/gates-w9.9")
+    (repo / "tools").mkdir(exist_ok=True)
+    change(repo, name="tools/gates.py", text="# v2\n", msg="W9.9: gate change")
+    h1 = g(repo, "rev-parse", "HEAD")
+    g(repo, "checkout", "-q", "-b", "side", base)
+    change(repo, name="c.py", text="z = 1\n", msg="W9.9: side")
+    g(repo, "checkout", "-q", "claude/gates-w9.9")
+    g(repo, "merge", "-q", "--no-ff", "side", "-m", f"Merge side\n\nPrincipal-Review: ship {h1}")
+    g(repo, "update-ref", "refs/remotes/origin/claude/gates-w9.9", "HEAD")
+    assert gates.principal_reviewed_heads(g(repo, "rev-list", f"{base}..HEAD").split()) == []
+    capsys.readouterr()
+
+
+def test_later_gates_commit_needs_new_review(repo, capsys):
+    base, gates_head = principal_repo(repo, lambda h: f"Principal-Review: ship {h}")
+    g(repo, "checkout", "-q", "claude/gates-w9.9")
+    change(repo, name="tools/gates.py", text="# v3\n", msg="W9.9: later change")
+    g(repo, "update-ref", "refs/remotes/origin/claude/gates-w9.9", "HEAD")
+    g(repo, "checkout", "-q", review.INTEGRATION_BRANCH)
+    g(repo, "merge", "-q", "--no-ff", "claude/gates-w9.9", "-m", f"Merge again\n\nPrincipal-Review: ship {gates_head}")
+    rec = {"tree": review.review_tree(repo), "branch": review.INTEGRATION_BRANCH, "verdict": "ship", "findings": []}
+    gates.commit_record(rec, review.INTEGRATION_BRANCH)
+    assert gates.ci(f"{base}..HEAD", review.INTEGRATION_BRANCH) == 1
+    assert "Principal-Review" in capsys.readouterr().err
+
+
+def test_evil_merge_changing_gate_file_fails(repo, capsys):
+    base = g(repo, "rev-parse", "HEAD")
+    g(repo, "checkout", "-q", "-b", "claude/gates-w9.9")
+    (repo / "tools").mkdir(exist_ok=True)
+    change(repo, name="tools/gates.py", text="# v2\n", msg="W9.9: gate change")
+    head = g(repo, "rev-parse", "HEAD")
+    g(repo, "update-ref", "refs/remotes/origin/claude/gates-w9.9", "HEAD")
+    g(repo, "checkout", "-q", "-b", review.INTEGRATION_BRANCH, base)
+    change(repo, name="b.py", text="y = 1\n", msg="W1.5: other work")
+    g(repo, "merge", "-q", "--no-ff", "--no-commit", "claude/gates-w9.9")
+    (repo / "tools" / "gates.py").write_text("# changed inside the merge\n")
+    g(repo, "add", "-A")
+    g(repo, "commit", "-q", "-m", f"Merge gates\n\nPrincipal-Review: ship {head}")
+    rec = {"tree": review.review_tree(repo), "branch": review.INTEGRATION_BRANCH, "verdict": "ship", "findings": []}
+    gates.commit_record(rec, review.INTEGRATION_BRANCH)
+    assert gates.ci(f"{base}..HEAD", review.INTEGRATION_BRANCH) == 1
+    capsys.readouterr()

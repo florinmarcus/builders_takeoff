@@ -223,6 +223,16 @@ def brief_for(repo: Path, branch: str) -> str | None:
     return None
 
 
+def planned_models(repo: Path, base: str, model: str | None = None) -> list[str]:
+    """The models run() would use for base..HEAD, without calling one. Empty when the review is skipped."""
+    models: set[str] = set()
+    for rubric, files in plan(changed_files(repo, base)).items():
+        per_file = [(f, git(repo, "diff", "--no-renames", base, "HEAD", "--", f)) for f in files]
+        for chunk in split(per_file):
+            models.add(pick_model(rubric, [f for f, _ in chunk], len("".join(d for _, d in chunk).encode()), model))
+    return sorted(models)
+
+
 def run(repo: Path, branch: str, base: str | None = None, model: str | None = None,
         runner: Runner = call_claude, time_limit: float = TIME_LIMIT, cost_cap: float = COST_CAP) -> dict:
     start = time.monotonic()

@@ -20,10 +20,12 @@ What blocks (exit 2, reason on stderr):
               force); a branch refused by the failed-review cap; any pushed commit failing the commit checks;
               pytest failing in a git worktree at HEAD (300 s); tools/review.py not giving "ship" (240 s).
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
+              The cap does not apply on the integration branch or main.
   git notes   any write (records are committed files, reviews/<tree>.json: the git proxy refuses notes refs).
   plumbing    git commit-tree, update-ref, filter-branch, fast-import, replace: reserved for the gates.
   gate files  Edit, Write or a Bash write to .claude/settings*.json, tools/gates.py, tools/review.py or
-              tools/review/, unless the branch is claude/gates-*. reviews/ is written only by the gates.
+              tools/review/, unless the branch is claude/gates-*. reviews/ and .git/bt-* are written only by
+              the gates.
   gh api      writes to contents, git/refs, merges or pulls/*/merge; gh pr merge.
 
 Blocked files (the one list; architecture/design/loop.md must agree, tests/test_gates.py checks):
@@ -644,7 +646,11 @@ def records_in(commit: str) -> list[dict]:
 
 
 def cap_problem(branch: str) -> str | None:
-    """Two 'fix first' verdicts in a row on this branch refuse the next push."""
+    """Two 'fix first' verdicts in a row on this branch refuse the next push. Not on the integration branch or
+    main: there 'fix first' blocks that push only, or two bad merges would lock the branch for good."""
+    import review
+    if branch in (review.INTEGRATION_BRANCH, "main"):
+        return None
     recs = sorted((r for r in records_in("HEAD") if r.get("branch") == branch and r.get("verdict") != "skipped"),
                   key=lambda r: r.get("created", ""))
     tail = []
@@ -759,14 +765,16 @@ def run_review(cwd: Path, branch: str, base: str, timeout: float) -> dict:
     return rec
 
 
-def load_cached(tree: str) -> dict | None:
-    """A record review.py saved in .git/bt-reviews/ for this tree: ship, skipped or fix first only."""
+def load_cached(tree: str, base: str, models: list[str]) -> dict | None:
+    """A record review.py saved in .git/bt-reviews/: same tree, same base, the models the rule picks; ship,
+    skipped or fix first only. Anything else: the push gate runs the review itself."""
     p = git_dir() / "bt-reviews" / f"{tree}.json"
     try:
         rec = json.loads(p.read_text())
     except (OSError, json.JSONDecodeError):
         return None
-    ok = isinstance(rec, dict) and rec.get("tree") == tree and rec.get("verdict") in ("ship", "skipped", "fix first")
+    ok = (isinstance(rec, dict) and rec.get("tree") == tree and rec.get("base") == base
+          and sorted(rec.get("model") or []) == sorted(models) and rec.get("verdict") in ("ship", "skipped", "fix first"))
     return rec if ok else None
 
 
@@ -795,7 +803,7 @@ def push_gate(call: Call, t0: float) -> list[str]:
             return []
         if rec.get("verdict") == "fix first":
             return [f"review said 'fix first' for this tree. Fix these, commit, push again:\n{findings_text(rec)}"]
-    cached = load_cached(tree)                          # a by-hand tools/review.py run of this same tree
+    cached = load_cached(tree, base, review.planned_models(ROOT, base))   # a by-hand run: same tree, base, model
     if cached is not None and cached.get("verdict") == "fix first":
         commit_record(cached, branch)
         return [f"review said 'fix first' for this tree. Fix these, commit, push again:\n{findings_text(cached)}"]
@@ -896,6 +904,8 @@ def protected_problem(paths: list[str], branch: str, what: str) -> str | None:
         r = _rel(p)
         if r.startswith(RECORDS) or r.rstrip("/") == "reviews":
             return f"{what} {r}: reviews/ is written only by the push gate"
+        if r.startswith(".git/bt-") or "/.git/bt-" in r:
+            return f"{what} {r}: the gates' own state (.git/bt-*) is written only by the gates"
         if (is_gate_path(r) or r.rstrip("/") == "tools/review") and not is_gates_branch(branch):
             return f"{what} {r}: gate files change only on a {GATES_BRANCH}* branch (you are on {branch})"
     return None
@@ -1074,6 +1084,19 @@ def stop_reasons(st: dict) -> list[str]:
 
 
 def stop(stdin: str) -> int:
+    """Stop hook. Never loops for ever: a crash, or a second try in a row (stop_hook_active), ends the turn."""
+    try:
+        return _stop(stdin)
+    except Exception as e:
+        try:
+            _log(f"stop: crashed, turn ends, left unreviewed: {type(e).__name__}: {e}")
+        except Exception:
+            pass
+        print(f"tools/gates.py stop crashed, so the turn ends: {type(e).__name__}: {e}", file=sys.stderr)
+        return 0
+
+
+def _stop(stdin: str) -> int:
     try:
         data = json.loads(stdin)
         if not isinstance(data, dict):
@@ -1084,6 +1107,11 @@ def stop(stdin: str) -> int:
     st = _load_state(sid)
     if data is None:
         reasons = ["bad Stop hook input: the gate fails closed"]
+    elif data.get("stop_hook_active") is True:
+        _log(f"stop {sid}: stop_hook_active, turn ends, left unreviewed")
+        st["stop_blocks"] = 0
+        _save_state(sid, st)
+        return 0
     elif "BLOCKED:" in _last_assistant_text(data.get("transcript_path")):
         _log(f"stop {sid}: worker wrote BLOCKED, turn ends")
         st["stop_blocks"] = 0
@@ -1112,6 +1140,36 @@ def stop(stdin: str) -> int:
 # ---------- CI ----------
 
 ZERO = "0" * 40
+PRINCIPAL_RE = re.compile(r"(?m)^Principal-Review: ship ([0-9a-f]{7,40})\s*$")
+
+
+def is_ancestor(a: str, b: str) -> bool:
+    return subprocess.run(["git", "merge-base", "--is-ancestor", a, b], cwd=ROOT, timeout=60).returncode == 0
+
+
+def clean_reviewed_merge(c: str, reviewed: list[str]) -> bool:
+    """A merge of a reviewed gates head whose gate files are exactly the reviewed ones (no change in the merge)."""
+    parents = _git("log", "-1", "--format=%P", c).split()
+    if len(parents) < 2 or parents[1] not in reviewed:
+        return False
+    changed = [p for p in _git("diff", "--name-only", "--no-renames", parents[0], c).splitlines() if is_gate_path(p)]
+    return all(_git("rev-parse", f"{c}:{p}") == _git("rev-parse", f"{parents[1]}:{p}") for p in changed)
+
+
+def principal_reviewed_heads(commits: list[str]) -> list[str]:
+    """Second parents of merge commits that carry 'Principal-Review: ship <that parent>'. The line counts only in a
+    merge commit that is not itself on a claude/gates-* branch."""
+    heads = []
+    for c in commits:
+        parents = _git("log", "-1", "--format=%P", c).split()
+        if len(parents) < 2:
+            continue
+        if _git("branch", "-r", "--contains", c, "--list", f"origin/{GATES_BRANCH}*").strip():
+            continue
+        for m in PRINCIPAL_RE.finditer(_git("log", "-1", "--format=%B", c)):
+            if parents[1].startswith(m.group(1)):
+                heads.append(parents[1])
+    return heads
 
 
 def ci(rng: str, branch: str) -> int:
@@ -1138,13 +1196,12 @@ def ci(rng: str, branch: str) -> int:
         if gate_off:
             gate_commits.append((c, gate_off))
     if gate_commits:
-        msgs = "\n".join(_git("log", "-1", "--format=%B", c) for c in commits)
-        noted = re.search(r"(?m)^Principal-Review: ship\s*$", msgs) is not None
+        reviewed = principal_reviewed_heads(commits)
         for c, probs in gate_commits:
             on_gates = _git("branch", "-r", "--contains", c, "--list", f"origin/{GATES_BRANCH}*").strip()
-            if not (on_gates and noted):
-                problems += [p + " (needs its commits on a claude/gates-* branch and 'Principal-Review: ship' "
-                             "in a commit message)" for p in probs]
+            if not ((on_gates and any(is_ancestor(c, h) for h in reviewed)) or clean_reviewed_merge(c, reviewed)):
+                problems += [p + " (needs a merge commit with 'Principal-Review: ship <sha>', <sha> its second "
+                             "parent, the reviewed claude/gates-* head that holds this commit)" for p in probs]
     if branch != "main":
         tree = review.review_tree(ROOT, head)
         rec = record_for(tree, head)
