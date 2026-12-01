@@ -123,6 +123,8 @@ def answer(doc: dict, question_id: str, text: str) -> dict:
 def add_line(doc: dict, section_id: str, description: str, quantity: float, unit: str, how_measured: str,
              drawing: str | None = None, page: int | None = None) -> dict:
     """A new line the builder adds, at the end of its section, basis `builder`. Returns the line."""
+    if page is not None and drawing is None:
+        raise Step2Error("a page needs its drawing; give the drawing too, or leave the page out")
     n, sec = _section(doc, section_id)
     if sec["status"] != "applies":
         raise Step2Error(f"section {section_id} is not applicable; a builder line cannot go there in v0")
