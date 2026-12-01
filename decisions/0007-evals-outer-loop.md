@@ -2,6 +2,7 @@
 
 Date: 2026-12-01. Status: **proposed, revision 3**. Asked for by Florin. Built the way planning-harvest does it (Victor). Revision 2
 adds the planning-harvest evals team's review (metrics, corrections, release blockers, mistakes to skip).
+Revision 3: until discovery, no baseline, regression or McNemar (item 13); no tracking of how the estimator works.
 
 ## Context
 
@@ -53,7 +54,9 @@ flowchart LR
    kappa, with n).
 7. **When:** plain-code scores on every skill change (headless, small, cheap); judge evals by hand before a skill
    release and on a schedule. **A release needs:** "source confirmed" at or above a floor Florin sets; no worse on
-   the holdout than the pinned baseline; and, once one exists, at least one estimator-measured job. The weak set
+   the holdout than the pinned baseline (from when W1.16 has built the golden set; until then, item 13 applies:
+   "source confirmed" at or above Florin's floor plus the per-item read); and, once one exists, at least one
+   estimator-measured job. The weak set
    alone can never pass a release. While the set is small, the decision is the per-item difference read by Andrei
    and Florin, not an automatic pass; McNemar's exact test per item once n is big enough.
 8. **The real loop:** with the firm's consent, each v1 to v2 difference shows where step 1 was wrong. Those become
@@ -61,7 +64,8 @@ flowchart LR
 
 9. **Metrics (step 1), all by code, each with n beside it:**
    - **Coverage first:** the share of the estimator's line items found, weighted by cost (a missed item hurts
-     more than a rough one).
+     more than a rough one). Weights come from a fixed table per section and unit, in our own words, versioned
+     with the golden set; never from firm prices.
    - **Quantity error:** cost-weighted, per line and per section; and a per-line pass or fail within a tolerance
      per unit, so two runs can be paired (McNemar).
    - **Spurious lines** (precision).
@@ -73,8 +77,10 @@ flowchart LR
      dimensions shown. The judge only asks "is the how-measured note honest?", after calibration.
 10. **Corrections as labels.** Each builder change (was, now, why) becomes a candidate label with a fixed reason:
     missed item, misread dimension, wrong unit, scale, specification assumption, or builder preference. No free
-    text in git. Builder preference is kept apart from errors. Record whether the correction was considered
-    (drawing opened, time spent): quick clicks are weak labels. Labels are promoted into versioned sets; the public
+    text in git. Builder preference is kept apart from errors. Label strength comes from one field the builder
+    fills in on each change, "checked against the drawing: yes / no", stored with the change in the firm's review
+    file, with no person's name; it reaches us only under the firm's consent record. We never track how the
+    estimator works (no "drawing opened", no time spent: rules 6 and 10). Labels are promoted into versioned sets; the public
     jobs stay a frozen benchmark.
 11. **Release blockers, adding to item 7 (one rule):** everything in item 7 still holds, including "the weak set
     alone never passes" and "at least one estimator-measured job once one exists". Added: any loss on a small
@@ -90,7 +96,7 @@ flowchart LR
     sandboxed and never write shared data; one source of scores (docs link to it, never copy numbers).
 
 13. **Until discovery (Florin, 2026-12-01).** The estimator sessions (W2.3, W2.4) will change the golden set: its
-    items, expected answers and maybe the sections. Until the golden set is rebuilt after them: no pinned baseline,
+    items, expected answers and maybe the sections. Until the golden set is built after them: no pinned baseline,
     no regression gate, no McNemar. Only the plain-code checks, "source confirmed", and the per-item read by Andrei
     and Florin. The scorer (W1.16) and the scripted builder (W1.17) are built after discovery, against the new set.
 
