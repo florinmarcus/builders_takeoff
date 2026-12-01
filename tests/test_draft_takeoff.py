@@ -52,6 +52,14 @@ def test_w119_rules_are_in_the_skill():
     assert "two drawings show the same thing differently" in TEXT.lower()
 
 
+def test_w120_measure_without_a_specification():
+    text = " ".join(TEXT.lower().split())
+    assert "measure what the figures give, even with no specification" in text
+    assert "build-up not shown" in text
+    assert "a section that applies gets every line the figures support" in text
+    assert "only for a quantity that needs a missing dimension" in text
+
+
 def test_core_rules_are_in_the_skill():
     for words in ("do_not_scale", "no_scale", "question", "never a price", "nrm"):
         assert words in TEXT.lower(), words

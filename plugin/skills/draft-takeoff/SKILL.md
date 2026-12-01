@@ -35,8 +35,12 @@ Design: `architecture/design/draft-takeoff.md` in the builders-takeoff repo. Fil
    - `dimensioned`: worked out from figures written on the drawing. Show the sum.
    - `scaled`: measured off a drawing whose scale you checked. Never from `do_not_scale` or `no_scale`.
    - `counted`: items you can count on the drawing.
-   - `assumed`: a guess. It must have a question on that line.
+   - `assumed`: a guess. Only for a quantity that needs a missing dimension. It must have a question on that line.
    - `provisional`: a provisional sum. No drawing needed.
+   **Measure what the figures give, even with no specification.** If written figures give an area or length but
+   the build-up or finish is not stated (insulation, plaster, screed, ceiling, skirting), still write the line:
+   basis `dimensioned`, description ending "build-up not shown", and a question on that line for the
+   specification. A missing specification never makes a quantity a guess.
    Say what you measured to (outer face, centre line, gross or net) and what you did not deduct, and why.
    **Cite every drawing a figure comes from.** The main `drawing` and `page` are the one you measured from; list
    the others in `also`, for example a girth from the plan and a height from the elevation:
@@ -46,8 +50,8 @@ Design: `architecture/design/draft-takeoff.md` in the builders-takeoff repo. Fil
    disagree. **When two drawings show the same thing differently**, even by eye on a do-not-scale sheet (a door
    wider on the elevation than on the plan), rate that section's consistency `partial` or `missing` and ask a
    question naming both drawings. Never use the scaled figure as a quantity. One question per guessed line (with
-   `line_ref`). A section that applies but has nothing to measure
-   gets a section question and no lines.
+   `line_ref`). **A section that applies gets every line the figures support**; only a section with truly
+   nothing to measure gets a section question and no lines.
 6. **Rate confidence** for every section that applies, on four dimensions, each `good`, `partial` or `missing`
    with a short reason: drawings (are the right ones there?), dimensions (written, scaled or absent?),
    specification (stated or assumed?), consistency (do plans, elevations and sections agree?). No percentages.
