@@ -1,0 +1,62 @@
+{
+  "tree": "fc54075c023fa6f3d4202e77182b58e2d3b1bb9b",
+  "head": "80a976917c2f65e29a6b3191e4e606705797721f",
+  "base": "2dc9afa6329b087b0c8b4ae3d65a4682ede81efa",
+  "branch": "claude/builder",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T10:20:29Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W2.6.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_mock_dropbox.py",
+        "tools/dropbox_score.py",
+        "tools/mock_dropbox.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.9,
+      "tokens": {
+        "input": 89738,
+        "output": 2753
+      },
+      "cost_usd": 0.00653
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/discovery.md",
+        "docs/discovery-rehearsal.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.4,
+      "tokens": {
+        "input": 33977,
+        "output": 393
+      },
+      "cost_usd": 0.03605
+    }
+  ],
+  "seconds": 22.4,
+  "tokens": {
+    "input": 123715,
+    "output": 3146
+  },
+  "cost_usd": 0.04258
+}
