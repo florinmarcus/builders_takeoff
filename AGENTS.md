@@ -43,7 +43,7 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 ## How to do a work item
 
 1. Spec and diagram first: C4 where it fits, minimal and visual, few words.  2. Code or skill.  3. Tests.
-4. Checks: `pytest -q`.
+4. Checks: `uv run pytest -q`.
 5. Commit message starts with the item ID (`W1.2: ...`).  6. The manager reviews before it is merged. Every review
    ends in `ship` or `fix first`, nothing else.
 
@@ -66,8 +66,8 @@ Work on a branch. Fetch and merge the remote branch before every push. Florin me
 ## Commands
 
 ```
-pip install -e ".[dev]"
-pytest -q
+uv sync                                # dev tools from uv.lock (ADR 0014; uv pinned in pyproject.toml)
+uv run pytest -q
 python tools/gates.py install          # git commit-msg hook for clones outside Claude Code
 python tools/gates.py ci BASE..HEAD    # CI checks: every commit in the range, plus a review record
 python tools/review.py [--model sonnet]  # headless review of your unpushed change (the push gate runs it)

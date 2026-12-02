@@ -1,0 +1,58 @@
+name: release
+# ADR 0013 section 1, ADR 0014, W1.25. When a merge into main changes the version in pyproject.toml: build the wheel
+# with uv, create the tag vX.Y.Z and a GitHub release with the wheel attached. From main only; no session pushes
+# tags. Fails closed: tools/release.py refuses an unreadable or non X.Y.Z version, a missing "before" commit, or a
+# tag that already exists; the wheel must carry that version. Runs this repo's code at the pushed main commit.
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: uv, pinned (ADR 0014)
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
+      - name: did the version change? (refuses if the tag exists)
+        id: check
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          v="$(python3 tools/release.py check "$BEFORE" "$AFTER")"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "### Release" >> "$GITHUB_STEP_SUMMARY"
+          echo "${v:+v$v}${v:-no version change: no release}" >> "$GITHUB_STEP_SUMMARY"
+      - name: build the wheel (uv build)
+        if: steps.check.outputs.version != ''
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          uv build --wheel --out-dir dist
+          ls dist/*.whl
+          n="$(find dist -name "*-${VERSION}-py3-none-any.whl" | wc -l)"
+          [ "$n" = 1 ] || { echo "::error::expected one wheel for ${VERSION} in dist/"; exit 1; }
+      - name: tag vX.Y.Z and GitHub release with the wheel
+        if: steps.check.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh release create "v${VERSION}" dist/*-"${VERSION}"-py3-none-any.whl \
+            --target "$GITHUB_SHA" --title "v${VERSION}" --notes "See CHANGELOG.md for v${VERSION}."
+          echo "- released v${VERSION} at ${GITHUB_SHA}" >> "$GITHUB_STEP_SUMMARY"

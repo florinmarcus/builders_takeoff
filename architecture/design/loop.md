@@ -177,6 +177,35 @@ flowchart LR
   This deletes the integration branch too (ADR 0011 amends ADR 0008); the ordinary cleanup above still never does.
   Work goes on in a fresh `claude/*` branch from `main`.
 
+## Packaging and release (W1.25)
+
+Specs: [ADR 0014](../../decisions/0014-uv-for-python-packaging.md) (uv) and
+[ADR 0013](../../decisions/0013-takeoff-core-as-a-library.md) section 1 (release).
+
+```mermaid
+flowchart LR
+    py["pyproject.toml<br/>only dependency list;<br/>uv pinned"] --> lock[("uv.lock<br/>committed")]
+    lock --> pg["push gate:<br/>uv run --locked pytest"]
+    lock --> ci["CI: uv lock --check,<br/>uv run --locked pytest"]
+    mg["merge into main"] --> chk{"tools/release.py check<br/>version changed?<br/>tag free?"}
+    chk -- "same version" --> none["no release"]
+    chk -- "error, bad version,<br/>tag exists" --> red["job fails, no release"]
+    chk -- "X.Y.Z" --> b["uv build --wheel<br/>(one wheel, that version)"]
+    b --> rel["gh release create vX.Y.Z<br/>wheel attached, at the main commit"]
+```
+
+- **uv**: `pyproject.toml` is the only dependency list. The core has none (standard library); the `dev`
+  dependency group holds pytest, PyYAML and jsonschema, and `uv sync` installs it. `uv.lock` is committed;
+  `[tool.uv] required-version` and CI pin the same uv; `.python-version` says 3.12. The push gate runs
+  `uv run --locked pytest` in its worktree: a lock out of step with `pyproject.toml`, or no uv, blocks.
+- **CI** (`ci.yml`): `uv lock --check`, `uv run --locked pytest -q`, then `gates.py ci` under uv.
+- **Release** (`.github/workflows/release.yml`, on a push to `main` only): `tools/release.py check <before>
+  <after>` compares the `[project] version` at the two commits. Same: no release. Changed: the new version, unless
+  tag `vX.Y.Z` is already on the remote. It fails closed on a missing `before` (all zeros), unreadable TOML, or a
+  version that is not `X.Y.Z`. Then `uv build --wheel` must give exactly one wheel with that version, and
+  `gh release create` makes the tag and the release with the wheel, at the pushed `main` commit. No session pushes
+  tags. A change to this workflow changes `.github/`, so Florin merges it (ADR 0012).
+
 ## Specs and the sync gate (W1.12)
 
 Spec: [ADR 0005](../../decisions/0005-team-and-review-loop.md) section 4. Specs first, kept in step with the code.

@@ -5,8 +5,8 @@ description = "Draft quantity take-offs for small UK building firms"
 requires-python = ">=3.11"
 dependencies = []          # standard library only (ADR 0006)
 
-[project.optional-dependencies]
-dev = ["pytest>=8", "pyyaml>=6"]   # dev only: the workflow tests parse YAML; runtime stays standard library
+[dependency-groups]
+dev = ["pytest>=8", "pyyaml>=6", "jsonschema>=4"]   # dev only (uv sync installs it): workflow tests parse YAML, schema tests cross-check; runtime stays standard library
 
 [tool.setuptools]
 packages = ["takeoff"]
@@ -17,3 +17,6 @@ takeoff = ["*.json"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.uv]
+required-version = "==0.11.32"     # ADR 0014: the same uv everywhere (CI pins it too)
