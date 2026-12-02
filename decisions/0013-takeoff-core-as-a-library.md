@@ -1,6 +1,6 @@
 # 0013. The take-off core as a versioned library
 
-Date: 2026-12-02. Status: **proposed**, sent to Victor (planning-harvest) before acceptance. Asked for by Florin,
+Date: 2026-12-02. Status: **proposed**; Victor (planning-harvest) agrees with revision 2. Asked for by Florin,
 passed on by Victor. Extends [ADR 0006](0006-one-core-two-hosts.md).
 
 ## Context
@@ -31,7 +31,9 @@ flowchart LR
 - **planning-harvest installs** by downloading the wheel from the release once, committing it to its own repo
   (vendored), pinning the exact version, and installing it in the Docker build. The server never needs GitHub
   credentials.
-- `CHANGELOG.md` in this repo lists each version and says "breaking" where it is.
+- `CHANGELOG.md` in this repo lists each version, says "breaking" where it is, and marks every change to the
+  output of `floor_area` or `summary`, even within 0.x (planning-harvest's size eval watches them).
+- The wheel is built with `uv build` (ADR 0014). planning-harvest vendors it under `vendor/` and pins it by path.
 
 ### 2. Public API: the only names planning-harvest imports
 
@@ -41,23 +43,25 @@ shape changes without a version bump.
 | Name | In | Out |
 |---|---|---|
 | `validate(review)` | review dict | `list[str]` problems; empty means valid |
-| `floor_area(review)` | review dict | `None`, or `{"m2", "measure", "basis", "source": {"drawing", "page"}, "confidence"}` |
+| `floor_area(review)` | review dict | `None`, or `{"m2" (total), "measure", "floors": [{"level", "m2", "basis", "source": {"drawing", "page"}, "confidence"}]}` |
 | `summary(review)` | review dict | per section: `status`, `lines`, `open_questions`, `confidence` (the four dimensions) |
 | `SCHEMA_VERSION` | | the review schema this release writes, `"review.v0"` today |
 | `READS` | | the review schema versions this release reads, `("review.v0",)` today |
 | `RULES` | | the measurement rules as data (ADR 0006): one entry per section, our own words, NRM section numbers only |
 
 `floor_area` notes (the API's own output words, mapped from the review file; no schema change):
-- It reads the `ground_floor` section of the latest version, after builder changes. It takes the first line there
-  with unit `m2` that is not removed. If the section is not applicable, has no such line, or the review is not valid,
-  it returns `None`.
-- `m2` is that line's quantity. `source` is its main drawing and page (none for a builder figure).
+- It reads the latest version, after builder changes. Each floor is one line with unit `m2` that is not removed:
+  the first such line in `ground_floor` (level `"ground"`), and each such line in `frame_upper_floors` (level
+  `"upper"`, then `"upper 2"` ...). `m2` is the sum of the floors. If there is no ground floor line, or the review is
+  not valid, it returns `None`. A single-storey job has one floor in the list, so the caller always sees whether
+  upper floors were counted.
+- Each floor's `source` is its line's main drawing and page (none for a builder figure).
 - `basis` maps the line's basis: `dimensioned` or `builder` gives `"written"`; `scaled` gives `"scaled"`; anything
   else (`assumed`, `counted`, `provisional`) gives `"derived"`.
-- `measure` is `"GIA"` only when the line's description or how-measured says it is net of walls or internal;
-  otherwise `"GEA"`. Today's drafts measure to the outer face (wall thickness is rarely written), so they give
-  `"GEA"`. We never pass a GEA off as a GIA. A field for this in the schema can come later (a minor version).
-- `confidence` is the ground floor section's weakest confidence dimension.
+- `measure` is `"GIA"` only when every floor line says it is net of walls or internal; otherwise `"GEA"`. Today's
+  drafts measure to the outer face, so they give `"GEA"`. We never pass a GEA off as a GIA, and never convert one.
+  (planning-harvest stores it as "about X m², external, from the take-off".)
+- Each floor's `confidence` is its section's weakest confidence dimension.
 
 `RULES` starts small (today's rules in the skill, as data) and grows with W1.9. Adding rules is a minor version.
 
