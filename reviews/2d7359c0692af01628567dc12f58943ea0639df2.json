@@ -1,0 +1,61 @@
+{
+  "tree": "2d7359c0692af01628567dc12f58943ea0639df2",
+  "head": "11f63a4cec50fe4e975e84c099bfdfb8be0db37a",
+  "base": "728ae1fda9c87117e15c377e989e95bb71425e02",
+  "branch": "claude/builder",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T08:15:40Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W2.5.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_dropbox_map.py",
+        "tools/dropbox_map.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.1,
+      "tokens": {
+        "input": 67550,
+        "output": 3323
+      },
+      "cost_usd": 0.00536
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/discovery.md",
+        "docs/discovery-howto.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.5,
+      "tokens": {
+        "input": 34402,
+        "output": 664
+      },
+      "cost_usd": 0.04154
+    }
+  ],
+  "seconds": 24.6,
+  "tokens": {
+    "input": 101952,
+    "output": 3987
+  },
+  "cost_usd": 0.0469
+}
