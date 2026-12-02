@@ -1,0 +1,77 @@
+{
+  "tree": "c62b2d1f8650088ed1cd1fd5c9fe61a460b12032",
+  "head": "05016049e73a0a18015396aeab84efc9783872a1",
+  "base": "ad1242297c5dfb81e946bd6a61467ae397d3f904",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T07:29:24Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.24.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "takeoff/__main__.py",
+        "takeoff/api.py",
+        "takeoff/files.py",
+        "takeoff/review.py",
+        "tests/test_public_api.py",
+        "tests/test_review_stdlib.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.9,
+      "tokens": {
+        "input": 54119,
+        "output": 821
+      },
+      "cost_usd": 0.0822
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "CHANGELOG.md",
+        "architecture/design/review-file.md",
+        "plugin/skills/draft-takeoff/run_check.py",
+        "plugin/skills/draft-takeoff/takeoff/api.py",
+        "plugin/skills/draft-takeoff/takeoff/files.py",
+        "plugin/skills/draft-takeoff/takeoff/review.py",
+        "plugin/skills/review-check/run_check.py",
+        "plugin/skills/review-check/takeoff/api.py",
+        "plugin/skills/review-check/takeoff/files.py",
+        "plugin/skills/review-check/takeoff/review.py",
+        "plugin/skills/review-takeoff/save_answers.py",
+        "plugin/skills/review-takeoff/takeoff/api.py",
+        "plugin/skills/review-takeoff/takeoff/files.py",
+        "plugin/skills/review-takeoff/takeoff/review.py",
+        "pyproject.toml"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.1,
+      "tokens": {
+        "input": 141661,
+        "output": 939
+      },
+      "cost_usd": 0.1365
+    }
+  ],
+  "seconds": 17.1,
+  "tokens": {
+    "input": 195780,
+    "output": 1760
+  },
+  "cost_usd": 0.21871
+}

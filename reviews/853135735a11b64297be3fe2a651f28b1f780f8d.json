@@ -1,0 +1,42 @@
+{
+  "tree": "853135735a11b64297be3fe2a651f28b1f780f8d",
+  "head": "12322b332691e415f4dd1fad794520aa15a3d1b6",
+  "base": "e03c2ac20a0c93f1bfc3013813445eed2683613b",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T07:09:09Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.24.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0013-takeoff-core-as-a-library.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.7,
+      "tokens": {
+        "input": 59894,
+        "output": 826
+      },
+      "cost_usd": 0.04646
+    }
+  ],
+  "seconds": 9.7,
+  "tokens": {
+    "input": 59894,
+    "output": 826
+  },
+  "cost_usd": 0.04646
+}

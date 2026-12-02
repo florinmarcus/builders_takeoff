@@ -1,0 +1,55 @@
+{
+  "tree": "0db71a3f265d51f98bdf68bd91582df0365d9836",
+  "head": "e59cc80d257128711293e5a1eac8e3709194b4ff",
+  "base": "2f25976191facbf02ab594d329e78da002c54e96",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T07:01:51Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.24.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0013-takeoff-core-as-a-library.md",
+      "problem": "The Consequences section contradicts the W1.24 brief and the workplan. It lists \"the release workflow\" as W1.24 work, and says the W1.24 pull request changes `.github/` so Florin merges it. The parenthetical says that part goes to W1.25. The brief and workplan say W1.24 does not include the release workflow. A builder reading the ADR could build the workflow in W1.24, which is out of scope. It also leaves unclear which item's pull request needs Florin's merge.",
+      "fix": "Split the Consequences bullet in two. W1.24 (take-off builder): `takeoff.api`, the API test, `takeoff.files`, `floor_area`, `summary`, `RULES` v0, `CHANGELOG.md`, version 0.1.0. W1.25 (loop engineer): the release workflow, which changes `.github/`, so Florin merges that pull request (ADR 0012). Remove the release workflow from the W1.24 list."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0013-takeoff-core-as-a-library.md",
+        "requirements/briefs/W1.24.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0013-takeoff-core-as-a-library.md",
+          "problem": "The Consequences section contradicts the W1.24 brief and the workplan. It lists \"the release workflow\" as W1.24 work, and says the W1.24 pull request changes `.github/` so Florin merges it. The parenthetical says that part goes to W1.25. The brief and workplan say W1.24 does not include the release workflow. A builder reading the ADR could build the workflow in W1.24, which is out of scope. It also leaves unclear which item's pull request needs Florin's merge.",
+          "fix": "Split the Consequences bullet in two. W1.24 (take-off builder): `takeoff.api`, the API test, `takeoff.files`, `floor_area`, `summary`, `RULES` v0, `CHANGELOG.md`, version 0.1.0. W1.25 (loop engineer): the release workflow, which changes `.github/`, so Florin merges that pull request (ADR 0012). Remove the release workflow from the W1.24 list."
+        }
+      ],
+      "seconds": 10.1,
+      "tokens": {
+        "input": 35701,
+        "output": 1115
+      },
+      "cost_usd": 0.04797
+    }
+  ],
+  "seconds": 10.1,
+  "tokens": {
+    "input": 35701,
+    "output": 1115
+  },
+  "cost_usd": 0.04797
+}

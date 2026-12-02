@@ -23,8 +23,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))                       # the bundled copy of takeoff/, next to this file
 
-COPIES = ["takeoff/__init__.py", "takeoff/review.py", "takeoff/schema.py", "takeoff/views.py",
-          "takeoff/step2.py", "takeoff/review.schema.v0.json"]
+COPIES = ["takeoff/__init__.py", "takeoff/review.py", "takeoff/schema.py", "takeoff/views.py", "takeoff/files.py",
+          "takeoff/step2.py", "takeoff/api.py", "takeoff/review.schema.v0.json"]
 EXAMPLES = {"rear-extension.v1.json": "review.v1.json", "rear-extension.v2.json": "review.v2.json"}
 OTHER_NAME = re.compile(r"^[A-Za-z0-9_-]+\.v(\d+)\.json$")
 
@@ -74,7 +74,7 @@ def main(argv: list[str]) -> int:
     if len(args) > 1 or (views and not args):
         print(__doc__, file=sys.stderr)
         return 1
-    from takeoff.review import check_folder, latest
+    from takeoff.files import check_folder, latest
     from takeoff.views import to_csv, to_markdown
 
     folder = Path(args[0]) if args else HERE / "example"
