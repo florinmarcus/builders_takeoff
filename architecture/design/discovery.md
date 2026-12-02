@@ -24,8 +24,10 @@ flowchart TB
     l & n --> p["save page and cursor"] --> m{"has_more?"}
     m -- yes --> n
     m -- no --> k["classify, then the check:<br/>files, folders, GB, by type,<br/>share not classified"]
-    n -. "429 or 5xx" .-> w["wait Retry-After<br/>(or 2, 4, 8 ... s), up to 8 tries"] -.-> n
+    n -. "429 or 5xx" .-> w["wait Retry-After, at most 600 s<br/>(or 2, 4, 8 ... s), up to 8 tries"] -.-> n
+    n -. "network, timeout,<br/>cut-off answer" .-> w
     n -. "401: key expired" .-> stop["stop; run again with a new key:<br/>it carries on from the cursor"]
+    n -. "certificate not checked" .-> cert["stop at once:<br/>--ca-file fix, no retry"]
 ```
 
 - **Metadata only.** Path, name, extension, size, modified date, content hash, Dropbox id. No call downloads,
@@ -37,6 +39,8 @@ flowchart TB
   after a complete scan picks up changes since. `--fresh` starts over (golden marks are kept).
 - **Trial run.** `--path /folder` lists one folder. A registry belongs to one folder; another needs `--fresh` or
   another `--out`.
+- **Python 3.9 or newer**, so the Mac's own python3 runs it. `--ca-file` gives a certificate bundle when
+  that Python cannot check Dropbox's certificate.
 - **Team space.** `--namespace ID` sends the `Dropbox-API-Path-Root` header when team folders are missing.
 
 ## Classify

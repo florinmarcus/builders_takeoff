@@ -1,7 +1,8 @@
 # Dropbox map: how to run it (one page)
 
 A list of names, folders, sizes and dates from the firm's Dropbox. It never opens or downloads a file. The list stays
-on this laptop. Needs Python 3.11 or newer; nothing to install.
+on this laptop. Needs python3 3.9 or newer (the Mac's own is fine); check with `python3 --version`.
+Nothing to install.
 
 ## 1. The firm's admin makes a read-only key (5 minutes)
 
@@ -58,4 +59,10 @@ python3 tools/dropbox_map.py classify --rules rules.json
 - **"That folder was not found":** check `--path`. It starts with `/` and matches the Dropbox folder name.
 - **Team folders missing:** the firm uses a team space. Ask the admin for the team's root namespace id and add
   `--namespace <id>`.
-- **"CERTIFICATE_VERIFY_FAILED" on a Mac:** run `Install Certificates.command` in the Python folder in Applications.
+- **"cannot check Dropbox's certificate"** (CERTIFICATE_VERIFY_FAILED): it stops at once. Fix, then run the same
+  command again:
+  - Python from python.org: run `Install Certificates.command` in the Python folder in Applications. Only that
+    installer has it.
+  - Apple's python3, or any other: add `--ca-file /etc/ssl/cert.pem` (the Mac's own certificate list).
+  - Still failing: `pip3 install --user certifi`, then add `--ca-file "$(python3 -m certifi)"`.
+    (`export SSL_CERT_FILE=...` with the same path also works for most Pythons; `--ca-file` always does.)

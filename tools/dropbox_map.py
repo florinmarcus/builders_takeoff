@@ -1,6 +1,8 @@
-"""A read-only map of a firm's Dropbox, kept on the firm's machine (W2.5, ADR 0015). Standard library only.
+"""A read-only map of a firm's Dropbox, kept on the firm's machine (W2.5, ADR 0015).
+Standard library only, Python 3.9 or newer.
 
-  python dropbox_map.py scan [--out registry.sqlite] [--path /Jobs/2021] [--namespace ID] [--fresh]
+  python dropbox_map.py scan [--out registry.sqlite] [--path /Jobs/2021] [--fresh]
+                            [--namespace ID] [--ca-file /etc/ssl/cert.pem]
   python dropbox_map.py classify [--db registry.sqlite] [--rules rules.json]
   python dropbox_map.py rules rules.json            # write the default rules, to edit on the day
   python dropbox_map.py ask jobs|types|largest|files|golden [--type drawing] [--job TEXT] [--depth 2] [--top 20]
@@ -15,9 +17,11 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import http.client
 import json
 import re
 import sqlite3
+import ssl
 import sys
 import time
 import urllib.error
@@ -29,6 +33,9 @@ CONTINUE = "https://api.dropboxapi.com/2/files/list_folder/continue"
 ALLOWED = {LIST, CONTINUE}            # the only calls this tool can make (a test checks the whole file)
 PAGE = 2000                           # entries per page, Dropbox's largest
 TRIES = 8                             # retries on 429, 5xx and network errors, per page
+MAX_WAIT = 600                        # seconds: the longest wait, even if Dropbox asks for more
+CERT_FIX = ("This computer's Python cannot check Dropbox's certificate. Run again with "
+            "--ca-file /etc/ssl/cert.pem (on a Mac), or see 'If it stops' in docs/discovery-howto.md.")
 
 DEFAULT_RULES = {
     "doc_types": [                    # first match wins; every condition given must match (name and path: regex)
@@ -67,9 +74,13 @@ class Stop(Exception):
 # ---------------------------------------------------------------- Dropbox (metadata only)
 
 class Dropbox:
-    def __init__(self, key: str, namespace: str | None = None, opener=None, sleep=time.sleep, say=print):
+    def __init__(self, key: str, namespace: str | None = None, opener=None, sleep=time.sleep, say=print,
+                 ca_file: str | None = None):
         self._key = key                                   # memory only: never written, never printed
         self.namespace = namespace
+        if opener is None and ca_file:
+            opener = urllib.request.build_opener(
+                urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=ca_file)))
         self.opener = opener or urllib.request.build_opener()
         self.sleep = sleep
         self.say = say
@@ -102,8 +113,11 @@ class Dropbox:
                 if e.code == 409 and "not_found" in text:
                     raise Stop("That folder was not found. Check --path (it starts with /).") from None
                 raise Stop(f"Dropbox error HTTP {e.code}: {text[:300]}") from None
-            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
-                reason = self._clean(str(getattr(e, "reason", e)))
+            except (OSError, http.client.HTTPException, json.JSONDecodeError) as e:
+                # OSError covers URLError, socket.timeout and ssl errors; HTTPException covers IncompleteRead.
+                if _cert_failure(e):
+                    raise Stop(CERT_FIX) from None
+                reason = self._clean(str(getattr(e, "reason", e)) or type(e).__name__)
                 self.say(f"  network problem ({reason}); waiting {wait:g} s (try {attempt}/{TRIES})")
                 self.sleep(wait)
                 wait = min(wait * 2, 300)
@@ -114,9 +128,15 @@ class Dropbox:
         return text.replace(self._key, "[key]") if self._key else text
 
 
+def _cert_failure(e: BaseException) -> bool:
+    reason = getattr(e, "reason", None)
+    return (isinstance(e, ssl.SSLCertVerificationError) or isinstance(reason, ssl.SSLCertVerificationError)
+            or "CERTIFICATE_VERIFY_FAILED" in str(e))
+
+
 def _retry_after(headers, default: float) -> float:
     try:
-        return max(1.0, float(headers.get("Retry-After")))
+        return min(MAX_WAIT, max(1.0, float(headers.get("Retry-After"))))
     except (TypeError, ValueError):
         return default
 
@@ -329,6 +349,7 @@ def main(argv: list[str] | None = None, key_prompt=getpass.getpass, opener=None,
     s.add_argument("--out", "--db", dest="db", default="registry.sqlite")
     s.add_argument("--path", default="", help="one folder only, for a trial run (for example /Jobs/2021)")
     s.add_argument("--namespace", help="team space root namespace id, if team folders are missing")
+    s.add_argument("--ca-file", help="certificate bundle, if Python cannot check Dropbox's certificate")
     s.add_argument("--fresh", action="store_true", help="forget the saved place and start over")
     s.add_argument("--rules")
     c = sub.add_parser("classify", help="set job, type, drawing number and revision from the rules")
@@ -366,7 +387,7 @@ def main(argv: list[str] | None = None, key_prompt=getpass.getpass, opener=None,
             if not key:
                 print("No key given.", file=sys.stderr)
                 return 1
-            dbx = Dropbox(key, args.namespace, opener=opener, sleep=sleep)
+            dbx = Dropbox(key, args.namespace, opener=opener, sleep=sleep, ca_file=args.ca_file)
             del key
             try:
                 scan(con, dbx, args.path, args.fresh)

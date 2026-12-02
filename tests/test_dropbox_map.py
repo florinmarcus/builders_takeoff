@@ -1,11 +1,16 @@
 """W2.5: the Dropbox map (ADR 0015) against a fake Dropbox. Every path here is made up."""
 import importlib.util
 import io
+import http.client
 import json
 import re
+import shutil
+import socket
+import ssl
 import subprocess
 import sys
 import urllib.error
+import urllib.request
 from email.message import Message
 from pathlib import Path
 
@@ -145,6 +150,45 @@ def test_backs_off_on_429_using_retry_after(con):
     assert sleeps == [7.0, 4.0]                      # Retry-After, then doubling
     assert _paths(con) == sorted(e["path_lower"] for e in TREE)
     assert any("HTTP 429" in s for s in said)
+
+
+def test_retries_timeouts_cut_off_answers_and_bad_json(con):
+    sleeps, said = [], []
+    fake = FakeDropbox(faults={2: socket.timeout("timed out"), 3: http.client.IncompleteRead(b"{"),
+                               4: json.JSONDecodeError("Expecting value", "", 0), 5: ConnectionResetError()})
+    dm.scan(con, _dbx(fake, sleeps, said), say=lambda s: None)
+    assert sleeps == [2.0, 4.0, 8.0, 16.0]
+    assert _paths(con) == sorted(e["path_lower"] for e in TREE)
+    assert any("timed out" in s for s in said)
+
+
+@pytest.mark.parametrize("fault", [
+    urllib.error.URLError(ssl.SSLCertVerificationError(1, "[SSL: CERTIFICATE_VERIFY_FAILED] unable to get issuer")),
+    ssl.SSLCertVerificationError(1, "certificate verify failed"),
+    urllib.error.URLError("<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed>"),
+], ids=["wrapped", "bare", "text"])
+def test_certificate_failure_stops_at_once(con, fault):
+    sleeps = []
+    with pytest.raises(dm.Stop, match="--ca-file"):
+        dm.scan(con, _dbx(FakeDropbox(faults={1: fault}), sleeps), say=lambda s: None)
+    assert sleeps == []                                # no retry
+
+
+def test_ca_file_is_used_for_https(tmp_path):
+    bundle = ssl.get_default_verify_paths().cafile or ssl.get_default_verify_paths().openssl_cafile
+    if not bundle or not Path(bundle).is_file():
+        pytest.skip("no certificate bundle on this machine")
+    dbx = dm.Dropbox(KEY, ca_file=bundle)
+    https = [h for h in dbx.opener.handlers if isinstance(h, urllib.request.HTTPSHandler)]
+    assert https and https[0]._context.verify_mode == ssl.CERT_REQUIRED
+    with pytest.raises(FileNotFoundError):
+        dm.Dropbox(KEY, ca_file=str(tmp_path / "missing.pem"))
+
+
+def test_retry_after_is_capped(con):
+    sleeps = []
+    dm.scan(con, _dbx(FakeDropbox(faults={2: _http(429, retry_after=86400)}), sleeps), say=lambda s: None)
+    assert sleeps == [dm.MAX_WAIT]
 
 
 def test_gives_up_after_many_429s_and_keeps_the_place(con):
@@ -300,6 +344,18 @@ def test_main_runs_end_to_end(tmp_path, capsys):
     assert dm.main(["scan", "--out", db], key_prompt=lambda p: KEY, opener=FakeDropbox(faults={1: _http(401)}),
                    sleep=lambda s: None) == 2
     assert "new key" in capsys.readouterr().err
+
+
+@pytest.mark.skipif(not shutil.which("python3.9"), reason="no Python 3.9 here")
+def test_runs_on_python_3_9(tmp_path):
+    """The stock Mac python3 is 3.9: the tool must import and answer there."""
+    code = ("import importlib.util, sys; s = importlib.util.spec_from_file_location('m', sys.argv[1]); "
+            "m = importlib.util.module_from_spec(s); s.loader.exec_module(m); "
+            "c = m.connect(sys.argv[2]); m.classify(c, m.DEFAULT_RULES); print(m.check(c))")
+    out = subprocess.run(["python3.9", "-I", "-c", code, str(TOOL), str(tmp_path / "r.sqlite")],
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert "Files: 0." in out.stdout
 
 
 def test_help_runs_with_no_installs():
