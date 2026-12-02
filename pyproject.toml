@@ -1,7 +1,7 @@
 [project]
-name = "builders-takeoff"
-version = "0.0.1"
-description = "Draft quantity take-offs for small UK building firms"
+name = "builders-takeoff-core"   # ADR 0013: the take-off core, imported by planning-harvest as takeoff.api
+version = "0.1.0"
+description = "The take-off core for draft quantity take-offs: review file checks, floor area, summary"
 requires-python = ">=3.11"
 dependencies = []          # standard library only (ADR 0006)
 

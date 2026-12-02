@@ -20,7 +20,7 @@ flowchart LR
     sch[("review.schema.v0.json<br/>the contract")] --> sp["takeoff/schema.py<br/>reads the schema,<br/>standard library only"]
     sp --> rv["takeoff/review.py<br/>schema, then the rules"]
     rv --> app["Claude app sandbox<br/>a copy in each skill that runs it:<br/>review-check, draft-takeoff, review-takeoff<br/>(kept the same by a test)"]
-    rv --> srv["council connector server<br/>(planning-harvest)"]
+    rv --> srv["council connector server<br/>(planning-harvest), via takeoff.api"]
     rv --> ci["our checks<br/>pytest, with no site-packages"]
 ```
 
@@ -36,6 +36,36 @@ flowchart LR
 - Self-contained skills (W1.19): `draft-takeoff` and `review-takeoff` carry their own copy of the core too (and
   `draft-takeoff` its own `run_check.py` and example), so each skill runs when uploaded alone. `--sync` refreshes
   every copy; a test runs each skill folder copied alone to a temporary folder.
+
+## The public API (W1.24, ADR 0013)
+
+Other code (planning-harvest's council connector) imports only `takeoff.api`, from a pinned wheel. Dict in, dict or
+text out: no files, no network, no plugin. `tests/test_public_api.py` pins each name, signature and return shape to
+the version in `pyproject.toml`; changes are listed in [CHANGELOG.md](../../CHANGELOG.md).
+
+```mermaid
+flowchart LR
+    doc[("review dict")] --> v["validate(review)<br/>list of problems"]
+    doc --> fa["floor_area(review)<br/>m2, GEA or GIA, floors:<br/>level, m2, basis, source, confidence"]
+    doc --> su["summary(review)<br/>per section: status, lines,<br/>open questions, confidence"]
+    k["SCHEMA_VERSION, READS<br/>(review.v0)"]
+    r["RULES<br/>one entry per section,<br/>our words, NRM 1 numbers"]
+    subgraph api["takeoff.api (public)"]
+      v & fa & su & k & r
+    end
+    files["takeoff.files<br/>load, versions, check_folder, latest<br/>(our tools only)"] --> doc
+```
+
+- `floor_area` reads the latest version after builder changes. Ground floor: the first standing `m2` line in
+  `ground_floor`. Upper floors: each standing `m2` line in `frame_upper_floors` (`upper`, `upper 2` ...). `None`
+  with no ground floor line or a review that is not valid. Basis: written (dimensioned, builder), scaled, or
+  derived (anything else). Source: the line's main drawing, as its printed number, and page; `None` for a figure
+  with no drawing. Confidence: the section's weakest dimension.
+- `measure` is `GIA` only when every floor line's how-measured text says internal, net of walls, or GIA ("internal
+  walls" does not count). Otherwise `GEA`. A GEA is never converted.
+- `summary` returns `None` for a review that is not valid. `lines` counts lines not removed; `confidence` is
+  `None` for a section that does not apply.
+- The file helpers moved to `takeoff.files`; `from takeoff.review import check_folder` still works.
 
 ## What is in the file
 

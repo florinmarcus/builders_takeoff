@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import sys
 
-from .review import ReviewError, check_folder, latest
+from .files import check_folder, latest
+from .review import ReviewError
 from .views import to_csv, to_markdown
 
 

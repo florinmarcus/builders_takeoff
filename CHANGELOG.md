@@ -1,0 +1,19 @@
+# Changelog
+
+The take-off core, distribution `builders-takeoff-core`, package `takeoff` ([ADR 0013](decisions/0013-takeoff-core-as-a-library.md)).
+Semantic versioning; in 0.x a breaking change bumps the minor number. **Breaking** marks one. **Output** marks any
+change to what `floor_area` or `summary` return, even within 0.x.
+
+## 0.1.0 (2026-12-02)
+
+First version of the public API, `takeoff.api` (W1.24).
+
+- `validate(review)`: problems in plain English; empty means valid.
+- `floor_area(review)`: **output** (new). Ground floor and upper floors from the latest version, after builder
+  changes; total, `GEA` or `GIA`, and per floor its basis, drawing and page, and confidence.
+- `summary(review)`: **output** (new). Per section: status, lines standing, open questions, confidence.
+- `SCHEMA_VERSION` is `review.v0`; `READS` is `("review.v0",)`.
+- `RULES` v0: today's rules from the draft-takeoff skill, one entry per section, our own words, NRM 1 section
+  numbers only.
+- The file helpers (`load`, `versions`, `check_folder`, `latest`) move to `takeoff.files`. Not public. The old
+  imports from `takeoff.review` still work.
