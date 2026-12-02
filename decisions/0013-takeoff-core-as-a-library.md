@@ -47,11 +47,17 @@ shape changes without a version bump.
 | `READS` | | the review schema versions this release reads, `("review.v0",)` today |
 | `RULES` | | the measurement rules as data (ADR 0006): one entry per section, our own words, NRM section numbers only |
 
-`floor_area` notes:
-- `measure` is `"GIA"` (gross internal) when the wall thickness is known, else `"GEA"` (gross external). Today's
-  drafts give GEA, because planning drawings rarely write wall thickness. We never pass a GEA off as a GIA.
-- `basis`: `"written"` from figures written on the drawing, `"scaled"` from a checked scale, `"derived"` worked out
-  from other lines. `confidence` is the ground floor section's weakest dimension.
+`floor_area` notes (the API's own output words, mapped from the review file; no schema change):
+- It reads the `ground_floor` section of the latest version, after builder changes. It takes the first line there
+  with unit `m2` that is not removed. If the section is not applicable, has no such line, or the review is not valid,
+  it returns `None`.
+- `m2` is that line's quantity. `source` is its main drawing and page (none for a builder figure).
+- `basis` maps the line's basis: `dimensioned` or `builder` gives `"written"`; `scaled` gives `"scaled"`; anything
+  else (`assumed`, `counted`, `provisional`) gives `"derived"`.
+- `measure` is `"GIA"` only when the line's description or how-measured says it is net of walls or internal;
+  otherwise `"GEA"`. Today's drafts measure to the outer face (wall thickness is rarely written), so they give
+  `"GEA"`. We never pass a GEA off as a GIA. A field for this in the schema can come later (a minor version).
+- `confidence` is the ground floor section's weakest confidence dimension.
 
 `RULES` starts small (today's rules in the skill, as data) and grows with W1.9. Adding rules is a minor version.
 
