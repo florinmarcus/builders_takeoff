@@ -18,7 +18,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))                       # this skill's own copy of the core (kept in step by a test)
 
-from takeoff.review import check_folder, latest, versions   # noqa: E402
+from takeoff.files import check_folder, latest, versions    # noqa: E402
 from takeoff.step2 import apply, next_version, open_questions, review_order  # noqa: E402
 from takeoff.views import to_csv, to_markdown              # noqa: E402
 

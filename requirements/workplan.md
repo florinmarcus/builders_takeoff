@@ -23,8 +23,9 @@ Next free: see `python tools/next_id.py w`.
 | W1.13b | Finish W1.13 on a new branch: delete-job fixes, forgery gap, Claude review of PRs into main ([brief](briefs/W1.13b.md)) | loop engineer | done |
 | W1.22 | Andrei merges a green PR into main; merged branch deleted ([ADR 0011](../decisions/0011-manager-merges-to-main.md), [brief](briefs/W1.22.md)) | loop engineer | done (PR #1 merged by Florin) |
 | W1.23 | A merge that adds no gate change (GitHub's PR merge on main) passes the gate-file rule ([ADR 0011](../decisions/0011-manager-merges-to-main.md), [brief](briefs/W1.23.md)) | loop engineer | done |
-| W1.24 | Take-off core as a library, v0.1.0: public API, API test, CHANGELOG ([ADR 0013](../decisions/0013-takeoff-core-as-a-library.md), [brief](briefs/W1.24.md)) | take-off builder | in progress |
+| W1.24 | Take-off core as a library, v0.1.0: public API, API test, CHANGELOG ([ADR 0013](../decisions/0013-takeoff-core-as-a-library.md), [brief](briefs/W1.24.md)) | take-off builder | done |
 | W1.25 | ([brief](briefs/W1.25.md)) Release workflow (ADR 0013) and uv packaging ([ADR 0014](../decisions/0014-uv-for-python-packaging.md)): uv.lock, pinned uv, CI on uv, wheel with uv build | loop engineer | in progress |
+| W1.26 | Early compaction made safe: 200k for workers, threads file per role, compact instructions, hooks ([brief](briefs/W1.26.md)) | loop engineer | after W1.25 |
 | W1.18 | Action log: every tool call and hook, with the model; summary in review records; report tool ([ADR 0009](../decisions/0009-action-log.md), proposed) | loop engineer | after W1.13 |
 | W1.19 | Several sources per line; visible disagreements become questions; self-contained skills ([brief](briefs/W1.19.md)). From the first source-confirmed check: 90% (9 of 10) | take-off builder | done |
 | W1.20 | Measure what the figures give even when the spec is missing; 3-run noise check on Hertsmere ([brief](briefs/W1.20.md)) | take-off builder | done |
