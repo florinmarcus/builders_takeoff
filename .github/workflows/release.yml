@@ -51,8 +51,10 @@ jobs:
           set -euo pipefail
           uv build --wheel --out-dir dist
           n="$(find dist -name "*.whl" | wc -l)"
-          [ "$n" = 1 ] && [ -f "dist/builders_takeoff_core-${VERSION}-py3-none-any.whl" ] || {
-            echo "::error::expected exactly dist/builders_takeoff_core-${VERSION}-py3-none-any.whl"; exit 1; }
+          if [ "$n" != 1 ] || [ ! -f "dist/builders_takeoff_core-${VERSION}-py3-none-any.whl" ]; then
+            echo "::error::expected exactly dist/builders_takeoff_core-${VERSION}-py3-none-any.whl"
+            exit 1
+          fi
       - name: keep the wheel for the release job
         if: steps.check.outputs.version != ''
         uses: actions/upload-artifact@v4
