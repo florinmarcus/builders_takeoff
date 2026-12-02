@@ -1,3 +1,7 @@
+[build-system]                     # uv build makes the wheel with setuptools (ADR 0013, 0014)
+requires = ["setuptools==84.2.1"]   # pinned exactly: uv build runs it
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "builders-takeoff-core"   # ADR 0013: the take-off core, imported by planning-harvest as takeoff.api
 version = "0.1.0"
@@ -5,8 +9,8 @@ description = "The take-off core for draft quantity take-offs: review file check
 requires-python = ">=3.11"
 dependencies = []          # standard library only (ADR 0006)
 
-[project.optional-dependencies]
-dev = ["pytest>=8", "pyyaml>=6"]   # dev only: the workflow tests parse YAML; runtime stays standard library
+[dependency-groups]
+dev = ["pytest>=8", "pyyaml>=6", "jsonschema>=4"]   # dev only (uv sync installs it): workflow tests parse YAML, schema tests cross-check; runtime stays standard library
 
 [tool.setuptools]
 packages = ["takeoff"]
@@ -17,3 +21,6 @@ takeoff = ["*.json"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.uv]
+required-version = "==0.11.32"     # ADR 0014: the same uv everywhere (CI pins it too)

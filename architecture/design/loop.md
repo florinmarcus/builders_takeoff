@@ -177,6 +177,42 @@ flowchart LR
   This deletes the integration branch too (ADR 0011 amends ADR 0008); the ordinary cleanup above still never does.
   Work goes on in a fresh `claude/*` branch from `main`.
 
+## Packaging and release (W1.25)
+
+Specs: [ADR 0014](../../decisions/0014-uv-for-python-packaging.md) (uv) and
+[ADR 0013](../../decisions/0013-takeoff-core-as-a-library.md) section 1 (release).
+
+```mermaid
+flowchart LR
+    py["pyproject.toml<br/>only dependency list;<br/>uv pinned"] --> lock[("uv.lock<br/>committed")]
+    lock --> pg["push gate:<br/>uv run --locked pytest"]
+    lock --> ci["CI: uv lock --check,<br/>uv run --locked pytest"]
+    mg["push to main"] --> chk{"tools/release.py check:<br/>tag vX.Y.Z for the<br/>version at the push?"}
+    chk -- "tagged, same version<br/>as before the push" --> none["no release"]
+    chk -- "error, bad version,<br/>tagged but version changed" --> red["job fails, no release"]
+    chk -- "no tag: X.Y.Z" --> b["job build (read-only, no token on disk):<br/>uv build --wheel<br/>builders_takeoff_core-X.Y.Z"]
+    b -->|"artifact"| rel["job release (contents: write,<br/>no checkout, no uv):<br/>gh release create vX.Y.Z"]
+```
+
+- **uv**: `pyproject.toml` is the only dependency list. The core has none (standard library); the `dev`
+  dependency group holds pytest, PyYAML and jsonschema, and `uv sync` installs it. `uv.lock` is committed;
+  `[tool.uv] required-version` and CI pin the same uv; `.python-version` says 3.12. The push gate runs
+  `uv run --locked pytest` in its worktree: a lock out of step with `pyproject.toml`, or no uv, blocks.
+- **CI** (`ci.yml`): `uv lock --check`, `uv run --locked pytest -q`, then `gates.py ci` under uv.
+- **Release** (`.github/workflows/release.yml`, on a push to `main` only): `tools/release.py check <before>
+  <after> --repo <owner/name>` reads the `[project] version` at the pushed commit, and asks GitHub for tag `vX.Y.Z`
+  (`gh api .../git/matching-refs/tags/vX.Y.Z`; it matches by prefix, so only the exact ref counts). No tag yet:
+  release it (so 0.1.0, on `main` before this workflow, is released when the workflow lands). Tagged, and the same
+  version before the push: nothing to do. Tagged, but the version changed (or the earlier one cannot be read):
+  refused, a release is never redone. Unreadable TOML, a version that is not `X.Y.Z`, or a GitHub error: refused.
+- **No write token near build code**: two jobs. `build` has a read-only token, checks out with
+  `persist-credentials: false`, and gives `GH_TOKEN` to the tag lookup step only. `uv build --wheel` runs the
+  build backend (setuptools, pinned exactly in `[build-system]`) with no token in its step or on disk, must give
+  exactly `builders_takeoff_core-X.Y.Z-py3-none-any.whl` (the wheel form of `builders-takeoff-core`), and hands it
+  on as an artifact. `release` (`contents: write`) has no checkout and no uv: it downloads the wheel and runs
+  `gh release create`, which makes the tag at the pushed `main` commit. No session pushes tags. A change to this
+  workflow changes `.github/`, so Florin merges it (ADR 0012).
+
 ## Specs and the sync gate (W1.12)
 
 Spec: [ADR 0005](../../decisions/0005-team-and-review-loop.md) section 4. Specs first, kept in step with the code.

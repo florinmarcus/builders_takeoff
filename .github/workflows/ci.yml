@@ -17,16 +17,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - name: uv, pinned (ADR 0014; the same version as [tool.uv] required-version)
+        uses: astral-sh/setup-uv@v6
         with:
-          python-version: "3.12"
-      - run: pip install -e ".[dev]"
-      - run: pytest -q
+          version: "0.11.32"
+      - name: uv.lock matches pyproject.toml
+        run: uv lock --check
+      - run: uv run --locked pytest -q
       - name: gates (plain-code checks on every commit, review record for the pushed tree)
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           HEAD_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
-        run: python tools/gates.py ci "$BASE..$HEAD_SHA"
+        run: uv run --locked python tools/gates.py ci "$BASE..$HEAD_SHA"
   cleanup:
     # ADR 0008. After the tests pass on a push to the integration branch: delete every remote claude/* branch now
     # fully merged into it (never the integration branch, main, or a just-created branch). Runs after the tests, so

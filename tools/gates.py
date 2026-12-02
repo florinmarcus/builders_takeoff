@@ -25,7 +25,8 @@ What blocks (exit 2, reason on stderr):
               missing or no longer the sha256 of its diagram source; a code path in architecture/flows.md
               changed with its flow doc unchanged, unless a commit touching it says
               'Docs: no change, because <reason>' (logged);
-              pytest failing in a git worktree at HEAD (300 s); tools/review.py not giving "ship" (240 s).
+              `uv run --locked pytest` failing in a git worktree at HEAD (300 s; no uv blocks);
+              tools/review.py not giving "ship" (240 s).
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
               The cap does not apply on the integration branch or main.
               Exception: git push --force-with-lease=refs/heads/<b>:<sha> origin --delete <b> alone in its
@@ -787,10 +788,15 @@ def commit_record(rec: dict, branch: str) -> str:
     return new
 
 
+PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprovider"]   # ADR 0014
+
+
 def run_pytest(cwd: Path, timeout: float) -> str | None:
+    """`uv run --locked pytest` in the worktree (ADR 0014): uv.lock must match pyproject.toml. No uv: blocked."""
+    if not shutil.which("uv"):
+        return "uv is not installed, so the push gate cannot run the tests (ADR 0014): install uv, push again"
     try:
-        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider"], cwd=cwd,
-                           capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(PYTEST_CMD, cwd=cwd, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return f"pytest took longer than {int(timeout)} s"
     if r.returncode not in (0, 5):                      # 5 = no tests collected

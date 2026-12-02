@@ -1,0 +1,85 @@
+{
+  "tree": "0b5953baa4fe688d4b8089b57c31735a4e27f969",
+  "head": "8628728afdf4ccb137ce19efab954a5e7a76fa31",
+  "base": "c4ce93165804f489a87fa460e31302715a97ed79",
+  "branch": "claude/gates-loop",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T07:40:08Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.25.md",
+    "requirements/briefs/W1.26.md",
+    "requirements/briefs/W1.24.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "takeoff/__main__.py",
+        "takeoff/api.py",
+        "takeoff/files.py",
+        "takeoff/review.py",
+        "tests/test_public_api.py",
+        "tests/test_release.py",
+        "tests/test_review_stdlib.py",
+        "tools/release.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.9,
+      "tokens": {
+        "input": 64885,
+        "output": 1242
+      },
+      "cost_usd": 0.10993
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/release.yml",
+        "CHANGELOG.md",
+        "architecture/design/loop.md",
+        "architecture/design/review-file.md",
+        "plugin/skills/draft-takeoff/run_check.py",
+        "plugin/skills/draft-takeoff/takeoff/api.py",
+        "plugin/skills/draft-takeoff/takeoff/files.py",
+        "plugin/skills/draft-takeoff/takeoff/review.py",
+        "plugin/skills/review-check/run_check.py",
+        "plugin/skills/review-check/takeoff/api.py",
+        "plugin/skills/review-check/takeoff/files.py",
+        "plugin/skills/review-check/takeoff/review.py",
+        "plugin/skills/review-takeoff/save_answers.py",
+        "plugin/skills/review-takeoff/takeoff/api.py",
+        "plugin/skills/review-takeoff/takeoff/files.py",
+        "plugin/skills/review-takeoff/takeoff/review.py",
+        "pyproject.toml",
+        "requirements/briefs/W1.26.md",
+        "uv.lock"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.7,
+      "tokens": {
+        "input": 85432,
+        "output": 834
+      },
+      "cost_usd": 0.14607
+    }
+  ],
+  "seconds": 19.7,
+  "tokens": {
+    "input": 150317,
+    "output": 2076
+  },
+  "cost_usd": 0.256
+}

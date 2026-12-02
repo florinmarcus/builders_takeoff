@@ -12,3 +12,5 @@ samples/
 .env
 .bt-review/
 index.json
+build/
+dist/
