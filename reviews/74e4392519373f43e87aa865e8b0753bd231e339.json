@@ -1,0 +1,59 @@
+{
+  "tree": "74e4392519373f43e87aa865e8b0753bd231e339",
+  "head": "1dec506574daa8d7fcc8308be2b4a6e6b41cc481",
+  "base": "4b1820518ff7a97cc494c255088a656279f6d356",
+  "branch": "claude/gates-loop",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T07:55:29Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.25.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_release.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.2,
+      "tokens": {
+        "input": 44649,
+        "output": 1026
+      },
+      "cost_usd": 0.00328
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/release.yml"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.1,
+      "tokens": {
+        "input": 19775,
+        "output": 312
+      },
+      "cost_usd": 0.0259
+    }
+  ],
+  "seconds": 11.3,
+  "tokens": {
+    "input": 64424,
+    "output": 1338
+  },
+  "cost_usd": 0.02918
+}
