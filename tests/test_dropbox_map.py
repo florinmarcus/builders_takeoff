@@ -1,0 +1,299 @@
+"""W2.5: the Dropbox map (ADR 0015) against a fake Dropbox. Every path here is made up."""
+import importlib.util
+import io
+import json
+import re
+import subprocess
+import sys
+import urllib.error
+from email.message import Message
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOL = ROOT / "tools" / "dropbox_map.py"
+spec = importlib.util.spec_from_file_location("dropbox_map", TOOL)
+dm = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(dm)
+
+KEY = "sl.FAKE-key-0123456789abcdef"
+
+
+def _file(path, size=1000, modified="2021-05-04T10:00:00Z"):
+    return {".tag": "file", "name": path.rsplit("/", 1)[1], "path_display": path, "path_lower": path.lower(),
+            "id": f"id:{abs(hash(path))}", "size": size, "client_modified": modified,
+            "server_modified": modified, "content_hash": "0" * 64}
+
+
+def _folder(path):
+    return {".tag": "folder", "name": path.rsplit("/", 1)[1], "path_display": path, "path_lower": path.lower(),
+            "id": f"id:{abs(hash(path))}"}
+
+
+TREE = [
+    _folder("/Jobs"), _folder("/Jobs/J-101 Made Up Road"), _folder("/Jobs/J-101 Made Up Road/Drawings"),
+    _file("/Jobs/J-101 Made Up Road/Drawings/EX-101 Rev C ground floor plan.pdf", 2_000_000),
+    _file("/Jobs/J-101 Made Up Road/Drawings/A-201_P2 elevations.pdf", 1_500_000),
+    _file("/Jobs/J-101 Made Up Road/Drawings/site.dwg", 900_000),
+    _file("/Jobs/J-101 Made Up Road/Take-off v2.xlsx", 50_000),
+    _file("/Jobs/J-101 Made Up Road/Quotation final.docx", 40_000),
+    _folder("/Jobs/J-102 Example Close"),
+    _file("/Jobs/J-102 Example Close/plan.pdf", 1_000_000, "2019-02-01T09:00:00Z"),
+    _file("/Jobs/J-102 Example Close/photo 1.JPG", 3_000_000, "2019-02-02T09:00:00Z"),
+    _folder("/Admin"), _file("/Admin/notes.txt", 100), _file("/Admin/mail.pst", 9_000_000),
+    _file("/Admin/costs.csv", 2_000),
+]
+
+
+class FakeDropbox:
+    """Answers the two listing calls from TREE, `page` entries at a time. The cursor is the offset.
+
+    `faults` maps a call number (1-based) to an exception to raise instead of answering."""
+
+    def __init__(self, tree=TREE, page=4, faults=None):
+        self.tree, self.page, self.faults = tree, page, faults or {}
+        self.calls = []
+
+    def open(self, req, timeout=None):
+        body = json.loads(req.data)
+        self.calls.append((req.full_url, body, dict(req.header_items())))
+        fault = self.faults.get(len(self.calls))
+        if fault is not None:
+            raise fault
+        if req.full_url == dm.LIST:
+            root = body["path"].lower()
+            if root and not any(e["path_lower"] == root for e in self.tree):
+                raise _http(409, b'{"error_summary": "path/not_found/"}')
+            start = 0
+        elif req.full_url == dm.CONTINUE:
+            root, start = body["cursor"].split("|")
+            start = int(start)
+        else:
+            raise AssertionError(f"unexpected call {req.full_url}")
+        rows = [e for e in self.tree if e["path_lower"].startswith(root + "/")] if root else self.tree
+        chunk = rows[start:start + self.page]
+        end = start + len(chunk)
+        return io.BytesIO(json.dumps({"entries": chunk, "cursor": f"{root}|{end}",
+                                      "has_more": end < len(rows)}).encode())
+
+
+def _http(code, body=b"{}", retry_after=None):
+    headers = Message()
+    if retry_after is not None:
+        headers["Retry-After"] = str(retry_after)
+    return urllib.error.HTTPError(dm.LIST, code, "error", headers, io.BytesIO(body))
+
+
+def _dbx(fake, sleeps=None, said=None):
+    return dm.Dropbox(KEY, opener=fake, sleep=(sleeps.append if sleeps is not None else lambda s: None),
+                      say=(said.append if said is not None else lambda s: None))
+
+
+def _paths(con):
+    return sorted(r[0] for r in con.execute("SELECT path_lower FROM entries"))
+
+
+@pytest.fixture
+def con(tmp_path):
+    c = dm.connect(tmp_path / "registry.sqlite")
+    yield c
+    c.close()
+
+
+# ---------------------------------------------------------------- scan
+
+def test_scan_lists_everything_and_saves_the_cursor(con):
+    fake = FakeDropbox()
+    dm.scan(con, _dbx(fake), say=lambda s: None)
+    assert _paths(con) == sorted(e["path_lower"] for e in TREE)
+    assert dm.get_state(con, "complete") == "yes"
+    assert fake.calls[0][0] == dm.LIST and fake.calls[0][1]["recursive"] is True
+    assert all(url == dm.CONTINUE for url, _, _ in fake.calls[1:])
+    row = con.execute("SELECT name, ext, size, modified, content_hash FROM entries WHERE path_lower = ?",
+                      ("/admin/mail.pst",)).fetchone()
+    assert row == ("mail.pst", ".pst", 9_000_000, "2021-05-04T10:00:00Z", "0" * 64)
+
+
+def test_scan_resumes_after_a_crash_mid_listing(con):
+    crashed = FakeDropbox(faults={3: RuntimeError("power cut")})
+    with pytest.raises(RuntimeError):
+        dm.scan(con, _dbx(crashed), say=lambda s: None)
+    assert len(_paths(con)) == 8                       # two pages saved, with their cursor
+    assert dm.get_state(con, "cursor") == "|8" and dm.get_state(con, "complete") == "no"
+    again = FakeDropbox()
+    said = []
+    dm.scan(con, _dbx(again), say=said.append)
+    assert again.calls[0][0] == dm.CONTINUE and again.calls[0][1] == {"cursor": "|8"}   # no relisting
+    assert _paths(con) == sorted(e["path_lower"] for e in TREE)
+    assert "Carrying on" in said[0]
+
+
+def test_trial_run_on_one_folder(con):
+    dm.scan(con, _dbx(FakeDropbox()), path="/Jobs/J-102 Example Close", say=lambda s: None)
+    assert _paths(con) == ["/jobs/j-102 example close/photo 1.jpg", "/jobs/j-102 example close/plan.pdf"]
+    with pytest.raises(dm.Stop, match="This registry is for"):
+        dm.scan(con, _dbx(FakeDropbox()), path="/Admin", say=lambda s: None)
+    dm.scan(con, _dbx(FakeDropbox()), path="/Admin", fresh=True, say=lambda s: None)
+    assert all(p.startswith("/admin") for p in _paths(con))
+
+
+def test_backs_off_on_429_using_retry_after(con):
+    sleeps, said = [], []
+    fake = FakeDropbox(faults={2: _http(429, retry_after=7), 3: _http(503)})
+    dm.scan(con, _dbx(fake, sleeps, said), say=lambda s: None)
+    assert sleeps == [7.0, 4.0]                      # Retry-After, then doubling
+    assert _paths(con) == sorted(e["path_lower"] for e in TREE)
+    assert any("HTTP 429" in s for s in said)
+
+
+def test_gives_up_after_many_429s_and_keeps_the_place(con):
+    fake = FakeDropbox(faults={n: _http(429, retry_after=1) for n in range(2, 2 + dm.TRIES)})
+    with pytest.raises(dm.Stop, match="carries on"):
+        dm.scan(con, _dbx(fake), say=lambda s: None)
+    assert dm.get_state(con, "cursor") == "|4"
+
+
+def test_expired_key_and_missing_folder_stop_with_a_plain_message(con):
+    with pytest.raises(dm.Stop, match="new key"):
+        dm.scan(con, _dbx(FakeDropbox(faults={1: _http(401)})), say=lambda s: None)
+    with pytest.raises(dm.Stop, match="not found"):
+        dm.scan(con, _dbx(FakeDropbox()), path="/Nope", say=lambda s: None)
+
+
+def test_deleted_entries_are_removed(con):
+    dm.save_page(con, [_folder("/A"), _file("/A/x.pdf"), _file("/B.txt")], "c1", False)
+    dm.save_page(con, [{".tag": "deleted", "name": "A", "path_lower": "/a"}], "c2", True)
+    assert _paths(con) == ["/b.txt"]
+
+
+def test_namespace_header_for_team_space(con):
+    fake = FakeDropbox()
+    dm.Dropbox(KEY, namespace="12345", opener=fake, sleep=lambda s: None).call(dm.LIST, {"path": ""})
+    headers = {k.lower(): v for k, v in fake.calls[0][2].items()}
+    assert json.loads(headers["dropbox-api-path-root"]) == {".tag": "root", "root": "12345"}
+
+
+# ---------------------------------------------------------------- the key
+
+def test_key_is_never_written_or_printed(tmp_path, capsys):
+    db = tmp_path / "registry.sqlite"
+    fake = FakeDropbox(faults={2: _http(500, b'{"echo": "' + KEY.encode() + b'"}')})
+    assert dm.main(["scan", "--out", str(db)], key_prompt=lambda prompt: KEY, opener=fake,
+                   sleep=lambda s: None) == 0
+    out = capsys.readouterr()
+    assert KEY not in out.out + out.err
+    for f in tmp_path.rglob("*"):
+        if f.is_file():
+            assert KEY.encode() not in f.read_bytes(), f
+    # The key went only into the Authorization header.
+    assert all(h.get("Authorization") == f"Bearer {KEY}" for _, _, h in fake.calls)
+
+
+def test_key_comes_from_the_prompt_only():
+    source = TOOL.read_text()
+    assert "getpass" in source
+    assert "environ" not in source and "argv" not in source.split("def main")[0]
+
+
+# ---------------------------------------------------------------- no download, no write
+
+def test_only_the_two_listing_endpoints_are_in_the_code():
+    source = TOOL.read_text()
+    assert set(re.findall(r"https?://[^\s\"']+", source)) == {dm.LIST, dm.CONTINUE}
+    assert "content.dropboxapi.com" not in source
+    forbidden = re.compile(r"/2/(?:files/(?!list_folder)|sharing|file_requests|paper|team|users)")
+    assert not forbidden.search(source.replace(dm.LIST, "").replace(dm.CONTINUE, ""))
+    assert re.findall(r"/2/[a-z_/]+", source) == ["/2/files/list_folder", "/2/files/list_folder/continue"]
+
+
+def test_refuses_any_other_call():
+    with pytest.raises(ValueError):
+        dm.Dropbox(KEY, opener=FakeDropbox()).call("https://api.dropboxapi.com/2/files/download", {})
+
+
+# ---------------------------------------------------------------- classify, check, ask, mark
+
+@pytest.fixture
+def mapped(con):
+    dm.scan(con, _dbx(FakeDropbox()), say=lambda s: None)
+    dm.classify(con, dm.DEFAULT_RULES)
+    return con
+
+
+def _cls(con, path):
+    return con.execute("SELECT job, doc_type, drawing_no, revision FROM entries WHERE path_lower = ?",
+                       (path.lower(),)).fetchone()
+
+
+def test_classification_rules(mapped):
+    j = "J-101 Made Up Road"
+    assert _cls(mapped, f"/Jobs/{j}/Drawings/EX-101 Rev C ground floor plan.pdf") == (j, "drawing", "EX-101", "C")
+    assert _cls(mapped, f"/Jobs/{j}/Drawings/A-201_P2 elevations.pdf") == (j, "drawing", "A-201", "P2")
+    assert _cls(mapped, f"/Jobs/{j}/Drawings/site.dwg")[:2] == (j, "drawing")
+    assert _cls(mapped, f"/Jobs/{j}/Take-off v2.xlsx") == (j, "takeoff", None, None)
+    assert _cls(mapped, f"/Jobs/{j}/Quotation final.docx")[1] == "quote"
+    assert _cls(mapped, "/Jobs/J-102 Example Close/photo 1.JPG")[1] == "photo"
+    assert _cls(mapped, "/Admin/mail.pst") == (None, "email_export", None, None)
+    assert _cls(mapped, "/Admin/costs.csv")[1] == "spreadsheet"
+    assert _cls(mapped, "/Admin/notes.txt")[1] == "other"
+
+
+def test_rules_file_is_editable(mapped, tmp_path):
+    rules = tmp_path / "rules.json"
+    assert dm.main(["rules", str(rules)]) == 0
+    data = json.loads(rules.read_text())
+    data["doc_types"].insert(0, {"type": "notes", "ext": [".txt"]})
+    data["job_depth"] = 1
+    rules.write_text(json.dumps(data))
+    dm.classify(mapped, dm.load_rules(str(rules)))
+    assert _cls(mapped, "/Admin/notes.txt")[:2] == ("Admin", "notes")
+
+
+def test_check_summary(mapped):
+    text = dm.check(mapped)
+    assert "Files: 10. Folders: 5." in text
+    assert "drawing: 4" in text
+    assert "Not classified: 10% of files." in text      # notes.txt only
+
+
+def test_ask_jobs_with_drawings_and_a_takeoff(mapped):
+    out = dm.ask(mapped, "jobs")
+    assert out.splitlines()[0] == "Jobs with drawings and a take-off: 1"
+    assert "J-101 Made Up Road: 3 drawings, 1 take-offs, 1 quotes, latest 2021" in out
+    assert "J-102" not in out
+
+
+def test_ask_types_largest_files(mapped):
+    assert "2019  photo: 1" in dm.ask(mapped, "types")
+    largest = dm.ask(mapped, "largest", depth=1).splitlines()
+    assert largest[0].endswith("/Admin")
+    files = dm.ask(mapped, "files", doc_type="drawing", job="J-101")
+    assert "EX-101 Rev C ground floor plan.pdf  [EX-101 rev C]" in files
+    assert "plan.pdf" in files and "J-102" not in files
+    assert "Say which type" in dm.ask(mapped, "files")
+
+
+def test_mark_golden(mapped):
+    path = "/Jobs/J-101 Made Up Road/Take-off v2.xlsx"
+    assert dm.mark(mapped, path).startswith("Marked")
+    assert "take-off v2.xlsx  (job J-101 Made Up Road, takeoff)" in dm.ask(mapped, "golden")
+    assert dm.mark(mapped, "/Jobs/none.pdf").startswith("Not in the registry")
+    dm.mark(mapped, path, undo=True)
+    assert dm.ask(mapped, "golden") == "No golden-set candidates marked."
+
+
+def test_main_runs_end_to_end(tmp_path, capsys):
+    db = str(tmp_path / "r.sqlite")
+    assert dm.main(["scan", "--out", db], key_prompt=lambda p: KEY, opener=FakeDropbox(), sleep=lambda s: None) == 0
+    assert "Files: 10." in capsys.readouterr().out
+    assert dm.main(["ask", "jobs", "--db", db]) == 0
+    assert dm.main(["mark", "/Admin/costs.csv", "--golden", "--db", db]) == 0
+    assert dm.main(["scan", "--out", db], key_prompt=lambda p: KEY, opener=FakeDropbox(faults={1: _http(401)}),
+                   sleep=lambda s: None) == 2
+    assert "new key" in capsys.readouterr().err
+
+
+def test_help_runs_with_no_installs():
+    out = subprocess.run([sys.executable, "-I", str(TOOL), "--help"], capture_output=True, text=True, cwd="/")
+    assert out.returncode == 0 and "scan" in out.stdout
