@@ -1,6 +1,6 @@
 # 0014. uv for Python packaging
 
-Date: 2026-12-02. Status: **proposed**. Florin's choice of one Python package standard for both repos, passed on by
+Date: 2026-12-02. Status: **accepted** by Florin on 2026-12-02, in chat with Andrei ("Yes"). Florin's choice of one Python package standard for both repos, passed on by
 Victor (planning-harvest does the same in its ADR 0152).
 
 ## Decision
