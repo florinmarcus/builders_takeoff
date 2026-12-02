@@ -87,7 +87,7 @@ class Dropbox:
                 with self.opener.open(req, timeout=120) as resp:
                     return json.loads(resp.read())
             except urllib.error.HTTPError as e:
-                text = self._clean(e.read().decode("utf-8", "replace"))
+                text = self._clean((e.read() if e.fp else b"").decode("utf-8", "replace"))
                 if e.code == 429 or e.code >= 500:
                     delay = _retry_after(e.headers, wait)
                     self.say(f"  Dropbox says slow down (HTTP {e.code}); waiting {delay:g} s (try {attempt}/{TRIES})")
@@ -181,9 +181,15 @@ def scan(con, dbx: Dropbox, path: str = "", fresh: bool = False, say=print) -> N
     with con:
         set_state(con, "root", root)                  # only once Dropbox has answered for this folder
     started = time.monotonic()
+    c = count(con)                                    # once; then added up page by page (progress only)
     while True:
         save_page(con, page["entries"], page["cursor"], not page["has_more"])
-        c = count(con)
+        for e in page["entries"]:
+            if e[".tag"] == "file":
+                c["files"] += 1
+                c["bytes"] += e.get("size", 0)
+            elif e[".tag"] == "folder":
+                c["folders"] += 1
         say(f"  {c['files']:,} files, {c['folders']:,} folders, {c['bytes'] / 1e9:,.1f} GB listed "
             f"({time.monotonic() - started:,.0f} s)")
         if not page["has_more"]:
