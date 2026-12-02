@@ -1,6 +1,6 @@
 # 0013. The take-off core as a versioned library
 
-Date: 2026-12-02. Status: **proposed**; Victor (planning-harvest) agrees with revision 2. Asked for by Florin,
+Date: 2026-12-02. Status: **accepted** by Florin on 2026-12-02, in chat with Andrei ("Yes"); Victor (planning-harvest) agrees with revision 2. Asked for by Florin,
 passed on by Victor. Extends [ADR 0006](0006-one-core-two-hosts.md).
 
 ## Context
