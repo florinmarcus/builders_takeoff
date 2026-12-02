@@ -1,3 +1,7 @@
+[build-system]                     # uv build makes the wheel with setuptools (ADR 0013, 0014)
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "builders-takeoff-core"   # ADR 0013: the take-off core, imported by planning-harvest as takeoff.api
 version = "0.1.0"

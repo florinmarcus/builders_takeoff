@@ -187,10 +187,10 @@ flowchart LR
     py["pyproject.toml<br/>only dependency list;<br/>uv pinned"] --> lock[("uv.lock<br/>committed")]
     lock --> pg["push gate:<br/>uv run --locked pytest"]
     lock --> ci["CI: uv lock --check,<br/>uv run --locked pytest"]
-    mg["merge into main"] --> chk{"tools/release.py check<br/>version changed?<br/>tag free?"}
-    chk -- "same version" --> none["no release"]
-    chk -- "error, bad version,<br/>tag exists" --> red["job fails, no release"]
-    chk -- "X.Y.Z" --> b["uv build --wheel<br/>(one wheel, that version)"]
+    mg["push to main"] --> chk{"tools/release.py check:<br/>tag vX.Y.Z for the<br/>version at the push?"}
+    chk -- "tagged, same version<br/>as before the push" --> none["no release"]
+    chk -- "error, bad version,<br/>tagged but version changed" --> red["job fails, no release"]
+    chk -- "no tag: X.Y.Z" --> b["uv build --wheel<br/>builders_takeoff_core-X.Y.Z"]
     b --> rel["gh release create vX.Y.Z<br/>wheel attached, at the main commit"]
 ```
 
@@ -200,11 +200,13 @@ flowchart LR
   `uv run --locked pytest` in its worktree: a lock out of step with `pyproject.toml`, or no uv, blocks.
 - **CI** (`ci.yml`): `uv lock --check`, `uv run --locked pytest -q`, then `gates.py ci` under uv.
 - **Release** (`.github/workflows/release.yml`, on a push to `main` only): `tools/release.py check <before>
-  <after>` compares the `[project] version` at the two commits. Same: no release. Changed: the new version, unless
-  tag `vX.Y.Z` is already on the remote. It fails closed on a missing `before` (all zeros), unreadable TOML, or a
-  version that is not `X.Y.Z`. Then `uv build --wheel` must give exactly one wheel with that version, and
-  `gh release create` makes the tag and the release with the wheel, at the pushed `main` commit. No session pushes
-  tags. A change to this workflow changes `.github/`, so Florin merges it (ADR 0012).
+  <after>` reads the `[project] version` at the pushed commit. No tag `vX.Y.Z` on the remote yet: release it (so
+  0.1.0, on `main` before this workflow, is released when the workflow lands). Tagged, and the same version before
+  the push: nothing to do. Tagged, but the version changed (or the earlier one cannot be read): refused, a release
+  is never redone. Unreadable TOML or a version that is not `X.Y.Z`: refused. Then `uv build --wheel` must give
+  exactly `builders_takeoff_core-X.Y.Z-py3-none-any.whl` (the wheel form of `builders-takeoff-core`), and
+  `gh release create` makes the tag and the release with it, at the pushed `main` commit. `[build-system]` is
+  setuptools. No session pushes tags. A change to this workflow changes `.github/`, so Florin merges it (ADR 0012).
 
 ## Specs and the sync gate (W1.12)
 

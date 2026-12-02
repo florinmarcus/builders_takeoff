@@ -2,11 +2,14 @@
 
   python tools/release.py check BEFORE AFTER [--remote origin]
 
-Run by .github/workflows/release.yml on a push to main. Prints the version to release, or nothing:
-  - nothing (exit 0): the version in pyproject.toml is the same at BEFORE and AFTER, so no release.
-  - "X.Y.Z" (exit 0): the version changed; tag vX.Y.Z does not exist on the remote yet.
-  - exit 1, reason on stderr: fail closed. BEFORE missing or all zeros, pyproject.toml unreadable at either
-    commit, a version that is not X.Y.Z, or tag vX.Y.Z already on the remote (a release is never redone).
+Run by .github/workflows/release.yml on a push to main. The version is pyproject.toml's at AFTER (the pushed
+main commit). Prints the version to release, or nothing:
+  - "X.Y.Z" (exit 0): tag vX.Y.Z is not on the remote yet. This also releases a version that reached main
+    before this workflow did (0.1.0).
+  - nothing (exit 0): tag vX.Y.Z exists and the version is the same at BEFORE: released earlier, nothing new.
+  - exit 1, reason on stderr: fail closed. pyproject.toml unreadable at AFTER, a version that is not X.Y.Z, or
+    tag vX.Y.Z already on the remote while the version changed since BEFORE (or BEFORE is missing): a release
+    is never redone, bump the version again.
 """
 from __future__ import annotations
 
@@ -44,21 +47,22 @@ def version_at(commit: str) -> str:
     return v
 
 
-def changed_version(before: str, after: str) -> str | None:
-    """The new version if it changed between the two commits, else None."""
-    old, new = version_at(before), version_at(after)
-    return None if old == new else new
-
-
 def tag_exists(version: str, remote: str = "origin") -> bool:
     return bool(_git("ls-remote", "--tags", remote, f"refs/tags/v{version}").strip())
 
 
 def check(before: str, after: str, remote: str = "origin") -> str | None:
-    v = changed_version(before, after)
-    if v is not None and tag_exists(v, remote):
+    """The version to release, None for nothing to do; raises Refuse to fail closed."""
+    v = version_at(after)
+    if not tag_exists(v, remote):
+        return v
+    try:
+        same = version_at(before) == v
+    except Refuse as e:
+        raise Refuse(f"tag v{v} already exists and the earlier version cannot be read ({e})")
+    if not same:
         raise Refuse(f"tag v{v} already exists on {remote}: bump the version again, a release is never redone")
-    return v
+    return None
 
 
 def main(argv: list[str]) -> int:

@@ -12,9 +12,9 @@ wheels = [
 ]
 
 [[package]]
-name = "builders-takeoff"
-version = "0.0.1"
-source = { virtual = "." }
+name = "builders-takeoff-core"
+version = "0.1.0"
+source = { editable = "." }
 
 [package.dev-dependencies]
 dev = [

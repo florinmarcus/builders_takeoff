@@ -37,41 +37,59 @@ def repo(tmp_path, monkeypatch):
     return r, commit
 
 
-def test_same_version_no_release(repo):
+def tag(r, version):
+    g(r, "tag", f"v{version}")
+    g(r, "push", "-q", "origin", f"v{version}")
+
+
+def test_untagged_version_releases_even_if_unchanged(repo, capsys):
+    """0.1.0 reached main before the workflow: the first push after it lands still releases it."""
     r, commit = repo
     a = commit(PYPROJECT.format(v="0.1.0"))
     b = commit(PYPROJECT.format(v="0.1.0") + "# other change\n")
-    assert release.check(a, b) is None
+    assert release.check(a, b) == "0.1.0"
     assert release.main(["check", a, b]) == 0
+    assert capsys.readouterr().out.strip() == "0.1.0"
 
 
-def test_changed_version_releases(repo, capsys):
+def test_changed_version_releases(repo):
     r, commit = repo
     a = commit(PYPROJECT.format(v="0.1.0"))
+    tag(r, "0.1.0")
     b = commit(PYPROJECT.format(v="0.2.0"))
     assert release.check(a, b) == "0.2.0"
-    assert release.main(["check", a, b]) == 0
-    assert capsys.readouterr().out.strip() == "0.2.0"
 
 
-def test_existing_tag_refused(repo, capsys):
+def test_tagged_and_unchanged_does_nothing(repo, capsys):
     r, commit = repo
     a = commit(PYPROJECT.format(v="0.1.0"))
-    b = commit(PYPROJECT.format(v="0.2.0"))
-    g(r, "tag", "v0.2.0")
-    g(r, "push", "-q", "origin", "v0.2.0")
+    tag(r, "0.1.0")
+    b = commit(PYPROJECT.format(v="0.1.0") + "# later work\n")
+    assert release.check(a, b) is None
+    assert release.main(["check", a, b]) == 0
+    assert capsys.readouterr().out.strip() == ""
+
+
+def test_existing_tag_refused_when_version_changed(repo, capsys):
+    r, commit = repo
+    commit(PYPROJECT.format(v="0.1.0"))
+    commit(PYPROJECT.format(v="0.2.0"))
+    tag(r, "0.2.0")
+    c = commit(PYPROJECT.format(v="0.1.0"))
+    d = commit(PYPROJECT.format(v="0.2.0"))                   # back to a released version on another commit
     with pytest.raises(release.Refuse, match="already exists"):
-        release.check(a, b)
-    assert release.main(["check", a, b]) == 1
+        release.check(c, d)
+    assert release.main(["check", c, d]) == 1
     assert "no release" in capsys.readouterr().err
-    assert release.check(a, a) is None                       # no change: the old tag does not matter
 
 
-@pytest.mark.parametrize("before", ["0" * 40, "abc", ""])
-def test_no_before_commit_fails_closed(repo, before):
+@pytest.mark.parametrize("before", ["0" * 40, "abc", "", "1" * 40])
+def test_missing_before_releases_untagged_refuses_tagged(repo, before):
     r, commit = repo
     b = commit(PYPROJECT.format(v="0.2.0"))
-    with pytest.raises(release.Refuse):
+    assert release.check(before, b) == "0.2.0"               # no tag: the version alone decides
+    tag(r, "0.2.0")
+    with pytest.raises(release.Refuse, match="cannot be read"):
         release.check(before, b)
 
 
@@ -91,7 +109,7 @@ def test_unknown_commit_and_remote_fail_closed(repo):
     a = commit(PYPROJECT.format(v="0.1.0"))
     b = commit(PYPROJECT.format(v="0.2.0"))
     with pytest.raises(release.Refuse):
-        release.check("1" * 40, b)
+        release.check(a, "1" * 40)
     with pytest.raises(release.Refuse):
         release.check(a, b, remote="no-such-remote")
 
@@ -111,6 +129,8 @@ def _pin():
     assert "optional-dependencies" not in py["project"]          # one dependency list: the dev group
     assert any(d.startswith("pytest") for d in py["dependency-groups"]["dev"])
     assert py["project"]["dependencies"] == []                   # the core stays standard library (ADR 0006)
+    assert py["project"]["name"] == "builders-takeoff-core"
+    assert py["build-system"]["build-backend"] == "setuptools.build_meta"
     assert (ROOT / "uv.lock").is_file()
     assert (ROOT / ".python-version").read_text().strip() == "3.12"
     return pin[2:]
@@ -154,6 +174,8 @@ def test_release_workflow():
     for st in (build, rel):
         assert st["if"] == "steps.check.outputs.version != ''" and "set -euo pipefail" in st["run"]
     assert "uv build --wheel" in build["run"] and '[ "$n" = 1 ]' in build["run"]
+    assert "dist/builders_takeoff_core-${VERSION}-py3-none-any.whl" in build["run"]
+    assert "dist/builders_takeoff_core-${VERSION}-py3-none-any.whl" in rel["run"]
     assert 'gh release create "v${VERSION}"' in rel["run"] and '--target "$GITHUB_SHA"' in rel["run"]
 
 
