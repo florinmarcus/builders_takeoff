@@ -1,0 +1,77 @@
+{
+  "tree": "01383e6313d2d818590cb7e8a50314ae6eed35ca",
+  "head": "8665f82cc13eeee99c799a7bfceecd5e34f7f91c",
+  "base": "4f6e42be2d53068e6f0f40a2bc20f324e4646229",
+  "branch": "claude/builder",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T07:25:28Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.24.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "takeoff/__main__.py",
+        "takeoff/api.py",
+        "takeoff/files.py",
+        "takeoff/review.py",
+        "tests/test_public_api.py",
+        "tests/test_review_stdlib.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.7,
+      "tokens": {
+        "input": 31438,
+        "output": 991
+      },
+      "cost_usd": 0.08494
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "CHANGELOG.md",
+        "architecture/design/review-file.md",
+        "plugin/skills/draft-takeoff/run_check.py",
+        "plugin/skills/draft-takeoff/takeoff/api.py",
+        "plugin/skills/draft-takeoff/takeoff/files.py",
+        "plugin/skills/draft-takeoff/takeoff/review.py",
+        "plugin/skills/review-check/run_check.py",
+        "plugin/skills/review-check/takeoff/api.py",
+        "plugin/skills/review-check/takeoff/files.py",
+        "plugin/skills/review-check/takeoff/review.py",
+        "plugin/skills/review-takeoff/save_answers.py",
+        "plugin/skills/review-takeoff/takeoff/api.py",
+        "plugin/skills/review-takeoff/takeoff/files.py",
+        "plugin/skills/review-takeoff/takeoff/review.py",
+        "pyproject.toml"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.3,
+      "tokens": {
+        "input": 75596,
+        "output": 597
+      },
+      "cost_usd": 0.12631
+    }
+  ],
+  "seconds": 16.1,
+  "tokens": {
+    "input": 107034,
+    "output": 1588
+  },
+  "cost_usd": 0.21125
+}
