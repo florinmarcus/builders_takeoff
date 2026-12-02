@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P44. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P46. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -44,3 +44,4 @@ Shortcuts and open gaps. Next free: P44. IDs are never reused. Remove a row when
 | P42 | gates | A pull request that changes only reviews/ is skipped by the CI reviewer, so its review check is green. | Close once review records count on main (P17). |
 | P43 | gates | A merge can roll gate files back to an older checked version, or delete one, and pass: checked_merge accepts any integration parent, and range_problems diffs a merge only against its first parent. | Check a merge's gate files against every parent; the newest version wins and a delete counts as a change. |
 | P44 | take-off core | `RULES` v0 gives NRM 1 group element numbers from memory and the example, not checked against the private copy. `floor_area` spots an internal (GIA) measure from words in how-measured. | Check the numbers with W1.11's private list; add a measure field to floor lines in the next schema. |
+| P45 | loop | The push gate needs uv (W1.25, ADR 0014): a new session without it cannot push. | Add `pip install uv==0.11.32` to the cloud environment's setup script. |

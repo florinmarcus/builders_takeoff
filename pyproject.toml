@@ -1,5 +1,5 @@
 [build-system]                     # uv build makes the wheel with setuptools (ADR 0013, 0014)
-requires = ["setuptools>=69"]
+requires = ["setuptools==84.2.1"]   # pinned exactly: uv build runs it
 build-backend = "setuptools.build_meta"
 
 [project]
