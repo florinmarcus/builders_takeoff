@@ -1,0 +1,52 @@
+{
+  "tree": "8bdb193f81a0b4c570251b588a27f4564badd879",
+  "head": "ca52d2635c8bee56d40d821cf4d40a6900afa696",
+  "base": "2f25976191facbf02ab594d329e78da002c54e96",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T07:00:23Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0013-takeoff-core-as-a-library.md",
+      "problem": "The Consequences section hands all the build work to \"W1.24\". The workplan has no W1.24 row and there is no brief for it (the last row is W1.23). A fresh session cannot find the item, its owner or what \"done\" means. The ADR also names W1.24 as \"loop engineer and take-off builder\", which is two roles. The workplan gives each item one owner.",
+      "fix": "Add a W1.24 row to requirements/workplan.md in this change, with one owner and a status of \"after ADR 0013 is accepted\". Add a short brief at requirements/briefs/W1.24.md that lists the deliverables and what done means. Or, if the item isn't created yet, drop the ID from the ADR and say the item will be added once the ADR is accepted."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0013-takeoff-core-as-a-library.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0013-takeoff-core-as-a-library.md",
+          "problem": "The Consequences section hands all the build work to \"W1.24\". The workplan has no W1.24 row and there is no brief for it (the last row is W1.23). A fresh session cannot find the item, its owner or what \"done\" means. The ADR also names W1.24 as \"loop engineer and take-off builder\", which is two roles. The workplan gives each item one owner.",
+          "fix": "Add a W1.24 row to requirements/workplan.md in this change, with one owner and a status of \"after ADR 0013 is accepted\". Add a short brief at requirements/briefs/W1.24.md that lists the deliverables and what done means. Or, if the item isn't created yet, drop the ID from the ADR and say the item will be added once the ADR is accepted."
+        }
+      ],
+      "seconds": 16.8,
+      "tokens": {
+        "input": 65289,
+        "output": 1703
+      },
+      "cost_usd": 0.08879
+    }
+  ],
+  "seconds": 16.9,
+  "tokens": {
+    "input": 65289,
+    "output": 1703
+  },
+  "cost_usd": 0.08879
+}
