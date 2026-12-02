@@ -74,7 +74,7 @@ writes it, so planning-harvest can always read what the plugin writes. Dropping 
 
 ## Consequences
 
-- W1.24 (take-off builder; the release workflow part goes to the loop engineer as W1.25): `takeoff.api`, the API test, `takeoff.files`, `floor_area`,
-  `summary`, `RULES` v0, the release workflow, `CHANGELOG.md`, version 0.1.0. The release workflow changes
-  `.github/`, so Florin merges that pull request (ADR 0012).
+- W1.24 (take-off builder): `takeoff.api`, the API test, `takeoff.files`, `floor_area`, `summary`, `RULES` v0,
+  `CHANGELOG.md`, version 0.1.0.
+- W1.25 (loop engineer): the release workflow. It changes `.github/`, so Florin merges that pull request (ADR 0012).
 - planning-harvest pins 0.1.0 and upgrades when it chooses.
