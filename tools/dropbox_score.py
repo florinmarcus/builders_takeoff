@@ -1,6 +1,7 @@
 """Score a Dropbox map registry against an answer key (W2.6, ADR 0016). Standard library only.
 
   python tools/dropbox_score.py --db registry.sqlite [--key examples/discovery-mock/answer-key.json] [--wrong]
+                                [--read read.txt]   # also golden recall after the read step
 
 Prints: files found, type accuracy, job accuracy, and golden-candidate recall and precision (jobs the map finds with
 drawings and a take-off, against the key's golden jobs). --wrong lists each file the map got wrong.
@@ -10,6 +11,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -53,6 +55,32 @@ def score(con: sqlite3.Connection, key: dict) -> dict:
             "golden_missed": sorted(truth - golden), "golden_extra": sorted(golden - truth), "wrong": wrong}
 
 
+TAKEOFF_LINE = re.compile(r"\|\s*(?:m|m2|m3|nr|item|t)\s*(?:\||$)")   # a quantity and unit read from a file
+
+
+def read_takeoff_jobs(con: sqlite3.Connection, read_text: str) -> set:
+    """Jobs whose files, as read by dropbox_read.py, show take-off lines (a quantity with a unit)."""
+    jobs, path = set(), None
+    for line in read_text.splitlines():
+        if line.startswith("== "):
+            path = line[3:].strip()
+        elif path and TAKEOFF_LINE.search(line):
+            row = con.execute("SELECT job FROM entries WHERE path_lower = ?", (path.lower(),)).fetchone()
+            if row and row[0]:
+                jobs.add(row[0])
+    return jobs
+
+
+def after_read(con: sqlite3.Connection, key: dict, read_text: str) -> dict:
+    """Golden recall once the read step is counted: a job with a drawing, and a take-off by name or found by reading."""
+    with_drawing = {r[0] for r in con.execute(
+        "SELECT DISTINCT job FROM entries WHERE doc_type = 'drawing' AND job IS NOT NULL")}
+    golden = {r[0] for r in _map_module().golden_jobs(con)} | (read_takeoff_jobs(con, read_text) & with_drawing)
+    truth = set(key["golden"])
+    return {"golden_truth": len(truth), "golden_found": len(golden), "golden_hits": len(golden & truth),
+            "golden_missed": sorted(truth - golden), "golden_extra": sorted(golden - truth)}
+
+
 def pct(a: int, b: int) -> str:
     return f"{a}/{b} ({100 * a / b:.0f}%)" if b else "0/0"
 
@@ -79,13 +107,21 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--db", default="registry.sqlite")
     p.add_argument("--key", default=str(KEY))
     p.add_argument("--wrong", action="store_true", help="list each file the map got wrong")
+    p.add_argument("--read", help="output of dropbox_read.py: also score golden recall after reading")
     args = p.parse_args(argv)
     if not Path(args.db).is_file():
         print(f"No registry at {args.db}", file=sys.stderr)
         return 1
     con = sqlite3.connect(args.db)
     try:
-        print(report(score(con, json.loads(Path(args.key).read_text())), args.wrong))
+        key = json.loads(Path(args.key).read_text())
+        print(report(score(con, key), args.wrong))
+        if args.read:
+            r = after_read(con, key, Path(args.read).read_text())
+            print(f"After reading: golden recall {pct(r['golden_hits'], r['golden_truth'])}; "
+                  f"precision: {pct(r['golden_hits'], r['golden_found'])}")
+            if r["golden_missed"]:
+                print("Golden still missed: " + "; ".join(r["golden_missed"]))
     finally:
         con.close()
     return 0

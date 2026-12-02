@@ -75,6 +75,27 @@ def test_writes_outside_the_fence_never_reach_the_network(action):
     assert rec.calls == []
 
 
+@pytest.mark.parametrize("body", [
+    {"path": "/Camera Uploads/x.jpg"},
+    {"commit_info": {"path": "/Camera Uploads/x.jpg", "mode": "overwrite"}},
+    {"from_path": "/Discovery-Mock/a.pdf", "to_path": "/Photos/a.pdf"},
+    {"entries": [{"path": "/Discovery-Mock/a"}, {"path": "/"}]},
+    {"path": ["/Discovery-Mock/a"]},
+])
+def test_fence_checks_every_path_in_the_body(body):
+    rec = Recorder()
+    with pytest.raises(mock.FenceError):
+        mock.TestDropbox(opener=rec).api("files/delete_v2", body, "/Discovery-Mock/a")
+    assert rec.calls == []
+
+
+def test_fence_lets_a_clean_body_through():
+    rec = Recorder()
+    body = {"commit_info": {"path": "/Discovery-Mock/a.pdf"}, "from_path": "/Discovery-Mock/b", "duration": 60}
+    mock.TestDropbox(opener=rec).api("files/get_temporary_upload_link", body, "/Discovery-Mock/a.pdf")
+    assert len(rec.calls) == 1
+
+
 def test_write_endpoints_are_only_upload_link_and_delete():
     source = (ROOT / "tools" / "mock_dropbox.py").read_text()
     assert set(re.findall(r'"(files/[a-z0-9_/]+)"', source)) == {"files/get_temporary_upload_link", "files/delete_v2"}
@@ -221,6 +242,23 @@ def test_mark_a_job_then_read_its_golden_files(registry, tmp_path):
     registry.commit()
     paths = read.golden_paths(str(tmp_path / "registry.sqlite"))
     assert len(paths) == 5 and all(p.startswith("/Discovery-Mock/") for p in paths)
+
+
+def test_score_counts_golden_after_reading(registry, tmp_path, capsys):
+    rules = str(ROOT / "examples" / "discovery-mock" / "rules.json")
+    dm.classify(registry, dm.load_rules(rules))
+    f = _file("RE quantities J2209.eml")
+    text = "== /Discovery-Mock/" + f["path"] + "\n" + "\n".join("   " + ln for ln in read.read_bytes(f["path"], f["data"]))
+    text += "\n== /Discovery-Mock/Misc/notes.txt\n   1 | something | 3 | nr\n"          # no job: not counted
+    before = score.score(registry, mock.answer_key())
+    after = score.after_read(registry, mock.answer_key(), text)
+    assert (before["golden_hits"], after["golden_hits"], after["golden_truth"]) == (4, 5, 5)
+    assert after["golden_extra"] == [] and after["golden_missed"] == []
+    registry.commit()
+    out_file = tmp_path / "read.txt"
+    out_file.write_text(text)
+    assert score.main(["--db", str(tmp_path / "registry.sqlite"), "--read", str(out_file)]) == 0
+    assert "After reading: golden recall 5/5 (100%); precision: 5/5 (100%)" in capsys.readouterr().out
 
 
 # ---------------------------------------------------------------- the read step

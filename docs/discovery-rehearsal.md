@@ -12,11 +12,17 @@ flowchart LR
 
 ## Scores
 
+**Only stage 3 is an honest accuracy number**: the default rules met this mock for the first time. Stage 4's rules
+were tuned on this same mock, so they show fit, not accuracy. Stage 6 shows what the read step adds.
+
 | Stage | Files found | Type right | Job right | Golden recall | Golden precision |
 |---|---|---|---|---|---|
-| 3. Default rules | 41/41 | 38/41 (93%) | 40/41 (98%) | 4/5 (80%) | 4/4 |
-| 4. Tuned rules | 41/41 | 41/41 (100%) | 41/41 (100%) | 4/5 (80%) | 4/4 |
-| 6. After reading | | | | 5/5 (100%) | 5/5 |
+| 3. Default rules (accuracy) | 41/41 | 38/41 (93%) | 40/41 (98%) | 4/5 (80%) | 4/4 |
+| 4. Tuned on this mock: fit, not accuracy | 41/41 | 41/41 (100%) | 41/41 (100%) | 4/5 (80%) | 4/4 |
+| 6. After reading (tuned rules + read output) | | | | 5/5 (100%) | 5/5 |
+
+All rows are computed by `dropbox_score.py`; stage 6 with `--read read.txt` (a job with a drawing whose read files
+show take-off lines counts as golden).
 
 - **Default mistakes (stage 3):** "Planning decision notice.pdf" and "scan0001.pdf" taken for drawings; "Price list
   2022.xlsx" taken for a quote; a drawing in "Drawings 101-110" given that subfolder as its job.
@@ -42,7 +48,8 @@ python tools/dropbox_map.py ask jobs --db registry.sqlite            # 5: the go
 python tools/dropbox_map.py mark --job "2101 - 12 Example Road - rear extension" --golden --db registry.sqlite
 python tools/dropbox_map.py ask files --type email_export --db registry.sqlite
 python tools/dropbox_map.py mark "/Discovery-Mock/Jobs/2022/J2209 - Mockford Avenue kitchen/emails/RE quantities J2209.eml" --golden --db registry.sqlite
-python tools/dropbox_read.py --db registry.sqlite --golden           # 6
+python tools/dropbox_read.py --db registry.sqlite --golden > read.txt    # 6
+python tools/dropbox_score.py --db registry.sqlite --read read.txt
 python tools/mock_dropbox.py teardown                                # when done: deletes only /Discovery-Mock/
 ```
 

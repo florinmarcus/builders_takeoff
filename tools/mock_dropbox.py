@@ -324,6 +324,22 @@ def key_json() -> str:
 
 # ---------------------------------------------------------------- our test Dropbox (write, fenced)
 
+PATH_KEYS = {"path", "to_path", "from_path"}
+
+
+def _body_paths(body) -> list[str]:
+    """Every path, to_path and from_path in a request body, at any depth (for example commit_info.path)."""
+    if isinstance(body, dict):
+        found = [v for k, v in body.items() if k in PATH_KEYS and isinstance(v, str)]
+        bad = [k for k, v in body.items() if k in PATH_KEYS and not isinstance(v, str)]
+        if bad:
+            raise FenceError(f"refused: {bad[0]} must be a path")
+        return found + [p for v in body.values() for p in _body_paths(v)]
+    if isinstance(body, list):
+        return [p for v in body for p in _body_paths(v)]
+    return []
+
+
 class TestDropbox:
     def __init__(self, opener=None, sleep=time.sleep, say=print):
         self.opener = opener or urllib.request.build_opener()
@@ -350,6 +366,8 @@ class TestDropbox:
 
     def api(self, endpoint: str, body: dict, path: str) -> dict:
         fenced(path)
+        for where in _body_paths(body):                     # every path in the request, not only the argument
+            fenced(where)
         out = self._send(API + endpoint, json.dumps(body).encode(),
                          {"Authorization": AUTH, "Content-Type": "application/json"})
         return json.loads(out or b"{}")

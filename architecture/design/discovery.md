@@ -73,7 +73,10 @@ flowchart LR
 - `answer-key.json` (job and type per file, golden jobs) is made by `mock_dropbox.py key`; a test keeps it in step.
 - `dropbox_read.py` is separate from the map, which keeps no download call. For now it reads only under
   `/Discovery-Mock/`; reading a firm's files needs their consent and a new ADR.
-- Scores per stage: [docs/discovery-rehearsal.md](../../docs/discovery-rehearsal.md).
+- `dropbox_score.py --read` also counts golden jobs found by the read step (take-off lines inside a picked file).
+- The fence checks the path argument and every `path`, `from_path` and `to_path` in the request body.
+- Scores per stage: [docs/discovery-rehearsal.md](../../docs/discovery-rehearsal.md). Only the default-rules score is
+  accuracy; tuned rules show fit to this mock.
 
 ## Where the data lives
 
