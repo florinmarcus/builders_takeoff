@@ -242,6 +242,8 @@ KIT_COPIES = {
     "takeoff/schema.py": ROOT / "takeoff" / "schema.py",
     "takeoff/views.py": ROOT / "takeoff" / "views.py",
     "takeoff/step2.py": ROOT / "takeoff" / "step2.py",
+    "takeoff/files.py": ROOT / "takeoff" / "files.py",
+    "takeoff/api.py": ROOT / "takeoff" / "api.py",
     "takeoff/review.schema.v0.json": ROOT / "takeoff" / "review.schema.v0.json",
     "example/rear-extension.v1.json": EX / "review.v1.json",
     "example/rear-extension.v2.json": EX / "review.v2.json",

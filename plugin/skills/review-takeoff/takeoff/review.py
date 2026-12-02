@@ -1,4 +1,4 @@
-"""Review file v0: load, check, compare versions (W1.7, ADR 0004). Plain code, no model.
+"""Review file v0: check one file, compare two versions (W1.7, ADR 0004). Plain code, no model.
 
 See architecture/design/review-file.md. Every check returns a list of problems in plain English; empty means ok.
 """
@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import copy
 import json
-import re
 from pathlib import Path
 from typing import Any
 
@@ -41,7 +40,6 @@ CHANGE_FIELDS = SCHEMA["$defs"]["change"]["properties"]["field"]["enum"]
 NO_DRAWING_BASES = {"provisional", "builder"}            # no drawing needed: a provisional sum, the builder's word
 NO_SCALE = {"no_scale", "do_not_scale"}                 # never measure by scale from these (ADR 0005, section 5)
 TOP_MAY_DIFFER = {"version", "saved_at", "made_by"}      # the only top-level values a new version may change
-FILE_RE = re.compile(r"^review\.v(\d+)\.json$")
 
 
 class ReviewError(Exception):
@@ -257,50 +255,14 @@ def _kept(old: Any, new: Any, path: str, n: int) -> list[str]:
     return []
 
 
-# ---------------------------------------------------------------- a job folder
+# ---------------------------------------------------------------- old names (ADR 0013, section 3)
 
-def load(path: Path | str) -> dict:
-    return json.loads(Path(path).read_text())
-
-
-def versions(folder: Path | str) -> dict[int, Path]:
-    found = {}
-    for p in Path(folder).iterdir():
-        if (m := FILE_RE.match(p.name)):
-            found[int(m.group(1))] = p
-    return dict(sorted(found.items()))
+_MOVED = {"load", "versions", "check_folder", "latest", "FILE_RE"}
 
 
-def check_folder(folder: Path | str) -> list[str]:
-    """All versions 1..N there, each valid, each one append-only on the one before."""
-    found = versions(folder)
-    if not found:
-        return [f"{folder}: no review.vN.json files"]
-    if list(found) != list(range(1, len(found) + 1)):
-        return [f"{folder}: versions must run 1..N with no gaps, found {list(found)}"]
-    docs = {}
-    problems: list[str] = []
-    for num, p in found.items():
-        try:
-            docs[num] = load(p)
-        except json.JSONDecodeError as e:
-            problems.append(f"{p.name}: not valid JSON ({e})")
-    if problems:
-        return problems
-    for num, doc in docs.items():
-        if doc.get("version") != num:
-            problems.append(f"review.v{num}.json: says version {doc.get('version')}")
-        problems += [f"review.v{num}.json: {p}" for p in validate(doc)]
-    if problems:
-        return problems
-    for num in list(docs)[1:]:
-        problems += [f"v{num - 1} -> v{num}: {p}" for p in compare_versions(docs[num - 1], docs[num])]
-    return problems
-
-
-def latest(folder: Path | str) -> dict:
-    """The latest version, after the whole folder passes its checks."""
-    if (problems := check_folder(folder)):
-        raise ReviewError(problems)
-    found = versions(folder)
-    return load(found[max(found)])
+def __getattr__(name: str) -> Any:
+    """The file helpers live in takeoff.files now; `from takeoff.review import check_folder` keeps working."""
+    if name in _MOVED:
+        from . import files
+        return getattr(files, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
