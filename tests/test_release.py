@@ -208,7 +208,7 @@ def test_release_workflow():
     assert check["env"]["GH_TOKEN"] == "${{ github.token }}" and "set -euo pipefail" in check["run"]
     tokened = [st.get("name") for st in steps if "GH_TOKEN" in (st.get("env") or {})]
     assert tokened == [check["name"]]                                  # only the tag lookup sees a token
-    assert "uv build --wheel" in make["run"] and '[ "$n" = 1 ]' in make["run"] and "set -euo pipefail" in make["run"]
+    assert "uv build --wheel" in make["run"] and '[ "$n" != 1 ]' in make["run"] and "set -euo pipefail" in make["run"]
     assert "dist/builders_takeoff_core-${VERSION}-py3-none-any.whl" in make["run"]
     assert keep["uses"].startswith("actions/upload-artifact@") and keep["with"]["if-no-files-found"] == "error"
     for st in (make, keep):
