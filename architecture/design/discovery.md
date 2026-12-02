@@ -54,6 +54,27 @@ edited on the day.
 | job | the deepest folder whose name matches a job pattern (job number, postcode), or the folder at `job_depth`, counted from where the scan started (whole Dropbox, `/Jobs/<year>/<job>`: 3; `--path /Jobs/<year>`: 1) |
 | drawing number, revision | a regex on a drawing's file name (`EX-101 Rev C`, `A-201_P2`) |
 
+## Rehearsal on a mock firm (W2.6, ADR 0016)
+
+```mermaid
+flowchart LR
+    mock["mock_dropbox.py<br/>writes only under /Discovery-Mock/<br/>(our test Dropbox)"] --> dbx[("test Dropbox")]
+    dbx --> map["dropbox_map.py<br/>(read-only)"] --> db[("registry")]
+    key[("answer-key.json<br/>made up, in git")] --> score["dropbox_score.py<br/>type, job, golden recall"]
+    db --> score
+    db -->|"golden marks"| read["dropbox_read.py<br/>temporary link, then text:<br/>.eml + attachments, csv/xlsx, PDF title block"]
+    dbx --> read
+```
+
+- `mock_dropbox.py` builds 41 made-up files for 8 jobs (2021-2024): drawings as small PDFs with a title block, old
+  revisions, CAD stubs, take-offs (csv, xlsx), quotes, emails (one holds the take-off only as an attachment), tiny
+  JPEGs, duplicates and "Copy of" files, admin junk. The fence refuses any write or delete outside `/Discovery-Mock/`
+  before a request is made; `teardown` deletes that folder only.
+- `answer-key.json` (job and type per file, golden jobs) is made by `mock_dropbox.py key`; a test keeps it in step.
+- `dropbox_read.py` is separate from the map, which keeps no download call. For now it reads only under
+  `/Discovery-Mock/`; reading a firm's files needs their consent and a new ADR.
+- Scores per stage: [docs/discovery-rehearsal.md](../../docs/discovery-rehearsal.md).
+
 ## Where the data lives
 
 The registry holds folder and file names, which may name clients and addresses. It stays on the firm's machine or

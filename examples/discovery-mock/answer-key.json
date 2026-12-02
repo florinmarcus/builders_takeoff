@@ -1,0 +1,239 @@
+{
+ "root": "/Discovery-Mock",
+ "about": "Answer key for the made-up mock firm (W2.6, ADR 0016). Built by tools/mock_dropbox.py key.",
+ "jobs": [
+  "2101 - 12 Example Road - rear extension",
+  "2107 Placeholder Close loft",
+  "2304 Test Street two storey side ext",
+  "2311 Fictional Terrace bathroom",
+  "J2203 Sample Lane - garage conversion",
+  "J2209 - Mockford Avenue kitchen",
+  "Q-2402 ZZ9 9ZZ new build plot",
+  "Q-2405 Nowhere Mews refurb"
+ ],
+ "golden": [
+  "2101 - 12 Example Road - rear extension",
+  "2304 Test Street two storey side ext",
+  "J2203 Sample Lane - garage conversion",
+  "J2209 - Mockford Avenue kitchen",
+  "Q-2402 ZZ9 9ZZ new build plot"
+ ],
+ "golden_hidden_in_email": [
+  "J2209 - Mockford Avenue kitchen"
+ ],
+ "files": [
+  {
+   "path": "Jobs/2021/2101 - 12 Example Road - rear extension/Drawings/2101-PL-01 Rev B ground floor plan.pdf",
+   "job": "2101 - 12 Example Road - rear extension",
+   "type": "drawing"
+  },
+  {
+   "path": "Jobs/2021/2101 - 12 Example Road - rear extension/Drawings/2101-PL-02 elevations.pdf",
+   "job": "2101 - 12 Example Road - rear extension",
+   "type": "drawing"
+  },
+  {
+   "path": "Jobs/2021/2101 - 12 Example Road - rear extension/Drawings/2101-PL-02 elevations (1).pdf",
+   "job": "2101 - 12 Example Road - rear extension",
+   "type": "drawing",
+   "note": "duplicate"
+  },
+  {
+   "path": "Jobs/2021/2101 - 12 Example Road - rear extension/Drawings/Superseded/2101-PL-01 Rev A ground floor plan.pdf",
+   "job": "2101 - 12 Example Road - rear extension",
+   "type": "drawing",
+   "note": "old revision"
+  },
+  {
+   "path": "Jobs/2021/2101 - 12 Example Road - rear extension/2101 take off.csv",
+   "job": "2101 - 12 Example Road - rear extension",
+   "type": "takeoff"
+  },
+  {
+   "path": "Jobs/2021/2101 - 12 Example Road - rear extension/Quote 2101 v2.docx",
+   "job": "2101 - 12 Example Road - rear extension",
+   "type": "quote"
+  },
+  {
+   "path": "Jobs/2021/2101 - 12 Example Road - rear extension/site photos 14.03.21/IMG_0412.jpg",
+   "job": "2101 - 12 Example Road - rear extension",
+   "type": "photo"
+  },
+  {
+   "path": "Jobs/2021/2101 - 12 Example Road - rear extension/site photos 14.03.21/IMG_0413.jpg",
+   "job": "2101 - 12 Example Road - rear extension",
+   "type": "photo"
+  },
+  {
+   "path": "Jobs/2021/2107 Placeholder Close loft/2107-01 existing loft plan.pdf",
+   "job": "2107 Placeholder Close loft",
+   "type": "drawing"
+  },
+  {
+   "path": "Jobs/2021/2107 Placeholder Close loft/2107-02 proposed loft plan rev C.pdf",
+   "job": "2107 Placeholder Close loft",
+   "type": "drawing"
+  },
+  {
+   "path": "Jobs/2021/2107 Placeholder Close loft/quotation loft.pdf",
+   "job": "2107 Placeholder Close loft",
+   "type": "quote"
+  },
+  {
+   "path": "Jobs/2021/2107 Placeholder Close loft/Planning decision notice.pdf",
+   "job": "2107 Placeholder Close loft",
+   "type": "other",
+   "note": "named like a plan, is not a drawing"
+  },
+  {
+   "path": "Jobs/2022/J2203 Sample Lane - garage conversion/CAD/J2203-GA-100.dwg",
+   "job": "J2203 Sample Lane - garage conversion",
+   "type": "drawing"
+  },
+  {
+   "path": "Jobs/2022/J2203 Sample Lane - garage conversion/CAD/J2203-GA-101.dxf",
+   "job": "J2203 Sample Lane - garage conversion",
+   "type": "drawing"
+  },
+  {
+   "path": "Jobs/2022/J2203 Sample Lane - garage conversion/BoQ J2203.xlsx",
+   "job": "J2203 Sample Lane - garage conversion",
+   "type": "takeoff"
+  },
+  {
+   "path": "Jobs/2022/J2203 Sample Lane - garage conversion/Copy of BoQ J2203.xlsx",
+   "job": "J2203 Sample Lane - garage conversion",
+   "type": "takeoff",
+   "note": "duplicate"
+  },
+  {
+   "path": "Jobs/2022/J2203 Sample Lane - garage conversion/Drawings 101-110/J2203-GA-102 section.pdf",
+   "job": "J2203 Sample Lane - garage conversion",
+   "type": "drawing",
+   "note": "subfolder name has a number"
+  },
+  {
+   "path": "Jobs/2022/J2209 - Mockford Avenue kitchen/J2209-K-01 kitchen layout.pdf",
+   "job": "J2209 - Mockford Avenue kitchen",
+   "type": "drawing"
+  },
+  {
+   "path": "Jobs/2022/J2209 - Mockford Avenue kitchen/emails/RE quantities J2209.eml",
+   "job": "J2209 - Mockford Avenue kitchen",
+   "type": "email_export",
+   "note": "take-off only as an attachment"
+  },
+  {
+   "path": "Jobs/2022/J2209 - Mockford Avenue kitchen/Kitchen estimate.pdf",
+   "job": "J2209 - Mockford Avenue kitchen",
+   "type": "quote"
+  },
+  {
+   "path": "Jobs/2022/J2209 - Mockford Avenue kitchen/photos/20220301_101500.jpg",
+   "job": "J2209 - Mockford Avenue kitchen",
+   "type": "photo"
+  },
+  {
+   "path": "JOBS 2023/2304 Test Street two storey side ext/Arch dwgs/2304_P_01_RevD_Plans.pdf",
+   "job": "2304 Test Street two storey side ext",
+   "type": "drawing"
+  },
+  {
+   "path": "JOBS 2023/2304 Test Street two storey side ext/Arch dwgs/2304_P_02_Elevations.pdf",
+   "job": "2304 Test Street two storey side ext",
+   "type": "drawing"
+  },
+  {
+   "path": "JOBS 2023/2304 Test Street two storey side ext/measured quantities.xlsx",
+   "job": "2304 Test Street two storey side ext",
+   "type": "takeoff"
+  },
+  {
+   "path": "JOBS 2023/2304 Test Street two storey side ext/Drawings from architect.zip",
+   "job": "2304 Test Street two storey side ext",
+   "type": "other"
+  },
+  {
+   "path": "JOBS 2023/2311 Fictional Terrace bathroom/before 1.jpg",
+   "job": "2311 Fictional Terrace bathroom",
+   "type": "photo"
+  },
+  {
+   "path": "JOBS 2023/2311 Fictional Terrace bathroom/before 2.JPG",
+   "job": "2311 Fictional Terrace bathroom",
+   "type": "photo"
+  },
+  {
+   "path": "JOBS 2023/2311 Fictional Terrace bathroom/Bathroom quote.pdf",
+   "job": "2311 Fictional Terrace bathroom",
+   "type": "quote"
+  },
+  {
+   "path": "Current/Q-2402 ZZ9 9ZZ new build plot/GA plan.pdf",
+   "job": "Q-2402 ZZ9 9ZZ new build plot",
+   "type": "drawing"
+  },
+  {
+   "path": "Current/Q-2402 ZZ9 9ZZ new build plot/Section AA.pdf",
+   "job": "Q-2402 ZZ9 9ZZ new build plot",
+   "type": "drawing"
+  },
+  {
+   "path": "Current/Q-2402 ZZ9 9ZZ new build plot/Take-Off rev2.csv",
+   "job": "Q-2402 ZZ9 9ZZ new build plot",
+   "type": "takeoff"
+  },
+  {
+   "path": "Current/Q-2402 ZZ9 9ZZ new build plot/Spec notes.txt",
+   "job": "Q-2402 ZZ9 9ZZ new build plot",
+   "type": "other"
+  },
+  {
+   "path": "Current/Q-2405 Nowhere Mews refurb/estimate v1.docx",
+   "job": "Q-2405 Nowhere Mews refurb",
+   "type": "quote"
+  },
+  {
+   "path": "Current/Q-2405 Nowhere Mews refurb/site visit.jpg",
+   "job": "Q-2405 Nowhere Mews refurb",
+   "type": "photo"
+  },
+  {
+   "path": "Admin/Insurance 2023.pdf",
+   "job": null,
+   "type": "other"
+  },
+  {
+   "path": "Admin/Price list 2022.xlsx",
+   "job": null,
+   "type": "spreadsheet",
+   "note": "named like a quote, is a supplier price list"
+  },
+  {
+   "path": "Admin/Timesheets.xlsx",
+   "job": null,
+   "type": "spreadsheet"
+  },
+  {
+   "path": "Admin/Van MOT.jpg",
+   "job": null,
+   "type": "photo"
+  },
+  {
+   "path": "Misc/scan0001.pdf",
+   "job": null,
+   "type": "other",
+   "note": "unclassifiable scan"
+  },
+  {
+   "path": "Misc/notes.txt",
+   "job": null,
+   "type": "other"
+  },
+  {
+   "path": "Email archive/2022 backup.mbox",
+   "job": null,
+   "type": "email_export"
+  }
+ ]
+}

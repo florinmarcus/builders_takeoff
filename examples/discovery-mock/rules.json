@@ -1,0 +1,87 @@
+{
+  "doc_types": [
+    {
+      "type": "other",
+      "name": "decision notice|insurance|^scan\\d+"
+    },
+    {
+      "type": "spreadsheet",
+      "name": "price list",
+      "ext": [
+        ".xlsx",
+        ".xls",
+        ".csv"
+      ]
+    },
+    {
+      "type": "email_export",
+      "ext": [
+        ".pst",
+        ".ost",
+        ".mbox",
+        ".eml",
+        ".msg",
+        ".olm"
+      ]
+    },
+    {
+      "type": "photo",
+      "ext": [
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".heic",
+        ".heif",
+        ".gif",
+        ".webp",
+        ".mov",
+        ".mp4"
+      ]
+    },
+    {
+      "type": "takeoff",
+      "name": "take[\\s_-]?off|\\bboq\\b|bill[\\s_-]of[\\s_-]quant|quantities|\\bmeasure"
+    },
+    {
+      "type": "quote",
+      "name": "quot(e|ation)|estimate|tender|\\bprice"
+    },
+    {
+      "type": "drawing",
+      "ext": [
+        ".dwg",
+        ".dxf",
+        ".rvt",
+        ".skp",
+        ".ifc",
+        ".pln"
+      ]
+    },
+    {
+      "type": "drawing",
+      "ext": [
+        ".pdf",
+        ".tif",
+        ".tiff"
+      ],
+      "name": "drawing|\\bdwg\\b|plan|elevation|section|layout|\\bGA\\b|[A-Z]{1,5}[-_]?\\d{2,5}"
+    },
+    {
+      "type": "spreadsheet",
+      "ext": [
+        ".xlsx",
+        ".xls",
+        ".xlsm",
+        ".csv",
+        ".ods",
+        ".numbers"
+      ]
+    }
+  ],
+  "job_patterns": [
+    "^(?:J|JOB|Q)?[-_ ]?(?!(?:19|20)\\d\\d$)\\d{3,6}\\b",
+    "\\b[A-Z]{1,2}\\d[A-Z\\d]? ?\\d[A-Z]{2}\\b"
+  ],
+  "job_depth": null,
+  "drawing_number": "(?P<number>(?:\\d{2,6}[-_])?[A-Z]{1,5}[-_]?\\d{2,5}(?:[-_]\\d{1,5})?)(?:[\\s_.-]*(?i:rev(?:ision)?)[\\s_.-]*(?P<rev>[A-Za-z]?\\d{0,2})|[\\s_-](?P<rev2>[PCT]\\d{1,2})\\b)?"
+}
