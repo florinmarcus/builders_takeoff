@@ -50,7 +50,8 @@ DEFAULT_RULES = {
     ],
     # The job: the deepest folder whose name matches one of these (a job number, a postcode).
     "job_patterns": [r"\b(?:J|JOB|Q)[-_ ]?\d{2,6}\b", r"\b(?!(?:19|20)\d\d\b)\d{3,6}\b", r"\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b"],
-    # Or: the folder at this depth below the scanned folder is the job (for /Jobs/<job>/..., depth 1). null: off.
+    # Or: the folder at this depth, counted from where the scan started, is the job. null: off.
+    # Whole-Dropbox scan of /Jobs/<year>/<job>/: 3. Scan started at --path /Jobs/<year>: 1.
     "job_depth": None,
     # Drawing number and revision, from the file name of a drawing.
     "drawing_number": r"(?P<number>(?:\d{2,6}[-_])?[A-Z]{1,5}[-_]?\d{2,5}(?:[-_]\d{1,5})?)"
@@ -229,11 +230,36 @@ def load_rules(path: str | None) -> dict:
     if not path:
         return DEFAULT_RULES
     rules = {**DEFAULT_RULES, **json.loads(Path(path).read_text())}
-    for r in rules["doc_types"]:
+    check_rules(rules)
+    return rules
+
+
+def check_rules(rules: dict) -> None:
+    """Every regex compiles, every type rule names its type, job_depth is null or a whole number from 1.
+
+    Raises ValueError with a plain message, so a typo in the rules file is one line, not a traceback."""
+    def regex(text, where):
+        try:
+            re.compile(text)
+        except (re.error, TypeError) as e:
+            raise ValueError(f"{where}: {text!r} is not a valid pattern ({e})") from None
+
+    if not isinstance(rules.get("doc_types"), list) or not isinstance(rules.get("job_patterns"), list):
+        raise ValueError("doc_types and job_patterns must be lists")
+    for n, r in enumerate(rules["doc_types"], start=1):
+        if not isinstance(r, dict) or not isinstance(r.get("type"), str) or not r["type"].strip():
+            raise ValueError(f"doc_types entry {n} needs a \"type\"")
         for k in ("name", "path"):
             if k in r:
-                re.compile(r[k])
-    return rules
+                regex(r[k], f"doc_types entry {n} {k}")
+        if "ext" in r and not isinstance(r["ext"], list):
+            raise ValueError(f"doc_types entry {n}: ext must be a list, for example [\".pdf\"]")
+    for n, pattern in enumerate(rules["job_patterns"], start=1):
+        regex(pattern, f"job_patterns entry {n}")
+    regex(rules.get("drawing_number"), "drawing_number")
+    depth = rules.get("job_depth")
+    if depth is not None and (isinstance(depth, bool) or not isinstance(depth, int) or depth < 1):
+        raise ValueError(f"job_depth must be null or a whole number from 1, not {depth!r}")
 
 
 def classify_one(path: str, name: str, ext: str, root: str, rules: dict, compiled: dict) -> tuple:
@@ -383,12 +409,21 @@ def main(argv: list[str] | None = None, key_prompt=getpass.getpass, opener=None,
     con = connect(args.db)
     try:
         if args.cmd == "scan":
+            if args.ca_file and not Path(args.ca_file).is_file():
+                print(f"Certificate file not found: {args.ca_file}", file=sys.stderr)
+                return 1
             key = key_prompt("Dropbox key (not shown, not saved): ").strip()
             if not key:
                 print("No key given.", file=sys.stderr)
                 return 1
-            dbx = Dropbox(key, args.namespace, opener=opener, sleep=sleep, ca_file=args.ca_file)
-            del key
+            try:
+                dbx = Dropbox(key, args.namespace, opener=opener, sleep=sleep, ca_file=args.ca_file)
+            except (OSError, ssl.SSLError) as e:
+                print(f"Certificate file problem: {args.ca_file}: {getattr(e, 'strerror', None) or e}",
+                      file=sys.stderr)
+                return 1
+            finally:
+                del key
             try:
                 scan(con, dbx, args.path, args.fresh)
             except Stop as e:

@@ -185,6 +185,25 @@ def test_ca_file_is_used_for_https(tmp_path):
         dm.Dropbox(KEY, ca_file=str(tmp_path / "missing.pem"))
 
 
+def test_missing_ca_file_is_one_line(tmp_path, capsys):
+    asked = []
+    code = dm.main(["scan", "--out", str(tmp_path / "r.sqlite"), "--ca-file", str(tmp_path / "nope.pem")],
+                   key_prompt=lambda p: asked.append(p) or KEY, sleep=lambda s: None)
+    err = capsys.readouterr().err
+    assert code == 1 and asked == []                   # stops before asking for the key
+    assert err.strip() == f"Certificate file not found: {tmp_path / 'nope.pem'}"
+
+
+def test_unreadable_ca_file_is_one_line(tmp_path, capsys):
+    bad = tmp_path / "bad.pem"
+    bad.write_text("not a certificate")
+    code = dm.main(["scan", "--out", str(tmp_path / "r.sqlite"), "--ca-file", str(bad)],
+                   key_prompt=lambda p: KEY, sleep=lambda s: None)
+    err = capsys.readouterr().err
+    assert code == 1 and err.startswith("Certificate file problem:") and "Traceback" not in err
+    assert KEY not in err
+
+
 def test_retry_after_is_capped(con):
     sleeps = []
     dm.scan(con, _dbx(FakeDropbox(faults={2: _http(429, retry_after=86400)}), sleeps), say=lambda s: None)
@@ -300,6 +319,41 @@ def test_rules_file_is_editable(mapped, tmp_path):
     rules.write_text(json.dumps(data))
     dm.classify(mapped, dm.load_rules(str(rules)))
     assert _cls(mapped, "/Admin/notes.txt")[:2] == ("Admin", "notes")
+
+
+def test_job_depth_counts_from_where_the_scan_started(con):
+    tree = [_folder("/Jobs"), _folder("/Jobs/2021"), _folder("/Jobs/2021/J-101"), _file("/Jobs/2021/J-101/plan.pdf")]
+    rules = {**dm.DEFAULT_RULES, "job_depth": 3}
+    dm.scan(con, _dbx(FakeDropbox(tree)), say=lambda s: None)          # whole Dropbox
+    dm.classify(con, rules)
+    assert _cls(con, "/Jobs/2021/J-101/plan.pdf")[0] == "J-101"
+    dm.scan(con, _dbx(FakeDropbox(tree)), path="/Jobs/2021", fresh=True, say=lambda s: None)
+    dm.classify(con, {**rules, "job_depth": 1})
+    assert _cls(con, "/Jobs/2021/J-101/plan.pdf")[0] == "J-101"
+
+
+@pytest.mark.parametrize("change,message", [
+    ({"job_patterns": ["("]}, "job_patterns entry 1"),
+    ({"drawing_number": "[A-"}, "drawing_number"),
+    ({"doc_types": [{"ext": [".pdf"]}]}, 'needs a "type"'),
+    ({"doc_types": [{"type": "x", "name": "("}]}, "doc_types entry 1 name"),
+    ({"job_depth": 0}, "job_depth"),
+    ({"job_depth": "3"}, "job_depth"),
+    ({"job_depth": True}, "job_depth"),
+])
+def test_bad_rules_file_is_one_line_not_a_traceback(tmp_path, capsys, change, message):
+    rules = tmp_path / "rules.json"
+    rules.write_text(json.dumps(change))
+    with pytest.raises(ValueError, match=re.escape(message)):
+        dm.load_rules(str(rules))
+    assert dm.main(["classify", "--db", str(tmp_path / "r.sqlite"), "--rules", str(rules)]) == 1
+    err = capsys.readouterr().err
+    assert err.startswith("Rules file problem:") and message in err and "Traceback" not in err
+
+
+def test_good_rules_pass_the_check():
+    dm.check_rules(dm.DEFAULT_RULES)
+    dm.check_rules({**dm.DEFAULT_RULES, "job_depth": 3})
 
 
 def test_check_summary(mapped):

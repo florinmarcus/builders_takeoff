@@ -51,7 +51,7 @@ edited on the day.
 | Field | How |
 |---|---|
 | document type | first matching rule: extension list, name regex, path regex. Types: drawing, takeoff, quote, spreadsheet, photo, email_export, other |
-| job | the deepest folder whose name matches a job pattern (job number, postcode), or the folder at `job_depth` below the scanned folder |
+| job | the deepest folder whose name matches a job pattern (job number, postcode), or the folder at `job_depth`, counted from where the scan started (whole Dropbox, `/Jobs/<year>/<job>`: 3; `--path /Jobs/<year>`: 1) |
 | drawing number, revision | a regex on a drawing's file name (`EX-101 Rev C`, `A-201_P2`) |
 
 ## Where the data lives

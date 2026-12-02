@@ -45,7 +45,9 @@ python3 tools/dropbox_map.py ask golden
 
 ```
 python3 tools/dropbox_map.py rules rules.json      # writes the defaults
-# edit rules.json: add a document type rule, a job pattern, or set "job_depth": 2 for /Jobs/<year>/<job>/
+# edit rules.json: add a document type rule or a job pattern, or set job_depth (counted from where the scan started):
+#   whole-Dropbox scan of /Jobs/<year>/<job>/   ->  "job_depth": 3
+#   scan started with --path /Jobs/<year>       ->  "job_depth": 1
 python3 tools/dropbox_map.py classify --rules rules.json
 ```
 
