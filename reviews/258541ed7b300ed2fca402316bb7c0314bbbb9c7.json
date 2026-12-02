@@ -1,0 +1,74 @@
+{
+  "tree": "258541ed7b300ed2fca402316bb7c0314bbbb9c7",
+  "head": "bb09df102d554c71387ab49322f0d42b5fb90663",
+  "base": "a9ee8152d0a1188563741c5d731c050132415ea4",
+  "branch": "claude/builder",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T10:13:01Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W2.6.md",
+    "requirements/briefs/W2.5.md",
+    "requirements/briefs/W1.25.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_mock_dropbox.py",
+        "tests/test_release.py",
+        "tools/dropbox_map.py",
+        "tools/dropbox_read.py",
+        "tools/dropbox_score.py",
+        "tools/mock_dropbox.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.0,
+      "tokens": {
+        "input": 85344,
+        "output": 1461
+      },
+      "cost_usd": 0.1621
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/release.yml",
+        "architecture/design/discovery.md",
+        "architecture/flows.md",
+        "decisions/0015-discovery-dropbox-map.md",
+        "decisions/0016-mock-firm-dropbox-rehearsal.md",
+        "docs/discovery-howto.md",
+        "docs/discovery-rehearsal.md",
+        "examples/discovery-mock/answer-key.json",
+        "examples/discovery-mock/rules.json",
+        "requirements/briefs/W2.6.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.1,
+      "tokens": {
+        "input": 78022,
+        "output": 842
+      },
+      "cost_usd": 0.08771
+    }
+  ],
+  "seconds": 23.1,
+  "tokens": {
+    "input": 163366,
+    "output": 2303
+  },
+  "cost_usd": 0.24981
+}

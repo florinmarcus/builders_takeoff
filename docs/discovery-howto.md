@@ -38,6 +38,7 @@ python3 tools/dropbox_map.py ask types                     # counts by type and 
 python3 tools/dropbox_map.py ask largest --depth 2         # biggest folders
 python3 tools/dropbox_map.py ask files --type drawing --job J-101
 python3 tools/dropbox_map.py mark "/Jobs/J-101/Take-off.xlsx" --golden    # a golden-set candidate
+python3 tools/dropbox_map.py mark --job "J-101 Example" --golden            # all its drawings and take-offs
 python3 tools/dropbox_map.py ask golden
 ```
 

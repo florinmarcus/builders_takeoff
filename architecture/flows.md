@@ -30,6 +30,9 @@ flowchart LR
 | `.claude/settings.json` | `architecture/design/loop.md` |
 | `.github/workflows/` | `architecture/design/loop.md` |
 | `tools/dropbox_map.py` | `architecture/design/discovery.md` |
+| `tools/mock_dropbox.py` | `architecture/design/discovery.md` |
+| `tools/dropbox_score.py` | `architecture/design/discovery.md` |
+| `tools/dropbox_read.py` | `architecture/design/discovery.md` |
 | `takeoff/` | `architecture/design/review-file.md` |
 | `plugin/skills/*/takeoff/` | `architecture/design/review-file.md` |
 | `plugin/skills/review-check/` | `architecture/design/review-file.md` |

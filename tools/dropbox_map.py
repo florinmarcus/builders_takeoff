@@ -6,7 +6,7 @@ Standard library only, Python 3.9 or newer.
   python dropbox_map.py classify [--db registry.sqlite] [--rules rules.json]
   python dropbox_map.py rules rules.json            # write the default rules, to edit on the day
   python dropbox_map.py ask jobs|types|largest|files|golden [--type drawing] [--job TEXT] [--depth 2] [--top 20]
-  python dropbox_map.py mark /Jobs/123/plan.pdf --golden [--undo]
+  python dropbox_map.py mark /Jobs/123/plan.pdf --golden [--undo]     (or: mark --job NAME --golden)
 
 Metadata only: names, folders, sizes, dates, content hash. It only ever calls Dropbox's two listing endpoints; it
 has no call that downloads, uploads, moves, deletes or shares. The key is asked at the prompt, kept in memory, and
@@ -312,13 +312,18 @@ def check(con) -> str:
 
 # ---------------------------------------------------------------- questions
 
+def golden_jobs(con) -> list[tuple]:
+    """Jobs with at least one drawing and one take-off: (job, drawings, take-offs, quotes, latest year)."""
+    return con.execute(
+        "SELECT job, SUM(doc_type = 'drawing'), SUM(doc_type = 'takeoff'), SUM(doc_type = 'quote'), "
+        "MAX(substr(modified, 1, 4)) FROM entries WHERE tag = 'file' AND job IS NOT NULL GROUP BY job "
+        "HAVING SUM(doc_type = 'drawing') > 0 AND SUM(doc_type = 'takeoff') > 0 ORDER BY 5 DESC, 1").fetchall()
+
+
 def ask(con, question: str, doc_type: str | None = None, job: str | None = None, depth: int = 2,
         top: int = 20) -> str:
     if question == "jobs":
-        rows = con.execute(
-            "SELECT job, SUM(doc_type = 'drawing'), SUM(doc_type = 'takeoff'), SUM(doc_type = 'quote'), "
-            "MAX(substr(modified, 1, 4)) FROM entries WHERE tag = 'file' AND job IS NOT NULL GROUP BY job "
-            "HAVING SUM(doc_type = 'drawing') > 0 AND SUM(doc_type = 'takeoff') > 0 ORDER BY 5 DESC, 1").fetchall()
+        rows = golden_jobs(con)
         lines = [f"{j}: {d} drawings, {t} take-offs, {q} quotes, latest {y}" for j, d, t, q, y in rows]
         return "\n".join([f"Jobs with drawings and a take-off: {len(rows)}"] + lines)
     if question == "types":
@@ -365,6 +370,15 @@ def mark(con, path: str, undo: bool = False) -> str:
     return f"{'Unmarked' if undo else 'Marked as a golden-set candidate'}: {path}"
 
 
+def mark_job(con, job: str, undo: bool = False) -> str:
+    """Mark (or unmark) every drawing and take-off of one job, named exactly as `ask jobs` shows it."""
+    paths = [r[0] for r in con.execute("SELECT path FROM entries WHERE tag = 'file' AND job = ? AND doc_type IN "
+                                       "('drawing', 'takeoff') ORDER BY path", (job,))]
+    if not paths:
+        return f"No drawings or take-offs for job {job!r}. Names are exact: see ask jobs."
+    return "\n".join(mark(con, p, undo) for p in paths)
+
+
 # ---------------------------------------------------------------- command line
 
 def main(argv: list[str] | None = None, key_prompt=getpass.getpass, opener=None, sleep=time.sleep) -> int:
@@ -390,8 +404,9 @@ def main(argv: list[str] | None = None, key_prompt=getpass.getpass, opener=None,
     a.add_argument("--job")
     a.add_argument("--depth", type=int, default=2)
     a.add_argument("--top", type=int, default=20)
-    m = sub.add_parser("mark", help="flag a file as a golden-set candidate")
-    m.add_argument("path")
+    m = sub.add_parser("mark", help="flag a file, or a job's drawings and take-offs, as golden-set candidates")
+    m.add_argument("path", nargs="?")
+    m.add_argument("--job", help="mark every drawing and take-off of this job (exact name from ask jobs)")
     m.add_argument("--golden", action="store_true", required=True)
     m.add_argument("--undo", action="store_true")
     m.add_argument("--db", default="registry.sqlite")
@@ -439,7 +454,10 @@ def main(argv: list[str] | None = None, key_prompt=getpass.getpass, opener=None,
         elif args.cmd == "ask":
             print(ask(con, args.question, args.doc_type, args.job, args.depth, args.top))
         elif args.cmd == "mark":
-            print(mark(con, args.path, args.undo))
+            if bool(args.path) == bool(args.job):
+                print("Give a file path or --job, not both.", file=sys.stderr)
+                return 1
+            print(mark_job(con, args.job, args.undo) if args.job else mark(con, args.path, args.undo))
     except KeyboardInterrupt:
         print("\nStopped by you. Run the same command again to carry on.", file=sys.stderr)
         return 130
