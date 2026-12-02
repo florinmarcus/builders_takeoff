@@ -152,8 +152,9 @@ def save_page(con, entries: list[dict], cursor: str, done: bool) -> None:
     with con:
         for e in entries:
             if e[".tag"] == "deleted":
-                con.execute("DELETE FROM entries WHERE path_lower = ? OR path_lower LIKE ?",
-                            (e["path_lower"], e["path_lower"] + "/%"))
+                prefix = e["path_lower"] + "/"           # exact prefix: no LIKE, as names hold _ and %
+                con.execute("DELETE FROM entries WHERE path_lower = ? OR substr(path_lower, 1, ?) = ?",
+                            (e["path_lower"], len(prefix), prefix))
             else:
                 con.execute("INSERT OR REPLACE INTO entries (path_lower, path, name, ext, tag, size, modified, "
                             "content_hash, dropbox_id) VALUES (?,?,?,?,?,?,?,?,?)", _row(e))

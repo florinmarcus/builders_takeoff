@@ -167,6 +167,14 @@ def test_deleted_entries_are_removed(con):
     assert _paths(con) == ["/b.txt"]
 
 
+def test_deleting_a_folder_keeps_lookalike_names(con):
+    """_ and % are wildcards in SQL LIKE: a deleted /a_b must not take /axb or /a%b with it."""
+    live = [_folder("/axb"), _file("/axb/plan.pdf"), _file("/a%b/x.pdf"), _file("/a_bc/y.pdf")]
+    dm.save_page(con, [_folder("/a_b"), _file("/a_b/z.pdf")] + live, "c1", False)
+    dm.save_page(con, [{".tag": "deleted", "name": "a_b", "path_lower": "/a_b"}], "c2", True)
+    assert _paths(con) == sorted(e["path_lower"] for e in live)
+
+
 def test_namespace_header_for_team_space(con):
     fake = FakeDropbox()
     dm.Dropbox(KEY, namespace="12345", opener=fake, sleep=lambda s: None).call(dm.LIST, {"path": ""})
