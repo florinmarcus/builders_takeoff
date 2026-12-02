@@ -1,6 +1,6 @@
 # 0015. Discovery: a read-only map of a firm's Dropbox, kept by the firm
 
-Date: 2026-12-02. Status: **proposed**. Asked for by Florin for the pilot firm's discovery (W2.1). Builds on ADR 0001
+Date: 2026-12-02. Status: **accepted** 2026-12-02 by Florin: "Yeah, go for it, as long as we have an independent reviewer, probably a headless hook." Asked for by Florin for the pilot firm's discovery (W2.1). Builds on ADR 0001
 (two environments) and AGENTS.md rules 1, 6 and 10.
 
 ## Context
@@ -48,4 +48,6 @@ flowchart LR
 ## Consequences
 
 - W2.5 (take-off builder) builds the tool, tested on a fake Dropbox listing, with a one-page how-to for Florin.
+- Independent review (Florin's condition): every push of the tool gets the headless review in the push gate
+  (verdict ship or fix first), and the principal engineer reviews it before it is merged or handed to Florin.
 - The firm signs a short consent note before the key is made (W2.1).
