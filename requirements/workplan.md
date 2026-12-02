@@ -43,7 +43,7 @@ Next free: see `python tools/next_id.py w`.
 | W2.1 | Discovery: what a pilot firm keeps in its cloud folder (read-only, with consent); questions for the estimator | manager | next |
 | W2.2 | Plugin install guide for a firm's laptop | stream | later |
 | W2.3 | Estimator review session 1, before discovery ([questions](estimator-review.md)) | Florin, manager | Thursday |
-| W2.5 | Dropbox map for discovery: read-only listing, registry, rules, questions ([ADR 0015](../decisions/0015-discovery-dropbox-map.md), [brief](briefs/W2.5.md)) | take-off builder | in progress, for tomorrow |
+| W2.5 | Dropbox map for discovery: read-only listing, registry, rules, questions ([ADR 0015](../decisions/0015-discovery-dropbox-map.md), [brief](briefs/W2.5.md)) | take-off builder | done |
 | W2.4 | Estimator review session 2, after discovery; new ADR from the answers | Florin, manager | after W2.1 |
 
 ## Area 3: quality

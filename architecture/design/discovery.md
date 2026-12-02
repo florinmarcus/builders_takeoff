@@ -1,0 +1,61 @@
+# Discovery: the Dropbox map
+
+A read-only map of a firm's Dropbox, kept on the firm's machine (W2.5, [ADR 0015](../../decisions/0015-discovery-dropbox-map.md)).
+Code: [tools/dropbox_map.py](../../tools/dropbox_map.py). Steps for Florin: [docs/discovery-howto.md](../../docs/discovery-howto.md).
+
+```mermaid
+flowchart LR
+    key["read-only key<br/>files.metadata.read<br/>(typed at the prompt,<br/>memory only)"] --> scan["scan"]
+    scan -->|"list_folder (recursive)<br/>list_folder/continue<br/>only these two calls"| dbx[("firm's Dropbox")]
+    scan -->|"each page + cursor,<br/>one transaction"| db[("registry.sqlite<br/>on the firm's laptop")]
+    rules["rules.json<br/>(editable on the day)"] --> cls["classify"]
+    db --> cls --> db
+    db --> ask["ask: jobs, types,<br/>largest, files, golden"]
+    db --> mark["mark --golden"]
+```
+
+## Scan: safe on a huge Dropbox
+
+```mermaid
+flowchart TB
+    s["scan"] --> c{"cursor saved?"}
+    c -- no --> l["list_folder"]
+    c -- yes --> n["list_folder/continue"]
+    l & n --> p["save page and cursor"] --> m{"has_more?"}
+    m -- yes --> n
+    m -- no --> k["classify, then the check:<br/>files, folders, GB, by type,<br/>share not classified"]
+    n -. "429 or 5xx" .-> w["wait Retry-After, at most 600 s<br/>(or 2, 4, 8 ... s), up to 8 tries"] -.-> n
+    n -. "network, timeout,<br/>cut-off answer" .-> w
+    n -. "401: key expired" .-> stop["stop; run again with a new key:<br/>it carries on from the cursor"]
+    n -. "certificate not checked" .-> cert["stop at once:<br/>--ca-file fix, no retry"]
+```
+
+- **Metadata only.** Path, name, extension, size, modified date, content hash, Dropbox id. No call downloads,
+  uploads, moves, deletes or shares; `Dropbox.call` refuses any URL but the two listing calls, and a test checks
+  that no other Dropbox URL or endpoint is in the file.
+- **The key** is asked with `getpass`, kept in memory, scrubbed from error text, and never written. A test scans
+  with a fake Dropbox that echoes the key in an error and checks no output or file holds it.
+- **Resume.** Each page and the cursor are saved in one transaction. A rerun continues from the cursor; a rerun
+  after a complete scan picks up changes since. `--fresh` starts over (golden marks are kept).
+- **Trial run.** `--path /folder` lists one folder. A registry belongs to one folder; another needs `--fresh` or
+  another `--out`.
+- **Python 3.9 or newer**, so the Mac's own python3 runs it. `--ca-file` gives a certificate bundle when
+  that Python cannot check Dropbox's certificate.
+- **Team space.** `--namespace ID` sends the `Dropbox-API-Path-Root` header when team folders are missing.
+
+## Classify
+
+Rules are data: [the defaults](../../tools/dropbox_map.py) (`DEFAULT_RULES`), or a file written by `rules` and
+edited on the day.
+
+| Field | How |
+|---|---|
+| document type | first matching rule: extension list, name regex, path regex. Types: drawing, takeoff, quote, spreadsheet, photo, email_export, other |
+| job | the deepest folder whose name matches a job pattern (job number, postcode), or the folder at `job_depth` below the scanned folder |
+| drawing number, revision | a regex on a drawing's file name (`EX-101 Rev C`, `A-201_P2`) |
+
+## Where the data lives
+
+The registry holds folder and file names, which may name clients and addresses. It stays on the firm's machine or
+in the firm's Dropbox, never in this repo (`*.sqlite` is ignored by git) or our servers. Tests use made-up paths.
+Reading any file's content is a separate step needing the firm's consent and a new ADR (ADR 0015, decision 5).
