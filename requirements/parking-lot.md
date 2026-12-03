@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P71. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P75. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -66,3 +66,7 @@ Shortcuts and open gaps. Next free: P71. IDs are never reused. Remove a row when
 | P68 | loop | Findings are not tracked one by one across rounds: the last reviewer's findings are the open ones. Source-check misses go to the drafter but never block ship and never become questions. Drafter and reviewer use the same model. | Decide after the first real runs, from the loop logs. |
 | P69 | loop | Not run on real drawings yet: no rounds, catches or source-confirmed share before and after (the brief asks for one Hertsmere run). | One real run with Florin on the Hertsmere public job; report rounds, what the reviewer caught, and the share first and last. |
 | P70 | method | We hold only NRM 1 (elemental cost plans). The firm's take-offs look like NRM 2 (detailed measurement, bills of quantities); a guess, not checked with the estimator. The scorer does not score method compliance (ADR 0021). | Ask the estimator; if NRM 2, get a copy and make the same extraction and index outside git. |
+| P71 | method | The NRM 1 map (`plugin/skills/draft-takeoff/method/nrm1-map.v1.json`) lists only the elements a small house job usually needs (about 60 codes). Left out: piling and basements (1.1.2, 1.1.4-1.1.5), walls below ground (2.5.2), concrete and specialist frames, lifts, fire, specialist services, prefabricated units (group 6), most of group 7 (work to existing buildings) and fees, other costs and inflation (groups 10-12, 14). Units are the main unit only; the range may give others. Built by hand from the index. | Add codes when a job needs them; a script to rebuild the line numbers if the extraction changes (v3). |
+| P72 | method | P8 in part: `code_problems` (real NRM 1 code, and in its section's codes) runs only in `tests/test_nrm_map.py` on the examples. Not in the review check, `run_check.py` or the loop, so a draft with a wrong code still passes. | Move it into `takeoff/` and the loop's plain-code checks after the demo, as a warning first. |
+| P73 | method | Insulation has no NRM 1 element: the map sends it to the element it sits in. Ground-floor insulation under 1.1.3 is a guess (1.1.3's list does not name it). | Ask the estimator how the firm measures insulation. |
+| P74 | method | Run alone in the Claude app, the skill finds the NRM text only if the firm has a copy in the job's `method/` or `BT_NRM_DIR`; otherwise it can only ask. Whether a firm may hold our extraction (RICS licence) is not checked. | Check the licence; decide how a firm gets the method (ADR). |
