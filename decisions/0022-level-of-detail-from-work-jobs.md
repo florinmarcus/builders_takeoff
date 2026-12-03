@@ -1,6 +1,6 @@
 # 0022. Level of detail from the firm's work-job take-offs, never the holdout
 
-Date: 2026-12-03. Status: **proposed** (P81). Builds on ADR 0021 (measure to NRM 1) and ADR 0020 (golden v2).
+Date: 2026-12-03. Status: **accepted** 2026-12-03 by Florin: "yes" (P81). Builds on ADR 0021 (measure to NRM 1) and ADR 0020 (golden v2).
 
 ## Context
 
