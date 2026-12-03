@@ -1,6 +1,6 @@
 # 0024. The job specification is an input at every step
 
-Date: 2026-12-03. Status: **proposed** 2026-12-03, for Florin to accept. Florin asked for it: the job
+Date: 2026-12-03. Status: **accepted** 2026-12-03 by Florin: "i just told you 2 h ago this is paramount". Florin asked for it: the job
 specification is paramount, and today it is ignored. Builds on ADR 0004 (review file), ADR 0018 (the loop), ADR 0021
 (the method at every step) and ADR 0023 (the workbook); changes one point of ADR 0023 (a new column).
 
