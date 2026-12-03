@@ -1,11 +1,11 @@
-# 0026. The demo and the product run from the plugin; the reviewer is a plugin subagent
+# 0026. Takeoff v1 alpha runs from the plugin; the reviewer is a plugin subagent
 
-Date: 2026-12-03. Status: **proposed** (P100), for Florin. Builds on ADR 0018 (drafter, reviewer, up to 3 rounds)
+Date: 2026-12-03. Status: **accepted** 2026-12-03 by Florin: "Don't call it demo, just take up version 1 alpha." (P100). Builds on ADR 0018 (drafter, reviewer, up to 3 rounds)
 and ADR 0025 (the method ships in the plugin).
 
 ## Context
 
-The customer demo should run the way a firm will use it: the plugin installed in the Claude app, a job folder open,
+Version 1 alpha should run the way a firm will use it: the plugin installed in the Claude app, a job folder open,
 "start the takeoff from the drawings". The plugin's skill already drafts, checks and writes `review.xlsx`. But the
 independent reviewer and the up-to-3-rounds loop lived only in Python (`takeoff/loop.py`), which calls the
 `claude` command line. So a firm with only the plugin never got an independent check. The skill also assumed the
@@ -24,7 +24,7 @@ flowchart LR
     loop["takeoff/loop.py<br/>(headless, evals)"] -. "same rubric v3" .- r
 ```
 
-1. **The plugin is the product and the demo.** Installed from a marketplace at the repo root
+1. **The plugin is the product: version 1 alpha (1.0.0-alpha.1).** There is no separate demo build. Installed from a marketplace at the repo root
    (`.claude-plugin/marketplace.json`, source `./plugin`). It needs nothing outside its own folder at run time.
 2. **The reviewer is a plugin subagent**, `plugin/agents/takeoff-reviewer.md`: rubric v3, tools read only (Read,
    Glob, Grep, and Bash for `python` and `pdftotext`), no write, no web. It gets file paths only, never the

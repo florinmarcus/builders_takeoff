@@ -78,7 +78,7 @@ flowchart TB
   still comes only from the drawings; its description takes the specification from the spec, cited in `spec_ref`
   (spec, page, clause or note). Spec and drawings disagree, or the spec is silent where one is needed: a question.
   Detail in the skill's `specs.md`, so `SKILL.md` stays under its size test.
-- P100 (ADR 0026): the plugin is the product and the demo. Step 1 finds the documents (`find-documents.md`): the
+- P100 (ADR 0026): the plugin is the product, version 1 alpha (1.0.0-alpha.1). Step 1 finds the documents (`find-documents.md`): the
   opened folder first, then asks; never the whole disk. PDFs are sorted by title block and content into drawings,
   specifications and other papers (skipped); old revisions and duplicates are flagged; missing kinds are questions.
   The builder says yes to the list before any measuring. Outputs go in the folder Claude was opened in. After the

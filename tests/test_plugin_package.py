@@ -17,7 +17,8 @@ def test_plugin_and_marketplace_agree():
     plugin = _json(PLUGIN / ".claude-plugin" / "plugin.json")
     market = _json(ROOT / ".claude-plugin" / "marketplace.json")
     assert plugin["name"] == "builders-takeoff"
-    assert re.fullmatch(r"\d+\.\d+\.\d+", plugin["version"]) and tuple(map(int, plugin["version"].split("."))) >= (0, 1, 0)
+    m = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.]+)?", plugin["version"])
+    assert m and tuple(map(int, m.groups()[:3])) >= (1, 0, 0)
     assert len(plugin["description"]) > 60
     assert market["name"] and market["owner"]["name"]
     entries = [p for p in market["plugins"] if p["name"] == plugin["name"]]

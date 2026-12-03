@@ -23,7 +23,7 @@ flowchart LR
 | `agents/takeoff-reviewer.md` | the independent reviewer (rubric v3, ADR 0018), a subagent: tools Read, Glob, Grep, Bash for `python`/`pdftotext`; no write, no web. Called by the draft-takeoff skill with file paths only (ADR 0026) |
 | Connectors | none bundled yet (P3) |
 
-Version 0.1.0. The plugin needs nothing outside this folder at run time (a test checks for laptop paths).
+Version 1.0.0-alpha.1 (version 1 alpha). The plugin needs nothing outside this folder at run time (a test checks for laptop paths).
 
 ## Install
 
@@ -35,6 +35,6 @@ The repo root holds a marketplace, `.claude-plugin/marketplace.json` (name `take
 ```
 
 After a change: `/plugin marketplace update takeoff`, then `/plugin update builders-takeoff@takeoff` (or uninstall
-and install), then start a new session. Demo steps: `docs/demo-from-plugin.md` in the repo.
+and install), then start a new session. How to run: `docs/run-from-plugin.md` in the repo.
 
 Check: `claude plugin validate ./plugin` and `claude plugin validate .` (the marketplace).

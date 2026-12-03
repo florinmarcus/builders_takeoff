@@ -1,6 +1,6 @@
-# Demo from the plugin (P100, ADR 0026)
+# Run takeoff v1 alpha from the plugin (P100, ADR 0026)
 
-Run the customer demo the way a firm will use it: the plugin installed in Claude Desktop, a job folder open, one
+Run version 1 alpha (1.0.0-alpha.1) the way a firm will use it: the plugin installed in Claude Desktop, a job folder open, one
 sentence typed.
 
 ```mermaid
@@ -24,7 +24,7 @@ The marketplace is the repo folder itself: `.claude-plugin/marketplace.json` (na
 ```
 
 `<repo folder>` is the full path of your builders-takeoff clone, for example `C:\work\builders-takeoff`.
-Start a new session after installing. Check: `/plugin` lists `builders-takeoff` 0.1.0, and `/agents` lists
+Start a new session after installing. Check: `/plugin` lists `builders-takeoff` 1.0.0-alpha.1, and `/agents` lists
 `takeoff-reviewer`. (Guess: Desktop may also offer the same in a Plugins screen in Settings; the slash commands
 always work.)
 
@@ -35,7 +35,7 @@ claude plugin marketplace add <repo folder>
 claude plugin install builders-takeoff@takeoff
 ```
 
-Before a demo, check the plugin and the marketplace from the repo folder:
+Before a run, check the plugin and the marketplace from the repo folder:
 
 ```
 claude plugin validate ./plugin
@@ -44,12 +44,12 @@ claude plugin validate .
 
 Both say "Validation passed" (one warning: no icon; harmless).
 
-## 2. The demo folder
+## 2. The job folder
 
-Make a fresh, empty folder for the demo's outputs and open it in Claude Desktop. Two layouts work:
+Make a fresh, empty folder for the run's outputs and open it in Claude Desktop. Two layouts work:
 
 ```
-demo-job/                     <- open this folder in Claude
+job/                         <- open this folder in Claude
   drawings/                   <- PDFs: plans, elevations, sections, a spec or construction notes,
     ...pdf                       maybe a letter or an old revision (the skill sorts them)
   progress.json               <- optional: {"url": "<live page artifact url>"} turns on the live page
@@ -74,9 +74,9 @@ Use public council planning drawings, never a firm's files (AGENTS.md rule 1).
 - After the check passes: "Independent review, round 1 of 3", then the reviewer's findings by kind, the fixes
   made from the drawings, and the next round, until `ship` or round 3. Open findings become questions.
 - The result: `review.xlsx` (one tab per section) first, then `review.md`, `review.csv`, `review.v1.json` and
-  `loop.log.json` in the demo folder; line counts by basis, rounds run and the open questions. Always called a draft.
+  `loop.log.json` in the job folder; line counts by basis, rounds run and the open questions. Always called a draft.
 
-A full run takes a while (many minutes on a real job). For a short demo, use a small job (one extension, 4-8
+A full run takes a while (many minutes on a real job). For a short run, use a small job (one extension, 4-8
 drawings).
 
 ## 5. After a change to the plugin
@@ -89,4 +89,4 @@ drawings).
 3. Start a new session; check `/plugin` shows the new version.
 
 The marketplace reads the folder as it is on disk, so the checked-out branch is what gets installed: check out the
-branch you want to demo first.
+branch you want to install first.

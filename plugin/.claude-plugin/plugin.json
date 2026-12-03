@@ -1,6 +1,6 @@
 {
   "name": "builders-takeoff",
-  "version": "0.1.0",
+  "version": "1.0.0-alpha.1",
   "description": "Draft quantity take-offs from a job's drawings and specification, for small UK building firms: finds and sorts the documents, measures to NRM 1 with rule cards, gets an independent reviewer's check (up to 3 rounds) and writes review.xlsx. Drafts for an estimator to check; never a price.",
   "author": { "name": "Builders" }
 }
