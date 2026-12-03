@@ -1,0 +1,1069 @@
+{
+ "schema": "nrm1-map.v1",
+ "about": "Which NRM 1 element each of our 15 sections measures to, and where its tabulated rules are in nrm1-v2.md (lines from nrm1-v2-index.tsv, start and end inclusive). Rules are our own short summaries, not NRM text (RICS copyright). Read the line range before measuring. Units are the main unit NRM gives; a range may give others for parts (nr for openings, m for edges, % for testing).",
+ "source": {
+  "text": "nrm1-v2.md",
+  "index": "nrm1-v2-index.tsv",
+  "edition": "NRM 1, 3rd edition UK, Oct 2021 (reissued Oct 2022)"
+ },
+ "sections": {
+  "preliminaries": {
+   "elements": [
+    {
+     "code": "9",
+     "name": "main contractor's preliminaries",
+     "lines": [
+      5769,
+      6380
+     ],
+     "page": 375,
+     "unit": "item",
+     "rule": "Price as items or by time (weeks on site), from what the job needs: site set-up, welfare, scaffolding (9.2.8.1), skips, cleaning, insurances. Not measured off drawings."
+    }
+   ],
+   "note": ""
+  },
+  "demolition_openings": {
+   "elements": [
+    {
+     "code": "7.1.1",
+     "name": "minor demolition and alterations to an existing building",
+     "lines": [
+      4980,
+      5018
+     ],
+     "page": 297,
+     "unit": "item",
+     "rule": "Spot items as item; taking down or removing by nr, m or m2 as fits; areas with no deduction for voids; party wall work kept apart."
+    },
+    {
+     "code": "0.2.1",
+     "name": "demolishing whole buildings or large parts",
+     "lines": [
+      2901,
+      2923
+     ],
+     "page": 91,
+     "unit": "m2",
+     "rule": "Only for big demolition before building: measured by area; temporary props by nr."
+    }
+   ],
+   "note": ""
+  },
+  "groundworks_drainage": {
+   "elements": [
+    {
+     "code": "1.1.1",
+     "name": "standard foundations to DPC",
+     "lines": [
+      3018,
+      3043
+     ],
+     "page": 102,
+     "unit": "m",
+     "rule": "Strip footings by length on the centre line; pads by nr; disposal of bad ground by volume (area x average depth, bulk before digging). Cavities, cavity fill and DPC up to DPC level are in this element."
+    },
+    {
+     "code": "8.1.1",
+     "name": "site clearance",
+     "lines": [
+      5139,
+      5152
+     ],
+     "page": 315,
+     "unit": "m2",
+     "rule": "Clearing the site by area or item; trees by nr."
+    },
+    {
+     "code": "8.1.2",
+     "name": "preparatory groundworks",
+     "lines": [
+      5153,
+      5169
+     ],
+     "page": 316,
+     "unit": "m2",
+     "rule": "By the surface area the work covers."
+    },
+    {
+     "code": "8.6.1",
+     "name": "below-ground foul and surface water drainage",
+     "lines": [
+      5437,
+      5470
+     ],
+     "page": 345,
+     "unit": "m",
+     "rule": "Runs by length over all fittings, with trench depth and pipe size stated; manholes and connections by nr. Starts at the first manhole outside the building."
+    },
+    {
+     "code": "8.6.2",
+     "name": "soakaways and other drainage items",
+     "lines": [
+      5471,
+      5486
+     ],
+     "page": 348,
+     "unit": "nr",
+     "rule": "Soakaways, tanks and the like by nr."
+    }
+   ],
+   "note": ""
+  },
+  "ground_floor": {
+   "elements": [
+    {
+     "code": "1.1.3",
+     "name": "lowest floor construction",
+     "lines": [
+      3102,
+      3156
+     ],
+     "page": 111,
+     "unit": "m2",
+     "rule": "Plan area within the external walls, taken the GIFA way; each floor type by its own area; ramps and pits as extras. DPM is in this element."
+    }
+   ],
+   "note": ""
+  },
+  "external_walls": {
+   "elements": [
+    {
+     "code": "2.5.1",
+     "name": "external walls above ground",
+     "lines": [
+      3558,
+      3597
+     ],
+     "page": 158,
+     "unit": "m2",
+     "rule": "Area on the wall's centre line, with no deduction for windows or doors; each wall type apart; cavity forming, ties and insulation are in the wall."
+    },
+    {
+     "code": "2.5.4",
+     "name": "external soffits",
+     "lines": [
+      3643,
+      3655
+     ],
+     "page": 167,
+     "unit": "m2",
+     "rule": "By area."
+    },
+    {
+     "code": "2.5.5",
+     "name": "subsidiary walls and balustrades",
+     "lines": [
+      3656,
+      3679
+     ],
+     "page": 168,
+     "unit": "m",
+     "rule": "By length."
+    }
+   ],
+   "note": ""
+  },
+  "frame_upper_floors": {
+   "elements": [
+    {
+     "code": "2.1.1",
+     "name": "steel frames and beams",
+     "lines": [
+      3253,
+      3263
+     ],
+     "page": 126,
+     "unit": "t",
+     "rule": "By mass, including fittings."
+    },
+    {
+     "code": "2.1.5",
+     "name": "timber frames",
+     "lines": [
+      3304,
+      3319
+     ],
+     "page": 131,
+     "unit": "m2",
+     "rule": "By upper floor area (GIFA), with the roof if the trusses are part of the frame."
+    },
+    {
+     "code": "2.2.1",
+     "name": "upper floors",
+     "lines": [
+      3348,
+      3407
+     ],
+     "page": 136,
+     "unit": "m2",
+     "rule": "Surface area of the floor; no deduction for beams in the floor or voids under 1 m2; floor insulation is in this element."
+    }
+   ],
+   "note": ""
+  },
+  "roof": {
+   "elements": [
+    {
+     "code": "2.3.1",
+     "name": "roof structure",
+     "lines": [
+      3426,
+      3445
+     ],
+     "page": 145,
+     "unit": "m2",
+     "rule": "Pitched and flat roofs by plan area to the outside of the eaves (inside the parapet if there is one); dormers by their plan area."
+    },
+    {
+     "code": "2.3.2",
+     "name": "roof coverings",
+     "lines": [
+      3446,
+      3464
+     ],
+     "page": 147,
+     "unit": "m2",
+     "rule": "Surface area (on the slope) to the eaves or parapet, less rooflights; no deduction for voids under 1 m2; insulation is in the covering; eaves and verges by length."
+    },
+    {
+     "code": "2.3.4",
+     "name": "roof drainage",
+     "lines": [
+      3466,
+      3484
+     ],
+     "page": 149,
+     "unit": "m",
+     "rule": "Gutters and rainwater pipes by length over all fittings."
+    },
+    {
+     "code": "2.3.5",
+     "name": "rooflights",
+     "lines": [
+      3485,
+      3492
+     ],
+     "page": 151,
+     "unit": "nr",
+     "rule": "By nr, or by their area."
+    }
+   ],
+   "note": ""
+  },
+  "windows_doors": {
+   "elements": [
+    {
+     "code": "2.6.1",
+     "name": "external windows",
+     "lines": [
+      3690,
+      3708
+     ],
+     "page": 171,
+     "unit": "m2",
+     "rule": "Area over frames, each type apart; shutters and grilles by nr."
+    },
+    {
+     "code": "2.6.2",
+     "name": "external doors",
+     "lines": [
+      3709,
+      3726
+     ],
+     "page": 173,
+     "unit": "nr",
+     "rule": "By nr, with leaves, leaf size and opening size stated."
+    },
+    {
+     "code": "2.8.1",
+     "name": "internal doors",
+     "lines": [
+      3786,
+      3800
+     ],
+     "page": 181,
+     "unit": "nr",
+     "rule": "By nr, with leaves, leaf size, opening size and any fire rating stated."
+    }
+   ],
+   "note": ""
+  },
+  "internal_walls_stairs": {
+   "elements": [
+    {
+     "code": "2.7.1",
+     "name": "internal walls and partitions",
+     "lines": [
+      3731,
+      3750
+     ],
+     "page": 175,
+     "unit": "m2",
+     "rule": "Area on the centre line, with no deduction for door openings; each type apart; openings as extras by nr."
+    },
+    {
+     "code": "2.7.2",
+     "name": "internal balustrades and handrails",
+     "lines": [
+      3751,
+      3759
+     ],
+     "page": 177,
+     "unit": "m",
+     "rule": "By length."
+    },
+    {
+     "code": "2.4.1",
+     "name": "stair structure",
+     "lines": [
+      3501,
+      3509
+     ],
+     "page": 153,
+     "unit": "nr",
+     "rule": "By storey flight (stairs x floors served, not counting the lowest); rise floor to floor."
+    },
+    {
+     "code": "2.4.2",
+     "name": "stair finishes",
+     "lines": [
+      3510,
+      3518
+     ],
+     "page": 154,
+     "unit": "nr",
+     "rule": "By storey flight."
+    },
+    {
+     "code": "2.4.3",
+     "name": "stair balustrades and handrails",
+     "lines": [
+      3519,
+      3527
+     ],
+     "page": 155,
+     "unit": "nr",
+     "rule": "By storey flight."
+    }
+   ],
+   "note": ""
+  },
+  "insulation": {
+   "note": "NRM 1 has no insulation element: insulation is measured with the element it sits in. Use that element's code and its rule (area of the wall, roof covering or floor).",
+   "elements": [
+    {
+     "code": "2.5.1",
+     "name": "insulation in external walls",
+     "lines": [
+      3558,
+      3597
+     ],
+     "page": 158,
+     "unit": "m2",
+     "rule": "With the wall: centre-line area, no deduction for openings."
+    },
+    {
+     "code": "2.3.2",
+     "name": "insulation in the roof",
+     "lines": [
+      3446,
+      3464
+     ],
+     "page": 147,
+     "unit": "m2",
+     "rule": "With the roof covering: area on the slope, less rooflights."
+    },
+    {
+     "code": "2.2.1",
+     "name": "insulation in upper floors",
+     "lines": [
+      3348,
+      3407
+     ],
+     "page": 136,
+     "unit": "m2",
+     "rule": "With the floor: its surface area."
+    },
+    {
+     "code": "1.1.3",
+     "name": "insulation in the ground floor",
+     "lines": [
+      3102,
+      3156
+     ],
+     "page": 111,
+     "unit": "m2",
+     "rule": "With the lowest floor: plan area within the external walls. Guess: floor insulation is not named in this element's list; check the range."
+    },
+    {
+     "code": "2.7.1",
+     "name": "insulation in internal walls",
+     "lines": [
+      3731,
+      3750
+     ],
+     "page": 175,
+     "unit": "m2",
+     "rule": "With the partition: centre-line area."
+    }
+   ]
+  },
+  "services": {
+   "elements": [
+    {
+     "code": "5.1.1",
+     "name": "sanitary appliances",
+     "lines": [
+      4052,
+      4069
+     ],
+     "page": 207,
+     "unit": "nr",
+     "rule": "By nr."
+    },
+    {
+     "code": "5.3.1",
+     "name": "foul drainage above ground",
+     "lines": [
+      4104,
+      4115
+     ],
+     "page": 213,
+     "unit": "nr",
+     "rule": "By nr of appliances served."
+    },
+    {
+     "code": "5.4.2",
+     "name": "cold water",
+     "lines": [
+      4154,
+      4167
+     ],
+     "page": 218,
+     "unit": "nr",
+     "rule": "By nr of draw-off points, or by area served."
+    },
+    {
+     "code": "5.4.3",
+     "name": "hot water",
+     "lines": [
+      4168,
+      4186
+     ],
+     "page": 219,
+     "unit": "nr",
+     "rule": "By nr of draw-off points, or by area served."
+    },
+    {
+     "code": "5.5.1",
+     "name": "heat source (boiler, heat pump)",
+     "lines": [
+      4215,
+      4236
+     ],
+     "page": 224,
+     "unit": "nr",
+     "rule": "By nr."
+    },
+    {
+     "code": "5.6.1",
+     "name": "central heating",
+     "lines": [
+      4241,
+      4266
+     ],
+     "page": 227,
+     "unit": "m2",
+     "rule": "By the floor area the system serves (GIFA way), not always the whole building."
+    },
+    {
+     "code": "5.7.2",
+     "name": "local ventilation (extract fans)",
+     "lines": [
+      4382,
+      4418
+     ],
+     "page": 242,
+     "unit": "nr",
+     "rule": "By nr."
+    },
+    {
+     "code": "5.8.2",
+     "name": "power",
+     "lines": [
+      4447,
+      4464
+     ],
+     "page": 248,
+     "unit": "m2",
+     "rule": "By the floor area served."
+    },
+    {
+     "code": "5.8.3",
+     "name": "lighting",
+     "lines": [
+      4465,
+      4475
+     ],
+     "page": 250,
+     "unit": "m2",
+     "rule": "By the floor area served."
+    },
+    {
+     "code": "5.14.1",
+     "name": "builder's work for services",
+     "lines": [
+      4868,
+      4883
+     ],
+     "page": 287,
+     "unit": "nr",
+     "rule": "By nr, m, m2 or a % of the services."
+    }
+   ],
+   "note": ""
+  },
+  "finishes": {
+   "elements": [
+    {
+     "code": "3.1.1",
+     "name": "wall finishes",
+     "lines": [
+      3812,
+      3825
+     ],
+     "page": 184,
+     "unit": "m2",
+     "rule": "Surface area of the wall finished, no deduction for door openings; rails by length."
+    },
+    {
+     "code": "3.2.1",
+     "name": "floor finishes",
+     "lines": [
+      3830,
+      3851
+     ],
+     "page": 186,
+     "unit": "m2",
+     "rule": "Surface area of the floor finished; skirtings by length over all obstructions."
+    },
+    {
+     "code": "3.3.1",
+     "name": "ceiling finishes",
+     "lines": [
+      3861,
+      3870
+     ],
+     "page": 189,
+     "unit": "m2",
+     "rule": "Surface area of the ceiling finished; coving by length."
+    },
+    {
+     "code": "3.3.2",
+     "name": "false ceilings",
+     "lines": [
+      3871,
+      3888
+     ],
+     "page": 190,
+     "unit": "m2",
+     "rule": "By area."
+    }
+   ],
+   "note": ""
+  },
+  "fittings": {
+   "elements": [
+    {
+     "code": "4.1.1",
+     "name": "general fittings",
+     "lines": [
+      3904,
+      3921
+     ],
+     "page": 194,
+     "unit": "nr",
+     "rule": "By nr; state any PC sum in the description."
+    },
+    {
+     "code": "4.1.2",
+     "name": "kitchen units and appliances",
+     "lines": [
+      3922,
+      3932
+     ],
+     "page": 196,
+     "unit": "nr",
+     "rule": "By nr; state any PC sum in the description."
+    }
+   ],
+   "note": ""
+  },
+  "external_works": {
+   "elements": [
+    {
+     "code": "8.2.1",
+     "name": "roads, paths and paving",
+     "lines": [
+      5174,
+      5225
+     ],
+     "page": 318,
+     "unit": "m2",
+     "rule": "Paved areas by surface area, no deduction for small voids; roads and paths by length with width stated."
+    },
+    {
+     "code": "8.3.1",
+     "name": "seeding and turfing",
+     "lines": [
+      5263,
+      5282
+     ],
+     "page": 327,
+     "unit": "m2",
+     "rule": "By area."
+    },
+    {
+     "code": "8.3.2",
+     "name": "planting",
+     "lines": [
+      5283,
+      5306
+     ],
+     "page": 329,
+     "unit": "nr",
+     "rule": "Trees and plants by nr; beds by area."
+    },
+    {
+     "code": "8.4.1",
+     "name": "fences, railings and gates",
+     "lines": [
+      5325,
+      5335
+     ],
+     "page": 333,
+     "unit": "m",
+     "rule": "Fences by length with height stated; gates by nr."
+    },
+    {
+     "code": "8.4.2",
+     "name": "garden and boundary walls",
+     "lines": [
+      5336,
+      5354
+     ],
+     "page": 334,
+     "unit": "m",
+     "rule": "By length with height stated."
+    },
+    {
+     "code": "8.7.1",
+     "name": "water main",
+     "lines": [
+      5545,
+      5566
+     ],
+     "page": 354,
+     "unit": "m",
+     "rule": "Service runs by length; connections by nr."
+    },
+    {
+     "code": "8.7.2",
+     "name": "electricity main",
+     "lines": [
+      5567,
+      5577
+     ],
+     "page": 356,
+     "unit": "m",
+     "rule": "Runs by length; connections by nr."
+    },
+    {
+     "code": "8.7.5",
+     "name": "gas main",
+     "lines": [
+      5609,
+      5621
+     ],
+     "page": 360,
+     "unit": "m",
+     "rule": "Runs by length; connections by nr."
+    },
+    {
+     "code": "8.7.6",
+     "name": "telecoms connection",
+     "lines": [
+      5622,
+      5635
+     ],
+     "page": 361,
+     "unit": "m",
+     "rule": "Runs by length; connections by nr."
+    }
+   ],
+   "note": ""
+  },
+  "provisional_exclusions": {
+   "note": "Not a measured element. Risk allowances are group element 13 (and section 3.18); work the rules do not cover is section 4.3 (lines 2692-2695). Exclusions and assumptions are our own list.",
+   "elements": [
+    {
+     "code": "13",
+     "name": "risk allowances",
+     "lines": [
+      6532,
+      6722
+     ],
+     "page": 422,
+     "unit": "item",
+     "rule": "A sum for named risks, not measured. Provisional sums are ours: basis provisional, no drawing."
+    }
+   ]
+  }
+ },
+ "all_codes": [
+  "0",
+  "0.1",
+  "0.1.1",
+  "0.1.2",
+  "0.1.3",
+  "0.2",
+  "0.2.1",
+  "0.2.2",
+  "0.3",
+  "0.3.1",
+  "0.4",
+  "0.4.1",
+  "0.4.2",
+  "0.4.3",
+  "0.5",
+  "0.5.1",
+  "0.6",
+  "0.6.1",
+  "0.6.2",
+  "0.6.3",
+  "1",
+  "1.1",
+  "1.1.1",
+  "1.1.2",
+  "1.1.3",
+  "1.1.4",
+  "1.1.5",
+  "2",
+  "2.1",
+  "2.1.1",
+  "2.1.2",
+  "2.1.3",
+  "2.1.4",
+  "2.1.5",
+  "2.1.6",
+  "2.2",
+  "2.2.1",
+  "2.2.2",
+  "2.2.3",
+  "2.3",
+  "2.3.1",
+  "2.3.2",
+  "2.3.3",
+  "2.3.4",
+  "2.3.5",
+  "2.3.6",
+  "2.4",
+  "2.4.1",
+  "2.4.2",
+  "2.4.3",
+  "2.4.4",
+  "2.5",
+  "2.5.1",
+  "2.5.2",
+  "2.5.3",
+  "2.5.4",
+  "2.5.5",
+  "2.5.6",
+  "2.6",
+  "2.6.1",
+  "2.6.2",
+  "2.7",
+  "2.7.1",
+  "2.7.2",
+  "2.7.3",
+  "2.7.4",
+  "2.8",
+  "2.8.1",
+  "3",
+  "3.1",
+  "3.1.1",
+  "3.2",
+  "3.2.1",
+  "3.2.2",
+  "3.3",
+  "3.3.1",
+  "3.3.2",
+  "3.3.3",
+  "4",
+  "4.1",
+  "4.1.1",
+  "4.1.2",
+  "4.1.3",
+  "4.1.4",
+  "4.1.5",
+  "4.1.6",
+  "4.1.7",
+  "4.1.8",
+  "5",
+  "5.1",
+  "5.1.1",
+  "5.1.2",
+  "5.2",
+  "5.2.1",
+  "5.3",
+  "5.3.1",
+  "5.3.2",
+  "5.3.3",
+  "5.4",
+  "5.4.1",
+  "5.4.2",
+  "5.4.3",
+  "5.4.4",
+  "5.4.5",
+  "5.5",
+  "5.5.1",
+  "5.6",
+  "5.6.1",
+  "5.6.2",
+  "5.6.3",
+  "5.6.4",
+  "5.6.5",
+  "5.6.6",
+  "5.6.7",
+  "5.6.8",
+  "5.7",
+  "5.7.1",
+  "5.7.2",
+  "5.7.3",
+  "5.8",
+  "5.8.1",
+  "5.8.2",
+  "5.8.3",
+  "5.8.4",
+  "5.8.5",
+  "5.8.6",
+  "5.9",
+  "5.9.1",
+  "5.9.2",
+  "5.10",
+  "5.10.1",
+  "5.10.2",
+  "5.10.3",
+  "5.10.4",
+  "5.10.5",
+  "5.10.6",
+  "5.10.7",
+  "5.10.8",
+  "5.10.9",
+  "5.10.10",
+  "5.11",
+  "5.11.1",
+  "5.11.2",
+  "5.11.3",
+  "5.12",
+  "5.12.1",
+  "5.12.2",
+  "5.12.3",
+  "5.13",
+  "5.13.1",
+  "5.13.2",
+  "5.13.3",
+  "5.13.4",
+  "5.13.5",
+  "5.14",
+  "5.14.1",
+  "6",
+  "6.1",
+  "6.1.1",
+  "6.1.2",
+  "6.1.3",
+  "7",
+  "7.1",
+  "7.1.1",
+  "7.2",
+  "7.2.1",
+  "7.3",
+  "7.3.1",
+  "7.3.2",
+  "7.4",
+  "7.4.1",
+  "7.5",
+  "7.5.1",
+  "7.5.2",
+  "7.6",
+  "7.6.1",
+  "7.6.2",
+  "7.6.3",
+  "7.6.4",
+  "7.6.5",
+  "8",
+  "8.1",
+  "8.1.1",
+  "8.1.2",
+  "8.2",
+  "8.2.1",
+  "8.2.2",
+  "8.3",
+  "8.3.1",
+  "8.3.2",
+  "8.3.3",
+  "8.4",
+  "8.4.1",
+  "8.4.2",
+  "8.4.3",
+  "8.4.4",
+  "8.5",
+  "8.5.1",
+  "8.5.2",
+  "8.6",
+  "8.6.1",
+  "8.6.2",
+  "8.6.3",
+  "8.6.4",
+  "8.7",
+  "8.7.1",
+  "8.7.2",
+  "8.7.3",
+  "8.7.4",
+  "8.7.5",
+  "8.7.6",
+  "8.7.7",
+  "8.7.8",
+  "8.7.9",
+  "8.7.10",
+  "8.7.11",
+  "8.8",
+  "8.8.1",
+  "8.8.2",
+  "8.8.3",
+  "9",
+  "9.1",
+  "9.1.1",
+  "9.1.1.1",
+  "9.1.1.2",
+  "9.1.1.3",
+  "9.1.2",
+  "9.1.2.1",
+  "9.1.3",
+  "9.1.3.1",
+  "9.1.3.2",
+  "9.1.3.3",
+  "9.1.3.4",
+  "9.2",
+  "9.2.1",
+  "9.2.1.1",
+  "9.2.1.2",
+  "9.2.1.3",
+  "9.2.1.4",
+  "9.2.2",
+  "9.2.2.1",
+  "9.2.2.2",
+  "9.2.2.3",
+  "9.2.2.4",
+  "9.2.2.5",
+  "9.2.2.6",
+  "9.2.2.7",
+  "9.2.3",
+  "9.2.3.1",
+  "9.2.3.2",
+  "9.2.3.3",
+  "9.2.3.4",
+  "9.2.3.5",
+  "9.2.4",
+  "9.2.4.1",
+  "9.2.4.2",
+  "9.2.4.3",
+  "9.2.5",
+  "9.2.5.1",
+  "9.2.5.2",
+  "9.2.5.3",
+  "9.2.6",
+  "9.2.6.1",
+  "9.2.6.2",
+  "9.2.6.3",
+  "9.2.6.4",
+  "9.2.6.5",
+  "9.2.6.6",
+  "9.2.7",
+  "9.2.7.1",
+  "9.2.7.2",
+  "9.2.7.3",
+  "9.2.7.4",
+  "9.2.7.5",
+  "9.2.7.6",
+  "9.2.7.7",
+  "9.2.8",
+  "9.2.8.1",
+  "9.2.8.2",
+  "9.2.9",
+  "9.2.9.1",
+  "9.2.9.2",
+  "9.2.10",
+  "9.2.10.1",
+  "9.2.10.2",
+  "9.2.10.3",
+  "9.2.11",
+  "9.2.11.1",
+  "9.2.11.2",
+  "9.2.11.3",
+  "9.2.12",
+  "9.2.12.1",
+  "9.2.12.2",
+  "9.2.13",
+  "9.2.13.1",
+  "9.2.13.2",
+  "9.2.14",
+  "9.2.14.1",
+  "9.2.14.2",
+  "9.2.14.3",
+  "9.2.14.4",
+  "9.2.14.5",
+  "9.2.14.6",
+  "9.2.14.7",
+  "10",
+  "10.1",
+  "10.2",
+  "11",
+  "11.1",
+  "11.1.1",
+  "11.1.2",
+  "11.1.3",
+  "11.1.4",
+  "11.2",
+  "11.2.1",
+  "11.2.2",
+  "11.2.3",
+  "11.2.4",
+  "11.3",
+  "11.3.1",
+  "12",
+  "12.1",
+  "12.1.1",
+  "12.1.2",
+  "12.1.3",
+  "12.1.4",
+  "12.1.5",
+  "12.1.6",
+  "12.1.7",
+  "12.1.8",
+  "12.1.9",
+  "12.1.10",
+  "12.1.11",
+  "12.1.12",
+  "12.1.13",
+  "13",
+  "13.1",
+  "13.2",
+  "13.3",
+  "13.4",
+  "14",
+  "14.1",
+  "14.2"
+ ]
+}

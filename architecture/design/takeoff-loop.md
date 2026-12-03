@@ -10,7 +10,7 @@ flowchart TB
     d --> chk{"Plain code<br/>review check +<br/>'a finding is not a source' guard"}
     chk -- problems --> next
     chk -- ok --> sc["Source check<br/>(evals/source_check.py)<br/>misses go to the drafter"]
-    sc --> r{"Reviewer: fresh claude -p<br/>temp folder: drawings + draft only<br/>rubric reviewer.v2.md<br/>+ method/ (NRM 1 extract)"}
+    sc --> r{"Reviewer: fresh claude -p<br/>temp folder: drawings + draft only<br/>rubric reviewer.v2.md<br/>+ method/ (NRM 1 extract + our map)"}
     r -- ship --> out
     r -- "fix_first or bad JSON" --> next{"round < 3<br/>and budget, time left?"}
     next -- yes --> d
@@ -109,4 +109,11 @@ at most, open findings become questions, bad reviewer JSON fails closed, finding
 new working, check problems skip the reviewer, a lost file is put back, single pass, the budget split, and the
 command line the eval runner uses. No model, no cost.
 
-Shortcuts: parking lot P66 to P69; the method, P70 (ADR 0021).
+## The method (ADR 0021)
+
+`find_method` finds the private NRM 1 extraction (`--nrm`, `BT_NRM_DIR`, or `resources/nrm` in a parent folder);
+`put_method` copies it into `method/` for the drafter (job folder) and the reviewer (temp folder), with our map
+`plugin/skills/draft-takeoff/method/nrm1-map.v1.json` (section to NRM codes, line ranges, unit, rule in our words).
+`METHOD_NOTE` tells both to start from the map and read only those line ranges.
+
+Shortcuts: parking lot P66 to P69; the method, P70 to P74 (ADR 0021).

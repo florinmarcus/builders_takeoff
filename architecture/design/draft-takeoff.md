@@ -8,7 +8,9 @@ flowchart LR
     dr[("job folder<br/>drawings (PDF)")] --> l["1. list drawings<br/>file, sha256, pages"]
     l --> sc["2. check each scale<br/>checked / not checked /<br/>no scale / do not scale"]
     sc --> op["3. compare every opening<br/>plan vs elevation table"]
-    op --> m["4-5. measure in the<br/>15 fixed sections<br/>source + basis per line"]
+    op --> nrm["4. read the method per section<br/>method/nrm1-map.v1.json<br/>-> line range of nrm1-v2.md"]
+    nrm --> m["4-5. measure in the<br/>15 fixed sections<br/>source + basis + nrm1_code"]
+    nrm -. "no rule found" .-> q
     m --> q["6. every gap<br/>becomes a question"]
     q --> c["7. confidence<br/>4 dimensions per section"]
     c --> j[("review.v1.json")]
@@ -45,6 +47,10 @@ flowchart TB
   windows-and-doors consistency `partial` and a question naming both drawings. The by-eye width is never a
   quantity. Reason: the general rule above missed a patio door drawn narrower on the plan than the elevation in
   3 of 3 runs.
+- P71 (ADR 0021): before each section the skill reads `method/nrm1-map.v1.json` (in its own folder, in git: our
+  15 sections to NRM 1 element codes, line ranges, unit, a one-line rule in our words), then only that line range
+  of `nrm1-v2.md` (the job folder's `method/`, or `BT_NRM_DIR`). Each line gets `nrm1_code` and states the rule in
+  how measured with the NRM section. No rule found: a question, never a guess. The NRM text never goes in git.
 - `run_check.py FOLDER --views` writes `review.md` and `review.csv` only when the check passes.
 
 ## Basis, and what it allows

@@ -3,10 +3,9 @@ name: draft-takeoff
 description: Draft a quantity take-off from a job's drawings (floor plans, elevations, sections), for a small UK building firm's estimator to check. Use when the user asks for a take-off, quantities or measurements from drawings. Writes review.v1.json, review.md and review.csv. Not a price or a quote.
 ---
 
-# Draft take-off, step 1 (v0, W1.5; opening table W1.21)
+# Draft take-off, step 1 (v0, W1.5; opening table W1.21; NRM 1 method P71)
 
-You read the drawings and measure on your own. The builder checks the result later (step 2, not in this skill).
-Design: `architecture/design/draft-takeoff.md` in the builders-takeoff repo. File format: the review file v0.
+You read the drawings and measure on your own, to NRM 1. The builder checks it later (step 2, not here).
 
 ## Rules
 
@@ -36,6 +35,10 @@ Design: `architecture/design/draft-takeoff.md` in the builders-takeoff repo. Fil
    openings; groundworks and drainage; ground floor; external walls; frame and upper floors; roof; windows and
    doors; internal walls and stairs; insulation; services; finishes; fittings; external works; provisional
    sums, exclusions and assumptions. A section that does not apply is `not_applicable` with a reason.
+   **Before each section, read the method (NRM 1).** `method/nrm1-map.v1.json` in this skill's folder gives the
+   section's NRM codes, unit, a short rule and a line range. Read only that range of `nrm1-v2.md` (offset and
+   limit), in the job folder's `method/` or the folder in env `BT_NRM_DIR`. Never the PDF. No map entry or no
+   text: say so as a question; never guess the rule.
 5. **Write each line**: ref `section.n` (for example `5.2`), description with the specification shown, quantity,
    unit (`m`, `m2`, `m3`, `nr`, `item`, `t`), drawing, page, how measured, and basis:
    - `dimensioned`: worked out from figures written on the drawing. Show the sum.
@@ -47,11 +50,11 @@ Design: `architecture/design/draft-takeoff.md` in the builders-takeoff repo. Fil
    the build-up or finish is not stated (insulation, plaster, screed, ceiling, skirting), still write the line:
    basis `dimensioned`, description ending "build-up not shown", and a question on that line for the
    specification. A missing specification never makes a quantity a guess.
-   Say what you measured to (outer face, centre line, gross or net) and what you did not deduct, and why.
    **Cite every drawing a figure comes from.** The main `drawing` and `page` are the one you measured from; list
    the others in `also`, for example a girth from the plan and a height from the elevation:
    `"also": [{"drawing": "D2", "page": 1}]`.
-   Optional: an NRM 1 element code (`nrm1_code`), hidden from the builder.
+   Give each line its `nrm1_code` from the map, and say the rule in how measured with the NRM section, for
+   example "NRM 1 2.5.1: centre line, openings not deducted".
 6. **Turn every gap into a question**: missing scale, missing dimension, missing specification, drawings that
    disagree. **When two drawings show the same thing differently**, even by eye on a do-not-scale sheet (a door
    wider on the elevation than on the plan), rate that section's consistency `partial` or `missing` and ask a
