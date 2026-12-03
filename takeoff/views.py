@@ -3,6 +3,8 @@ version.
 
 review.xlsx is the estimator's file: a Summary tab, one tab per section that applies, Questions and Not applicable.
 It shows the NRM 1 code; review.md and review.csv hide it. Removed lines are left out of review.csv and review.xlsx.
+The job's specifications (ADR 0024) are listed on the Summary tab and in review.md; each line's spec_ref shows in a
+Specification column (the workbook always, review.md when the file lists specifications).
 Never a price: no rate or price column, no formulas.
 """
 from __future__ import annotations
@@ -45,6 +47,20 @@ def source_text(line: dict, drawings: dict) -> str:
     return "; ".join(out)
 
 
+def spec_text(line: dict, specs: dict) -> str:
+    """Where the description's specification comes from: title, revision, page, clause or note (ADR 0024)."""
+    ref = line.get("spec_ref")
+    if not ref or ref["spec"] not in specs:
+        return ""
+    s = specs[ref["spec"]]
+    out = s["title"] + (f" rev {s['revision']}" if s["revision"] not in ("", "-") else "")
+    if "page" in ref:
+        out += f", p{ref['page']}"
+    if "clause" in ref:
+        out += f", {ref['clause']}"
+    return out
+
+
 def change_text(line: dict) -> str:
     """Short: per version, the quantity and unit as was/now, other fields named, then the reasons once."""
     out = [f"v{line['added_in_version']}: added by builder"] if line["origin"] == "builder" else []
@@ -75,6 +91,7 @@ def _show(v) -> str:
 def to_markdown(doc: dict) -> str:
     h = doc["header"]
     drawings = {d["id"]: d for d in h["drawings"]}
+    specs = {s["id"]: s for s in h.get("specifications", [])}
     out = [f"# Draft take-off: {h['job']['title']}", "",
            f"Job {h['job']['id']}" + (f", planning reference {h['job']['planning_reference']}"
                                       if "planning_reference" in h["job"] else "")
@@ -88,6 +105,11 @@ def to_markdown(doc: dict) -> str:
         out.append(f"| {_cell(d['number'])} | {_cell(d['title'])} | {_cell(d['revision'])} | {_cell(d['scale'])} "
                    f"| {_cell(d['file'])} ({d['pages']} p, {d['sha256'][:12]}) "
                    f"| {sc['status'].replace('_', ' ')}: {_cell(sc['how'])} |")
+    if specs:
+        out += ["", "## Specifications used", "", "| Id | Title | Rev | File (pages, SHA-256 start) |",
+                "|---|---|---|---|"]
+        out += [f"| {s['id']} | {_cell(s['title'])} | {_cell(s['revision'])} "
+                f"| {_cell(s['file'])} ({s['pages']} p, {s['sha256'][:12]}) |" for s in specs.values()]
 
     for n, sec in enumerate(doc["sections"], start=1):
         out += ["", f"## {n}. {sec['title']}", ""]
@@ -98,8 +120,9 @@ def to_markdown(doc: dict) -> str:
             out += ["Confidence:", ""]
             out += [f"- {dim}: **{LEVEL_WORD[conf[dim]['level']]}**. {conf[dim]['reason']}" for dim in DIMENSIONS]
             if sec["lines"]:
-                out += ["", "| Ref | Description | Qty | Unit | Source | How measured | Builder change |",
-                        "|---|---|---|---|---|---|---|"]
+                spec_col = " Specification |" if specs else ""
+                out += ["", f"| Ref | Description |{spec_col} Qty | Unit | Source | How measured | Builder change |",
+                        "|---|---|" + ("---|" if specs else "") + "---|---|---|---|---|"]
                 for raw in sec["lines"]:
                     line = effective_line(raw)
                     strike = "~~" if line["removed"] else ""
@@ -107,8 +130,9 @@ def to_markdown(doc: dict) -> str:
                     how = line["source"]["how_measured"]
                     if basis in ("assumed", "scaled", "builder", "provisional"):
                         how = f"{BASIS_WORD[basis]}: {how}"
-                    out.append(f"| {strike}{line['ref']}{strike} | {strike}{_cell(line['description'])}{strike} "
-                               f"| {qty(line['quantity'])} | {line['unit']} | {_cell(source_text(line, drawings))} "
+                    spec = f" {_cell(spec_text(line, specs))} |" if specs else ""
+                    out.append(f"| {strike}{line['ref']}{strike} | {strike}{_cell(line['description'])}{strike} |{spec}"
+                               f" {qty(line['quantity'])} | {line['unit']} | {_cell(source_text(line, drawings))} "
                                f"| {_cell(how)} | {_cell(change_text(raw))} |")
         for note in sec["notes"]:
             by = "" if note["added_in_version"] == 1 else f" (builder, v{note['added_in_version']})"
@@ -145,9 +169,9 @@ def to_csv(doc: dict) -> str:
 
 # ---- review.xlsx (ADR 0023): SpreadsheetML written with zipfile, standard library only -------------------------
 
-XLSX_COLUMNS = ["Ref", "Description", "Quantity", "Unit", "Basis", "Drawing", "Page", "How measured", "NRM 1 code",
-                "Question"]
-XLSX_WIDTHS = [7, 50, 10, 7, 20, 22, 6, 50, 10, 45]
+XLSX_COLUMNS = ["Ref", "Description", "Specification", "Quantity", "Unit", "Basis", "Drawing", "Page", "How measured",
+                "NRM 1 code", "Question"]
+XLSX_WIDTHS = [7, 50, 30, 10, 7, 20, 22, 6, 50, 10, 45]
 _BAD_SHEET_CHARS = re.compile(r"[\[\]:*?/\\]")
 _BAD_XML_CHARS = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]")
 _MAIN = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
@@ -234,6 +258,7 @@ def xlsx_sheets(doc: dict) -> list:
     h = doc["header"]
     job = h["job"]
     drawings = {d["id"]: d for d in h["drawings"]}
+    specs = {s["id"]: s for s in h.get("specifications", [])}
     opened = _open_questions(doc)
     used = {"summary", "questions", "not applicable"}
     sheets = []
@@ -248,6 +273,9 @@ def xlsx_sheets(doc: dict) -> list:
     for d in h["drawings"]:
         sc = d["scale_check"]
         summary.append([d["number"], d["title"], d["revision"], d["scale"], sc["status"].replace("_", " "), sc["how"]])
+    summary += [[], (["Specification", "Title", "Revision", "Pages", "File"], HEADER)]
+    summary += [[s["id"], s["title"], s["revision"], s["pages"], s["file"]] for s in specs.values()] or \
+        [["None", "No specification in the job folder: descriptions come from the drawings only."]]
     summary += [[], (["Section", "Tab", "Status", "Lines", "Open questions"], HEADER)]
 
     section_sheets, not_applicable = [], []
@@ -262,19 +290,19 @@ def xlsx_sheets(doc: dict) -> list:
         for line in standing:
             drawing, page = _drawing_page(line, drawings)
             qs = "; ".join(f"{q['id']}: {q['text']}" for q in opened if q.get("line_ref") == line["ref"])
-            rows.append([line["ref"], line["description"], line["quantity"], line["unit"],
+            rows.append([line["ref"], line["description"], spec_text(line, specs), line["quantity"], line["unit"],
                          BASIS_WORD[line["source"]["basis"]], drawing, page, line["source"]["how_measured"],
                          line.get("nrm1_code", ""), qs])
         if not standing:
             rows.append(["", "No lines measured in this section."])
         for q in opened:
             if q["section"] == sec["id"] and "line_ref" not in q:
-                rows.append(["", "", "", "", "", "", "", "", "", f"{q['id']}: {q['text']}"])
+                rows.append([""] * (len(XLSX_COLUMNS) - 1) + [f"{q['id']}: {q['text']}"])
         for note in sec["notes"]:
             rows.append(["", f"Note: {note['text']}"])
         n_open = sum(1 for q in opened if q["section"] == sec["id"])
         summary.append([sec["title"], tab, "applies", len(standing), n_open])
-        section_sheets.append((tab, rows, XLSX_WIDTHS, (1, 7, 9), True))
+        section_sheets.append((tab, rows, XLSX_WIDTHS, (1, 2, 8, 10), True))
 
     sheets.append(("Summary", summary, [22, 50, 10, 14, 14, 50], (1, 5), False))
     sheets += section_sheets

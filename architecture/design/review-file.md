@@ -73,11 +73,12 @@ flowchart LR
 ```mermaid
 flowchart TB
     f["review.vN.json"] --> h["header: job, drawings<br/>(file, sha256, pages, number,<br/>revision, scale, scale checked)"]
+    f --> sp["header: specifications, optional<br/>(id S1.., file, title, revision,<br/>pages, sha256)"]
     f --> s["15 sections, fixed, in build order"]
     f --> q["questions, with answers"]
     s --> st["status: applies, or not applicable + reason"]
     s --> c["confidence: drawings, dimensions,<br/>specification, consistency<br/>(good / partial / missing + reason)"]
-    s --> l["lines: ref, description, quantity, unit,<br/>source (drawing, page, how measured, basis,<br/>also: other drawings and pages),<br/>NRM 1 code (optional)"]
+    s --> l["lines: ref, description, quantity, unit,<br/>source (drawing, page, how measured, basis,<br/>also: other drawings and pages),<br/>NRM 1 code (optional),<br/>spec_ref: spec, page, clause (optional)"]
     l --> ch["builder changes:<br/>version, field, was, now, why"]
 ```
 
@@ -105,6 +106,10 @@ flowchart TB
    changes in v0 (parking lot P6).
 8. Each change's "was" equals the value before it. Values after changes keep their type (quantity a number, unit
    from the list).
+9. Specifications (ADR 0024) are optional, so older files stay valid. Each has an id `S1`, `S2` ..., unique. A line's
+   optional `spec_ref` (`{"spec": "S1", "page": 3, "clause": "F10/120"}`) must name a specification in the header,
+   with a page that it has. It says where the description's specification comes from; it is never a quantity's
+   source.
 
 ## Versions
 
@@ -140,13 +145,16 @@ review.md and review.csv hide the NRM 1 code (ADR 0004); the workbook shows it, 
 ```mermaid
 flowchart LR
     doc[("latest review.vN.json")] --> tx["views.to_xlsx<br/>zipfile + XML,<br/>standard library only"]
-    tx --> s["Summary<br/>job, drawings + scale check,<br/>lines and open questions per section"]
+    tx --> s["Summary<br/>job, drawings + scale check,<br/>specifications,<br/>lines and open questions per section"]
     tx --> t["one tab per section that applies<br/>'2 Demolition and openings' ..."]
     tx --> q["Questions<br/>open ones, with section and line"]
     tx --> na["Not applicable<br/>section and reason"]
 ```
 
-- Section tab columns: Ref, Description, Quantity, Unit, Basis, Drawing, Page, How measured, NRM 1 code, Question.
+- Section tab columns: Ref, Description, Specification, Quantity, Unit, Basis, Drawing, Page, How measured, NRM 1
+  code, Question. Specification is the line's `spec_ref` as text ("SP-01 Specification rev C, p3, F10/120"; ADR 0024).
+- The Summary lists the specifications (or says there is none). review.md has a "Specifications used" table and,
+  when the file lists specifications, a Specification column.
 - Quantities are number cells. Text is inline strings. Header row bold and frozen. Description and How measured wrap.
 - Tab names: section number and title, at most 31 characters, no `[]:*?/\`.
 - Never a price: no rate or price column, no formulas. Same review, same bytes.

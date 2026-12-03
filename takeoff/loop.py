@@ -4,15 +4,16 @@
                                    [--model M] [--claude PATH] [--job-id ID]
 
 Run from the repo root, on a laptop with Claude Code (AGENTS.md rule 5: no model on any server; this file is plain
-code that starts `claude -p`). JOB_DIR holds only the job's drawing PDFs. It leaves there:
+code that starts `claude -p`). JOB_DIR holds only the job's PDFs: drawings and any specifications (ADR 0024).
+It leaves there:
 
     review.v1.json, review.md, review.csv   the draft (step 1), for the estimator to check
     loop.log.json                           rounds, verdict, cost_usd, seconds, and per round: findings, changes
                                             (was, now, why), check problems, source-check share, model, times
 
 Each round: the drafter writes or fixes the draft; plain code checks it (the review check, the "a finding is not a
-source" guard, the source check); if the checks pass, a fresh reviewer gets the drawings and the draft only (copies
-in a temp folder) and returns ship or fix_first with findings. Ship stops. After the last round, or when the budget
+source" guard, the source check); if the checks pass, a fresh reviewer gets the job's PDFs (drawings and specs) and
+the draft only (copies in a temp folder) and returns ship or fix_first with findings. Ship stops. After the last round, or when the budget
 or time runs out, the reviewer's open findings become open questions in v1. --single-pass: the drafter and the
 checks once, no reviewer (the evals compare the two). Design: architecture/design/takeoff-loop.md.
 
@@ -40,8 +41,8 @@ from .review import NO_DRAWING_BASES, SECTION_IDS, validate
 from .views import to_csv, to_markdown, to_xlsx
 
 PROMPTS = Path(__file__).with_name("prompts")
-REVIEWER_RUBRIC = "reviewer.v2.md"
-FIXER_PROMPT = "fixer.v2.md"            # v2: a changed figure means the whole working again (P85)
+REVIEWER_RUBRIC = "reviewer.v3.md"   # v3: also checks descriptions against the specs (ADR 0024)
+FIXER_PROMPT = "fixer.v3.md"            # v2: a changed figure means the whole working again (P85); v3: spec findings
 MAX_ROUNDS = 3
 MIN_CALL_USD = 0.05                     # below this, a call is not worth starting: stop cleanly
 MIN_CALL_SECONDS = 30
@@ -357,12 +358,14 @@ def parse_reviewer(text: str, rnd: int) -> dict:
             continue
         ev = f.get("evidence") if isinstance(f.get("evidence"), dict) else {}
         page = ev.get("page") if isinstance(ev.get("page"), int) and not isinstance(ev.get("page"), bool) else None
-        if not ev.get("drawing") or page is None:
+        if not (ev.get("drawing") or ev.get("spec")) or page is None:
             notes.append(f"finding {len(findings) + 1} cites no drawing and page")
+        evidence = {"drawing": str(ev.get("drawing") or ""), "page": page, "note": str(ev.get("note") or "")}
+        if ev.get("spec"):                                 # a spec finding cites the specification (ADR 0024)
+            evidence["spec"] = str(ev["spec"])
         findings.append({"id": f"R{rnd}.{len(findings) + 1}", "where": str(f.get("where", "")).strip(),
                          "kind": str(f.get("kind", "other")), "what": str(f["what"]).strip(),
-                         "evidence": {"drawing": str(ev.get("drawing") or ""), "page": page,
-                                      "note": str(ev.get("note") or "")}})
+                         "evidence": evidence})
     verdict = data["verdict"]
     if verdict == "ship" and findings:
         verdict = "fix_first"
@@ -379,15 +382,15 @@ def prompt_file(name: str) -> str:
 
 
 def reviewer_prompt() -> str:
-    return prompt_file(REVIEWER_RUBRIC) + ("\n\nThe drawings are the PDF files in the current folder. The draft is "
-                                           "review.v1.json in the current folder." + METHOD_NOTE.split(" Give each")[0] +
+    return prompt_file(REVIEWER_RUBRIC) + ("\n\nThe drawings and any specifications are the PDF files in the current "
+                                           "folder. The draft is review.v1.json in the current folder." + METHOD_NOTE.split(" Give each")[0] +
                                            " Reply with the JSON only.")
 
 
 def fixer_prompt(job_id: str, rnd: int, max_rounds: int) -> str:
     return prompt_file(FIXER_PROMPT) + (f"\n\nJob {job_id}. This is round {rnd} of {max_rounds}. The findings are "
-                                        "in loop.findings.json in the current folder. The drawings are the PDF "
-                                        "files there.")
+                                        "in loop.findings.json in the current folder. The drawings and any "
+                                        "specifications are the PDF files there.")
 
 
 # ---------------------------------------------------------------- open questions and the files
@@ -414,8 +417,8 @@ def findings_to_questions(doc: dict, findings: list[dict], why: str) -> list[str
     for f in findings:
         sec, ref = section_of(f["where"], doc)
         ev = f["evidence"]
-        cite = (f" (see {ev['drawing']}" + (f" page {ev['page']}" if ev["page"] else "") + ")") if ev["drawing"] \
-            else ""
+        doc_id = ev["drawing"] or ev.get("spec", "")                 # a spec finding cites S1 (ADR 0024)
+        cite = (f" (see {doc_id}" + (f" page {ev['page']}" if ev["page"] else "") + ")") if doc_id else ""
         q = {"id": f"Q{nxt}", "section": sec,
              "text": f"Open after the draft check ({why}): {f['what']}{cite}. Please check.",
              "asked_in_version": 1, "answers": []}
@@ -460,7 +463,8 @@ def _whys(fixes) -> dict[str, str]:
 
 def review(job: Path, claude: list[str], budget: float, model: str | None, timeout: float, rnd: int,
            method: Path | None = None) -> dict:
-    """The reviewer, in a temp folder holding only copies of the drawings, the draft and the method."""
+    """The reviewer, in a temp folder holding only copies of the job's PDFs (drawings and specifications, ADR 0024),
+    the draft and the method."""
     with tempfile.TemporaryDirectory(prefix="bt-reviewer-") as tmp:
         for p in sorted(job.glob("*.pdf")) + [job / "review.v1.json"]:
             shutil.copy2(p, Path(tmp) / p.name)
@@ -613,7 +617,7 @@ def run(job: Path, single: bool = False, budget_usd: float = 3.0, max_rounds: in
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m takeoff.loop", description=__doc__.splitlines()[0])
-    ap.add_argument("job", help="the job folder: the drawing PDFs only")
+    ap.add_argument("job", help="the job folder: the drawing and specification PDFs only")
     ap.add_argument("--single-pass", action="store_true", help="drafter and checks once, no reviewer")
     ap.add_argument("--max-budget-usd", type=float, default=3.0, help="USD cap for the whole loop (default 3.00)")
     ap.add_argument("--max-rounds", type=int, default=MAX_ROUNDS, help=f"default {MAX_ROUNDS} (ADR 0018)")

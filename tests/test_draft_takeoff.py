@@ -72,3 +72,18 @@ def test_w121_compare_every_opening_before_lines():
     for words in ("door, window and rooflight", "each plan and each elevation", "any row where the drawings differ",
                   "naming both drawings", "by-eye width is never a quantity"):
         assert words in text, words
+
+
+def test_p94_the_specification_is_an_input_at_every_step():
+    """ADR 0024: specs are registered apart from drawings, read before measuring, cited per line; detail in specs.md."""
+    text = " ".join(TEXT.lower().split())
+    assert "skip documents that are not drawings" not in text
+    assert "`s1`, `s2`" in text and "`specifications`" in text and "`spec_ref`" in text
+    assert text.find("read the specifications") < text.find("measure, section by section")
+    assert "quantity (from drawings only)" in text and "a spec that disagrees with the drawings" in text
+    specs = " ".join((SKILL_DIR / "specs.md").read_text(encoding="utf-8").lower().split())
+    assert "`specs.md`" in TEXT
+    for words in ("the quantity comes from the drawings only", "spec and drawings disagree", "spec silent",
+                  '"spec_ref": {"spec": "s1", "page": 3, "clause": "f10/120"}', "construction notes",
+                  "schedule of finishes"):
+        assert words in specs, words

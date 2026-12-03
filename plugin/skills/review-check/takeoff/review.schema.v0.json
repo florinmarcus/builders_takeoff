@@ -52,6 +52,23 @@
               }
             }
           }
+        },
+        "specifications": {
+          "type": "array",
+          "description": "The job's specification documents: spec, construction notes, schedules (ADR 0024). Optional.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "file", "title", "revision", "pages", "sha256"],
+            "properties": {
+              "id": {"type": "string", "pattern": "^S\\d+$"},
+              "file": {"type": "string", "minLength": 1, "description": "The file name, as found in the job folder."},
+              "title": {"type": "string", "minLength": 1, "description": "Number and title as printed."},
+              "revision": {"type": "string", "description": "As printed; '-' if none."},
+              "pages": {"type": "integer", "minimum": 1},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+            }
+          }
         }
       }
     },
@@ -147,6 +164,17 @@
           }
         },
         "nrm1_code": {"type": "string", "pattern": "^\\d+(\\.\\d+){0,3}$"},
+        "spec_ref": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["spec"],
+          "description": "Where the description's specification comes from (ADR 0024). Optional.",
+          "properties": {
+            "spec": {"type": "string", "pattern": "^S\\d+$"},
+            "page": {"type": "integer", "minimum": 1},
+            "clause": {"type": "string", "minLength": 1, "description": "Clause or note, as text: 'F10/120', 'note 7'."}
+          }
+        },
         "origin": {"enum": ["step1", "builder"]},
         "added_in_version": {"type": "integer", "minimum": 1},
         "changes": {"type": "array", "items": {"$ref": "#/$defs/change"}}

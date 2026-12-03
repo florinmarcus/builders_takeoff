@@ -69,6 +69,19 @@ def _scaled_from(status):
     return mut
 
 
+SPEC = {"id": "S1", "file": "spec.pdf", "title": "Specification", "revision": "-", "pages": 4, "sha256": "a" * 64}
+
+
+def _with_spec(spec=None, ref=None):
+    """ADR 0024: the header lists a specification; line 5.1 cites one."""
+    def mut(doc):
+        if spec is not None:
+            doc["header"]["specifications"] = [spec]
+        if ref is not None:
+            _line(doc, "5.1")["spec_ref"] = ref
+    return mut
+
+
 # (name, version file, mutation, schema rejects it, text the problems must contain)
 CASES = [
     # the schema rejects these
@@ -120,7 +133,23 @@ CASES = [
     ("also source, bad drawing id", 1,
      _set(lambda d: (_line(d, "5.1")["source"], "also"), [{"drawing": "X2", "page": 1}]), True, "drawing"),
     ("also empty", 1, _set(lambda d: (_line(d, "5.1")["source"], "also"), []), True, "also"),
+    ("spec id bad pattern", 1, _with_spec(SPEC | {"id": "X1"}), True, "id"),
+    ("spec sha256 missing", 1, _with_spec({k: v for k, v in SPEC.items() if k != "sha256"}), True, "sha256"),
+    ("spec extra field", 1, _with_spec(SPEC | {"price": 1}), True, "price"),
+    ("spec_ref without a spec id", 1, _with_spec(SPEC, {"page": 1}), True, "spec"),
+    ("spec_ref names a drawing", 1, _with_spec(SPEC, {"spec": "D1"}), True, "spec"),
+    ("spec_ref page 0", 1, _with_spec(SPEC, {"spec": "S1", "page": 0}), True, "page"),
+    ("spec_ref empty clause", 1, _with_spec(SPEC, {"spec": "S1", "clause": ""}), True, "clause"),
+    ("spec_ref extra field", 1, _with_spec(SPEC, {"spec": "S1", "rate": 1}), True, "rate"),
     # the schema accepts these; the rules in plain code catch them
+    ("spec_ref with no specifications listed", 1, _with_spec(None, {"spec": "S1"}), False,
+     "line 5.1: spec_ref names S1, which is not in the header's specifications"),
+    ("spec_ref to an unlisted spec", 1, _with_spec(SPEC, {"spec": "S2", "clause": "F10/120"}), False,
+     "spec_ref names S2"),
+    ("spec_ref page beyond pages", 1, _with_spec(SPEC, {"spec": "S1", "page": 5}), False,
+     "spec_ref page 5 is not in S1, which has 4 page(s)"),
+    ("spec ids twice", 1, lambda d: d["header"].__setitem__("specifications", [SPEC, SPEC]), False,
+     "specification ids must be unique"),
     ("also source not in header", 1,
      _set(lambda d: (_line(d, "5.1")["source"], "also"), [{"drawing": "D9", "page": 1}]), False,
      "also source 1: drawing D9 is not in the header"),
@@ -157,6 +186,13 @@ def _bad(version, mutate):
     doc = load(EX / f"review.v{version}.json")
     mutate(doc)
     return doc
+
+
+def test_spec_refs_are_optional_and_accepted():
+    """ADR 0024: files without specifications stay valid; a listed spec and a spec_ref to it pass."""
+    doc = _bad(1, _with_spec(SPEC, {"spec": "S1", "page": 3, "clause": "F10/120"}))
+    assert schema_problems(doc, SCHEMA) == [] and validate(doc) == []
+    assert "specifications" not in load(EX / "review.v1.json")["header"]
 
 
 @pytest.mark.parametrize("version", [1, 2])

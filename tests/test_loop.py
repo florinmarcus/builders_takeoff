@@ -154,6 +154,31 @@ def test_the_reviewer_sees_only_drawings_and_the_draft(setup):
     assert "--strict-mcp-config" in dr and "WebFetch,WebSearch" in dr and Path(rec[0]["cwd"]) == job
 
 
+def test_spec_pdfs_reach_the_reviewer(setup):
+    """ADR 0024: specifications are PDFs in the job folder too; the reviewer gets them beside the drawings."""
+    job, go = setup
+    (job / "SPEC-01.pdf").write_bytes(b"%PDF-1.4 not a real specification")
+    _, rec = go([{"role": "drafter"}, {"role": "reviewer", "reply": SHIP}])
+    assert rec[1]["files"] == ["EX-101.pdf", "SPEC-01.pdf", "method", "review.v1.json"]
+    assert "specifications are the PDF files" in rec[1]["argv"][-1]
+    assert "specifications are the PDF files" in rec[0]["argv"][-1]
+
+
+def test_reviewer_v3_checks_the_spec():
+    """ADR 0024: rubric v3 adds kind spec; v2 is kept. A spec finding cites the spec and becomes a question."""
+    assert loop.REVIEWER_RUBRIC == "reviewer.v3.md" and (loop.PROMPTS / "reviewer.v2.md").exists()
+    rubric = loop.reviewer_prompt()
+    assert "`spec`" in rubric and "Not as specified" in rubric and "Not measured to the method" in rubric
+    assert "kind `spec`" in loop.fixer_prompt("F-001", 2, 3)
+    r = loop.parse_reviewer(json.dumps({"verdict": "fix_first", "findings": [
+        {"where": "5.1", "kind": "spec", "what": "The spec asks for 140 mm block.",
+         "evidence": {"spec": "S1", "page": 3, "note": "clause F10/120"}}]}), 1)
+    assert r["note"] == "" and r["findings"][0]["kind"] == "spec" and r["findings"][0]["evidence"]["spec"] == "S1"
+    doc = json.loads(EXAMPLE.read_text())
+    [qid] = loop.findings_to_questions(doc, r["findings"], "reviewer round 1")
+    assert "(see S1 page 3)" in doc["questions"][-1]["text"] and qid == doc["questions"][-1]["id"]
+
+
 def test_bad_reviewer_json_fails_closed(setup):
     job, go = setup
     log, rec = go([{"role": "drafter"}, {"role": "reviewer", "reply": "Looks fine to me!"},
@@ -308,7 +333,7 @@ def test_prompts_are_versioned_files():
     rubric = loop.reviewer_prompt()
     assert '"verdict"' in rubric and "never edit" in rubric.lower() and "not a source" in rubric
     assert "A finding is not a source" in loop.fixer_prompt("F-001", 2, 3)
-    assert loop.FIXER_PROMPT == "fixer.v2.md" and (loop.PROMPTS / "fixer.v1.md").exists()
+    assert loop.FIXER_PROMPT == "fixer.v3.md" and (loop.PROMPTS / "fixer.v2.md").exists()
     assert "Keep the working right" in loop.fixer_prompt("F-001", 2, 3)
 
 def test_no_method_no_run(setup, tmp_path, monkeypatch):
@@ -344,7 +369,7 @@ def test_a_fix_that_breaks_a_sum_is_caught_and_sent_back(setup):
     assert sent[0]["kind"] == "check" and sent[0]["where"] == "5.1" and "does not give the quantity" in sent[0]["what"]
     assert log["round_log"][0]["sums"]["asked"] == 1          # the example's 2.2 is off, but already asked
     assert (log["sums_share_first"], r2["sums"]["share"], log["sums_share_last"]) == (0.875, 0.75, 0.875)
-    assert log["verdict"] == "ship" and log["fixer_prompt"] == "fixer.v2.md"
+    assert log["verdict"] == "ship" and log["fixer_prompt"] == "fixer.v3.md"
     assert line_of(saved(job), "5.1")["quantity"] == 27.72 and log["sums_restored"] == []
 
 

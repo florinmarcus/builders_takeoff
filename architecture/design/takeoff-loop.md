@@ -1,7 +1,10 @@
 # Take-off loop: drafter, checks, reviewer, up to 3 rounds (W2.7)
 
 Built to [ADR 0018](../../decisions/0018-drafter-reviewer-loop.md). Code: `takeoff/loop.py`. Prompts:
-`takeoff/prompts/reviewer.v2.md` (the reviewer's rubric; v2 adds "measured to the method", ADR 0021) and `takeoff/prompts/fixer.v2.md` (the drafter's fix round; v2 says: change a figure, redo the whole working. v1 kept).
+`takeoff/prompts/reviewer.v3.md` (the reviewer's rubric; v2 adds "measured to the method", ADR 0021; v3 adds "not as
+specified", kind `spec`, ADR 0024) and `takeoff/prompts/fixer.v3.md` (the drafter's fix round; v2 says: change a
+figure, redo the whole working; v3: a `spec` finding fixes the description and `spec_ref`, never a quantity). Older
+versions kept.
 Plain code, standard library only (ADR 0006). It starts `claude -p` on a laptop; no model on any server (rule 5).
 
 ```mermaid
@@ -12,7 +15,7 @@ flowchart TB
     chk -- ok --> sc["Source check<br/>(evals/source_check.py)<br/>misses go to the drafter"]
     sc --> sums{"Sums check<br/>(evals/score.py check_sum)<br/>each '= r' right, last = quantity?"}
     sums -- "wrong (line has no question)" --> next
-    sums -- right --> r{"Reviewer: fresh claude -p<br/>temp folder: drawings + draft only<br/>rubric reviewer.v2.md<br/>+ method/ (NRM 1 extract + our map)"}
+    sums -- right --> r{"Reviewer: fresh claude -p<br/>temp folder: job PDFs (drawings + specs)<br/>+ draft only<br/>rubric reviewer.v3.md<br/>+ method/ (NRM 1 extract + our map)"}
     r -- ship --> out
     r -- "fix_first or bad JSON" --> next{"round < 3<br/>and budget, time left?"}
     next -- yes --> d
@@ -26,7 +29,7 @@ python -m takeoff.loop JOB_DIR [--single-pass] [--max-budget-usd X] [--max-round
                                [--model M] [--claude PATH] [--job-id ID]
 ```
 
-Run from the repo root. JOB_DIR holds only the drawing PDFs; a folder that already has `review.v1.json` is refused.
+Run from the repo root. JOB_DIR holds only the job's PDFs: drawings and any specifications (ADR 0024); a folder that already has `review.v1.json` is refused.
 The eval runner calls it this way (`evals/run.py`, `loop_command`). `--single-pass`: the drafter and the checks
 once, no reviewer. `--claude` swaps the claude command (the tests use a fake). Exit 0: a valid `review.v1.json` is
 there. 1: none. 2: bad arguments or folder.
@@ -45,7 +48,7 @@ sequenceDiagram
     alt problems or wrong sums
         L->>J: loop.findings.json (kind check) for the next round
     else ok
-        L->>R: copies of the drawings and the draft only
+        L->>R: copies of the job PDFs (drawings, specs) and the draft only
         R-->>L: {"verdict", "findings": [where, kind, what, evidence]}
         L->>J: loop.findings.json (reviewer + source-check misses), unless ship
     end
@@ -66,10 +69,14 @@ sequenceDiagram
 - **Source-check misses** (cited figures not found on the cited page) go to the drafter as findings of kind
   `source_check`. They do not stop a ship on their own: the check is a heuristic (parking lot P55).
 - **The reviewer fails closed.** No JSON, bad JSON, a verdict other than `ship` or `fix_first`, `ship` with
-  findings, or a failed call: all count as `fix_first`, with a note in the log. Findings with no drawing and page are
-  kept but noted.
+  findings, or a failed call: all count as `fix_first`, with a note in the log. Findings with no drawing (or, for kind
+  `spec`, no spec id) and page are kept but noted.
+- **The specification is an input** (ADR 0024). Specs are PDFs in the job folder like the drawings, so the copy of
+  `*.pdf` gives them to the reviewer too. Rubric v3 checks each description against the specs (kind `spec`,
+  evidence `{"spec": "S1", "page": 3, "note": ...}`). Quantities never come from a spec. A spec in another format
+  (Word, Excel) does not reach the reviewer yet (parking lot P95).
 - **The reviewer is independent.** A fresh call, no plugin, no web, no connectors, Write and Edit refused, in a temp
-  folder that holds copies of the drawings and `review.v1.json` only: not the log, not the findings, not the
+  folder that holds copies of the job's PDFs (drawings and specifications) and `review.v1.json` only: not the log, not the findings, not the
   drafter's reasoning.
 
 ## How it ends
