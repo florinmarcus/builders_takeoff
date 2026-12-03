@@ -50,9 +50,27 @@ edited on the day.
 
 | Field | How |
 |---|---|
-| document type | first matching rule: extension list, name regex, path regex. Types: drawing, takeoff, quote, spreadsheet, photo, email_export, other |
+| document type | first matching rule: extension list, name regex, path regex. Types: drawing, takeoff, quote, spreadsheet, photo, email_export, and (P48) junk, invoice, payment, variation, contract, rams, programme, schedule, report, certificate, spec, drawing_register, archive; else other |
 | job | the deepest folder whose name matches a job pattern (job number, postcode), or the folder at `job_depth`, counted from where the scan started (whole Dropbox, `/Jobs/<year>/<job>`: 3; `--path /Jobs/<year>`: 1) |
 | drawing number, revision | a regex on a drawing's file name (`EX-101 Rev C`, `A-201_P2`) |
+
+### Sample check on a real Dropbox (P48, 2026-12-03)
+
+```mermaid
+flowchart LR
+    old["first rules<br/>33% other"] --> s1["count other<br/>by extension"] --> s2["sample 20-25<br/>names per rule"]
+    s2 --> fix["fix and resample"] --> new["added rules<br/>~12% other"]
+```
+
+- One firm's Dropbox, 94,356 files. The first rules left 33% as `other`: two thirds PDFs, then `.jfif` photos and
+  `.~qsbak` backup copies.
+- The added rules come after the first ones, so they only change files that were `other`. Two exceptions run first:
+  Mac and Office leftovers (`._name`, `~$name`) are `junk` whatever else their name says.
+- Hand-checked samples on the fixed rules: certificate 20/20, rams 20/20, spec 19/20, payment ~17/20,
+  drawing ~16/20, invoice 25/25. Order matters: `payment`, `variation`, `contract` and `rams` come before the broad
+  `schedule`, `report`, `spec` and `drawing` rules; `spec` is a whole word (not in*spec*tion).
+- What is left: product sheets named by brand, PDFs named by a number, short names. Names cannot sort these; the
+  read step can.
 
 ## Rehearsal on a mock firm (W2.6, ADR 0016)
 
