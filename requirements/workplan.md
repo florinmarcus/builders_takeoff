@@ -18,7 +18,7 @@ Next free: see `python tools/next_id.py w`.
 | W1.10 | Source tracing in the review file: drawing file, sha256, pages; stricter "scaled" rule ([ADR 0005](../decisions/0005-team-and-review-loop.md) s5) | take-off builder (part 1 of W1.5) | done |
 | W1.14 | Step 2 skill v0: review the draft with the builder, save v2 ([brief](briefs/W1.14.md)) | take-off builder | in progress |
 | W1.15 | Eval design (outer loop): [ADR 0007](../decisions/0007-evals-outer-loop.md) (accepted) | manager, principal engineer | done |
-| W1.16 | Step 1 scorer and weak golden set (11 public jobs, tester's blind measurements, 8/3 split) ([ADR 0007](../decisions/0007-evals-outer-loop.md)) | tester | after discovery (W2.4) |
+| W1.16 | Eval runner and scorer on Florin's laptop: importer, matcher, scorer, source check by retrieval, runner ([ADR 0017](../decisions/0017-evals-run-on-florins-laptop.md), [brief](briefs/W1.16.md)) | tester | in progress |
 | W1.17 | Scripted builder and step 2 scorer ([ADR 0007](../decisions/0007-evals-outer-loop.md)) | tester | after discovery (W2.4) |
 | W1.13b | Finish W1.13 on a new branch: delete-job fixes, forgery gap, Claude review of PRs into main ([brief](briefs/W1.13b.md)) | loop engineer | done |
 | W1.22 | Andrei merges a green PR into main; merged branch deleted ([ADR 0011](../decisions/0011-manager-merges-to-main.md), [brief](briefs/W1.22.md)) | loop engineer | done (PR #1 merged by Florin) |
