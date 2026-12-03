@@ -214,14 +214,14 @@ def test_a_sourced_fix_is_kept_and_logged_with_why(setup):
     job, go = setup
     log, rec = go([
         {"role": "drafter"}, {"role": "reviewer", "reply": fix_first()},
-        {"role": "drafter", "write": "mutate", "ref": "5.1", "quantity": 28.0,
+        {"role": "drafter", "write": "mutate", "ref": "5.1", "quantity": 27.72,
          "how": "12.60 x 2.70 = 34.02, less openings 5.04 + 1.26 = 27.72",
          "fixes": [{"finding": "R1.1", "action": "fixed", "refs": ["5.1"], "why": "D1 p1 shows 9000"}]},
         {"role": "reviewer", "reply": SHIP}])
     assert rec[2]["findings"]["findings"][0]["id"] == "R1.1"                # the drafter got the finding
     assert not (job / "loop.findings.json").exists() and not (job / "loop.fixes.json").exists()
     ch = log["round_log"][1]["changes"]
-    assert {"ref": "5.1", "field": "quantity", "was": 25.02, "now": 28.0, "why": "R1.1: D1 p1 shows 9000"} in ch
+    assert {"ref": "5.1", "field": "quantity", "was": 25.02, "now": 27.72, "why": "R1.1: D1 p1 shows 9000"} in ch
     assert log["round_log"][1]["fixes"][0]["action"] == "fixed"
     assert log["verdict"] == "ship" and log["rounds"] == 2
 
@@ -308,6 +308,8 @@ def test_prompts_are_versioned_files():
     rubric = loop.reviewer_prompt()
     assert '"verdict"' in rubric and "never edit" in rubric.lower() and "not a source" in rubric
     assert "A finding is not a source" in loop.fixer_prompt("F-001", 2, 3)
+    assert loop.FIXER_PROMPT == "fixer.v2.md" and (loop.PROMPTS / "fixer.v1.md").exists()
+    assert "Keep the working right" in loop.fixer_prompt("F-001", 2, 3)
 
 def test_no_method_no_run(setup, tmp_path, monkeypatch):
     """Every step measures to the method (ADR 0021): without the NRM 1 extraction the loop refuses to start."""
@@ -316,3 +318,58 @@ def test_no_method_no_run(setup, tmp_path, monkeypatch):
     with pytest.raises(loop.LoopError, match="the method is missing"):
         go([{"role": "drafter"}])
     assert not (job / "review.v1.json").exists()
+
+
+BAD_SUM = "12.60 x 2.70 = 31.32, less openings 5.04 + 1.26 = 28.00"          # 12.60 x 2.70 is 34.02, not 31.32
+GOOD_SUM = "12.60 x 2.70 = 34.02, less openings 5.04 + 1.26 = 27.72"
+
+
+def line_of(doc: dict, ref: str) -> dict:
+    return next(ln for s in doc["sections"] for ln in s["lines"] if ln["ref"] == ref)
+
+
+def test_a_fix_that_breaks_a_sum_is_caught_and_sent_back(setup):
+    """P85: a fix that changes a figure but not the results after it fails the sums check: no reviewer that round,
+    the drafter gets a check finding on that line, and the shares are logged."""
+    job, go = setup
+    log, rec = go([
+        {"role": "drafter"}, {"role": "reviewer", "reply": fix_first()},
+        {"role": "drafter", "write": "mutate", "ref": "5.1", "quantity": 28.0, "how": BAD_SUM},
+        {"role": "drafter", "write": "mutate", "ref": "5.1", "quantity": 27.72, "how": GOOD_SUM},
+        {"role": "reviewer", "reply": SHIP}])
+    assert [c["role"] for c in rec] == ["drafter", "reviewer", "drafter", "drafter", "reviewer"]
+    r2 = log["round_log"][1]
+    assert r2["problems"] == [] and r2["reviewer"] is None and [m["ref"] for m in r2["sums"]["misses"]] == ["5.1"]
+    sent = rec[3]["findings"]["findings"]
+    assert sent[0]["kind"] == "check" and sent[0]["where"] == "5.1" and "does not give the quantity" in sent[0]["what"]
+    assert log["round_log"][0]["sums"]["asked"] == 1          # the example's 2.2 is off, but already asked
+    assert (log["sums_share_first"], r2["sums"]["share"], log["sums_share_last"]) == (0.875, 0.75, 0.875)
+    assert log["verdict"] == "ship" and log["fixer_prompt"] == "fixer.v2.md"
+    assert line_of(saved(job), "5.1")["quantity"] == 27.72 and log["sums_restored"] == []
+
+
+def test_a_sum_still_wrong_at_the_end_is_put_back(setup):
+    """The last round still has a wrong sum: that line comes back from the last round where its sums were right."""
+    job, go = setup
+    log, rec = go([
+        {"role": "drafter", "write": "mutate", "ref": "5.1", "quantity": 27.72, "how": GOOD_SUM},
+        {"role": "reviewer", "reply": fix_first()},
+        {"role": "drafter", "write": "mutate", "ref": "5.1", "quantity": 28.0, "how": BAD_SUM},
+    ], max_rounds=2)
+    assert len(rec) == 3 and log["verdict"] == "fix_first" and log["ok"]
+    line = line_of(saved(job), "5.1")
+    assert (line["quantity"], line["source"]["how_measured"]) == (27.72, GOOD_SUM)
+    assert log["sums_restored"] == [{"ref": "5.1", "round": 1}] and log["sums_questions"] == []
+    assert log["restored_round"] is None and log["questions_added"] == ["Q7"]     # the reviewer's open finding
+
+
+def test_a_wrong_sum_with_no_right_round_becomes_a_question(setup):
+    """No round had the line right: its quantity stays, and a question on the line tells the estimator."""
+    job, go = setup
+    log, rec = go([{"role": "drafter", "write": "mutate", "ref": "5.1", "quantity": 28.0, "how": BAD_SUM}],
+                  single=True)
+    assert log["verdict"] == "fix_first" and log["ok"] and log["sums_questions"] == ["Q7"]
+    doc = saved(job)
+    q = doc["questions"][-1]
+    assert q["line_ref"] == "5.1" and "does not give the quantity 28.0" in q["text"] and "sums check" in q["text"]
+    assert line_of(doc, "5.1")["quantity"] == 28.0 and log["questions_added"] == ["Q7"] and not validate(doc)

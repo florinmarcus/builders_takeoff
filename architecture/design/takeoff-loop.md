@@ -1,7 +1,7 @@
 # Take-off loop: drafter, checks, reviewer, up to 3 rounds (W2.7)
 
 Built to [ADR 0018](../../decisions/0018-drafter-reviewer-loop.md). Code: `takeoff/loop.py`. Prompts:
-`takeoff/prompts/reviewer.v2.md` (the reviewer's rubric; v2 adds "measured to the method", ADR 0021) and `takeoff/prompts/fixer.v1.md` (the drafter's fix round).
+`takeoff/prompts/reviewer.v2.md` (the reviewer's rubric; v2 adds "measured to the method", ADR 0021) and `takeoff/prompts/fixer.v2.md` (the drafter's fix round; v2 says: change a figure, redo the whole working. v1 kept).
 Plain code, standard library only (ADR 0006). It starts `claude -p` on a laptop; no model on any server (rule 5).
 
 ```mermaid
@@ -10,11 +10,13 @@ flowchart TB
     d --> chk{"Plain code<br/>review check +<br/>'a finding is not a source' guard"}
     chk -- problems --> next
     chk -- ok --> sc["Source check<br/>(evals/source_check.py)<br/>misses go to the drafter"]
-    sc --> r{"Reviewer: fresh claude -p<br/>temp folder: drawings + draft only<br/>rubric reviewer.v2.md<br/>+ method/ (NRM 1 extract + our map)"}
+    sc --> sums{"Sums check<br/>(evals/score.py check_sum)<br/>each '= r' right, last = quantity?"}
+    sums -- "wrong (line has no question)" --> next
+    sums -- right --> r{"Reviewer: fresh claude -p<br/>temp folder: drawings + draft only<br/>rubric reviewer.v2.md<br/>+ method/ (NRM 1 extract + our map)"}
     r -- ship --> out
     r -- "fix_first or bad JSON" --> next{"round < 3<br/>and budget, time left?"}
     next -- yes --> d
-    next -- no --> q["open reviewer findings<br/>become questions in v1"] --> out[("review.v1.json, .md, .csv<br/>loop.log.json")]
+    next -- no --> fix["wrong sums: put the line back from<br/>a round where its sums were right,<br/>else a question"] --> q["open reviewer findings<br/>become questions in v1"] --> out[("review.v1.json, .md, .csv<br/>loop.log.json")]
 ```
 
 ## The command
@@ -39,8 +41,8 @@ sequenceDiagram
     participant R as Reviewer (claude -p, temp folder)
     L->>D: draft (round 1) or fix (loop.findings.json)
     D->>J: review.v1.json (+ loop.fixes.json: finding, action, refs, why)
-    L->>J: read, review check, guard, source check
-    alt problems
+    L->>J: read, review check, guard, source check, sums check
+    alt problems or wrong sums
         L->>J: loop.findings.json (kind check) for the next round
     else ok
         L->>R: copies of the drawings and the draft only
@@ -55,6 +57,12 @@ sequenceDiagram
   the last draft that passed: "how measured" must not cite the review or a finding, and a new quantity needs new
   working. The review check already makes every measured line cite a drawing and page, and every guess ask a
   question.
+- **Wrong sums skip the reviewer too** (P85). After the source check, the evals sums check (`check_sum` in
+  `evals/score.py`) reads each line's "how measured": each "= r" must agree with the sum before it, and the last
+  result with the quantity, within 1%. A wrong line goes back to the drafter as a finding of kind `check` (id `A2.1`)
+  and blocks ship, like a check problem. A wrong line that already has a question on it is counted (`asked`) but
+  does not block: the estimator checks it anyway (P86). Why: on F-007 the fix rounds changed figures without redoing
+  the sums, and "sums right" fell from 50% to 9%.
 - **Source-check misses** (cited figures not found on the cited page) go to the drafter as findings of kind
   `source_check`. They do not stop a ship on their own: the check is a heuristic (parking lot P55).
 - **The reviewer fails closed.** No JSON, bad JSON, a verdict other than `ship` or `fix_first`, `ship` with
@@ -71,10 +79,13 @@ sequenceDiagram
 | `ship` | ship | The reviewer found nothing. |
 | `max_rounds` | fix_first | After round 3, the last reviewer's findings become questions in v1. |
 | `budget`, `time` | fix_first | Stops before a call it cannot pay for (under $0.05) or finish (under 30 s); open findings become questions. |
-| `single_pass` | ship if the check passed | One drafter call, no reviewer. |
+| `single_pass` | ship if the checks and sums passed | One drafter call, no reviewer. |
 | `drafter_failed` | fix_first | Round 1 wrote no readable file. Exit 1. |
 
-If the last draft fails a check, the last draft that passed is put back (`restored_round` in the log). A question
+If the last draft fails a check, the last draft that passed is put back (`restored_round` in the log). Then any
+line whose sums are still wrong is put back from the latest round where its sums were right (`sums_restored`); if no
+round had it right, or the put-back file fails the review check, it becomes a question on that line instead
+(`sums_questions`; its quantity is kept). No line ships with working that does not give its quantity, unflagged. A question
 from a finding cites its drawing and page and says why it is open; quantities are never touched. `review.md` and
 `review.csv` are made again from the final file.
 
@@ -91,9 +102,11 @@ Saved beside v1. The eval runner reads only the numbers: `rounds`, `verdict`, `c
 ```
 {"schema": "loop.log.v1", "started", "single_pass", "max_rounds", "budget_usd", "reviewer_rubric", "fixer_prompt",
  "model_asked", "rounds", "verdict", "stopped", "ok", "cost_usd", "seconds",
- "source_share_first", "source_share_last", "questions_added": ["Q7"], "restored_round",
+ "source_share_first", "source_share_last", "sums_share_first", "sums_share_last",
+ "sums_restored": [{"ref", "round"}], "sums_questions": ["Q7"], "questions_added": ["Q7"], "restored_round",
  "round_log": [{"round", "drafter": {"kind", "ok", "why", "cost_usd", "seconds", "model", "budget_usd"},
                 "fixes", "problems": [...], "source": {"share", "cited", "found", "not_found", "no_text", "misses"},
+                "sums": {"share", "checked", "right", "wrong", "asked", "misses": [{"ref", "quantity", "unit", "how_measured"}]},
                 "reviewer": {"verdict", "findings", "note", "cost_usd", "seconds", "model", "budget_usd"},
                 "changes": [{"ref", "field", "was", "now", "why"}]}]}
 ```
@@ -106,7 +119,8 @@ firm's files, like the draft (rule 1).
 
 `tests/test_loop.py`, with a fake `claude` (a Python script run from a scenario file): ship stops early, 3 rounds
 at most, open findings become questions, bad reviewer JSON fails closed, findings never become quantities without
-new working, check problems skip the reviewer, a lost file is put back, single pass, the budget split, and the
+new working, check problems skip the reviewer, a fix that breaks a sum is sent back, a sum still wrong at the end
+is put back or becomes a question, a lost file is put back, single pass, the budget split, and the
 command line the eval runner uses. No model, no cost.
 
 ## The method (ADR 0021)
@@ -116,4 +130,7 @@ command line the eval runner uses. No model, no cost.
 `plugin/skills/draft-takeoff/method/nrm1-map.v1.json` (section to NRM codes, line ranges, unit, rule in our words).
 `METHOD_NOTE` tells both to start from the map and read only those line ranges.
 
-Shortcuts: parking lot P66 to P69; the method, P70 to P74 (ADR 0021).
+`sums_share_*` is right / (right + wrong) over lines with a sum we can read, as the evals count it.
+`questions_added` holds the sums questions and the reviewer's.
+
+Shortcuts: parking lot P66 to P69; sums, P85 to P88; the method, P70 to P74 (ADR 0021).

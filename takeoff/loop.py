@@ -16,7 +16,9 @@ in a temp folder) and returns ship or fix_first with findings. Ship stops. After
 or time runs out, the reviewer's open findings become open questions in v1. --single-pass: the drafter and the
 checks once, no reviewer (the evals compare the two). Design: architecture/design/takeoff-loop.md.
 
-Standard library only (ADR 0006). The source check is the evals one (evals/source_check.py), imported when used.
+Standard library only (ADR 0006). The source check is the evals one (evals/source_check.py), imported when used; so is
+the sums check (evals/score.py check_sum): a line whose working does not give its quantity goes back to the drafter,
+blocks ship, and at the end is put back from a round where its sums were right, or becomes a question (P85).
 Exit 0: a valid review.v1.json is there. 1: none (the log says why). 2: bad arguments or folder.
 """
 from __future__ import annotations
@@ -39,7 +41,7 @@ from .views import to_csv, to_markdown
 
 PROMPTS = Path(__file__).with_name("prompts")
 REVIEWER_RUBRIC = "reviewer.v2.md"
-FIXER_PROMPT = "fixer.v1.md"
+FIXER_PROMPT = "fixer.v2.md"            # v2: a changed figure means the whole working again (P85)
 MAX_ROUNDS = 3
 MIN_CALL_USD = 0.05                     # below this, a call is not worth starting: stop cleanly
 MIN_CALL_SECONDS = 30
@@ -270,6 +272,67 @@ def source_check(doc: dict, job: Path) -> dict:
             "no_text": r["no_text"], "misses": misses}
 
 
+def sums_check(doc: dict) -> dict:
+    """The evals sums check on every line: each "= r" in how measured agrees with the sum before it, and the last
+    result with the quantity (within 1%). share = right / (right + wrong), as the evals count it. misses: the wrong
+    lines that block ship; a wrong line that already has a question on it is counted (asked) but does not block, the
+    estimator checks it anyway (P86)."""
+    from evals.score import check_sum
+    asked = {q.get("line_ref") for q in doc.get("questions", []) if isinstance(q, dict)}
+    right, wrong, misses = 0, 0, []
+    for ref, ln in sorted(lines_by_ref(doc).items(), key=lambda kv: _ref_key(kv[0])):
+        q = ln.get("quantity")
+        if not isinstance(q, (int, float)) or isinstance(q, bool):
+            continue
+        ok = check_sum(str(_field(ln, "how_measured") or ""), float(q))
+        if ok is None:
+            continue
+        right += ok is True
+        if ok is False:
+            wrong += 1
+            if ref not in asked:
+                misses.append({"ref": ref, "quantity": q, "unit": ln.get("unit"),
+                               "how_measured": _field(ln, "how_measured")})
+    return {"share": round(right / (right + wrong), 4) if right + wrong else None, "checked": right + wrong,
+            "right": right, "wrong": wrong, "asked": wrong - len(misses), "misses": misses}
+
+
+def sum_right(line: dict | None) -> bool:
+    """A line version whose working does not contradict its quantity (a right sum, or no sum to read)."""
+    from evals.score import check_sum
+    if not isinstance(line, dict) or not isinstance(line.get("quantity"), (int, float)):
+        return False
+    return check_sum(str(_field(line, "how_measured") or ""), float(line["quantity"])) is not False
+
+
+def repair_sums(doc: dict, drafts: list[tuple[int, dict]]) -> tuple[list[dict], list[str]]:
+    """Fail closed on wrong sums in the final draft. Each blocking line is put back from the latest earlier draft
+    (one that passed every check) where its sums were right; if none, or if the result fails the review check, it
+    becomes a question. Quantities are never made up. Returns (restored [{ref, round}], questions added)."""
+    misses = sums_check(doc)["misses"]
+    if not misses:
+        return [], []
+    before = copy.deepcopy(doc)
+    restored, left = [], []
+    for m in misses:
+        old = next(((r, lines_by_ref(d)[m["ref"]]) for r, d in reversed(drafts)
+                    if m["ref"] in lines_by_ref(d) and sum_right(lines_by_ref(d)[m["ref"]])), None)
+        if old is None:
+            left.append(m)
+            continue
+        for s in doc["sections"]:
+            s["lines"] = [copy.deepcopy(old[1]) if ln.get("ref") == m["ref"] else ln for ln in s["lines"]]
+        restored.append({"ref": m["ref"], "round": old[0]})
+    if restored and validate(doc):           # a put-back line broke the file: undo, ask about every line instead
+        doc.clear()
+        doc.update(before)
+        restored, left = [], misses
+    findings = [{"where": m["ref"], "what": f"the working in how measured does not give the quantity "
+                                           f"{m['quantity']} {m['unit'] or ''}".rstrip() + " (the sums do not agree)",
+                 "evidence": {"drawing": "", "page": None}} for m in left]
+    return restored, findings_to_questions(doc, findings, "sums check") if findings else []
+
+
 # ---------------------------------------------------------------- the reviewer's reply
 
 def parse_reviewer(text: str, rnd: int) -> dict:
@@ -408,9 +471,15 @@ def review(job: Path, claude: list[str], budget: float, model: str | None, timeo
             "budget_usd": round(budget, 2), "_cost": res["cost_usd"]}
 
 
-def _code_findings(rnd: int, problems: list[str], source: dict | None) -> list[dict]:
+def _code_findings(rnd: int, problems: list[str], source: dict | None, sums: dict | None = None) -> list[dict]:
     out = [{"id": f"C{rnd}.{n}", "where": "", "kind": "check", "what": p,
             "evidence": {"drawing": "", "page": None, "note": ""}} for n, p in enumerate(problems, start=1)]
+    for n, m in enumerate((sums or {}).get("misses", []), start=1):
+        out.append({"id": f"A{rnd}.{n}", "where": m["ref"], "kind": "check",
+                    "what": f"line {m['ref']}: the working does not give the quantity {m['quantity']}: each '= r' in "
+                            "how measured must equal the sum before it, and the last result the quantity (within "
+                            "1%). Redo the whole working from the drawing", "evidence": {
+                                "drawing": "", "page": None, "note": str(m["how_measured"] or "")}})
     for n, m in enumerate((source or {}).get("misses", []), start=1):
         out.append({"id": f"S{rnd}.{n}", "where": m["ref"], "kind": "source_check",
                     "what": f"line {m['ref']}: the cited items {m['not_found']} were not found on {m['drawing']} "
@@ -444,8 +513,10 @@ def run(job: Path, single: bool = False, budget_usd: float = 3.0, max_rounds: in
            "reviewer_rubric": None if single else REVIEWER_RUBRIC, "fixer_prompt": None if single else FIXER_PROMPT,
            "model_asked": model or "default", "method": "NRM 1 extraction v2 (" + ", ".join(METHOD_FILES) + ")", "rounds": 0, "verdict": "fix_first", "stopped": "", "ok": False,
            "cost_usd": 0.0, "seconds": 0.0, "source_share_first": None, "source_share_last": None,
+           "sums_share_first": None, "sums_share_last": None, "sums_restored": [], "sums_questions": [],
            "questions_added": [], "restored_round": None, "round_log": []}
     prev = good = None                    # the last draft that read, and the last that passed every check
+    drafts: list[tuple[int, dict]] = []   # every draft that passed every check, by round (to put lines back)
     good_round, open_findings, open_round = None, [], None
     for rnd in range(1, max_rounds + 1):
         kind = "draft" if rnd == 1 else "fix"
@@ -454,7 +525,8 @@ def run(job: Path, single: bool = False, budget_usd: float = 3.0, max_rounds: in
             log["stopped"] = stop
             break
         log["rounds"] = rnd
-        entry: dict = {"round": rnd, "drafter": {}, "problems": [], "source": None, "reviewer": None, "changes": []}
+        entry: dict = {"round": rnd, "drafter": {}, "problems": [], "source": None, "sums": None, "reviewer": None,
+                       "changes": []}
         log["round_log"].append(entry)
         share = bud.share(kind, to_come(kind, rnd, max_rounds, single))
         prompt = None if kind == "draft" else fixer_prompt(job_id, rnd, max_rounds)
@@ -479,16 +551,22 @@ def run(job: Path, single: bool = False, budget_usd: float = 3.0, max_rounds: in
             if log["source_share_first"] is None:
                 log["source_share_first"] = entry["source"]["share"]
             log["source_share_last"] = entry["source"]["share"]
+            entry["sums"] = sums_check(doc)
+            if log["sums_share_first"] is None:
+                log["sums_share_first"] = entry["sums"]["share"]
+            log["sums_share_last"] = entry["sums"]["share"]
             good, good_round = copy.deepcopy(doc), rnd
+            drafts.append((rnd, copy.deepcopy(doc)))
         if good is None and doc is None and rnd == 1:
             log["stopped"] = "drafter_failed"
             break
-        findings = _code_findings(rnd, problems, entry["source"])
+        findings = _code_findings(rnd, problems, entry["source"], entry["sums"])
+        sums_wrong = bool(entry["sums"] and entry["sums"]["misses"])    # blocks ship like a check problem
         if single:
-            log["verdict"] = "ship" if not problems else "fix_first"
+            log["verdict"] = "ship" if not problems and not sums_wrong else "fix_first"
             log["stopped"] = "single_pass"
             break
-        if not problems:
+        if not problems and not sums_wrong:
             stop = bud.why_not("review", to_come("review", rnd, max_rounds, single))
             if stop:
                 log["stopped"] = stop
@@ -517,10 +595,12 @@ def run(job: Path, single: bool = False, budget_usd: float = 3.0, max_rounds: in
         if good_round != log["rounds"]:
             log["restored_round"] = good_round
     if final is not None and not problems:
+        log["sums_restored"], log["sums_questions"] = repair_sums(final, drafts)
+        log["questions_added"] = list(log["sums_questions"])
         if log["verdict"] != "ship" and open_findings:
             why = {"max_rounds": f"{max_rounds} rounds done", "budget": "budget spent",
                    "time": "time up"}.get(log["stopped"], "loop stopped")
-            log["questions_added"] = findings_to_questions(final, open_findings, f"reviewer round {open_round}, {why}")
+            log["questions_added"] += findings_to_questions(final, open_findings, f"reviewer round {open_round}, {why}")
         write_draft(job, final)
         log["ok"] = not validate(final)
     else:
