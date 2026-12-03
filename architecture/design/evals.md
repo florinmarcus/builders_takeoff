@@ -20,6 +20,8 @@ flowchart LR
         v1 --> sc["source_check.py<br/>+ pdftext.py"]
         sc --> s
         s --> rep[("report.json, report.md<br/>opaque ids + numbers")]
+        imp --> j["judge.py (P107)<br/>claude -p, no tools<br/>descriptions only"]
+        v1 --> j --> jr[("judged.md<br/>same / within shares")]
     end
     rep -->|"numbers only"| git[("git")]
 ```
@@ -80,6 +82,7 @@ share = found / (cited - no_text), or None
 | `evals/score.py` | Per job and in total, each share with k and n: coverage, quantity within tolerance (per unit), missed, added, asked versus guessed, schema valid, sums in "how measured". Totals add up k and n; they never average shares. |
 | `evals/pdftext.py` | Text of one PDF page, standard library only. Finds objects by scanning (a broken xref or a bad `/Length` does not stop it), reads object streams, FlateDecode, `/ToUnicode` maps and form XObjects, and joins glyphs that sit side by side. |
 | `evals/source_check.py` | For each cited line, opens each cited page (main drawing and `also`) and looks for the figures and quoted labels in "how measured". |
+| `evals/judge.py` | The judge (P107, ADR 0027 proposed). The word matcher misses most real pairs (hand check: 14 of 30 firm lines covered, 3 found). For each firm line, one `claude -p` call per 120 lines (no tools, no connectors, prompt `prompts/judge.v1.md` on stdin, lines sent as F1.., O1..) says which of our lines is the same piece of work (`same`), a wider item that includes it (`within`), or `none`. Descriptions only, no quantities. Reported beside the word score, never instead: `same` is a strict lower bound, `same or within` a generous upper bound. Run on finished run folders: `python -m evals.judge --golden G --runs DIR.. --out FILE`. About $0.30 a job and contestant. |
 | `evals/run.py` | Finds the jobs, makes the holdout split once, runs each contestant on each job, scores them, writes the report. |
 
 ## Rules
