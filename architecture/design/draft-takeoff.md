@@ -19,6 +19,7 @@ flowchart LR
     j --> chk{"9. core check<br/>run_check.py"}
     chk -- problems --> m
     chk -- ok --> v["10. --views"]
+    v --> xl[("review.xlsx<br/>estimator's file, tabs")]
     v --> md[("review.md")]
     v --> csv[("review.csv<br/>rate blank")]
 ```
@@ -57,7 +58,8 @@ flowchart TB
   the item kinds a builder prices, unit, how to split (per storey, wall type, window) and how common in 8 work
   jobs. One line per kind the drawings show; not shown is skipped; likely but not shown is a question. Built from
   one firm's work jobs only, never the holdout, in our words with no ids, names, brands or prices.
-- `run_check.py FOLDER --views` writes `review.md` and `review.csv` only when the check passes.
+- `run_check.py FOLDER --views` writes `review.xlsx` (one tab per section, ADR 0023), `review.md` and `review.csv`
+  only when the check passes.
 
 ## Basis, and what it allows
 

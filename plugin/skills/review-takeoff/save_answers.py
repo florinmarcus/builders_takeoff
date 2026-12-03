@@ -3,7 +3,7 @@
   python save_answers.py FOLDER                        # check, then: job, open questions, sections in review order
   python save_answers.py FOLDER ANSWERS.json [--date YYYY-MM-DD]
         # make review.v(N+1).json from the latest version and the actions in ANSWERS.json, check the whole
-        # folder (each version, and each one against the one before), then write review.md and review.csv
+        # folder (each version, and each one against the one before), then write review.xlsx, review.md and review.csv
 
 ANSWERS.json is a list of actions; see `apply` in the core (takeoff/step2.py). Nothing is written if any action
 or check fails. Earlier versions are never touched.
@@ -20,7 +20,7 @@ sys.path.insert(0, str(HERE))                       # this skill's own copy of t
 
 from takeoff.files import check_folder, latest, versions    # noqa: E402
 from takeoff.step2 import apply, next_version, open_questions, review_order  # noqa: E402
-from takeoff.views import to_csv, to_markdown              # noqa: E402
+from takeoff.views import to_csv, to_markdown, to_xlsx     # noqa: E402
 
 
 def status(folder: Path) -> int:
@@ -63,7 +63,8 @@ def save(folder: Path, answers: Path, saved_at: str) -> int:
         return 1
     (folder / "review.md").write_text(to_markdown(doc), encoding="utf-8")
     (folder / "review.csv").write_text(to_csv(doc), encoding="utf-8")
-    print(f"ok. Saved {target.name}, review.md and review.csv.")
+    (folder / "review.xlsx").write_bytes(to_xlsx(doc))
+    print(f"ok. Saved {target.name}, review.xlsx, review.md and review.csv.")
     return 0
 
 

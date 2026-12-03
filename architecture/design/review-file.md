@@ -8,8 +8,9 @@ flowchart LR
     s1["Step 1<br/>(Claude reads drawings)"] --> v1[("review.v1.json")]
     v1 --> s2["Step 2<br/>(with the builder)"] --> v2[("review.v2.json, v3 ...")]
     v1 & v2 --> chk{"check<br/>schema + rules<br/>+ versions"}
+    chk -- ok --> xl["review.xlsx<br/>the estimator's file,<br/>one tab per section"]
     chk -- ok --> md["review.md<br/>for reading"]
-    chk -- ok --> csv["review.csv<br/>for pricing, rate blank"]
+    chk -- ok --> csv["review.csv<br/>flat list, rate blank"]
     chk -- not ok --> err["list of problems,<br/>plain English"]
 ```
 
@@ -126,11 +127,29 @@ The check runs on the whole folder: versions 1..N, no gaps.
 python -m takeoff check  examples/rear-extension          # all versions valid and append-only
 python -m takeoff markdown examples/rear-extension > review.md
 python -m takeoff csv      examples/rear-extension > review.csv
+python -m takeoff xlsx     examples/rear-extension > review.xlsx
 ```
 
 Step 2 writes the next version with `takeoff/step2.py` ([review-takeoff.md](review-takeoff.md)).
 
-The views use the latest version. The builder's view hides the NRM 1 code (ADR 0004). Removed lines are struck out
-in Markdown and left out of the spreadsheet.
+The views use the latest version. Removed lines are struck out in Markdown and left out of the CSV and the workbook.
+review.md and review.csv hide the NRM 1 code (ADR 0004); the workbook shows it, for the estimator (ADR 0023).
+
+## The workbook (review.xlsx, ADR 0023)
+
+```mermaid
+flowchart LR
+    doc[("latest review.vN.json")] --> tx["views.to_xlsx<br/>zipfile + XML,<br/>standard library only"]
+    tx --> s["Summary<br/>job, drawings + scale check,<br/>lines and open questions per section"]
+    tx --> t["one tab per section that applies<br/>'2 Demolition and openings' ..."]
+    tx --> q["Questions<br/>open ones, with section and line"]
+    tx --> na["Not applicable<br/>section and reason"]
+```
+
+- Section tab columns: Ref, Description, Quantity, Unit, Basis, Drawing, Page, How measured, NRM 1 code, Question.
+- Quantities are number cells. Text is inline strings. Header row bold and frozen. Description and How measured wrap.
+- Tab names: section number and title, at most 31 characters, no `[]:*?/\`.
+- Never a price: no rate or price column, no formulas. Same review, same bytes.
+- Checked by `tests/test_xlsx.py` (read back with the evals importer's reader) and opened in Excel once by hand.
 
 Shortcuts are in the [parking lot](../../requirements/parking-lot.md) (P5 to P11).
