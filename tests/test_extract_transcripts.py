@@ -1,0 +1,97 @@
+"""ADR 0028 steps 3-4: transcription runner (fake claude), validator and text-layer recall."""
+import json
+
+import pytest
+
+from extract import recall as RC
+from extract import transcribe as T
+from extract import validate as V
+
+PAGE = {"ref": "P001", "file": "GF.pdf", "page": 1, "sha256": "a" * 64, "drawing": True,
+        "render": {"tiles": [{"name": "t_r0c0.png", "row": 0, "col": 0}, {"name": "t_r0c1.png", "row": 0, "col": 1}]}}
+FACTS = {"kind": "plan", "title": "Ground floor", "dimensions": [
+    {"id": "d1", "text": "6309", "mm": 6309, "tile": "r0c0"}, {"id": "d2", "text": "5840", "mm": 5840, "tile": "r0c1"},
+    {"id": "d3", "text": "12149", "mm": 12149, "tile": "r0c1"}],
+    "chains": [{"id": "c1", "parts": ["d1", "d2"], "overall": "d3"}],
+    "tags": [{"tag": "W-09", "tile": "r0c1"}, {"tag": "D-11", "tile": "r0c1"}], "rooms": [], "unreadable": []}
+
+
+def body(f=FACTS, headings=V.HEADINGS):
+    return "".join(f"## {h}\ntext\n\n" for h in headings) + "```json\n" + json.dumps(f) + "\n```\n"
+
+
+def doc(f=FACTS, page=PAGE, **meta):
+    m = {"file": page["file"], "page": page["page"], "sha256": page["sha256"], **meta}
+    return T.front_matter(m) + body(f)
+
+
+def test_good_transcript_has_no_problems():
+    assert V.check_transcript(doc(), PAGE) == []
+
+
+def test_chain_that_does_not_add_up_is_reported():
+    f = json.loads(json.dumps(FACTS)); f["dimensions"][2]["mm"] = 12000
+    assert any("adds to 12149" in p for p in V.check_transcript(doc(f), PAGE))
+
+
+def test_unknown_ids_tiles_and_duplicates():
+    f = json.loads(json.dumps(FACTS))
+    f["chains"][0]["parts"] = ["d1", "d9"]; f["tags"][0]["tile"] = "r5c5"; f["dimensions"][1]["id"] = "d1"
+    probs = " | ".join(V.check_transcript(doc(f), PAGE))
+    assert "unknown dimensions" in probs and "r5c5" in probs and "ids used twice" in probs
+
+
+def test_front_matter_headings_and_json():
+    assert any("sha256" in p for p in V.check_transcript(doc(sha256="b" * 64), PAGE))
+    no_notes = T.front_matter({"file": "GF.pdf", "page": 1, "sha256": "a" * 64}) + body(
+        headings=[h for h in V.HEADINGS if h != "Notes"])
+    assert any("Notes" in p for p in V.check_transcript(no_notes, PAGE))
+    broken = T.front_matter({"file": "GF.pdf", "page": 1, "sha256": "a" * 64}) + "## Title block\n```json\n{bad\n```"
+    assert "no single json block that parses" in V.check_transcript(broken, PAGE)
+
+
+def write_out(tmp_path, pages, transcripts):
+    out = tmp_path / "out"
+    (out / "transcripts").mkdir(parents=True)
+    (out / "pages.json").write_text(json.dumps({"pages": pages}))
+    for ref, text in transcripts.items():
+        (out / "transcripts" / f"{ref}.md").write_text(text, encoding="utf-8")
+    return out
+
+
+def test_exactly_one_transcript_per_drawing_page(tmp_path):
+    p2 = dict(PAGE, ref="P002", file="FF.pdf")
+    text_page = {"ref": "P003", "file": "spec.pdf", "page": 1, "drawing": False}
+    out = write_out(tmp_path, [PAGE, p2, text_page], {"P001": doc(), "P009": doc()})
+    r = V.check_all(out)
+    assert r["missing"] == ["P002"] and r["extra"] == ["P009"] and r["problems"] == {}
+
+
+def test_recall_counts_hits_and_misreads(tmp_path):
+    out = write_out(tmp_path, [PAGE], {"P001": doc()})
+    words = [{"text": t} for t in ["6309", "5840", "12149", "900", "W-09", "W-09", "D-11", "OVERALL"]]
+    (out / "pages" / "P001").mkdir(parents=True)
+    (out / "pages" / "P001" / "words.json").write_text(json.dumps(words))
+    r = RC.page_recall(out, "P001")
+    assert r["figures"] == {"key": 4, "got": 3, "hit": 3, "recall": 0.75, "not_in_key": 0}
+    assert r["tags"]["key"] == 3 and r["tags"]["hit"] == 2
+
+
+def test_transcribe_page_writes_front_matter_and_answer(tmp_path):
+    out = tmp_path / "out"
+    (out / "pages" / "P001").mkdir(parents=True)
+    seen = {}
+
+    def run(cwd, prompt):
+        seen["cwd"], seen["prompt"] = cwd, prompt
+        return json.dumps({"result": body(), "total_cost_usd": 0.42}), 12.3
+    m = T.transcribe_page(out, PAGE, run, "opus")
+    assert seen["cwd"] == out / "pages" / "P001" and "## Unreadable" in seen["prompt"]
+    assert m["cost_usd"] == 0.42 and m["tiles"] == 2 and not m["error"]
+    text = (out / "transcripts" / "P001.md").read_text(encoding="utf-8")
+    assert V.check_transcript(text, PAGE) == []
+
+
+def test_command_reads_only():
+    cmd = T.command("claude", "opus", 3)
+    assert cmd[cmd.index("--tools") + 1] == "Read" and "--strict-mcp-config" in cmd and "Write" not in " ".join(cmd)
