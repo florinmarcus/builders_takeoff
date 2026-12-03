@@ -413,13 +413,16 @@ def _git_head() -> str:
 def run(golden: Path, out: Path | None = None, dry_run: bool = False, holdout: bool = False,
         budget: float = 3.0, timeout: float = 1800, single_pass: bool = False, externals: list[str] = (),
         loop_cmd: list[str] | None = None, only: list[str] = (), plain: bool = False,
-        claude: list[str] | None = None) -> dict:
+        claude: list[str] | None = None, loop_only: bool = False) -> dict:
     golden = Path(golden).expanduser()
     loop_cmd = list(loop_cmd or DEFAULT_LOOP)
     bad = [e for e in externals if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", e) or e in ("loop", "single", "plain")]
     if bad:
         raise RunError(f"external names are letters, digits, - and _ (not loop, single or plain): {', '.join(bad)}")
-    contestants = (["single"] if single_pass else ["loop", "single"]) + (["plain"] if plain else []) + list(externals)
+    if single_pass and loop_only:
+        raise RunError("--single-pass and --loop-only cannot go together")
+    mine = ["single"] if single_pass else ["loop"] if loop_only else ["loop", "single"]
+    contestants = mine + (["plain"] if plain else []) + list(externals)
     skipped = left_out(golden)
     jobs = [j for j in find_jobs(golden) if j not in skipped]
     sp = split(golden, jobs)
@@ -545,6 +548,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="draft nothing; score review.v1.json in each job folder")
     ap.add_argument("--holdout", action="store_true", help="run the holdout jobs instead of the work set")
     ap.add_argument("--single-pass", action="store_true", help="run the single pass only, not the loop")
+    ap.add_argument("--loop-only", action="store_true", help="run the loop only, not the single pass as well")
     ap.add_argument("--plain", action="store_true",
                     help="also run Claude with the drawings and the plain prompt (evals/prompts/plain.v1.md)")
     ap.add_argument("--external", action="append", default=[], metavar="NAME",
@@ -557,7 +561,8 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     try:
         report = run(Path(a.golden), a.out and Path(a.out), a.dry_run, a.holdout, a.budget, a.timeout,
-                     a.single_pass, a.external, a.loop_cmd.split() if a.loop_cmd else None, a.job, a.plain)
+                     a.single_pass, a.external, a.loop_cmd.split() if a.loop_cmd else None, a.job, a.plain,
+                     loop_only=a.loop_only)
     except RunError as e:
         print(e, file=sys.stderr)
         return 1

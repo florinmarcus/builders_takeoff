@@ -507,6 +507,10 @@ def test_loop_against_single_shows_the_difference(tmp_path):
     assert p["coverage"]["a"]["value"] > p["coverage"]["b"]["value"]
     only = run.run(g, tmp_path / "out2", dry_run=True, single_pass=True)
     assert only["run"]["contestants"] == ["single"] and "loop_vs_single" not in only
+    lo = run.run(g, tmp_path / "out3", dry_run=True, loop_only=True)
+    assert lo["run"]["contestants"] == ["loop"] and "loop_vs_single" not in lo
+    with pytest.raises(run.RunError):
+        run.run(g, tmp_path / "out4", dry_run=True, single_pass=True, loop_only=True)
 
 
 def test_external_contestant_review_file_and_spreadsheet(tmp_path):
