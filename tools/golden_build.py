@@ -2,6 +2,7 @@
 
   python tools/golden_build.py build --db registry.sqlite --manifest golden-manifest.csv --golden ~/golden [--case X]
   python tools/golden_build.py build ... --dry-run          # what would be copied, no key, no download
+  python tools/golden_build.py record ... --version 2 [--left-out "CASE: why"]   # no key: files already in place
   python tools/golden_build.py delete --golden ~/golden --yes
 
 Reads only files that are both in the manifest (case, role, path) and marked golden in the registry. Layout:
@@ -10,7 +11,8 @@ Reads only files that are both in the manifest (case, role, path) and marked gol
   GOLDEN/F-001/takeoff.xlsx     the reference, when it is a .xlsx or .csv (what the importer reads)
   GOLDEN/F-001/answer/          the reference in any other format, files with role "answer" (for example a
                                 replaced reference, ADR 0020), and the estimator's mark-ups (answer/markup/)
-  GOLDEN/golden.v1.json         every file: case id, role, where it went, content hash
+  GOLDEN/golden.vN.json         every file: case id, role, where it went, content hash; and "left_out" cases
+                                (ADR 0020). build writes v1; a new version is written by record, never an edit
   GOLDEN-id-map.csv             F-001 to the real case, next to the golden folder (never in git)
 
 Each download is checked against the Dropbox content hash in the registry before it is kept. A run that stops carries
@@ -206,12 +208,15 @@ def build(plan: list[dict], golden: Path, reader: Reader | None, dry_run: bool =
     return counts
 
 
-def write_records(plan: list[dict], golden: Path) -> None:
-    record = {"version": VERSION, "cases": [
+def write_records(plan: list[dict], golden: Path, version: str = VERSION, left_out: list[dict] | None = None,
+                  merge: bool = True) -> None:
+    record = {"version": version, "cases": [
         {"id": c["id"], "files": [{"role": f["role"], "dest": f["dest"], "content_hash": f["hash"]}
                                   for f in c["files"] if not f["skip"]]} for c in plan]}
-    path = golden / f"{VERSION}.json"
-    if path.exists():                                  # a --case run adds to the record, never drops other cases
+    if left_out:
+        record["left_out"] = left_out
+    path = golden / f"{version}.json"
+    if merge and path.exists():                        # a --case run adds to the record, never drops other cases
         old = json.loads(path.read_text(encoding="utf-8"))
         mine = {c["id"] for c in record["cases"]}
         record["cases"] = sorted([c for c in old["cases"] if c["id"] not in mine] + record["cases"],
@@ -228,9 +233,37 @@ def write_records(plan: list[dict], golden: Path) -> None:
         w.writerows(sorted(rows.items()))
 
 
-def record_hash(golden: Path) -> str:
-    """The hash of golden.v1.json: the only thing about the golden set that goes in git (ADR 0019 decision 6)."""
-    return hashlib.sha256((golden / f"{VERSION}.json").read_bytes()).hexdigest()
+def record_hash(golden: Path, version: str = VERSION) -> str:
+    """The hash of golden.vN.json: the only thing about the golden set that goes in git (ADR 0019 decision 6)."""
+    return hashlib.sha256((golden / f"{version}.json").read_bytes()).hexdigest()
+
+
+def new_version(plan: list[dict], golden: Path, n: int, left_out: list[str]) -> str:
+    """Write golden.vN.json from files already in the golden folder: no key, nothing read from Dropbox (ADR 0020).
+    Every file must be in place with its hash. An existing golden.vN.json is never edited. left_out: "CASE: why"."""
+    check_golden_folder(golden)
+    version = f"golden.v{n}"
+    if n < 2:
+        raise BuildError("record writes a new version: 2 or more (build writes v1)")
+    if (golden / f"{version}.json").exists():
+        raise BuildError(f"{version}.json already exists; a change is a new version, never an edit")
+    ids = {c["case"]: c["id"] for c in plan}
+    out = []
+    for item in left_out:
+        case, _, why = item.partition(":")
+        if case.strip() not in ids or not why.strip():
+            raise BuildError(f'--left-out must be "CASE: why" with a case from the manifest, not {item!r}')
+        out.append({"id": ids[case.strip()], "why": why.strip()})
+    bad = []
+    for c in plan:
+        for f in c["files"]:
+            target = golden / c["id"] / (f["dest"] or "")
+            if not f["skip"] and not (target.is_file() and dropbox_hash(target.read_bytes()) == f["hash"]):
+                bad.append(f"{c['id']}/{f['dest']}")
+    if bad:
+        raise BuildError(f"{len(bad)} file(s) missing or changed, run build first: {', '.join(bad[:5])}")
+    write_records(plan, golden, version, sorted(out, key=lambda e: e["id"]), merge=False)
+    return version
 
 
 def delete(golden: Path) -> str:
@@ -259,6 +292,12 @@ def main(argv: list[str] | None = None, key_prompt=getpass.getpass, ask=input, o
     b.add_argument("--dry-run", action="store_true")
     b.add_argument("--namespace")
     b.add_argument("--ca-file")
+    r = sub.add_parser("record")
+    r.add_argument("--db", required=True)
+    r.add_argument("--manifest", required=True)
+    r.add_argument("--golden", required=True)
+    r.add_argument("--version", type=int, required=True)
+    r.add_argument("--left-out", action="append", default=[], metavar="CASE: why")
     d = sub.add_parser("delete")
     d.add_argument("--golden", required=True)
     d.add_argument("--yes", action="store_true")
@@ -270,6 +309,11 @@ def main(argv: list[str] | None = None, key_prompt=getpass.getpass, ask=input, o
                 print("Add --yes to delete the golden folder and its id map. This cannot be undone.")
                 return 1
             print(delete(golden))
+            return 0
+        if args.cmd == "record":
+            version = new_version(load_plan(args.db, args.manifest), golden, args.version, args.left_out)
+            print(f"Record: {golden / (version + '.json')}  sha256 {record_hash(golden, version)}")
+            print(f"Id map (keep on this laptop): {id_map_path(golden)}")
             return 0
         plan = load_plan(args.db, args.manifest, args.case)
         reader = None
