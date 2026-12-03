@@ -90,3 +90,12 @@ def test_build_renders_drawing_pages_only(job, tmp_path):
     r = next(p for p in ps if p["ref"] == "P003")["render"]
     assert len(r["tiles"]) == 6 and all((plan / t["name"]).exists() for t in r["tiles"])
     assert not (out / "pages" / "P001").exists()
+
+
+def test_rotated_words_read_the_right_way_both_ways():
+    from extract.pages import word_text
+    up = [{"text": c, "top": 10 - i, "matrix": (0, 1, -1, 0, 0, 0)} for i, c in enumerate("1440")]   # bottom to top
+    down = [{"text": c, "top": i, "matrix": (0, -1, 1, 0, 0, 0)} for i, c in enumerate("2483")]      # top to bottom
+    assert word_text({"text": "0441", "upright": False, "chars": list(reversed(up))}) == "1440"
+    assert word_text({"text": "x", "upright": False, "chars": down}) == "2483"
+    assert word_text({"text": "W-09", "upright": True, "chars": []}) == "W-09"

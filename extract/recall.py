@@ -40,19 +40,46 @@ def key_from_words(words: list[dict]) -> tuple[Counter, Counter]:
 def from_transcript(f: dict) -> tuple[Counter, Counter]:
     figs = Counter()
     for d in f.get("dimensions") or []:
-        t = str(d.get("text") or "").replace(",", "").strip()
-        if FIG.match(t):
+        t = figure_of(d)
+        if t:
             figs[t] += 1
     tags = Counter(norm_tag(str(t.get("tag") or "")) for t in f.get("tags") or [] if TAG.match(
         str(t.get("tag") or "").upper()))
+    for tok in table_tokens(f):                          # table cells, split into words as the text layer is
+        if FIG.match(tok):
+            figs[tok] += 1
+        elif TAG.match(tok):
+            tags[norm_tag(tok)] += 1
     return figs, tags
+
+
+def table_tokens(f: dict) -> list[str]:
+    out = []
+    for t in f.get("tables") or []:
+        for row in t.get("rows") or [] if isinstance(t, dict) else []:
+            for cell in row if isinstance(row, list) else []:
+                out += [w.strip("()[],;:") for w in str(cell).split()]
+    return out
+
+
+def figure_of(d: dict) -> str | None:
+    """The printed figure of one dimension. Its text can carry words ("floor to floor 2688"): take the number that
+    equals its mm, else the only number in the text."""
+    if "\u00b0" in str(d.get("text") or ""):          # an angle, not a length
+        return None
+    nums = re.findall(r"(?<![\d.])\d{2,5}(?![\d.])", str(d.get("text") or "").replace(",", ""))
+    mm = d.get("mm")
+    if isinstance(mm, (int, float)) and str(int(mm)) in nums:
+        return str(int(mm))
+    return nums[0] if len(nums) == 1 else None
 
 
 def compare(key: Counter, got: Counter) -> dict:
     hit = sum((key & got).values())
     return {"key": sum(key.values()), "got": sum(got.values()), "hit": hit,
             "recall": round(hit / sum(key.values()), 3) if key else None,
-            "not_in_key": sum((got - key).values())}
+            "not_in_key": sum((got - key).values()),
+            "precision": round(hit / sum(got.values()), 3) if got else None}
 
 
 def page_recall(out: Path, ref: str) -> dict | None:

@@ -13,7 +13,9 @@ FACTS = {"kind": "plan", "title": "Ground floor", "dimensions": [
     {"id": "d1", "text": "6309", "mm": 6309, "tile": "r0c0"}, {"id": "d2", "text": "5840", "mm": 5840, "tile": "r0c1"},
     {"id": "d3", "text": "12149", "mm": 12149, "tile": "r0c1"}],
     "chains": [{"id": "c1", "parts": ["d1", "d2"], "overall": "d3"}],
-    "tags": [{"tag": "W-09", "tile": "r0c1"}, {"tag": "D-11", "tile": "r0c1"}], "rooms": [], "unreadable": []}
+    "tags": [{"tag": "W-09", "tile": "r0c1"}, {"tag": "D-11", "tile": "r0c1"}], "rooms": [], "unreadable": [],
+    "tables": [{"id": "s1", "title": "Door schedule", "tiles": ["r0c0"], "columns": ["No.", "Size"],
+                "rows": [["D 01", "926 x 2070"]]}]}
 
 
 def body(f=FACTS, headings=V.HEADINGS):
@@ -69,11 +71,11 @@ def test_exactly_one_transcript_per_drawing_page(tmp_path):
 
 def test_recall_counts_hits_and_misreads(tmp_path):
     out = write_out(tmp_path, [PAGE], {"P001": doc()})
-    words = [{"text": t} for t in ["6309", "5840", "12149", "900", "W-09", "W-09", "D-11", "OVERALL"]]
+    words = [{"text": t} for t in ["6309", "5840", "12149", "900", "926", "2070", "W-09", "W-09", "D-11", "OVERALL"]]
     (out / "pages" / "P001").mkdir(parents=True)
     (out / "pages" / "P001" / "words.json").write_text(json.dumps(words))
     r = RC.page_recall(out, "P001")
-    assert r["figures"] == {"key": 4, "got": 3, "hit": 3, "recall": 0.75, "not_in_key": 0}
+    assert r["figures"] == {"key": 6, "got": 6, "hit": 5, "recall": 0.833, "not_in_key": 1, "precision": 0.833}  # "01" of "D 01"
     assert r["tags"]["key"] == 3 and r["tags"]["hit"] == 2
 
 
@@ -134,3 +136,23 @@ def test_scrapbook_retries_then_fills_left_out_pages():
 def test_scrapbook_unknown_kind_becomes_other():
     got = S.parse('{"entries": [{"ref": "P001", "kind": "banana"}]}', ["P001"])
     assert got["P001"]["kind"] == "other"
+
+
+def test_figure_is_taken_from_text_with_words():
+    assert RC.figure_of({"text": "floor to floor 2688", "mm": 2688}) == "2688"
+    assert RC.figure_of({"text": "min 200", "mm": None}) == "200"
+    assert RC.figure_of({"text": "2.7m", "mm": 2700}) is None
+    assert RC.figure_of({"text": "39\u00b0", "mm": None}) is None
+
+
+def test_table_rows_must_match_columns_and_v1_still_validates():
+    f = json.loads(json.dumps(FACTS)); f["tables"][0]["rows"].append(["D 02"])
+    assert any("rows 2 do not have 2 cells" in p for p in V.check_transcript(doc(f), PAGE))
+    old = T.front_matter({"file": "GF.pdf", "page": 1, "sha256": "a" * 64, "prompt": "transcribe.v1.md"}) + body(
+        {k: v for k, v in FACTS.items() if k != "tables"}, V.HEADINGS_V1)
+    assert V.check_transcript(old, PAGE) == []
+
+
+def test_recall_counts_table_cells():
+    gf, gt = RC.from_transcript(FACTS)
+    assert gf["926"] == 1 and gf["2070"] == 1 and gt["D01"] == 0     # "D 01" is two words, as in the text layer

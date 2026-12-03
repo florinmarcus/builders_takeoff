@@ -19,7 +19,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-PROMPT = Path(__file__).with_name("prompts") / "transcribe.v1.md"
+PROMPT = Path(__file__).with_name("prompts") / "transcribe.v2.md"
 FOLDER = "transcripts"
 
 

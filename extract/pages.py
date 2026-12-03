@@ -85,10 +85,33 @@ def words_of(pdf: Path, page: int) -> list[dict]:
     import pdfplumber
     with pdfplumber.open(str(pdf)) as plumb:
         p = plumb.pages[page - 1]
-        ws = p.extract_words(keep_blank_chars=False, extra_attrs=["upright", "size"])
-    return [{"text": w["text"], "x0": round(w["x0"] * MM_PER_PT, 1), "y0": round(w["top"] * MM_PER_PT, 1),
+        ws = p.extract_words(keep_blank_chars=False, extra_attrs=["upright", "size"], return_chars=True)
+    return [{"text": word_text(w), "x0": round(w["x0"] * MM_PER_PT, 1), "y0": round(w["top"] * MM_PER_PT, 1),
              "x1": round(w["x1"] * MM_PER_PT, 1), "y1": round(w["bottom"] * MM_PER_PT, 1),
              "upright": bool(w["upright"]), "size_pt": round(w["size"], 1)} for w in ws]
+
+
+def word_text(w: dict) -> str:
+    """A word as it reads. pdfplumber orders the characters of rotated text one way for the whole page, but
+    drawings rotate text both ways: text turned to read bottom-to-top (matrix b > 0) is ordered by falling top,
+    text turned to read top-to-bottom (b < 0) by rising top."""
+    chars = w.get("chars") or []
+    if w.get("upright", True) or not chars:
+        return w["text"]
+    b = chars[0].get("matrix", (1, 0, 0, 1))[1]
+    return "".join(c["text"] for c in sorted(chars, key=lambda c: -c["top"] if b > 0 else c["top"]))
+
+
+def refresh_words(out: Path, job: Path) -> int:
+    """Rewrite words.json for every rendered page (after a change to how words are read). Returns pages done."""
+    pages = json.loads((out / LIST).read_text())["pages"]
+    n = 0
+    for p in pages:
+        folder = out / "pages" / p["ref"]
+        if p.get("render") and folder.exists():
+            (folder / "words.json").write_text(json.dumps(words_of(job / p["file"], p["page"])) + "\n")
+            n += 1
+    return n
 
 
 def render(pdf: Path, page: int, folder: Path) -> dict:

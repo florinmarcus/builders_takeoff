@@ -16,8 +16,10 @@ import re
 import sys
 from pathlib import Path
 
-HEADINGS = ["Title block", "What is drawn where", "Notes", "Dimensions", "Tags and labels", "Unreadable"]
-KEYS = ("kind", "dimensions", "chains", "tags", "rooms", "unreadable")
+HEADINGS_V1 = ["Title block", "What is drawn where", "Notes", "Dimensions", "Tags and labels", "Unreadable"]
+HEADINGS = ["Title block", "What is drawn where", "Notes", "Dimensions", "Tags and labels", "Schedules", "Unreadable"]
+KEYS_V1 = ("kind", "dimensions", "chains", "tags", "rooms", "unreadable")
+KEYS = KEYS_V1 + ("tables",)
 CHAIN_TOL_MM = 2
 _JSON = re.compile(r"```json\s*\n(.*?)\n```", re.S)
 
@@ -52,27 +54,39 @@ def facts(body: str) -> dict | None:
 def check_transcript(text: str, page: dict) -> list[str]:
     meta, body = split(text)
     probs = []
+    v1 = meta.get("prompt") == "transcribe.v1.md"
+    headings, keys = (HEADINGS_V1, KEYS_V1) if v1 else (HEADINGS, KEYS)
     for k in ("file", "page", "sha256"):
         if meta.get(k) != page.get(k):
             probs.append(f"front matter {k} does not match the page list")
-    found = [h for h in re.findall(r"^## (.+?)\s*$", body, re.M) if h in HEADINGS]
-    if found != HEADINGS:
-        probs.append("headings missing or out of order: " + ", ".join(h for h in HEADINGS if h not in found) or
-                     "order")
+    found = [h for h in re.findall(r"^## (.+?)\s*$", body, re.M) if h in headings]
+    if found != headings:
+        probs.append("headings missing or out of order: " + (", ".join(h for h in headings if h not in found) or
+                     "order"))
     f = facts(body)
     if f is None:
         return probs + ["no single json block that parses"]
-    probs += [f"json has no {k}" for k in KEYS if not isinstance(f.get(k), (list, str))]
+    probs += [f"json has no {k}" for k in keys if not isinstance(f.get(k), (list, str))]
     dims = {d.get("id"): d for d in f.get("dimensions") or [] if isinstance(d, dict)}
-    ids = [x.get("id") for k in ("dimensions", "chains", "views") for x in f.get(k) or [] if isinstance(x, dict)]
+    ids = [x.get("id") for k in ("dimensions", "chains", "views", "tables") for x in f.get(k) or [] if isinstance(x, dict)]
     dup = sorted({i for i in ids if ids.count(i) > 1})
     if dup:
         probs.append("ids used twice: " + ", ".join(map(str, dup[:5])))
     tiles = {f"r{t['row']}c{t['col']}" for t in page.get("render", {}).get("tiles", [])}
     bad_tiles = sorted({x.get("tile") for k in ("dimensions", "tags", "rooms", "levels", "unreadable")
                         for x in f.get(k) or [] if isinstance(x, dict) and x.get("tile") and x["tile"] not in tiles})
+    bad_tiles = sorted(set(bad_tiles) | {t for x in f.get("tables") or [] if isinstance(x, dict)
+                                         for t in x.get("tiles") or [] if t not in tiles})
     if bad_tiles:
         probs.append("tiles that do not exist: " + ", ".join(map(str, bad_tiles[:5])))
+    for t in f.get("tables") or []:
+        if not isinstance(t, dict):
+            continue
+        n = len(t.get("columns") or [])
+        bad = [i + 1 for i, r in enumerate(t.get("rows") or []) if not isinstance(r, list) or len(r) != n]
+        if not n or bad:
+            probs.append(f"table {t.get('id')}: " + ("no columns" if not n else
+                         f"rows {', '.join(map(str, bad[:5]))} do not have {n} cells"))
     for c in f.get("chains") or []:
         if not isinstance(c, dict):
             continue
