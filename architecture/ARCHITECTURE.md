@@ -32,6 +32,7 @@ flowchart TB
 | Draft take-off skill | `plugin/skills/draft-takeoff/` | Reads drawings, finds the scale, measures, writes the draft. |
 | Rules | `plugin/skills/draft-takeoff/` (to come) | Our own words for how each element is measured, citing NRM sections. |
 | Review file | `takeoff/`, [design](design/review-file.md) | Schema, checks, version check, Markdown and spreadsheet views. Plain code. |
+| Take-off loop | `takeoff/loop.py`, [design](design/takeoff-loop.md) | Drafter, plain-code checks and an independent reviewer, up to 3 rounds, on the laptop (ADR 0018). |
 | Gates | `tools/gates.py`, `.claude/settings.json` | Commit and push checks. See [loop engineering](design/loop.md). |
 | Specs | `architecture/workspace.dsl`, [flow map](flows.md) | C4 context and containers; each code path's flow doc, kept in step by the sync gate. `python tools/where.py <topic>`. |
 | Tests | `tests/` | Plain-code tests. Take-off quality evals come later (parking lot). |
