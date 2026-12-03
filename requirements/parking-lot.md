@@ -1,12 +1,12 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P46. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P61. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
 | P2 | gates | The secrets check is a short list of patterns, not a full scanner. | Add a proper scanner in CI if the repo grows. |
 | P3 | plugin | No connector for firms' cloud folders in the plugin yet; the firm adds its own in the Claude app. | Decide after W2.1 discovery. |
-| P4 | quality | No take-off evals yet; v0 is checked by eye. | W3.1. |
+| P4 | quality | Take-off evals are built (W1.16: importer, matcher, scorer, source check, runner) but have no golden set or real scores yet. | First run on Florin's laptop (ADR 0017); then the judge (ADR 0007). |
 | P5 | review file | The spreadsheet is a CSV in our own columns, not the firm's layout or an .xlsx. | After estimator review session 2 (W2.4). |
 | P6 | review file | In step 2 the builder can change lines, add lines, notes, questions and answers, but not the header (drawings, scale check) or a section's status and confidence. | W1.14 (step 2 v0) did not add them. Add when the estimator asks. |
 | P7 | review file | No register file yet (ADR 0004, decision 9). | With the first firm pilot. |
@@ -52,5 +52,11 @@ Shortcuts and open gaps. Next free: P46. IDs are never reused. Remove a row when
 | P50 | discovery | Duplicates (same content hash), "Copy of" files and superseded revisions are listed and counted as separate files. | Group by content_hash; mark the latest revision per drawing number. |
 | P51 | discovery | dropbox_read.py reads only under /Discovery-Mock/ and uses the proxy's test token; no CAD, no scanned PDFs (no OCR), only the first xlsx sheet. | A consent-gated firm mode with a prompted read key (new ADR), and more formats when the real Dropbox shows they matter. |
 | P52 | discovery | The test Dropbox token can write anywhere in that Dropbox; only our code's fence keeps it to /Discovery-Mock/. | Make the test token from an "App folder" Dropbox app, so Dropbox itself fences it. Florin decides. |
-| P53 | take-off loop | Until W1.16 lands, the loop's source check is a stub: it checks nothing, so a figure the drafter misread passes unless the reviewer catches it. | Swap in evals.source_check.check_review (same interface); the loop picks it up by itself. |
-| P54 | take-off loop | The loop (python -m takeoff.loop) is not yet in the plugin; the firm's laptop needs a checkout of the repo (it loads the skill from plugin/). | Package as a reviewer agent plus a Stop hook (ADR 0018 decision 6). |
+| P53 | evals | Coverage and quantity error are not cost-weighted yet (ADR 0007 item 9 asks for a fixed weight table per section and unit). | Add the weight table, versioned with the golden set, once the first firm take-offs show which items cost most. |
+| P54 | evals | No confidence calibration table and no run noise (2-3 runs per job) yet (ADR 0007 item 9). | Add after the first real scores on Florin's laptop. |
+| P55 | evals | Source check: "found" means half or more of the cited figures and labels are on the cited pages (MIN_SHARE 0.5). Worked figures cannot be told from misread ones by code. | Calibrate against the tester's manual marks (two Hertsmere checks so far); hand the leftovers to the judge. |
+| P56 | evals | The PDF reader takes every glyph as 0.55 of the font size wide and does not read font widths; fake-bold text (each glyph drawn twice) comes out doubled. Numbers on 33 of 37 public pages match pdftotext. | Read /Widths if a firm's drawings need it; drop a glyph drawn twice in the same place. |
+| P57 | evals | Tolerances (5% for m and m2, 10% for m3 and t, exact for nr and item) and words.json are our first guesses. | Tune with the estimator (W2.4) and version them with the golden set. |
+| P58 | evals | The runner has not yet run for real on Florin's laptop: the loop command (`python -m takeoff.loop`, W2.7) is agreed but not built, so single falls back to one headless pass of the skill, and its --allowedTools list is a guess. | First real run with Florin once W2.7 lands; fix the list from what the skill asks for. |
+| P59 | take-off loop | Until W1.16 lands, the loop's source check is a stub: it checks nothing, so a figure the drafter misread passes unless the reviewer catches it. | Swap in evals.source_check.check_review (same interface); the loop picks it up by itself. |
+| P60 | take-off loop | The loop (python -m takeoff.loop) is not yet in the plugin; the firm's laptop needs a checkout of the repo (it loads the skill from plugin/). | Package as a reviewer agent plus a Stop hook (ADR 0018 decision 6). |

@@ -1,0 +1,68 @@
+{
+  "tree": "2f8be2d210ec11f431f8bd94738cfb6f04e9bf26",
+  "head": "44b40a786bb328b432d8f8cfca70d8adc3e1a639",
+  "base": "1d7714d8f2c45ac7ab419b6692a5ccadecb986d3",
+  "branch": "claude/tester-w1.5a",
+  "reviewer": "review.py v2",
+  "created": "2026-12-03T09:39:02Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.16.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_evals.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.6,
+      "tokens": {
+        "input": 60959,
+        "output": 1666
+      },
+      "cost_usd": 0.00535
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "evals/__init__.py",
+        "evals/importer.py",
+        "evals/match.py",
+        "evals/pdftext.py",
+        "evals/run.py",
+        "evals/score.py",
+        "evals/source_check.py",
+        "evals/words.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.9,
+      "tokens": {
+        "input": 87706,
+        "output": 1151
+      },
+      "cost_usd": 0.1736
+    }
+  ],
+  "seconds": 23.6,
+  "tokens": {
+    "input": 148665,
+    "output": 2817
+  },
+  "cost_usd": 0.17895
+}
