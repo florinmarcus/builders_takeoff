@@ -1,0 +1,112 @@
+# Take-off loop: drafter, checks, reviewer, up to 3 rounds (W2.7)
+
+Built to [ADR 0018](../../decisions/0018-drafter-reviewer-loop.md). Code: `takeoff/loop.py`. Prompts:
+`takeoff/prompts/reviewer.v1.md` (the reviewer's rubric) and `takeoff/prompts/fixer.v1.md` (the drafter's fix round).
+Plain code, standard library only (ADR 0006). It starts `claude -p` on a laptop; no model on any server (rule 5).
+
+```mermaid
+flowchart TB
+    start(["python -m takeoff.loop JOB_DIR"]) --> d["Drafter: claude -p<br/>draft-takeoff skill<br/>(round 1: draft; later: fix from loop.findings.json)"]
+    d --> chk{"Plain code<br/>review check +<br/>'a finding is not a source' guard"}
+    chk -- problems --> next
+    chk -- ok --> sc["Source check<br/>(evals/source_check.py)<br/>misses go to the drafter"]
+    sc --> r{"Reviewer: fresh claude -p<br/>temp folder: drawings + draft only<br/>rubric reviewer.v1.md"}
+    r -- ship --> out
+    r -- "fix_first or bad JSON" --> next{"round < 3<br/>and budget, time left?"}
+    next -- yes --> d
+    next -- no --> q["open reviewer findings<br/>become questions in v1"] --> out[("review.v1.json, .md, .csv<br/>loop.log.json")]
+```
+
+## The command
+
+```
+python -m takeoff.loop JOB_DIR [--single-pass] [--max-budget-usd X] [--max-rounds N] [--timeout S]
+                               [--model M] [--claude PATH] [--job-id ID]
+```
+
+Run from the repo root. JOB_DIR holds only the drawing PDFs; a folder that already has `review.v1.json` is refused.
+The eval runner calls it this way (`evals/run.py`, `loop_command`). `--single-pass`: the drafter and the checks
+once, no reviewer. `--claude` swaps the claude command (the tests use a fake). Exit 0: a valid `review.v1.json` is
+there. 1: none. 2: bad arguments or folder.
+
+## One round
+
+```mermaid
+sequenceDiagram
+    participant L as loop.py
+    participant D as Drafter (claude -p, plugin)
+    participant J as JOB_DIR
+    participant R as Reviewer (claude -p, temp folder)
+    L->>D: draft (round 1) or fix (loop.findings.json)
+    D->>J: review.v1.json (+ loop.fixes.json: finding, action, refs, why)
+    L->>J: read, review check, guard, source check
+    alt problems
+        L->>J: loop.findings.json (kind check) for the next round
+    else ok
+        L->>R: copies of the drawings and the draft only
+        R-->>L: {"verdict", "findings": [where, kind, what, evidence]}
+        L->>J: loop.findings.json (reviewer + source-check misses), unless ship
+    end
+```
+
+- **Problems skip the reviewer.** If the review check or the guard fails, the draft goes back to the drafter with
+  the problems, and no money is spent on a reviewer that round.
+- **The guard** (a finding is not a source, ADR 0018 decision 5). For each line added, or with a new quantity, since
+  the last draft that passed: "how measured" must not cite the review or a finding, and a new quantity needs new
+  working. The review check already makes every measured line cite a drawing and page, and every guess ask a
+  question.
+- **Source-check misses** (cited figures not found on the cited page) go to the drafter as findings of kind
+  `source_check`. They do not stop a ship on their own: the check is a heuristic (parking lot P55).
+- **The reviewer fails closed.** No JSON, bad JSON, a verdict other than `ship` or `fix_first`, `ship` with
+  findings, or a failed call: all count as `fix_first`, with a note in the log. Findings with no drawing and page are
+  kept but noted.
+- **The reviewer is independent.** A fresh call, no plugin, no web, no connectors, Write and Edit refused, in a temp
+  folder that holds copies of the drawings and `review.v1.json` only: not the log, not the findings, not the
+  drafter's reasoning.
+
+## How it ends
+
+| Stopped | Verdict | What happens |
+|---|---|---|
+| `ship` | ship | The reviewer found nothing. |
+| `max_rounds` | fix_first | After round 3, the last reviewer's findings become questions in v1. |
+| `budget`, `time` | fix_first | Stops before a call it cannot pay for (under $0.05) or finish (under 30 s); open findings become questions. |
+| `single_pass` | ship if the check passed | One drafter call, no reviewer. |
+| `drafter_failed` | fix_first | Round 1 wrote no readable file. Exit 1. |
+
+If the last draft fails a check, the last draft that passed is put back (`restored_round` in the log). A question
+from a finding cites its drawing and page and says why it is open; quantities are never touched. `review.md` and
+`review.csv` are made again from the final file.
+
+## The budget
+
+The money left is shared across the calls still to come, by weight: first draft 3, fix 1.5, review 1. With
+$3.00 and 3 rounds, the first draft gets $1.00 (3 of 9). Money a call does not use rolls on to the next. Each call
+gets its share as its own `--max-budget-usd`.
+
+## loop.log.json
+
+Saved beside v1. The eval runner reads only the numbers: `rounds`, `verdict`, `cost_usd`, `seconds`.
+
+```
+{"schema": "loop.log.v1", "started", "single_pass", "max_rounds", "budget_usd", "reviewer_rubric", "fixer_prompt",
+ "model_asked", "rounds", "verdict", "stopped", "ok", "cost_usd", "seconds",
+ "source_share_first", "source_share_last", "questions_added": ["Q7"], "restored_round",
+ "round_log": [{"round", "drafter": {"kind", "ok", "why", "cost_usd", "seconds", "model", "budget_usd"},
+                "fixes", "problems": [...], "source": {"share", "cited", "found", "not_found", "no_text", "misses"},
+                "reviewer": {"verdict", "findings", "note", "cost_usd", "seconds", "model", "budget_usd"},
+                "changes": [{"ref", "field", "was", "now", "why"}]}]}
+```
+
+`changes` compares each round's draft with the one before, line by line; `why` comes from the drafter's
+`loop.fixes.json`, else "not given". The log holds what the reviewer saw on the drawings, so it stays with the
+firm's files, like the draft (rule 1).
+
+## Tests
+
+`tests/test_loop.py`, with a fake `claude` (a Python script run from a scenario file): ship stops early, 3 rounds
+at most, open findings become questions, bad reviewer JSON fails closed, findings never become quantities without
+new working, check problems skip the reviewer, a lost file is put back, single pass, the budget split, and the
+command line the eval runner uses. No model, no cost.
+
+Shortcuts: parking lot P62 to P65.
