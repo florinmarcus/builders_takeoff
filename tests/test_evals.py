@@ -219,6 +219,38 @@ def test_import_xlsx_named_sheet(tmp_path):
     _check_import(importer.import_takeoff(write_xlsx(tmp_path / "t.xlsx"), MAP | {"sheet": "Take-off"}))
 
 
+def test_import_columns_by_letter_and_no_header_row(tmp_path):
+    letters = MAP | {"columns": {"section": "@A", "description": "@B", "quantity": "@C", "unit": "@D"}}
+    _check_import(importer.import_takeoff(write_csv(tmp_path / "t.csv"), letters))     # header ignored
+    no_header = letters | {"header_row": 0}
+    res = importer.import_takeoff(write_csv(tmp_path / "n.csv", ROWS[1:]), no_header)
+    assert [ln["ref"] for ln in res["lines"]] == ["R1", "R2", "R3", "R4", "R6", "R7"]   # rows counted from 1
+    assert res["lines"][0]["description"] == "Facing brick cavity wall"
+    blank = [["", "", "Qty", "Unit"]] + [[r[0], r[1], r[2], r[3]] for r in ROWS[1:]]   # description has no header
+    mixed = MAP | {"columns": {"description": "@B", "quantity": "Qty", "unit": "Unit"}}
+    assert len(importer.import_takeoff(write_csv(tmp_path / "b.csv", blank), mixed)["lines"]) == 6
+    with pytest.raises(importer.TakeoffImportError, match="by letter"):
+        importer.import_takeoff(write_csv(tmp_path / "x.csv"), MAP | {"header_row": 0})
+    indented = [["Groundworks", "", "", ""], ["", "Excavate trench", "7.2", "m3"], ["Brick cavity wall", "", "25", "m2"]]
+    two = {"header_row": 0, "columns": {"description": ["@B", "@A"], "quantity": "@C", "unit": "@D"}}
+    res = importer.import_takeoff(write_csv(tmp_path / "i.csv", indented), two)
+    assert [ln["description"] for ln in res["lines"]] == ["Excavate trench", "Brick cavity wall"]
+
+
+def test_import_parts_over_several_sheets(tmp_path):
+    path = write_xlsx(tmp_path / "t.xlsx")
+    m = MAP | {"parts": [{"sheet": "Take-off"},
+                         {"sheet": "Notes", "header_row": 0,
+                          "columns": {"description": "@A", "quantity": "@B", "unit": "@C"}}]}
+    res = importer.import_takeoff(path, m)
+    assert [ln["ref"] for ln in res["lines"]] == ["P1.R2", "P1.R3", "P1.R4", "P1.R5", "P1.R7", "P1.R8"]
+    assert res["skipped"] == 2 and any(p.startswith("P1.row 8") for p in res["problems"])
+    with pytest.raises(importer.TakeoffImportError, match="sheet 'Notes'.*needs a column for unit"):
+        (tmp_path / "m.json").write_text(json.dumps({"parts": [{"sheet": "Notes", "columns": {
+            "description": "@A", "quantity": "@B"}}]}))
+        importer.load_map(tmp_path / "m.json")
+
+
 def test_import_explains_problems(tmp_path):
     f = write_csv(tmp_path / "t.csv")
     with pytest.raises(importer.TakeoffImportError, match="no column called 'Quantity'"):
