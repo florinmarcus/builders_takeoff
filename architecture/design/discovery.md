@@ -85,7 +85,7 @@ flowchart LR
     dbx[("firm's Dropbox")] -->|"temporary link,<br/>marked files only"| b
     b --> d["F-nnn/drawings/<br/>input PDFs"]
     b --> t["F-nnn/takeoff.xlsx<br/>reference"]
-    b --> a["F-nnn/answer/<br/>other references, mark-ups"]
+    b --> a["F-nnn/answer/<br/>other references, role answer,<br/>mark-ups"]
     b --> rec[("golden.v1.json<br/>+ id map next to the folder")]
 ```
 
