@@ -11,6 +11,13 @@ import zlib
 from pathlib import Path
 
 _OBJ_RE = re.compile(rb"(?<![0-9])(\d+)\s+(\d+)\s+obj\b")
+_SKIP_RE = re.compile(rb"(?:[ \t\r\n\f\x00]+|%[^\r\n]*)*")
+# Only these parts of a content stream matter for text: text blocks, form calls and font choices. Drawings are
+# mostly line work; skipping it before parsing is what keeps a big CAD sheet fast.
+_TEXT_PARTS = re.compile(rb"(?:(?<=[\s\]\)>])|^)BT(?=\s).*?(?<=\s)ET(?=\s|$)"
+                         rb"|/[^\s/\[\]()<>{}%]+\s+Do(?=\s|$)"
+                         rb"|/[^\s/\[\]()<>{}%]+\s+[-+\d.]+\s+Tf(?=\s|$)", re.S)
+MAX_STREAM = 50 * 1024 * 1024        # a decoded stream is cut here: a small file must not unpack to gigabytes
 _STREAM_RE = re.compile(rb"stream\r?\n")
 
 
@@ -43,16 +50,8 @@ class _Lexer:
         self.d, self.i = data, pos
 
     def _skip(self) -> None:
-        d = self.d
-        while self.i < len(d):
-            c = d[self.i]
-            if c in _WS:
-                self.i += 1
-            elif c == 0x25:                                  # % comment
-                while self.i < len(d) and d[self.i] not in b"\r\n":
-                    self.i += 1
-            else:
-                break
+        """Past white space and comments."""
+        self.i = _SKIP_RE.match(self.d, self.i).end()
 
     def value(self):
         self._skip()
@@ -168,8 +167,8 @@ class Pdf:
             try:
                 lx = _Lexer(d, m.end())
                 val = lx.value()
-            except (PdfError, ValueError, IndexError):
-                continue
+            except (PdfError, ValueError, IndexError, RecursionError):
+                continue                                     # RecursionError: nesting too deep to be real
             self.objs[num] = val
             lx._skip()
             if isinstance(val, dict) and d.startswith(b"stream", lx.i):
@@ -188,14 +187,14 @@ class Pdf:
             if isinstance(val, dict) and val.get("Type") == "ObjStm":
                 try:
                     self._unpack(num, val)
-                except (PdfError, ValueError, IndexError, zlib.error):
+                except (PdfError, ValueError, IndexError, TypeError, KeyError, RecursionError, zlib.error):
                     continue
 
     def _unpack(self, num: int, head: dict) -> None:
         raw = self.stream(num)
-        n, first = head["N"], head["First"]
+        n, first = int(head["N"]), int(head["First"])
         nums = _Lexer(raw[:first])
-        pairs = [(nums.value(), nums.value()) for _ in range(n)]
+        pairs = [(nums.value(), nums.value()) for _ in range(min(n, first // 2 + 1))]
         for onum, off in pairs:
             if onum not in self.objs or isinstance(self.objs[onum], dict) and self.objs[onum].get("Type") == "ObjStm":
                 self.objs.setdefault(onum, _Lexer(raw, first + off).value())
@@ -215,10 +214,10 @@ class Pdf:
         for f in filters:
             f = self.get(f)
             if f in ("FlateDecode", "Fl"):
-                try:
-                    raw = zlib.decompress(raw)
+                try:                                         # never more than MAX_STREAM bytes out
+                    raw = zlib.decompressobj().decompress(raw, MAX_STREAM)
                 except zlib.error:
-                    raw = zlib.decompressobj().decompress(raw)  # truncated stream: keep what decodes
+                    raw = b""
             else:
                 raise PdfError(f"stream filter {f} is not supported")
         return raw
@@ -227,20 +226,21 @@ class Pdf:
         roots = [v for v in self.objs.values() if isinstance(v, dict) and v.get("Type") == "Catalog"]
         out: list[dict] = []
         if roots:
-            self._walk(self.get(roots[-1].get("Pages")), out, {}, 0)
+            self._walk(self.get(roots[-1].get("Pages")), out, {}, 0, set())
         if not out:                                          # no usable tree: pages in file order
             out = [v for v in self.objs.values() if isinstance(v, dict) and v.get("Type") == "Page"]
         return out
 
-    def _walk(self, node, out: list, inherit: dict, depth: int) -> None:
-        if not isinstance(node, dict) or depth > 30:
-            return
+    def _walk(self, node, out: list, inherit: dict, depth: int, seen: set) -> None:
+        if not isinstance(node, dict) or depth > 30 or id(node) in seen:
+            return                                           # seen: a page tree that points back at itself
+        seen.add(id(node))
         inh = dict(inherit)
         if "Resources" in node:
             inh["Resources"] = node["Resources"]
         if node.get("Type") == "Pages" or "Kids" in node:
             for kid in self.get(node.get("Kids")) or []:
-                self._walk(self.get(kid), out, inh, depth + 1)
+                self._walk(self.get(kid), out, inh, depth + 1, seen)
         else:
             page = dict(node)
             page.setdefault("Resources", inh.get("Resources"))
@@ -287,6 +287,7 @@ class Pdf:
         xobjs = self.get(res.get("XObject")) or {}
         maps: dict[str, tuple[dict, int]] = {}
         out: list[str] = []
+        content = b"\n".join(m.group() for m in _TEXT_PARTS.finditer(content))
         lx = _Lexer(content)
         stack: list = []
         cur = ({}, 1)
@@ -301,7 +302,7 @@ class Pdf:
                     lx.i = len(content) if j < 0 else j + 2
                     continue
                 v = lx.value()
-            except (PdfError, ValueError, IndexError):
+            except (PdfError, ValueError, IndexError, RecursionError):
                 lx.i += 1
                 continue
             if not isinstance(v, str) or isinstance(v, Name):

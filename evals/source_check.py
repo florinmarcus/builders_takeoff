@@ -102,7 +102,7 @@ class Pages:
             if file not in self._pdf:
                 try:
                     self._pdf[file] = Pdf.open(self.folder / file)
-                except (OSError, PdfError):
+                except (OSError, PdfError, ValueError, TypeError, RecursionError):
                     self._pdf[file] = None
             pdf = self._pdf[file]
             try:

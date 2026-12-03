@@ -20,8 +20,10 @@ Contestants, each scored the same way against the firm's take-off:
 By default loop and single run; --single-pass runs single only. A loop-versus-single table shows, job by job,
 whether the reviewer helps. --dry-run drafts nothing: loop and single score a review.v1.json already in the job
 folder (F-001/loop/ or F-001/single/ first, else F-001/), and a job without one counts as not drafted. Failed runs
-are counted, never dropped. The report (report.json and report.md under --out) holds opaque job ids and numbers
-only (ADR 0017 decision 4).
+are counted, never dropped: a failed draft found none of the firm's lines. Runs go to --out (default
+~/bt-eval-runs/<time>), which must be outside the golden folder and the repo, so the drafter never sees the firm's
+take-off. The report (report.json and report.md under --out) holds opaque job ids and numbers only (ADR 0017
+decision 4).
 """
 from __future__ import annotations
 
@@ -47,11 +49,28 @@ JOB_RE = re.compile(r"^F-\d{3,}$")
 TAKEOFF_NAMES = ("takeoff.csv", "takeoff.xlsx")
 
 
+DEFAULT_RUNS = Path.home() / "bt-eval-runs"
+
+
 class RunError(Exception):
     """The golden folder cannot be used. The message says why, in plain English."""
 
 
 # ---------------------------------------------------------------- the golden folder
+
+def _inside(p: Path, folder: Path) -> bool:
+    p, folder = p.resolve(), folder.resolve()
+    return p == folder or folder in p.parents
+
+
+def check_out(out: Path, golden: Path) -> None:
+    """The drafter works in --out, so --out must not be inside the golden folder (it would see the firm's take-off,
+    the answer key) nor inside the repo."""
+    if _inside(out, golden):
+        raise RunError("--out must be outside the golden folder: the drafter must not see the firm's take-off")
+    if _inside(out, REPO):
+        raise RunError("--out must be outside the repo folder (ADR 0017 decision 1)")
+
 
 def find_jobs(golden: Path) -> list[str]:
     if not golden.is_dir():
@@ -60,7 +79,7 @@ def find_jobs(golden: Path) -> list[str]:
         raise RunError("the golden folder must be outside the repo folder (ADR 0017 decision 1)")
     jobs, bad = [], []
     for p in sorted(golden.iterdir()):
-        if p.is_dir() and p.name not in ("runs",):
+        if p.is_dir():
             (jobs if JOB_RE.match(p.name) else bad).append(p.name)
     if bad:
         raise RunError(f"job folders must be named with an opaque id like F-001; rename: {', '.join(bad)}")
@@ -121,6 +140,7 @@ def draft_command(job_id: str, budget: float) -> list[str]:
               "your own: there is no one to answer questions, so write them into the file.")
     return ["claude", "-p", "--plugin-dir", str(REPO / "plugin"), "--permission-mode", "acceptEdits",
             "--allowedTools", "Read,Write,Edit,Glob,Grep,Bash(python:*),Bash(python3:*),Bash(pdftotext:*)",
+            "--disallowedTools", "WebFetch,WebSearch", "--strict-mcp-config",       # no web, no connectors
             "--output-format", "json", "--max-budget-usd", f"{budget:.2f}", "--no-session-persistence", prompt]
 
 
@@ -249,6 +269,8 @@ def run_job(golden: Path, job_id: str, out: Path, contestants: list[str], dry_ru
     res = {}
     for who in contestants:
         r = run_contestant(golden, job_id, who, firm["lines"], pdfs, out, dry_run, budget, timeout, loop_cmd)
+        if r["status"] == "failed" and r["stage"] == "draft":
+            r["firm_lines"] = len(firm["lines"])               # counts in coverage and missed (score.total)
         if r["status"] == "scored":
             r = {"status": "scored", "drawings": len(pdfs), "import_problems": len(firm["problems"]),
                  **{k: v for k, v in r.items() if k != "status"}}
@@ -289,7 +311,8 @@ def run(golden: Path, out: Path | None = None, dry_run: bool = False, holdout: b
     chosen = sp["holdout"] if holdout else sp["work"]
     unsplit = sorted(set(jobs) - set(sp["holdout"]) - set(sp["work"]))
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    out = Path(out).expanduser() if out else golden / "runs" / stamp
+    out = Path(out).expanduser() if out else DEFAULT_RUNS / stamp
+    check_out(out, golden)
     out.mkdir(parents=True, exist_ok=True)
     results = {j: run_job(golden, j, out, contestants, dry_run, budget, timeout, loop_cmd) for j in chosen}
     by_who = {who: {j: results[j][who] for j in chosen} for who in contestants}
@@ -350,6 +373,8 @@ def to_markdown(report: dict) -> str:
             q = p[key]
             lines.append(f"| {key.replace('_', ' ')} | {q['better']} | {q['worse']} | {q['same']} | {_pct(q['a'])} | "
                          f"{_pct(q['b'])} |")
+    lines += ["", "A failed draft counts as nothing found: all the firm's lines go into coverage (none found) and "
+                  "missed. A failed import is left out of the totals: there is nothing to score against."]
     if r["jobs_not_in_split"]:
         lines += ["", f"Not in the split (make holdout v2 by hand): {', '.join(r['jobs_not_in_split'])}."]
     return "\n".join(lines) + "\n"
@@ -358,7 +383,8 @@ def to_markdown(report: dict) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m evals.run", description=__doc__.splitlines()[0])
     ap.add_argument("--golden", required=True, help="the golden folder (outside the repo)")
-    ap.add_argument("--out", help="where to write the run (default: GOLDEN/runs/<time>)")
+    ap.add_argument("--out", help="where to write the run, outside the golden folder and the repo "
+                                  "(default: ~/bt-eval-runs/<time>)")
     ap.add_argument("--dry-run", action="store_true", help="draft nothing; score review.v1.json in each job folder")
     ap.add_argument("--holdout", action="store_true", help="run the holdout jobs instead of the work set")
     ap.add_argument("--single-pass", action="store_true", help="run the single pass only, not the loop")

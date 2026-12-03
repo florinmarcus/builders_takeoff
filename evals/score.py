@@ -195,10 +195,14 @@ def total(jobs: dict[str, dict]) -> dict:
     A lines-only result (an external take-off from a spreadsheet) adds to the line scores only."""
     scored = [j for j in jobs.values() if "coverage" in j]
     full = [j for j in scored if "schema_valid" in j]
+    failed_drafts = [_as_nothing_found(j) for j in jobs.values() if "firm_lines" in j]
     add = lambda key, js: share(sum(j[key]["k"] for j in js), sum(j[key]["n"] for j in js))
     out = {"jobs": len(jobs), "jobs_scored": len(scored), "jobs_failed": len(jobs) - len(scored),
+           "jobs_failed_draft": len(failed_drafts),
            "schema_valid": share(sum(j["schema_valid"] for j in full), len(full))}
-    for key in ("coverage", "quantity_within_tolerance", "missed", "added"):
+    for key in ("coverage", "missed"):
+        out[key] = add(key, scored + failed_drafts)
+    for key in ("quantity_within_tolerance", "added"):
         out[key] = add(key, scored)
     out["arithmetic"] = add("arithmetic", full)
     with_src = [j for j in full if "source_confirmed" in j]
@@ -211,20 +215,30 @@ def total(jobs: dict[str, dict]) -> dict:
     return out
 
 
+def _as_nothing_found(j: dict) -> dict:
+    """A failed draft found none of the firm's lines: coverage 0 of n, missed n of n."""
+    n = j["firm_lines"]
+    return {"coverage": share(0, n), "missed": share(n, n)}
+
+
 PAIRED_KEYS = ("coverage", "quantity_within_tolerance", "source_confirmed", "arithmetic")
 
 
 def paired(a: dict[str, dict], b: dict[str, dict]) -> dict:
-    """Contestant a against b, job by job, on the jobs both scored: per metric, how many jobs a did better, worse
+    """Contestant a against b, job by job, on the jobs both scored or failed to draft (a failed draft found
+    nothing): per metric, how many jobs a did better, worse
     or the same, and the pooled shares of each on those jobs. A read for Andrei and Florin, not a test (ADR 0007
     item 13: no McNemar until the golden set is built)."""
-    both = sorted(j for j in a if j in b and "schema_valid" in a[j] and "schema_valid" in b[j])
+    def view(j: dict) -> dict | None:
+        return j if "schema_valid" in j else _as_nothing_found(j) if "firm_lines" in j else None
+
+    both = sorted(j for j in a if j in b and view(a[j]) is not None and view(b[j]) is not None)
     out = {"jobs": len(both)}
     for key in PAIRED_KEYS:
         better = worse = same = 0
         ka = na = kb = nb = 0
         for j in both:
-            x, y = a[j].get(key), b[j].get(key)
+            x, y = view(a[j]).get(key), view(b[j]).get(key)
             if not x or not y or x["value"] is None or y["value"] is None:
                 continue
             better += x["value"] > y["value"]

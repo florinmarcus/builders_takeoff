@@ -93,7 +93,16 @@ flowchart TB
 - **Holdout:** made once with seed 20261203 and kept in `holdout.json`: a quarter of the jobs, none with fewer than
   4. The runner never redraws it; a job added later is listed as "not in the split". `--holdout` scores the
   holdout set instead of the work set.
-- **Failed runs are counted, never dropped:** an import or draft failure is a job with a stage and a reason.
+- **Failed runs are counted, never dropped:** an import or draft failure is a job with a stage and a reason. A
+  failed draft found nothing: all the firm's lines go into coverage (none found) and missed, and it counts in the
+  loop-against-single table. A failed import is left out of the totals (nothing to score against); report.md says
+  so.
+- **The drafter cannot see the answer key:** the run folder (`--out`, default `~/bt-eval-runs/<time>`) must be
+  outside the golden folder and outside the repo, so the drafter, working there, never finds the firm's take-off.
+  The single-pass call runs with `--strict-mcp-config` (no connectors, such as the laptop's Gmail and Drive) and
+  `--disallowedTools WebFetch,WebSearch`. The loop (W2.7) should do the same.
+- **Hostile PDFs:** the reader skips objects nested too deep to be real, stops at a page tree that points back at
+  itself, and cuts any decoded stream at 50 MB.
 - **Nothing from the firm leaves the laptop:** job folders must be named `F-001`, the golden folder must be outside
   the repo, and the report holds ids and numbers only. Import errors are cut to their kind ("column not found").
   `match.json` per job stays under the run folder on the laptop.
@@ -102,6 +111,7 @@ flowchart TB
 
 ```
 python -m evals.run --golden ~/golden --dry-run      # score the review.v1.json already in each job folder
+                                                     # runs go to ~/bt-eval-runs/<time> unless --out says
 python -m evals.run --golden ~/golden                # loop and single pass on each job, then score both
 python -m evals.run --golden ~/golden --single-pass  # single pass only
 python -m evals.run --golden ~/golden --external eddie   # also score F-nnn/external/eddie/

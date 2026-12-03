@@ -444,10 +444,13 @@ def test_dry_run_on_a_made_up_golden_folder(tmp_path, capsys):
                 assert j["status"] == "scored" and j["schema_valid"] and j["coverage"]["n"] == 6
                 assert j["source_confirmed"]["n"] > 0
     t = rep["total"]["single"]
-    assert t["jobs"] == 4 and t["jobs_failed"] == (1 if "F-005" in sp["work"] else 0)
+    failed = 1 if "F-005" in sp["work"] else 0
+    assert t["jobs"] == 4 and t["jobs_failed"] == failed == t["jobs_failed_draft"]
+    assert t["coverage"]["n"] == 6 * 4 and t["coverage"]["k"] == 4 * (4 - failed)   # a failed draft found 0 of 6
+    assert t["missed"]["k"] == 2 * (4 - failed) + 6 * failed
     p = rep["loop_vs_single"]
-    assert p["jobs"] == 3 and p["coverage"]["same"] == 3                     # the same file for both here
-    assert "Total" in printed and "Loop against single pass" in printed
+    assert p["jobs"] == 4 and p["coverage"]["same"] == 4                     # the same file for both here
+    assert "Total" in printed and "Loop against single pass" in printed and "A failed import is left out" in printed
     assert (tmp_path / "out" / "report.md").read_text() == printed
 
 
@@ -604,6 +607,80 @@ def test_without_the_loop_single_falls_back_to_the_skill(tmp_path, monkeypatch):
     monkeypatch.setattr(run.shutil, "which", lambda name: None)
     rep = run.run(g, tmp_path / "out", dry_run=False)
     assert rep["jobs"]["F-001"]["loop"] == {"status": "failed", "stage": "draft",
-                                            "why": "the loop is not there yet (W2.7)"}
+                                            "why": "the loop is not there yet (W2.7)", "firm_lines": 6}
     single = rep["jobs"]["F-001"]["single"]
     assert single["status"] == "failed" and single["why"] == "claude CLI not found"
+
+
+def test_out_folder_must_be_outside_the_golden_folder_and_the_repo(tmp_path):
+    g = golden_folder(tmp_path, 1, no_review=None)
+    with pytest.raises(run.RunError, match="outside the golden folder"):
+        run.run(g, g / "runs", dry_run=True)
+    with pytest.raises(run.RunError, match="outside the golden folder"):
+        run.run(g, g, dry_run=True)
+    with pytest.raises(run.RunError, match="outside the repo"):
+        run.run(g, ROOT / "evals" / "out", dry_run=True)
+    assert not (ROOT / "evals" / "out").exists()
+    assert run.main(["--golden", str(g), "--dry-run", "--out", str(g / "x")]) == 1
+    assert run.DEFAULT_RUNS == Path.home() / "bt-eval-runs"
+
+
+def test_failed_draft_counts_as_nothing_found(tmp_path):
+    g = golden_folder(tmp_path, 2, no_review="F-002")
+    rep = run.run(g, tmp_path / "out", dry_run=True, single_pass=True)
+    t = rep["total"]["single"]
+    assert rep["jobs"]["F-002"]["single"]["firm_lines"] == 6
+    assert t["coverage"] == {"value": 0.3333, "k": 4, "n": 12}                 # 4 of 6, then 0 of 6
+    assert t["missed"] == {"value": 0.6667, "k": 8, "n": 12}
+    assert t["quantity_within_tolerance"]["n"] == 4                           # nothing to compare for F-002
+
+
+def test_draft_command_keeps_the_drafter_off_the_web_and_connectors():
+    cmd = run.draft_command("F-001", 1.0)
+    assert "--strict-mcp-config" in cmd and "--mcp-config" not in cmd
+    assert cmd[cmd.index("--disallowedTools") + 1] == "WebFetch,WebSearch"
+
+
+# ---------------------------------------------------------------- the PDF reader on hostile files
+
+def _raw_pdf(path: Path, objs: dict[int, bytes], root: int = 1) -> Path:
+    out = bytearray(b"%PDF-1.4\n")
+    for n, body in objs.items():
+        out += f"{n} 0 obj\n".encode() + body + b"\nendobj\n"
+    out += f"trailer\n<< /Root {root} 0 R >>\n%%EOF\n".encode()
+    path.write_bytes(bytes(out))
+    return path
+
+
+def test_pdf_deep_nesting_does_not_crash(tmp_path):
+    deep = b"[" * 200_000 + b"]" * 200_000
+    f = _raw_pdf(tmp_path / "deep.pdf", {1: b"<< /Type /Catalog /Pages 2 0 R >>",
+                                         2: b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                                         3: b"<< /Type /Page /Parent 2 0 R /Junk " + deep + b" >>"})
+    pdf = Pdf.open(f)                                                          # the deep object is skipped
+    assert pdf.page_count() <= 1
+    pages = source_check.Pages(tmp_path)
+    assert pages.text("deep.pdf", 1) in (None, "")
+
+
+def test_pdf_page_tree_that_loops_ends(tmp_path):
+    f = _raw_pdf(tmp_path / "loop.pdf", {1: b"<< /Type /Catalog /Pages 2 0 R >>",
+                                         2: b"<< /Type /Pages /Kids [2 0 R 3 0 R 2 0 R] /Count 1 >>",
+                                         3: b"<< /Type /Pages /Kids [2 0 R 3 0 R 4 0 R] >>",
+                                         4: b"<< /Type /Page /Parent 3 0 R >>"})
+    assert Pdf.open(f).page_count() == 1
+
+
+def test_pdf_zip_bomb_is_cut(tmp_path):
+    from evals import pdftext
+    co = zlib.compressobj(9)
+    chunk = b"\0" * (1 << 20)
+    data = b"".join(co.compress(chunk) for _ in range(pdftext.MAX_STREAM // len(chunk) + 20)) + co.flush()
+    assert len(data) < 1_000_000
+    body = f"<< /Length {len(data)} /Filter /FlateDecode >>\nstream\n".encode() + data + b"\nendstream"
+    f = _raw_pdf(tmp_path / "bomb.pdf", {1: b"<< /Type /Catalog /Pages 2 0 R >>",
+                                         2: b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+                                         3: b"<< /Type /Page /Parent 2 0 R /Contents 4 0 R >>", 4: body})
+    pdf = Pdf.open(f)
+    assert len(pdf.stream(4)) == pdftext.MAX_STREAM
+    assert pdf.page_text(1).strip() == ""
