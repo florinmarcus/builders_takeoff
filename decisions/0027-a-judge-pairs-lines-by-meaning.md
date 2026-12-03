@@ -28,6 +28,6 @@ flowchart LR
 ## Consequences
 
 - Coverage numbers become believable enough to steer by; they cost about $0.30 a job and contestant.
-- The judge is a model and can be wrong. Checked against one hand sample per contestant (agreement 23 to 24 of 30).
+- The judge is a model and can be wrong. Checked against hand samples on two jobs (agreement 23 to 25 of 30).
   More hand checks before it becomes the headline (P107).
 - "Within" rewards lumped lines. Read "same" for detail, "same or within" for scope.
