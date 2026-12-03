@@ -73,9 +73,8 @@ def test_a_wrong_code_is_caught():
 
 @pytest.fixture(scope="module")
 def extraction():
-    try:
-        d = loop.find_method()
-    except loop.LoopError:
+    d = loop.find_method()
+    if d is None:
         pytest.skip("the private NRM 1 extraction is not on this machine")
     index = {}
     for row in (d / "nrm1-v2-index.tsv").read_text(encoding="utf-8").splitlines():

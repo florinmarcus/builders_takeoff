@@ -130,14 +130,23 @@ new working, check problems skip the reviewer, a fix that breaks a sum is sent b
 is put back or becomes a question, a lost file is put back, single pass, the budget split, and the
 command line the eval runner uses. No model, no cost.
 
-## The method (ADR 0021)
+## The method (ADR 0021, ADR 0025)
 
-`find_method` finds the private NRM 1 extraction (`--nrm`, `BT_NRM_DIR`, or `resources/nrm` in a parent folder);
-`put_method` copies it into `method/` for the drafter (job folder) and the reviewer (temp folder), with our map
-`plugin/skills/draft-takeoff/method/nrm1-map.v1.json` (section to NRM codes, line ranges, unit, rule in our words).
-`METHOD_NOTE` tells both to start from the map and read only those line ranges.
+```mermaid
+flowchart LR
+    cards["plugin method/<br/>nrm1-rules.v1.json + nrm1-map.v1.json"] -->|always| put["put_method"]
+    ext[("NRM 1 extraction<br/>optional")] -->|if found| put
+    put --> d["job/method/<br/>drafter"] & r["temp/method/<br/>reviewer"]
+    cards -. "missing" .-> stop["LoopError:<br/>no cards, no run"]
+```
+
+`check_cards` refuses to start without our rule cards and map. `find_method` finds the optional private NRM 1
+extraction (`--nrm`, `BT_NRM_DIR`, or `resources/nrm` in a parent folder) and returns None when it is not there; a
+wrong `--nrm` folder is an error. `put_method` copies the cards and the map into `method/` for the drafter (job
+folder) and the reviewer (temp folder), and the extraction too when there is one. `METHOD_NOTE` tells both that
+the cards are the primary source and the full text an optional deeper check. The log's `method` says which.
 
 `sums_share_*` is right / (right + wrong) over lines with a sum we can read, as the evals count it.
 `questions_added` holds the sums questions and the reviewer's.
 
-Shortcuts: parking lot P66 to P69; sums, P85 to P88; the method, P70 to P74 (ADR 0021).
+Shortcuts: parking lot P66 to P69; sums, P85 to P88; the method, P70 to P73 (ADR 0021), P98 and P99 (ADR 0025).

@@ -31,6 +31,7 @@ flowchart TB
 | Plugin | `plugin/` | Skills and rules the Claude app loads on the firm's laptop. The gateway. |
 | Draft take-off skill | `plugin/skills/draft-takeoff/` | Reads drawings, finds the scale, measures, writes the draft. |
 | Rules | `plugin/skills/draft-takeoff/method/nrm1-map.v1.json` | Our 15 sections to NRM 1 codes, line ranges in the private extraction, unit and a rule in our own words (ADR 0021). |
+| Rules | `plugin/skills/draft-takeoff/method/nrm1-rules.v1.json` | Rule cards: one per NRM 1 code, how to measure it in our own words; the primary method source, shipped in the plugin (ADR 0025). |
 | Review file | `takeoff/`, [design](design/review-file.md) | Schema, checks, version check, Markdown and spreadsheet views. Plain code. |
 | Take-off loop | `takeoff/loop.py`, [design](design/takeoff-loop.md) | Drafter, plain-code checks and an independent reviewer, up to 3 rounds, on the laptop (ADR 0018). |
 | Demo pack | `tools/demo_pack.py`, [design](design/demo-pack.md) | One HTML page for a customer demo: plain prompt against our take-off, reviewer catches, scores, cost. |

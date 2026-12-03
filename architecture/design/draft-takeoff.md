@@ -9,12 +9,12 @@ flowchart LR
     l --> rs["2. read the specifications<br/>short list per section<br/>(specs.md)"]
     rs --> sc["3. check each scale<br/>checked / not checked /<br/>no scale / do not scale"]
     sc --> op["4. compare every opening<br/>plan vs elevation table"]
-    op --> nrm["5. read the method per section<br/>method/nrm1-map.v1.json<br/>-> line range of nrm1-v2.md"]
+    op --> nrm["5. read the method per section<br/>method/nrm1-map.v1.json -> codes<br/>method/nrm1-rules.v1.json -> card<br/>(nrm1-v2.md optional)"]
     nrm --> det["5. walk the checklist<br/>detail/items.v1.json<br/>one line per kind shown"]
     det --> m["5-6. measure in the<br/>15 fixed sections<br/>quantity from drawings,<br/>description from the spec (spec_ref)<br/>source + basis + nrm1_code"]
     rs -. "spec and drawings disagree,<br/>or spec silent" .-> q
     det -. "likely but not shown" .-> q
-    nrm -. "no rule found" .-> q
+    nrm -. "no card fits" .-> q
     m --> q["7. every gap<br/>becomes a question"]
     q --> c["8. confidence<br/>4 dimensions per section"]
     c --> j[("review.v1.json")]
@@ -56,6 +56,11 @@ flowchart TB
   15 sections to NRM 1 element codes, line ranges, unit, a one-line rule in our words), then only that line range
   of `nrm1-v2.md` (the job folder's `method/`, or `BT_NRM_DIR`). Each line gets `nrm1_code` and states the rule in
   how measured with the NRM section. No rule found: a question, never a guess. The NRM text never goes in git.
+- P98 (ADR 0025): the method ships in the plugin. `method/nrm1-rules.v1.json` (in git) has one rule card per NRM
+  code, in our own words: unit, what to measure and how, deductions, what is in, what is out and where it goes
+  instead, how to split, the NRM reference and `lines` in the private extraction. The skill reads the card first
+  and measures to it; the full text is an optional deeper check on the laptop. A test keeps the cards free of any
+  7-word run from the NRM text. Gaps: P98, P99.
 - P81 (ADR 0022): after the method, the skill walks `detail/items.v1.json` (in its folder, in git): per section
   the item kinds a builder prices, unit, how to split (per storey, wall type, window) and how common in 8 work
   jobs. One line per kind the drawings show; not shown is skipped; likely but not shown is a question. Built from

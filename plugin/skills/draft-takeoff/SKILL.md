@@ -3,7 +3,7 @@ name: draft-takeoff
 description: Draft a quantity take-off from a job's drawings (floor plans, elevations, sections) and specification, for a small UK building firm's estimator to check. Use when the user asks for a take-off, quantities or measurements from drawings. Writes review.v1.json, review.md and review.csv. Not a price or a quote.
 ---
 
-# Draft take-off, step 1 (v0, W1.5; openings W1.21; NRM 1 P71; detail P81; spec P94)
+# Draft take-off, step 1 (v0, W1.5; openings W1.21; NRM 1 P71; detail P81; spec P94; cards P98)
 
 You read the drawings and the specification and measure on your own, to NRM 1. The builder checks it later (step 2).
 
@@ -38,10 +38,10 @@ You read the drawings and the specification and measure on your own, to NRM 1. T
    openings; groundworks and drainage; ground floor; external walls; frame and upper floors; roof; windows and
    doors; internal walls and stairs; insulation; services; finishes; fittings; external works; provisional
    sums, exclusions and assumptions. A section that does not apply is `not_applicable` with a reason.
-   **Before each section, read the method (NRM 1).** `method/nrm1-map.v1.json` in this skill's folder gives the
-   section's NRM codes, unit, a short rule and a line range. Read only that range of `nrm1-v2.md` (offset and
-   limit), in the job folder's `method/` or the folder in env `BT_NRM_DIR`. Never the PDF. No rule found: a
-   question, never a guess.
+   **Before each section, read the method (NRM 1).** In this skill's `method/`, `nrm1-map.v1.json` gives the
+   section's codes and `nrm1-rules.v1.json` a rule card per code. Read the card first and measure to it.
+   Optional deeper check: full text `nrm1-v2.md` (job's `method/` or env `BT_NRM_DIR`), a card's `lines` only.
+   No PDF. No card fits: a question, never a guess.
    **Then walk the checklist.** `detail/items.v1.json` lists the section's item kinds, unit and split. One line
    per kind the drawings show, split as it says. Not shown: skip it. Likely needed but not shown: a question.
 6. **Write each line**: ref `section.n` (`5.2`), description with its specification (from the spec, with
@@ -57,7 +57,7 @@ You read the drawings and the specification and measure on your own, to NRM 1. T
    "build-up not shown", and a question on that line. A missing specification never makes a quantity a guess.
    **Cite every drawing a figure comes from.** The main `drawing` and `page` are the one you measured from; list
    the others in `also`: `"also": [{"drawing": "D2", "page": 1}]`.
-   Give each line its `nrm1_code` from the map, and say the rule in how measured with the NRM section, for
+   Give each line its `nrm1_code` from its card, and say the rule in how measured with the NRM section, for
    example "NRM 1 2.5.1: centre line, openings not deducted".
 7. **Turn every gap into a question**: missing scale, dimension or specification, drawings that disagree, a spec
    that disagrees with the drawings. **When two drawings show the same thing differently**, even by eye on a

@@ -45,7 +45,10 @@ The layout: [ADR 0004](../decisions/0004-review-file-and-two-steps.md) (proposed
   Our rules cite NRM section numbers and say things in our own words. Never extract the PDF again.
 - **Every step uses it** (ADR 0021). The drafter and the reviewer get it in `method/`; our map
   `plugin/skills/draft-takeoff/method/nrm1-map.v1.json` (in git) says which NRM codes and line ranges each of our
-  15 sections measures to. Every brief and commit says which NRM sections the step applies.
+  15 sections measures to.
+- **The method ships in the plugin as rule cards** (ADR 0025): `plugin/skills/draft-takeoff/method/nrm1-rules.v1.json`,
+  one card per NRM code, in our own words, so a firm gets the method without the NRM text. The cards come first;
+  the full text is an optional deeper check on the laptop. No cards, no run. Licence: Florin, "agreed with licence". Every brief and commit says which NRM sections the step applies.
 - A pilot firm's own past take-offs are a guide to layout and level of detail, not the rule.
 
 ## Inputs
