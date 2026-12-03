@@ -8,7 +8,8 @@ Reads only files that are both in the manifest (case, role, path) and marked gol
 
   GOLDEN/F-001/drawings/        input PDFs (the only files the eval runner gives the drafter)
   GOLDEN/F-001/takeoff.xlsx     the reference, when it is a .xlsx or .csv (what the importer reads)
-  GOLDEN/F-001/answer/          the reference in any other format, and the estimator's mark-ups (answer/markup/)
+  GOLDEN/F-001/answer/          the reference in any other format, files with role "answer" (for example a
+                                replaced reference, ADR 0020), and the estimator's mark-ups (answer/markup/)
   GOLDEN/golden.v1.json         every file: case id, role, where it went, content hash
   GOLDEN-id-map.csv             F-001 to the real case, next to the golden folder (never in git)
 
@@ -33,7 +34,7 @@ import urllib.request
 from pathlib import Path
 
 LINK_API = "https://api.dropboxapi.com/2/files/get_temporary_link"
-ROLES = ("reference", "input", "markup")
+ROLES = ("reference", "input", "markup", "answer")
 TAKEOFF_EXT = (".xlsx", ".csv")
 VERSION = "golden.v1"
 BLOCK = 4 * 1024 * 1024
@@ -103,6 +104,8 @@ def place(files: list[dict]) -> list[dict]:
             dest = f"takeoff{ext}" if ext in TAKEOFF_EXT else f"answer/{name}"
         elif f["role"] == "markup":
             dest = f"answer/markup/{name}"
+        elif f["role"] == "answer":                      # kept with the answer, never scored (ADR 0020)
+            dest = f"answer/{name}"
         elif ext == ".pdf":
             dest = f"drawings/{name}"
         else:

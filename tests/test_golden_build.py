@@ -137,12 +137,18 @@ def test_refuses_a_file_not_marked_golden(setup):
 
 def test_refuses_an_unknown_role_and_a_case_without_one_reference(setup, tmp_path):
     db, manifest, _ = setup
-    _write_manifest(manifest, [("J-1 Made Up Road", "answer", MANIFEST[0][2])])
+    _write_manifest(manifest, [("J-1 Made Up Road", "solution", MANIFEST[0][2])])
     with pytest.raises(gb.BuildError, match="role must be"):
         gb.load_plan(db, manifest)
     _write_manifest(manifest, MANIFEST[1:2])
     with pytest.raises(gb.BuildError, match="exactly one reference"):
         gb.load_plan(db, manifest)
+
+
+def test_answer_role_goes_with_the_answer_never_as_the_takeoff():
+    placed = gb.place([{"role": "reference", "path": "/Jobs/J-4/BoQ.xlsx", "hash": "a"},
+                       {"role": "answer", "path": "/Jobs/J-4/Collection Sheet.xlsx", "hash": "b"}])
+    assert [p["dest"] for p in placed] == ["takeoff.xlsx", "answer/Collection Sheet.xlsx"]
 
 
 def test_no_consent_no_key_no_read(setup):
