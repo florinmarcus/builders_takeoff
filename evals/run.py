@@ -9,6 +9,8 @@ The golden folder, one subfolder per job, each named with an opaque id (F-001, F
     FOLDER/F-001/takeoff.csv            the firm's take-off (or takeoff.xlsx), and optionally its own columns.json
     FOLDER/F-001/external/NAME/         another agent's take-off for this job: review.v1.json, or takeoff.csv/.xlsx
     FOLDER/holdout.json                 written on the first run: the split, made once with a fixed seed
+    FOLDER/golden.vN.json               the golden list (tools/golden_build.py); its "left_out" jobs are skipped:
+                                        not split, not run, not scored, not counted (only how many, in the report)
 
 Contestants, each scored the same way against the firm's take-off:
 
@@ -86,6 +88,28 @@ def find_jobs(golden: Path) -> list[str]:
     if not jobs:
         raise RunError(f"{golden}: no job folders (F-001, F-002 ...)")
     return jobs
+
+
+GOLDEN_LIST_RE = re.compile(r"^golden\.v(\d+)\.json$")
+
+
+def left_out(golden: Path) -> list[str]:
+    """Jobs the golden list leaves out of every run and report: "left_out" in the newest golden.vN.json, a list of
+    {"id": "F-016", "why": "..."} (for example a reference with no measured lines). Their files stay in the golden
+    folder. No golden list, or none listed: none left out."""
+    lists = sorted(((int(m.group(1)), p) for p in golden.glob("golden.v*.json")
+                    if (m := GOLDEN_LIST_RE.match(p.name))), key=lambda t: t[0])
+    if not lists:
+        return []
+    try:
+        entries = json.loads(lists[-1][1].read_text()).get("left_out", [])
+        ids = [e["id"] for e in entries]
+    except (ValueError, TypeError, KeyError, AttributeError):
+        raise RunError(f"{lists[-1][1].name}: left_out must be a list of {{\"id\": \"F-nnn\", \"why\": \"...\"}}")
+    bad = [i for i in ids if not isinstance(i, str) or not JOB_RE.match(i)]
+    if bad:
+        raise RunError(f"{lists[-1][1].name}: left_out ids must look like F-001: {', '.join(map(str, bad))}")
+    return sorted(set(ids))
 
 
 def split(golden: Path, jobs: list[str]) -> dict:
@@ -306,9 +330,10 @@ def run(golden: Path, out: Path | None = None, dry_run: bool = False, holdout: b
     if bad:
         raise RunError(f"external names are letters, digits, - and _ (not loop or single): {', '.join(bad)}")
     contestants = (["single"] if single_pass else ["loop", "single"]) + list(externals)
-    jobs = find_jobs(golden)
+    skipped = left_out(golden)
+    jobs = [j for j in find_jobs(golden) if j not in skipped]
     sp = split(golden, jobs)
-    chosen = sp["holdout"] if holdout else sp["work"]
+    chosen = [j for j in (sp["holdout"] if holdout else sp["work"]) if j not in skipped]
     unsplit = sorted(set(jobs) - set(sp["holdout"]) - set(sp["work"]))
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out = Path(out).expanduser() if out else DEFAULT_RUNS / stamp
@@ -321,7 +346,7 @@ def run(golden: Path, out: Path | None = None, dry_run: bool = False, holdout: b
                 "contestants": contestants, "loop_available": loop_available(loop_cmd),
                 "holdout_file_sha256": _sha(golden / "holdout.json"), "words_version": match.Words.load().version,
                 "tolerance": score.TOLERANCE, "source_min_share": source_check.MIN_SHARE,
-                "jobs_in_set": len(chosen), "jobs_not_in_split": unsplit},
+                "jobs_in_set": len(chosen), "jobs_not_in_split": unsplit, "jobs_left_out": len(skipped)},
         "jobs": results,
         "total": {who: score.total(by_who[who]) for who in contestants},
     }
@@ -375,6 +400,9 @@ def to_markdown(report: dict) -> str:
                          f"{_pct(q['b'])} |")
     lines += ["", "A failed draft counts as nothing found: all the firm's lines go into coverage (none found) and "
                   "missed. A failed import is left out of the totals: there is nothing to score against."]
+    if r.get("jobs_left_out"):
+        lines += ["", f"Left out by the golden list (no measured reference): {r['jobs_left_out']} job(s), "
+                      "not scored and not counted."]
     if r["jobs_not_in_split"]:
         lines += ["", f"Not in the split (make holdout v2 by hand): {', '.join(r['jobs_not_in_split'])}."]
     return "\n".join(lines) + "\n"

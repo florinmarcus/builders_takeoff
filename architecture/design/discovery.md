@@ -94,6 +94,8 @@ flowchart LR
 - A stopped run carries on. `--case` builds one case first. `--dry-run` reads nothing. `delete --yes` removes the
   golden folder and the id map.
 - Non-PDF inputs (CAD) are listed, not copied. A file with the same name and content is kept once.
+- golden.v2 ([ADR 0020](../../decisions/0020-golden-v2-measured-references-only.md)): only jobs with a measured
+  reference are scored; one case gets its BoQ as the reference, one is listed in `left_out` (files kept, never run).
 
 ## Rehearsal on a mock firm (W2.6, ADR 0016)
 
