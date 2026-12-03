@@ -121,7 +121,20 @@ def reviewer_prompt(job_dir: Path, draft: dict) -> str:
 # ---------------------------------------------------------------- reading the reviewer, fail closed
 
 def parse_review(text: str) -> tuple[str, list[dict], str | None]:
-    """(verdict, findings, note). Anything but a clean verdict counts as fix_first, with a note saying why."""
+    """(verdict, findings, note). Anything but a clean verdict counts as fix_first, with a note saying why.
+
+    A fix_first always carries at least one finding, so an objection with no named problem (or an answer we could
+    not read) still ends as an open question after the last round, never as a quiet ship."""
+    verdict, findings, note = _parse_review(text)
+    if verdict == "fix_first" and not findings:
+        unread = note is not None and "counted as fix_first" in note       # the answer itself could not be used
+        problem = note if unread else "reviewer said fix_first without naming a problem"
+        findings = [{"source": "reviewer", "problem": f"{problem}. Check the draft by hand."}]
+        note = note if unread else f"{problem}; a placeholder finding was added"
+    return verdict, findings, note
+
+
+def _parse_review(text: str) -> tuple[str, list[dict], str | None]:
     obj = _first_json_object(text)
     if obj is None:
         return "fix_first", [], "reviewer output was not valid JSON; counted as fix_first"

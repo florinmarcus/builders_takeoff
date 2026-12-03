@@ -122,6 +122,20 @@ def test_bad_reviewer_answer_fails_closed(fake, bad):
     assert log["outcome"] == "ship" and len(log["rounds"]) == 2
 
 
+@pytest.mark.parametrize("bad,placeholder", [
+    ('{"verdict": "fix_first", "findings": []}', "without naming a problem"),
+    (json.dumps({"verdict": "fix_first", "findings": [{"ref": "5.1", "problem": "  "}]}), "without naming a problem"),
+    ("not json at all", "not valid JSON"),
+    ('{"verdict": "maybe"}', "is not ship or fix_first"),
+])
+def test_an_unnamed_objection_still_ends_as_a_question(fake, bad, placeholder):
+    log, _, job = fake(["example"] * 3, [bad] * 3)
+    assert log["outcome"] == "questions: 1 unresolved finding(s) after 3 rounds"
+    texts = [q["text"] for q in _draft(job)["questions"]]
+    assert any(placeholder in t and "by hand" in t for t in texts)
+    assert log["rounds"][0]["reviewer"]["note"]
+
+
 def test_a_finding_never_becomes_an_unsourced_quantity(fake):
     log, _, job = fake(["example", "unsourced", "unsourced"], [FIX_FIRST])
     assert [r["verdict"] for r in log["rounds"]] == ["fix_first", "fix_first", "fix_first"]
