@@ -17,6 +17,7 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 | Change a skill, agent or connector | [plugin/README.md](plugin/README.md) |
 | Change a hook or check | [loop engineering](architecture/design/loop.md), `tools/gates.py` |
 | Change code that has a flow doc | its doc in the same push ([flow map](architecture/flows.md)), or say `Docs: no change, because <reason>` in the commit |
+| Change the evals (scorer, matcher, source check, runner) | [evals design](architecture/design/evals.md), `evals/` |
 | Make a decision | `decisions/` (add an ADR; check the next free number) |
 
 ## Rules
@@ -75,4 +76,5 @@ pytest --live-review -k live           # one real headless review on a planted b
 python tools/where.py <topic>          # where a topic lives: flow doc, sections, code lines, tests, ADRs
 python tools/next_id.py adr|p|w [N]    # next free number
 claude plugin validate ./plugin        # plugin check
+python -m evals.run --golden FOLDER --dry-run   # evals on a golden folder outside the repo (W1.16)
 ```

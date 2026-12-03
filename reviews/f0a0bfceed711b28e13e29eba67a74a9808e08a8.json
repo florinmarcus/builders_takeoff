@@ -1,0 +1,80 @@
+{
+  "tree": "f0a0bfceed711b28e13e29eba67a74a9808e08a8",
+  "head": "eed781f307823d003cf94177ced9141dceadfd48",
+  "base": "1d7714d8f2c45ac7ab419b6692a5ccadecb986d3",
+  "branch": "claude/tester-w1.5a",
+  "reviewer": "review.py v2",
+  "created": "2026-12-03T09:37:13Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.16.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/evals.md",
+      "problem": "The first diagram has an edge `v1 --> imp & sc` that sends review.v1.json into importer.py. The importer only reads the firm's take-off from the golden folder (`g --> imp`) and never reads the review file. The same line also repeats the `v1 --> sc` edge. The diagram therefore disagrees with the text and with evals/importer.py and evals/run.py.",
+      "fix": "Change `v1 --> imp & sc` to `v1 --> sc`, or delete it, because `v1 --> sc` is already drawn on a later line. Keep `g --> imp`. The importer's output should feed match.py and score.py, and review.v1.json should feed match.py, score.py and source_check.py."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_evals.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.0,
+      "tokens": {
+        "input": 85367,
+        "output": 1365
+      },
+      "cost_usd": 0.00528
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "evals/__init__.py",
+        "evals/importer.py",
+        "evals/match.py",
+        "evals/pdftext.py",
+        "evals/run.py",
+        "evals/score.py",
+        "evals/source_check.py",
+        "evals/words.json"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "problem": "The first diagram has an edge `v1 --> imp & sc` that sends review.v1.json into importer.py. The importer only reads the firm's take-off from the golden folder (`g --> imp`) and never reads the review file. The same line also repeats the `v1 --> sc` edge. The diagram therefore disagrees with the text and with evals/importer.py and evals/run.py.",
+          "fix": "Change `v1 --> imp & sc` to `v1 --> sc`, or delete it, because `v1 --> sc` is already drawn on a later line. Keep `g --> imp`. The importer's output should feed match.py and score.py, and review.v1.json should feed match.py, score.py and source_check.py."
+        }
+      ],
+      "seconds": 18.1,
+      "tokens": {
+        "input": 87641,
+        "output": 1723
+      },
+      "cost_usd": 0.17908
+    }
+  ],
+  "seconds": 28.1,
+  "tokens": {
+    "input": 173008,
+    "output": 3088
+  },
+  "cost_usd": 0.18436
+}
