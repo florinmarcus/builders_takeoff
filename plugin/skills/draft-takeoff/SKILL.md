@@ -15,6 +15,7 @@ You read the drawings and measure on your own, to NRM 1. The builder checks it l
    question on that line.
 4. Our own words. Cite NRM by section number at most; never copy its text.
 5. No names of applicants, agents or clients, and no street address, in the file. Use the planning reference.
+6. Job folder has `progress.json`? Post progress as `progress.md` says (counts only).
 
 ## Steps
 
