@@ -201,3 +201,12 @@ def test_delete_needs_yes_and_removes_folder_and_id_map(setup):
 def test_golden_folder_inside_the_repo_is_refused():
     with pytest.raises(gb.BuildError, match="outside the repo"):
         gb.check_golden_folder(ROOT / "golden")
+
+
+def test_file_names_are_made_safe_for_windows():
+    assert gb.safe_name("Truss layout:Profiles.pdf") == "Truss layout_Profiles.pdf"
+    assert gb.safe_name('a<b>c"d|e?f*.pdf') == "a_b_c_d_e_f_.pdf"
+    assert gb.safe_name("notes. ") == "notes"
+    assert gb.safe_name("CON.pdf") == "_CON.pdf"
+    placed = gb.place([{"role": "input", "path": "/Jobs/J-3/Truss layout:Profiles.pdf", "hash": "h"}])
+    assert placed[0]["dest"] == "drawings/Truss layout_Profiles.pdf"
