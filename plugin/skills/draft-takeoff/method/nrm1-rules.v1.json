@@ -1,0 +1,2548 @@
+{
+ "schema": "nrm1-rules.v1",
+ "about": "Rule cards: how to measure each NRM 1 element we use, restated in our own words (ADR 0025). Not NRM text (RICS copyright): no sentence is copied. Read the card for each element before measuring. `lines` point into the private extraction nrm1-v2.md for deeper checks on the laptop; the cards work without it. Units are ours; NRM's percentage additions (testing, commissioning) are left out.",
+ "edition": "NRM 1, 3rd edition UK, Oct 2021 (reissued Oct 2022)",
+ "cards": [
+  {
+   "code": "9",
+   "element": "main contractor's preliminaries",
+   "section": "preliminaries",
+   "unit": "item",
+   "measure": "Not taken off drawings. Price each running cost the job needs as a lump sum (item) or as a weekly cost times the weeks on site: site set-up and welfare, staff, temporary power and water, fencing and security, scaffolding, plant, skips, cleaning, fees and insurances.",
+   "deduct": null,
+   "include": [
+    "site huts, welfare and toilets for the job",
+    "supervision and site staff",
+    "temporary services (power, water, lighting)",
+    "hoarding, site security and safety measures",
+    "access scaffolding (9.2.8.1) and other temporary works",
+    "mechanical plant and small tools",
+    "waste skips and final clean",
+    "fees, permits and insurances the contractor carries",
+    "O&M manuals and the health and safety file"
+   ],
+   "exclude": [
+    {
+     "what": "overheads and profit",
+     "code": "10"
+    },
+    {
+     "what": "risk allowances",
+     "code": "13"
+    },
+    {
+     "what": "a subcontractor's own set-up, priced in its element",
+     "code": "2"
+    }
+   ],
+   "split_by": [
+    "employer's requirements (9.1) or contractor's own costs (9.2)",
+    "fixed cost (item) or time-related (per week)"
+   ],
+   "see": [
+    "9.2.8.1",
+    "13"
+   ],
+   "nrm_ref": "NRM 1, part 4, group element 9",
+   "pdf_page": 375,
+   "lines": [
+    5769,
+    6380
+   ]
+  },
+  {
+   "code": "7.1.1",
+   "element": "minor demolition and alterations",
+   "section": "demolition_openings",
+   "unit": "item",
+   "measure": "Work to the existing building. A one-off task is a spot item. Taking out or removing is counted (nr), taken by length (m) or by face area (m2), whichever suits the item. Lengths run end to end, ignoring anything in the way.",
+   "deduct": "Nothing: areas are taken whole, voids included.",
+   "include": [
+    "soft strip of fittings, finishes and old services",
+    "taking out kitchens and bathroom appliances",
+    "taking down internal walls and making good",
+    "cutting new openings in existing walls",
+    "props, needles and temporary support for openings",
+    "filling old openings",
+    "fitting new windows, doors or rooflights into old fabric",
+    "patch repairs to plaster, screed, tiling, roofs",
+    "cutting back chimney breasts, rebuilding stacks",
+    "touch-up redecoration and temporary dust screens"
+   ],
+   "exclude": [
+    {
+     "what": "asbestos and other hazardous material removal before the work",
+     "code": "0.1.1"
+    },
+    {
+     "what": "underpinning of the building's walls",
+     "code": "1.1.2"
+    },
+    {
+     "what": "damp-proof course injection to old walls",
+     "code": "7.3.1"
+    },
+    {
+     "what": "repairs to structural timbers, beams and old joinery",
+     "code": "7.6"
+    },
+    {
+     "what": "new work inside the old building: take it in its own element",
+     "code": "2"
+    }
+   ],
+   "split_by": [
+    "kind of work (spot item, demolition, removal, alteration)",
+    "party wall award work kept apart"
+   ],
+   "see": [
+    "0.2.1",
+    "2.5.1",
+    "2.7.1",
+    "7.3.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 7.1.1",
+   "pdf_page": 297,
+   "lines": [
+    4980,
+    5018
+   ]
+  },
+  {
+   "code": "0.2.1",
+   "element": "demolition of whole buildings or large parts",
+   "section": "demolition_openings",
+   "unit": "m2",
+   "measure": "Only where a whole building, or a big part of one, comes down before new work. Take the gross external floor area (GEFA) of what is pulled down. Temporary props are counted; walings are taken by length on their centre line.",
+   "deduct": null,
+   "include": [
+    "knocking down and clearing the structure and its services",
+    "disconnecting mains services and the board's charges",
+    "carting away and tipping the arisings, with waste testing",
+    "credit for salvaged materials",
+    "temporary propping of basement walls, with inspections and removal"
+   ],
+   "exclude": [
+    {
+     "what": "taking out parts of a building that stays",
+     "code": "7.1.1"
+    },
+    {
+     "what": "small outbuildings cleared with the site",
+     "code": "8.1.1"
+    },
+    {
+     "what": "making old services safe before demolition",
+     "code": "0.1.1"
+    },
+    {
+     "what": "propping a facade that is kept",
+     "code": "7.4"
+    }
+   ],
+   "split_by": [
+    "whole building or major part",
+    "propping items apart"
+   ],
+   "see": [
+    "7.1.1",
+    "8.1.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 0.2.1",
+   "pdf_page": 91,
+   "lines": [
+    2901,
+    2923
+   ]
+  },
+  {
+   "code": "1.1.1",
+   "element": "standard foundations up to DPC",
+   "section": "groundworks_drainage",
+   "unit": "m",
+   "measure": "Strip footings by length along their centre line, with the depth given. Pad bases are counted (nr) with their size. Carting away contaminated spoil is a volume: plan area of the bad ground times its average depth, as dug (no bulking, no allowance for trench support space).",
+   "deduct": null,
+   "include": [
+    "digging trenches and pits, with trench support",
+    "carting away spoil and tip charges",
+    "keeping trenches free of water (no dewatering plant)",
+    "blinding and compacting the bottom",
+    "concrete in the footing",
+    "brick and block walls up to DPC, with air bricks",
+    "cavity, ties, cavity fill and cavity insulation below DPC",
+    "the DPC itself",
+    "ducts through the footing walls"
+   ],
+   "exclude": [
+    {
+     "what": "rafts, slabs and the DPM",
+     "code": "1.1.3"
+    },
+    {
+     "what": "piles, pile caps and ground beams",
+     "code": "1.1.2"
+    },
+    {
+     "what": "new site levels and contouring",
+     "code": "8.1.2"
+    },
+    {
+     "what": "drains outside the building",
+     "code": "8.6.1"
+    },
+    {
+     "what": "dewatering plant",
+     "code": "0.4.1"
+    }
+   ],
+   "split_by": [
+    "footing type and depth",
+    "pad bases by size",
+    "contaminated spoil apart"
+   ],
+   "see": [
+    "1.1.2",
+    "1.1.3",
+    "2.5.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 1.1.1",
+   "pdf_page": 102,
+   "lines": [
+    3018,
+    3043
+   ]
+  },
+  {
+   "code": "8.1.1",
+   "element": "site clearance",
+   "section": "groundworks_drainage",
+   "unit": "m2",
+   "measure": "Clearing scrub and undergrowth is the area worked on. Felled trees and stumps are counted. Tree protection and small demolitions can be items. Work beyond the site boundary is kept apart.",
+   "deduct": null,
+   "include": [
+    "clearing vegetation and taking away the arisings",
+    "felling trees and grubbing out stumps",
+    "protecting trees that stay",
+    "knocking down sheds and small outbuildings",
+    "weedkiller before digging"
+   ],
+   "exclude": [
+    {
+     "what": "asbestos and hazardous material",
+     "code": "0.1.1"
+    },
+    {
+     "what": "demolishing a whole building",
+     "code": "0.2.1"
+    },
+    {
+     "what": "Japanese knotweed and other invasive plants",
+     "code": "0.1.3"
+    },
+    {
+     "what": "changing site levels",
+     "code": "8.1.2"
+    }
+   ],
+   "split_by": [
+    "kind of work",
+    "trees by size"
+   ],
+   "see": [
+    "8.1.2",
+    "0.2.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 8.1.1",
+   "pdf_page": 315,
+   "lines": [
+    5139,
+    5152
+   ]
+  },
+  {
+   "code": "8.1.2",
+   "element": "preparatory groundworks",
+   "section": "groundworks_drainage",
+   "unit": "m2",
+   "measure": "Reshaping levels and breaking out old slabs or hard paving go by the plan area worked on. Old pipe runs being dug up go by length; old manholes and buried tanks are counted.",
+   "deduct": null,
+   "include": [
+    "cut and fill to new site levels",
+    "breaking out old slabs, footings and paving, with disposal",
+    "digging up old drains, manholes and soakaways and filling the holes",
+    "removing buried tanks"
+   ],
+   "exclude": [
+    {
+     "what": "digging for the new foundations and slab",
+     "code": "1.1.1"
+    },
+    {
+     "what": "site investigation",
+     "code": "11"
+    },
+    {
+     "what": "final topsoil grading for lawns and beds",
+     "code": "8.3.1"
+    },
+    {
+     "what": "dewatering",
+     "code": "0.4.1"
+    }
+   ],
+   "split_by": [
+    "kind of work",
+    "old drain runs by length, manholes by nr"
+   ],
+   "see": [
+    "8.1.1",
+    "1.1.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 8.1.2",
+   "pdf_page": 316,
+   "lines": [
+    5153,
+    5169
+   ]
+  },
+  {
+   "code": "8.6.1",
+   "element": "below-ground drainage outside the building",
+   "section": "groundworks_drainage",
+   "unit": "m",
+   "measure": "Pipe runs by length, taken end to end over every bend, branch and fitting, giving trench depth and pipe size. Manholes, inspection chambers, gullies and sewer connections are counted, manholes with their depth. The element starts at the first manhole outside the external wall.",
+   "deduct": null,
+   "include": [
+    "trenches, backfill and pipe bedding",
+    "pipes and fittings",
+    "gullies, rodding eyes and access points",
+    "manholes and inspection chambers with covers",
+    "soakaways and septic tanks or cesspools",
+    "connection to the public sewer",
+    "work to existing drains and manholes",
+    "testing"
+   ],
+   "exclude": [
+    {
+     "what": "soil and waste pipes above ground",
+     "code": "5.3.1"
+    },
+    {
+     "what": "drains under or inside the floor slab",
+     "code": "1.1.3"
+    },
+    {
+     "what": "pumping stations, treatment plants and SuDS schemes",
+     "code": "8.6.2"
+    }
+   ],
+   "split_by": [
+    "foul or surface water",
+    "pipe size",
+    "trench depth band",
+    "manholes by depth"
+   ],
+   "see": [
+    "1.1.3",
+    "5.3.1",
+    "2.3.4",
+    "8.6.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 8.6.1",
+   "pdf_page": 345,
+   "lines": [
+    5437,
+    5470
+   ]
+  },
+  {
+   "code": "8.6.2",
+   "element": "ancillary drainage systems",
+   "section": "groundworks_drainage",
+   "unit": "nr",
+   "measure": "Pumping stations, storage or attenuation tanks and treatment plants are counted. A SuDS scheme goes by the land area it drains.",
+   "deduct": null,
+   "include": [
+    "pumping and ejector stations",
+    "storage and attenuation tanks with bases and bunds",
+    "sewage treatment plants",
+    "SuDS schemes",
+    "controls and monitoring outside"
+   ],
+   "exclude": [
+    {
+     "what": "soakaways, septic tanks and packaged pumping stations",
+     "code": "8.6.1"
+    },
+    {
+     "what": "pipe from the drain to the unit",
+     "code": "8.6.1"
+    },
+    {
+     "what": "power cable to the unit",
+     "code": "8.7.4"
+    }
+   ],
+   "split_by": [
+    "kind and size of unit"
+   ],
+   "see": [
+    "8.6.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 8.6.2",
+   "pdf_page": 348,
+   "lines": [
+    5471,
+    5486
+   ]
+  },
+  {
+   "code": "1.1.3",
+   "element": "lowest floor construction",
+   "section": "ground_floor",
+   "unit": "m2",
+   "measure": "Plan area inside the external walls, taken the gross internal floor area (GIFA) way. Each floor build-up is its own area. Ramps, lift pits and pools are extra items over the slab. Under-slab drain runs go end to end over fittings; gullies and internal manholes are counted.",
+   "deduct": null,
+   "include": [
+    "ground-bearing slab, raft, or suspended timber or beam-and-block floor",
+    "digging to reduce levels and pits, with disposal",
+    "hardcore fill, blinding and compaction",
+    "DPM (and gas membrane acting as DPM)",
+    "concrete, mesh and formwork",
+    "thickenings under walls",
+    "sleeper walls, joists and boards of a suspended timber ground floor",
+    "beam-and-block decking",
+    "drains under the slab to the first manhole outside",
+    "radon sump",
+    "floor insulation (guess: NRM does not name it for this element; our map keeps it with the floor)"
+   ],
+   "exclude": [
+    {
+     "what": "loose screed, floating floor and floor finish",
+     "code": "3.2.1"
+    },
+    {
+     "what": "basement dig",
+     "code": "1.1.4"
+    },
+    {
+     "what": "drains past the first manhole outside",
+     "code": "8.6.1"
+    },
+    {
+     "what": "upper floors",
+     "code": "2.2.1"
+    }
+   ],
+   "split_by": [
+    "floor build-up",
+    "ramps and pits as extra items"
+   ],
+   "see": [
+    "1.1.1",
+    "3.2.1",
+    "8.6.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 1.1.3",
+   "pdf_page": 111,
+   "lines": [
+    3102,
+    3156
+   ]
+  },
+  {
+   "code": "2.5.1",
+   "element": "external walls above ground",
+   "section": "external_walls",
+   "unit": "m2",
+   "measure": "Wall area on the centre line of the wall, for each wall build-up apart; all types added up give the whole wall. Openings stay in the area. Forming each window or door opening is an extra, counted with its size. Finishes on the outer face go by the area they cover.",
+   "deduct": "Nothing for windows or doors (count the openings as extras instead).",
+   "include": [
+    "both leaves of a cavity wall",
+    "cavity forming, ties and insulation in the wall",
+    "gables built as wall",
+    "parapets with copings",
+    "chimneys built in the wall",
+    "cladding, render and weatherboarding",
+    "lintels, cavity trays, closers and DPCs at openings",
+    "outside wall finishes"
+   ],
+   "exclude": [
+    {
+     "what": "windows and doors themselves",
+     "code": "2.6.1"
+    },
+    {
+     "what": "plaster or dry lining on the inside face",
+     "code": "3.1.1"
+    },
+    {
+     "what": "gables and walls above the plate built as part of the roof",
+     "code": "2.3.1"
+    },
+    {
+     "what": "timber frame panels",
+     "code": "2.1.5"
+    },
+    {
+     "what": "railings on parapets and balconies",
+     "code": "2.5.5"
+    },
+    {
+     "what": "scaffolding",
+     "code": "9"
+    }
+   ],
+   "split_by": [
+    "wall build-up",
+    "openings by size (nr)",
+    "outer finish by type"
+   ],
+   "see": [
+    "1.1.1",
+    "2.6.1",
+    "2.6.2",
+    "3.1.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.5.1",
+   "pdf_page": 158,
+   "lines": [
+    3558,
+    3597
+   ]
+  },
+  {
+   "code": "2.5.4",
+   "element": "external soffits",
+   "section": "external_walls",
+   "unit": "m2",
+   "measure": "Area of the soffit that is lined or finished, each type apart. Covings and shadow gaps by length; access hatches counted.",
+   "deduct": null,
+   "include": [
+    "soffit boards and linings with battens",
+    "insulation above the soffit",
+    "painting",
+    "covings and hatches"
+   ],
+   "exclude": [
+    {
+     "what": "inside ceilings",
+     "code": "3.3.1"
+    },
+    {
+     "what": "false ceilings inside",
+     "code": "3.3.2"
+    }
+   ],
+   "split_by": [
+    "soffit type"
+   ],
+   "see": [
+    "2.3.1",
+    "3.3.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.5.4",
+   "pdf_page": 167,
+   "lines": [
+    3643,
+    3655
+   ]
+  },
+  {
+   "code": "2.5.5",
+   "element": "subsidiary walls, balustrades and bolt-on balconies",
+   "section": "external_walls",
+   "unit": "m",
+   "measure": "Low walls, balustrades, handrails and parapet railings by length, end to end ignoring obstructions, each type apart. Bolt-on (Juliet) balconies and floor outlets are counted.",
+   "deduct": null,
+   "include": [
+    "dwarf walls and planters on walkways and balconies",
+    "balustrades and wall handrails outside",
+    "railings on top of parapets",
+    "Juliet and other bolt-on balconies",
+    "rainwater from walkways to the first gully"
+   ],
+   "exclude": [
+    {
+     "what": "balconies built as part of the floor",
+     "code": "2.2.2"
+    },
+    {
+     "what": "surface water past the first gully",
+     "code": "8.6.1"
+    }
+   ],
+   "split_by": [
+    "type",
+    "height"
+   ],
+   "see": [
+    "2.5.1",
+    "2.2.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.5.5",
+   "pdf_page": 168,
+   "lines": [
+    3656,
+    3679
+   ]
+  },
+  {
+   "code": "2.1.1",
+   "element": "steel frames and beams",
+   "section": "frame_upper_floors",
+   "unit": "t",
+   "measure": "Total weight of the steel, with its plates, cleats and bolts. Fire protection and factory paint are priced on the same steel weight.",
+   "deduct": null,
+   "include": [
+    "columns, beams, bracing",
+    "fittings and fixings",
+    "trusses and decks that cannot be parted from the frame",
+    "fabrication and erection, holding-down bolts, grouting",
+    "factory coatings and fire protection"
+   ],
+   "exclude": [
+    {
+     "what": "lintels in walls",
+     "code": "2.5.1"
+    },
+    {
+     "what": "beams within a floor that can be parted from the frame",
+     "code": "2.2.1"
+    },
+    {
+     "what": "roof members that can be parted from the frame",
+     "code": "2.3.1"
+    },
+    {
+     "what": "site decoration",
+     "code": "3"
+    }
+   ],
+   "split_by": [
+    "steel grade or section type where it matters"
+   ],
+   "see": [
+    "2.2.1",
+    "2.3.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.1.1",
+   "pdf_page": 126,
+   "lines": [
+    3253,
+    3263
+   ]
+  },
+  {
+   "code": "2.1.5",
+   "element": "timber frames",
+   "section": "frame_upper_floors",
+   "unit": "m2",
+   "measure": "Upper floor area worked out the GIFA way. Add the roof area when the trusses are part of the frame. Say which floor, roof and wall members come with the frame.",
+   "deduct": null,
+   "include": [
+    "the whole timber frame kit with fixings",
+    "panels made off site",
+    "glulam and CLT structures",
+    "floor and wall members that cannot be parted from the frame",
+    "frame design by the supplier",
+    "timber treatment and fire-retardant paint"
+   ],
+   "exclude": [
+    {
+     "what": "trusses that can be parted from the frame",
+     "code": "2.3.1"
+    },
+    {
+     "what": "pods and whole modular units",
+     "code": "6.1"
+    },
+    {
+     "what": "finishes inside and out",
+     "code": "3"
+    }
+   ],
+   "split_by": [
+    "frame system"
+   ],
+   "see": [
+    "2.2.1",
+    "2.3.1",
+    "2.5.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.1.5",
+   "pdf_page": 131,
+   "lines": [
+    3304,
+    3319
+   ]
+  },
+  {
+   "code": "2.2.1",
+   "element": "upper floors",
+   "section": "frame_upper_floors",
+   "unit": "m2",
+   "measure": "Floor area of each build-up (all types together equal the upper floor area). Sloping floors are taken flat on plan. Balconies, galleries and walkways are shown apart.",
+   "deduct": "Nothing for beams inside the floor, nor for holes under 1 m2.",
+   "include": [
+    "timber joists, strutting, hangers and floorboards",
+    "concrete slabs, beam-and-block and precast decks",
+    "insulation and sound layers in the floor",
+    "edge formwork and joints",
+    "structural screed (kept as its own line)"
+   ],
+   "exclude": [
+    {
+     "what": "loose screed and floor finishes",
+     "code": "3.2.1"
+    },
+    {
+     "what": "ceiling finishes",
+     "code": "3.3.1"
+    },
+    {
+     "what": "ground floor",
+     "code": "1.1.3"
+    },
+    {
+     "what": "bolt-on balconies",
+     "code": "2.2.2"
+    },
+    {
+     "what": "roof decks",
+     "code": "2.3.1"
+    }
+   ],
+   "split_by": [
+    "floor build-up",
+    "balconies and walkways apart"
+   ],
+   "see": [
+    "1.1.3",
+    "3.2.1",
+    "3.3.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.2.1",
+   "pdf_page": 136,
+   "lines": [
+    3348,
+    3407
+   ]
+  },
+  {
+   "code": "2.3.1",
+   "element": "roof structure",
+   "section": "roof",
+   "unit": "m2",
+   "measure": "Plan area out to the edge of the eaves for pitched and flat roofs. Where a parapet runs round a flat roof, take the area inside the parapet's inner face. A dormer is its own plan area out to its eaves and valleys, or an extra counted (nr).",
+   "deduct": null,
+   "include": [
+    "rafters, trusses, purlins, joists, plates and ridge",
+    "decking and roof boarding",
+    "hip and valley members",
+    "straps, hangers, bracing and other carpenter's metalwork",
+    "eaves and verge framing",
+    "gables above the plate built as roof",
+    "insulation laid at ceiling level in the loft",
+    "dormer framing"
+   ],
+   "exclude": [
+    {
+     "what": "roof covering and insulation in the covering",
+     "code": "2.3.2"
+    },
+    {
+     "what": "parapet walls",
+     "code": "2.5.1"
+    },
+    {
+     "what": "gable built as wall",
+     "code": "2.5.1"
+    },
+    {
+     "what": "canopies over doors",
+     "code": "2.6.2"
+    },
+    {
+     "what": "dormer windows",
+     "code": "2.6.1"
+    }
+   ],
+   "split_by": [
+    "pitched or flat",
+    "dormers apart"
+   ],
+   "see": [
+    "2.3.2",
+    "2.3.5",
+    "2.5.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.3.1",
+   "pdf_page": 145,
+   "lines": [
+    3426,
+    3445
+   ]
+  },
+  {
+   "code": "2.3.2",
+   "element": "roof coverings",
+   "section": "roof",
+   "unit": "m2",
+   "measure": "Covering area on the slope, out to the eaves or to the inner face of a parapet, each covering type apart. Dormer coverings are their own area. Eaves, verges, flat roof edges and flashings go by length.",
+   "deduct": "Rooflights and openings come out; holes under 1 m2 stay in.",
+   "include": [
+    "tiles or slates with battens and underlay",
+    "felt, single-ply, asphalt or liquid roofs with upstands",
+    "insulation in the covering (warm and inverted roofs)",
+    "hips, valleys, ridges and verges",
+    "flashings and trims",
+    "vent tiles",
+    "green roofs"
+   ],
+   "exclude": [
+    {
+     "what": "roof structure",
+     "code": "2.3.1"
+    },
+    {
+     "what": "rooflights",
+     "code": "2.3.5"
+    },
+    {
+     "what": "ceilings under the roof",
+     "code": "3.3.1"
+    },
+    {
+     "what": "solar panels not part of the covering",
+     "code": "5.8.5"
+    }
+   ],
+   "split_by": [
+    "covering type",
+    "edges and flashings by length"
+   ],
+   "see": [
+    "2.3.1",
+    "2.3.4",
+    "2.3.5"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.3.2",
+   "pdf_page": 147,
+   "lines": [
+    3446,
+    3464
+   ]
+  },
+  {
+   "code": "2.3.4",
+   "element": "roof drainage",
+   "section": "roof",
+   "unit": "m",
+   "measure": "Gutters and downpipes by length, end to end over every fitting and branch.",
+   "deduct": null,
+   "include": [
+    "gutters with outlets and fittings",
+    "downpipes with bends, shoes and hoppers",
+    "painting"
+   ],
+   "exclude": [
+    {
+     "what": "pipes past the first gully or drain",
+     "code": "8.6.1"
+    },
+    {
+     "what": "gutters built into the roof structure",
+     "code": "2.3.1"
+    },
+    {
+     "what": "rainwater harvesting",
+     "code": "5.4.2"
+    }
+   ],
+   "split_by": [
+    "gutter or pipe",
+    "material and size"
+   ],
+   "see": [
+    "2.3.2",
+    "8.6.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.3.4",
+   "pdf_page": 149,
+   "lines": [
+    3466,
+    3484
+   ]
+  },
+  {
+   "code": "2.3.5",
+   "element": "rooflights and roof openings",
+   "section": "roof",
+   "unit": "nr",
+   "measure": "Count each rooflight, roof window, hatch or vent with its type and size; or take the area of the openings.",
+   "deduct": null,
+   "include": [
+    "rooflights and roof windows with frames, kerbs, glazing and gear",
+    "sun tubes",
+    "loft and roof hatches",
+    "roof vents and cowls"
+   ],
+   "exclude": [
+    {
+     "what": "flashings round them",
+     "code": "2.3.2"
+    },
+    {
+     "what": "dormers",
+     "code": "2.3.1"
+    },
+    {
+     "what": "hatches in false ceilings",
+     "code": "3.3.2"
+    }
+   ],
+   "split_by": [
+    "type and size"
+   ],
+   "see": [
+    "2.3.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.3.5",
+   "pdf_page": 151,
+   "lines": [
+    3485,
+    3492
+   ]
+  },
+  {
+   "code": "2.6.1",
+   "element": "external windows",
+   "section": "windows_doors",
+   "unit": "m2",
+   "measure": "Area over the frames, each window type apart; give the opening size. Shutters and grilles for windows are counted.",
+   "deduct": null,
+   "include": [
+    "frames, sashes, glazing and ironmongery",
+    "window boards and trims",
+    "dormer windows",
+    "external blinds and shutters",
+    "canopies over windows",
+    "decoration"
+   ],
+   "exclude": [
+    {
+     "what": "forming the opening, lintels and cavity closers",
+     "code": "2.5.1"
+    },
+    {
+     "what": "curtain walling",
+     "code": "2.5.1"
+    },
+    {
+     "what": "loose blinds",
+     "code": "4.1.1"
+    }
+   ],
+   "split_by": [
+    "window type and size"
+   ],
+   "see": [
+    "2.5.1",
+    "2.6.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.6.1",
+   "pdf_page": 171,
+   "lines": [
+    3690,
+    3708
+   ]
+  },
+  {
+   "code": "2.6.2",
+   "element": "external doors",
+   "section": "windows_doors",
+   "unit": "nr",
+   "measure": "Count each door, giving the number of leaves, each leaf size and the opening size. Architraves go by length.",
+   "deduct": null,
+   "include": [
+    "door, frame and ironmongery",
+    "patio, French and bifold doors",
+    "garage doors",
+    "side lights and fanlights in the door set",
+    "canopies over doors",
+    "decoration"
+   ],
+   "exclude": [
+    {
+     "what": "forming the opening",
+     "code": "2.5.1"
+    },
+    {
+     "what": "porches: take their parts in their own elements",
+     "code": "2"
+    },
+    {
+     "what": "canopies over yards",
+     "code": "8.8.2"
+    }
+   ],
+   "split_by": [
+    "door type, leaves and size"
+   ],
+   "see": [
+    "2.5.1",
+    "2.6.1",
+    "2.8.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.6.2",
+   "pdf_page": 173,
+   "lines": [
+    3709,
+    3726
+   ]
+  },
+  {
+   "code": "2.8.1",
+   "element": "internal doors",
+   "section": "windows_doors",
+   "unit": "nr",
+   "measure": "Count each door, giving leaves, leaf size, opening size and any fire rating. Architraves and other costly parts go by length or count.",
+   "deduct": null,
+   "include": [
+    "doors and door sets",
+    "frames, linings, stops and architraves",
+    "ironmongery",
+    "glazed panels and fanlights in the set",
+    "sliding doors in fixed partitions",
+    "decoration"
+   ],
+   "exclude": [
+    {
+     "what": "forming the opening in the wall",
+     "code": "2.7.1"
+    },
+    {
+     "what": "sliding and folding partitions",
+     "code": "2.7.3"
+    }
+   ],
+   "split_by": [
+    "door type, fire rating, leaves and size"
+   ],
+   "see": [
+    "2.7.1",
+    "2.6.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.8.1",
+   "pdf_page": 181,
+   "lines": [
+    3786,
+    3800
+   ]
+  },
+  {
+   "code": "2.7.1",
+   "element": "internal walls and partitions",
+   "section": "internal_walls_stairs",
+   "unit": "m2",
+   "measure": "Area on the centre line of the wall, each wall type apart. Openings stay in. Forming each door opening is an extra, counted with its size.",
+   "deduct": "Nothing for door openings or screens.",
+   "include": [
+    "block, brick and concrete internal walls",
+    "timber or metal stud partitions with boards and joints",
+    "insulation in the partition",
+    "walls round stairs and chimneys",
+    "glazed screens in the wall",
+    "lintels and work to openings"
+   ],
+   "exclude": [
+    {
+     "what": "inner leaf of the external wall",
+     "code": "2.5.1"
+    },
+    {
+     "what": "plaster and dry lining",
+     "code": "3.1.1"
+    },
+    {
+     "what": "walls in a timber frame kit",
+     "code": "2.1.5"
+    },
+    {
+     "what": "cubicles",
+     "code": "2.7.4"
+    }
+   ],
+   "split_by": [
+    "wall type and thickness",
+    "openings by size (nr)"
+   ],
+   "see": [
+    "2.5.1",
+    "2.8.1",
+    "3.1.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.7.1",
+   "pdf_page": 175,
+   "lines": [
+    3731,
+    3750
+   ]
+  },
+  {
+   "code": "2.7.2",
+   "element": "internal balustrades and handrails",
+   "section": "internal_walls_stairs",
+   "unit": "m",
+   "measure": "Length of each type, end to end.",
+   "deduct": null,
+   "include": [
+    "balustrades and rails to landings, galleries and voids",
+    "their paint or coating"
+   ],
+   "exclude": [
+    {
+     "what": "stair balustrades",
+     "code": "2.4.3"
+    },
+    {
+     "what": "handrails fixed to walls",
+     "code": "4.1.1"
+    }
+   ],
+   "split_by": [
+    "type"
+   ],
+   "see": [
+    "2.4.3"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.7.2",
+   "pdf_page": 177,
+   "lines": [
+    3751,
+    3759
+   ]
+  },
+  {
+   "code": "2.4.1",
+   "element": "stair structure",
+   "section": "internal_walls_stairs",
+   "unit": "nr",
+   "measure": "Number of storey flights: stairs times the floors each serves, leaving out the bottom floor. Give the rise from structural floor to structural floor.",
+   "deduct": null,
+   "include": [
+    "the staircase of any material",
+    "half landings",
+    "ramps between levels",
+    "escape stairs"
+   ],
+   "exclude": [
+    {
+     "what": "landings at floor level",
+     "code": "2.2.1"
+    },
+    {
+     "what": "walls round the stair",
+     "code": "2.7.1"
+    },
+    {
+     "what": "loft ladders",
+     "code": "2.4.4"
+    }
+   ],
+   "split_by": [
+    "stair type and rise"
+   ],
+   "see": [
+    "2.4.2",
+    "2.4.3"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.4.1",
+   "pdf_page": 153,
+   "lines": [
+    3501,
+    3509
+   ]
+  },
+  {
+   "code": "2.4.2",
+   "element": "stair finishes",
+   "section": "internal_walls_stairs",
+   "unit": "nr",
+   "measure": "Number of storey flights, counted as for the stair, with the rise.",
+   "deduct": null,
+   "include": [
+    "finishes to treads, risers and half landings",
+    "strings and the stair soffit"
+   ],
+   "exclude": [
+    {
+     "what": "landings at floor level",
+     "code": "3.2.1"
+    },
+    {
+     "what": "stairwell walls",
+     "code": "3.1.1"
+    }
+   ],
+   "split_by": [
+    "finish type"
+   ],
+   "see": [
+    "2.4.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.4.2",
+   "pdf_page": 154,
+   "lines": [
+    3510,
+    3518
+   ]
+  },
+  {
+   "code": "2.4.3",
+   "element": "stair balustrades and handrails",
+   "section": "internal_walls_stairs",
+   "unit": "nr",
+   "measure": "Number of storey flights, counted as for the stair, with the rise.",
+   "deduct": null,
+   "include": [
+    "balustrades and handrails to the stair and its landings",
+    "paint or coating"
+   ],
+   "exclude": [
+    {
+     "what": "balustrades round galleries and voids",
+     "code": "2.7.2"
+    }
+   ],
+   "split_by": [
+    "type"
+   ],
+   "see": [
+    "2.4.1",
+    "2.7.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 2.4.3",
+   "pdf_page": 155,
+   "lines": [
+    3519,
+    3527
+   ]
+  },
+  {
+   "code": "5.1.1",
+   "element": "sanitary appliances",
+   "section": "services",
+   "unit": "nr",
+   "measure": "Count each appliance with its type.",
+   "deduct": null,
+   "include": [
+    "WCs, basins, baths with panels, shower trays",
+    "shower valves, heads and pumps",
+    "taps and wastes",
+    "final connections from the stop tap",
+    "kitchen sink not part of the kitchen units"
+   ],
+   "exclude": [
+    {
+     "what": "shower screens, rails and holders",
+     "code": "5.1.2"
+    },
+    {
+     "what": "sink in the kitchen run",
+     "code": "4.1.2"
+    },
+    {
+     "what": "waste pipes and traps",
+     "code": "5.3.1"
+    },
+    {
+     "what": "water pipes",
+     "code": "5.4.2"
+    },
+    {
+     "what": "electric showers",
+     "code": "5.4.4"
+    },
+    {
+     "what": "vanity units",
+     "code": "4.1.1"
+    },
+    {
+     "what": "heated towel rails on the heating",
+     "code": "5.6.1"
+    }
+   ],
+   "split_by": [
+    "appliance type"
+   ],
+   "see": [
+    "5.1.2",
+    "5.3.1",
+    "5.4.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 5.1.1",
+   "pdf_page": 207,
+   "lines": [
+    4052,
+    4069
+   ]
+  },
+  {
+   "code": "5.3.1",
+   "element": "foul drainage above ground",
+   "section": "services",
+   "unit": "nr",
+   "measure": "Count the appliances served (each with its waste and trap run).",
+   "deduct": null,
+   "include": [
+    "waste pipes, soil stacks and vent pipes",
+    "air admittance valves",
+    "traps and rodding eyes",
+    "small pumps"
+   ],
+   "exclude": [
+    {
+     "what": "rainwater from roofs",
+     "code": "2.3.4"
+    },
+    {
+     "what": "drains in and under the ground floor",
+     "code": "1.1.3"
+    },
+    {
+     "what": "drains past the first manhole outside",
+     "code": "8.6.1"
+    }
+   ],
+   "split_by": [
+    "appliance type"
+   ],
+   "see": [
+    "5.1.1",
+    "8.6.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 5.3.1",
+   "pdf_page": 213,
+   "lines": [
+    4104,
+    4115
+   ]
+  },
+  {
+   "code": "5.4.2",
+   "element": "cold water",
+   "section": "services",
+   "unit": "nr",
+   "measure": "Count the draw-off points, or take the floor area served (GIFA way: the rooms and circulation the system reaches, not always the whole house). A dwelling may be counted as one, giving its type and bedrooms.",
+   "deduct": null,
+   "include": [
+    "pipes and fittings to the points",
+    "valves",
+    "cold water tanks",
+    "pumps and boosters",
+    "softeners and filters",
+    "pipe lagging",
+    "rainwater harvesting inside"
+   ],
+   "exclude": [
+    {
+     "what": "taps on appliances",
+     "code": "5.1.1"
+    },
+    {
+     "what": "feed to the boiler",
+     "code": "5.5.1"
+    },
+    {
+     "what": "water main to the house",
+     "code": "8.7.1"
+    }
+   ],
+   "split_by": [
+    "by points or by area served"
+   ],
+   "see": [
+    "5.4.3",
+    "5.1.1",
+    "8.7.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 5.4.2",
+   "pdf_page": 218,
+   "lines": [
+    4154,
+    4167
+   ]
+  },
+  {
+   "code": "5.4.3",
+   "element": "hot water",
+   "section": "services",
+   "unit": "nr",
+   "measure": "Count the draw-off points, or take the floor area served (GIFA way). A dwelling may be counted as one, giving its type and bedrooms.",
+   "deduct": null,
+   "include": [
+    "hot pipes to the points",
+    "cylinders and unvented systems",
+    "expansion vessels",
+    "immersion heaters",
+    "secondary pumps",
+    "controls",
+    "pipe lagging"
+   ],
+   "exclude": [
+    {
+     "what": "the boiler or heat pump",
+     "code": "5.5.1"
+    },
+    {
+     "what": "heating pipes",
+     "code": "5.6.1"
+    },
+    {
+     "what": "taps on appliances",
+     "code": "5.1.1"
+    },
+    {
+     "what": "electric showers and instant heaters",
+     "code": "5.4.4"
+    }
+   ],
+   "split_by": [
+    "by points or by area served"
+   ],
+   "see": [
+    "5.4.2",
+    "5.5.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 5.4.3",
+   "pdf_page": 219,
+   "lines": [
+    4168,
+    4186
+   ]
+  },
+  {
+   "code": "5.5.1",
+   "element": "heat source",
+   "section": "services",
+   "unit": "nr",
+   "measure": "Count each boiler, heat pump or other source, giving its output in kW.",
+   "deduct": null,
+   "include": [
+    "gas, oil or electric boiler",
+    "air or ground source heat pump",
+    "header tank and feed",
+    "flues not built into the structure",
+    "controls for the source"
+   ],
+   "exclude": [
+    {
+     "what": "pipes and radiators",
+     "code": "5.6.1"
+    },
+    {
+     "what": "room heaters and stoves",
+     "code": "5.6.2"
+    },
+    {
+     "what": "solar PV",
+     "code": "5.8.5"
+    },
+    {
+     "what": "oil tank",
+     "code": "5.9.1"
+    },
+    {
+     "what": "flue built into the structure",
+     "code": "2.5.1"
+    }
+   ],
+   "split_by": [
+    "source type and output"
+   ],
+   "see": [
+    "5.6.1",
+    "5.4.3"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 5.5.1",
+   "pdf_page": 224,
+   "lines": [
+    4215,
+    4236
+   ]
+  },
+  {
+   "code": "5.6.1",
+   "element": "central heating",
+   "section": "services",
+   "unit": "m2",
+   "measure": "Floor area the system heats, GIFA way (only the rooms and circulation reached, not always the whole house); each system apart. A dwelling may be counted as one, giving its type and bedrooms.",
+   "deduct": null,
+   "include": [
+    "pipes from the source to the emitters",
+    "radiators and their valves",
+    "wet or electric underfloor heating",
+    "towel rails on the system",
+    "controls",
+    "pipe lagging"
+   ],
+   "exclude": [
+    {
+     "what": "the boiler or heat pump",
+     "code": "5.5.1"
+    },
+    {
+     "what": "plug-in or wall electric heaters",
+     "code": "5.6.2"
+    },
+    {
+     "what": "power supply",
+     "code": "5.8.2"
+    }
+   ],
+   "split_by": [
+    "system type (radiators, underfloor)"
+   ],
+   "see": [
+    "5.5.1",
+    "5.6.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 5.6.1",
+   "pdf_page": 227,
+   "lines": [
+    4241,
+    4266
+   ]
+  },
+  {
+   "code": "5.7.2",
+   "element": "local ventilation (extract fans)",
+   "section": "services",
+   "unit": "nr",
+   "measure": "Count each fan or unit.",
+   "deduct": null,
+   "include": [
+    "bathroom and WC extract fans",
+    "kitchen hoods not in the kitchen units",
+    "ducts, grilles and fittings",
+    "controls"
+   ],
+   "exclude": [
+    {
+     "what": "cooker hood supplied with the kitchen",
+     "code": "4.1.2"
+    },
+    {
+     "what": "power supply",
+     "code": "5.8.2"
+    }
+   ],
+   "split_by": [
+    "fan type"
+   ],
+   "see": [
+    "5.8.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 5.7.2",
+   "pdf_page": 242,
+   "lines": [
+    4382,
+    4418
+   ]
+  },
+  {
+   "code": "5.8.2",
+   "element": "power",
+   "section": "services",
+   "unit": "m2",
+   "measure": "Floor area served, GIFA way (rooms and circulation reached). A dwelling may be counted as one, giving its type and bedrooms.",
+   "deduct": null,
+   "include": [
+    "cables from the board to sockets and spurs",
+    "sockets and fused spurs",
+    "containment",
+    "earthing and bonding",
+    "final connections to the boiler, cooker and fans"
+   ],
+   "exclude": [
+    {
+     "what": "lighting",
+     "code": "5.8.3"
+    },
+    {
+     "what": "consumer unit on the sub-mains",
+     "code": "5.8.1"
+    },
+    {
+     "what": "electric heating",
+     "code": "5.6.1"
+    }
+   ],
+   "split_by": [
+    "by area served or by dwelling"
+   ],
+   "see": [
+    "5.8.3"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 5.8.2",
+   "pdf_page": 248,
+   "lines": [
+    4447,
+    4464
+   ]
+  },
+  {
+   "code": "5.8.3",
+   "element": "lighting",
+   "section": "services",
+   "unit": "m2",
+   "measure": "Floor area served, GIFA way. A dwelling may be counted as one, giving its type and bedrooms.",
+   "deduct": null,
+   "include": [
+    "cables to light points and switches",
+    "fittings, lamps and switches",
+    "emergency lights",
+    "lights fixed to the outside wall on the house circuit",
+    "lighting controls"
+   ],
+   "exclude": [
+    {
+     "what": "security lights",
+     "code": "8.7.8"
+    },
+    {
+     "what": "garden and drive lighting",
+     "code": "8.7.9"
+    }
+   ],
+   "split_by": [
+    "by area served or by dwelling"
+   ],
+   "see": [
+    "5.8.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 5.8.3",
+   "pdf_page": 250,
+   "lines": [
+    4465,
+    4475
+   ]
+  },
+  {
+   "code": "5.14.1",
+   "element": "builder's work for services",
+   "section": "services",
+   "unit": "item",
+   "measure": "Where it can be measured and costs real money, count it (nr), take its length (m) or the floor area it relates to (m2). The rest is a percentage of the services total.",
+   "deduct": null,
+   "include": [
+    "holes, chases and making good",
+    "sleeves and ducts",
+    "fire stopping",
+    "bases for plant",
+    "supports for tanks",
+    "labelling of services"
+   ],
+   "exclude": [
+    {
+     "what": "builder's work for outside services",
+     "code": "8.7.11"
+    }
+   ],
+   "split_by": [
+    "kind of work"
+   ],
+   "see": [
+    "5.1.1",
+    "5.6.1",
+    "5.8.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 5.14.1",
+   "pdf_page": 287,
+   "lines": [
+    4868,
+    4883
+   ]
+  },
+  {
+   "code": "3.1.1",
+   "element": "wall finishes",
+   "section": "finishes",
+   "unit": "m2",
+   "measure": "Area of the wall face that gets each finish. Dado and picture rails go by length, end to end. Decoration of a room in a dwelling may be counted.",
+   "deduct": "Nothing for door openings or screens.",
+   "include": [
+    "plaster, render and skim",
+    "plasterboard and dry lining",
+    "wall tiling",
+    "paper and paint",
+    "rails and corner guards",
+    "insulated lining boards",
+    "stairwell walls"
+   ],
+   "exclude": [
+    {
+     "what": "outside face of external walls",
+     "code": "2.5.1"
+    },
+    {
+     "what": "fair-faced or self-finished walls",
+     "code": "2.7.1"
+    },
+    {
+     "what": "fire paint on steel",
+     "code": "2.1.1"
+    }
+   ],
+   "split_by": [
+    "finish type",
+    "rails by length"
+   ],
+   "see": [
+    "2.5.1",
+    "2.7.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 3.1.1",
+   "pdf_page": 184,
+   "lines": [
+    3812,
+    3825
+   ]
+  },
+  {
+   "code": "3.2.1",
+   "element": "floor finishes",
+   "section": "finishes",
+   "unit": "m2",
+   "measure": "Area of floor that gets each finish. Skirtings by length, end to end over obstructions. Mats and symbols counted.",
+   "deduct": null,
+   "include": [
+    "loose (non-structural) screed and its DPM",
+    "levelling compound",
+    "floating floors",
+    "tiles, wood, vinyl, carpet",
+    "skirtings",
+    "mat wells",
+    "balcony finishes"
+   ],
+   "exclude": [
+    {
+     "what": "structural screed",
+     "code": "2.2.1"
+    },
+    {
+     "what": "stair treads and risers",
+     "code": "2.4.2"
+    },
+    {
+     "what": "boards that are part of the floor build-up",
+     "code": "2.2.1"
+    },
+    {
+     "what": "raised access floors",
+     "code": "3.2.2"
+    }
+   ],
+   "split_by": [
+    "finish type",
+    "skirtings by length"
+   ],
+   "see": [
+    "1.1.3",
+    "2.2.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 3.2.1",
+   "pdf_page": 186,
+   "lines": [
+    3830,
+    3851
+   ]
+  },
+  {
+   "code": "3.3.1",
+   "element": "ceiling finishes",
+   "section": "finishes",
+   "unit": "m2",
+   "measure": "Area of ceiling that gets each finish. Covings by length, end to end over obstructions. Decoration of a room in a dwelling may be counted.",
+   "deduct": null,
+   "include": [
+    "plasterboard and skim on joists",
+    "linings to beams and bulkheads",
+    "paint",
+    "covings"
+   ],
+   "exclude": [
+    {
+     "what": "false ceilings",
+     "code": "3.3.2"
+    },
+    {
+     "what": "stair soffits",
+     "code": "2.4.2"
+    },
+    {
+     "what": "outside soffits",
+     "code": "2.5.4"
+    }
+   ],
+   "split_by": [
+    "finish type",
+    "coving by length"
+   ],
+   "see": [
+    "3.3.2",
+    "2.2.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 3.3.1",
+   "pdf_page": 189,
+   "lines": [
+    3861,
+    3870
+   ]
+  },
+  {
+   "code": "3.3.2",
+   "element": "false ceilings",
+   "section": "finishes",
+   "unit": "m2",
+   "measure": "Area of each false ceiling type. Covings and shadow gaps by length; access hatches counted.",
+   "deduct": null,
+   "include": [
+    "boards on battens or a frame fixed under the floor above",
+    "insulation on the ceiling",
+    "skim and paint",
+    "hatches"
+   ],
+   "exclude": [
+    {
+     "what": "lift-out grid ceilings",
+     "code": "3.3.3"
+    },
+    {
+     "what": "outside soffits",
+     "code": "2.5.4"
+    }
+   ],
+   "split_by": [
+    "ceiling type"
+   ],
+   "see": [
+    "3.3.1",
+    "2.5.4"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 3.3.2",
+   "pdf_page": 190,
+   "lines": [
+    3871,
+    3888
+   ]
+  },
+  {
+   "code": "4.1.1",
+   "element": "general fittings",
+   "section": "fittings",
+   "unit": "nr",
+   "measure": "Count each fitting. Name any PC sum in the description.",
+   "deduct": null,
+   "include": [
+    "worktops and benches not in the kitchen",
+    "shelves and storage",
+    "wardrobes and vanity units",
+    "mirrors",
+    "curtain track and loose blinds",
+    "fire surrounds and hearths",
+    "handrails on walls"
+   ],
+   "exclude": [
+    {
+     "what": "kitchen units and appliances",
+     "code": "4.1.2"
+    },
+    {
+     "what": "sanitary appliances",
+     "code": "5.1.1"
+    },
+    {
+     "what": "door and window ironmongery",
+     "code": "2.8.1"
+    }
+   ],
+   "split_by": [
+    "fitting type"
+   ],
+   "see": [
+    "4.1.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 4.1.1",
+   "pdf_page": 194,
+   "lines": [
+    3904,
+    3921
+   ]
+  },
+  {
+   "code": "4.1.2",
+   "element": "kitchen units and appliances",
+   "section": "fittings",
+   "unit": "nr",
+   "measure": "Count units and appliances, or one item per kitchen run with its parts listed. Name any PC sum in the description.",
+   "deduct": null,
+   "include": [
+    "base and wall units, worktops",
+    "sink, tap and waste in the kitchen run",
+    "oven, hob, hood, fridge, dishwasher",
+    "accessories",
+    "delivery and fitting"
+   ],
+   "exclude": [
+    {
+     "what": "power to the appliances",
+     "code": "5.8.2"
+    },
+    {
+     "what": "sink not in the kitchen run",
+     "code": "5.1.1"
+    }
+   ],
+   "split_by": [
+    "units",
+    "appliances"
+   ],
+   "see": [
+    "4.1.1",
+    "5.1.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 4.1.2",
+   "pdf_page": 196,
+   "lines": [
+    3922,
+    3932
+   ]
+  },
+  {
+   "code": "8.2.1",
+   "element": "drives, paths and paving",
+   "section": "external_works",
+   "unit": "m2",
+   "measure": "Paved areas by their surface area. Roads and paths may go by length with width given. Kerbs and edgings by length, end to end over obstructions. Steps and small items counted.",
+   "deduct": "Nothing for tree grilles and similar small voids.",
+   "include": [
+    "digging and disposal",
+    "sub-base and blinding",
+    "block, slab, brick, tarmac or gravel surface",
+    "kerbs and edgings",
+    "steps and ramps outside",
+    "repairs to old paving"
+   ],
+   "exclude": [
+    {
+     "what": "gullies and channels not made of paving",
+     "code": "8.6.1"
+    },
+    {
+     "what": "bollards",
+     "code": "8.5.1"
+    },
+    {
+     "what": "temporary roads",
+     "code": "9.2.2"
+    }
+   ],
+   "split_by": [
+    "surface type",
+    "kerbs and edgings by length"
+   ],
+   "see": [
+    "8.6.1",
+    "8.3.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 8.2.1",
+   "pdf_page": 318,
+   "lines": [
+    5174,
+    5225
+   ]
+  },
+  {
+   "code": "8.3.1",
+   "element": "seeding and turfing",
+   "section": "external_works",
+   "unit": "m2",
+   "measure": "Area to be grassed, taken over obstructions.",
+   "deduct": "Take out paths, paving, ponds and the like.",
+   "include": [
+    "weedkiller",
+    "topsoil spread and graded",
+    "seed or turf",
+    "first cut and watering"
+   ],
+   "exclude": [
+    {
+     "what": "new levels",
+     "code": "8.1.2"
+    },
+    {
+     "what": "grass block paving",
+     "code": "8.2.1"
+    }
+   ],
+   "split_by": [
+    "seed or turf"
+   ],
+   "see": [
+    "8.3.2",
+    "8.1.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 8.3.1",
+   "pdf_page": 327,
+   "lines": [
+    5263,
+    5282
+   ]
+  },
+  {
+   "code": "8.3.2",
+   "element": "planting",
+   "section": "external_works",
+   "unit": "nr",
+   "measure": "Trees and large plants counted. Beds by their surface area, taken over obstructions. Hedges by length.",
+   "deduct": "From bed areas, take out paths, paving and ponds.",
+   "include": [
+    "topsoil and cultivation",
+    "shrubs, hedges, bulbs and trees",
+    "tree pits, stakes and guards",
+    "mulch"
+   ],
+   "exclude": [
+    {
+     "what": "clearing old vegetation",
+     "code": "8.1.1"
+    },
+    {
+     "what": "lawns",
+     "code": "8.3.1"
+    },
+    {
+     "what": "green roofs",
+     "code": "2.3.2"
+    }
+   ],
+   "split_by": [
+    "trees by nr",
+    "beds by area",
+    "hedges by length"
+   ],
+   "see": [
+    "8.3.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 8.3.2",
+   "pdf_page": 329,
+   "lines": [
+    5283,
+    5306
+   ]
+  },
+  {
+   "code": "8.4.1",
+   "element": "fences, railings and gates",
+   "section": "external_works",
+   "unit": "m",
+   "measure": "Fences and railings by length, end to end, giving height. Gates counted.",
+   "deduct": null,
+   "include": [
+    "fence panels or boards with posts",
+    "railings",
+    "gates and posts with ironmongery",
+    "post holes and concrete",
+    "treatment or paint"
+   ],
+   "exclude": [
+    {
+     "what": "garden walls",
+     "code": "8.4.2"
+    },
+    {
+     "what": "retaining walls",
+     "code": "8.4.3"
+    },
+    {
+     "what": "hedges",
+     "code": "8.3.2"
+    }
+   ],
+   "split_by": [
+    "fence type and height",
+    "gates by nr"
+   ],
+   "see": [
+    "8.4.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 8.4.1",
+   "pdf_page": 333,
+   "lines": [
+    5325,
+    5335
+   ]
+  },
+  {
+   "code": "8.4.2",
+   "element": "garden and boundary walls",
+   "section": "external_works",
+   "unit": "m",
+   "measure": "Walls and screens by length, end to end, giving height. Gates counted.",
+   "deduct": null,
+   "include": [
+    "the wall with its footing, digging and disposal",
+    "piers and pier caps",
+    "copings",
+    "gates and posts"
+   ],
+   "exclude": [
+    {
+     "what": "retaining walls",
+     "code": "8.4.3"
+    },
+    {
+     "what": "fences",
+     "code": "8.4.1"
+    }
+   ],
+   "split_by": [
+    "wall type and height",
+    "gates by nr"
+   ],
+   "see": [
+    "8.4.1",
+    "8.4.3"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 8.4.2",
+   "pdf_page": 334,
+   "lines": [
+    5336,
+    5354
+   ]
+  },
+  {
+   "code": "8.7.1",
+   "element": "water main",
+   "section": "external_works",
+   "unit": "m",
+   "measure": "Supply runs by length, end to end over fittings. Connection to the board's main counted.",
+   "deduct": null,
+   "include": [
+    "connection to the public main",
+    "pipe to the meter with trench and backfill",
+    "meter and stop tap boxes",
+    "outside taps and supplies",
+    "rainwater harvesting outside"
+   ],
+   "exclude": [
+    {
+     "what": "pipes inside the house",
+     "code": "5.4.2"
+    },
+    {
+     "what": "builder's work for outside services",
+     "code": "8.7.11"
+    }
+   ],
+   "split_by": [
+    "runs by length",
+    "connections by nr"
+   ],
+   "see": [
+    "5.4.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 8.7.1",
+   "pdf_page": 354,
+   "lines": [
+    5545,
+    5566
+   ]
+  },
+  {
+   "code": "8.7.2",
+   "element": "electricity main",
+   "section": "external_works",
+   "unit": "m",
+   "measure": "Cable runs by length, end to end. Connection to the board's supply counted.",
+   "deduct": null,
+   "include": [
+    "connection to the supply",
+    "cable and trench to the meter or main switch",
+    "draw pits",
+    "marker tape and tiles"
+   ],
+   "exclude": [
+    {
+     "what": "wiring from the consumer unit on",
+     "code": "5.8.1"
+    }
+   ],
+   "split_by": [
+    "runs by length",
+    "connections by nr"
+   ],
+   "see": [
+    "5.8.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 8.7.2",
+   "pdf_page": 356,
+   "lines": [
+    5567,
+    5577
+   ]
+  },
+  {
+   "code": "8.7.5",
+   "element": "gas main",
+   "section": "external_works",
+   "unit": "m",
+   "measure": "Supply runs by length, end to end. Connection to the gas main counted.",
+   "deduct": null,
+   "include": [
+    "connection to the gas main",
+    "pipe and trench to the meter",
+    "LPG tanks and their pipe"
+   ],
+   "exclude": [
+    {
+     "what": "gas pipes inside the house",
+     "code": "5.9.2"
+    }
+   ],
+   "split_by": [
+    "runs by length",
+    "connections by nr"
+   ],
+   "see": [
+    "5.5.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 8.7.5",
+   "pdf_page": 360,
+   "lines": [
+    5609,
+    5621
+   ]
+  },
+  {
+   "code": "8.7.6",
+   "element": "telecoms connection",
+   "section": "external_works",
+   "unit": "m",
+   "measure": "Duct and cable runs by length, end to end. Each connection counted.",
+   "deduct": null,
+   "include": [
+    "connection to the provider",
+    "duct, cable and trench to the entry point",
+    "draw pits"
+   ],
+   "exclude": [
+    {
+     "what": "wiring inside the house",
+     "code": "5.12.1"
+    }
+   ],
+   "split_by": [
+    "runs by length",
+    "connections by nr"
+   ],
+   "see": [
+    "8.7.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 8.7.6",
+   "pdf_page": 361,
+   "lines": [
+    5622,
+    5635
+   ]
+  },
+  {
+   "code": "13",
+   "element": "risk allowances",
+   "section": "provisional_exclusions",
+   "unit": "item",
+   "measure": "Not measured. A sum for each named risk (design, construction, client change, other), sized from what it would cost if it happened. Provisional sums are ours: basis provisional, no drawing.",
+   "deduct": null,
+   "include": [
+    "design development risk",
+    "construction risk (ground, existing building, access)",
+    "client change risk",
+    "other client risks"
+   ],
+   "exclude": [
+    {
+     "what": "preliminaries",
+     "code": "9"
+    },
+    {
+     "what": "measured work",
+     "code": "2"
+    }
+   ],
+   "split_by": [
+    "risk group (13.1 to 13.4)"
+   ],
+   "see": [
+    "9"
+   ],
+   "nrm_ref": "NRM 1, part 4, group element 13",
+   "pdf_page": 422,
+   "lines": [
+    6532,
+    6722
+   ]
+  },
+  {
+   "code": "1.1.2",
+   "element": "specialist foundations (piles, underpinning)",
+   "section": "groundworks_drainage",
+   "unit": "nr",
+   "measure": "Piles are counted (nr) with type, diameter and depth. Pile caps are counted; ground beams go by length on their centre line. A piling mat is its surface area. Spoil from piles is the pile's cross-section times its depth, as dug. Underpinning is taken by its full length.",
+   "deduct": null,
+   "include": [
+    "piles of any type, including mini piles",
+    "piling mat and rig moves",
+    "cutting down pile heads",
+    "pile tests",
+    "pile caps and ground beams with their digging and concrete",
+    "underpinning to the building's walls, with the pits"
+   ],
+   "exclude": [
+    {
+     "what": "strip and pad footings",
+     "code": "1.1.1"
+    },
+    {
+     "what": "underpinning garden or boundary walls",
+     "code": "8.8.3"
+    },
+    {
+     "what": "piles that form a retaining wall",
+     "code": "1.1.5"
+    }
+   ],
+   "split_by": [
+    "pile type, diameter and depth",
+    "caps by size",
+    "ground beams by size"
+   ],
+   "see": [
+    "1.1.1",
+    "1.1.3"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 1.1.2",
+   "pdf_page": 105,
+   "lines": [
+    3044,
+    3101
+   ]
+  },
+  {
+   "code": "5.1.2",
+   "element": "sanitary ancillaries",
+   "section": "services",
+   "unit": "nr",
+   "measure": "Count each fitting, giving its type.",
+   "deduct": null,
+   "include": [
+    "shower cubicles and screens",
+    "curtain rails",
+    "grab rails",
+    "towel rails not on the heating",
+    "roll holders and dispensers"
+   ],
+   "exclude": [
+    {
+     "what": "the appliances themselves",
+     "code": "5.1.1"
+    }
+   ],
+   "split_by": [
+    "fitting type"
+   ],
+   "see": [
+    "5.1.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 5.1.2",
+   "pdf_page": 209,
+   "lines": [
+    4070,
+    4073
+   ]
+  },
+  {
+   "code": "5.4.4",
+   "element": "local hot water heaters",
+   "section": "services",
+   "unit": "nr",
+   "measure": "Count each heater, giving its type.",
+   "deduct": null,
+   "include": [
+    "electric showers and instant water heaters",
+    "under-sink and over-sink heaters",
+    "flues if any"
+   ],
+   "exclude": [
+    {
+     "what": "builder's work for them",
+     "code": "5.14.1"
+    }
+   ],
+   "split_by": [
+    "heater type"
+   ],
+   "see": [
+    "5.4.3"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 5.4.4",
+   "pdf_page": 221,
+   "lines": [
+    4187,
+    4196
+   ]
+  },
+  {
+   "code": "5.6.2",
+   "element": "local heating",
+   "section": "services",
+   "unit": "nr",
+   "measure": "Count each heater or stove. A dwelling may be counted as one, giving its type and bedrooms.",
+   "deduct": null,
+   "include": [
+    "room heaters, fires and stoves",
+    "flue pipes and proprietary chimneys",
+    "controls"
+   ],
+   "exclude": [
+    {
+     "what": "chimneys built in the structure",
+     "code": "2.5.1"
+    },
+    {
+     "what": "power supply",
+     "code": "5.8.2"
+    }
+   ],
+   "split_by": [
+    "heater type"
+   ],
+   "see": [
+    "5.6.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 5.6.2",
+   "pdf_page": 230,
+   "lines": [
+    4267,
+    4276
+   ]
+  },
+  {
+   "code": "7.3.1",
+   "element": "damp-proof course in existing walls",
+   "section": "demolition_openings",
+   "unit": "m",
+   "measure": "Length of wall treated, end to end ignoring obstructions. Party wall award work kept apart.",
+   "deduct": null,
+   "include": [
+    "injected chemical or mortar DPC",
+    "inserted physical DPC",
+    "making good finishes locally"
+   ],
+   "exclude": [
+    {
+     "what": "DPC in new walls",
+     "code": "1.1.1"
+    }
+   ],
+   "split_by": [
+    "DPC type"
+   ],
+   "see": [
+    "7.1.1",
+    "1.1.1"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 7.3.1",
+   "pdf_page": 304,
+   "lines": [
+    5042,
+    5049
+   ]
+  },
+  {
+   "code": "8.4.3",
+   "element": "retaining walls outside the building",
+   "section": "external_works",
+   "unit": "m",
+   "measure": "Length end to end, giving the height above ground.",
+   "deduct": null,
+   "include": [
+    "concrete or masonry retaining wall with its footing",
+    "gabions and crib walls",
+    "weep holes and land drains behind",
+    "copings"
+   ],
+   "exclude": [
+    {
+     "what": "retaining walls that are part of the building",
+     "code": "1.1.5"
+    },
+    {
+     "what": "topsoil and planting",
+     "code": "8.3.2"
+    }
+   ],
+   "split_by": [
+    "wall type and height"
+   ],
+   "see": [
+    "8.4.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 8.4.3",
+   "pdf_page": 336,
+   "lines": [
+    5355,
+    5379
+   ]
+  },
+  {
+   "code": "8.8.1",
+   "element": "minor works to outbuildings",
+   "section": "external_works",
+   "unit": "item",
+   "measure": "Refurbishing a small separate building is an item or counted, giving its GIFA. Repairs to old fences and walls are counted or taken by length.",
+   "deduct": null,
+   "include": [
+    "refurbishing small outbuildings",
+    "overhauling outside plant",
+    "repairs to old fences and walls",
+    "party wall award work"
+   ],
+   "exclude": [
+    {
+     "what": "repairs to old paving",
+     "code": "8.2.1"
+    },
+    {
+     "what": "work to old drains",
+     "code": "8.6.1"
+    }
+   ],
+   "split_by": [
+    "kind of work"
+   ],
+   "see": [
+    "8.4.1",
+    "8.4.2"
+   ],
+   "nrm_ref": "NRM 1, part 4, sub-element 8.8.1",
+   "pdf_page": 371,
+   "lines": [
+    5736,
+    5746
+   ]
+  }
+ ]
+}

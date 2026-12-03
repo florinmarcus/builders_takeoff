@@ -147,7 +147,8 @@ def test_the_reviewer_sees_only_drawings_and_the_draft(setup):
     assert rv["files"] == ["EX-101.pdf", "method", "review.v1.json"] and Path(rv["cwd"]) != job
     assert "method/nrm1-v2-index.tsv" in rv["argv"][-1] and "method/nrm1-v2-index.tsv" in rec[0]["argv"][-1]
     assert "method/nrm1-map.v1.json" in rv["argv"][-1] and "method/nrm1-map.v1.json" in rec[0]["argv"][-1]
-    assert "method" in rec[0]["files"] and sorted(p.name for p in (job / "method").iterdir()) == sorted(loop.METHOD_FILES + (loop.METHOD_MAP.name,))
+    assert "method/nrm1-rules.v1.json" in rv["argv"][-1] and "method/nrm1-rules.v1.json" in rec[0]["argv"][-1]
+    assert "method" in rec[0]["files"] and sorted(p.name for p in (job / "method").iterdir()) ==         sorted(loop.METHOD_FILES + (loop.METHOD_MAP.name, loop.METHOD_RULES.name))
     assert "Write,Edit,NotebookEdit,WebFetch,WebSearch" in rv["argv"] and "--strict-mcp-config" in rv["argv"]
     assert "--plugin-dir" not in rv["argv"]
     dr = rec[0]["argv"]
@@ -336,13 +337,28 @@ def test_prompts_are_versioned_files():
     assert loop.FIXER_PROMPT == "fixer.v3.md" and (loop.PROMPTS / "fixer.v2.md").exists()
     assert "Keep the working right" in loop.fixer_prompt("F-001", 2, 3)
 
-def test_no_method_no_run(setup, tmp_path, monkeypatch):
-    """Every step measures to the method (ADR 0021): without the NRM 1 extraction the loop refuses to start."""
+def test_no_extraction_runs_on_the_cards(setup, tmp_path, monkeypatch):
+    """The rule cards ship in the plugin (ADR 0025): without the NRM 1 extraction the loop runs on the cards alone."""
     job, go = setup
     monkeypatch.setenv("BT_NRM_DIR", str(tmp_path / "nowhere"))
+    log, rec = go([{"role": "drafter"}, {"role": "reviewer", "reply": SHIP}])
+    assert (job / "review.v1.json").exists() and "no extraction" in log["method"]
+    assert sorted(p.name for p in (job / "method").iterdir()) == sorted((loop.METHOD_MAP.name, loop.METHOD_RULES.name))
+    assert "method" in rec[1]["files"]
+
+
+def test_no_cards_no_run(setup, tmp_path, monkeypatch):
+    """Every step measures to the method (ADR 0021, ADR 0025): without the rule cards the loop refuses to start."""
+    job, go = setup
+    monkeypatch.setattr(loop, "METHOD_RULES", tmp_path / "nowhere" / "nrm1-rules.v1.json")
     with pytest.raises(loop.LoopError, match="the method is missing"):
         go([{"role": "drafter"}])
     assert not (job / "review.v1.json").exists()
+
+
+def test_a_wrong_nrm_folder_is_an_error(tmp_path):
+    with pytest.raises(loop.LoopError, match="is not there"):
+        loop.find_method(tmp_path)
 
 
 BAD_SUM = "12.60 x 2.70 = 31.32, less openings 5.04 + 1.26 = 28.00"          # 12.60 x 2.70 is 34.02, not 31.32

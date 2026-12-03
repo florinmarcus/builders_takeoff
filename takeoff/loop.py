@@ -56,38 +56,55 @@ class LoopError(Exception):
     """The folder or arguments cannot be used. The message says why, in plain English."""
 
 
-# ---------------------------------------------------------------- the method (NRM 1 extraction, ADR 0021)
+# ---------------------------------------------------------------- the method (rule cards, ADR 0025; extraction optional)
 
-METHOD_FILES = ("nrm1-v2.md", "nrm1-v2-index.tsv")    # the checked extraction and its section index; never the PDF
-METHOD_DIR = "method"                                  # where drafter and reviewer find them, in their own folder
-METHOD_MAP = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "nrm1-map.v1.json"
-METHOD_NOTE = ("\n\nMeasurement method: NRM 1 (RICS), already extracted. Start with method/nrm1-map.v1.json: for each "
-               "of our 15 sections it gives the NRM element codes, the line range of their rules in method/nrm1-v2.md, "
-               "the unit and a short rule. The full index is method/nrm1-v2-index.tsv (start line, end line, PDF page, "
-               "level, heading; L5 rows are element codes). Never read or extract the PDF. Before each section, read "
-               "only its line ranges (Read with offset and limit). Measure to those rules: unit, what is included, "
-               "what is deducted. Give each line its nrm1_code, and say the rule in how measured in your own words "
-               "with the NRM section number. No rule found: ask a question, do not guess. Never copy NRM text: it is "
-               "RICS copyright. Level of detail: walk the skill's detail/items.v1.json, one line per item kind shown.")
+METHOD_FILES = ("nrm1-v2.md", "nrm1-v2-index.tsv")    # the private extraction and its index (optional); never the PDF
+METHOD_DIR = "method"                                  # where drafter and reviewer find the method, in their own folder
+SKILL_METHOD = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method"
+METHOD_MAP = SKILL_METHOD / "nrm1-map.v1.json"         # our map, in git (P71): section -> NRM codes and line ranges
+METHOD_RULES = SKILL_METHOD / "nrm1-rules.v1.json"     # our rule cards, in git (P98): the method in our own words
+METHOD_NOTE = ("\n\nMeasurement method: NRM 1 (RICS). The primary source is method/nrm1-rules.v1.json: one rule card "
+               "per NRM element code, in our own words (unit, what to measure and how, what is deducted, included, "
+               "excluded and where it goes instead, how to split). method/nrm1-map.v1.json gives each of our 15 "
+               "sections its codes. Before each section, read the cards for its codes and measure to them. Optional, "
+               "for a deeper check only if it is there: the full text method/nrm1-v2.md (read only a card's lines, "
+               "with offset and limit) and its index method/nrm1-v2-index.tsv. Never read or extract the PDF. Give "
+               "each line its nrm1_code, and say the rule in how measured in your own words with the NRM section "
+               "number. No card fits: ask a question, do not guess. Never copy NRM text: it is RICS copyright. "
+               "Level of detail: walk the skill's detail/items.v1.json, one line per item kind shown.")
 
 
-def find_method(given: str | Path | None = None) -> Path:
-    """The folder holding the NRM 1 extraction: --nrm, else BT_NRM_DIR, else resources/nrm in a parent folder.
-    No method, no run: every step measures to the method (ADR 0021)."""
-    cands = [Path(given)] if given else [Path(os.environ["BT_NRM_DIR"])] if os.environ.get("BT_NRM_DIR") else         [q / "resources" / "nrm" for q in Path(__file__).resolve().parents]
+def find_method(given: str | Path | None = None) -> Path | None:
+    """The folder holding the optional NRM 1 extraction: --nrm, else BT_NRM_DIR, else resources/nrm in a parent
+    folder; None when it is not on this machine (the rule cards are enough, ADR 0025). A folder given with --nrm
+    that lacks the files is an error."""
+    if given:
+        if all((Path(given) / f).is_file() for f in METHOD_FILES):
+            return Path(given)
+        raise LoopError(f"--nrm {given}: the NRM 1 extraction (" + ", ".join(METHOD_FILES) + ") is not there")
+    cands = [Path(os.environ["BT_NRM_DIR"])] if os.environ.get("BT_NRM_DIR") else \
+        [q / "resources" / "nrm" for q in Path(__file__).resolve().parents]
     for c in cands:
         if all((c / f).is_file() for f in METHOD_FILES):
             return c
-    raise LoopError("the method is missing: the NRM 1 extraction (" + ", ".join(METHOD_FILES) + ") was not found; "
-                    "give --nrm DIR or set BT_NRM_DIR")
+    return None
 
 
-def put_method(src: Path, folder: Path) -> None:
+def check_cards() -> None:
+    """No cards, no run: every step measures to the method (ADR 0021, ADR 0025)."""
+    missing = [p.name for p in (METHOD_RULES, METHOD_MAP) if not p.is_file()]
+    if missing:
+        raise LoopError("the method is missing: the rule cards (" + ", ".join(missing) + ") are not in the plugin")
+
+
+def put_method(src: Path | None, folder: Path) -> None:
+    """Copy our cards and map (always) and the extraction (when there is one) into folder/method."""
+    check_cards()
     (folder / METHOD_DIR).mkdir(exist_ok=True)
-    for f in METHOD_FILES:
+    for p in (METHOD_RULES, METHOD_MAP):
+        shutil.copy2(p, folder / METHOD_DIR / p.name)
+    for f in METHOD_FILES if src else ():
         shutil.copy2(src / f, folder / METHOD_DIR / f)
-    if METHOD_MAP.is_file():                           # our map, in git (P71): section -> NRM codes and line ranges
-        shutil.copy2(METHOD_MAP, folder / METHOD_DIR / METHOD_MAP.name)
 
 
 # ---------------------------------------------------------------- calling claude
@@ -468,7 +485,7 @@ def review(job: Path, claude: list[str], budget: float, model: str | None, timeo
     with tempfile.TemporaryDirectory(prefix="bt-reviewer-") as tmp:
         for p in sorted(job.glob("*.pdf")) + [job / "review.v1.json"]:
             shutil.copy2(p, Path(tmp) / p.name)
-        put_method(method or find_method(), Path(tmp))
+        put_method(method if method is not None else find_method(), Path(tmp))
         res = call(reviewer_command(claude, budget, model, reviewer_prompt()), Path(tmp), timeout)
     verdict = parse_reviewer(res["text"], rnd) if res["ok"] else \
         {"verdict": "fix_first", "findings": [], "note": f"the reviewer failed ({res['why']}); counted as fix first"}
@@ -498,6 +515,7 @@ def run(job: Path, single: bool = False, budget_usd: float = 3.0, max_rounds: in
         job_id: str | None = None, nrm: str | Path | None = None) -> dict:
     """Run the loop on one job folder; write the draft and loop.log.json there; return the log."""
     job = Path(job)
+    check_cards()
     method = find_method(nrm)
     if not job.is_dir():
         raise LoopError(f"{job}: not a folder")
@@ -516,7 +534,7 @@ def run(job: Path, single: bool = False, budget_usd: float = 3.0, max_rounds: in
     log = {"schema": LOG_SCHEMA, "started": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
            "single_pass": single, "max_rounds": max_rounds, "budget_usd": budget_usd,
            "reviewer_rubric": None if single else REVIEWER_RUBRIC, "fixer_prompt": None if single else FIXER_PROMPT,
-           "model_asked": model or "default", "method": "NRM 1 extraction v2 (" + ", ".join(METHOD_FILES) + ")", "rounds": 0, "verdict": "fix_first", "stopped": "", "ok": False,
+           "model_asked": model or "default", "method": "NRM 1 rule cards (" + METHOD_RULES.name + ")" + (" and extraction v2" if method else ", no extraction"), "rounds": 0, "verdict": "fix_first", "stopped": "", "ok": False,
            "cost_usd": 0.0, "seconds": 0.0, "source_share_first": None, "source_share_last": None,
            "sums_share_first": None, "sums_share_last": None, "sums_restored": [], "sums_questions": [],
            "questions_added": [], "restored_round": None, "round_log": []}
@@ -624,7 +642,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--timeout", type=float, default=1700, help="seconds for the whole loop (default 1700)")
     ap.add_argument("--model", help="the model for drafter and reviewer (default: Claude Code's)")
     ap.add_argument("--claude", help="the claude command (default: claude on the PATH; a .py runs with Python)")
-    ap.add_argument("--nrm", help="folder with the NRM 1 extraction (default: BT_NRM_DIR, else resources/nrm above)")
+    ap.add_argument("--nrm", help="folder with the optional NRM 1 extraction (default: BT_NRM_DIR, else resources/nrm above; "
+                    "without it the rule cards alone are used)")
     ap.add_argument("--job-id", help="the job id in the drafter's prompt (default: the folder name)")
     a = ap.parse_args(argv)
     try:

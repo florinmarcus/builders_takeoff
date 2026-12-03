@@ -98,14 +98,14 @@
     },
     {
      "code": "8.6.2",
-     "name": "soakaways and other drainage items",
+     "name": "pumping stations, tanks and treatment plants",
      "lines": [
       5471,
       5486
      ],
      "page": 348,
      "unit": "nr",
-     "rule": "Soakaways, tanks and the like by nr."
+     "rule": "Pumping stations, storage tanks and treatment plants by nr; SuDS by area drained. Soakaways and septic tanks go in 8.6.1."
     }
    ],
    "note": ""
