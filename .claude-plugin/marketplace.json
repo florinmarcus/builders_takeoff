@@ -1,0 +1,13 @@
+{
+  "name": "takeoff",
+  "owner": { "name": "Builders" },
+  "metadata": { "description": "The builders-takeoff plugin, installed from this repo folder." },
+  "plugins": [
+    {
+      "name": "builders-takeoff",
+      "source": "./plugin",
+      "version": "0.1.0",
+      "description": "Draft quantity take-offs from drawings: find the documents, measure to NRM 1, independent review, review.xlsx."
+    }
+  ]
+}

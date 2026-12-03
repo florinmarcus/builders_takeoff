@@ -5,22 +5,28 @@ specification, measures on its own, and writes a review file that the core check
 
 ```mermaid
 flowchart LR
-    dr[("job folder<br/>drawings + specifications (PDF)")] --> l["1. list drawings D1.. and<br/>specifications S1..<br/>file, sha256, pages"]
-    l --> rs["2. read the specifications<br/>short list per section<br/>(specs.md)"]
-    rs --> sc["3. check each scale<br/>checked / not checked /<br/>no scale / do not scale"]
-    sc --> op["4. compare every opening<br/>plan vs elevation table"]
-    op --> nrm["5. read the method per section<br/>method/nrm1-map.v1.json -> codes<br/>method/nrm1-rules.v1.json -> card<br/>(nrm1-v2.md optional)"]
-    nrm --> det["5. walk the checklist<br/>detail/items.v1.json<br/>one line per kind shown"]
-    det --> m["5-6. measure in the<br/>15 fixed sections<br/>quantity from drawings,<br/>description from the spec (spec_ref)<br/>source + basis + nrm1_code"]
+    dr[("opened folder, a sub-folder,<br/>another folder or attached files<br/>(PDF)")] --> fd["1. find the documents<br/>sort by title block: drawings,<br/>specs, other (skipped)<br/>flag old revisions, duplicates<br/>(find-documents.md)"]
+    fd --> ok1{"builder:<br/>is that everything?"}
+    ok1 -- corrections --> fd
+    ok1 -- yes --> l["2. list drawings D1.. and<br/>specifications S1..<br/>file, sha256, pages"]
+    l --> rs["3. read the specifications<br/>short list per section<br/>(specs.md)"]
+    rs --> sc["4. check each scale<br/>checked / not checked /<br/>no scale / do not scale"]
+    sc --> op["5. compare every opening<br/>plan vs elevation table"]
+    op --> nrm["6. read the method per section<br/>method/nrm1-map.v1.json -> codes<br/>method/nrm1-rules.v1.json -> card<br/>(nrm1-v2.md optional)"]
+    nrm --> det["6. walk the checklist<br/>detail/items.v1.json<br/>one line per kind shown"]
+    det --> m["6-7. measure in the<br/>15 fixed sections<br/>quantity from drawings,<br/>description from the spec (spec_ref)<br/>source + basis + nrm1_code"]
     rs -. "spec and drawings disagree,<br/>or spec silent" .-> q
     det -. "likely but not shown" .-> q
     nrm -. "no card fits" .-> q
-    m --> q["7. every gap<br/>becomes a question"]
-    q --> c["8. confidence<br/>4 dimensions per section"]
+    m --> q["8. every gap<br/>becomes a question"]
+    q --> c["9. confidence<br/>4 dimensions per section"]
     c --> j[("review.v1.json")]
-    j --> chk{"10. core check<br/>run_check.py"}
+    j --> chk{"11. core check<br/>run_check.py"}
     chk -- problems --> m
-    chk -- ok --> v["11. --views"]
+    chk -- ok --> rv["12. takeoff-reviewer agent<br/>file paths only, read only<br/>(review-loop.md, ADR 0026)"]
+    rv -- "fix_first, round 1 or 2:<br/>fix from the drawings" --> m
+    rv -- "ship, or round 3:<br/>open findings = questions" --> v["13. --views"]
+    rv --> lg[("loop.log.json")]
     v --> xl[("review.xlsx<br/>estimator's file, tabs")]
     v --> md[("review.md")]
     v --> csv[("review.csv<br/>rate blank")]
@@ -32,6 +38,7 @@ flowchart LR
 flowchart TB
     subgraph firm["Firm's environment"]
         app["Claude app<br/>(firm's plan)"] --> sk["draft-takeoff skill<br/>(instructions only)"]
+        sk -- "file paths only" --> ag["takeoff-reviewer agent<br/>(plugin subagent, read only)"]
         sk --> kit["in the skill's own folder:<br/>run_check.py + copy of takeoff/ + example<br/>(standard library)"]
         app --> st[("firm's storage<br/>drawings, review files")]
     end
@@ -71,6 +78,13 @@ flowchart TB
   still comes only from the drawings; its description takes the specification from the spec, cited in `spec_ref`
   (spec, page, clause or note). Spec and drawings disagree, or the spec is silent where one is needed: a question.
   Detail in the skill's `specs.md`, so `SKILL.md` stays under its size test.
+- P100 (ADR 0026): the plugin is the product and the demo. Step 1 finds the documents (`find-documents.md`): the
+  opened folder first, then asks; never the whole disk. PDFs are sorted by title block and content into drawings,
+  specifications and other papers (skipped); old revisions and duplicates are flagged; missing kinds are questions.
+  The builder says yes to the list before any measuring. Outputs go in the folder Claude was opened in. After the
+  check passes, step 12 (`review-loop.md`) calls the plugin's `takeoff-reviewer` agent with file paths only, up to
+  3 rounds, fixing by the fixer v3 rules; open findings become questions; rounds go to `loop.log.json` (log schema
+  v1, `"route": "plugin"`). `takeoff/loop.py` stays the headless route for evals. Gaps: P100 to P103.
 - `run_check.py FOLDER --views` writes `review.xlsx` (one tab per section, ADR 0023), `review.md` and `review.csv`
   only when the check passes.
 
