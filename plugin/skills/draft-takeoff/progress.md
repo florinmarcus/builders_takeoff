@@ -2,7 +2,8 @@
 
 When the job folder holds `progress.json` with `{"url": "<artifact url>"}`, you must post progress: the builder is
 watching the page. `ArtifactData` is often a deferred tool: load it first with ToolSearch
-`select:ArtifactData`. Only if it cannot be loaded, skip this file. If a write fails, carry on with the take-off.
+`select:ArtifactData`. Then show the page beside the chat with the `Artifact` tool, `action` "open" and the
+url, so the builder sees it without opening anything. Only if ArtifactData cannot be loaded, skip this file. If a write fails, carry on with the take-off.
 
 Write one document, `collection` "live", `doc_id` "run": first `get` it for its `version`, then `set` it fresh
 for this run, then `update` it; pin every write with `if_version` from the last result. Fields:
