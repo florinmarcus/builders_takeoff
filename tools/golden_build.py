@@ -22,6 +22,7 @@ import csv
 import getpass
 import hashlib
 import json
+import re
 import shutil
 import sqlite3
 import ssl
@@ -36,6 +37,8 @@ ROLES = ("reference", "input", "markup")
 TAKEOFF_EXT = (".xlsx", ".csv")
 VERSION = "golden.v1"
 BLOCK = 4 * 1024 * 1024
+UNSAFE = re.compile("[" + re.escape('<>:"/\\|?*') + "".join(map(chr, range(32))) + "]")  # not allowed in Windows names
+RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
 
 
 class BuildError(Exception):
@@ -82,13 +85,19 @@ def load_plan(db: str | Path, manifest: str | Path, case: str | None = None) -> 
     return plan
 
 
+def safe_name(name: str) -> str:
+    """A file name every laptop can hold: Windows refuses : ? * and the rest, trailing dots and spaces, and CON."""
+    name = UNSAFE.sub("_", name).rstrip(" .") or "_"
+    return "_" + name if name.split(".")[0].upper() in RESERVED else name
+
+
 def place(files: list[dict]) -> list[dict]:
     """Where each file goes inside its F-nnn folder. Same name and same hash: kept once. Same name, other content:
     numbered. Non-PDF input (CAD) is listed but not copied (ADR 0019 decision 5)."""
     used: dict[str, str | None] = {}
     out = []
     for f in files:
-        name = f["path"].rsplit("/", 1)[-1]
+        name = safe_name(f["path"].rsplit("/", 1)[-1])
         ext = Path(name).suffix.lower()
         if f["role"] == "reference":
             dest = f"takeoff{ext}" if ext in TAKEOFF_EXT else f"answer/{name}"
