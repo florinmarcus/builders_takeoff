@@ -310,6 +310,42 @@ def test_classification_rules(mapped):
     assert _cls(mapped, "/Admin/notes.txt")[1] == "other"
 
 
+
+@pytest.mark.parametrize("name, expected", [
+    # P48: rules added after a sample check on a real Dropbox. Every name here is made up.
+    ("IMG 2041.jfif", "photo"),
+    ("site walk.avi", "photo"),
+    ("plan.pdf.~qsbak", "junk"),
+    ("._Kitchen drawings", "junk"),
+    ("~$Quote final.docx", "junk"),
+    (".DS_Store", "junk"),
+    ("Invoice 1001 paid.pdf", "invoice"),
+    ("Payment Notice 3.pdf", "payment"),
+    ("Interim Valuation No.2.pdf", "payment"),
+    ("Evaluation of options.pdf", "other"),
+    ("VAR.12 - Floor finishes.pdf", "variation"),
+    ("JCT MWD Schedule B.docx", "contract"),
+    ("MS Drylining.pdf", "rams"),
+    ("RA Windows.pdf", "rams"),
+    ("Programme of works.mpp", "programme"),
+    ("Door Schedule.pdf", "schedule"),
+    ("Site Inspection 230505.pdf", "report"),
+    ("Gas safety certificate flat 2.pdf", "certificate"),
+    ("Part F Test Sheet.pdf", "certificate"),
+    ("Boiler installation manual.pdf", "spec"),
+    ("Doc issue sheet Rev 02.pdf", "drawing_register"),
+    ("FRONT AND SIDE ELEV.pdf", "drawing"),
+    ("Existing GF.pdf", "drawing"),
+    ("Design and Access Statement.pdf", "other"),
+    ("drawings set 2.zip", "archive"),
+    ("Quotation final.docx", "quote"),
+    ("Take-off v2.xlsx", "takeoff"),
+])
+def test_added_type_rules(name, expected):
+    ext = Path(name).suffix.lower()
+    got = dm.classify_one(f"/Jobs/J-101/{name}", name, ext, "", dm.DEFAULT_RULES, dm.compile_rules(dm.DEFAULT_RULES))
+    assert got[1] == expected
+
 def test_rules_file_is_editable(mapped, tmp_path):
     rules = tmp_path / "rules.json"
     assert dm.main(["rules", str(rules)]) == 0
