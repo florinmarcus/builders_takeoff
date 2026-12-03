@@ -28,6 +28,8 @@ flowchart TB
 - **After round 3:** the draft is the last one that passed the checks (a broken last fix is rolled back). Each
   unresolved finding becomes an open question on its line (or its section), saying it came from the reviewer and
   where the evidence is. It never ships quietly and never loops forever.
+- **No connectors, no web:** both `claude -p` calls run with `--strict-mcp-config` (no MCP servers, so a laptop's
+  Gmail or Drive connectors are not loaded) and `WebFetch,WebSearch` disallowed. The job folder holds firm drawings.
 - **`--single-pass`:** one drafter run and the checks, no reviewer, so the evals can compare one pass with the loop.
 - **`loop.log.json`** beside v1: per round the drafter's and reviewer's time, model and exit code, the check problems,
   the source-check counts, the reviewer's verdict and findings, the line changes (was, now), the drafter's fixes,

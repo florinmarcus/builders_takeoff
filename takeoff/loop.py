@@ -42,6 +42,7 @@ LOG = "loop.log.json"
 FIXES = "loop.fixes.json"
 VERDICTS = ("ship", "fix_first")
 FIELDS = ("description", "quantity", "unit", "how_measured", "basis", "drawing", "page")
+NO_WEB = "WebFetch,WebSearch"
 QUANTITY_BASES = {"dimensioned", "scaled", "counted"}         # bases that need a drawing, page and source
 
 
@@ -99,11 +100,15 @@ class Claude:
             args += ["--model", self.model]
         if budget_usd is not None:
             args += ["--max-budget-usd", f"{max(budget_usd, 0.01):.2f}"]
+        # No MCP servers (a laptop may have Gmail or Drive connectors) and no web: the job folder holds firm
+        # drawings, and nothing from it may leave through a connector or a fetch.
+        args += ["--strict-mcp-config"]
         if role == "drafter":
             args += ["--plugin-dir", str(PLUGIN), "--add-dir", str(PLUGIN), "--permission-mode", "acceptEdits",
-                     "--allowedTools", "Read,Write,Edit,Glob,Grep,Bash(python *),Bash(python3 *)"]
+                     "--allowedTools", "Read,Write,Edit,Glob,Grep,Bash(python *),Bash(python3 *)",
+                     "--disallowedTools", NO_WEB]
         else:                                                         # the reviewer only reads
-            args += ["--allowedTools", "Read,Glob,Grep", "--disallowedTools", "Write,Edit,Bash"]
+            args += ["--allowedTools", "Read,Glob,Grep", "--disallowedTools", f"Write,Edit,Bash,{NO_WEB}"]
         start = time.monotonic()
         try:
             out = subprocess.run(args, cwd=job_dir, capture_output=True, text=True, timeout=self.timeout)

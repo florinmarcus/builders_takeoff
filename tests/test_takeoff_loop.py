@@ -242,6 +242,20 @@ def test_reviewer_can_only_read(fake):
     assert "loop.fixes" not in prompt                                # no drafter reasoning goes to the reviewer
 
 
+def test_no_mcp_servers_and_no_web_for_either_call(fake):
+    """The job folder holds firm drawings: no connector (Gmail, Drive) and no web fetch may be reachable."""
+    _, calls, _ = fake(["example"], [SHIP])
+    for c in calls:
+        args = c["args"]
+        assert "--strict-mcp-config" in args and "--mcp-config" not in args
+        blocked = args[args.index("--disallowedTools") + 1].split(",")
+        assert {"WebFetch", "WebSearch"} <= set(blocked), c["role"]
+        allowed = args[args.index("--allowedTools") + 1]
+        assert "Web" not in allowed and "mcp__" not in allowed
+    reviewer = calls[1]["args"]
+    assert set(reviewer[reviewer.index("--disallowedTools") + 1].split(",")) >= {"Write", "Edit", "Bash"}
+
+
 def test_stub_source_check_never_claims_found():
     out = loop._stub_source_check(json.loads(EXAMPLE.read_text()), ROOT)
     assert out["found"] == 0 and out["share"] is None
