@@ -54,52 +54,52 @@ def tile_grid(w_px: int, h_px: int, tile: int = TILE_PX, overlap: int = OVERLAP_
     return out
 
 
+def lines_of(page) -> int:
+    """Straight vector line segments on a page (a drawing sheet has thousands)."""
+    return sum(1 for d in page.get_drawings() for it in d["items"] if it[0] == "l")
+
+
 def list_pages(job: Path) -> list[dict]:
     """Every page of every PDF in the job folder (not in sub-folders), in name order."""
-    import pdfplumber
-    import pypdfium2 as pdfium
+    import pymupdf
     out = []
     for pdf in sorted(job.glob("*.pdf"), key=lambda p: p.name.lower()):
         digest = sha256(pdf)
         try:
-            doc = pdfium.PdfDocument(str(pdf))
+            doc = pymupdf.open(str(pdf))
         except Exception as e:                       # a broken PDF is listed, not skipped
             out.append({"ref": f"P{len(out) + 1:03d}", "file": pdf.name, "page": None, "sha256": digest,
                         "error": f"cannot open: {type(e).__name__}"})
             continue
-        with pdfplumber.open(str(pdf)) as plumb:
-            for i in range(len(doc)):
-                w, h = doc[i].get_size()
-                text = doc[i].get_textpage().get_text_range()
-                lines = len(plumb.pages[i].lines) if i < len(plumb.pages) else 0
-                w_mm, h_mm = round(w * MM_PER_PT), round(h * MM_PER_PT)
-                out.append({"ref": f"P{len(out) + 1:03d}", "file": pdf.name, "page": i + 1, "sha256": digest,
-                            "w_mm": w_mm, "h_mm": h_mm, "text_chars": len(text.strip()), "vector_lines": lines,
-                            "drawing": is_drawing(w_mm, h_mm, lines)})
+        for i, pg in enumerate(doc):
+            w_mm, h_mm = round(pg.rect.width * MM_PER_PT), round(pg.rect.height * MM_PER_PT)
+            lines = lines_of(pg)
+            out.append({"ref": f"P{len(out) + 1:03d}", "file": pdf.name, "page": i + 1, "sha256": digest,
+                        "w_mm": w_mm, "h_mm": h_mm, "text_chars": len(pg.get_text().strip()),
+                        "vector_lines": lines, "drawing": is_drawing(w_mm, h_mm, lines)})
         doc.close()
     return out
 
 
 def words_of(pdf: Path, page: int) -> list[dict]:
-    """The text layer of one page: words with boxes in mm from the top left, and whether upright."""
-    import pdfplumber
-    with pdfplumber.open(str(pdf)) as plumb:
-        p = plumb.pages[page - 1]
-        ws = p.extract_words(keep_blank_chars=False, extra_attrs=["upright", "size"], return_chars=True)
-    return [{"text": word_text(w), "x0": round(w["x0"] * MM_PER_PT, 1), "y0": round(w["top"] * MM_PER_PT, 1),
-             "x1": round(w["x1"] * MM_PER_PT, 1), "y1": round(w["bottom"] * MM_PER_PT, 1),
-             "upright": bool(w["upright"]), "size_pt": round(w["size"], 1)} for w in ws]
-
-
-def word_text(w: dict) -> str:
-    """A word as it reads. pdfplumber orders the characters of rotated text one way for the whole page, but
-    drawings rotate text both ways: text turned to read bottom-to-top (matrix b > 0) is ordered by falling top,
-    text turned to read top-to-bottom (b < 0) by rising top."""
-    chars = w.get("chars") or []
-    if w.get("upright", True) or not chars:
-        return w["text"]
-    b = chars[0].get("matrix", (1, 0, 0, 1))[1]
-    return "".join(c["text"] for c in sorted(chars, key=lambda c: -c["top"] if b > 0 else c["top"]))
+    """The text layer of one page: words with boxes in mm from the top left, whether upright, and font size.
+    MuPDF reads each line along its own direction, so text turned either way comes out in reading order."""
+    import pymupdf
+    with pymupdf.open(str(pdf)) as doc:
+        pg = doc[page - 1]
+        line_info = {}
+        for b in pg.get_text("dict")["blocks"]:
+            for li, ln in enumerate(b.get("lines", [])):
+                size = ln["spans"][0]["size"] if ln.get("spans") else 0
+                line_info[(b["number"], li)] = (abs(ln["dir"][1]) < 0.5, size)
+        ws = pg.get_text("words")
+    out = []
+    for x0, y0, x1, y1, text, bno, lno, _ in ws:
+        upright, size = line_info.get((bno, lno), (True, 0))
+        out.append({"text": text, "x0": round(x0 * MM_PER_PT, 1), "y0": round(y0 * MM_PER_PT, 1),
+                    "x1": round(x1 * MM_PER_PT, 1), "y1": round(y1 * MM_PER_PT, 1),
+                    "upright": upright, "size_pt": round(size, 1)})
+    return out
 
 
 def refresh_words(out: Path, job: Path) -> int:
@@ -116,24 +116,24 @@ def refresh_words(out: Path, job: Path) -> int:
 
 def render(pdf: Path, page: int, folder: Path) -> dict:
     """Overview and tiles for one page. {'overview': name, 'tiles': [{name, row, col, x_mm, y_mm, w_mm, h_mm}]}"""
-    import pypdfium2 as pdfium
+    import pymupdf
     folder.mkdir(parents=True, exist_ok=True)
-    doc = pdfium.PdfDocument(str(pdf))
-    pg = doc[page - 1]
-    w_pt, h_pt = pg.get_size()
-    ov_scale = OVERVIEW_PX / max(w_pt, h_pt)
-    pg.render(scale=ov_scale).to_pil().save(folder / "overview.png")
-    scale = TILE_DPI / 72
-    img = pg.render(scale=scale).to_pil()
-    tiles = []
-    for r, c, x0, y0 in tile_grid(img.width, img.height):
-        name = f"t_r{r}c{c}.png"
-        crop = img.crop((x0, y0, min(x0 + TILE_PX, img.width), min(y0 + TILE_PX, img.height)))
-        crop.save(folder / name)
+    with pymupdf.open(str(pdf)) as doc:
+        pg = doc[page - 1]
+        w_pt, h_pt = pg.rect.width, pg.rect.height
+        ov = OVERVIEW_PX / max(w_pt, h_pt)
+        pg.get_pixmap(matrix=pymupdf.Matrix(ov, ov)).save(str(folder / "overview.png"))
+        full = pg.get_pixmap(dpi=TILE_DPI)
+        w_px, h_px = full.width, full.height
+        tiles = []
         px_mm = 25.4 / TILE_DPI
-        tiles.append({"name": name, "row": r, "col": c, "x_mm": round(x0 * px_mm, 1), "y_mm": round(y0 * px_mm, 1),
-                      "w_mm": round(crop.width * px_mm, 1), "h_mm": round(crop.height * px_mm, 1)})
-    doc.close()
+        for r, c, x0, y0 in tile_grid(w_px, h_px):
+            name = f"t_r{r}c{c}.png"
+            x1, y1 = min(x0 + TILE_PX, w_px), min(y0 + TILE_PX, h_px)
+            clip = pymupdf.Rect(x0 * 72 / TILE_DPI, y0 * 72 / TILE_DPI, x1 * 72 / TILE_DPI, y1 * 72 / TILE_DPI)
+            pg.get_pixmap(dpi=TILE_DPI, clip=clip).save(str(folder / name))
+            tiles.append({"name": name, "row": r, "col": c, "x_mm": round(x0 * px_mm, 1), "y_mm": round(y0 * px_mm, 1),
+                          "w_mm": round((x1 - x0) * px_mm, 1), "h_mm": round((y1 - y0) * px_mm, 1)})
     return {"overview": "overview.png", "tile_dpi": TILE_DPI, "tiles": tiles}
 
 

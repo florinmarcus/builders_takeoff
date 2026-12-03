@@ -25,11 +25,10 @@ KINDS = {"plan", "elevation", "section", "detail", "schedule", "notes", "site", 
 
 
 def page_text(job: Path, page: dict) -> str:
-    import pypdfium2 as pdfium
+    import pymupdf
     try:
-        doc = pdfium.PdfDocument(str(job / page["file"]))
-        t = doc[page["page"] - 1].get_textpage().get_text_range()
-        doc.close()
+        with pymupdf.open(str(job / page["file"])) as doc:
+            t = doc[page["page"] - 1].get_text()
     except Exception:
         return ""
     return " ".join(t.split())[:SNIPPET]

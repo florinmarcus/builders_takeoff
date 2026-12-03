@@ -3,8 +3,7 @@ import json
 
 import pytest
 
-pytest.importorskip("pypdfium2")
-pytest.importorskip("pdfplumber")
+pytest.importorskip("pymupdf")
 
 from extract import pages as P  # noqa: E402
 
@@ -18,8 +17,9 @@ def make_pdf(path, sheets):
     for w_mm, h_mm, texts, n_lines in sheets:
         w, h = w_mm * PT_PER_MM, h_mm * PT_PER_MM
         ops = []
-        for x, y, t in texts:
-            ops.append(f"BT /F1 10 Tf {x * PT_PER_MM:.1f} {h - y * PT_PER_MM:.1f} Td ({t}) Tj ET")
+        for x, y, t, *rot in texts:                  # rot 90: reads bottom to top; -90: top to bottom
+            a, b = {(): (1, 0), (90,): (0, 1), (-90,): (0, -1)}[tuple(rot)]
+            ops.append(f"BT /F1 10 Tf {a} {b} {-b} {a} {x * PT_PER_MM:.1f} {h - y * PT_PER_MM:.1f} Tm ({t}) Tj ET")
         for i in range(n_lines):
             ops.append(f"{10 + i % 50} {10 + i // 50} m {60 + i % 50} {10 + i // 50} l S")
         stream = "\n".join(ops).encode()
@@ -92,10 +92,10 @@ def test_build_renders_drawing_pages_only(job, tmp_path):
     assert not (out / "pages" / "P001").exists()
 
 
-def test_rotated_words_read_the_right_way_both_ways():
-    from extract.pages import word_text
-    up = [{"text": c, "top": 10 - i, "matrix": (0, 1, -1, 0, 0, 0)} for i, c in enumerate("1440")]   # bottom to top
-    down = [{"text": c, "top": i, "matrix": (0, -1, 1, 0, 0, 0)} for i, c in enumerate("2483")]      # top to bottom
-    assert word_text({"text": "0441", "upright": False, "chars": list(reversed(up))}) == "1440"
-    assert word_text({"text": "x", "upright": False, "chars": down}) == "2483"
-    assert word_text({"text": "W-09", "upright": True, "chars": []}) == "W-09"
+
+
+def test_rotated_words_read_the_right_way_both_ways(tmp_path):
+    """Text turned to read bottom-to-top and top-to-bottom (common on drawings) comes out in reading order."""
+    make_pdf(tmp_path / "rot.pdf", [(420, 297, [(50, 200, "1440", 90), (150, 50, "2483", -90), (250, 50, "W-09")], 0)])
+    ws = {w["text"]: w["upright"] for w in P.words_of(tmp_path / "rot.pdf", 1)}
+    assert ws == {"1440": False, "2483": False, "W-09": True}
