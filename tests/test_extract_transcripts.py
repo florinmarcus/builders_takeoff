@@ -180,3 +180,8 @@ def test_spec_sizes_must_be_in_its_text_and_v2_still_validates():
     assert V.check_transcript(v2, PAGE) == []
     gf, _ = RC.from_transcript(FACTS)
     assert gf["400"] == 1                                    # "47x175" is one word, as in the text layer
+
+
+def test_spec_size_may_be_printed_in_metres():
+    assert V.printed(1800, "1.8m high fence") and V.printed(1000, "min 1m deep") and V.printed(175, "47x175")
+    assert not V.printed(1800, "18mm ply") and not V.printed(200, "2000 long")

@@ -53,6 +53,16 @@ def facts(body: str) -> dict | None:
     return obj if isinstance(obj, dict) else None
 
 
+def printed(mm: float, text: str) -> bool:
+    """Is this size in the note, as millimetres ("175") or as metres ("1.8m", "1m")?"""
+    text = text.replace(",", "")
+    if not float(mm).is_integer():
+        return True                                   # 12.5 and the like: left to the reader
+    if re.search(rf"(?<![\d.]){int(mm)}(?![\d])", text):
+        return True
+    return bool(re.search(rf"(?<![\d.]){mm / 1000:g}\s*m(?!m)", text))
+
+
 def check_transcript(text: str, page: dict) -> list[str]:
     meta, body = split(text)
     probs = []
@@ -94,7 +104,7 @@ def check_transcript(text: str, page: dict) -> list[str]:
         sizes = sp.get("sizes_mm") or []
         if not sp.get("text") or not isinstance(sizes, list) or not all(isinstance(v, (int, float)) for v in sizes):
             probs.append(f"spec {sp.get('id')}: needs its printed text and sizes_mm as numbers")
-        elif any(str(int(v)) not in str(sp["text"]).replace(",", "") for v in sizes if float(v).is_integer()):
+        elif not all(printed(v, str(sp["text"])) for v in sizes):
             probs.append(f"spec {sp.get('id')}: a size in sizes_mm is not in its printed text")
     for c in f.get("chains") or []:
         if not isinstance(c, dict):
