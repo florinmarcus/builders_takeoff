@@ -146,10 +146,8 @@ def check_sum(how: str, quantity: float) -> bool | None:
 
 # ---------------------------------------------------------------- one job
 
-def score_job(review: dict, firm: list[dict], matched: dict, sources: dict | None = None) -> dict:
-    """The scores for one job. review: our review.v1.json; firm: imported lines; matched: from match()."""
-    problems = validate(review)
-    ours = our_lines(review) if not problems else []
+def score_lines(ours: list[dict], firm: list[dict], matched: dict) -> dict:
+    """The line scores: coverage, quantity within tolerance, missed, added. For any contestant's lines."""
     by_t = {t["ref"]: t for t in firm}
     by_o = {o["ref"]: o for o in ours}
     within = {u: [0, 0] for u in TOLERANCE}
@@ -159,50 +157,79 @@ def score_job(review: dict, firm: list[dict], matched: dict, sources: dict | Non
         ok = abs(o["quantity"] - t["quantity"]) <= tol * abs(t["quantity"]) + 1e-9
         within[t["unit"]][0] += ok
         within[t["unit"]][1] += 1
-    k_within = sum(v[0] for v in within.values())
     n_pairs = len(matched["pairs"])
+    return {
+        "lines": {"ours": len(ours), "firm": len(firm)},
+        "coverage": share(n_pairs, len(firm)),
+        "quantity_within_tolerance": share(sum(v[0] for v in within.values()), n_pairs),
+        "quantity_within_tolerance_by_unit": {u: share(*v) for u, v in within.items() if v[1]},
+        "missed": share(len(matched["missed"]), len(firm)),
+        "added": share(len(matched["added"]), len(ours)),
+    }
 
+
+def score_job(review: dict, firm: list[dict], matched: dict, sources: dict | None = None) -> dict:
+    """The scores for one job. review: a review.v1.json; firm: imported lines; matched: from match()."""
+    problems = validate(review)
+    ours = our_lines(review) if not problems else []
     lines = [ln for s in review.get("sections", []) for ln in s.get("lines", [])] if not problems else []
     dns = {d["id"] for d in review["header"]["drawings"]
            if d["scale_check"]["status"] in ("do_not_scale", "no_scale")} if not problems else set()
     guessed = sum(ln["source"]["basis"] == "assumed" for ln in lines)
     scaled_dns = sum(ln["source"]["basis"] == "scaled" and ln["source"].get("drawing") in dns for ln in lines)
     sums = [check_sum(ln["source"]["how_measured"], ln["quantity"]) for ln in lines]
-    out = {
-        "schema_valid": not problems,
-        "schema_problems": len(problems),
-        "lines": {"ours": len(ours), "firm": len(firm)},
-        "coverage": share(n_pairs, len(firm)),
-        "quantity_within_tolerance": share(k_within, n_pairs),
-        "quantity_within_tolerance_by_unit": {u: share(*v) for u, v in within.items() if v[1]},
-        "missed": share(len(matched["missed"]), len(firm)),
-        "added": share(len(matched["added"]), len(ours)),
-        "asked_vs_guessed": {"questions": len(review.get("questions", [])) if not problems else 0,
-                             "guessed_lines": guessed, "scaled_from_do_not_scale": scaled_dns,
-                             "lines": len(lines)},
-        "arithmetic": share(sum(s is True for s in sums), sum(s is not None for s in sums)),
-    }
+    out = {"schema_valid": not problems, "schema_problems": len(problems), **score_lines(ours, firm, matched),
+           "asked_vs_guessed": {"questions": len(review.get("questions", [])) if not problems else 0,
+                                "guessed_lines": guessed, "scaled_from_do_not_scale": scaled_dns,
+                                "lines": len(lines)},
+           "arithmetic": share(sum(s is True for s in sums), sum(s is not None for s in sums))}
     if sources is not None:
-        out["source_confirmed"] = {"value": sources["share_found"], "k": sources["counts"]["found"],
-                                   "n": sources["n"], "no_text": sources["counts"]["no text"],
-                                   "no_figure": sources["counts"]["no figure"]}
+        out["source_confirmed"] = {"value": sources["share"], "k": sources["found"],
+                                   "n": sources["found"] + sources["not_found"], "no_text": sources["no_text"],
+                                   "no_figure": sources["no_figure"]}
     return out
 
 
 def total(jobs: dict[str, dict]) -> dict:
-    """Scores over all scored jobs: the k and n of each share added up (pooled), never an average of shares."""
+    """Scores over all scored jobs: the k and n of each share added up (pooled), never an average of shares.
+    A lines-only result (an external take-off from a spreadsheet) adds to the line scores only."""
     scored = [j for j in jobs.values() if "coverage" in j]
-    add = lambda key: share(sum(j[key]["k"] for j in scored), sum(j[key]["n"] for j in scored))
-    out = {"jobs": len(jobs), "jobs_scored": len(scored),
-           "jobs_failed": sum(1 for j in jobs.values() if "coverage" not in j),
-           "schema_valid": share(sum(j["schema_valid"] for j in scored), len(scored))}
-    for key in ("coverage", "quantity_within_tolerance", "missed", "added", "arithmetic"):
-        out[key] = add(key)
-    with_src = [j for j in scored if "source_confirmed" in j]
+    full = [j for j in scored if "schema_valid" in j]
+    add = lambda key, js: share(sum(j[key]["k"] for j in js), sum(j[key]["n"] for j in js))
+    out = {"jobs": len(jobs), "jobs_scored": len(scored), "jobs_failed": len(jobs) - len(scored),
+           "schema_valid": share(sum(j["schema_valid"] for j in full), len(full))}
+    for key in ("coverage", "quantity_within_tolerance", "missed", "added"):
+        out[key] = add(key, scored)
+    out["arithmetic"] = add("arithmetic", full)
+    with_src = [j for j in full if "source_confirmed" in j]
     if with_src:
         k = sum(j["source_confirmed"]["k"] for j in with_src)
         n = sum(j["source_confirmed"]["n"] for j in with_src)
         out["source_confirmed"] = share(k, n) | {"no_text": sum(j["source_confirmed"]["no_text"] for j in with_src)}
-    out["asked_vs_guessed"] = {k: sum(j["asked_vs_guessed"][k] for j in scored)
+    out["asked_vs_guessed"] = {k: sum(j["asked_vs_guessed"][k] for j in full)
                                for k in ("questions", "guessed_lines", "scaled_from_do_not_scale", "lines")}
+    return out
+
+
+PAIRED_KEYS = ("coverage", "quantity_within_tolerance", "source_confirmed", "arithmetic")
+
+
+def paired(a: dict[str, dict], b: dict[str, dict]) -> dict:
+    """Contestant a against b, job by job, on the jobs both scored: per metric, how many jobs a did better, worse
+    or the same, and the pooled shares of each on those jobs. A read for Andrei and Florin, not a test (ADR 0007
+    item 13: no McNemar until the golden set is built)."""
+    both = sorted(j for j in a if j in b and "schema_valid" in a[j] and "schema_valid" in b[j])
+    out = {"jobs": len(both)}
+    for key in PAIRED_KEYS:
+        better = worse = same = 0
+        ka = na = kb = nb = 0
+        for j in both:
+            x, y = a[j].get(key), b[j].get(key)
+            if not x or not y or x["value"] is None or y["value"] is None:
+                continue
+            better += x["value"] > y["value"]
+            worse += x["value"] < y["value"]
+            same += x["value"] == y["value"]
+            ka, na, kb, nb = ka + x["k"], na + x["n"], kb + y["k"], nb + y["n"]
+        out[key] = {"better": better, "worse": worse, "same": same, "a": share(ka, na), "b": share(kb, nb)}
     return out

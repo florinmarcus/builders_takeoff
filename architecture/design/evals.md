@@ -1,7 +1,8 @@
 # Evals: the runner and scorer (W1.16)
 
 Built to [ADR 0017](../../decisions/0017-evals-run-on-florins-laptop.md) (proposed) on top of
-[ADR 0007](../../decisions/0007-evals-outer-loop.md). Plain code, standard library only. It runs on Florin's
+[ADR 0007](../../decisions/0007-evals-outer-loop.md), and runs the drafter and reviewer loop of
+[ADR 0018](../../decisions/0018-drafter-reviewer-loop.md). Plain code, standard library only. It runs on Florin's
 laptop, against a golden folder that never comes into the repo.
 
 ```mermaid
@@ -23,6 +24,39 @@ flowchart LR
     rep -->|"numbers only"| git[("git")]
 ```
 
+## Contestants
+
+```mermaid
+flowchart LR
+    job[("F-001<br/>drawings + firm take-off")] --> L["loop<br/>takeoff.loop JOB<br/>up to 3 rounds"]
+    job --> S["single<br/>takeoff.loop JOB --single-pass<br/>(skill one pass until W2.7 lands)"]
+    job --> E["external NAME<br/>F-001/external/NAME/<br/>review.v1.json or spreadsheet"]
+    L & S & E --> sc["same scoring<br/>against the firm take-off"]
+    sc --> T["one table per contestant"]
+    sc --> P["loop against single:<br/>jobs better, worse, same"]
+```
+
+- **loop** and **single** run by default; `--single-pass` runs single only. The loop command is agreed with the
+  take-off builder: `python -m takeoff.loop JOB_DIR [--single-pass] [--max-budget-usd N]`, writing
+  `review.v1.json` and `loop.log.json` in JOB_DIR (`--loop-cmd` to change it). From the log the runner keeps only
+  numbers: rounds, verdict, cost, seconds.
+- **External** (`--external NAME`, for example another firm's agent): a `review.v1.json` is scored in full; a
+  spreadsheet goes through the column map and is scored on its lines only (coverage, quantity, missed, added).
+- **Loop against single** is a read for Andrei and Florin, job by job, not a test: no McNemar until the golden set
+  is built (ADR 0007 item 13).
+
+## Source check interface
+
+Agreed with the take-off builder, whose loop calls it every round (ADR 0018 decision 1):
+
+```
+check_review(review: dict, job_dir: str | Path) -> dict
+{"lines": [{"ref", "drawing", "page", "also", "items": [{"item", "kind": "figure"|"label", "found"}],
+            "status": "found"|"not_found"|"no_text"|"no_figure"|"not_cited", "why"}],
+ "cited", "found", "not_found", "no_text", "no_figure", "not_cited", "share"}
+share = found / (cited - no_text), or None
+```
+
 ## The parts
 
 | File | What it does |
@@ -32,19 +66,20 @@ flowchart LR
 | `evals/score.py` | Per job and in total, each share with k and n: coverage, quantity within tolerance (per unit), missed, added, asked versus guessed, schema valid, sums in "how measured". Totals add up k and n; they never average shares. |
 | `evals/pdftext.py` | Text of one PDF page, standard library only. Finds objects by scanning (a broken xref or a bad `/Length` does not stop it), reads object streams, FlateDecode, `/ToUnicode` maps and form XObjects, and joins glyphs that sit side by side. |
 | `evals/source_check.py` | For each cited line, opens each cited page (main drawing and `also`) and looks for the figures and quoted labels in "how measured". |
-| `evals/run.py` | Finds the jobs, makes the holdout split once, drafts each job headless, scores it, writes the report. |
+| `evals/run.py` | Finds the jobs, makes the holdout split once, runs each contestant on each job, scores them, writes the report. |
 
 ## Rules
 
 ```mermaid
 flowchart TB
     line["cited line"] --> items{"figures or<br/>quoted labels<br/>in how measured?"}
-    items -- none --> nf["no figure<br/>(not in the share)"]
+    line -- "no drawing cited" --> nc["not_cited"]
+    items -- none --> nf["no_figure<br/>(not in the share)"]
     items -- yes --> txt{"every cited page<br/>has text?"}
-    txt -- no --> nt["no text<br/>(judge later)"]
+    txt -- no --> nt["no_text<br/>(judge later)"]
     txt -- yes --> share{"at least one found,<br/>and half or more?"}
     share -- yes --> f["found"]
-    share -- no --> n["not found"]
+    share -- no --> n["not_found"]
 ```
 
 - **Figures** are the numbers in "how measured", less the line's own quantity, any result after `=`, and small
@@ -67,7 +102,9 @@ flowchart TB
 
 ```
 python -m evals.run --golden ~/golden --dry-run      # score the review.v1.json already in each job folder
-python -m evals.run --golden ~/golden                # draft each job with Claude Code, then score
+python -m evals.run --golden ~/golden                # loop and single pass on each job, then score both
+python -m evals.run --golden ~/golden --single-pass  # single pass only
+python -m evals.run --golden ~/golden --external eddie   # also score F-nnn/external/eddie/
 python -m evals.run --golden ~/golden --holdout      # the holdout set (tester and runner only)
 ```
 

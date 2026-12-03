@@ -377,10 +377,13 @@ def test_source_check_on_the_example(tmp_path):
     res = source_check.check_review(load(EX / "review.v1.json"), tmp_path)
     by = {r["ref"]: r["status"] for r in res["lines"]}
     assert by["5.1"] == "found" and by["1.1"] == "found" and by["3.1"] == "found"
-    assert by["15.1"] == "no figure"                                    # a provisional sum cites no drawing
+    assert by["15.1"] == "not_cited"                                    # a provisional sum cites no drawing
     assert set(by.values()) <= set(source_check.STATUSES)
-    assert res["n"] == res["counts"]["found"] + res["counts"]["not found"]
-    assert 0 < res["share_found"] <= 1
+    assert res["cited"] == res["found"] + res["not_found"] + res["no_text"]
+    assert res["share"] == round(res["found"] / (res["cited"] - res["no_text"]), 4)
+    line = next(r for r in res["lines"] if r["ref"] == "5.1")
+    assert line["drawing"] == "D1" and line["page"] == 1 and line["also"] == [{"drawing": "D2", "page": 1}]
+    assert {"item": "11.60", "kind": "figure", "found": True} in line["items"]
 
 
 def test_source_check_not_found_and_no_text(tmp_path):
@@ -388,14 +391,14 @@ def test_source_check_not_found_and_no_text(tmp_path):
     v1 = load(EX / "review.v1.json")
     res = source_check.check_review(v1, tmp_path)
     by = {r["ref"]: r for r in res["lines"]}
-    assert by["3.1"]["status"] == "no text" and "no text layer" in by["3.1"]["why"]
+    assert by["3.1"]["status"] == "no_text" and "no text layer" in by["3.1"]["why"]
     bad = copy.deepcopy(v1)
     ln = next(x for s in bad["sections"] for x in s["lines"] if x["ref"] == "5.1")
     ln["source"]["how_measured"] = "17.25 x 9.10 = 156.98"
     ln["quantity"] = 156.98
-    assert {r["ref"]: r["status"] for r in source_check.check_review(bad, tmp_path)["lines"]}["5.1"] == "not found"
+    assert {r["ref"]: r["status"] for r in source_check.check_review(bad, tmp_path)["lines"]}["5.1"] == "not_found"
     (tmp_path / "EX-201.pdf").unlink()
-    assert {r["ref"]: r["status"] for r in source_check.check_review(v1, tmp_path)["lines"]}["5.1"] == "no text"
+    assert {r["ref"]: r["status"] for r in source_check.check_review(v1, tmp_path)["lines"]}["5.1"] == "no_text"
 
 
 # ---------------------------------------------------------------- the runner, on a made-up golden folder
@@ -431,15 +434,107 @@ def test_dry_run_on_a_made_up_golden_folder(tmp_path, capsys):
     assert sp["seed"] == run.SEED and len(sp["holdout"]) == 1 and len(sp["work"]) == 4
     assert set(rep["jobs"]) == set(sp["work"])
     assert rep["run"]["holdout_file_sha256"] and rep["run"]["dry_run"] is True
-    for jid, j in rep["jobs"].items():
-        if jid == "F-005":
-            assert j["status"] == "failed" and j["stage"] == "draft"         # counted, never dropped
-        else:
-            assert j["status"] == "scored" and j["schema_valid"] and j["coverage"]["n"] == 6
-            assert j["source_confirmed"]["n"] > 0
-    t = rep["total"]
+    assert rep["run"]["contestants"] == ["loop", "single"]
+    for jid, job in rep["jobs"].items():
+        for who in ("loop", "single"):
+            j = job[who]
+            if jid == "F-005":
+                assert j["status"] == "failed" and j["stage"] == "draft"     # counted, never dropped
+            else:
+                assert j["status"] == "scored" and j["schema_valid"] and j["coverage"]["n"] == 6
+                assert j["source_confirmed"]["n"] > 0
+    t = rep["total"]["single"]
     assert t["jobs"] == 4 and t["jobs_failed"] == (1 if "F-005" in sp["work"] else 0)
-    assert "Total" in printed and (tmp_path / "out" / "report.md").read_text() == printed
+    p = rep["loop_vs_single"]
+    assert p["jobs"] == 3 and p["coverage"]["same"] == 3                     # the same file for both here
+    assert "Total" in printed and "Loop against single pass" in printed
+    assert (tmp_path / "out" / "report.md").read_text() == printed
+
+
+def _drop_lines(doc: dict, refs: set) -> dict:
+    doc = copy.deepcopy(doc)
+    for sec in doc["sections"]:
+        sec["lines"] = [ln for ln in sec["lines"] if ln["ref"] not in refs]
+    doc["questions"] = [q for q in doc["questions"] if q.get("line_ref") not in refs]
+    return doc
+
+
+def test_loop_against_single_shows_the_difference(tmp_path):
+    g = golden_folder(tmp_path, 3, no_review=None)
+    v1 = load(EX / "review.v1.json")
+    for jid in ("F-001", "F-002", "F-003"):                  # single pass missed the wall and the roof
+        (g / jid / "single").mkdir()
+        (g / jid / "single" / "review.v1.json").write_text(json.dumps(_drop_lines(v1, {"5.1", "7.1"})))
+    rep = run.run(g, tmp_path / "out", dry_run=True)
+    p = rep["loop_vs_single"]
+    assert p["jobs"] == 3 and p["coverage"]["better"] == 3 and p["coverage"]["worse"] == 0
+    assert p["coverage"]["a"]["value"] > p["coverage"]["b"]["value"]
+    only = run.run(g, tmp_path / "out2", dry_run=True, single_pass=True)
+    assert only["run"]["contestants"] == ["single"] and "loop_vs_single" not in only
+
+
+def test_external_contestant_review_file_and_spreadsheet(tmp_path):
+    g = golden_folder(tmp_path, 2, no_review=None, xlsx_job=None)
+    ext1 = g / "F-001" / "external" / "eddie"
+    ext1.mkdir(parents=True)
+    shutil.copy(EX / "review.v1.json", ext1 / "review.v1.json")
+    ext2 = g / "F-002" / "external" / "eddie"
+    ext2.mkdir(parents=True)
+    write_csv(ext2 / "takeoff.csv", ROWS[:4])                                 # their own take-off, 3 lines
+    rep = run.run(g, tmp_path / "out", dry_run=True, externals=["eddie"])
+    assert rep["run"]["contestants"] == ["loop", "single", "eddie"]
+    full, lines_only = rep["jobs"]["F-001"]["eddie"], rep["jobs"]["F-002"]["eddie"]
+    assert full["status"] == "scored" and full["schema_valid"] and "source_confirmed" in full
+    assert lines_only["status"] == "scored" and lines_only["lines_only"] and "schema_valid" not in lines_only
+    assert lines_only["coverage"] == {"value": 0.5, "k": 3, "n": 6}
+    t = rep["total"]["eddie"]
+    assert t["jobs_scored"] == 2 and t["coverage"]["n"] == 12 and t["schema_valid"]["n"] == 1
+    md = (tmp_path / "out" / "report.md").read_text()
+    assert "## eddie" in md and "lines only" in md
+    with pytest.raises(run.RunError, match="external names"):
+        run.run(g, tmp_path / "out3", dry_run=True, externals=["../x"])
+    missing = run.run(g, tmp_path / "out4", dry_run=True, externals=["nobody"])
+    assert missing["jobs"]["F-001"]["nobody"]["why"] == "no external take-off for this job"
+
+
+FAKE_LOOP = """import json, shutil, sys
+from pathlib import Path
+args = sys.argv[1:]
+job = Path(args[0])
+single = "--single-pass" in args
+src = Path({src!r})
+if {fail!r}:
+    sys.exit(3)
+shutil.copy(src, job / "review.v1.json")
+(job / "loop.log.json").write_text(json.dumps({{"rounds": 1 if single else 3, "verdict": "fix_first",
+                                               "cost_usd": 0.5, "seconds": 12.0, "model": "x",
+                                               "findings": ["a finding with words in it"]}}))
+"""
+
+
+def _fake_loop(tmp_path: Path, fail=False) -> list[str]:
+    script = tmp_path / ("fail_loop.py" if fail else "fake_loop.py")
+    script.write_text(FAKE_LOOP.format(src=str(EX / "review.v1.json"), fail=fail))
+    return ["python", str(script)]
+
+
+def test_real_run_through_the_loop_command(tmp_path):
+    g = golden_folder(tmp_path, 1, no_review=None)
+    rep = run.run(g, tmp_path / "out", loop_cmd=_fake_loop(tmp_path))
+    loop, single = rep["jobs"]["F-001"]["loop"], rep["jobs"]["F-001"]["single"]
+    assert loop["status"] == single["status"] == "scored"
+    assert loop["loop"] == {"rounds": 3, "verdict": "fix_first", "cost_usd": 0.5, "seconds": 12.0}
+    assert single["loop"]["rounds"] == 1                                      # ran with --single-pass
+    assert "finding" not in json.dumps(rep)                                   # only numbers from the log
+    assert "3 round(s)" in (tmp_path / "out" / "report.md").read_text()
+    bad = run.run(g, tmp_path / "out2", loop_cmd=_fake_loop(tmp_path, fail=True))
+    assert bad["jobs"]["F-001"]["loop"]["status"] == "failed" and "loop exit 3" in bad["jobs"]["F-001"]["loop"]["why"]
+
+
+def test_loop_command_shape():
+    cmd = run.loop_command(run.DEFAULT_LOOP, Path("/x/F-001/single"), True, 2.0)
+    assert cmd[1:] == ["-m", "takeoff.loop", "/x/F-001/single", "--single-pass", "--max-budget-usd", "2.00"]
+    assert "--single-pass" not in run.loop_command(run.DEFAULT_LOOP, Path("/x"), False, 2.0)
 
 
 def test_report_holds_numbers_and_opaque_ids_only(tmp_path):
@@ -487,8 +582,9 @@ def test_import_failure_is_counted_without_firm_text(tmp_path):
     g = golden_folder(tmp_path, 1, no_review=None, xlsx_job=None)
     (g / "columns.json").write_text(json.dumps({"columns": MAP["columns"] | {"quantity": "Secret Qty Column"}}))
     rep = run.run(g, tmp_path / "out", dry_run=True)
-    j = rep["jobs"]["F-001"]
-    assert j["status"] == "failed" and j["stage"] == "import"
+    for who in ("loop", "single"):
+        j = rep["jobs"]["F-001"][who]
+        assert j["status"] == "failed" and j["stage"] == "import"
     assert "Secret" not in json.dumps(rep)
 
 
@@ -502,9 +598,12 @@ def test_draft_command_uses_the_skill_headless():
     assert "--output-format" in cmd and "--no-session-persistence" in cmd
 
 
-def test_real_run_without_claude_counts_a_failed_draft(tmp_path, monkeypatch):
+def test_without_the_loop_single_falls_back_to_the_skill(tmp_path, monkeypatch):
     g = golden_folder(tmp_path, 1, no_review=None)
+    monkeypatch.setattr(run, "loop_available", lambda cmd: False)
     monkeypatch.setattr(run.shutil, "which", lambda name: None)
     rep = run.run(g, tmp_path / "out", dry_run=False)
-    assert rep["jobs"]["F-001"] == {"status": "failed", "stage": "draft", "why": "claude CLI not found",
-                                    "cost_usd": 0.0}
+    assert rep["jobs"]["F-001"]["loop"] == {"status": "failed", "stage": "draft",
+                                            "why": "the loop is not there yet (W2.7)"}
+    single = rep["jobs"]["F-001"]["single"]
+    assert single["status"] == "failed" and single["why"] == "claude CLI not found"

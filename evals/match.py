@@ -1,6 +1,6 @@
 """Pair our lines with the firm's lines (W1.16, ADR 0017). Plain code, no model.
 
-Two lines can pair when their units agree and their sections agree (a firm line with no section can pair with any
+Two lines can pair when their units agree and their sections agree (a line with no section can pair with any
 section). Their descriptions are turned into keys with the kept word list (words.json: one key per group of words
 that mean the same, in our own words), and scored by overlap (Jaccard). Pairs are made best first, each line used
 once, from MIN_SCORE up. What is left is listed for the judge later.
@@ -70,7 +70,7 @@ def match(ours: list[dict], theirs: list[dict], words: Words | None = None, min_
     cands = []
     for o in ours:
         for t in theirs:
-            if o["unit"] != t["unit"] or (t.get("section") and t["section"] != o["section"]):
+            if o["unit"] != t["unit"] or (t.get("section") and o.get("section") and t["section"] != o["section"]):
                 continue
             s = similarity(ok[o["ref"]], tk[t["ref"]])
             if s >= min_score:

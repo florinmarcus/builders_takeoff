@@ -1,18 +1,27 @@
-"""The eval runner (W1.16, ADR 0017). Runs on Florin's laptop, against a golden folder outside the repo.
+"""The eval runner (W1.16, ADR 0017, ADR 0018). Runs on Florin's laptop, against a golden folder outside the repo.
 
-    python -m evals.run --golden FOLDER [--out FOLDER] [--dry-run] [--holdout] [--budget 3.00]
+    python -m evals.run --golden FOLDER [--single-pass] [--external NAME] [--dry-run] [--holdout] [--out FOLDER]
 
 The golden folder, one subfolder per job, each named with an opaque id (F-001, F-002 ...):
 
-    FOLDER/columns.json          the default column map for the firms' take-offs (see evals/importer.py)
-    FOLDER/F-001/*.pdf           the drawings (or in FOLDER/F-001/drawings/)
-    FOLDER/F-001/takeoff.csv     the firm's take-off (or takeoff.xlsx), and optionally its own columns.json
-    FOLDER/holdout.json          written on the first run: the split, made once with a fixed seed
+    FOLDER/columns.json                 the default column map for the firms' take-offs (see evals/importer.py)
+    FOLDER/F-001/*.pdf                  the drawings (or in FOLDER/F-001/drawings/)
+    FOLDER/F-001/takeoff.csv            the firm's take-off (or takeoff.xlsx), and optionally its own columns.json
+    FOLDER/F-001/external/NAME/         another agent's take-off for this job: review.v1.json, or takeoff.csv/.xlsx
+    FOLDER/holdout.json                 written on the first run: the split, made once with a fixed seed
 
-Each job is drafted by Claude Code headless with the draft-takeoff skill, in a copy of its drawings under --out,
-then imported, matched, scored and source-checked. --dry-run drafts nothing: it scores a review.v1.json already in
-the job folder, and counts a job without one as not drafted (failed runs are counted, never dropped).
-The report (report.json and report.md under --out) holds opaque job ids and numbers only (ADR 0017 decision 4).
+Contestants, each scored the same way against the firm's take-off:
+
+- loop:   the drafter and reviewer loop, up to 3 rounds (ADR 0018), run with the loop command (--loop-cmd).
+- single: the same, with --single-pass. If the loop command is not there yet, the draft-takeoff skill headless.
+- NAME:   an external take-off (--external NAME, repeatable). A review.v1.json is scored in full; a spreadsheet
+          through the column map, on its lines only (coverage, quantity, missed, added).
+
+By default loop and single run; --single-pass runs single only. A loop-versus-single table shows, job by job,
+whether the reviewer helps. --dry-run drafts nothing: loop and single score a review.v1.json already in the job
+folder (F-001/loop/ or F-001/single/ first, else F-001/), and a job without one counts as not drafted. Failed runs
+are counted, never dropped. The report (report.json and report.md under --out) holds opaque job ids and numbers
+only (ADR 0017 decision 4).
 """
 from __future__ import annotations
 
@@ -92,6 +101,20 @@ def firm_takeoff(golden: Path, job_dir: Path) -> tuple[Path, dict]:
 
 # ---------------------------------------------------------------- drafting
 
+DEFAULT_LOOP = ["python", "-m", "takeoff.loop"]           # the loop command agreed with the take-off builder (W2.7)
+
+
+def loop_available(loop_cmd: list[str]) -> bool:
+    if loop_cmd != DEFAULT_LOOP:
+        return True
+    return (REPO / "takeoff" / "loop.py").exists()
+
+
+def loop_command(loop_cmd: list[str], job_dir: Path, single: bool, budget: float) -> list[str]:
+    cmd = [sys.executable if c == "python" else c for c in loop_cmd] + [str(job_dir)]
+    return cmd + (["--single-pass"] if single else []) + ["--max-budget-usd", f"{budget:.2f}"]
+
+
 def draft_command(job_id: str, budget: float) -> list[str]:
     prompt = (f"Use the draft-takeoff skill to draft a take-off for job {job_id}. The drawings are the PDF files in "
               "the current folder. Save review.v1.json, review.md and review.csv in the current folder. Work on "
@@ -101,61 +124,136 @@ def draft_command(job_id: str, budget: float) -> list[str]:
             "--output-format", "json", "--max-budget-usd", f"{budget:.2f}", "--no-session-persistence", prompt]
 
 
+def _run(cmd: list[str], cwd: Path, timeout: float) -> tuple[int | None, str]:
+    try:
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        return None, f"timed out after {int(timeout)} s"
+    except OSError as e:
+        return None, f"could not start: {type(e).__name__}"
+    return r.returncode, r.stdout
+
+
 def draft(job_id: str, work: Path, budget: float, timeout: float) -> dict:
-    """Run the skill headless in the work folder. {'ok': bool, 'why': str, 'cost_usd': float}"""
+    """One pass of the skill, headless, in the work folder. {'ok', 'why', 'cost_usd'}"""
     exe = shutil.which("claude")
     if not exe:
         return {"ok": False, "why": "claude CLI not found", "cost_usd": 0.0}
-    cmd = [exe] + draft_command(job_id, budget)[1:]
+    code, stdout = _run([exe] + draft_command(job_id, budget)[1:], work, timeout)
+    if code is None:
+        return {"ok": False, "why": stdout, "cost_usd": 0.0}
     try:
-        r = subprocess.run(cmd, cwd=work, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL)
-    except subprocess.TimeoutExpired:
-        return {"ok": False, "why": f"timed out after {int(timeout)} s", "cost_usd": 0.0}
-    try:
-        out = json.loads(r.stdout)
+        out = json.loads(stdout)
     except json.JSONDecodeError:
         out = {}
     cost = float(out.get("total_cost_usd") or 0.0) if isinstance(out, dict) else 0.0
     if not (work / "review.v1.json").exists():
-        return {"ok": False, "why": f"no review.v1.json (claude exit {r.returncode})", "cost_usd": cost}
+        return {"ok": False, "why": f"no review.v1.json (claude exit {code})", "cost_usd": cost}
     return {"ok": True, "why": "", "cost_usd": cost}
 
 
-# ---------------------------------------------------------------- one job
+def run_loop(loop_cmd: list[str], work: Path, single: bool, budget: float, timeout: float) -> dict:
+    """The ADR 0018 loop on the work folder. Reads only numbers from loop.log.json."""
+    code, msg = _run(loop_command(loop_cmd, work, single, budget), REPO, timeout)
+    log = {}
+    if (work / "loop.log.json").exists():
+        try:
+            log = json.loads((work / "loop.log.json").read_text())
+        except json.JSONDecodeError:
+            log = {}
+    meta = {k: log.get(k) for k in ("rounds", "verdict", "cost_usd", "seconds")
+            if isinstance(log.get(k), (int, float)) or (k == "verdict" and log.get(k) in ("ship", "fix_first"))}
+    if code is None:
+        return {"ok": False, "why": f"loop {msg}", "loop": meta}
+    if code != 0 or not (work / "review.v1.json").exists():
+        return {"ok": False, "why": f"loop exit {code}" + ("" if (work / "review.v1.json").exists()
+                                                            else ", no review.v1.json"), "loop": meta}
+    return {"ok": True, "why": "", "loop": meta}
 
-def run_job(golden: Path, job_id: str, out: Path, dry_run: bool, budget: float, timeout: float) -> dict:
+
+# ---------------------------------------------------------------- one job, one contestant
+
+def _score_review(work: Path, firm: list[dict]) -> dict:
+    try:
+        review = load(work / "review.v1.json")
+    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
+        return {"status": "failed", "stage": "draft", "why": "review.v1.json is not valid JSON"}
+    valid = not score.validate(review)
+    paired = match.match(match.our_lines(review), firm) if valid else \
+        {"pairs": [], "missed": [t["ref"] for t in firm], "added": []}
+    sources = source_check.check_review(review, work) if isinstance(review, dict) and "header" in review else None
+    scores = score.score_job(review, firm, paired, sources)
+    (work / "match.json").write_text(json.dumps(paired, indent=1) + "\n")       # stays on the laptop
+    return {"status": "scored", **scores}
+
+
+def run_contestant(golden: Path, job_id: str, who: str, firm: list[dict], pdfs: list[Path], out: Path,
+                   dry_run: bool, budget: float, timeout: float, loop_cmd: list[str]) -> dict:
     job_dir = golden / job_id
-    work = out / job_id
+    work = out / job_id / who
     work.mkdir(parents=True, exist_ok=True)
+    for p in pdfs:
+        shutil.copy2(p, work / p.name)
+    extra: dict = {}
+    if who in ("loop", "single"):
+        if dry_run:
+            given = next((p for p in (job_dir / who / "review.v1.json", job_dir / "review.v1.json") if p.exists()),
+                         None)
+            if not given:
+                return {"status": "failed", "stage": "draft", "why": "dry run: no review.v1.json in the job folder"}
+            shutil.copy2(given, work / "review.v1.json")
+        elif loop_available(loop_cmd):
+            r = run_loop(loop_cmd, work, who == "single", budget, timeout)
+            extra = {"loop": r["loop"]}
+            if not r["ok"]:
+                return {"status": "failed", "stage": "draft", "why": r["why"], **extra}
+        elif who == "single":
+            r = draft(job_id, work, budget, timeout)
+            extra = {"cost_usd": round(r["cost_usd"], 4), "drafted_by": "skill, one pass (no loop yet)"}
+            if not r["ok"]:
+                return {"status": "failed", "stage": "draft", "why": r["why"], **extra}
+        else:
+            return {"status": "failed", "stage": "draft", "why": "the loop is not there yet (W2.7)"}
+        return {**_score_review(work, firm), **extra}
+    ext = job_dir / "external" / who
+    if (ext / "review.v1.json").exists():
+        shutil.copy2(ext / "review.v1.json", work / "review.v1.json")
+        return _score_review(work, firm)
+    sheets = [ext / n for n in TAKEOFF_NAMES if (ext / n).exists()]
+    if not sheets:
+        return {"status": "failed", "stage": "draft", "why": "no external take-off for this job"}
+    cm = next((p for p in (ext / "columns.json", job_dir / "columns.json", golden / "columns.json") if p.exists()),
+              None)
+    try:
+        theirs = importer.import_takeoff(sheets[0], importer.load_map(cm))["lines"] if cm else None
+    except (importer.TakeoffImportError, OSError, ValueError) as e:
+        return {"status": "failed", "stage": "import", "why": _plain(e, ext)}
+    if theirs is None:
+        return {"status": "failed", "stage": "import", "why": "no columns.json for the external take-off"}
+    theirs = [ln for ln in theirs if ln["unit"]]
+    paired = match.match(theirs, firm)
+    (work / "match.json").write_text(json.dumps(paired, indent=1) + "\n")
+    return {"status": "scored", "lines_only": True, **score.score_lines(theirs, firm, paired)}
+
+
+def run_job(golden: Path, job_id: str, out: Path, contestants: list[str], dry_run: bool, budget: float,
+            timeout: float, loop_cmd: list[str]) -> dict:
+    job_dir = golden / job_id
     try:
         takeoff_file, colmap = firm_takeoff(golden, job_dir)
         firm = importer.import_takeoff(takeoff_file, colmap)
     except (RunError, importer.TakeoffImportError, OSError, ValueError) as e:
-        return {"status": "failed", "stage": "import", "why": _plain(e, job_dir)}
+        failed = {"status": "failed", "stage": "import", "why": _plain(e, job_dir)}
+        return {who: dict(failed) for who in contestants}
     pdfs = drawings_of(job_dir)
-    for p in pdfs:
-        shutil.copy2(p, work / p.name)
-    if dry_run:
-        given = job_dir / "review.v1.json"
-        if not given.exists():
-            return {"status": "failed", "stage": "draft", "why": "dry run: no review.v1.json in the job folder"}
-        shutil.copy2(given, work / "review.v1.json")
-        drafted = {"ok": True, "why": "", "cost_usd": 0.0}
-    else:
-        drafted = draft(job_id, work, budget, timeout)
-        if not drafted["ok"]:
-            return {"status": "failed", "stage": "draft", "why": drafted["why"], "cost_usd": drafted["cost_usd"]}
-    try:
-        review = load(work / "review.v1.json")
-    except (json.JSONDecodeError, OSError):
-        return {"status": "failed", "stage": "draft", "why": "review.v1.json is not valid JSON"}
-    paired = match.match(match.our_lines(review), firm["lines"]) if not score.validate(review) else \
-        {"pairs": [], "missed": [t["ref"] for t in firm["lines"]], "added": []}
-    sources = source_check.check_review(review, work)
-    scores = score.score_job(review, firm["lines"], paired, sources)
-    (work / "match.json").write_text(json.dumps(paired, indent=1) + "\n")       # stays on the laptop
-    return {"status": "scored", "drawings": len(pdfs), "import_problems": len(firm["problems"]),
-            "cost_usd": round(drafted["cost_usd"], 4), **scores}
+    res = {}
+    for who in contestants:
+        r = run_contestant(golden, job_id, who, firm["lines"], pdfs, out, dry_run, budget, timeout, loop_cmd)
+        if r["status"] == "scored":
+            r = {"status": "scored", "drawings": len(pdfs), "import_problems": len(firm["problems"]),
+                 **{k: v for k, v in r.items() if k != "status"}}
+        res[who] = r
+    return res
 
 
 def _plain(e: Exception, job_dir: Path) -> str:
@@ -178,8 +276,14 @@ def _git_head() -> str:
 
 
 def run(golden: Path, out: Path | None = None, dry_run: bool = False, holdout: bool = False,
-        budget: float = 3.0, timeout: float = 1800) -> dict:
+        budget: float = 3.0, timeout: float = 1800, single_pass: bool = False, externals: list[str] = (),
+        loop_cmd: list[str] | None = None) -> dict:
     golden = Path(golden).expanduser()
+    loop_cmd = list(loop_cmd or DEFAULT_LOOP)
+    bad = [e for e in externals if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", e) or e in ("loop", "single")]
+    if bad:
+        raise RunError(f"external names are letters, digits, - and _ (not loop or single): {', '.join(bad)}")
+    contestants = (["single"] if single_pass else ["loop", "single"]) + list(externals)
     jobs = find_jobs(golden)
     sp = split(golden, jobs)
     chosen = sp["holdout"] if holdout else sp["work"]
@@ -187,15 +291,19 @@ def run(golden: Path, out: Path | None = None, dry_run: bool = False, holdout: b
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out = Path(out).expanduser() if out else golden / "runs" / stamp
     out.mkdir(parents=True, exist_ok=True)
-    results = {j: run_job(golden, j, out, dry_run, budget, timeout) for j in chosen}
+    results = {j: run_job(golden, j, out, contestants, dry_run, budget, timeout, loop_cmd) for j in chosen}
+    by_who = {who: {j: results[j][who] for j in chosen} for who in contestants}
     report = {
         "run": {"at": stamp, "repo": _git_head(), "dry_run": dry_run, "set": "holdout" if holdout else "work",
+                "contestants": contestants, "loop_available": loop_available(loop_cmd),
                 "holdout_file_sha256": _sha(golden / "holdout.json"), "words_version": match.Words.load().version,
                 "tolerance": score.TOLERANCE, "source_min_share": source_check.MIN_SHARE,
                 "jobs_in_set": len(chosen), "jobs_not_in_split": unsplit},
         "jobs": results,
-        "total": score.total(results),
+        "total": {who: score.total(by_who[who]) for who in contestants},
     }
+    if "loop" in contestants and "single" in contestants:
+        report["loop_vs_single"] = score.paired(by_who["loop"], by_who["single"])
     (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     (out / "report.md").write_text(to_markdown(report))
     return report
@@ -207,25 +315,41 @@ def _pct(s: dict | None) -> str:
     return f"{s['value'] * 100:.0f}% (n={s['n']})"
 
 
+def _row(label: str, j: dict) -> str:
+    if j.get("status") == "failed":
+        return f"| {label} | failed at {j['stage']}: {j['why']} | | | | | | | |"
+    if "jobs_scored" in j:
+        status = f"{j['jobs_scored']} scored, {j['jobs_failed']} failed"
+    else:
+        status = "scored, lines only" if j.get("lines_only") else \
+            "scored" + ("" if j["schema_valid"] else ", schema not valid")
+        if j.get("loop", {}).get("rounds") is not None:
+            status += f", {j['loop']['rounds']} round(s)"
+    guessed = j.get("asked_vs_guessed", {}).get("guessed_lines", "")
+    return (f"| {label} | {status} | {_pct(j['coverage'])} | {_pct(j['quantity_within_tolerance'])} | "
+            f"{_pct(j['missed'])} | {_pct(j['added'])} | {_pct(j.get('source_confirmed')) if 'source_confirmed' in j else ''} | "
+            f"{_pct(j['arithmetic']) if 'arithmetic' in j else ''} | {guessed} |")
+
+
 def to_markdown(report: dict) -> str:
-    r, t = report["run"], report["total"]
+    r = report["run"]
     lines = [f"# Eval run {r['at']}", "",
-             f"Repo {r['repo']}. Set: {r['set']}, {r['jobs_in_set']} jobs. Dry run: {'yes' if r['dry_run'] else 'no'}.",
-             "Opaque job ids and numbers only.", "",
-             "| Job | Status | Coverage | Qty in tolerance | Missed | Added | Source found | Sums right | Guessed lines |",
-             "|---|---|---|---|---|---|---|---|---|"]
-    for jid, j in report["jobs"].items():
-        if j["status"] != "scored":
-            lines.append(f"| {jid} | failed at {j['stage']}: {j['why']} | | | | | | | |")
-            continue
-        lines.append(f"| {jid} | scored{'' if j['schema_valid'] else ', schema not valid'} | {_pct(j['coverage'])} | "
-                     f"{_pct(j['quantity_within_tolerance'])} | {_pct(j['missed'])} | {_pct(j['added'])} | "
-                     f"{_pct(j.get('source_confirmed'))} | {_pct(j['arithmetic'])} | "
-                     f"{j['asked_vs_guessed']['guessed_lines']} |")
-    lines.append(f"| **Total** | {t['jobs_scored']} scored, {t['jobs_failed']} failed | {_pct(t['coverage'])} | "
-                 f"{_pct(t['quantity_within_tolerance'])} | {_pct(t['missed'])} | {_pct(t['added'])} | "
-                 f"{_pct(t.get('source_confirmed'))} | {_pct(t['arithmetic'])} | "
-                 f"{t['asked_vs_guessed']['guessed_lines']} |")
+             f"Repo {r['repo']}. Set: {r['set']}, {r['jobs_in_set']} jobs. Dry run: {'yes' if r['dry_run'] else 'no'}. "
+             f"Contestants: {', '.join(r['contestants'])}.", "Opaque job ids and numbers only."]
+    head = ["| Job | Status | Coverage | Qty in tolerance | Missed | Added | Source found | Sums right | Guessed lines |",
+            "|---|---|---|---|---|---|---|---|---|"]
+    for who in r["contestants"]:
+        lines += ["", f"## {who}", ""] + head
+        lines += [_row(jid, report["jobs"][jid][who]) for jid in report["jobs"]]
+        lines.append(_row("**Total**", report["total"][who]))
+    if "loop_vs_single" in report:
+        p = report["loop_vs_single"]
+        lines += ["", f"## Loop against single pass ({p['jobs']} jobs scored by both)", "",
+                  "| Score | Loop better | Loop worse | Same | Loop | Single |", "|---|---|---|---|---|---|"]
+        for key in score.PAIRED_KEYS:
+            q = p[key]
+            lines.append(f"| {key.replace('_', ' ')} | {q['better']} | {q['worse']} | {q['same']} | {_pct(q['a'])} | "
+                         f"{_pct(q['b'])} |")
     if r["jobs_not_in_split"]:
         lines += ["", f"Not in the split (make holdout v2 by hand): {', '.join(r['jobs_not_in_split'])}."]
     return "\n".join(lines) + "\n"
@@ -237,11 +361,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", help="where to write the run (default: GOLDEN/runs/<time>)")
     ap.add_argument("--dry-run", action="store_true", help="draft nothing; score review.v1.json in each job folder")
     ap.add_argument("--holdout", action="store_true", help="run the holdout jobs instead of the work set")
-    ap.add_argument("--budget", type=float, default=3.0, help="USD cap per job for drafting (default 3.00)")
-    ap.add_argument("--timeout", type=float, default=1800, help="seconds per job for drafting (default 1800)")
+    ap.add_argument("--single-pass", action="store_true", help="run the single pass only, not the loop")
+    ap.add_argument("--external", action="append", default=[], metavar="NAME",
+                    help="also score F-nnn/external/NAME/ (review.v1.json or a spreadsheet); repeatable")
+    ap.add_argument("--loop-cmd", help=f"the loop command (default: {' '.join(DEFAULT_LOOP)})")
+    ap.add_argument("--budget", type=float, default=3.0, help="USD cap per job and contestant (default 3.00)")
+    ap.add_argument("--timeout", type=float, default=1800, help="seconds per job and contestant (default 1800)")
     a = ap.parse_args(argv)
     try:
-        report = run(Path(a.golden), a.out and Path(a.out), a.dry_run, a.holdout, a.budget, a.timeout)
+        report = run(Path(a.golden), a.out and Path(a.out), a.dry_run, a.holdout, a.budget, a.timeout,
+                     a.single_pass, a.external, a.loop_cmd.split() if a.loop_cmd else None)
     except RunError as e:
         print(e, file=sys.stderr)
         return 1

@@ -1,17 +1,25 @@
-"""Source confirmed, by retrieval (W1.16, ADR 0017 decision 6; ADR 0007 item 4). Plain code, no model.
+"""Source confirmed, by retrieval (W1.16, ADR 0017 decision 6; ADR 0007 item 4; used by the ADR 0018 loop).
+Plain code, standard library, no model.
 
-For each cited line: open each cited drawing page (the main drawing and every `also`), take its text, and look for
-the figures and labels the line cites in "how measured". Result per line:
+    check_review(review: dict, job_dir: str | Path) -> dict
 
-- found:     at least one cited item is on the cited pages, and at least half of them are (MIN_SHARE).
-- not found: there is text, and too few cited items are on it.
-- no text:   a cited page has no text layer (scanned) or could not be read. The judge covers these later.
-- no figure: "how measured" cites nothing we can look for (no figure, no quoted label). Not counted in the share.
+For each line, open each cited drawing page (the main drawing and every `also`: the file is job_dir /
+header.drawings[i].file) and look for the figures and labels the line cites in "how measured". Status per line:
+
+- found:      at least one cited item is on the cited pages, and at least half of them are (MIN_SHARE).
+- not_found:  the pages have text, and too few cited items are on it.
+- no_text:    a cited page has no text layer (scanned) or cannot be read. The judge covers these later.
+- no_figure:  a drawing is cited, but "how measured" holds nothing we can look for (no figure, no quoted label).
+- not_cited:  no drawing is cited (provisional sums, builder lines).
+
+share = found / (cited - no_text) = found / (found + not_found), or None when nothing could be checked. "cited"
+counts the lines with a drawing and something to look for (found + not_found + no_text).
 
 Figures: numbers in "how measured" that are not the line's own quantity, not a result after '=', and not a small
 whole number (a count or a divisor, under 10). A cited 6.528 (metres) matches 6528 on the drawing (millimetres);
 the match allows for the rounding of the cited figure. Labels: text in quotes, matched without regard to case.
-Derived figures (2.333 from 1.65 x root 2) are never on a drawing; that is why half, not all, is enough.
+Worked figures (2.333 from 1.65 x root 2) are never on a drawing; that is why half, not all, is enough. Each line
+lists the items looked for and whether each was found, so a drafter can see which figure to fix.
 """
 from __future__ import annotations
 
@@ -21,7 +29,7 @@ from pathlib import Path
 from .pdftext import Pdf, PdfError
 
 MIN_SHARE = 0.5
-STATUSES = ("found", "not found", "no text", "no figure")
+STATUSES = ("found", "not_found", "no_text", "no_figure", "not_cited")
 
 _NUM = re.compile(r"(?<![\w.])[+-]?(\d+(?:\.\d+)?)(?![\w.]*\d)")
 _QUOTED = re.compile(r"[\"'‘’“”]([^\"'‘’“”]{3,80})[\"'‘’“”]")
@@ -105,39 +113,49 @@ class Pages:
 
 
 def check_line(line: dict, drawings: dict[str, dict], pages: Pages) -> dict:
-    """One line's result: status, and how many cited items were looked for and found (no firm text kept)."""
+    """One line's result: ref, main drawing and page, also, the items looked for, status (and why, if not found)."""
     src = line.get("source", {})
-    cites = [(src.get("drawing"), src.get("page"))] + [(a.get("drawing"), a.get("page")) for a in src.get("also", [])]
+    also = [{"drawing": a.get("drawing"), "page": a.get("page")} for a in src.get("also", [])]
+    out = {"ref": line.get("ref"), "drawing": src.get("drawing"), "page": src.get("page"), "also": also, "items": []}
+    cites = [(src.get("drawing"), src.get("page"))] + [(a["drawing"], a["page"]) for a in also]
     cites = [(d, p) for d, p in cites if d]
-    figs, labels = cited_items(src.get("how_measured", ""), line.get("quantity"))
-    out = {"ref": line.get("ref"), "figures": len(figs), "labels": len(labels), "found_items": 0}
     if not cites:
-        return out | {"status": "no figure", "why": "no drawing cited"}
-    if not figs and not labels:
-        return out | {"status": "no figure", "why": "nothing to look for in how measured"}
+        return out | {"status": "not_cited", "why": "no drawing cited"}
+    figs, labels = cited_items(src.get("how_measured", ""), line.get("quantity"))
+    items = [{"item": f, "kind": "figure", "found": None} for f in figs] + \
+            [{"item": lb, "kind": "label", "found": None} for lb in labels]
+    out["items"] = items
+    if not items:
+        return out | {"status": "no_figure", "why": "nothing to look for in how measured"}
     texts = []
     for d, p in cites:
         file = drawings.get(d, {}).get("file")
         t = pages.text(file, p) if file and isinstance(p, int) else None
         if not t or not t.strip():
-            return out | {"status": "no text", "why": f"{d} page {p}: " + ("no text layer" if t == "" else
-                                                                            "cannot read the file or page")}
+            why = "no text layer" if t == "" or (t is not None and not t.strip()) else "cannot read the file or page"
+            if not file:
+                why = "drawing not in the header"
+            return out | {"status": "no_text", "why": f"{d} page {p}: {why}"}
         texts.append(t)
     joined = "\n".join(texts)
     nums = _page_numbers(joined)
-    found = sum(figure_on_page(f, nums) for f in figs) + sum(label_on_page(lb, joined) for lb in labels)
-    total = len(figs) + len(labels)
-    status = "found" if found >= 1 and found / total >= MIN_SHARE else "not found"
-    return out | {"found_items": found, "status": status}
+    for it in items:
+        it["found"] = figure_on_page(it["item"], nums) if it["kind"] == "figure" else label_on_page(it["item"], joined)
+    found = sum(it["found"] for it in items)
+    if found >= 1 and found / len(items) >= MIN_SHARE:
+        return out | {"status": "found"}
+    return out | {"status": "not_found", "why": f"{found} of {len(items)} cited items on the cited pages"}
 
 
-def check_review(review: dict, folder: Path | str) -> dict:
-    """Every line in the review file (removed lines too: v1 is what step 1 cited). Counts by status and the share."""
+def check_review(review: dict, job_dir: str | Path) -> dict:
+    """Every line in the review file, removed lines too (v1 is what step 1 cited). See the module notes."""
     drawings = {d["id"]: d for d in review.get("header", {}).get("drawings", [])}
-    pages = Pages(Path(folder))
+    pages = Pages(Path(job_dir))
     lines = [ln for s in review.get("sections", []) for ln in s.get("lines", [])]
     results = [check_line(ln, drawings, pages) for ln in lines]
-    counts = {s: sum(r["status"] == s for r in results) for s in STATUSES}
-    n = counts["found"] + counts["not found"]
-    return {"lines": results, "counts": counts, "n": n,
-            "share_found": round(counts["found"] / n, 4) if n else None}
+    c = {s: sum(r["status"] == s for r in results) for s in STATUSES}
+    cited = c["found"] + c["not_found"] + c["no_text"]
+    checkable = cited - c["no_text"]
+    return {"lines": results, "cited": cited, "found": c["found"], "not_found": c["not_found"],
+            "no_text": c["no_text"], "no_figure": c["no_figure"], "not_cited": c["not_cited"],
+            "share": round(c["found"] / checkable, 4) if checkable else None}
