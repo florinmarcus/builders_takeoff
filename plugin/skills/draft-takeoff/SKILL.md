@@ -73,7 +73,7 @@ You read the drawings and measure on your own, to NRM 1. The builder checks it l
    Never change the check to make a file pass.
 10. **Make the views**: `python run_check.py JOB_FOLDER --views` writes `review.xlsx` (the estimator's file,
    one tab per section), `review.md` and `review.csv` next to the JSON.
-11. **Tell the user**: the three files and where they are saved, the line counts by basis, and the open
+11. **Tell the user**: the workbook `review.xlsx` first, then the other files and where they are saved, the line counts by basis, and the open
     questions. Say plainly that it is a draft for the estimator to check.
 
 ## Where the files go
