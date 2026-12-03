@@ -29,6 +29,7 @@ import re
 import shutil
 import subprocess
 import sys
+import os
 import tempfile
 import time
 from pathlib import Path
@@ -37,7 +38,7 @@ from .review import NO_DRAWING_BASES, SECTION_IDS, validate
 from .views import to_csv, to_markdown
 
 PROMPTS = Path(__file__).with_name("prompts")
-REVIEWER_RUBRIC = "reviewer.v1.md"
+REVIEWER_RUBRIC = "reviewer.v2.md"
 FIXER_PROMPT = "fixer.v1.md"
 MAX_ROUNDS = 3
 MIN_CALL_USD = 0.05                     # below this, a call is not worth starting: stop cleanly
@@ -50,6 +51,36 @@ LOG_SCHEMA = "loop.log.v1"
 
 class LoopError(Exception):
     """The folder or arguments cannot be used. The message says why, in plain English."""
+
+
+# ---------------------------------------------------------------- the method (NRM 1 extraction, ADR 0021)
+
+METHOD_FILES = ("nrm1-v2.md", "nrm1-v2-index.tsv")    # the checked extraction and its section index; never the PDF
+METHOD_DIR = "method"                                  # where drafter and reviewer find them, in their own folder
+METHOD_NOTE = ("\n\nMeasurement method: NRM 1 (RICS), already extracted. The section index is "
+               "method/nrm1-v2-index.tsv (start line, end line, PDF page, level, heading; L5 rows are element codes); "
+               "the text is method/nrm1-v2.md. Never read or extract the PDF. Before each section, find its group "
+               "element in the index and read only that line range (Read with offset and limit). Measure to those "
+               "rules: unit, what is included, what is deducted. Give each line its nrm1_code, and say the rule in "
+               "how measured in your own words with the NRM section number. Never copy NRM text: it is RICS "
+               "copyright.")
+
+
+def find_method(given: str | Path | None = None) -> Path:
+    """The folder holding the NRM 1 extraction: --nrm, else BT_NRM_DIR, else resources/nrm in a parent folder.
+    No method, no run: every step measures to the method (ADR 0021)."""
+    cands = [Path(given)] if given else [Path(os.environ["BT_NRM_DIR"])] if os.environ.get("BT_NRM_DIR") else         [q / "resources" / "nrm" for q in Path(__file__).resolve().parents]
+    for c in cands:
+        if all((c / f).is_file() for f in METHOD_FILES):
+            return c
+    raise LoopError("the method is missing: the NRM 1 extraction (" + ", ".join(METHOD_FILES) + ") was not found; "
+                    "give --nrm DIR or set BT_NRM_DIR")
+
+
+def put_method(src: Path, folder: Path) -> None:
+    (folder / METHOD_DIR).mkdir(exist_ok=True)
+    for f in METHOD_FILES:
+        shutil.copy2(src / f, folder / METHOD_DIR / f)
 
 
 # ---------------------------------------------------------------- calling claude
@@ -72,6 +103,7 @@ def drafter_command(claude: list[str], job_id: str, budget: float, model: str | 
     cmd = claude + draft_command(job_id, budget)[1:]
     if prompt is not None:
         cmd[-1] = prompt
+    cmd[-1] += METHOD_NOTE
     return cmd[:-1] + (["--model", model] if model else []) + cmd[-1:]
 
 
@@ -281,7 +313,8 @@ def prompt_file(name: str) -> str:
 
 def reviewer_prompt() -> str:
     return prompt_file(REVIEWER_RUBRIC) + ("\n\nThe drawings are the PDF files in the current folder. The draft is "
-                                           "review.v1.json in the current folder. Reply with the JSON only.")
+                                           "review.v1.json in the current folder." + METHOD_NOTE.split(" Give each")[0] +
+                                           " Reply with the JSON only.")
 
 
 def fixer_prompt(job_id: str, rnd: int, max_rounds: int) -> str:
@@ -357,11 +390,13 @@ def _whys(fixes) -> dict[str, str]:
 
 # ---------------------------------------------------------------- the loop
 
-def review(job: Path, claude: list[str], budget: float, model: str | None, timeout: float, rnd: int) -> dict:
-    """The reviewer, in a temp folder holding only copies of the drawings and the draft."""
+def review(job: Path, claude: list[str], budget: float, model: str | None, timeout: float, rnd: int,
+           method: Path | None = None) -> dict:
+    """The reviewer, in a temp folder holding only copies of the drawings, the draft and the method."""
     with tempfile.TemporaryDirectory(prefix="bt-reviewer-") as tmp:
         for p in sorted(job.glob("*.pdf")) + [job / "review.v1.json"]:
             shutil.copy2(p, Path(tmp) / p.name)
+        put_method(method or find_method(), Path(tmp))
         res = call(reviewer_command(claude, budget, model, reviewer_prompt()), Path(tmp), timeout)
     verdict = parse_reviewer(res["text"], rnd) if res["ok"] else \
         {"verdict": "fix_first", "findings": [], "note": f"the reviewer failed ({res['why']}); counted as fix first"}
@@ -382,9 +417,10 @@ def _code_findings(rnd: int, problems: list[str], source: dict | None) -> list[d
 
 def run(job: Path, single: bool = False, budget_usd: float = 3.0, max_rounds: int = MAX_ROUNDS,
         timeout: float = 1700, model: str | None = None, claude: list[str] | None = None,
-        job_id: str | None = None) -> dict:
+        job_id: str | None = None, nrm: str | Path | None = None) -> dict:
     """Run the loop on one job folder; write the draft and loop.log.json there; return the log."""
     job = Path(job)
+    method = find_method(nrm)
     if not job.is_dir():
         raise LoopError(f"{job}: not a folder")
     if not list(job.glob("*.pdf")):
@@ -394,6 +430,7 @@ def run(job: Path, single: bool = False, budget_usd: float = 3.0, max_rounds: in
     if max_rounds < 1 or budget_usd <= 0:
         raise LoopError("--max-rounds must be 1 or more, and --max-budget-usd above 0")
     claude = claude or claude_exe()
+    put_method(method, job)
     job_id = job_id or (job.parent.name if job.name in ("loop", "single") else job.name)
     max_rounds = 1 if single else max_rounds
     t0 = time.monotonic()
@@ -401,7 +438,7 @@ def run(job: Path, single: bool = False, budget_usd: float = 3.0, max_rounds: in
     log = {"schema": LOG_SCHEMA, "started": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
            "single_pass": single, "max_rounds": max_rounds, "budget_usd": budget_usd,
            "reviewer_rubric": None if single else REVIEWER_RUBRIC, "fixer_prompt": None if single else FIXER_PROMPT,
-           "model_asked": model or "default", "rounds": 0, "verdict": "fix_first", "stopped": "", "ok": False,
+           "model_asked": model or "default", "method": "NRM 1 extraction v2 (" + ", ".join(METHOD_FILES) + ")", "rounds": 0, "verdict": "fix_first", "stopped": "", "ok": False,
            "cost_usd": 0.0, "seconds": 0.0, "source_share_first": None, "source_share_last": None,
            "questions_added": [], "restored_round": None, "round_log": []}
     prev = good = None                    # the last draft that read, and the last that passed every check
@@ -453,7 +490,7 @@ def run(job: Path, single: bool = False, budget_usd: float = 3.0, max_rounds: in
                 log["stopped"] = stop
                 break
             rv = review(job, claude, bud.share("review", to_come("review", rnd, max_rounds, single)), model,
-                        bud.seconds_left(), rnd)
+                        bud.seconds_left(), rnd, method)
             bud.spent += rv.pop("_cost")
             entry["reviewer"] = rv
             open_findings, open_round = rv["findings"], rnd
@@ -498,11 +535,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--timeout", type=float, default=1700, help="seconds for the whole loop (default 1700)")
     ap.add_argument("--model", help="the model for drafter and reviewer (default: Claude Code's)")
     ap.add_argument("--claude", help="the claude command (default: claude on the PATH; a .py runs with Python)")
+    ap.add_argument("--nrm", help="folder with the NRM 1 extraction (default: BT_NRM_DIR, else resources/nrm above)")
     ap.add_argument("--job-id", help="the job id in the drafter's prompt (default: the folder name)")
     a = ap.parse_args(argv)
     try:
         log = run(Path(a.job), a.single_pass, a.max_budget_usd, a.max_rounds, a.timeout, a.model,
-                  claude_exe(a.claude), a.job_id)
+                  claude_exe(a.claude), a.job_id, a.nrm)
     except LoopError as e:
         print(e, file=sys.stderr)
         return 2

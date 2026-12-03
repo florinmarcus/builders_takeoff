@@ -128,4 +128,4 @@ read several sheets (`parts`), take a column by letter (`"@D"`, for a column wit
 no header row (`"header_row": 0`). The golden list
 (`golden.vN.json`, from `tools/golden_build.py`) may name jobs to leave out.
 
-Shortcuts: parking lot P53 to P58; the loop's, P62 to P65. Not yet: the judge, McNemar, baselines (ADR 0007 item 13).
+Shortcuts: parking lot P53 to P58; the loop's, P66 to P69. Not yet: the judge, McNemar, baselines (ADR 0007 item 13).

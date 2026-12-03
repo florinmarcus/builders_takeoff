@@ -5,6 +5,7 @@ The fake reads a scenario (one entry per call, in order) and records each call (
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -89,6 +90,11 @@ def setup(tmp_path, monkeypatch):
     fake.write_text(FAKE)
     scen, rec = tmp_path / "scenario.json", tmp_path / "calls.jsonl"
     monkeypatch.setenv("FAKE_CLAUDE_SCENARIO", str(scen))
+    nrm = tmp_path / "nrm"                                   # a stand-in for the NRM 1 extraction (ADR 0021)
+    nrm.mkdir()
+    for f in loop.METHOD_FILES:
+        (nrm / f).write_text("stand-in")
+    monkeypatch.setenv("BT_NRM_DIR", str(nrm))
 
     def go(calls, **kw):
         scen.write_text(json.dumps({"calls": calls, "record": str(rec), "example": str(EXAMPLE)}))
@@ -138,7 +144,9 @@ def test_the_reviewer_sees_only_drawings_and_the_draft(setup):
     job, go = setup
     _, rec = go([{"role": "drafter"}, {"role": "reviewer", "reply": SHIP}])
     rv = rec[1]
-    assert rv["files"] == ["EX-101.pdf", "review.v1.json"] and Path(rv["cwd"]) != job
+    assert rv["files"] == ["EX-101.pdf", "method", "review.v1.json"] and Path(rv["cwd"]) != job
+    assert "method/nrm1-v2-index.tsv" in rv["argv"][-1] and "method/nrm1-v2-index.tsv" in rec[0]["argv"][-1]
+    assert "method" in rec[0]["files"] and sorted(p.name for p in (job / "method").iterdir()) == sorted(loop.METHOD_FILES)
     assert "Write,Edit,NotebookEdit,WebFetch,WebSearch" in rv["argv"] and "--strict-mcp-config" in rv["argv"]
     assert "--plugin-dir" not in rv["argv"]
     dr = rec[0]["argv"]
@@ -294,7 +302,16 @@ def test_command_line_matches_the_eval_runner(setup):
 
 def test_prompts_are_versioned_files():
     for name in (loop.REVIEWER_RUBRIC, loop.FIXER_PROMPT):
-        assert (loop.PROMPTS / name).exists() and ".v1." in name
+        assert (loop.PROMPTS / name).exists() and re.search(r"\.v\d+\.md$", name)
+    assert "Not measured to the method" in loop.reviewer_prompt() and "`method`" in loop.reviewer_prompt()
     rubric = loop.reviewer_prompt()
     assert '"verdict"' in rubric and "never edit" in rubric.lower() and "not a source" in rubric
     assert "A finding is not a source" in loop.fixer_prompt("F-001", 2, 3)
+
+def test_no_method_no_run(setup, tmp_path, monkeypatch):
+    """Every step measures to the method (ADR 0021): without the NRM 1 extraction the loop refuses to start."""
+    job, go = setup
+    monkeypatch.setenv("BT_NRM_DIR", str(tmp_path / "nowhere"))
+    with pytest.raises(loop.LoopError, match="the method is missing"):
+        go([{"role": "drafter"}])
+    assert not (job / "review.v1.json").exists()
