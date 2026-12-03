@@ -8,7 +8,7 @@ laptop, against a golden folder that never comes into the repo.
 ```mermaid
 flowchart LR
     subgraph laptop["Florin's laptop"]
-        g[("golden folder<br/>F-001/ drawings + takeoff.csv/.xlsx<br/>columns.json, holdout.json")]
+        g[("golden folder<br/>F-001/ drawings + takeoff.csv/.xlsx<br/>columns.json, holdout.json<br/>golden.vN.json (left_out)")]
         run["evals/run.py"]
         cc["Claude Code headless<br/>draft-takeoff skill"]
         g --> run
@@ -97,6 +97,9 @@ flowchart TB
   failed draft found nothing: all the firm's lines go into coverage (none found) and missed, and it counts in the
   loop-against-single table. A failed import is left out of the totals (nothing to score against); report.md says
   so.
+- **Left out by the golden list** ([ADR 0020](../../decisions/0020-golden-v2-measured-references-only.md)): jobs
+  in `left_out` of the newest `golden.vN.json` (no measured reference) are not split, run, scored or counted.
+  Their files stay. The report says only how many.
 - **The drafter cannot see the answer key:** the run folder (`--out`, default `~/bt-eval-runs/<time>`) must be
   outside the golden folder and outside the repo, so the drafter, working there, never finds the firm's take-off.
   The single-pass call runs with `--strict-mcp-config` (no connectors, such as the laptop's Gmail and Drive) and
@@ -119,6 +122,7 @@ python -m evals.run --golden ~/golden --holdout      # the holdout set (tester a
 ```
 
 The golden folder: `columns.json` at the top (see `evals/importer.py`), and one folder per job with its PDFs (or a
-`drawings/` folder), `takeoff.csv` or `takeoff.xlsx`, and optionally its own `columns.json`.
+`drawings/` folder), `takeoff.csv` or `takeoff.xlsx`, and optionally its own `columns.json`. The golden list
+(`golden.vN.json`, from `tools/golden_build.py`) may name jobs to leave out.
 
 Shortcuts: parking lot P53 to P58. Not yet: the judge, McNemar, baselines (ADR 0007 item 13).

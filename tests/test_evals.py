@@ -581,6 +581,39 @@ def test_golden_folder_rules(tmp_path):
     assert run.main(["--golden", str(tmp_path / "nowhere")]) == 1
 
 
+def test_left_out_job_is_not_split_run_scored_or_counted(tmp_path):
+    g = golden_folder(tmp_path, 5, no_review=None)
+    shutil.rmtree(g / "F-003" / "drawings")
+    (g / "F-003" / "takeoff.csv").unlink()                  # like a PDF quote: no take-off the importer can read
+    (g / "F-003" / "answer").mkdir()
+    (g / "golden.v1.json").write_text(json.dumps({"version": "golden.v1", "cases": []}))
+    (g / "golden.v2.json").write_text(json.dumps({"version": "golden.v2", "cases": [],
+                                                  "left_out": [{"id": "F-003", "why": "no measured reference"}]}))
+    assert run.left_out(g) == ["F-003"]
+    rep = run.run(g, tmp_path / "out", dry_run=True)
+    sp = json.loads((g / "holdout.json").read_text())
+    assert "F-003" not in sp["holdout"] + sp["work"] and len(sp["holdout"] + sp["work"]) == 4
+    assert "F-003" not in rep["jobs"] and rep["run"]["jobs_left_out"] == 1
+    assert rep["total"]["single"]["jobs_failed"] == 0                         # not a failed job either
+    md = (tmp_path / "out" / "report.md").read_text()
+    assert "F-003" not in md and "Left out by the golden list" in md
+    assert (g / "F-003" / "answer").is_dir()                                  # its files stay
+
+
+def test_left_out_from_an_older_golden_list_or_a_bad_one(tmp_path):
+    g = golden_folder(tmp_path, 1, no_review=None)
+    assert run.left_out(g) == []                                              # no golden list: none left out
+    (g / "golden.v1.json").write_text(json.dumps({"left_out": [{"id": "F-001", "why": "x"}]}))
+    (g / "golden.v2.json").write_text(json.dumps({"cases": []}))
+    assert run.left_out(g) == []                                              # only the newest list counts
+    (g / "golden.v10.json").write_text(json.dumps({"left_out": [{"id": "77 Some Road"}]}))
+    with pytest.raises(run.RunError, match="look like F-001"):
+        run.left_out(g)
+    (g / "golden.v10.json").write_text(json.dumps({"left_out": ["F-001"]}))
+    with pytest.raises(run.RunError, match="must be a list"):
+        run.left_out(g)
+
+
 def test_import_failure_is_counted_without_firm_text(tmp_path):
     g = golden_folder(tmp_path, 1, no_review=None, xlsx_job=None)
     (g / "columns.json").write_text(json.dumps({"columns": MAP["columns"] | {"quantity": "Secret Qty Column"}}))
