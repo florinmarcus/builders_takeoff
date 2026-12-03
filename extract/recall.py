@@ -31,10 +31,42 @@ def norm_tag(t: str) -> str:
     return t.replace("-", "").upper()
 
 
-def key_from_words(words: list[dict]) -> tuple[Counter, Counter]:
+def tags_in(text: str) -> list[str]:
+    """Tags in a piece of text, as the text layer would split them: "1 W-01" and "1W_01" give W01."""
+    out = []
+    for tok in str(text).replace("_", "-").split():
+        tok = tok.strip("()[],;:").upper()
+        if not TAG.match(tok) and re.match(r"^\d[A-Z]", tok) and TAG.match(tok[1:]):
+            tok = tok[1:]                                 # a floor prefix printed against the tag
+        if TAG.match(tok):
+            out.append(norm_tag(tok))
+    return out
+
+
+def place(w: dict) -> tuple:
+    return (w["text"], round(w["x0"] / 5), round(w["y0"] / 5))
+
+
+def boilerplate(out: Path) -> set[tuple]:
+    """Words printed at the same place on at least half the sheets (min 3): the title block. Not part of the key."""
+    seen, n = Counter(), 0
+    for wp in (out / "pages").glob("*/words.json"):
+        n += 1
+        seen.update({place(w) for w in json.loads(wp.read_text())})
+    return {k for k, c in seen.items() if c >= max(3, n / 2)}
+
+
+def key_from_words(words: list[dict], skip: set = frozenset()) -> tuple[Counter, Counter]:
+    words = [w for w in words if place(w) not in skip] if skip else words
     figs = Counter(w["text"] for w in words if FIG.match(w["text"]))
     tags = Counter(norm_tag(w["text"]) for w in words if TAG.match(w["text"]))
     return figs, tags
+
+
+def from_text(body: str) -> tuple[Counter, Counter]:
+    """Everything the transcript wrote, markdown and json: did the reader see it at all?"""
+    figs = Counter(re.findall(r"(?<![\d.])\d{2,5}(?![\d.])", body.replace(",", "")))
+    return figs, Counter(tags_in(re.sub(r"[\"{}]", " ", body)))
 
 
 def from_transcript(f: dict) -> tuple[Counter, Counter]:
@@ -43,8 +75,7 @@ def from_transcript(f: dict) -> tuple[Counter, Counter]:
         t = figure_of(d)
         if t:
             figs[t] += 1
-    tags = Counter(norm_tag(str(t.get("tag") or "")) for t in f.get("tags") or [] if TAG.match(
-        str(t.get("tag") or "").upper()))
+    tags = Counter(x for t in f.get("tags") or [] if isinstance(t, dict) for x in tags_in(t.get("tag") or ""))
     for tok in table_tokens(f):                          # table cells, split into words as the text layer is
         if FIG.match(tok):
             figs[tok] += 1
@@ -82,17 +113,20 @@ def compare(key: Counter, got: Counter) -> dict:
             "precision": round(hit / sum(got.values()), 3) if got else None}
 
 
-def page_recall(out: Path, ref: str) -> dict | None:
+def page_recall(out: Path, ref: str, skip: set = frozenset()) -> dict | None:
     words_p = out / "pages" / ref / "words.json"
     tr = out / "transcripts" / f"{ref}.md"
     if not words_p.exists() or not tr.exists():
         return None
-    f = facts(split(tr.read_text(encoding="utf-8"))[1])
+    body = split(tr.read_text(encoding="utf-8"))[1]
+    f = facts(body)
     if f is None:
         return {"ref": ref, "error": "no json"}
-    kf, kt = key_from_words(json.loads(words_p.read_text()))
+    kf, kt = key_from_words(json.loads(words_p.read_text()), skip)
     gf, gt = from_transcript(f)
-    return {"ref": ref, "figures": compare(kf, gf), "tags": compare(kt, gt)}
+    af, at = from_text(body)
+    return {"ref": ref, "figures": compare(kf, gf), "tags": compare(kt, gt),
+            "seen_figures": compare(kf, af)["recall"], "seen_tags": compare(kt, at)["recall"]}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -100,8 +134,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("out", type=Path)
     a = ap.parse_args(argv)
     tot = {"figures": Counter(), "tags": Counter()}
+    skip = boilerplate(a.out)
+    print(f"title block: {len(skip)} words at the same place on half the sheets or more, left out of the key")
     for tr in sorted((a.out / "transcripts").glob("*.md")):
-        r = page_recall(a.out, tr.stem)
+        r = page_recall(a.out, tr.stem, skip)
         if not r or "error" in r:
             print(f"{tr.stem}: {r and r['error']}")
             continue
@@ -109,7 +145,8 @@ def main(argv: list[str] | None = None) -> int:
             tot[k].update({x: r[k][x] for x in ("key", "got", "hit", "not_in_key")})
         f, t = r["figures"], r["tags"]
         print(f"{r['ref']}: figures {f['hit']}/{f['key']} ({f['recall']}), not in key {f['not_in_key']} | "
-              f"tags {t['hit']}/{t['key']} ({t['recall']}), not in key {t['not_in_key']}")
+              f"tags {t['hit']}/{t['key']} ({t['recall']}), not in key {t['not_in_key']} | "
+              f"seen anywhere: figures {r['seen_figures']}, tags {r['seen_tags']}")
     for k, c in tot.items():
         if c["key"]:
             print(f"ALL {k}: recall {c['hit']}/{c['key']} = {c['hit'] / c['key']:.0%}, "

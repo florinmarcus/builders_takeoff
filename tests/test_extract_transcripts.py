@@ -156,3 +156,15 @@ def test_table_rows_must_match_columns_and_v1_still_validates():
 def test_recall_counts_table_cells():
     gf, gt = RC.from_transcript(FACTS)
     assert gf["926"] == 1 and gf["2070"] == 1 and gt["D01"] == 0     # "D 01" is two words, as in the text layer
+
+
+def test_tags_with_floor_prefix_and_title_block_left_out(tmp_path):
+    assert RC.tags_in("1 W-01") == ["W01"] and RC.tags_in("1W_12") == ["W12"] and RC.tags_in("RWP") == []
+    out = tmp_path / "out"
+    tb = {"text": "PRO122", "x0": 800.0, "y0": 550.0}
+    for i in range(4):
+        (out / "pages" / f"P00{i}").mkdir(parents=True)
+        (out / "pages" / f"P00{i}" / "words.json").write_text(json.dumps([tb, {"text": "W-0" + str(i), "x0": 10.0 * i,
+                                                                              "y0": 5.0}]))
+    skip = RC.boilerplate(out)
+    assert RC.place(tb) in skip and RC.key_from_words([tb], skip)[1] == {}
