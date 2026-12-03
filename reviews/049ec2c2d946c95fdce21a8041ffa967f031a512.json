@@ -1,0 +1,90 @@
+{
+  "tree": "049ec2c2d946c95fdce21a8041ffa967f031a512",
+  "head": "d67d20b7e488afa6c57b5a46581a82e4dad6c989",
+  "base": "4f5612d5c10109a3458d31b64e3671615768a71b",
+  "branch": "claude/builder-w2.7b",
+  "reviewer": "review.py v2",
+  "created": "2026-12-03T10:09:21Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W2.7.md",
+    "requirements/briefs/W1.16.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "takeoff/loop.py",
+        "takeoff/prompts/drafter-fix.v1.md",
+        "takeoff/prompts/reviewer.v1.md",
+        "tests/test_evals.py",
+        "tests/test_takeoff_loop.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 22.1,
+      "tokens": {
+        "input": 90640,
+        "output": 1760
+      },
+      "cost_usd": 0.19411
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "CHANGELOG.md",
+        "architecture/design/evals.md",
+        "architecture/design/takeoff-loop.md",
+        "architecture/flows.md",
+        "evals/__init__.py",
+        "evals/importer.py",
+        "evals/match.py",
+        "evals/pdftext.py",
+        "evals/run.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.0,
+      "tokens": {
+        "input": 134419,
+        "output": 1369
+      },
+      "cost_usd": 0.18597
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "evals/score.py",
+        "evals/source_check.py",
+        "evals/words.json",
+        "pyproject.toml"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.0,
+      "tokens": {
+        "input": 31187,
+        "output": 425
+      },
+      "cost_usd": 0.07154
+    }
+  ],
+  "seconds": 43.2,
+  "tokens": {
+    "input": 256246,
+    "output": 3554
+  },
+  "cost_usd": 0.45162
+}
