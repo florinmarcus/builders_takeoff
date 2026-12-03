@@ -133,9 +133,9 @@ python -m takeoff xlsx     examples/rear-extension > review.xlsx
 Step 2 writes the next version with `takeoff/step2.py` ([review-takeoff.md](review-takeoff.md)).
 
 The views use the latest version. Removed lines are struck out in Markdown and left out of the CSV and the workbook.
-review.md and review.csv hide the NRM 1 code (ADR 0004); the workbook shows it, for the estimator (ADR 0022).
+review.md and review.csv hide the NRM 1 code (ADR 0004); the workbook shows it, for the estimator (ADR 0023).
 
-## The workbook (review.xlsx, ADR 0022)
+## The workbook (review.xlsx, ADR 0023)
 
 ```mermaid
 flowchart LR
