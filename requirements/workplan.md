@@ -44,7 +44,8 @@ Next free: see `python tools/next_id.py w`.
 | W2.2 | Plugin install guide for a firm's laptop | stream | later |
 | W2.3 | Estimator review session 1, before discovery ([questions](estimator-review.md)) | Florin, manager | Thursday |
 | W2.8 | Golden builder: read the firm's golden files into the laptop golden folder ([ADR 0019](../decisions/0019-read-golden-files-into-laptop-folder.md)) | take-off builder | in progress |
-| W2.7 | Drafter and reviewer loop, up to 3 rounds, logged ([ADR 0018](../decisions/0018-drafter-reviewer-loop.md), [brief](briefs/W2.7.md), [design](../architecture/design/takeoff-loop.md)) | take-off builder | built, tested with a fake claude; first real run to do (P65) |
+| W2.8 (b) | Tracing for the Dropbox map: run log, status command, refuse an empty or unfinished map ([brief](briefs/W2.8.md)) | take-off builder | done |
+| W2.7 | Drafter and reviewer loop, up to 3 rounds, logged ([ADR 0018](../decisions/0018-drafter-reviewer-loop.md), [brief](briefs/W2.7.md), [design](../architecture/design/takeoff-loop.md)) | take-off builder | done; real runs on the golden set 2026-12-03. A second build of the same loop from the other branch is kept as `takeoff/loop_w27.py` |
 | W2.6 | Mock firm Dropbox and staged rehearsal: seed, scan, classify, score, tune, read ([ADR 0016](../decisions/0016-mock-firm-dropbox-rehearsal.md), [brief](briefs/W2.6.md)) | take-off builder | done |
 | W2.5 | Dropbox map for discovery: read-only listing, registry, rules, questions ([ADR 0015](../decisions/0015-discovery-dropbox-map.md), [brief](briefs/W2.5.md)) | take-off builder | done |
 | W2.4 | Estimator review session 2, after discovery; new ADR from the answers | Florin, manager | after W2.1 |

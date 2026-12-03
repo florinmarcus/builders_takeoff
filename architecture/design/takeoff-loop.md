@@ -1,5 +1,7 @@
 # Take-off loop: drafter, checks, reviewer, up to 3 rounds (W2.7)
 
+> A second build of this loop came from the other branch on 2026-12-03: `takeoff/loop_w27.py`. Not used by the plugin or evals; to remove (P106).
+
 Built to [ADR 0018](../../decisions/0018-drafter-reviewer-loop.md). Code: `takeoff/loop.py`. Prompts:
 `takeoff/prompts/reviewer.v3.md` (the reviewer's rubric; v2 adds "measured to the method", ADR 0021; v3 adds "not as
 specified", kind `spec`, ADR 0024) and `takeoff/prompts/fixer.v3.md` (the drafter's fix round; v2 says: change a

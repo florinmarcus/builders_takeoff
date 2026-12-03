@@ -451,3 +451,144 @@ def test_runs_on_python_3_9(tmp_path):
 def test_help_runs_with_no_installs():
     out = subprocess.run([sys.executable, "-I", str(TOOL), "--help"], capture_output=True, text=True, cwd="/")
     assert out.returncode == 0 and "scan" in out.stdout
+
+
+# ---------------------------------------------------------------- W2.8: run log, status, refuse an empty map
+
+def _scan(db, fake, *extra):
+    return dm.main(["scan", "--out", str(db), *extra], key_prompt=lambda p: KEY, opener=fake, sleep=lambda s: None)
+
+
+def _log(db):
+    return (Path(db).parent / dm.LOG_NAME).read_text(encoding="utf-8")
+
+
+def test_run_log_holds_pages_retries_errors_and_finish_never_the_key(tmp_path, capsys):
+    db = tmp_path / "map" / "registry.sqlite"
+    fake = FakeDropbox(faults={2: _http(429, b'{"echo": "' + KEY.encode() + b'"}', retry_after=3),
+                               3: socket.timeout("timed out")})
+    assert _scan(db, fake, "--path", "/Jobs") == 0
+    log = _log(db)
+    assert "run: scan of /Jobs into" in log and "start: listing from the beginning" in log
+    assert re.search(r"page 1: \d+ files, \d+ folders, [\d.]+ GB in [\d.]+ s", log)
+    assert "page 3:" in log
+    assert "HTTP 429" in log and "waiting 3 s" in log and "timed out" in log
+    assert "finish: listing complete. 7 files" in log
+    assert re.match(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d  run:", log)
+    assert KEY not in log and "Bearer" not in log and "Authorization" not in log
+    assert "Run log:" in capsys.readouterr().out
+
+
+def test_run_log_records_a_stop_with_its_reason_and_appends(tmp_path):
+    db = tmp_path / "registry.sqlite"
+    assert _scan(db, FakeDropbox(faults={2: _http(401)})) == 2
+    assert "stop: The key was refused" in _log(db)
+    assert _scan(db, FakeDropbox()) == 0
+    log = _log(db)
+    assert log.index("stop: The key was refused") < log.index("start: carrying on from the saved place")
+    assert log.count("run: scan") == 2 and "finish: listing complete" in log
+    assert KEY not in log
+
+
+def test_run_log_records_an_unexpected_error_without_the_key(tmp_path):
+    db = tmp_path / "registry.sqlite"
+    with pytest.raises(RuntimeError):
+        _scan(db, FakeDropbox(faults={2: RuntimeError(f"boom {KEY}")}))
+    log = _log(db)
+    assert "error: RuntimeError: boom [key]" in log and "stop: unexpected error" in log
+    assert KEY not in log
+
+
+def test_scan_makes_a_missing_out_folder(tmp_path):
+    db = tmp_path / "not" / "there" / "yet" / "registry.sqlite"
+    assert _scan(db, FakeDropbox()) == 0
+    assert db.is_file() and (db.parent / dm.LOG_NAME).is_file()
+
+
+def test_status_on_a_finished_map(tmp_path, capsys):
+    db = tmp_path / "registry.sqlite"
+    _scan(db, FakeDropbox())
+    capsys.readouterr()
+    assert dm.main(["status", "--db", str(db)]) == 0
+    out = capsys.readouterr().out
+    assert "Finished: yes." in out and "Files: 10. Folders: 5." in out and "GB" in out
+    assert "Started: 20" in out and "Last run: 20" in out and "Finished at: 20" in out
+    assert "Folder: / (the whole Dropbox)" in out and "Ready" in out and "carry on" not in out
+
+
+def test_status_on_a_stopped_map_says_how_to_carry_on(tmp_path, capsys):
+    db = tmp_path / "registry.sqlite"
+    _scan(db, FakeDropbox(faults={3: _http(401)}), "--path", "/Jobs", "--namespace", "777")
+    capsys.readouterr()
+    assert dm.main(["status", "--db", str(db)]) == 2
+    out = capsys.readouterr().out
+    assert "Finished: no. It stopped early" in out and "Files: " in out
+    assert "Started: 20" in out and "Last run: 20" in out and "Finished at" not in out
+    cmd = out.splitlines()[-1].strip()
+    assert f'scan --out "{db.resolve()}" --path "/Jobs" --namespace "777"' in cmd
+    assert sys.executable in cmd and KEY not in out
+
+
+@pytest.mark.parametrize("make", ["missing", "zero bytes"])
+def test_status_on_a_missing_map_makes_no_file(tmp_path, capsys, make):
+    db = tmp_path / "registry.sqlite"
+    if make == "zero bytes":
+        db.write_bytes(b"")
+    assert dm.main(["status", "--db", str(db)]) == 1
+    assert "No map yet: run scan first" in capsys.readouterr().out
+    assert db.exists() == (make == "zero bytes") and (make == "missing" or db.stat().st_size == 0)
+
+
+def _empty_registry(db):
+    """What the old `ask` left behind: a registry with tables and nothing in it."""
+    dm.connect(db).close()
+
+
+@pytest.mark.parametrize("cmd", [["ask", "jobs"], ["classify"], ["ask", "types"]])
+@pytest.mark.parametrize("make", ["missing", "zero bytes", "empty registry", "unfinished"])
+def test_ask_and_classify_refuse_a_missing_empty_or_unfinished_map(tmp_path, capsys, cmd, make):
+    db = tmp_path / "registry.sqlite"
+    if make == "zero bytes":
+        db.write_bytes(b"")
+    elif make == "empty registry":
+        _empty_registry(db)
+    elif make == "unfinished":
+        _scan(db, FakeDropbox(faults={3: _http(401)}))
+    before = sorted(p.name for p in tmp_path.iterdir())
+    size = db.stat().st_size if db.exists() else None
+    capsys.readouterr()
+    assert dm.main([*cmd, "--db", str(db)]) == 1
+    err = capsys.readouterr().err
+    expected = "Scan not finished: run the same scan command again" if make == "unfinished" \
+        else "No map yet: run scan first"
+    assert expected in err and "status --db" in err and "Traceback" not in err
+    assert sorted(p.name for p in tmp_path.iterdir()) == before          # no new file, no new database
+    assert (db.stat().st_size if db.exists() else None) == size
+
+
+def test_mark_refuses_a_missing_map_and_makes_no_file(tmp_path, capsys):
+    db = tmp_path / "registry.sqlite"
+    assert dm.main(["mark", "/a.pdf", "--golden", "--db", str(db)]) == 1
+    assert "No map yet" in capsys.readouterr().err and not db.exists()
+
+
+def test_ask_refuses_a_finished_map_with_no_files(tmp_path, capsys):
+    db = tmp_path / "registry.sqlite"
+    assert _scan(db, FakeDropbox(tree=[_folder("/Empty")])) == 0
+    assert dm.main(["ask", "jobs", "--db", str(db)]) == 1
+    assert "The map is empty" in capsys.readouterr().err
+
+
+def test_ask_refuses_a_file_that_is_not_a_map(tmp_path, capsys):
+    db = tmp_path / "notes.sqlite"
+    db.write_text("this is not a database, just some words to fill the header" * 20)
+    assert dm.main(["ask", "jobs", "--db", str(db)]) == 1
+    assert "not a map made by scan" in capsys.readouterr().err
+
+
+def test_ask_and_classify_work_on_a_finished_map(tmp_path, capsys):
+    db = tmp_path / "registry.sqlite"
+    _scan(db, FakeDropbox())
+    assert dm.main(["classify", "--db", str(db)]) == 0
+    assert dm.main(["ask", "jobs", "--db", str(db)]) == 0
+    assert "Jobs with drawings and a take-off: 1" in capsys.readouterr().out

@@ -4,6 +4,27 @@ A list of names, folders, sizes and dates from the firm's Dropbox. It never open
 on this laptop. Needs python3 3.9 or newer (the Mac's own is fine); check with `python3 --version`.
 Nothing to install.
 
+**Run `status` first, every time** (you, or Claude in VS Code), before any `ask`:
+
+```
+python3 tools/dropbox_map.py status --db registry.sqlite
+```
+
+It says whether the map is finished, the files, folders and GB, when it started and last ran, and, if it stopped
+early, the exact command to carry on. `ask`, `classify` and `mark` refuse a missing, empty or unfinished map: "No
+map yet: run scan first" or "Scan not finished: run the same scan command again". They never make a new file;
+only `scan` does. Each scan appends to `discovery-run.log`, next to the registry: start, each page, waits, errors,
+and finish or stop with the reason. Names and numbers only, never the key.
+
+```mermaid
+flowchart LR
+    st["status"] --> q{"finished?"}
+    q -- "no map" --> scan["scan"]
+    q -- "stopped early" --> again["the same scan command<br/>(status prints it)"]
+    q -- yes --> ask["ask, classify, mark"]
+    scan & again --> log["discovery-run.log<br/>(next to the registry)"]
+```
+
 ## 1. The firm's admin makes a read-only key (5 minutes)
 
 1. Go to dropbox.com/developers/apps and choose **Create app**.
@@ -28,7 +49,8 @@ and the share it could not classify.
 python3 tools/dropbox_map.py scan --out registry.sqlite
 ```
 
-Keep `registry.sqlite` on this laptop or in the firm's own Dropbox. Never in our repo or our storage.
+Keep `registry.sqlite` on this laptop or in the firm's own Dropbox. Never in our repo or our storage. `scan` makes
+the `--out` folder if it is missing.
 
 ## 4. Look at it
 
@@ -52,8 +74,41 @@ python3 tools/dropbox_map.py rules rules.json      # writes the defaults
 python3 tools/dropbox_map.py classify --rules rules.json
 ```
 
+## On Windows
+
+- Use a Python 3.9 or newer: `py -3 --version` (or `python --version`). In the commands, write `py -3` (or
+  `python`) where they say `python3`.
+- Keep the map **outside the repo**: `--out "$HOME\discovery\registry.sqlite"` (PowerShell) or
+  `--out C:\work\discovery\registry.sqlite`. Give the same path to `--db` in `status`, `ask` and the rest.
+  Not inside `C:\work\job\github\builders-takeoff`.
+- Quote paths with spaces: `--path "/Jobs/2021"`.
+- Example:
+
+```
+cd C:\work\job\github\builders-takeoff
+py -3 tools\dropbox_map.py status --db C:\work\discovery\registry.sqlite
+py -3 tools\dropbox_map.py scan --out C:\work\discovery\registry.sqlite
+py -3 tools\dropbox_map.py ask jobs --db C:\work\discovery\registry.sqlite
+```
+
+The run log is then `C:\work\discovery\discovery-run.log`.
+
+## Prompt for Claude in VS Code
+
+> The Dropbox map is at `<path to registry.sqlite>`. Before anything else, run
+> `python tools/dropbox_map.py status --db "<path>"` and tell me what it says. If it is not finished, do not answer
+> from it: show me the command `status` prints, so I can run it (it asks for the key; never ask me for the key).
+> If it refuses or looks wrong, read `discovery-run.log` next to the map and tell me the last lines. Only when status
+> says `Finished: yes`, use `ask` (jobs, types, largest, files, golden). Never open the sqlite file yourself and
+> never make a new one.
+
 ## If it stops
 
+- **First:** run `status`, and look at the last lines of `discovery-run.log` next to the registry.
+
+- **"No map yet: run scan first"** from `ask`: the `--db` path is wrong, or no scan has run. Check the path
+  with `status`.
+- **"Scan not finished":** run the scan command that `status` prints.
 - **Stopped, or the laptop slept, or you pressed Ctrl+C:** run the same command again. It carries on from where it
   stopped.
 - **"The key was refused or has expired":** make a new key (step 1.4) and run the same command again.

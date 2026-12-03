@@ -4,6 +4,11 @@ The take-off core, distribution `builders-takeoff-core`, package `takeoff` ([ADR
 Semantic versioning; in 0.x a breaking change bumps the minor number. **Breaking** marks one. **Output** marks any
 change to what `floor_area` or `summary` return, even within 0.x.
 
+## Unreleased
+
+- `takeoff.loop` and `takeoff/prompts/` (W2.7): the take-off loop, run as `python -m takeoff.loop`. Not public
+  API; `takeoff.api` is unchanged.
+
 ## 0.1.0 (2026-12-02)
 
 First version of the public API, `takeoff.api` (W1.24).

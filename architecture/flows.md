@@ -38,6 +38,8 @@ flowchart LR
 | `takeoff/` | `architecture/design/review-file.md` |
 | `plugin/skills/*/takeoff/` | `architecture/design/review-file.md` |
 | `plugin/skills/review-check/` | `architecture/design/review-file.md` |
+| `takeoff/loop.py` | `architecture/design/takeoff-loop.md` |
+| `takeoff/prompts/` | `architecture/design/takeoff-loop.md` |
 | `takeoff/step2.py` | `architecture/design/review-takeoff.md` |
 | `takeoff/loop.py` | `architecture/design/takeoff-loop.md` |
 | `takeoff/prompts/` | `architecture/design/takeoff-loop.md` |

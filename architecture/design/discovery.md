@@ -12,6 +12,8 @@ flowchart LR
     db --> cls --> db
     db --> ask["ask: jobs, types,<br/>largest, files, golden"]
     db --> mark["mark --golden"]
+    scan -->|"start, pages, waits,<br/>errors, finish or stop"| log["discovery-run.log<br/>(next to the registry)"]
+    db --> status["status<br/>(run first)"]
 ```
 
 ## Scan: safe on a huge Dropbox
@@ -42,6 +44,32 @@ flowchart TB
 - **Python 3.9 or newer**, so the Mac's own python3 runs it. `--ca-file` gives a certificate bundle when
   that Python cannot check Dropbox's certificate.
 - **Team space.** `--namespace ID` sends the `Dropbox-API-Path-Root` header when team folders are missing.
+
+## Tracing: run log, status, no empty maps (W2.8)
+
+```mermaid
+flowchart LR
+    scan["scan"] -->|"makes the --out folder"| db[("registry.sqlite<br/>state: cursor, complete, root,<br/>started, last_run, finished,<br/>namespace, ca_file")]
+    scan -->|"append, one line each"| log["discovery-run.log"]
+    status["status"] -->|"read only"| db
+    ask["ask, classify, mark"] -->|"open, never make"| gate{"map state"}
+    gate -- "no file, empty, nothing listed" --> no["No map yet: run scan first"]
+    gate -- "cursor not at the end" --> part["Scan not finished:<br/>run the same scan command again"]
+    gate -- finished --> db
+```
+
+- **Run log.** `discovery-run.log` in the registry's folder, appended on every scan, one timestamped line per
+  event: `run` (path, --out, flags), `start` (from the beginning, or carrying on), `page N` (files, folders, GB and
+  seconds for that page, and the totals so far), waits and retries with the reason, `stop` with the reason
+  (Stop message, Ctrl+C, an unexpected error with its type), `finish`. Metadata only. Every line goes through the
+  same key scrub as error text; a test plants the key in an error and greps the log for it.
+- **Status.** Read only. Finished or not; files, folders, GB; started (first page of this listing), last run,
+  finished at; and when stopped early, the exact scan command to carry on (Python, script, `--out`, `--path`,
+  `--namespace`, `--ca-file`; never the key). Exit 0 finished, 1 no map or empty, 2 stopped early.
+- **No empty maps.** `ask`, `classify` and `mark` open the registry with SQLite `mode=ro` or `mode=rw`, which fails
+  on a missing file instead of making one. A zero-byte file, a file with no tables, or a registry with nothing
+  listed is "No map yet". `ask` and `classify` also refuse an unfinished map and a finished one with no files;
+  `mark` accepts a part-done map. Only `scan` makes a registry, and it makes the `--out` folder first.
 
 ## Classify
 

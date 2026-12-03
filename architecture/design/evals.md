@@ -37,8 +37,8 @@ flowchart LR
     sc --> P["loop against single,<br/>plain against loop, plain against single:<br/>jobs better, worse, same"]
 ```
 
-- **loop** and **single** run by default; `--single-pass` runs single only. The loop command is agreed with the
-  take-off builder: `python -m takeoff.loop JOB_DIR [--single-pass] [--max-budget-usd N]`, writing
+- **loop** and **single** run by default; `--single-pass` runs single only. Both call the real loop (W2.7):
+  `python -m takeoff.loop JOB_DIR [--single-pass] [--max-budget-usd N]`, writing
   `review.v1.json` and `loop.log.json` in JOB_DIR (`--loop-cmd` to change it). From the log the runner keeps only
   numbers: rounds, verdict, cost, seconds. The loop itself: [takeoff-loop.md](takeoff-loop.md) (W2.7).
 - **plain** (`--plain`, added to the others; with `--single-pass` it runs plain and single): Claude as the

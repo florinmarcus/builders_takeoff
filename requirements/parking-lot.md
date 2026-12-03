@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P106. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P107. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -97,3 +97,4 @@ Shortcuts and open gaps. Next free: P106. IDs are never reused. Remove a row whe
 | P103 | plugin | Rubric v3 lives twice: `takeoff/prompts/reviewer.v3.md` (headless) and the body of `plugin/agents/takeoff-reviewer.md`. Nothing checks they say the same. | One source: build the agent body from the prompt file with `run_check.py --sync`, or a test that compares the "What to check" lists. |
 | P104 | plugin | Mac: since 1.0.0-alpha.2 the skills call `python3`, falling back to `python`, and `INSTALL.txt` (in the release zip) has Mac steps. Not yet tried on a real Mac; Python 3 is a need the builder must meet (on a Mac, Apple's command line tools). Eddie runs a Mac. | Install it on a Mac once before Eddie's, run the quick check prompt, fix what breaks. |
 | P105 | evals | Holdout job F-010 (Nightingales) went to Eddie on 2026-12-03 for his own agent's test (Florin: "prepare it for edi"). Our agent is still never tuned on F-010, but his output on it must not feed back into our prompts or rules. | Score his F-010 output for comparison only; never read its lines while changing our skills. If that slips, swap F-010 for another job in the holdout (new ADR). |
+| P106 | take-off loop | Two builds of the loop after the 2026-12-03 merge: ours `takeoff/loop.py` (method cards, specs, sums repair, workbook; the plugin and evals use it) and the other branch's `takeoff/loop_w27.py` (its own reviewer prompt `reviewer-w27.v1.md`, tests in `test_takeoff_loop.py`). Two W2.8 rows in the workplan too. Its 22 fake-claude tests fail on Windows (the fake is a shebang script), on its own commit as well. | Compare once on one golden job, keep one loop, delete the other and its prompt and tests. |
