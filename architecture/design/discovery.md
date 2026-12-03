@@ -103,6 +103,7 @@ flowchart LR
   | Version | Written | Cases | Scored | sha256 |
   |---|---|---|---|---|
   | golden.v2 | 2026-12-03 | 16 | 15 (1 left out) | `8329fa3dc5d532125bc259785b2956790c1c3e532713757cfe1784e5d594cacf` |
+  | golden.v3 | 2026-12-03 | 16 | 11 (5 left out: no measured reference) | `fce515bef02ee8e1160905f3675ac3ee89afb6f219b69f4d505ae40f5e8de078` |
 
   golden.v1 has no fingerprint here: it was rewritten in place when the BoQ was copied, before `record` existed.
 
