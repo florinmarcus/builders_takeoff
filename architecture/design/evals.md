@@ -12,9 +12,9 @@ flowchart LR
         cc["Claude Code headless<br/>draft-takeoff skill"]
         g --> run
         run -->|"copy of the drawings"| cc --> v1[("review.v1.json")]
-        v1 --> imp & sc
         g --> imp["importer.py<br/>firm take-off to our lines"]
         imp --> m["match.py<br/>section + unit + words.json"]
+        imp --> s
         v1 --> m --> s["score.py"]
         v1 --> sc["source_check.py<br/>+ pdftext.py"]
         sc --> s
