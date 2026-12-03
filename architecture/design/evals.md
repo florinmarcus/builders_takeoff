@@ -122,7 +122,9 @@ python -m evals.run --golden ~/golden --holdout      # the holdout set (tester a
 ```
 
 The golden folder: `columns.json` at the top (see `evals/importer.py`), and one folder per job with its PDFs (or a
-`drawings/` folder), `takeoff.csv` or `takeoff.xlsx`, and optionally its own `columns.json`. The golden list
+`drawings/` folder), `takeoff.csv` or `takeoff.xlsx`, and optionally its own `columns.json`. A column map can
+read several sheets (`parts`), take a column by letter (`"@D"`, for a column with no header) and read a sheet with
+no header row (`"header_row": 0`). The golden list
 (`golden.vN.json`, from `tools/golden_build.py`) may name jobs to leave out.
 
 Shortcuts: parking lot P53 to P58. Not yet: the judge, McNemar, baselines (ADR 0007 item 13).
