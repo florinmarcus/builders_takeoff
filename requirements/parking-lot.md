@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P104. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P105. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -95,3 +95,4 @@ Shortcuts and open gaps. Next free: P104. IDs are never reused. Remove a row whe
 | P101 | plugin | The plugin's review loop has no cost or time cap and no plain-code source or sums checks between rounds, and it logs `cost_usd` and `seconds` as null; the headless loop (`takeoff/loop.py`) has all of these. | Add a `run_check.py --sums` step to the skill's kit if the plugin route gets sums wrong; time the rounds from the log. |
 | P102 | plugin | The reviewer subagent is read only by its `tools` list (Read, Glob, Grep, Bash for `python` and `pdftotext`) and its rubric. `python` could still write a file if the agent ignored the rubric. | Drop Bash if the reviewer reads PDFs well without `pdftotext`; or check the job folder is unchanged after each review. |
 | P103 | plugin | Rubric v3 lives twice: `takeoff/prompts/reviewer.v3.md` (headless) and the body of `plugin/agents/takeoff-reviewer.md`. Nothing checks they say the same. | One source: build the agent body from the prompt file with `run_check.py --sync`, or a test that compares the "What to check" lists. |
+| P104 | plugin | The plugin is not ready for a Mac: the skills call `python` (a Mac has only `python3`, and only after Apple's command line tools are installed), `INSTALL.txt` shows Windows paths only, and Python itself is an unstated need for the builder. Florin, 2026-12-03: Eddie runs a Mac; install "probably something we can do the next days". | Call `python3`, falling back to `python`; Mac steps in `INSTALL.txt` (check `python3 --version`, accept Apple's tools prompt); test an install on a Mac before Eddie's. |
