@@ -30,18 +30,32 @@ flowchart LR
 flowchart LR
     job[("F-001<br/>drawings + firm take-off")] --> L["loop<br/>takeoff.loop JOB<br/>up to 3 rounds"]
     job --> S["single<br/>takeoff.loop JOB --single-pass<br/>drafter + checks, no reviewer"]
+    job --> PL["plain (--plain)<br/>claude -p + prompts/plain.v1.md<br/>drawings only, no skill"]
     job --> E["external NAME<br/>F-001/external/NAME/<br/>review.v1.json or spreadsheet"]
-    L & S & E --> sc["same scoring<br/>against the firm take-off"]
-    sc --> T["one table per contestant"]
-    sc --> P["loop against single:<br/>jobs better, worse, same"]
+    L & S & PL & E --> sc["same scoring<br/>against the firm take-off"]
+    sc --> T["one table per contestant<br/>with cost and time"]
+    sc --> P["loop against single,<br/>plain against loop, plain against single:<br/>jobs better, worse, same"]
 ```
 
 - **loop** and **single** run by default; `--single-pass` runs single only. The loop command is agreed with the
   take-off builder: `python -m takeoff.loop JOB_DIR [--single-pass] [--max-budget-usd N]`, writing
   `review.v1.json` and `loop.log.json` in JOB_DIR (`--loop-cmd` to change it). From the log the runner keeps only
   numbers: rounds, verdict, cost, seconds. The loop itself: [takeoff-loop.md](takeoff-loop.md) (W2.7).
+- **plain** (`--plain`, added to the others; with `--single-pass` it runs plain and single): Claude as the
+  customer uses it, the drawings and one plain prompt. A headless `claude -p` in the run-folder copy of the
+  drawings, with the prompt from `evals/prompts/plain.v1.md` (versioned; its sha256 goes into the report), worded as
+  a builder would. No `--plugin-dir`, no skill, no method files; `--strict-mcp-config`, no web, `--output-format
+  json`, `--max-budget-usd`, `--no-session-persistence`; tools Read, Write, Glob, `Bash(python:*)`,
+  `Bash(pdftotext:*)`. Its `takeoff.csv` goes through the importer with a fixed column map (section, description,
+  quantity, unit; header case ignored; section is free text, so it pairs with any section) and is scored on its
+  lines only. No takeoff.csv, or not those columns: a failed draft, counted. `--dry-run` scores
+  `F-001/plain/takeoff.csv`.
+- **Cost and time:** each job row shows dollars and seconds (loop log, or the plain run's `total_cost_usd` and wall
+  clock); totals add them up, failed runs included.
 - **External** (`--external NAME`, for example another firm's agent): a `review.v1.json` is scored in full; a
   spreadsheet goes through the column map and is scored on its lines only (coverage, quantity, missed, added).
+- **Plain against loop** and **plain against single** answer "does our agent beat the customer's own prompt?"
+  on coverage and quantity in tolerance (plain has no sources or sums to compare).
 - **Loop against single** is a read for Andrei and Florin, job by job, not a test: no McNemar until the golden set
   is built (ADR 0007 item 13).
 
@@ -102,7 +116,7 @@ flowchart TB
   Their files stay. The report says only how many.
 - **The drafter cannot see the answer key:** the run folder (`--out`, default `~/bt-eval-runs/<time>`) must be
   outside the golden folder and outside the repo, so the drafter, working there, never finds the firm's take-off.
-  The single-pass call runs with `--strict-mcp-config` (no connectors, such as the laptop's Gmail and Drive) and
+  The single-pass and plain calls run with `--strict-mcp-config` (no connectors, such as the laptop's Gmail and Drive) and
   `--disallowedTools WebFetch,WebSearch`. The loop (W2.7) does the same for its drafter and reviewer.
 - **Hostile PDFs:** the reader skips objects nested too deep to be real, stops at a page tree that points back at
   itself, and cuts any decoded stream at 50 MB.
@@ -117,6 +131,8 @@ python -m evals.run --golden ~/golden --dry-run      # score the review.v1.json 
                                                      # runs go to ~/bt-eval-runs/<time> unless --out says
 python -m evals.run --golden ~/golden                # loop and single pass on each job, then score both
 python -m evals.run --golden ~/golden --single-pass  # single pass only
+python -m evals.run --golden ~/golden --single-pass --plain   # single and the plain prompt, side by side
+python -m evals.run --golden ~/golden --plain        # loop, single and plain
 python -m evals.run --golden ~/golden --external eddie   # also score F-nnn/external/eddie/
 python -m evals.run --golden ~/golden --holdout      # the holdout set (tester and runner only)
 python -m evals.run --golden ~/golden --single-pass --job F-007   # one job of the set (smoke test)
