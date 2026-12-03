@@ -21,9 +21,9 @@ flowchart TB
 |---|---|---|
 | Drafter | `claude -p` with the plugin's draft-takeoff skill; writes `review.v1.json`, and in fix rounds `loop.fixes.json` (finding, ref, fixed / asked / disagreed, why) | no file or bad JSON is a check problem |
 | Review check | `takeoff.review.validate` | problems go back to the drafter, no reviewer that round |
-| No unsourced change | a new or changed quantity cites a drawing, page and how measured, or is a guess with a question: a finding is never a source | as above |
-| Source check | W1.16's `evals.source_check.check_review` when it lands; until then a stub with the same shape that checks nothing and never says found | a cited figure not found on its page is a finding |
-| Reviewer | fresh `claude -p`, tools Read, Glob, Grep only; returns `{"verdict", "findings": [{"ref", "section", "problem", "evidence": {"drawing", "page"}}]}` | not JSON, an unknown verdict, or ship with findings: counted as fix_first, with a note |
+| No unsourced change | against the last draft that passed the checks: a new or changed quantity cites a drawing, page and how measured, or is a guess with a question; a finding is never a source | as above |
+| Source check | W1.16's `evals.source_check.check_review` (main drawing and `also` sources, figures and quoted labels); until it is merged, a stub of the same shape that never says found | a line \"not found\" on its cited pages is a finding |
+| Reviewer | fresh `claude -p`, tools Read, Glob, Grep only; returns `{"verdict", "findings": [{"ref", "section", "problem", "evidence": {"drawing", "page"}}]}` | not JSON, an unknown verdict, or ship with any findings (even blank ones): fix_first with a note; a fix_first with no named problem gets a placeholder finding, so it ends as a question |
 
 - **After round 3:** the draft is the last one that passed the checks (a broken last fix is rolled back). Each
   unresolved finding becomes an open question on its line (or its section), saying it came from the reviewer and
@@ -33,13 +33,16 @@ flowchart TB
   the source-check counts, the reviewer's verdict and findings, the line changes (was, now), the drafter's fixes,
   and the outcome. Each passing round's draft is kept as `loop.roundN.json`.
 
-## Source check interface (agreed shape, W1.16)
+## Source check interface (W1.16, `evals/source_check.py`)
 
 ```
-check_review(review: dict, job_dir) -> {"lines": [{"ref", "drawing", "page", "figure", "status"}],
-                                        "cited", "found", "not_found", "no_text", "share"}
-status: found | not_found | no_text | not_cited
+check_review(review: dict, folder) -> {"lines": [{"ref", "status", "figures", "labels", "found_items", "why"?}],
+                                       "counts": {status: int}, "n": int, "share_found": float | None}
+status: "found" | "not found" | "no text" | "no figure";  n = found + not found;  share_found = found / n
 ```
+
+The loop logs `counts`, `n` and `share_found` each round; a line "not found" is a finding. Until W1.16 is merged the
+loop uses a stub of the same shape, with status "unchecked" and `share_found` None.
 
 ## Where it runs
 

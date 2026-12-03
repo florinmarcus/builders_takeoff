@@ -82,7 +82,7 @@ def test_ship_stops_early(fake):
     assert [c["role"] for c in calls] == ["drafter", "reviewer"]
     saved = json.loads((job / "loop.log.json").read_text())
     assert saved["rounds"][0]["reviewer"]["model"] == "fake-model"
-    assert saved["rounds"][0]["checks"]["source"]["share"] is None          # the stub claims nothing
+    assert saved["rounds"][0]["checks"]["source"]["share_found"] is None    # the stub claims nothing
     assert "started" in saved and "finished" in saved and saved["rounds"][0]["drafter"]["seconds"] >= 0
 
 
@@ -114,7 +114,8 @@ def test_fix_then_ship_logs_the_change(fake):
 
 
 @pytest.mark.parametrize("bad", ["not json at all", '{"verdict": "maybe"}', '{"verdict": "ship", "findings": "x"}',
-                                 json.dumps({"verdict": "ship", "findings": [FINDING]})])
+                                 json.dumps({"verdict": "ship", "findings": [FINDING]}),
+                                 json.dumps({"verdict": "ship", "findings": [{"ref": "5.1", "problem": "  "}]})])
 def test_bad_reviewer_answer_fails_closed(fake, bad):
     log, _, _ = fake(["example", "example"], [bad, SHIP])
     first = log["rounds"][0]
@@ -149,6 +150,24 @@ def test_a_finding_never_becomes_an_unsourced_quantity(fake):
     assert loop.validate(draft) == []
 
 
+def test_a_repeated_unsourced_line_stays_refused(fake, monkeypatch):
+    """Even if the schema check missed it, the baseline is the last good draft: repeating a bad line in round 3
+    does not make it look unchanged."""
+    monkeypatch.setattr(loop, "validate", lambda draft: [])
+    log, calls, job = fake(["example", "unsourced", "unsourced"], [FIX_FIRST])
+    assert [r["verdict"] for r in log["rounds"]] == ["fix_first", "fix_first", "fix_first"]
+    assert any("5.9" in p for p in log["rounds"][2]["checks"]["problems"])
+    assert [c["role"] for c in calls].count("reviewer") == 1
+    refs = [ln["ref"] for sec in _draft(job)["sections"] for ln in sec["lines"]]
+    assert "5.9" not in refs and log["restored_round"] == 1
+
+
+def test_ship_with_only_blank_findings_is_fix_first():
+    verdict, findings, note = loop.parse_review(json.dumps({"verdict": "ship", "findings": [{"problem": " "}]}))
+    assert verdict == "fix_first" and "ship but listed findings" in note
+    assert findings and "by hand" in findings[0]["problem"]
+
+
 def test_unsourced_changes_unit():
     before = json.loads(EXAMPLE.read_text())
     after = json.loads(EXAMPLE.read_text())
@@ -173,9 +192,9 @@ def test_no_draft_at_all_fails(fake):
 
 
 def test_source_check_not_found_blocks_ship(fake, tmp_path):
-    def check(review, job_dir):
-        return {"lines": [{"ref": "5.1", "status": "not_found"}], "cited": 1, "found": 0, "not_found": 1,
-                "no_text": 0, "share": 0.0}
+    def check(review, job_dir):                                     # W1.16's shape
+        return {"lines": [{"ref": "5.1", "status": "not found", "figures": ["4.00"], "labels": [], "found_items": []}],
+                "counts": {"found": 0, "not found": 1, "no text": 0, "no figure": 0}, "n": 1, "share_found": 0.0}
     log, _, _ = fake(["example", "example"], [SHIP, SHIP], rounds=2, check_sources=check)
     assert log["rounds"][0]["verdict"] == "fix_first"
     assert log["rounds"][0]["checks"]["source"]["not_found_refs"] == ["5.1"]
@@ -195,8 +214,9 @@ def test_reviewer_can_only_read(fake):
 
 def test_stub_source_check_never_claims_found():
     out = loop._stub_source_check(json.loads(EXAMPLE.read_text()), ROOT)
-    assert out["found"] == 0 and out["share"] is None
-    assert {ln["status"] for ln in out["lines"]} <= {"unchecked", "not_cited"}
+    assert out["counts"]["found"] == 0 and out["n"] == 0 and out["share_found"] is None
+    assert {ln["status"] for ln in out["lines"]} == {"unchecked"}
+    assert set(out) >= {"lines", "counts", "n", "share_found"}                # W1.16's keys
 
 
 def test_cli_refuses_more_than_three_rounds(tmp_path):

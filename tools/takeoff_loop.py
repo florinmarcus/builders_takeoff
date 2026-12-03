@@ -44,12 +44,12 @@ QUANTITY_BASES = {"dimensioned", "scaled", "counted"}         # bases that need 
 # ---------------------------------------------------------------- the source check (W1.16), or its stub
 
 def _stub_source_check(review: dict, job_dir) -> dict:
-    """Same interface as evals.source_check.check_review. Checks nothing; never claims a figure was found."""
-    lines = [{"ref": ln["ref"], "drawing": ln["source"].get("drawing"), "page": ln["source"].get("page"),
-              "figure": None, "status": "unchecked" if "drawing" in ln["source"] else "not_cited"}
+    """Same shape as evals.source_check.check_review (W1.16). Checks nothing; never claims a figure was found."""
+    lines = [{"ref": ln["ref"], "status": "unchecked", "figures": [], "labels": [], "found_items": [],
+              "why": "stub: W1.16's source check is not installed"}
              for sec in review["sections"] for ln in sec["lines"]]
-    cited = sum(1 for ln in lines if ln["status"] != "not_cited")
-    return {"lines": lines, "cited": cited, "found": 0, "not_found": 0, "no_text": 0, "share": None, "stub": True}
+    counts = {"found": 0, "not found": 0, "no text": 0, "no figure": 0, "unchecked": len(lines)}
+    return {"lines": lines, "counts": counts, "n": 0, "share_found": None, "stub": True}
 
 
 def source_checker():
@@ -145,9 +145,9 @@ def _parse_review(text: str) -> tuple[str, list[dict], str | None]:
     if not isinstance(findings, list) or not all(isinstance(f, dict) for f in findings):
         return "fix_first", [], "reviewer findings are not a list of objects; counted as fix_first"
     clean = [f for f in findings if str(f.get("problem", "")).strip()]
-    note = None if len(clean) == len(findings) else "findings with no problem text were dropped"
-    if verdict == "ship" and clean:
+    if verdict == "ship" and findings:                         # checked before blank findings are dropped
         return "fix_first", clean, "reviewer said ship but listed findings; counted as fix_first"
+    note = None if len(clean) == len(findings) else "findings with no problem text were dropped"
     return verdict, clean, note
 
 
@@ -257,7 +257,7 @@ def run(job_dir: Path, rounds: int = 3, single_pass: bool = False, claude: Claud
            "source_check": "stub" if check_sources is _stub_source_check else "evals.source_check",
            "rounds": [], "outcome": None, "questions_added": []}
     last_good, last_good_round, good_findings = None, None, []
-    previous, findings, problems = None, [], []
+    findings, problems = [], []
     for n in range(1, rounds + 1):
         rec = {"round": n}
         say(f"Round {n}: drafter")
@@ -265,18 +265,19 @@ def run(job_dir: Path, rounds: int = 3, single_pass: bool = False, claude: Claud
         rec["drafter"] = _strip(claude.run(prompt, job_dir, "drafter"))
         draft, problems = load_draft(job_dir)
         if draft is not None:
-            problems = validate(draft) or unsourced_changes(previous, draft)
-            rec["changes"] = changes(previous, draft)
+            # Baseline: the last draft that passed the checks, never a failed one (a repeated bad line stays bad).
+            problems = validate(draft) or unsourced_changes(last_good, draft)
+            rec["changes"] = changes(last_good, draft)
             rec["fixes"] = _read_fixes(job_dir)
         rec["checks"] = {"problems": problems}
         if not problems:
             src = check_sources(draft, job_dir)
-            rec["checks"]["source"] = {k: src.get(k) for k in ("cited", "found", "not_found", "no_text", "share")}
-            rec["checks"]["source"]["not_found_refs"] = [ln["ref"] for ln in src.get("lines", [])
-                                                         if ln.get("status") == "not_found"]
+            rec["checks"]["source"] = {"counts": src.get("counts"), "n": src.get("n"),
+                                       "share_found": src.get("share_found"),
+                                       "not_found_refs": [ln["ref"] for ln in src.get("lines", [])
+                                                          if ln.get("status") == "not found"]}
             last_good, last_good_round, good_findings = copy.deepcopy(draft), n, []
             shutil.copyfile(job_dir / DRAFT, job_dir / f"loop.round{n}.json")
-        previous = draft if draft is not None else previous
         if problems:
             findings = good_findings + [{"source": "plain-code check", "problem": p} for p in problems]
             rec["verdict"] = "fix_first"
