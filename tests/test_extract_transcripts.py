@@ -15,7 +15,9 @@ FACTS = {"kind": "plan", "title": "Ground floor", "dimensions": [
     "chains": [{"id": "c1", "parts": ["d1", "d2"], "overall": "d3"}],
     "tags": [{"tag": "W-09", "tile": "r0c1"}, {"tag": "D-11", "tile": "r0c1"}], "rooms": [], "unreadable": [],
     "tables": [{"id": "s1", "title": "Door schedule", "tiles": ["r0c0"], "columns": ["No.", "Size"],
-                "rows": [["D 01", "926 x 2070"]]}]}
+                "rows": [["D 01", "926 x 2070"]]}],
+    "specs": [{"id": "p1", "element": "floor joists", "grade": "C24", "sizes_mm": [47, 175], "spacing_mm": 400,
+               "text": "47x175 C24 joists at 400 c/c", "tile": "r0c1"}]}
 
 
 def body(f=FACTS, headings=V.HEADINGS):
@@ -71,11 +73,11 @@ def test_exactly_one_transcript_per_drawing_page(tmp_path):
 
 def test_recall_counts_hits_and_misreads(tmp_path):
     out = write_out(tmp_path, [PAGE], {"P001": doc()})
-    words = [{"text": t} for t in ["6309", "5840", "12149", "900", "926", "2070", "W-09", "W-09", "D-11", "OVERALL"]]
+    words = [{"text": t} for t in ["6309", "5840", "12149", "900", "926", "2070", "400", "W-09", "W-09", "D-11", "OVERALL"]]
     (out / "pages" / "P001").mkdir(parents=True)
     (out / "pages" / "P001" / "words.json").write_text(json.dumps(words))
     r = RC.page_recall(out, "P001")
-    assert r["figures"] == {"key": 6, "got": 6, "hit": 5, "recall": 0.833, "not_in_key": 1, "precision": 0.833}  # "01" of "D 01"
+    assert r["figures"] == {"key": 7, "got": 7, "hit": 6, "recall": 0.857, "not_in_key": 1, "precision": 0.857}  # "01" of "D 01"
     assert r["tags"]["key"] == 3 and r["tags"]["hit"] == 2
 
 
@@ -168,3 +170,13 @@ def test_tags_with_floor_prefix_and_title_block_left_out(tmp_path):
                                                                               "y0": 5.0}]))
     skip = RC.boilerplate(out)
     assert RC.place(tb) in skip and RC.key_from_words([tb], skip)[1] == {}
+
+
+def test_spec_sizes_must_be_in_its_text_and_v2_still_validates():
+    f = json.loads(json.dumps(FACTS)); f["specs"][0]["sizes_mm"] = [47, 200]
+    assert any("not in its printed text" in p for p in V.check_transcript(doc(f), PAGE))
+    v2 = T.front_matter({"file": "GF.pdf", "page": 1, "sha256": "a" * 64, "prompt": "transcribe.v2.md"}) + body(
+        {k: v for k, v in FACTS.items() if k != "specs"})
+    assert V.check_transcript(v2, PAGE) == []
+    gf, _ = RC.from_transcript(FACTS)
+    assert gf["400"] == 1                                    # "47x175" is one word, as in the text layer

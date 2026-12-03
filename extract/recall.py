@@ -90,6 +90,9 @@ def table_tokens(f: dict) -> list[str]:
         for row in t.get("rows") or [] if isinstance(t, dict) else []:
             for cell in row if isinstance(row, list) else []:
                 out += [w.strip("()[],;:") for w in str(cell).split()]
+    for sp in f.get("specs") or []:                     # spec notes as printed
+        if isinstance(sp, dict):
+            out += [w.strip("()[],;:") for w in str(sp.get("text") or "").split()]
     return out
 
 
