@@ -146,7 +146,8 @@ def test_the_reviewer_sees_only_drawings_and_the_draft(setup):
     rv = rec[1]
     assert rv["files"] == ["EX-101.pdf", "method", "review.v1.json"] and Path(rv["cwd"]) != job
     assert "method/nrm1-v2-index.tsv" in rv["argv"][-1] and "method/nrm1-v2-index.tsv" in rec[0]["argv"][-1]
-    assert "method" in rec[0]["files"] and sorted(p.name for p in (job / "method").iterdir()) == sorted(loop.METHOD_FILES)
+    assert "method/nrm1-map.v1.json" in rv["argv"][-1] and "method/nrm1-map.v1.json" in rec[0]["argv"][-1]
+    assert "method" in rec[0]["files"] and sorted(p.name for p in (job / "method").iterdir()) == sorted(loop.METHOD_FILES + (loop.METHOD_MAP.name,))
     assert "Write,Edit,NotebookEdit,WebFetch,WebSearch" in rv["argv"] and "--strict-mcp-config" in rv["argv"]
     assert "--plugin-dir" not in rv["argv"]
     dr = rec[0]["argv"]
