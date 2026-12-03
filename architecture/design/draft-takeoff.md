@@ -52,7 +52,7 @@ flowchart TB
   15 sections to NRM 1 element codes, line ranges, unit, a one-line rule in our words), then only that line range
   of `nrm1-v2.md` (the job folder's `method/`, or `BT_NRM_DIR`). Each line gets `nrm1_code` and states the rule in
   how measured with the NRM section. No rule found: a question, never a guess. The NRM text never goes in git.
-- `run_check.py FOLDER --views` writes `review.xlsx` (one tab per section, ADR 0022), `review.md` and `review.csv`
+- `run_check.py FOLDER --views` writes `review.xlsx` (one tab per section, ADR 0023), `review.md` and `review.csv`
   only when the check passes.
 
 ## Basis, and what it allows

@@ -1,4 +1,4 @@
-"""review.xlsx, the estimator's workbook with tabs (P89, ADR 0022). Standard library only."""
+"""review.xlsx, the estimator's workbook with tabs (P89, ADR 0023). Standard library only."""
 from __future__ import annotations
 
 import copy

@@ -1,4 +1,4 @@
-"""Markdown, spreadsheet and Excel views of a review file (W1.7, ADR 0004, ADR 0022). Made by code from the latest
+"""Markdown, spreadsheet and Excel views of a review file (W1.7, ADR 0004, ADR 0023). Made by code from the latest
 version.
 
 review.xlsx is the estimator's file: a Summary tab, one tab per section that applies, Questions and Not applicable.
@@ -143,7 +143,7 @@ def to_csv(doc: dict) -> str:
     return buf.getvalue()
 
 
-# ---- review.xlsx (ADR 0022): SpreadsheetML written with zipfile, standard library only -------------------------
+# ---- review.xlsx (ADR 0023): SpreadsheetML written with zipfile, standard library only -------------------------
 
 XLSX_COLUMNS = ["Ref", "Description", "Quantity", "Unit", "Basis", "Drawing", "Page", "How measured", "NRM 1 code",
                 "Question"]
@@ -308,7 +308,7 @@ _STYLES = (f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleShee
 
 
 def to_xlsx(doc: dict) -> bytes:
-    """The latest version as an Excel workbook with tabs (ADR 0022). Opens in Excel and LibreOffice."""
+    """The latest version as an Excel workbook with tabs (ADR 0023). Opens in Excel and LibreOffice."""
     sheets = xlsx_sheets(doc)
     head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
     ct = "application/vnd.openxmlformats-officedocument.spreadsheetml"
