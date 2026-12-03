@@ -9,7 +9,9 @@ flowchart LR
     l --> sc["2. check each scale<br/>checked / not checked /<br/>no scale / do not scale"]
     sc --> op["3. compare every opening<br/>plan vs elevation table"]
     op --> nrm["4. read the method per section<br/>method/nrm1-map.v1.json<br/>-> line range of nrm1-v2.md"]
-    nrm --> m["4-5. measure in the<br/>15 fixed sections<br/>source + basis + nrm1_code"]
+    nrm --> det["4. walk the checklist<br/>detail/items.v1.json<br/>one line per kind shown"]
+    det --> m["4-5. measure in the<br/>15 fixed sections<br/>source + basis + nrm1_code"]
+    det -. "likely but not shown" .-> q
     nrm -. "no rule found" .-> q
     m --> q["6. every gap<br/>becomes a question"]
     q --> c["7. confidence<br/>4 dimensions per section"]
@@ -51,6 +53,10 @@ flowchart TB
   15 sections to NRM 1 element codes, line ranges, unit, a one-line rule in our words), then only that line range
   of `nrm1-v2.md` (the job folder's `method/`, or `BT_NRM_DIR`). Each line gets `nrm1_code` and states the rule in
   how measured with the NRM section. No rule found: a question, never a guess. The NRM text never goes in git.
+- P81 (ADR 0022): after the method, the skill walks `detail/items.v1.json` (in its folder, in git): per section
+  the item kinds a builder prices, unit, how to split (per storey, wall type, window) and how common in 8 work
+  jobs. One line per kind the drawings show; not shown is skipped; likely but not shown is a question. Built from
+  one firm's work jobs only, never the holdout, in our words with no ids, names, brands or prices.
 - `run_check.py FOLDER --views` writes `review.md` and `review.csv` only when the check passes.
 
 ## Basis, and what it allows

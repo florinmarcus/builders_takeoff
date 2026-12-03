@@ -65,7 +65,7 @@ METHOD_NOTE = ("\n\nMeasurement method: NRM 1 (RICS), already extracted. Start w
                "only its line ranges (Read with offset and limit). Measure to those rules: unit, what is included, "
                "what is deducted. Give each line its nrm1_code, and say the rule in how measured in your own words "
                "with the NRM section number. No rule found: ask a question, do not guess. Never copy NRM text: it is "
-               "RICS copyright.")
+               "RICS copyright. Level of detail: walk the skill's detail/items.v1.json, one line per item kind shown.")
 
 
 def find_method(given: str | Path | None = None) -> Path:
