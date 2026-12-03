@@ -29,17 +29,18 @@ flowchart LR
 ```mermaid
 flowchart LR
     job[("F-001<br/>drawings + firm take-off")] --> L["loop<br/>takeoff.loop JOB<br/>up to 3 rounds"]
-    job --> S["single<br/>takeoff.loop JOB --single-pass<br/>(skill one pass until W2.7 lands)"]
+    job --> S["single<br/>takeoff.loop JOB --single-pass<br/>(skill one pass only if takeoff/loop.py is missing)"]
     job --> E["external NAME<br/>F-001/external/NAME/<br/>review.v1.json or spreadsheet"]
     L & S & E --> sc["same scoring<br/>against the firm take-off"]
     sc --> T["one table per contestant"]
     sc --> P["loop against single:<br/>jobs better, worse, same"]
 ```
 
-- **loop** and **single** run by default; `--single-pass` runs single only. The loop command is agreed with the
-  take-off builder: `python -m takeoff.loop JOB_DIR [--single-pass] [--max-budget-usd N]`, writing
+- **loop** and **single** run by default; `--single-pass` runs single only. Both call the real loop (W2.7):
+  `python -m takeoff.loop JOB_DIR [--single-pass] [--max-budget-usd N]`, writing
   `review.v1.json` and `loop.log.json` in JOB_DIR (`--loop-cmd` to change it). From the log the runner keeps only
-  numbers: rounds, verdict, cost, seconds.
+  numbers: rounds, verdict, cost, seconds. Only if `takeoff/loop.py` is missing does single fall back to one
+  headless pass of the skill.
 - **External** (`--external NAME`, for example another firm's agent): a `review.v1.json` is scored in full; a
   spreadsheet goes through the column map and is scored on its lines only (coverage, quantity, missed, added).
 - **Loop against single** is a read for Andrei and Florin, job by job, not a test: no McNemar until the golden set
@@ -100,7 +101,7 @@ flowchart TB
 - **The drafter cannot see the answer key:** the run folder (`--out`, default `~/bt-eval-runs/<time>`) must be
   outside the golden folder and outside the repo, so the drafter, working there, never finds the firm's take-off.
   The single-pass call runs with `--strict-mcp-config` (no connectors, such as the laptop's Gmail and Drive) and
-  `--disallowedTools WebFetch,WebSearch`. The loop (W2.7) should do the same.
+  `--disallowedTools WebFetch,WebSearch`. The loop's calls do the same (W2.7d).
 - **Hostile PDFs:** the reader skips objects nested too deep to be real, stops at a page tree that points back at
   itself, and cuts any decoded stream at 50 MB.
 - **Nothing from the firm leaves the laptop:** job folders must be named `F-001`, the golden folder must be outside
