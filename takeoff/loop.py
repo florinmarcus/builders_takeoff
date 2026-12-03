@@ -57,13 +57,15 @@ class LoopError(Exception):
 
 METHOD_FILES = ("nrm1-v2.md", "nrm1-v2-index.tsv")    # the checked extraction and its section index; never the PDF
 METHOD_DIR = "method"                                  # where drafter and reviewer find them, in their own folder
-METHOD_NOTE = ("\n\nMeasurement method: NRM 1 (RICS), already extracted. The section index is "
-               "method/nrm1-v2-index.tsv (start line, end line, PDF page, level, heading; L5 rows are element codes); "
-               "the text is method/nrm1-v2.md. Never read or extract the PDF. Before each section, find its group "
-               "element in the index and read only that line range (Read with offset and limit). Measure to those "
-               "rules: unit, what is included, what is deducted. Give each line its nrm1_code, and say the rule in "
-               "how measured in your own words with the NRM section number. Never copy NRM text: it is RICS "
-               "copyright.")
+METHOD_MAP = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "nrm1-map.v1.json"
+METHOD_NOTE = ("\n\nMeasurement method: NRM 1 (RICS), already extracted. Start with method/nrm1-map.v1.json: for each "
+               "of our 15 sections it gives the NRM element codes, the line range of their rules in method/nrm1-v2.md, "
+               "the unit and a short rule. The full index is method/nrm1-v2-index.tsv (start line, end line, PDF page, "
+               "level, heading; L5 rows are element codes). Never read or extract the PDF. Before each section, read "
+               "only its line ranges (Read with offset and limit). Measure to those rules: unit, what is included, "
+               "what is deducted. Give each line its nrm1_code, and say the rule in how measured in your own words "
+               "with the NRM section number. No rule found: ask a question, do not guess. Never copy NRM text: it is "
+               "RICS copyright.")
 
 
 def find_method(given: str | Path | None = None) -> Path:
@@ -81,6 +83,8 @@ def put_method(src: Path, folder: Path) -> None:
     (folder / METHOD_DIR).mkdir(exist_ok=True)
     for f in METHOD_FILES:
         shutil.copy2(src / f, folder / METHOD_DIR / f)
+    if METHOD_MAP.is_file():                           # our map, in git (P71): section -> NRM codes and line ranges
+        shutil.copy2(METHOD_MAP, folder / METHOD_DIR / METHOD_MAP.name)
 
 
 # ---------------------------------------------------------------- calling claude

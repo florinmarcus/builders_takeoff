@@ -24,6 +24,9 @@ What you make and where it goes. Anything from a real job goes outside the repo.
 ## Out of scope
 What not to touch.
 
+## Method
+Which method rules (NRM sections) does this step apply? Name them, or say why none.
+
 ## Done means (testable)
 1. ...
 2. Tests pass; docs and diagrams updated in the same commit; shortcuts in the parking lot with new IDs.
