@@ -1,6 +1,7 @@
 """A read-only map of a firm's Dropbox, kept on the firm's machine (W2.5, ADR 0015).
 Standard library only, Python 3.9 or newer.
 
+  python dropbox_map.py status [--db registry.sqlite]        # run this first, every time
   python dropbox_map.py scan [--out registry.sqlite] [--path /Jobs/2021] [--fresh]
                             [--namespace ID] [--ca-file /etc/ssl/cert.pem]
   python dropbox_map.py classify [--db registry.sqlite] [--rules rules.json]
@@ -11,7 +12,9 @@ Standard library only, Python 3.9 or newer.
 Metadata only: names, folders, sizes, dates, content hash. It only ever calls Dropbox's two listing endpoints; it
 has no call that downloads, uploads, moves, deletes or shares. The key is asked at the prompt, kept in memory, and
 never written or printed. The place in the listing (cursor) is saved after every page: run the same command again
-to carry on after a stop. How-to: docs/discovery-howto.md. Design: architecture/design/discovery.md.
+to carry on after a stop. Each scan appends to discovery-run.log next to the registry: pages, retries, errors,
+finish or stop (metadata only). ask, classify and mark refuse a missing, empty or unfinished map; only scan makes
+one. How-to: docs/discovery-howto.md. Design: architecture/design/discovery.md.
 """
 from __future__ import annotations
 
@@ -34,6 +37,9 @@ ALLOWED = {LIST, CONTINUE}            # the only calls this tool can make (a tes
 PAGE = 2000                           # entries per page, Dropbox's largest
 TRIES = 8                             # retries on 429, 5xx and network errors, per page
 MAX_WAIT = 600                        # seconds: the longest wait, even if Dropbox asks for more
+LOG_NAME = "discovery-run.log"         # next to the registry; appended on every scan
+NO_MAP = "No map yet: run scan first."
+NOT_FINISHED = "Scan not finished: run the same scan command again (status shows it)."
 CERT_FIX = ("This computer's Python cannot check Dropbox's certificate. Run again with "
             "--ca-file /etc/ssl/cert.pem (on a Mac), or see 'If it stops' in docs/discovery-howto.md.")
 
@@ -72,6 +78,31 @@ class Stop(Exception):
     """The scan cannot go on. The message says what to do; the saved cursor is kept."""
 
 
+class NoMap(Exception):
+    """There is no finished map to answer from. The message says what to do."""
+
+
+def _now() -> str:
+    return time.strftime("%Y-%m-%d %H:%M:%S")
+
+
+class RunLog:
+    """discovery-run.log next to the registry. One timestamped line per event, appended and closed at once, so a
+    crash keeps every line before it. Metadata only; `clean` scrubs the key from every line, just in case."""
+
+    def __init__(self, path: str | Path, clean=lambda text: text):
+        self.path = Path(path)
+        self.clean = clean
+
+    def __call__(self, text: str) -> None:
+        with self.path.open("a", encoding="utf-8") as f:
+            f.write(f"{_now()}  {self.clean(text)}\n")
+
+
+def log_path(db: str | Path) -> Path:
+    return Path(db).resolve().parent / LOG_NAME
+
+
 # ---------------------------------------------------------------- Dropbox (metadata only)
 
 class Dropbox:
@@ -79,6 +110,7 @@ class Dropbox:
                  ca_file: str | None = None):
         self._key = key                                   # memory only: never written, never printed
         self.namespace = namespace
+        self.ca_file = ca_file
         if opener is None and ca_file:
             opener = urllib.request.build_opener(
                 urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=ca_file)))
@@ -145,9 +177,47 @@ def _retry_after(headers, default: float) -> float:
 # ---------------------------------------------------------------- the registry
 
 def connect(db: str | Path) -> sqlite3.Connection:
+    """Open or make a registry. For scan (and tests) only: everything else uses open_map, which never makes one."""
     con = sqlite3.connect(str(db))
     con.executescript(SCHEMA)
     return con
+
+
+def open_map(db: str | Path, write: bool = False) -> sqlite3.Connection:
+    """Open a registry that scan made. A missing file is an error, never a new empty one (W2.8)."""
+    p = Path(db)
+    if not p.is_file():
+        raise NoMap(f"{NO_MAP} (no file at {p.resolve()})")
+    con = sqlite3.connect(p.resolve().as_uri() + ("?mode=rw" if write else "?mode=ro"), uri=True)
+    try:
+        tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    except sqlite3.DatabaseError:
+        con.close()
+        raise NoMap(f"{p.resolve()} is not a map made by scan. Use another --out and run scan.") from None
+    if not {"entries", "state"} <= tables:
+        con.close()
+        raise NoMap(f"{NO_MAP} ({p.resolve()} is empty)")
+    return con
+
+
+def map_state(con) -> str:
+    """none: nothing listed yet. unfinished: stopped early (the saved cursor is not at the end).
+    empty: finished, but no files. finished: ready to ask."""
+    if get_state(con, "complete") == "yes":
+        return "finished" if count(con)["files"] else "empty"
+    if get_state(con, "cursor"):
+        return "unfinished"
+    return "none"
+
+
+def require_finished(con) -> None:
+    state = map_state(con)
+    if state == "none":
+        raise NoMap(NO_MAP)
+    if state == "unfinished":
+        raise NoMap(NOT_FINISHED)
+    if state == "empty":
+        raise NoMap("The map is empty: the scan finished but listed no files. Check --path, then scan --fresh.")
 
 
 def get_state(con, key: str) -> str | None:
@@ -183,39 +253,114 @@ def save_page(con, entries: list[dict], cursor: str, done: bool) -> None:
         set_state(con, "complete", "yes" if done else "no")
 
 
-def scan(con, dbx: Dropbox, path: str = "", fresh: bool = False, say=print) -> None:
+def scan(con, dbx: Dropbox, path: str = "", fresh: bool = False, say=print, log=lambda text: None) -> None:
+    """List the Dropbox into the registry. `log` gets the run log lines: start, each page, finish.
+    A stop (Stop, Ctrl+C, a crash) is logged by the caller, who knows the reason."""
     root = "" if path in ("", "/") else path.rstrip("/")
     if fresh:
         with con:
             con.execute("DELETE FROM entries")
             con.execute("DELETE FROM state")
+        log("fresh: the saved place and the listing were cleared")
     saved_root = get_state(con, "root")
     if saved_root is not None and saved_root != root:
         raise Stop(f"This registry is for {saved_root or '/'}, not {root or '/'}. Use another --out, or --fresh.")
     cursor = get_state(con, "cursor")
+    with con:
+        if not cursor or not get_state(con, "started"):
+            set_state(con, "started", _now())         # a new listing (or an old registry with no start time)
+        set_state(con, "last_run", _now())
+        for k, v in (("namespace", dbx.namespace), ("ca_file", dbx.ca_file)):
+            if v:
+                set_state(con, k, v)
+            else:
+                con.execute("DELETE FROM state WHERE key = ?", (k,))
+    last = started = time.monotonic()
     if cursor:
-        say(f"Carrying on from the saved place ({count(con)['files']} files already listed).")
+        c = count(con)
+        say(f"Carrying on from the saved place ({c['files']} files already listed).")
+        log(f"start: carrying on from the saved place, {c['files']:,} files already listed")
         page = dbx.call(CONTINUE, {"cursor": cursor})
     else:
         say(f"Listing {root or 'the whole Dropbox'} (names and sizes only).")
+        log("start: listing from the beginning")
         page = dbx.call(LIST, {"path": root, "recursive": True, "include_deleted": False, "limit": PAGE})
     with con:
         set_state(con, "root", root)                  # only once Dropbox has answered for this folder
-    started = time.monotonic()
     c = count(con)                                    # once; then added up page by page (progress only)
+    pages = 0
     while True:
         save_page(con, page["entries"], page["cursor"], not page["has_more"])
+        pages += 1
+        p = {"files": 0, "folders": 0, "bytes": 0, "deleted": 0}
         for e in page["entries"]:
             if e[".tag"] == "file":
-                c["files"] += 1
-                c["bytes"] += e.get("size", 0)
+                p["files"] += 1
+                p["bytes"] += e.get("size", 0)
             elif e[".tag"] == "folder":
-                c["folders"] += 1
+                p["folders"] += 1
+            else:
+                p["deleted"] += 1
+        for k in ("files", "folders", "bytes"):
+            c[k] += p[k]
+        now = time.monotonic()
         say(f"  {c['files']:,} files, {c['folders']:,} folders, {c['bytes'] / 1e9:,.1f} GB listed "
-            f"({time.monotonic() - started:,.0f} s)")
+            f"({now - started:,.0f} s)")
+        log(f"page {pages}: {p['files']:,} files, {p['folders']:,} folders, {p['bytes'] / 1e9:,.2f} GB"
+            + (f", {p['deleted']:,} deleted" if p["deleted"] else "")
+            + f" in {now - last:,.1f} s (so far: {c['files']:,} files, {c['folders']:,} folders, "
+              f"{c['bytes'] / 1e9:,.2f} GB)")
+        last = now
         if not page["has_more"]:
             break
         page = dbx.call(CONTINUE, {"cursor": page["cursor"]})
+    with con:
+        set_state(con, "finished", _now())
+    t = count(con)
+    log(f"finish: listing complete. {t['files']:,} files, {t['folders']:,} folders, {t['bytes'] / 1e9:,.2f} GB "
+        f"in the map; {pages} pages this run, {time.monotonic() - started:,.0f} s")
+
+
+def carry_on_command(db: str | Path, con) -> str:
+    """The exact scan command that carries on with this registry."""
+    cmd = f'"{sys.executable}" "{Path(__file__).resolve()}" scan --out "{Path(db).resolve()}"'
+    for flag, key in (("--path", "root"), ("--namespace", "namespace"), ("--ca-file", "ca_file")):
+        value = get_state(con, key)
+        if value:
+            cmd += f' {flag} "{value}"'
+    return cmd
+
+
+def status(db: str | Path) -> tuple[int, str]:
+    """What the map holds and whether it is ready: (exit code, text). 0 finished, 1 no map, 2 stopped early."""
+    try:
+        con = open_map(db)
+    except NoMap as e:
+        return 1, f"{e}\nRun log: {log_path(db)}"
+    try:
+        state = map_state(con)
+        c = count(con)
+        root = get_state(con, "root")
+        lines = [f"Map: {Path(db).resolve()}",
+                 f"Folder: {(root or '/ (the whole Dropbox)') if root is not None else 'not known yet'}",
+                 {"finished": "Finished: yes.",
+                  "empty": "Finished: yes, but no files were listed. Check --path, then scan --fresh.",
+                  "unfinished": "Finished: no. It stopped early: the saved place is not at the end.",
+                  "none": "Finished: no. Nothing listed yet."}[state],
+                 f"Files: {c['files']:,}. Folders: {c['folders']:,}. Size: {c['bytes'] / 1e9:,.2f} GB.",
+                 f"Started: {get_state(con, 'started') or 'not recorded'}. "
+                 f"Last run: {get_state(con, 'last_run') or 'not recorded'}."
+                 + (f" Finished at: {get_state(con, 'finished')}." if state in ("finished", "empty")
+                    and get_state(con, "finished") else ""),
+                 f"Run log: {log_path(db)}"]
+        if state in ("unfinished", "none"):
+            lines += ["To carry on, run the same scan command again (it asks for the key):",
+                      "  " + carry_on_command(db, con)]
+        else:
+            lines.append("Ready: ask, classify and mark can use it.")
+        return {"finished": 0, "empty": 1, "unfinished": 2, "none": 1}[state], "\n".join(lines)
+    finally:
+        con.close()
 
 
 def count(con) -> dict:
@@ -385,6 +530,8 @@ def main(argv: list[str] | None = None, key_prompt=getpass.getpass, opener=None,
     p = argparse.ArgumentParser(prog="dropbox_map.py", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest="cmd", required=True)
+    st = sub.add_parser("status", help="is the map finished? totals, times, how to carry on (run it first)")
+    st.add_argument("--db", "--out", dest="db", default="registry.sqlite")
     s = sub.add_parser("scan", help="list the Dropbox into the registry (resumes)")
     s.add_argument("--out", "--db", dest="db", default="registry.sqlite")
     s.add_argument("--path", default="", help="one folder only, for a trial run (for example /Jobs/2021)")
@@ -416,39 +563,32 @@ def main(argv: list[str] | None = None, key_prompt=getpass.getpass, opener=None,
         Path(args.file).write_text(json.dumps(DEFAULT_RULES, indent=2) + "\n")
         print(f"Wrote {args.file}. Edit it, then: classify --rules {args.file}")
         return 0
+    if args.cmd == "status":
+        code, text = status(args.db)
+        print(text)
+        return code
     try:
         rules = load_rules(getattr(args, "rules", None))
     except (OSError, ValueError, re.error) as e:
         print(f"Rules file problem: {e}", file=sys.stderr)
         return 1
-    con = connect(args.db)
+    if args.cmd == "scan":
+        return _scan_command(args, rules, key_prompt, opener, sleep)
+    con = None
+    try:                                                  # ask, classify, mark: never make a map
+        con = open_map(args.db, write=args.cmd != "ask")
+        if args.cmd != "mark":
+            require_finished(con)
+        elif map_state(con) == "none":                    # marking works on a part-done map
+            raise NoMap(NO_MAP)
+    except (NoMap, sqlite3.Error) as e:
+        if con is not None:
+            con.close()
+        what = e if isinstance(e, NoMap) else f"Cannot open the map {args.db}: {e}"
+        print(f"{what}\nCheck with: status --db \"{args.db}\"", file=sys.stderr)
+        return 1
     try:
-        if args.cmd == "scan":
-            if args.ca_file and not Path(args.ca_file).is_file():
-                print(f"Certificate file not found: {args.ca_file}", file=sys.stderr)
-                return 1
-            key = key_prompt("Dropbox key (not shown, not saved): ").strip()
-            if not key:
-                print("No key given.", file=sys.stderr)
-                return 1
-            try:
-                dbx = Dropbox(key, args.namespace, opener=opener, sleep=sleep, ca_file=args.ca_file)
-            except (OSError, ssl.SSLError) as e:
-                print(f"Certificate file problem: {args.ca_file}: {getattr(e, 'strerror', None) or e}",
-                      file=sys.stderr)
-                return 1
-            finally:
-                del key
-            try:
-                scan(con, dbx, args.path, args.fresh)
-            except Stop as e:
-                print(f"Stopped: {e}", file=sys.stderr)
-                return 2
-            finally:
-                dbx._key = ""
-            classify(con, rules)
-            print(check(con))
-        elif args.cmd == "classify":
+        if args.cmd == "classify":
             print(f"Classified {classify(con, rules):,} files.")
             print(check(con))
         elif args.cmd == "ask":
@@ -461,6 +601,66 @@ def main(argv: list[str] | None = None, key_prompt=getpass.getpass, opener=None,
     except KeyboardInterrupt:
         print("\nStopped by you. Run the same command again to carry on.", file=sys.stderr)
         return 130
+    finally:
+        con.close()
+    return 0
+
+
+def _scan_command(args, rules: dict, key_prompt, opener, sleep) -> int:
+    db = Path(args.db)
+    try:
+        db.resolve().parent.mkdir(parents=True, exist_ok=True)     # W2.8: make the --out folder
+    except OSError as e:
+        print(f"Cannot make the folder for --out {db}: {e.strerror or e}", file=sys.stderr)
+        return 1
+    log = RunLog(log_path(db))
+    log(f"run: scan of {args.path or '/ (the whole Dropbox)'} into {db.resolve()}"
+        + (" --fresh" if args.fresh else "") + (f" --namespace {args.namespace}" if args.namespace else "")
+        + (f" --ca-file {args.ca_file}" if args.ca_file else ""))
+    if args.ca_file and not Path(args.ca_file).is_file():
+        print(f"Certificate file not found: {args.ca_file}", file=sys.stderr)
+        log(f"stop: certificate file not found: {args.ca_file}")
+        return 1
+    key = key_prompt("Dropbox key (not shown, not saved): ").strip()
+    if not key:
+        print("No key given.", file=sys.stderr)
+        log("stop: no key given")
+        return 1
+
+    def tell(text: str) -> None:                          # retries and waits: on screen and in the log
+        print(text)
+        log(text.strip())
+
+    try:
+        dbx = Dropbox(key, args.namespace, opener=opener, sleep=sleep, say=tell, ca_file=args.ca_file)
+    except (OSError, ssl.SSLError) as e:
+        print(f"Certificate file problem: {args.ca_file}: {getattr(e, 'strerror', None) or e}", file=sys.stderr)
+        log(f"stop: certificate file problem: {args.ca_file}")
+        return 1
+    finally:
+        del key
+    log.clean = dbx._clean
+    con = connect(db)
+    try:
+        try:
+            scan(con, dbx, args.path, args.fresh, log=log)
+        except Stop as e:
+            print(f"Stopped: {e}", file=sys.stderr)
+            log(f"stop: {e}")
+            return 2
+        except KeyboardInterrupt:
+            print("\nStopped by you. Run the same command again to carry on.", file=sys.stderr)
+            log("stop: stopped by the user (Ctrl+C); run the same command again to carry on")
+            return 130
+        except Exception as e:
+            log(f"error: {type(e).__name__}: {e}")
+            log("stop: unexpected error; the saved place is kept, run the same command again")
+            raise
+        finally:
+            dbx._key = ""
+        classify(con, rules)
+        print(check(con))
+        print(f"Run log: {log.path}")
     finally:
         con.close()
     return 0
