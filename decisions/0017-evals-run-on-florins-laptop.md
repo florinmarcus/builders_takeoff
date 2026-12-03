@@ -1,6 +1,6 @@
 # 0017. The first evals run on Florin's laptop; the firm's golden jobs stay there
 
-Date: 2026-12-03. Status: **proposed**. Asked for by Florin on discovery day: "We need the evals that run on my
+Date: 2026-12-03. Status: **accepted** 2026-12-03 by Florin: "all accepted, proceed." Asked for by Florin on discovery day: "We need the evals that run on my
 machine first." The plugin for the firm comes later. Changes where ADR 0007's golden set lives; the scoring in ADR
 0007 stays.
 

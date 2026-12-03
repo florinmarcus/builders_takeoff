@@ -33,6 +33,7 @@ flowchart LR
 | `tools/mock_dropbox.py` | `architecture/design/discovery.md` |
 | `tools/dropbox_score.py` | `architecture/design/discovery.md` |
 | `tools/dropbox_read.py` | `architecture/design/discovery.md` |
+| `tools/golden_build.py` | `architecture/design/discovery.md` |
 | `takeoff/` | `architecture/design/review-file.md` |
 | `plugin/skills/*/takeoff/` | `architecture/design/review-file.md` |
 | `plugin/skills/review-check/` | `architecture/design/review-file.md` |
