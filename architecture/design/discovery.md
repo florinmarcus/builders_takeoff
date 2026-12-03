@@ -72,6 +72,29 @@ flowchart LR
 - What is left: product sheets named by brand, PDFs named by a number, short names. Names cannot sort these; the
   read step can.
 
+### Golden set and the golden builder (W2.8, ADR 0019)
+
+The estimator picked 16 golden cases; their files are marked golden in the registry, and `golden-manifest.csv`
+(kept next to the registry) gives each one a role. [tools/golden_build.py](../../tools/golden_build.py) copies them
+into the golden folder on Florin's laptop ([ADR 0019](../../decisions/0019-read-golden-files-into-laptop-folder.md)).
+
+```mermaid
+flowchart LR
+    m[("golden-manifest.csv<br/>case, role, path")] --> b["golden_build.py<br/>consent? key? marked golden?"]
+    r[("registry.sqlite<br/>golden marks, content hashes")] --> b
+    dbx[("firm's Dropbox")] -->|"temporary link,<br/>marked files only"| b
+    b --> d["F-nnn/drawings/<br/>input PDFs"]
+    b --> t["F-nnn/takeoff.xlsx<br/>reference"]
+    b --> a["F-nnn/answer/<br/>other references, mark-ups"]
+    b --> rec[("golden.v1.json<br/>+ id map next to the folder")]
+```
+
+- Refuses any file not marked golden, before a request. Asks for consent, then a key with `files.content.read`.
+- Checks every download against the registry's Dropbox content hash; a mismatch is not kept.
+- A stopped run carries on. `--case` builds one case first. `--dry-run` reads nothing. `delete --yes` removes the
+  golden folder and the id map.
+- Non-PDF inputs (CAD) are listed, not copied. A file with the same name and content is kept once.
+
 ## Rehearsal on a mock firm (W2.6, ADR 0016)
 
 ```mermaid
