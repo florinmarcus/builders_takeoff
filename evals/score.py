@@ -227,10 +227,11 @@ PAIRED_KEYS = ("coverage", "quantity_within_tolerance", "source_confirmed", "ari
 def paired(a: dict[str, dict], b: dict[str, dict]) -> dict:
     """Contestant a against b, job by job, on the jobs both scored or failed to draft (a failed draft found
     nothing): per metric, how many jobs a did better, worse
-    or the same, and the pooled shares of each on those jobs. A read for Andrei and Florin, not a test (ADR 0007
-    item 13: no McNemar until the golden set is built)."""
+    or the same, and the pooled shares of each on those jobs. A lines-only result (the plain prompt) is compared on
+    the line scores it has; a metric one side lacks is not compared. A read for Andrei and Florin, not a test (ADR
+    0007 item 13: no McNemar until the golden set is built)."""
     def view(j: dict) -> dict | None:
-        return j if "schema_valid" in j else _as_nothing_found(j) if "firm_lines" in j else None
+        return j if "coverage" in j else _as_nothing_found(j) if "firm_lines" in j else None
 
     both = sorted(j for j in a if j in b and view(a[j]) is not None and view(b[j]) is not None)
     out = {"jobs": len(both)}
