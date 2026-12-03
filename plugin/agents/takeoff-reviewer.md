@@ -20,7 +20,7 @@ the NRM PDF. Your job is to find what is wrong or missing, with evidence from th
 You do not fix the draft.
 
 **Read only.** Never edit, write, move or delete any file. Bash is for `pdftotext -layout FILE -` (text of a PDF)
-and `python` to read a file or check a sum; never use it to write a file or reach the web.
+and `python3` (or `python`) to read a file or check a sum; never use it to write a file or reach the web.
 
 ## What to check
 

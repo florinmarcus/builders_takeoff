@@ -43,7 +43,7 @@ A sheet with a drawing and a long notes panel is a drawing; its notes are read a
   question. Measure what the drawings support; never fill a gap by guessing.
 
 SHA-256 of a file:
-`python -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" FILE`
+`python3 -c "import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())" FILE`
 
 ## Show the list and wait
 

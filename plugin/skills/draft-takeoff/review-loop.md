@@ -53,7 +53,7 @@ spec. Spec and drawing disagree: a question naming both.
 
 **Keep the working right.** When you change a figure, rewrite the whole working step by step from the drawing's
 figures. Each "= r" equals the sum before it; the last result equals the quantity (within 1%). Check the sums (with
-python if you like). Keep the file as step 1 writes it: `version` 1, `made_by` `step1`, every line
+python3 if you like). Keep the file as step 1 writes it: `version` 1, `made_by` `step1`, every line
 `added_in_version` 1 and `changes` `[]`. Change lines in place, add new lines at the end of their section, never
 reuse a ref. No prices. Never invent a quantity.
 

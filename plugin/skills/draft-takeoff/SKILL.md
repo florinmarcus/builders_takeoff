@@ -3,7 +3,7 @@ name: draft-takeoff
 description: Draft a quantity take-off from a job's drawings (floor plans, elevations, sections) and specification, for a small UK building firm's estimator to check. Use when the user asks for a take-off ("start the takeoff from the drawings"), quantities or measurements from drawings. Finds the documents, measures to NRM 1, gets an independent review, writes review.xlsx. Not a price or a quote.
 ---
 
-# Draft take-off, step 1 (v0, W1.5; openings W1.21; NRM 1 P71; detail P81; spec P94; cards P98; plugin P100)
+# Draft take-off, step 1 (v1 alpha, P100)
 
 You find the documents, read them and measure on your own, to NRM 1. An independent reviewer checks it; the
 builder checks it later (step 2).
@@ -18,6 +18,7 @@ builder checks it later (step 2).
 5. No names of applicants, agents or clients, and no street address, in the file. Use the planning reference.
 6. Output folder has `progress.json`? First read `progress.md`; post progress at every step (counts only).
 7. The job's specification comes first. Read `specs.md` and follow it at every step.
+8. Python: run `python3`; if it is not found, `python`. Neither? Tell the builder to install Python 3.
 
 ## Steps
 
@@ -70,9 +71,9 @@ builder checks it later (step 2).
    (job id, short title, planning reference, drawings, specifications), the 15 sections and the questions. Every
    line has `origin` `step1`, `added_in_version` 1 and `changes` `[]`. Example: `example/` in this skill's folder.
 11. **Run the check** and fix every problem it lists, until it prints `ok`:
-   `python run_check.py OUT_FOLDER` (from this skill's folder). Never change the check.
+   `python3 run_check.py OUT_FOLDER` (from this skill's folder). Never change the check.
 12. **Independent review.** Read `review-loop.md` and do what it says: the takeoff-reviewer agent, up to 3 rounds.
-13. **Make the views**: `python run_check.py OUT_FOLDER --views` writes `review.xlsx` (the estimator's file,
+13. **Make the views**: `python3 run_check.py OUT_FOLDER --views` writes `review.xlsx` (the estimator's file,
    one tab per section), `review.md` and `review.csv` next to the JSON.
 14. **Tell the user**: the workbook `review.xlsx` first, then the other files and where they are, the line counts
     by basis, the review rounds and the open questions. Say plainly it is a draft.

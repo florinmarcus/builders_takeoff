@@ -1,6 +1,6 @@
 # Run takeoff v1 alpha from the plugin (P100, ADR 0026)
 
-Run version 1 alpha (1.0.0-alpha.1) the way a firm will use it: the plugin installed in Claude Desktop, a job folder open, one
+Run version 1 alpha (1.0.0-alpha.2) the way a firm will use it: the plugin installed in Claude Desktop, a job folder open, one
 sentence typed.
 
 ```mermaid
@@ -24,7 +24,7 @@ The marketplace is the repo folder itself: `.claude-plugin/marketplace.json` (na
 ```
 
 `<repo folder>` is the full path of your builders-takeoff clone, for example `C:\work\builders-takeoff`.
-Start a new session after installing. Check: `/plugin` lists `builders-takeoff` 1.0.0-alpha.1, and `/agents` lists
+Start a new session after installing. Check: `/plugin` lists `builders-takeoff` 1.0.0-alpha.2, and `/agents` lists
 `takeoff-reviewer`. (Guess: Desktop may also offer the same in a Plugins screen in Settings; the slash commands
 always work.)
 
