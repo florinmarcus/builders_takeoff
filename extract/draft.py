@@ -1,0 +1,125 @@
+"""ADR 0028 step 7: the take-off drafted from the house and the written documents; quantities computed in code.
+
+Four writers (claude -p, no tools) run in parallel, one per group of work sections, each with the same inputs:
+house.json (storeys, build-ups, elements, quantities with values), specs.json (work items from the documents) and
+the sheet list. Each line's quantity is an expression over house quantity ids (q:id); code computes it. Lines whose
+expression does not compute keep a null quantity and say so.
+
+    python -m extract.draft OUT_DIR --run RUN_DIR [--model opus]     # writes RUN_DIR/F-xxx/plain/takeoff.csv
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import re
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from extract.house import evaluate
+from extract.llm import claude_call, first_json
+
+PROMPT = Path(__file__).with_name("prompts") / "draft.v1.md"
+GROUPS = [
+    "A Preliminaries and general conditions (including A54 provisional sums and contingency), B Complete buildings "
+    "and fire safety, C Existing site: demolition, alteration, clearance, D Groundwork, E In situ and precast "
+    "concrete (foundations, slabs, beam and block floors)",
+    "F Masonry (walls, accessories, lintels, DPC, cavity work, stone dressings, scaffold for masonry), G Structural "
+    "and carcassing (steel, timber floors and joists, roof carpentry), H Cladding and covering (roof tiling, slating, "
+    "lead, zinc, fascia and soffit), J Waterproofing (flat roofs, tanking)",
+    "K Linings, sheathing, dry partitioning, floor build-ups (insulation, membranes, screeds), L Windows, doors, "
+    "stairs, rooflights, balconies, M Surface finishes (screeds, plaster, tiling, flooring, carpet, painting), "
+    "N Furniture, equipment, sanitary fittings, kitchens, P Building fabric sundries (insulation, fire stopping, "
+    "skirtings, architraves, window boards, service trenches)",
+    "Q Paving, planting, fencing, gates, landscaping, R Disposal systems (rainwater, foul, below ground drainage), "
+    "S Piped supply (hot and cold water, gas), T Heating (boilers, underfloor heating, radiators, controls), "
+    "U Ventilation, V Electrical (lighting, power, data, distribution, incoming supply), W Communications and "
+    "security (alarms, CCTV, fire alarms), X Transport (lifts), Z Building fabric reference (joinery, fixings, "
+    "sealants)",
+]
+
+
+def house_brief(h: dict) -> dict:
+    qs = [{"id": q.get("id"), "what": q.get("what"), "unit": q.get("unit"),
+           "value": round(q["value"], 3) if isinstance(q.get("value"), (int, float)) else None,
+           "storey": q.get("storey"), "build_up": q.get("build_up")} for q in h.get("quantities") or []]
+    return {k: h.get(k) for k in ("storeys", "build_ups", "elements", "assumptions")} | {"quantities": qs}
+
+
+def compute(qty, values: dict[str, float]) -> float | None:
+    if qty is None:
+        return None
+    if isinstance(qty, (int, float)):
+        return float(qty)
+    expr, missing = str(qty), []
+
+    def sub(m):
+        v = values.get(m.group(1))
+        if v is None:
+            missing.append(m.group(1))
+            return "0"
+        return repr(v)
+    e = re.sub(r"q:([A-Za-z0-9_]+)", sub, expr)
+    return None if missing else evaluate(e)
+
+
+def build(out: Path, call, jobs: int = 4) -> dict:
+    h = json.loads((out / "house.json").read_text(encoding="utf-8"))
+    specs = json.loads((out / "specs.json").read_text(encoding="utf-8"))["items"]
+    scrap = json.loads((out / "scrapbook.json").read_text(encoding="utf-8"))["entries"]
+    sheet_list = [{"ref": e["ref"], "kind": e.get("kind"), "title": e.get("title"), "shows": e.get("shows")}
+                  for e in scrap if e.get("drawing")]
+    spec_brief = [{k: it.get(k) for k in ("id", "section", "item", "spec", "kind", "basis", "applies_to")}
+                  for it in specs]
+    inputs = ("\n\nHOUSE:\n" + json.dumps(house_brief(h), separators=(",", ":")) +
+              "\n\nSPECS:\n" + json.dumps(spec_brief, separators=(",", ":")) +
+              "\n\nSHEETS:\n" + json.dumps(sheet_list, separators=(",", ":")))
+    head = PROMPT.read_text(encoding="utf-8")
+    values = {q.get("id"): q.get("value") for q in h.get("quantities") or []
+              if isinstance(q.get("value"), (int, float))}
+
+    def one(group):
+        text, cost, secs = call(head.replace("{GROUP}", group) + inputs)
+        return (first_json(text) or {}).get("lines") or [], cost
+    lines, cost = [], 0.0
+    with ThreadPoolExecutor(max_workers=jobs) as ex:
+        for got, c in ex.map(one, GROUPS):
+            lines += [ln for ln in got if isinstance(ln, dict) and ln.get("description")]
+            cost += c
+    for ln in lines:
+        ln["quantity"] = compute(ln.get("qty"), values)
+    return {"schema": "draft.v1", "prompt_sha256": hashlib.sha256(PROMPT.read_bytes()).hexdigest(),
+            "lines": lines, "cost_usd": round(cost, 4),
+            "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
+
+
+def write_csv(lines: list[dict], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["section", "description", "quantity", "unit"])
+        for ln in lines:                          # an unmeasured line is written as 1 item (scorers drop blanks);
+            q = ln.get("quantity")                    # draft.json keeps quantity null for it
+            w.writerow([ln.get("section") or "", ln["description"], 1 if q is None else round(q, 2),
+                        "item" if q is None else (ln.get("unit") or "")])
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m extract.draft", description=__doc__.split("\n")[0])
+    ap.add_argument("out", type=Path)
+    ap.add_argument("--run", type=Path, required=True, help="run folder; the take-off goes to RUN/JOB/plain/")
+    ap.add_argument("--job", default="F-012")
+    ap.add_argument("--model", default="opus")
+    ap.add_argument("--budget", type=float, default=10.0)
+    a = ap.parse_args(argv)
+    d = build(a.out, claude_call(a.model, a.budget, 3600))
+    (a.out / "draft.json").write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
+    write_csv(d["lines"], a.run / a.job / "plain" / "takeoff.csv")
+    print(f"{len(d['lines'])} lines, {d['no_quantity']} without a quantity, ${d['cost_usd']:.2f}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

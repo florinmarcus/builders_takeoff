@@ -1,0 +1,57 @@
+"""ADR 0028 steps 5 and 7, and the spec digest: the plain-code parts (no model)."""
+from extract import draft as D
+from extract import house as H
+from extract import specs as S
+from extract.llm import first_json
+
+
+def test_first_json_skips_prose_and_broken_braces():
+    assert first_json('Here {not json} then ```json\n{"a": 1}\n```') == {"a": 1}
+    assert first_json("nothing") is None
+
+
+def test_spec_batches_and_page_check():
+    pages = [("P001", "a" * 10), ("P002", "b" * 10), ("P003", "c" * 10)]
+    assert [[r for r, _ in b] for b in S.batches(pages, 25)] == [["P001", "P002"], ["P003"]]
+    got = S.check([{"page": "P001", "item": "x", "kind": "odd"}, {"page": "P009", "item": "y"}], {"P001"})
+    assert got == [{"page": "P001", "item": "x", "kind": "work"}]
+
+
+def test_evaluate_is_arithmetic_only():
+    assert H.evaluate("2*(12149+9850)/1000") == 43.998
+    assert H.evaluate("__import__('os')") is None and H.evaluate("1/0") is None
+
+
+def test_house_check_computes_and_finds_ungrounded_and_bad_refs():
+    sheets = {"P1": {"dimensions": [{"id": "d1", "mm": 12149}, {"id": "d2", "mm": 9850}]}}
+    house = {"quantities": [
+        {"id": "girth", "expr": "2*(12149+9850)/1000", "refs": ["P1:d1", "P1:d2"]},
+        {"id": "bad", "expr": "4567*2", "refs": ["P1:d7", "P9:d1"]}],
+        "assumptions": []}
+    r = H.check(house, sheets)
+    assert house["quantities"][0]["value"] == 43.998
+    assert "bad:4567" in r["ungrounded"] and "girth:12149" not in " ".join(r["ungrounded"] + r["uncited"])
+    assert any("P9" in p for p in r["problems"]) and any("no dimension d7" in p for p in r["problems"])
+
+
+def test_draft_quantity_from_house_ids():
+    vals = {"a": 10.0, "b": 2.5}
+    assert D.compute("q:a + q:b*2", vals) == 15.0
+    assert D.compute("q:a + q:zz", vals) is None and D.compute(None, vals) is None and D.compute(4, vals) == 4.0
+
+
+def test_merge_joins_parts_and_renames_clashing_ids():
+    h = H.merge({"env": {"storeys": [{"id": "GF"}], "quantities": [{"id": "area"}]},
+                 "int": {"storeys": [{"id": "GF"}], "quantities": [{"id": "area"}, {"id": "skirting"}]}})
+    assert [s["id"] for s in h["storeys"]] == ["GF"]
+    assert [q["id"] for q in h["quantities"]] == ["area", "int_area", "skirting"]
+
+
+def test_judged_quantities_compare_same_pairs_only():
+    from evals.judged_qty import compare
+    firm = [{"ref": "R1", "quantity": 100.0, "unit": "m2"}, {"ref": "R2", "quantity": 10.0, "unit": "nr"},
+            {"ref": "R3", "quantity": 5.0, "unit": "m"}]
+    ours = [{"ref": "L1", "quantity": 108.0, "unit": "m2"}, {"ref": "L2", "quantity": 10.0, "unit": "m"}]
+    v = {"R1": {"kind": "same", "ours": "L1"}, "R2": {"kind": "same", "ours": "L2"}, "R3": {"kind": "within"}}
+    r = compare(firm, ours, v)
+    assert r == {"same": 2, "comparable": 1, "within_5": 0, "within_10": 1, "within_25": 1}
