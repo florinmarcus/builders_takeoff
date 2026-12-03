@@ -119,6 +119,7 @@ python -m evals.run --golden ~/golden                # loop and single pass on e
 python -m evals.run --golden ~/golden --single-pass  # single pass only
 python -m evals.run --golden ~/golden --external eddie   # also score F-nnn/external/eddie/
 python -m evals.run --golden ~/golden --holdout      # the holdout set (tester and runner only)
+python -m evals.run --golden ~/golden --single-pass --job F-007   # one job of the set (smoke test)
 ```
 
 The golden folder: `columns.json` at the top (see `evals/importer.py`), and one folder per job with its PDFs (or a
