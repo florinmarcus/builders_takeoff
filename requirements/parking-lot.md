@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P81. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P93. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -79,3 +79,7 @@ Shortcuts and open gaps. Next free: P81. IDs are never reused. Remove a row when
 | P86 | loop | A wrong-sum line that has any question on it (even about something else) neither blocks ship nor gets put back: we trust the estimator to look. | Block it too once P85's false wrongs are few; or add a sums question when the existing one is not about the working. |
 | P87 | loop | A line is put back alone: lines that follow it ("same area as 4.1") or the reviewer's finding the fix answered are not checked again, so a put-back line can disagree with them. | Put back dependent lines together, or turn the line into a question when another line refers to it. |
 | P88 | loop | fixer.v2 and the sums check are not yet run on real drawings: we do not know if "sums right" recovers on F-007 or what the extra rounds cost. | Re-run the F-007 loop; compare sums_share_first/last, sums_restored, sums_questions and cost with the last run. |
+| P81 | detail | The level-of-detail checklist (`detail/items.v1.json`) comes from one firm's take-offs on 8 work jobs; other firms split work differently. | Add a second firm's take-offs when we have them; keep only kinds two firms share, or make the list per firm. |
+| P82 | detail | The checklist counts come from a keyword script over the firm's descriptions (outside git), checked by eye, not line by line; about 1 line in 8 matched no kind. "How common" may be off by a job. | Pair the firm's lines to kinds with the evals matcher once its section map exists (P61). |
+| P83 | detail | Not yet measured: does walking the checklist raise coverage without adding invented lines? Lines per job will grow (about 110-230 for a full new house), and so will cost and time. | Run the loop on the work jobs, then once on the holdout; keep only if coverage rises and the source check does not get worse. |
+| P84 | detail | The checklist is one flat list per section; it does not know the job kind (extension, new house, flats), so a small extension sees new-house items. | Tag items by job kind after the first holdout run, if the drafter writes lines a job does not need. |

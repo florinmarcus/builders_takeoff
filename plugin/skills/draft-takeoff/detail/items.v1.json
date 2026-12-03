@@ -1,0 +1,146 @@
+{
+ "schema": "detail-items.v1",
+ "about": "Level of detail: the kinds of item a builder prices, per section, so a draft has one line per item kind the drawings show. Built from one small firm's own take-offs on its work jobs (never the holdout), in our own words, with no job, place, firm or brand names and no prices (see the level-of-detail ADR in decisions/). 'common' says in how many of the eight work jobs the firm priced that kind. 'split' says how the firm breaks it into lines. 'plain' is true when a plain one-prompt run also wrote it. A kind the drawings do not show is skipped, not invented. A kind likely needed but not shown is a question.",
+ "how_to_use": "Before writing a section, walk its list. For each item the drawings show, write one line per split (for example one line per storey, per wall type, per window). Measure it as the method map says. Not shown but likely needed (a DPC on a new wall, gutters on a new roof): a question, never a quantity.",
+ "sections": {
+  "preliminaries": [
+   {"item": "Site manager and labourer time", "unit": "item", "split": "one line per role, by weeks on site", "common": "3 of 8 jobs"},
+   {"item": "Scaffolding and access towers", "unit": "item", "split": "one line per block of work (main house, extension)", "common": "4 of 8 jobs"},
+   {"item": "Site welfare and set-up", "unit": "item", "split": "one line", "common": "3 of 8 jobs"},
+   {"item": "Hoarding, fencing and tree protection", "unit": "m", "split": "one line per run of hoarding", "common": "3 of 8 jobs"},
+   {"item": "Waste disposal and skips", "unit": "item", "split": "one line", "common": "2 of 8 jobs"},
+   {"item": "Fees, insurances, warranty and health and safety visits", "unit": "item", "split": "one line each", "common": "3 of 8 jobs"}
+  ],
+  "demolition_openings": [
+   {"item": "Demolish existing building or part of it", "unit": "item", "split": "one line per structure taken down", "common": "4 of 8 jobs"},
+   {"item": "Soft strip and disconnect services", "unit": "item", "split": "one line", "common": "3 of 8 jobs"},
+   {"item": "Remove existing windows, doors, paving or slabs", "unit": "m2", "split": "one line per kind of thing removed", "common": "3 of 8 jobs"},
+   {"item": "Form opening in existing wall, with beam or lintel, padstones and making good", "unit": "nr", "split": "one line per opening, with its width", "common": "1 of 8 jobs"},
+   {"item": "Infill existing opening", "unit": "nr", "split": "one line per opening", "common": "1 of 8 jobs"},
+   {"item": "Temporary support to existing structure", "unit": "item", "split": "one line per place", "common": "2 of 8 jobs"}
+  ],
+  "groundworks_drainage": [
+   {"item": "Site clearance and topsoil strip", "unit": "m2", "split": "one line", "common": "5 of 8 jobs"},
+   {"item": "Excavate foundation trenches", "unit": "m3", "split": "one line per wall kind (external walls, internal load-bearing walls, garden walls)", "common": "5 of 8 jobs", "plain": true},
+   {"item": "Concrete strip foundations", "unit": "m3", "split": "one line per wall kind; by the metre when width and depth are not shown", "common": "4 of 8 jobs", "plain": true},
+   {"item": "Pad foundations", "unit": "m3", "split": "one line per pad size", "common": "1 of 8 jobs"},
+   {"item": "Dispose of excavated material or keep it for re-use", "unit": "m3", "split": "one line per destination (off site, kept for backfill)", "common": "4 of 8 jobs"},
+   {"item": "Foul drain pipes in trench", "unit": "m", "split": "one line per run between chambers or per pipe size", "common": "3 of 8 jobs"},
+   {"item": "Surface water drain pipes in trench", "unit": "m", "split": "one line per run or per pipe size", "common": "2 of 8 jobs"},
+   {"item": "Manholes and inspection chambers", "unit": "nr", "split": "one line per chamber kind", "common": "3 of 8 jobs"},
+   {"item": "Gullies and rodding eyes", "unit": "nr", "split": "one line per fitting kind", "common": "3 of 8 jobs", "plain": true},
+   {"item": "Soakaway or storage crates", "unit": "nr", "split": "one line per soakaway, plus its stone fill and wrap", "common": "2 of 8 jobs"},
+   {"item": "Channel drains at doors and drives", "unit": "m", "split": "one line per run", "common": "4 of 8 jobs"},
+   {"item": "Connection to the public sewer", "unit": "nr", "split": "one line per connection", "common": "2 of 8 jobs"},
+   {"item": "Incoming service ducts and trenches (water, power, phone, fibre)", "unit": "m", "split": "one line per service", "common": "2 of 8 jobs", "plain": true}
+  ],
+  "ground_floor": [
+   {"item": "Hardcore and blinding", "unit": "m2", "split": "one line per layer", "common": "3 of 8 jobs"},
+   {"item": "Beam and block suspended floor", "unit": "m2", "split": "one line per floor area (house, garage)", "common": "6 of 8 jobs", "plain": true},
+   {"item": "Concrete slab, topping and mesh", "unit": "m2", "split": "one line per layer (concrete, mesh)", "common": "4 of 8 jobs"},
+   {"item": "Damp proof membrane", "unit": "m2", "split": "one line", "common": "3 of 8 jobs"},
+   {"item": "Floor insulation", "unit": "m2", "split": "one line per thickness; edge insulation by the metre", "common": "5 of 8 jobs"},
+   {"item": "Screed", "unit": "m2", "split": "one line per storey or per kind (plain screed, screed over heating)", "common": "8 of 8 jobs"},
+   {"item": "Underfloor ventilators and air bricks", "unit": "nr", "split": "one line per kind (air brick, telescopic sleeve)", "common": "3 of 8 jobs", "plain": true},
+   {"item": "Sleeper walls under the floor", "unit": "m2", "split": "one line", "common": "2 of 8 jobs"}
+  ],
+  "external_walls": [
+   {"item": "Cavity wall below DPC", "unit": "m2", "split": "one line per wall type; internal load-bearing walls below DPC on their own line", "common": "5 of 8 jobs", "plain": true},
+   {"item": "DPC to walls", "unit": "m", "split": "one line per wall kind (external leaves, internal walls); raised DPC at thresholds on its own line", "common": "5 of 8 jobs", "plain": true},
+   {"item": "Facing brick outer leaf", "unit": "m2", "split": "one line per brick type", "common": "7 of 8 jobs", "plain": true},
+   {"item": "Block inner leaf", "unit": "m2", "split": "one line per block thickness or density", "common": "4 of 8 jobs"},
+   {"item": "Cavity insulation and wall ties", "unit": "m2", "split": "one line per cavity width", "common": "2 of 8 jobs"},
+   {"item": "Render", "unit": "m2", "split": "one line per render kind; beads by the metre", "common": "7 of 8 jobs", "plain": true},
+   {"item": "Cladding", "unit": "m2", "split": "one line per cladding kind", "common": "4 of 8 jobs"},
+   {"item": "Opening deductions shown on their own lines", "unit": "m2", "split": "one line per wall finish (brick, render, cladding)", "common": "1 of 8 jobs", "plain": true},
+   {"item": "Lintels over openings", "unit": "nr", "split": "one line per length band or per opening; internal concrete lintels on their own line", "common": "6 of 8 jobs", "plain": true},
+   {"item": "Cavity trays and weep vents", "unit": "m", "split": "one line for trays, one for weep vents (nr)", "common": "3 of 8 jobs", "plain": true},
+   {"item": "Cavity closers and cavity barriers", "unit": "m", "split": "one line per kind", "common": "4 of 8 jobs"},
+   {"item": "Copings, cills, plinths and feature brick courses", "unit": "m", "split": "one line per feature (cills, copings, soldier course, plinth)", "common": "5 of 8 jobs", "plain": true},
+   {"item": "Padstones", "unit": "nr", "split": "one line per size", "common": "3 of 8 jobs"},
+   {"item": "Chimney and flue", "unit": "nr", "split": "one line per chimney", "common": "2 of 8 jobs", "plain": true}
+  ],
+  "frame_upper_floors": [
+   {"item": "Structural steel beams and columns", "unit": "t", "split": "one line per member mark or section size; plates and fixings by number", "common": "3 of 8 jobs", "plain": true},
+   {"item": "Upper floor joists", "unit": "m2", "split": "one line per storey or per joist kind", "common": "8 of 8 jobs", "plain": true},
+   {"item": "Floor decking", "unit": "m2", "split": "one line per storey", "common": "4 of 8 jobs", "plain": true},
+   {"item": "Sound insulation between joists", "unit": "m2", "split": "one line per storey", "common": "2 of 8 jobs"},
+   {"item": "Timber frame walls and sheathing", "unit": "m2", "split": "one line per layer", "common": "4 of 8 jobs"}
+  ],
+  "roof": [
+   {"item": "Roof structure: trusses or rafters, wall plate, ridge board", "unit": "m2", "split": "one line per roof (main, extension, porch); wall plate and ridge by the metre", "common": "6 of 8 jobs", "plain": true},
+   {"item": "Roof tiles or slates", "unit": "m2", "split": "one line per roof covering", "common": "6 of 8 jobs", "plain": true},
+   {"item": "Breather membrane and battens", "unit": "m2", "split": "one line each", "common": "4 of 8 jobs"},
+   {"item": "Ridge and hip", "unit": "m", "split": "one line each", "common": "3 of 8 jobs", "plain": true},
+   {"item": "Valleys and lead flashings", "unit": "m", "split": "one line per kind (valley, abutment flashing, apron)", "common": "5 of 8 jobs", "plain": true},
+   {"item": "Flat roof deck, insulation and covering", "unit": "m2", "split": "one line per layer", "common": "4 of 8 jobs"},
+   {"item": "Fascia, soffit and barge boards", "unit": "m", "split": "one line each", "common": "5 of 8 jobs", "plain": true},
+   {"item": "Gutters and downpipes", "unit": "m", "split": "one line for gutters, one for downpipes", "common": "6 of 8 jobs", "plain": true},
+   {"item": "Loft or roof insulation", "unit": "m2", "split": "one line per place (loft, between rafters)", "common": "4 of 8 jobs", "plain": true},
+   {"item": "Rooflights and roof windows", "unit": "nr", "split": "one line per size or type", "common": "4 of 8 jobs"},
+   {"item": "Dormers", "unit": "nr", "split": "one line per dormer kind", "common": "1 of 8 jobs"},
+   {"item": "Roof vents (tile vents, eaves vents)", "unit": "nr", "split": "one line per kind", "common": "1 of 8 jobs", "plain": true}
+  ],
+  "windows_doors": [
+   {"item": "Windows", "unit": "nr", "split": "one line per window reference or type, with its size", "common": "6 of 8 jobs", "plain": true},
+   {"item": "External doors", "unit": "nr", "split": "one line per door (front, back, patio, bifold, garage)", "common": "6 of 8 jobs", "plain": true},
+   {"item": "Internal doors and frames", "unit": "nr", "split": "one line per door type (single, pair, fire door, pocket, cupboard)", "common": "7 of 8 jobs", "plain": true},
+   {"item": "Ironmongery", "unit": "nr", "split": "one line per set kind", "common": "5 of 8 jobs"},
+   {"item": "Architraves", "unit": "m", "split": "one line", "common": "6 of 8 jobs"}
+  ],
+  "internal_walls_stairs": [
+   {"item": "Internal block walls", "unit": "m2", "split": "one line per storey and per block thickness", "common": "7 of 8 jobs", "plain": true},
+   {"item": "Stud partitions", "unit": "m2", "split": "one line per storey and per partition type", "common": "7 of 8 jobs", "plain": true},
+   {"item": "Staircase", "unit": "item", "split": "one line per staircase", "common": "5 of 8 jobs", "plain": true},
+   {"item": "Balustrade and handrail", "unit": "m", "split": "one line per staircase or landing", "common": "2 of 8 jobs"}
+  ],
+  "insulation": [
+   {"item": "Insulation not measured in another section", "unit": "m2", "split": "one line per place (wall, floor, roof) and per thickness", "common": "0 of 8 jobs as a section of its own: the firm puts insulation with its element; keep each line in one section only"}
+  ],
+  "services": [
+   {"item": "Sanitary fittings", "unit": "nr", "split": "one line per fitting kind (WC, basin, bath, shower, sink), counted per room", "common": "8 of 8 jobs", "plain": true},
+   {"item": "Hot and cold water and waste points", "unit": "nr", "split": "one line per point kind", "common": "5 of 8 jobs", "plain": true},
+   {"item": "Boiler or heat pump", "unit": "nr", "split": "one line", "common": "8 of 8 jobs", "plain": true},
+   {"item": "Radiators and towel rails", "unit": "nr", "split": "one line each", "common": "6 of 8 jobs", "plain": true},
+   {"item": "Underfloor heating", "unit": "m2", "split": "one line per storey", "common": "6 of 8 jobs", "plain": true},
+   {"item": "Heating controls and thermostats", "unit": "nr", "split": "one line", "common": "2 of 8 jobs", "plain": true},
+   {"item": "Extract fans and ventilation", "unit": "nr", "split": "one line per kind", "common": "6 of 8 jobs", "plain": true},
+   {"item": "Sockets and fused spurs", "unit": "nr", "split": "one line per kind (double socket, USB socket, spur, cooker point)", "common": "6 of 8 jobs", "plain": true},
+   {"item": "Light points and switches", "unit": "nr", "split": "one line per kind (pendant, downlight, external light, switch)", "common": "8 of 8 jobs", "plain": true},
+   {"item": "Smoke, heat and carbon monoxide detectors", "unit": "nr", "split": "one line per kind", "common": "6 of 8 jobs", "plain": true},
+   {"item": "Consumer unit and distribution", "unit": "nr", "split": "one line", "common": "8 of 8 jobs", "plain": true},
+   {"item": "TV, data and phone points", "unit": "nr", "split": "one line per kind", "common": "6 of 8 jobs"},
+   {"item": "Gas points", "unit": "nr", "split": "one line", "common": "1 of 8 jobs", "plain": true},
+   {"item": "Builder's work in connection with services", "unit": "item", "split": "one line per trade (plumbing, electrics)", "common": "3 of 8 jobs"},
+   {"item": "Testing and commissioning", "unit": "item", "split": "one line per trade", "common": "3 of 8 jobs"}
+  ],
+  "finishes": [
+   {"item": "Plasterboard and skim to walls", "unit": "m2", "split": "one line per storey and per kind (on dabs, on studs, moisture resistant)", "common": "6 of 8 jobs", "plain": true},
+   {"item": "Ceilings", "unit": "m2", "split": "one line per storey and per kind (flat, sloping, fire board)", "common": "8 of 8 jobs", "plain": true},
+   {"item": "Floor finishes", "unit": "m2", "split": "one line per finish (carpet, timber, tiles, vinyl); per storey or per room", "common": "6 of 8 jobs", "plain": true},
+   {"item": "Wall tiling", "unit": "m2", "split": "one line per storey or per room", "common": "5 of 8 jobs"},
+   {"item": "Skirting", "unit": "m", "split": "one line", "common": "8 of 8 jobs"},
+   {"item": "Window boards", "unit": "m", "split": "one line", "common": "7 of 8 jobs"},
+   {"item": "Decoration", "unit": "m2", "split": "one line each for walls, ceilings and woodwork", "common": "5 of 8 jobs"},
+   {"item": "Cornice and coving", "unit": "m", "split": "one line per profile", "common": "4 of 8 jobs"},
+   {"item": "Waterproofing to wet areas", "unit": "m2", "split": "one line per room", "common": "2 of 8 jobs"}
+  ],
+  "fittings": [
+   {"item": "Kitchen and utility units", "unit": "item", "split": "one line per room", "common": "4 of 8 jobs"},
+   {"item": "Wardrobes and built-in joinery", "unit": "item", "split": "one line per piece", "common": "4 of 8 jobs"},
+   {"item": "Fireplaces", "unit": "nr", "split": "one line each", "common": "2 of 8 jobs"},
+   {"item": "Loft hatch and access panels", "unit": "nr", "split": "one line", "common": "1 of 8 jobs", "plain": true}
+  ],
+  "external_works": [
+   {"item": "Paving and driveway", "unit": "m2", "split": "one line per surface, plus its sub-base", "common": "3 of 8 jobs"},
+   {"item": "Kerbs and edgings", "unit": "m", "split": "one line", "common": "2 of 8 jobs"},
+   {"item": "Boundary walls, fences and gates", "unit": "m", "split": "one line per kind; gates and piers by number", "common": "5 of 8 jobs"},
+   {"item": "External steps", "unit": "nr", "split": "one line per flight", "common": "2 of 8 jobs"},
+   {"item": "Topsoil, turf and planting", "unit": "m2", "split": "one line per kind", "common": "3 of 8 jobs"}
+  ],
+  "provisional_exclusions": [
+   {"item": "Provisional sums for work not designed yet", "unit": "item", "split": "one line per sum, saying what it covers", "common": "4 of 8 jobs"},
+   {"item": "Contingency", "unit": "item", "split": "one line", "common": "3 of 8 jobs"}
+  ]
+ }
+}
