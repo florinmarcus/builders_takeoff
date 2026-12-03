@@ -1,7 +1,7 @@
 # Take-off loop: drafter, checks, reviewer, up to 3 rounds (W2.7)
 
 Built to [ADR 0018](../../decisions/0018-drafter-reviewer-loop.md). Code: `takeoff/loop.py`. Prompts:
-`takeoff/prompts/reviewer.v1.md` (the reviewer's rubric) and `takeoff/prompts/fixer.v1.md` (the drafter's fix round).
+`takeoff/prompts/reviewer.v2.md` (the reviewer's rubric; v2 adds "measured to the method", ADR 0021) and `takeoff/prompts/fixer.v1.md` (the drafter's fix round).
 Plain code, standard library only (ADR 0006). It starts `claude -p` on a laptop; no model on any server (rule 5).
 
 ```mermaid
@@ -10,7 +10,7 @@ flowchart TB
     d --> chk{"Plain code<br/>review check +<br/>'a finding is not a source' guard"}
     chk -- problems --> next
     chk -- ok --> sc["Source check<br/>(evals/source_check.py)<br/>misses go to the drafter"]
-    sc --> r{"Reviewer: fresh claude -p<br/>temp folder: drawings + draft only<br/>rubric reviewer.v1.md"}
+    sc --> r{"Reviewer: fresh claude -p<br/>temp folder: drawings + draft only<br/>rubric reviewer.v2.md<br/>+ method/ (NRM 1 extract)"}
     r -- ship --> out
     r -- "fix_first or bad JSON" --> next{"round < 3<br/>and budget, time left?"}
     next -- yes --> d
@@ -109,4 +109,4 @@ at most, open findings become questions, bad reviewer JSON fails closed, finding
 new working, check problems skip the reviewer, a lost file is put back, single pass, the budget split, and the
 command line the eval runner uses. No model, no cost.
 
-Shortcuts: parking lot P62 to P65.
+Shortcuts: parking lot P66 to P69; the method, P70 (ADR 0021).
