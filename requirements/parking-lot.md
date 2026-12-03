@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P105. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P106. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -96,3 +96,4 @@ Shortcuts and open gaps. Next free: P105. IDs are never reused. Remove a row whe
 | P102 | plugin | The reviewer subagent is read only by its `tools` list (Read, Glob, Grep, Bash for `python` and `pdftotext`) and its rubric. `python` could still write a file if the agent ignored the rubric. | Drop Bash if the reviewer reads PDFs well without `pdftotext`; or check the job folder is unchanged after each review. |
 | P103 | plugin | Rubric v3 lives twice: `takeoff/prompts/reviewer.v3.md` (headless) and the body of `plugin/agents/takeoff-reviewer.md`. Nothing checks they say the same. | One source: build the agent body from the prompt file with `run_check.py --sync`, or a test that compares the "What to check" lists. |
 | P104 | plugin | The plugin is not ready for a Mac: the skills call `python` (a Mac has only `python3`, and only after Apple's command line tools are installed), `INSTALL.txt` shows Windows paths only, and Python itself is an unstated need for the builder. Florin, 2026-12-03: Eddie runs a Mac; install "probably something we can do the next days". | Call `python3`, falling back to `python`; Mac steps in `INSTALL.txt` (check `python3 --version`, accept Apple's tools prompt); test an install on a Mac before Eddie's. |
+| P105 | evals | Holdout job F-010 (Nightingales) went to Eddie on 2026-12-03 for his own agent's test (Florin: "prepare it for edi"). Our agent is still never tuned on F-010, but his output on it must not feed back into our prompts or rules. | Score his F-010 output for comparison only; never read its lines while changing our skills. If that slips, swap F-010 for another job in the holdout (new ADR). |
