@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P62. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P64. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -61,3 +61,5 @@ Shortcuts and open gaps. Next free: P62. IDs are never reused. Remove a row when
 | P59 | discovery | The mock answer key still uses the first seven types. With the P48 rules its zip counts as `archive` and "Spec notes.txt" as `spec`, which the key scores as wrong. | Add the new types to `mock_dropbox.py` TYPES and the key, then rescore the rehearsal. |
 | P60 | discovery | golden_build.py copies non-PDF inputs (CAD) and non-spreadsheet references only as listed or into answer/; references that are a PDF quote or totals only are not scored line by line. Mark-ups were sorted from inputs by file name. | Score PDF and totals-only references when the importer can; check the mark-up split by eye on the first read. 2026-12-03 (ADR 0020): F-012 switched to its BoQ, F-016 left out; two more cases may be totals only, not checked yet; golden_build.py `record` writes `left_out` (golden.v2). |
 | P61 | evals | The firm's column maps (golden folder, 9 jobs) map no sections, so every firm line pairs with any section; units like weeks, %, visits stay unmapped; "1 item" lump sums pair but test no quantity. | Map the firm's sections (sheet names, CAWS codes) to ours with the estimator; decide what a lump sum scores. |
+| P62 | evals | Pairing is one line to one line. Our draft splits by storey or room ("ground storey cavity wall", "first storey cavity wall") where the firm gives one total ("facework brickwork 246 m2"), so a right answer can show as missed plus added (first real run, F-007). | Let several of our lines pair with one firm line when their sum is compared (or leave it to the judge); test on work jobs only. |
+| P63 | evals | words.json does not know the firm's words (facework = facing brick, block and beam, IPS, spur): close lines score under 0.25 and do not pair. | Grow words.json from the work jobs' missed lines with the estimator; never from the holdout. |
