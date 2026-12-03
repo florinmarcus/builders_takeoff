@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P71. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P76. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -66,3 +66,4 @@ Shortcuts and open gaps. Next free: P71. IDs are never reused. Remove a row when
 | P68 | loop | Findings are not tracked one by one across rounds: the last reviewer's findings are the open ones. Source-check misses go to the drafter but never block ship and never become questions. Drafter and reviewer use the same model. | Decide after the first real runs, from the loop logs. |
 | P69 | loop | Not run on real drawings yet: no rounds, catches or source-confirmed share before and after (the brief asks for one Hertsmere run). | One real run with Florin on the Hertsmere public job; report rounds, what the reviewer caught, and the share first and last. |
 | P70 | method | We hold only NRM 1 (elemental cost plans). The firm's take-offs look like NRM 2 (detailed measurement, bills of quantities); a guess, not checked with the estimator. The scorer does not score method compliance (ADR 0021). | Ask the estimator; if NRM 2, get a copy and make the same extraction and index outside git. |
+| P75 | evals | The plain contestant stands in for the customer, but not exactly: he uses claude.ai with PDFs attached; ours is Claude Code headless, which reads PDFs through Read/pdftotext, and may still load the laptop's user-level CLAUDE.md, skills and plugins (no flag turns those off here). Its free-text sections are not mapped, so it pairs with any section; lines with units we cannot map are dropped before scoring (counted as unit_not_mapped). Only one prompt wording (v1), one run per job: no spread. | Run it on a clean user profile; compare once by hand with a claude.ai run on one job; run each job twice to see the spread. |

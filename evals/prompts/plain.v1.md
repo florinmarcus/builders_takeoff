@@ -1,0 +1,1 @@
+Here are the drawings (PDF files in this folder). Do a full quantity take-off: every item with its description, quantity and unit. Save it as takeoff.csv with the columns section, description, quantity, unit.
