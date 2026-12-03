@@ -196,6 +196,41 @@ def test_expired_key_and_missing_scope_say_what_to_do(setup, capsys):
     assert "files.content.read" in capsys.readouterr().out
 
 
+def _record(setup, *extra):
+    db, manifest, golden = setup
+    return gb.main(["record", "--db", str(db), "--manifest", str(manifest), "--golden", str(golden), *extra],
+                   key_prompt=lambda _: pytest.fail("record must not ask for a key"),
+                   ask=lambda _: pytest.fail("record must not read from Dropbox"))
+
+
+def test_record_writes_a_new_version_with_left_out_and_never_edits(setup, capsys):
+    _run(setup, FakeDropbox())
+    golden = setup[2]
+    v1 = (golden / "golden.v1.json").read_bytes()
+    assert _record(setup, "--version", "2", "--left-out", "J-2 Example Close: no measured reference") == 0
+    v2 = json.loads((golden / "golden.v2.json").read_text())
+    assert v2["version"] == "golden.v2" and [c["id"] for c in v2["cases"]] == ["F-001", "F-002"]
+    assert v2["left_out"] == [{"id": "F-002", "why": "no measured reference"}]
+    assert "Example Close" not in (golden / "golden.v2.json").read_text()
+    assert (golden / "golden.v1.json").read_bytes() == v1                  # the old version is untouched
+    assert "golden.v2.json  sha256" in capsys.readouterr().out
+    assert _record(setup, "--version", "2") == 1                            # never edited
+    assert "never an edit" in capsys.readouterr().out
+
+
+def test_record_refuses_missing_or_changed_files_and_bad_left_out(setup, capsys):
+    _run(setup, FakeDropbox())
+    golden = setup[2]
+    (golden / "F-001" / "takeoff.xlsx").write_bytes(b"edited by hand")
+    assert _record(setup, "--version", "2") == 1
+    assert "missing or changed" in capsys.readouterr().out and not (golden / "golden.v2.json").exists()
+    (golden / "F-001" / "takeoff.xlsx").write_bytes(b"made-up take-off")
+    assert _record(setup, "--version", "2", "--left-out", "No Such Job: x") == 1
+    assert _record(setup, "--version", "2", "--left-out", "J-2 Example Close") == 1      # a reason is needed
+    assert _record(setup, "--version", "1") == 1
+    assert not (golden / "golden.v2.json").exists()
+
+
 def test_delete_needs_yes_and_removes_folder_and_id_map(setup):
     _run(setup, FakeDropbox())
     golden = setup[2]

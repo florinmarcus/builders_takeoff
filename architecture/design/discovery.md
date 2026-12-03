@@ -96,6 +96,15 @@ flowchart LR
 - Non-PDF inputs (CAD) are listed, not copied. A file with the same name and content is kept once.
 - golden.v2 ([ADR 0020](../../decisions/0020-golden-v2-measured-references-only.md)): only jobs with a measured
   reference are scored; one case gets its BoQ as the reference, one is listed in `left_out` (files kept, never run).
+  `record --version 2 --left-out "CASE: why"` writes the new version from the files in place: no key, no download,
+  every hash checked, an existing version never edited.
+- Golden list fingerprints (sha256 of the file; the list itself stays on the laptop):
+
+  | Version | Written | Cases | Scored | sha256 |
+  |---|---|---|---|---|
+  | golden.v2 | 2026-12-03 | 16 | 15 (1 left out) | `8329fa3dc5d532125bc259785b2956790c1c3e532713757cfe1784e5d594cacf` |
+
+  golden.v1 has no fingerprint here: it was rewritten in place when the BoQ was copied, before `record` existed.
 
 ## Rehearsal on a mock firm (W2.6, ADR 0016)
 
