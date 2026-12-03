@@ -1,6 +1,7 @@
 """The eval runner (W1.16, ADR 0017, ADR 0018). Runs on Florin's laptop, against a golden folder outside the repo.
 
     python -m evals.run --golden FOLDER [--single-pass] [--external NAME] [--dry-run] [--holdout] [--out FOLDER]
+                        [--job F-nnn]                     # only these jobs of the set (a smoke test)
 
 The golden folder, one subfolder per job, each named with an opaque id (F-001, F-002 ...):
 
@@ -323,7 +324,7 @@ def _git_head() -> str:
 
 def run(golden: Path, out: Path | None = None, dry_run: bool = False, holdout: bool = False,
         budget: float = 3.0, timeout: float = 1800, single_pass: bool = False, externals: list[str] = (),
-        loop_cmd: list[str] | None = None) -> dict:
+        loop_cmd: list[str] | None = None, only: list[str] = ()) -> dict:
     golden = Path(golden).expanduser()
     loop_cmd = list(loop_cmd or DEFAULT_LOOP)
     bad = [e for e in externals if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", e) or e in ("loop", "single")]
@@ -334,6 +335,11 @@ def run(golden: Path, out: Path | None = None, dry_run: bool = False, holdout: b
     jobs = [j for j in find_jobs(golden) if j not in skipped]
     sp = split(golden, jobs)
     chosen = [j for j in (sp["holdout"] if holdout else sp["work"]) if j not in skipped]
+    if only:                                                  # a few jobs of the chosen set (a smoke test)
+        stray = sorted(set(only) - set(chosen))
+        if stray:
+            raise RunError(f"--job must be in the {'holdout' if holdout else 'work'} set: {', '.join(stray)}")
+        chosen = [j for j in chosen if j in only]
     unsplit = sorted(set(jobs) - set(sp["holdout"]) - set(sp["work"]))
     stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     out = Path(out).expanduser() if out else DEFAULT_RUNS / stamp
@@ -346,7 +352,7 @@ def run(golden: Path, out: Path | None = None, dry_run: bool = False, holdout: b
                 "contestants": contestants, "loop_available": loop_available(loop_cmd),
                 "holdout_file_sha256": _sha(golden / "holdout.json"), "words_version": match.Words.load().version,
                 "tolerance": score.TOLERANCE, "source_min_share": source_check.MIN_SHARE,
-                "jobs_in_set": len(chosen), "jobs_not_in_split": unsplit, "jobs_left_out": len(skipped)},
+                "jobs_in_set": len(chosen), "only": sorted(only), "jobs_not_in_split": unsplit, "jobs_left_out": len(skipped)},
         "jobs": results,
         "total": {who: score.total(by_who[who]) for who in contestants},
     }
@@ -382,7 +388,7 @@ def _row(label: str, j: dict) -> str:
 def to_markdown(report: dict) -> str:
     r = report["run"]
     lines = [f"# Eval run {r['at']}", "",
-             f"Repo {r['repo']}. Set: {r['set']}, {r['jobs_in_set']} jobs. Dry run: {'yes' if r['dry_run'] else 'no'}. "
+             f"Repo {r['repo']}. Set: {r['set']}, {r['jobs_in_set']} jobs{' (only ' + ', '.join(r['only']) + ')' if r.get('only') else ''}. Dry run: {'yes' if r['dry_run'] else 'no'}. "
              f"Contestants: {', '.join(r['contestants'])}.", "Opaque job ids and numbers only."]
     head = ["| Job | Status | Coverage | Qty in tolerance | Missed | Added | Source found | Sums right | Guessed lines |",
             "|---|---|---|---|---|---|---|---|---|"]
@@ -418,13 +424,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--single-pass", action="store_true", help="run the single pass only, not the loop")
     ap.add_argument("--external", action="append", default=[], metavar="NAME",
                     help="also score F-nnn/external/NAME/ (review.v1.json or a spreadsheet); repeatable")
+    ap.add_argument("--job", action="append", default=[], metavar="F-nnn",
+                    help="run only this job of the set (repeatable); the report says so")
     ap.add_argument("--loop-cmd", help=f"the loop command (default: {' '.join(DEFAULT_LOOP)})")
     ap.add_argument("--budget", type=float, default=3.0, help="USD cap per job and contestant (default 3.00)")
     ap.add_argument("--timeout", type=float, default=1800, help="seconds per job and contestant (default 1800)")
     a = ap.parse_args(argv)
     try:
         report = run(Path(a.golden), a.out and Path(a.out), a.dry_run, a.holdout, a.budget, a.timeout,
-                     a.single_pass, a.external, a.loop_cmd.split() if a.loop_cmd else None)
+                     a.single_pass, a.external, a.loop_cmd.split() if a.loop_cmd else None, a.job)
     except RunError as e:
         print(e, file=sys.stderr)
         return 1

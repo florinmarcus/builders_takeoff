@@ -749,3 +749,14 @@ def test_pdf_zip_bomb_is_cut(tmp_path):
     pdf = Pdf.open(f)
     assert len(pdf.stream(4)) == pdftext.MAX_STREAM
     assert pdf.page_text(1).strip() == ""
+
+
+def test_job_option_runs_only_those_jobs_of_the_set(tmp_path):
+    g = golden_folder(tmp_path, 8, no_review=None)
+    sp = run.split(g, run.find_jobs(g))
+    one = sp["work"][0]
+    rep = run.run(g, tmp_path / "out", dry_run=True, only=[one])
+    assert list(rep["jobs"]) == [one] and rep["run"]["only"] == [one]
+    assert f"(only {one})" in (tmp_path / "out" / "report.md").read_text()
+    with pytest.raises(run.RunError, match="must be in the work set"):
+        run.run(g, tmp_path / "out2", dry_run=True, only=[sp["holdout"][0]])
