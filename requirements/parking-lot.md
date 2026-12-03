@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P75. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P76. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -72,3 +72,4 @@ Shortcuts and open gaps. Next free: P75. IDs are never reused. Remove a row when
 | P72 | method | P8 in part: `code_problems` (real NRM 1 code, and in its section's codes) runs only in `tests/test_nrm_map.py` on the examples. Not in the review check, `run_check.py` or the loop, so a draft with a wrong code still passes. | Move it into `takeoff/` and the loop's plain-code checks after the demo, as a warning first. |
 | P73 | method | Insulation has no NRM 1 element: the map sends it to the element it sits in. Ground-floor insulation under 1.1.3 is a guess (1.1.3's list does not name it). | Ask the estimator how the firm measures insulation. |
 | P74 | method | Run alone in the Claude app, the skill finds the NRM text only if the firm has a copy in the job's `method/` or `BT_NRM_DIR`; otherwise it can only ask. Whether a firm may hold our extraction (RICS licence) is not checked. | Check the licence; decide how a firm gets the method (ADR). |
+| P75 | evals | The plain contestant stands in for the customer, but not exactly: he uses claude.ai with PDFs attached; ours is Claude Code headless, which reads PDFs through Read/pdftotext, and may still load the laptop's user-level CLAUDE.md, skills and plugins (no flag turns those off here). Its free-text sections are not mapped, so it pairs with any section; lines with units we cannot map are dropped before scoring (counted as unit_not_mapped). Only one prompt wording (v1), one run per job: no spread. | Run it on a clean user profile; compare once by hand with a claude.ai run on one job; run each job twice to see the spread. |

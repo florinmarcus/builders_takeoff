@@ -1,6 +1,6 @@
 """The eval runner (W1.16, ADR 0017, ADR 0018). Runs on Florin's laptop, against a golden folder outside the repo.
 
-    python -m evals.run --golden FOLDER [--single-pass] [--external NAME] [--dry-run] [--holdout] [--out FOLDER]
+    python -m evals.run --golden FOLDER [--single-pass] [--plain] [--external NAME] [--dry-run] [--holdout] [--out FOLDER]
                         [--job F-nnn]                     # only these jobs of the set (a smoke test)
 
 The golden folder, one subfolder per job, each named with an opaque id (F-001, F-002 ...):
@@ -17,11 +17,15 @@ Contestants, each scored the same way against the firm's take-off:
 
 - loop:   the drafter and reviewer loop, up to 3 rounds (ADR 0018), run with the loop command (--loop-cmd).
 - single: the same, with --single-pass. If the loop command is not there yet, the draft-takeoff skill headless.
+- plain:  Claude with the drawings and one plain prompt, as the customer does it (--plain): headless claude -p, the
+          prompt from evals/prompts/plain.v1.md, no skill, no plugin, no method files. Its takeoff.csv (columns
+          section, description, quantity, unit) is scored on its lines only, like an external spreadsheet.
 - NAME:   an external take-off (--external NAME, repeatable). A review.v1.json is scored in full; a spreadsheet
           through the column map, on its lines only (coverage, quantity, missed, added).
 
-By default loop and single run; --single-pass runs single only. A loop-versus-single table shows, job by job,
-whether the reviewer helps. --dry-run drafts nothing: loop and single score a review.v1.json already in the job
+By default loop and single run; --single-pass runs single only; --plain adds plain to either. A loop-versus-single
+table shows, job by job, whether the reviewer helps; plain-against-loop and plain-against-single tables show whether
+our agent beats the plain prompt. --dry-run drafts nothing: loop and single score a review.v1.json already in the job
 folder (F-001/loop/ or F-001/single/ first, else F-001/), and a job without one counts as not drafted. Failed runs
 are counted, never dropped: a failed draft found none of the firm's lines. Runs go to --out (default
 ~/bt-eval-runs/<time>), which must be outside the golden folder and the repo, so the drafter never sees the firm's
@@ -39,6 +43,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from takeoff.files import load
@@ -50,6 +55,9 @@ SEED = 20261203
 HOLDOUT_SHARE = 0.25
 JOB_RE = re.compile(r"^F-\d{3,}$")
 TAKEOFF_NAMES = ("takeoff.csv", "takeoff.xlsx")
+PLAIN_PROMPT = Path(__file__).resolve().parent / "prompts" / "plain.v1.md"
+PLAIN_COLUMNS = ("section", "description", "quantity", "unit")     # the columns the plain prompt asks for
+PLAIN_TOOLS = "Read,Write,Glob,Bash(python:*),Bash(pdftotext:*)"
 
 
 DEFAULT_RUNS = Path.home() / "bt-eval-runs"
@@ -197,6 +205,64 @@ def draft(job_id: str, work: Path, budget: float, timeout: float) -> dict:
     return {"ok": True, "why": "", "cost_usd": cost}
 
 
+def plain_prompt() -> str:
+    """The plain prompt, as a builder would type it. One line: whitespace is closed up so it passes safely as one
+    argument (claude.cmd on Windows)."""
+    return " ".join(PLAIN_PROMPT.read_text(encoding="utf-8").split())
+
+
+def plain_command(budget: float) -> list[str]:
+    """Claude as the customer uses it: the drawings and one prompt. No --plugin-dir, no skill, no method files;
+    no web, no connectors (the same isolation as single)."""
+    return ["claude", "-p", "--permission-mode", "acceptEdits", "--allowedTools", PLAIN_TOOLS,
+            "--disallowedTools", "WebFetch,WebSearch", "--strict-mcp-config",
+            "--output-format", "json", "--max-budget-usd", f"{budget:.2f}", "--no-session-persistence",
+            plain_prompt()]
+
+
+def run_plain(work: Path, budget: float, timeout: float, claude: list[str] | None = None) -> dict:
+    """The plain prompt, headless, in the work folder (a copy of the drawings only).
+    {'ok', 'why', 'plain': {'cost_usd', 'seconds', 'turns'}}"""
+    if claude is None:
+        exe = shutil.which("claude")
+        if not exe:
+            return {"ok": False, "why": "claude CLI not found", "plain": {"cost_usd": 0.0, "seconds": 0.0}}
+        claude = [exe]
+    t0 = time.monotonic()
+    code, stdout = _run(claude + plain_command(budget)[1:], work, timeout)
+    meta = {"cost_usd": 0.0, "seconds": round(time.monotonic() - t0, 1)}
+    try:
+        out = json.loads(stdout) if code is not None else {}
+    except json.JSONDecodeError:
+        out = {}
+    if isinstance(out, dict):
+        try:
+            meta["cost_usd"] = round(float(out.get("total_cost_usd") or 0.0), 4)
+        except (TypeError, ValueError):
+            pass
+        if isinstance(out.get("num_turns"), int):
+            meta["turns"] = out["num_turns"]
+    if code is None:
+        return {"ok": False, "why": f"claude {stdout}", "plain": meta}
+    if not (work / "takeoff.csv").exists():
+        return {"ok": False, "why": f"no takeoff.csv (claude exit {code})", "plain": meta}
+    return {"ok": True, "why": "", "plain": meta}
+
+
+def plain_lines(csv_path: Path) -> list[dict]:
+    """The plain take-off through the importer, with the fixed column map. Header names are found without regard
+    to case or spaces; section is optional (free text, so it pairs with any section)."""
+    rows = importer.read_rows(csv_path)
+    if not rows:
+        raise importer.TakeoffImportError("takeoff.csv: no header row")
+    header = {h.strip().lower(): h.strip() for h in rows[0] if h.strip()}
+    cols = {f: header[f] for f in PLAIN_COLUMNS if f in header}
+    missing = [f for f in PLAIN_COLUMNS[1:] if f not in cols]
+    if missing:
+        raise importer.TakeoffImportError(f"takeoff.csv: no column called {missing[0]!r}")
+    return importer.import_takeoff(csv_path, {"columns": cols})["lines"]
+
+
 def run_loop(loop_cmd: list[str], work: Path, single: bool, budget: float, timeout: float) -> dict:
     """The ADR 0018 loop on the work folder. Reads only numbers from loop.log.json."""
     code, msg = _run(loop_command(loop_cmd, work, single, budget), REPO, timeout)
@@ -233,13 +299,34 @@ def _score_review(work: Path, firm: list[dict]) -> dict:
 
 
 def run_contestant(golden: Path, job_id: str, who: str, firm: list[dict], pdfs: list[Path], out: Path,
-                   dry_run: bool, budget: float, timeout: float, loop_cmd: list[str]) -> dict:
+                   dry_run: bool, budget: float, timeout: float, loop_cmd: list[str],
+                   claude: list[str] | None = None) -> dict:
     job_dir = golden / job_id
     work = out / job_id / who
     work.mkdir(parents=True, exist_ok=True)
     for p in pdfs:
         shutil.copy2(p, work / p.name)
     extra: dict = {}
+    if who == "plain":
+        if dry_run:
+            given = job_dir / "plain" / "takeoff.csv"
+            if not given.exists():
+                return {"status": "failed", "stage": "draft", "why": "dry run: no plain/takeoff.csv in the job folder"}
+            shutil.copy2(given, work / "takeoff.csv")
+        else:
+            r = run_plain(work, budget, timeout, claude)
+            extra = {"plain": r["plain"]}
+            if not r["ok"]:
+                return {"status": "failed", "stage": "draft", "why": r["why"], **extra}
+        try:
+            ours = plain_lines(work / "takeoff.csv")
+        except (importer.TakeoffImportError, OSError, ValueError) as e:     # its own file: a failed draft, counted
+            return {"status": "failed", "stage": "draft", "why": _plain(e, work), **extra}
+        kept = [ln for ln in ours if ln["unit"]]
+        paired = match.match(kept, firm)
+        (work / "match.json").write_text(json.dumps(paired, indent=1) + "\n")
+        return {"status": "scored", "lines_only": True, "unit_not_mapped": len(ours) - len(kept),
+                **score.score_lines(kept, firm, paired), **extra}
     if who in ("loop", "single"):
         if dry_run:
             given = next((p for p in (job_dir / who / "review.v1.json", job_dir / "review.v1.json") if p.exists()),
@@ -282,7 +369,7 @@ def run_contestant(golden: Path, job_id: str, who: str, firm: list[dict], pdfs: 
 
 
 def run_job(golden: Path, job_id: str, out: Path, contestants: list[str], dry_run: bool, budget: float,
-            timeout: float, loop_cmd: list[str]) -> dict:
+            timeout: float, loop_cmd: list[str], claude: list[str] | None = None) -> dict:
     job_dir = golden / job_id
     try:
         takeoff_file, colmap = firm_takeoff(golden, job_dir)
@@ -293,7 +380,8 @@ def run_job(golden: Path, job_id: str, out: Path, contestants: list[str], dry_ru
     pdfs = drawings_of(job_dir)
     res = {}
     for who in contestants:
-        r = run_contestant(golden, job_id, who, firm["lines"], pdfs, out, dry_run, budget, timeout, loop_cmd)
+        r = run_contestant(golden, job_id, who, firm["lines"], pdfs, out, dry_run, budget, timeout, loop_cmd,
+                           claude)
         if r["status"] == "failed" and r["stage"] == "draft":
             r["firm_lines"] = len(firm["lines"])               # counts in coverage and missed (score.total)
         if r["status"] == "scored":
@@ -324,13 +412,14 @@ def _git_head() -> str:
 
 def run(golden: Path, out: Path | None = None, dry_run: bool = False, holdout: bool = False,
         budget: float = 3.0, timeout: float = 1800, single_pass: bool = False, externals: list[str] = (),
-        loop_cmd: list[str] | None = None, only: list[str] = ()) -> dict:
+        loop_cmd: list[str] | None = None, only: list[str] = (), plain: bool = False,
+        claude: list[str] | None = None) -> dict:
     golden = Path(golden).expanduser()
     loop_cmd = list(loop_cmd or DEFAULT_LOOP)
-    bad = [e for e in externals if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", e) or e in ("loop", "single")]
+    bad = [e for e in externals if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", e) or e in ("loop", "single", "plain")]
     if bad:
-        raise RunError(f"external names are letters, digits, - and _ (not loop or single): {', '.join(bad)}")
-    contestants = (["single"] if single_pass else ["loop", "single"]) + list(externals)
+        raise RunError(f"external names are letters, digits, - and _ (not loop, single or plain): {', '.join(bad)}")
+    contestants = (["single"] if single_pass else ["loop", "single"]) + (["plain"] if plain else []) + list(externals)
     skipped = left_out(golden)
     jobs = [j for j in find_jobs(golden) if j not in skipped]
     sp = split(golden, jobs)
@@ -345,7 +434,7 @@ def run(golden: Path, out: Path | None = None, dry_run: bool = False, holdout: b
     out = Path(out).expanduser() if out else DEFAULT_RUNS / stamp
     check_out(out, golden)
     out.mkdir(parents=True, exist_ok=True)
-    results = {j: run_job(golden, j, out, contestants, dry_run, budget, timeout, loop_cmd) for j in chosen}
+    results = {j: run_job(golden, j, out, contestants, dry_run, budget, timeout, loop_cmd, claude) for j in chosen}
     by_who = {who: {j: results[j][who] for j in chosen} for who in contestants}
     report = {
         "run": {"at": stamp, "repo": _git_head(), "dry_run": dry_run, "set": "holdout" if holdout else "work",
@@ -354,13 +443,43 @@ def run(golden: Path, out: Path | None = None, dry_run: bool = False, holdout: b
                 "tolerance": score.TOLERANCE, "source_min_share": source_check.MIN_SHARE,
                 "jobs_in_set": len(chosen), "only": sorted(only), "jobs_not_in_split": unsplit, "jobs_left_out": len(skipped)},
         "jobs": results,
-        "total": {who: score.total(by_who[who]) for who in contestants},
+        "total": {who: score.total(by_who[who]) | _spend(by_who[who]) for who in contestants},
     }
-    if "loop" in contestants and "single" in contestants:
-        report["loop_vs_single"] = score.paired(by_who["loop"], by_who["single"])
+    if plain:
+        report["run"]["plain_prompt"] = {"file": PLAIN_PROMPT.name, "sha256": _sha(PLAIN_PROMPT)}
+    for a, b in PAIRS:
+        if a in contestants and b in contestants:
+            report[f"{a}_vs_{b}"] = score.paired(by_who[a], by_who[b])
     (out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     (out / "report.md").write_text(to_markdown(report))
     return report
+
+
+PAIRS = (("loop", "single"), ("plain", "loop"), ("plain", "single"))
+PAIR_TITLES = {"loop_vs_single": ("Loop against single pass", "Loop", "Single"),
+               "plain_vs_loop": ("Plain prompt against loop", "Plain", "Loop"),
+               "plain_vs_single": ("Plain prompt against single pass", "Plain", "Single")}
+
+
+def _meta(j: dict) -> dict:
+    """Cost and seconds of one job's run: from the loop log, the plain run or the skill fallback."""
+    m = j.get("loop") or j.get("plain") or {}
+    return {"cost_usd": m.get("cost_usd", j.get("cost_usd")), "seconds": m.get("seconds")}
+
+
+def _spend(jobs: dict[str, dict]) -> dict:
+    """Cost and seconds added up over the jobs that report them (failed runs too: they were paid for)."""
+    ms = [_meta(j) for j in jobs.values()]
+    cost = [m["cost_usd"] for m in ms if isinstance(m["cost_usd"], (int, float))]
+    secs = [m["seconds"] for m in ms if isinstance(m["seconds"], (int, float))]
+    return {"cost_usd": round(sum(cost), 4) if cost else None, "seconds": round(sum(secs), 1) if secs else None}
+
+
+def _money(j: dict) -> str:
+    m = j if "jobs_scored" in j else _meta(j)
+    parts = ([f"${m['cost_usd']:.2f}"] if isinstance(m.get("cost_usd"), (int, float)) else []) + \
+            ([f"{m['seconds']:.0f} s"] if isinstance(m.get("seconds"), (int, float)) else [])
+    return ", ".join(parts)
 
 
 def _pct(s: dict | None) -> str:
@@ -371,7 +490,7 @@ def _pct(s: dict | None) -> str:
 
 def _row(label: str, j: dict) -> str:
     if j.get("status") == "failed":
-        return f"| {label} | failed at {j['stage']}: {j['why']} | | | | | | | |"
+        return f"| {label} | failed at {j['stage']}: {j['why']} | | | | | | | | {_money(j)} |"
     if "jobs_scored" in j:
         status = f"{j['jobs_scored']} scored, {j['jobs_failed']} failed"
     else:
@@ -382,7 +501,7 @@ def _row(label: str, j: dict) -> str:
     guessed = j.get("asked_vs_guessed", {}).get("guessed_lines", "")
     return (f"| {label} | {status} | {_pct(j['coverage'])} | {_pct(j['quantity_within_tolerance'])} | "
             f"{_pct(j['missed'])} | {_pct(j['added'])} | {_pct(j.get('source_confirmed')) if 'source_confirmed' in j else ''} | "
-            f"{_pct(j['arithmetic']) if 'arithmetic' in j else ''} | {guessed} |")
+            f"{_pct(j['arithmetic']) if 'arithmetic' in j else ''} | {guessed} | {_money(j)} |")
 
 
 def to_markdown(report: dict) -> str:
@@ -390,18 +509,22 @@ def to_markdown(report: dict) -> str:
     lines = [f"# Eval run {r['at']}", "",
              f"Repo {r['repo']}. Set: {r['set']}, {r['jobs_in_set']} jobs{' (only ' + ', '.join(r['only']) + ')' if r.get('only') else ''}. Dry run: {'yes' if r['dry_run'] else 'no'}. "
              f"Contestants: {', '.join(r['contestants'])}.", "Opaque job ids and numbers only."]
-    head = ["| Job | Status | Coverage | Qty in tolerance | Missed | Added | Source found | Sums right | Guessed lines |",
-            "|---|---|---|---|---|---|---|---|---|"]
+    head = ["| Job | Status | Coverage | Qty in tolerance | Missed | Added | Source found | Sums right | Guessed lines "
+            "| Cost, time |", "|---|---|---|---|---|---|---|---|---|---|"]
     for who in r["contestants"]:
         lines += ["", f"## {who}", ""] + head
         lines += [_row(jid, report["jobs"][jid][who]) for jid in report["jobs"]]
         lines.append(_row("**Total**", report["total"][who]))
-    if "loop_vs_single" in report:
-        p = report["loop_vs_single"]
-        lines += ["", f"## Loop against single pass ({p['jobs']} jobs scored by both)", "",
-                  "| Score | Loop better | Loop worse | Same | Loop | Single |", "|---|---|---|---|---|---|"]
+    for name, (title, a, b) in PAIR_TITLES.items():
+        if name not in report:
+            continue
+        p = report[name]
+        lines += ["", f"## {title} ({p['jobs']} jobs scored by both)", "",
+                  f"| Score | {a} better | {a} worse | Same | {a} | {b} |", "|---|---|---|---|---|---|"]
         for key in score.PAIRED_KEYS:
             q = p[key]
+            if name != "loop_vs_single" and q["a"]["n"] == 0 and not q["better"] + q["worse"] + q["same"]:
+                continue                                      # plain has no sources or sums to compare
             lines.append(f"| {key.replace('_', ' ')} | {q['better']} | {q['worse']} | {q['same']} | {_pct(q['a'])} | "
                          f"{_pct(q['b'])} |")
     lines += ["", "A failed draft counts as nothing found: all the firm's lines go into coverage (none found) and "
@@ -422,6 +545,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dry-run", action="store_true", help="draft nothing; score review.v1.json in each job folder")
     ap.add_argument("--holdout", action="store_true", help="run the holdout jobs instead of the work set")
     ap.add_argument("--single-pass", action="store_true", help="run the single pass only, not the loop")
+    ap.add_argument("--plain", action="store_true",
+                    help="also run Claude with the drawings and the plain prompt (evals/prompts/plain.v1.md)")
     ap.add_argument("--external", action="append", default=[], metavar="NAME",
                     help="also score F-nnn/external/NAME/ (review.v1.json or a spreadsheet); repeatable")
     ap.add_argument("--job", action="append", default=[], metavar="F-nnn",
@@ -432,7 +557,7 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     try:
         report = run(Path(a.golden), a.out and Path(a.out), a.dry_run, a.holdout, a.budget, a.timeout,
-                     a.single_pass, a.external, a.loop_cmd.split() if a.loop_cmd else None, a.job)
+                     a.single_pass, a.external, a.loop_cmd.split() if a.loop_cmd else None, a.job, a.plain)
     except RunError as e:
         print(e, file=sys.stderr)
         return 1

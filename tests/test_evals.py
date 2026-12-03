@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import zipfile
 import zlib
 from pathlib import Path
@@ -125,7 +126,7 @@ def test_a_public_council_drawing_has_text():
 
 def test_evals_use_the_standard_library_only():
     allowed = {"__future__", "argparse", "csv", "datetime", "hashlib", "io", "json", "random", "re", "shutil",
-               "subprocess", "sys", "zipfile", "zlib", "pathlib", "xml", "takeoff", "evals", "typing"}
+               "subprocess", "sys", "time", "zipfile", "zlib", "pathlib", "xml", "takeoff", "evals", "typing"}
     for f in (ROOT / "evals").glob("*.py"):
         for m in re.finditer(r"^(?:from|import)\s+([\w.]+)", f.read_text(), re.M):
             top = m.group(1).split(".")[0]
@@ -760,3 +761,103 @@ def test_job_option_runs_only_those_jobs_of_the_set(tmp_path):
     assert f"(only {one})" in (tmp_path / "out" / "report.md").read_text()
     with pytest.raises(run.RunError, match="must be in the work set"):
         run.run(g, tmp_path / "out2", dry_run=True, only=[sp["holdout"][0]])
+
+
+# ---------------------------------------------------------------- the plain prompt (Claude as the customer uses it)
+
+FAKE_CLAUDE = """import json, os, sys
+from pathlib import Path
+mode = {mode!r}
+Path({rec!r}).write_text(json.dumps({{"argv": sys.argv[1:], "files": sorted(os.listdir("."))}}))
+if mode == "fail":
+    print("not json"); sys.exit(1)
+rows = [["Section", "Description", "Quantity", "Unit"],
+        ["Walls", "Facing brick cavity wall", "25", "m2"],
+        ["Roof", "EPDM flat roof covering", "14.4", "m2"],
+        ["Doors", "Bifold patio doors", "1", "nr"],
+        ["Misc", "Skip hire", "2", "loads"]]
+if mode == "badcols":
+    rows[0] = ["Trade", "Item", "Qty", "Unit"]
+Path("takeoff.csv").write_text("\\n".join(",".join(r) for r in rows) + "\\n")
+print(json.dumps({{"type": "result", "total_cost_usd": 0.25, "num_turns": 7, "result": "words from the model"}}))
+"""
+
+
+def _fake_claude(tmp_path: Path, mode: str = "ok") -> tuple[list[str], Path]:
+    script, rec = tmp_path / f"fake_claude_{mode}.py", tmp_path / f"claude_call_{mode}.json"
+    script.write_text(FAKE_CLAUDE.format(mode=mode, rec=str(rec)))
+    return [sys.executable, str(script)], rec
+
+
+def test_plain_command_is_the_plain_prompt_only():
+    cmd = run.plain_command(1.5)
+    assert cmd[:2] == ["claude", "-p"] and "--plugin-dir" not in cmd
+    assert cmd[cmd.index("--allowedTools") + 1] == "Read,Write,Glob,Bash(python:*),Bash(pdftotext:*)"
+    assert cmd[cmd.index("--disallowedTools") + 1] == "WebFetch,WebSearch"
+    assert "--strict-mcp-config" in cmd and "--mcp-config" not in cmd and "--no-session-persistence" in cmd
+    assert cmd[cmd.index("--output-format") + 1] == "json" and cmd[cmd.index("--max-budget-usd") + 1] == "1.50"
+    prompt = cmd[-1]
+    assert prompt == " ".join((ROOT / "evals" / "prompts" / "plain.v1.md").read_text().split())
+    assert "takeoff.csv" in prompt and "section, description, quantity, unit" in prompt
+    assert not re.search(r"skill|NRM|review\.v1|method", prompt, re.I)        # nothing cleverer than a builder
+
+
+def test_plain_and_single_run_together_with_a_fake_claude(tmp_path):
+    g = golden_folder(tmp_path, 1, no_review=None)
+    claude, rec = _fake_claude(tmp_path)
+    rep = run.run(g, tmp_path / "out", single_pass=True, plain=True, loop_cmd=_fake_loop(tmp_path), claude=claude)
+    assert rep["run"]["contestants"] == ["single", "plain"]
+    assert rep["run"]["plain_prompt"]["file"] == "plain.v1.md" and len(rep["run"]["plain_prompt"]["sha256"]) == 64
+    plain = rep["jobs"]["F-001"]["plain"]
+    assert plain["status"] == "scored" and plain["lines_only"] and "schema_valid" not in plain
+    assert plain["coverage"] == {"value": 0.5, "k": 3, "n": 6} and plain["unit_not_mapped"] == 1
+    assert plain["quantity_within_tolerance"]["n"] == 3
+    assert plain["plain"]["cost_usd"] == 0.25 and plain["plain"]["turns"] == 7 and plain["plain"]["seconds"] >= 0
+    call = json.loads(rec.read_text())
+    assert "--plugin-dir" not in call["argv"] and "--strict-mcp-config" in call["argv"]
+    assert call["files"] and all(f.endswith(".pdf") for f in call["files"])  # the drawings only, no answer key
+    assert "words from the model" not in json.dumps(rep)                     # only numbers from its output
+    p = rep["plain_vs_single"]
+    assert p["jobs"] == 1 and p["coverage"]["worse"] == 1                     # single found 4 of 6, plain 3
+    assert p["source_confirmed"] == {"better": 0, "worse": 0, "same": 0, "a": score.share(0, 0),
+                                     "b": score.share(0, 0)}                  # plain has none: not compared
+    assert "loop_vs_single" not in rep and "plain_vs_loop" not in rep
+    assert rep["total"]["plain"]["cost_usd"] == 0.25 and rep["total"]["plain"]["seconds"] is not None
+    assert rep["total"]["single"]["cost_usd"] == 0.5
+    md = (tmp_path / "out" / "report.md").read_text()
+    assert "## plain" in md and "Plain prompt against single pass (1 jobs" in md and "$0.25" in md
+    assert "| Plain better | Plain worse |" in md
+
+
+def test_failed_plain_run_counts_as_nothing_found(tmp_path):
+    g = golden_folder(tmp_path, 1, no_review=None)
+    claude, _ = _fake_claude(tmp_path, "fail")
+    rep = run.run(g, tmp_path / "out", plain=True, loop_cmd=_fake_loop(tmp_path), claude=claude)
+    assert rep["run"]["contestants"] == ["loop", "single", "plain"]
+    plain = rep["jobs"]["F-001"]["plain"]
+    assert plain["status"] == "failed" and plain["stage"] == "draft" and plain["firm_lines"] == 6
+    assert plain["why"] == "no takeoff.csv (claude exit 1)" and plain["plain"]["cost_usd"] == 0.0
+    t = rep["total"]["plain"]
+    assert t["jobs_failed_draft"] == 1 and t["coverage"] == {"value": 0.0, "k": 0, "n": 6}
+    assert rep["plain_vs_loop"]["jobs"] == 1 and rep["plain_vs_loop"]["coverage"]["worse"] == 1
+    assert rep["plain_vs_single"]["jobs"] == 1 and rep["loop_vs_single"]["jobs"] == 1
+    claude, _ = _fake_claude(tmp_path, "badcols")                             # its own columns: still counted
+    bad = run.run(g, tmp_path / "out2", single_pass=True, plain=True, loop_cmd=_fake_loop(tmp_path), claude=claude)
+    j = bad["jobs"]["F-001"]["plain"]
+    assert j["status"] == "failed" and j["stage"] == "draft" and j["firm_lines"] == 6
+    assert j["why"] == "takeoff.csv: column not found" and bad["total"]["plain"]["coverage"]["n"] == 6
+
+
+def test_plain_dry_run_and_name_rules(tmp_path, monkeypatch):
+    g = golden_folder(tmp_path, 2, no_review=None, xlsx_job=None)
+    (g / "F-001" / "plain").mkdir()
+    write_csv(g / "F-001" / "plain" / "takeoff.csv", [["section", "description", "quantity", "unit"],
+                                                      ["", "Facing brick cavity wall", "25.5", "m2"]])
+    rep = run.run(g, tmp_path / "out", dry_run=True, plain=True, single_pass=True)
+    assert rep["jobs"]["F-001"]["plain"]["coverage"]["k"] == 1
+    assert rep["jobs"]["F-002"]["plain"]["why"] == "dry run: no plain/takeoff.csv in the job folder"
+    with pytest.raises(run.RunError, match="not loop, single or plain"):
+        run.run(g, tmp_path / "out2", dry_run=True, externals=["plain"])
+    monkeypatch.setattr(run.shutil, "which", lambda name: None)
+    none = run.run(g, tmp_path / "out3", plain=True, single_pass=True, loop_cmd=_fake_loop(tmp_path))
+    assert none["jobs"]["F-001"]["plain"]["why"] == "claude CLI not found"
