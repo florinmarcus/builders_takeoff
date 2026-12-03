@@ -12,7 +12,7 @@ flowchart LR
     a --> sv["save_answers.py FOLDER answers.json"]
     sv --> core["takeoff/step2.py<br/>next_version + apply"]
     core --> chk{"check_folder<br/>each version valid,<br/>N+1 append-only on N"}
-    chk -- ok --> vn1[("review.vN+1.json<br/>review.md, review.csv")]
+    chk -- ok --> vn1[("review.vN+1.json<br/>review.xlsx, review.md, review.csv")]
     chk -- problems --> none["nothing saved;<br/>fix the action"]
 ```
 
