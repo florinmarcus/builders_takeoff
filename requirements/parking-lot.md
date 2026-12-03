@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P81. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P93. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -75,3 +75,7 @@ Shortcuts and open gaps. Next free: P81. IDs are never reused. Remove a row when
 | P75 | evals | The plain contestant stands in for the customer, but not exactly: he uses claude.ai with PDFs attached; ours is Claude Code headless, which reads PDFs through Read/pdftotext, and may still load the laptop's user-level CLAUDE.md, skills and plugins (no flag turns those off here). Its free-text sections are not mapped, so it pairs with any section; lines with units we cannot map are dropped before scoring (counted as unit_not_mapped). Only one prompt wording (v1), one run per job: no spread. | Run it on a clean user profile; compare once by hand with a claude.ai run on one job; run each job twice to see the spread. |
 | P79 | demo | The demo pack (`tools/demo_pack.py`) pairs the plain prompt's sections with ours by shared words in the section name, not line by line; the plain prompt's own cost and time are not recorded anywhere, so the page says "not known". | Pair lines with the evals matcher (`evals/match.py`) once its section map exists (P61); record the plain prompt's cost when the eval runner runs it. |
 | P80 | demo | The demo page is built from made-up fixtures only; not yet read by a builder, and the report's job id must match the review's job id or be given with `--job`. | Run it on the first real loop run (P69) and the real report; show it to Florin before the customer. |
+| P81 | detail | The level-of-detail checklist (`detail/items.v1.json`) comes from one firm's take-offs on 8 work jobs; other firms split work differently. | Add a second firm's take-offs when we have them; keep only kinds two firms share, or make the list per firm. |
+| P82 | detail | The checklist counts come from a keyword script over the firm's descriptions (outside git), checked by eye, not line by line; about 1 line in 8 matched no kind. "How common" may be off by a job. | Pair the firm's lines to kinds with the evals matcher once its section map exists (P61). |
+| P83 | detail | Not yet measured: does walking the checklist raise coverage without adding invented lines? Lines per job will grow (about 110-230 for a full new house), and so will cost and time. | Run the loop on the work jobs, then once on the holdout; keep only if coverage rises and the source check does not get worse. |
+| P84 | detail | The checklist is one flat list per section; it does not know the job kind (extension, new house, flats), so a small extension sees new-house items. | Tag items by job kind after the first holdout run, if the drafter writes lines a job does not need. |
