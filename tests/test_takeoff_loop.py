@@ -1,17 +1,15 @@
 """W2.7: the take-off loop (ADR 0018) with a fake claude command. The draft is the made-up example."""
-import importlib.util
 import json
-import os
 import stat
+import subprocess
 import sys
 from pathlib import Path
 
 import pytest
 
+import takeoff.loop as loop
+
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("takeoff_loop", ROOT / "tools" / "takeoff_loop.py")
-loop = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(loop)
 
 EXAMPLE = ROOT / "examples" / "rear-extension" / "review.v1.json"
 SHIP = json.dumps({"verdict": "ship", "findings": []})
@@ -50,7 +48,7 @@ else:
             draft["sections"][4]["lines"][0]["source"]["how_measured"] += " + gable 6.5 (D2 p1)"
         json.dump(draft, open("review.v1.json", "w"))
         json.dump([{{"finding": "gable", "ref": "5.1", "action": step, "why": "test"}}], open("loop.fixes.json", "w"))
-print(json.dumps({{"type": "result", "result": text, "modelUsage": {{"fake-model": {{}}}}}}))
+print(json.dumps({{"type": "result", "result": text, "modelUsage": {{"fake-model": {{}}}}, "total_cost_usd": 0.25}}))
 '''
 
 
@@ -78,17 +76,19 @@ def _draft(job):
 
 def test_ship_stops_early(fake):
     log, calls, job = fake(["example"], [SHIP])
-    assert log["outcome"] == "ship" and len(log["rounds"]) == 1
+    assert log["outcome"] == "ship" and len(log["round_log"]) == 1
     assert [c["role"] for c in calls] == ["drafter", "reviewer"]
     saved = json.loads((job / "loop.log.json").read_text())
-    assert saved["rounds"][0]["reviewer"]["model"] == "fake-model"
-    assert saved["rounds"][0]["checks"]["source"]["share_found"] is None    # the stub claims nothing
-    assert "started" in saved and "finished" in saved and saved["rounds"][0]["drafter"]["seconds"] >= 0
+    assert saved["round_log"][0]["reviewer"]["model"] == "fake-model"
+    assert saved["round_log"][0]["checks"]["source"]["share"] is None          # the stub claims nothing
+    assert (saved["rounds"], saved["verdict"], saved["cost_usd"]) == (1, "ship", 0.5)   # the evals runner's contract
+    assert isinstance(saved["seconds"], float)
+    assert "started" in saved and "finished" in saved and saved["round_log"][0]["drafter"]["seconds"] >= 0
 
 
 def test_three_rounds_then_open_questions(fake):
     log, calls, job = fake(["example", "example", "example"], [FIX_FIRST] * 3)
-    assert len(log["rounds"]) == 3 and [c["role"] for c in calls].count("reviewer") == 3
+    assert len(log["round_log"]) == 3 and [c["role"] for c in calls].count("reviewer") == 3
     assert log["outcome"].startswith("questions: 1 unresolved")
     draft = _draft(job)
     assert loop.validate(draft) == []
@@ -100,15 +100,15 @@ def test_three_rounds_then_open_questions(fake):
 
 def test_never_more_than_three_rounds(fake):
     log, calls, _ = fake(["example"] * 5, [FIX_FIRST] * 5, rounds=3)
-    assert len(log["rounds"]) == 3 and len([c for c in calls if c["role"] == "drafter"]) == 3
+    assert len(log["round_log"]) == 3 and len([c for c in calls if c["role"] == "drafter"]) == 3
 
 
 def test_fix_then_ship_logs_the_change(fake):
     log, calls, job = fake(["example", "fixed"], [FIX_FIRST, SHIP])
-    assert log["outcome"] == "ship" and len(log["rounds"]) == 2
-    change = [c for c in log["rounds"][1]["changes"] if c.get("field") == "quantity"]
+    assert log["outcome"] == "ship" and len(log["round_log"]) == 2
+    change = [c for c in log["round_log"][1]["changes"] if c.get("field") == "quantity"]
     assert change and change[0]["ref"] == "5.1" and change[0]["now"] - change[0]["was"] == pytest.approx(6.5)
-    assert log["rounds"][1]["fixes"][0]["action"] == "fixed"
+    assert log["round_log"][1]["fixes"][0]["action"] == "fixed"
     fix_prompt = calls[2]["args"][calls[2]["args"].index("-p") + 1]
     assert "gable" in fix_prompt and "Never take a quantity from a finding" in fix_prompt
 
@@ -118,9 +118,9 @@ def test_fix_then_ship_logs_the_change(fake):
                                  json.dumps({"verdict": "ship", "findings": [{"ref": "5.1", "problem": "  "}]})])
 def test_bad_reviewer_answer_fails_closed(fake, bad):
     log, _, _ = fake(["example", "example"], [bad, SHIP])
-    first = log["rounds"][0]
+    first = log["round_log"][0]
     assert first["verdict"] == "fix_first" and "counted as fix_first" in first["reviewer"]["note"]
-    assert log["outcome"] == "ship" and len(log["rounds"]) == 2
+    assert log["outcome"] == "ship" and len(log["round_log"]) == 2
 
 
 @pytest.mark.parametrize("bad,placeholder", [
@@ -131,16 +131,16 @@ def test_bad_reviewer_answer_fails_closed(fake, bad):
 ])
 def test_an_unnamed_objection_still_ends_as_a_question(fake, bad, placeholder):
     log, _, job = fake(["example"] * 3, [bad] * 3)
-    assert log["outcome"] == "questions: 1 unresolved finding(s) after 3 rounds"
+    assert log["outcome"] == "questions: 1 unresolved finding(s) after 3 round(s)"
     texts = [q["text"] for q in _draft(job)["questions"]]
     assert any(placeholder in t and "by hand" in t for t in texts)
-    assert log["rounds"][0]["reviewer"]["note"]
+    assert log["round_log"][0]["reviewer"]["note"]
 
 
 def test_a_finding_never_becomes_an_unsourced_quantity(fake):
     log, _, job = fake(["example", "unsourced", "unsourced"], [FIX_FIRST])
-    assert [r["verdict"] for r in log["rounds"]] == ["fix_first", "fix_first", "fix_first"]
-    assert any("5.9" in p for p in log["rounds"][1]["checks"]["problems"])
+    assert [r["verdict"] for r in log["round_log"]] == ["fix_first", "fix_first", "fix_first"]
+    assert any("5.9" in p for p in log["round_log"][1]["checks"]["problems"])
     draft = _draft(job)
     refs = [ln["ref"] for sec in draft["sections"] for ln in sec["lines"]]
     assert "5.9" not in refs                                        # the last good draft is kept
@@ -155,8 +155,8 @@ def test_a_repeated_unsourced_line_stays_refused(fake, monkeypatch):
     does not make it look unchanged."""
     monkeypatch.setattr(loop, "validate", lambda draft: [])
     log, calls, job = fake(["example", "unsourced", "unsourced"], [FIX_FIRST])
-    assert [r["verdict"] for r in log["rounds"]] == ["fix_first", "fix_first", "fix_first"]
-    assert any("5.9" in p for p in log["rounds"][2]["checks"]["problems"])
+    assert [r["verdict"] for r in log["round_log"]] == ["fix_first", "fix_first", "fix_first"]
+    assert any("5.9" in p for p in log["round_log"][2]["checks"]["problems"])
     assert [c["role"] for c in calls].count("reviewer") == 1
     refs = [ln["ref"] for sec in _draft(job)["sections"] for ln in sec["lines"]]
     assert "5.9" not in refs and log["restored_round"] == 1
@@ -182,8 +182,32 @@ def test_unsourced_changes_unit():
 
 def test_single_pass(fake):
     log, calls, _ = fake(["example"], [], single_pass=True)
-    assert log["outcome"] == "single_pass" and [c["role"] for c in calls] == ["drafter"]
-    assert log["max_rounds"] == 1 and log["single_pass"] is True
+    assert log["outcome"] == "ship" and log["verdict"] == "ship" and [c["role"] for c in calls] == ["drafter"]
+    assert log["max_rounds"] == 1 and log["single_pass"] is True and log["rounds"] == 1
+    assert log["round_log"][0]["reviewer"] == "skipped: single pass"
+
+
+def test_budget_stops_the_loop_and_leaves_questions(fake):
+    log, calls, job = fake(["example"] * 3, [FIX_FIRST] * 3, max_budget_usd=0.6)
+    assert [c["role"] for c in calls] == ["drafter", "reviewer", "drafter"]          # 0.25 each: 0.75 > 0.6
+    assert log["stopped"] == "budget" and log["verdict"] == "fix_first" and log["cost_usd"] == 0.75
+    assert log["outcome"].startswith("questions") and "budget" in log["outcome"]
+    assert any("budget ran out" in q["text"] for q in _draft(job)["questions"])
+    budgets = [c["args"][c["args"].index("--max-budget-usd") + 1] for c in calls]
+    assert budgets == ["0.60", "0.35", "0.10"]                                       # what is left, per call
+
+
+def test_the_evals_runner_contract(fake):
+    log, _, job = fake(["example"] * 3, [FIX_FIRST] * 3)
+    saved = json.loads((job / "loop.log.json").read_text())
+    assert saved["rounds"] == 3 and saved["verdict"] == "fix_first" and saved["cost_usd"] == 1.5
+    assert isinstance(saved["rounds"], int) and isinstance(saved["cost_usd"], float)
+    assert loop.finished(saved)                                                       # exit 0: round 3 with questions
+
+
+def test_python_m_takeoff_loop_runs():
+    out = subprocess.run([sys.executable, "-m", "takeoff.loop", "--help"], capture_output=True, text=True, cwd=ROOT)
+    assert out.returncode == 0 and "--max-budget-usd" in out.stdout and "--single-pass" in out.stdout
 
 
 def test_no_draft_at_all_fails(fake):
@@ -192,12 +216,18 @@ def test_no_draft_at_all_fails(fake):
 
 
 def test_source_check_not_found_blocks_ship(fake, tmp_path):
-    def check(review, job_dir):                                     # W1.16's shape
-        return {"lines": [{"ref": "5.1", "status": "not found", "figures": ["4.00"], "labels": [], "found_items": []}],
-                "counts": {"found": 0, "not found": 1, "no text": 0, "no figure": 0}, "n": 1, "share_found": 0.0}
-    log, _, _ = fake(["example", "example"], [SHIP, SHIP], rounds=2, check_sources=check)
-    assert log["rounds"][0]["verdict"] == "fix_first"
-    assert log["rounds"][0]["checks"]["source"]["not_found_refs"] == ["5.1"]
+    def check(review, job_dir):                                     # W1.16's final shape (e41e520)
+        return {"lines": [{"ref": "5.1", "drawing": "D1", "page": 1, "also": [{"drawing": "D2", "page": 1}],
+                           "items": [{"item": "4.00", "kind": "figure", "found": True},
+                                     {"item": "2.45", "kind": "figure", "found": False}],
+                           "status": "not_found", "why": "1 of 2 cited items on the cited pages"}],
+                "cited": 1, "found": 0, "not_found": 1, "no_text": 0, "no_figure": 0, "not_cited": 0, "share": 0.0}
+    log, calls, _ = fake(["example", "example"], [SHIP, SHIP], rounds=2, check_sources=check)
+    assert log["round_log"][0]["verdict"] == "fix_first"
+    assert log["round_log"][0]["checks"]["source"]["not_found_refs"] == ["5.1"]
+    assert log["round_log"][0]["checks"]["source"]["share"] == 0.0
+    fix = calls[2]["args"][calls[2]["args"].index("-p") + 1]
+    assert "2.45 not found on the cited page(s) D1 p1, D2 p1" in fix and "4.00 not found" not in fix
     assert log["outcome"].startswith("questions")
 
 
@@ -214,9 +244,9 @@ def test_reviewer_can_only_read(fake):
 
 def test_stub_source_check_never_claims_found():
     out = loop._stub_source_check(json.loads(EXAMPLE.read_text()), ROOT)
-    assert out["counts"]["found"] == 0 and out["n"] == 0 and out["share_found"] is None
+    assert out["found"] == 0 and out["share"] is None
     assert {ln["status"] for ln in out["lines"]} == {"unchecked"}
-    assert set(out) >= {"lines", "counts", "n", "share_found"}                # W1.16's keys
+    assert set(out) >= set(loop.SOURCE_COUNTS) | {"lines"}                    # W1.16's keys
 
 
 def test_cli_refuses_more_than_three_rounds(tmp_path):

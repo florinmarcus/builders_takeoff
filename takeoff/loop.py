@@ -1,6 +1,6 @@
 """The take-off loop: drafter, plain-code checks, independent reviewer, up to 3 rounds (W2.7, ADR 0018).
 
-  python tools/takeoff_loop.py JOB_FOLDER [--rounds 3] [--single-pass] [--model M] [--claude claude]
+  python -m takeoff.loop JOB_DIR [--single-pass] [--max-budget-usd N] [--rounds 3] [--model M] [--claude claude]
 
 JOB_FOLDER holds the job's drawings. The drafter (claude -p, draft-takeoff skill) writes review.v1.json there. Each
 round: plain-code checks (the review check, then the source check), then a fresh headless reviewer with
@@ -8,8 +8,13 @@ reviewer.v1.md, which sees the drawings and the draft only and answers JSON: ver
 findings. On fix_first the drafter fixes from the findings. It stops at ship, or after the last round turns every
 unresolved finding into an open question. Everything goes in JOB_FOLDER/loop.log.json.
 
-Runs on a laptop with Claude Code, on the firm's or Florin's plan; plain code here, no model on any server (rule 5).
-Kept in tools/, not takeoff/: it starts processes, and the takeoff core stays a host-free library (ADR 0013).
+Writes JOB_DIR/review.v1.json and JOB_DIR/loop.log.json, whose top level holds "rounds" (int), "verdict" ("ship" or
+"fix_first"), "cost_usd" and "seconds" (the evals runner reads these). Exit 0 when finished (ship, or the last round
+with questions); non-zero on failure.
+
+Runs on a laptop with Claude Code, from a checkout of this repo (it uses plugin/), on the firm's or Florin's plan;
+plain code here, no model on any server (rule 5). Not part of the public API: ADR 0013's no-files, no-processes rule
+is for takeoff.api, and this module is not in the plugin's copies of the core.
 """
 from __future__ import annotations
 
@@ -23,11 +28,10 @@ import sys
 import time
 from pathlib import Path
 
+from .review import SECTION_IDS, validate
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent
-sys.path.insert(0, str(REPO))
-
-from takeoff.review import SECTION_IDS, validate  # noqa: E402
 
 PROMPTS = HERE / "prompts"
 REVIEWER = PROMPTS / "reviewer.v1.md"
@@ -45,11 +49,32 @@ QUANTITY_BASES = {"dimensioned", "scaled", "counted"}         # bases that need 
 
 def _stub_source_check(review: dict, job_dir) -> dict:
     """Same shape as evals.source_check.check_review (W1.16). Checks nothing; never claims a figure was found."""
-    lines = [{"ref": ln["ref"], "status": "unchecked", "figures": [], "labels": [], "found_items": [],
+    lines = [{"ref": ln["ref"], "drawing": ln["source"].get("drawing"), "page": ln["source"].get("page"),
+              "also": ln["source"].get("also", []), "items": [], "status": "unchecked",
               "why": "stub: W1.16's source check is not installed"}
              for sec in review["sections"] for ln in sec["lines"]]
-    counts = {"found": 0, "not found": 0, "no text": 0, "no figure": 0, "unchecked": len(lines)}
-    return {"lines": lines, "counts": counts, "n": 0, "share_found": None, "stub": True}
+    return {"lines": lines, "cited": 0, "found": 0, "not_found": 0, "no_text": 0, "no_figure": 0, "not_cited": 0,
+            "share": None, "stub": True}
+
+
+SOURCE_COUNTS = ("cited", "found", "not_found", "no_text", "no_figure", "not_cited", "share")
+
+
+def source_findings(src: dict) -> list[dict]:
+    """Each line the source check could not confirm, naming the exact figures or labels missing from the page."""
+    out = []
+    for ln in src.get("lines", []):
+        if ln.get("status") != "not_found":
+            continue
+        missing = [str(it.get("item")) for it in ln.get("items", []) if it.get("found") is False]
+        where = ", ".join(f"{c.get('drawing')} p{c.get('page')}" for c in [ln] + list(ln.get("also") or [])
+                          if c.get("drawing"))
+        what = f"{', '.join(missing)} not found" if missing else "cited items not found"
+        out.append({"source": "source check", "ref": ln.get("ref"),
+                    "problem": f"{what} on the cited page(s) {where}: correct the figure or the citation, "
+                               "or make it a question",
+                    "evidence": {"drawing": ln.get("drawing"), "page": ln.get("page")}})
+    return out
 
 
 def source_checker():
@@ -68,10 +93,12 @@ class Claude:
     def __init__(self, command: str = "claude", model: str | None = None, timeout: int = 3600):
         self.command, self.model, self.timeout = command, model, timeout
 
-    def run(self, prompt: str, job_dir: Path, role: str) -> dict:
+    def run(self, prompt: str, job_dir: Path, role: str, budget_usd: float | None = None) -> dict:
         args = [self.command, "-p", prompt, "--output-format", "json", "--no-session-persistence"]
         if self.model:
             args += ["--model", self.model]
+        if budget_usd is not None:
+            args += ["--max-budget-usd", f"{max(budget_usd, 0.01):.2f}"]
         if role == "drafter":
             args += ["--plugin-dir", str(PLUGIN), "--add-dir", str(PLUGIN), "--permission-mode", "acceptEdits",
                      "--allowedTools", "Read,Write,Edit,Glob,Grep,Bash(python *),Bash(python3 *)"]
@@ -84,16 +111,19 @@ class Claude:
         except (OSError, subprocess.TimeoutExpired) as e:
             code, stdout, stderr = -1, "", str(e)
         seconds = round(time.monotonic() - start, 1)
-        text, model = stdout, self.model or "default"
+        text, model, cost = stdout, self.model or "default", 0.0
         try:
             res = json.loads(stdout)
             text = res.get("result", "") if isinstance(res, dict) else stdout
             used = res.get("modelUsage") if isinstance(res, dict) else None
             if isinstance(used, dict) and used:
                 model = ", ".join(sorted(used))
+            if isinstance(res, dict) and isinstance(res.get("total_cost_usd"), (int, float)):
+                cost = float(res["total_cost_usd"])
         except (json.JSONDecodeError, TypeError):
             pass
-        return {"text": text or "", "seconds": seconds, "model": model, "exit": code, "stderr": stderr[-500:]}
+        return {"text": text or "", "seconds": seconds, "model": model, "exit": code, "cost_usd": cost,
+                "stderr": stderr[-500:]}
 
 
 # ---------------------------------------------------------------- prompts
@@ -247,22 +277,38 @@ def add_questions(draft: dict, findings: list[dict]) -> list[dict]:
 # ---------------------------------------------------------------- the loop
 
 def run(job_dir: Path, rounds: int = 3, single_pass: bool = False, claude: Claude | None = None,
-        check_sources=None, say=print) -> dict:
+        check_sources=None, max_budget_usd: float | None = None, say=print) -> dict:
     job_dir = Path(job_dir).resolve()
     claude = claude or Claude()
     check_sources = check_sources or source_checker()
     rounds = 1 if single_pass else rounds
+    started = time.monotonic()
+    spent = [0.0]
     log = {"job": job_dir.name, "started": _now(), "single_pass": single_pass, "max_rounds": rounds,
-           "reviewer_rubric": REVIEWER.name, "drafter_fix_rubric": DRAFTER_FIX.name,
+           "max_budget_usd": max_budget_usd, "reviewer_rubric": REVIEWER.name, "drafter_fix_rubric": DRAFTER_FIX.name,
            "source_check": "stub" if check_sources is _stub_source_check else "evals.source_check",
-           "rounds": [], "outcome": None, "questions_added": []}
+           "rounds": 0, "verdict": "fix_first", "cost_usd": 0.0, "seconds": 0.0,
+           "outcome": None, "stopped": None, "questions_added": [], "round_log": []}
+
+    def call(prompt: str, role: str) -> dict:
+        left = None if max_budget_usd is None else max_budget_usd - spent[0]
+        r = claude.run(prompt, job_dir, role, budget_usd=left)
+        spent[0] += r.get("cost_usd", 0.0)
+        return r
+
+    def out_of_budget() -> bool:
+        return max_budget_usd is not None and spent[0] >= max_budget_usd
+
     last_good, last_good_round, good_findings = None, None, []
     findings, problems = [], []
     for n in range(1, rounds + 1):
+        if out_of_budget():
+            log["stopped"] = "budget"
+            break
         rec = {"round": n}
         say(f"Round {n}: drafter")
         prompt = drafter_prompt(job_dir) if n == 1 else fix_prompt(job_dir, findings, problems)
-        rec["drafter"] = _strip(claude.run(prompt, job_dir, "drafter"))
+        rec["drafter"] = _strip(call(prompt, "drafter"))
         draft, problems = load_draft(job_dir)
         if draft is not None:
             # Baseline: the last draft that passed the checks, never a failed one (a repeated bad line stays bad).
@@ -270,45 +316,53 @@ def run(job_dir: Path, rounds: int = 3, single_pass: bool = False, claude: Claud
             rec["changes"] = changes(last_good, draft)
             rec["fixes"] = _read_fixes(job_dir)
         rec["checks"] = {"problems": problems}
+        src_found = []
         if not problems:
             src = check_sources(draft, job_dir)
-            rec["checks"]["source"] = {"counts": src.get("counts"), "n": src.get("n"),
-                                       "share_found": src.get("share_found"),
-                                       "not_found_refs": [ln["ref"] for ln in src.get("lines", [])
-                                                          if ln.get("status") == "not found"]}
-            last_good, last_good_round, good_findings = copy.deepcopy(draft), n, []
+            src_found = source_findings(src)
+            rec["checks"]["source"] = {k: src.get(k) for k in SOURCE_COUNTS}
+            rec["checks"]["source"]["not_found_refs"] = [f["ref"] for f in src_found]
+            last_good, last_good_round, good_findings = copy.deepcopy(draft), n, src_found
             shutil.copyfile(job_dir / DRAFT, job_dir / f"loop.round{n}.json")
         if problems:
             findings = good_findings + [{"source": "plain-code check", "problem": p} for p in problems]
             rec["verdict"] = "fix_first"
             say(f"  checks: {len(problems)} problem(s)")
         elif single_pass:
-            rec["verdict"] = "single_pass"
+            rec["reviewer"] = "skipped: single pass"
+            rec["verdict"] = "fix_first" if src_found else "ship"      # ship here means: passed the plain code
+        elif out_of_budget():
+            log["stopped"] = "budget"
+            good_findings = src_found + [{"source": "loop", "problem": "the budget ran out before the reviewer read "
+                                                                       "this draft; check it by hand"}]
+            rec["verdict"] = "fix_first"
         else:
             say(f"Round {n}: reviewer")
-            r = claude.run(reviewer_prompt(job_dir, draft), job_dir, "reviewer")
-            verdict, findings, note = parse_review(r["text"])
-            rec["reviewer"] = {**_strip(r), "verdict": verdict, "findings": findings, "note": note}
-            src_missing = rec["checks"]["source"]["not_found_refs"]
-            findings = findings + [{"source": "source check", "ref": ref,
-                                    "problem": "the cited figure was not found on the cited page"}
-                                   for ref in src_missing]
-            rec["verdict"] = "fix_first" if src_missing else verdict
+            r = call(reviewer_prompt(job_dir, draft), "reviewer")
+            verdict, review_findings, note = parse_review(r["text"])
+            rec["reviewer"] = {**_strip(r), "verdict": verdict, "findings": review_findings, "note": note}
+            findings = review_findings + src_found
+            rec["verdict"] = "fix_first" if src_found else verdict
             good_findings = findings
-            say(f"  reviewer: {verdict}, {len(rec['reviewer']['findings'])} finding(s)")
-        log["rounds"].append(rec)
-        if rec["verdict"] in ("ship", "single_pass"):
-            log["outcome"] = rec["verdict"]
+            say(f"  reviewer: {verdict}, {len(review_findings)} finding(s)")
+        log["round_log"].append(rec)
+        if rec["verdict"] == "ship":
+            log["outcome"] = "ship"
             break
-    else:
+        if log["stopped"]:
+            break
+
+    if log["outcome"] != "ship":
         if last_good is None:
             log["outcome"] = "failed: no draft passed the plain-code checks"
         else:
-            if last_good_round != rounds:                             # the last round broke the draft: go back
+            last_round = log["round_log"][-1]["round"] if log["round_log"] else 0
+            broken = last_good_round != last_round                    # the last round broke the draft: go back
+            if broken:
                 log["restored_round"] = last_good_round
-            # The reviewer's findings on the last good draft, plus the plain-code problems that stopped the fix.
+            # Findings on the last good draft, plus the plain-code problems that stopped the last fix.
             unresolved = good_findings + ([{"problem": f"a fix was tried but failed the checks: {p}"}
-                                           for p in problems] if last_good_round != rounds else [])
+                                           for p in problems] if broken else [])
             added = add_questions(last_good, unresolved)
             leftover = validate(last_good)
             if leftover:
@@ -317,15 +371,24 @@ def run(job_dir: Path, rounds: int = 3, single_pass: bool = False, claude: Claud
             else:
                 (job_dir / DRAFT).write_text(json.dumps(last_good, indent=1) + "\n")
                 log["questions_added"] = added
-                log["outcome"] = f"questions: {len(added)} unresolved finding(s) after {rounds} rounds"
+                why = "the budget ran out" if log["stopped"] == "budget" else f"{last_round} round(s)"
+                log["outcome"] = f"questions: {len(added)} unresolved finding(s) after {why}"
+    log["rounds"] = len(log["round_log"])
+    log["verdict"] = "ship" if log["outcome"] == "ship" else "fix_first"
+    log["cost_usd"] = round(spent[0], 4)
+    log["seconds"] = round(time.monotonic() - started, 1)
     log["finished"] = _now()
     (job_dir / LOG).write_text(json.dumps(log, indent=1) + "\n")
-    say(f"Outcome: {log['outcome']}. Log: {job_dir / LOG}")
+    say(f"Outcome: {log['outcome']}. Cost ${log['cost_usd']:.2f}, {log['seconds']:.0f} s. Log: {job_dir / LOG}")
     return log
 
 
+def finished(log: dict) -> bool:
+    return log["outcome"] == "ship" or str(log["outcome"]).startswith("questions")
+
+
 def _strip(r: dict) -> dict:
-    return {k: r[k] for k in ("seconds", "model", "exit") if k in r}
+    return {k: r[k] for k in ("seconds", "model", "exit", "cost_usd") if k in r}
 
 
 def _read_fixes(job_dir: Path):
@@ -343,20 +406,26 @@ def _now() -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="takeoff_loop.py", description=__doc__,
+    p = argparse.ArgumentParser(prog="python -m takeoff.loop", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("job_dir")
     p.add_argument("--rounds", type=int, default=3)
     p.add_argument("--single-pass", action="store_true", help="drafter and checks once, no reviewer (for the evals)")
+    p.add_argument("--max-budget-usd", type=float, help="stop starting new calls once this much is spent")
     p.add_argument("--model")
     p.add_argument("--claude", default="claude", help="the claude command (a test passes a fake)")
     args = p.parse_args(argv)
     if not 1 <= args.rounds <= 3:
         p.error("--rounds is 1 to 3 (ADR 0018)")
+    if args.max_budget_usd is not None and args.max_budget_usd <= 0:
+        p.error("--max-budget-usd must be more than 0")
     if not Path(args.job_dir).is_dir():
         p.error(f"no folder {args.job_dir}")
-    log = run(Path(args.job_dir), args.rounds, args.single_pass, Claude(args.claude, args.model))
-    return 0 if log["outcome"] in ("ship", "single_pass") or log["outcome"].startswith("questions") else 1
+    if not PLUGIN.is_dir():
+        p.error(f"no plugin folder at {PLUGIN}: run from a checkout of the builders-takeoff repo")
+    log = run(Path(args.job_dir), args.rounds, args.single_pass, Claude(args.claude, args.model),
+              max_budget_usd=args.max_budget_usd)
+    return 0 if finished(log) else 1
 
 
 if __name__ == "__main__":

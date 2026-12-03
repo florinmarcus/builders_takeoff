@@ -1,11 +1,11 @@
 # Take-off loop: drafter, checks, reviewer, up to 3 rounds
 
-W2.7, [ADR 0018](../../decisions/0018-drafter-reviewer-loop.md). Code: [tools/takeoff_loop.py](../../tools/takeoff_loop.py).
-Prompts: [reviewer.v1.md](../../tools/prompts/reviewer.v1.md), [drafter-fix.v1.md](../../tools/prompts/drafter-fix.v1.md).
+W2.7, [ADR 0018](../../decisions/0018-drafter-reviewer-loop.md). Code: [takeoff/loop.py](../../takeoff/loop.py), run as `python -m takeoff.loop JOB_DIR`.
+Prompts: [reviewer.v1.md](../../takeoff/prompts/reviewer.v1.md), [drafter-fix.v1.md](../../takeoff/prompts/drafter-fix.v1.md).
 
 ```mermaid
 flowchart TB
-    start(["JOB_FOLDER with drawings"]) --> d["Drafter: claude -p<br/>draft-takeoff skill<br/>(round 2+: fix from findings)"]
+    start(["JOB_DIR with drawings"]) --> d["Drafter: claude -p<br/>draft-takeoff skill<br/>(round 2+: fix from findings)"]
     d --> c{"Plain code<br/>review check + no unsourced change<br/>+ source check"}
     c -- problems --> f{"round < 3?"}
     c -- ok --> r{"Reviewer: fresh claude -p<br/>reviewer.v1.md, read-only<br/>drawings + draft only"}
@@ -33,19 +33,38 @@ flowchart TB
   the source-check counts, the reviewer's verdict and findings, the line changes (was, now), the drafter's fixes,
   and the outcome. Each passing round's draft is kept as `loop.roundN.json`.
 
-## Source check interface (W1.16, `evals/source_check.py`)
+## Source check interface (W1.16, `evals/source_check.py`, agreed with the tester)
 
 ```
-check_review(review: dict, folder) -> {"lines": [{"ref", "status", "figures", "labels", "found_items", "why"?}],
-                                       "counts": {status: int}, "n": int, "share_found": float | None}
-status: "found" | "not found" | "no text" | "no figure";  n = found + not found;  share_found = found / n
+check_review(review: dict, job_dir) -> {"lines": [{"ref", "drawing", "page", "also",
+                                                   "items": [{"item", "kind": "figure" | "label", "found"}],
+                                                   "status", "why"}],
+                                        "cited", "found", "not_found", "no_text", "no_figure", "not_cited", "share"}
+status: found | not_found | no_text | no_figure | not_cited;   share = found / (found + not_found), or None
 ```
 
-The loop logs `counts`, `n` and `share_found` each round; a line "not found" is a finding. Until W1.16 is merged the
-loop uses a stub of the same shape, with status "unchecked" and `share_found` None.
+A line `not_found` becomes a finding that names the items with `found: false` and the pages, so the drafter knows
+which figure to fix. The loop logs the counts and `share` each round. Until W1.16 is merged the loop uses a stub of
+the same shape: status "unchecked", `share` None.
+
+## Contract with the evals runner (W1.16)
+
+```
+python -m takeoff.loop JOB_DIR [--single-pass] [--max-budget-usd N]
+  writes JOB_DIR/review.v1.json and JOB_DIR/loop.log.json
+  loop.log.json top level: "rounds" (int), "verdict" ("ship" | "fix_first"), "cost_usd" (float), "seconds" (float)
+  exit 0 when finished (ship, or the last round with questions); non-zero on failure
+```
+
+- `cost_usd` adds up each `claude -p` call's `total_cost_usd`. With `--max-budget-usd`, each call gets what is left,
+  and no new call starts once it is spent: the last good draft then gets its findings as questions ("budget").
+- In single pass, `verdict` is `ship` when the draft passes the plain-code checks and the source check (no reviewer).
+- The per-round detail is in `round_log`.
 
 ## Where it runs
 
-On a laptop with Claude Code (`claude` on the path), on the firm's or Florin's plan. Plain code orchestrates; no
-model on any server. In `tools/`, not `takeoff/`: it starts processes, and the takeoff core stays a host-free library
-(ADR 0013). Later it is packaged into the plugin (reviewer agent plus a Stop hook). Test drawings stay outside git.
+On a laptop with Claude Code (`claude` on the path), from a checkout of this repo (it loads the skill from
+`plugin/`), on the firm's or Florin's plan. Plain code orchestrates; no model on any server. It is in the `takeoff`
+package so the runner can call `python -m takeoff.loop`, but it is not public API: ADR 0013's rule (no files, no
+processes) is for `takeoff.api`, and the plugin's copies of the core leave it out. Later it is packaged into the
+plugin (reviewer agent plus a Stop hook). Test drawings stay outside git.
