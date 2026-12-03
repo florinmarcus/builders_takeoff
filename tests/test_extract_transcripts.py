@@ -95,3 +95,42 @@ def test_transcribe_page_writes_front_matter_and_answer(tmp_path):
 def test_command_reads_only():
     cmd = T.command("claude", "opus", 3)
     assert cmd[cmd.index("--tools") + 1] == "Read" and "--strict-mcp-config" in cmd and "Write" not in " ".join(cmd)
+
+
+# ---- scrapbook (ADR 0028 step 2)
+from extract import scrapbook as S  # noqa: E402
+
+PAGES = [{"ref": f"P{i:03d}", "file": "a.pdf", "page": i, "drawing": i == 3} for i in range(1, 6)]
+
+
+def answer(refs, drop=()):
+    return json.dumps({"entries": [{"ref": r, "kind": "plan" if r == "P003" else "specification", "title": "t",
+                                    "shows": "x", "takeoff": "yes"} for r in refs if r not in drop]})
+
+
+def test_scrapbook_one_entry_per_page_in_order():
+    calls = []
+
+    def call(prompt):
+        calls.append(prompt)
+        refs = [ln.split(" | ")[0] for ln in prompt.split("PAGES:\n")[1].splitlines() if ln]
+        return answer(refs), 0.01
+    s = S.build(PAGES, {"P001": "Specification of works"}, call, batch=2)
+    assert [e["ref"] for e in s["entries"]] == [p["ref"] for p in PAGES] and len(calls) == 3
+    assert "Specification of works" in calls[0] and "(no text layer)" in calls[0]
+    assert S.check(s, PAGES) == [] and s["entries"][2]["kind"] == "plan"
+
+
+def test_scrapbook_retries_then_fills_left_out_pages():
+    def call(prompt):
+        refs = [ln.split(" | ")[0] for ln in prompt.split("PAGES:\n")[1].splitlines() if ln]
+        return answer(refs, drop=("P002",)), 0.01
+    s = S.build(PAGES, {}, call, batch=5)
+    e2 = next(e for e in s["entries"] if e["ref"] == "P002")
+    assert e2["kind"] == "unknown" and s["left_out"] == 1
+    assert any("left out" in p for p in S.check(s, PAGES))
+
+
+def test_scrapbook_unknown_kind_becomes_other():
+    got = S.parse('{"entries": [{"ref": "P001", "kind": "banana"}]}', ["P001"])
+    assert got["P001"]["kind"] == "other"
