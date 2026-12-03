@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P93. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P98. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -86,3 +86,6 @@ Shortcuts and open gaps. Next free: P93. IDs are never reused. Remove a row when
 | P89 | review file | `review.xlsx` uses our own layout (our 15 sections as tabs, our columns), not a firm's estimator template; no rate column, no print set-up, no filters. | Show it to the estimator before the demo; map to the firm's layout with P5. |
 | P90 | review file | The workbook is checked by our tests and was opened once in Excel on the laptop; LibreOffice and Excel are not part of the checks. | Open it in LibreOffice in CI if a firm reports a repair prompt. |
 | P92 | review file | The workbook leaves out removed lines, answered questions and the builder's change history (they are in `review.md`); long tab names are cut at 31 characters ("15 Provisional sums, exclusions"). | Add a History tab if the estimator asks. |
+| P95 | spec | Only PDFs reach the loop's reviewer (it copies `*.pdf`); a specification sent as Word or Excel is not seen by the reviewer, and the drafter may not read it either. | Convert to PDF on the way into the job folder, or copy `.docx`/`.xlsx` too, when a firm sends one. |
+| P96 | spec | A line's `spec_ref` is checked for shape, a listed spec and a page in range only; nothing checks the clause is on that page or that the description matches it (the reviewer does, by reading). No eval scores spec use yet. | Extend the source check to spec pages; add a spec score to the evals after the first jobs with specs. |
+| P97 | spec | The example (rear extension) has no specification, so the kit's example shows no `specifications` or `spec_ref`; in step 2 the builder cannot change a line's `spec_ref` or the spec list. | Add a made-up spec to the example with the next example change; add `spec_ref` to the change fields if the estimator asks. |

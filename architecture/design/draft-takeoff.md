@@ -1,24 +1,26 @@
 # Draft take-off skill, step 1 (W1.5)
 
-Step 1 of [ADR 0004](../../decisions/0004-review-file-and-two-steps.md): Claude reads a job's drawings, measures on
-its own, and writes a review file that the core checks. Skill: [plugin/skills/draft-takeoff/SKILL.md](../../plugin/skills/draft-takeoff/SKILL.md).
+Step 1 of [ADR 0004](../../decisions/0004-review-file-and-two-steps.md): Claude reads a job's drawings and
+specification, measures on its own, and writes a review file that the core checks. Skill: [plugin/skills/draft-takeoff/SKILL.md](../../plugin/skills/draft-takeoff/SKILL.md).
 
 ```mermaid
 flowchart LR
-    dr[("job folder<br/>drawings (PDF)")] --> l["1. list drawings<br/>file, sha256, pages"]
-    l --> sc["2. check each scale<br/>checked / not checked /<br/>no scale / do not scale"]
-    sc --> op["3. compare every opening<br/>plan vs elevation table"]
-    op --> nrm["4. read the method per section<br/>method/nrm1-map.v1.json<br/>-> line range of nrm1-v2.md"]
-    nrm --> det["4. walk the checklist<br/>detail/items.v1.json<br/>one line per kind shown"]
-    det --> m["4-5. measure in the<br/>15 fixed sections<br/>source + basis + nrm1_code"]
+    dr[("job folder<br/>drawings + specifications (PDF)")] --> l["1. list drawings D1.. and<br/>specifications S1..<br/>file, sha256, pages"]
+    l --> rs["2. read the specifications<br/>short list per section<br/>(specs.md)"]
+    rs --> sc["3. check each scale<br/>checked / not checked /<br/>no scale / do not scale"]
+    sc --> op["4. compare every opening<br/>plan vs elevation table"]
+    op --> nrm["5. read the method per section<br/>method/nrm1-map.v1.json<br/>-> line range of nrm1-v2.md"]
+    nrm --> det["5. walk the checklist<br/>detail/items.v1.json<br/>one line per kind shown"]
+    det --> m["5-6. measure in the<br/>15 fixed sections<br/>quantity from drawings,<br/>description from the spec (spec_ref)<br/>source + basis + nrm1_code"]
+    rs -. "spec and drawings disagree,<br/>or spec silent" .-> q
     det -. "likely but not shown" .-> q
     nrm -. "no rule found" .-> q
-    m --> q["6. every gap<br/>becomes a question"]
-    q --> c["7. confidence<br/>4 dimensions per section"]
+    m --> q["7. every gap<br/>becomes a question"]
+    q --> c["8. confidence<br/>4 dimensions per section"]
     c --> j[("review.v1.json")]
-    j --> chk{"9. core check<br/>run_check.py"}
+    j --> chk{"10. core check<br/>run_check.py"}
     chk -- problems --> m
-    chk -- ok --> v["10. --views"]
+    chk -- ok --> v["11. --views"]
     v --> xl[("review.xlsx<br/>estimator's file, tabs")]
     v --> md[("review.md")]
     v --> csv[("review.csv<br/>rate blank")]
@@ -58,6 +60,12 @@ flowchart TB
   the item kinds a builder prices, unit, how to split (per storey, wall type, window) and how common in 8 work
   jobs. One line per kind the drawings show; not shown is skipped; likely but not shown is a question. Built from
   one firm's work jobs only, never the holdout, in our words with no ids, names, brands or prices.
+- P94 (ADR 0024): the job specification is an input at every step. Step 1 registers specification documents (a
+  spec, construction notes, a schedule of finishes, doors or windows, a notes-only sheet) as `S1`, `S2` ... beside
+  the drawings. Step 2 reads them before any measuring and keeps a short list per section. Each line's quantity
+  still comes only from the drawings; its description takes the specification from the spec, cited in `spec_ref`
+  (spec, page, clause or note). Spec and drawings disagree, or the spec is silent where one is needed: a question.
+  Detail in the skill's `specs.md`, so `SKILL.md` stays under its size test.
 - `run_check.py FOLDER --views` writes `review.xlsx` (one tab per section, ADR 0023), `review.md` and `review.csv`
   only when the check passes.
 

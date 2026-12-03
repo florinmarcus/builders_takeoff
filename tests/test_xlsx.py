@@ -13,7 +13,7 @@ from xml.etree import ElementTree as ET
 import pytest
 
 from evals.importer import read_rows
-from takeoff.views import XLSX_COLUMNS, sheet_name, to_xlsx
+from takeoff.views import XLSX_COLUMNS, sheet_name, to_markdown, to_xlsx
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLE = ROOT / "examples" / "rear-extension" / "review.v1.json"
@@ -52,11 +52,11 @@ def test_section_tab_columns_and_numeric_quantities(doc, tmp_path):
     data = to_xlsx(doc)
     rows = _rows(tmp_path, data, "2 Demolition and openings")
     assert rows[0] == XLSX_COLUMNS
-    assert rows[1][0] == "2.1" and rows[1][2] == "1" and rows[1][3] == "nr"
+    assert rows[1][0] == "2.1" and rows[1][3] == "1" and rows[1][4] == "nr"
     with zipfile.ZipFile(BytesIO(data)) as z:
         names = _sheets(data)
         ws = ET.fromstring(z.read(f"xl/worksheets/sheet{names.index('2 Demolition and openings') + 1}.xml"))
-    qty = [c for c in ws.iter(f"{{{NS['m']}}}c") if c.get("r").startswith("C") and c.get("r") != "C1"]
+    qty = [c for c in ws.iter(f"{{{NS['m']}}}c") if c.get("r").startswith("D") and c.get("r") != "D1"]
     assert qty and all(c.get("t") is None and c.find("m:v", NS) is not None for c in qty)   # numbers, not text
     assert ws.find("m:sheetViews/m:sheetView/m:pane", NS).get("state") == "frozen"
 
@@ -64,7 +64,7 @@ def test_section_tab_columns_and_numeric_quantities(doc, tmp_path):
 def test_question_on_line_and_tabs_for_questions_and_not_applicable(doc, tmp_path):
     data = to_xlsx(doc)
     line = next(r for r in _rows(tmp_path, data, "2 Demolition and openings") if r[0] == "2.2")
-    assert line[9].startswith("Q1: ")
+    assert line[10].startswith("Q1: ")
     questions = _rows(tmp_path, data, "Questions")
     assert questions[0] == ["Question", "Section", "Line ref", "Text"]
     assert questions[1][:3] == ["Q1", "Demolition and openings", "2.2"]
@@ -89,6 +89,26 @@ def test_escaping(doc, tmp_path):
     data = to_xlsx(doc)
     rows = _rows(tmp_path, data, "2 Demolition and openings")
     assert rows[1][1] == 'Beam & pad <300> "A" \'B\''
+
+
+def test_specification_column_and_summary(doc, tmp_path):
+    """ADR 0024: section tabs have a Specification column; the Summary lists the job's specifications."""
+    assert XLSX_COLUMNS[2] == "Specification"
+    rows = _rows(tmp_path, to_xlsx(doc), "Summary")
+    assert ["Specification", "Title", "Revision", "Pages", "File"] in rows
+    assert any(r and r[0] == "None" for r in rows)                      # no spec in the folder: said plainly
+    doc = copy.deepcopy(doc)
+    doc["header"]["specifications"] = [{"id": "S1", "file": "spec.pdf", "title": "SP-01 Specification",
+                                        "revision": "C", "pages": 6, "sha256": "b" * 64}]
+    doc["sections"][1]["lines"][0]["spec_ref"] = {"spec": "S1", "page": 3, "clause": "F10/120"}
+    data = to_xlsx(doc)
+    summary = _rows(tmp_path, data, "Summary")
+    assert ["S1", "SP-01 Specification", "C", "6", "spec.pdf"] in summary
+    line = _rows(tmp_path, data, "2 Demolition and openings")[1]
+    assert line[2] == "SP-01 Specification rev C, p3, F10/120"
+    md = to_markdown(doc)
+    assert "## Specifications used" in md and "| Specification |" in md and "SP-01 Specification rev C, p3, F10/120" in md
+    assert "Specification" not in to_markdown(json.loads(EXAMPLE.read_text(encoding="utf-8"))).split("## 1.")[1]
 
 
 def test_sheet_name_rules():

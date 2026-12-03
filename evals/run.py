@@ -168,9 +168,9 @@ def loop_command(loop_cmd: list[str], job_dir: Path, single: bool, budget: float
 
 
 def draft_command(job_id: str, budget: float) -> list[str]:
-    prompt = (f"Use the draft-takeoff skill to draft a take-off for job {job_id}. The drawings are the PDF files in "
-              "the current folder. Save review.v1.json, review.md and review.csv in the current folder. Work on "
-              "your own: there is no one to answer questions, so write them into the file.")
+    prompt = (f"Use the draft-takeoff skill to draft a take-off for job {job_id}. The drawings and any specifications "
+              "are the PDF files in the current folder. Save review.v1.json, review.md and review.csv in the current "
+              "folder. Work on your own: there is no one to answer questions, so write them into the file.")
     return ["claude", "-p", "--plugin-dir", str(REPO / "plugin"), "--permission-mode", "acceptEdits",
             "--allowedTools", "Read,Write,Edit,Glob,Grep,Bash(python:*),Bash(python3:*),Bash(pdftotext:*)",
             "--disallowedTools", "WebFetch,WebSearch", "--strict-mcp-config",       # no web, no connectors
