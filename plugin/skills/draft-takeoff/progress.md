@@ -1,7 +1,8 @@
-# Posting progress to the live flow page (optional)
+# Posting progress to the live flow page
 
-Only when the job folder holds `progress.json` with `{"url": "<artifact url>"}` and you have the `ArtifactData`
-tool. Otherwise skip this file entirely. Progress never stops or slows the take-off: if a write fails, carry on.
+When the job folder holds `progress.json` with `{"url": "<artifact url>"}`, you must post progress: the builder is
+watching the page. `ArtifactData` is often a deferred tool: load it first with ToolSearch
+`select:ArtifactData`. Only if it cannot be loaded, skip this file. If a write fails, carry on with the take-off.
 
 Write one document, `collection` "live", `doc_id` "run": first `get` it for its `version`, then `set` it fresh
 for this run, then `update` it; pin every write with `if_version` from the last result. Fields:
