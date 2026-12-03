@@ -1,0 +1,77 @@
+# Evals: the runner and scorer (W1.16)
+
+Built to [ADR 0017](../../decisions/0017-evals-run-on-florins-laptop.md) (proposed) on top of
+[ADR 0007](../../decisions/0007-evals-outer-loop.md). Plain code, standard library only. It runs on Florin's
+laptop, against a golden folder that never comes into the repo.
+
+```mermaid
+flowchart LR
+    subgraph laptop["Florin's laptop"]
+        g[("golden folder<br/>F-001/ drawings + takeoff.csv/.xlsx<br/>columns.json, holdout.json")]
+        run["evals/run.py"]
+        cc["Claude Code headless<br/>draft-takeoff skill"]
+        g --> run
+        run -->|"copy of the drawings"| cc --> v1[("review.v1.json")]
+        v1 --> imp & sc
+        g --> imp["importer.py<br/>firm take-off to our lines"]
+        imp --> m["match.py<br/>section + unit + words.json"]
+        v1 --> m --> s["score.py"]
+        v1 --> sc["source_check.py<br/>+ pdftext.py"]
+        sc --> s
+        s --> rep[("report.json, report.md<br/>opaque ids + numbers")]
+    end
+    rep -->|"numbers only"| git[("git")]
+```
+
+## The parts
+
+| File | What it does |
+|---|---|
+| `evals/importer.py` | Reads the firm's take-off (CSV, or `.xlsx` with `zipfile` and XML) with a column map: section, description, quantity, unit. Maps their unit and section words to ours. Rows with no quantity are skipped. |
+| `evals/match.py` | Pairs our lines (as they stand, removed lines out) with theirs: same unit, same section (or theirs has none), and enough shared words. Words become keys through `evals/words.json`, our own synonym list, versioned. Best pairs first; leftovers are listed for the judge later. |
+| `evals/score.py` | Per job and in total, each share with k and n: coverage, quantity within tolerance (per unit), missed, added, asked versus guessed, schema valid, sums in "how measured". Totals add up k and n; they never average shares. |
+| `evals/pdftext.py` | Text of one PDF page, standard library only. Finds objects by scanning (a broken xref or a bad `/Length` does not stop it), reads object streams, FlateDecode, `/ToUnicode` maps and form XObjects, and joins glyphs that sit side by side. |
+| `evals/source_check.py` | For each cited line, opens each cited page (main drawing and `also`) and looks for the figures and quoted labels in "how measured". |
+| `evals/run.py` | Finds the jobs, makes the holdout split once, drafts each job headless, scores it, writes the report. |
+
+## Rules
+
+```mermaid
+flowchart TB
+    line["cited line"] --> items{"figures or<br/>quoted labels<br/>in how measured?"}
+    items -- none --> nf["no figure<br/>(not in the share)"]
+    items -- yes --> txt{"every cited page<br/>has text?"}
+    txt -- no --> nt["no text<br/>(judge later)"]
+    txt -- yes --> share{"at least one found,<br/>and half or more?"}
+    share -- yes --> f["found"]
+    share -- no --> n["not found"]
+```
+
+- **Figures** are the numbers in "how measured", less the line's own quantity, any result after `=`, and small
+  whole numbers under 10 (counts and divisors). A cited 6.528 (metres) matches 6528 on the drawing (millimetres),
+  allowing for the rounding of the cited figure. **Labels** are text in quotes, matched without regard to case.
+  Half, not all, because a worked figure (1.65 x root 2) is never printed on the drawing.
+- **Sums:** each "= r" must agree with the sum before it, and the last result with the quantity, within 1%.
+  "less A + B" means less the sum. Words and bracketed remarks are skipped; "200 mm" counts as 0.2.
+  A note with no sum is not counted.
+- **Tolerance** (version 1, our own starting values): m, m2 5%; m3, t 10%; nr and item exact.
+- **Holdout:** made once with seed 20261203 and kept in `holdout.json`: a quarter of the jobs, none with fewer than
+  4. The runner never redraws it; a job added later is listed as "not in the split". `--holdout` scores the
+  holdout set instead of the work set.
+- **Failed runs are counted, never dropped:** an import or draft failure is a job with a stage and a reason.
+- **Nothing from the firm leaves the laptop:** job folders must be named `F-001`, the golden folder must be outside
+  the repo, and the report holds ids and numbers only. Import errors are cut to their kind ("column not found").
+  `match.json` per job stays under the run folder on the laptop.
+
+## Commands
+
+```
+python -m evals.run --golden ~/golden --dry-run      # score the review.v1.json already in each job folder
+python -m evals.run --golden ~/golden                # draft each job with Claude Code, then score
+python -m evals.run --golden ~/golden --holdout      # the holdout set (tester and runner only)
+```
+
+The golden folder: `columns.json` at the top (see `evals/importer.py`), and one folder per job with its PDFs (or a
+`drawings/` folder), `takeoff.csv` or `takeoff.xlsx`, and optionally its own `columns.json`.
+
+Shortcuts: parking lot P53 to P58. Not yet: the judge, McNemar, baselines (ADR 0007 item 13).
