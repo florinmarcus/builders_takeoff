@@ -37,7 +37,7 @@ import time
 from pathlib import Path
 
 from .review import NO_DRAWING_BASES, SECTION_IDS, validate
-from .views import to_csv, to_markdown
+from .views import to_csv, to_markdown, to_xlsx
 
 PROMPTS = Path(__file__).with_name("prompts")
 REVIEWER_RUBRIC = "reviewer.v2.md"
@@ -431,6 +431,7 @@ def write_draft(job: Path, doc: dict) -> None:
     (job / "review.v1.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     (job / "review.md").write_text(to_markdown(doc), encoding="utf-8")
     (job / "review.csv").write_text(to_csv(doc), encoding="utf-8")
+    (job / "review.xlsx").write_bytes(to_xlsx(doc))                    # the estimator's workbook (ADR 0023)
 
 
 def _pop_json(path: Path):
