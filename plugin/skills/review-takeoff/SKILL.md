@@ -42,10 +42,10 @@ one question at a time where it is not. Design: `architecture/design/review-take
 6. **Check back** briefly after each answer: "So the trench is 1.2 m deep. Got it."
 7. **The builder can stop at any time.** Write the actions to `answers.json` in the job folder and run
    `python save_answers.py JOB_FOLDER JOB_FOLDER/answers.json`. It makes the next version, checks it against
-   the one before, and writes `review.md` and `review.csv`. Nothing is saved if a check fails: read the problem,
+   the one before, and writes `review.xlsx`, `review.md` and `review.csv`. Nothing is saved if a check fails: read the problem,
    fix the action, and run it again. Never edit an earlier version.
-8. **Tell the builder** what was saved, how many questions are still open, and that the spreadsheet has a blank
-   rate column for pricing.
+8. **Tell the builder** what was saved, how many questions are still open, and that `review.xlsx` (one tab per
+   section) is the estimator's file.
 
 ## Where the files go
 
