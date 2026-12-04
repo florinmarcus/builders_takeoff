@@ -63,3 +63,29 @@ def test_spec_items_can_ground_a_quantity():
                             {"id": "deep", "expr": "30000/1000*1500/1000", "refs": ["P1:d1", "S004"]}]}
     r = H.check(house, sheets, {"S004": {"id": "S004", "spec": "trench fill 1500 deep"}})
     assert r["ungrounded"] == [] and r["problems"] == []
+
+
+def test_symbol_totals_are_the_room_sums():
+    from extract.symbols import sums
+    assert sums({"rooms": [{"counts": {"socket": 2, "light": 3}}, {"counts": {"socket": 4}}]}) == {"socket": 6, "light": 3}
+
+
+def test_build_sends_sheets_specs_and_symbols_and_keeps_parts(tmp_path):
+    import json
+    out = tmp_path / "out"
+    (out / "transcripts").mkdir(parents=True)
+    (out / "symbols").mkdir()
+    (out / "transcripts" / "P1.md").write_text("---\n---\n```json\n" + json.dumps(
+        {"dimensions": [{"id": "d1", "mm": 5000}]}) + "\n```\n", encoding="utf-8")
+    (out / "specs.json").write_text(json.dumps({"items": [{"id": "S001", "item": "trench", "spec": "1500 deep"}]}))
+    (out / "symbols" / "P1.json").write_text(json.dumps({"totals": {"downlight": 12}}))
+    seen = []
+
+    def call(prompt):
+        seen.append(prompt)
+        return json.dumps({"quantities": [{"id": f"q{len(seen)}", "expr": "5000/1000*1500/1000",
+                                           "refs": ["P1:d1", "S001"]}]}), 0.1, 1.0
+    h = H.build(out, call, jobs=1)
+    assert len(seen) == 3 and "SPECS:" in seen[0] and "SYM-P1" in seen[0]
+    assert h["_meta"]["ungrounded"] == [] and (out / "house.parts.json").exists()
+    assert {q["value"] for q in h["quantities"]} == {7.5}

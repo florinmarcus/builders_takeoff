@@ -134,6 +134,15 @@ def spec_items(out: Path) -> dict[str, dict]:
     return {it["id"]: {k: it.get(k) for k in keep} for it in json.loads(p.read_text(encoding="utf-8"))["items"]}
 
 
+def symbol_counts(out: Path) -> dict[str, dict]:
+    """Symbol counts per services sheet (symbols/<ref>.json), keyed SYM-<ref>; empty if not counted."""
+    res = {}
+    for p in sorted((out / "symbols").glob("*.json")) if (out / "symbols").exists() else []:
+        o = json.loads(p.read_text(encoding="utf-8"))
+        res[f"SYM-{p.stem}"] = {k: o.get(k) for k in ("legend", "rooms", "totals", "unsure")}
+    return res
+
+
 def merge(parts: dict[str, dict]) -> dict:
     """One house from the focused parts: lists joined; a quantity or element id used twice gets its part's prefix."""
     house = {k: [] for k in ("storeys", "build_ups", "elements", "quantities", "checks", "questions", "assumptions")}
@@ -157,6 +166,13 @@ def build(out: Path, call, jobs: int = 3) -> dict:
     from concurrent.futures import ThreadPoolExecutor
     fs = sheets(out)
     body = "\n\n".join(f"SHEET {s}:\n{json.dumps(f, separators=(',', ':'))}" for s, f in fs.items())
+    sp = spec_items(out)
+    body += "\n\nSPECS:\n" + json.dumps(list(sp.values()), separators=(",", ":"))
+    sym = symbol_counts(out)
+    if sym:
+        body += ("\n\nSYMBOLS (counted room by room from each services sheet's legend; cite as SYM-P335):\n" +
+                 json.dumps(sym, separators=(",", ":")))
+    sp = sp | sym
     head = PROMPT.read_text(encoding="utf-8")
 
     def one(item):
@@ -167,6 +183,7 @@ def build(out: Path, call, jobs: int = 3) -> dict:
     with ThreadPoolExecutor(max_workers=jobs) as ex:
         for name, part, c, sec in ex.map(one, FOCUS.items()):
             parts[name], cost, secs = part, cost + c, max(secs, sec)
+    (out / "house.parts.json").write_text(json.dumps(parts) + "\n", encoding="utf-8")   # kept if a check fails
     house = merge(parts)
     res = check(house, fs, sp)
     house["_meta"] = {"schema": "house.v1", "prompt_sha256": hashlib.sha256(PROMPT.read_bytes()).hexdigest(),
