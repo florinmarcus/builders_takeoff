@@ -111,3 +111,14 @@ def test_draft_gaps_and_review_add_only_missing_lines(tmp_path):
     r = draft.review(tmp_path, d, call)
     assert "UNUSED QUANTITIES" in seen["p"] and r["review_added"] == 1
     assert [ln["quantity"] for ln in r["lines"]] == [10.0, 2.0] and r["lines"][1]["review"] is True
+
+
+def test_latest_revision_only():
+    from extract.house import latest, rev_key
+    assert rev_key("D") > rev_key("C") > rev_key("3") > rev_key(None) and rev_key("AA") > rev_key("Z")
+    assert rev_key("P2") > rev_key("P1") and rev_key("Rev B") == rev_key("B")
+    fs = {"P1": {"drawing_number": "18 SRD 09", "revision": "A"}, "P2": {"drawing_number": "18 SRD 09", "revision": "A"},
+          "P6": {"drawing_number": "18  srd 09", "revision": "D"}, "P7": {"drawing_number": None},
+          "P8": {"drawing_number": "SP1", "revision": "F"}, "P9": {"drawing_number": "SP1", "revision": "A"}}
+    kept, dropped = latest(fs)
+    assert sorted(kept) == ["P6", "P7", "P8"] and dropped == {"P1": "P6", "P2": "P6", "P9": "P8"}

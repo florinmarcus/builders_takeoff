@@ -21,7 +21,34 @@ from pathlib import Path
 from extract.house import evaluate
 from extract.llm import claude_call, first_json
 
-PROMPT = Path(__file__).with_name("prompts") / "draft.v3.md"
+PROMPT = Path(__file__).with_name("prompts") / "draft.v4.md"
+STYLES = {      # how a builder writes take-offs: a firm setting, chosen per firm, never learnt from the job scored
+    "composite": "Composite lines, about 150 to 250 lines for a large house. One line per build-up type named on "
+                 "the drawings or in the documents (each external wall type above DPC and below DPC, each internal "
+                 "wall type and thickness, each floor, roof, ceiling and wall lining type), its description giving "
+                 "the whole build-up (layers, thicknesses, finish), measured once in m2: never a line per layer. "
+                 "Extra-over items to a build-up are their own lines (moisture resistant or ply backer board in wet "
+                 "areas and kitchens, UFH boards, sloping areas). Sundries grouped: lintels by length band (up to "
+                 "1.0 m, 1.1 to 1.6 m, over 1.6 m), dress around openings per element, one E.O. line for "
+                 "carpentry ancillaries (wall plates, hangers, noggins), one item for fixings, adhesives and "
+                 "sealants. Groundworks: site strip, excavate to formation, disposal, hardcore and cap-off layers, "
+                 "foundations per structure. Services as points, each a count: light points, switches, sockets, "
+                 "TV/phone/data points, hot, cold, foul and gas points, boiler and manifold as one item. Systems "
+                 "not fully designed (alarms with CCTV, fire and smoke alarms, solar PV, radiators and towel rails, "
+                 "window coverings, built-in storage, ecology items) as provisional sums with the basis in the "
+                 "description (count x allowance). Windows and doors: one line per system or supplier, plus one "
+                 "per door type that differs. Preliminaries include building control fees and CDM, a contingency "
+                 "and scaffold including roof work.",
+    "materials": "Material lines as an estimator buys them, labour included in each line. One line per material "
+                 "and size: blocks by strength and size, bricks per thousand, sand, cement and plasticiser, "
+                 "lintels by length, timbers by section and grade, boards by type and thickness, tiles with eaves "
+                 "and tile-and-a-half counts, battens by length, gutter and pipe lengths with brackets, outlets, "
+                 "stop ends and clips, copper and waste pipe by diameter with tees, elbows, couplings, clips and "
+                 "valves, sanitary items split (pan, cistern, seat, basin, pedestal, taps, waste, trap), electrical "
+                 "accessories by type with cable by size, nails and screws by box. Lump sums and prime cost sums "
+                 "for specialist work.",
+    "none": "No firm preference given: follow the general advice below.",
+}
 REVIEW = Path(__file__).with_name("prompts") / "review.v1.md"
 GROUPS = [
     "A Preliminaries and general conditions (including A54 provisional sums and contingency), B Complete buildings "
@@ -66,7 +93,7 @@ def compute(qty, values: dict[str, float]) -> float | None:
     return None if missing else evaluate(e)
 
 
-def build(out: Path, call, jobs: int = 4) -> dict:
+def build(out: Path, call, jobs: int = 4, style: str = "none") -> dict:
     h = json.loads((out / "house.json").read_text(encoding="utf-8"))
     specs = json.loads((out / "specs.json").read_text(encoding="utf-8"))["items"]
     scrap = json.loads((out / "scrapbook.json").read_text(encoding="utf-8"))["entries"]
@@ -77,7 +104,7 @@ def build(out: Path, call, jobs: int = 4) -> dict:
     inputs = ("\n\nHOUSE:\n" + json.dumps(house_brief(h), separators=(",", ":")) +
               "\n\nSPECS:\n" + json.dumps(spec_brief, separators=(",", ":")) +
               "\n\nSHEETS:\n" + json.dumps(sheet_list, separators=(",", ":")))
-    head = PROMPT.read_text(encoding="utf-8")
+    head = PROMPT.read_text(encoding="utf-8").replace("{STYLE}", STYLES[style])
     values = {q.get("id"): q.get("value") for q in h.get("quantities") or []
               if isinstance(q.get("value"), (int, float))}
 
@@ -91,7 +118,7 @@ def build(out: Path, call, jobs: int = 4) -> dict:
             cost += c
     for ln in lines:
         ln["quantity"] = compute(ln.get("qty"), values)
-    return {"schema": "draft.v1", "prompt_sha256": hashlib.sha256(PROMPT.read_bytes()).hexdigest(),
+    return {"schema": "draft.v1", "style": style, "prompt_sha256": hashlib.sha256(PROMPT.read_bytes()).hexdigest(),
             "lines": lines, "cost_usd": round(cost, 4),
             "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
 
@@ -148,11 +175,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--job", default="F-012")
     ap.add_argument("--model", default="opus")
     ap.add_argument("--budget", type=float, default=10.0)
+    ap.add_argument("--style", choices=sorted(STYLES), default="none", help="how this firm writes take-offs")
     ap.add_argument("--review", action="store_true", help="then one pass that adds lines for work nothing covers")
     ap.add_argument("--review-only", action="store_true", help="review the saved draft.json, do not redraft")
     a = ap.parse_args(argv)
     call = claude_call(a.model, a.budget, 3600)
-    d = json.loads((a.out / "draft.json").read_text(encoding="utf-8")) if a.review_only else build(a.out, call)
+    d = (json.loads((a.out / "draft.json").read_text(encoding="utf-8")) if a.review_only
+         else build(a.out, call, style=a.style))
     if a.review or a.review_only:
         d = review(a.out, d, call)
         print(f"review added {d['review_added']} lines, ${d['review_cost_usd']:.2f}")

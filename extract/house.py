@@ -71,13 +71,41 @@ def evaluate(expr: str) -> float | None:
         return None
 
 
-def sheets(out: Path) -> dict[str, dict]:
+def rev_key(rev) -> tuple:
+    """Revision order: none < numbers < letters (A < B .. < Z < AA); 'P2' style keeps its digits."""
+    r = str(rev or "").strip().upper().removeprefix("REV").strip(" .")
+    if not r:
+        return (0, 0, "")
+    if r.isdigit():
+        return (1, int(r), "")
+    m = re.fullmatch(r"([A-Z]+)(\d*)", r)
+    return (2, len(m.group(1)), m.group(1) + m.group(2).zfill(4)) if m else (1, 0, r)
+
+
+def latest(fs: dict[str, dict]) -> tuple[dict[str, dict], dict[str, str]]:
+    """Only the latest revision of each drawing number. Returns (kept sheets, {dropped ref: ref that replaces it})."""
+    best: dict[str, str] = {}
+    for ref, f in fs.items():
+        no = re.sub(r"\s+", " ", str(f.get("drawing_number") or "")).strip().upper()
+        if not no:
+            continue
+        if no not in best or rev_key(f.get("revision")) > rev_key(fs[best[no]].get("revision")):
+            best[no] = ref
+    dropped = {}
+    for ref, f in fs.items():
+        no = re.sub(r"\s+", " ", str(f.get("drawing_number") or "")).strip().upper()
+        if no and best[no] != ref:
+            dropped[ref] = best[no]
+    return {r: f for r, f in fs.items() if r not in dropped}, dropped
+
+
+def sheets(out: Path, all_revisions: bool = False) -> dict[str, dict]:
     res = {}
     for p in sorted((out / "transcripts").glob("*.md")):
         f = facts(split(p.read_text(encoding="utf-8"))[1])
         if f is not None:
             res[p.stem] = f
-    return res
+    return res if all_revisions else latest(res)[0]
 
 
 def figures_on(f: dict) -> set[str]:
@@ -164,7 +192,7 @@ def merge(parts: dict[str, dict]) -> dict:
 
 def build(out: Path, call, jobs: int = 3) -> dict:
     from concurrent.futures import ThreadPoolExecutor
-    fs = sheets(out)
+    fs, superseded = latest(sheets(out, all_revisions=True))
     body = "\n\n".join(f"SHEET {s}:\n{json.dumps(f, separators=(',', ':'))}" for s, f in fs.items())
     sp = spec_items(out)
     body += "\n\nSPECS:\n" + json.dumps(list(sp.values()), separators=(",", ":"))
@@ -187,7 +215,8 @@ def build(out: Path, call, jobs: int = 3) -> dict:
     house = merge(parts)
     res = check(house, fs, sp)
     house["_meta"] = {"schema": "house.v1", "prompt_sha256": hashlib.sha256(PROMPT.read_bytes()).hexdigest(),
-                      "cost_usd": round(cost, 4), "seconds": round(secs), "sheets": sorted(fs), **res}
+                      "cost_usd": round(cost, 4), "seconds": round(secs), "sheets": sorted(fs),
+                      "superseded": superseded, **res}
     return house
 
 
