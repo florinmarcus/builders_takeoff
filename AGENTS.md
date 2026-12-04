@@ -36,6 +36,7 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 6. **No personal data.** No names of applicants, agents or clients in git or in answers' stored records.
 7. **Secrets never printed.** Not in chat, logs or commits. Keys live in AWS Parameter Store.
 8. **Plain English.** Short sentences, common words. Diagrams first (Mermaid), few words.
+   **Replies to Florin: caveman style** (his ask, 4 Dec 2026, every session). Tiny words. No filler, no politeness. Facts, numbers, asks first. Example: "Fix done. Tests pass. Not live. Need: your yes to release." Code, commits and docs stay plain English. Never drop a fact, risk or ask to be short.
 9. **Small steps.** The manager says what it will do and waits for a yes. Product and scope: Florin. Loop and
    engineering steps: Florin, or Victor (director) when Florin is away. The manager plans, briefs and reviews; it writes no code. Workers act on the manager's brief
    (item IDs) and report back. Team and review loop: [ADR 0005](decisions/0005-team-and-review-loop.md).
