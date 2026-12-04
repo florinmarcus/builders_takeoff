@@ -55,3 +55,11 @@ def test_judged_quantities_compare_same_pairs_only():
     v = {"R1": {"kind": "same", "ours": "L1"}, "R2": {"kind": "same", "ours": "L2"}, "R3": {"kind": "within"}}
     r = compare(firm, ours, v)
     assert r == {"same": 2, "comparable": 1, "within_5": 0, "within_10": 1, "within_25": 1}
+
+
+def test_spec_items_can_ground_a_quantity():
+    sheets = {"P1": {"dimensions": [{"id": "d1", "mm": 30000}]}}
+    house = {"quantities": [{"id": "trench", "expr": "30000/1000*0.7*1.5", "refs": ["P1:d1", "S004"]},
+                            {"id": "deep", "expr": "30000/1000*1500/1000", "refs": ["P1:d1", "S004"]}]}
+    r = H.check(house, sheets, {"S004": {"id": "S004", "spec": "trench fill 1500 deep"}})
+    assert r["ungrounded"] == [] and r["problems"] == []

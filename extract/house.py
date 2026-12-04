@@ -23,7 +23,7 @@ from pathlib import Path
 from extract.llm import claude_call, first_json
 from extract.validate import facts, split
 
-PROMPT = Path(__file__).with_name("prompts") / "house.v2.md"
+PROMPT = Path(__file__).with_name("prompts") / "house.v3.md"
 FOCUS = {
     "env": "ENVELOPE AND STRUCTURE: storeys; build-ups of every external wall, floor, roof and ceiling; external wall "
            "girth and area per build-up and storey (gross, and openings to deduct), below-DPC wall area, gable and "
@@ -84,13 +84,14 @@ def figures_on(f: dict) -> set[str]:
     return set(re.findall(r"(?<![\d.])\d+(?:\.\d+)?(?![\d])", json.dumps(f).replace(",", " ")))
 
 
-def check(house: dict, facts_by_sheet: dict[str, dict]) -> dict:
+def check(house: dict, facts_by_sheet: dict[str, dict], specs: dict[str, dict] | None = None) -> dict:
+    specs = specs or {}
     dims = {s: {d.get("id"): d for d in f.get("dimensions") or [] if isinstance(d, dict)}
             for s, f in facts_by_sheet.items()}
     figs = {s: figures_on(f) for s, f in facts_by_sheet.items()}
     assumed = {str(a.get("value")).rstrip("0").rstrip(".") for a in house.get("assumptions") or []
                if isinstance(a, dict) and isinstance(a.get("value"), (int, float))}
-    every = set().union(*figs.values()) if figs else set()
+    every = set().union(*figs.values(), *(figures_on(v) for v in specs.values())) if figs else set()
     assumption_ids = {a.get("id") for a in house.get("assumptions") or [] if isinstance(a, dict)}
     probs, ungrounded, uncited = [], [], []
     ids = [q.get("id") for q in house.get("quantities") or [] if isinstance(q, dict)]
@@ -108,6 +109,9 @@ def check(house: dict, facts_by_sheet: dict[str, dict]) -> dict:
             s, _, rest = str(r).partition(":")
             if s in assumption_ids:
                 continue
+            if s in specs:                                     # a work item from the written documents
+                cited |= figures_on(specs[s])
+                continue
             if s not in facts_by_sheet:
                 probs.append(f"{q.get('id')}: cites unknown sheet {s}")
                 continue
@@ -119,6 +123,15 @@ def check(house: dict, facts_by_sheet: dict[str, dict]) -> dict:
                 continue
             (uncited if n in every else ungrounded).append(f"{q.get('id')}:{n}")
     return {"problems": probs, "ungrounded": ungrounded, "uncited": uncited}
+
+
+def spec_items(out: Path) -> dict[str, dict]:
+    """The written documents' work items (specs.json), by id; empty if the digest has not run."""
+    p = out / "specs.json"
+    if not p.exists():
+        return {}
+    keep = ("id", "page", "section", "item", "spec", "kind", "basis", "applies_to")
+    return {it["id"]: {k: it.get(k) for k in keep} for it in json.loads(p.read_text(encoding="utf-8"))["items"]}
 
 
 def merge(parts: dict[str, dict]) -> dict:
@@ -155,7 +168,7 @@ def build(out: Path, call, jobs: int = 3) -> dict:
         for name, part, c, sec in ex.map(one, FOCUS.items()):
             parts[name], cost, secs = part, cost + c, max(secs, sec)
     house = merge(parts)
-    res = check(house, fs)
+    res = check(house, fs, sp)
     house["_meta"] = {"schema": "house.v1", "prompt_sha256": hashlib.sha256(PROMPT.read_bytes()).hexdigest(),
                       "cost_usd": round(cost, 4), "seconds": round(secs), "sheets": sorted(fs), **res}
     return house

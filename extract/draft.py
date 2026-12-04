@@ -21,7 +21,7 @@ from pathlib import Path
 from extract.house import evaluate
 from extract.llm import claude_call, first_json
 
-PROMPT = Path(__file__).with_name("prompts") / "draft.v1.md"
+PROMPT = Path(__file__).with_name("prompts") / "draft.v3.md"
 GROUPS = [
     "A Preliminaries and general conditions (including A54 provisional sums and contingency), B Complete buildings "
     "and fire safety, C Existing site: demolition, alteration, clearance, D Groundwork, E In situ and precast "

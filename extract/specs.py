@@ -16,7 +16,7 @@ from pathlib import Path
 
 from extract.llm import claude_call, first_json
 
-PROMPT = Path(__file__).with_name("prompts") / "specs.v1.md"
+PROMPT = Path(__file__).with_name("prompts") / "specs.v2.md"
 BATCH_CHARS = 30000
 KINDS = {"work", "provisional_sum", "prime_cost", "contingency", "prelims", "option", "by_others"}
 
@@ -26,7 +26,8 @@ def text_pages(out: Path, job: Path) -> list[tuple[str, str]]:
     scrap = json.loads((out / "scrapbook.json").read_text(encoding="utf-8"))["entries"]
     docs, res = {}, []
     for e in scrap:
-        if e.get("drawing") or e.get("takeoff") not in ("yes", "maybe") or not e.get("page"):
+        wanted = e.get("takeoff") in ("yes", "maybe") or e.get("kind") == "planning"   # conditions can add work
+        if e.get("drawing") or not wanted or not e.get("page"):
             continue
         d = docs.setdefault(e["file"], pymupdf.open(str(job / e["file"])))
         t = " ".join(d[e["page"] - 1].get_text().split())
