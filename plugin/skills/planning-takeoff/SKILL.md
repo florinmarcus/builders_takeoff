@@ -1,6 +1,6 @@
 ---
 name: planning-takeoff
-description: Start or open a draft quantity take-off for a council planning job (council and reference), from the drawings the planning connector holds, saved to the builder's Google Drive in Take-offs/<council> <reference>/. Use when the message says "Start a draft take-off for <council> <reference>", "Open the draft take-off for ...", or the builder asks for a take-off of a planning job from the jobs card. Rough costs only if the builder asks, from their own rates. Not a price or a quote.
+description: Start or open a draft quantity take-off for a council planning job (council and reference), from the drawings the planning connector holds, saved to the builder's Google Drive in Take-offs/COUNCIL REFERENCE/. Use when the message says "Start a draft take-off for" a council and reference, "Open the draft take-off for ...", or the builder asks for a take-off of a planning job from the jobs card. Rough costs only if the builder asks, from their own rates. Not a price or a quote.
 ---
 
 # Take-off from a planning job (v0, W1.27)
