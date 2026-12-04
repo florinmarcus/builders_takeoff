@@ -122,3 +122,14 @@ def test_latest_revision_only():
           "P8": {"drawing_number": "SP1", "revision": "F"}, "P9": {"drawing_number": "SP1", "revision": "A"}}
     kept, dropped = latest(fs)
     assert sorted(kept) == ["P6", "P7", "P8"] and dropped == {"P1": "P6", "P2": "P6", "P9": "P8"}
+
+
+def test_route_page_choices_are_rules():
+    from extract import route
+    e = [{"ref": "P1", "drawing": True, "takeoff": "yes", "title": "Ground floor electrical layout"},
+         {"ref": "P2", "drawing": True, "takeoff": "maybe", "title": "Sections"},
+         {"ref": "P3", "drawing": True, "takeoff": "no", "title": "Lighting chart"},
+         {"ref": "P4", "drawing": False, "takeoff": "yes", "title": "Specification"},
+         {"ref": "P5", "drawing": True, "takeoff": "yes", "title": "Plan", "shows": "small power and sockets"}]
+    assert route.transcribe_refs(e) == ["P1", "P2", "P5"]
+    assert route.symbol_refs(e) == ["P1", "P5"]
