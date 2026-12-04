@@ -89,3 +89,25 @@ def test_build_sends_sheets_specs_and_symbols_and_keeps_parts(tmp_path):
     assert len(seen) == 3 and "SPECS:" in seen[0] and "SYM-P1" in seen[0]
     assert h["_meta"]["ungrounded"] == [] and (out / "house.parts.json").exists()
     assert {q["value"] for q in h["quantities"]} == {7.5}
+
+
+def test_draft_gaps_and_review_add_only_missing_lines(tmp_path):
+    import json
+    from extract import draft
+    h = {"quantities": [{"id": "a", "what": "wall", "unit": "m2", "value": 10.0},
+                        {"id": "b", "what": "bath", "unit": "nr", "value": 1.0}], "elements": []}
+    (tmp_path / "house.json").write_text(json.dumps(h))
+    (tmp_path / "specs.json").write_text(json.dumps({"items": [
+        {"id": "S001", "item": "wall", "kind": "work"}, {"id": "S002", "item": "skip", "kind": "work"},
+        {"id": "S003", "item": "by them", "kind": "by_others"}]}))
+    d = {"lines": [{"description": "wall", "qty": "q:a", "refs": ["S001"], "quantity": 10.0}]}
+    g = draft.gaps(d, h, json.loads((tmp_path / "specs.json").read_text())["items"])
+    assert [q["id"] for q in g["quantities"]] == ["b"] and [s["id"] for s in g["specs"]] == ["S002"]
+    seen = {}
+
+    def call(prompt):
+        seen["p"] = prompt
+        return json.dumps({"lines": [{"description": "bath", "unit": "nr", "qty": "q:b * 2"}]}), 0.5, 1
+    r = draft.review(tmp_path, d, call)
+    assert "UNUSED QUANTITIES" in seen["p"] and r["review_added"] == 1
+    assert [ln["quantity"] for ln in r["lines"]] == [10.0, 2.0] and r["lines"][1]["review"] is True

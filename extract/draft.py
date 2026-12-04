@@ -5,7 +5,7 @@ house.json (storeys, build-ups, elements, quantities with values), specs.json (w
 the sheet list. Each line's quantity is an expression over house quantity ids (q:id); code computes it. Lines whose
 expression does not compute keep a null quantity and say so.
 
-    python -m extract.draft OUT_DIR --run RUN_DIR [--model opus]     # writes RUN_DIR/F-xxx/plain/takeoff.csv
+    python -m extract.draft OUT_DIR --run RUN_DIR [--model opus] [--review / --review-only]   # writes RUN_DIR/F-xxx/plain/takeoff.csv
 """
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from extract.house import evaluate
 from extract.llm import claude_call, first_json
 
 PROMPT = Path(__file__).with_name("prompts") / "draft.v3.md"
+REVIEW = Path(__file__).with_name("prompts") / "review.v1.md"
 GROUPS = [
     "A Preliminaries and general conditions (including A54 provisional sums and contingency), B Complete buildings "
     "and fire safety, C Existing site: demolition, alteration, clearance, D Groundwork, E In situ and precast "
@@ -95,6 +96,40 @@ def build(out: Path, call, jobs: int = 4) -> dict:
             "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
 
 
+def gaps(draft: dict, h: dict, specs: list[dict]) -> dict:
+    """What no draft line uses: house quantity ids and written-document work items (code, not a model)."""
+    used, cited = set(), set()
+    for ln in draft["lines"]:
+        used |= set(re.findall(r"q:([A-Za-z0-9_]+)", str(ln.get("qty"))))
+        cited |= {str(r).split(":")[-1] if str(r).startswith("house:") else str(r) for r in ln.get("refs") or []}
+    qs = [q for q in house_brief(h)["quantities"] if q["id"] not in used and q["id"] not in cited]
+    sp = [{k: it.get(k) for k in ("id", "section", "item", "spec", "kind")} for it in specs
+          if it["id"] not in cited and it.get("kind") != "by_others"]
+    return {"quantities": qs, "specs": sp}
+
+
+def review(out: Path, draft: dict, call) -> dict:
+    """One pass that only adds lines for work no draft line covers; the added lines are marked review: true."""
+    h = json.loads((out / "house.json").read_text(encoding="utf-8"))
+    specs = json.loads((out / "specs.json").read_text(encoding="utf-8"))["items"]
+    g = gaps(draft, h, specs)
+    rows = [{k: ln.get(k) for k in ("section", "description", "unit", "qty")} for ln in draft["lines"]]
+    text, cost, _ = call(REVIEW.read_text(encoding="utf-8") +
+                         "\n\nDRAFT:\n" + json.dumps(rows, separators=(",", ":")) +
+                         "\n\nUNUSED QUANTITIES:\n" + json.dumps(g["quantities"], separators=(",", ":")) +
+                         "\n\nUNCITED SPECS:\n" + json.dumps(g["specs"], separators=(",", ":")) +
+                         "\n\nELEMENTS:\n" + json.dumps(h.get("elements") or [], separators=(",", ":")))
+    values = {q.get("id"): q.get("value") for q in h.get("quantities") or []
+              if isinstance(q.get("value"), (int, float))}
+    added = [ln for ln in (first_json(text) or {}).get("lines") or [] if isinstance(ln, dict) and ln.get("description")]
+    for ln in added:
+        ln["quantity"], ln["review"] = compute(ln.get("qty"), values), True
+    lines = [ln for ln in draft["lines"] if not ln.get("review")] + added
+    return draft | {"lines": lines, "review_added": len(added), "review_cost_usd": round(cost, 4),
+                    "review_prompt_sha256": hashlib.sha256(REVIEW.read_bytes()).hexdigest(),
+                    "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
+
+
 def write_csv(lines: list[dict], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as f:
@@ -113,8 +148,14 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--job", default="F-012")
     ap.add_argument("--model", default="opus")
     ap.add_argument("--budget", type=float, default=10.0)
+    ap.add_argument("--review", action="store_true", help="then one pass that adds lines for work nothing covers")
+    ap.add_argument("--review-only", action="store_true", help="review the saved draft.json, do not redraft")
     a = ap.parse_args(argv)
-    d = build(a.out, claude_call(a.model, a.budget, 3600))
+    call = claude_call(a.model, a.budget, 3600)
+    d = json.loads((a.out / "draft.json").read_text(encoding="utf-8")) if a.review_only else build(a.out, call)
+    if a.review or a.review_only:
+        d = review(a.out, d, call)
+        print(f"review added {d['review_added']} lines, ${d['review_cost_usd']:.2f}")
     (a.out / "draft.json").write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
     write_csv(d["lines"], a.run / a.job / "plain" / "takeoff.csv")
     print(f"{len(d['lines'])} lines, {d['no_quantity']} without a quantity, ${d['cost_usd']:.2f}")

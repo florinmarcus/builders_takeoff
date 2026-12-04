@@ -26,7 +26,7 @@ from evals import run as R
 
 PROMPT = Path(__file__).with_name("prompts") / "judge.v1.md"
 KINDS = ("same", "within", "none")
-CHUNK = 120                      # firm lines per call; ours go in full every time
+CHUNK = 30                       # firm lines per call (120 swung 122-145 on one take-off; 30 gave 116-120)
 CONTESTANTS = ("loop", "single", "plain")
 
 
@@ -149,7 +149,7 @@ def firm_lines(golden: Path, job: str) -> list[dict]:
     return importer.import_takeoff(f, cm)["lines"]
 
 
-def judge_runs(golden: Path, runs: list[Path], call, say=print) -> dict:
+def judge_runs(golden: Path, runs: list[Path], call, say=print, chunk: int = CHUNK) -> dict:
     """Every job and contestant found in the run folders: judge, write judge.json beside the take-off (laptop
     only), return counts only."""
     out = {"prompt_sha256": hashlib.sha256(PROMPT.read_bytes()).hexdigest(), "jobs": {}}
@@ -161,7 +161,7 @@ def judge_runs(golden: Path, runs: list[Path], call, say=print) -> dict:
                 if ours is None:
                     continue
                 t0 = time.monotonic()
-                res = judge(firm, ours, call)
+                res = judge(firm, ours, call, chunk)
                 s = summary(res, len(firm)) | {"ours_lines": len(ours), "seconds": round(time.monotonic() - t0, 1)}
                 (jd / who / "judge.json").write_text(json.dumps(
                     {"prompt_sha256": out["prompt_sha256"],
@@ -206,10 +206,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", default="sonnet")
     ap.add_argument("--budget", type=float, default=2.0, help="dollar cap per call")
     ap.add_argument("--timeout", type=float, default=900)
+    ap.add_argument("--chunk", type=int, default=CHUNK, help="firm lines per call (smaller is steadier, P109)")
     a = ap.parse_args(argv)
     for r in a.runs:
         R.check_out(r, a.golden)
-    rep = judge_runs(a.golden, a.runs, claude_call(a.model, a.budget, a.timeout))
+    rep = judge_runs(a.golden, a.runs, claude_call(a.model, a.budget, a.timeout), chunk=a.chunk)
     md = to_markdown(rep)
     print(md)
     if a.out:
