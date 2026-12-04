@@ -16,6 +16,8 @@ flowchart LR
     chk -- problems --> none["nothing saved;<br/>fix the action"]
 ```
 
+- Copies of `takeoff/step2.py` sit in each skill that bundles the core, `planning-takeoff` too (W1.27, ADR 0031);
+  `run_check.py --sync` keeps them the same.
 - `takeoff/step2.py` is plain code with no file paths ([ADR 0006](../../decisions/0006-one-core-two-hosts.md)):
   `next_version` copies the file as N+1; `apply` turns actions into changes (was, now, why), answers, builder
   lines, notes and new questions. `was` is always the value as it stands, so v3 builds on v2.

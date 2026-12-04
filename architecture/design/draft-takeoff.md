@@ -47,7 +47,8 @@ flowchart TB
 
 - The skill is text. Claude does the reading and measuring. The check and the views are plain code
   ([ADR 0006](../../decisions/0006-one-core-two-hosts.md)). Since W1.19 the skill carries its own copy of the
-  core, so it runs when uploaded alone; `run_check.py --sync` keeps every copy the same as `takeoff/`.
+  core, so it runs when uploaded alone; `run_check.py --sync` keeps every copy the same as `takeoff/`. Its
+  `BUNDLES` list also names `planning-takeoff` (W1.27), which carries the same copy and runner.
 - Two rules from the first source check (W1.19): cite every drawing a figure comes from (`also` beside the main
   drawing); and when two drawings show the same thing differently, even by eye on a do-not-scale sheet, rate
   consistency `partial` or `missing` and ask a question. The scaled figure is never a quantity.
