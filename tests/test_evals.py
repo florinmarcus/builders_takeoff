@@ -126,7 +126,7 @@ def test_a_public_council_drawing_has_text():
 
 def test_evals_use_the_standard_library_only():
     allowed = {"__future__", "argparse", "csv", "datetime", "hashlib", "io", "json", "random", "re", "shutil",
-               "subprocess", "sys", "time", "zipfile", "zlib", "pathlib", "xml", "takeoff", "evals", "typing"}
+               "statistics", "subprocess", "sys", "time", "zipfile", "zlib", "pathlib", "xml", "takeoff", "evals", "typing"}
     for f in (ROOT / "evals").glob("*.py"):
         for m in re.finditer(r"^(?:from|import)\s+([\w.]+)", f.read_text(), re.M):
             top = m.group(1).split(".")[0]
