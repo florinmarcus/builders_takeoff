@@ -19,7 +19,7 @@ flowchart LR
 flowchart LR
     sch[("review.schema.v0.json<br/>the contract")] --> sp["takeoff/schema.py<br/>reads the schema,<br/>standard library only"]
     sp --> rv["takeoff/review.py<br/>schema, then the rules"]
-    rv --> app["Claude app sandbox<br/>a copy in each skill that runs it:<br/>review-check, draft-takeoff, review-takeoff<br/>(kept the same by a test)"]
+    rv --> app["Claude app sandbox<br/>a copy in each skill that runs it:<br/>review-check, draft-takeoff,<br/>review-takeoff, planning-takeoff<br/>(kept the same by a test)"]
     rv --> srv["council connector server<br/>(planning-harvest), via takeoff.api"]
     rv --> ci["our checks<br/>pytest, with no site-packages"]
 ```
@@ -33,8 +33,9 @@ flowchart LR
   `python plugin/skills/review-check/run_check.py --sync` (a test fails until you do). In the kit the example
   files are named `rear-extension.vN.json`, because the commit gate keeps `review.v*.json` to `examples/` and
   `tests/`; the runner reads them under their `review.vN.json` names.
-- Self-contained skills (W1.19): `draft-takeoff` and `review-takeoff` carry their own copy of the core too (and
-  `draft-takeoff` its own `run_check.py` and example), so each skill runs when uploaded alone. `--sync` refreshes
+- Self-contained skills (W1.19): `draft-takeoff`, `review-takeoff` and `planning-takeoff` (W1.27) carry their own
+  copy of the core too (and `draft-takeoff` and `planning-takeoff` their own `run_check.py`; `draft-takeoff` an
+  example), so each skill runs when uploaded alone. `--sync` refreshes
   every copy; a test runs each skill folder copied alone to a temporary folder.
 
 ## The public API (W1.24, ADR 0013)

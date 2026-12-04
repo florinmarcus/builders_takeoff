@@ -1,0 +1,16 @@
+{
+  "name": "builders-takeoff",
+  "owner": {
+    "name": "Builders"
+  },
+  "plugins": [
+    {
+      "name": "builders-takeoff",
+      "source": "./plugin",
+      "description": "Draft quantity take-offs from drawings, for small UK building firms. Drafts for an estimator to check."
+    }
+  ],
+  "metadata": {
+    "description": "The builders-takeoff plugin: draft quantity take-offs for small UK building firms."
+  }
+}

@@ -20,6 +20,8 @@ flowchart TB
         plug --> store[("Firm's cloud folder<br/>drawings, past take-offs")]
         plug --> pc["Planning connector<br/>(planning-harvest)"]
         plug --> out["Draft take-off<br/>spreadsheet"]
+        pc -->|"Start take-off<br/>(jobs card)"| plug
+        plug --> gd[("Builder's Google Drive<br/>Take-offs/")]
     end
     repo -->|"release: plugin version"| plug
 ```
@@ -30,6 +32,7 @@ flowchart TB
 |---|---|---|
 | Plugin | `plugin/` | Skills and rules the Claude app loads on the firm's laptop. The gateway. |
 | Draft take-off skill | `plugin/skills/draft-takeoff/` | Reads drawings, finds the scale, measures, writes the draft. |
+| Take-off from a planning job | `plugin/skills/planning-takeoff/`, [design](design/planning-takeoff.md) | From the jobs card's "Start take-off": reads the job's drawings through the planning connector, measures by the draft-takeoff steps, saves to the builder's Google Drive. Rough costs only on request (ADR 0019). |
 | Rules | `plugin/skills/draft-takeoff/` (to come) | Our own words for how each element is measured, citing NRM sections. |
 | Review file | `takeoff/`, [design](design/review-file.md) | Schema, checks, version check, Markdown and spreadsheet views. Plain code. |
 | Gates | `tools/gates.py`, `.claude/settings.json` | Commit and push checks. See [loop engineering](design/loop.md). |

@@ -41,6 +41,7 @@ Next free: see `python tools/next_id.py w`.
 | ID | Item | Who | State |
 |---|---|---|---|
 | W2.1 | Discovery: what a pilot firm keeps in its cloud folder (read-only, with consent); questions for the estimator | manager | next |
+| W1.27 | Take-off from a planning job: "Start take-off" on the jobs card, planning connector in, Google Drive out, rough costs on request ([ADR 0019](../decisions/0019-takeoff-from-a-planning-job.md), [brief](briefs/W1.27.md), [design](../architecture/design/planning-takeoff.md)) | take-off builder | in progress (demo 4 Dec) |
 | W2.2 | Plugin install guide for a firm's laptop | stream | later |
 | W2.3 | Estimator review session 1, before discovery ([questions](estimator-review.md)) | Florin, manager | Thursday |
 | W2.8 | Tracing for the Dropbox map: run log, status command, refuse an empty or unfinished map ([brief](briefs/W2.8.md)) | take-off builder | done |

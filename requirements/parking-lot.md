@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P61. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P66. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -59,3 +59,8 @@ Shortcuts and open gaps. Next free: P61. IDs are never reused. Remove a row when
 | P57 | evals | Tolerances (5% for m and m2, 10% for m3 and t, exact for nr and item) and words.json are our first guesses. | Tune with the estimator (W2.4) and version them with the golden set. |
 | P58 | evals | The runner now calls the real loop (`python -m takeoff.loop`, W2.7), but it has not yet run for real on Florin's laptop. The skill fallback's --allowedTools list (used only if takeoff/loop.py is missing) is still a guess. | First real run with Florin; fix the list from what the skill asks for. |
 | P60 | take-off loop | The loop (python -m takeoff.loop) is not yet in the plugin; the firm's laptop needs a checkout of the repo (it loads the skill from plugin/). | Package as a reviewer agent plus a Stop hook (ADR 0018 decision 6). |
+| P61 | planning take-off | The planning connector gives page text and pictures, not the file: a drawing's `sha256` in the header is a source key (council, reference, document), not a hash of the bytes read (ADR 0019). | Ask planning-harvest to return each document's SHA-256 with `council_planning_read_document`; use it. |
+| P62 | planning take-off | Saves to Florin's Google Drive only for the demo; no check that the Drive is the firm's, no shared or team drive. | Per firm, with discovery (W2.1) and the firm's consent. |
+| P63 | planning take-off | `council_planning_save_takeoff` (planning-harvest W3.62) does not exist yet: "Open take-off" needs the link saved by hand or by a later tap. | Call it in the skill's step 8 once it is built (the skill already does when present). |
+| P64 | planning take-off | Step 2 on a Drive take-off is by hand in the chat (download the latest version, run review-takeoff, upload the next); rough costs are a CSV turned into a Google Sheet, not the firm's layout. | A Drive mode in review-takeoff; the firm's own sheet layout after W2.4. |
+| P65 | plugin | The demo installs skills by zip upload in the Claude app; the marketplace file works only once on `main` and only in Claude Code; the planning-takeoff skill has not run end to end in the app yet (nothing was run on real Drive or connector data here). | Florin runs it in the demo; then a marketplace or install guide (W2.2). |
