@@ -150,6 +150,8 @@ flowchart LR
   of them is a break in the series.
 - Means are across jobs, not lines. Work set and holdout are never mixed; the holdout is scored at milestones only.
 - A change is kept when mean coverage goes up on the work set and the guards do not get worse.
+- Florin sees the ledger without the laptop: a private claude.ai page (Data artifact "Take-off scores") reads a copy of
+  `scores.csv`. Claude uploads the new copy after every ledger run. It holds the same ids and numbers as git.
 - Ideal sets: the firm's take-off, cleaned by laptop rules (headings, totals, duplicates), then the NRM 1 rule:
   lines NRM 1 counts inside an element's rate (fixings boxes, mortar ingredients, notes) come out, each logged.
   Wording, splits and quantities stay as the firm wrote them.
