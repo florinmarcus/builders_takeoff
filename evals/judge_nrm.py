@@ -15,11 +15,15 @@ import csv
 import hashlib
 import json
 import re
+import subprocess
 import sys
+import time
 from pathlib import Path
 
 from evals import judge as J
+from evals import ledger
 from evals import run as R
+from evals.score import TOLERANCE
 
 PROMPT = Path(__file__).with_name("prompts") / "judge.v2.md"
 TAG_PROMPT = Path(__file__).with_name("prompts") / "nrm_tag.v1.md"
@@ -123,13 +127,28 @@ def judge(firm: list[dict], ours: list[dict], call, chunk: int = J.CHUNK) -> dic
             "cost_usd": round(cost, 4), "calls": calls}
 
 
-def summary(res: dict, n: int) -> dict:
-    v = list(res["verdicts"].values())
-    same = sum(1 for x in v if x["kind"] == "same")
-    covers = sum(1 for x in v if x["kind"] == "covers")
-    return {"n": n, "same": same, "covers": covers, "covered": same + covers,
-            "covered_share": round((same + covers) / n, 4) if n else None,
-            "unjudged": res["unjudged"], "dropped_covers": res["dropped_covers"], "cost_usd": res["cost_usd"]}
+def qty_ok(f: dict, o: dict) -> bool | None:
+    """Our quantity within the unit's tolerance of the firm's (score.TOLERANCE); None when not comparable."""
+    fq, oq = f.get("quantity"), o.get("quantity")
+    if fq in (None, 0) or oq is None or not f.get("unit") or f.get("unit") != o.get("unit"):
+        return None
+    return abs(oq - fq) <= TOLERANCE.get(f["unit"], 0.0) * abs(fq) + 1e-9
+
+
+def summary(res: dict, n: int, firm: list[dict] | None = None, ours: list[dict] | None = None) -> dict:
+    """Coverage (headline), same, quantities right on same pairs, our lines no firm line points to."""
+    v = res["verdicts"]
+    same = sum(1 for x in v.values() if x["kind"] == "same")
+    covers = sum(1 for x in v.values() if x["kind"] == "covers")
+    out = {"n": n, "same": same, "covers": covers, "covered": same + covers,
+           "covered_share": round((same + covers) / n, 4) if n else None,
+           "unjudged": res["unjudged"], "dropped_covers": res["dropped_covers"], "cost_usd": res["cost_usd"]}
+    if firm is not None and ours is not None:
+        checks = [qty_ok(firm[i], ours[x["ours"]]) for i, x in v.items() if x["kind"] == "same"]
+        named = {x["ours"] for x in v.values() if x["ours"] is not None}
+        out |= {"qty_comparable": sum(1 for c in checks if c is not None), "qty_ok": sum(1 for c in checks if c),
+                "ours_lines": len(ours), "unpaired_ours": len(ours) - len(named)}
+    return out
 
 
 def judge_runs(golden: Path, runs: list[Path], call, say=print, chunk: int = J.CHUNK) -> dict:
@@ -152,7 +171,7 @@ def judge_runs(golden: Path, runs: list[Path], call, say=print, chunk: int = J.C
             for ln in ours:
                 ln["code"] = codes.get(" ".join(str(ln.get("description") or "").split()))
             res = judge(firm, ours, call, chunk)
-            s = summary(res, len(firm)) | {"ours_lines": len(ours), "tag_cost_usd": tag_cost}
+            s = summary(res, len(firm), firm, ours) | {"tag_cost_usd": tag_cost} | context(golden, run, jd.name)
             (jd / "plain" / "judge-nrm.json").write_text(json.dumps(
                 {"prompt_sha256": out["prompt_sha256"],
                  "verdicts": {firm[i]["ref"]: {"code": firm[i].get("code"), "kind": v["kind"],
@@ -160,9 +179,36 @@ def judge_runs(golden: Path, runs: list[Path], call, say=print, chunk: int = J.C
                               for i, v in res["verdicts"].items()}}, indent=1) + "\n")
             out["jobs"][jd.name] = s
             say(f"{jd.name}: covered {s['covered']}/{s['n']} (same {s['same']}, covers {s['covers']}), "
+                f"qty ok {s['qty_ok']}/{s['qty_comparable']}, unpaired ours {s['unpaired_ours']}/{s['ours_lines']}, "
                 f"dropped covers {s['dropped_covers']}, unjudged {s['unjudged']}, "
                 f"${s['cost_usd'] + tag_cost:.2f}")
     return out
+
+
+def context(golden: Path, run: Path, job: str) -> dict:
+    """What a ledger row needs to say it was scored with: the ideal file's hash, the split, the draft's prompts."""
+    ideal = next((p for p in sorted((golden / job).glob("takeoff.*")) if p.suffix in (".csv", ".xlsx")), None)
+    split = golden / "holdout.json"
+    hold = json.loads(split.read_text(encoding="utf-8")).get("holdout", []) if split.exists() else []
+    d = {}
+    for p in (run / job / "draft.json", run / "draft.json"):
+        if p.exists():
+            d = json.loads(p.read_text(encoding="utf-8"))
+            break
+    return {"golden_sha": hashlib.sha256(ideal.read_bytes()).hexdigest()[:12] if ideal else "",
+            "set": "holdout" if job in hold else "work",
+            "draft_sha": str(d.get("prompt_sha256") or "")[:12], "review_sha": str(d.get("review_prompt_sha256") or "")[:12],
+            "draft_usd": round(float(d.get("cost_usd") or 0) + float(d.get("review_cost_usd") or 0), 4)}
+
+
+def ledger_rows(rep: dict, run_no: int, label: str, commit: str, when: str) -> list[dict]:
+    return [{"when": when, "label": label, "commit": commit, "set": s["set"], "job": job, "run": run_no,
+             "golden_sha": s["golden_sha"], "judge_sha": rep["prompt_sha256"][:12],
+             "tag_sha": rep["tag_prompt_sha256"][:12], "draft_sha": s["draft_sha"], "review_sha": s["review_sha"],
+             "firm_lines": s["n"], "ours_lines": s["ours_lines"], "covered": s["covered"], "same": s["same"],
+             "covers": s["covers"], "qty_comparable": s["qty_comparable"], "qty_ok": s["qty_ok"],
+             "unpaired_ours": s["unpaired_ours"], "judge_usd": round(s["cost_usd"] + s["tag_cost_usd"], 4),
+             "draft_usd": s["draft_usd"]} for job, s in sorted(rep["jobs"].items())]
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -173,11 +219,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--budget", type=float, default=2.0)
     ap.add_argument("--timeout", type=float, default=900)
     ap.add_argument("--chunk", type=int, default=J.CHUNK)
+    ap.add_argument("--repeat", type=int, default=3, help="judge runs per job (the ledger keeps each)")
+    ap.add_argument("--label", help="add the rows to the score ledger (evals/scores.csv) under this label")
     a = ap.parse_args(argv)
     for r in a.runs:
         R.check_out(r, a.golden)
-    rep = judge_runs(a.golden, a.runs, J.claude_call(a.model, a.budget, a.timeout), chunk=a.chunk)
-    print(json.dumps(rep, indent=1))
+    call = J.claude_call(a.model, a.budget, a.timeout)
+    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
+                            cwd=Path(__file__).resolve().parents[1]).stdout.strip()
+    when = time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime())
+    for i in range(1, a.repeat + 1):
+        rep = judge_runs(a.golden, a.runs, call, chunk=a.chunk)
+        if a.label:
+            ledger.append(ledger_rows(rep, i, a.label, commit, when))
+    if a.label:
+        print(ledger.to_markdown([r for r in ledger.read() if r["label"] == a.label]))
     return 0
 
 

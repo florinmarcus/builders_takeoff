@@ -127,6 +127,33 @@ flowchart TB
   the repo, and the report holds ids and numbers only. Import errors are cut to their kind ("column not found").
   `match.json` per job stays under the run folder on the laptop.
 
+## Scores and the ledger (ADR 0030, P109)
+
+```mermaid
+flowchart LR
+    ideal[("ideal set per job<br/>laptop, NRM 1 recalibrated")] --> j["judge v2<br/>same / covers / none<br/>3 runs"]
+    draft["draft v5 take-off"] --> j
+    j --> row["one row per job per run<br/>ids and numbers only"]
+    row --> ledger[("evals/scores.csv<br/>in git")]
+    ledger --> t["python -m evals.ledger<br/>per job, mean across jobs"]
+```
+
+| Score | Meaning | Role |
+|---|---|---|
+| Coverage | ideal lines we price: same + covers in the same NRM 1 group | headline |
+| Same | ideal lines with a one-to-one line | guard: covers cannot inflate |
+| Qty ok | same pairs within tolerance (5% m, m2; 10% m3, t; exact nr, item) | guard |
+| Unpaired ours | our lines no ideal line points to | guard: no coverage bought with bulk |
+| $ | judge plus draft cost per job | guard |
+
+- Each row records the ideal file hash, judge, tag, draft and review prompt hashes and the commit. A change in any
+  of them is a break in the series.
+- Means are across jobs, not lines. Work set and holdout are never mixed; the holdout is scored at milestones only.
+- A change is kept when mean coverage goes up on the work set and the guards do not get worse.
+- Ideal sets: the firm's take-off, cleaned by laptop rules (headings, totals, duplicates), then the NRM 1 rule:
+  lines NRM 1 counts inside an element's rate (fixings boxes, mortar ingredients, notes) come out, each logged.
+  Wording, splits and quantities stay as the firm wrote them.
+
 ## Commands
 
 ```
@@ -139,6 +166,8 @@ python -m evals.run --golden ~/golden --plain        # loop, single and plain
 python -m evals.run --golden ~/golden --external eddie   # also score F-nnn/external/eddie/
 python -m evals.run --golden ~/golden --holdout      # the holdout set (tester and runner only)
 python -m evals.run --golden ~/golden --single-pass --job F-007   # one job of the set (smoke test)
+python -m evals.judge_nrm --golden IDEAL --runs RUN [RUN ...] --label TEXT   # judge v2, 3 runs, rows to the ledger
+python -m evals.ledger [--label TEXT] [--set work|holdout]     # the score table
 ```
 
 The golden folder: `columns.json` at the top (see `evals/importer.py`), and one folder per job with its PDFs (or a
