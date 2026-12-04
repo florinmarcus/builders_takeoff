@@ -1,0 +1,55 @@
+# Extract: the house route (ADR 0028, ADR 0030)
+
+Reads every page of a job once, builds one model of the building, and drafts the take-off from it, measured to
+NRM 1. Runs on the laptop with `claude -p`; quantities are computed in code, never by the model. Parking lot P108,
+P109.
+
+```mermaid
+flowchart LR
+    pdf[("job PDFs<br/>laptop")] --> pages["1 pages<br/>PyMuPDF: list,<br/>renders, text layer"]
+    pages --> scrap["2 scrapbook<br/>one entry per page:<br/>kind, title, take-off?"]
+    scrap --> tr["3 transcribe<br/>drawing pages marked<br/>take-off yes or maybe"]
+    scrap --> specs["4 specs<br/>written documents<br/>to work items"]
+    tr --> sym["5 symbols<br/>services sheets:<br/>counts from the legend"]
+    tr & specs & sym --> house["6 house<br/>storeys, build-ups,<br/>elements, quantities<br/>(latest revision only)"]
+    cards[("NRM 1 rule cards")] --> draft
+    house & specs --> draft["7 draft v5<br/>4 writers by NRM 1 group<br/>qty = expression over q:id"]
+    draft --> rev["8 review<br/>adds lines for unused<br/>quantities and specs"]
+    rev --> csv[("takeoff.csv<br/>section = NRM 1 code")]
+    house -.-> q[("questions for<br/>the designer")]
+```
+
+## Steps
+
+| Step | Module | Writes (in OUT) | Notes |
+|---|---|---|---|
+| 1 pages | `extract/pages.py` | `pages.json`, renders, `words.json` | ADR 0029 (PyMuPDF) |
+| 2 scrapbook | `extract/scrapbook.py` | `scrapbook.json` | `takeoff`: yes, maybe or no per page |
+| 3 transcribe | `extract/transcribe.py` | `transcripts/<ref>.md` | one call per drawing page, Read tool on the renders |
+| 4 specs | `extract/specs.py` | `specs.json` | work items with kind (work, provisional sum, by others ...) |
+| 5 symbols | `extract/symbols.py` | `symbols/<ref>.json` | M&E counts per room from the sheet's legend |
+| 6 house | `extract/house.py` | `house.json` | 3 parallel calls (envelope, internal, external); code evaluates expressions; keeps the latest revision per drawing number |
+| 7 draft | `extract/draft.py` | `draft.json`, `RUN/F-xxx/plain/takeoff.csv` | NRM 1 cards per writer; no firm style (ADR 0030) |
+| 8 review | `extract/draft.py --review` | lines marked `review: true` | only adds work nothing covers |
+| all | `extract/route.py` | `route.log` | runs 1 to 8 in order, skips steps already done, fixed page choices |
+
+## Page choices are rules
+
+So every job in a baseline is treated the same: transcribe the drawing pages the scrapbook marks take-off "yes" or
+"maybe"; count symbols on up to 6 of those that name electrical, lighting or power. Nothing is hand-picked.
+
+## Gaps go to the human
+
+The house step lists what the drawings do not say (a missing dimension, an unclear build-up) as questions in
+`house.json`. They are the start of the questions the estimator answers after the draft (step 2, review file);
+they are not shown yet (parking lot P109).
+
+## How it is scored
+
+See [evals: scores and the ledger](evals.md#scores-and-the-ledger-adr-0030-p109). The take-off goes to judge v2
+against the job's ideal set; each run lands in `evals/scores.csv` and on the private scores page.
+
+```
+python -m extract.route JOB_PDF_DIR --out OUT --run RUN --job F-0xx     # the whole route for one job
+python -m extract.draft OUT --run RUN --job F-0xx --review              # redraft from a built house
+```

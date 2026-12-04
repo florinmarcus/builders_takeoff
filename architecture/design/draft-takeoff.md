@@ -1,20 +1,33 @@
 # Draft take-off skill, step 1 (W1.5)
 
-Step 1 of [ADR 0004](../../decisions/0004-review-file-and-two-steps.md): Claude reads a job's drawings, measures on
-its own, and writes a review file that the core checks. Skill: [plugin/skills/draft-takeoff/SKILL.md](../../plugin/skills/draft-takeoff/SKILL.md).
+Step 1 of [ADR 0004](../../decisions/0004-review-file-and-two-steps.md): Claude reads a job's drawings and
+specification, measures on its own, and writes a review file that the core checks. Skill: [plugin/skills/draft-takeoff/SKILL.md](../../plugin/skills/draft-takeoff/SKILL.md).
 
 ```mermaid
 flowchart LR
-    dr[("job folder<br/>drawings (PDF)")] --> l["1. list drawings<br/>file, sha256, pages"]
-    l --> sc["2. check each scale<br/>checked / not checked /<br/>no scale / do not scale"]
-    sc --> op["3. compare every opening<br/>plan vs elevation table"]
-    op --> m["4-5. measure in the<br/>15 fixed sections<br/>source + basis per line"]
-    m --> q["6. every gap<br/>becomes a question"]
-    q --> c["7. confidence<br/>4 dimensions per section"]
+    dr[("opened folder, a sub-folder,<br/>another folder or attached files<br/>(PDF)")] --> fd["1. find the documents<br/>sort by title block: drawings,<br/>specs, other (skipped)<br/>flag old revisions, duplicates<br/>(find-documents.md)"]
+    fd --> ok1{"builder:<br/>is that everything?"}
+    ok1 -- corrections --> fd
+    ok1 -- yes --> l["2. list drawings D1.. and<br/>specifications S1..<br/>file, sha256, pages"]
+    l --> rs["3. read the specifications<br/>short list per section<br/>(specs.md)"]
+    rs --> sc["4. check each scale<br/>checked / not checked /<br/>no scale / do not scale"]
+    sc --> op["5. compare every opening<br/>plan vs elevation table"]
+    op --> nrm["6. read the method per section<br/>method/nrm1-map.v1.json -> codes<br/>method/nrm1-rules.v1.json -> card<br/>(nrm1-v2.md optional)"]
+    nrm --> det["6. walk the checklist<br/>detail/items.v1.json<br/>one line per kind shown"]
+    det --> m["6-7. measure in the<br/>15 fixed sections<br/>quantity from drawings,<br/>description from the spec (spec_ref)<br/>source + basis + nrm1_code"]
+    rs -. "spec and drawings disagree,<br/>or spec silent" .-> q
+    det -. "likely but not shown" .-> q
+    nrm -. "no card fits" .-> q
+    m --> q["8. every gap<br/>becomes a question"]
+    q --> c["9. confidence<br/>4 dimensions per section"]
     c --> j[("review.v1.json")]
-    j --> chk{"9. core check<br/>run_check.py"}
+    j --> chk{"11. core check<br/>run_check.py"}
     chk -- problems --> m
-    chk -- ok --> v["10. --views"]
+    chk -- ok --> rv["12. takeoff-reviewer agent<br/>file paths only, read only<br/>(review-loop.md, ADR 0026)"]
+    rv -- "fix_first, round 1 or 2:<br/>fix from the drawings" --> m
+    rv -- "ship, or round 3:<br/>open findings = questions" --> v["13. --views"]
+    rv --> lg[("loop.log.json")]
+    v --> xl[("review.xlsx<br/>estimator's file, tabs")]
     v --> md[("review.md")]
     v --> csv[("review.csv<br/>rate blank")]
 ```
@@ -25,6 +38,7 @@ flowchart LR
 flowchart TB
     subgraph firm["Firm's environment"]
         app["Claude app<br/>(firm's plan)"] --> sk["draft-takeoff skill<br/>(instructions only)"]
+        sk -- "file paths only" --> ag["takeoff-reviewer agent<br/>(plugin subagent, read only)"]
         sk --> kit["in the skill's own folder:<br/>run_check.py + copy of takeoff/ + example<br/>(standard library)"]
         app --> st[("firm's storage<br/>drawings, review files")]
     end
@@ -45,7 +59,34 @@ flowchart TB
   windows-and-doors consistency `partial` and a question naming both drawings. The by-eye width is never a
   quantity. Reason: the general rule above missed a patio door drawn narrower on the plan than the elevation in
   3 of 3 runs.
-- `run_check.py FOLDER --views` writes `review.md` and `review.csv` only when the check passes.
+- P71 (ADR 0021): before each section the skill reads `method/nrm1-map.v1.json` (in its own folder, in git: our
+  15 sections to NRM 1 element codes, line ranges, unit, a one-line rule in our words), then only that line range
+  of `nrm1-v2.md` (the job folder's `method/`, or `BT_NRM_DIR`). Each line gets `nrm1_code` and states the rule in
+  how measured with the NRM section. No rule found: a question, never a guess. The NRM text never goes in git.
+- P98 (ADR 0025): the method ships in the plugin. `method/nrm1-rules.v1.json` (in git) has one rule card per NRM
+  code, in our own words: unit, what to measure and how, deductions, what is in, what is out and where it goes
+  instead, how to split, the NRM reference and `lines` in the private extraction. The skill reads the card first
+  and measures to it; the full text is an optional deeper check on the laptop. A test keeps the cards free of any
+  7-word run from the NRM text. Gaps: P98, P99.
+- P81 (ADR 0022): after the method, the skill walks `detail/items.v1.json` (in its folder, in git): per section
+  the item kinds a builder prices, unit, how to split (per storey, wall type, window) and how common in 8 work
+  jobs. One line per kind the drawings show; not shown is skipped; likely but not shown is a question. Built from
+  one firm's work jobs only, never the holdout, in our words with no ids, names, brands or prices.
+- P94 (ADR 0024): the job specification is an input at every step. Step 1 registers specification documents (a
+  spec, construction notes, a schedule of finishes, doors or windows, a notes-only sheet) as `S1`, `S2` ... beside
+  the drawings. Step 2 reads them before any measuring and keeps a short list per section. Each line's quantity
+  still comes only from the drawings; its description takes the specification from the spec, cited in `spec_ref`
+  (spec, page, clause or note). Spec and drawings disagree, or the spec is silent where one is needed: a question.
+  Detail in the skill's `specs.md`, so `SKILL.md` stays under its size test.
+- P100 (ADR 0026): the plugin is the product, version 1 alpha (1.0.0-alpha.2). Step 1 finds the documents (`find-documents.md`): the
+  opened folder first, then asks; never the whole disk. PDFs are sorted by title block and content into drawings,
+  specifications and other papers (skipped); old revisions and duplicates are flagged; missing kinds are questions.
+  The builder says yes to the list before any measuring. Outputs go in the folder Claude was opened in. After the
+  check passes, step 12 (`review-loop.md`) calls the plugin's `takeoff-reviewer` agent with file paths only, up to
+  3 rounds, fixing by the fixer v3 rules; open findings become questions; rounds go to `loop.log.json` (log schema
+  v1, `"route": "plugin"`). `takeoff/loop.py` stays the headless route for evals. Gaps: P100 to P103.
+- `run_check.py FOLDER --views` writes `review.xlsx` (one tab per section, ADR 0023), `review.md` and `review.csv`
+  only when the check passes.
 
 ## Basis, and what it allows
 

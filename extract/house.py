@@ -1,0 +1,242 @@
+"""ADR 0028 step 5: one house from every sheet's transcript (house.json), then plain-code checks.
+
+Claude (no tools) gets the json facts of every drawing transcript and returns storeys, build-ups, elements,
+quantities as arithmetic over cited readings, its cross-sheet checks and questions. Code then:
+- computes every quantity's expression (arithmetic only) and keeps the value;
+- checks every cited sheet exists and every cited dimension id is on that sheet;
+- checks grounding: each number of 3 or more digits in an expression is a cited reading, a figure printed on a cited
+  sheet, or an assumption's value. Ungrounded numbers are listed, not hidden.
+
+    python -m extract.house OUT_DIR [--model opus]
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import hashlib
+import json
+import operator
+import re
+import sys
+from pathlib import Path
+
+from extract.llm import claude_call, first_json
+from extract.validate import facts, split
+
+PROMPT = Path(__file__).with_name("prompts") / "house.v3.md"
+FOCUS = {
+    "env": "ENVELOPE AND STRUCTURE: storeys; build-ups of every external wall, floor, roof and ceiling; external wall "
+           "girth and area per build-up and storey (gross, and openings to deduct), below-DPC wall area, gable and "
+           "dormer cheeks; foundation trench length and volume (external and loadbearing internal walls, boundary "
+           "walls, lift pit), site strip and reduced level areas and volumes, ground floor area; upper floor areas; "
+           "pitched roof slope area, flat roof area, loft insulation area, eaves, verge, ridge, hip, valley, "
+           "abutment and flashing lengths, fascia and soffit length, gutter and downpipe lengths and counts; "
+           "openings: windows, external doors, rooflights, lanterns, dormers, lintels by span band; scaffold "
+           "perimeter and height; existing building to demolish (footprint, storeys) and existing hard surfaces.",
+    "int": "INTERIORS: rooms with areas and perimeters per storey; internal walls by type (masonry 100 / 140, "
+           "stud partitions, fire-rated) as length and area per storey; wall linings on external walls and both "
+           "faces of internal walls, wet areas apart; ceilings per storey, sloping ceilings apart; floor finishes "
+           "by room group (carpet, tiles, vinyl or wood, wet rooms); skirting and architrave lengths; internal doors "
+           "by type (single, double, fire rated, pocket, glazed) and their counts; stairs, balustrades, Juliet "
+           "balconies; sanitary fittings per room by type (WC, basin, bath, shower tray, screen, taps); kitchen and "
+           "utility run lengths; built-in wardrobes and media wall lengths; window boards; paint areas.",
+    "ext": "SERVICES AND EXTERNAL WORKS: M&E points per storey and in total, by type, from the M&E sheets and their "
+           "legends (light points internal and external, switches, sockets, data and TV, fans, smoke and heat "
+           "detectors, radiators and towel rails, underfloor heating area, boiler, manifold, cylinder, thermostats, "
+           "EV charger, distribution board); hot, cold, foul and gas points from the sanitary and kitchen fittings; "
+           "rainwater and foul drainage: gullies, manholes, inspection chambers, runs, soakaways, attenuation, "
+           "channels; existing drains surveyed and their defects; external works: paving areas by type and use "
+           "(vehicular, pedestrian), sub-base, kerbs and edgings, lawn and planting areas, topsoil, fences by type "
+           "and height, boundary walls (length, height, area, piers), gates (vehicle, pedestrian, automation), "
+           "trees to remove or protect, pergola, external lighting, service trenches.",
+}
+_OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
+
+
+def evaluate(expr: str) -> float | None:
+    """Arithmetic only: numbers, + - * /, brackets, unary minus. None if anything else."""
+    def ev(n):
+        if isinstance(n, ast.Expression):
+            return ev(n.body)
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)):
+            return float(n.value)
+        if isinstance(n, ast.BinOp) and type(n.op) in _OPS:
+            return _OPS[type(n.op)](ev(n.left), ev(n.right))
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, ast.USub):
+            return -ev(n.operand)
+        raise ValueError
+    try:
+        return ev(ast.parse(str(expr).replace("×", "*").replace("x", "*"), mode="eval"))
+    except (ValueError, SyntaxError, ZeroDivisionError, TypeError, RecursionError):
+        return None
+
+
+def rev_key(rev) -> tuple:
+    """Revision order: none < numbers < letters (A < B .. < Z < AA); 'P2' style keeps its digits."""
+    r = str(rev or "").strip().upper().removeprefix("REV").strip(" .")
+    if not r:
+        return (0, 0, "")
+    if r.isdigit():
+        return (1, int(r), "")
+    m = re.fullmatch(r"([A-Z]+)(\d*)", r)
+    return (2, len(m.group(1)), m.group(1) + m.group(2).zfill(4)) if m else (1, 0, r)
+
+
+def latest(fs: dict[str, dict]) -> tuple[dict[str, dict], dict[str, str]]:
+    """Only the latest revision of each drawing number. Returns (kept sheets, {dropped ref: ref that replaces it})."""
+    best: dict[str, str] = {}
+    for ref, f in fs.items():
+        no = re.sub(r"\s+", " ", str(f.get("drawing_number") or "")).strip().upper()
+        if not no:
+            continue
+        if no not in best or rev_key(f.get("revision")) > rev_key(fs[best[no]].get("revision")):
+            best[no] = ref
+    dropped = {}
+    for ref, f in fs.items():
+        no = re.sub(r"\s+", " ", str(f.get("drawing_number") or "")).strip().upper()
+        if no and best[no] != ref:
+            dropped[ref] = best[no]
+    return {r: f for r, f in fs.items() if r not in dropped}, dropped
+
+
+def sheets(out: Path, all_revisions: bool = False) -> dict[str, dict]:
+    res = {}
+    for p in sorted((out / "transcripts").glob("*.md")):
+        f = facts(split(p.read_text(encoding="utf-8"))[1])
+        if f is not None:
+            res[p.stem] = f
+    return res if all_revisions else latest(res)[0]
+
+
+def figures_on(f: dict) -> set[str]:
+    return set(re.findall(r"(?<![\d.])\d+(?:\.\d+)?(?![\d])", json.dumps(f).replace(",", " ")))
+
+
+def check(house: dict, facts_by_sheet: dict[str, dict], specs: dict[str, dict] | None = None) -> dict:
+    specs = specs or {}
+    dims = {s: {d.get("id"): d for d in f.get("dimensions") or [] if isinstance(d, dict)}
+            for s, f in facts_by_sheet.items()}
+    figs = {s: figures_on(f) for s, f in facts_by_sheet.items()}
+    assumed = {str(a.get("value")).rstrip("0").rstrip(".") for a in house.get("assumptions") or []
+               if isinstance(a, dict) and isinstance(a.get("value"), (int, float))}
+    every = set().union(*figs.values(), *(figures_on(v) for v in specs.values())) if figs else set()
+    assumption_ids = {a.get("id") for a in house.get("assumptions") or [] if isinstance(a, dict)}
+    probs, ungrounded, uncited = [], [], []
+    ids = [q.get("id") for q in house.get("quantities") or [] if isinstance(q, dict)]
+    if len(ids) != len(set(ids)):
+        probs.append("quantity ids used twice")
+    for q in house.get("quantities") or []:
+        if not isinstance(q, dict):
+            continue
+        q["value"] = evaluate(q.get("expr", ""))
+        if q["value"] is None:
+            probs.append(f"{q.get('id')}: expression does not compute: {q.get('expr')}")
+            continue
+        cited = set()
+        for r in q.get("refs") or []:
+            s, _, rest = str(r).partition(":")
+            if s in assumption_ids:
+                continue
+            if s in specs:                                     # a work item from the written documents
+                cited |= figures_on(specs[s])
+                continue
+            if s not in facts_by_sheet:
+                probs.append(f"{q.get('id')}: cites unknown sheet {s}")
+                continue
+            cited |= figs[s]
+            if re.fullmatch(r"d\d+", rest) and rest not in dims[s]:
+                probs.append(f"{q.get('id')}: {s} has no dimension {rest}")
+        for n in re.findall(r"(?<![\d.])\d{3,}(?:\.\d+)?", str(q.get("expr"))):
+            if n in cited or n in assumed or n in ("1000", "1000000"):
+                continue
+            (uncited if n in every else ungrounded).append(f"{q.get('id')}:{n}")
+    return {"problems": probs, "ungrounded": ungrounded, "uncited": uncited}
+
+
+def spec_items(out: Path) -> dict[str, dict]:
+    """The written documents' work items (specs.json), by id; empty if the digest has not run."""
+    p = out / "specs.json"
+    if not p.exists():
+        return {}
+    keep = ("id", "page", "section", "item", "spec", "kind", "basis", "applies_to")
+    return {it["id"]: {k: it.get(k) for k in keep} for it in json.loads(p.read_text(encoding="utf-8"))["items"]}
+
+
+def symbol_counts(out: Path) -> dict[str, dict]:
+    """Symbol counts per services sheet (symbols/<ref>.json), keyed SYM-<ref>; empty if not counted."""
+    res = {}
+    for p in sorted((out / "symbols").glob("*.json")) if (out / "symbols").exists() else []:
+        o = json.loads(p.read_text(encoding="utf-8"))
+        res[f"SYM-{p.stem}"] = {k: o.get(k) for k in ("legend", "rooms", "totals", "unsure")}
+    return res
+
+
+def merge(parts: dict[str, dict]) -> dict:
+    """One house from the focused parts: lists joined; a quantity or element id used twice gets its part's prefix."""
+    house = {k: [] for k in ("storeys", "build_ups", "elements", "quantities", "checks", "questions", "assumptions")}
+    seen = {"elements": set(), "quantities": set(), "storeys": set(), "build_ups": set(), "assumptions": set()}
+    for name, part in parts.items():
+        for k in house:
+            for x in part.get(k) or []:
+                if not isinstance(x, dict):
+                    continue
+                if k in seen and x.get("id") is not None:
+                    if x["id"] in seen[k]:
+                        if k in ("storeys", "build_ups"):
+                            continue                         # the first part's storey or build-up stands
+                        x["id"] = f"{name}_{x['id']}"
+                    seen[k].add(x["id"])
+                house[k].append(x)
+    return house
+
+
+def build(out: Path, call, jobs: int = 3) -> dict:
+    from concurrent.futures import ThreadPoolExecutor
+    fs, superseded = latest(sheets(out, all_revisions=True))
+    body = "\n\n".join(f"SHEET {s}:\n{json.dumps(f, separators=(',', ':'))}" for s, f in fs.items())
+    sp = spec_items(out)
+    body += "\n\nSPECS:\n" + json.dumps(list(sp.values()), separators=(",", ":"))
+    sym = symbol_counts(out)
+    if sym:
+        body += ("\n\nSYMBOLS (counted room by room from each services sheet's legend; cite as SYM-P335):\n" +
+                 json.dumps(sym, separators=(",", ":")))
+    sp = sp | sym
+    head = PROMPT.read_text(encoding="utf-8")
+
+    def one(item):
+        name, focus = item
+        text, cost, secs = call(head.replace("{FOCUS}", focus) + "\n\nSHEETS:\n\n" + body)
+        return name, first_json(text) or {}, cost, secs
+    parts, cost, secs = {}, 0.0, 0.0
+    with ThreadPoolExecutor(max_workers=jobs) as ex:
+        for name, part, c, sec in ex.map(one, FOCUS.items()):
+            parts[name], cost, secs = part, cost + c, max(secs, sec)
+    (out / "house.parts.json").write_text(json.dumps(parts) + "\n", encoding="utf-8")   # kept if a check fails
+    house = merge(parts)
+    res = check(house, fs, sp)
+    house["_meta"] = {"schema": "house.v1", "prompt_sha256": hashlib.sha256(PROMPT.read_bytes()).hexdigest(),
+                      "cost_usd": round(cost, 4), "seconds": round(secs), "sheets": sorted(fs),
+                      "superseded": superseded, **res}
+    return house
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m extract.house", description=__doc__.split("\n")[0])
+    ap.add_argument("out", type=Path)
+    ap.add_argument("--model", default="opus")
+    ap.add_argument("--budget", type=float, default=15.0)
+    a = ap.parse_args(argv)
+    h = build(a.out, claude_call(a.model, a.budget, 3600))
+    (a.out / "house.json").write_text(json.dumps(h, indent=1) + "\n", encoding="utf-8")
+    m = h["_meta"]
+    print(f"{len(h.get('elements') or [])} elements, {len(h.get('quantities') or [])} quantities, "
+          f"{len(h.get('checks') or [])} checks, {len(h.get('questions') or [])} questions; "
+          f"{len(m['problems'])} problems, {len(m['ungrounded'])} numbers printed nowhere, "
+          f"{len(m['uncited'])} printed on a sheet not cited; ${m['cost_usd']:.2f}, {m['seconds']} s")
+    for p in m["problems"][:15]:
+        print("  " + p)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

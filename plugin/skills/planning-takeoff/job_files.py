@@ -1,11 +1,11 @@
-"""Helpers for a take-off started from a planning job (W1.27, ADR 0019). Python standard library only.
+"""Helpers for a take-off started from a planning job (W1.27, ADR 0031). Python standard library only.
 
   python job_files.py folder COUNCIL REFERENCE
       The Drive folder for the job: prints JSON {"parent": "Take-offs", "folder": "<council> <reference>", ...}.
   python job_files.py source COUNCIL REFERENCE DOCUMENT
       The drawing's "file" and "sha256" for the review file header. The planning connector gives page text and
       pictures, not the file, so "sha256" is a source key: the SHA-256 of "planning-connector|council|reference|
-      document", not of the file's bytes (parking lot P61).
+      document", not of the file's bytes (parking lot P110).
   python job_files.py needed JOB_FOLDER
       The take-off lines that a rough cost would need a rate for (JSON list), from the latest checked version.
   python job_files.py costs JOB_FOLDER RATES_JSON
@@ -46,14 +46,14 @@ def folder_name(council: str, reference: str) -> str:
 
 
 def source(council: str, reference: str, document: str) -> dict:
-    """The header's file and sha256 for a drawing read through the planning connector (a source key, P61)."""
+    """The header's file and sha256 for a drawing read through the planning connector (a source key, P110)."""
     parts = [" ".join(p.split()) for p in (council, reference, document)]
     if not all(parts):
         raise ValueError("council, reference and document are all needed")
     key = "planning-connector|" + "|".join(parts)
     return {"file": f"planning:{parts[0]}/{parts[1]}/{parts[2]}",
             "sha256": hashlib.sha256(key.encode("utf-8")).hexdigest(),
-            "sha256_is": "source key, not the file's bytes (P61)"}
+            "sha256_is": "source key, not the file's bytes (P110)"}
 
 
 def _lines(folder: Path) -> tuple[dict, list[tuple[str, dict]]]:

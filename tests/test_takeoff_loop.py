@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-import takeoff.loop as loop
+import takeoff.loop_w27 as loop
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -269,7 +269,7 @@ def test_cli_refuses_more_than_three_rounds(tmp_path):
 
 
 def test_prompts_are_versioned_files():
-    assert loop.REVIEWER.name == "reviewer.v1.md" and loop.DRAFTER_FIX.name == "drafter-fix.v1.md"
+    assert loop.REVIEWER.name == "reviewer-w27.v1.md" and loop.DRAFTER_FIX.name == "drafter-fix.v1.md"
     for p in (loop.REVIEWER, loop.DRAFTER_FIX):
         text = p.read_text()
         assert "No prices" in text or "no prices" in text.lower()

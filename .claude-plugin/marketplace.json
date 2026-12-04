@@ -1,16 +1,13 @@
 {
-  "name": "builders-takeoff",
-  "owner": {
-    "name": "Builders"
-  },
+  "name": "takeoff",
+  "owner": { "name": "Builders" },
+  "metadata": { "description": "The builders-takeoff plugin, installed from this repo folder." },
   "plugins": [
     {
       "name": "builders-takeoff",
       "source": "./plugin",
-      "description": "Draft quantity take-offs from drawings, for small UK building firms. Drafts for an estimator to check."
+      "version": "1.0.0-alpha.3",
+      "description": "Draft quantity take-offs from drawings: find the documents, measure to NRM 1, independent review, review.xlsx."
     }
-  ],
-  "metadata": {
-    "description": "The builders-takeoff plugin: draft quantity take-offs for small UK building firms."
-  }
+  ]
 }

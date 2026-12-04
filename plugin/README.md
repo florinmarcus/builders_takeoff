@@ -6,7 +6,8 @@ firm's files are added by the firm in the Claude app (parking lot P3).
 ```mermaid
 flowchart LR
     app["Claude app<br/>(firm's laptop)"] --> pl["plugin"]
-    pl --> sk["skills/draft-takeoff<br/>reads drawings, measures, writes the draft"]
+    pl --> sk["skills/draft-takeoff<br/>finds the documents, measures,<br/>writes the draft, runs the review loop"]
+    sk -- "file paths only,<br/>up to 3 rounds" --> ag["agents/takeoff-reviewer<br/>independent reviewer<br/>read only (ADR 0026)"]
     sk --> f[("firm's cloud folder<br/>(firm's connector)")]
     sk --> pc[("planning connector")]
     pl --> rc["skills/review-check<br/>runs the review check<br/>and makes the views<br/>(standard library only)"]
@@ -19,27 +20,32 @@ flowchart LR
 
 | Part | State |
 |---|---|
-| `skills/draft-takeoff/SKILL.md` | v0 (W1.5): step 1, reads drawings, writes `review.v1.json`, checks it and makes the views with its own copy of the check |
+| `skills/draft-takeoff/SKILL.md` | v0 (W1.5): step 1. Finds and sorts the documents and waits for the builder's yes (`find-documents.md`, P100), measures to NRM 1, writes `review.v1.json`, checks it, runs the independent review loop (`review-loop.md`, ADR 0026) and makes the views with its own copy of the check |
 | `skills/review-takeoff/` | v0 (W1.14): step 2, goes through the draft with the builder, `save_answers.py` saves `review.vN+1.json` and the views |
-| `skills/planning-takeoff/` | v0 (W1.27): "Start a draft take-off for <council> <reference>" from the jobs card; planning connector in, Google Drive out; rough costs on request ([design](../architecture/design/planning-takeoff.md)) |
-| `skills/review-check/` | runtime kit (W1.5a): runs the review check (`--views` writes `review.md` and `review.csv`); steps in `TRY-IT.md` |
-| Agents | none yet |
+| `skills/planning-takeoff/` | v0 (W1.27): "Start a draft take-off for <council> <reference>" from the jobs card; planning connector in, Google Drive out; rough costs on request (design: `architecture/design/planning-takeoff.md` in the repo) |
+| `skills/review-check/` | runtime kit (W1.5a): runs the review check (`--views` writes `review.xlsx`, `review.md` and `review.csv`); steps in `TRY-IT.md` |
+| `agents/takeoff-reviewer.md` | the independent reviewer (rubric v3, ADR 0018), a subagent: tools Read, Glob, Grep, Bash for `python`/`pdftotext`; no write, no web. Called by the draft-takeoff skill with file paths only (ADR 0026) |
 | Connectors | none bundled yet (P3) |
 
-Check: `claude plugin validate ./plugin`.
+Version 1.0.0-alpha.3 (version 1 alpha). The plugin needs nothing outside this folder at run time (a test checks for laptop paths).
 
-## Install or update in the Claude app (demo, W1.27)
+## Install
 
-Each skill folder carries everything it needs, so it can be uploaded alone.
+The repo root holds a marketplace, `.claude-plugin/marketplace.json` (name `takeoff`), listing this folder.
 
-1. Zip `plugin/skills/planning-takeoff` and `plugin/skills/draft-takeoff` (and `review-takeoff` to go through a
-   draft). Keep the folder itself in each zip.
-2. Claude app: Settings, Capabilities: code execution on. Under Skills, upload each zip and switch it on. To
-   update, remove the old one and upload the new zip.
-3. Settings, Connectors: the planning connector and Google Drive both on.
-4. New chat: `Start a draft take-off for <council> <reference>`.
+```
+/plugin marketplace add <path to the builders-takeoff repo folder>
+/plugin install builders-takeoff@takeoff
+```
 
-Claude Code instead: the repo root has `.claude-plugin/marketplace.json`. Once this is on `main`:
-`/plugin marketplace add florinmarcus/builders-takeoff`, then
-`/plugin install builders-takeoff --marketplace florinmarcus/builders-takeoff` (private repo: GitHub access
-needed). From a checkout of any branch: `claude --plugin-dir ./plugin`.
+After a change: `/plugin marketplace update takeoff`, then `/plugin update builders-takeoff@takeoff` (or uninstall
+and install), then start a new session. How to run: `docs/run-from-plugin.md` in the repo.
+
+Check: `claude plugin validate ./plugin` and `claude plugin validate .` (the marketplace).
+
+## Start take-off from the jobs card (W1.27, demo)
+
+In Claude Code, the install above brings the `planning-takeoff` skill. In the Claude app (no plugin install):
+zip `plugin/skills/planning-takeoff` and `plugin/skills/draft-takeoff`, keeping each folder in its zip; Settings,
+Capabilities: code execution on, upload each zip under Skills and switch it on (to update: remove, upload the new
+zip). Connectors: the planning connector and Google Drive on. Then: `Start a draft take-off for <council> <reference>`.

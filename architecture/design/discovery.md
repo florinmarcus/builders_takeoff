@@ -78,9 +78,62 @@ edited on the day.
 
 | Field | How |
 |---|---|
-| document type | first matching rule: extension list, name regex, path regex. Types: drawing, takeoff, quote, spreadsheet, photo, email_export, other |
+| document type | first matching rule: extension list, name regex, path regex. Types: drawing, takeoff, quote, spreadsheet, photo, email_export, and (P48) junk, invoice, payment, variation, contract, rams, programme, schedule, report, certificate, spec, drawing_register, archive; else other |
 | job | the deepest folder whose name matches a job pattern (job number, postcode), or the folder at `job_depth`, counted from where the scan started (whole Dropbox, `/Jobs/<year>/<job>`: 3; `--path /Jobs/<year>`: 1) |
 | drawing number, revision | a regex on a drawing's file name (`EX-101 Rev C`, `A-201_P2`) |
+
+### Sample check on a real Dropbox (P48, 2026-12-03)
+
+```mermaid
+flowchart LR
+    old["first rules<br/>33% other"] --> s1["count other<br/>by extension"] --> s2["sample 20-25<br/>names per rule"]
+    s2 --> fix["fix and resample"] --> new["added rules<br/>~12% other"]
+```
+
+- One firm's Dropbox, 94,356 files. The first rules left 33% as `other`: two thirds PDFs, then `.jfif` photos and
+  `.~qsbak` backup copies.
+- The added rules come after the first ones, so they only change files that were `other`. Two exceptions run first:
+  Mac and Office leftovers (`._name`, `~$name`) are `junk` whatever else their name says.
+- Hand-checked samples on the fixed rules: certificate 20/20, rams 20/20, spec 19/20, payment ~17/20,
+  drawing ~16/20, invoice 25/25. Order matters: `payment`, `variation`, `contract` and `rams` come before the broad
+  `schedule`, `report`, `spec` and `drawing` rules; `spec` is a whole word (not in*spec*tion).
+- What is left: product sheets named by brand, PDFs named by a number, short names. Names cannot sort these; the
+  read step can.
+
+### Golden set and the golden builder (W2.8, ADR 0019)
+
+The estimator picked 16 golden cases; their files are marked golden in the registry, and `golden-manifest.csv`
+(kept next to the registry) gives each one a role. [tools/golden_build.py](../../tools/golden_build.py) copies them
+into the golden folder on Florin's laptop ([ADR 0019](../../decisions/0019-read-golden-files-into-laptop-folder.md)).
+
+```mermaid
+flowchart LR
+    m[("golden-manifest.csv<br/>case, role, path")] --> b["golden_build.py<br/>consent? key? marked golden?"]
+    r[("registry.sqlite<br/>golden marks, content hashes")] --> b
+    dbx[("firm's Dropbox")] -->|"temporary link,<br/>marked files only"| b
+    b --> d["F-nnn/drawings/<br/>input PDFs"]
+    b --> t["F-nnn/takeoff.xlsx<br/>reference"]
+    b --> a["F-nnn/answer/<br/>other references, role answer,<br/>mark-ups"]
+    b --> rec[("golden.v1.json<br/>+ id map next to the folder")]
+```
+
+- Refuses any file not marked golden, before a request. Asks for consent, then a key with `files.content.read`.
+- Checks every download against the registry's Dropbox content hash; a mismatch is not kept.
+- A stopped run carries on. `--case` builds one case first. `--dry-run` reads nothing. `delete --yes` removes the
+  golden folder and the id map.
+- Non-PDF inputs (CAD) are listed, not copied. A file with the same name and content is kept once.
+- golden.v2 ([ADR 0020](../../decisions/0020-golden-v2-measured-references-only.md)): only jobs with a measured
+  reference are scored; one case gets its BoQ as the reference, one is listed in `left_out` (files kept, never run).
+  `record --version 2 --left-out "CASE: why"` writes the new version from the files in place: no key, no download,
+  every hash checked, an existing version never edited.
+- Golden list fingerprints (sha256 of the file; the list itself stays on the laptop):
+
+  | Version | Written | Cases | Scored | sha256 |
+  |---|---|---|---|---|
+  | golden.v2 | 2026-12-03 | 16 | 15 (1 left out) | `8329fa3dc5d532125bc259785b2956790c1c3e532713757cfe1784e5d594cacf` |
+  | golden.v3 | 2026-12-03 | 16 | 11 (5 left out: no measured reference) | `fce515bef02ee8e1160905f3675ac3ee89afb6f219b69f4d505ae40f5e8de078` |
+
+  golden.v1 has no fingerprint here: it was rewritten in place when the BoQ was copied, before `record` existed.
 
 ## Rehearsal on a mock firm (W2.6, ADR 0016)
 

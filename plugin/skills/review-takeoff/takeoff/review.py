@@ -103,6 +103,9 @@ def validate(doc: Any) -> list[str]:
     drawings = {d["id"]: d for d in doc["header"]["drawings"]}
     if len(drawings) != len(doc["header"]["drawings"]):
         problems.append("header: drawing ids must be unique")
+    specs = {s["id"]: s for s in doc["header"].get("specifications", [])}
+    if len(specs) != len(doc["header"].get("specifications", [])):
+        problems.append("header: specification ids must be unique")
 
     ids = [s["id"] for s in doc["sections"]]
     if ids != SECTION_IDS:
@@ -125,6 +128,7 @@ def validate(doc: Any) -> list[str]:
                 problems.append(f"{where}: a note is from version {note['added_in_version']}, after this file")
         for line in sec["lines"]:
             problems += _line_problems(line, n, sec["id"], v, drawings, q_lines, refs)
+            problems += _spec_ref_problems(line, specs)
 
     for q in questions:
         if q["section"] not in SECTION_IDS:
@@ -139,6 +143,20 @@ def validate(doc: Any) -> list[str]:
             if a["version"] > v or a["version"] < q["asked_in_version"]:
                 problems.append(f"{q['id']}: answer version {a['version']} is out of range")
     return problems
+
+
+def _spec_ref_problems(line: dict, specs: dict) -> list[str]:
+    """A spec_ref names a specification listed in the header, and a page it has (ADR 0024)."""
+    ref = line.get("spec_ref")
+    if ref is None:
+        return []
+    spec = specs.get(ref["spec"])
+    if spec is None:
+        return [f"line {line['ref']}: spec_ref names {ref['spec']}, which is not in the header's specifications"]
+    if "page" in ref and ref["page"] > spec["pages"]:
+        return [f"line {line['ref']}: spec_ref page {ref['page']} is not in {ref['spec']}, "
+                f"which has {spec['pages']} page(s)"]
+    return []
 
 
 def _line_problems(line: dict, n: int, sec_id: str, v: int, drawings: dict, q_lines: set,

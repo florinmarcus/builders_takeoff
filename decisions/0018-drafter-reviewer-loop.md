@@ -41,3 +41,7 @@ flowchart TB
 
 - W2.7 (take-off builder) builds the loop. W1.16 (tester) runs it in the evals.
 - Reviewer prompts are versioned files (`*.vN.md`), like skills.
+- Built 2026-12-03 (W2.7): `takeoff/loop.py`, rubric `takeoff/prompts/reviewer.v1.md`, fix prompt
+  `takeoff/prompts/fixer.v1.md`; design [takeoff-loop.md](../architecture/design/takeoff-loop.md). Within this decision:
+  check problems skip the reviewer that round; source-check misses go to the drafter but do not block ship; the
+  budget is shared by weight across the calls to come. Not yet run on real drawings (parking lot P65).

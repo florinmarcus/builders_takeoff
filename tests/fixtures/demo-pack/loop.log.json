@@ -1,0 +1,55 @@
+{
+ "schema": "loop.log.v1",
+ "started": "2026-12-01T09:00:00+00:00",
+ "single_pass": false,
+ "max_rounds": 3,
+ "budget_usd": 3.0,
+ "reviewer_rubric": "takeoff/prompts/reviewer.v2.md",
+ "fixer_prompt": "takeoff/prompts/fixer.v1.md",
+ "model_asked": "default",
+ "method": "NRM 1 extraction v2 (made-up fixture)",
+ "rounds": 2,
+ "verdict": "ship",
+ "stopped": "ship",
+ "ok": true,
+ "cost_usd": 1.84,
+ "seconds": 612.4,
+ "source_share_first": 0.9,
+ "source_share_last": 1.0,
+ "questions_added": [],
+ "restored_round": null,
+ "round_log": [
+  {
+   "round": 1,
+   "drafter": {"kind": "draft", "ok": true, "why": "", "cost_usd": 0.96, "seconds": 301.2, "model": ["made-up"], "budget_usd": 1.0},
+   "fixes": [],
+   "problems": [],
+   "source": {"share": 0.9, "cited": 10, "found": 9, "not_found": 1, "no_text": 0, "misses": []},
+   "reviewer": {
+    "verdict": "fix_first",
+    "findings": [
+     {"id": "R1.1", "where": "3.1", "kind": "misread", "what": "Trench depth read as 900 mm; the section says 1000 mm.", "evidence": {"drawing": "D3", "page": 1, "note": "Depth written under the footing."}},
+     {"id": "R1.2", "where": "5.1", "kind": "method", "what": "Wall area not net of the window and door openings; the rules measure net of openings over 1 m2.", "evidence": {"drawing": "D2", "page": 1, "note": ""}},
+     {"id": "R1.3", "where": "roof", "kind": "missed", "what": "Gutter on the low edge of the roof is shown but not measured.", "evidence": {"drawing": "D2", "page": 1, "note": "Rear elevation."}},
+     {"id": "R1.4", "where": "1.1", "kind": "method", "what": "Scaffold given with no NRM 1 code <b>test</b>.", "evidence": {"drawing": "D1", "page": 1, "note": ""}}
+    ],
+    "note": "", "cost_usd": 0.31, "seconds": 120.5, "model": ["made-up"], "budget_usd": 0.6
+   },
+   "changes": []
+  },
+  {
+   "round": 2,
+   "drafter": {"kind": "fix", "ok": true, "why": "", "cost_usd": 0.33, "seconds": 110.1, "model": ["made-up"], "budget_usd": 0.7},
+   "fixes": [],
+   "problems": [],
+   "source": {"share": 1.0, "cited": 11, "found": 11, "not_found": 0, "no_text": 0, "misses": []},
+   "reviewer": {"verdict": "ship", "findings": [], "note": "", "cost_usd": 0.24, "seconds": 80.6, "model": ["made-up"], "budget_usd": 0.6},
+   "changes": [
+    {"ref": "3.1", "field": "quantity", "was": 6.26, "now": 6.96, "why": "R1.1: depth is 1000 mm on D3"},
+    {"ref": "5.1", "field": "quantity", "was": 31.32, "now": 25.02, "why": "R1.2: openings deducted, sizes on D2"},
+    {"ref": "7.3", "field": "added", "was": null, "now": "uPVC gutter to low edge of roof, 3.6 m", "why": "R1.3: gutter shown on D2"},
+    {"ref": "1.1", "field": "nrm1_code", "was": null, "now": "9", "why": "R1.4: NRM 1 code added"}
+   ]
+  }
+ ]
+}

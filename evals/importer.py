@@ -11,6 +11,20 @@ A column map (JSON) says which column is which:
 
 "section" may be left out of "columns" when the firm has no section column. Rows with no quantity are skipped
 (headings, notes). Each line gets a ref "R<row>" from its row number, so the firm's own row stays findable.
+
+A column may be given by its letter instead of its name: "@D" is column D, whatever its header says (some take-offs
+leave the description column without a header). A field may list several columns, ["@C", "@D"]: the first with text
+in that row is used (a take-off that indents item descriptions one column right of the headings). "header_row": 0 means the sheet has no header row; then every
+column is given by letter.
+
+A take-off spread over several sheets lists them in "parts". Each part is laid over the top-level settings, so a
+part names its sheet and only what differs:
+
+    {"header_row": 4, "columns": {"description": "Description", "quantity": "Quantity", "unit": "Unit"},
+     "parts": [{"sheet": "A Prelims"}, {"sheet": "C Substructure"},
+               {"sheet": "Groundworks BOQ", "header_row": 5, "columns": {...}}]}
+
+With parts, refs are "P<part>.R<row>" (P1 is the first part listed).
 """
 from __future__ import annotations
 
@@ -41,11 +55,22 @@ class TakeoffImportError(ValueError):
 
 def load_map(path: Path | str) -> dict:
     m = json.loads(Path(path).read_text())
-    cols = m.get("columns", {})
-    missing = [f for f in ("description", "quantity", "unit") if f not in cols]
-    if missing:
-        raise TakeoffImportError(f"column map: needs a column for {', '.join(missing)}")
+    for part in _parts(m):
+        missing = [f for f in ("description", "quantity", "unit") if f not in part.get("columns", {})]
+        if missing:
+            where = f" (sheet {part['sheet']!r})" if part.get("sheet") else ""
+            raise TakeoffImportError(f"column map{where}: needs a column for {', '.join(missing)}")
     return m
+
+
+def _parts(m: dict) -> list[dict]:
+    """The map itself, or one map per entry of "parts", each entry laid over the top-level settings."""
+    base = {k: v for k, v in m.items() if k != "parts"}
+    if "parts" not in m:
+        return [base]
+    if not isinstance(m["parts"], list) or not m["parts"]:
+        raise TakeoffImportError("column map: parts must be a list of sheets")
+    return [base | part for part in m["parts"]]
 
 
 def read_rows(path: Path | str, sheet: str | None = None) -> list[list[str]]:
@@ -130,25 +155,49 @@ def _number(text: str) -> float | None:
 
 def import_takeoff(path: Path | str, colmap: dict) -> dict:
     """{'lines': [...], 'skipped': n, 'problems': [...]}. Lines: ref, section (ours or None), description, quantity,
-    unit (ours), and unit_raw when it was not one of ours."""
-    rows = read_rows(path, colmap.get("sheet"))
-    hr = colmap.get("header_row", 1)
+    unit (ours), and unit_raw when it was not one of ours. With "parts", each sheet is read in turn and refs are
+    "P<part>.R<row>"."""
+    parts = _parts(colmap)
+    lines, problems, skipped = [], [], 0
+    for k, part in enumerate(parts, start=1):
+        prefix = f"P{k}." if len(parts) > 1 else ""
+        res = _import_sheet(read_rows(path, part.get("sheet")), part, prefix)
+        lines += res["lines"]
+        skipped += res["skipped"]
+        problems += [prefix + pr for pr in res["problems"]]
+    return {"lines": lines, "skipped": skipped, "problems": problems}
+
+
+def _column(name: str, header: list[str]) -> int:
+    """A column by its header name, or by its letter: "@D" is column D whatever its header says."""
+    if re.fullmatch(r"@[A-Z]{1,3}", name):
+        return _col_index(name[1:])
+    if name not in header:
+        raise TakeoffImportError(f"take-off: no column called {name!r}; columns: {', '.join(h for h in header if h)}")
+    return header.index(name)
+
+
+def _import_sheet(rows: list[list[str]], colmap: dict, prefix: str = "") -> dict:
+    hr = colmap.get("header_row", 1)                         # 0: no header row, columns given by letter ("@D")
     if len(rows) < hr:
         raise TakeoffImportError("take-off: no header row")
-    header = [h.strip() for h in rows[hr - 1]]
+    header = [h.strip() for h in rows[hr - 1]] if hr else []
     idx = {}
-    for field, name in colmap["columns"].items():
+    for field, names in colmap["columns"].items():
         if field not in FIELDS:
             raise TakeoffImportError(f"column map: unknown field {field!r}")
-        if name not in header:
-            raise TakeoffImportError(f"take-off: no column called {name!r}; columns: {', '.join(h for h in header if h)}")
-        idx[field] = header.index(name)
+        idx[field] = []
+        for name in names if isinstance(names, list) else [names]:
+            if not hr and not name.startswith("@"):
+                raise TakeoffImportError(f"column map: with no header row, give columns by letter (\"@D\"), not {name!r}")
+            idx[field].append(_column(name, header))
     units = {**BASE_UNITS, **{k.lower(): v for k, v in colmap.get("units", {}).items()}}
     secs = {k.lower(): v for k, v in colmap.get("sections", {}).items()}
     bad = [v for v in secs.values() if v not in SECTION_IDS]
     if bad:
         raise TakeoffImportError(f"column map: unknown section ids {', '.join(bad)}")
-    cell = lambda row, f: row[idx[f]].strip() if f in idx and idx[f] < len(row) else ""
+    def cell(row: list[str], f: str) -> str:                 # the first of the field's columns that has text
+        return next((row[i].strip() for i in idx.get(f, []) if i < len(row) and row[i].strip()), "")
     lines, problems, skipped = [], [], 0
     current = None
     for n, row in enumerate(rows[hr:], start=hr + 1):
@@ -167,7 +216,7 @@ def import_takeoff(path: Path | str, colmap: dict) -> dict:
             section = raw_sec
         raw_unit = cell(row, "unit")
         unit = units.get(raw_unit.lower(), raw_unit.lower() if raw_unit.lower() in UNITS else None)
-        line = {"ref": f"R{n}", "section": section, "description": desc, "quantity": qty, "unit": unit}
+        line = {"ref": f"{prefix}R{n}", "section": section, "description": desc, "quantity": qty, "unit": unit}
         if unit is None:
             line["unit_raw"] = raw_unit
             problems.append(f"row {n}: unit {raw_unit!r} is not mapped to one of {', '.join(UNITS)}")

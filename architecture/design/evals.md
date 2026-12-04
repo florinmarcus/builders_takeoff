@@ -8,7 +8,7 @@ laptop, against a golden folder that never comes into the repo.
 ```mermaid
 flowchart LR
     subgraph laptop["Florin's laptop"]
-        g[("golden folder<br/>F-001/ drawings + takeoff.csv/.xlsx<br/>columns.json, holdout.json")]
+        g[("golden folder<br/>F-001/ drawings + takeoff.csv/.xlsx<br/>columns.json, holdout.json<br/>golden.vN.json (left_out)")]
         run["evals/run.py"]
         cc["Claude Code headless<br/>draft-takeoff skill"]
         g --> run
@@ -20,29 +20,59 @@ flowchart LR
         v1 --> sc["source_check.py<br/>+ pdftext.py"]
         sc --> s
         s --> rep[("report.json, report.md<br/>opaque ids + numbers")]
+        imp --> j["judge.py (P107)<br/>claude -p, no tools<br/>descriptions only"]
+        v1 --> j --> jr[("judged.md<br/>same / within shares")]
     end
     rep -->|"numbers only"| git[("git")]
 ```
+
+## The golden set at a glance
+
+```mermaid
+flowchart TB
+    g[("golden folder, laptop<br/>16 cases from one firm<br/>golden.v3.json")] --> w["work set (8)<br/>F-002 F-005 F-007 F-008<br/>F-009 F-011 F-012 F-013<br/>tune and baseline here"]
+    g --> h["holdout (3)<br/>F-003 F-006 F-010<br/>never tuned, milestones only"]
+    g --> lo["left out (5)<br/>F-001 F-004 F-014 F-015 F-016<br/>no measured take-off"]
+    w --> i[("ideal sets, laptop<br/>firm's lines minus logged<br/>notes, zero lines, NRM 1 in-rate items")]
+    i --> j["judge v2"] --> l[("evals/scores.csv")]
+```
+
+- Split made once (seed 20261203, a quarter held out) and never redrawn; new jobs are added beside it. A leaked
+  holdout job means a new split version and the old holdout retired (ADR 0007).
+- The firm's raw take-off stays as it is. The ideal set is a copy with logged removals only.
 
 ## Contestants
 
 ```mermaid
 flowchart LR
     job[("F-001<br/>drawings + firm take-off")] --> L["loop<br/>takeoff.loop JOB<br/>up to 3 rounds"]
-    job --> S["single<br/>takeoff.loop JOB --single-pass<br/>(skill one pass only if takeoff/loop.py is missing)"]
+    job --> S["single<br/>takeoff.loop JOB --single-pass<br/>drafter + checks, no reviewer"]
+    job --> PL["plain (--plain)<br/>claude -p + prompts/plain.v1.md<br/>drawings only, no skill"]
     job --> E["external NAME<br/>F-001/external/NAME/<br/>review.v1.json or spreadsheet"]
-    L & S & E --> sc["same scoring<br/>against the firm take-off"]
-    sc --> T["one table per contestant"]
-    sc --> P["loop against single:<br/>jobs better, worse, same"]
+    L & S & PL & E --> sc["same scoring<br/>against the firm take-off"]
+    sc --> T["one table per contestant<br/>with cost and time"]
+    sc --> P["loop against single,<br/>plain against loop, plain against single:<br/>jobs better, worse, same"]
 ```
 
 - **loop** and **single** run by default; `--single-pass` runs single only. Both call the real loop (W2.7):
   `python -m takeoff.loop JOB_DIR [--single-pass] [--max-budget-usd N]`, writing
   `review.v1.json` and `loop.log.json` in JOB_DIR (`--loop-cmd` to change it). From the log the runner keeps only
-  numbers: rounds, verdict, cost, seconds. Only if `takeoff/loop.py` is missing does single fall back to one
-  headless pass of the skill.
+  numbers: rounds, verdict, cost, seconds. The loop itself: [takeoff-loop.md](takeoff-loop.md) (W2.7).
+- **plain** (`--plain`, added to the others; with `--single-pass` it runs plain and single): Claude as the
+  customer uses it, the drawings and one plain prompt. A headless `claude -p` in the run-folder copy of the
+  drawings, with the prompt from `evals/prompts/plain.v1.md` (versioned; its sha256 goes into the report), worded as
+  a builder would. No `--plugin-dir`, no skill, no method files; `--strict-mcp-config`, no web, `--output-format
+  json`, `--max-budget-usd`, `--no-session-persistence`; tools Read, Write, Glob, `Bash(python:*)`,
+  `Bash(pdftotext:*)`. Its `takeoff.csv` goes through the importer with a fixed column map (section, description,
+  quantity, unit; header case ignored; section is free text, so it pairs with any section) and is scored on its
+  lines only. No takeoff.csv, or not those columns: a failed draft, counted. `--dry-run` scores
+  `F-001/plain/takeoff.csv`.
+- **Cost and time:** each job row shows dollars and seconds (loop log, or the plain run's `total_cost_usd` and wall
+  clock); totals add them up, failed runs included.
 - **External** (`--external NAME`, for example another firm's agent): a `review.v1.json` is scored in full; a
   spreadsheet goes through the column map and is scored on its lines only (coverage, quantity, missed, added).
+- **Plain against loop** and **plain against single** answer "does our agent beat the customer's own prompt?"
+  on coverage and quantity in tolerance (plain has no sources or sums to compare).
 - **Loop against single** is a read for Andrei and Florin, job by job, not a test: no McNemar until the golden set
   is built (ADR 0007 item 13).
 
@@ -67,6 +97,7 @@ share = found / (cited - no_text), or None
 | `evals/score.py` | Per job and in total, each share with k and n: coverage, quantity within tolerance (per unit), missed, added, asked versus guessed, schema valid, sums in "how measured". Totals add up k and n; they never average shares. |
 | `evals/pdftext.py` | Text of one PDF page, standard library only. Finds objects by scanning (a broken xref or a bad `/Length` does not stop it), reads object streams, FlateDecode, `/ToUnicode` maps and form XObjects, and joins glyphs that sit side by side. |
 | `evals/source_check.py` | For each cited line, opens each cited page (main drawing and `also`) and looks for the figures and quoted labels in "how measured". |
+| `evals/judge.py` | The judge (P107, ADR 0027 proposed). The word matcher misses most real pairs (hand check: 14 of 30 firm lines covered, 3 found). For each firm line, one `claude -p` call per 120 lines (no tools, no connectors, prompt `prompts/judge.v1.md` on stdin, lines sent as F1.., O1..) says which of our lines is the same piece of work (`same`), a wider item that includes it (`within`), or `none`. Descriptions only, no quantities. Reported beside the word score, never instead: `same` is a strict lower bound, `same or within` a generous upper bound. Run on finished run folders: `python -m evals.judge --golden G --runs DIR.. --out FILE`. About $0.30 a job and contestant. |
 | `evals/run.py` | Finds the jobs, makes the holdout split once, runs each contestant on each job, scores them, writes the report. |
 
 ## Rules
@@ -98,15 +129,47 @@ flowchart TB
   failed draft found nothing: all the firm's lines go into coverage (none found) and missed, and it counts in the
   loop-against-single table. A failed import is left out of the totals (nothing to score against); report.md says
   so.
+- **Left out by the golden list** ([ADR 0020](../../decisions/0020-golden-v2-measured-references-only.md)): jobs
+  in `left_out` of the newest `golden.vN.json` (no measured reference) are not split, run, scored or counted.
+  Their files stay. The report says only how many.
 - **The drafter cannot see the answer key:** the run folder (`--out`, default `~/bt-eval-runs/<time>`) must be
   outside the golden folder and outside the repo, so the drafter, working there, never finds the firm's take-off.
-  The single-pass call runs with `--strict-mcp-config` (no connectors, such as the laptop's Gmail and Drive) and
-  `--disallowedTools WebFetch,WebSearch`. The loop's calls do the same (W2.7d).
+  The single-pass and plain calls run with `--strict-mcp-config` (no connectors, such as the laptop's Gmail and Drive) and
+  `--disallowedTools WebFetch,WebSearch`. The loop (W2.7) does the same for its drafter and reviewer.
 - **Hostile PDFs:** the reader skips objects nested too deep to be real, stops at a page tree that points back at
   itself, and cuts any decoded stream at 50 MB.
 - **Nothing from the firm leaves the laptop:** job folders must be named `F-001`, the golden folder must be outside
   the repo, and the report holds ids and numbers only. Import errors are cut to their kind ("column not found").
   `match.json` per job stays under the run folder on the laptop.
+
+## Scores and the ledger (ADR 0030, P109)
+
+```mermaid
+flowchart LR
+    ideal[("ideal set per job<br/>laptop, NRM 1 recalibrated")] --> j["judge v2<br/>same / covers / none<br/>3 runs"]
+    draft["draft v5 take-off"] --> j
+    j --> row["one row per job per run<br/>ids and numbers only"]
+    row --> ledger[("evals/scores.csv<br/>in git")]
+    ledger --> t["python -m evals.ledger<br/>per job, mean across jobs"]
+```
+
+| Score | Meaning | Role |
+|---|---|---|
+| Coverage | ideal lines we price: same + covers in the same NRM 1 group | headline |
+| Same | ideal lines with a one-to-one line | guard: covers cannot inflate |
+| Qty ok | same pairs within tolerance (5% m, m2; 10% m3, t; exact nr, item) | guard |
+| Unpaired ours | our lines no ideal line points to | guard: no coverage bought with bulk |
+| $ | judge plus draft cost per job | guard |
+
+- Each row records the ideal file hash, judge, tag, draft and review prompt hashes and the commit. A change in any
+  of them is a break in the series.
+- Means are across jobs, not lines. Work set and holdout are never mixed; the holdout is scored at milestones only.
+- A change is kept when mean coverage goes up on the work set and the guards do not get worse.
+- Florin sees the ledger without the laptop: a private claude.ai page (Data artifact "Take-off scores") reads a copy of
+  `scores.csv`. Claude uploads the new copy after every ledger run. It holds the same ids and numbers as git.
+- Ideal sets: the firm's take-off, cleaned by laptop rules (headings, totals, duplicates), then the NRM 1 rule:
+  lines NRM 1 counts inside an element's rate (fixings boxes, mortar ingredients, notes) come out, each logged.
+  Wording, splits and quantities stay as the firm wrote them.
 
 ## Commands
 
@@ -115,11 +178,19 @@ python -m evals.run --golden ~/golden --dry-run      # score the review.v1.json 
                                                      # runs go to ~/bt-eval-runs/<time> unless --out says
 python -m evals.run --golden ~/golden                # loop and single pass on each job, then score both
 python -m evals.run --golden ~/golden --single-pass  # single pass only
+python -m evals.run --golden ~/golden --single-pass --plain   # single and the plain prompt, side by side
+python -m evals.run --golden ~/golden --plain        # loop, single and plain
 python -m evals.run --golden ~/golden --external eddie   # also score F-nnn/external/eddie/
 python -m evals.run --golden ~/golden --holdout      # the holdout set (tester and runner only)
+python -m evals.run --golden ~/golden --single-pass --job F-007   # one job of the set (smoke test)
+python -m evals.judge_nrm --golden IDEAL --runs RUN [RUN ...] --label TEXT   # judge v2, 3 runs, rows to the ledger
+python -m evals.ledger [--label TEXT] [--set work|holdout]     # the score table
 ```
 
 The golden folder: `columns.json` at the top (see `evals/importer.py`), and one folder per job with its PDFs (or a
-`drawings/` folder), `takeoff.csv` or `takeoff.xlsx`, and optionally its own `columns.json`.
+`drawings/` folder), `takeoff.csv` or `takeoff.xlsx`, and optionally its own `columns.json`. A column map can
+read several sheets (`parts`), take a column by letter (`"@D"`, for a column with no header) and read a sheet with
+no header row (`"header_row": 0`). The golden list
+(`golden.vN.json`, from `tools/golden_build.py`) may name jobs to leave out.
 
-Shortcuts: parking lot P53 to P58. Not yet: the judge, McNemar, baselines (ADR 0007 item 13).
+Shortcuts: parking lot P53 to P58; the loop's, P66 to P69. Not yet: the judge, McNemar, baselines (ADR 0007 item 13).

@@ -28,3 +28,20 @@ Goal: check ADR 0004 against their real files and their judgement.
 8. **Spreadsheet.** Can it match your own layout? What columns do you need?
 9. **Register.** What status steps matter to you? Who needs to see it?
 10. **Outer loop.** May we keep your corrections (not your drawings) to improve step 1? On what terms?
+
+## Open questions from the evals (2026-12-04, ADR 0030)
+
+Florin: "We can check with the customer. We just need to have an open set of open questions." Job ids only; the
+estimator sees the lines on the laptop. Answers change an ideal set or a rule as a new, logged version.
+
+| # | Question | Why we ask | Now |
+|---|---|---|---|
+| E1 | Are the quantity tolerances right: 5% for m and m2, 10% for m3 and t, exact for nr and item? | "Quantities right" score (P57) | assumed |
+| E2 | Under NRM 1, are fixings bought by the box, mortar ingredients (sand, cement, plasticiser) and notes inside the element's rate, so not lines of their own? | We removed 23 F-013 and 12 F-011 lines on that basis | removed, logged |
+| E3 | Kept as lines for now: "Fixings, adhesives and sealants" (one item), "Self adhesive fibre tape", "Sundries, decorators caulk". Lines of their own, or inside rates? | Borderline items | kept |
+| E4 | F-007 has 3 lines with quantity 0 (cladding, internal doors, cloakroom basin). Nil items, or not measured yet? | We removed them | removed, logged |
+| E5 | Same item listed twice with the same quantity (F-005: 8, F-009: 3, F-011: 9). Two places, or a slip? | Kept as written | kept |
+| E6 | Is one line per build-up (for example "roof covering: tiles on battens and membrane") enough to price from, or must layers be separate lines? | The judge counts a build-up line as covering its layers | covers counts |
+| E7 | Which items cost the most on a typical job? | To weight coverage by money (P53) | not weighted |
+| E8 | NRM 1 is the procedure (Florin). Does the firm measure detailed take-offs to NRM 1, or to NRM 2 for bills of quantities? | ADR 0021 consequence, P70 | NRM 1 |
+| E9 | The house step lists questions for the designer (missing dimensions, unclear build-ups): about 50 per job. Useful as an RFI list after the draft? | Gaps go to the human after the draft | not shown |

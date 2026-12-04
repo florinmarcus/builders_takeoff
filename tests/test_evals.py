@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import sys
 import zipfile
 import zlib
 from pathlib import Path
@@ -125,7 +126,7 @@ def test_a_public_council_drawing_has_text():
 
 def test_evals_use_the_standard_library_only():
     allowed = {"__future__", "argparse", "csv", "datetime", "hashlib", "io", "json", "random", "re", "shutil",
-               "subprocess", "sys", "zipfile", "zlib", "pathlib", "xml", "takeoff", "evals", "typing"}
+               "subprocess", "sys", "time", "zipfile", "zlib", "pathlib", "xml", "takeoff", "evals", "typing"}
     for f in (ROOT / "evals").glob("*.py"):
         for m in re.finditer(r"^(?:from|import)\s+([\w.]+)", f.read_text(), re.M):
             top = m.group(1).split(".")[0]
@@ -217,6 +218,38 @@ def test_import_csv(tmp_path):
 
 def test_import_xlsx_named_sheet(tmp_path):
     _check_import(importer.import_takeoff(write_xlsx(tmp_path / "t.xlsx"), MAP | {"sheet": "Take-off"}))
+
+
+def test_import_columns_by_letter_and_no_header_row(tmp_path):
+    letters = MAP | {"columns": {"section": "@A", "description": "@B", "quantity": "@C", "unit": "@D"}}
+    _check_import(importer.import_takeoff(write_csv(tmp_path / "t.csv"), letters))     # header ignored
+    no_header = letters | {"header_row": 0}
+    res = importer.import_takeoff(write_csv(tmp_path / "n.csv", ROWS[1:]), no_header)
+    assert [ln["ref"] for ln in res["lines"]] == ["R1", "R2", "R3", "R4", "R6", "R7"]   # rows counted from 1
+    assert res["lines"][0]["description"] == "Facing brick cavity wall"
+    blank = [["", "", "Qty", "Unit"]] + [[r[0], r[1], r[2], r[3]] for r in ROWS[1:]]   # description has no header
+    mixed = MAP | {"columns": {"description": "@B", "quantity": "Qty", "unit": "Unit"}}
+    assert len(importer.import_takeoff(write_csv(tmp_path / "b.csv", blank), mixed)["lines"]) == 6
+    with pytest.raises(importer.TakeoffImportError, match="by letter"):
+        importer.import_takeoff(write_csv(tmp_path / "x.csv"), MAP | {"header_row": 0})
+    indented = [["Groundworks", "", "", ""], ["", "Excavate trench", "7.2", "m3"], ["Brick cavity wall", "", "25", "m2"]]
+    two = {"header_row": 0, "columns": {"description": ["@B", "@A"], "quantity": "@C", "unit": "@D"}}
+    res = importer.import_takeoff(write_csv(tmp_path / "i.csv", indented), two)
+    assert [ln["description"] for ln in res["lines"]] == ["Excavate trench", "Brick cavity wall"]
+
+
+def test_import_parts_over_several_sheets(tmp_path):
+    path = write_xlsx(tmp_path / "t.xlsx")
+    m = MAP | {"parts": [{"sheet": "Take-off"},
+                         {"sheet": "Notes", "header_row": 0,
+                          "columns": {"description": "@A", "quantity": "@B", "unit": "@C"}}]}
+    res = importer.import_takeoff(path, m)
+    assert [ln["ref"] for ln in res["lines"]] == ["P1.R2", "P1.R3", "P1.R4", "P1.R5", "P1.R7", "P1.R8"]
+    assert res["skipped"] == 2 and any(p.startswith("P1.row 8") for p in res["problems"])
+    with pytest.raises(importer.TakeoffImportError, match="sheet 'Notes'.*needs a column for unit"):
+        (tmp_path / "m.json").write_text(json.dumps({"parts": [{"sheet": "Notes", "columns": {
+            "description": "@A", "quantity": "@B"}}]}))
+        importer.load_map(tmp_path / "m.json")
 
 
 def test_import_explains_problems(tmp_path):
@@ -474,6 +507,10 @@ def test_loop_against_single_shows_the_difference(tmp_path):
     assert p["coverage"]["a"]["value"] > p["coverage"]["b"]["value"]
     only = run.run(g, tmp_path / "out2", dry_run=True, single_pass=True)
     assert only["run"]["contestants"] == ["single"] and "loop_vs_single" not in only
+    lo = run.run(g, tmp_path / "out3", dry_run=True, loop_only=True)
+    assert lo["run"]["contestants"] == ["loop"] and "loop_vs_single" not in lo
+    with pytest.raises(run.RunError):
+        run.run(g, tmp_path / "out4", dry_run=True, single_pass=True, loop_only=True)
 
 
 def test_external_contestant_review_file_and_spreadsheet(tmp_path):
@@ -581,6 +618,39 @@ def test_golden_folder_rules(tmp_path):
     assert run.main(["--golden", str(tmp_path / "nowhere")]) == 1
 
 
+def test_left_out_job_is_not_split_run_scored_or_counted(tmp_path):
+    g = golden_folder(tmp_path, 5, no_review=None)
+    shutil.rmtree(g / "F-003" / "drawings")
+    (g / "F-003" / "takeoff.csv").unlink()                  # like a PDF quote: no take-off the importer can read
+    (g / "F-003" / "answer").mkdir()
+    (g / "golden.v1.json").write_text(json.dumps({"version": "golden.v1", "cases": []}))
+    (g / "golden.v2.json").write_text(json.dumps({"version": "golden.v2", "cases": [],
+                                                  "left_out": [{"id": "F-003", "why": "no measured reference"}]}))
+    assert run.left_out(g) == ["F-003"]
+    rep = run.run(g, tmp_path / "out", dry_run=True)
+    sp = json.loads((g / "holdout.json").read_text())
+    assert "F-003" not in sp["holdout"] + sp["work"] and len(sp["holdout"] + sp["work"]) == 4
+    assert "F-003" not in rep["jobs"] and rep["run"]["jobs_left_out"] == 1
+    assert rep["total"]["single"]["jobs_failed"] == 0                         # not a failed job either
+    md = (tmp_path / "out" / "report.md").read_text()
+    assert "F-003" not in md and "Left out by the golden list" in md
+    assert (g / "F-003" / "answer").is_dir()                                  # its files stay
+
+
+def test_left_out_from_an_older_golden_list_or_a_bad_one(tmp_path):
+    g = golden_folder(tmp_path, 1, no_review=None)
+    assert run.left_out(g) == []                                              # no golden list: none left out
+    (g / "golden.v1.json").write_text(json.dumps({"left_out": [{"id": "F-001", "why": "x"}]}))
+    (g / "golden.v2.json").write_text(json.dumps({"cases": []}))
+    assert run.left_out(g) == []                                              # only the newest list counts
+    (g / "golden.v10.json").write_text(json.dumps({"left_out": [{"id": "77 Some Road"}]}))
+    with pytest.raises(run.RunError, match="look like F-001"):
+        run.left_out(g)
+    (g / "golden.v10.json").write_text(json.dumps({"left_out": ["F-001"]}))
+    with pytest.raises(run.RunError, match="must be a list"):
+        run.left_out(g)
+
+
 def test_import_failure_is_counted_without_firm_text(tmp_path):
     g = golden_folder(tmp_path, 1, no_review=None, xlsx_job=None)
     (g / "columns.json").write_text(json.dumps({"columns": MAP["columns"] | {"quantity": "Secret Qty Column"}}))
@@ -684,3 +754,114 @@ def test_pdf_zip_bomb_is_cut(tmp_path):
     pdf = Pdf.open(f)
     assert len(pdf.stream(4)) == pdftext.MAX_STREAM
     assert pdf.page_text(1).strip() == ""
+
+
+def test_job_option_runs_only_those_jobs_of_the_set(tmp_path):
+    g = golden_folder(tmp_path, 8, no_review=None)
+    sp = run.split(g, run.find_jobs(g))
+    one = sp["work"][0]
+    rep = run.run(g, tmp_path / "out", dry_run=True, only=[one])
+    assert list(rep["jobs"]) == [one] and rep["run"]["only"] == [one]
+    assert f"(only {one})" in (tmp_path / "out" / "report.md").read_text()
+    with pytest.raises(run.RunError, match="must be in the work set"):
+        run.run(g, tmp_path / "out2", dry_run=True, only=[sp["holdout"][0]])
+
+
+# ---------------------------------------------------------------- the plain prompt (Claude as the customer uses it)
+
+FAKE_CLAUDE = """import json, os, sys
+from pathlib import Path
+mode = {mode!r}
+Path({rec!r}).write_text(json.dumps({{"argv": sys.argv[1:], "files": sorted(os.listdir("."))}}))
+if mode == "fail":
+    print("not json"); sys.exit(1)
+rows = [["Section", "Description", "Quantity", "Unit"],
+        ["Walls", "Facing brick cavity wall", "25", "m2"],
+        ["Roof", "EPDM flat roof covering", "14.4", "m2"],
+        ["Doors", "Bifold patio doors", "1", "nr"],
+        ["Misc", "Skip hire", "2", "loads"]]
+if mode == "badcols":
+    rows[0] = ["Trade", "Item", "Qty", "Unit"]
+Path("takeoff.csv").write_text("\\n".join(",".join(r) for r in rows) + "\\n")
+print(json.dumps({{"type": "result", "total_cost_usd": 0.25, "num_turns": 7, "result": "words from the model"}}))
+"""
+
+
+def _fake_claude(tmp_path: Path, mode: str = "ok") -> tuple[list[str], Path]:
+    script, rec = tmp_path / f"fake_claude_{mode}.py", tmp_path / f"claude_call_{mode}.json"
+    script.write_text(FAKE_CLAUDE.format(mode=mode, rec=str(rec)))
+    return [sys.executable, str(script)], rec
+
+
+def test_plain_command_is_the_plain_prompt_only():
+    cmd = run.plain_command(1.5)
+    assert cmd[:2] == ["claude", "-p"] and "--plugin-dir" not in cmd
+    assert cmd[cmd.index("--allowedTools") + 1] == "Read,Write,Glob,Bash(python:*),Bash(pdftotext:*)"
+    assert cmd[cmd.index("--disallowedTools") + 1] == "WebFetch,WebSearch"
+    assert "--strict-mcp-config" in cmd and "--mcp-config" not in cmd and "--no-session-persistence" in cmd
+    assert cmd[cmd.index("--output-format") + 1] == "json" and cmd[cmd.index("--max-budget-usd") + 1] == "1.50"
+    prompt = cmd[-1]
+    assert prompt == " ".join((ROOT / "evals" / "prompts" / "plain.v1.md").read_text().split())
+    assert "takeoff.csv" in prompt and "section, description, quantity, unit" in prompt
+    assert not re.search(r"skill|NRM|review\.v1|method", prompt, re.I)        # nothing cleverer than a builder
+
+
+def test_plain_and_single_run_together_with_a_fake_claude(tmp_path):
+    g = golden_folder(tmp_path, 1, no_review=None)
+    claude, rec = _fake_claude(tmp_path)
+    rep = run.run(g, tmp_path / "out", single_pass=True, plain=True, loop_cmd=_fake_loop(tmp_path), claude=claude)
+    assert rep["run"]["contestants"] == ["single", "plain"]
+    assert rep["run"]["plain_prompt"]["file"] == "plain.v1.md" and len(rep["run"]["plain_prompt"]["sha256"]) == 64
+    plain = rep["jobs"]["F-001"]["plain"]
+    assert plain["status"] == "scored" and plain["lines_only"] and "schema_valid" not in plain
+    assert plain["coverage"] == {"value": 0.5, "k": 3, "n": 6} and plain["unit_not_mapped"] == 1
+    assert plain["quantity_within_tolerance"]["n"] == 3
+    assert plain["plain"]["cost_usd"] == 0.25 and plain["plain"]["turns"] == 7 and plain["plain"]["seconds"] >= 0
+    call = json.loads(rec.read_text())
+    assert "--plugin-dir" not in call["argv"] and "--strict-mcp-config" in call["argv"]
+    assert call["files"] and all(f.endswith(".pdf") for f in call["files"])  # the drawings only, no answer key
+    assert "words from the model" not in json.dumps(rep)                     # only numbers from its output
+    p = rep["plain_vs_single"]
+    assert p["jobs"] == 1 and p["coverage"]["worse"] == 1                     # single found 4 of 6, plain 3
+    assert p["source_confirmed"] == {"better": 0, "worse": 0, "same": 0, "a": score.share(0, 0),
+                                     "b": score.share(0, 0)}                  # plain has none: not compared
+    assert "loop_vs_single" not in rep and "plain_vs_loop" not in rep
+    assert rep["total"]["plain"]["cost_usd"] == 0.25 and rep["total"]["plain"]["seconds"] is not None
+    assert rep["total"]["single"]["cost_usd"] == 0.5
+    md = (tmp_path / "out" / "report.md").read_text()
+    assert "## plain" in md and "Plain prompt against single pass (1 jobs" in md and "$0.25" in md
+    assert "| Plain better | Plain worse |" in md
+
+
+def test_failed_plain_run_counts_as_nothing_found(tmp_path):
+    g = golden_folder(tmp_path, 1, no_review=None)
+    claude, _ = _fake_claude(tmp_path, "fail")
+    rep = run.run(g, tmp_path / "out", plain=True, loop_cmd=_fake_loop(tmp_path), claude=claude)
+    assert rep["run"]["contestants"] == ["loop", "single", "plain"]
+    plain = rep["jobs"]["F-001"]["plain"]
+    assert plain["status"] == "failed" and plain["stage"] == "draft" and plain["firm_lines"] == 6
+    assert plain["why"] == "no takeoff.csv (claude exit 1)" and plain["plain"]["cost_usd"] == 0.0
+    t = rep["total"]["plain"]
+    assert t["jobs_failed_draft"] == 1 and t["coverage"] == {"value": 0.0, "k": 0, "n": 6}
+    assert rep["plain_vs_loop"]["jobs"] == 1 and rep["plain_vs_loop"]["coverage"]["worse"] == 1
+    assert rep["plain_vs_single"]["jobs"] == 1 and rep["loop_vs_single"]["jobs"] == 1
+    claude, _ = _fake_claude(tmp_path, "badcols")                             # its own columns: still counted
+    bad = run.run(g, tmp_path / "out2", single_pass=True, plain=True, loop_cmd=_fake_loop(tmp_path), claude=claude)
+    j = bad["jobs"]["F-001"]["plain"]
+    assert j["status"] == "failed" and j["stage"] == "draft" and j["firm_lines"] == 6
+    assert j["why"] == "takeoff.csv: column not found" and bad["total"]["plain"]["coverage"]["n"] == 6
+
+
+def test_plain_dry_run_and_name_rules(tmp_path, monkeypatch):
+    g = golden_folder(tmp_path, 2, no_review=None, xlsx_job=None)
+    (g / "F-001" / "plain").mkdir()
+    write_csv(g / "F-001" / "plain" / "takeoff.csv", [["section", "description", "quantity", "unit"],
+                                                      ["", "Facing brick cavity wall", "25.5", "m2"]])
+    rep = run.run(g, tmp_path / "out", dry_run=True, plain=True, single_pass=True)
+    assert rep["jobs"]["F-001"]["plain"]["coverage"]["k"] == 1
+    assert rep["jobs"]["F-002"]["plain"]["why"] == "dry run: no plain/takeoff.csv in the job folder"
+    with pytest.raises(run.RunError, match="not loop, single or plain"):
+        run.run(g, tmp_path / "out2", dry_run=True, externals=["plain"])
+    monkeypatch.setattr(run.shutil, "which", lambda name: None)
+    none = run.run(g, tmp_path / "out3", plain=True, single_pass=True, loop_cmd=_fake_loop(tmp_path))
+    assert none["jobs"]["F-001"]["plain"]["why"] == "claude CLI not found"

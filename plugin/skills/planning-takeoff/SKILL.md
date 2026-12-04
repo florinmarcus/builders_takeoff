@@ -7,7 +7,7 @@ description: Start or open a draft quantity take-off for a council planning job 
 
 The jobs card (planning connector) sends: **Start a draft take-off for <council> <reference>**. You open the
 take-off if one exists, or make one from the job's drawings and save it in the builder's Google Drive.
-Design: `architecture/design/planning-takeoff.md` in the builders-takeoff repo. ADR 0019.
+Design: `architecture/design/planning-takeoff.md` in the builders-takeoff repo. ADR 0031.
 
 ## Rules
 
@@ -22,7 +22,7 @@ Design: `architecture/design/planning-takeoff.md` in the builders-takeoff repo. 
 ## Steps
 
 1. **Job.** Take the council and the reference from the message, exactly. If either is missing, ask.
-   Folder name: `python job_files.py folder "<council>" "<reference>"` (from this skill's folder).
+   Folder name: `python3 job_files.py folder "<council>" "<reference>"` (from this skill's folder).
 2. **Look in Drive first** (Google Drive connector, `search_files`): the folder titled `Take-offs`
    (`mimeType = 'application/vnd.google-apps.folder'`), then in it (`parentId`) the job folder by its exact name.
    - **Found**: list its files. Say where it is (folder name and link), which versions are there and when they
@@ -39,23 +39,27 @@ Design: `architecture/design/planning-takeoff.md` in the builders-takeoff repo. 
    - `picture_note`, or a title block blanked out: the scale or number may be hidden. That is a question.
    - "No kept text yet": call `council_planning_read_now` for the job, tell the builder the drawings are being
      read and to tap again later (or send the drawings as files). Stop.
-4. **List the drawings** in the header: ids `D1`, `D2` ...; number, title, revision and scale as printed (`-`
-   if none); pages seen. For `file` and `sha256`:
-   `python job_files.py source "<council>" "<reference>" "<document name>"`.
-5. **Measure** exactly as the `draft-takeoff` skill says, its steps 2 to 8: scale check, the openings table, the
-   15 sections, lines with basis, questions, confidence, then `review.v1.json`. Two points for connector pages:
+4. **List the drawings** (and any specification document, ids `S1` ...) in the header: ids `D1`, `D2` ...;
+   number, title, revision and scale as printed (`-` if none); pages seen. For `file` and `sha256`:
+   `python3 job_files.py source "<council>" "<reference>" "<document name>"`.
+5. **Measure** exactly as the `draft-takeoff` skill says, its steps 3 to 10: specifications first, scale check,
+   the openings table, the 15 sections with the NRM 1 rule cards and checklist in its `method/` and `detail/`
+   folders, lines with basis, questions, confidence, then `review.v1.json`. Two points for connector pages:
    - A page picture has no true size. Never `scaled` from it. Use written figures (`dimensioned`) and counts
      (`counted`). Scale check: `do_not_scale` or `no_scale` as printed; else `not_checked`, with `how` saying
      the page came through the planning connector with no true size.
    - `page` is the page number within that document. Job id: `<council> <reference>`; `planning_reference`:
      the reference; title: a short description of the work, no address.
-6. **Check and views.** Work folder: `takeoffs/<folder name>/`. Run `python run_check.py WORK_FOLDER` and fix
-   every problem until it prints `ok`; never change the check. Then `python run_check.py WORK_FOLDER --views`.
+6. **Check, review, views.** Work folder: `takeoffs/<folder name>/`. Run `python3 run_check.py WORK_FOLDER` and
+   fix every problem until it prints `ok`; never change the check. If the `takeoff-reviewer` agent is there
+   (Claude Code plugin), do draft-takeoff's step 12 (`review-loop.md`); if not, say the independent review was
+   not run. Then `python3 run_check.py WORK_FOLDER --views` (`review.xlsx`, `review.md`, `review.csv`).
 7. **Save to Drive** with `create_file`. Make `Take-offs` (folder, in My Drive) if missing, then the job folder
-   in it. Upload, with `textContent`:
-   - `review.csv` as the spreadsheet: title `Take-off <folder name> v1`, `contentMimeType` `text/csv` (Drive
-     makes it a Google Sheet);
-   - `review.v1.json` (`application/json`) and `review.md` (`text/markdown`), both with
+   in it. Upload:
+   - the spreadsheet, title `Take-off <folder name> v1`: `review.xlsx` as a file reference in `base64Content`
+     (`contentMimeType` the xlsx type); if that fails, `review.csv` as `textContent` with `text/csv`. Drive
+     makes either a Google Sheet;
+   - `review.v1.json` (`application/json`) and `review.md` (`text/markdown`) as `textContent`, both with
      `disableConversionToGoogleType` true.
 8. **Save the link back** so the jobs card shows "Open take-off": if the planning connector has
    `council_planning_save_takeoff`, call it with council, reference and the job folder's Drive link. If it does
@@ -67,12 +71,12 @@ Design: `architecture/design/planning-takeoff.md` in the builders-takeoff repo. 
 
 1. Rates come from the builder: said in the chat, or a rates sheet in their Drive (`search_files` for a title
    with "rates"; ask which one if there are several; read it with `read_file_content`).
-2. No rates: say so plainly. Run `python job_files.py needed WORK_FOLDER` and tell them what rates are needed,
+2. No rates: say so plainly. Run `python3 job_files.py needed WORK_FOLDER` and tell them what rates are needed,
    grouped by section, with units. Stop.
 3. Match a rate to a line only when the unit is the same and the item clearly is the same. Not sure: ask.
    Write `rates.json` (format in `job_files.py`), with `source` and, for each rate, the row or message it came
    from.
-4. `python job_files.py costs WORK_FOLDER rates.json` writes `rough-costs.csv`; fix what it lists. Upload it to
+4. `python3 job_files.py costs WORK_FOLDER rates.json` writes `rough-costs.csv`; fix what it lists. Upload it to
    the job folder as a Sheet titled `Rough costs DRAFT <folder name> v<N>`.
 5. Say the total as a draft guess, how many lines had no rate (so the total is incomplete), and that lines
    marked "quantity is a guess" make it rougher. Never send it to anyone.

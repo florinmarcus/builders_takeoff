@@ -1,0 +1,12 @@
+section,description,quantity,unit
+Groundworks,Excavate foundations,7,m3
+Groundworks,Concrete foundations,1.6,m3
+Substructure,Ground floor slab,11,m2
+Walls,Cavity wall,26,m2
+Roof,Flat roof,14,m2
+Roof,Rooflight,1,nr
+Windows & Doors,Bifold doors,1,nr
+Windows & Doors,Window,1,nr
+Finishes,Plastering,19,m2
+Electrical,Electrics allowance,1,item
+Skip hire,Skips,3,nr

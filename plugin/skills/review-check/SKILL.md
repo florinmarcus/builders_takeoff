@@ -13,13 +13,13 @@ drawings and makes no take-off.
 1. Run the check on the bundled example, from this skill's folder:
 
    ```
-   python run_check.py
+   python3 run_check.py
    ```
 
 2. Show the user the output exactly as printed. The first line names the Python version. The last line is `ok`,
    or the problems are listed one per line.
 3. If the user asks to try a broken file: copy the `example` folder somewhere you can write, change one value in
-   the copy (for example line 5.1's `unit` to `"sq m"` in `rear-extension.v1.json`), then run `python run_check.py <that folder>` and show
+   the copy (for example line 5.1's `unit` to `"sq m"` in `rear-extension.v1.json`), then run `python3 run_check.py <that folder>` and show
    the problems.
 4. If Python is missing or the script fails to start, say so plainly and show the error. Do not install anything.
    Do not fix the code.

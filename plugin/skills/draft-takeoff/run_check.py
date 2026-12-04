@@ -2,7 +2,8 @@
 
   python run_check.py            # the bundled example (a made-up rear extension)
   python run_check.py FOLDER     # a folder of review.v1.json, review.v2.json, ... (or NAME.v1.json, NAME.v2.json)
-  python run_check.py FOLDER --views   # check, then write review.md and review.csv of the latest version into FOLDER
+  python run_check.py FOLDER --views   # check, then write review.xlsx, review.md and review.csv
+                                       # of the latest version into FOLDER
   python run_check.py --sync     # (in the repo only) refresh the bundled copies in every skill that carries one
 
 Prints 'ok', or one problem per line. Exit code 0 for ok, 1 for problems.
@@ -76,7 +77,7 @@ def main(argv: list[str]) -> int:
         print(__doc__, file=sys.stderr)
         return 1
     from takeoff.files import check_folder, latest
-    from takeoff.views import to_csv, to_markdown
+    from takeoff.views import to_csv, to_markdown, to_xlsx
 
     folder = Path(args[0]) if args else HERE / "example"
     print(f"review-check: Python {platform.python_version()}, standard library only, folder {folder.name}")
@@ -91,7 +92,8 @@ def main(argv: list[str]) -> int:
     if doc is not None:
         (folder / "review.md").write_text(to_markdown(doc), encoding="utf-8")
         (folder / "review.csv").write_text(to_csv(doc), encoding="utf-8")
-        print(f"wrote review.md and review.csv (version {doc['version']})")
+        (folder / "review.xlsx").write_bytes(to_xlsx(doc))
+        print(f"wrote review.xlsx, review.md and review.csv (version {doc['version']})")
     return 1 if problems else 0
 
 

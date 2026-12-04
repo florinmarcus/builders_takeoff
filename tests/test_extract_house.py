@@ -1,0 +1,135 @@
+"""ADR 0028 steps 5 and 7, and the spec digest: the plain-code parts (no model)."""
+from extract import draft as D
+from extract import house as H
+from extract import specs as S
+from extract.llm import first_json
+
+
+def test_first_json_skips_prose_and_broken_braces():
+    assert first_json('Here {not json} then ```json\n{"a": 1}\n```') == {"a": 1}
+    assert first_json("nothing") is None
+
+
+def test_spec_batches_and_page_check():
+    pages = [("P001", "a" * 10), ("P002", "b" * 10), ("P003", "c" * 10)]
+    assert [[r for r, _ in b] for b in S.batches(pages, 25)] == [["P001", "P002"], ["P003"]]
+    got = S.check([{"page": "P001", "item": "x", "kind": "odd"}, {"page": "P009", "item": "y"}], {"P001"})
+    assert got == [{"page": "P001", "item": "x", "kind": "work"}]
+
+
+def test_evaluate_is_arithmetic_only():
+    assert H.evaluate("2*(12149+9850)/1000") == 43.998
+    assert H.evaluate("__import__('os')") is None and H.evaluate("1/0") is None
+
+
+def test_house_check_computes_and_finds_ungrounded_and_bad_refs():
+    sheets = {"P1": {"dimensions": [{"id": "d1", "mm": 12149}, {"id": "d2", "mm": 9850}]}}
+    house = {"quantities": [
+        {"id": "girth", "expr": "2*(12149+9850)/1000", "refs": ["P1:d1", "P1:d2"]},
+        {"id": "bad", "expr": "4567*2", "refs": ["P1:d7", "P9:d1"]}],
+        "assumptions": []}
+    r = H.check(house, sheets)
+    assert house["quantities"][0]["value"] == 43.998
+    assert "bad:4567" in r["ungrounded"] and "girth:12149" not in " ".join(r["ungrounded"] + r["uncited"])
+    assert any("P9" in p for p in r["problems"]) and any("no dimension d7" in p for p in r["problems"])
+
+
+def test_draft_quantity_from_house_ids():
+    vals = {"a": 10.0, "b": 2.5}
+    assert D.compute("q:a + q:b*2", vals) == 15.0
+    assert D.compute("q:a + q:zz", vals) is None and D.compute(None, vals) is None and D.compute(4, vals) == 4.0
+
+
+def test_merge_joins_parts_and_renames_clashing_ids():
+    h = H.merge({"env": {"storeys": [{"id": "GF"}], "quantities": [{"id": "area"}]},
+                 "int": {"storeys": [{"id": "GF"}], "quantities": [{"id": "area"}, {"id": "skirting"}]}})
+    assert [s["id"] for s in h["storeys"]] == ["GF"]
+    assert [q["id"] for q in h["quantities"]] == ["area", "int_area", "skirting"]
+
+
+def test_judged_quantities_compare_same_pairs_only():
+    from evals.judged_qty import compare
+    firm = [{"ref": "R1", "quantity": 100.0, "unit": "m2"}, {"ref": "R2", "quantity": 10.0, "unit": "nr"},
+            {"ref": "R3", "quantity": 5.0, "unit": "m"}]
+    ours = [{"ref": "L1", "quantity": 108.0, "unit": "m2"}, {"ref": "L2", "quantity": 10.0, "unit": "m"}]
+    v = {"R1": {"kind": "same", "ours": "L1"}, "R2": {"kind": "same", "ours": "L2"}, "R3": {"kind": "within"}}
+    r = compare(firm, ours, v)
+    assert r == {"same": 2, "comparable": 1, "within_5": 0, "within_10": 1, "within_25": 1}
+
+
+def test_spec_items_can_ground_a_quantity():
+    sheets = {"P1": {"dimensions": [{"id": "d1", "mm": 30000}]}}
+    house = {"quantities": [{"id": "trench", "expr": "30000/1000*0.7*1.5", "refs": ["P1:d1", "S004"]},
+                            {"id": "deep", "expr": "30000/1000*1500/1000", "refs": ["P1:d1", "S004"]}]}
+    r = H.check(house, sheets, {"S004": {"id": "S004", "spec": "trench fill 1500 deep"}})
+    assert r["ungrounded"] == [] and r["problems"] == []
+
+
+def test_symbol_totals_are_the_room_sums():
+    from extract.symbols import sums
+    assert sums({"rooms": [{"counts": {"socket": 2, "light": 3}}, {"counts": {"socket": 4}}]}) == {"socket": 6, "light": 3}
+
+
+def test_build_sends_sheets_specs_and_symbols_and_keeps_parts(tmp_path):
+    import json
+    out = tmp_path / "out"
+    (out / "transcripts").mkdir(parents=True)
+    (out / "symbols").mkdir()
+    (out / "transcripts" / "P1.md").write_text("---\n---\n```json\n" + json.dumps(
+        {"dimensions": [{"id": "d1", "mm": 5000}]}) + "\n```\n", encoding="utf-8")
+    (out / "specs.json").write_text(json.dumps({"items": [{"id": "S001", "item": "trench", "spec": "1500 deep"}]}))
+    (out / "symbols" / "P1.json").write_text(json.dumps({"totals": {"downlight": 12}}))
+    seen = []
+
+    def call(prompt):
+        seen.append(prompt)
+        return json.dumps({"quantities": [{"id": f"q{len(seen)}", "expr": "5000/1000*1500/1000",
+                                           "refs": ["P1:d1", "S001"]}]}), 0.1, 1.0
+    h = H.build(out, call, jobs=1)
+    assert len(seen) == 3 and "SPECS:" in seen[0] and "SYM-P1" in seen[0]
+    assert h["_meta"]["ungrounded"] == [] and (out / "house.parts.json").exists()
+    assert {q["value"] for q in h["quantities"]} == {7.5}
+
+
+def test_draft_gaps_and_review_add_only_missing_lines(tmp_path):
+    import json
+    from extract import draft
+    h = {"quantities": [{"id": "a", "what": "wall", "unit": "m2", "value": 10.0},
+                        {"id": "b", "what": "bath", "unit": "nr", "value": 1.0}], "elements": []}
+    (tmp_path / "house.json").write_text(json.dumps(h))
+    (tmp_path / "specs.json").write_text(json.dumps({"items": [
+        {"id": "S001", "item": "wall", "kind": "work"}, {"id": "S002", "item": "skip", "kind": "work"},
+        {"id": "S003", "item": "by them", "kind": "by_others"}]}))
+    d = {"lines": [{"description": "wall", "qty": "q:a", "refs": ["S001"], "quantity": 10.0}]}
+    g = draft.gaps(d, h, json.loads((tmp_path / "specs.json").read_text())["items"])
+    assert [q["id"] for q in g["quantities"]] == ["b"] and [s["id"] for s in g["specs"]] == ["S002"]
+    seen = {}
+
+    def call(prompt):
+        seen["p"] = prompt
+        return json.dumps({"lines": [{"description": "bath", "unit": "nr", "qty": "q:b * 2"}]}), 0.5, 1
+    r = draft.review(tmp_path, d, call)
+    assert "UNUSED QUANTITIES" in seen["p"] and r["review_added"] == 1
+    assert [ln["quantity"] for ln in r["lines"]] == [10.0, 2.0] and r["lines"][1]["review"] is True
+
+
+def test_latest_revision_only():
+    from extract.house import latest, rev_key
+    assert rev_key("D") > rev_key("C") > rev_key("3") > rev_key(None) and rev_key("AA") > rev_key("Z")
+    assert rev_key("P2") > rev_key("P1") and rev_key("Rev B") == rev_key("B")
+    fs = {"P1": {"drawing_number": "18 SRD 09", "revision": "A"}, "P2": {"drawing_number": "18 SRD 09", "revision": "A"},
+          "P6": {"drawing_number": "18  srd 09", "revision": "D"}, "P7": {"drawing_number": None},
+          "P8": {"drawing_number": "SP1", "revision": "F"}, "P9": {"drawing_number": "SP1", "revision": "A"}}
+    kept, dropped = latest(fs)
+    assert sorted(kept) == ["P6", "P7", "P8"] and dropped == {"P1": "P6", "P2": "P6", "P9": "P8"}
+
+
+def test_route_page_choices_are_rules():
+    from extract import route
+    e = [{"ref": "P1", "drawing": True, "takeoff": "yes", "title": "Ground floor electrical layout"},
+         {"ref": "P2", "drawing": True, "takeoff": "maybe", "title": "Sections"},
+         {"ref": "P3", "drawing": True, "takeoff": "no", "title": "Lighting chart"},
+         {"ref": "P4", "drawing": False, "takeoff": "yes", "title": "Specification"},
+         {"ref": "P5", "drawing": True, "takeoff": "yes", "title": "Plan", "shows": "small power and sockets"}]
+    assert route.transcribe_refs(e) == ["P1", "P2", "P5"]
+    assert route.symbol_refs(e) == ["P1", "P5"]

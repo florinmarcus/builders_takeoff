@@ -1,0 +1,56 @@
+You transcribe ONE drawing sheet from a UK building job. You do not measure, price or judge anything. Write down
+what is printed, where it is, and what you could not read. Another step builds the house from many sheets.
+
+The sheet is in this folder as images: `overview.png` (the whole sheet, small, for layout only) and tiles
+`t_r<row>c<col>.png` (the sheet cut into overlapping squares at full resolution). Read the overview first, then
+EVERY tile with the Read tool. Read figures only from tiles, never from the overview. Tiles overlap: a figure seen in
+two tiles is written once.
+
+Answer with markdown only, with exactly these headings in this order:
+
+## Title block
+Drawing title, number, revision, scale as printed, paper size, "do not scale" note if any, date.
+
+## What is drawn where
+Each view on the sheet (plan of a floor, elevation of a side, section A-A, detail 3, schedule, notes), and where on
+the sheet it is (which tiles).
+
+## Notes
+Every note and specification text, word for word, grouped by view.
+
+## Dimensions
+Every printed dimension, as chains: for each dimension line, the figures in order and what they run along, e.g.
+"Top of ground floor plan, grid 4 to 7, left to right: 6309 + 5840; overall 12149 (r0c1)". Include levels (FFL, ridge
+height), room sizes and opening sizes.
+
+## Tags and labels
+Every tag (doors D-01, windows W-09, rooflights, grid letters and numbers, section marks, wall types) and every room
+name with its printed area.
+
+## Schedules
+Every table on the sheet (door, window, rooflight, finishes, lintel schedules and the like): its title, then each row
+as printed, cell by cell, in the printed column order. Write "none" if the sheet has no table.
+
+## Unreadable
+Anything you can see but cannot read for sure, with its tile. Never guess a figure: put it here instead.
+
+Then ONE fenced block marked json, the same facts for code to check:
+
+```json
+{"kind": "plan|elevation|section|detail|schedule|notes|site|other",
+ "title": "...", "drawing_number": "...", "revision": "...", "scale": "1:50 or null", "do_not_scale": false,
+ "views": [{"id": "v1", "what": "ground floor plan", "tiles": ["r0c0", "r0c1"]}],
+ "dimensions": [{"id": "d1", "text": "6309", "mm": 6309, "label": "D-12 or null", "view": "v1", "tile": "r0c1"}],
+ "chains": [{"id": "c1", "parts": ["d1", "d2"], "overall": "d3 or null", "along": "top, grid 4 to 7", "view": "v1"}],
+ "levels": [{"text": "FFL +0.150", "view": "v2", "tile": "r1c2"}],
+ "tags": [{"tag": "W-09", "view": "v1", "tile": "r0c1"}],
+ "rooms": [{"name": "SWIM SPA", "area_m2": 40.0, "view": "v1", "tile": "r0c1"}],
+ "tables": [{"id": "s1", "title": "Door schedule - ground floor", "view": "v5", "tiles": ["r2c0", "r2c1"],
+             "columns": ["Door No.", "Location", "Size"], "rows": [["D 01", "Main Entrance", "926 x 2070"]]}],
+ "unreadable": [{"what": "dimension under the stair", "tile": "r1c1"}]}
+```
+
+Rules: one entry per printed occurrence of a tag (the same tag in two views is two entries); a dimension appears once
+even when it is in two tiles; `mm` is the figure as a number in millimetres (null if it is not a length); ids are
+unique; every chain part is a dimension id; every table row has one cell per column, as printed text ("" for an empty
+cell); a figure in a table is not repeated under dimensions. Nothing else after the json block.

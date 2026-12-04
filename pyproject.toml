@@ -12,6 +12,9 @@ dependencies = []          # standard library only (ADR 0006)
 [dependency-groups]
 dev = ["pytest>=8", "pyyaml>=6", "jsonschema>=4"]   # dev only (uv sync installs it): workflow tests parse YAML, schema tests cross-check; runtime stays standard library
 
+[project.optional-dependencies]
+extract = ["pymupdf>=1.24"]   # ADR 0028, 0029: the page pipeline (extract/), laptop only; not the core
+
 [tool.setuptools]
 packages = ["takeoff"]
 

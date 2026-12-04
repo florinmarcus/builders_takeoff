@@ -1,0 +1,173 @@
+"""ADR 0028 step 7: the take-off drafted from the house and the written documents; quantities computed in code.
+
+Measured to NRM 1, the procedure (ADR 0030). Four writers (claude -p, no tools) run in parallel, one per group of
+NRM 1 elements, each with the rule cards for its codes and the same inputs:
+house.json (storeys, build-ups, elements, quantities with values), specs.json (work items from the documents) and
+the sheet list. Each line's quantity is an expression over house quantity ids (q:id); code computes it. Lines whose
+expression does not compute keep a null quantity and say so.
+
+    python -m extract.draft OUT_DIR --run RUN_DIR [--model opus] [--review / --review-only]   # writes RUN_DIR/F-xxx/plain/takeoff.csv
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import re
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from extract.house import evaluate
+from extract.llm import claude_call, first_json
+
+PROMPT = Path(__file__).with_name("prompts") / "draft.v5.md"
+CARDS = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "nrm1-rules.v1.json"
+REVIEW = Path(__file__).with_name("prompts") / "review.v2.md"
+GROUPS = [      # NRM 1 group elements per writer (ADR 0030): (description, code prefixes)
+    ("0 Facilitating works, 1 Substructure, 7 Work to existing buildings, 8 External works (site preparation, "
+     "paving, landscaping, fencing and walls, drainage, external services), 9 Main contractor's preliminaries, "
+     "13 Risk allowances (contingency, general provisional sums)", ("0.", "1.", "7.", "8.", "9", "13")),
+    ("2.1 Frame, 2.2 Upper floors, 2.3 Roof (structure, coverings, drainage, rooflights), 2.4 Stairs and ramps, "
+     "2.5 External walls", ("2.1.", "2.2.", "2.3.", "2.4.", "2.5.")),
+    ("2.6 Windows and external doors, 2.7 Internal walls and partitions, 2.8 Internal doors, 3 Internal finishes "
+     "(walls, floors, ceilings), 4 Fittings, furnishings and equipment", ("2.6.", "2.7.", "2.8.", "3.", "4.")),
+    ("5 Services (sanitary, disposal, water, heat source, heating, ventilation, electrical, fuel, lifts, fire and "
+     "lightning, communications and security, specialist, builder's work)", ("5.",)),
+]
+KEEP = ("code", "element", "unit", "measure", "deduct", "include", "exclude", "split_by")
+
+
+def cards_for(prefixes: tuple[str, ...]) -> list[dict]:
+    """The rule cards whose code falls under these prefixes ("9" and "13" match those codes exactly)."""
+    cards = json.loads(CARDS.read_text(encoding="utf-8"))["cards"]
+    return [{k: c.get(k) for k in KEEP} for c in cards
+            if any(c["code"] == p or (p.endswith(".") and c["code"].startswith(p)) for p in prefixes)]
+
+
+def house_brief(h: dict) -> dict:
+    qs = [{"id": q.get("id"), "what": q.get("what"), "unit": q.get("unit"),
+           "value": round(q["value"], 3) if isinstance(q.get("value"), (int, float)) else None,
+           "storey": q.get("storey"), "build_up": q.get("build_up")} for q in h.get("quantities") or []]
+    return {k: h.get(k) for k in ("storeys", "build_ups", "elements", "assumptions")} | {"quantities": qs}
+
+
+def compute(qty, values: dict[str, float]) -> float | None:
+    if qty is None:
+        return None
+    if isinstance(qty, (int, float)):
+        return float(qty)
+    expr, missing = str(qty), []
+
+    def sub(m):
+        v = values.get(m.group(1))
+        if v is None:
+            missing.append(m.group(1))
+            return "0"
+        return repr(v)
+    e = re.sub(r"q:([A-Za-z0-9_]+)", sub, expr)
+    return None if missing else evaluate(e)
+
+
+def build(out: Path, call, jobs: int = 4) -> dict:
+    h = json.loads((out / "house.json").read_text(encoding="utf-8"))
+    specs = json.loads((out / "specs.json").read_text(encoding="utf-8"))["items"]
+    scrap = json.loads((out / "scrapbook.json").read_text(encoding="utf-8"))["entries"]
+    sheet_list = [{"ref": e["ref"], "kind": e.get("kind"), "title": e.get("title"), "shows": e.get("shows")}
+                  for e in scrap if e.get("drawing")]
+    spec_brief = [{k: it.get(k) for k in ("id", "section", "item", "spec", "kind", "basis", "applies_to")}
+                  for it in specs]
+    inputs = ("\n\nHOUSE:\n" + json.dumps(house_brief(h), separators=(",", ":")) +
+              "\n\nSPECS:\n" + json.dumps(spec_brief, separators=(",", ":")) +
+              "\n\nSHEETS:\n" + json.dumps(sheet_list, separators=(",", ":")))
+    head = PROMPT.read_text(encoding="utf-8")
+    values = {q.get("id"): q.get("value") for q in h.get("quantities") or []
+              if isinstance(q.get("value"), (int, float))}
+
+    def one(group):
+        name, prefixes = group
+        text, cost, secs = call(head.replace("{GROUP}", name) + inputs +
+                                "\n\nCARDS:\n" + json.dumps(cards_for(prefixes), separators=(",", ":")))
+        return (first_json(text) or {}).get("lines") or [], cost
+    lines, cost = [], 0.0
+    with ThreadPoolExecutor(max_workers=jobs) as ex:
+        for got, c in ex.map(one, GROUPS):
+            lines += [ln for ln in got if isinstance(ln, dict) and ln.get("description")]
+            cost += c
+    for ln in lines:
+        ln["quantity"] = compute(ln.get("qty"), values)
+    return {"schema": "draft.v2", "method": "NRM 1", "prompt_sha256": hashlib.sha256(PROMPT.read_bytes()).hexdigest(),
+            "lines": lines, "cost_usd": round(cost, 4),
+            "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
+
+
+def gaps(draft: dict, h: dict, specs: list[dict]) -> dict:
+    """What no draft line uses: house quantity ids and written-document work items (code, not a model)."""
+    used, cited = set(), set()
+    for ln in draft["lines"]:
+        used |= set(re.findall(r"q:([A-Za-z0-9_]+)", str(ln.get("qty"))))
+        cited |= {str(r).split(":")[-1] if str(r).startswith("house:") else str(r) for r in ln.get("refs") or []}
+    qs = [q for q in house_brief(h)["quantities"] if q["id"] not in used and q["id"] not in cited]
+    sp = [{k: it.get(k) for k in ("id", "section", "item", "spec", "kind")} for it in specs
+          if it["id"] not in cited and it.get("kind") != "by_others"]
+    return {"quantities": qs, "specs": sp}
+
+
+def review(out: Path, draft: dict, call) -> dict:
+    """One pass that only adds lines for work no draft line covers; the added lines are marked review: true."""
+    h = json.loads((out / "house.json").read_text(encoding="utf-8"))
+    specs = json.loads((out / "specs.json").read_text(encoding="utf-8"))["items"]
+    g = gaps(draft, h, specs)
+    rows = [{k: ln.get(k) for k in ("section", "description", "unit", "qty")} for ln in draft["lines"]]
+    text, cost, _ = call(REVIEW.read_text(encoding="utf-8") +
+                         "\n\nDRAFT:\n" + json.dumps(rows, separators=(",", ":")) +
+                         "\n\nUNUSED QUANTITIES:\n" + json.dumps(g["quantities"], separators=(",", ":")) +
+                         "\n\nUNCITED SPECS:\n" + json.dumps(g["specs"], separators=(",", ":")) +
+                         "\n\nELEMENTS:\n" + json.dumps(h.get("elements") or [], separators=(",", ":")))
+    values = {q.get("id"): q.get("value") for q in h.get("quantities") or []
+              if isinstance(q.get("value"), (int, float))}
+    added = [ln for ln in (first_json(text) or {}).get("lines") or [] if isinstance(ln, dict) and ln.get("description")]
+    for ln in added:
+        ln["quantity"], ln["review"] = compute(ln.get("qty"), values), True
+    lines = [ln for ln in draft["lines"] if not ln.get("review")] + added
+    return draft | {"lines": lines, "review_added": len(added), "review_cost_usd": round(cost, 4),
+                    "review_prompt_sha256": hashlib.sha256(REVIEW.read_bytes()).hexdigest(),
+                    "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
+
+
+def write_csv(lines: list[dict], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(["section", "description", "quantity", "unit"])
+        for ln in lines:                          # an unmeasured line is written as 1 item (scorers drop blanks);
+            q = ln.get("quantity")                    # draft.json keeps quantity null for it
+            w.writerow([ln.get("section") or "", ln["description"], 1 if q is None else round(q, 2),
+                        "item" if q is None else (ln.get("unit") or "")])
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m extract.draft", description=__doc__.split("\n")[0])
+    ap.add_argument("out", type=Path)
+    ap.add_argument("--run", type=Path, required=True, help="run folder; the take-off goes to RUN/JOB/plain/")
+    ap.add_argument("--job", default="F-012")
+    ap.add_argument("--model", default="opus")
+    ap.add_argument("--budget", type=float, default=10.0)
+    ap.add_argument("--review", action="store_true", help="then one pass that adds lines for work nothing covers")
+    ap.add_argument("--review-only", action="store_true", help="review the saved draft.json, do not redraft")
+    a = ap.parse_args(argv)
+    call = claude_call(a.model, a.budget, 3600)
+    d = (json.loads((a.out / "draft.json").read_text(encoding="utf-8")) if a.review_only
+         else build(a.out, call))
+    if a.review or a.review_only:
+        d = review(a.out, d, call)
+        print(f"review added {d['review_added']} lines, ${d['review_cost_usd']:.2f}")
+    (a.out / "draft.json").write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
+    write_csv(d["lines"], a.run / a.job / "plain" / "takeoff.csv")
+    print(f"{len(d['lines'])} lines, {d['no_quantity']} without a quantity, ${d['cost_usd']:.2f}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

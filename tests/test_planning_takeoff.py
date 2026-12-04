@@ -1,4 +1,4 @@
-"""W1.27 (ADR 0019): take-off from a planning job. job_files.py (folder name, source key, rates needed, rough
+"""W1.27 (ADR 0031): take-off from a planning job. job_files.py (folder name, source key, rates needed, rough
 costs) and the planning-takeoff skill text. Uses the made-up example job only."""
 import csv
 import hashlib

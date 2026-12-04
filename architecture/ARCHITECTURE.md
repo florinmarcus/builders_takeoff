@@ -17,6 +17,7 @@ flowchart TB
     end
     subgraph firm["Firm's environment (use)"]
         lap["Estimator's laptop<br/>Claude app"] --> plug["builders-takeoff plugin"]
+        plug --> rvw["takeoff-reviewer<br/>subagent"]
         plug --> store[("Firm's cloud folder<br/>drawings, past take-offs")]
         plug --> pc["Planning connector<br/>(planning-harvest)"]
         plug --> out["Draft take-off<br/>spreadsheet"]
@@ -31,13 +32,20 @@ flowchart TB
 | Part | Where | What it does |
 |---|---|---|
 | Plugin | `plugin/` | Skills and rules the Claude app loads on the firm's laptop. The gateway. |
-| Draft take-off skill | `plugin/skills/draft-takeoff/` | Reads drawings, finds the scale, measures, writes the draft. |
-| Take-off from a planning job | `plugin/skills/planning-takeoff/`, [design](design/planning-takeoff.md) | From the jobs card's "Start take-off": reads the job's drawings through the planning connector, measures by the draft-takeoff steps, saves to the builder's Google Drive. Rough costs only on request (ADR 0019). |
-| Rules | `plugin/skills/draft-takeoff/` (to come) | Our own words for how each element is measured, citing NRM sections. |
+| Plugin install | `.claude-plugin/marketplace.json` | Marketplace `takeoff` at the repo root, listing `./plugin`; takeoff v1 alpha (1.0.0-alpha.3) runs from the installed plugin (ADR 0026, [how to run](../docs/run-from-plugin.md)). |
+| Draft take-off skill | `plugin/skills/draft-takeoff/` | Finds and sorts the documents (builder says yes), finds the scale, measures, writes the draft, runs the review loop. |
+| Take-off from a planning job | `plugin/skills/planning-takeoff/`, [design](design/planning-takeoff.md) | From the jobs card's "Start take-off": reads the job's drawings through the planning connector, measures by the draft-takeoff steps, saves to the builder's Google Drive. Rough costs only on request (ADR 0031). |
+| Reviewer agent | `plugin/agents/takeoff-reviewer.md` | The independent reviewer (rubric v3) as a plugin subagent: read only, file paths only, up to 3 rounds from the skill (ADR 0026). |
+| Rules | `plugin/skills/draft-takeoff/method/nrm1-map.v1.json` | Our 15 sections to NRM 1 codes, line ranges in the private extraction, unit and a rule in our own words (ADR 0021). |
+| Rules | `plugin/skills/draft-takeoff/method/nrm1-rules.v1.json` | Rule cards: one per NRM 1 code, how to measure it in our own words; the primary method source, shipped in the plugin (ADR 0025). |
 | Review file | `takeoff/`, [design](design/review-file.md) | Schema, checks, version check, Markdown and spreadsheet views. Plain code. |
+| Take-off loop | `takeoff/loop.py`, [design](design/takeoff-loop.md) | Drafter, plain-code checks and an independent reviewer, up to 3 rounds, on the laptop (ADR 0018). The headless route, for evals; the plugin runs the same loop in the app (ADR 0026). |
+| Demo pack | `tools/demo_pack.py`, [design](design/demo-pack.md) | One HTML page for a customer demo: plain prompt against our take-off, reviewer catches, scores, cost. |
 | Gates | `tools/gates.py`, `.claude/settings.json` | Commit and push checks. See [loop engineering](design/loop.md). |
 | Specs | `architecture/workspace.dsl`, [flow map](flows.md) | C4 context and containers; each code path's flow doc, kept in step by the sync gate. `python tools/where.py <topic>`. |
-| Tests | `tests/` | Plain-code tests. Take-off quality evals come later (parking lot). |
+| House route | `extract/`, [design](design/extract.md) | Reads every page once, builds one house model, drafts to NRM 1; quantities computed in code (ADR 0028, ADR 0030). |
+| Evals | `evals/`, [design](design/evals.md) | Golden set on the laptop (8 work, 3 holdout, 5 left out), ideal sets, judge v2, score ledger `evals/scores.csv`, private scores page. |
+| Tests | `tests/` | Plain-code tests. Quality is measured by the evals, not the tests. |
 
 ## Data flow for one take-off (planned)
 
@@ -46,11 +54,14 @@ sequenceDiagram
     actor E as Estimator
     participant C as Claude app + plugin
     participant S as Firm's folder or planning connector
-    E->>C: "Draft a take-off for this job"
-    C->>S: list and read drawings
+    E->>C: "Start the takeoff from the drawings"
+    C->>S: find, sort and read the documents
     S-->>C: PDF pages (text and images)
-    C->>C: find scale, measure by section
-    C->>S: save review.v1.json (step 1)
+    C-->>E: the document list
+    E->>C: yes (or corrections)
+    C->>C: find scale, measure by section, check
+    C->>C: reviewer subagent, up to 3 rounds
+    C->>S: save review.v1.json and review.xlsx (step 1)
     C-->>E: draft take-off + questions
     E->>C: step 2: answers and corrections
     C->>S: save review.v2.json, view, spreadsheet

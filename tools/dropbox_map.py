@@ -45,14 +45,38 @@ CERT_FIX = ("This computer's Python cannot check Dropbox's certificate. Run agai
 
 DEFAULT_RULES = {
     "doc_types": [                    # first match wins; every condition given must match (name and path: regex)
+        # Mac, Office and Windows leftovers, whatever else their name says.
+        {"type": "junk", "name": r"^\._|^~\$|^\.ds_store$|^thumbs\.db$|^desktop\.ini$"},
         {"type": "email_export", "ext": [".pst", ".ost", ".mbox", ".eml", ".msg", ".olm"]},
-        {"type": "photo", "ext": [".jpg", ".jpeg", ".png", ".heic", ".heif", ".gif", ".webp", ".mov", ".mp4"]},
+        {"type": "photo", "ext": [".jpg", ".jpeg", ".jfif", ".png", ".heic", ".heif", ".gif", ".webp", ".mov",
+                                  ".mp4", ".avi"]},
         {"type": "takeoff", "name": r"take[\s_-]?off|\bboq\b|bill[\s_-]of[\s_-]quant|quantities|\bmeasure"},
         {"type": "quote", "name": r"quot(e|ation)|estimate|tender|\bprice"},
         {"type": "drawing", "ext": [".dwg", ".dxf", ".rvt", ".skp", ".ifc", ".pln"]},
         {"type": "drawing", "ext": [".pdf", ".tif", ".tiff"],
          "name": r"drawing|\bdwg\b|plan|elevation|section|layout|\bGA\b|[A-Z]{1,5}[-_]?\d{2,5}"},
         {"type": "spreadsheet", "ext": [".xlsx", ".xls", ".xlsm", ".csv", ".ods", ".numbers"]},
+        # Added after a sample check on a real firm's Dropbox (P48). Only files the rules above leave alone reach these.
+        {"type": "junk", "ext": [".~qsbak", ".qs~", ".tmp", ".ds_store", ".icloud", ".lnk", ".download", ".onetoc2",
+                                 ".dwl", ".dwl2", ".bak", ".log", ".sdb", ".css", ".htm", ".html", ".shx", ".ctb"]},
+        {"type": "photo", "ext": [".tif", ".tiff"]},
+        {"type": "invoice", "name": r"invoice|\binv\b|receipt|paypal|\bpaid\b"},
+        {"type": "payment", "name": r"payment (notice|cert)|pay ?less|\bvaluation|application for payment"
+                                    r"|interim cert|\bint cert|vesting"},
+        {"type": "variation", "name": r"\bvar\b|variation"},
+        {"type": "contract", "name": r"\bjct\b|collateral warranty|contract|practical completion"},
+        {"type": "rams", "name": r"\brams\b|method statement|risk assess|coshh|^MS[\s_-]|^RA[\s_-]"},
+        {"type": "programme", "ext": [".mpp"]},
+        {"type": "programme", "name": r"programme"},
+        {"type": "schedule", "name": r"schedule"},
+        {"type": "report", "name": r"report|survey|inspection|calc|structural"},
+        {"type": "certificate", "name": r"cert|warrant|guarantee|niceic|fensa|\bepc\b|test sheet"},
+        {"type": "spec", "name": r"\bspec\b|specification|datasheet|data sheet|brochure|manual|install|guide"
+                                 r"|instruction|product info"},
+        {"type": "drawing_register", "name": r"issue sheet|drawing register|transmittal"},
+        {"type": "drawing", "ext": [".pdf"],
+         "name": r"elev|detail|proposed|floor|existing|3d view|\bsheet\b|\b[GFS]F\b|mark ?up|\bga\d"},
+        {"type": "archive", "ext": [".zip", ".rar", ".7z"]},
     ],
     # The job: the deepest folder whose name matches one of these (a job number, a postcode).
     "job_patterns": [r"\b(?:J|JOB|Q)[-_ ]?\d{2,6}\b", r"\b(?!(?:19|20)\d\d\b)\d{3,6}\b", r"\b[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}\b"],
@@ -428,13 +452,17 @@ def classify_one(path: str, name: str, ext: str, root: str, rules: dict, compile
     return job, doc_type, number, rev
 
 
-def classify(con, rules: dict) -> int:
-    compiled = {
+def compile_rules(rules: dict) -> dict:
+    return {
         "types": [(r, re.compile(r["name"], re.I) if "name" in r else None,
                    re.compile(r["path"], re.I) if "path" in r else None) for r in rules["doc_types"]],
         "jobs": [re.compile(p) for p in rules["job_patterns"]],
         "drawing": re.compile(rules["drawing_number"]),
     }
+
+
+def classify(con, rules: dict) -> int:
+    compiled = compile_rules(rules)
     root = get_state(con, "root") or ""
     rows = con.execute("SELECT path_lower, path, name, ext FROM entries WHERE tag = 'file'").fetchall()
     with con:

@@ -14,12 +14,16 @@ workspace "builders-takeoff" "Draft quantity take-offs for small UK building fir
             plugin = container "Plugin" "Skills the Claude app loads on the firm's laptop." "plugin/"
             core = container "Review file core" "Schema, checks, versions, views. Plain code, standard library." "takeoff/"
             gates = container "Gates and CI" "Commit and push checks, headless review, sync gate." "tools/, .github/"
+            extract = container "House route" "Pages, scrapbook, transcribe, specs, symbols, house, draft to NRM 1. On the laptop." "extract/"
+            evals = container "Evals" "Ideal sets, judge v2, score ledger (scores.csv). On the laptop; ids and numbers to git." "evals/"
         }
 
         claudeApp = softwareSystem "Claude app" "On the firm's laptop, on the firm's plan." "External"
         firmStore = softwareSystem "Firm's storage" "Drawings, past take-offs, review files. Never in our repo." "External"
         planning = softwareSystem "Planning connector" "Public council planning documents (planning-harvest)." "External"
         github = softwareSystem "GitHub" "Repo, CI, Claude review of pull requests into main." "External"
+        golden = softwareSystem "Golden folder" "Florin's laptop: the firm's drawings and take-offs, ideal sets, holdout split. Never in git." "External"
+        scoresPage = softwareSystem "Scores page" "Private claude.ai page that shows the score ledger." "External"
 
         estimator -> claudeApp "Asks for a draft take-off"
         claudeApp -> plugin "Loads"
@@ -29,6 +33,11 @@ workspace "builders-takeoff" "Draft quantity take-offs for small UK building fir
         gates -> github "Runs in CI"
         gates -> core "Tests"
         florin -> github "Merges into main"
+        extract -> golden "Reads a job's drawings"
+        evals -> golden "Reads ideal sets and the split"
+        extract -> evals "Draft take-off"
+        evals -> scoresPage "Ledger copy after each run"
+        florin -> scoresPage "Reads scores"
     }
 
     views {

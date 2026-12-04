@@ -18,6 +18,8 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 | Change a hook or check | [loop engineering](architecture/design/loop.md), `tools/gates.py` |
 | Change code that has a flow doc | its doc in the same push ([flow map](architecture/flows.md)), or say `Docs: no change, because <reason>` in the commit |
 | Change the evals (scorer, matcher, source check, runner) | [evals design](architecture/design/evals.md), `evals/` |
+| Change the house route (pages, transcribe, house, draft) | ADR 0028, ADR 0030, `extract/`, parking lot P109 |
+| Score a change, read a baseline | "Measuring and scoring" below, [evals design](architecture/design/evals.md) |
 | Make a decision | `decisions/` (add an ADR; check the next free number) |
 
 ## Rules
@@ -58,8 +60,33 @@ Hooks enforce 1, 4 and 5, and every push also gets a headless review, verdict `s
 2. Diagrams and docs updated in the same commit.
 3. Shortcuts go into the parking lot with a new, unique ID. When an item is done, remove its row. IDs are never reused.
 4. A decision made or changed: a new ADR. Never rewrite an accepted one.
-5. A skill or prompt changed: a new version file (`*.vN.md`), never edit a released one. Until "released" is defined
+5. Which method rules (NRM sections) does this step apply? Say so in the commit, or why none.
+6. A skill or prompt changed: a new version file (`*.vN.md`), never edit a released one. Until "released" is defined
    (parking lot P12), edit `SKILL.md` and say what changed in the commit.
+
+## Measuring and scoring (ADR 0030)
+
+```mermaid
+flowchart LR
+    nrm["NRM 1 rule cards<br/>(the procedure)"] --> draft["draft v5"] & judge["judge v2"]
+    ideal[("ideal sets, laptop<br/>8 work jobs")] --> judge
+    draft --> judge --> ledger[("evals/scores.csv")] --> page["private page<br/>Take-off scores"]
+```
+
+1. **NRM 1 is the procedure.** Every take-off is measured to the NRM 1 rule cards. The golden take-offs are one firm,
+   written by hand by several people, so their line style is a person's habit. Never fit a person's style.
+2. **Golden set** (laptop, outside git): 16 cases. 8 work jobs (F-002, F-005, F-007, F-008, F-009, F-011, F-012,
+   F-013), 3 holdout (F-003, F-006, F-010), 5 left out (no measured reference). The split is fixed (seed 20261203)
+   and never redrawn; new jobs are added beside it. Never tune on the holdout; score it at milestones only.
+3. **Ideal sets** are the firm's take-offs cleaned by fixed, logged rules: notes, zero lines, and items NRM 1 counts
+   inside an element's rate (fixings boxes, mortar ingredients). Wording, splits and quantities stay as written.
+   Every removal is logged on the laptop and shown to Florin before it counts.
+4. **Scores:** coverage (same + covers in one NRM 1 group) is the headline, target 95%. Guards: same, quantities
+   within tolerance, our lines unmatched, cost. Means across jobs; 3 judge runs; work set and holdout apart.
+5. **One change at a time.** Change one thing (a prompt, a rule, an ideal set), re-run the work set, keep it only if
+   mean coverage rises and no guard gets worse. Every run goes into the ledger with a label.
+6. **Florin sees scores without the laptop.** After every ledger run, upload the new `scores.csv` to the private
+   page "Take-off scores" (Data artifact) so it is current in chat and on the web.
 
 ## Branches
 
@@ -78,4 +105,7 @@ python tools/where.py <topic>          # where a topic lives: flow doc, sections
 python tools/next_id.py adr|p|w [N]    # next free number
 claude plugin validate ./plugin        # plugin check
 python -m evals.run --golden FOLDER --dry-run   # evals on a golden folder outside the repo (W1.16)
+python -m extract.draft OUT --run RUN --job F-0xx --review    # draft v5 to NRM 1 from a built house (ADR 0030)
+python -m evals.judge_nrm --golden IDEAL --runs RUN [RUN ...] --label TEXT   # judge v2, 3 runs, rows to the ledger
+python -m evals.ledger [--label TEXT] [--set work|holdout]   # the score table
 ```
