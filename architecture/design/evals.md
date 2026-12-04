@@ -26,6 +26,21 @@ flowchart LR
     rep -->|"numbers only"| git[("git")]
 ```
 
+## The golden set at a glance
+
+```mermaid
+flowchart TB
+    g[("golden folder, laptop<br/>16 cases from one firm<br/>golden.v3.json")] --> w["work set (8)<br/>F-002 F-005 F-007 F-008<br/>F-009 F-011 F-012 F-013<br/>tune and baseline here"]
+    g --> h["holdout (3)<br/>F-003 F-006 F-010<br/>never tuned, milestones only"]
+    g --> lo["left out (5)<br/>F-001 F-004 F-014 F-015 F-016<br/>no measured take-off"]
+    w --> i[("ideal sets, laptop<br/>firm's lines minus logged<br/>notes, zero lines, NRM 1 in-rate items")]
+    i --> j["judge v2"] --> l[("evals/scores.csv")]
+```
+
+- Split made once (seed 20261203, a quarter held out) and never redrawn; new jobs are added beside it. A leaked
+  holdout job means a new split version and the old holdout retired (ADR 0007).
+- The firm's raw take-off stays as it is. The ideal set is a copy with logged removals only.
+
 ## Contestants
 
 ```mermaid

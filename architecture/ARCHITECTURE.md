@@ -40,7 +40,9 @@ flowchart TB
 | Demo pack | `tools/demo_pack.py`, [design](design/demo-pack.md) | One HTML page for a customer demo: plain prompt against our take-off, reviewer catches, scores, cost. |
 | Gates | `tools/gates.py`, `.claude/settings.json` | Commit and push checks. See [loop engineering](design/loop.md). |
 | Specs | `architecture/workspace.dsl`, [flow map](flows.md) | C4 context and containers; each code path's flow doc, kept in step by the sync gate. `python tools/where.py <topic>`. |
-| Tests | `tests/` | Plain-code tests. Take-off quality evals come later (parking lot). |
+| House route | `extract/`, [design](design/extract.md) | Reads every page once, builds one house model, drafts to NRM 1; quantities computed in code (ADR 0028, ADR 0030). |
+| Evals | `evals/`, [design](design/evals.md) | Golden set on the laptop (8 work, 3 holdout, 5 left out), ideal sets, judge v2, score ledger `evals/scores.csv`, private scores page. |
+| Tests | `tests/` | Plain-code tests. Quality is measured by the evals, not the tests. |
 
 ## Data flow for one take-off (planned)
 
