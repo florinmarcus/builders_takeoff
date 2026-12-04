@@ -1,0 +1,54 @@
+{
+  "tree": "6f16d371d402ead048b6ae5ce2b6000daa15c2e5",
+  "head": "5c8ed2b345233ca9dfaa5fa5af5e8fc872ea4770",
+  "base": "09bc2a3267375c4d0a1285e12e295c4f9d417ad6",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-01T20:17:22Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.22.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0012-merge-gate-details.md",
+      "problem": "Decision 3 says the gate allows \"at most 300 changed files\". The gate in tools/gates.py (line 1204, `len(files) >= 300`) refuses at 300 files or more. So a PR with exactly 300 files is allowed by the ADR and refused by the code. The ADR says loop.md, gates.py and itself \"now say the same thing\", and that is false for this number. loop.md says \"under 300 files\", so the ADR also contradicts loop.md.",
+      "fix": "Change decision 3 to say the gate refuses a PR that changes 300 files or more (it allows fewer than 300). Keep the 100 check runs cap as written: the code reads one page of 100 and refuses if it cannot read every run."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0012-merge-gate-details.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0012-merge-gate-details.md",
+          "problem": "Decision 3 says the gate allows \"at most 300 changed files\". The gate in tools/gates.py (line 1204, `len(files) >= 300`) refuses at 300 files or more. So a PR with exactly 300 files is allowed by the ADR and refused by the code. The ADR says loop.md, gates.py and itself \"now say the same thing\", and that is false for this number. loop.md says \"under 300 files\", so the ADR also contradicts loop.md.",
+          "fix": "Change decision 3 to say the gate refuses a PR that changes 300 files or more (it allows fewer than 300). Keep the 100 check runs cap as written: the code reads one page of 100 and refuses if it cannot read every run."
+        }
+      ],
+      "seconds": 14.7,
+      "tokens": {
+        "input": 47437,
+        "output": 1124
+      },
+      "cost_usd": 0.05248
+    }
+  ],
+  "seconds": 14.7,
+  "tokens": {
+    "input": 47437,
+    "output": 1124
+  },
+  "cost_usd": 0.05248
+}

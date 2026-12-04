@@ -1,0 +1,51 @@
+{
+  "tree": "46d64482e99c4e93f0d48dc439486d3b22602cbd",
+  "head": "5138f9905d697bfdeb7d74c032425dfa633b9cb9",
+  "base": "895e6171b0c8d4dbe99ab46fb3040c6c97ef19c9",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T17:19:55Z",
+  "verdict": "fix first",
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/workplan.md",
+      "problem": "The diff changes ADR 0007 to \"accepted\". Line 20 (W1.15) still says \"ADR 0007 (proposed)\". The two docs now disagree, and a fresh session could read the ADR as not yet binding.",
+      "fix": "In the same commit, change W1.15 in requirements/workplan.md to say the ADR is accepted, not proposed."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0007-evals-outer-loop.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/workplan.md",
+          "problem": "The diff changes ADR 0007 to \"accepted\". Line 20 (W1.15) still says \"ADR 0007 (proposed)\". The two docs now disagree, and a fresh session could read the ADR as not yet binding.",
+          "fix": "In the same commit, change W1.15 in requirements/workplan.md to say the ADR is accepted, not proposed."
+        }
+      ],
+      "seconds": 7.7,
+      "tokens": {
+        "input": 29345,
+        "output": 665
+      },
+      "cost_usd": 0.03224
+    }
+  ],
+  "seconds": 7.7,
+  "tokens": {
+    "input": 29345,
+    "output": 665
+  },
+  "cost_usd": 0.03224
+}

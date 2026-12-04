@@ -1,0 +1,78 @@
+{
+  "tree": "7be7dced7a2efc5f26a8ef15628372769f4f9bd1",
+  "head": "510a8602a2eb86ed56913ff4ef18ab519e532131",
+  "base": "7217b2929c25ecb43507e58c99f0334ffa62999d",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-01T18:19:54Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.13-W1.12.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/gates.py",
+      "problem": "The sync gate fails open when git errors. `_git` returns \"\" on a non-zero exit unless `check=True`. In `drift_problems`, a failed `git diff --name-only` (for example a base that is unknown in CI or the push gate) gives an empty `changed` set, so no drift is found and the gate passes. In `picture_problems`, a failed `git ls-tree` gives no files, so no picture problems are found. The same happens when `git log` fails for the waiver message or parents, and when `_blob` of the flow map fails, which looks the same as there being no map.",
+      "fix": "In `drift_problems` and `picture_problems`, call `_git(..., check=True)` for `diff`, `ls-tree` and `diff-tree`. Catch `RuntimeError` and `subprocess.TimeoutExpired` in `sync_problems` and return a blocking problem such as 'sync gate could not read git: <reason>'. Tell 'flows.md absent at head' apart from 'git failed' by checking that `head` resolves with `git cat-file -e`. Add a test with a bad base that expects a blocking problem."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_sync.py",
+        "tools/gates.py",
+        "tools/index.py",
+        "tools/where.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "problem": "The sync gate fails open when git errors. `_git` returns \"\" on a non-zero exit unless `check=True`. In `drift_problems`, a failed `git diff --name-only` (for example a base that is unknown in CI or the push gate) gives an empty `changed` set, so no drift is found and the gate passes. In `picture_problems`, a failed `git ls-tree` gives no files, so no picture problems are found. The same happens when `git log` fails for the waiver message or parents, and when `_blob` of the flow map fails, which looks the same as there being no map.",
+          "fix": "In `drift_problems` and `picture_problems`, call `_git(..., check=True)` for `diff`, `ls-tree` and `diff-tree`. Catch `RuntimeError` and `subprocess.TimeoutExpired` in `sync_problems` and return a blocking problem such as 'sync gate could not read git: <reason>'. Tell 'flows.md absent at head' apart from 'git failed' by checking that `head` resolves with `git cat-file -e`. Add a test with a bad base that expects a blocking problem."
+        }
+      ],
+      "seconds": 17.1,
+      "tokens": {
+        "input": 88503,
+        "output": 1921
+      },
+      "cost_usd": 0.11477
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".gitignore",
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/loop.md",
+        "architecture/flows.md",
+        "architecture/workspace.dsl"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.5,
+      "tokens": {
+        "input": 60506,
+        "output": 811
+      },
+      "cost_usd": 0.06231
+    }
+  ],
+  "seconds": 25.6,
+  "tokens": {
+    "input": 149009,
+    "output": 2732
+  },
+  "cost_usd": 0.17707
+}

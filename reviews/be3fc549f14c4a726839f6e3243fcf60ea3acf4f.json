@@ -1,0 +1,73 @@
+{
+  "tree": "be3fc549f14c4a726839f6e3243fcf60ea3acf4f",
+  "head": "4291729dc824719c2206306d4f2268c7ccb4cb03",
+  "base": "e5c77b295c53c4d36e4d031462534e82a05c824e",
+  "branch": "claude/builder-w1.5",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T16:39:21Z",
+  "verdict": "fix first",
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/draft-takeoff.md",
+      "problem": "The \"First run\" section ends with \"What we learned is in the parking lot.\" Nothing in requirements/parking-lot.md, or anywhere else in this change, records the first run. Searching requirements/ for Hertsmere, first run and do not scale finds no such entry. The statement is false as written. The section also states results (all three drawings say do not scale) that no committed file backs up.",
+      "fix": "Add the parking-lot rows with new IDs from `python tools/next_id.py p`. They should hold what the first run showed. Or delete the sentence and the unsupported result claims from this section. If you keep it, point to the real P-IDs."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_draft_takeoff.py",
+        "tests/test_review_stdlib.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.5,
+      "tokens": {
+        "input": 101541,
+        "output": 1967
+      },
+      "cost_usd": 0.00536
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft-takeoff.md",
+        "plugin/README.md",
+        "plugin/skills/draft-takeoff/SKILL.md",
+        "plugin/skills/review-check/run_check.py",
+        "plugin/skills/review-check/takeoff/views.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/draft-takeoff.md",
+          "problem": "The \"First run\" section ends with \"What we learned is in the parking lot.\" Nothing in requirements/parking-lot.md, or anywhere else in this change, records the first run. Searching requirements/ for Hertsmere, first run and do not scale finds no such entry. The statement is false as written. The section also states results (all three drawings say do not scale) that no committed file backs up.",
+          "fix": "Add the parking-lot rows with new IDs from `python tools/next_id.py p`. They should hold what the first run showed. Or delete the sentence and the unsupported result claims from this section. If you keep it, point to the real P-IDs."
+        }
+      ],
+      "seconds": 22.9,
+      "tokens": {
+        "input": 70511,
+        "output": 1674
+      },
+      "cost_usd": 0.08894
+    }
+  ],
+  "seconds": 35.4,
+  "tokens": {
+    "input": 172052,
+    "output": 3641
+  },
+  "cost_usd": 0.09429
+}

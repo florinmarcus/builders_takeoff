@@ -1,0 +1,43 @@
+{
+  "tree": "423bed1df9cf91cfe11beb0fb66ad10d259531d3",
+  "head": "e62eb521da5d23e4789793ace49845f50f2f2dc7",
+  "base": "1404ea3985f0cc0cbc12af8aec22c0c7c0226306",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T10:01:48Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W2.6.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0016-mock-firm-dropbox-rehearsal.md",
+        "requirements/briefs/W2.6.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.8,
+      "tokens": {
+        "input": 50183,
+        "output": 981
+      },
+      "cost_usd": 0.07184
+    }
+  ],
+  "seconds": 11.8,
+  "tokens": {
+    "input": 50183,
+    "output": 981
+  },
+  "cost_usd": 0.07184
+}

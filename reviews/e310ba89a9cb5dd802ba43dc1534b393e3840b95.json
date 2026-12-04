@@ -1,0 +1,43 @@
+{
+  "tree": "e310ba89a9cb5dd802ba43dc1534b393e3840b95",
+  "head": "42f84796a04bc33df006f1f731b00074c3bbff61",
+  "base": "c9105d714069c37ed32e41c868e1cf0d18fd8ba6",
+  "branch": "claude/gates-w1.13",
+  "reviewer": "review.py v2",
+  "created": "2026-12-01T17:17:38Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.13-W1.12.md"
+  ],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_review_runner.py",
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.5,
+      "tokens": {
+        "input": 37763,
+        "output": 779
+      },
+      "cost_usd": 0.04995
+    }
+  ],
+  "seconds": 10.5,
+  "tokens": {
+    "input": 37763,
+    "output": 779
+  },
+  "cost_usd": 0.04995
+}

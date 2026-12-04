@@ -1,0 +1,55 @@
+{
+  "tree": "a9f22938bbe24f8a8564f72cff000c249ba7c130",
+  "head": "71d859a073bf799e13d4f1d511a3d9360dd0e7ca",
+  "base": "2f25976191facbf02ab594d329e78da002c54e96",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T07:03:07Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.24.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0013-takeoff-core-as-a-library.md",
+      "problem": "The `floor_area` note says `basis` is `\"written\"`, `\"scaled\"` or `\"derived\"`. The review schema (takeoff/review.schema.v0.json line 132, and review-file.md) allows `dimensioned`, `scaled`, `counted`, `assumed`, `provisional` and `builder`. `written` and `derived` do not exist. The API test the brief asks for would pin a value planning-harvest can never match. The note also does not say where `measure` (GIA or GEA) or 'wall thickness known' comes from, since the schema has no such field. A builder could read this two ways.",
+      "fix": "Use the schema's own basis values in the `floor_area` note, for example `dimensioned` for a written figure and `scaled` for a checked scale. If a new value is wanted, say it is a schema change. Then say which review fields `floor_area` reads. Say how it picks the ground floor line and decides GIA or GEA. State that it returns `None` when it cannot."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0013-takeoff-core-as-a-library.md",
+        "requirements/briefs/W1.24.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0013-takeoff-core-as-a-library.md",
+          "problem": "The `floor_area` note says `basis` is `\"written\"`, `\"scaled\"` or `\"derived\"`. The review schema (takeoff/review.schema.v0.json line 132, and review-file.md) allows `dimensioned`, `scaled`, `counted`, `assumed`, `provisional` and `builder`. `written` and `derived` do not exist. The API test the brief asks for would pin a value planning-harvest can never match. The note also does not say where `measure` (GIA or GEA) or 'wall thickness known' comes from, since the schema has no such field. A builder could read this two ways.",
+          "fix": "Use the schema's own basis values in the `floor_area` note, for example `dimensioned` for a written figure and `scaled` for a checked scale. If a new value is wanted, say it is a schema change. Then say which review fields `floor_area` reads. Say how it picks the ground floor line and decides GIA or GEA. State that it returns `None` when it cannot."
+        }
+      ],
+      "seconds": 16.6,
+      "tokens": {
+        "input": 69007,
+        "output": 2058
+      },
+      "cost_usd": 0.07988
+    }
+  ],
+  "seconds": 16.7,
+  "tokens": {
+    "input": 69007,
+    "output": 2058
+  },
+  "cost_usd": 0.07988
+}

@@ -1,0 +1,75 @@
+{
+  "tree": "efb6dd2540fd4d57e2eeb20ade2643f8b061f688",
+  "head": "345daed087bab31d2d792eb0a926737ab921cc12",
+  "base": "88ae9b44985265adc7b57b6d968497e1b4738a19",
+  "branch": "claude/gates-w1.13b",
+  "reviewer": "review.py v2",
+  "created": "2026-12-01T17:44:34Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.13b.md",
+    "requirements/briefs/W1.20.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_claude_review_workflow.py",
+      "problem": "All eight workflow tests call pytest.importorskip(\"yaml\"), but PyYAML is not declared anywhere: pyproject.toml has dependencies = [] and dev = [\"pytest>=8\"]. A clean `pip install -e \".[dev]\"` does not install yaml, so these tests skip instead of running. The checks on permissions, the pinned CLI, the secret scope, the fail-closed review step and the actionlint pin then never run, and a skip still lets the suite pass. This is the untested-behaviour rule: the guards can be broken without any test failing.",
+      "fix": "Make the yaml import a hard requirement so a missing package fails the run instead of skipping. Either add PyYAML to [project.optional-dependencies] dev in pyproject.toml (noting that ADR 0006 keeps runtime dependencies to the standard library; dev-only is the question for the manager), or check the workflow with the standard library only. Then drop the importorskip calls in the fixture and in test_ci_runs_a_pinned_actionlint."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_claude_review_workflow.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_claude_review_workflow.py",
+          "problem": "All eight workflow tests call pytest.importorskip(\"yaml\"), but PyYAML is not declared anywhere: pyproject.toml has dependencies = [] and dev = [\"pytest>=8\"]. A clean `pip install -e \".[dev]\"` does not install yaml, so these tests skip instead of running. The checks on permissions, the pinned CLI, the secret scope, the fail-closed review step and the actionlint pin then never run, and a skip still lets the suite pass. This is the untested-behaviour rule: the guards can be broken without any test failing.",
+          "fix": "Make the yaml import a hard requirement so a missing package fails the run instead of skipping. Either add PyYAML to [project.optional-dependencies] dev in pyproject.toml (noting that ADR 0006 keeps runtime dependencies to the standard library; dev-only is the question for the manager), or check the workflow with the standard library only. Then drop the importorskip calls in the fixture and in test_ci_runs_a_pinned_actionlint."
+        }
+      ],
+      "seconds": 18.1,
+      "tokens": {
+        "input": 91622,
+        "output": 3105
+      },
+      "cost_usd": 0.00475
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/claude-review.yml",
+        "architecture/design/loop.md",
+        "requirements/briefs/W1.20.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.0,
+      "tokens": {
+        "input": 39122,
+        "output": 1187
+      },
+      "cost_usd": 0.05739
+    }
+  ],
+  "seconds": 29.1,
+  "tokens": {
+    "input": 130744,
+    "output": 4292
+  },
+  "cost_usd": 0.06214
+}

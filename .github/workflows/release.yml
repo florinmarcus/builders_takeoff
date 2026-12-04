@@ -1,0 +1,87 @@
+name: release
+# ADR 0013 section 1, ADR 0014, W1.25. On a push to main whose pyproject.toml version has no tag vX.Y.Z yet: build
+# the wheel with uv, create the tag and a GitHub release with the wheel attached. From main only; no session pushes
+# tags. Fails closed: tools/release.py refuses an unreadable or non X.Y.Z version, and a version whose tag already
+# exists when it changed since the last push; the wheel must be builders_takeoff_core-X.Y.Z.
+# Two jobs, so no write token is near third-party build code: "build" has a read-only token, keeps none on disk
+# (persist-credentials: false) and gives GH_TOKEN only to the tag lookup, not to uv build (setuptools, pinned in
+# [build-system]). "release" has contents: write, but no checkout and no uv: it only uploads the built wheel.
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: uv, pinned (ADR 0014)
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.32"
+      - name: which version needs a release? (none if its tag exists and it did not change)
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          v="$(python3 tools/release.py check "$BEFORE" "$AFTER" --repo "$GITHUB_REPOSITORY")"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "### Release" >> "$GITHUB_STEP_SUMMARY"
+          echo "${v:+v$v}${v:-version already tagged: no release}" >> "$GITHUB_STEP_SUMMARY"
+      - name: build the wheel (uv build; no token in this step or on disk)
+        if: steps.check.outputs.version != ''
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          uv build --wheel --out-dir dist
+          n="$(find dist -name "*.whl" | wc -l)"
+          if [ "$n" != 1 ] || [ ! -f "dist/builders_takeoff_core-${VERSION}-py3-none-any.whl" ]; then
+            echo "::error::expected exactly dist/builders_takeoff_core-${VERSION}-py3-none-any.whl"
+            exit 1
+          fi
+      - name: keep the wheel for the release job
+        if: steps.check.outputs.version != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheel
+          path: dist/builders_takeoff_core-${{ steps.check.outputs.version }}-py3-none-any.whl
+          if-no-files-found: error
+          retention-days: 7
+  release:
+    needs: build
+    if: needs.build.outputs.version != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: wheel
+          path: dist
+      - name: tag vX.Y.Z and GitHub release with the wheel (no checkout, no uv)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::bad version $VERSION"; exit 1; }
+          gh release create "v${VERSION}" "dist/builders_takeoff_core-${VERSION}-py3-none-any.whl" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "v${VERSION}" \
+            --notes "See CHANGELOG.md for v${VERSION}."
+          echo "- released v${VERSION} at ${GITHUB_SHA}" >> "$GITHUB_STEP_SUMMARY"

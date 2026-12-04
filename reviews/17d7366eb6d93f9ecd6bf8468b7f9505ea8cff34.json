@@ -1,0 +1,123 @@
+{
+  "tree": "17d7366eb6d93f9ecd6bf8468b7f9505ea8cff34",
+  "head": "f0e3ac283f14f3baaa852e4e0c74a073af044eae",
+  "base": "e403c4c625e526107bc6ca13bde3d19f3772a32c",
+  "branch": "claude/gates-w1.13",
+  "reviewer": "review.py v2",
+  "created": "2026-12-01T17:13:22Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.13-W1.12.md",
+    "requirements/briefs/W1.14.md",
+    "requirements/briefs/W1.5.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "takeoff/review.py",
+        "takeoff/review.schema.v0.json",
+        "takeoff/step2.py",
+        "takeoff/views.py",
+        "tests/test_draft_takeoff.py",
+        "tests/test_gates.py",
+        "tests/test_review.py",
+        "tests/test_review_stdlib.py",
+        "tests/test_step2.py",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 21.9,
+      "tokens": {
+        "input": 126024,
+        "output": 1819
+      },
+      "cost_usd": 0.16533
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/ci.yml",
+        "architecture/design/draft-takeoff.md",
+        "architecture/design/loop.md",
+        "architecture/design/review-file.md",
+        "architecture/design/review-takeoff.md",
+        "decisions/0007-evals-outer-loop.md",
+        "decisions/0008-delete-merged-branches.md",
+        "decisions/0009-action-log.md",
+        "examples/rear-extension/review.md",
+        "examples/rear-extension/review.v1.json",
+        "examples/rear-extension/review.v2.json",
+        "plugin/README.md",
+        "plugin/skills/draft-takeoff/SKILL.md",
+        "plugin/skills/review-check/SKILL.md",
+        "plugin/skills/review-check/example/rear-extension.v1.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 28.1,
+      "tokens": {
+        "input": 178224,
+        "output": 2679
+      },
+      "cost_usd": 0.1931
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "plugin/skills/review-check/example/rear-extension.v2.json",
+        "plugin/skills/review-check/example/review.v1.json",
+        "plugin/skills/review-check/example/review.v2.json",
+        "plugin/skills/review-check/run_check.py",
+        "plugin/skills/review-check/takeoff/review.py",
+        "plugin/skills/review-check/takeoff/review.schema.v0.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.5,
+      "tokens": {
+        "input": 201509,
+        "output": 1168
+      },
+      "cost_usd": 0.17296
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "plugin/skills/review-check/takeoff/step2.py",
+        "plugin/skills/review-check/takeoff/views.py",
+        "plugin/skills/review-takeoff/SKILL.md",
+        "plugin/skills/review-takeoff/save_answers.py",
+        "requirements/briefs/W1.13-W1.12.md",
+        "requirements/briefs/W1.14.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.8,
+      "tokens": {
+        "input": 79234,
+        "output": 1061
+      },
+      "cost_usd": 0.09126
+    }
+  ],
+  "seconds": 92.6,
+  "tokens": {
+    "input": 584991,
+    "output": 6727
+  },
+  "cost_usd": 0.62264
+}

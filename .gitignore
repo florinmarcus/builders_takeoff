@@ -10,3 +10,10 @@ samples/
 *.xlsx
 *.xls
 .env
+.bt-review/
+index.json
+build/
+dist/
+
+# Dropbox map registries hold firm file names (ADR 0015)
+*.sqlite

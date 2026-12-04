@@ -1,0 +1,94 @@
+{
+  "tree": "f7e9e98005d65ed9ab1a393e586b4a3e733524d9",
+  "head": "0281fffa7ec1ed5901b322ff51ed2010ab1a7860",
+  "base": "8ea7533d00d0d4471b67c0101bf205584700056e",
+  "branch": "claude/builder",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T08:08:36Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W2.5.md",
+    "requirements/briefs/W1.25.md",
+    "requirements/briefs/W1.26.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_dropbox_map.py",
+        "tests/test_release.py",
+        "tools/dropbox_map.py",
+        "tools/gates.py",
+        "tools/release.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.1,
+      "tokens": {
+        "input": 47113,
+        "output": 1350
+      },
+      "cost_usd": 0.14522
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/release.yml",
+        ".gitignore",
+        ".python-version",
+        "AGENTS.md",
+        "README.md",
+        "architecture/design/discovery.md",
+        "architecture/design/loop.md",
+        "architecture/flows.md",
+        "decisions/0014-uv-for-python-packaging.md",
+        "decisions/0015-discovery-dropbox-map.md",
+        "docs/discovery-howto.md",
+        "pyproject.toml",
+        "requirements/briefs/W1.25.md",
+        "requirements/briefs/W1.26.md",
+        "requirements/briefs/W2.5.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.2,
+      "tokens": {
+        "input": 57478,
+        "output": 1043
+      },
+      "cost_usd": 0.09279
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "uv.lock"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.0,
+      "tokens": {
+        "input": 57206,
+        "output": 516
+      },
+      "cost_usd": 0.08547
+    }
+  ],
+  "seconds": 32.5,
+  "tokens": {
+    "input": 161797,
+    "output": 2909
+  },
+  "cost_usd": 0.32348
+}

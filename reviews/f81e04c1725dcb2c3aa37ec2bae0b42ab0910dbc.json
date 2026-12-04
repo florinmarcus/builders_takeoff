@@ -1,0 +1,57 @@
+{
+  "tree": "f81e04c1725dcb2c3aa37ec2bae0b42ab0910dbc",
+  "head": "ee0dd97dd0868a2ed7cd38f987f46f9591aac839",
+  "base": "e35417325c0e8d5dd99cc1108e7af093e4d2b1de",
+  "branch": "claude/builder-w1.14",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T17:09:22Z",
+  "verdict": "ship",
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "takeoff/step2.py",
+        "tests/test_step2.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.4,
+      "tokens": {
+        "input": 57180,
+        "output": 1315
+      },
+      "cost_usd": 0.00472
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "plugin/skills/review-check/takeoff/step2.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.1,
+      "tokens": {
+        "input": 31880,
+        "output": 461
+      },
+      "cost_usd": 0.03517
+    }
+  ],
+  "seconds": 17.6,
+  "tokens": {
+    "input": 89060,
+    "output": 1776
+  },
+  "cost_usd": 0.03989
+}

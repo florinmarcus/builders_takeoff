@@ -12,10 +12,28 @@ Next free: see `python tools/next_id.py w`.
 | W1.3 | Test inputs: 11 public planning jobs with scaled, readable drawings, copied to our private store | planning-harvest stream C | done |
 | W1.4 | ADR 0004: two steps, review file, confidence, versions (proposed) | manager | done |
 | W1.7 | Review file v0: JSON schema, version check, Markdown and spreadsheet makers ([design](../architecture/design/review-file.md)) | manager | done |
-| W1.8 | Review loop: headless review runner, push and Stop gates, SessionStart, commit checks ([ADR 0005](../decisions/0005-team-and-review-loop.md)) | loop engineer | next |
-| W1.5a | Claude app runtime test kit for the review file check (P9); standard-library check if needed | tester | next |
-| W1.5 | Draft take-off skill v0: one test job (Hertsmere 26/1654/HSE), end to end | take-off builder | after W1.8 |
-| W1.9 | Measurement rules per section, our own words, citing NRM section numbers | rules writer | with W1.5 |
+| W1.8 | Review loop: fail-closed gates, CI checks, headless review runner, push and Stop gates, SessionStart, blocked take-off outputs ([ADR 0005](../decisions/0005-team-and-review-loop.md)) | loop engineer | done |
+| W1.5a | Standard-library review file check ([ADR 0006](../decisions/0006-one-core-two-hosts.md)), proved in the Claude app with a runtime test kit (P9) | tester | done; Florin to run TRY-IT |
+| W1.5 | Draft take-off skill v0: one test job (Hertsmere 26/1654/HSE), end to end; W1.10 first ([brief](briefs/W1.5.md)); tester measures blind ([brief](briefs/W1.5-blind.md)) | take-off builder, tester | done (merged 92f09cf) |
+| W1.10 | Source tracing in the review file: drawing file, sha256, pages; stricter "scaled" rule ([ADR 0005](../decisions/0005-team-and-review-loop.md) s5) | take-off builder (part 1 of W1.5) | done |
+| W1.14 | Step 2 skill v0: review the draft with the builder, save v2 ([brief](briefs/W1.14.md)) | take-off builder | in progress |
+| W1.15 | Eval design (outer loop): [ADR 0007](../decisions/0007-evals-outer-loop.md) (accepted) | manager, principal engineer | done |
+| W1.16 | Eval runner and scorer on Florin's laptop: importer, matcher, scorer, source check by retrieval, runner ([ADR 0017](../decisions/0017-evals-run-on-florins-laptop.md), [brief](briefs/W1.16.md)) | tester | in progress |
+| W1.17 | Scripted builder and step 2 scorer ([ADR 0007](../decisions/0007-evals-outer-loop.md)) | tester | after discovery (W2.4) |
+| W1.13b | Finish W1.13 on a new branch: delete-job fixes, forgery gap, Claude review of PRs into main ([brief](briefs/W1.13b.md)) | loop engineer | done |
+| W1.22 | Andrei merges a green PR into main; merged branch deleted ([ADR 0011](../decisions/0011-manager-merges-to-main.md), [brief](briefs/W1.22.md)) | loop engineer | done (PR #1 merged by Florin) |
+| W1.23 | A merge that adds no gate change (GitHub's PR merge on main) passes the gate-file rule ([ADR 0011](../decisions/0011-manager-merges-to-main.md), [brief](briefs/W1.23.md)) | loop engineer | done |
+| W1.24 | Take-off core as a library, v0.1.0: public API, API test, CHANGELOG ([ADR 0013](../decisions/0013-takeoff-core-as-a-library.md), [brief](briefs/W1.24.md)) | take-off builder | done |
+| W1.25 | ([brief](briefs/W1.25.md)) Release workflow (ADR 0013) and uv packaging ([ADR 0014](../decisions/0014-uv-for-python-packaging.md)): uv.lock, pinned uv, CI on uv, wheel with uv build | loop engineer | in progress |
+| W1.26 | Early compaction made safe: 200k for workers, threads file per role, compact instructions, hooks ([brief](briefs/W1.26.md)) | loop engineer | after W1.25 |
+| W1.18 | Action log: every tool call and hook, with the model; summary in review records; report tool ([ADR 0009](../decisions/0009-action-log.md), proposed) | loop engineer | after W1.13 |
+| W1.19 | Several sources per line; visible disagreements become questions; self-contained skills ([brief](briefs/W1.19.md)). From the first source-confirmed check: 90% (9 of 10) | take-off builder | done |
+| W1.20 | Measure what the figures give even when the spec is missing; 3-run noise check on Hertsmere ([brief](briefs/W1.20.md)) | take-off builder | done |
+| W1.21 | Compare every opening between plan and elevation (patio door missed 3 of 3) ([brief](briefs/W1.21.md)) | take-off builder | done |
+| W1.12 | Specs sync: code map (index.py, where.py; not committed), C4 workspace.dsl, flow docs, blocking sync gate (hashes, no renderer) ([ADR 0005](../decisions/0005-team-and-review-loop.md) s4) | loop engineer | done |
+| W1.13 | Claude review in GitHub on pull requests to main ([ADR 0005](../decisions/0005-team-and-review-loop.md) s3a); plus push-alone, brief lookup, merged-branch deletion ([ADR 0008](../decisions/0008-delete-merged-branches.md), accepted), signed records; CLI not the action ([ADR 0010](../decisions/0010-ci-review-with-the-cli.md)) | loop engineer | done |
+| W1.11 | NRM 8-word-run hash list from the private copy, for the commit gate (ADR 0005, S8) | loop engineer | after W1.8 |
+| W1.9 | Measurement rules per section, our own words, citing NRM section numbers | rules writer | after the first Hertsmere run |
 | W1.6 | Run v0 on five test jobs; list what fails | stream | later |
 
 ## Area 2: the firm's side
@@ -25,6 +43,10 @@ Next free: see `python tools/next_id.py w`.
 | W2.1 | Discovery: what a pilot firm keeps in its cloud folder (read-only, with consent); questions for the estimator | manager | next |
 | W2.2 | Plugin install guide for a firm's laptop | stream | later |
 | W2.3 | Estimator review session 1, before discovery ([questions](estimator-review.md)) | Florin, manager | Thursday |
+| W2.8 | Tracing for the Dropbox map: run log, status command, refuse an empty or unfinished map ([brief](briefs/W2.8.md)) | take-off builder | done |
+| W2.7 | Drafter and reviewer loop, up to 3 rounds, logged ([ADR 0018](../decisions/0018-drafter-reviewer-loop.md), [brief](briefs/W2.7.md)) | take-off builder | done |
+| W2.6 | Mock firm Dropbox and staged rehearsal: seed, scan, classify, score, tune, read ([ADR 0016](../decisions/0016-mock-firm-dropbox-rehearsal.md), [brief](briefs/W2.6.md)) | take-off builder | done |
+| W2.5 | Dropbox map for discovery: read-only listing, registry, rules, questions ([ADR 0015](../decisions/0015-discovery-dropbox-map.md), [brief](briefs/W2.5.md)) | take-off builder | done |
 | W2.4 | Estimator review session 2, after discovery; new ADR from the answers | Florin, manager | after W2.1 |
 
 ## Area 3: quality

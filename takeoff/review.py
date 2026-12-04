@@ -1,4 +1,4 @@
-"""Review file v0: load, check, compare versions (W1.7, ADR 0004). Plain code, no model.
+"""Review file v0: check one file, compare two versions (W1.7, ADR 0004). Plain code, no model.
 
 See architecture/design/review-file.md. Every check returns a list of problems in plain English; empty means ok.
 """
@@ -6,15 +6,13 @@ from __future__ import annotations
 
 import copy
 import json
-import re
 from pathlib import Path
 from typing import Any
 
-from jsonschema import Draft202012Validator
+from .schema import schema_problems
 
 SCHEMA_PATH = Path(__file__).with_name("review.schema.v0.json")
 SCHEMA = json.loads(SCHEMA_PATH.read_text())
-_VALIDATOR = Draft202012Validator(SCHEMA)
 
 # The 15 fixed sections, in build order (ADR 0004, decision 4).
 SECTIONS: list[tuple[str, str]] = [
@@ -40,8 +38,8 @@ UNITS = SCHEMA["$defs"]["unit"]["enum"]
 BASES = SCHEMA["$defs"]["line"]["properties"]["source"]["properties"]["basis"]["enum"]
 CHANGE_FIELDS = SCHEMA["$defs"]["change"]["properties"]["field"]["enum"]
 NO_DRAWING_BASES = {"provisional", "builder"}            # no drawing needed: a provisional sum, the builder's word
+NO_SCALE = {"no_scale", "do_not_scale"}                 # never measure by scale from these (ADR 0005, section 5)
 TOP_MAY_DIFFER = {"version", "saved_at", "made_by"}      # the only top-level values a new version may change
-FILE_RE = re.compile(r"^review\.v(\d+)\.json$")
 
 
 class ReviewError(Exception):
@@ -92,10 +90,10 @@ def _value_problem(field: str, value: Any) -> str | None:
 # ---------------------------------------------------------------- one file
 
 def validate(doc: Any) -> list[str]:
-    """Schema, then the rules the schema cannot say (architecture/design/review-file.md)."""
-    errors = sorted(_VALIDATOR.iter_errors(doc), key=lambda e: [str(p) for p in e.path])
+    """Schema (takeoff/schema.py), then the rules the schema cannot say (architecture/design/review-file.md)."""
+    errors = schema_problems(doc, SCHEMA)
     if errors:
-        return [f"{'/'.join(str(p) for p in e.path) or '(top)'}: {e.message}" for e in errors]
+        return errors
 
     problems: list[str] = []
     v = doc["version"]
@@ -161,10 +159,25 @@ def _line_problems(line: dict, n: int, sec_id: str, v: int, drawings: dict, q_li
             out.append(f"{where}: needs a drawing from the header and a page (basis {basis})")
     elif "drawing" in src and src["drawing"] not in drawings:
         out.append(f"{where}: drawing {src['drawing']} is not in the header")
+    drawing = drawings.get(src.get("drawing"))
+    if drawing and "page" in src and src["page"] > drawing["pages"]:
+        out.append(f"{where}: page {src['page']} is not in {src['drawing']}, which has {drawing['pages']} page(s)")
+    for k, extra in enumerate(src.get("also", []), start=1):
+        other = drawings.get(extra["drawing"])
+        if other is None:
+            out.append(f"{where}: also source {k}: drawing {extra['drawing']} is not in the header")
+        elif extra["page"] > other["pages"]:
+            out.append(f"{where}: also source {k}: page {extra['page']} is not in {extra['drawing']}, "
+                       f"which has {other['pages']} page(s)")
+    if "also" in src and "drawing" not in src:
+        out.append(f"{where}: also sources need a main drawing and page first")
+    if basis == "scaled" and drawing and drawing["scale_check"]["status"] in NO_SCALE:
+        out.append(f"{where}: scaled from {src['drawing']}, which is marked "
+                   f"{drawing['scale_check']['status'].replace('_', ' ')}; use basis assumed with a question")
     if basis == "assumed" and ref not in q_lines:
         out.append(f"{where}: a guess (basis assumed) needs a question on this line")
-    if (basis == "scaled" and src.get("drawing") in drawings
-            and drawings[src["drawing"]]["scale_check"]["status"] != "checked" and ref not in q_lines):
+    if (basis == "scaled" and drawing and drawing["scale_check"]["status"] == "not_checked"
+            and ref not in q_lines):
         out.append(f"{where}: scaled from {src['drawing']}, whose scale is not checked; needs a question")
 
     if line["origin"] == "step1" and line["added_in_version"] != 1:
@@ -242,50 +255,14 @@ def _kept(old: Any, new: Any, path: str, n: int) -> list[str]:
     return []
 
 
-# ---------------------------------------------------------------- a job folder
+# ---------------------------------------------------------------- old names (ADR 0013, section 3)
 
-def load(path: Path | str) -> dict:
-    return json.loads(Path(path).read_text())
-
-
-def versions(folder: Path | str) -> dict[int, Path]:
-    found = {}
-    for p in Path(folder).iterdir():
-        if (m := FILE_RE.match(p.name)):
-            found[int(m.group(1))] = p
-    return dict(sorted(found.items()))
+_MOVED = {"load", "versions", "check_folder", "latest", "FILE_RE"}
 
 
-def check_folder(folder: Path | str) -> list[str]:
-    """All versions 1..N there, each valid, each one append-only on the one before."""
-    found = versions(folder)
-    if not found:
-        return [f"{folder}: no review.vN.json files"]
-    if list(found) != list(range(1, len(found) + 1)):
-        return [f"{folder}: versions must run 1..N with no gaps, found {list(found)}"]
-    docs = {}
-    problems: list[str] = []
-    for num, p in found.items():
-        try:
-            docs[num] = load(p)
-        except json.JSONDecodeError as e:
-            problems.append(f"{p.name}: not valid JSON ({e})")
-    if problems:
-        return problems
-    for num, doc in docs.items():
-        if doc.get("version") != num:
-            problems.append(f"review.v{num}.json: says version {doc.get('version')}")
-        problems += [f"review.v{num}.json: {p}" for p in validate(doc)]
-    if problems:
-        return problems
-    for num in list(docs)[1:]:
-        problems += [f"v{num - 1} -> v{num}: {p}" for p in compare_versions(docs[num - 1], docs[num])]
-    return problems
-
-
-def latest(folder: Path | str) -> dict:
-    """The latest version, after the whole folder passes its checks."""
-    if (problems := check_folder(folder)):
-        raise ReviewError(problems)
-    found = versions(folder)
-    return load(found[max(found)])
+def __getattr__(name: str) -> Any:
+    """The file helpers live in takeoff.files now; `from takeoff.review import check_folder` keeps working."""
+    if name in _MOVED:
+        from . import files
+        return getattr(files, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

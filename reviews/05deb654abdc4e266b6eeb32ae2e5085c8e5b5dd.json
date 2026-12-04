@@ -1,0 +1,61 @@
+{
+  "tree": "05deb654abdc4e266b6eeb32ae2e5085c8e5b5dd",
+  "head": "153b55fef72ea70121f1600a81321bdf11768e57",
+  "base": "b31999f787caa507a2af03f7d541bcda1e0ad4c0",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T17:00:01Z",
+  "verdict": "fix first",
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0007-evals-outer-loop.md",
+      "problem": "Items 7 and 11 both say what a release needs, and they disagree. Item 7 says that while the set is small the decision is the per-item difference read by Andrei and Florin, not an automatic pass, and that McNemar applies only once n is big enough. It also needs at least one estimator-measured job and says the weak set alone can never pass. Item 11 says paired McNemar per line is a blocker on the benchmark and holdout, with no small-n exception. It leaves out the estimator-measured-job rule. A fresh session could read this two ways: whether McNemar is a hard gate on 8 or 3 jobs, and whether the weak set alone can pass.",
+      "fix": "Keep one release rule. Either merge item 11 into item 7, or have item 11 say it adds to item 7 and state that McNemar is a blocker only once n is big enough. Until then, the per-item read by Andrei and Florin applies. Keep the estimator-measured-job requirement and the 'weak set alone never passes' line in the merged rule."
+    },
+    {
+      "file": "decisions/0007-evals-outer-loop.md",
+      "problem": "Item 12 says the holdout split is 'redrawn if misses are seen'. Items 2 and 3 say the split is fixed and golden and holdout files are never edited. Item 12 doesn't say that a redraw means a new version (`holdout.v2`). A session could overwrite the holdout in place or draw a new split without recording it.",
+      "fix": "Reword item 12 to say that if holdout misses are seen, the split is redrawn as a new version (`holdout.v2`), the old hash stays in the manifest, and the old holdout is retired as a benchmark."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0007-evals-outer-loop.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0007-evals-outer-loop.md",
+          "problem": "Items 7 and 11 both say what a release needs, and they disagree. Item 7 says that while the set is small the decision is the per-item difference read by Andrei and Florin, not an automatic pass, and that McNemar applies only once n is big enough. It also needs at least one estimator-measured job and says the weak set alone can never pass. Item 11 says paired McNemar per line is a blocker on the benchmark and holdout, with no small-n exception. It leaves out the estimator-measured-job rule. A fresh session could read this two ways: whether McNemar is a hard gate on 8 or 3 jobs, and whether the weak set alone can pass.",
+          "fix": "Keep one release rule. Either merge item 11 into item 7, or have item 11 say it adds to item 7 and state that McNemar is a blocker only once n is big enough. Until then, the per-item read by Andrei and Florin applies. Keep the estimator-measured-job requirement and the 'weak set alone never passes' line in the merged rule."
+        },
+        {
+          "file": "decisions/0007-evals-outer-loop.md",
+          "problem": "Item 12 says the holdout split is 'redrawn if misses are seen'. Items 2 and 3 say the split is fixed and golden and holdout files are never edited. Item 12 doesn't say that a redraw means a new version (`holdout.v2`). A session could overwrite the holdout in place or draw a new split without recording it.",
+          "fix": "Reword item 12 to say that if holdout misses are seen, the split is redrawn as a new version (`holdout.v2`), the old hash stays in the manifest, and the old holdout is retired as a benchmark."
+        }
+      ],
+      "seconds": 12.8,
+      "tokens": {
+        "input": 33264,
+        "output": 1280
+      },
+      "cost_usd": 0.0495
+    }
+  ],
+  "seconds": 12.8,
+  "tokens": {
+    "input": 33264,
+    "output": 1280
+  },
+  "cost_usd": 0.0495
+}

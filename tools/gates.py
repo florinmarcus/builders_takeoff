@@ -1,30 +1,85 @@
-"""Commit and push gates (W1.1). Plain code, no model.
+"""Gates (W1.1, W1.8; ADR 0005 s3). Plain code, no model. Every gate fails closed: a crash, bad input or a
+timeout exits 2 with a reason, and Claude Code blocks only on exit 2.
 
-  python tools/gates.py hook            # Claude Code PreToolUse hook: reads the tool call as JSON on stdin
-  python tools/gates.py install         # the same commit checks as git hooks, for clones outside Claude Code
+  python tools/gates.py hook            # PreToolUse hook (Bash, Edit, Write, MultiEdit, NotebookEdit), JSON on stdin
+  python tools/gates.py session-start   # SessionStart hook: brief, branch, rules; saves the start HEAD
+  python tools/gates.py stop            # Stop hook: own commits unpushed or unreviewed keep the turn going
+  python tools/gates.py ci BASE..HEAD   # CI: the plain-code checks on every commit, plus a review record
+  python tools/gates.py install         # commit checks as git hooks, for clones outside Claude Code
   python tools/gates.py commit-msg FILE # git commit-msg hook
   python tools/gates.py pre-commit      # git pre-commit hook
 
-Blocks (exit 2, reason on stderr):
-  git commit  - first line without an item ID; a firm file or a drawing; something that looks like a secret.
-  git push    - pytest fails or takes longer than 600 s.
+What blocks (exit 2, reason on stderr):
+  git commit  first line without an item ID; a blocked file; something that looks like a secret; a gate file
+              changed off a claude/gates-* branch; a hand-made change under reviews/; --no-verify.
+              git is found anywhere a command can start: after ; && || | ( $( and backticks, inside bash -c,
+              eval, sh scripts, behind env/sudo/timeout/xargs, as /usr/bin/git, with --no-pager -C -c, and
+              through git aliases. A -F message file is read; if it is not there yet, the git commit-msg hook
+              (installed by session-start) must be.
+  git push    a push sharing its Bash call with anything but read-only commands (git log/status/diff/show,
+              tail, head, a cd to the repo root): the hook checks HEAD before the call runs, so a commit or
+              merge in the same call would go out unreviewed (309bc5a). Also git -C/--git-dir with a push;
+              anything other than HEAD to the current branch (other refspecs, --all, --tags, --delete,
+              force); a branch refused by the failed-review cap; any pushed commit failing the commit checks;
+              the sync gate (also in CI, sync_problems): a picture in architecture/img/ whose .src.sha256 is
+              missing or no longer the sha256 of its diagram source; a code path in architecture/flows.md
+              changed with its flow doc unchanged, unless a commit touching it says
+              'Docs: no change, because <reason>' (logged);
+              `uv run --locked pytest` failing in a git worktree at HEAD (300 s; no uv blocks);
+              tools/review.py not giving "ship" (240 s).
+              Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
+              The cap does not apply on the integration branch or main.
+              Exception: git push --force-with-lease=refs/heads/<b>:<sha> origin --delete <b> alone in its
+              call, each branch fully merged into the integration branch after a fresh fetch, <sha> its checked
+              tip (merged_branches). Logged. Anything else refused.
+  git notes   any write (records are committed files, reviews/<tree>.json: the git proxy refuses notes refs).
+  plumbing    git commit-tree, update-ref, filter-branch, fast-import, replace: reserved for the gates.
+  gate files  Edit, Write or a Bash write to .claude/settings*.json, tools/gates.py, tools/gates_boot.py,
+              tools/review.py or
+              tools/review/, unless the branch is claude/gates-*. reviews/ and .git/bt-* are written only by
+              the gates.
+  gh api      writes to contents, git/refs, merges or pulls/*/merge; gh pr merge. One exception (ADR 0011):
+              gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge [-f sha=<head sha>]
+              alone in its Bash call, for this repo only, when the gate's own gh api reads show: the PR open,
+              base main, head a claude/* branch of this repo, nothing under .github/ changed, and every check
+              run on the head sha completed (success or skipped), with test, actionlint and review each present
+              and green. Any error, pending, failed or missing check: refused. Logged.
+  main        no git push while on main: only the gated merge above writes it.
+
+Blocked files (the one list; architecture/design/loop.md must agree, tests/test_gates.py checks):
+  - drawings and documents: .pdf .dwg .dxf .xlsx .xls .doc .docx .zip
+  - anything under samples/
+  - take-off outputs outside examples/ and tests/: review.v*.json review.md review.csv and any .csv
+  - images (.png .jpg .jpeg .gif .tif .tiff .webp .bmp .heic) outside architecture/img/ and plugin/assets/
+
 See architecture/design/loop.md.
 """
 from __future__ import annotations
 
+import fnmatch
 import json
+import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
 
-ID_RE = re.compile(r"^((W\d+\.\d+[a-z]?|P\d+)(, ?(W\d+\.\d+[a-z]?|P\d+))*: |Merge |Revert |Work plan: )")
+ID_RE = re.compile(r"^((W\d+\.\d+[a-z]?|P\d+)(, ?(W\d+\.\d+[a-z]?|P\d+))*: |Merge |Revert |Work plan: |Review: )")
 BLOCKED_EXT = {".pdf", ".dwg", ".dxf", ".xlsx", ".xls", ".doc", ".docx", ".zip"}
-IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".tif", ".tiff", ".webp"}
-IMAGE_OK_DIRS = ("architecture/img/", "plugin/")
+IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".tif", ".tiff", ".webp", ".bmp", ".heic"}
+IMAGE_OK_DIRS = ("architecture/img/", "plugin/assets/")
+OUTPUT_OK_DIRS = ("examples/", "tests/")
+OUTPUT_NAMES = ("review.v*.json", "review.md", "review.csv", "*.csv")
+GATE_PATHS = (".claude/settings", "tools/gates.py", "tools/gates_boot.py", "tools/review.py", "tools/review/")
+RECORDS = "reviews/"
+GATES_BRANCH = "claude/gates-"
 SECRET_RES = [
     re.compile(r"AKIA[0-9A-Z]{16}"),                                   # AWS access key id
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
@@ -33,26 +88,30 @@ SECRET_RES = [
     re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"),                       # Slack token
     re.compile(r"(?i)\b(password|passwd|secret|api_key|apikey|token)\s*[:=]\s*['\"][^'\"\s]{8,}['\"]"),
 ]
-PUSH_TIMEOUT = 600
+PYTEST_TIMEOUT = 300
+REVIEW_TIMEOUT = 240
+PUSH_DEADLINE = 570                                      # under the hook's 600 s, so we decide, not the timeout
+PASS_VERDICTS = ("ship", "skipped", "unreviewed")
 
 
-def message_ok(msg: str) -> str | None:
-    first = msg.strip().splitlines()[0] if msg.strip() else ""
-    if ID_RE.match(first):
-        return None
-    return (f"commit message must start with an item ID, e.g. 'W1.2: ...' or 'P3: ...' "
-            f"(or Merge, Revert, 'Work plan:'). Got: {first[:80]!r}")
+class Block(Exception):
+    """A gate said no."""
 
+
+# ---------- files ----------
 
 def file_problem(path: str) -> str | None:
     p = path.lower()
+    name = Path(p).name
     ext = Path(p).suffix
     if p.startswith("samples/"):
         return f"{path}: samples/ is for local test inputs only, never git"
     if ext in BLOCKED_EXT:
         return f"{path}: drawings and documents never go in git (AGENTS.md rule 1)"
     if ext in IMAGE_EXT and not p.startswith(IMAGE_OK_DIRS):
-        return f"{path}: images only under architecture/img/ or plugin/ (drawings never go in git)"
+        return f"{path}: images only under architecture/img/ or plugin/assets/ (drawings never go in git)"
+    if not p.startswith(OUTPUT_OK_DIRS) and any(fnmatch.fnmatch(name, pat) for pat in OUTPUT_NAMES):
+        return f"{path}: take-off outputs stay in the firm's storage; only examples/ and tests/ may hold them"
     return None
 
 
@@ -65,26 +124,79 @@ def secret_problem(path: str, text: str) -> str | None:
     return None
 
 
-def _git(*args: str) -> str:
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout
+def is_gate_path(path: str) -> bool:
+    return path.startswith(GATE_PATHS)
 
 
-def changed_files(staged_only: bool) -> list[str]:
+def is_gates_branch(branch: str) -> bool:
+    return branch.startswith(GATES_BRANCH)
+
+
+def message_ok(msg: str) -> str | None:
+    first = msg.strip().splitlines()[0] if msg.strip() else ""
+    if ID_RE.match(first):
+        return None
+    return (f"commit message must start with an item ID, e.g. 'W1.2: ...' or 'P3: ...' "
+            f"(or Merge, Revert, 'Work plan:'). Got: {first[:80]!r}")
+
+
+# ---------- git ----------
+
+def _git(*args: str, cwd: Path | None = None, check: bool = False, env: dict | None = None,
+         inp: str | None = None) -> str:
+    r = subprocess.run(["git", *args], cwd=cwd or ROOT, capture_output=True, text=True, env=env, input=inp, timeout=60)
+    if check and r.returncode != 0:
+        raise RuntimeError(f"git {' '.join(args)} failed: {r.stderr.strip()[:300]}")
+    return r.stdout
+
+
+def _rc(*args: str) -> int:
+    """The exit code of a git command (fail closed: a timeout counts as failure)."""
+    try:
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=120).returncode
+    except subprocess.TimeoutExpired:
+        return 1
+
+
+def git_dir() -> Path:
+    d = _git("rev-parse", "--git-common-dir", check=True).strip()
+    return (ROOT / d).resolve()
+
+
+def current_branch() -> str:
+    return _git("rev-parse", "--abbrev-ref", "HEAD", check=True).strip()
+
+
+def item_id(branch: str) -> str | None:
+    m = re.search(r"(?i)\bw(\d+\.\d+[a-z]?)\b", branch)
+    return f"W{m.group(1)}" if m else None
+
+
+def changed_files(staged_only: bool) -> list[tuple[str, str]]:
+    """(status, path). In the hook, 'git add' may run in the same command, so check every changed or untracked file."""
     if staged_only:
-        out = _git("diff", "--cached", "--name-only", "--diff-filter=ACMR")
-        return [line for line in out.splitlines() if line]
-    # In the hook, 'git add' may run in the same command, so check every changed or untracked, non-ignored file.
+        out = _git("diff", "--cached", "--name-status", "--no-renames")
+        return [(ln.split("\t", 1)[0][0], ln.split("\t", 1)[1]) for ln in out.splitlines() if "\t" in ln]
     files = []
-    for line in _git("status", "--porcelain", "-uall").splitlines():
-        if line[:2].strip() == "D":
-            continue
-        files.append(line[3:].split(" -> ")[-1].strip('"'))
+    for line in _git("status", "--porcelain", "-uall", "--no-renames").splitlines():
+        st = line[:2]
+        files.append(("D" if "D" in st else "A" if st in ("??", "A ", "AM") else "M", line[3:].strip('"')))
     return files
 
 
-def files_check(staged_only: bool) -> list[str]:
+def files_check(staged_only: bool, branch: str | None = None) -> list[str]:
     problems = []
-    for f in changed_files(staged_only):
+    branch = branch if branch is not None else current_branch()
+    merging = (git_dir() / "MERGE_HEAD").exists()
+    for status, f in changed_files(staged_only):
+        if f.startswith(RECORDS) and not (merging and status == "A"):
+            problems.append(f"{f}: reviews/ is written only by the push gate")
+            continue
+        if is_gate_path(f) and not is_gates_branch(branch):
+            problems.append(f"{f}: gate files change only on a {GATES_BRANCH}* branch")
+            continue
+        if status == "D":
+            continue
         if (r := file_problem(f)):
             problems.append(r)
             continue
@@ -99,63 +211,1486 @@ def files_check(staged_only: bool) -> list[str]:
     return problems
 
 
-def commit_message_from(cmd: str) -> str | None:
-    try:
-        parts = shlex.split(cmd)
-    except ValueError:
+# ---------- a small shell lexer: find every command a Bash call can run ----------
+
+class Cmd:
+    def __init__(self) -> None:
+        self.argv: list[str] = []
+        self.redirects: list[str] = []                  # targets of > >> etc.
+
+
+def _match_paren(s: str, i: int) -> int:
+    """s[i] is just after '$(' or '<('. Return the index of the matching ')', skipping quotes and heredoc bodies."""
+    depth, n = 1, len(s)
+    heredocs: list[str] = []
+    while i < n:
+        c = s[i]
+        if c == "\\":
+            i += 2
+            continue
+        if c == "'":
+            j = s.find("'", i + 1)
+            i = n if j < 0 else j + 1
+            continue
+        if c == '"':
+            i += 1
+            while i < n and s[i] != '"':
+                i += 2 if s[i] == "\\" else 1
+            i += 1
+            continue
+        if s.startswith("<<", i) and not s.startswith("<<<", i):
+            m = re.match(r"<<-?\s*(['\"]?)([\w.-]+)\1", s[i:])
+            if m:
+                heredocs.append(m.group(2))
+                i += m.end()
+                continue
+        if c == "\n" and heredocs:
+            i += 1
+            for tag in heredocs:
+                while i < n:
+                    j = s.find("\n", i)
+                    line = s[i:] if j < 0 else s[i:j]
+                    i = n if j < 0 else j + 1
+                    if line.strip() == tag:
+                        break
+            heredocs = []
+            continue
+        if c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return i
+        i += 1
+    return n
+
+
+def split_commands(s: str, _depth: int = 0) -> list[Cmd]:
+    """Every simple command in a shell string, including those inside $( ), backticks and <( )."""
+    if _depth > 8:
+        raise Block("command nests too deep to check")
+    cmds: list[Cmd] = []
+    subs: list[str] = []
+    cur = Cmd()
+    word: list[str] | None = None
+    redirect_next = False
+    heredocs: list[tuple[str, bool]] = []
+    i, n = 0, len(s)
+
+    def end_word() -> None:
+        nonlocal word, redirect_next
+        if word is not None:
+            w = "".join(word)
+            (cur.redirects if redirect_next else cur.argv).append(w)
+            redirect_next = False
+        word = None
+
+    def end_cmd() -> None:
+        nonlocal cur
+        end_word()
+        if cur.argv or cur.redirects:
+            cmds.append(cur)
+        cur = Cmd()
+
+    def add(t: str) -> None:
+        nonlocal word
+        if word is None:
+            word = []
+        word.append(t)
+
+    while i < n:
+        c = s[i]
+        if c in " \t":
+            end_word()
+            i += 1
+        elif c == "\n":
+            end_cmd()
+            i += 1
+            for tag, quoted in heredocs:
+                body = []
+                while i < n:
+                    j = s.find("\n", i)
+                    line = s[i:] if j < 0 else s[i:j]
+                    i = n if j < 0 else j + 1
+                    if line.strip() == tag:
+                        break
+                    body.append(line)
+                if not quoted:
+                    subs += _subs_in("\n".join(body))
+            heredocs = []
+        elif c == "#" and word is None:
+            j = s.find("\n", i)
+            i = n if j < 0 else j
+        elif c in ";&|()":
+            if c == "&" and s.startswith("&>", i):
+                end_word()
+                i += 3 if s.startswith("&>>", i) else 2
+                redirect_next = True
+                continue
+            end_cmd()
+            i += 2 if s[i:i + 2] in ("&&", "||", ";;", "|&") else 1
+        elif c in "<>":
+            if c == "<" and s.startswith("<(", i) or c == ">" and s.startswith(">(", i):
+                j = _match_paren(s, i + 2)
+                subs.append(s[i + 2:j])
+                add(s[i:j + 1])
+                i = j + 1
+                continue
+            if word is not None and "".join(word).isdigit():
+                word = None                              # 2>file: the fd, not an argument
+            end_word()
+            if s.startswith("<<<", i):
+                i += 3
+                continue
+            if s.startswith("<<", i):
+                m = re.match(r"<<-?\s*(['\"]?)([\w.-]+)\1", s[i:])
+                if m:
+                    heredocs.append((m.group(2), bool(m.group(1))))
+                    i += m.end()
+                    continue
+            i += 2 if s[i:i + 2] in (">>", ">|", "<>") else 1
+            if i < n and s[i] == "&":                    # >&2, <&0
+                i += 1
+                while i < n and (s[i].isdigit() or s[i] == "-"):
+                    i += 1
+                continue
+            redirect_next = True
+        elif c == "'":
+            j = s.find("'", i + 1)
+            if j < 0:
+                raise Block("unclosed quote in command")
+            add(s[i + 1:j])
+            i = j + 1
+        elif c == '"':
+            i += 1
+            buf = []
+            while i < n and s[i] != '"':
+                if s[i] == "\\" and i + 1 < n:
+                    buf.append(s[i + 1] if s[i + 1] in '"\\$`\n' else s[i:i + 2])
+                    i += 2
+                elif s.startswith("$(", i) and not s.startswith("$((", i):
+                    j = _match_paren(s, i + 2)
+                    subs.append(s[i + 2:j])
+                    buf.append(s[i:j + 1])
+                    i = j + 1
+                elif s[i] == "`":
+                    j = s.find("`", i + 1)
+                    j = n if j < 0 else j
+                    subs.append(s[i + 1:j])
+                    buf.append(s[i:j + 1])
+                    i = j + 1
+                else:
+                    buf.append(s[i])
+                    i += 1
+            if i >= n:
+                raise Block("unclosed quote in command")
+            add("".join(buf))
+            i += 1
+        elif c == "\\":
+            if i + 1 < n and s[i + 1] != "\n":
+                add(s[i + 1])
+            i += 2
+        elif s.startswith("$((", i):
+            j = s.find("))", i)
+            j = n if j < 0 else j + 2
+            add(s[i:j])
+            i = j
+        elif s.startswith("$(", i):
+            j = _match_paren(s, i + 2)
+            subs.append(s[i + 2:j])
+            add(s[i:j + 1])
+            i = j + 1
+        elif c == "`":
+            j = s.find("`", i + 1)
+            j = n if j < 0 else j
+            subs.append(s[i + 1:j])
+            add(s[i:j + 1])
+            i = j + 1
+        else:
+            add(c)
+            i += 1
+    end_cmd()
+    for sub in subs:
+        cmds += split_commands(sub, _depth + 1)
+    return cmds
+
+
+def _subs_in(text: str) -> list[str]:
+    out = []
+    for m in re.finditer(r"\$\(", text):
+        j = _match_paren(text, m.end())
+        out.append(text[m.end():j])
+    out += re.findall(r"`([^`]*)`", text)
+    return out
+
+
+# ---------- what each command does ----------
+
+SHELLS = {"bash", "sh", "zsh", "dash", "ksh", "ash"}
+INTERPRETERS = {"python", "python3", "perl", "node", "ruby", "php"}
+WRITERS = {"rm", "mv", "cp", "tee", "truncate", "chmod", "chown", "ln", "install", "touch", "dd", "patch",
+           "rsync", "unlink", "shred"}
+GIT_WRITE_SUBS = {"checkout", "restore", "rm", "mv", "apply", "am", "reset", "stash", "clean", "update-index",
+                  "read-tree", "checkout-index", "switch"}
+GIT_PLUMBING = {"commit-tree", "update-ref", "filter-branch", "fast-import", "replace", "filter-repo"}
+GIT_VALUE_OPTS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--super-prefix",
+                  "--config-env", "--list-cmds", "--attr-source"}
+
+
+def _unwrap(argv: list[str]) -> list[str]:
+    """Drop VAR=value and wrappers (env, sudo, timeout, xargs...) to reach the real command."""
+    for _ in range(10):
+        while argv and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", argv[0]):
+            argv = argv[1:]
+        if not argv:
+            return argv
+        w = os.path.basename(argv[0])
+        rest = argv[1:]
+        if w in ("command", "builtin", "exec", "nohup", "time", "then", "do", "else", "!", "{", "if", "while",
+                 "until"):
+            argv = [a for a in rest if not (w in ("command", "exec", "time") and a in ("-p", "-v", "-V", "-a"))]
+        elif w == "env":
+            k = 0
+            while k < len(rest) and (rest[k].startswith("-") or "=" in rest[k]):
+                k += 2 if rest[k] in ("-u", "-C", "-S", "--unset", "--chdir") else 1
+            argv = rest[k:]
+        elif w in ("sudo", "doas", "nice", "stdbuf", "ionice", "chroot", "setsid"):
+            k = 0
+            while k < len(rest) and rest[k].startswith("-"):
+                k += 2 if rest[k] in ("-u", "-g", "-n", "-c", "-C", "-p", "-U", "-h") else 1
+            argv = rest[k:]
+        elif w == "timeout":
+            k = 0
+            while k < len(rest) and rest[k].startswith("-"):
+                k += 2 if rest[k] in ("-s", "-k", "--signal", "--kill-after") else 1
+            argv = rest[k + 1:]
+        elif w == "xargs":
+            k = 0
+            while k < len(rest) and rest[k].startswith("-"):
+                k += 2 if rest[k] in ("-I", "-n", "-P", "-L", "-d", "-E", "-s", "-a", "-i") else 1
+            argv = rest[k:]
+        else:
+            return argv
+    return argv
+
+
+def _git_aliases() -> dict[str, str]:
+    out = _git("config", "--get-regexp", r"^alias\.")
+    return {ln.split(" ", 1)[0][6:]: ln.split(" ", 1)[1] for ln in out.splitlines() if " " in ln}
+
+
+class Call:
+    """One git, gh or file-writing call found in a Bash command."""
+    def __init__(self, kind: str, args: list[str], cfg: list[str] | None = None) -> None:
+        self.kind, self.args, self.cfg = kind, args, cfg or []
+
+
+def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
+    """(calls, problems) for a whole Bash command string."""
+    calls: list[Call] = []
+    problems: list[str] = []
+    aliases: dict[str, str] | None = None
+    for c in split_commands(cmd, _depth):
+        argv = _unwrap(c.argv)
+        for t in c.redirects:
+            calls.append(Call("write", [t]))
+        if not argv:
+            continue
+        w = os.path.basename(argv[0])
+        rest = argv[1:]
+        if w in SHELLS:
+            script = None
+            for k, a in enumerate(rest):
+                if re.match(r"^-[a-zA-Z]*c[a-zA-Z]*$", a):
+                    script = rest[k + 1] if k + 1 < len(rest) else ""
+                    break
+                if not a.startswith("-"):
+                    p = Path(a) if os.path.isabs(a) else ROOT / a
+                    if p.is_file() and p.stat().st_size < 200_000:
+                        script = p.read_text(errors="ignore")
+                    break
+            if script is not None:
+                sub_calls, sub_probs = find_calls(script, _depth + 1)
+                calls += sub_calls
+                problems += sub_probs
+        elif w in ("eval", "source", "."):
+            text = " ".join(rest)
+            if w != "eval":
+                p = Path(rest[0]) if rest and os.path.isabs(rest[0]) else ROOT / (rest[0] if rest else "")
+                text = p.read_text(errors="ignore") if rest and p.is_file() else ""
+            sub_calls, sub_probs = find_calls(text, _depth + 1)
+            calls += sub_calls
+            problems += sub_probs
+        elif w in INTERPRETERS or re.match(r"^python3(\.\d+)?$", w):
+            for k, a in enumerate(rest):
+                if a in ("-c", "-e", "-E") and k + 1 < len(rest):
+                    code = rest[k + 1]
+                    if re.search(r"\bgit\b", code) and re.search(r"\b(commit|push|notes|update-ref|commit-tree)\b",
+                                                                 code):
+                        problems.append(f"run git directly in Bash, not from inside {w} {a}: the gates must see it")
+                    if any(g in code for g in GATE_PATHS + (RECORDS,)):
+                        calls.append(Call("write", [g for g in GATE_PATHS + (RECORDS,) if g in code]))
+        elif w == "git":
+            i, cfg = 0, []
+            while i < len(rest):
+                a = rest[i]
+                if a in GIT_VALUE_OPTS:
+                    if a == "-c" and i + 1 < len(rest):
+                        cfg.append(rest[i + 1])
+                    i += 2
+                elif a.startswith("-"):
+                    i += 1
+                else:
+                    break
+            sub, args = (rest[i], rest[i + 1:]) if i < len(rest) else (None, [])
+            for _ in range(5):
+                if sub is None:
+                    break
+                local = {kv.split("=", 1)[0][6:]: kv.split("=", 1)[1] for kv in cfg
+                         if kv.lower().startswith("alias.") and "=" in kv}
+                if aliases is None:
+                    aliases = _git_aliases()
+                val = local.get(sub, aliases.get(sub))
+                if val is None:
+                    break
+                if val.startswith("!"):
+                    sub_calls, sub_probs = find_calls(val[1:] + " " + " ".join(shlex.quote(a) for a in args),
+                                                      _depth + 1)
+                    calls += sub_calls
+                    problems += sub_probs
+                    sub = None
+                    break
+                parts = shlex.split(val)
+                sub, args = parts[0], parts[1:] + args
+            if any(kv.lower().startswith("core.hookspath") for kv in cfg):
+                problems.append("git -c core.hooksPath is not allowed: it turns off the commit checks")
+            if sub:
+                calls.append(Call("git:" + sub, args, cfg))
+        elif w == "gh":
+            calls.append(Call("gh", rest))
+        elif w in WRITERS:
+            calls.append(Call("write", rest))
+        elif w in ("sed", "perl") and any(re.match(r"^-[a-zA-Z]*i", a) or a.startswith("--in-place") for a in rest):
+            calls.append(Call("write", rest))
+    return calls, problems
+
+
+# ---------- commit ----------
+
+HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)([\w.-]+)\1[^\n]*\n(.*?)\n\s*\2\s*(\n|$)", re.S)
+
+
+def commit_message(args: list[str]) -> tuple[str | None, str | None]:
+    """(message or None, a -F path or None). None message means: we cannot see it here."""
+    for k, a in enumerate(args):
+        val = None
+        if a in ("-m", "--message") and k + 1 < len(args):
+            val = args[k + 1]
+        elif a.startswith("--message="):
+            val = a.split("=", 1)[1]
+        elif a.startswith("-m") and len(a) > 2 and not a.startswith("--"):
+            val = a[2:]
+        elif a in ("-F", "--file") and k + 1 < len(args):
+            return None, args[k + 1]
+        elif a.startswith("--file="):
+            return None, a.split("=", 1)[1]
+        elif a.startswith("-F") and len(a) > 2:
+            return None, a[2:]
+        if val is not None:
+            if "$(" in val or "`" in val:
+                m = HEREDOC_RE.search(val)
+                return (m.group(3), None) if m else (None, None)
+            return val, None
+    return None, None
+
+
+def commit_msg_hook_installed() -> bool:
+    h = git_dir() / "hooks" / "commit-msg"
+    return h.is_file() and "gates.py" in h.read_text(errors="ignore")
+
+
+def check_commit(call: Call) -> list[str]:
+    problems = []
+    if "--no-verify" in call.args or "-n" in call.args:
+        problems.append("git commit --no-verify is not allowed")
+    msg, fpath = commit_message(call.args)
+    if fpath is not None and fpath != "-":
+        p = Path(fpath) if os.path.isabs(fpath) else ROOT / fpath
+        if p.is_file():
+            msg = p.read_text(errors="ignore")
+    if msg is not None:
+        if (r := message_ok(msg)):
+            problems.append(r)
+    elif not commit_msg_hook_installed():
+        problems.append("cannot see the commit message here and the git commit-msg hook is missing: "
+                        "run python tools/gates.py install, or use -m")
+    problems += files_check(staged_only=False)
+    return problems
+
+
+# ---------- push ----------
+
+PUSH_BAD_FLAGS = {"--all", "--branches", "--mirror", "--tags", "--follow-tags", "--delete", "-d", "--prune",
+                  "--no-verify", "-f", "--force"}
+PUSH_VALUE_OPTS = {"--repo", "-o", "--push-option", "--receive-pack", "--exec"}
+
+
+def push_args_problem(args: list[str], branch: str) -> str | None:
+    pos = []
+    k = 0
+    while k < len(args):
+        a = args[k]
+        if a in PUSH_BAD_FLAGS or a.startswith(("--force", "--delete")):
+            return f"git push {a} is not allowed: push HEAD to {branch} only"
+        if a in PUSH_VALUE_OPTS:
+            k += 2
+            continue
+        if a.startswith("-"):
+            if re.match(r"^-[a-zA-Z]+$", a) and ("f" in a or "d" in a):
+                return f"git push {a} is not allowed: push HEAD to {branch} only"
+            k += 1
+            continue
+        pos.append(a)
+        k += 1
+    ok = {"HEAD", branch, f"refs/heads/{branch}"}
+    for spec in pos[1:]:
+        src, _, dst = spec.partition(":")
+        if spec.startswith("+") or src not in ok or (dst and dst not in (branch, f"refs/heads/{branch}")):
+            return f"git push {spec}: only HEAD to the current branch ({branch}) can be pushed"
+    return None
+
+
+def records_in(commit: str) -> list[dict]:
+    names = [ln for ln in _git("ls-tree", "--name-only", commit, RECORDS).splitlines() if ln.endswith(".json")]
+    out = []
+    for nm in names:
+        try:
+            out.append(json.loads(_git("show", f"{commit}:{nm}")))
+        except json.JSONDecodeError:
+            continue
+    return out
+
+
+def cap_problem(branch: str) -> str | None:
+    """Two 'fix first' verdicts in a row on this branch refuse the next push. Not on the integration branch or
+    main: there 'fix first' blocks that push only, or two bad merges would lock the branch for good."""
+    import review
+    if branch in (review.INTEGRATION_BRANCH, "main"):
         return None
-    for i, tok in enumerate(parts):
-        if tok in ("-m", "--message") and i + 1 < len(parts):
-            return parts[i + 1]
-        if tok.startswith("--message="):
-            return tok.split("=", 1)[1]
-    return None                                         # -F or an editor: let the git hook check it
+    recs = sorted((r for r in records_in("HEAD") if r.get("branch") == branch and r.get("verdict") != "skipped"),
+                  key=lambda r: r.get("created", ""))
+    tail = []
+    for r in reversed(recs):
+        if r.get("verdict") != "fix first":
+            break
+        tail.append(r)
+    if len(tail) >= 2:
+        detail = "\n".join(f"  {f.get('file')}: {f.get('problem')} -> {f.get('fix')}"
+                           for r in reversed(tail[:2]) for f in r.get("findings", []))
+        return (f"BLOCKED: review failed twice on {branch}. Stop and report both sets of findings to the manager; "
+                f"the work goes on only in a new branch under a new brief.\n{detail}")
+    return None
 
 
-def run_tests() -> str | None:
+def commit_problems(c: str, branch: str) -> list[str]:
+    """The plain-code commit checks on one commit already made (push gate and CI)."""
+    probs = []
+    msg = _git("log", "-1", "--format=%B", c)
+    parents = _git("log", "-1", "--format=%P", c).split()
+    short = c[:9]
+    if (r := message_ok(msg)):
+        probs.append(f"{short}: {r}")
+    base = parents[0] if parents else "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+    rows = [ln.split("\t", 1) for ln in _git("diff-tree", "-r", "--no-renames", "--name-status", base, c).splitlines()
+            if "\t" in ln]
+    paths = [p for _, p in rows]
+    record_commit = bool(paths) and all(p.startswith(RECORDS) for p in paths)
+    if msg.startswith("Review: ") and not record_commit:
+        probs.append(f"{short}: 'Review:' commits may only add review records")
+    for st, p in rows:
+        if p.startswith(RECORDS):
+            if st != "A":
+                probs.append(f"{short}: {p}: review records are never changed or deleted")
+            elif not (record_commit or len(parents) > 1):
+                probs.append(f"{short}: {p}: review records come only from the push gate")
+            continue
+        if is_gate_path(p) and not is_gates_branch(branch):
+            probs.append(f"{short}: {p}: gate file changed off a {GATES_BRANCH}* branch")
+        if st == "D":
+            continue
+        if (r := file_problem(p)):
+            probs.append(f"{short}: {r}")
+            continue
+        text = _git("show", f"{c}:{p}")
+        if len(text) < 2_000_000 and (r := secret_problem(p, text)):
+            probs.append(f"{short}: {r}")
+    return probs
+
+
+def range_problems(commits: list[str], branch: str) -> list[str]:
+    """The commit checks on every commit in a push or a CI range. A gate-file change off a claude/gates-* branch
+    passes only under a 'Principal-Review: ship <sha>' merge (see principal_reviewed_heads). The push gate and CI
+    both call this, so they always agree."""
+    problems: list[str] = []
+    gate_commits = []
+    for c in commits:
+        probs = commit_problems(c, branch)
+        gate_off = [p for p in probs if "gate file changed off" in p]
+        problems += [p for p in probs if "gate file changed off" not in p]
+        if gate_off:
+            gate_commits.append((c, gate_off))
+    if gate_commits:
+        reviewed = principal_reviewed_heads(commits)
+        for c, probs in gate_commits:
+            # The reviewed head (the Principal-Review merge's second parent) must be a push-gate record commit on a
+            # claude/gates-* branch that is on the remote and holds c, or a head already merged into the integration
+            # branch by an earlier Principal-Review merge (the cleanup deletes the branch after the merge, ADR 0008).
+            if not (any(is_ancestor(c, h) and reviewed_gates_commit(c, h, branch, commits) for h in reviewed)
+                    or clean_reviewed_merge(c, reviewed) or checked_merge(c)):
+                problems += [p + " (needs a merge commit with 'Principal-Review: ship <sha>', <sha> its second "
+                             "parent, the reviewed claude/gates-* head that holds this commit)" for p in probs]
+    return problems
+
+
+def record_for(tree: str, commit: str = "HEAD") -> dict | None:
+    out = subprocess.run(["git", "show", f"{commit}:{RECORDS}{tree}.json"], cwd=ROOT, capture_output=True,
+                         text=True, timeout=60)
+    if out.returncode != 0:
+        return None
     try:
-        r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-x"], cwd=ROOT, capture_output=True,
-                           text=True, timeout=PUSH_TIMEOUT)
+        return json.loads(out.stdout)
+    except json.JSONDecodeError:
+        return None
+
+
+def commit_record(rec: dict, branch: str) -> str:
+    """Commit reviews/<tree>.json on top of HEAD without touching the user's staged changes."""
+    path = f"{RECORDS}{rec['tree']}.json"
+    body = json.dumps(rec, indent=2) + "\n"
+    blob = _git("hash-object", "-w", "--stdin", inp=body, check=True).strip()
+    old = _git("rev-parse", "HEAD", check=True).strip()
+    with tempfile.TemporaryDirectory() as td:
+        env = dict(os.environ, GIT_INDEX_FILE=str(Path(td) / "index"))
+        _git("read-tree", "HEAD", env=env, check=True)
+        _git("update-index", "--add", "--cacheinfo", f"100644,{blob},{path}", env=env, check=True)
+        tree = _git("write-tree", env=env, check=True).strip()
+    iid = item_id(branch)
+    msg = f"{iid + ':' if iid else 'Review:'} review record {rec['tree'][:12]} ({rec['verdict']})\n"
+    sign = ["-S"] if _git("config", "--bool", "commit.gpgsign").strip() == "true" else []   # signed like git commit
+    new = _git("commit-tree", *sign, tree, "-p", old, inp=msg, check=True).strip()
+    _git("update-ref", "-m", "review record", "HEAD", new, old, check=True)
+    _git("update-index", "--add", "--cacheinfo", f"100644,{blob},{path}", check=True)
+    (ROOT / path).parent.mkdir(exist_ok=True)
+    (ROOT / path).write_text(body)
+    cache = git_dir() / "bt-reviews"
+    cache.mkdir(exist_ok=True)
+    (cache / f"{rec['tree']}.json").write_text(body)
+    return new
+
+
+PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprovider"]   # ADR 0014
+
+
+def run_pytest(cwd: Path, timeout: float) -> str | None:
+    """`uv run --locked pytest` in the worktree (ADR 0014): uv.lock must match pyproject.toml. No uv: blocked."""
+    if not shutil.which("uv"):
+        return "uv is not installed, so the push gate cannot run the tests (ADR 0014): install uv, push again"
+    try:
+        r = subprocess.run(PYTEST_CMD, cwd=cwd, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
-        return f"pytest took longer than {PUSH_TIMEOUT} s"
+        return f"pytest took longer than {int(timeout)} s"
     if r.returncode not in (0, 5):                      # 5 = no tests collected
         tail = "\n".join((r.stdout + r.stderr).strip().splitlines()[-15:])
         return "pytest failed:\n" + tail
     return None
 
 
-def _is_git(cmd: str, sub: str) -> bool:
-    return re.search(rf"(^|[;&|]\s*|\s)git(\s+-C\s+\S+)?(\s+-c\s+\S+)*\s+{sub}\b", cmd) is not None
+def run_review(cwd: Path, branch: str, base: str, timeout: float) -> dict:
+    """tools/review.py in the worktree, as a child process with a hard timeout. Any failure is 'unavailable'."""
+    try:
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "review.py"), "--repo", str(cwd), "--branch",
+                            branch, "--base", base, "--time-limit", str(max(int(timeout) - 15, 1)), "--no-save"],
+                           capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return {"verdict": "unavailable", "reason": f"review.py took longer than {int(timeout)} s"}
+    try:
+        rec = json.loads(r.stdout)
+        if r.returncode != 0 or not isinstance(rec, dict):
+            raise ValueError
+    except ValueError:
+        return {"verdict": "unavailable", "reason": f"review.py exit {r.returncode}: {r.stderr.strip()[-300:]}"}
+    return rec
+
+
+def load_cached(tree: str, base: str, models: list[str]) -> dict | None:
+    """A record review.py saved in .git/bt-reviews/: same tree, same base, the models the rule picks; ship,
+    skipped or fix first only. Anything else: the push gate runs the review itself."""
+    p = git_dir() / "bt-reviews" / f"{tree}.json"
+    try:
+        rec = json.loads(p.read_text())
+    except (OSError, json.JSONDecodeError):
+        return None
+    ok = (isinstance(rec, dict) and rec.get("tree") == tree and rec.get("base") == base
+          and sorted(rec.get("model") or []) == sorted(models) and rec.get("verdict") in ("ship", "skipped", "fix first"))
+    return rec if ok else None
+
+
+def findings_text(rec: dict) -> str:
+    return "\n".join(f"  {f.get('file')}: {f.get('problem')} -> {f.get('fix')}" for f in rec.get("findings", []))
+
+
+# ---------- sync gate (W1.12, ADR 0005 s4): plain code, no renderer ----------
+
+FLOW_MAP = "architecture/flows.md"
+FLOW_ROW = re.compile(r"^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|\s*$", re.M)
+IMG_DIR = "architecture/img/"
+PICTURE_EXT = {".svg", ".png"}
+WAIVER_RE = re.compile(r"(?m)^Docs: no change, because \S.*$")
+EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+
+
+def flow_rows(text: str) -> list[tuple[str, str]]:
+    """(code path, flow doc) rows of the architecture/flows.md table. tools/index.py uses it too."""
+    return [(a, b) for a, b in FLOW_ROW.findall(text) if a != "Code path"]
+
+
+def docs_for(path: str, rows: list[tuple[str, str]]) -> list[str]:
+    """The flow docs for one path. A row ending in / is a folder; * matches anything; a file row beats a folder
+    row; several matches of the same kind: any one of their docs will do."""
+    files = [d for p, d in rows if not p.endswith("/") and fnmatch.fnmatchcase(path, p)]
+    if files:
+        return sorted(set(files))
+    return sorted({d for p, d in rows if p.endswith("/") and fnmatch.fnmatchcase(path, p + "*")})
+
+
+def _blob(commit: str, path: str) -> bytes | None:
+    """The file at commit, or None only when the path is not in that commit. Any other git failure (a bad commit,
+    a crash) raises RuntimeError, so the sync gate fails closed."""
+    r = subprocess.run(["git", "show", f"{commit}:{path}"], cwd=ROOT, capture_output=True, timeout=60)
+    if r.returncode == 0:
+        return r.stdout
+    if _rc("cat-file", "-e", f"{commit}^{{commit}}") != 0:
+        raise RuntimeError(f"no commit {commit}")
+    if _rc("cat-file", "-e", f"{commit}:{path}") != 0:
+        return None
+    raise RuntimeError(f"git show {commit}:{path} failed: {r.stderr.decode(errors='replace').strip()[:200]}")
+
+
+def picture_problems(head: str) -> list[str]:
+    """Each picture in architecture/img/ has <name>.src.sha256: '<sha256>  <diagram source path>', and the hash
+    matches the source at head. Hashes only: the gate never renders."""
+    import hashlib
+    files = _git("ls-tree", "-r", "--name-only", head, IMG_DIR, check=True).splitlines()
+    have = set(files)
+    probs = []
+    for f in files:
+        stem = f[: -len(Path(f).suffix)] if Path(f).suffix else f
+        if Path(f).suffix.lower() in PICTURE_EXT and f"{stem}.src.sha256" not in have:
+            probs.append(f"{f}: no {stem}.src.sha256 (the sha256 of its diagram source)")
+        if not f.endswith(".src.sha256"):
+            continue
+        stem = f[: -len(".src.sha256")]
+        if not any(f"{stem}{e}" in have for e in PICTURE_EXT):
+            probs.append(f"{f}: no picture {stem}.svg or {stem}.png beside it")
+        parts = (_blob(head, f) or b"").decode(errors="replace").split()
+        if len(parts) != 2 or not re.fullmatch(r"[0-9a-f]{64}", parts[0]):
+            probs.append(f"{f}: must be one line '<sha256>  <diagram source path>' (sha256sum output)")
+            continue
+        src = _blob(head, parts[1].lstrip("*"))
+        if src is None:
+            probs.append(f"{f}: diagram source {parts[1]} is not in the commit")
+        elif hashlib.sha256(src).hexdigest() != parts[0]:
+            probs.append(f"{f}: {parts[1]} changed since the picture was made: render it again and update the hash")
+    return probs
+
+
+def drift_problems(base: str, head: str, commits: list[str]) -> tuple[list[str], list[str]]:
+    """Path-scoped drift over base...head: a mapped code path changed with none of its flow docs changed blocks,
+    unless a commit that changes the path says 'Docs: no change, because <reason>'. Returns (problems, waivers)."""
+    rows = flow_rows((_blob(head, FLOW_MAP) or b"").decode(errors="replace"))
+    if not rows:
+        return [], []
+    probs = [f"{FLOW_MAP}: {d} (row {p}) is not in the commit" for p, d in rows if _blob(head, d) is None]
+    mb = base if base == EMPTY_TREE else (_git("merge-base", base, head).strip() or base)   # a PR base moves on
+    changed = set(_git("diff", "--name-only", "--no-renames", mb, head, check=True).splitlines())
+    missing = {p: ds for p in sorted(changed) if (ds := docs_for(p, rows)) and not changed.intersection(ds)}
+    waivers = []
+    for c in commits:
+        m = WAIVER_RE.search(_git("log", "-1", "--format=%B", c, check=True))
+        if not m or not missing:
+            continue
+        parents = _git("log", "-1", "--format=%P", c, check=True).split()
+        touched = set(_git("diff-tree", "-r", "--no-renames", "--name-only", "--no-commit-id",
+                           parents[0] if parents else EMPTY_TREE, c, check=True).splitlines())
+        for p in sorted(touched.intersection(missing)):
+            waivers.append(f"{c[:9]} {p}: {m.group(0)}")
+            del missing[p]
+    probs += [f"{p} changed but its flow doc {' or '.join(ds)} did not: update the doc, or say in that commit "
+              f"'Docs: no change, because <reason>' ({FLOW_MAP})" for p, ds in missing.items()]
+    return probs, waivers
+
+
+def sync_problems(base: str, head: str, commits: list[str]) -> list[str]:
+    """The sync gate, the same in the push gate and CI: picture hashes, then drift. Waivers are logged."""
+    try:
+        probs, waivers = drift_problems(base, head, commits)
+        probs = picture_problems(head) + probs
+    except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:
+        return [f"sync gate could not read git: {e}"]
+    for w in waivers:
+        _log(f"docs waiver: {w}")
+        print(f"docs waiver (logged): {w}", file=sys.stderr)
+    return probs
+
+
+BRANCH_NAME = re.compile(r"^claude/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
+
+
+def merged_branches(remote: str = "origin") -> list[tuple[str, str]]:
+    """Remote claude/* branches fully merged into the integration branch: tip an ancestor of its tip, and the tip
+    not on its first-parent chain (that is a just-created branch with no work yet). Never the integration branch
+    or main. Reads the remote-tracking refs as they are: fetch first. No integration ref: raises Block."""
+    import review
+    integ = review.INTEGRATION_BRANCH
+    iref = f"refs/remotes/{remote}/{integ}"
+    if not review.rev(ROOT, iref):
+        raise Block(f"no {iref}: fetch it first")
+    first_parent = set(_git("rev-list", "--first-parent", iref).split())
+    out = []
+    for ln in _git("for-each-ref", "--format=%(refname)", f"refs/remotes/{remote}/claude/").splitlines():
+        name = ln.strip()[len(f"refs/remotes/{remote}/"):]
+        if name in (integ, "main") or not BRANCH_NAME.match(name):
+            continue
+        tip = _git("rev-parse", ln.strip()).strip()
+        if tip in first_parent:
+            continue
+        if _rc("merge-base", "--is-ancestor", tip, iref) == 0:
+            out.append((name, tip))
+    return sorted(out)
+
+
+def delete_gate(args: list[str]) -> list[str] | None:
+    """None when this is not a delete push. Else the problems with
+    `git push --force-with-lease=refs/heads/<b>:<sha> origin --delete <b>` (empty: ok). The lease makes git refuse
+    the delete if the branch moved after the check (a worker pushed new work)."""
+    if not any(a in ("--delete", "-d") or a.startswith("--delete") or re.match(r"^-[a-zA-Z]*d[a-zA-Z]*$", a)
+               for a in args):
+        return None
+    import review
+    shape = ("only `git push --force-with-lease=refs/heads/<b>:<full sha> origin --delete <b>` (one lease per "
+             "branch, the sha from `python tools/gates.py merged-branches`) is allowed for deletes")
+    leases: dict[str, str] = {}
+    k = 0
+    while k < len(args) and args[k].startswith("--force-with-lease="):
+        m = re.match(r"^--force-with-lease=refs/heads/([^:]+):([0-9a-f]{40})$", args[k])
+        if not m or m.group(1) in leases:
+            return [shape]
+        leases[m.group(1)] = m.group(2)
+        k += 1
+    rest = args[k:]
+    if len(rest) < 3 or rest[:2] != ["origin", "--delete"] or sorted(rest[2:]) != sorted(leases):
+        return [shape]
+    names = rest[2:]
+    for b in names:
+        if b in (review.INTEGRATION_BRANCH, "main") or not BRANCH_NAME.match(b):
+            return [f"git push --delete {b}: only merged claude/* branches can be deleted, never "
+                    f"{review.INTEGRATION_BRANCH} or main"]
+    integ = review.INTEGRATION_BRANCH
+    specs = [f"+refs/heads/{b}:refs/remotes/origin/{b}" for b in [integ, *names]]
+    if _rc("fetch", "-q", "origin", *specs) != 0:
+        return ["git fetch of the branches failed: cannot prove they are merged, so no delete"]
+    merged = dict(merged_branches())
+    bad = [b for b in names if b not in merged]
+    if bad:
+        return [f"not fully merged into {integ} (or just created with no work): {', '.join(bad)}"]
+    moved = [b for b in names if merged[b] != leases[b]]
+    if moved:
+        return [f"the lease sha is not the checked tip of {', '.join(moved)}: run merged-branches again"]
+    for b in names:
+        _log(f"delete {b} (merged into {integ})")
+    return []
+
+
+def push_gate(call: Call, t0: float) -> list[str]:
+    import review
+    if (d := delete_gate(call.args)) is not None:
+        return d
+    branch = current_branch()
+    if branch == "HEAD":
+        return ["detached HEAD: check out your branch before pushing"]
+    if branch == "main":
+        return ["no direct pushes to main: only the gated pull request merge writes it (ADR 0011)"]
+    if (r := push_args_problem(call.args, branch)):
+        return [r]
+    if (r := cap_problem(branch)):
+        return [r]
+    base = review.default_base(ROOT, branch)
+    commits = _git("rev-list", "--reverse", "HEAD" if base == review.EMPTY_TREE else f"{base}..HEAD").split()
+    probs = range_problems(commits, branch) + sync_problems(base, "HEAD", commits)
+    if probs:
+        return probs
+    tree = review.review_tree(ROOT)
+    rec = record_for(tree)
+    if rec is not None:                                 # committed by an earlier push: pytest and review ran
+        if rec.get("verdict") in PASS_VERDICTS:
+            return []
+        if rec.get("verdict") == "fix first":
+            return [f"review said 'fix first' for this tree. Fix these, commit, push again:\n{findings_text(rec)}"]
+    cached = load_cached(tree, base, review.planned_models(ROOT, base))   # a by-hand run: same tree, base, model
+    if cached is not None and cached.get("verdict") == "fix first":
+        commit_record(cached, branch)
+        return [f"review said 'fix first' for this tree. Fix these, commit, push again:\n{findings_text(cached)}"]
+    wt = Path(tempfile.mkdtemp(prefix="bt-push-"))
+    try:
+        _git("worktree", "add", "--detach", str(wt), "HEAD", check=True)
+        left = PUSH_DEADLINE - (time.monotonic() - t0)
+        if (r := run_pytest(wt, min(PYTEST_TIMEOUT, left - 30))):
+            return [r]
+        left = PUSH_DEADLINE - (time.monotonic() - t0)
+        if cached is not None:
+            rec = cached
+        elif left < 30:
+            return ["no time left for the review: push again (pytest results are not cached)"]
+        else:
+            rec = run_review(wt, branch, base, min(REVIEW_TIMEOUT, left - 10))
+    finally:
+        _git("worktree", "remove", "--force", str(wt))
+        shutil.rmtree(wt, ignore_errors=True)
+    v = rec.get("verdict")
+    if v in ("ship", "skipped"):
+        commit_record(rec, branch)
+        return []
+    if v == "fix first":
+        commit_record(rec, branch)
+        more = cap_problem(branch)
+        note = f"\n{more}" if more else ""
+        return [f"review: fix first. Fix these, commit, push again:\n{findings_text(rec)}{note}"]
+    if v == "too big":
+        return [f"review: {rec.get('reason')}"]
+    reason = rec.get("reason", "no reason given")
+    if is_gates_branch(branch):
+        for k, val in (("tree", tree), ("head", _git("rev-parse", "HEAD").strip()), ("base", base),
+                       ("branch", branch), ("created", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
+                       ("findings", []), ("cost_usd", 0.0), ("reason", reason)):
+            rec.setdefault(k, val)
+        rec["verdict"] = "unreviewed"
+        commit_record(rec, branch)
+        print(f"reviewer unavailable ({reason}); {branch} is a gates branch, so this push goes through as "
+              f"'unreviewed'. The principal engineer reviews it before it is merged.", file=sys.stderr)
+        return []
+    return [f"reviewer unavailable: {reason}. Report 'BLOCKED: reviewer unavailable' to the manager."]
+
+
+# ---------- gh, notes, gate files ----------
+
+GH_WRITE_PATH = re.compile(r"(^|/)(contents|git/refs|merges)(/|$)|(^|/)pulls/[^/]+/merge(/|$)")
+
+
+def gh_method_path(args: list[str]) -> tuple[str, str | None]:
+    """(method, path) of a `gh api ...` call (args after `gh`)."""
+    method, path, k = None, None, 1
+    implied_post = False
+    while k < len(args):
+        a = args[k]
+        if a in ("-X", "--method") and k + 1 < len(args):
+            method = args[k + 1].upper()
+            k += 2
+        elif a.startswith("-X") and len(a) > 2:
+            method = a[2:].upper()
+            k += 1
+        elif a.startswith("--method="):
+            method = a.split("=", 1)[1].upper()
+            k += 1
+        elif a in ("-f", "-F", "--field", "--raw-field", "--input"):
+            implied_post = True
+            k += 2
+        elif a.startswith(("--field=", "--raw-field=", "--input=")):
+            implied_post = True
+            k += 1
+        elif a in ("-H", "--header", "-q", "--jq", "-t", "--template", "--hostname", "--cache", "-p", "--preview"):
+            k += 2
+        elif a.startswith("-"):
+            k += 1
+        else:
+            path = path or a
+            k += 1
+    return method or ("POST" if implied_post else "GET"), path
+
+
+def is_merge_request(args: list[str]) -> bool:
+    """A gh api write to pulls/<n>/merge: the merge gate decides it (ADR 0011)."""
+    if not args or args[0] != "api":
+        return False
+    method, path = gh_method_path(args)
+    return method != "GET" and bool(path) and bool(PULL_MERGE.search(path.split("?")[0]))
+
+
+def gh_problem(args: list[str]) -> str | None:
+    if args[:2] == ["pr", "merge"]:
+        return ("gh pr merge is not allowed: use `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge "
+                "-f merge_method=merge` alone in its call (ADR 0011)")
+    if not args or args[0] != "api":
+        return None
+    method, path = gh_method_path(args)
+    if method != "GET" and path and GH_WRITE_PATH.search(path.split("?")[0]):
+        return f"gh api {method} {path}: writes to contents, refs or merges are not allowed from a session"
+    return None
+
+
+# ---------- the one merge into main (ADR 0011) ----------
+
+PULL_MERGE = re.compile(r"(^|/)pulls/[^/]+/merge(/|$)")
+MERGE_PATH = re.compile(r"^repos/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/pulls/([1-9][0-9]{0,6})/merge$")
+MERGE_CHECKS = ("test", "actionlint", "review")      # ci.yml's jobs and claude-review.yml's job
+MERGE_SHAPE = ("only `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge` (optionally "
+               "`-f sha=<head sha>`), alone in its Bash call, can merge a pull request (ADR 0011)")
+MERGE_ALONE = "the merge must be its own Bash call: `gh api -X PUT ...` alone, nothing before, after or around it"
+GH_TIMEOUT = 30
+
+
+def origin_repo() -> str | None:
+    """owner/name of origin, from its URL; None if it cannot be read."""
+    url = _git("remote", "get-url", "origin").strip()
+    m = re.search(r"[/:]([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?$", url)
+    return f"{m.group(1)}/{m.group(2)}" if m else None
+
+
+def gh_get(path: str):
+    """A gh api GET, parsed. Any failure raises Block."""
+    try:
+        p = subprocess.run(["gh", "api", path], capture_output=True, text=True, timeout=GH_TIMEOUT)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise Block(f"gh api {path}: {type(e).__name__}")
+    if p.returncode != 0:
+        raise Block(f"gh api {path} failed (exit {p.returncode}): {p.stderr.strip()[:200]}")
+    try:
+        return json.loads(p.stdout)
+    except json.JSONDecodeError:
+        raise Block(f"gh api {path}: not JSON")
+
+
+def merge_alone_problem(cmd: str) -> str | None:
+    cmds = split_commands(cmd)
+    if len(cmds) != 1 or cmds[0].redirects or not cmds[0].argv or cmds[0].argv[0] != "gh":
+        return MERGE_ALONE
+    return None
+
+
+def merge_gate(args: list[str]) -> list[str]:
+    """Problems with merging this pull request (empty: allowed, and logged). Reads the PR, its changed files and
+    the check runs on its head sha with gh api GETs. Fails closed on any error or doubt."""
+    sha_pin = None
+    if len(args) == 8 and args[6] == "-f" and re.match(r"^sha=[0-9a-f]{40}$", args[7]):
+        sha_pin = args[7][4:]
+    elif len(args) != 6:
+        return [MERGE_SHAPE]
+    m = MERGE_PATH.match(args[3]) if len(args) > 3 else None
+    if args[:3] != ["api", "-X", "PUT"] or args[4:6] != ["-f", "merge_method=merge"] or not m:
+        return [MERGE_SHAPE]
+    repo, n = m.groups()
+    own = origin_repo()
+    if not own or repo.lower() != own.lower():
+        return [f"merge refused: {repo} is not this repository ({own})"]
+    try:
+        pr = gh_get(f"repos/{repo}/pulls/{n}")
+        base, head = pr["base"], pr["head"]
+        sha = head["sha"]
+        if pr.get("state") != "open":
+            return [f"merge refused: PR #{n} is {pr.get('state')}, not open"]
+        if base["ref"] != "main" or base["repo"]["full_name"].lower() != repo.lower():
+            return [f"merge refused: PR #{n} goes into {base['ref']}, not main"]
+        if not BRANCH_NAME.match(head["ref"]) or head["repo"]["full_name"].lower() != repo.lower():
+            return [f"merge refused: PR #{n} head {head['ref']} is not a claude/* branch of {repo}"]
+        if not isinstance(sha, str) or not re.match(r"^[0-9a-f]{40}$", sha):
+            return [f"merge refused: PR #{n} has no head sha"]
+        if sha_pin and sha_pin != sha:
+            return [f"merge refused: the PR head is {sha}, not {sha_pin}"]
+        cmp = gh_get(f"repos/{repo}/compare/{base['sha']}...{sha}")
+        files = [f["filename"] for f in cmp["files"]]
+        if len(files) >= 300:
+            return [f"merge refused: PR #{n} changes 300 files or more; the gate cannot see them all"]
+        wf = [f for f in files if f.startswith(".github/")]
+        if wf:
+            return [f"merge refused: PR #{n} changes {', '.join(wf[:3])}: a PR that changes the checks "
+                    f"themselves is merged by Florin"]
+        data = gh_get(f"repos/{repo}/commits/{sha}/check-runs?per_page=100")
+        runs = data["check_runs"]
+        if not isinstance(runs, list) or data["total_count"] != len(runs):
+            return [f"merge refused: could not read every check run on {sha[:12]}"]
+        bad = [f"{r['name']} ({r['status']}, {r.get('conclusion')})" for r in runs
+               if r["status"] != "completed" or r.get("conclusion") not in ("success", "skipped")]
+        if bad:
+            return [f"merge refused: checks not green on {sha[:12]}: {', '.join(bad)}"]
+        missing = [c for c in MERGE_CHECKS
+                   if not any(r["name"] == c and r.get("conclusion") == "success"
+                              and (r.get("app") or {}).get("slug") == "github-actions" for r in runs)]
+        if missing:
+            return [f"merge refused: no green {', '.join(missing)} check on {sha[:12]}"]
+    except Block as e:
+        return [f"merge refused, the gate fails closed: {e}"]
+    except (KeyError, TypeError, AttributeError) as e:
+        return [f"merge refused, the gate fails closed: unexpected API answer ({type(e).__name__}: {e})"]
+    _log(f"merge PR #{n} {head['ref']} -> main at {sha} ({len(runs)} check runs green)")
+    return []
+
+
+def merged_head_problem(branch: str, sha: str) -> str | None:
+    """CI, after a PR into main merged: may its head branch be deleted? Yes if it is a claude/* branch (the
+    integration branch included, ADR 0011) whose tip `sha` is on origin/main. The delete carries a lease on sha."""
+    if branch == "main" or not BRANCH_NAME.match(branch):
+        return f"{branch}: only claude/* branches are deleted"
+    if not re.match(r"^[0-9a-f]{40}$", sha):
+        return f"{sha}: not a full sha"
+    if _rc("merge-base", "--is-ancestor", sha, "refs/remotes/origin/main") != 0:
+        return f"{branch} at {sha} is not on origin/main: not deleted"
+    return None
+
+
+def _rel(p: str) -> str:
+    try:
+        q = Path(p)
+        q = q if q.is_absolute() else (ROOT / q)
+        return str(q.resolve().relative_to(ROOT.resolve()))
+    except (ValueError, OSError):
+        return p
+
+
+def protected_problem(paths: list[str], branch: str, what: str) -> str | None:
+    for p in paths:
+        r = _rel(p)
+        if r.startswith(RECORDS) or r.rstrip("/") == "reviews":
+            return f"{what} {r}: reviews/ is written only by the push gate"
+        if r.startswith(".git/bt-") or "/.git/bt-" in r:
+            return f"{what} {r}: the gates' own state (.git/bt-*) is written only by the gates"
+        if (is_gate_path(r) or r.rstrip("/") == "tools/review") and not is_gates_branch(branch):
+            return f"{what} {r}: gate files change only on a {GATES_BRANCH}* branch (you are on {branch})"
+    return None
+
+
+PUSH_SIDE_OK = {"tail", "head", "cat", "echo", "printf", "true", "grep", "wc", "sort", "uniq", "less"}
+PUSH_SIDE_GIT = {"log", "status", "show", "diff", "rev-parse"}
+
+
+def push_alone_problem(cmd: str) -> str | None:
+    """The hook runs before the command, so it gates the HEAD it sees now. Anything else in the same Bash call that
+    can run first (a commit, a merge, a script) could change HEAD unseen: 309bc5a went out unreviewed that way. So a
+    push shares its Bash call only with read-only commands (git log/status, tail...) and a cd to the repo root."""
+    pushes = 0
+    for c in split_commands(cmd):
+        if any(re.match(r"^GIT_(DIR|WORK_TREE|COMMON_DIR|INDEX_FILE|NAMESPACE)=", a) for a in c.argv):
+            return "GIT_DIR, GIT_WORK_TREE and the like are not allowed beside a push: push from the repo itself"
+        argv = _unwrap(c.argv)
+        if not argv:
+            continue
+        w = os.path.basename(argv[0])
+        if w == "git":
+            k, rest = 0, argv[1:]
+            while k < len(rest) and rest[k].startswith("-"):
+                if rest[k] in ("-C", "--git-dir", "--work-tree") or rest[k].startswith(("--git-dir=", "--work-tree=")):
+                    return f"git {rest[k]} with a push is not allowed: push from {ROOT} itself"
+                k += 2 if rest[k] in GIT_VALUE_OPTS else 1
+            sub = rest[k] if k < len(rest) else None
+            if sub == "push":
+                pushes += 1
+                continue
+            if sub in PUSH_SIDE_GIT:
+                continue
+        elif w in PUSH_SIDE_OK:
+            continue
+        elif w == "cd" and len(argv) == 2 and Path(argv[1]).resolve() == ROOT.resolve():
+            continue
+        return (f"git push must have its own Bash call (only read-only commands like git log or tail beside it): "
+                f"'{' '.join(argv)[:60]}' could change HEAD after the push gate has checked it. Run it first, "
+                f"then push alone")
+    if pushes > 1:
+        return "one git push per Bash call"
+    return None
+
+
+def bash_gate(cmd: str, t0: float) -> list[str]:
+    calls, problems = find_calls(cmd)
+    if problems:
+        return problems
+    if any(c.kind == "git:push" for c in calls) and (r := push_alone_problem(cmd)):
+        return [r]
+    branch = None
+    merges: list[Call] = []
+    for c in calls:
+        if c.kind == "write" or (c.kind.startswith("git:") and c.kind[4:] in GIT_WRITE_SUBS):
+            branch = branch or current_branch()
+            if (r := protected_problem([a for a in c.args if not a.startswith("-")], branch, "write to")):
+                problems.append(r)
+        elif c.kind == "gh":
+            if is_merge_request(c.args):
+                merges.append(c)
+            elif (r := gh_problem(c.args)):
+                problems.append(r)
+        elif c.kind == "git:notes":
+            sub = next((a for a in c.args if not a.startswith("-") and "=" not in a), None)
+            if sub not in (None, "list", "show", "get-ref"):
+                problems.append("git notes writes are not allowed: review records are committed files")
+        elif c.kind[4:] in GIT_PLUMBING and c.kind.startswith("git:"):
+            problems.append(f"git {c.kind[4:]} is reserved for the gates")
+        elif c.kind == "git:config" and any(a.lower().startswith("core.hookspath") for a in c.args):
+            problems.append("git config core.hooksPath is not allowed: it turns off the commit checks")
+    if problems:
+        return problems
+    if merges:
+        r = MERGE_ALONE if len(calls) != 1 else merge_alone_problem(cmd)
+        return [r] if r else merge_gate(merges[0].args)
+    for c in calls:
+        if c.kind == "git:commit":
+            problems += check_commit(c)
+    if problems:
+        return problems
+    for c in calls:
+        if c.kind == "git:push":
+            problems += push_gate(c, t0)
+            break
+    return problems
+
+
+def edit_gate(tool_input: dict) -> list[str]:
+    path = tool_input.get("file_path") or tool_input.get("notebook_path")
+    if not isinstance(path, str) or not path:
+        return ["Edit/Write call without a file path"]
+    r = protected_problem([path], current_branch(), "edit")
+    return [r] if r else []
 
 
 def hook(stdin: str) -> int:
+    t0 = time.monotonic()
     try:
-        cmd = json.loads(stdin).get("tool_input", {}).get("command", "")
-    except (json.JSONDecodeError, AttributeError):
-        return 0
-    problems: list[str] = []
-    if _is_git(cmd, "commit"):
-        msg = commit_message_from(cmd)
-        if msg is not None and (r := message_ok(msg)):
-            problems.append(r)
-        problems += files_check(staged_only=False)
-    if _is_git(cmd, "push") and not problems:
-        if (r := run_tests()):
-            problems.append(r)
+        data = json.loads(stdin)
+        if not isinstance(data, dict):
+            raise ValueError("not an object")
+        tool = data.get("tool_name") or "Bash"
+        ti = data.get("tool_input")
+        if not isinstance(ti, dict):
+            raise ValueError("no tool_input")
+        if tool == "Bash":
+            cmd = ti.get("command")
+            if not isinstance(cmd, str):
+                raise ValueError("no command")
+            problems = bash_gate(cmd, t0)
+        elif tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
+            problems = edit_gate(ti)
+        else:
+            return 0
+    except Block as e:
+        problems = [str(e)]
+    except (ValueError, json.JSONDecodeError) as e:
+        problems = [f"bad hook input ({e}): the gate fails closed"]
     if problems:
         print("Blocked by tools/gates.py:\n- " + "\n- ".join(problems), file=sys.stderr)
         return 2
     return 0
 
 
-def install() -> int:
-    hooks = ROOT / ".git" / "hooks"
+# ---------- SessionStart and Stop ----------
+
+RULES_DIGEST = """Rules digest (AGENTS.md): no firm files, drawings or NRM text in git; drafts only; never invent a
+quantity; no model on our server; no personal data; secrets never printed; plain English; small steps, the manager
+says yes. Commit messages start with the item ID. Every push runs pytest and a headless review: verdict 'ship' or
+'fix first'. Blocked? Say 'BLOCKED: <reason>' and stop."""
+
+
+def _session_file(sid: str) -> Path:
+    safe = re.sub(r"[^A-Za-z0-9_-]", "_", sid or "unknown")
+    return git_dir() / f"bt-session-{safe}"
+
+
+def _log(msg: str) -> None:
+    with open(git_dir() / "bt-loop.log", "a") as f:
+        f.write(time.strftime("%Y-%m-%dT%H:%M:%SZ ", time.gmtime()) + msg + "\n")
+
+
+def _load_state(sid: str) -> dict:
+    p = _session_file(sid)
+    if p.is_file():
+        try:
+            st = json.loads(p.read_text())
+            if isinstance(st, dict):
+                return st
+        except json.JSONDecodeError:
+            pass
+    return {}
+
+
+def _save_state(sid: str, st: dict) -> None:
+    _session_file(sid).write_text(json.dumps(st))
+
+
+def session_start(stdin: str) -> int:
+    try:
+        data = json.loads(stdin) if stdin.strip() else {}
+    except json.JSONDecodeError:
+        data = {}
+    sid = str(data.get("session_id") or "unknown")
+    branch = current_branch()
+    head = _git("rev-parse", "HEAD").strip()
+    st = _load_state(sid)
+    if "start" not in st:
+        st["start"] = head
+        _save_state(sid, st)
+    install(quiet=True)
+    iid = item_id(branch)
+    out = [f"Branch: {branch}. Start HEAD: {st['start'][:12]}."]
+    import review
+    rel = review.brief_path(ROOT, iid) if iid else None
+    if rel:
+        out.append(f"Brief {iid} ({rel}):\n" + (ROOT / rel).read_text())
+    else:
+        out.append(f"No brief found for this branch ({iid or 'no item ID in the branch name'}).")
+    out.append(RULES_DIGEST)
+    print("\n\n".join(out))
+    _log(f"session-start {sid} {branch} {head[:12]}")
+    return 0
+
+
+def _last_assistant_text(path: str | None) -> str:
+    if not path or not Path(path).is_file():
+        return ""
+    text = ""
+    for line in Path(path).read_text(errors="ignore").splitlines():
+        try:
+            ev = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if ev.get("type") != "assistant":
+            continue
+        content = (ev.get("message") or {}).get("content")
+        parts = [c.get("text", "") for c in content if isinstance(c, dict) and c.get("type") == "text"] \
+            if isinstance(content, list) else [str(content or "")]
+        if any(parts):
+            text = "\n".join(parts)
+    return text
+
+
+def stop_reasons(st: dict) -> list[str]:
+    import review
+    start = st.get("start")
+    if not start or not review.rev(ROOT, start):
+        return []
+    own = _git("rev-list", f"{start}..HEAD").split()
+    if not own:
+        return []
+    branch = current_branch()
+    up = f"refs/remotes/origin/{branch}"
+    unpushed = own if not review.rev(ROOT, up) else _git("rev-list", f"{up}..HEAD").split()
+    if unpushed:
+        return [f"{len(unpushed)} commit(s) of yours on {branch} are not pushed. Run git push: the push gate "
+                f"tests and reviews them. If you cannot, write 'BLOCKED: <reason>'."]
+    rec = record_for(review.review_tree(ROOT))
+    if rec is None or rec.get("verdict") not in PASS_VERDICTS:
+        return [f"HEAD on {branch} has no passing review record. Push through the gate, or write "
+                f"'BLOCKED: <reason>'."]
+    return []
+
+
+def stop(stdin: str) -> int:
+    """Stop hook. Never loops for ever: a crash, or a second try in a row (stop_hook_active), ends the turn."""
+    try:
+        return _stop(stdin)
+    except Exception as e:
+        try:
+            _log(f"stop: crashed, turn ends, left unreviewed: {type(e).__name__}: {e}")
+        except Exception:
+            pass
+        print(f"tools/gates.py stop crashed, so the turn ends: {type(e).__name__}: {e}", file=sys.stderr)
+        return 0
+
+
+def _stop(stdin: str) -> int:
+    try:
+        data = json.loads(stdin)
+        if not isinstance(data, dict):
+            raise ValueError
+    except ValueError:
+        data = None
+    sid = str((data or {}).get("session_id") or "unknown")
+    st = _load_state(sid)
+    if data is None:
+        reasons = ["bad Stop hook input: the gate fails closed"]
+    elif data.get("stop_hook_active") is True:
+        _log(f"stop {sid}: stop_hook_active, turn ends, left unreviewed")
+        st["stop_blocks"] = 0
+        _save_state(sid, st)
+        return 0
+    elif "BLOCKED:" in _last_assistant_text(data.get("transcript_path")):
+        _log(f"stop {sid}: worker wrote BLOCKED, turn ends")
+        st["stop_blocks"] = 0
+        _save_state(sid, st)
+        return 0
+    else:
+        reasons = stop_reasons(st)
+    if not reasons:
+        st["stop_blocks"] = 0
+        _save_state(sid, st)
+        _log(f"stop {sid}: clean")
+        return 0
+    n = int(st.get("stop_blocks", 0))
+    if n >= 2:
+        st["stop_blocks"] = 0
+        _save_state(sid, st)
+        _log(f"stop {sid}: left unreviewed after 2 blocks: {reasons[0][:120]}")
+        return 0
+    st["stop_blocks"] = n + 1
+    _save_state(sid, st)
+    _log(f"stop {sid}: block {n + 1}/2: {reasons[0][:120]}")
+    print("Not done yet (tools/gates.py stop):\n- " + "\n- ".join(reasons), file=sys.stderr)
+    return 2
+
+
+# ---------- CI ----------
+
+ZERO = "0" * 40
+PRINCIPAL_RE = re.compile(r"(?m)^Principal-Review: ship ([0-9a-f]{7,40})\s*$")
+
+
+def is_ancestor(a: str, b: str) -> bool:
+    return subprocess.run(["git", "merge-base", "--is-ancestor", a, b], cwd=ROOT, timeout=60).returncode == 0
+
+
+def clean_reviewed_merge(c: str, reviewed: list[str]) -> bool:
+    """A merge of a reviewed gates head whose gate files are exactly the reviewed ones (no change in the merge)."""
+    parents = _git("log", "-1", "--format=%P", c).split()
+    if len(parents) < 2 or parents[1] not in reviewed:
+        return False
+    changed = [p for p in _git("diff", "--name-only", "--no-renames", parents[0], c).splitlines() if is_gate_path(p)]
+    return all(_git("rev-parse", f"{c}:{p}") == _git("rev-parse", f"{parents[1]}:{p}") for p in changed)
+
+
+def checked_merge(c: str) -> bool:
+    """A merge that adds no new gate change (W1.23), such as GitHub's "Merge pull request" commit on main brought
+    back into the integration branch. Every parent is on origin/main or origin/<integration>, and each gate file the
+    merge changes (against its first parent) is byte for byte the one in a parent already on origin/<integration>,
+    where it passed the gates. A gate file that differs from every such parent, or no integration ref: not counted."""
+    import review
+    parents = _git("log", "-1", "--format=%P", c).split()
+    iref, mref = f"refs/remotes/origin/{review.INTEGRATION_BRANCH}", "refs/remotes/origin/main"
+    if len(parents) < 2 or not _git("rev-parse", "--verify", "-q", iref).strip():
+        return False
+    has_main = bool(_git("rev-parse", "--verify", "-q", mref).strip())
+    if not all(is_ancestor(p, iref) or (has_main and is_ancestor(p, mref)) for p in parents):
+        return False
+    checked = [p for p in parents if is_ancestor(p, iref)]
+    changed = [p for p in _git("diff", "--name-only", "--no-renames", parents[0], c).splitlines() if is_gate_path(p)]
+    return all(any(_git("rev-parse", f"{c}:{f}") == _git("rev-parse", f"{q}:{f}") for q in checked)
+               for f in changed)
+
+
+def gates_record_branch(head: str) -> str | None:
+    """The claude/gates-* branch named by the push-gate record that `head` adds, else None. `head` must be a
+    record commit: one parent, it only adds reviews/<tree>.json, and <tree> is its parent's reviewed tree."""
+    import review
+    parents = _git("log", "-1", "--format=%P", head).split()
+    if len(parents) != 1:
+        return None
+    rows = [ln.split("\t", 1) for ln in _git("diff-tree", "-r", "--no-renames", "--name-status", parents[0],
+                                             head).splitlines() if "\t" in ln]
+    tree = review.review_tree(ROOT, parents[0])
+    if rows != [["A", f"{RECORDS}{tree}.json"]]:
+        return None
+    rec = record_for(tree, head) or {}
+    branch = rec.get("branch")
+    return branch if isinstance(branch, str) and is_gates_branch(branch) and rec.get("tree") == tree else None
+
+
+def reviewed_gates_commit(c: str, head: str, branch: str, commits: list[str]) -> bool:
+    """A gate commit under a reviewed head counts only if that head is a push-gate record commit naming a
+    claude/gates-* branch, and either that branch is on the remote and holds c, or the head was already merged by a
+    Principal-Review merge on the integration branch (see earlier_reviewed_heads). Fails closed: a record naming an
+    invented or deleted branch, with no earlier reviewed merge, does not count."""
+    gb = gates_record_branch(head)
+    if not gb:
+        return False
+    remote = f"refs/remotes/origin/{gb}"
+    if _git("rev-parse", "--verify", "-q", remote).strip():
+        return is_ancestor(c, remote)
+    return any(is_ancestor(head, h) for h in earlier_reviewed_heads(branch, commits))
+
+
+def earlier_reviewed_heads(branch: str, commits: list[str]) -> list[str]:
+    """Reviewed heads of Principal-Review merges already on origin/<integration branch>. When the integration branch
+    itself is checked, merges in the checked range do not count: they are what is being checked."""
+    import review
+    iref = f"refs/remotes/origin/{review.INTEGRATION_BRANCH}"
+    if not _git("rev-parse", "--verify", "-q", iref).strip():
+        return []
+    merges = _git("log", "--merges", "--format=%H", "--grep=^Principal-Review: ship ", iref).split()
+    if branch == review.INTEGRATION_BRANCH:
+        merges = [m for m in merges if m not in set(commits)]
+    return principal_reviewed_heads(merges)
+
+
+def principal_reviewed_heads(commits: list[str]) -> list[str]:
+    """Second parents of merge commits that carry 'Principal-Review: ship <that parent>'. The line counts only in a
+    merge commit that is not itself on a claude/gates-* branch."""
+    heads = []
+    for c in commits:
+        parents = _git("log", "-1", "--format=%P", c).split()
+        if len(parents) < 2:
+            continue
+        if _git("branch", "-r", "--contains", c, "--list", f"origin/{GATES_BRANCH}*").strip():
+            continue
+        for m in PRINCIPAL_RE.finditer(_git("log", "-1", "--format=%B", c)):
+            if parents[1].startswith(m.group(1)):
+                heads.append(parents[1])
+    return heads
+
+
+def ci(rng: str, branch: str) -> int:
+    import review
+    base, _, head = rng.partition("..")
+    head = review.rev(ROOT, head or "HEAD")
+    if not head:
+        print(f"ci: cannot resolve {rng}", file=sys.stderr)
+        return 1
+    if not base or base == ZERO or not review.rev(ROOT, base):
+        base = None
+        for cand in (f"refs/remotes/origin/{review.INTEGRATION_BRANCH}", "refs/remotes/origin/main"):
+            if review.rev(ROOT, cand) and branch not in (review.INTEGRATION_BRANCH, "main"):
+                base = _git("merge-base", head, cand).strip() or None
+                break
+    commits = _git("rev-list", "--reverse", f"{base}..{head}").split() if base else [head]
+    problems = range_problems(commits, branch)
+    first = _git("log", "-1", "--format=%P", commits[0]).split() if commits else []
+    problems += sync_problems(base or (first[0] if first else EMPTY_TREE), head, commits)
+    warnings: list[str] = []
+    if branch != "main":
+        tree = review.review_tree(ROOT, head)
+        rec = record_for(tree, head)
+        if rec is None:
+            problems.append(f"no review record reviews/{tree}.json for the pushed tree: push through the push gate")
+        elif rec.get("verdict") == "unreviewed":
+            if is_gates_branch(branch):
+                warnings.append(f"reviews/{tree}.json is 'unreviewed' (reviewer was down): the principal engineer "
+                                f"must review before merge")
+            else:
+                problems.append(f"reviews/{tree}.json is 'unreviewed', allowed only on {GATES_BRANCH}*")
+        elif rec.get("verdict") not in ("ship", "skipped"):
+            problems.append(f"reviews/{tree}.json verdict is {rec.get('verdict')!r}, not 'ship'")
+    for w in warnings:
+        print(f"::warning::{w}")
+    print(f"ci: checked {len(commits)} commit(s) on {branch}")
+    if problems:
+        print("ci failed:\n- " + "\n- ".join(problems), file=sys.stderr)
+        return 1
+    return 0
+
+
+# ---------- git hooks for clones ----------
+
+def install(quiet: bool = False) -> int:
+    hooks = git_dir() / "hooks"
     hooks.mkdir(parents=True, exist_ok=True)
     for name, arg in (("commit-msg", 'commit-msg "$1"'), ("pre-commit", "pre-commit")):
         h = hooks / name
         h.write_text(f'#!/bin/sh\nexec python3 "$(git rev-parse --show-toplevel)/tools/gates.py" {arg}\n')
         h.chmod(0o755)
-    print("installed commit-msg and pre-commit hooks")
+    if not quiet:
+        print("installed commit-msg and pre-commit hooks")
     return 0
 
 
@@ -163,16 +1698,43 @@ def main(argv: list[str]) -> int:
     if not argv:
         print(__doc__)
         return 1
-    if argv[0] == "hook":
+    cmd = argv[0]
+    if cmd == "hook":
         return hook(sys.stdin.read())
-    if argv[0] == "install":
-        return install()
-    if argv[0] == "commit-msg":
-        r = message_ok(Path(argv[1]).read_text())
+    if cmd == "session-start":
+        return session_start(sys.stdin.read())
+    if cmd == "stop":
+        return stop(sys.stdin.read())
+    if cmd == "ci":
+        if len(argv) < 2 or ".." not in argv[1]:
+            print("usage: gates.py ci BASE..HEAD [--branch NAME]", file=sys.stderr)
+            return 1
+        branch = argv[argv.index("--branch") + 1] if "--branch" in argv else (
+            os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME") or current_branch())
+        return ci(argv[1], branch)
+    if cmd == "merged-branches":                       # "name sha" lines; --check: exit 1 if any is left
+        left = merged_branches()
+        print("\n".join(f"{b} {sha}" for b, sha in left))
+        if "--check" in argv[1:] and left:
+            print("merged claude/* branches still present after the cleanup: " + ", ".join(b for b, _ in left),
+                  file=sys.stderr)
+            return 1
+        return 0
+    if cmd == "merged-head":                           # CI after a PR into main merged: BRANCH SHA, exit 1 if not
+        r = merged_head_problem(argv[1], argv[2]) if len(argv) == 3 else "usage: gates.py merged-head BRANCH SHA"
         if r:
             print(r, file=sys.stderr)
         return 1 if r else 0
-    if argv[0] == "pre-commit":
+    if cmd == "install":
+        return install()
+    if cmd == "commit-msg":
+        msg = Path(argv[1]).read_text()
+        msg = "\n".join(ln for ln in msg.splitlines() if not ln.startswith("#"))
+        r = message_ok(msg)
+        if r:
+            print(r, file=sys.stderr)
+        return 1 if r else 0
+    if cmd == "pre-commit":
         problems = files_check(staged_only=True)
         for p in problems:
             print(p, file=sys.stderr)
@@ -181,5 +1743,14 @@ def main(argv: list[str]) -> int:
     return 1
 
 
+def cli(argv: list[str]) -> int:
+    """main() with the fail-closed rule: any crash exits 2 with a reason."""
+    try:
+        return main(argv)
+    except Exception as e:
+        print(f"tools/gates.py crashed, so the gate blocks: {type(e).__name__}: {e}", file=sys.stderr)
+        return 2
+
+
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(cli(sys.argv[1:]))

@@ -1,0 +1,106 @@
+{
+  "tree": "a0fd8619db2cf255b4c4d23e961a36a11dc76808",
+  "head": "511768d08bda4f96c0606eac4b72af51f54423b7",
+  "base": "8ea7533d00d0d4471b67c0101bf205584700056e",
+  "branch": "claude/builder",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T08:06:35Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W2.5.md",
+    "requirements/briefs/W1.25.md",
+    "requirements/briefs/W1.26.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/dropbox_map.py",
+      "problem": "save_page deletes a removed folder's children with `path_lower LIKE ? || '/%'`. In SQL LIKE, `_` matches any one character and `%` matches any run of characters. Drawing and folder names often contain `_` (for example `A-201_P2`, `j_1`). A deleted folder `/jobs/j_1` also deletes live entries under `/jobs/jx1/...`. This runs whenever a resumed or continued listing returns `deleted` entries, so it silently removes good rows from the registry. The test `test_deleted_entries_are_removed` uses only plain names, so it would not catch this.",
+      "fix": "Match the prefix exactly, with no wildcards. Use `substr(path_lower, 1, ?) = ?` with the length of `path_lower + '/'`. Or use `LIKE ? ESCAPE '\\'` and escape `\\`, `%` and `_` in the value. Add a test with a deleted `/a_b` folder and a live `/axb/file.pdf` that must remain."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_dropbox_map.py",
+        "tests/test_release.py",
+        "tools/dropbox_map.py",
+        "tools/gates.py",
+        "tools/release.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/dropbox_map.py",
+          "problem": "save_page deletes a removed folder's children with `path_lower LIKE ? || '/%'`. In SQL LIKE, `_` matches any one character and `%` matches any run of characters. Drawing and folder names often contain `_` (for example `A-201_P2`, `j_1`). A deleted folder `/jobs/j_1` also deletes live entries under `/jobs/jx1/...`. This runs whenever a resumed or continued listing returns `deleted` entries, so it silently removes good rows from the registry. The test `test_deleted_entries_are_removed` uses only plain names, so it would not catch this.",
+          "fix": "Match the prefix exactly, with no wildcards. Use `substr(path_lower, 1, ?) = ?` with the length of `path_lower + '/'`. Or use `LIKE ? ESCAPE '\\'` and escape `\\`, `%` and `_` in the value. Add a test with a deleted `/a_b` folder and a live `/axb/file.pdf` that must remain."
+        }
+      ],
+      "seconds": 16.6,
+      "tokens": {
+        "input": 46673,
+        "output": 1836
+      },
+      "cost_usd": 0.14828
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/release.yml",
+        ".gitignore",
+        ".python-version",
+        "AGENTS.md",
+        "README.md",
+        "architecture/design/discovery.md",
+        "architecture/design/loop.md",
+        "architecture/flows.md",
+        "decisions/0014-uv-for-python-packaging.md",
+        "decisions/0015-discovery-dropbox-map.md",
+        "docs/discovery-howto.md",
+        "pyproject.toml",
+        "requirements/briefs/W1.25.md",
+        "requirements/briefs/W1.26.md",
+        "requirements/briefs/W2.5.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.6,
+      "tokens": {
+        "input": 57180,
+        "output": 1026
+      },
+      "cost_usd": 0.09139
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "uv.lock"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.1,
+      "tokens": {
+        "input": 74779,
+        "output": 497
+      },
+      "cost_usd": 0.10899
+    }
+  ],
+  "seconds": 33.4,
+  "tokens": {
+    "input": 178632,
+    "output": 3359
+  },
+  "cost_usd": 0.34866
+}

@@ -1,0 +1,90 @@
+{
+  "tree": "36794473d6cd1e764b5d3b621c10b62a0bf4a22c",
+  "head": "8a212ab9d61e213794022324dbf02eaeed94292f",
+  "base": "edab2144c96db515f4876af99f31d15174f367da",
+  "branch": "claude/gates-loop",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T07:35:42Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.25.md",
+    "requirements/briefs/W1.24.md",
+    "requirements/briefs/W1.22.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_release.py",
+        "tools/gates.py",
+        "tools/release.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.4,
+      "tokens": {
+        "input": 43946,
+        "output": 887
+      },
+      "cost_usd": 0.06215
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/release.yml",
+        ".gitignore",
+        ".python-version",
+        "AGENTS.md",
+        "README.md",
+        "architecture/design/loop.md",
+        "architecture/flows.md",
+        "decisions/0012-merge-gate-details.md",
+        "decisions/0013-takeoff-core-as-a-library.md",
+        "decisions/0014-uv-for-python-packaging.md",
+        "pyproject.toml",
+        "requirements/briefs/W1.24.md",
+        "requirements/briefs/W1.25.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.1,
+      "tokens": {
+        "input": 49643,
+        "output": 864
+      },
+      "cost_usd": 0.07392
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "uv.lock"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.6,
+      "tokens": {
+        "input": 66955,
+        "output": 494
+      },
+      "cost_usd": 0.12455
+    }
+  ],
+  "seconds": 27.2,
+  "tokens": {
+    "input": 160544,
+    "output": 2245
+  },
+  "cost_usd": 0.26062
+}

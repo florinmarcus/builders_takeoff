@@ -1,0 +1,85 @@
+{
+  "tree": "97f46b76de26d8dde52518aa9c17f3a16e135119",
+  "head": "71769f042e0381dcab63c8a4e116bd0e90521ba7",
+  "base": "94de99ff8994757c15da8e302ee8a83831da71b9",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T08:19:02Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W2.5.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "docs/discovery-howto.md",
+      "problem": "Section 5 says to set \"job_depth\": 2 for /Jobs/<year>/<job>/. The code counts from the scanned root (tools/dropbox_map.py classify_one, folders[job_depth - 1]). On a whole-Dropbox scan, depth 2 picks the year folder (2021) as the job, so every file gets the wrong job. The design doc (architecture/design/discovery.md, 'the folder at job_depth below the scanned folder') agrees with the code, so this is a wrong instruction Florin would follow tomorrow.",
+      "fix": "Change the how-to line to: for a whole-Dropbox scan, \"job_depth\": 3 (/Jobs/<year>/<job>); if the scan starts at --path /Jobs/<year>, use \"job_depth\": 1. Add a test that classifies /Jobs/2021/J-101/plan.pdf with job_depth 3 and checks job == 'J-101' (the tests only use job_depth 1 with a root folder)."
+    },
+    {
+      "file": "tools/dropbox_map.py",
+      "problem": "load_rules() checks only the doc_types regex keys. A bad regex in job_patterns or drawing_number, a doc_types entry with no \"type\", or a non-integer job_depth passes the load check. The error then comes from classify(), which runs after the whole scan and is outside the try that catches re.error. The user gets a raw traceback after a long scan, and the next run hits the same crash. This is the bad-input case in the rubric, and no test covers it.",
+      "fix": "In load_rules(), compile every job_patterns entry and drawing_number, require each doc_types entry to have \"type\", and require job_depth to be null or an int >= 1. Raise ValueError with a plain message so main() prints 'Rules file problem: ...' and returns 1. Add a test with a bad rules file (for example job_patterns [\"(\"]) that checks the exit code is 1 and no traceback is printed."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_dropbox_map.py",
+        "tools/dropbox_map.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "docs/discovery-howto.md",
+          "problem": "Section 5 says to set \"job_depth\": 2 for /Jobs/<year>/<job>/. The code counts from the scanned root (tools/dropbox_map.py classify_one, folders[job_depth - 1]). On a whole-Dropbox scan, depth 2 picks the year folder (2021) as the job, so every file gets the wrong job. The design doc (architecture/design/discovery.md, 'the folder at job_depth below the scanned folder') agrees with the code, so this is a wrong instruction Florin would follow tomorrow.",
+          "fix": "Change the how-to line to: for a whole-Dropbox scan, \"job_depth\": 3 (/Jobs/<year>/<job>); if the scan starts at --path /Jobs/<year>, use \"job_depth\": 1. Add a test that classifies /Jobs/2021/J-101/plan.pdf with job_depth 3 and checks job == 'J-101' (the tests only use job_depth 1 with a root folder)."
+        },
+        {
+          "file": "tools/dropbox_map.py",
+          "problem": "load_rules() checks only the doc_types regex keys. A bad regex in job_patterns or drawing_number, a doc_types entry with no \"type\", or a non-integer job_depth passes the load check. The error then comes from classify(), which runs after the whole scan and is outside the try that catches re.error. The user gets a raw traceback after a long scan, and the next run hits the same crash. This is the bad-input case in the rubric, and no test covers it.",
+          "fix": "In load_rules(), compile every job_patterns entry and drawing_number, require each doc_types entry to have \"type\", and require job_depth to be null or an int >= 1. Raise ValueError with a plain message so main() prints 'Rules file problem: ...' and returns 1. Add a test with a bad rules file (for example job_patterns [\"(\"]) that checks the exit code is 1 and no traceback is printed."
+        }
+      ],
+      "seconds": 85.3,
+      "tokens": {
+        "input": 89127,
+        "output": 19234
+      },
+      "cost_usd": 0.01869
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".gitignore",
+        "architecture/design/discovery.md",
+        "architecture/flows.md",
+        "docs/discovery-howto.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.5,
+      "tokens": {
+        "input": 54483,
+        "output": 684
+      },
+      "cost_usd": 0.05277
+    }
+  ],
+  "seconds": 92.8,
+  "tokens": {
+    "input": 143610,
+    "output": 19918
+  },
+  "cost_usd": 0.07145
+}

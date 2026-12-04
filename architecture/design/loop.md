@@ -14,7 +14,7 @@ flowchart LR
     fk -->|"summary"| m
     s --> b[("branch")]
     m --> b
-    b -->|"Florin merges"| main[("main")]
+    b -->|"PR, every check green:<br/>Andrei merges (ADR 0011)"| main[("main")]
 ```
 
 - **Florin** owns decisions. The manager says what it will do in a few lines and waits for a yes.
@@ -30,23 +30,237 @@ flowchart LR
 flowchart LR
     b["Brief<br/>(item ID)"] --> d["1 diagram, doc"]
     d --> c["2 skill or code<br/>3 tests"]
-    c --> cm{"git commit:<br/>item ID first?<br/>no firm files?<br/>no secrets?"}
+    c --> cm{"git commit gate:<br/>item ID, blocked files,<br/>secrets, gate files"}
     cm -- no --> x1["blocked, reason"]
-    cm -- yes --> p{"git push:<br/>pytest passes?"}
-    p -- no --> x2["blocked, last lines"]
-    p -- yes --> r["manager review"] --> mg["merge, release plugin"]
+    cm -- yes --> p{"git push gate:<br/>push alone in its call,<br/>HEAD only, cap,<br/>commit checks,<br/>sync: pictures, docs"}
+    p -- no --> x2["blocked, reason"]
+    p -- yes --> wt["worktree at HEAD:<br/>pytest 300 s"]
+    wt --> rv{"tools/review.py<br/>claude -p, 240 s<br/>ship?"}
+    rv -- "fix first" --> x3["blocked, findings<br/>2 in a row: branch refused"]
+    rv -- ship --> rec["commit reviews/&lt;tree&gt;.json"] --> ci["CI: gates.py ci<br/>same checks + record"]
+    ci --> r["manager review"] --> mg["merge"]
 ```
 
 ## The gates
 
-- **Claude Code hook** (`.claude/settings.json`): `tools/gates.py hook` runs before each Bash call, and acts only on
-  `git commit` and `git push`.
+Spec: [ADR 0005](../../decisions/0005-team-and-review-loop.md) section 3. Code: `tools/gates.py` (its docstring is
+the full list), `tools/review.py`, rubrics in `tools/review/`. Every gate fails closed: a crash, bad input or a
+timeout exits 2 with a reason. In `.claude/settings.json` the hook and SessionStart commands (through `tools/gates_boot.py`) end in `|| exit 2`,
+so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the turn, not loop.
+
+| Hook (`.claude/settings.json`) | What it does |
+|---|---|
+| SessionStart | Prints the brief for the branch's item ID, the branch and a rules digest. Saves the start HEAD in `.git/bt-session-<id>`. Installs the git commit hooks. |
+| PreToolUse: Bash | Finds `git` anywhere a command can start (`bash -c`, `$( )`, quotes, `/usr/bin/git`, `--no-pager`, aliases). Commit gate, push gate (never while on `main`), no `git notes` writes, no plumbing that writes commits, no `gh api` writes to contents, refs or merges, except the one gated merge of a green PR into `main`. |
+| PreToolUse: Edit, Write | Gate files (`.claude/settings*.json`, `tools/gates.py`, `tools/gates_boot.py`, `tools/review.py`, `tools/review/`) change only on `claude/gates-*`. `reviews/` is written only by the push gate. |
+| Stop | Your own commits unpushed or unreviewed: the turn goes on, at most twice. `BLOCKED: <reason>` ends it, and so do a second try in a row (`stop_hook_active`) and any crash ("left unreviewed"), so it never loops. Logged in `.git/bt-loop.log`. |
+
 - **Commit message**: first line starts with an item ID (`W1.2: ...`, `P3: ...`), or `Merge`, `Revert`,
-  `Work plan:`.
-- **Staged files**: blocks drawings and documents (`.pdf`, `.dwg`, `.dxf`, `.xlsx`, `.xls`, `.csv` under `samples/`,
-  images outside `architecture/img/` and `plugin/`), and anything that looks like a key or a password.
-- **Push**: `pytest -q` must pass within 600 s.
-- **Clones outside Claude Code**: `python tools/gates.py install` adds the commit checks as git hooks.
-- **CI** (`.github/workflows/ci.yml`): the same tests on every push.
+  `Work plan:`. `Review:` is for review record commits only.
+- **Blocked files**: drawings and documents (`.pdf`, `.dwg`, `.dxf`, `.xlsx`, `.xls`, `.doc`, `.docx`, `.zip`);
+  anything under `samples/`; take-off outputs (`review.v*.json`, `review.md`, `review.csv`, any `.csv`) outside
+  `examples/` and `tests/`; images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.tif`, `.tiff`, `.webp`, `.bmp`, `.heic`)
+  outside `architecture/img/` and `plugin/assets/`; anything that looks like a key or a password.
+- **Push alone**: `git push` gets its own Bash call; only read-only commands (`git log`, `tail`...) may sit beside
+  it. The hook runs before the call, so it checks the HEAD it sees then: a `commit && push` in one call pushed
+  309bc5a with no review. Commit and merge first, then push in a new call. No `git -C`, `--git-dir` or `GIT_DIR=` with a push.
+- **Push**: only HEAD, to the current branch. Every commit in the push passes the commit checks. Then pytest and the
+  headless review run in a git worktree at HEAD.
+- **Review**: rubric by files (code: `takeoff/`, `tools/`, `tests/`; context: the rest). Haiku for small code
+  changes; sonnet for context, the review file core, gate files and big diffs. The diff goes in as a file; the
+  system prompt says it is data. Verdict `ship` or `fix first`. Cached by tree: a by-hand `python tools/review.py`
+  run is used by the push gate only for the same tree, the same base and the models the rule picks (pytest still
+  runs). Tools cannot write `.git/bt-*`. Caps: 0.50 USD a call, 1.00 USD a
+  push, 400 KB of diff, 240 s. In CI (`--ci`, ADR 0010) only: 5.00 USD a run, 1.5 MB of diff, 1200 s. Work plan
+  or parking lot only: skipped.
+- **Briefs**: the reviewer gets every brief named by the item IDs of the commits in the push (newest first;
+  review records skipped), so a follow-on item on the same branch is judged by its own brief. The branch
+  name is the fallback. A shared brief counts (`W1.13-W1.12.md`). A big diff is split by file; every part
+  gets the full list of changed files, so a file in another part is not reported as missing.
+- **Merged branches are deleted**: after Andrei merges a worker branch into the integration branch and pushes,
+  CI deletes it. No one has to remember.
+
+```mermaid
+flowchart LR
+    m["Andrei merges claude/x<br/>into the integration branch,<br/>pushes"] --> t["CI job test:<br/>pytest, gates.py ci"]
+    t -- green --> c["CI job cleanup<br/>(contents: write)"]
+    c --> s{"gates.py merged-branches:<br/>claude/*, tip merged,<br/>not just created"}
+    s -->|"each, name and tip"| d["git push --delete with a<br/>lease on that tip; moved: skip.<br/>Listed in the job summary"]
+    d --> k["fetch --prune, then<br/>merged-branches --check:<br/>fails if one is left"]
+```
+
+  Cleanup runs only after the tests pass, so the gates check still sees a merged `claude/gates-*` branch. The
+  gates-merge rule: `<sha>` in `Principal-Review: ship <sha>` is the merge's second parent, and it must be a push-gate
+  record commit whose `reviews/<tree>.json` names a `claude/gates-*` branch. While that branch is on the remote, it
+  must hold the gate commits. After the delete, the head counts only if an earlier `Principal-Review` merge already
+  on the integration branch merged it (so a pull request into `main` passes). Fails closed: a record naming an
+  invented or deleted branch with no earlier merge fails, and so does a re-run of the very integration push that
+  holds the merge, once its branch is gone. A forged merge of another branch fails. Never deleted: the integration branch, `main`, branches outside `claude/`,
+  unmerged branches, and a branch whose tip is on the integration branch's first-parent chain (just created, no
+  work yet). Each delete carries a lease on the tip that was checked: if a worker pushed new work since, git
+  refuses and the job skips it. Fallback by hand, in its own Bash call:
+  `git push --force-with-lease=refs/heads/<b>:<sha> origin --delete <b>`, with `<b> <sha>` from
+  `python tools/gates.py merged-branches`; the gate fetches, allows it only for branches the same rule selects
+  with that exact tip, and logs each delete in `.git/bt-loop.log`.
+- **Records**: `reviews/<tree>.json`, committed by the push gate (the git proxy refuses notes refs), signed when `commit.gpgsign` is set, like a normal commit. The tree is the
+  commit's tree without `reviews/`, so the record commit does not change it. Records are never changed or deleted.
+- **Reviewer down**: the push is blocked. On `claude/gates-*` only, it goes through as `unreviewed`.
+- **Failed-review cap**: two `fix first` in a row on a branch refuse the next push. Report
+  `BLOCKED: review failed twice`; the manager decides. Not on the integration branch or `main`: there `fix first`
+  blocks that push only.
+- **CI** (`.github/workflows/ci.yml`): pytest, then `python tools/gates.py ci <base>..<head>`: the commit checks on
+  every commit, a passing record for the pushed tree (not on `main`), and gate-file changes only from
+  `claude/gates-*` commits. Off a gates branch they need a merge commit (not on a gates branch) with the line
+  `Principal-Review: ship <sha>`, where `<sha>` is the merge's second parent: the gates head the principal engineer
+  reviewed. The merge must not change gate files itself. A later gates commit needs a new review.
+  **Merges that add no gate change** (W1.23, `checked_merge`): GitHub's "Merge pull request" commit on `main`,
+  brought back into the integration branch, has no `Principal-Review` line. It passes when every parent is on
+  `origin/main` or `origin/<integration>`, and each gate file it changes (against its first parent) is byte for
+  byte the one in a parent already on `origin/<integration>`, where it passed the gates. A gate file the merge
+  edits itself, a parent on neither branch, or no integration ref: refused.
+  The push gate applies the same rule (one function, `range_problems`), so a reviewed merge can be pushed. Fetch
+  the gates branch first (`git fetch origin claude/gates-<item>`). A pinned `actionlint` job checks the workflows.
+- **Claude review of pull requests into `main`** (`.github/workflows/claude-review.yml`,
+  [ADR 0010](../../decisions/0010-ci-review-with-the-cli.md)): the last gate, on GitHub, where no session can
+  touch it.
+
+```mermaid
+flowchart LR
+    pr["Pull request into main<br/>(opened, new commits)"] --> co["Two checkouts: main at the PR base<br/>(trusted code), PR head (data)"]
+    co --> bs{"main has<br/>tools/review.py?"}
+    bs -- no --> red
+    bs -- yes --> cli["Install from main's pyproject;<br/>Claude Code CLI, exact version"]
+    cli --> rv["main's review.py --ci --repo pr<br/>(diff PR base..PR head)"]
+    rv --> sum["Verdict JSON and cost<br/>in the check summary"]
+    rv --> com["One PR comment,<br/>updated each run"]
+    rv -- "fix first, unavailable,<br/>too big, crash" --> red["check fails"]
+    red --> fl["Florin does not merge"]
+```
+
+  Same rubrics, system prompt, read-only tools and model rule as the push gate. **Trusted code on untrusted
+  data**: the step that holds the secret `CLAUDE_CODE_OAUTH_TOKEN` runs main's `tools/review.py`, with main's
+  prompts and rubrics, pointed at the PR head checkout; nothing from the PR head runs there, so a PR that edits
+  `review.py` cannot print `ship` or read the token. The CLI loads no project settings or MCP servers from the PR
+  (`--setting-sources user --strict-mcp-config`); the PR's files, `CLAUDE.md` included, are data the reviewer
+  reads. **Bootstrap**: main has no `tools/review.py` yet, so the check fails closed with "reviewer not on main
+  yet: first merge is Florin's manual review". A change to the reviewer takes effect on PRs only after it is on
+  main. Permissions `contents: read`, `pull-requests: write`. `main` has **no branch
+  protection** (no paid plan), so GitHub does not stop a merge: the merge gate below refuses a red check.
+
+- **Andrei merges a green pull request into `main`** ([ADR 0011](../../decisions/0011-manager-merges-to-main.md),
+  W1.22). One command, alone in its Bash call, and nothing else under `pulls/*/merge`:
+
+```mermaid
+flowchart LR
+    cmd["gh api -X PUT repos/&lt;owner&gt;/&lt;repo&gt;/pulls/&lt;n&gt;/merge<br/>-f merge_method=merge<br/>(optional -f sha=&lt;head&gt;)"] --> sh{"exact shape,<br/>alone in its call,<br/>this repo?"}
+    sh -- no --> x["blocked"]
+    sh -- yes --> pr{"gh api GET the PR:<br/>open, base main,<br/>head claude/* of this repo?"}
+    pr -- no --> x
+    pr -- yes --> fl{"gh api GET compare:<br/>under 300 files,<br/>nothing in .github/?"}
+    fl -- no --> x
+    fl -- yes --> ck{"gh api GET check runs on the head sha:<br/>all completed, success or skipped;<br/>test, actionlint, review green"}
+    ck -- no --> x
+    ck -- yes --> m["merge runs; logged in<br/>.git/bt-loop.log"]
+    m --> cl["CI merged-pr-cleanup:<br/>merged-head check, then delete<br/>the head branch, lease on its tip"]
+```
+
+  The gate reads the PR, its files and its checks itself, with `gh api` GETs (30 s each), and fails closed: an API
+  error, an odd answer, a pending, failed, cancelled or missing check, more than 100 check runs, or another merge
+  method blocks. `skipped` counts only for jobs that do not run on that event (the integration cleanup); the three
+  named checks must be `success`, from GitHub Actions. A PR that changes `.github/` changes the checks themselves:
+  the gate refuses it, and Florin merges it. `-f sha=<head>` makes GitHub refuse the merge if new commits land
+  after the check. `gh pr merge` stays blocked. **No direct pushes to `main`**: the push gate refuses any push while
+  on `main`, and a push from another branch goes only to that branch.
+- **The merged head branch is deleted** (`.github/workflows/merged-pr-cleanup.yml`): when a PR into `main` closes
+  merged, CI runs the merge commit's `python tools/gates.py merged-head <branch> <sha>`: a `claude/*` branch of this
+  repo, its tip on `main`. Then `git push --force-with-lease=refs/heads/<branch>:<sha> origin --delete <branch>`.
+  This deletes the integration branch too (ADR 0011 amends ADR 0008); the ordinary cleanup above still never does.
+  Work goes on in a fresh `claude/*` branch from `main`.
+
+## Packaging and release (W1.25)
+
+Specs: [ADR 0014](../../decisions/0014-uv-for-python-packaging.md) (uv) and
+[ADR 0013](../../decisions/0013-takeoff-core-as-a-library.md) section 1 (release).
+
+```mermaid
+flowchart LR
+    py["pyproject.toml<br/>only dependency list;<br/>uv pinned"] --> lock[("uv.lock<br/>committed")]
+    lock --> pg["push gate:<br/>uv run --locked pytest"]
+    lock --> ci["CI: uv lock --check,<br/>uv run --locked pytest"]
+    mg["push to main"] --> chk{"tools/release.py check:<br/>tag vX.Y.Z for the<br/>version at the push?"}
+    chk -- "tagged, same version<br/>as before the push" --> none["no release"]
+    chk -- "error, bad version,<br/>tagged but version changed" --> red["job fails, no release"]
+    chk -- "no tag: X.Y.Z" --> b["job build (read-only, no token on disk):<br/>uv build --wheel<br/>builders_takeoff_core-X.Y.Z"]
+    b -->|"artifact"| rel["job release (contents: write,<br/>no checkout, no uv):<br/>gh release create vX.Y.Z"]
+```
+
+- **uv**: `pyproject.toml` is the only dependency list. The core has none (standard library); the `dev`
+  dependency group holds pytest, PyYAML and jsonschema, and `uv sync` installs it. `uv.lock` is committed;
+  `[tool.uv] required-version` and CI pin the same uv; `.python-version` says 3.12. The push gate runs
+  `uv run --locked pytest` in its worktree: a lock out of step with `pyproject.toml`, or no uv, blocks.
+- **CI** (`ci.yml`): `uv lock --check`, `uv run --locked pytest -q`, then `gates.py ci` under uv.
+- **Release** (`.github/workflows/release.yml`, on a push to `main` only): `tools/release.py check <before>
+  <after> --repo <owner/name>` reads the `[project] version` at the pushed commit, and asks GitHub for tag `vX.Y.Z`
+  (`gh api .../git/matching-refs/tags/vX.Y.Z`; it matches by prefix, so only the exact ref counts). No tag yet:
+  release it (so 0.1.0, on `main` before this workflow, is released when the workflow lands). Tagged, and the same
+  version before the push: nothing to do. Tagged, but the version changed (or the earlier one cannot be read):
+  refused, a release is never redone. Unreadable TOML, a version that is not `X.Y.Z`, or a GitHub error: refused.
+- **No write token near build code**: two jobs. `build` has a read-only token, checks out with
+  `persist-credentials: false`, and gives `GH_TOKEN` to the tag lookup step only. `uv build --wheel` runs the
+  build backend (setuptools, pinned exactly in `[build-system]`) with no token in its step or on disk, must give
+  exactly `builders_takeoff_core-X.Y.Z-py3-none-any.whl` (the wheel form of `builders-takeoff-core`), and hands it
+  on as an artifact. `release` (`contents: write`) has no checkout and no uv: it downloads the wheel and runs
+  `gh release create`, which makes the tag at the pushed `main` commit. No session pushes tags. A change to this
+  workflow changes `.github/`, so Florin merges it (ADR 0012).
+
+## Specs and the sync gate (W1.12)
+
+Spec: [ADR 0005](../../decisions/0005-team-and-review-loop.md) section 4. Specs first, kept in step with the code.
+
+```mermaid
+flowchart LR
+    c4["architecture/workspace.dsl<br/>C4: context, containers"] -.->|"worker renders"| img["architecture/img/&lt;view&gt;.svg<br/>+ &lt;view&gt;.src.sha256"]
+    fm["architecture/flows.md<br/>code path -> flow doc"] --> fd["flow docs<br/>architecture/design/*.md<br/>Mermaid first"]
+    ix["tools/index.py<br/>ast + regex"] --> j[("index.json<br/>git-ignored")]
+    wh["where.py topic"] -->|"rebuilds if out of date"| j
+    j --> ans["flow doc, doc sections,<br/>code lines, tests, ADRs"]
+    img & fm --> g{"sync gate<br/>push gate + CI"}
+    g -- "hash stale, or code<br/>changed and doc not" --> x["blocked"]
+    g -- "Docs: no change,<br/>because ..." --> lg["passes, logged in<br/>.git/bt-loop.log"]
+```
+
+- **Code map**: `python tools/where.py <topic>` before reading code. It rebuilds `index.json` (never committed)
+  when any indexed file changed: docs and headings, ADRs and status, modules with functions and line ranges,
+  skills, tests and the names they use, the flow map. Same files, same bytes.
+- **Pictures, no renderer**: each picture in `architecture/img/` has `<name>.src.sha256`, one line of
+  `sha256sum <diagram source>` output. The gate compares hashes only. Change `workspace.dsl`: render the views again
+  and update the hash files. A picture with no hash file, a stale hash, or a hash with no picture blocks.
+- **Drift**: each code path in [flows.md](../flows.md) has its flow doc. Over the push (base...HEAD), a mapped path
+  changed with its doc unchanged blocks, unless a commit that changes that path says, on a line of its own,
+  `Docs: no change, because <reason>`. Each waiver is logged in `.git/bt-loop.log` (in CI: the job log). A row
+  naming a doc that is not there blocks. Paths not in the map are not checked.
+- One function, `sync_problems` in `tools/gates.py`, in the push gate and in `gates.py ci`, so they agree. Whether
+  the code still matches the diagram is a judgement: the review rubric (doc drift), not this gate.
+- Fails closed: any git failure (an unknown base or head, a crash, a timeout) blocks with
+  "sync gate could not read git". Only a map or picture that is really not in the commit counts as absent.
+
+## When a gate is broken
+
+`.claude/settings.json` calls `tools/gates_boot.py` (standard library, tiny), which imports and runs `gates.py`.
+
+```mermaid
+flowchart LR
+    h["hook call"] --> bt{"gates_boot.py:<br/>gates.py imports?"}
+    bt -- yes --> gt["gates.py runs<br/>as normal"]
+    bt -- "no, on claude/gates-*" --> rp["only Edit/Write of a gate file,<br/>git checkout -- / git restore<br/>of a gate file; else exit 2"]
+    bt -- "no, other branch" --> x["everything exit 2"]
+    pb["runtime bug in the<br/>Bash parser"] --> fs["fresh session on<br/>claude/gates-fix-*:<br/>Edit does not use the parser"]
+```
+
+- A SyntaxError or ImportError in `tools/gates.py`: on a `claude/gates-*` branch, fix it with Edit, or throw the
+  change away with `git checkout -- tools/gates.py`. On any other branch everything is blocked: ask the loop engineer.
+- A runtime bug in the Bash parser blocks every Bash call. Start a fresh session on a `claude/gates-fix-<item>`
+  branch: Edit and Write still work on gate files there.
+- The Stop hook never blocks when `gates.py` is broken: the turn ends.
 
 Shortcuts in this set-up are in the [parking lot](../../requirements/parking-lot.md).

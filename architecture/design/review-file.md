@@ -13,16 +13,70 @@ flowchart LR
     chk -- not ok --> err["list of problems,<br/>plain English"]
 ```
 
+## Where the check runs (W1.5a, ADR 0006)
+
+```mermaid
+flowchart LR
+    sch[("review.schema.v0.json<br/>the contract")] --> sp["takeoff/schema.py<br/>reads the schema,<br/>standard library only"]
+    sp --> rv["takeoff/review.py<br/>schema, then the rules"]
+    rv --> app["Claude app sandbox<br/>a copy in each skill that runs it:<br/>review-check, draft-takeoff, review-takeoff<br/>(kept the same by a test)"]
+    rv --> srv["council connector server<br/>(planning-harvest), via takeoff.api"]
+    rv --> ci["our checks<br/>pytest, with no site-packages"]
+```
+
+- No third-party packages. `takeoff/schema.py` knows only the schema keywords we use. A new keyword is refused,
+  not skipped, until the code learns it.
+- A table of bad cases in `tests/test_review_stdlib.py` says which ones the schema rejects. The plain code must
+  agree on every case, and so must `jsonschema` when it happens to be installed (it is not a dependency).
+- Runtime kit: `plugin/skills/review-check/` runs the check on the example inside the Claude app and prints `ok`
+  or the problems. Steps for a person: its `TRY-IT.md`. After changing `takeoff/`, refresh the copy with
+  `python plugin/skills/review-check/run_check.py --sync` (a test fails until you do). In the kit the example
+  files are named `rear-extension.vN.json`, because the commit gate keeps `review.v*.json` to `examples/` and
+  `tests/`; the runner reads them under their `review.vN.json` names.
+- Self-contained skills (W1.19): `draft-takeoff` and `review-takeoff` carry their own copy of the core too (and
+  `draft-takeoff` its own `run_check.py` and example), so each skill runs when uploaded alone. `--sync` refreshes
+  every copy; a test runs each skill folder copied alone to a temporary folder.
+
+## The public API (W1.24, ADR 0013)
+
+Other code (planning-harvest's council connector) imports only `takeoff.api`, from a pinned wheel. Dict in, dict or
+text out: no files, no network, no plugin. `tests/test_public_api.py` pins each name, signature and return shape to
+the version in `pyproject.toml`; changes are listed in [CHANGELOG.md](../../CHANGELOG.md).
+
+```mermaid
+flowchart LR
+    doc[("review dict")] --> v["validate(review)<br/>list of problems"]
+    doc --> fa["floor_area(review)<br/>m2, GEA or GIA, floors:<br/>level, m2, basis, source, confidence"]
+    doc --> su["summary(review)<br/>per section: status, lines,<br/>open questions, confidence"]
+    k["SCHEMA_VERSION, READS<br/>(review.v0)"]
+    r["RULES<br/>one entry per section,<br/>our words, NRM 1 numbers"]
+    subgraph api["takeoff.api (public)"]
+      v & fa & su & k & r
+    end
+    files["takeoff.files<br/>load, versions, check_folder, latest<br/>(our tools only)"] --> doc
+```
+
+- `floor_area` reads the latest version after builder changes. Ground floor: the first standing `m2` line in
+  `ground_floor`. Upper floors: each standing `m2` line in `frame_upper_floors` (`upper`, `upper 2` ...). `None`
+  with no ground floor line or a review that is not valid. Basis: written (dimensioned, builder), scaled, or
+  derived (anything else). Source: the line's main drawing, as its printed number, and page; `None` for a figure
+  with no drawing. Confidence: the section's weakest dimension.
+- `measure` is `GIA` only when every floor line's how-measured text says internal, net of walls, or GIA ("internal
+  walls" does not count). Otherwise `GEA`. A GEA is never converted.
+- `summary` returns `None` for a review that is not valid. `lines` counts lines not removed; `confidence` is
+  `None` for a section that does not apply.
+- The file helpers moved to `takeoff.files`; `from takeoff.review import check_folder` still works.
+
 ## What is in the file
 
 ```mermaid
 flowchart TB
-    f["review.vN.json"] --> h["header: job, drawings<br/>(number, revision, scale, scale checked)"]
+    f["review.vN.json"] --> h["header: job, drawings<br/>(file, sha256, pages, number,<br/>revision, scale, scale checked)"]
     f --> s["15 sections, fixed, in build order"]
     f --> q["questions, with answers"]
     s --> st["status: applies, or not applicable + reason"]
     s --> c["confidence: drawings, dimensions,<br/>specification, consistency<br/>(good / partial / missing + reason)"]
-    s --> l["lines: ref, description, quantity, unit,<br/>source (drawing, page, how measured, basis),<br/>NRM 1 code (optional)"]
+    s --> l["lines: ref, description, quantity, unit,<br/>source (drawing, page, how measured, basis,<br/>also: other drawings and pages),<br/>NRM 1 code (optional)"]
     l --> ch["builder changes:<br/>version, field, was, now, why"]
 ```
 
@@ -34,12 +88,17 @@ flowchart TB
 1. The 15 sections are all there, in build order, each once.
 2. "Not applicable" has a reason and no lines. "Applies" has confidence on all four dimensions.
 3. A section that applies but has no lines must have a question.
-4. Line refs are unique. Every line points to a drawing in the header, with a page.
+4. Line refs are unique. Every line points to a drawing in the header, with a page that the drawing has.
+   A line whose figures come from more than one drawing lists the others in `also` (drawing and page), each
+   checked the same way (W1.19). The main drawing is the one measured from; `also` needs a main drawing.
+   Each drawing names its `file`, its `sha256` and its number of `pages`, so anyone can find the same sheet and
+   know it is the same file (source tracing, [ADR 0005](../../decisions/0005-team-and-review-loop.md) section 5).
 5. **Basis** says how a quantity was found: `dimensioned` (written on the drawing), `scaled`, `counted`,
    `assumed` (a guess), `provisional` (a provisional sum), `builder` (said by the builder in step 2). Provisional
    and builder lines need no drawing.
 6. A guess (`assumed`) must have a question on that line. So does a quantity scaled from a drawing whose scale was
-   not checked.
+   not checked. Nothing may be `scaled` from a drawing marked `no_scale` or `do_not_scale`: that is an error even
+   with a question. Use `assumed`, with a question.
 7. Step 1 writes version 1. Builder lines, changes, notes and answers belong to version 2 or later.
    A builder may change a line's description, quantity, unit, how measured, basis, or remove it. Nothing else
    changes in v0 (parking lot P6).
@@ -68,6 +127,8 @@ python -m takeoff check  examples/rear-extension          # all versions valid a
 python -m takeoff markdown examples/rear-extension > review.md
 python -m takeoff csv      examples/rear-extension > review.csv
 ```
+
+Step 2 writes the next version with `takeoff/step2.py` ([review-takeoff.md](review-takeoff.md)).
 
 The views use the latest version. The builder's view hides the NRM 1 code (ADR 0004). Removed lines are struck out
 in Markdown and left out of the spreadsheet.

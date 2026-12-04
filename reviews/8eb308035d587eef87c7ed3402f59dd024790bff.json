@@ -1,0 +1,88 @@
+{
+  "tree": "8eb308035d587eef87c7ed3402f59dd024790bff",
+  "head": "676ccabf7ddd3f02d36e52c9a887280a2775d59e",
+  "base": "5c05eca02f59f00af8104cdda304c835245a8be1",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T17:06:41Z",
+  "verdict": "fix first",
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_step2.py",
+      "problem": "The `ask` action and the `ask()` helper (takeoff/step2.py:150-163, dispatched at step2.py:201-202) have no test. Nothing calls them, and EXAMPLE_ANSWERS and the bad-action table do not use them. That leaves the new question-raising path, its Q-id numbering, and the line_ref / section mismatch error (`line X is not in section Y`) untested, so a regression would pass.",
+      "fix": "Add tests: (a) apply with {\"do\": \"ask\", \"section\": ..., \"text\": ...} returns no problems and appends Q7 (next free id) with asked_in_version set and answers []; (b) with a line_ref, the question gets line_ref; (c) a line_ref in another section gives a 'not in section' problem; (d) an unknown section gives a 'no section' problem. Add the mismatch case to the bad-action parametrize list."
+    },
+    {
+      "file": "takeoff/step2.py",
+      "problem": "add_line's drawing and page branch is untested (step2.py:133-136). A page given without a drawing is silently dropped, because the page is only written inside the `if drawing is not None` block. The apply docstring documents page as optional, so the caller's source detail vanishes with no problem reported.",
+      "fix": "In add_line, raise Step2Error when page is given without drawing (or store page whenever it is given). Add tests for both the drawing+page case (source.drawing and source.page written) and the page-without-drawing case (the chosen behaviour)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "takeoff/step2.py",
+        "tests/test_review_stdlib.py",
+        "tests/test_step2.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_step2.py",
+          "problem": "The `ask` action and the `ask()` helper (takeoff/step2.py:150-163, dispatched at step2.py:201-202) have no test. Nothing calls them, and EXAMPLE_ANSWERS and the bad-action table do not use them. That leaves the new question-raising path, its Q-id numbering, and the line_ref / section mismatch error (`line X is not in section Y`) untested, so a regression would pass.",
+          "fix": "Add tests: (a) apply with {\"do\": \"ask\", \"section\": ..., \"text\": ...} returns no problems and appends Q7 (next free id) with asked_in_version set and answers []; (b) with a line_ref, the question gets line_ref; (c) a line_ref in another section gives a 'not in section' problem; (d) an unknown section gives a 'no section' problem. Add the mismatch case to the bad-action parametrize list."
+        },
+        {
+          "file": "takeoff/step2.py",
+          "problem": "add_line's drawing and page branch is untested (step2.py:133-136). A page given without a drawing is silently dropped, because the page is only written inside the `if drawing is not None` block. The apply docstring documents page as optional, so the caller's source detail vanishes with no problem reported.",
+          "fix": "In add_line, raise Step2Error when page is given without drawing (or store page whenever it is given). Add tests for both the drawing+page case (source.drawing and source.page written) and the page-without-drawing case (the chosen behaviour)."
+        }
+      ],
+      "seconds": 34.3,
+      "tokens": {
+        "input": 167755,
+        "output": 6679
+      },
+      "cost_usd": 0.01187
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/review-file.md",
+        "architecture/design/review-takeoff.md",
+        "decisions/0008-delete-merged-branches.md",
+        "plugin/README.md",
+        "plugin/skills/review-check/run_check.py",
+        "plugin/skills/review-check/takeoff/step2.py",
+        "plugin/skills/review-takeoff/SKILL.md",
+        "plugin/skills/review-takeoff/save_answers.py",
+        "requirements/briefs/W1.13-W1.12.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.4,
+      "tokens": {
+        "input": 126185,
+        "output": 2073
+      },
+      "cost_usd": 0.11327
+    }
+  ],
+  "seconds": 60.8,
+  "tokens": {
+    "input": 293940,
+    "output": 8752
+  },
+  "cost_usd": 0.12514
+}

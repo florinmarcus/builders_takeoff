@@ -129,6 +129,65 @@ def test_scaled_from_unchecked_drawing_needs_a_question(v1):
     assert validate(ok) == []
 
 
+def test_source_tracing_page_within_pages(v1):
+    """ADR 0005 section 5: a line's page must be a page of its drawing."""
+    ok = copy.deepcopy(v1)
+    ok["header"]["drawings"][0]["pages"] = 3
+    line(ok, "5.1")["source"]["page"] = 3
+    assert validate(ok) == []
+    line(ok, "5.1")["source"]["page"] = 4
+    assert has(validate(ok), "line 5.1: page 4 is not in D1, which has 3 page(s)")
+
+
+@pytest.mark.parametrize("status", ["no_scale", "do_not_scale"])
+def test_never_scaled_from_a_no_scale_drawing(v1, status):
+    """A drawing marked no scale or do not scale: scaled is an error even with a question; assumed is the way."""
+    bad = copy.deepcopy(v1)
+    bad["header"]["drawings"][0]["scale_check"]["status"] = status
+    line(bad, "5.1")["source"]["basis"] = "scaled"
+    bad["questions"].append({"id": "Q99", "section": "external_walls", "line_ref": "5.1", "text": "Scale?",
+                             "asked_in_version": 1, "answers": []})
+    assert has(validate(bad), "use basis assumed with a question")
+    line(bad, "5.1")["source"]["basis"] = "assumed"
+    assert validate(bad) == []
+
+
+def test_a_line_can_cite_more_than_one_drawing(v1):
+    """W1.19: 'also' names other drawings a line's figures come from, each checked like the main one."""
+    assert line(v1, "5.1")["source"]["also"] == [{"drawing": "D2", "page": 1}]
+    assert validate(v1) == []
+    bad = copy.deepcopy(v1)
+    line(bad, "5.1")["source"]["also"].append({"drawing": "D9", "page": 1})
+    assert has(validate(bad), "line 5.1: also source 2: drawing D9 is not in the header")
+    bad = copy.deepcopy(v1)
+    line(bad, "5.1")["source"]["also"][0]["page"] = 2
+    assert has(validate(bad), "line 5.1: also source 1: page 2 is not in D2, which has 1 page(s)")
+
+
+def test_also_needs_a_main_drawing(v1):
+    bad = copy.deepcopy(v1)
+    line(bad, "15.1")["source"]["also"] = [{"drawing": "D1", "page": 1}]       # a provisional sum, no drawing
+    assert has(validate(bad), "also sources need a main drawing")
+
+
+def test_old_files_without_also_stay_valid(v1):
+    old = copy.deepcopy(v1)
+    for sec in old["sections"]:
+        for ln in sec["lines"]:
+            ln["source"].pop("also", None)
+    assert validate(old) == []
+
+
+def test_views_show_every_cited_drawing(v1):
+    md, out = to_markdown(v1), to_csv(v1)
+    assert "EX-101 rev B, p1; EX-201 rev B, p1" in md and "EX-101 rev B, p1; EX-201 rev B, p1" in out
+
+
+def test_drawings_carry_file_hash_and_pages(v1):
+    for d in v1["header"]["drawings"]:
+        assert d["file"] and len(d["sha256"]) == 64 and d["pages"] >= 1
+
+
 def test_refs_unique_and_in_their_section(v1):
     bad = copy.deepcopy(v1)
     line(bad, "8.2")["ref"] = "8.1"

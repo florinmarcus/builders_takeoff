@@ -1,0 +1,67 @@
+{
+  "tree": "ab29d721a77c469822c71f23055ed398b855726d",
+  "head": "34b3173a29e262334bed43a5887fe08c21084fde",
+  "base": "5c05eca02f59f00af8104cdda304c835245a8be1",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T17:10:50Z",
+  "verdict": "ship",
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "takeoff/step2.py",
+        "tests/test_review_stdlib.py",
+        "tests/test_step2.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.9,
+      "tokens": {
+        "input": 128799,
+        "output": 2625
+      },
+      "cost_usd": 0.00918
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/review-file.md",
+        "architecture/design/review-takeoff.md",
+        "decisions/0008-delete-merged-branches.md",
+        "decisions/0009-action-log.md",
+        "plugin/README.md",
+        "plugin/skills/review-check/run_check.py",
+        "plugin/skills/review-check/takeoff/step2.py",
+        "plugin/skills/review-takeoff/SKILL.md",
+        "plugin/skills/review-takeoff/save_answers.py",
+        "requirements/briefs/W1.13-W1.12.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 24.2,
+      "tokens": {
+        "input": 105691,
+        "output": 1802
+      },
+      "cost_usd": 0.11043
+    }
+  ],
+  "seconds": 39.2,
+  "tokens": {
+    "input": 234490,
+    "output": 4427
+  },
+  "cost_usd": 0.11961
+}

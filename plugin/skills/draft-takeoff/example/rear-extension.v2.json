@@ -1,0 +1,882 @@
+{
+  "schema": "review.v0",
+  "version": 2,
+  "saved_at": "2026-12-02",
+  "made_by": "step2",
+  "header": {
+    "job": {
+      "id": "EXAMPLE-001",
+      "title": "Single-storey rear extension, flat roof (made-up example, not a real job)"
+    },
+    "drawings": [
+      {
+        "id": "D1",
+        "file": "EX-101.pdf",
+        "sha256": "6e5cb2ee9c7bed377a77889708637a84127f97ecaf307fc7f45b0c8d3552dadd",
+        "pages": 1,
+        "number": "EX-101",
+        "title": "Ground floor plan, proposed",
+        "revision": "B",
+        "scale": "1:50 at A3",
+        "scale_check": {
+          "status": "checked",
+          "how": "Written 4000 mm projection scales to 80 mm at 1:50: agrees."
+        }
+      },
+      {
+        "id": "D2",
+        "file": "EX-201.pdf",
+        "sha256": "110220100ceeeeef59ec4f525b1d81c51b57bd2a89f4570c465c927282562c87",
+        "pages": 1,
+        "number": "EX-201",
+        "title": "Elevations, proposed",
+        "revision": "B",
+        "scale": "1:100 at A3",
+        "scale_check": {
+          "status": "checked",
+          "how": "Written 3600 mm width scales to 36 mm at 1:100: agrees."
+        }
+      },
+      {
+        "id": "D3",
+        "file": "EX-301.pdf",
+        "sha256": "9899ed5e3b5734d2fe54970599f1f2695679e4de3938f866b408153300226f1c",
+        "pages": 1,
+        "number": "EX-301",
+        "title": "Section A-A, proposed",
+        "revision": "A",
+        "scale": "1:50 at A3",
+        "scale_check": {
+          "status": "not_checked",
+          "how": "No horizontal written dimension on the section to check against."
+        }
+      }
+    ]
+  },
+  "sections": [
+    {
+      "id": "preliminaries",
+      "title": "Preliminaries",
+      "status": "applies",
+      "confidence": {
+        "drawings": {
+          "level": "partial",
+          "reason": "No site plan, so access for scaffold and deliveries is unknown."
+        },
+        "dimensions": {
+          "level": "good",
+          "reason": "Wall lengths written on D1."
+        },
+        "specification": {
+          "level": "missing",
+          "reason": "Scaffold type not stated."
+        },
+        "consistency": {
+          "level": "good",
+          "reason": "D1 and D2 agree on the outline."
+        }
+      },
+      "lines": [
+        {
+          "ref": "1.1",
+          "description": "Scaffold to three elevations, to eaves",
+          "quantity": 11.6,
+          "unit": "m",
+          "source": {
+            "drawing": "D1",
+            "page": 1,
+            "how_measured": "Girth on external face: 4.00 + 3.60 + 4.00",
+            "basis": "dimensioned"
+          },
+          "nrm1_code": "9",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        },
+        {
+          "ref": "1.2",
+          "description": "Skip hire, 8 yard",
+          "quantity": 3,
+          "unit": "nr",
+          "source": {
+            "how_measured": "Builder's usual for an extension this size",
+            "basis": "builder"
+          },
+          "origin": "builder",
+          "added_in_version": 2,
+          "changes": []
+        }
+      ],
+      "notes": [
+        {
+          "text": "Access through the side passage only: allow for barrow runs.",
+          "added_in_version": 2
+        }
+      ]
+    },
+    {
+      "id": "demolition_openings",
+      "title": "Demolition and openings",
+      "status": "applies",
+      "confidence": {
+        "drawings": {
+          "level": "good",
+          "reason": "Opening shown on D1 and D3."
+        },
+        "dimensions": {
+          "level": "partial",
+          "reason": "Opening width written; beam bearing not shown."
+        },
+        "specification": {
+          "level": "missing",
+          "reason": "Beam size 'to engineer's details'."
+        },
+        "consistency": {
+          "level": "good",
+          "reason": "D1 and D3 agree."
+        }
+      },
+      "lines": [
+        {
+          "ref": "2.1",
+          "description": "Form opening 3.00 m wide in existing rear cavity wall, with temporary support",
+          "quantity": 1,
+          "unit": "nr",
+          "source": {
+            "drawing": "D1",
+            "page": 1,
+            "how_measured": "One opening shown; width 3000 mm written",
+            "basis": "counted"
+          },
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        },
+        {
+          "ref": "2.2",
+          "description": "Steel beam over new opening, size to engineer",
+          "quantity": 3.4,
+          "unit": "m",
+          "source": {
+            "drawing": "D1",
+            "page": 1,
+            "how_measured": "Opening 3.00 m plus 200 mm bearing each end (bearing assumed)",
+            "basis": "assumed"
+          },
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": [
+            {
+              "version": 2,
+              "field": "description",
+              "was": "Steel beam over new opening, size to engineer",
+              "now": "Steel beam 203 x 133 UB over new opening",
+              "why": "Answer to Q1: the engineer's size and bearing."
+            },
+            {
+              "version": 2,
+              "field": "quantity",
+              "was": 3.4,
+              "now": 3.3,
+              "why": "Answer to Q1: the engineer's size and bearing."
+            },
+            {
+              "version": 2,
+              "field": "how_measured",
+              "was": "Opening 3.00 m plus 200 mm bearing each end (bearing assumed)",
+              "now": "Opening 3.00 m plus 150 mm bearing each end (engineer)",
+              "why": "Answer to Q1: the engineer's size and bearing."
+            },
+            {
+              "version": 2,
+              "field": "basis",
+              "was": "assumed",
+              "now": "builder",
+              "why": "Answer to Q1: the engineer's size and bearing."
+            }
+          ]
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "groundworks_drainage",
+      "title": "Groundworks and drainage",
+      "status": "applies",
+      "confidence": {
+        "drawings": {
+          "level": "partial",
+          "reason": "Foundation on D3; no drainage plan."
+        },
+        "dimensions": {
+          "level": "good",
+          "reason": "Trench width and depth written on D3."
+        },
+        "specification": {
+          "level": "partial",
+          "reason": "Concrete mix not stated."
+        },
+        "consistency": {
+          "level": "good",
+          "reason": "D1 and D3 agree."
+        }
+      },
+      "lines": [
+        {
+          "ref": "3.1",
+          "description": "Excavate strip foundation trench, 600 mm wide x 1000 mm deep, cart away",
+          "quantity": 6.96,
+          "unit": "m3",
+          "source": {
+            "drawing": "D3",
+            "page": 1,
+            "how_measured": "11.60 m (girth on external face, not centreline) x 0.60 x 1.00; sizes written on D3",
+            "basis": "dimensioned",
+            "also": [{"drawing": "D1", "page": 1}]
+          },
+          "nrm1_code": "1.1",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": [
+            {
+              "version": 2,
+              "field": "description",
+              "was": "Excavate strip foundation trench, 600 mm wide x 1000 mm deep, cart away",
+              "now": "Excavate strip foundation trench, 600 mm wide x 1200 mm deep, cart away",
+              "why": "Clay ground on this street: building control usually asks for 1.2 m deep."
+            },
+            {
+              "version": 2,
+              "field": "quantity",
+              "was": 6.96,
+              "now": 8.35,
+              "why": "Clay ground on this street: building control usually asks for 1.2 m deep."
+            },
+            {
+              "version": 2,
+              "field": "how_measured",
+              "was": "11.60 m (girth on external face, not centreline) x 0.60 x 1.00; sizes written on D3",
+              "now": "11.60 x 0.60 x 1.20 = 8.352; depth from the builder",
+              "why": "Clay ground on this street: building control usually asks for 1.2 m deep."
+            },
+            {
+              "version": 2,
+              "field": "basis",
+              "was": "dimensioned",
+              "now": "builder",
+              "why": "Depth from the builder, not the drawing."
+            }
+          ]
+        },
+        {
+          "ref": "3.2",
+          "description": "Concrete in strip foundation, 225 mm thick",
+          "quantity": 1.57,
+          "unit": "m3",
+          "source": {
+            "drawing": "D3",
+            "page": 1,
+            "how_measured": "11.60 x 0.60 x 0.225 = 1.566; thickness written on D3",
+            "basis": "dimensioned"
+          },
+          "nrm1_code": "1.1",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        },
+        {
+          "ref": "3.3",
+          "description": "Connect new rainwater pipe to existing drain or soakaway",
+          "quantity": 1,
+          "unit": "item",
+          "source": {
+            "drawing": "D2",
+            "page": 1,
+            "how_measured": "One downpipe shown on rear elevation; destination not shown",
+            "basis": "assumed"
+          },
+          "nrm1_code": "8.6",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        }
+      ],
+      "notes": [
+        {
+          "text": "Trench volume uses the external girth, not the centreline; slightly high.",
+          "added_in_version": 1
+        }
+      ]
+    },
+    {
+      "id": "ground_floor",
+      "title": "Ground floor",
+      "status": "applies",
+      "confidence": {
+        "drawings": {
+          "level": "good",
+          "reason": "Plan D1 and section D3."
+        },
+        "dimensions": {
+          "level": "good",
+          "reason": "Internal sizes follow from written external sizes and 300 mm walls."
+        },
+        "specification": {
+          "level": "good",
+          "reason": "Floor build-up written on D3."
+        },
+        "consistency": {
+          "level": "good",
+          "reason": "D1 and D3 agree."
+        }
+      },
+      "lines": [
+        {
+          "ref": "4.1",
+          "description": "Ground bearing slab: 100 mm concrete on 1200 gauge DPM, 50 mm sand blinding, 150 mm hardcore",
+          "quantity": 11.1,
+          "unit": "m2",
+          "source": {
+            "drawing": "D1",
+            "page": 1,
+            "how_measured": "Internal 3.70 x 3.00 (external 4.00 x 3.60 less 300 mm walls)",
+            "basis": "dimensioned"
+          },
+          "nrm1_code": "1.1",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "external_walls",
+      "title": "External walls",
+      "status": "applies",
+      "confidence": {
+        "drawings": {
+          "level": "good",
+          "reason": "Plan, elevations and section."
+        },
+        "dimensions": {
+          "level": "good",
+          "reason": "Lengths on D1, height 2.70 m on D3, openings on D2."
+        },
+        "specification": {
+          "level": "good",
+          "reason": "Wall build-up written on D3."
+        },
+        "consistency": {
+          "level": "good",
+          "reason": "Opening sizes agree on D1 and D2."
+        }
+      },
+      "lines": [
+        {
+          "ref": "5.1",
+          "description": "Cavity wall: facing brick outer leaf, 100 mm full-fill cavity insulation, 100 mm block inner leaf",
+          "quantity": 25.02,
+          "unit": "m2",
+          "source": {
+            "drawing": "D1",
+            "page": 1,
+            "how_measured": "11.60 x 2.70 = 31.32, less openings 5.04 + 1.26 = 25.02",
+            "basis": "dimensioned",
+            "also": [{"drawing": "D2", "page": 1}]
+          },
+          "nrm1_code": "2.5",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "frame_upper_floors",
+      "title": "Frame and upper floors",
+      "status": "not_applicable",
+      "reason": "Single storey; no frame or upper floor on D1 to D3.",
+      "lines": [],
+      "notes": []
+    },
+    {
+      "id": "roof",
+      "title": "Roof",
+      "status": "applies",
+      "confidence": {
+        "drawings": {
+          "level": "good",
+          "reason": "Plan D1 shows the roof outline; section D3."
+        },
+        "dimensions": {
+          "level": "good",
+          "reason": "Outline from written sizes on D1."
+        },
+        "specification": {
+          "level": "partial",
+          "reason": "Joists and deck written; membrane type not stated."
+        },
+        "consistency": {
+          "level": "partial",
+          "reason": "D2 shows the fall to the side, D3 to the rear."
+        }
+      },
+      "lines": [
+        {
+          "ref": "7.1",
+          "description": "Flat roof: 47 x 195 C24 joists at 400 centres, 18 mm OSB deck, single-ply membrane (insulation in section 10)",
+          "quantity": 14.4,
+          "unit": "m2",
+          "source": {
+            "drawing": "D1",
+            "page": 1,
+            "how_measured": "On plan over walls: 4.00 x 3.60; overhang not measured (D3 scale not checked)",
+            "basis": "dimensioned"
+          },
+          "nrm1_code": "2.3",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        },
+        {
+          "ref": "7.2",
+          "description": "Rooflight, 1000 x 1000 mm, on upstand",
+          "quantity": 1,
+          "unit": "nr",
+          "source": {
+            "drawing": "D1",
+            "page": 1,
+            "how_measured": "One rooflight shown dashed; size written",
+            "basis": "counted"
+          },
+          "nrm1_code": "2.3",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        },
+        {
+          "ref": "7.3",
+          "description": "uPVC gutter to low edge of roof",
+          "quantity": 3.6,
+          "unit": "m",
+          "source": {
+            "drawing": "D3",
+            "page": 1,
+            "how_measured": "Rear edge 3.60 m, if the roof falls to the rear as D3 shows",
+            "basis": "dimensioned"
+          },
+          "nrm1_code": "2.3",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "windows_doors",
+      "title": "Windows and doors",
+      "status": "applies",
+      "confidence": {
+        "drawings": {
+          "level": "good",
+          "reason": "Shown on D1 and D2."
+        },
+        "dimensions": {
+          "level": "good",
+          "reason": "Sizes written on D2."
+        },
+        "specification": {
+          "level": "partial",
+          "reason": "Frame material not stated."
+        },
+        "consistency": {
+          "level": "good",
+          "reason": "D1 and D2 agree."
+        }
+      },
+      "lines": [
+        {
+          "ref": "8.1",
+          "description": "Bifold door set, 2400 x 2100 mm, double glazed",
+          "quantity": 1,
+          "unit": "nr",
+          "source": {
+            "drawing": "D2",
+            "page": 1,
+            "how_measured": "One on rear elevation; size written",
+            "basis": "counted"
+          },
+          "nrm1_code": "2.6",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        },
+        {
+          "ref": "8.2",
+          "description": "Window, 1200 x 1050 mm, double glazed",
+          "quantity": 1,
+          "unit": "nr",
+          "source": {
+            "drawing": "D2",
+            "page": 1,
+            "how_measured": "One on side elevation; size written",
+            "basis": "counted"
+          },
+          "nrm1_code": "2.6",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        },
+        {
+          "ref": "8.3",
+          "description": "Cavity lintels over openings",
+          "quantity": 2,
+          "unit": "nr",
+          "source": {
+            "drawing": "D2",
+            "page": 1,
+            "how_measured": "One over each opening in the new walls",
+            "basis": "counted"
+          },
+          "nrm1_code": "2.6",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "internal_walls_stairs",
+      "title": "Internal walls and stairs",
+      "status": "not_applicable",
+      "reason": "No internal walls or stairs inside the extension on D1.",
+      "lines": [],
+      "notes": []
+    },
+    {
+      "id": "insulation",
+      "title": "Insulation",
+      "status": "applies",
+      "confidence": {
+        "drawings": {
+          "level": "good",
+          "reason": "Section D3."
+        },
+        "dimensions": {
+          "level": "good",
+          "reason": "Areas follow from D1."
+        },
+        "specification": {
+          "level": "partial",
+          "reason": "Floor insulation written; roof insulation thickness not stated."
+        },
+        "consistency": {
+          "level": "good",
+          "reason": "Nothing disagrees."
+        }
+      },
+      "lines": [
+        {
+          "ref": "10.1",
+          "description": "Floor insulation, 100 mm PIR board under slab",
+          "quantity": 11.1,
+          "unit": "m2",
+          "source": {
+            "drawing": "D1",
+            "page": 1,
+            "how_measured": "Same area as slab 4.1; build-up written on D3",
+            "basis": "dimensioned"
+          },
+          "nrm1_code": "1.1",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        },
+        {
+          "ref": "10.2",
+          "description": "Roof insulation, PIR board, warm roof (thickness assumed 120 mm)",
+          "quantity": 14.4,
+          "unit": "m2",
+          "source": {
+            "drawing": "D1",
+            "page": 1,
+            "how_measured": "Same area as roof 7.1; thickness not on drawings",
+            "basis": "assumed"
+          },
+          "nrm1_code": "2.3",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "services",
+      "title": "Services",
+      "status": "applies",
+      "confidence": {
+        "drawings": {
+          "level": "missing",
+          "reason": "No electrical or heating layout."
+        },
+        "dimensions": {
+          "level": "missing",
+          "reason": "Nothing to measure."
+        },
+        "specification": {
+          "level": "missing",
+          "reason": "Nothing stated."
+        },
+        "consistency": {
+          "level": "missing",
+          "reason": "No services drawing to compare."
+        }
+      },
+      "lines": [
+        {
+          "ref": "11.1",
+          "description": "Electrics: lighting and sockets to the extension",
+          "quantity": 1,
+          "unit": "item",
+          "source": {
+            "drawing": "D1",
+            "page": 1,
+            "how_measured": "Not shown; a room of this use will need lighting and power",
+            "basis": "assumed"
+          },
+          "nrm1_code": "5.8",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "finishes",
+      "title": "Finishes",
+      "status": "applies",
+      "confidence": {
+        "drawings": {
+          "level": "good",
+          "reason": "Plan D1 and section D3."
+        },
+        "dimensions": {
+          "level": "good",
+          "reason": "Ceiling height 2.40 m written on D3."
+        },
+        "specification": {
+          "level": "partial",
+          "reason": "Wall and ceiling finish not stated; floor screed written."
+        },
+        "consistency": {
+          "level": "good",
+          "reason": "Nothing disagrees."
+        }
+      },
+      "lines": [
+        {
+          "ref": "12.1",
+          "description": "Plaster to internal face of new external walls",
+          "quantity": 18.66,
+          "unit": "m2",
+          "source": {
+            "drawing": "D1",
+            "page": 1,
+            "how_measured": "Internal girth 3.70 + 3.00 + 3.70 = 10.40 x 2.40 = 24.96, less openings 6.30; reveals not added",
+            "basis": "dimensioned"
+          },
+          "nrm1_code": "3.1",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        },
+        {
+          "ref": "12.2",
+          "description": "Floor screed, 65 mm sand and cement",
+          "quantity": 11.1,
+          "unit": "m2",
+          "source": {
+            "drawing": "D1",
+            "page": 1,
+            "how_measured": "Same area as slab 4.1; screed written on D3",
+            "basis": "dimensioned"
+          },
+          "nrm1_code": "3.2",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        },
+        {
+          "ref": "12.3",
+          "description": "Ceiling: plasterboard and skim",
+          "quantity": 11.1,
+          "unit": "m2",
+          "source": {
+            "drawing": "D1",
+            "page": 1,
+            "how_measured": "Same area as slab 4.1",
+            "basis": "dimensioned"
+          },
+          "nrm1_code": "3.3",
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": []
+        }
+      ],
+      "notes": []
+    },
+    {
+      "id": "fittings",
+      "title": "Fittings",
+      "status": "not_applicable",
+      "reason": "No kitchen or fitted units shown on D1.",
+      "lines": [],
+      "notes": []
+    },
+    {
+      "id": "external_works",
+      "title": "External works",
+      "status": "applies",
+      "confidence": {
+        "drawings": {
+          "level": "missing",
+          "reason": "No site plan."
+        },
+        "dimensions": {
+          "level": "missing",
+          "reason": "Nothing to measure."
+        },
+        "specification": {
+          "level": "missing",
+          "reason": "Nothing stated."
+        },
+        "consistency": {
+          "level": "missing",
+          "reason": "Nothing to compare."
+        }
+      },
+      "lines": [],
+      "notes": []
+    },
+    {
+      "id": "provisional_exclusions",
+      "title": "Provisional sums, exclusions and assumptions",
+      "status": "applies",
+      "confidence": {
+        "drawings": {
+          "level": "good",
+          "reason": "Not measured from drawings."
+        },
+        "dimensions": {
+          "level": "good",
+          "reason": "Not measured from drawings."
+        },
+        "specification": {
+          "level": "partial",
+          "reason": "Sums to be set by the estimator."
+        },
+        "consistency": {
+          "level": "good",
+          "reason": "Nothing to compare."
+        }
+      },
+      "lines": [
+        {
+          "ref": "15.1",
+          "description": "Provisional sum: party wall matters, if needed",
+          "quantity": 1,
+          "unit": "item",
+          "source": {
+            "how_measured": "Extension may sit on or near the boundary; not shown",
+            "basis": "provisional"
+          },
+          "origin": "step1",
+          "added_in_version": 1,
+          "changes": [
+            {
+              "version": 2,
+              "field": "removed",
+              "was": false,
+              "now": true,
+              "why": "The extension is well clear of the boundary."
+            }
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "text": "Excluded: decoration, floor finishes beyond screed, kitchen.",
+          "added_in_version": 1
+        },
+        {
+          "text": "Assumed: normal ground, no trees near the foundations.",
+          "added_in_version": 1
+        }
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "section": "demolition_openings",
+      "line_ref": "2.2",
+      "text": "What beam size and bearing length has the engineer given?",
+      "asked_in_version": 1,
+      "answers": [
+        {
+          "version": 2,
+          "text": "Engineer gives 203 x 133 UB, 150 mm bearing each end."
+        }
+      ]
+    },
+    {
+      "id": "Q2",
+      "section": "groundworks_drainage",
+      "line_ref": "3.3",
+      "text": "Where does the new rainwater pipe go: existing drain or a new soakaway?",
+      "asked_in_version": 1,
+      "answers": []
+    },
+    {
+      "id": "Q3",
+      "section": "roof",
+      "text": "Which way does the roof fall: to the side (D2) or to the rear (D3)?",
+      "asked_in_version": 1,
+      "answers": [
+        {
+          "version": 2,
+          "text": "Falls to the rear; D3 is right. The architect will revise D2."
+        }
+      ]
+    },
+    {
+      "id": "Q4",
+      "section": "insulation",
+      "line_ref": "10.2",
+      "text": "What roof insulation thickness is needed for building regulations here?",
+      "asked_in_version": 1,
+      "answers": []
+    },
+    {
+      "id": "Q5",
+      "section": "services",
+      "line_ref": "11.1",
+      "text": "Is there an electrical layout, or should electrics be a provisional sum?",
+      "asked_in_version": 1,
+      "answers": []
+    },
+    {
+      "id": "Q6",
+      "section": "external_works",
+      "text": "No site plan: is there any paving, steps or making good outside to include?",
+      "asked_in_version": 1,
+      "answers": []
+    }
+  ]
+}

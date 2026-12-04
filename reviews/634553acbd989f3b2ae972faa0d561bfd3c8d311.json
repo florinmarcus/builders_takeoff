@@ -1,0 +1,60 @@
+{
+  "tree": "634553acbd989f3b2ae972faa0d561bfd3c8d311",
+  "head": "af1a6343e386f2fedd40d7f9d4a1ea36699eb39b",
+  "base": "ecc8a6e0c14fc3ea1685cf3932b031f7b7ed336d",
+  "branch": "claude/gates-loop",
+  "reviewer": "review.py v2",
+  "created": "2026-12-01T19:17:32Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.22.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.7,
+      "tokens": {
+        "input": 30034,
+        "output": 936
+      },
+      "cost_usd": 0.07378
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/merged-pr-cleanup.yml",
+        "architecture/design/loop.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.6,
+      "tokens": {
+        "input": 36983,
+        "output": 565
+      },
+      "cost_usd": 0.04484
+    }
+  ],
+  "seconds": 16.4,
+  "tokens": {
+    "input": 67017,
+    "output": 1501
+  },
+  "cost_usd": 0.11862
+}

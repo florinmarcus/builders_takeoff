@@ -31,9 +31,12 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["id", "number", "title", "revision", "scale", "scale_check"],
+            "required": ["id", "file", "sha256", "pages", "number", "title", "revision", "scale", "scale_check"],
             "properties": {
               "id": {"type": "string", "pattern": "^D\\d+$"},
+              "file": {"type": "string", "minLength": 1, "description": "The drawing's file name, as found in the job folder."},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "SHA-256 of the file, lower-case hex."},
+              "pages": {"type": "integer", "minimum": 1, "description": "Number of pages in the file."},
               "number": {"type": "string", "minLength": 1},
               "title": {"type": "string", "minLength": 1},
               "revision": {"type": "string", "description": "As printed on the drawing; '-' if none."},
@@ -126,7 +129,21 @@
             "drawing": {"type": "string", "pattern": "^D\\d+$"},
             "page": {"type": "integer", "minimum": 1},
             "how_measured": {"type": "string", "minLength": 1},
-            "basis": {"enum": ["dimensioned", "scaled", "counted", "assumed", "provisional", "builder"]}
+            "basis": {"enum": ["dimensioned", "scaled", "counted", "assumed", "provisional", "builder"]},
+            "also": {
+              "type": "array",
+              "minItems": 1,
+              "description": "Other drawings a figure in this line comes from (W1.19). The main drawing is the one measured from.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["drawing", "page"],
+                "properties": {
+                  "drawing": {"type": "string", "pattern": "^D\\d+$"},
+                  "page": {"type": "integer", "minimum": 1}
+                }
+              }
+            }
           }
         },
         "nrm1_code": {"type": "string", "pattern": "^\\d+(\\.\\d+){0,3}$"},

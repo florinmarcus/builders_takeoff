@@ -1,0 +1,62 @@
+{
+  "tree": "fb67e56769f7fb224f5a16df52a772886eaca4b1",
+  "head": "95054b17c6ce334050af8d682fdf9947df275735",
+  "base": "94de99ff8994757c15da8e302ee8a83831da71b9",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-02T08:25:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W2.5.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_dropbox_map.py",
+        "tools/dropbox_map.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.3,
+      "tokens": {
+        "input": 40798,
+        "output": 1160
+      },
+      "cost_usd": 0.11889
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".gitignore",
+        "architecture/design/discovery.md",
+        "architecture/flows.md",
+        "docs/discovery-howto.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.2,
+      "tokens": {
+        "input": 39131,
+        "output": 596
+      },
+      "cost_usd": 0.0498
+    }
+  ],
+  "seconds": 19.5,
+  "tokens": {
+    "input": 79929,
+    "output": 1756
+  },
+  "cost_usd": 0.16869
+}

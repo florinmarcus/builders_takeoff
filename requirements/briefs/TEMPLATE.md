@@ -1,0 +1,33 @@
+# Brief <item ID>: <short title>
+
+Copy this file to `requirements/briefs/<item ID>.md`. Keep it under a page. Private locations (test drawings,
+take-off outputs) never go here: the manager gives them in the session's first message.
+
+## Goal
+One or two sentences: what changes for the user or for us.
+
+## Branch and hand-over
+- Your branch: `claude/<role>-<item-id>` (gates work: `claude/gates-<item-id>`).
+- Your session: role, model, and any rule on independence (for example: the tester uses a different prompt and never
+  reads the builder's outputs).
+- You push to your branch only. Andrei (manager) reviews and merges into the integration branch. Florin merges to `main`.
+
+## Read first
+The files you need, in order. Usually AGENTS.md, then 2-4 named files.
+
+## Inputs
+What you get and where it is (repo paths; private paths only "as given in your first message").
+
+## Outputs
+What you make and where it goes. Anything from a real job goes outside the repo.
+
+## Out of scope
+What not to touch.
+
+## Done means (testable)
+1. ...
+2. Tests pass; docs and diagrams updated in the same commit; shortcuts in the parking lot with new IDs.
+
+## Report
+Send to Andrei (session id given in your first message), plain English:
+what changed (commits), tests, what is left, questions. If stuck, say `BLOCKED: <reason>` and stop.

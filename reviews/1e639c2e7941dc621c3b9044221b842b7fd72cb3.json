@@ -1,0 +1,102 @@
+{
+  "tree": "1e639c2e7941dc621c3b9044221b842b7fd72cb3",
+  "head": "74e78290d00036ef2529ca243e73a64316a970d3",
+  "base": "4f5612d5c10109a3458d31b64e3671615768a71b",
+  "branch": "claude/builder-w2.7b",
+  "reviewer": "review.py v2",
+  "created": "2026-12-03T10:04:49Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W2.7.md",
+    "requirements/briefs/W1.16.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/parking-lot.md",
+      "problem": "Row P58 says the loop command `python -m takeoff.loop` is 'agreed but not built', and that single falls back to one headless skill pass. This change adds takeoff/loop.py, so `loop_available()` in evals/run.py is now true and that is no longer the case. A fresh session would be misled about what the runner does.",
+      "fix": "Reword P58 to say the runner now calls the real loop, and that the first real run on Florin's laptop is still to do. Keep the point that the skill fallback's --allowedTools list is a guess. Update the 'until W2.7 lands' wording in architecture/design/evals.md (Contestants) to match."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "takeoff/loop.py",
+        "takeoff/prompts/drafter-fix.v1.md",
+        "takeoff/prompts/reviewer.v1.md",
+        "tests/test_evals.py",
+        "tests/test_takeoff_loop.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.0,
+      "tokens": {
+        "input": 139307,
+        "output": 2321
+      },
+      "cost_usd": 0.21582
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "CHANGELOG.md",
+        "architecture/design/evals.md",
+        "architecture/design/takeoff-loop.md",
+        "architecture/flows.md",
+        "evals/__init__.py",
+        "evals/importer.py",
+        "evals/match.py",
+        "evals/pdftext.py",
+        "evals/run.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/parking-lot.md",
+          "problem": "Row P58 says the loop command `python -m takeoff.loop` is 'agreed but not built', and that single falls back to one headless skill pass. This change adds takeoff/loop.py, so `loop_available()` in evals/run.py is now true and that is no longer the case. A fresh session would be misled about what the runner does.",
+          "fix": "Reword P58 to say the runner now calls the real loop, and that the first real run on Florin's laptop is still to do. Keep the point that the skill fallback's --allowedTools list is a guess. Update the 'until W2.7 lands' wording in architecture/design/evals.md (Contestants) to match."
+        }
+      ],
+      "seconds": 27.3,
+      "tokens": {
+        "input": 181486,
+        "output": 2815
+      },
+      "cost_usd": 0.2127
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "evals/score.py",
+        "evals/source_check.py",
+        "evals/words.json",
+        "pyproject.toml"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.1,
+      "tokens": {
+        "input": 31172,
+        "output": 396
+      },
+      "cost_usd": 0.07121
+    }
+  ],
+  "seconds": 58.4,
+  "tokens": {
+    "input": 351965,
+    "output": 5532
+  },
+  "cost_usd": 0.49973
+}

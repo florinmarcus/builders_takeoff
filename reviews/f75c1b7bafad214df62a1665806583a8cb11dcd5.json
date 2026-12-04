@@ -1,0 +1,51 @@
+{
+  "tree": "f75c1b7bafad214df62a1665806583a8cb11dcd5",
+  "head": "e4ae8c385396f254932d89b3ff827f36b8468c5b",
+  "base": "0d9850e23e1f0ba6ec3a724aad8792d26afd6bdc",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v1",
+  "created": "2026-12-01T17:02:10Z",
+  "verdict": "fix first",
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0007-evals-outer-loop.md",
+      "problem": "New rule 13 says there is no pinned baseline and no regression gate until after discovery. Line 55-56 still says a release needs the holdout to be \"no worse than the pinned baseline\". The two rules conflict. A fresh session cannot tell whether a release is blocked, or whether that release test is skipped until discovery. Rule 13 also says the golden set will be \"rebuilt\", but lines 37 and 105 say W1.16 builds it after discovery, and the set does not exist yet.",
+      "fix": "Add a sentence to the release rule near line 55 saying what a release needs until discovery. For example: it needs \"source confirmed\" at or above Florin's floor plus the per-item read by Andrei and Florin, and the pinned-baseline test starts once W1.16 has built the new set. Change \"rebuilt\" in rule 13 to \"built\". Also add one line to the header saying what revision 3 changes."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0007-evals-outer-loop.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0007-evals-outer-loop.md",
+          "problem": "New rule 13 says there is no pinned baseline and no regression gate until after discovery. Line 55-56 still says a release needs the holdout to be \"no worse than the pinned baseline\". The two rules conflict. A fresh session cannot tell whether a release is blocked, or whether that release test is skipped until discovery. Rule 13 also says the golden set will be \"rebuilt\", but lines 37 and 105 say W1.16 builds it after discovery, and the set does not exist yet.",
+          "fix": "Add a sentence to the release rule near line 55 saying what a release needs until discovery. For example: it needs \"source confirmed\" at or above Florin's floor plus the per-item read by Andrei and Florin, and the pinned-baseline test starts once W1.16 has built the new set. Change \"rebuilt\" in rule 13 to \"built\". Also add one line to the header saying what revision 3 changes."
+        }
+      ],
+      "seconds": 17.4,
+      "tokens": {
+        "input": 29829,
+        "output": 1278
+      },
+      "cost_usd": 0.03924
+    }
+  ],
+  "seconds": 17.4,
+  "tokens": {
+    "input": 29829,
+    "output": 1278
+  },
+  "cost_usd": 0.03924
+}

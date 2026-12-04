@@ -42,8 +42,8 @@ never quoted at length to users. See [context](context/README.md).
 ## Set-up for developers
 
 ```
-pip install -e ".[dev]"
-pytest -q
+uv sync                                # dev tools from uv.lock (ADR 0014; uv pinned in pyproject.toml)
+uv run pytest -q
 python tools/gates.py install     # the same commit checks as a git hook, for clones outside Claude Code
 ```
 

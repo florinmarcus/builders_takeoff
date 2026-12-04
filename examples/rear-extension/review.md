@@ -6,11 +6,11 @@ A draft for the estimator to check. Not a price.
 
 ## Drawings used
 
-| Drawing | Title | Rev | Scale | Scale checked |
-|---|---|---|---|---|
-| EX-101 | Ground floor plan, proposed | B | 1:50 at A3 | checked: Written 4000 mm projection scales to 80 mm at 1:50: agrees. |
-| EX-201 | Elevations, proposed | B | 1:100 at A3 | checked: Written 3600 mm width scales to 36 mm at 1:100: agrees. |
-| EX-301 | Section A-A, proposed | A | 1:50 at A3 | not checked: No horizontal written dimension on the section to check against. |
+| Drawing | Title | Rev | Scale | File (pages, SHA-256 start) | Scale checked |
+|---|---|---|---|---|---|
+| EX-101 | Ground floor plan, proposed | B | 1:50 at A3 | EX-101.pdf (1 p, 6e5cb2ee9c7b) | checked: Written 4000 mm projection scales to 80 mm at 1:50: agrees. |
+| EX-201 | Elevations, proposed | B | 1:100 at A3 | EX-201.pdf (1 p, 110220100cee) | checked: Written 3600 mm width scales to 36 mm at 1:100: agrees. |
+| EX-301 | Section A-A, proposed | A | 1:50 at A3 | EX-301.pdf (1 p, 9899ed5e3b57) | not checked: No horizontal written dimension on the section to check against. |
 
 ## 1. Preliminaries
 
@@ -53,7 +53,7 @@ Confidence:
 
 | Ref | Description | Qty | Unit | Source | How measured | Builder change |
 |---|---|---|---|---|---|---|
-| 3.1 | Excavate strip foundation trench, 600 mm wide x 1200 mm deep, cart away | 8.35 | m3 | EX-301 rev A, p1 | builder: 11.60 x 0.60 x 1.20 = 8.352; depth from the builder | v2: description changed; quantity was 6.96, now 8.35; how measured changed; basis now builder. Why: Clay ground on this street: building control usually asks for 1.2 m deep. Depth from the builder, not the drawing. |
+| 3.1 | Excavate strip foundation trench, 600 mm wide x 1200 mm deep, cart away | 8.35 | m3 | EX-301 rev A, p1; EX-101 rev B, p1 | builder: 11.60 x 0.60 x 1.20 = 8.352; depth from the builder | v2: description changed; quantity was 6.96, now 8.35; how measured changed; basis now builder. Why: Clay ground on this street: building control usually asks for 1.2 m deep. Depth from the builder, not the drawing. |
 | 3.2 | Concrete in strip foundation, 225 mm thick | 1.57 | m3 | EX-301 rev A, p1 | 11.60 x 0.60 x 0.225 = 1.566; thickness written on D3 |  |
 | 3.3 | Connect new rainwater pipe to existing drain or soakaway | 1 | item | EX-201 rev B, p1 | GUESS: One downpipe shown on rear elevation; destination not shown |  |
 
@@ -83,7 +83,7 @@ Confidence:
 
 | Ref | Description | Qty | Unit | Source | How measured | Builder change |
 |---|---|---|---|---|---|---|
-| 5.1 | Cavity wall: facing brick outer leaf, 100 mm full-fill cavity insulation, 100 mm block inner leaf | 25.02 | m2 | EX-101 rev B, p1 | 11.60 x 2.70 = 31.32, less openings 5.04 + 1.26 = 25.02 |  |
+| 5.1 | Cavity wall: facing brick outer leaf, 100 mm full-fill cavity insulation, 100 mm block inner leaf | 25.02 | m2 | EX-101 rev B, p1; EX-201 rev B, p1 | 11.60 x 2.70 = 31.32, less openings 5.04 + 1.26 = 25.02 |  |
 
 ## 6. Frame and upper floors
 
