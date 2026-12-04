@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P109. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P110. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -100,3 +100,4 @@ Shortcuts and open gaps. Next free: P109. IDs are never reused. Remove a row whe
 | P106 | take-off loop | Two builds of the loop after the 2026-12-03 merge: ours `takeoff/loop.py` (method cards, specs, sums repair, workbook; the plugin and evals use it) and the other branch's `takeoff/loop_w27.py` (its own reviewer prompt `reviewer-w27.v1.md`, tests in `test_takeoff_loop.py`). Two W2.8 rows in the workplan too. Its 22 fake-claude tests fail on Windows (the fake is a shebang script), on its own commit as well. | Compare once on one golden job, keep one loop, delete the other and its prompt and tests. |
 | P107 | evals | The word matcher (`match.py`) undercounts coverage about fourfold on a hand check; the judge (`evals/judge.py`) now gives a range (`same` strict, `same or within` generous). The judge is a model: its own errors are checked only against one 30-line hand sample per contestant on one job (any-cover agreement 24/30 and 23/30 on one job; a second job, plain, 25/30, judge 21 covered against 20 by hand). It is not yet called by `evals.run`. | Two hand checks hold; add `--judge` to the runner and make judged coverage the headline (ADR 0027). |
 | P108 | extract | The page pipeline (`extract/`, ADR 0028, 0029) has no design doc, no ARCHITECTURE.md row and no box in `workspace.dsl` yet; it is tried on one job (F-012) first. Transcripts of P334 and P350 are from prompt v1 (no schedules). | Write the docs and diagrams once the house model step works on F-012. |
+| P109 | evals | The house route (`extract/`: specs, house, symbols, draft) was tuned on one job, F-012, against an "ideal" take-off made from the firm's by laptop rules (headings put back, totals and one duplicate left out; the rules file stays on the laptop). Draft prompt checklists were written after seeing what F-012 missed, so they may fit F-012 more than other jobs. The judge varies by up to 12 points on "same" between runs. | Run the same route on two other non-holdout jobs before trusting the score; report the mean of 3 judge runs. |
