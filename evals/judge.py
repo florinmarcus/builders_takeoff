@@ -57,7 +57,7 @@ def _json_in(text: str):
     return obj
 
 
-def parse(text: str, firm_tags: list[str], n_ours: int) -> dict[str, dict]:
+def parse(text: str, firm_tags: list[str], n_ours: int, kinds: tuple = KINDS) -> dict[str, dict]:
     """{F tag: {'ours': 'O3' | None, 'kind'}} for the tags given. An unknown OURS tag or kind counts as none;
     a tag the answer leaves out is not in the result (unjudged)."""
     obj = _json_in(text)
@@ -70,7 +70,7 @@ def parse(text: str, firm_tags: list[str], n_ours: int) -> dict[str, dict]:
             continue
         kind, ours = r.get("kind"), r.get("ours")
         ok_ours = isinstance(ours, str) and ours[:1] == "O" and ours[1:].isdigit() and 1 <= int(ours[1:]) <= n_ours
-        if kind not in KINDS or (kind != "none" and not ok_ours):
+        if kind not in kinds or (kind != "none" and not ok_ours):
             kind, ours = "none", None
         out[r["firm"]] = {"ours": ours if kind != "none" else None, "kind": kind}
     return out

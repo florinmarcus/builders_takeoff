@@ -1,6 +1,7 @@
 """ADR 0028 step 7: the take-off drafted from the house and the written documents; quantities computed in code.
 
-Four writers (claude -p, no tools) run in parallel, one per group of work sections, each with the same inputs:
+Measured to NRM 1, the procedure (ADR 0030). Four writers (claude -p, no tools) run in parallel, one per group of
+NRM 1 elements, each with the rule cards for its codes and the same inputs:
 house.json (storeys, build-ups, elements, quantities with values), specs.json (work items from the documents) and
 the sheet list. Each line's quantity is an expression over house quantity ids (q:id); code computes it. Lines whose
 expression does not compute keep a null quantity and say so.
@@ -21,52 +22,28 @@ from pathlib import Path
 from extract.house import evaluate
 from extract.llm import claude_call, first_json
 
-PROMPT = Path(__file__).with_name("prompts") / "draft.v4.md"
-STYLES = {      # how a builder writes take-offs: a firm setting, chosen per firm, never learnt from the job scored
-    "composite": "Composite lines, about 150 to 250 lines for a large house. One line per build-up type named on "
-                 "the drawings or in the documents (each external wall type above DPC and below DPC, each internal "
-                 "wall type and thickness, each floor, roof, ceiling and wall lining type), its description giving "
-                 "the whole build-up (layers, thicknesses, finish), measured once in m2: never a line per layer. "
-                 "Extra-over items to a build-up are their own lines (moisture resistant or ply backer board in wet "
-                 "areas and kitchens, UFH boards, sloping areas). Sundries grouped: lintels by length band (up to "
-                 "1.0 m, 1.1 to 1.6 m, over 1.6 m), dress around openings per element, one E.O. line for "
-                 "carpentry ancillaries (wall plates, hangers, noggins), one item for fixings, adhesives and "
-                 "sealants. Groundworks: site strip, excavate to formation, disposal, hardcore and cap-off layers, "
-                 "foundations per structure. Services as points, each a count: light points, switches, sockets, "
-                 "TV/phone/data points, hot, cold, foul and gas points, boiler and manifold as one item. Systems "
-                 "not fully designed (alarms with CCTV, fire and smoke alarms, solar PV, radiators and towel rails, "
-                 "window coverings, built-in storage, ecology items) as provisional sums with the basis in the "
-                 "description (count x allowance). Windows and doors: one line per system or supplier, plus one "
-                 "per door type that differs. Preliminaries include building control fees and CDM, a contingency "
-                 "and scaffold including roof work.",
-    "materials": "Material lines as an estimator buys them, labour included in each line. One line per material "
-                 "and size: blocks by strength and size, bricks per thousand, sand, cement and plasticiser, "
-                 "lintels by length, timbers by section and grade, boards by type and thickness, tiles with eaves "
-                 "and tile-and-a-half counts, battens by length, gutter and pipe lengths with brackets, outlets, "
-                 "stop ends and clips, copper and waste pipe by diameter with tees, elbows, couplings, clips and "
-                 "valves, sanitary items split (pan, cistern, seat, basin, pedestal, taps, waste, trap), electrical "
-                 "accessories by type with cable by size, nails and screws by box. Lump sums and prime cost sums "
-                 "for specialist work.",
-    "none": "No firm preference given: follow the general advice below.",
-}
-REVIEW = Path(__file__).with_name("prompts") / "review.v1.md"
-GROUPS = [
-    "A Preliminaries and general conditions (including A54 provisional sums and contingency), B Complete buildings "
-    "and fire safety, C Existing site: demolition, alteration, clearance, D Groundwork, E In situ and precast "
-    "concrete (foundations, slabs, beam and block floors)",
-    "F Masonry (walls, accessories, lintels, DPC, cavity work, stone dressings, scaffold for masonry), G Structural "
-    "and carcassing (steel, timber floors and joists, roof carpentry), H Cladding and covering (roof tiling, slating, "
-    "lead, zinc, fascia and soffit), J Waterproofing (flat roofs, tanking)",
-    "K Linings, sheathing, dry partitioning, floor build-ups (insulation, membranes, screeds), L Windows, doors, "
-    "stairs, rooflights, balconies, M Surface finishes (screeds, plaster, tiling, flooring, carpet, painting), "
-    "N Furniture, equipment, sanitary fittings, kitchens, P Building fabric sundries (insulation, fire stopping, "
-    "skirtings, architraves, window boards, service trenches)",
-    "Q Paving, planting, fencing, gates, landscaping, R Disposal systems (rainwater, foul, below ground drainage), "
-    "S Piped supply (hot and cold water, gas), T Heating (boilers, underfloor heating, radiators, controls), "
-    "U Ventilation, V Electrical (lighting, power, data, distribution, incoming supply), W Communications and "
-    "security (alarms, CCTV, fire alarms), X Transport (lifts), Z Building fabric reference (joinery, fixings, "
-    "sealants)",
+PROMPT = Path(__file__).with_name("prompts") / "draft.v5.md"
+CARDS = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "nrm1-rules.v1.json"
+REVIEW = Path(__file__).with_name("prompts") / "review.v2.md"
+GROUPS = [      # NRM 1 group elements per writer (ADR 0030): (description, code prefixes)
+    ("0 Facilitating works, 1 Substructure, 7 Work to existing buildings, 8 External works (site preparation, "
+     "paving, landscaping, fencing and walls, drainage, external services), 9 Main contractor's preliminaries, "
+     "13 Risk allowances (contingency, general provisional sums)", ("0.", "1.", "7.", "8.", "9", "13")),
+    ("2.1 Frame, 2.2 Upper floors, 2.3 Roof (structure, coverings, drainage, rooflights), 2.4 Stairs and ramps, "
+     "2.5 External walls", ("2.1.", "2.2.", "2.3.", "2.4.", "2.5.")),
+    ("2.6 Windows and external doors, 2.7 Internal walls and partitions, 2.8 Internal doors, 3 Internal finishes "
+     "(walls, floors, ceilings), 4 Fittings, furnishings and equipment", ("2.6.", "2.7.", "2.8.", "3.", "4.")),
+    ("5 Services (sanitary, disposal, water, heat source, heating, ventilation, electrical, fuel, lifts, fire and "
+     "lightning, communications and security, specialist, builder's work)", ("5.",)),
 ]
+KEEP = ("code", "element", "unit", "measure", "deduct", "include", "exclude", "split_by")
+
+
+def cards_for(prefixes: tuple[str, ...]) -> list[dict]:
+    """The rule cards whose code falls under these prefixes ("9" and "13" match those codes exactly)."""
+    cards = json.loads(CARDS.read_text(encoding="utf-8"))["cards"]
+    return [{k: c.get(k) for k in KEEP} for c in cards
+            if any(c["code"] == p or (p.endswith(".") and c["code"].startswith(p)) for p in prefixes)]
 
 
 def house_brief(h: dict) -> dict:
@@ -93,7 +70,7 @@ def compute(qty, values: dict[str, float]) -> float | None:
     return None if missing else evaluate(e)
 
 
-def build(out: Path, call, jobs: int = 4, style: str = "none") -> dict:
+def build(out: Path, call, jobs: int = 4) -> dict:
     h = json.loads((out / "house.json").read_text(encoding="utf-8"))
     specs = json.loads((out / "specs.json").read_text(encoding="utf-8"))["items"]
     scrap = json.loads((out / "scrapbook.json").read_text(encoding="utf-8"))["entries"]
@@ -104,12 +81,14 @@ def build(out: Path, call, jobs: int = 4, style: str = "none") -> dict:
     inputs = ("\n\nHOUSE:\n" + json.dumps(house_brief(h), separators=(",", ":")) +
               "\n\nSPECS:\n" + json.dumps(spec_brief, separators=(",", ":")) +
               "\n\nSHEETS:\n" + json.dumps(sheet_list, separators=(",", ":")))
-    head = PROMPT.read_text(encoding="utf-8").replace("{STYLE}", STYLES[style])
+    head = PROMPT.read_text(encoding="utf-8")
     values = {q.get("id"): q.get("value") for q in h.get("quantities") or []
               if isinstance(q.get("value"), (int, float))}
 
     def one(group):
-        text, cost, secs = call(head.replace("{GROUP}", group) + inputs)
+        name, prefixes = group
+        text, cost, secs = call(head.replace("{GROUP}", name) + inputs +
+                                "\n\nCARDS:\n" + json.dumps(cards_for(prefixes), separators=(",", ":")))
         return (first_json(text) or {}).get("lines") or [], cost
     lines, cost = [], 0.0
     with ThreadPoolExecutor(max_workers=jobs) as ex:
@@ -118,7 +97,7 @@ def build(out: Path, call, jobs: int = 4, style: str = "none") -> dict:
             cost += c
     for ln in lines:
         ln["quantity"] = compute(ln.get("qty"), values)
-    return {"schema": "draft.v1", "style": style, "prompt_sha256": hashlib.sha256(PROMPT.read_bytes()).hexdigest(),
+    return {"schema": "draft.v2", "method": "NRM 1", "prompt_sha256": hashlib.sha256(PROMPT.read_bytes()).hexdigest(),
             "lines": lines, "cost_usd": round(cost, 4),
             "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
 
@@ -175,13 +154,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--job", default="F-012")
     ap.add_argument("--model", default="opus")
     ap.add_argument("--budget", type=float, default=10.0)
-    ap.add_argument("--style", choices=sorted(STYLES), default="none", help="how this firm writes take-offs")
     ap.add_argument("--review", action="store_true", help="then one pass that adds lines for work nothing covers")
     ap.add_argument("--review-only", action="store_true", help="review the saved draft.json, do not redraft")
     a = ap.parse_args(argv)
     call = claude_call(a.model, a.budget, 3600)
     d = (json.loads((a.out / "draft.json").read_text(encoding="utf-8")) if a.review_only
-         else build(a.out, call, style=a.style))
+         else build(a.out, call))
     if a.review or a.review_only:
         d = review(a.out, d, call)
         print(f"review added {d['review_added']} lines, ${d['review_cost_usd']:.2f}")
