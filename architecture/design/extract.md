@@ -23,7 +23,7 @@ flowchart LR
 
 | Step | Module | Writes (in OUT) | Notes |
 |---|---|---|---|
-| 1 pages | `extract/pages.py` | `pages.json`, renders, `words.json` | ADR 0029 (PyMuPDF) |
+| 1 pages | `extract/pages.py` | `pages.json`, renders, `words.json` | ADR 0029 (PyMuPDF; install with `uv sync --group extract`) |
 | 2 scrapbook | `extract/scrapbook.py` | `scrapbook.json` | `takeoff`: yes, maybe or no per page |
 | 3 transcribe | `extract/transcribe.py` | `transcripts/<ref>.md` | one call per drawing page, Read tool on the renders |
 | 4 specs | `extract/specs.py` | `specs.json` | work items with kind (work, provisional sum, by others ...) |
