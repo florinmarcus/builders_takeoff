@@ -80,3 +80,77 @@ def test_ledger_roundtrip_and_means(tmp_path):
     assert abs(t["F-012"]["coverage"] - 0.85) < 1e-9 and abs(t["F-012"]["spread"] - 0.10) < 1e-9
     md = ledger.to_markdown(rows)
     assert "| b1 | work | 2 | 68% |" in md          # mean across jobs: (85 + 50) / 2
+
+
+# ---------- remembered verdicts (ADR 0032) ----------
+
+FIRM = [{"ref": "R1", "description": "roof tiles", "unit": "m2", "code": "2.3.2"},
+        {"ref": "R2", "description": "front door", "unit": "nr", "code": "2.6.2"},
+        {"ref": "R3", "description": "skirting", "unit": "m", "code": "3.1.1"}]
+OURS = [{"ref": "O1", "description": "concrete roof tiles on battens", "unit": "m2", "code": "2.3.2"},
+        {"ref": "O2", "description": "external door, composite", "unit": "nr", "code": "2.6.2"}]
+
+
+def _caller(answers):
+    """A fake judge call: answers[n] for the n-th call, each a list of (firm tag, ours tag or None, kind)."""
+    seen = []
+
+    def call(text):
+        rows = answers[len(seen)]
+        seen.append(text)
+        tags = [ln.split(" | ")[0] for ln in text.split("FIRM (")[1].split("OURS (")[0].splitlines()[1:] if ln]
+        return json.dumps({"verdicts": [{"firm": t, "ours": o, "kind": k} for t, (o, k) in zip(tags, rows)]}), 0.01
+    return call, seen
+
+
+def test_vote_majority_and_split():
+    a, b = {"ours": 0, "kind": "same"}, {"ours": 1, "kind": "covers"}
+    assert N.vote([a, a, b]) == (a, False)
+    assert N.vote([a, b, {"ours": None, "kind": "none"}]) == (a, True)      # no majority: first most common kind
+    assert N.vote([None, None]) == (None, False)
+    assert N.vote([None, b]) == (b, False)
+
+
+def test_memo_first_run_votes_then_reuses_everything():
+    # firm lines come to the judge sorted by code: R1 2.3.2, R2 2.6.2, R3 3.1.1
+    run = [("O1", "same"), ("O2", "same"), (None, "none")]
+    call, seen = _caller([run, run, [("O1", "same"), ("O1", "covers"), (None, "none")]])
+    res = N.judge_memo(FIRM, OURS, call, None, votes=3)
+    assert len(seen) == 3 and res["reused"] == 0 and res["split"] == 0
+    assert res["verdicts"] == {0: {"ours": 0, "kind": "same"}, 1: {"ours": 1, "kind": "same"},
+                               2: {"ours": None, "kind": "none"}}
+    call2, seen2 = _caller([])
+    again = N.judge_memo(FIRM, OURS, call2, res["memo"], votes=3)
+    assert seen2 == [] and again["reused"] == 3 and again["verdicts"] == res["verdicts"]
+
+
+def test_memo_rejudges_only_what_the_draft_change_touched():
+    run = [("O1", "same"), ("O2", "same"), (None, "none")]
+    call, _ = _caller([run] * 3)
+    memo = N.judge_memo(FIRM, OURS, call, None, votes=3)["memo"]
+    # the door line is reworded; a skirting line appears in group 3.1
+    ours = [OURS[0], {**OURS[1], "description": "front door, composite, multipoint lock"},
+            {"ref": "O3", "description": "softwood skirting", "unit": "m", "code": "3.1.1"}]
+    call2, seen2 = _caller([[("O2", "same"), ("O3", "same")]])
+    res = N.judge_memo(FIRM, ours, call2, memo, votes=1)
+    assert len(seen2) == 1 and res["reused"] == 1                       # roof tiles kept, door and skirting asked
+    assert "roof tiles" not in seen2[0].split("FIRM (")[1].split("OURS (")[0]
+    assert res["verdicts"][2] == {"ours": 2, "kind": "same"}
+
+
+def test_memo_none_kept_while_its_group_is_unchanged():
+    run = [("O1", "same"), ("O2", "same"), (None, "none")]
+    call, _ = _caller([run])
+    memo = N.judge_memo(FIRM, OURS, call, None, votes=1)["memo"]
+    ours = [{**OURS[0], "description": "clay roof tiles on battens"}, OURS[1]]   # change in group 2.3 only
+    call2, seen2 = _caller([[("O1", "same")]])
+    res = N.judge_memo(FIRM, ours, call2, memo, votes=1)
+    assert len(seen2) == 1 and res["reused"] == 2 and res["verdicts"][2] == {"ours": None, "kind": "none"}
+
+
+def test_memo_forgotten_when_the_judge_prompt_changes():
+    run = [("O1", "same"), ("O2", "same"), (None, "none")]
+    call, _ = _caller([run])
+    memo = N.judge_memo(FIRM, OURS, call, None, votes=1)["memo"] | {"prompt": "older prompt"}
+    call2, seen2 = _caller([run])
+    assert N.judge_memo(FIRM, OURS, call2, memo, votes=1)["reused"] == 0 and len(seen2) == 1

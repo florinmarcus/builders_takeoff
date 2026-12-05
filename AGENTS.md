@@ -82,7 +82,7 @@ flowchart LR
    inside an element's rate (fixings boxes, mortar ingredients). Wording, splits and quantities stay as written.
    Every removal is logged on the laptop and shown to Florin before it counts.
 4. **Scores:** coverage (same + covers in one NRM 1 group) is the headline, target 95%. Guards: same, quantities
-   within tolerance, our lines unmatched, cost. Means across jobs; 3 judge runs; work set and holdout apart.
+   within tolerance, our lines unmatched, cost. Means across jobs; the judge votes 3 times per new line and remembers (ADR 0032); work set and holdout apart.
 5. **One change at a time.** Change one thing (a prompt, a rule, an ideal set), re-run the work set, keep it only if
    mean coverage rises and no guard gets worse. Every run goes into the ledger with a label.
 6. **Florin sees scores without the laptop.** After every ledger run, upload the new `scores.csv` to the private
@@ -106,7 +106,7 @@ python tools/next_id.py adr|p|w [N]    # next free number
 claude plugin validate ./plugin        # plugin check
 python -m evals.run --golden FOLDER --dry-run   # evals on a golden folder outside the repo (W1.16)
 python -m extract.draft OUT --run RUN --job F-0xx --review    # draft v5 to NRM 1 from a built house (ADR 0030)
-python -m evals.judge_nrm --golden IDEAL --runs RUN [RUN ...] --label TEXT   # judge v2, 3 runs, rows to the ledger
+python -m evals.judge_nrm --golden IDEAL --runs RUN [RUN ...] --label TEXT   # judge v2, remembered verdicts (ADR 0032), rows to the ledger
 python -m evals.ledger [--label TEXT] [--set work|holdout]   # the score table
 python -m evals.totals --golden IDEAL --runs RUN [RUN ...] [--label TEXT]   # final sums by job, NRM group, element; no model
 ```

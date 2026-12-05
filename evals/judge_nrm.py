@@ -6,7 +6,10 @@ beside the ideal set on the laptop as nrm-tags.json); our lines carry their code
 The judge says "same", "covers" (our line is the element or build-up that includes that work) or "none"; code drops
 a "covers" whose NRM 1 group (first two levels) differs. Covered = same + covers. Descriptions only.
 
-    python -m evals.judge_nrm --golden FOLDER --runs RUN_DIR [RUN_DIR ...] [--model sonnet]
+    python -m evals.judge_nrm --golden FOLDER --runs RUN_DIR [RUN_DIR ...] [--model sonnet] [--votes 3] [--no-memo]
+
+Verdicts are remembered per job (ADR 0032, judge-memo.json beside the ideal set): only new or changed lines are
+judged, 3 times, majority saved.
 """
 from __future__ import annotations
 
@@ -127,6 +130,85 @@ def judge(firm: list[dict], ours: list[dict], call, chunk: int = J.CHUNK) -> dic
             "cost_usd": round(cost, 4), "calls": calls}
 
 
+MEMO_FILE = "judge-memo.json"      # laptop only, beside the ideal set (ADR 0032)
+
+
+def vote(answers: list[dict | None]) -> tuple[dict | None, bool]:
+    """One verdict from several runs: the (ours, kind) most runs gave, if more than half gave it; else the kind most
+    runs gave and, within it, the first our line most runs named. Returns (verdict, split); None if no run answered."""
+    got = [a for a in answers if a is not None]
+    if not got:
+        return None, False
+    pairs = [(a["ours"], a["kind"]) for a in got]
+    top = max(pairs, key=pairs.count)
+    if pairs.count(top) * 2 > len(pairs):
+        return {"ours": top[0], "kind": top[1]}, False
+    kinds = [k for _, k in pairs]
+    kind = max(kinds, key=kinds.count)
+    named = [o for o, k in pairs if k == kind]
+    return {"ours": max(named, key=named.count), "kind": kind}, True
+
+
+def _group_sig(ours_keys: list[str], ours: list[dict], g: str | None) -> str:
+    """A fingerprint of our lines in one NRM 1 group (all our lines when the group is unknown)."""
+    keys = sorted(k for k, o in zip(ours_keys, ours) if g is None or group(o.get("code")) == g)
+    return hashlib.sha256("\n".join(keys).encode("utf-8")).hexdigest()[:16]
+
+
+def judge_memo(firm: list[dict], ours: list[dict], call, memo: dict | None, votes: int = 3,
+               chunk: int = J.CHUNK) -> dict:
+    """Judge v2 with remembered verdicts (ADR 0032). A firm line keeps its saved verdict while the evidence it rested
+    on is unchanged: a match while our matched line (unit and words) is still there and a covers stays in its group;
+    a none while our lines in the firm line's NRM 1 group are unchanged. Every other line is judged `votes` times
+    and the majority is saved. Same input, same score; a draft change re-judges only what it touched."""
+    prompt = hashlib.sha256(PROMPT.read_bytes()).hexdigest()
+    saved = (memo or {}).get("lines", {}) if (memo or {}).get("prompt") == prompt else {}
+    fkeys, okeys = [_key(f) for f in firm], [_key(o) for o in ours]
+    where = {}
+    for j, k in enumerate(okeys):
+        where.setdefault(k, j)
+    sigs = {}
+
+    def sig(i):
+        g = group(firm[i].get("code"))
+        if g not in sigs:
+            sigs[g] = _group_sig(okeys, ours, g)
+        return sigs[g]
+    verdicts, todo = {}, []
+    for i, k in enumerate(fkeys):
+        e = saved.get(k)
+        if e and e.get("ours") is not None and e["ours"] in where:
+            o = where[e["ours"]]
+            if e["kind"] != "covers" or group(firm[i].get("code")) == group(ours[o].get("code")):
+                verdicts[i] = {"ours": o, "kind": e["kind"]}
+                continue
+        if e and e.get("ours") is None and e.get("kind") == "none" and e.get("group_sig") == sig(i):
+            verdicts[i] = {"ours": None, "kind": "none"}
+            continue
+        todo.append(i)
+    reused = len(verdicts)
+    cost, calls, dropped, unjudged, split = 0.0, 0, 0, 0, 0
+    if todo:
+        part = [firm[i] for i in todo]
+        runs = [judge(part, ours, call, chunk) for _ in range(max(1, votes))]
+        cost = sum(r["cost_usd"] for r in runs)
+        calls = sum(r["calls"] for r in runs)
+        dropped = round(sum(r["dropped_covers"] for r in runs) / len(runs))
+        for n, i in enumerate(todo):
+            v, s = vote([r["verdicts"].get(n) for r in runs])
+            if v is None:
+                unjudged += 1
+                continue
+            split += s
+            verdicts[i] = v
+    lines = {}
+    for i, v in verdicts.items():
+        lines[fkeys[i]] = {"ours": okeys[v["ours"]] if v["ours"] is not None else None, "kind": v["kind"],
+                           "group_sig": sig(i)}
+    return {"verdicts": verdicts, "unjudged": unjudged, "dropped_covers": dropped, "cost_usd": round(cost, 4),
+            "calls": calls, "reused": reused, "split": split, "memo": {"prompt": prompt, "lines": lines}}
+
+
 def qty_ok(f: dict, o: dict) -> bool | None:
     """Our quantity within the unit's tolerance of the firm's (score.TOLERANCE); None when not comparable."""
     fq, oq = f.get("quantity"), o.get("quantity")
@@ -151,7 +233,9 @@ def summary(res: dict, n: int, firm: list[dict] | None = None, ours: list[dict] 
     return out
 
 
-def judge_runs(golden: Path, runs: list[Path], call, say=print, chunk: int = J.CHUNK) -> dict:
+def judge_runs(golden: Path, runs: list[Path], call, say=print, chunk: int = J.CHUNK, votes: int | None = None) -> dict:
+    """Judge every job in the run folders. votes=None: one plain judge run (the old way). votes=N: remembered
+    verdicts (judge_memo), N runs for each line not settled yet, the memo saved beside the ideal set."""
     out = {"prompt_sha256": hashlib.sha256(PROMPT.read_bytes()).hexdigest(),
            "tag_prompt_sha256": hashlib.sha256(TAG_PROMPT.read_bytes()).hexdigest(), "jobs": {}}
     for run in runs:
@@ -170,8 +254,15 @@ def judge_runs(golden: Path, runs: list[Path], call, say=print, chunk: int = J.C
             codes = our_codes(p)
             for ln in ours:
                 ln["code"] = codes.get(" ".join(str(ln.get("description") or "").split()))
-            res = judge(firm, ours, call, chunk)
+            if votes is None:
+                res = judge(firm, ours, call, chunk)
+            else:
+                memo_p = golden / jd.name / MEMO_FILE
+                memo = json.loads(memo_p.read_text(encoding="utf-8")) if memo_p.exists() else None
+                res = judge_memo(firm, ours, call, memo, votes, chunk)
+                memo_p.write_text(json.dumps(res.pop("memo"), indent=0) + "\n", encoding="utf-8")
             s = summary(res, len(firm), firm, ours) | {"tag_cost_usd": tag_cost} | context(golden, run, jd.name)
+            s |= {k: res[k] for k in ("reused", "split") if k in res}
             (jd / "plain" / "judge-nrm.json").write_text(json.dumps(
                 {"prompt_sha256": out["prompt_sha256"],
                  "verdicts": {firm[i]["ref"]: {"code": firm[i].get("code"), "kind": v["kind"],
@@ -181,6 +272,7 @@ def judge_runs(golden: Path, runs: list[Path], call, say=print, chunk: int = J.C
             say(f"{jd.name}: covered {s['covered']}/{s['n']} (same {s['same']}, covers {s['covers']}), "
                 f"qty ok {s['qty_ok']}/{s['qty_comparable']}, unpaired ours {s['unpaired_ours']}/{s['ours_lines']}, "
                 f"dropped covers {s['dropped_covers']}, unjudged {s['unjudged']}, "
+                + (f"reused {s['reused']}, split votes {s['split']}, " if "reused" in s else "") +
                 f"${s['cost_usd'] + tag_cost:.2f}")
     return out
 
@@ -219,7 +311,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--budget", type=float, default=2.0)
     ap.add_argument("--timeout", type=float, default=900)
     ap.add_argument("--chunk", type=int, default=J.CHUNK)
-    ap.add_argument("--repeat", type=int, default=3, help="judge runs per job (the ledger keeps each)")
+    ap.add_argument("--votes", type=int, default=3, help="runs per unsettled line; the majority is remembered")
+    ap.add_argument("--no-memo", action="store_true", help="the old way: plain runs, nothing remembered")
+    ap.add_argument("--repeat", type=int, default=3, help="with --no-memo: judge runs per job (the ledger keeps each)")
     ap.add_argument("--label", help="add the rows to the score ledger (evals/scores.csv) under this label")
     a = ap.parse_args(argv)
     for r in a.runs:
@@ -228,8 +322,8 @@ def main(argv: list[str] | None = None) -> int:
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
                             cwd=Path(__file__).resolve().parents[1]).stdout.strip()
     when = time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime())
-    for i in range(1, a.repeat + 1):
-        rep = judge_runs(a.golden, a.runs, call, chunk=a.chunk)
+    for i in range(1, (a.repeat if a.no_memo else 1) + 1):
+        rep = judge_runs(a.golden, a.runs, call, chunk=a.chunk, votes=None if a.no_memo else a.votes)
         if a.label:
             ledger.append(ledger_rows(rep, i, a.label, commit, when))
     if a.label:

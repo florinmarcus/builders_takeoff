@@ -146,9 +146,10 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    ideal[("ideal set per job<br/>laptop, NRM 1 recalibrated")] --> j["judge v2<br/>same / covers / none<br/>3 runs"]
+    ideal[("ideal set per job<br/>laptop, NRM 1 recalibrated")] --> j["judge v2<br/>same / covers / none<br/>3 votes, remembered"]
     draft["draft v5 take-off"] --> j
-    j --> row["one row per job per run<br/>ids and numbers only"]
+    memo[("judge-memo.json<br/>laptop, per job")] <--> j
+    j --> row["one row per job<br/>ids and numbers only"]
     row --> ledger[("evals/scores.csv<br/>in git")]
     ledger --> t["python -m evals.ledger<br/>per job, mean across jobs"]
 ```
@@ -163,6 +164,10 @@ flowchart LR
 
 - Each row records the ideal file hash, judge, tag, draft and review prompt hashes and the commit. A change in any
   of them is a break in the series.
+- The judge remembers (ADR 0032): a verdict is kept while what it rested on is unchanged (a match: our line still
+  there word for word; a none: our lines in that NRM 1 group unchanged). Other lines get 3 runs and the majority
+  is saved. Same draft, same score; a draft change is re-judged only where it changed. A plain-code pairing was
+  tried first and dropped: it found 15 of 892 pairs (firm lines are short, ours long).
 - Means are across jobs, not lines. Work set and holdout are never mixed; the holdout is scored at milestones only.
 - A change is kept when mean coverage goes up on the work set and the guards do not get worse.
 - Florin sees the ledger without the laptop: a private claude.ai page (Data artifact "Take-off scores") reads a copy of
@@ -205,7 +210,7 @@ python -m evals.run --golden ~/golden --plain        # loop, single and plain
 python -m evals.run --golden ~/golden --external eddie   # also score F-nnn/external/eddie/
 python -m evals.run --golden ~/golden --holdout      # the holdout set (tester and runner only)
 python -m evals.run --golden ~/golden --single-pass --job F-007   # one job of the set (smoke test)
-python -m evals.judge_nrm --golden IDEAL --runs RUN [RUN ...] --label TEXT   # judge v2, 3 runs, rows to the ledger
+python -m evals.judge_nrm --golden IDEAL --runs RUN [RUN ...] --label TEXT   # judge v2, remembered verdicts, 3 votes per new line
 python -m evals.ledger [--label TEXT] [--set work|holdout]     # the score table
 ```
 
