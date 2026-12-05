@@ -40,3 +40,12 @@ def test_tolerance_and_band():
     assert not T.ok(5, 4, "nr")
     c = T.compare([_l("2.5.1", 100, "m2")], [_l("2.5.1", 120, "m2")], "element")
     assert c["within_tol"] == 0 and c["within_25"] == 1 and c["closeness"] == round(100 / 120, 4)
+
+
+def test_size_counts_layers_once_and_adds_rooms():
+    ours = [_l("2.5.1", 100, "m2"), _l("2.5.1", 100, "m2"), _l("2.5.1", 98, "m2")]     # brick, insulation, block
+    firm = [_l("2.5.1", 60, "m2"), _l("2.5.1", 40, "m2")]                               # two walls
+    c = T.compare(firm, ours, "size")
+    assert c["within_tol"] == 1 and c["closeness"] == 1.0
+    assert T.compare(firm, ours, "element")["within_tol"] == 0
+    assert abs(T.size([10, 10.4, 5, 2.5]) - 17.9) < 1e-9     # 10 is a layer of 10.4

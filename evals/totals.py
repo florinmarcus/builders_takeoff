@@ -4,7 +4,10 @@ NRM 1 counts the final sum most; how a person splits lines (per room, per storey
 So both take-offs are summed by unit at three levels and compared:
   job      - the whole job, per unit (all m2 together, all m together ...);
   group    - per NRM 1 group (first two levels of the code, "2.5") and unit;
-  element  - per NRM 1 code ("2.5.1") and unit.
+  element  - per NRM 1 code ("2.5.1") and unit;
+  size     - per NRM 1 code and unit, the element's size: lines whose quantities are within LAYER of each other are
+             layers of one area (brick, insulation, block on one wall) and count once; the rest (rooms, storeys,
+             walls) are added. So layers on our side and room splits on the firm's both come to the element's size.
 Firm lines get their code from the cached tags (nrm-tags.json beside the ideal set, made once by evals.judge_nrm);
 ours from the section column. Lines in "item" or with no unit or quantity are left out (a sum of items says nothing).
 
@@ -33,7 +36,8 @@ from evals import run as R
 from evals.score import TOLERANCE
 
 LEDGER = Path(__file__).with_name("totals.csv")
-LEVELS = ("job", "group", "element")
+LEVELS = ("job", "group", "element", "size")
+LAYER = 0.05
 UNITS = ("m", "m2", "m3", "t", "nr")
 FIELDS = ["when", "label", "commit", "set", "job", "level", "golden_sha", "tag_sha", "draft_sha", "buckets",
           "within_tol", "within_25", "closeness", "extra", "firm_uncoded", "ours_uncoded"]
@@ -47,13 +51,22 @@ def key(code: str | None, level: str) -> str:
     return N.group(code) if level == "group" else N.CODE_RE.match(code).group(1)
 
 
+def size(qs: list[float], layer: float = LAYER) -> float:
+    """Add the distinct quantities; a quantity within `layer` of one already counted is another layer of it."""
+    kept: list[float] = []
+    for q in sorted(qs, reverse=True):
+        if not any(abs(q - k) <= layer * k for k in kept):
+            kept.append(q)
+    return sum(kept)
+
+
 def sums(lines: list[dict], level: str) -> dict[tuple[str, str], float]:
-    out: dict[tuple[str, str], float] = defaultdict(float)
+    qs: dict[tuple[str, str], list[float]] = defaultdict(list)
     for ln in lines:
         q, u = ln.get("quantity"), ln.get("unit")
         if u in UNITS and isinstance(q, (int, float)) and q:
-            out[(key(ln.get("code"), level), u)] += float(q)
-    return dict(out)
+            qs[(key(ln.get("code"), "element" if level == "size" else level), u)].append(float(q))
+    return {k: size(v) if level == "size" else sum(v) for k, v in qs.items()}
 
 
 def ok(ours: float, firm: float, unit: str) -> bool:

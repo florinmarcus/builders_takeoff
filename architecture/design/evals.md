@@ -173,8 +173,9 @@ flowchart LR
 
 ### Final sums, in plain code (P111)
 
-`evals/totals.py` sums both take-offs by unit at three levels (job; NRM 1 group; NRM 1 element) and compares the
-sums. No model: firm codes come from the cached tags, ours from the section column. Rows go to `evals/totals.csv`.
+`evals/totals.py` sums both take-offs by unit at three levels (job; NRM 1 group; NRM 1 element), plus the element's
+size (lines within 5% of each other in one element are layers of one area and count once; the rest are added), and
+compares them. No model: firm codes come from the cached tags, ours from the section column. Rows go to `evals/totals.csv`.
 A person's split of one item into many lines does not change a sum.
 
 ```mermaid
@@ -185,7 +186,8 @@ flowchart LR
     c --> led[("evals/totals.csv")]
 ```
 
-Baseline 2026-12-04, work set: closeness 47% (job), 41% (group), 39% (element); within tolerance 0 to 4%.
+Baseline 2026-12-04, work set: closeness 47% (job), 41% (group), 39% (element), 43% (size); within 25%: 7%, 15%,
+16%, 21%. Of the firm's m and m2 elements, about 1 in 4 has nothing of ours under the same code.
 Diagnostic for now, not a headline: we write each layer of a build-up as its own line (7 m2 lines on one wall
 element), so our element sums are often 2 to 3 times the firm's; the firm splits by room, so its sums are right
 only when added. Layers and splits pull the sum opposite ways; money is the measure that adds both (no price list
