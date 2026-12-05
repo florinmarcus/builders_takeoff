@@ -192,7 +192,9 @@ flowchart LR
 ```
 
 Baseline 2026-12-04, work set: closeness 47% (job), 41% (group), 39% (element), 43% (size); within 25%: 7%, 15%,
-16%, 21%. Of the firm's m and m2 elements, about 1 in 4 has nothing of ours under the same code.
+16%, 21%. Of the firm's m and m2 elements, about 1 in 4 has nothing of ours under the same code
+in the same unit; across all units only 15 of 265 elements (6%) are truly missing, and 46 (17%) are there in
+another unit (recount 2026-12-05).
 Diagnostic for now, not a headline: we write each layer of a build-up as its own line (7 m2 lines on one wall
 element), so our element sums are often 2 to 3 times the firm's; the firm splits by room, so its sums are right
 only when added. Layers and splits pull the sum opposite ways; money is the measure that adds both (no price list
