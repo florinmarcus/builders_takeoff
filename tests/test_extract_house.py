@@ -133,3 +133,24 @@ def test_route_page_choices_are_rules():
          {"ref": "P5", "drawing": True, "takeoff": "yes", "title": "Plan", "shows": "small power and sockets"}]
     assert route.transcribe_refs(e) == ["P1", "P2", "P5"]
     assert route.symbol_refs(e) == ["P1", "P5"]
+
+
+def test_notes_and_labels_reach_the_house():
+    from extract.house import notes_of
+    body = ("## Title block\n- Sheet no.: P004\n\n## Notes\n**Ground floor plan:**\n"
+            '- "PROPOSED SIDE EXTENSION FOR GARAGE."\n- "GARAGE DOOR TO BE REMOVED AND INFILLED."\n\n'
+            "## Dimensions\n- 3500\n\n## Tags and labels\n- GARAGE 32 m2\n\n## Schedules\nnone\n")
+    assert notes_of(body) == ['"PROPOSED SIDE EXTENSION FOR GARAGE."', '"GARAGE DOOR TO BE REMOVED AND INFILLED."',
+                              "GARAGE 32 m2"]
+    assert notes_of("## Dimensions\n- 3500\n") == []
+
+
+def test_assumed_values_ending_in_zero_are_grounded():
+    from extract.house import check
+    house = {"quantities": [{"id": "wall", "expr": "8000*2500/1000000", "refs": ["P1:d1", "a2"]},
+                            {"id": "door", "expr": "2400*2100/1000000", "refs": ["a9"]}],
+             "assumptions": [{"id": "a2", "value": 2500}, {"id": "a9", "value": "2400 x 2100"}]}
+    facts = {"P1": {"dimensions": [{"id": "d1", "mm": 8000}]}}
+    assert check(house, facts)["ungrounded"] == []
+    house["assumptions"] = []
+    assert sorted(check(house, facts)["ungrounded"]) == ["door:2100", "door:2400", "wall:2500"]

@@ -23,7 +23,9 @@ from pathlib import Path
 from extract.llm import claude_call, first_json
 from extract.validate import facts, split
 
-PROMPT = Path(__file__).with_name("prompts") / "house.v3.md"
+PROMPT = Path(__file__).with_name("prompts") / "house.v4.md"
+NOTE_SECTIONS = ("Notes", "Tags and labels")
+NOTES_MAX = 60                     # printed notes and labels kept per sheet
 FOCUS = {
     "env": "ENVELOPE AND STRUCTURE: storeys; build-ups of every external wall, floor, roof and ceiling; external wall "
            "girth and area per build-up and storey (gross, and openings to deduct), below-DPC wall area, gable and "
@@ -99,11 +101,28 @@ def latest(fs: dict[str, dict]) -> tuple[dict[str, dict], dict[str, str]]:
     return {r: f for r, f in fs.items() if r not in dropped}, dropped
 
 
+def notes_of(body: str) -> list[str]:
+    """The sheet's printed notes and labels, as the transcript quotes them (its Notes and Tags and labels sections).
+    Change notes ("side extension", "to be removed and infilled") carry work that no dimension shows."""
+    out = []
+    for name in NOTE_SECTIONS:
+        m = re.search(rf"^## {re.escape(name)}\s*$(.*?)(?=^## |\Z)", body, re.M | re.S)
+        for line in (m.group(1).splitlines() if m else []):
+            line = line.strip()
+            if line.startswith("- ") and len(line) > 3:
+                out.append(line[2:].strip())
+    return out[:NOTES_MAX]
+
+
 def sheets(out: Path, all_revisions: bool = False) -> dict[str, dict]:
     res = {}
     for p in sorted((out / "transcripts").glob("*.md")):
-        f = facts(split(p.read_text(encoding="utf-8"))[1])
+        body = split(p.read_text(encoding="utf-8"))[1]
+        f = facts(body)
         if f is not None:
+            n = notes_of(body)
+            if n:
+                f["notes"] = n
             res[p.stem] = f
     return res if all_revisions else latest(res)[0]
 
@@ -117,8 +136,10 @@ def check(house: dict, facts_by_sheet: dict[str, dict], specs: dict[str, dict] |
     dims = {s: {d.get("id"): d for d in f.get("dimensions") or [] if isinstance(d, dict)}
             for s, f in facts_by_sheet.items()}
     figs = {s: figures_on(f) for s, f in facts_by_sheet.items()}
-    assumed = {str(a.get("value")).rstrip("0").rstrip(".") for a in house.get("assumptions") or []
-               if isinstance(a, dict) and isinstance(a.get("value"), (int, float))}
+    assumed = set()                    # every figure in an assumption's value: 300, 2.5, "2400 x 2100"
+    for a in house.get("assumptions") or []:
+        if isinstance(a, dict) and isinstance(a.get("value"), (int, float, str)):
+            assumed |= {n.rstrip("0").rstrip(".") if "." in n else n for n in figures_on({"v": a["value"]})}
     every = set().union(*figs.values(), *(figures_on(v) for v in specs.values())) if figs else set()
     assumption_ids = {a.get("id") for a in house.get("assumptions") or [] if isinstance(a, dict)}
     probs, ungrounded, uncited = [], [], []

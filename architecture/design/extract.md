@@ -11,7 +11,7 @@ flowchart LR
     scrap --> tr["3 transcribe<br/>drawing pages marked<br/>take-off yes or maybe"]
     scrap --> specs["4 specs<br/>written documents<br/>to work items"]
     tr --> sym["5 symbols<br/>services sheets:<br/>counts from the legend"]
-    tr & specs & sym --> house["6 house<br/>storeys, build-ups,<br/>elements, quantities<br/>(latest revision only)"]
+    tr & specs & sym --> house["6 house<br/>storeys, build-ups,<br/>elements, quantities<br/>(latest revision only;<br/>facts + printed notes)"]
     cards[("NRM 1 rule cards")] --> draft
     house & specs --> draft["7 draft v5<br/>4 writers by NRM 1 group<br/>qty = expression over q:id"]
     draft --> rev["8 review<br/>adds lines for unused<br/>quantities and specs"]
@@ -28,7 +28,7 @@ flowchart LR
 | 3 transcribe | `extract/transcribe.py` | `transcripts/<ref>.md` | one call per drawing page, Read tool on the renders; a page that times out is written with `error: true` and logged, the job goes on |
 | 4 specs | `extract/specs.py` | `specs.json` | work items with kind (work, provisional sum, by others ...) |
 | 5 symbols | `extract/symbols.py` | `symbols/<ref>.json` | M&E counts per room from the sheet's legend |
-| 6 house | `extract/house.py` | `house.json` | 3 parallel calls (envelope, internal, external); code evaluates expressions; keeps the latest revision per drawing number |
+| 6 house | `extract/house.py` | `house.json` | 3 parallel calls (envelope, internal, external); code evaluates expressions; keeps the latest revision per drawing number; each sheet's facts carry its printed notes and labels (house v4: a change note such as "side extension" or "to be removed and infilled" is work); an assumption's value grounds the figures it holds |
 | 7 draft | `extract/draft.py` | `draft.json`, `RUN/F-xxx/plain/takeoff.csv` | NRM 1 cards per writer; no firm style (ADR 0030) |
 | 8 review | `extract/draft.py --review` | lines marked `review: true` | only adds work nothing covers |
 | all | `extract/route.py` | `route.log` | runs 1 to 8 in order, skips steps already done, fixed page choices |
