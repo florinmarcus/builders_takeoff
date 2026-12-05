@@ -125,10 +125,10 @@ def test_a_public_council_drawing_has_text():
 
 
 def test_evals_use_the_standard_library_only():
-    allowed = {"__future__", "argparse", "csv", "datetime", "hashlib", "io", "json", "random", "re", "shutil",
+    allowed = {"__future__", "argparse", "collections", "csv", "datetime", "hashlib", "io", "json", "random", "re", "shutil", "statistics",
                "subprocess", "sys", "time", "zipfile", "zlib", "pathlib", "xml", "takeoff", "evals", "typing"}
     for f in (ROOT / "evals").glob("*.py"):
-        for m in re.finditer(r"^(?:from|import)\s+([\w.]+)", f.read_text(), re.M):
+        for m in re.finditer(r"^(?:from|import)\s+([\w.]+)", f.read_text(encoding="utf-8"), re.M):
             top = m.group(1).split(".")[0]
             assert top in allowed or top == "", f"{f.name} imports {top}"
 

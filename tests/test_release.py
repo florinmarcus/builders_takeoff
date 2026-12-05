@@ -159,7 +159,8 @@ def _pin():
     py = tomllib.loads((ROOT / "pyproject.toml").read_text())
     pin = py["tool"]["uv"]["required-version"]
     assert pin.startswith("==")
-    assert "optional-dependencies" not in py["project"]          # one dependency list: the dev group
+    # one dependency list: the dev group; the only extra is the laptop page reader (ADR 0029), never the core
+    assert set(py["project"].get("optional-dependencies", {})) <= {"extract"}
     assert any(d.startswith("pytest") for d in py["dependency-groups"]["dev"])
     assert py["project"]["dependencies"] == []                   # the core stays standard library (ADR 0006)
     assert py["project"]["name"] == "builders-takeoff-core"
