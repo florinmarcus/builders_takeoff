@@ -108,4 +108,5 @@ python -m evals.run --golden FOLDER --dry-run   # evals on a golden folder outsi
 python -m extract.draft OUT --run RUN --job F-0xx --review    # draft v5 to NRM 1 from a built house (ADR 0030)
 python -m evals.judge_nrm --golden IDEAL --runs RUN [RUN ...] --label TEXT   # judge v2, 3 runs, rows to the ledger
 python -m evals.ledger [--label TEXT] [--set work|holdout]   # the score table
+python -m evals.totals --golden IDEAL --runs RUN [RUN ...] [--label TEXT]   # final sums by job, NRM group, element; no model
 ```
