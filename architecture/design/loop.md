@@ -59,7 +59,8 @@ so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the
   `Work plan:`. `Review:` is for review record commits only.
 - **Blocked files**: drawings and documents (`.pdf`, `.dwg`, `.dxf`, `.xlsx`, `.xls`, `.doc`, `.docx`, `.zip`);
   anything under `samples/`; take-off outputs (`review.v*.json`, `review.md`, `review.csv`, any `.csv`) outside
-  `examples/` and `tests/`; images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.tif`, `.tiff`, `.webp`, `.bmp`, `.heic`)
+  `examples/` and `tests/`, except the score ledgers `evals/scores.csv` and `evals/totals.csv` (counts and
+  ratios, no firm lines; ADR 0030); images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.tif`, `.tiff`, `.webp`, `.bmp`, `.heic`)
   outside `architecture/img/` and `plugin/assets/`; anything that looks like a key or a password.
 - **Push alone**: `git push` gets its own Bash call; only read-only commands (`git log`, `tail`...) may sit beside
   it. The hook runs before the call, so it checks the HEAD it sees then: a `commit && push` in one call pushed

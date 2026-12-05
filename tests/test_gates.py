@@ -36,11 +36,12 @@ def test_message_ids():
 
 def test_blocked_files():
     for bad in ["drawings/plan.pdf", "x/House.DWG", "samples/notes.md", "context/scan.png", "takeoff.xlsx",
-                "plugin/icon.png", "out/review.v3.json", "jobs/review.md", "review.csv", "data/prices.csv"]:
+                "plugin/icon.png", "out/review.v3.json", "jobs/review.md", "review.csv", "data/prices.csv",
+                "evals/lines.csv", "x/evals/scores.csv"]:
         assert gates.file_problem(bad), bad
     for ok in ["architecture/img/arch.png", "plugin/assets/icon.png", "README.md", "examples/x/review.v1.json",
                "examples/x/review.md", "examples/x/review.csv", "tests/data/a.csv", "takeoff/review.py",
-               "takeoff/review.schema.v0.json"]:
+               "takeoff/review.schema.v0.json", "evals/scores.csv", "evals/totals.csv"]:
         assert gates.file_problem(ok) is None, ok
 
 
@@ -48,7 +49,7 @@ def test_blocked_list_is_one_list_and_loop_md_agrees():
     loop = (ROOT / "architecture" / "design" / "loop.md").read_text()
     doc = gates.__doc__
     tokens = sorted(gates.BLOCKED_EXT | gates.IMAGE_EXT) + list(gates.OUTPUT_NAMES[:-1]) + [
-        "samples/", *gates.IMAGE_OK_DIRS, *gates.OUTPUT_OK_DIRS]
+        "samples/", *gates.IMAGE_OK_DIRS, *gates.OUTPUT_OK_DIRS, *gates.LEDGERS]
     for t in tokens:
         assert t in doc, f"{t} missing from the gates.py docstring"
         assert t in loop, f"{t} missing from loop.md"
