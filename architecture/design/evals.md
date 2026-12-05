@@ -180,7 +180,7 @@ A person's split of one item into many lines does not change a sum.
 
 ```mermaid
 flowchart LR
-    tags[("nrm-tags.json<br/>firm codes, cached")] --> s["sum by unit<br/>job, group, element"]
+    tags[("nrm-tags.json<br/>firm codes, cached")] --> s["sum by unit<br/>job, group, element, size"]
     draft["our take-off<br/>section = code"] --> s
     s --> c["per bucket: within tolerance,<br/>within 25%, closeness, extra"]
     c --> led[("evals/totals.csv")]
