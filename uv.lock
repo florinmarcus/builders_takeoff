@@ -20,21 +20,17 @@ name = "builders-takeoff-core"
 version = "0.1.0"
 source = { editable = "." }
 
-[package.optional-dependencies]
-extract = [
-    { name = "pymupdf" },
-]
-
 [package.dev-dependencies]
 dev = [
     { name = "jsonschema" },
     { name = "pytest" },
     { name = "pyyaml" },
 ]
+extract = [
+    { name = "pymupdf" },
+]
 
 [package.metadata]
-requires-dist = [{ name = "pymupdf", marker = "extra == 'extract'", specifier = ">=1.24" }]
-provides-extras = ["extract"]
 
 [package.metadata.requires-dev]
 dev = [
@@ -42,6 +38,7 @@ dev = [
     { name = "pytest", specifier = ">=8" },
     { name = "pyyaml", specifier = ">=6" },
 ]
+extract = [{ name = "pymupdf", specifier = ">=1.24" }]
 
 [[package]]
 name = "colorama"

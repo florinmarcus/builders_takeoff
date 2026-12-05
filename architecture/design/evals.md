@@ -171,7 +171,7 @@ flowchart LR
   lines NRM 1 counts inside an element's rate (fixings boxes, mortar ingredients, notes) come out, each logged.
   Wording, splits and quantities stay as the firm wrote them.
 
-### Final sums, in plain code (P111)
+### Final sums, in plain code (P116)
 
 `evals/totals.py` sums both take-offs by unit at three levels (job; NRM 1 group; NRM 1 element), plus the element's
 size (lines within 5% of each other in one element are layers of one area and count once; the rest are added), and
@@ -191,7 +191,7 @@ Baseline 2026-12-04, work set: closeness 47% (job), 41% (group), 39% (element), 
 Diagnostic for now, not a headline: we write each layer of a build-up as its own line (7 m2 lines on one wall
 element), so our element sums are often 2 to 3 times the firm's; the firm splits by room, so its sums are right
 only when added. Layers and splits pull the sum opposite ways; money is the measure that adds both (no price list
-yet; parking lot P111).
+yet; parking lot P116).
 
 ## Commands
 

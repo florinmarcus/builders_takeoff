@@ -46,5 +46,6 @@ flowchart LR
 | `plugin/skills/*/takeoff/step2.py` | `architecture/design/review-takeoff.md` |
 | `plugin/skills/review-takeoff/` | `architecture/design/review-takeoff.md` |
 | `plugin/skills/draft-takeoff/` | `architecture/design/draft-takeoff.md` |
+| `plugin/skills/planning-takeoff/` | `architecture/design/planning-takeoff.md` |
 | `extract/` | `architecture/design/extract.md` |
 | `evals/` | `architecture/design/evals.md` |

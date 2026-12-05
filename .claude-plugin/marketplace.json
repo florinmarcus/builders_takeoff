@@ -6,7 +6,7 @@
     {
       "name": "builders-takeoff",
       "source": "./plugin",
-      "version": "1.0.0-alpha.2",
+      "version": "1.0.0-alpha.3",
       "description": "Draft quantity take-offs from drawings: find the documents, measure to NRM 1, independent review, review.xlsx."
     }
   ]

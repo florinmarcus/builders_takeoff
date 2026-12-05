@@ -1,4 +1,4 @@
-"""Final sums (P111): the take-off's totals against the ideal set's, top down, in plain code. No model.
+"""Final sums (P116): the take-off's totals against the ideal set's, top down, in plain code. No model.
 
 NRM 1 counts the final sum most; how a person splits lines (per room, per storey, per face) does not change it.
 So both take-offs are summed by unit at three levels and compared:

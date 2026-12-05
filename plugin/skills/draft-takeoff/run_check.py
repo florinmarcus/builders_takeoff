@@ -33,7 +33,8 @@ OTHER_NAME = re.compile(r"^[A-Za-z0-9_-]+\.v(\d+)\.json$")
 # Skill folders that carry their own copy of the core, so each runs when uploaded alone (W1.19).
 BUNDLES = {"review-check": {"example": True, "runner": False},
            "draft-takeoff": {"example": True, "runner": True},
-           "review-takeoff": {"example": False, "runner": False}}
+           "review-takeoff": {"example": False, "runner": False},
+           "planning-takeoff": {"example": False, "runner": True}}
 
 
 def sync() -> int:

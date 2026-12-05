@@ -296,7 +296,8 @@ def test_kit_copy_matches_the_core(kit_path):
 SKILLS = ROOT / "plugin" / "skills"
 CORE = [k for k in KIT_COPIES if k.startswith("takeoff/")]
 BUNDLED = ([("draft-takeoff", k) for k in KIT_COPIES] + [("draft-takeoff", "run_check.py")]
-           + [("review-takeoff", k) for k in CORE])
+           + [("review-takeoff", k) for k in CORE]
+           + [("planning-takeoff", k) for k in CORE] + [("planning-takeoff", "run_check.py")])
 
 
 @pytest.mark.parametrize("skill,path", BUNDLED, ids=[f"{s}/{p}" for s, p in BUNDLED])

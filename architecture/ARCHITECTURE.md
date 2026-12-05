@@ -21,6 +21,8 @@ flowchart TB
         plug --> store[("Firm's cloud folder<br/>drawings, past take-offs")]
         plug --> pc["Planning connector<br/>(planning-harvest)"]
         plug --> out["Draft take-off<br/>spreadsheet"]
+        pc -->|"Start take-off<br/>(jobs card)"| plug
+        plug --> gd[("Builder's Google Drive<br/>Take-offs/")]
     end
     repo -->|"release: plugin version"| plug
 ```
@@ -30,8 +32,9 @@ flowchart TB
 | Part | Where | What it does |
 |---|---|---|
 | Plugin | `plugin/` | Skills and rules the Claude app loads on the firm's laptop. The gateway. |
-| Plugin install | `.claude-plugin/marketplace.json` | Marketplace `takeoff` at the repo root, listing `./plugin`; takeoff v1 alpha (1.0.0-alpha.2) runs from the installed plugin (ADR 0026, [how to run](../docs/run-from-plugin.md)). |
+| Plugin install | `.claude-plugin/marketplace.json` | Marketplace `takeoff` at the repo root, listing `./plugin`; takeoff v1 alpha (1.0.0-alpha.3) runs from the installed plugin (ADR 0026, [how to run](../docs/run-from-plugin.md)). |
 | Draft take-off skill | `plugin/skills/draft-takeoff/` | Finds and sorts the documents (builder says yes), finds the scale, measures, writes the draft, runs the review loop. |
+| Take-off from a planning job | `plugin/skills/planning-takeoff/`, [design](design/planning-takeoff.md) | From the jobs card's "Start take-off": reads the job's drawings through the planning connector, measures by the draft-takeoff steps, saves to the builder's Google Drive. Rough costs only on request (ADR 0031). |
 | Reviewer agent | `plugin/agents/takeoff-reviewer.md` | The independent reviewer (rubric v3) as a plugin subagent: read only, file paths only, up to 3 rounds from the skill (ADR 0026). |
 | Rules | `plugin/skills/draft-takeoff/method/nrm1-map.v1.json` | Our 15 sections to NRM 1 codes, line ranges in the private extraction, unit and a rule in our own words (ADR 0021). |
 | Rules | `plugin/skills/draft-takeoff/method/nrm1-rules.v1.json` | Rule cards: one per NRM 1 code, how to measure it in our own words; the primary method source, shipped in the plugin (ADR 0025). |
