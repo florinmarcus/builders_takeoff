@@ -176,6 +176,25 @@ flowchart LR
   lines NRM 1 counts inside an element's rate (fixings boxes, mortar ingredients, notes) come out, each logged.
   Wording, splits and quantities stay as the firm wrote them.
 
+### Is a change more than noise? (ADR 0033)
+
+`python -m evals.compare --golden IDEAL --a RUN.. --b RUN..` takes two judged scorings of the same jobs.
+
+```mermaid
+flowchart LR
+    a["before: judge-nrm.json<br/>per job"] --> m["McNemar per firm line<br/>lost vs won, exact p"]
+    b["after: judge-nrm.json<br/>per job"] --> m
+    m --> p["pooled p, sign test over jobs,<br/>jobs significantly worse"]
+    p --> v{"better / worse /<br/>no clear change"}
+    a & b --> q["quantities: our line vs<br/>sum of firm lines paired to it"]
+```
+
+- Keep: pooled p < 0.05 in favour and no job significantly worse; or a named failure fixed and nothing harmed.
+- Noise: between two drafts about 11% of firm lines flip with no real change (2026-12-05, 8 jobs).
+- Quantities are split-aware: the firm splits one item by room or floor; comparing each part with our one line
+  made 27% of area and length pairs look over twice too big; against the sum, 5% do. House v4, work set: areas
+  13% within 5%, lengths 16%, counts 57%; all units 57% within 25%.
+
 ### Final sums, in plain code (P116)
 
 `evals/totals.py` sums both take-offs by unit at three levels (job; NRM 1 group; NRM 1 element), plus the element's
@@ -214,6 +233,7 @@ python -m evals.run --golden ~/golden --holdout      # the holdout set (tester a
 python -m evals.run --golden ~/golden --single-pass --job F-007   # one job of the set (smoke test)
 python -m evals.judge_nrm --golden IDEAL --runs RUN [RUN ...] --label TEXT   # judge v2, remembered verdicts, 3 votes per new line
 python -m evals.ledger [--label TEXT] [--set work|holdout]     # the score table
+python -m evals.compare --golden IDEAL --a RUN [RUN ...] --b RUN [RUN ...]   # McNemar, split-aware quantities
 ```
 
 The golden folder: `columns.json` at the top (see `evals/importer.py`), and one folder per job with its PDFs (or a
