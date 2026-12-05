@@ -154,3 +154,12 @@ def test_memo_forgotten_when_the_judge_prompt_changes():
     memo = N.judge_memo(FIRM, OURS, call, None, votes=1)["memo"] | {"prompt": "older prompt"}
     call2, seen2 = _caller([run])
     assert N.judge_memo(FIRM, OURS, call2, memo, votes=1)["reused"] == 0 and len(seen2) == 1
+
+
+def test_memo_duplicate_lines_score_the_same_now_and_next_time():
+    firm = [FIRM[0], dict(FIRM[0], ref="R9")]               # the same wording twice
+    call, _ = _caller([[("O1", "same"), (None, "none")]])    # the judge split them
+    res = N.judge_memo(firm, OURS, call, None, votes=1)
+    assert res["verdicts"][0] == res["verdicts"][1] == {"ours": 0, "kind": "same"}
+    again = N.judge_memo(firm, OURS, _caller([])[0], res["memo"], votes=1)
+    assert again["verdicts"] == res["verdicts"]

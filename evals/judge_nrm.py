@@ -202,9 +202,12 @@ def judge_memo(firm: list[dict], ours: list[dict], call, memo: dict | None, vote
             split += s
             verdicts[i] = v
     lines = {}
-    for i, v in verdicts.items():
-        lines[fkeys[i]] = {"ours": okeys[v["ours"]] if v["ours"] is not None else None, "kind": v["kind"],
-                           "group_sig": sig(i)}
+    for i, v in sorted(verdicts.items()):        # word-for-word duplicates share one verdict: the first line's
+        lines.setdefault(fkeys[i], {"ours": okeys[v["ours"]] if v["ours"] is not None else None, "kind": v["kind"],
+                                    "group_sig": sig(i)})
+    for i in verdicts:                           # so this run scores exactly as the next one will
+        e = lines[fkeys[i]]
+        verdicts[i] = {"ours": where[e["ours"]] if e["ours"] is not None else None, "kind": e["kind"]}
     return {"verdicts": verdicts, "unjudged": unjudged, "dropped_covers": dropped, "cost_usd": round(cost, 4),
             "calls": calls, "reused": reused, "split": split, "memo": {"prompt": prompt, "lines": lines}}
 
