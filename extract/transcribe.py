@@ -67,8 +67,11 @@ def claude_runner(model: str | None, budget: float, timeout: float):
 
     def run(cwd: Path, prompt: str) -> tuple[str, float]:
         t0 = time.monotonic()
-        p = subprocess.run(cmd, cwd=cwd, input=prompt, capture_output=True, text=True, encoding="utf-8",
-                           timeout=timeout)
+        try:
+            p = subprocess.run(cmd, cwd=cwd, input=prompt, capture_output=True, text=True, encoding="utf-8",
+                               timeout=timeout)
+        except subprocess.TimeoutExpired:      # one slow sheet must not stop a 500-sheet job: logged as ERROR
+            return "", time.monotonic() - t0
         return p.stdout, time.monotonic() - t0
     return run
 

@@ -185,3 +185,14 @@ def test_spec_sizes_must_be_in_its_text_and_v2_still_validates():
 def test_spec_size_may_be_printed_in_metres():
     assert V.printed(1800, "1.8m high fence") and V.printed(1000, "min 1m deep") and V.printed(175, "47x175")
     assert not V.printed(1800, "18mm ply") and not V.printed(200, "2000 long")
+
+
+def test_timeout_is_an_error_not_a_crash(tmp_path, monkeypatch):
+    import subprocess
+    monkeypatch.setattr(T.shutil, "which", lambda _: "claude")
+
+    def slow(*a, **k):
+        raise subprocess.TimeoutExpired("claude", 1)
+    monkeypatch.setattr(T.subprocess, "run", slow)
+    out, seconds = T.claude_runner(None, 1.0, 1)(tmp_path, "prompt")
+    assert out == ""

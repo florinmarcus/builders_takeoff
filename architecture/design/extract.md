@@ -25,7 +25,7 @@ flowchart LR
 |---|---|---|---|
 | 1 pages | `extract/pages.py` | `pages.json`, renders, `words.json` | ADR 0029 (PyMuPDF) |
 | 2 scrapbook | `extract/scrapbook.py` | `scrapbook.json` | `takeoff`: yes, maybe or no per page |
-| 3 transcribe | `extract/transcribe.py` | `transcripts/<ref>.md` | one call per drawing page, Read tool on the renders |
+| 3 transcribe | `extract/transcribe.py` | `transcripts/<ref>.md` | one call per drawing page, Read tool on the renders; a page that times out is written with `error: true` and logged, the job goes on |
 | 4 specs | `extract/specs.py` | `specs.json` | work items with kind (work, provisional sum, by others ...) |
 | 5 symbols | `extract/symbols.py` | `symbols/<ref>.json` | M&E counts per room from the sheet's legend |
 | 6 house | `extract/house.py` | `house.json` | 3 parallel calls (envelope, internal, external); code evaluates expressions; keeps the latest revision per drawing number |
