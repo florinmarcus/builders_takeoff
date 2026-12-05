@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/gates_boot.py\" session-start || exit 2",
+            "command": "P=python3; $P -c '' 2>/dev/null || P=python; $P \"$CLAUDE_PROJECT_DIR/tools/gates_boot.py\" session-start || exit 2",
             "timeout": 30
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/gates_boot.py\" hook || exit 2",
+            "command": "P=python3; $P -c '' 2>/dev/null || P=python; $P \"$CLAUDE_PROJECT_DIR/tools/gates_boot.py\" hook || exit 2",
             "timeout": 600
           }
         ]
@@ -28,7 +28,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/tools/gates_boot.py\" stop",
+            "command": "P=python3; $P -c '' 2>/dev/null || P=python; $P \"$CLAUDE_PROJECT_DIR/tools/gates_boot.py\" stop",
             "timeout": 30
           }
         ]

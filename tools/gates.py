@@ -1687,7 +1687,8 @@ def install(quiet: bool = False) -> int:
     hooks.mkdir(parents=True, exist_ok=True)
     for name, arg in (("commit-msg", 'commit-msg "$1"'), ("pre-commit", "pre-commit")):
         h = hooks / name
-        h.write_text(f'#!/bin/sh\nexec python3 "$(git rev-parse --show-toplevel)/tools/gates.py" {arg}\n')
+        h.write_text('#!/bin/sh\nP=python3; $P -c "" 2>/dev/null || P=python   # python3 can be a Windows Store stub\n'
+                     f'exec $P "$(git rev-parse --show-toplevel)/tools/gates.py" {arg}\n')
         h.chmod(0o755)
     if not quiet:
         print("installed commit-msg and pre-commit hooks")
