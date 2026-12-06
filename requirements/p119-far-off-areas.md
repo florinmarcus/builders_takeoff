@@ -15,8 +15,9 @@ flowchart TD
     box --> n["Firm work not on<br/>the drawings: mark it"]
     box --> sc["Scoring problem:<br/>fix the eval, not the draft"]
     sc --> c["Fix C done:<br/>size level merges<br/>equal numbers only"]
+    m --> fixes["Proposed: B net walls,<br/>D measure where the house says partial,<br/>E keep the area when the spec is unknown;<br/>A dropped (fits one person's style)"]
     classDef done fill:#d4edda,stroke:#2e7d32
-    class done0,f8,c done
+    class done0,f8,f9,f11,f12,f13,c done
 ```
 
 Green: done. Each job's cases are in the log below.
@@ -29,7 +30,10 @@ Green: done. Each job's cases are in the log below.
 | Fact | F-008: our sums run far over the firm's because one wall or lining is written as several lines, one per layer (frame, each board, skim, insulation, ties, carrier board, battens); the firm writes one line per wall type | F-008 walk |
 | Fact | F-008: our wall lines are gross where NRM 1 measures external walls net of openings; with the house's own net areas our brick is 226 m2 against the firm's 237 | F-008 walk |
 | Fact | `evals.totals` at the "size" level merged any two lines within 5% as layers of one area, even different walls (F-008 firm brick 385 and render 378); fixed (C): equal numbers only, 0.5% for rounding. Work set size level: within tolerance 6% to 5%, closeness 39% both | fix C |
-| Hope | One line per wall or lining type, with its layers in the description, brings our sums near the firm's and cuts our unpaired lines | fix A, not tried |
+| Fact | The firm writes layers as lines too on F-011, F-012 and F-013 (battens, membranes, extra-over lines), not on F-008: one line per type is one person's habit, so fix A is dropped; the size level (fix C) counts equal layers once on both sides | walk of all 5 jobs |
+| Fact | The biggest real loss is partial measuring: the house measures only rooms or walls with printed dimensions. F-009 internal walls 19 m measured (firm 701 m2 of walls, ours 92); F-011 FF and F-012 FF partitions; F-008 render girth; F-009 and F-012 linings and paint dry rooms only | walk |
+| Fact | F-013's firm take-off measures members by length (rafters 1,811 m, timber 5,180 m, cables 3,214 m); NRM 1 measures those elements by area or number: firm style, not our miss | walk |
+| Hope | Fix D (measure what the house left partial: vector runs where the job has wall layers, the ruler P118 where not) moves quantities most | not tried |
 
 ## Cases by box
 
@@ -44,6 +48,21 @@ Green: done. Each job's cases are in the log below.
 | F-008 | Block single skin 140 internal walls 40 m2: not in ours | our method | Missed; check the GF plan |
 | F-008 | Ceilings: firm 816 m2; ours 727 in flats, corridors a provisional sum | input not exact | Corridor ceilings not measured; the area is on the plans |
 | F-008 | `evals.totals` size level merges different walls within 5% | scoring problem | Fix C, done: layers of one area carry the same number (one measure), so only equal quantities (0.5% rounding) merge |
+| F-009 | Internal walls: firm 701 m2, ours 92 (19 m measured, FF only) | input not exact | Rooms without two printed dimensions; no CAD layers (P121 out of reach): ruler (P118) or a question per room. Fix D |
+| F-009 | Linings 1,209 against 1,991; paint dry rooms measured only | input not exact | Same cause: rooms measured only where dimensioned. Fix D |
+| F-009 | Floor screed: firm 1,127 m2, ours one item ("type not printed") | our method | Fix E: the area is measured (floor areas in the house); keep it and ask the spec as a question |
+| F-009 | Upper floor: firm precast hollowcore, ours timber joists marked guess | firm work not on the drawings | Build-up not printed; our guess is marked. Mark it |
+| F-009 | Ceilings: firm 724 m2 "suspended ceilings" (3.3.2), ours 962 m2 plasterboard ceilings (3.3.1) | scope | Suspended or fixed to joists: not on the drawings; expert question |
+| F-009 | Cornices 628 m: not in ours | our method | Missed; check whether the drawings or specs name cornices |
+| F-009 | Roof: pitched 484 / flat 177 against ours 367 / 255 (sum 661 against 623); roof insulation 661 against 254 | input not exact, scope | Where the flat crown ends differs; our flat roof insulation sits in the warm-roof line |
+| F-011 | Internal walls 2.7: firm 488 m2 (with extra-over lines), ours 160; FF left as a balance to the printed area | input not exact | Fix D: F-011 has wall layers; the P121 vector run gives FF 49 m |
+| F-011 | Flat roof gutters 49 m: not in ours | our method | Missed |
+| F-011 | Stairs, balustrades, thresholds: firm in m, ours nr or item | scoring problem | Same work, other unit; the sums bucket by unit. Note, no fix |
+| F-011 | Earthwork support, blinding as lines in 1.1.1 | our method | NRM 1 counts them in the foundation rate; same as fixings (ideal set rule 3), ours not cleaned |
+| F-012 | Linings 691 against the firm's 983 board: stud walls boarded ("screw fix to timber studs" 226) not in ours; paint 517 against 850 | input not exact | FF partitions measured in part (58 m2 against 133); dry rooms only. Fix D |
+| F-012 | Pitched roof 195 m2 against 262 | input not exact | Slope area under-measured; check the roof plan |
+| F-013 | Members by length (2.3, 2.8, 3.1 timber; 5.x cables and pipes) | firm work, other method | Firm style (BoQ by member); not NRM 1 element measure. Mark, do not fit |
+| F-013 | Foundations m3, timber frame, joists | our method | Known misses (P109 row) |
 
 ## Rules that hold throughout
 
@@ -59,3 +78,4 @@ Green: done. Each job's cases are in the log below.
 | 2026-12-05 | F-002, F-007, F-008 TF walls | Walked before this file (parking lot P119). |
 | 2026-12-06 | F-008 | External walls, partitions, linings, ceilings walked with `evals.totals --detail` and the judge pairs. 9 cases: 4 our method (layers as lines, gross walls, green wall missed, block partitions missed), 2 input not exact (render girth partial, corridor ceilings), 1 scope (block inner leaf), 2 scoring problems (NRM group split, size merge). Fixes A, B and C wait for Florin. |
 | 2026-12-06 | fix C | Manager's yes (Florin: discuss with the manager). `evals/totals.py` LAYER 5% to 0.5%: only equal quantities merge as layers, as layers of one area come from one measure; matching words was the other way, more code, no gain on our drafts (their layers reuse one house id). Size level on notes-v4 before / after, within tolerance, within 25%, closeness: F-007 5/26/59 to 5/32/61; F-008 16/16/45 to 11/16/46 (one bucket matched only by the false merge); F-009 0/9/36 to 0/9/37; F-011 9/25/38 to 9/20/37; F-013 3/8/28 to 2/6/27; F-002, F-005, F-012 unchanged. Work set mean 6/16/39 to 5/16/39. No ledger rows (totals not logged with a label). |
+| 2026-12-06 | F-009 to F-013 | Walked with `evals.totals --detail` (after fix C) and judge pairs. Themes: (1) partial measuring is the biggest real loss (F-009 internal walls 92 against 701 m2; F-011 and F-012 FF partitions; linings and paint in dry or dimensioned rooms only); (2) the firm writes layers as lines on F-011, F-012, F-013 but not F-008, so fix A would fit one person's style: dropped; (3) unknown spec turns a measured area into an item (F-009 screed): fix E; (4) same work in another unit or NRM group (stairs, thresholds in m; ceilings 3.3.2 against 3.3.1): scoring notes; (5) F-013's firm measures members by length: firm style. Proposed fixes, one at a time with compare: B (net walls), D (measure what the house left partial: vectors where layered, ruler P118 where not), E (keep the area, ask the spec). |
