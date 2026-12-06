@@ -1,6 +1,5 @@
 """W1.13, ADR 0010: the pull-request review workflow runs our reviewer, pinned, read-only, failing closed."""
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -12,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WF = ROOT / ".github" / "workflows" / "claude-review.yml"
 sys.path.insert(0, str(ROOT / "tools"))
 import review  # noqa: E402
+from tests.shell import bash  # noqa: E402
 
 
 @pytest.fixture
@@ -83,8 +83,8 @@ def test_bootstrap_fails_closed_when_main_has_no_reviewer(wf, tmp_path):
     names = [s.get("name", "") for s in steps(wf)]
     assert names.index(st["name"]) < names.index(by_name(wf, "review (")["name"])
     (tmp_path / "trusted").mkdir()                                  # run it: main without the reviewer
-    # the bash on PATH (a bare "bash" on Windows is System32's WSL launcher) and paths as bash writes them (P117)
-    r = subprocess.run([shutil.which("bash") or "bash", "-c", st["run"]], cwd=tmp_path, capture_output=True,
+    # Git's bash, never WSL's (tests/shell.py), and paths as bash writes them (P117)
+    r = subprocess.run([bash(), "-c", st["run"]], cwd=tmp_path, capture_output=True,
                        text=True, env={"RUNNER_TEMP": tmp_path.as_posix(),
                                        "GITHUB_STEP_SUMMARY": (tmp_path / "s.md").as_posix(), "PATH": "/usr/bin:/bin"})
     assert r.returncode == 1

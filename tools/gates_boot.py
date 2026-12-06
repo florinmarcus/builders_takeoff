@@ -65,7 +65,29 @@ def repair_allowed(stdin: str) -> bool:
     return bool(files) and all(not f.startswith("-") and _gate_file(f) for f in files)
 
 
+HOOK_DEADLINE = 585      # s; .claude/settings.json gives the hook 600
+
+
+def watchdog(seconds: float) -> None:
+    """Exit 2 before Claude Code's hook timeout. A hook that Claude Code kills for time is not a block: the
+    command runs (P117: a push went out that way with no tests and no review). So the hook ends itself first,
+    always with a block, whatever it is waiting on."""
+    import os
+    import threading
+
+    def fire() -> None:
+        print(f"Blocked: the gate did not finish within {int(seconds)} s, so it blocks (a hook killed for time "
+              f"would let the command through). Find what is slow, then try again.", file=sys.stderr, flush=True)
+        os._exit(2)
+
+    t = threading.Timer(seconds, fire)
+    t.daemon = True
+    t.start()
+
+
 def main(argv: list[str]) -> int:
+    if argv[:1] == ["hook"]:
+        watchdog(HOOK_DEADLINE)
     try:
         sys.path.insert(0, str(ROOT / "tools"))
         import gates

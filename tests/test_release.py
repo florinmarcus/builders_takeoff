@@ -234,11 +234,11 @@ def test_build_backend_pinned_exactly():
 def test_push_gate_runs_tests_with_uv(monkeypatch, tmp_path):
     seen = {}
 
-    def fake_run(cmd, **kw):
+    def fake_run(cmd, cwd, timeout):
         seen["cmd"] = cmd
         return subprocess.CompletedProcess(cmd, 0, "1 passed", "")
     monkeypatch.setattr(gates.shutil, "which", lambda name: "/usr/bin/uv")
-    monkeypatch.setattr(gates.subprocess, "run", fake_run)
+    monkeypatch.setattr(gates, "run_bounded", fake_run)
     assert gates.run_pytest(tmp_path, 10) is None
     assert seen["cmd"][:3] == ["uv", "run", "--locked"] and "pytest" in seen["cmd"]
     monkeypatch.setattr(gates.shutil, "which", lambda name: None)

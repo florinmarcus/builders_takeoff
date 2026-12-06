@@ -1,7 +1,7 @@
 """Gates (W1.1, W1.8; ADR 0005 s3). Plain code, no model. Every gate fails closed: a crash, bad input or a
 timeout exits 2 with a reason, and Claude Code blocks only on exit 2.
 
-  python tools/gates.py hook            # PreToolUse hook (Bash, Edit, Write, MultiEdit, NotebookEdit), JSON on stdin
+  python tools/gates.py hook            # PreToolUse hook (Bash, PowerShell, Edit, Write, MultiEdit, NotebookEdit), JSON on stdin
   python tools/gates.py session-start   # SessionStart hook: brief, branch, rules; saves the start HEAD
   python tools/gates.py stop            # Stop hook: own commits unpushed or unreviewed keep the turn going
   python tools/gates.py ci BASE..HEAD   # CI: the plain-code checks on every commit, plus a review record
@@ -25,13 +25,17 @@ What blocks (exit 2, reason on stderr):
               missing or no longer the sha256 of its diagram source; a code path in architecture/flows.md
               changed with its flow doc unchanged, unless a commit touching it says
               'Docs: no change, because <reason>' (logged);
-              `uv run --locked pytest` failing in a git worktree at HEAD (300 s; no uv blocks);
+              `uv run --locked pytest -n auto` failing in a git worktree at HEAD (300 s, the whole process
+              tree killed at the limit; no uv blocks);
               tools/review.py not giving "ship" (240 s).
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
               The cap does not apply on the integration branch or main.
               Exception: git push --force-with-lease=refs/heads/<b>:<sha> origin --delete <b> alone in its
               call, each branch fully merged into the integration branch after a fresh fetch, <sha> its checked
               tip (merged_branches). Logged. Anything else refused.
+  PowerShell  git writes, gh, reviews/ or .git/bt-* paths, gate files off claude/gates-*: the gate reads
+              bash only, so those go through the Bash tool (P117).
+  slow hook   gates_boot.py exits 2 at 585 s, before Claude Code's 600 s kill, which would let the command run.
   git notes   any write (records are committed files, reviews/<tree>.json: the git proxy refuses notes refs).
   plumbing    git commit-tree, update-ref, filter-branch, fast-import, replace: reserved for the gates.
   gate files  Edit, Write or a Bash write to .claude/settings*.json, tools/gates.py, tools/gates_boot.py,
@@ -792,7 +796,41 @@ def commit_record(rec: dict, branch: str) -> str:
     return new
 
 
-PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprovider"]   # ADR 0014
+PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprovider", "-n", "auto"]   # ADR 0014; -n: xdist (P117)
+
+
+def run_bounded(cmd: list[str], cwd: Path, timeout: float) -> subprocess.CompletedProcess:
+    """subprocess.run with a timeout that holds (P117). On Windows, killing `uv` left its pytest child alive with
+    our pipes open, so subprocess.run waited for it past the hook's 600 s; Claude Code then killed the hook, and a
+    killed hook lets the command through. So the child gets its own process group, and on timeout the whole tree
+    is killed. Raises subprocess.TimeoutExpired like subprocess.run."""
+    win = os.name == "nt"
+    p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                         encoding="utf-8", errors="replace",
+                         **({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if win else
+                            {"start_new_session": True}))
+    try:
+        out, err = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        kill_tree(p.pid)
+        try:
+            p.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            pass
+        raise
+    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
+
+
+def kill_tree(pid: int) -> None:
+    """Kill a process and all its children."""
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True, timeout=30)
+        else:
+            import signal
+            os.killpg(pid, signal.SIGKILL)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 def run_pytest(cwd: Path, timeout: float) -> str | None:
@@ -800,7 +838,7 @@ def run_pytest(cwd: Path, timeout: float) -> str | None:
     if not shutil.which("uv"):
         return "uv is not installed, so the push gate cannot run the tests (ADR 0014): install uv, push again"
     try:
-        r = subprocess.run(PYTEST_CMD, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        r = run_bounded(PYTEST_CMD, cwd, timeout)
     except subprocess.TimeoutExpired:
         return f"pytest took longer than {int(timeout)} s"
     if r.returncode not in (0, 5):                      # 5 = no tests collected
@@ -812,9 +850,9 @@ def run_pytest(cwd: Path, timeout: float) -> str | None:
 def run_review(cwd: Path, branch: str, base: str, timeout: float) -> dict:
     """tools/review.py in the worktree, as a child process with a hard timeout. Any failure is 'unavailable'."""
     try:
-        r = subprocess.run([sys.executable, str(ROOT / "tools" / "review.py"), "--repo", str(cwd), "--branch",
-                            branch, "--base", base, "--time-limit", str(max(int(timeout) - 15, 1)), "--no-save"],
-                           capture_output=True, text=True, timeout=timeout)
+        r = run_bounded([sys.executable, str(ROOT / "tools" / "review.py"), "--repo", str(cwd), "--branch",
+                         branch, "--base", base, "--time-limit", str(max(int(timeout) - 15, 1)), "--no-save"],
+                        ROOT, timeout)
     except subprocess.TimeoutExpired:
         return {"verdict": "unavailable", "reason": f"review.py took longer than {int(timeout)} s"}
     try:
@@ -1362,6 +1400,24 @@ def edit_gate(tool_input: dict) -> list[str]:
     return [r] if r else []
 
 
+PS_GIT_WRITE = re.compile(r"\bgit(\.exe)?\b.*\b(push|commit|merge|rebase|reset|checkout|switch|restore|notes|"
+                          r"update-ref|commit-tree|cherry-pick|revert|am|apply|stash|clean|rm|mv|tag|config|"
+                          r"read-tree|update-index|filter-branch|fast-import|replace|worktree)\b", re.I | re.S)
+
+
+def powershell_problem(cmd: str) -> str | None:
+    """The gate parses bash only, so the PowerShell tool may not do what the Bash gate checks (P117): no git writes,
+    no gh, no reviews/ or .git/bt-* paths, and no gate files off a claude/gates-* branch. Use the Bash tool."""
+    low = cmd.replace("\\", "/").lower()
+    if PS_GIT_WRITE.search(cmd) or re.search(r"\bgh(\.exe)?\b", cmd, re.I):
+        return "git writes and gh go through the Bash tool, where the gate reads them; PowerShell may only read git"
+    if "reviews/" in low or ".git/bt-" in low:
+        return "reviews/ and .git/bt-* are written only by the gates"
+    if any(g.lower() in low for g in GATE_PATHS) and not is_gates_branch(current_branch()):
+        return f"gate files change only on a {GATES_BRANCH}* branch, and through the Bash, Edit or Write tools"
+    return None
+
+
 def hook(stdin: str) -> int:
     t0 = time.monotonic()
     try:
@@ -1379,6 +1435,11 @@ def hook(stdin: str) -> int:
             problems = bash_gate(cmd, t0)
         elif tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
             problems = edit_gate(ti)
+        elif tool == "PowerShell":
+            cmd = ti.get("command")
+            if not isinstance(cmd, str):
+                raise ValueError("no command")
+            problems = [r] if (r := powershell_problem(cmd)) else []
         else:
             return 0
     except Block as e:

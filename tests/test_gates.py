@@ -13,7 +13,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import gates  # noqa: E402
 import review  # noqa: E402
-from tests.gitinit import git_init  # noqa: E402
+from tests.gitinit import git_init, git_version  # noqa: E402
+from tests import shell  # noqa: E402
 
 
 def hook(cmd=None, **kw):
@@ -666,9 +667,52 @@ def test_settings_map_crash_to_exit_2():
     for event in ("PreToolUse", "SessionStart"):
         assert s[event][0]["hooks"][0]["command"].endswith("|| exit 2"), event
     # the bash on PATH: a bare "bash" on Windows starts System32's WSL launcher first (P117)
-    bash = shutil.which("bash") or "bash"
+    bash = shell.bash()
     r = subprocess.run([bash, "-c", f"'{Path(sys.executable).as_posix()}' -c 'import nosuchmodule' || exit 2"])
     assert r.returncode == 2
+
+
+def test_settings_gate_powershell_too():
+    s = json.loads((ROOT / ".claude" / "settings.json").read_text())["hooks"]
+    assert "PowerShell" in s["PreToolUse"][0]["matcher"].split("|")   # P117: the gate saw Bash only
+
+
+@pytest.mark.parametrize("cmd,blocked", [
+    ("git push origin claude/x", True), ("git status; git commit -m x", True), ("& git.exe merge main", True),
+    ("gh pr merge 3", True), ("Set-Content reviews/x.json '{}'", True), ("Remove-Item .git\\bt-cap", True),
+    ("Set-Content tools\\gates.py ''", True), ("git log --oneline -3", False), ("git status", False),
+    ("Get-ChildItem tests", False), ("uv run pytest -q", False)])
+def test_powershell_gate(monkeypatch, cmd, blocked):
+    monkeypatch.setattr(gates, "current_branch", lambda: "claude/x")
+    assert gates.hook(json.dumps({"tool_name": "PowerShell", "tool_input": {"command": cmd}})) == (2 if blocked else 0)
+
+
+def test_powershell_gate_files_on_gates_branch(monkeypatch):
+    monkeypatch.setattr(gates, "current_branch", lambda: "claude/gates-w1.8")
+    assert gates.hook(json.dumps({"tool_name": "PowerShell", "tool_input": {"command": "cat tools/gates.py"}})) == 0
+
+
+def test_run_bounded_kills_the_whole_tree(tmp_path):
+    """P117: on Windows the gate killed uv but not its pytest child, which held the pipes, so the hook ran past
+    Claude Code's timeout and the push went through. The timeout must hold with a grandchild on the pipes."""
+    child = "import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); time.sleep(60)"
+    t0 = time.monotonic()
+    with pytest.raises(subprocess.TimeoutExpired):
+        gates.run_bounded([sys.executable, "-c", child], tmp_path, 2)
+    assert time.monotonic() - t0 < 30
+
+
+def test_hook_watchdog_blocks_before_the_hook_timeout(tmp_path):
+    """A hook Claude Code kills for time lets the command through (P117), so the boot ends a slow hook with exit 2."""
+    code = ("import sys, time; sys.path.insert(0, sys.argv[1]); import gates_boot; gates_boot.watchdog(1); "
+            "time.sleep(30)")
+    t0 = time.monotonic()
+    r = subprocess.run([sys.executable, "-c", code, str(ROOT / "tools")], capture_output=True, text=True, timeout=60)
+    assert r.returncode == 2 and "did not finish" in r.stderr and time.monotonic() - t0 < 20
+    s = json.loads((ROOT / ".claude" / "settings.json").read_text())["hooks"]
+    import gates_boot
+    assert gates_boot.HOOK_DEADLINE < s["PreToolUse"][0]["hooks"][0]["timeout"]
+    assert gates.PUSH_DEADLINE < gates_boot.HOOK_DEADLINE                   # the gate decides first, normally
 
 
 def test_parser_crash_leaves_edit_open_on_gates_branch(monkeypatch):
@@ -1189,6 +1233,8 @@ def test_ci_workflow_cleans_up_then_checks():
 
 @pytest.mark.parametrize("signing", [True, False])
 def test_record_commit_signed_like_git_commit(repo, tmp_path, signing):
+    if signing and git_version() < (2, 34):       # gpg.format ssh came in git 2.34 (P117: this laptop has 2.26)
+        pytest.skip(f"ssh commit signing needs git 2.34 or later; this git is {'.'.join(map(str, git_version()))}")
     if signing:                                    # a stand-in ssh signer: git calls it as `-Y sign ... <file>`
         signer = tmp_path / "fake-ssh-keygen"
         signer.write_text('#!/bin/sh\nfor f; do :; done\nprintf -- "-----BEGIN SSH SIGNATURE-----\\nZmFrZQ==\\n'

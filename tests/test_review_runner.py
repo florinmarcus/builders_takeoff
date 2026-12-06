@@ -179,16 +179,16 @@ def test_time_limit(repo, monkeypatch):
         (repo / "tools" / f"m{i}.py").write_text(f"v = {i}\n" * 20)
     g(repo, "add", "-A")
     g(repo, "commit", "-q", "-m", "W1.8: two chunks")
-    fast = FakeRunner(answer(), answer())
-    t0 = time.monotonic()
-    assert review.run(repo, "claude/x", base="HEAD~1", runner=fast, time_limit=60)["verdict"] == "ship"
-    limit = (time.monotonic() - t0) + 0.5     # git work before the first call is slower on Windows (P117)
+    limit = 30
 
     class Slow(FakeRunner):
         def __call__(self, **kw):
-            time.sleep(0.4)                                             # the first call eats the time
-            return super().__call__(**kw)
+            time.sleep(kw["timeout"])           # the first call eats all the time it gets (P117: a fixed sleep
+            return super().__call__(**kw)       # left time over on a slow machine, so a second call ran)
     slow = Slow(answer(), answer())
+    clock = [0.0]                               # a fake clock: only the sleep moves it, so no machine is too slow
+    monkeypatch.setattr(review.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(time, "sleep", lambda s: clock.__setitem__(0, clock[0] + s))
     rec = review.run(repo, "claude/x", base="HEAD~1", runner=slow, time_limit=limit)
     assert len(slow.calls) == 1 and slow.calls[0]["timeout"] <= limit  # each call gets only the time left
     assert rec["verdict"] == "unavailable" and "time limit" in rec["reason"]
