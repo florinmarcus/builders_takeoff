@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WF = ROOT / ".github" / "workflows" / "claude-review.yml"
 sys.path.insert(0, str(ROOT / "tools"))
 import review  # noqa: E402
+from tests.shell import bash  # noqa: E402
 
 
 @pytest.fixture
@@ -82,9 +83,10 @@ def test_bootstrap_fails_closed_when_main_has_no_reviewer(wf, tmp_path):
     names = [s.get("name", "") for s in steps(wf)]
     assert names.index(st["name"]) < names.index(by_name(wf, "review (")["name"])
     (tmp_path / "trusted").mkdir()                                  # run it: main without the reviewer
-    r = subprocess.run(["bash", "-c", st["run"]], cwd=tmp_path, capture_output=True, text=True,
-                       env={"RUNNER_TEMP": str(tmp_path), "GITHUB_STEP_SUMMARY": str(tmp_path / "s.md"),
-                            "PATH": "/usr/bin:/bin"})
+    # Git's bash, never WSL's (tests/shell.py), and paths as bash writes them (P117)
+    r = subprocess.run([bash(), "-c", st["run"]], cwd=tmp_path, capture_output=True,
+                       text=True, env={"RUNNER_TEMP": tmp_path.as_posix(),
+                                       "GITHUB_STEP_SUMMARY": (tmp_path / "s.md").as_posix(), "PATH": "/usr/bin:/bin"})
     assert r.returncode == 1
     text = (tmp_path / "comment.md").read_text()
     assert text.startswith(review.CI_MARK)
@@ -109,7 +111,7 @@ def test_isolated_call_line(monkeypatch, tmp_path):
     monkeypatch.setattr(review.shutil, "which", lambda _: "/bin/claude")
     monkeypatch.setattr(review.subprocess, "run", fake)
     for iso in (True, False):
-        review.call_claude(model="haiku", system="s", prompt="p", budget=0.1, timeout=5, cwd=tmp_path, isolated=iso)
+        review.call_claude(model="haiku", system="s", prompt="p", timeout=5, cwd=tmp_path, isolated=iso)
     assert "--strict-mcp-config" in calls[0] and calls[0][calls[0].index("--setting-sources") + 1] == "user"
     assert "--setting-sources" not in calls[1] and calls[0][-1] == calls[1][-1] == "p"
 

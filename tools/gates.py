@@ -1,7 +1,7 @@
 """Gates (W1.1, W1.8; ADR 0005 s3). Plain code, no model. Every gate fails closed: a crash, bad input or a
 timeout exits 2 with a reason, and Claude Code blocks only on exit 2.
 
-  python tools/gates.py hook            # PreToolUse hook (Bash, Edit, Write, MultiEdit, NotebookEdit), JSON on stdin
+  python tools/gates.py hook            # PreToolUse hook (Bash, PowerShell, Edit, Write, MultiEdit, NotebookEdit), JSON on stdin
   python tools/gates.py session-start   # SessionStart hook: brief, branch, rules; saves the start HEAD
   python tools/gates.py stop            # Stop hook: own commits unpushed or unreviewed keep the turn going
   python tools/gates.py ci BASE..HEAD   # CI: the plain-code checks on every commit, plus a review record
@@ -25,13 +25,23 @@ What blocks (exit 2, reason on stderr):
               missing or no longer the sha256 of its diagram source; a code path in architecture/flows.md
               changed with its flow doc unchanged, unless a commit touching it says
               'Docs: no change, because <reason>' (logged);
-              `uv run --locked pytest` failing in a git worktree at HEAD (300 s; no uv blocks);
+              `uv run --locked pytest -n auto` failing in a git worktree at HEAD (300 s, the whole process
+              tree killed at the limit; no uv blocks);
               tools/review.py not giving "ship" (240 s).
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
               The cap does not apply on the integration branch or main.
               Exception: git push --force-with-lease=refs/heads/<b>:<sha> origin --delete <b> alone in its
               call, each branch fully merged into the integration branch after a fresh fetch, <sha> its checked
               tip (merged_branches). Logged. Anything else refused.
+  PowerShell  anything but a short allowlist of reads (Get-ChildItem, Get-Content, Select-String, git log/
+              status/diff/show...): the gate reads bash only, so the rest goes through the Bash tool (P117).
+              Set-Location too: PowerShell keeps its folder between calls. No >, no & or . call operators.
+  slow hook   gates_boot.py exits 2 at 585 s, before Claude Code's 600 s kill, which would let the command run;
+              first it kills the live pytest or review tree and drops the push worktree (cleanup).
+  paths       gate files, reviews/ and .git/bt-* are compared in any letter case (Windows opens either).
+  git options any start of --output, --open-files-in-pager, --ext-diff, --textconv (quotes stripped, any case),
+              and git grep -O: they run a command or write a file the gate cannot see. git-<sub> by any path,
+              with or without .exe, counts as git <sub> (git-push, git-send-pack).
   git notes   any write (records are committed files, reviews/<tree>.json: the git proxy refuses notes refs).
   plumbing    git commit-tree, update-ref, filter-branch, fast-import, replace: reserved for the gates.
   gate files  Edit, Write or a Bash write to .claude/settings*.json, tools/gates.py, tools/gates_boot.py,
@@ -129,7 +139,7 @@ def secret_problem(path: str, text: str) -> str | None:
 
 
 def is_gate_path(path: str) -> bool:
-    return path.startswith(GATE_PATHS)
+    return path.casefold().startswith(GATE_PATHS)   # Windows and macOS open .CLAUDE/Settings.json as .claude/settings.json
 
 
 def is_gates_branch(branch: str) -> bool:
@@ -436,7 +446,8 @@ WRITERS = {"rm", "mv", "cp", "tee", "truncate", "chmod", "chown", "ln", "install
            "rsync", "unlink", "shred"}
 GIT_WRITE_SUBS = {"checkout", "restore", "rm", "mv", "apply", "am", "reset", "stash", "clean", "update-index",
                   "read-tree", "checkout-index", "switch"}
-GIT_PLUMBING = {"commit-tree", "update-ref", "filter-branch", "fast-import", "replace", "filter-repo"}
+GIT_PLUMBING = {"commit-tree", "update-ref", "filter-branch", "fast-import", "replace", "filter-repo",
+                "send-pack", "http-push"}   # these two push without git push (P117)
 GIT_VALUE_OPTS = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--super-prefix",
                   "--config-env", "--list-cmds", "--attr-source"}
 
@@ -448,7 +459,7 @@ def _unwrap(argv: list[str]) -> list[str]:
             argv = argv[1:]
         if not argv:
             return argv
-        w = os.path.basename(argv[0])
+        w = _cmd_name(argv[0])
         rest = argv[1:]
         if w in ("command", "builtin", "exec", "nohup", "time", "then", "do", "else", "!", "{", "if", "while",
                  "until"):
@@ -489,6 +500,33 @@ class Call:
         self.kind, self.args, self.cfg = kind, args, cfg or []
 
 
+GIT_RISKY_LONG = ("--output", "--open-files-in-pager", "--ext-diff", "--textconv")
+
+
+def git_risky_option(sub: str, args: list[str]) -> str | None:
+    """The first option of a git call that runs a command or writes a file the gate cannot see, else None (P117).
+    git takes any unique start of a long option (--open-files-in=CMD runs CMD, --out=FILE writes FILE) and quotes
+    can hide it, so quotes are stripped and any start of three letters or more counts, in any letter case.
+    git grep -O runs a pager command, also inside a cluster (-iO)."""
+    for a in args:
+        w = a.replace('"', "").replace("'", "")
+        if w == "--":
+            break
+        if w.startswith("--"):
+            name = w.split("=", 1)[0].casefold()
+            if len(name) >= 3 and any(long.startswith(name) for long in GIT_RISKY_LONG):
+                return a
+        elif sub == "grep" and re.match(r"^-[A-Za-z]*O", w):
+            return a
+    return None
+
+
+def _cmd_name(word: str) -> str:
+    """The program a word names: base name, lower case, no .exe (Windows runs GIT.EXE as git)."""
+    w = os.path.basename(word.replace("\\", "/")).casefold()
+    return w[:-4] if w.endswith(".exe") else w
+
+
 def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
     """(calls, problems) for a whole Bash command string."""
     calls: list[Call] = []
@@ -500,8 +538,10 @@ def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
             calls.append(Call("write", [t]))
         if not argv:
             continue
-        w = os.path.basename(argv[0])
+        w = _cmd_name(argv[0])
         rest = argv[1:]
+        if (m := re.match(r"^git-([a-z0-9][a-z0-9-]*)$", w)):   # git's own programs by path: git-push is git push
+            w, rest = "git", [m.group(1), *rest]
         if w in SHELLS:
             script = None
             for k, a in enumerate(rest):
@@ -568,6 +608,8 @@ def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
                 sub, args = parts[0], parts[1:] + args
             if any(kv.lower().startswith("core.hookspath") for kv in cfg):
                 problems.append("git -c core.hooksPath is not allowed: it turns off the commit checks")
+            if sub and (bad := git_risky_option(sub, args)):
+                problems.append(f"git {sub} {bad[:40]}: runs a command or writes a file the gate cannot see")
             if sub:
                 calls.append(Call("git:" + sub, args, cfg))
         elif w == "gh":
@@ -792,7 +834,62 @@ def commit_record(rec: dict, branch: str) -> str:
     return new
 
 
-PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprovider"]   # ADR 0014
+PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprovider", "-n", "auto"]   # ADR 0014; -n: xdist (P117)
+
+
+LIVE_PIDS: set[int] = set()            # children of run_bounded still running: the boot watchdog kills them
+LIVE_WORKTREES: set[Path] = set()      # bt-push-* worktrees still registered: the boot watchdog removes them
+KILL_SECONDS = 5                       # kill_tree and the drain after it, each: well inside the 570-585 s gap
+
+
+def cleanup(seconds: float = KILL_SECONDS) -> None:
+    """Kill every live child tree and drop every push worktree. The boot watchdog calls this before exit 2."""
+    for pid in list(LIVE_PIDS):
+        kill_tree(pid, seconds)
+    for wt in list(LIVE_WORKTREES):
+        try:
+            subprocess.run(["git", "worktree", "remove", "--force", str(wt)], cwd=ROOT, capture_output=True,
+                           timeout=seconds)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        shutil.rmtree(wt, ignore_errors=True)
+
+
+def run_bounded(cmd: list[str], cwd: Path, timeout: float) -> subprocess.CompletedProcess:
+    """subprocess.run with a timeout that holds (P117). On Windows, killing `uv` left its pytest child alive with
+    our pipes open, so subprocess.run waited for it past the hook's 600 s; Claude Code then killed the hook, and a
+    killed hook lets the command through. So the child gets its own process group, and on timeout the whole tree
+    is killed. Raises subprocess.TimeoutExpired like subprocess.run."""
+    win = os.name == "nt"
+    p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                         encoding="utf-8", errors="replace",
+                         **({"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if win else
+                            {"start_new_session": True}))
+    LIVE_PIDS.add(p.pid)
+    try:
+        out, err = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        kill_tree(p.pid)
+        try:
+            p.communicate(timeout=KILL_SECONDS)
+        except subprocess.TimeoutExpired:
+            pass
+        raise
+    finally:
+        LIVE_PIDS.discard(p.pid)
+    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
+
+
+def kill_tree(pid: int, seconds: float = KILL_SECONDS) -> None:
+    """Kill a process and all its children."""
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], capture_output=True, timeout=seconds)
+        else:
+            import signal
+            os.killpg(pid, signal.SIGKILL)
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 def run_pytest(cwd: Path, timeout: float) -> str | None:
@@ -800,7 +897,7 @@ def run_pytest(cwd: Path, timeout: float) -> str | None:
     if not shutil.which("uv"):
         return "uv is not installed, so the push gate cannot run the tests (ADR 0014): install uv, push again"
     try:
-        r = subprocess.run(PYTEST_CMD, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        r = run_bounded(PYTEST_CMD, cwd, timeout)
     except subprocess.TimeoutExpired:
         return f"pytest took longer than {int(timeout)} s"
     if r.returncode not in (0, 5):                      # 5 = no tests collected
@@ -812,9 +909,9 @@ def run_pytest(cwd: Path, timeout: float) -> str | None:
 def run_review(cwd: Path, branch: str, base: str, timeout: float) -> dict:
     """tools/review.py in the worktree, as a child process with a hard timeout. Any failure is 'unavailable'."""
     try:
-        r = subprocess.run([sys.executable, str(ROOT / "tools" / "review.py"), "--repo", str(cwd), "--branch",
-                            branch, "--base", base, "--time-limit", str(max(int(timeout) - 15, 1)), "--no-save"],
-                           capture_output=True, text=True, timeout=timeout)
+        r = run_bounded([sys.executable, str(ROOT / "tools" / "review.py"), "--repo", str(cwd), "--branch",
+                         branch, "--base", base, "--time-limit", str(max(int(timeout) - 15, 1)), "--no-save"],
+                        ROOT, timeout)
     except subprocess.TimeoutExpired:
         return {"verdict": "unavailable", "reason": f"review.py took longer than {int(timeout)} s"}
     try:
@@ -1045,6 +1142,7 @@ def push_gate(call: Call, t0: float) -> list[str]:
         commit_record(cached, branch)
         return [f"review said 'fix first' for this tree. Fix these, commit, push again:\n{findings_text(cached)}"]
     wt = Path(tempfile.mkdtemp(prefix="bt-push-"))
+    LIVE_WORKTREES.add(wt)
     try:
         _git("worktree", "add", "--detach", str(wt), "HEAD", check=True)
         left = PUSH_DEADLINE - (time.monotonic() - t0)
@@ -1056,10 +1154,11 @@ def push_gate(call: Call, t0: float) -> list[str]:
         elif left < 30:
             return ["no time left for the review: push again (pytest results are not cached)"]
         else:
-            rec = run_review(wt, branch, base, min(REVIEW_TIMEOUT, left - 10))
+            rec = run_review(wt, branch, base, min(REVIEW_TIMEOUT, left - 2 * KILL_SECONDS))
     finally:
         _git("worktree", "remove", "--force", str(wt))
         shutil.rmtree(wt, ignore_errors=True)
+        LIVE_WORKTREES.discard(wt)
     v = rec.get("verdict")
     if v in ("ship", "skipped"):
         commit_record(rec, branch)
@@ -1075,7 +1174,7 @@ def push_gate(call: Call, t0: float) -> list[str]:
     if is_gates_branch(branch):
         for k, val in (("tree", tree), ("head", _git("rev-parse", "HEAD").strip()), ("base", base),
                        ("branch", branch), ("created", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
-                       ("findings", []), ("cost_usd", 0.0), ("reason", reason)):
+                       ("findings", []), ("reason", reason)):
             rec.setdefault(k, val)
         rec["verdict"] = "unreviewed"
         commit_record(rec, branch)
@@ -1251,17 +1350,24 @@ def merged_head_problem(branch: str, sha: str) -> str | None:
 
 
 def _rel(p: str) -> str:
+    """p relative to the repo, with / and in lower case on a case-blind file system (P117: resolve() does not fix
+    the case of a file that does not exist yet, so .CLAUDE/SETTINGS.LOCAL.JSON passed as a new file)."""
     try:
         q = Path(p)
-        q = q if q.is_absolute() else (ROOT / q)
-        return str(q.resolve().relative_to(ROOT.resolve()))
+        q = os.path.normcase(str((q if q.is_absolute() else (ROOT / q)).resolve()))
+        root = os.path.normcase(str(ROOT.resolve()))
+        if q == root:
+            return ""
+        if not q.startswith(root.rstrip(os.sep) + os.sep):
+            return p
+        return q[len(root.rstrip(os.sep)) + 1:].replace(os.sep, "/")
     except (ValueError, OSError):
         return p
 
 
 def protected_problem(paths: list[str], branch: str, what: str) -> str | None:
     for p in paths:
-        r = _rel(p)
+        r = _rel(p).casefold()
         if r.startswith(RECORDS) or r.rstrip("/") == "reviews":
             return f"{what} {r}: reviews/ is written only by the push gate"
         if r.startswith(".git/bt-") or "/.git/bt-" in r:
@@ -1286,7 +1392,9 @@ def push_alone_problem(cmd: str) -> str | None:
         argv = _unwrap(c.argv)
         if not argv:
             continue
-        w = os.path.basename(argv[0])
+        w = _cmd_name(argv[0])
+        if (m := re.match(r"^git-([a-z0-9][a-z0-9-]*)$", w)):   # git-push by path is git push
+            w, argv = "git", ["git", m.group(1), *argv[1:]]
         if w == "git":
             k, rest = 0, argv[1:]
             while k < len(rest) and rest[k].startswith("-"):
@@ -1362,6 +1470,48 @@ def edit_gate(tool_input: dict) -> list[str]:
     return [r] if r else []
 
 
+PS_READ = {c.casefold() for c in (
+    "Get-ChildItem", "gci", "ls", "dir", "Get-Content", "gc", "cat", "type", "Select-String", "sls", "Get-Item", "gi",
+    "Get-Location", "pwd", "Test-Path", "Measure-Object", "measure", "Select-Object", "select", "Where-Object",
+    "where", "?", "Sort-Object", "sort", "Format-Table", "ft", "Format-List", "fl", "Write-Output", "echo",
+    "Write-Host", "Get-Command", "gcm", "Get-Date", "Get-Process", "gps", "Get-FileHash", "Resolve-Path", "rvpa",
+    "Split-Path", "Compare-Object", "Out-String", "ConvertFrom-Json", "ConvertTo-Json", "Group-Object", "group",
+    "Get-Unique", "Get-Member", "gm", "Get-Help", "where.exe", "Get-Variable")}
+PS_GIT_READ = {"log", "status", "show", "diff", "rev-parse", "ls-files", "ls-tree", "blame", "describe", "shortlog",
+               "merge-base", "rev-list", "--version", "version"}   # not grep (-O runs a pager), not cat-file
+PS_GIT_BAD_OPTS = ("--output", "-o", "-O", "--open-files-in-pager", "--ext-diff", "--textconv", "-c", "-C",
+                   "--git-dir", "--work-tree", "--exec-path")
+
+
+def powershell_problem(cmd: str) -> str | None:
+    """The gate parses bash only, so the PowerShell tool gets a short allowlist of reads and nothing else (P117).
+    Fails closed: any command not on the list (Set-Location too, since PowerShell keeps its folder between calls,
+    and any git call that is not a listed read), the & and . call operators, redirection, a script block or
+    subexpression whose first word is not a listed read. Use the Bash tool for everything else."""
+    if ">" in cmd or "`" in cmd:
+        return "PowerShell may only read: no redirection (>) or backtick escapes; use the Bash tool"
+    for seg in re.split(r"[;|&\n\r{}()]+", cmd):
+        words = seg.split()
+        if not words:
+            continue
+        head = words[0].casefold()
+        if head.endswith(".exe") and head[:-4] == "git":
+            head = "git"
+        if head == "git":
+            rest = [w for w in words[1:] if w.casefold() != "--no-pager"]
+            sub = rest[0] if rest else ""
+            opts = [w.replace('"', "").replace("'", "") for w in rest[1:]]
+            if (sub not in PS_GIT_READ or any(w.startswith(PS_GIT_BAD_OPTS) for w in opts)
+                    or git_risky_option(sub, rest[1:])):
+                return (f"PowerShell may only read git ({', '.join(sorted(PS_GIT_READ))}); "
+                        f"'git {sub}' goes through the Bash tool, where the gate reads it")
+            continue
+        if head not in PS_READ:
+            return (f"PowerShell may only run reads (Get-ChildItem, Get-Content, Select-String, git log...); "
+                    f"'{words[0][:40]}' goes through the Bash, Edit or Write tool, where the gate reads it")
+    return None
+
+
 def hook(stdin: str) -> int:
     t0 = time.monotonic()
     try:
@@ -1379,6 +1529,11 @@ def hook(stdin: str) -> int:
             problems = bash_gate(cmd, t0)
         elif tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
             problems = edit_gate(ti)
+        elif tool == "PowerShell":
+            cmd = ti.get("command")
+            if not isinstance(cmd, str):
+                raise ValueError("no command")
+            problems = [r] if (r := powershell_problem(cmd)) else []
         else:
             return 0
     except Block as e:

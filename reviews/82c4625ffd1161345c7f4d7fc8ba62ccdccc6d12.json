@@ -1,0 +1,90 @@
+{
+  "tree": "82c4625ffd1161345c7f4d7fc8ba62ccdccc6d12",
+  "head": "f7eef653f448a70b8004ea2af29bd1af12d9e309",
+  "base": "5069a53454465ceb049d242fbc902fd72df1f952",
+  "branch": "claude/gates-p117",
+  "reviewer": "review.py v2",
+  "created": "2026-12-06T18:33:49Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/loop.md",
+      "problem": "Doc drift. The diagram node at line 141 still says \"Verdict JSON and cost in the check summary\". This change removes cost from the record, from the CI summary (ci_markdown) and from stderr (ci_report), so the diagram no longer matches the code. The workflow step name at .github/workflows/claude-review.yml:59 repeats the same claim.",
+      "fix": "Change the line 141 node to \"Verdict JSON in the check summary\". Drop \"and cost\" from the step name in .github/workflows/claude-review.yml:59, or say `Docs: no change, because ...` for the workflow."
+    },
+    {
+      "file": "architecture/design/loop.md",
+      "problem": "Doc drift. The diagram at line 141 still says `Verdict JSON and cost in the check summary`. ADR 0035 (same change) says the CI summary and log keep no cost, and the text edit at line 80 removes the cost caps. The diagram now contradicts the text and the ADR.",
+      "fix": "Change the node at loop.md:141 to `Verdict JSON in the check summary` (no cost)."
+    },
+    {
+      "file": ".github/workflows/claude-review.yml",
+      "problem": "Stale after this change: line 4 still says `CI caps: 1.5 MB of diff, 5 USD a run`, and line 59 still says `verdict JSON and cost in the summary and this log`. Both contradict ADR 0035 and the new loop.md text.",
+      "fix": "Edit line 4 to `CI caps: 1.5 MB of diff, 1200 s; no cost cap (ADR 0035)`. Edit the step name at line 59 to drop `and cost`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_claude_review_workflow.py",
+        "tests/test_review_runner.py",
+        "tools/gates.py",
+        "tools/review.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/loop.md",
+          "problem": "Doc drift. The diagram node at line 141 still says \"Verdict JSON and cost in the check summary\". This change removes cost from the record, from the CI summary (ci_markdown) and from stderr (ci_report), so the diagram no longer matches the code. The workflow step name at .github/workflows/claude-review.yml:59 repeats the same claim.",
+          "fix": "Change the line 141 node to \"Verdict JSON in the check summary\". Drop \"and cost\" from the step name in .github/workflows/claude-review.yml:59, or say `Docs: no change, because ...` for the workflow."
+        }
+      ],
+      "seconds": 19.9,
+      "tokens": {
+        "input": 357040,
+        "output": 1831
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md",
+        "decisions/0035-review-has-no-cost-cap.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/loop.md",
+          "problem": "Doc drift. The diagram at line 141 still says `Verdict JSON and cost in the check summary`. ADR 0035 (same change) says the CI summary and log keep no cost, and the text edit at line 80 removes the cost caps. The diagram now contradicts the text and the ADR.",
+          "fix": "Change the node at loop.md:141 to `Verdict JSON in the check summary` (no cost)."
+        },
+        {
+          "file": ".github/workflows/claude-review.yml",
+          "problem": "Stale after this change: line 4 still says `CI caps: 1.5 MB of diff, 5 USD a run`, and line 59 still says `verdict JSON and cost in the summary and this log`. Both contradict ADR 0035 and the new loop.md text.",
+          "fix": "Edit line 4 to `CI caps: 1.5 MB of diff, 1200 s; no cost cap (ADR 0035)`. Edit the step name at line 59 to drop `and cost`."
+        }
+      ],
+      "seconds": 15.2,
+      "tokens": {
+        "input": 227510,
+        "output": 1554
+      }
+    }
+  ],
+  "seconds": 36.2,
+  "tokens": {
+    "input": 584550,
+    "output": 3385
+  }
+}

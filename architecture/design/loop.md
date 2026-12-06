@@ -34,7 +34,7 @@ flowchart LR
     cm -- no --> x1["blocked, reason"]
     cm -- yes --> p{"git push gate:<br/>push alone in its call,<br/>HEAD only, cap,<br/>commit checks,<br/>sync: pictures, docs"}
     p -- no --> x2["blocked, reason"]
-    p -- yes --> wt["worktree at HEAD:<br/>pytest 300 s"]
+    p -- yes --> wt["worktree at HEAD:<br/>pytest 300 s,<br/>parallel (xdist)"]
     wt --> rv{"tools/review.py<br/>claude -p, 240 s<br/>ship?"}
     rv -- "fix first" --> x3["blocked, findings<br/>2 in a row: branch refused"]
     rv -- ship --> rec["commit reviews/&lt;tree&gt;.json"] --> ci["CI: gates.py ci<br/>same checks + record"]
@@ -47,11 +47,17 @@ Spec: [ADR 0005](../../decisions/0005-team-and-review-loop.md) section 3. Code: 
 the full list), `tools/review.py`, rubrics in `tools/review/`. Every gate fails closed: a crash, bad input or a
 timeout exits 2 with a reason. In `.claude/settings.json` the hook and SessionStart commands (through `tools/gates_boot.py`) end in `|| exit 2`,
 so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the turn, not loop.
+A hook that Claude Code kills for time (600 s) does not block: the command runs. So `gates_boot.py` ends the hook
+itself at 585 s with exit 2, after killing the gate's live pytest or review tree and dropping its push worktree
+(10 s at most); the gate kills the whole process tree of a run that overstays (on Windows, killing `uv` alone left
+pytest holding the pipes; a push went out that way, P117). Gate paths are compared in any letter case.
+git options that run a command or write a file (`--output`, `--open-files-in-pager`, `--ext-diff`, `--textconv`, `grep -O`) are refused in any short or quoted form, and `git-push` or `git-send-pack` by full path counts as `git push`.
 
 | Hook (`.claude/settings.json`) | What it does |
 |---|---|
 | SessionStart | Prints the brief for the branch's item ID, the branch and a rules digest. Saves the start HEAD in `.git/bt-session-<id>`. Installs the git commit hooks. |
 | PreToolUse: Bash | Finds `git` anywhere a command can start (`bash -c`, `$( )`, quotes, `/usr/bin/git`, `--no-pager`, aliases). Commit gate, push gate (never while on `main`), no `git notes` writes, no plumbing that writes commits, no `gh api` writes to contents, refs or merges, except the one gated merge of a green PR into `main`. |
+| PreToolUse: PowerShell | The gate reads bash only, so PowerShell gets an allowlist of reads (`Get-ChildItem`, `Get-Content`, `Select-String`, `git log/status/diff/show`...) and nothing else, on every branch: no `Set-Location` (PowerShell keeps its folder between calls), no `>`, no `&` or `.`. Use the Bash tool. |
 | PreToolUse: Edit, Write | Gate files (`.claude/settings*.json`, `tools/gates.py`, `tools/gates_boot.py`, `tools/review.py`, `tools/review/`) change only on `claude/gates-*`. `reviews/` is written only by the push gate. |
 | Stop | Your own commits unpushed or unreviewed: the turn goes on, at most twice. `BLOCKED: <reason>` ends it, and so do a second try in a row (`stop_hook_active`) and any crash ("left unreviewed"), so it never loops. Logged in `.git/bt-loop.log`. |
 
@@ -71,8 +77,8 @@ so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the
   changes; sonnet for context, the review file core, gate files and big diffs. The diff goes in as a file; the
   system prompt says it is data. Verdict `ship` or `fix first`. Cached by tree: a by-hand `python tools/review.py`
   run is used by the push gate only for the same tree, the same base and the models the rule picks (pytest still
-  runs). Tools cannot write `.git/bt-*`. Caps: 0.50 USD a call, 1.00 USD a
-  push, 400 KB of diff, 240 s. In CI (`--ci`, ADR 0010) only: 5.00 USD a run, 1.5 MB of diff, 1200 s. Work plan
+  runs). Tools cannot write `.git/bt-*`. Caps: 400 KB of diff, 240 s; no
+  cost cap (ADR 0035). In CI (`--ci`, ADR 0010) only: 1.5 MB of diff, 1200 s. Work plan
   or parking lot only: skipped.
 - **Briefs**: the reviewer gets every brief named by the item IDs of the commits in the push (newest first;
   review records skipped), so a follow-on item on the same branch is judged by its own brief. The branch
@@ -132,7 +138,7 @@ flowchart LR
     bs -- no --> red
     bs -- yes --> cli["Install from main's pyproject;<br/>Claude Code CLI, exact version"]
     cli --> rv["main's review.py --ci --repo pr<br/>(diff PR base..PR head)"]
-    rv --> sum["Verdict JSON and cost<br/>in the check summary"]
+    rv --> sum["Verdict JSON<br/>in the check summary"]
     rv --> com["One PR comment,<br/>updated each run"]
     rv -- "fix first, unavailable,<br/>too big, crash" --> red["check fails"]
     red --> fl["Florin does not merge"]

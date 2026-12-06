@@ -1,0 +1,58 @@
+{
+  "tree": "967cc274cbdada6a0bf24eb34d3bdcea51ad8d24",
+  "head": "82204d0388c410b101ae39ffc9addc907f4516c1",
+  "base": "5069a53454465ceb049d242fbc902fd72df1f952",
+  "branch": "claude/gates-p117",
+  "reviewer": "review.py v2",
+  "created": "2026-12-06T18:40:06Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_claude_review_workflow.py",
+        "tests/test_review_runner.py",
+        "tools/gates.py",
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 19.9,
+      "tokens": {
+        "input": 347872,
+        "output": 1192
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/claude-review.yml",
+        "architecture/design/loop.md",
+        "decisions/0035-review-has-no-cost-cap.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.7,
+      "tokens": {
+        "input": 147767,
+        "output": 686
+      }
+    }
+  ],
+  "seconds": 31.2,
+  "tokens": {
+    "input": 495639,
+    "output": 1878
+  }
+}

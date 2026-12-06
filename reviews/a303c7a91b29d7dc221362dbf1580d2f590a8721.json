@@ -1,0 +1,21 @@
+{
+  "tree": "a303c7a91b29d7dc221362dbf1580d2f590a8721",
+  "head": "78d1a0f67f3315c98006de8a272524af6e67169d",
+  "base": "e44b702db3f772ceb4429845d28dd862df9295a7",
+  "branch": "claude/gates-p117",
+  "reviewer": "review.py v2",
+  "created": "2026-12-06T17:54:46Z",
+  "verdict": "unreviewed",
+  "briefs": [],
+  "rubric": [],
+  "model": [],
+  "findings": [],
+  "parts": [],
+  "seconds": 36.5,
+  "tokens": {
+    "input": 79803,
+    "output": 3204
+  },
+  "cost_usd": 0.66119,
+  "reason": "claude reported an error: error_max_budget_usd None"
+}
