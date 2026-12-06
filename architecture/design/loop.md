@@ -138,7 +138,7 @@ flowchart LR
     bs -- no --> red
     bs -- yes --> cli["Install from main's pyproject;<br/>Claude Code CLI, exact version"]
     cli --> rv["main's review.py --ci --repo pr<br/>(diff PR base..PR head)"]
-    rv --> sum["Verdict JSON and cost<br/>in the check summary"]
+    rv --> sum["Verdict JSON<br/>in the check summary"]
     rv --> com["One PR comment,<br/>updated each run"]
     rv -- "fix first, unavailable,<br/>too big, crash" --> red["check fails"]
     red --> fl["Florin does not merge"]

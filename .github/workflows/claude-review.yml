@@ -1,7 +1,7 @@
 name: claude-review
 # ADR 0010 (amends ADR 0005 s3a): Claude reviews every pull request into main with our own reviewer,
 # tools/review.py --ci, on the pinned Claude Code CLI. Same rubrics, system prompt, read-only tools and model rule as
-# the push gate; CI caps: 1.5 MB of diff, 5 USD a run. Fails closed: fix first, unavailable or too big fail the check.
+# the push gate; CI caps: 1.5 MB of diff, 1200 s; no cost cap (ADR 0035). Fails closed: fix first, unavailable or too big fail the check.
 # main has no branch protection (no paid plan): Florin does not merge a red check.
 # Trusted code on untrusted data: main's review.py, prompts and rubrics (checkout "trusted", at the PR base) review the
 # PR head (checkout "pr") as data. Nothing from the PR head runs in the step that holds the secret.
@@ -56,7 +56,7 @@ jobs:
         run: |
           npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
           claude --version
-      - name: review (main's reviewer on the PR head; verdict JSON and cost in the summary and this log)
+      - name: review (main's reviewer on the PR head; verdict JSON in the summary and this log)
         id: review
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
