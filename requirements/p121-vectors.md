@@ -53,7 +53,7 @@ Green: done. Each step's result is in the log below.
 
 ## Rules that hold throughout
 
-- Firm quantities and calibration rows stay on the laptop (rule 1). Only summaries come into git.
+- Calibration rows and firm text stay on the laptop (rule 1). Firm quantities as numbers only, no text (ADR 0034).
 - No scale printed, or two scales on one sheet: a question, not a guess (rule 4).
 - Gaps are for finding causes, never a blanket correction factor.
 

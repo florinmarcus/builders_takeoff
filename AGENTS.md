@@ -27,6 +27,9 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 1. **No firm's files in git.** Drawings, take-offs, prices and firm names never go in this repo. They stay in the
    firm's own storage. Test inputs are public council planning documents, referenced by council and reference only.
    The hook blocks drawing and document files (`.pdf`, `.dwg`, `.dxf`, images outside `architecture/img/`).
+   One exception, ADR 0034 (accepted): eval numbers from the golden sets, cleared by the firm: F-0xx ids, NRM codes,
+   kinds, units, quantities, counts and hashes, for firm lines and ours, in `evals/baselines/` and in plan files
+   and docs that report results. Never their text or the firm's name.
 2. **NRM is RICS copyright.** Never in git. Never quote more than a short phrase to a user. Write our own rules in
    our own words, citing NRM by section number. The word-for-word copy lives in our private store (not in git).
 3. **Drafts only.** A take-off is a draft for an estimator to check. Never send a price, a quote or an email.

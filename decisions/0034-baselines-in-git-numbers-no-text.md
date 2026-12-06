@@ -1,7 +1,8 @@
 # 0034. Baselines in git: ids, codes and numbers, no text
 
-Date: 2026-12-06. Status: proposed (Florin's yes to write it, 6 Dec 2026: "I need a baseline ... so I can do
-McNemar on them", and nothing lost if the laptop is). Numbers in git: Florin, 6 Dec 2026: the golden sets are
+Date: 2026-12-06. Status: accepted (Florin, 6 Dec 2026: "the first numbers can go in ... It's not a problem ...
+They gave us permission to use those golden sets. No legal problem there."; and "I need a baseline ... so I can do
+McNemar on them"). Building the packs is P122, not started (Florin: not now). Numbers in git: Florin, 6 Dec 2026: the golden sets are
 cleared for our use by the firm; they are cleaned sets, not the files the customer sent.
 
 ## Context
@@ -38,7 +39,9 @@ flowchart LR
    baseline needs nothing from the laptop.
 4. Work set and holdout packs sit apart (`set` in each file) and are reported apart. Holdout packs are written only
    at milestones (AGENTS.md, measuring and scoring 2).
-5. Open, not decided here: a backup of the ideal sets' text (descriptions), outside git, so a new run can still be
+5. The same kinds of value (F-0xx ids, NRM codes, units, quantities, counts, verdicts; no text, no firm name) may
+   also appear in plan files and design docs that report eval results.
+6. Open, not decided here: a backup of the ideal sets' text (descriptions), outside git, so a new run can still be
    judged after a lost laptop. Florin decides where.
 
 ## Consequences
