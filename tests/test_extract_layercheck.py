@@ -24,11 +24,12 @@ def plan(tmp_path):
 
 
 def test_verdict_from_the_answer(plan, tmp_path, monkeypatch):
-    ans = '{"verdict": "partial", "red_on": "two rooms", "missing": ["hall"], "reason": "only some rooms"}'
+    ans = json.dumps({"verdict": "partial", "red_on": "two rooms", "reason": "only some rooms",
+                      "missing": [{"cells": ["A1"], "what": "hall"}]})
     monkeypatch.setattr(L.shutil, "which", lambda _: "claude")
     monkeypatch.setattr(L.subprocess, "run", fake_run(json.dumps({"result": ans})))
     r = L.check(plan, 1, ["-"], [], tmp_path / "o")
-    assert r["verdict"] == "partial" and r["missing"] == ["hall"]
+    assert r["verdict"] == "partial" and r["missing"][0]["what"] == "hall"
     assert json.loads((tmp_path / "o" / "layercheck.json").read_text())["verdict"] == "partial"
 
 
@@ -44,3 +45,12 @@ def test_odd_verdict_is_unsure(plan, tmp_path, monkeypatch):
     monkeypatch.setattr(L.shutil, "which", lambda _: "claude")
     monkeypatch.setattr(L.subprocess, "run", fake_run(json.dumps({"result": '{"verdict": "mostly"}'})))
     assert L.check(plan, 1, ["-"], [], tmp_path / "o")["verdict"] == "unsure"
+
+
+def test_missing_space_becomes_a_question_with_its_wall_run(plan, tmp_path, monkeypatch):
+    ans = json.dumps({"verdict": "partial", "missing": [{"cells": ["A1"], "what": "hall walls", "maybe": "core"}]})
+    monkeypatch.setattr(L.shutil, "which", lambda _: "claude")
+    monkeypatch.setattr(L.subprocess, "run", fake_run(json.dumps({"result": ans})))
+    r = L.check(plan, 1, ["-"], ["-"], tmp_path / "o")
+    q = r["missing"][0]
+    assert q["cells"] == ["A1"] and q["maybe"] == "core" and "lined?" in q["question"]

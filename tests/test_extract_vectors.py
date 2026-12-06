@@ -97,3 +97,18 @@ def test_overlay_draws_a_picture(tmp_path):
     make_pdf(pdf, [(841, 594, [], 5)])
     r = V.overlay(pdf, 1, [V.NO_LAYER], [], tmp_path / "o" / "overlay.png")
     assert r["board_lines"] == 5 and (tmp_path / "o" / "overlay.png").stat().st_size > 0
+
+
+def test_cells_and_clipping():
+    g = V.grid_of(0, 0, 120, 60, cells=12)                # 10 mm cells, 12 columns, 6 rows
+    assert (g["cols"], g["rows"]) == (12, 6)
+    assert V.cell_box(g, "b3") == (10, 20, 20, 30)
+    assert V.cell_box(g, "Z1") is None and V.cell_box(g, "nonsense") is None
+    assert V.clip((0, 25, 100, 25), (10, 20, 20, 30)) == (10, 25, 20, 25)
+    assert V.clip((0, 0, 5, 5), (10, 20, 20, 30)) is None
+
+
+def test_run_in_cells_counts_each_face_once():
+    g = V.grid_of(0, 0, 120, 60, cells=12)
+    wall = [(0, 25, 100, 25), (0, 25.25, 100, 25.25)]     # one board's two faces at 1:50
+    assert V.run_in_cells(wall, g, ["B3", "C3", "c3"], 50) == 1.0   # 20 mm of paper at 1:50, C3 named twice

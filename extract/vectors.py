@@ -160,27 +160,91 @@ def gap(vector: float, house: float | None) -> dict:
     return {"gap": round(g, 3), "flag": abs(g) > GAP_FLAG, "why": f"vector {vector:g} against house {house:g}"}
 
 
+GRID_CELLS = 12             # grid cells along the overlay's long edge, so a look can name where a wall is
+
+
+def grid_of(x0: float, y0: float, x1: float, y1: float, cells: int = GRID_CELLS) -> dict:
+    """A square grid over a box (paper mm): columns A, B, .. left to right; rows 1, 2, .. top to bottom."""
+    size = max(x1 - x0, y1 - y0) / cells
+    return {"x0": x0, "y0": y0, "cell_mm": size, "cols": math.ceil((x1 - x0) / size), "rows": math.ceil((y1 - y0) / size)}
+
+
+def cell_box(grid: dict, name: str) -> tuple[float, float, float, float] | None:
+    """'C4' -> its box in paper mm (x0, y0, x1, y1); None for a name not on the grid."""
+    m = re.fullmatch(r"\s*([A-Za-z])\s*(\d{1,2})\s*", str(name))
+    if not m:
+        return None
+    c, r = ord(m.group(1).upper()) - 65, int(m.group(2)) - 1
+    if not (0 <= c < grid["cols"] and 0 <= r < grid["rows"]):
+        return None
+    k = grid["cell_mm"]
+    return (grid["x0"] + c * k, grid["y0"] + r * k, grid["x0"] + (c + 1) * k, grid["y0"] + (r + 1) * k)
+
+
+def clip(s: Seg, box: tuple[float, float, float, float]) -> Seg | None:
+    """The part of a line inside a box (Liang-Barsky), or None."""
+    x0, y0, x1, y1 = s
+    dx, dy = x1 - x0, y1 - y0
+    t0, t1 = 0.0, 1.0
+    for p, q in ((-dx, x0 - box[0]), (dx, box[2] - x0), (-dy, y0 - box[1]), (dy, box[3] - y0)):
+        if p == 0:
+            if q < 0:
+                return None
+            continue
+        t = q / p
+        if p < 0:
+            t0 = max(t0, t)
+        else:
+            t1 = min(t1, t)
+        if t0 > t1:
+            return None
+    return (x0 + t0 * dx, y0 + t0 * dy, x0 + t1 * dx, y0 + t1 * dy)
+
+
+def run_in_cells(segs: list[Seg], grid: dict, cells: list[str], scale: int) -> float:
+    """Real metres of face run (each face once) of these lines inside the named cells."""
+    parts = []
+    for name in dict.fromkeys(c.strip().upper() for c in cells):
+        box = cell_box(grid, name)
+        parts += [c for c in (clip(s, box) for s in segs) if c] if box else []
+    return round(face_run(parts, 2 * PAIR_GAP_MM[1] / scale)[0] * scale / 1000, 2) if parts else 0.0
+
+
 def overlay(pdf: Path, page: int, board: list[str], walls: list[str], png: Path, long_px: int = 2400) -> dict:
-    """Check B's picture: the board layers in red over the wall layers in grey, cropped to them, nothing else."""
+    """Check B's picture: the board layers in red over the wall layers in grey, cropped to them, with a labelled grid
+    (columns A.., rows 1..) so a look can say where a wall is. Nothing else is drawn."""
     import pymupdf
     segs, _ = segments_by_layer(pdf, page)
     b = [s for l in board for s in segs.get(l, [])]
     w = [s for l in walls for s in segs.get(l, [])]
     pts = [(s[0], s[1]) for s in b + w] + [(s[2], s[3]) for s in b + w]
     if not pts:
-        return {"png": None, "board_lines": 0, "wall_lines": 0}
-    x0, y0 = min(p[0] for p in pts) - 5, min(p[1] for p in pts) - 5
-    x1, y1 = max(p[0] for p in pts) + 5, max(p[1] for p in pts) + 5
+        return {"png": None, "board_lines": 0, "wall_lines": 0, "grid": None}
+    g = grid_of(min(p[0] for p in pts) - 5, min(p[1] for p in pts) - 5,
+                max(p[0] for p in pts) + 5, max(p[1] for p in pts) + 5)
+    k, m = g["cell_mm"], g["cell_mm"] * 0.4                      # m: margin for the labels
     doc = pymupdf.open()
-    pg = doc.new_page(width=x1 - x0, height=y1 - y0)
+    pg = doc.new_page(width=g["cols"] * k + 2 * m, height=g["rows"] * k + 2 * m)
+    ox, oy = g["x0"] - m, g["y0"] - m
+    blue, fs = (0.45, 0.65, 0.95), k * 0.25
+    for c in range(g["cols"] + 1):
+        pg.draw_line((m + c * k, m), (m + c * k, m + g["rows"] * k), color=blue, width=0.1)
+    for r in range(g["rows"] + 1):
+        pg.draw_line((m, m + r * k), (m + g["cols"] * k, m + r * k), color=blue, width=0.1)
+    for c in range(g["cols"]):
+        for y in (m * 0.8, m + g["rows"] * k + m * 0.8):
+            pg.insert_text((m + (c + 0.4) * k, y), chr(65 + c), fontsize=fs, color=(0, 0.2, 0.8))
+    for r in range(g["rows"]):
+        for x in (m * 0.1, m + g["cols"] * k + m * 0.15):
+            pg.insert_text((x, m + (r + 0.6) * k), str(r + 1), fontsize=fs, color=(0, 0.2, 0.8))
     for ss, colour, width in ((w, (0.55, 0.55, 0.55), 0.15), (b, (0.9, 0, 0), 0.5)):
         for s in ss:
-            pg.draw_line((s[0] - x0, s[1] - y0), (s[2] - x0, s[3] - y0), color=colour, width=width)
-    z = long_px / max(x1 - x0, y1 - y0)
+            pg.draw_line((s[0] - ox, s[1] - oy), (s[2] - ox, s[3] - oy), color=colour, width=width)
+    z = long_px / max(pg.rect.width, pg.rect.height)
     png.parent.mkdir(parents=True, exist_ok=True)
     pg.get_pixmap(matrix=pymupdf.Matrix(z, z)).save(str(png))
     doc.close()
-    return {"png": png.name, "board_lines": len(b), "wall_lines": len(w)}
+    return {"png": png.name, "board_lines": len(b), "wall_lines": len(w), "grid": g}
 
 
 def segments_by_layer(pdf: Path, page: int = 1) -> tuple[dict[str, list[Seg]], list[str]]:
