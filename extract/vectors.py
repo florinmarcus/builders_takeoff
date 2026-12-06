@@ -148,6 +148,41 @@ def run_of(segs: list[Seg], scale: int, gap_real_mm: tuple[float, float] = PAIR_
             "run_m": round(run * k, 2), "doubt_m": round(doubt * k, 2)}
 
 
+GAP_FLAG = 0.20              # vector and house further apart than this: flag the layer for a look (layercheck)
+
+
+def gap(vector: float, house: float | None) -> dict:
+    """Check A: the two ways of measuring one item. A gap above GAP_FLAG flags it for a look; the flag says only that
+    one of the two is off (a partly drawn layer, or a house that missed walls), never which."""
+    if not house:
+        return {"gap": None, "flag": True, "why": "no house value to compare"}
+    g = (vector - house) / max(abs(vector), abs(house))
+    return {"gap": round(g, 3), "flag": abs(g) > GAP_FLAG, "why": f"vector {vector:g} against house {house:g}"}
+
+
+def overlay(pdf: Path, page: int, board: list[str], walls: list[str], png: Path, long_px: int = 2400) -> dict:
+    """Check B's picture: the board layers in red over the wall layers in grey, cropped to them, nothing else."""
+    import pymupdf
+    segs, _ = segments_by_layer(pdf, page)
+    b = [s for l in board for s in segs.get(l, [])]
+    w = [s for l in walls for s in segs.get(l, [])]
+    pts = [(s[0], s[1]) for s in b + w] + [(s[2], s[3]) for s in b + w]
+    if not pts:
+        return {"png": None, "board_lines": 0, "wall_lines": 0}
+    x0, y0 = min(p[0] for p in pts) - 5, min(p[1] for p in pts) - 5
+    x1, y1 = max(p[0] for p in pts) + 5, max(p[1] for p in pts) + 5
+    doc = pymupdf.open()
+    pg = doc.new_page(width=x1 - x0, height=y1 - y0)
+    for ss, colour, width in ((w, (0.55, 0.55, 0.55), 0.15), (b, (0.9, 0, 0), 0.5)):
+        for s in ss:
+            pg.draw_line((s[0] - x0, s[1] - y0), (s[2] - x0, s[3] - y0), color=colour, width=width)
+    z = long_px / max(x1 - x0, y1 - y0)
+    png.parent.mkdir(parents=True, exist_ok=True)
+    pg.get_pixmap(matrix=pymupdf.Matrix(z, z)).save(str(png))
+    doc.close()
+    return {"png": png.name, "board_lines": len(b), "wall_lines": len(w)}
+
+
 def segments_by_layer(pdf: Path, page: int = 1) -> tuple[dict[str, list[Seg]], list[str]]:
     """Straight lines per CAD layer (paper mm), and the page's text lines."""
     import pymupdf

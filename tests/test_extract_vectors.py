@@ -82,3 +82,18 @@ def test_faces_joined_across_a_wide_step_are_doubt_not_hidden():
 
 def test_board_steps_carry_no_doubt():
     assert V.run_of([(0, 0, 100, 0), (0, 0.25, 100, 0.25), (0, 0.5, 100, 0.5)], 50)["doubt_m"] == 0
+
+
+def test_gap_flags_a_big_difference_either_way():
+    assert V.gap(116, 185)["flag"] and V.gap(185, 116)["flag"]
+    assert not V.gap(517, 534)["flag"]
+    assert V.gap(10, None)["flag"]
+
+
+def test_overlay_draws_a_picture(tmp_path):
+    pytest.importorskip("pymupdf")
+    from tests.test_extract_pages import make_pdf
+    pdf = tmp_path / "plan.pdf"
+    make_pdf(pdf, [(841, 594, [], 5)])
+    r = V.overlay(pdf, 1, [V.NO_LAYER], [], tmp_path / "o" / "overlay.png")
+    assert r["board_lines"] == 5 and (tmp_path / "o" / "overlay.png").stat().st_size > 0

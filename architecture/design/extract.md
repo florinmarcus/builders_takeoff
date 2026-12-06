@@ -32,6 +32,7 @@ flowchart LR
 | 7 draft | `extract/draft.py` | `draft.json`, `RUN/F-xxx/plain/takeoff.csv` | NRM 1 cards per writer; no firm style (ADR 0030) |
 | 8 review | `extract/draft.py --review` | lines marked `review: true` | only adds work nothing covers |
 | probe | `extract/vectors.py` | prints json | P121: a sheet's CAD lines per layer to its printed scale; board pairs count half; no printed scale is a question; not in the route yet |
+| check | `extract/layercheck.py` | `layercheck.json`, `overlay.png` | P121 check B: board layer in red over wall layers in grey, one model look: full, partial or unsure; for a layer that check A (`vectors.gap`, vector and house over 20% apart) flags |
 | all | `extract/route.py` | `route.log` | runs 1 to 8 in order, skips steps already done, fixed page choices |
 
 ## Page choices are rules
