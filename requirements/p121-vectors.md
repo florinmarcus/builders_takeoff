@@ -23,7 +23,7 @@ flowchart TD
 | Fact | F-008 partitions agree three ways: vector 517 m2, house 534, firm 539 | `extract/vectors.py`, step 1 |
 | Fact | F-008 linings: vector 1,528 m2 (1,419 without riser Fireline), house 841, firm 1,345; partitions 517, 534, 539 | step 1 |
 | Fact | Board layers by name on F-008, F-011, F-012 only | layer survey 2026-12-06 |
-| Hope | The F-008 result holds on other jobs (one job, one clean CAD office so far) | step 2 tests it |
+| Fact | Board layers measure well where drawn in full: F-008, F-012 (linings -2% against the firm); F-011's board layer is partial | step 2 |
 | Hope | A wall layer is enough where no board layer exists (F-005's wall layers may be hatch fill only) | step 4 |
 | Hope | A model can say what a layer means | step 5 |
 | Hope | Better quantities show in the score (the firm's numbers may be post-bid) | step 7 |
@@ -53,3 +53,6 @@ flowchart TD
 |---|---|---|
 | 2026-12-06 | 0 | `extract/vectors.py`, F-008 all floors measured (commit 8f06fa1) |
 | 2026-12-06 | 1 | F-008 linings gap named. Vector 1,728 m2 against the firm's 1,345: (a) 200 m2 were walls with two boards a face, drawn as 3 lines and counted 1.5 times; fixed, each face now counts once: 1,528. (b) 109 m2 Fireline round the risers: the firm's list has no riser item, so it is either outside the firm's lining line or missing from it: 1,419 without. (c) heights: per block, not per wall; range 1,348 to 1,490 without Fireline, so the firm's 1,345 sits at the low end. (d) windows and doors break the plan lines, so their full height is left out; the firm's lining line has no window deduction of its own. Partitions after the fix: 517 m2 (firm 539, house 534). Decision: the lining method holds; the Fireline scope is a question for the expert. |
+| 2026-12-06 | 1b | Guard added: a face joined across a wider-than-board step is reported as doubt, not counted quietly. F-008: 0 m doubt. |
+| 2026-12-06 | 2 | F-012 (refurb and extension, layer P_DRYLINING, drawn on every face shown): linings 741 m2 by vector at the house's ceiling heights, house 691, firm 757 (-2%). GF run agrees with the house (180 m against 185); FF the house is 29% longer (146 against 113). F-011 (layer PLASTERBOARD): drawn in some rooms only, so the layer cannot be measured as the whole; its wall layers (WALL-INTERNAL, WALL-INT-BLOCK, WALLS-EXTERNAL) look complete. The sheet legend's swatches sit on the same layers (small, but must be left out). |
+| 2026-12-06 | 3 | Gate: board layers work where drawn in full (F-008, F-012: within the F-008 spread); F-011 fails for a known reason: a layer can be drawn in part. New need before step 4: a completeness check (board faces against wall faces from the wall layers) and leaving out the legend. Florin decides go or park. |
