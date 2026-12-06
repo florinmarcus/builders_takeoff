@@ -1,0 +1,152 @@
+{
+  "tree": "13751377b24ec59915051f58c870f40ce4f883e8",
+  "head": "d7081f329c060b3ea5de999ef6681f45dc48d520",
+  "base": "2a8cb1d525df87576a82c4815c42ba08ea417e78",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-06T20:21:45Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/p119-far-off-areas.md",
+      "problem": "The doc puts the firm's own take-off quantities in git: per-element firm m2 against ours (701/92, 2,357/1,209, 488/160, 1,345, 816, 1,127 and more), tied to job IDs and NRM groups. AGENTS.md rule 1 says take-offs never go in this repo. The only exception, ADR 0034, is still 'proposed', and the AGENTS.md exception was taken out until it is accepted. The 2026-12-06 'review finding' log row says 'Rule 1 and ADR 0034 allow ids, codes, units and quantities only'. That is false today.",
+      "fix": "Take the firm's quantity figures out of the case and log tables. Keep job IDs, NRM groups, case boxes and our own figures, or describe the gap as a direction or a rough ratio. Move the firm numbers to the laptop. Or accept ADR 0034 and restore the AGENTS.md rule 1 exception in this same change. Correct the log row so it does not cite a rule that is not in force. The same numbers are still in commit 4dcf9b5 on GitHub, so say so in the log and ask Florin whether that history needs cleaning."
+    },
+    {
+      "file": "requirements/p121-vectors.md",
+      "problem": "'Rules that hold throughout' says 'Firm quantities and calibration rows stay on the laptop (rule 1). Only summaries come into git.' The same file then lists firm quantities in its facts table and log: partitions 539, linings 1,345 and 757, 578 and 1,643 final sums, with 'vector against firm' percentages. It contradicts itself, and it contradicts rule 1 while ADR 0034 is only proposed.",
+      "fix": "Remove the firm's absolute quantities from the facts table and log (keep our vector and house numbers, and the agreement as a percentage or a verdict). Or accept ADR 0034 with the rule 1 exception first. Then make the 'rules that hold' line match what the file actually holds."
+    },
+    {
+      "file": "requirements/p120-layered-house.md",
+      "problem": "The facts table and log put per-job firm and ideal-set results in git. These include the 'firm lines lost 99, won 74' counts, and F-002/F-011/F-012 named as the jobs that did worse. They are judge results on the firm's take-offs, written into a file that does not state the ADR 0034 limit and has no accepted ADR behind it. The file also says F-003 is 'accepted' at 419k tokens while its own table says the limit is 371k, so the 'done when: every F-003 call under 371k' test is quietly replaced by a different one.",
+      "fix": "Hold the firm-derived judge counts to what ADR 0034 allows once it is accepted. Until then keep only ids and verdicts. State the changed gate plainly in the step 2 and step 5 rows: 'accepted by fit test, not by the 371k rule', and say who decided."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/gitinit.py",
+        "tests/shell.py",
+        "tests/test_claude_review_workflow.py",
+        "tests/test_evals.py",
+        "tests/test_evals_agreement.py",
+        "tests/test_extract_house.py",
+        "tests/test_extract_layercheck.py",
+        "tests/test_extract_layermeaning.py",
+        "tests/test_extract_outline.py",
+        "tests/test_extract_vectors.py",
+        "tests/test_gates.py",
+        "tests/test_release.py",
+        "tests/test_review_runner.py",
+        "tests/test_takeoff_loop.py",
+        "tests/test_totals.py",
+        "tools/gates.py",
+        "tools/gates_boot.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 41.9,
+      "tokens": {
+        "input": 332952,
+        "output": 3950
+      }
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.2,
+      "tokens": {
+        "input": 325543,
+        "output": 1417
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        ".github/workflows/claude-review.yml",
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "architecture/design/extract.md",
+        "architecture/design/loop.md",
+        "decisions/0034-baselines-in-git-numbers-no-text.md",
+        "decisions/0035-review-has-no-cost-cap.md",
+        "decisions/0036-two-runs-a-side-against-measured-noise.md",
+        "evals/agreement.py",
+        "evals/scores.csv",
+        "evals/totals.py",
+        "extract/house.py",
+        "extract/layercheck.py",
+        "extract/layermeaning.py",
+        "extract/outline.py",
+        "extract/prompts/layercheck.v1.md",
+        "extract/prompts/layercheck.v2.md",
+        "extract/prompts/layermeaning.v1.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.7,
+      "tokens": {
+        "input": 329462,
+        "output": 1576
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "extract/vectors.py",
+        "pyproject.toml",
+        "requirements/p119-far-off-areas.md",
+        "requirements/p120-layered-house.md",
+        "requirements/p121-vectors.md",
+        "uv.lock"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/p119-far-off-areas.md",
+          "problem": "The doc puts the firm's own take-off quantities in git: per-element firm m2 against ours (701/92, 2,357/1,209, 488/160, 1,345, 816, 1,127 and more), tied to job IDs and NRM groups. AGENTS.md rule 1 says take-offs never go in this repo. The only exception, ADR 0034, is still 'proposed', and the AGENTS.md exception was taken out until it is accepted. The 2026-12-06 'review finding' log row says 'Rule 1 and ADR 0034 allow ids, codes, units and quantities only'. That is false today.",
+          "fix": "Take the firm's quantity figures out of the case and log tables. Keep job IDs, NRM groups, case boxes and our own figures, or describe the gap as a direction or a rough ratio. Move the firm numbers to the laptop. Or accept ADR 0034 and restore the AGENTS.md rule 1 exception in this same change. Correct the log row so it does not cite a rule that is not in force. The same numbers are still in commit 4dcf9b5 on GitHub, so say so in the log and ask Florin whether that history needs cleaning."
+        },
+        {
+          "file": "requirements/p121-vectors.md",
+          "problem": "'Rules that hold throughout' says 'Firm quantities and calibration rows stay on the laptop (rule 1). Only summaries come into git.' The same file then lists firm quantities in its facts table and log: partitions 539, linings 1,345 and 757, 578 and 1,643 final sums, with 'vector against firm' percentages. It contradicts itself, and it contradicts rule 1 while ADR 0034 is only proposed.",
+          "fix": "Remove the firm's absolute quantities from the facts table and log (keep our vector and house numbers, and the agreement as a percentage or a verdict). Or accept ADR 0034 with the rule 1 exception first. Then make the 'rules that hold' line match what the file actually holds."
+        },
+        {
+          "file": "requirements/p120-layered-house.md",
+          "problem": "The facts table and log put per-job firm and ideal-set results in git. These include the 'firm lines lost 99, won 74' counts, and F-002/F-011/F-012 named as the jobs that did worse. They are judge results on the firm's take-offs, written into a file that does not state the ADR 0034 limit and has no accepted ADR behind it. The file also says F-003 is 'accepted' at 419k tokens while its own table says the limit is 371k, so the 'done when: every F-003 call under 371k' test is quietly replaced by a different one.",
+          "fix": "Hold the firm-derived judge counts to what ADR 0034 allows once it is accepted. Until then keep only ids and verdicts. State the changed gate plainly in the step 2 and step 5 rows: 'accepted by fit test, not by the 371k rule', and say who decided."
+        }
+      ],
+      "seconds": 26.0,
+      "tokens": {
+        "input": 194116,
+        "output": 2908
+      }
+    }
+  ],
+  "seconds": 114.5,
+  "tokens": {
+    "input": 1182073,
+    "output": 9851
+  }
+}
