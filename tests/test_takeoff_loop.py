@@ -62,6 +62,13 @@ def fake(tmp_path, monkeypatch):
     job.mkdir()
     plan = tmp_path / "plan.json"
     monkeypatch.setenv("FAKE_CLAUDE_PLAN", str(plan))
+    real_run = subprocess.run
+
+    def run(args, *a, **k):            # Windows runs no #! script (P117): start the fake through python itself
+        if args and args[0] == str(exe):
+            args = [sys.executable, *args]
+        return real_run(args, *a, **k)
+    monkeypatch.setattr(loop.subprocess, "run", run)
 
     def go(drafter, reviewer, **kw):
         plan.write_text(json.dumps({"drafter": drafter, "reviewer": reviewer}))

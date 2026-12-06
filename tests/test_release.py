@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import gates  # noqa: E402
 import release  # noqa: E402
+from tests.gitinit import git_init  # noqa: E402
 
 PYPROJECT = '[project]\nname = "x"\nversion = "{v}"\n'
 
@@ -27,7 +28,7 @@ def repo(tmp_path, monkeypatch):
     """A git repo for the versions; tags live in a fake GitHub (gh api git/matching-refs). Returns
     (tags, commit): tags is a set of version strings, commit(text) commits pyproject.toml."""
     r = tmp_path / "repo"
-    g(tmp_path, "init", "-q", "-b", "main", str(r))
+    git_init(r)
     g(r, "config", "user.email", "t@example.com")
     g(r, "config", "user.name", "t")
     monkeypatch.chdir(r)

@@ -1,6 +1,7 @@
 """Gates (W1.1, W1.8): fail closed, commit gate bypass shapes, blocked files, gate files, push gate, Stop, CI."""
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -12,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 import gates  # noqa: E402
 import review  # noqa: E402
+from tests.gitinit import git_init  # noqa: E402
 
 
 def hook(cmd=None, **kw):
@@ -131,7 +133,7 @@ def test_interpreter_git_blocked():
 def test_shell_script_file_is_read(tmp_path, monkeypatch):
     s = tmp_path / "s.sh"
     s.write_text("echo hi\ngit push\n")
-    assert "git:push" in kinds(f"bash {s}")[0]
+    assert "git:push" in kinds(f"bash {s.as_posix()}")[0]       # bash eats C:\ backslashes (P117)
 
 
 def test_git_alias_is_resolved(monkeypatch):
@@ -155,6 +157,7 @@ def test_commit_message_file(monkeypatch, tmp_path):
     bad, good = tmp_path / "bad.txt", tmp_path / "good.txt"
     bad.write_text("no id here\n")
     good.write_text("W1.8: fine\n\nbody\n")
+    bad, good, tmp_path = bad.as_posix(), good.as_posix(), tmp_path.as_posix()   # as bash sees them (P117)
     assert hook(f"git commit -F {bad}") == 2
     assert hook(f"git commit --file={good}") == 0
     monkeypatch.setattr(gates, "commit_msg_hook_installed", lambda: False)
@@ -421,7 +424,7 @@ def g(repo, *args):
 def repo(tmp_path, monkeypatch):
     r = tmp_path / "repo"
     r.mkdir()
-    g(r, "init", "-q", "-b", "main")
+    git_init(r)
     g(r, "config", "user.email", "t@example.com")
     g(r, "config", "user.name", "t")
     (r / "a.py").write_text("x = 1\n")
@@ -662,7 +665,9 @@ def test_settings_map_crash_to_exit_2():
     s = json.loads((ROOT / ".claude" / "settings.json").read_text())["hooks"]
     for event in ("PreToolUse", "SessionStart"):
         assert s[event][0]["hooks"][0]["command"].endswith("|| exit 2"), event
-    r = subprocess.run(["bash", "-c", f"{sys.executable} -c 'import nosuchmodule' || exit 2"])
+    # the bash on PATH: a bare "bash" on Windows starts System32's WSL launcher first (P117)
+    bash = shutil.which("bash") or "bash"
+    r = subprocess.run([bash, "-c", f"'{Path(sys.executable).as_posix()}' -c 'import nosuchmodule' || exit 2"])
     assert r.returncode == 2
 
 
@@ -904,7 +909,7 @@ def boot_repo(tmp_path, branch, broken=True):
         (r / "tools" / f).write_text((ROOT / "tools" / f).read_text())
     if broken:
         (r / "tools" / "gates.py").write_text("def broken(:\n")
-    g(r, "init", "-q", "-b", branch)
+    git_init(r, branch)
     return r
 
 
@@ -1015,7 +1020,7 @@ def test_push_alone_reaches_push_gate(repo, monkeypatch, cmd):
     ran = []
     monkeypatch.setattr(gates, "push_gate", lambda call, t0: ran.append(1) or [])
     assert hook(cmd) == 0 and ran == [1]
-    assert hook(f"cd {repo} && {cmd}") == 0 and ran == [1, 1]
+    assert hook(f"cd {repo.as_posix()} && {cmd}") == 0 and ran == [1, 1]   # as bash sees it (P117)
 
 
 def test_309bc5a_shape_real_repo_is_blocked_and_head_unchanged(repo, monkeypatch):
@@ -1046,7 +1051,7 @@ INTEG = review.INTEGRATION_BRANCH
 def remote_repo(tmp_path, monkeypatch):
     """A clone with a bare origin: main, the integration branch, and claude/* branches in every state."""
     origin = tmp_path / "origin.git"
-    g(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    git_init(origin, bare=True)
     r = tmp_path / "work"
     g(tmp_path, "clone", "-q", str(origin), str(r))
     g(r, "config", "user.email", "t@example.com")
