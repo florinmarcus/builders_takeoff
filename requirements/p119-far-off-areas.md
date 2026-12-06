@@ -2,7 +2,7 @@
 
 Started 2026-12-06 (house v4 drafts, run `notes-v4`, against the ideal sets). One job at a time; each case goes in
 one box and is decided on the drawings alone. No fix is coded without Florin's yes; one change at a time, judged
-with `evals.compare` (ADR 0033). Parking lot row: [P119](parking-lot.md).
+with `evals.compare` (ADR 0033, two drafts a side and the measured noise, ADR 0036). Parking lot row: [P119](parking-lot.md).
 
 ```mermaid
 flowchart TD
@@ -33,6 +33,7 @@ Green: done. Each job's cases are in the log below.
 | Fact | The firm writes layers as lines too on F-011, F-012 and F-013 (battens, membranes, extra-over lines), not on F-008: one line per type is one person's habit, so fix A is dropped; the size level (fix C) counts equal layers once on both sides | walk of all 5 jobs |
 | Fact | The biggest real loss is partial measuring: the house measures only rooms or walls with printed dimensions. F-009 internal walls 19 m measured (firm 701 m2 of walls, ours 92); F-011 FF and F-012 FF partitions; F-008 render girth; F-009 and F-012 linings and paint dry rooms only | walk |
 | Fact | F-013's firm take-off measures members by length (rafters 1,811 m, timber 5,180 m, cables 3,214 m); NRM 1 measures those elements by area or number: firm style, not our miss | walk |
+| Fact | Fix E touches 2 or 3 lines across the 8 work jobs (code count): too small to measure through the draft's noise (about 9% of firm lines flip with no change, ADR 0036). On hold | sizing E and D |
 | Hope | Fix D (measure what the house left partial) moves quantities most. Vectors are out: P121 step 7b fed vector lengths to the draft and gained nothing (coverage and quantities unchanged, F-008 2.7 sums worse); P121 keeps vectors as a checker only. So D can use only the ruler (P118, not built) or a question to the estimator | not tried; P121 7b |
 
 ## Cases by box
@@ -42,7 +43,7 @@ Green: done. Each job's cases are in the log below.
 | F-008 | Layers written as separate lines (2.5, 2.7, 3.1, 3.3) | firm style | Fix A dropped: one line per wall type would fit one person's habit. The firm writes layers as lines on F-011 to F-013 (AGENTS.md, measuring and scoring 1). Scoring counts equal layers once (fix C) |
 | F-008, F-011, F-012 | The draft writes the frame, each board and the skim of a layered wall as separate lines, so long walls swell the sums (handed over by P121) | firm style | Not a fix: the firm does the same on F-011 to F-013. Scoring counts equal layers once (fix C) |
 | F-008 | External walls gross (brick 365 against net 226; block inner leaf 131 against net 83) | scoring problem | NRM 1 2.5.1 C1: no deduction for openings, so gross is right; the firm writes net. Fix B dropped |
-| F-008 | Render 199 m2 against the firm's 316 net | input not exact | The house measured part of the girth only ("partial girth"); a vector girth (P121 outline) or P120 |
+| F-008 | Render 199 m2 against the firm's 316 net | input not exact | The house measured part of the girth only ("partial girth"); fix D: the ruler (P118) or a question. The P121 outline girth is a checker only |
 | F-008 | Block inner leaf: firm 24 m2, our net 83 | scope | Which walls are block on the firm's line: expert question |
 | F-008 | Green planted wall 35 m2 net: not in our house | our method | Missed; on the elevations. Check why the house left it out |
 | F-008 | One firm line in 3.1 (1,345 m2, insulation and boards on the timber frame walls) holds the separating wall boards; ours sit in 2.7 | scoring problem | Same work, other NRM group; the judge pairs within a group only |
@@ -51,7 +52,7 @@ Green: done. Each job's cases are in the log below.
 | F-008 | `evals.totals` size level merges different walls within 5% | scoring problem | Fix C, done: layers of one area carry the same number (one measure), so only equal quantities (0.5% rounding) merge |
 | F-009 | Internal walls: firm 701 m2, ours 92 (19 m measured, FF only) | input not exact | Rooms without two printed dimensions; no CAD layers (P121 out of reach): ruler (P118) or a question per room. Fix D |
 | F-009 | Linings 1,209 against 1,991; paint dry rooms measured only | input not exact | Same cause: rooms measured only where dimensioned. Fix D |
-| F-009 | Floor screed: firm 1,127 m2, ours one item ("type not printed") | our method | Fix E: the area is measured (floor areas in the house); keep it and ask the spec as a question |
+| F-009 | Floor screed: firm 1,127 m2, ours one item ("type not printed") | our method | Fix E: keep the measured area and ask the spec as a question. On hold: it touches 2 or 3 lines across the work set, below the draft's noise (ADR 0036) |
 | F-009 | Upper floor: firm precast hollowcore, ours timber joists marked guess | firm work not on the drawings | Build-up not printed; our guess is marked. Mark it |
 | F-009 | Ceilings: firm 724 m2 in 3.3.2 (suspended), ours 962 m2 in 3.3.1 (plasterboard) | scope | Suspended or fixed to joists: not on the drawings; expert question |
 | F-009 | Cornices 628 m: not in ours | our method | Missed; check whether the drawings or specs name cornices |
@@ -68,8 +69,9 @@ Green: done. Each job's cases are in the log below.
 ## Rules that hold throughout
 
 - Decide on the drawings alone who is right. Firm work not on the drawings is marked, not counted as our miss.
-- Never fit the firm's line style (AGENTS.md, measuring and scoring 1): fix A follows NRM 1's element measure, not
-  the firm's habit.
+- Never fit the firm's line style (AGENTS.md, measuring and scoring 1): fixes A and B are dropped for that reason;
+  scoring counts equal layers once (fix C).
+- A fix is run only when a code count shows it touches more lines than the draft's noise (ADR 0036).
 - Firm text stays on the laptop; only boxes and numbers here.
 
 ## Log
