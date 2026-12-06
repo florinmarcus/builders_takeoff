@@ -72,3 +72,13 @@ def test_repeated_line_counts_once():
 
 def test_collinear_walls_apart_count_each():
     assert V.run_of([(0, 0, 100, 0), (200, 0, 300, 0)], 50)["run_m"] == 10.0
+
+
+def test_faces_joined_across_a_wide_step_are_doubt_not_hidden():
+    segs = [(0, 0, 100, 0), (0, 0.9, 100, 0.9)]       # 45 mm apart at 1:50: wider than a board, inside the band
+    r = V.run_of(segs, 50)
+    assert r["run_m"] == 5.0 and r["doubt_m"] == 5.0
+
+
+def test_board_steps_carry_no_doubt():
+    assert V.run_of([(0, 0, 100, 0), (0, 0.25, 100, 0.25), (0, 0.5, 100, 0.5)], 50)["doubt_m"] == 0

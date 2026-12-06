@@ -92,20 +92,25 @@ def paired(segs: list[Seg], gap_mm: tuple[float, float]) -> list[bool]:
     return out
 
 
-def face_run(segs: list[Seg], band: float) -> float:
+def face_run(segs: list[Seg], band: float, board_gap: float | None = None) -> tuple[float, float]:
     """Length of wall face (paper mm): parallel lines within `band` of each other are one face, however many boards
-    it carries (one board: 2 lines; two boards: 3 lines); overlapping or repeated lines count once."""
+    it carries (one board: 2 lines; two boards: 3 lines); overlapping or repeated lines count once.
+
+    Guard: inside a face every step between neighbouring lines should be a board's thickness (up to `board_gap`).
+    A wider step where the lines lie alongside each other may be two faces joined into one: that length comes back
+    as doubt, to be asked about, not counted quietly. Returns (run, doubt)."""
+    board_gap = band / 2 if board_gap is None else board_gap
     groups = defaultdict(list)
     n_keys = round(180 / PARALLEL_DEG)
     for s in segs:
         if length(s) > 0:
             groups[round(_angle(s) / PARALLEL_DEG) % n_keys].append(s)
-    total = 0.0
+    total = doubt = 0.0
     for k, ss in groups.items():
         a = math.radians(k * PARALLEL_DEG)
         ux, uy = math.cos(a), math.sin(a)
         items = sorted(((-s[0] * uy + s[1] * ux + -s[2] * uy + s[3] * ux) / 2,       # offset across the face
-                        sorted((s[0] * ux + s[1] * uy, s[2] * ux + s[3] * uy))) for s in ss)
+                        tuple(sorted((s[0] * ux + s[1] * uy, s[2] * ux + s[3] * uy)))) for s in ss)
         cluster, last = [], None
         for off, iv in items + [(math.inf, None)]:
             if last is not None and off - last > band:
@@ -120,21 +125,27 @@ def face_run(segs: list[Seg], band: float) -> float:
                 total += hi - lo
                 cluster = []
             if iv is not None:
+                if cluster and board_gap < off - last:
+                    p0, p1 = last_iv
+                    doubt += max(0.0, min(p1, iv[1]) - max(p0, iv[0]))
                 cluster.append(iv)
+                last_iv = iv
             last = off
-    return total
+    return total, doubt
 
 
 def run_of(segs: list[Seg], scale: int, gap_real_mm: tuple[float, float] = PAIR_GAP_MM) -> dict:
     """A layer's lines as real metres: total line, paired share, and run: the wall face length, each face once
-    (lines closer than the widest board gap are one face; a partition's two faces, about 110 mm apart, are two)."""
+    (lines closer than twice the widest board gap are one face; a partition's two faces, about 110 mm apart, are
+    two). doubt_m: run that may be two faces joined (see face_run); a question when above zero."""
     gap = (gap_real_mm[0] / scale, gap_real_mm[1] / scale)
     pr = paired(segs, gap)
     tot = sum(length(s) for s in segs)
     pl = sum(length(s) for s, p in zip(segs, pr) if p)
+    run, doubt = face_run(segs, 2 * gap[1], gap[1])
     k = scale / 1000
     return {"lines": len(segs), "line_m": round(tot * k, 2), "paired_m": round(pl * k, 2),
-            "run_m": round(face_run(segs, 2 * gap[1]) * k, 2)}
+            "run_m": round(run * k, 2), "doubt_m": round(doubt * k, 2)}
 
 
 def segments_by_layer(pdf: Path, page: int = 1) -> tuple[dict[str, list[Seg]], list[str]]:
