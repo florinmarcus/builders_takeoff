@@ -191,7 +191,8 @@ flowchart LR
 
 - Keep: pooled p < 0.05 in favour and no job significantly worse; or a named failure fixed and nothing harmed.
 - Baselines (ADR 0034, proposed, not built yet: P122): each baseline's per-line verdicts packed into git as ids,
-  codes, kinds and hashes only (`evals/baselines/<label>/<job>.json`), so McNemar on coverage works from any clone.
+  codes, kinds, units, quantities and hashes, no text (`evals/baselines/<label>/<job>.json`), so coverage and
+  quantities compare from any clone.
 - Noise: between two drafts about 11% of firm lines flip with no real change (2026-12-05, 8 jobs).
 - Quantities are split-aware: the firm splits one item by room or floor; comparing each part with our one line
   made 27% of area and length pairs look over twice too big; against the sum, 5% do. House v4, work set: areas
