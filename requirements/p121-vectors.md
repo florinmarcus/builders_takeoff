@@ -20,8 +20,8 @@ flowchart TD
 | | What we know | Source |
 |---|---|---|
 | Fact | 61% of 1,542 drawing pages (16 jobs) carry CAD lines with layers | survey 2026-12-05 |
-| Fact | F-008 partitions agree three ways: vector 523 m2, house 534, firm 539 | `extract/vectors.py`, 2026-12-06 |
-| Fact | F-008 linings: vector 1,728 m2, house 841, firm 1,345 | same |
+| Fact | F-008 partitions agree three ways: vector 517 m2, house 534, firm 539 | `extract/vectors.py`, step 1 |
+| Fact | F-008 linings: vector 1,528 m2 (1,419 without riser Fireline), house 841, firm 1,345; partitions 517, 534, 539 | step 1 |
 | Fact | Board layers by name on F-008, F-011, F-012 only | layer survey 2026-12-06 |
 | Hope | The F-008 result holds on other jobs (one job, one clean CAD office so far) | step 2 tests it |
 | Hope | A wall layer is enough where no board layer exists (F-005's wall layers may be hatch fill only) | step 4 |
@@ -52,3 +52,4 @@ flowchart TD
 | Date | Step | Result |
 |---|---|---|
 | 2026-12-06 | 0 | `extract/vectors.py`, F-008 all floors measured (commit 8f06fa1) |
+| 2026-12-06 | 1 | F-008 linings gap named. Vector 1,728 m2 against the firm's 1,345: (a) 200 m2 were walls with two boards a face, drawn as 3 lines and counted 1.5 times; fixed, each face now counts once: 1,528. (b) 109 m2 Fireline round the risers: the firm's list has no riser item, so it is either outside the firm's lining line or missing from it: 1,419 without. (c) heights: per block, not per wall; range 1,348 to 1,490 without Fireline, so the firm's 1,345 sits at the low end. (d) windows and doors break the plan lines, so their full height is left out; the firm's lining line has no window deduction of its own. Partitions after the fix: 517 m2 (firm 539, house 534). Decision: the lining method holds; the Fireline scope is a question for the expert. |

@@ -59,3 +59,16 @@ def test_measure_reads_a_pdf(tmp_path):
     assert m["scale"] == 50
     row = m["layers"][V.NO_LAYER]
     assert row["lines"] == 3 and row["run_m"] > 0
+
+
+def test_two_boards_three_lines_are_one_face():
+    segs = [(0, 0, 100, 0), (0, 0.25, 100, 0.25), (0, 0.5, 100, 0.5)]
+    assert V.run_of(segs, 50)["run_m"] == 5.0
+
+
+def test_repeated_line_counts_once():
+    assert V.run_of([(0, 0, 100, 0), (100, 0, 0, 0)], 50)["run_m"] == 5.0
+
+
+def test_collinear_walls_apart_count_each():
+    assert V.run_of([(0, 0, 100, 0), (200, 0, 300, 0)], 50)["run_m"] == 10.0

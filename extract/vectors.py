@@ -1,8 +1,9 @@
 """P121: measure a drawing's own CAD lines, by layer, to scale. No model.
 
 Many architects' PDFs keep the CAD lines and their layers ("P Plasterboard", "Door"). Code can measure a layer:
-its straight lines, summed, times the drawing scale. A board is drawn as two lines one board thickness apart (its two
-faces), so a paired line counts half: run = paired length / 2 + single length.
+its straight lines, summed, times the drawing scale. A board is drawn as two lines one board thickness apart, two
+boards as three; so the run is the wall face length: lines within a board gap of each other are one face, counted
+once. A partition drawn as one line per face (about 110 mm apart across the stud) counts both faces.
 
 The scale is read from the sheet's own text ("1:50"). No scale printed, or two scales on one sheet: no metres, a
 question instead (rule 4).
@@ -91,15 +92,49 @@ def paired(segs: list[Seg], gap_mm: tuple[float, float]) -> list[bool]:
     return out
 
 
+def face_run(segs: list[Seg], band: float) -> float:
+    """Length of wall face (paper mm): parallel lines within `band` of each other are one face, however many boards
+    it carries (one board: 2 lines; two boards: 3 lines); overlapping or repeated lines count once."""
+    groups = defaultdict(list)
+    n_keys = round(180 / PARALLEL_DEG)
+    for s in segs:
+        if length(s) > 0:
+            groups[round(_angle(s) / PARALLEL_DEG) % n_keys].append(s)
+    total = 0.0
+    for k, ss in groups.items():
+        a = math.radians(k * PARALLEL_DEG)
+        ux, uy = math.cos(a), math.sin(a)
+        items = sorted(((-s[0] * uy + s[1] * ux + -s[2] * uy + s[3] * ux) / 2,       # offset across the face
+                        sorted((s[0] * ux + s[1] * uy, s[2] * ux + s[3] * uy))) for s in ss)
+        cluster, last = [], None
+        for off, iv in items + [(math.inf, None)]:
+            if last is not None and off - last > band:
+                ivs = sorted(cluster)
+                lo, hi = ivs[0]
+                for x0, x1 in ivs[1:]:
+                    if x0 > hi:
+                        total += hi - lo
+                        lo, hi = x0, x1
+                    else:
+                        hi = max(hi, x1)
+                total += hi - lo
+                cluster = []
+            if iv is not None:
+                cluster.append(iv)
+            last = off
+    return total
+
+
 def run_of(segs: list[Seg], scale: int, gap_real_mm: tuple[float, float] = PAIR_GAP_MM) -> dict:
-    """A layer's lines as real metres: total line, paired share, and run (paired counts half)."""
+    """A layer's lines as real metres: total line, paired share, and run: the wall face length, each face once
+    (lines closer than the widest board gap are one face; a partition's two faces, about 110 mm apart, are two)."""
     gap = (gap_real_mm[0] / scale, gap_real_mm[1] / scale)
     pr = paired(segs, gap)
     tot = sum(length(s) for s in segs)
     pl = sum(length(s) for s, p in zip(segs, pr) if p)
     k = scale / 1000
     return {"lines": len(segs), "line_m": round(tot * k, 2), "paired_m": round(pl * k, 2),
-            "run_m": round((pl / 2 + (tot - pl)) * k, 2)}
+            "run_m": round(face_run(segs, 2 * gap[1]) * k, 2)}
 
 
 def segments_by_layer(pdf: Path, page: int = 1) -> tuple[dict[str, list[Seg]], list[str]]:
