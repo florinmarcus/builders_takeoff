@@ -1,0 +1,132 @@
+{
+  "tree": "d29cfd7e34aa7dfea69f9f99cc6ec905b1a059f9",
+  "head": "b3c8c7dcab0dc3f9bbe0246afd922b4fd64ba107",
+  "base": "2a8cb1d525df87576a82c4815c42ba08ea417e78",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-06T20:47:17Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "AGENTS.md",
+      "problem": "Rule 5 now says to re-run the work set twice and compare with `python -m evals.compare` as \"two drafts a side\". `evals.compare` cannot do that yet. ADR 0036 (Consequences) and parking lot P128 say it takes one draft a side. The rule applies the \"both drafts agree\" and \"worse only beyond own noise\" logic as if the tool did it. A fresh session would pass two runs per side and get wrong or pooled output, or would have to guess what to do.",
+      "fix": "Add to rule 5 what to do until P128 lands, as ADR 0036 says: run `evals.compare` once per pair of drafts, read both results, and count a line only when both agree. Name P128 as the open build item. Alternatively, say plainly that the two-drafts-a-side logic is applied by hand until P128 is built."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/gitinit.py",
+        "tests/shell.py",
+        "tests/test_claude_review_workflow.py",
+        "tests/test_evals.py",
+        "tests/test_evals_agreement.py",
+        "tests/test_extract_house.py",
+        "tests/test_extract_layercheck.py",
+        "tests/test_extract_layermeaning.py",
+        "tests/test_extract_outline.py",
+        "tests/test_extract_vectors.py",
+        "tests/test_gates.py",
+        "tests/test_release.py",
+        "tests/test_review_runner.py",
+        "tests/test_takeoff_loop.py",
+        "tests/test_totals.py",
+        "tools/gates.py",
+        "tools/gates_boot.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.1,
+      "tokens": {
+        "input": 332520,
+        "output": 3376
+      }
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.7,
+      "tokens": {
+        "input": 234970,
+        "output": 809
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        ".github/workflows/claude-review.yml",
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "architecture/design/extract.md",
+        "architecture/design/loop.md",
+        "decisions/0034-baselines-in-git-numbers-no-text.md",
+        "decisions/0035-review-has-no-cost-cap.md",
+        "decisions/0036-two-runs-a-side-against-measured-noise.md",
+        "evals/agreement.py",
+        "evals/scores.csv",
+        "evals/totals.py",
+        "extract/house.py",
+        "extract/layercheck.py",
+        "extract/layermeaning.py",
+        "extract/outline.py",
+        "extract/prompts/layercheck.v1.md",
+        "extract/prompts/layercheck.v2.md",
+        "extract/prompts/layermeaning.v1.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "AGENTS.md",
+          "problem": "Rule 5 now says to re-run the work set twice and compare with `python -m evals.compare` as \"two drafts a side\". `evals.compare` cannot do that yet. ADR 0036 (Consequences) and parking lot P128 say it takes one draft a side. The rule applies the \"both drafts agree\" and \"worse only beyond own noise\" logic as if the tool did it. A fresh session would pass two runs per side and get wrong or pooled output, or would have to guess what to do.",
+          "fix": "Add to rule 5 what to do until P128 lands, as ADR 0036 says: run `evals.compare` once per pair of drafts, read both results, and count a line only when both agree. Name P128 as the open build item. Alternatively, say plainly that the two-drafts-a-side logic is applied by hand until P128 is built."
+        }
+      ],
+      "seconds": 29.3,
+      "tokens": {
+        "input": 428323,
+        "output": 3307
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "extract/vectors.py",
+        "pyproject.toml",
+        "requirements/p119-far-off-areas.md",
+        "requirements/p120-layered-house.md",
+        "requirements/p121-vectors.md",
+        "uv.lock"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 22.5,
+      "tokens": {
+        "input": 95180,
+        "output": 2406
+      }
+    }
+  ],
+  "seconds": 100.7,
+  "tokens": {
+    "input": 1090993,
+    "output": 9898
+  }
+}
