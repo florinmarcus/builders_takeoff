@@ -15,7 +15,7 @@ flowchart TD
     s3 --> done["Holdout scored at milestone<br/>then P119"]
     f -.-> p121["Missing printed dimensions:<br/>not P120; vectors (P121) or ruler (P118)"]
     classDef done fill:#d4edda,stroke:#2e7d32
-    class f,s1,g1,s4 done
+    class f,s1,g1,s4,s3 done
 ```
 
 Green: done. Each step's result is in the log below.
@@ -29,6 +29,7 @@ Green: done. Each step's result is in the log below.
 | Fact | The house's "partial" notes are mostly about missing printed dimensions, not input size: F-008 facades "not dimensioned" (112k input), F-009 rooms without two printed dimensions (5k input), F-011 rooms left as a balance to the printed area | house v4 notes |
 | Fact | Sheet kinds per call are not enough for F-003: envelope 551k, interiors 505k, services and external 340k; with no detail sheets anywhere still 394k for the envelope. The largest input that worked is F-005's 371k (all sheets with specs and symbols). Dropping details would also take the wall build-ups away from the envelope call | step 1 |
 | Fact | Routed by trade and kind, 4 calls: F-003 289k to 308k a call (was 562k), F-010 144k to 228k (was 303k), F-005 184k to 251k (was 371k); every work job smaller | step 4 |
+| Fact | Work set, 1 call (notes-v4) against 4 calls (p120-route): firm lines lost 99, won 74, pooled p 0.068; F-002, F-011, F-012 significantly worse. Element sums within 25% of the firm: 12% both (`evals.totals`, no model) | step 3 |
 | Against | A call no longer sees sheets it saw before (the shell call no lighting plans, the services call no details); a title that matches the wrong trade sends a sheet to the wrong calls. Step 3 tells if this harms | step 4 |
 
 ## Steps
@@ -37,7 +38,7 @@ Green: done. Each step's result is in the log below.
 |---|---|---|---|---|
 | 1 | Each house call (envelope, interiors, services and external) gets only its sheet kinds; code counts each call's input on all 16 jobs | sizes per call per job | step 2 now, or step 4 first | done: not enough, step 4 first |
 | 2 | Build F-003's house with it (one model run) | quantities, checks and questions like a work job | the holdout can be scored | |
-| 3 | Same selection on the 8 work jobs; `evals.compare` before and after (ADR 0033) | no job significantly worse | keep the selection | next |
+| 3 | Same selection on the 8 work jobs; `evals.compare` before and after (ADR 0033) | no job significantly worse | keep the selection | done: worse (F-002, F-011, F-012); not kept for jobs that fit one call. Proposed: 4 calls only above 371k, for Florin |
 | 4 | Step 1 is not enough, so (Florin chose the lighter way, 2026-12-06): route each sheet by trade (title: services, structure, site, architecture) and kind; the envelope call split in two (shell; structure and ground), words kept: 4 parallel calls. The full layered flow (skeleton, shell, inside per floor, services, outside, chained with summaries) only if this fails | every F-003 call under 371k | step 2 and 3 | done: F-003 calls 289k to 308k |
 
 ## Rules that hold throughout
@@ -53,3 +54,4 @@ Green: done. Each step's result is in the log below.
 | 2026-12-06 | facts | Input sizes counted for all built jobs and the holdout (code, no model). F-003 491k tokens of sheet facts; partial notes traced to missing printed dimensions, not to size. Scope narrowed: step 1 first, the layered flow only if step 1 is not enough. |
 | 2026-12-06 | 1 | Input per call counted (code, no model) for three splits of sheet kinds on 11 jobs. F-003: envelope 551k, interiors 505k, services and external 340k; with no detail sheets anywhere the envelope is still 394k, above the largest that worked (F-005, 371k). The F-003 limit lies between 371k and 561k, not known. Decision by the gate: step 4, the layered flow; design first. The earlier 363k in this file was F-005 without specs and symbols; 371k is with them. |
 | 2026-12-06 | 4 | Florin chose the lighter way. `extract/house.py`: FOCUS split (shell; structure and ground; words kept from the old envelope focus), ROUTE by kind and trade (`trade_of`: services, structure, site words in the title; else architecture); a sheet with no scrapbook entry or an unknown kind goes to every call; symbols to the services call only; each call's sheets and size kept in `_meta.calls`. Sizes: F-003 289k to 308k a call, all under 371k. Steps 2 and 3 next. |
+| 2026-12-06 | 3 | Work set judged (judge v2, ledger label "P120 4 routed house calls 2026-12-06"). `evals.compare` against notes-v4: lost 99, won 74, p 0.068; F-002 (2 sheets, same input to all 4 calls), F-011 and F-012 significantly worse. Verdict by ADR 0033: worse, not kept for jobs that fit one call. `evals.totals`: no change. Proposed to Florin: 4 calls only when one call is over 371k (F-003), work set unchanged. |
