@@ -1,6 +1,7 @@
 """ADR 0028 step 5: one house from every sheet's transcript (house.json), then plain-code checks.
 
-Claude (no tools) gets the json facts of every drawing transcript and returns storeys, build-ups, elements,
+Four calls (FOCUS), each with only the sheets it needs (ROUTE: kind from the scrapbook, trade from the title; P120),
+plus the specs. Claude (no tools) gets the json facts of those drawing transcripts and returns storeys, build-ups, elements,
 quantities as arithmetic over cited readings, its cross-sheet checks and questions. Code then:
 - computes every quantity's expression (arithmetic only) and keeps the value;
 - checks every cited sheet exists and every cited dimension id is on that sheet;
@@ -26,15 +27,16 @@ from extract.validate import facts, split
 PROMPT = Path(__file__).with_name("prompts") / "house.v4.md"
 NOTE_SECTIONS = ("Notes", "Tags and labels")
 NOTES_MAX = 60                     # printed notes and labels kept per sheet
-FOCUS = {
-    "env": "ENVELOPE AND STRUCTURE: storeys; build-ups of every external wall, floor, roof and ceiling; external wall "
-           "girth and area per build-up and storey (gross, and openings to deduct), below-DPC wall area, gable and "
-           "dormer cheeks; foundation trench length and volume (external and loadbearing internal walls, boundary "
-           "walls, lift pit), site strip and reduced level areas and volumes, ground floor area; upper floor areas; "
-           "pitched roof slope area, flat roof area, loft insulation area, eaves, verge, ridge, hip, valley, "
-           "abutment and flashing lengths, fascia and soffit length, gutter and downpipe lengths and counts; "
-           "openings: windows, external doors, rooflights, lanterns, dormers, lintels by span band; scaffold "
-           "perimeter and height; existing building to demolish (footprint, storeys) and existing hard surfaces.",
+FOCUS = {           # P120: the old envelope call split in two, words kept; the shell's part first (its storeys stand)
+    "shell": "ENVELOPE: storeys; build-ups of every external wall, roof and ceiling; external wall girth and area per "
+             "build-up and storey (gross, and openings to deduct), below-DPC wall area, gable and dormer cheeks; "
+             "pitched roof slope area, flat roof area, loft insulation area, eaves, verge, ridge, hip, valley, "
+             "abutment and flashing lengths, fascia and soffit length, gutter and downpipe lengths and counts; "
+             "openings: windows, external doors, rooflights, lanterns, dormers, lintels by span band; scaffold "
+             "perimeter and height; existing building to demolish (footprint, storeys) and existing hard surfaces.",
+    "frame": "STRUCTURE AND GROUND: storeys; build-ups of every floor; foundation trench length and volume (external "
+             "and loadbearing internal walls, boundary walls, lift pit), site strip and reduced level areas and "
+             "volumes, ground floor area; upper floor areas.",
     "int": "INTERIORS: rooms with areas and perimeters per storey; internal walls by type (masonry 100 / 140, "
            "stud partitions, fire-rated) as length and area per storey; wall linings on external walls and both "
            "faces of internal walls, wet areas apart; ceilings per storey, sloping ceilings apart; floor finishes "
@@ -52,6 +54,45 @@ FOCUS = {
            "and height, boundary walls (length, height, area, piers), gates (vehicle, pedestrian, automation), "
            "trees to remove or protect, pergola, external lighting, service trenches.",
 }
+# P120: each call gets only the sheets it needs; trade from the sheet's title (code, no model), kind from the
+# scrapbook. A sheet with no scrapbook entry or an unknown kind goes to every call.
+SERVICES = (r"light|power|electr|data|heating|plumb|drain|mechan|m ?& ?e\b|ventil|sprinkler|fire alarm|circuit|"
+            r"ufh|underfloor|services|socket")
+STRUCTURE = r"struct|foundation|steel|plank|substructure|beam|column|pile|connection|frame|lintel|padstone|joist"
+SITE = r"site|landscap|external works|tree|topograph|boundary|location|block plan|paving|planting|survey"
+ROUTE = {
+    "shell": lambda kind, trade: trade == "arch",
+    "frame": lambda kind, trade: trade in ("structure", "site") or (trade == "arch" and kind in ("plan", "section")),
+    "int": lambda kind, trade: trade == "arch" and kind in ("plan", "section", "schedule", "detail", "notes",
+                                                             "elevation"),
+    "ext": lambda kind, trade: trade in ("services", "site") or (trade == "arch" and kind in ("plan", "schedule",
+                                                                                              "notes")),
+}
+KNOWN_KINDS = {"plan", "section", "elevation", "schedule", "detail", "site", "survey", "notes"}
+
+
+def trade_of(entry: dict) -> str:
+    t = " ".join(str(entry.get(k) or "") for k in ("title", "shows", "drawing_number")).lower()
+    if re.search(SERVICES, t):
+        return "services"
+    if re.search(STRUCTURE, t):
+        return "structure"
+    if entry.get("kind") in ("site", "survey") or re.search(SITE, t):
+        return "site"
+    return "arch"
+
+
+def routed(refs, entries: dict[str, dict]) -> dict[str, set[str]]:
+    """Which sheets each call gets."""
+    out = {name: set() for name in FOCUS}
+    for ref in refs:
+        e = entries.get(ref)
+        for name in FOCUS:
+            if e is None or e.get("kind") not in KNOWN_KINDS or ROUTE[name](e.get("kind"), trade_of(e)):
+                out[name].add(ref)
+    return out
+
+
 _OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 
 
@@ -211,22 +252,34 @@ def merge(parts: dict[str, dict]) -> dict:
     return house
 
 
-def build(out: Path, call, jobs: int = 3) -> dict:
+def scrap_entries(out: Path) -> dict[str, dict]:
+    p = out / "scrapbook.json"
+    if not p.exists():
+        return {}
+    return {e.get("ref"): e for e in json.loads(p.read_text(encoding="utf-8")).get("entries") or []}
+
+
+def build(out: Path, call, jobs: int = 4) -> dict:
     from concurrent.futures import ThreadPoolExecutor
     fs, superseded = latest(sheets(out, all_revisions=True))
-    body = "\n\n".join(f"SHEET {s}:\n{json.dumps(f, separators=(',', ':'))}" for s, f in fs.items())
+    route = routed(fs, scrap_entries(out))
     sp = spec_items(out)
-    body += "\n\nSPECS:\n" + json.dumps(list(sp.values()), separators=(",", ":"))
+    specs = "\n\nSPECS:\n" + json.dumps(list(sp.values()), separators=(",", ":"))
     sym = symbol_counts(out)
-    if sym:
-        body += ("\n\nSYMBOLS (counted room by room from each services sheet's legend; cite as SYM-P335):\n" +
-                 json.dumps(sym, separators=(",", ":")))
+    symbols = ("\n\nSYMBOLS (counted room by room from each services sheet's legend; cite as SYM-P335):\n" +
+               json.dumps(sym, separators=(",", ":"))) if sym else ""
     sp = sp | sym
     head = PROMPT.read_text(encoding="utf-8")
 
+    def body_for(name: str) -> str:
+        b = "\n\n".join(f"SHEET {s}:\n{json.dumps(f, separators=(',', ':'))}" for s, f in fs.items()
+                         if s in route[name])
+        return b + specs + (symbols if name == "ext" else "")
+    bodies = {name: body_for(name) for name in FOCUS}
+
     def one(item):
         name, focus = item
-        text, cost, secs = call(head.replace("{FOCUS}", focus) + "\n\nSHEETS:\n\n" + body)
+        text, cost, secs = call(head.replace("{FOCUS}", focus) + "\n\nSHEETS:\n\n" + bodies[name])
         return name, first_json(text) or {}, cost, secs
     parts, cost, secs = {}, 0.0, 0.0
     with ThreadPoolExecutor(max_workers=jobs) as ex:
@@ -237,7 +290,8 @@ def build(out: Path, call, jobs: int = 3) -> dict:
     res = check(house, fs, sp)
     house["_meta"] = {"schema": "house.v1", "prompt_sha256": hashlib.sha256(PROMPT.read_bytes()).hexdigest(),
                       "cost_usd": round(cost, 4), "seconds": round(secs), "sheets": sorted(fs),
-                      "superseded": superseded, **res}
+                      "superseded": superseded,
+                      "calls": {n: {"sheets": len(route[n]), "chars": len(bodies[n])} for n in FOCUS}, **res}
     return house
 
 

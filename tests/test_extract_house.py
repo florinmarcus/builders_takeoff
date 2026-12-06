@@ -86,7 +86,8 @@ def test_build_sends_sheets_specs_and_symbols_and_keeps_parts(tmp_path):
         return json.dumps({"quantities": [{"id": f"q{len(seen)}", "expr": "5000/1000*1500/1000",
                                            "refs": ["P1:d1", "S001"]}]}), 0.1, 1.0
     h = H.build(out, call, jobs=1)
-    assert len(seen) == 3 and "SPECS:" in seen[0] and "SYM-P1" in seen[0]
+    assert len(seen) == 4 and all("SPECS:" in p and "SHEET P1:" in p for p in seen)   # no scrapbook: every sheet
+    assert sum("SYM-P1" in p for p in seen) == 1                                    # symbols: services call only
     assert h["_meta"]["ungrounded"] == [] and (out / "house.parts.json").exists()
     assert {q["value"] for q in h["quantities"]} == {7.5}
 
@@ -154,3 +155,18 @@ def test_assumed_values_ending_in_zero_are_grounded():
     assert check(house, facts)["ungrounded"] == []
     house["assumptions"] = []
     assert sorted(check(house, facts)["ungrounded"]) == ["door:2100", "door:2400", "wall:2500"]
+
+
+def test_each_call_gets_only_its_sheets():
+    entries = {"A1": {"kind": "plan", "title": "Ground Floor Plan"},
+               "S1": {"kind": "plan", "title": "Foundation Layout"},
+               "E1": {"kind": "plan", "title": "Ground Floor Lighting Layout"},
+               "D1": {"kind": "detail", "title": "External Wall Details 1"},
+               "L1": {"kind": "site", "title": "Landscape Plan"},
+               "X1": {"kind": "unknown", "title": ""}}
+    r = H.routed(list(entries) + ["N1"], entries)                   # N1: no scrapbook entry
+    assert r["shell"] == {"A1", "D1", "X1", "N1"}
+    assert r["frame"] == {"A1", "S1", "L1", "X1", "N1"}
+    assert r["int"] == {"A1", "D1", "X1", "N1"}
+    assert r["ext"] == {"A1", "E1", "L1", "X1", "N1"}
+    assert H.trade_of({"title": "Steel Frames 2"}) == "structure" and H.trade_of({"title": "M&E Layout"}) == "services"

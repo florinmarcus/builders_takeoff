@@ -8,13 +8,14 @@ flowchart TD
     f["Facts first (done):<br/>input size per job,<br/>why the house says 'partial'"] --> s1["1 Each house call gets only<br/>the sheet kinds it needs<br/>(code, no model)"]
     s1 --> g1{"F-003 every call<br/>under 371k tokens?"}
     g1 -- yes --> s2["2 Build F-003's house<br/>(model, after Dec 9)"]
-    g1 -- no --> s4["4 Layered flow:<br/>skeleton, shell, inside per floor,<br/>services, outside"]
+    g1 -- no --> s4["4 Route by trade and kind:<br/>4 calls (shell, structure and ground,<br/>inside, services and outside)"]
     s4 --> s2
+    s4 -.-> lay["Full layered flow (skeleton,<br/>shell, inside per floor ...):<br/>only if 4 calls fail"]
     s2 --> s3["3 Same selection on the work set;<br/>keep only if compare says<br/>no job worse (ADR 0033)"]
     s3 --> done["Holdout scored at milestone<br/>then P119"]
     f -.-> p121["Missing printed dimensions:<br/>not P120; vectors (P121) or ruler (P118)"]
     classDef done fill:#d4edda,stroke:#2e7d32
-    class f,s1,g1 done
+    class f,s1,g1,s4 done
 ```
 
 Green: done. Each step's result is in the log below.
@@ -27,16 +28,17 @@ Green: done. Each step's result is in the log below.
 | Fact | On F-003 the bulk is plans 194k and details 157k; schedules 53k, elevations 34k, sections 28k | same |
 | Fact | The house's "partial" notes are mostly about missing printed dimensions, not input size: F-008 facades "not dimensioned" (112k input), F-009 rooms without two printed dimensions (5k input), F-011 rooms left as a balance to the printed area | house v4 notes |
 | Fact | Sheet kinds per call are not enough for F-003: envelope 551k, interiors 505k, services and external 340k; with no detail sheets anywhere still 394k for the envelope. The largest input that worked is F-005's 371k (all sheets with specs and symbols). Dropping details would also take the wall build-ups away from the envelope call | step 1 |
-| Against | The layered flow (step 4) is a larger change: more calls, a summary passed between steps, and every work job must not get worse | step 4 |
+| Fact | Routed by trade and kind, 4 calls: F-003 289k to 308k a call (was 562k), F-010 144k to 228k (was 303k), F-005 184k to 251k (was 371k); every work job smaller | step 4 |
+| Against | A call no longer sees sheets it saw before (the shell call no lighting plans, the services call no details); a title that matches the wrong trade sends a sheet to the wrong calls. Step 3 tells if this harms | step 4 |
 
 ## Steps
 
 | # | Step | Done when | Decides | State |
 |---|---|---|---|---|
 | 1 | Each house call (envelope, interiors, services and external) gets only its sheet kinds; code counts each call's input on all 16 jobs | sizes per call per job | step 2 now, or step 4 first | done: not enough, step 4 first |
-| 2 | Build F-003's house with it (one model run, after the CLI's credit returns Dec 9) | quantities, checks and questions like a work job | the holdout can be scored | |
-| 3 | Same selection on the 8 work jobs; `evals.compare` before and after (ADR 0033) | no job significantly worse | keep the selection | |
-| 4 | Step 1 is not enough, so: layered flow, outside in. Skeleton (storeys, heights, outlines: plans, sections), shell (outer walls, roof, openings: elevations, plans, window schedule), inside per floor (that floor's plan, door schedule), services per room, ground and outside; each step gets its sheets and a short summary of the earlier ones; code chains them | F-003 house built | | next: design first |
+| 2 | Build F-003's house with it (one model run) | quantities, checks and questions like a work job | the holdout can be scored | |
+| 3 | Same selection on the 8 work jobs; `evals.compare` before and after (ADR 0033) | no job significantly worse | keep the selection | next |
+| 4 | Step 1 is not enough, so (Florin chose the lighter way, 2026-12-06): route each sheet by trade (title: services, structure, site, architecture) and kind; the envelope call split in two (shell; structure and ground), words kept: 4 parallel calls. The full layered flow (skeleton, shell, inside per floor, services, outside, chained with summaries) only if this fails | every F-003 call under 371k | step 2 and 3 | done: F-003 calls 289k to 308k |
 
 ## Rules that hold throughout
 
@@ -50,3 +52,4 @@ Green: done. Each step's result is in the log below.
 |---|---|---|
 | 2026-12-06 | facts | Input sizes counted for all built jobs and the holdout (code, no model). F-003 491k tokens of sheet facts; partial notes traced to missing printed dimensions, not to size. Scope narrowed: step 1 first, the layered flow only if step 1 is not enough. |
 | 2026-12-06 | 1 | Input per call counted (code, no model) for three splits of sheet kinds on 11 jobs. F-003: envelope 551k, interiors 505k, services and external 340k; with no detail sheets anywhere the envelope is still 394k, above the largest that worked (F-005, 371k). The F-003 limit lies between 371k and 561k, not known. Decision by the gate: step 4, the layered flow; design first. The earlier 363k in this file was F-005 without specs and symbols; 371k is with them. |
+| 2026-12-06 | 4 | Florin chose the lighter way. `extract/house.py`: FOCUS split (shell; structure and ground; words kept from the old envelope focus), ROUTE by kind and trade (`trade_of`: services, structure, site words in the title; else architecture); a sheet with no scrapbook entry or an unknown kind goes to every call; symbols to the services call only; each call's sheets and size kept in `_meta.calls`. Sizes: F-003 289k to 308k a call, all under 371k. Steps 2 and 3 next. |
