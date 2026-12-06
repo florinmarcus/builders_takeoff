@@ -680,39 +680,99 @@ def test_settings_gate_powershell_too():
 @pytest.mark.parametrize("cmd,blocked", [
     ("git push origin claude/x", True), ("git status; git commit -m x", True), ("& git.exe merge main", True),
     ("gh pr merge 3", True), ("Set-Content reviews/x.json '{}'", True), ("Remove-Item .git\\bt-cap", True),
-    ("Set-Content tools\\gates.py ''", True), ("git log --oneline -3", False), ("git status", False),
-    ("Get-ChildItem tests", False), ("uv run pytest -q", False)])
+    ("Set-Content tools\\gates.py ''", True), ("uv run pytest -q", True),
+    # P117 review: substring matching let these through
+    ("Set-Location tools", True), ("cd tools", True), ("Push-Location tools", True),
+    ("Set-Content gates.py ''", True), ("Set-Content (Join-Path tools gates.py) ''", True),
+    ("Copy-Item x tools/g*.py", True), ("git send-pack origin HEAD", True), ("git p", True), ("git pull", True),
+    ("git branch -f main HEAD", True), ("git branch -D x", True), ("git -c core.hooksPath=x log", True),
+    ("git diff --output=tools/gates.py", True), ("Get-ChildItem | ForEach-Object { $_.Delete() }", True),
+    ("Get-Content x > tools/gates.py", True), ("Write-Output ([IO.File]::WriteAllText('a','b'))", True),
+    (". ./x.ps1", True), ("Set-Con`tent x y", True), ("$x = 1", True),
+    # reads stay open
+    ("git log --oneline -3", False), ("git status", False), ("git --no-pager diff --stat", False),
+    ("Get-ChildItem tests", False), ("Get-Content tools/gates.py | Select-String push", False),
+    ("Test-Path reviews", False), ("git.exe show HEAD:tools/gates.py", False)])
 def test_powershell_gate(monkeypatch, cmd, blocked):
+    """The gate reads bash only, so PowerShell gets an allowlist of reads; anything else fails closed (P117)."""
     monkeypatch.setattr(gates, "current_branch", lambda: "claude/x")
     assert gates.hook(json.dumps({"tool_name": "PowerShell", "tool_input": {"command": cmd}})) == (2 if blocked else 0)
 
 
-def test_powershell_gate_files_on_gates_branch(monkeypatch):
+def test_powershell_allowlist_on_gates_branch_too(monkeypatch):
     monkeypatch.setattr(gates, "current_branch", lambda: "claude/gates-w1.8")
-    assert gates.hook(json.dumps({"tool_name": "PowerShell", "tool_input": {"command": "cat tools/gates.py"}})) == 0
+    ps = lambda c: gates.hook(json.dumps({"tool_name": "PowerShell", "tool_input": {"command": c}}))  # noqa: E731
+    assert ps("cat tools/gates.py") == 0 and ps("Set-Content tools/gates.py ''") == 2
+
+
+@pytest.mark.parametrize("args", [["send-pack", "origin", "HEAD"], ["http-push", "url", "HEAD"]])
+def test_bash_push_without_git_push_refused(args):
+    assert hook("git " + " ".join(args)) == 2                     # P117 review: send-pack pushes too
+
+
+@pytest.mark.parametrize("path", [".CLAUDE/SETTINGS.LOCAL.JSON", ".Claude/Settings.json", "TOOLS/Review/new.md",
+                                  "Tools/Gates.py", "REVIEWS/abc.json", ".GIT/BT-new-state"])
+def test_gate_paths_any_case(monkeypatch, path):
+    """P117 review: Windows opens .CLAUDE/SETTINGS.LOCAL.JSON as .claude/settings.local.json, and resolve() does not
+    fix the case of a file that does not exist yet. Every case is protected, here and in the boot."""
+    monkeypatch.setattr(gates, "current_branch", lambda: "claude/x")
+    assert gates.hook(json.dumps({"tool_name": "Write", "tool_input": {"file_path": path, "content": ""}})) == 2
+    assert hook(f"echo x > {path}") == 2
+    import gates_boot
+    if not path.upper().startswith(("REVIEWS", ".GIT")):
+        assert gates_boot._gate_file(path) and gates_boot._gate_file(str(ROOT / path))
+
+
+@pytest.mark.skipif(os.name != "nt", reason="drive letters and case-blind paths are Windows")
+def test_gate_paths_upper_case_root(monkeypatch):
+    monkeypatch.setattr(gates, "current_branch", lambda: "claude/x")
+    p = str(ROOT).upper() + "\\.CLAUDE\\SETTINGS.LOCAL.JSON"
+    assert gates.hook(json.dumps({"tool_name": "Write", "tool_input": {"file_path": p, "content": ""}})) == 2
 
 
 def test_run_bounded_kills_the_whole_tree(tmp_path):
     """P117: on Windows the gate killed uv but not its pytest child, which held the pipes, so the hook ran past
     Claude Code's timeout and the push went through. The timeout must hold with a grandchild on the pipes."""
-    child = "import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); time.sleep(60)"
+    child = ("import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']); "
+             "time.sleep(60)")
     t0 = time.monotonic()
     with pytest.raises(subprocess.TimeoutExpired):
         gates.run_bounded([sys.executable, "-c", child], tmp_path, 2)
-    assert time.monotonic() - t0 < 30
+    assert time.monotonic() - t0 < 30 and not gates.LIVE_PIDS
 
 
-def test_hook_watchdog_blocks_before_the_hook_timeout(tmp_path):
-    """A hook Claude Code kills for time lets the command through (P117), so the boot ends a slow hook with exit 2."""
-    code = ("import sys, time; sys.path.insert(0, sys.argv[1]); import gates_boot; gates_boot.watchdog(1); "
-            "time.sleep(30)")
+WATCHED = """import sys, threading, time
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+import gates_boot, gates
+beat, wt = Path(sys.argv[2]), Path(sys.argv[3])
+gates.LIVE_WORKTREES.add(wt)
+grand = ("import sys, time\\nfrom pathlib import Path\\nb = Path(sys.argv[1])\\nn = 0\\n"
+         "while True:\\n    n += 1\\n    b.write_text(str(n))\\n    time.sleep(0.1)\\n")
+threading.Thread(target=gates.run_bounded, args=([sys.executable, "-c", grand, str(beat)], wt, 60), daemon=True).start()
+gates_boot.watchdog(3)
+time.sleep(60)
+"""
+
+
+def test_hook_watchdog_kills_children_and_blocks(tmp_path):
+    """A hook Claude Code kills for time lets the command through (P117), so the boot ends a slow hook with exit 2,
+    and first kills the gate's pytest or review tree and drops its push worktree (P117 review)."""
+    beat, wt = tmp_path / "beat", tmp_path / "bt-push-x"
+    wt.mkdir()
     t0 = time.monotonic()
-    r = subprocess.run([sys.executable, "-c", code, str(ROOT / "tools")], capture_output=True, text=True, timeout=60)
-    assert r.returncode == 2 and "did not finish" in r.stderr and time.monotonic() - t0 < 20
+    r = subprocess.run([sys.executable, "-c", WATCHED, str(ROOT / "tools"), str(beat), str(wt)],
+                       capture_output=True, text=True, timeout=60)
+    assert r.returncode == 2 and "did not finish" in r.stderr and time.monotonic() - t0 < 20, r.stderr
+    assert beat.exists() and not wt.exists()
+    n = beat.read_text()
+    time.sleep(1.5)
+    assert beat.read_text() == n                                          # the grandchild is dead
     s = json.loads((ROOT / ".claude" / "settings.json").read_text())["hooks"]
     import gates_boot
-    assert gates_boot.HOOK_DEADLINE < s["PreToolUse"][0]["hooks"][0]["timeout"]
-    assert gates.PUSH_DEADLINE < gates_boot.HOOK_DEADLINE                   # the gate decides first, normally
+    limit = s["PreToolUse"][0]["hooks"][0]["timeout"]
+    assert gates_boot.HOOK_DEADLINE + gates_boot.CLEANUP_SECONDS < limit
+    assert gates.PUSH_DEADLINE + 2 * gates.KILL_SECONDS <= gates_boot.HOOK_DEADLINE   # the gate decides first
 
 
 def test_parser_crash_leaves_edit_open_on_gates_branch(monkeypatch):

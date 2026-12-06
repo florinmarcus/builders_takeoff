@@ -241,5 +241,7 @@ def test_push_gate_runs_tests_with_uv(monkeypatch, tmp_path):
     monkeypatch.setattr(gates, "run_bounded", fake_run)
     assert gates.run_pytest(tmp_path, 10) is None
     assert seen["cmd"][:3] == ["uv", "run", "--locked"] and "pytest" in seen["cmd"]
+    c = " ".join(gates.PYTEST_CMD)
+    assert " -x" in c and " -n auto" in c       # stop at the first failure; parallel, or the gate runs out of time (P117)
     monkeypatch.setattr(gates.shutil, "which", lambda name: None)
     assert "uv is not installed" in gates.run_pytest(tmp_path, 10)

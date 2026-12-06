@@ -48,14 +48,15 @@ the full list), `tools/review.py`, rubrics in `tools/review/`. Every gate fails 
 timeout exits 2 with a reason. In `.claude/settings.json` the hook and SessionStart commands (through `tools/gates_boot.py`) end in `|| exit 2`,
 so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the turn, not loop.
 A hook that Claude Code kills for time (600 s) does not block: the command runs. So `gates_boot.py` ends the hook
-itself at 585 s with exit 2, and the gate kills the whole process tree of a pytest or review run that overstays
-(on Windows, killing `uv` alone left pytest holding the pipes; a push went out that way, P117).
+itself at 585 s with exit 2, after killing the gate's live pytest or review tree and dropping its push worktree
+(10 s at most); the gate kills the whole process tree of a run that overstays (on Windows, killing `uv` alone left
+pytest holding the pipes; a push went out that way, P117). Gate paths are compared in any letter case.
 
 | Hook (`.claude/settings.json`) | What it does |
 |---|---|
 | SessionStart | Prints the brief for the branch's item ID, the branch and a rules digest. Saves the start HEAD in `.git/bt-session-<id>`. Installs the git commit hooks. |
 | PreToolUse: Bash | Finds `git` anywhere a command can start (`bash -c`, `$( )`, quotes, `/usr/bin/git`, `--no-pager`, aliases). Commit gate, push gate (never while on `main`), no `git notes` writes, no plumbing that writes commits, no `gh api` writes to contents, refs or merges, except the one gated merge of a green PR into `main`. |
-| PreToolUse: PowerShell | The gate reads bash only, so PowerShell may only read: no git writes, no `gh`, no `reviews/` or `.git/bt-*` paths, no gate files off `claude/gates-*`. Use the Bash tool. |
+| PreToolUse: PowerShell | The gate reads bash only, so PowerShell gets an allowlist of reads (`Get-ChildItem`, `Get-Content`, `Select-String`, `git log/status/diff/show`...) and nothing else, on every branch: no `Set-Location` (PowerShell keeps its folder between calls), no `>`, no `&` or `.`. Use the Bash tool. |
 | PreToolUse: Edit, Write | Gate files (`.claude/settings*.json`, `tools/gates.py`, `tools/gates_boot.py`, `tools/review.py`, `tools/review/`) change only on `claude/gates-*`. `reviews/` is written only by the push gate. |
 | Stop | Your own commits unpushed or unreviewed: the turn goes on, at most twice. `BLOCKED: <reason>` ends it, and so do a second try in a row (`stop_hook_active`) and any crash ("left unreviewed"), so it never loops. Logged in `.git/bt-loop.log`. |
 

@@ -12,6 +12,7 @@ edits it), the session must still be able to fix it:
 from __future__ import annotations
 
 import json
+import os
 import shlex
 import subprocess
 import sys
@@ -32,10 +33,12 @@ def _branch() -> str:
 def _gate_file(p: str) -> bool:
     try:
         q = Path(p)
-        rel = (q if q.is_absolute() else ROOT / q).resolve().relative_to(ROOT.resolve()).as_posix()   # / on Windows (P117)
+        rel = (q if q.is_absolute() else ROOT / q).resolve()
+        rel = os.path.relpath(os.path.normcase(str(rel)), os.path.normcase(str(ROOT.resolve())))
     except (ValueError, OSError):
         return False
-    return rel.startswith(GATE_PATHS)
+    rel = rel.replace(os.sep, "/").casefold()      # / and any case on Windows: NTFS opens either (P117)
+    return not rel.startswith("../") and rel.startswith(GATE_PATHS)
 
 
 def repair_allowed(stdin: str) -> bool:
@@ -66,18 +69,30 @@ def repair_allowed(stdin: str) -> bool:
 
 
 HOOK_DEADLINE = 585      # s; .claude/settings.json gives the hook 600
+CLEANUP_SECONDS = 10     # the watchdog's cleanup, at most: 585 + 10 < 600
 
 
 def watchdog(seconds: float) -> None:
     """Exit 2 before Claude Code's hook timeout. A hook that Claude Code kills for time is not a block: the
     command runs (P117: a push went out that way with no tests and no review). So the hook ends itself first,
-    always with a block, whatever it is waiting on."""
+    always with a block, whatever it is waiting on, after killing the gate's live children (gates.cleanup)."""
     import os
     import threading
+
+    def clean() -> None:
+        try:
+            gates = sys.modules.get("gates")
+            if gates is not None:
+                gates.cleanup()                     # kill the pytest or review tree, drop the push worktree
+        except Exception:
+            pass
 
     def fire() -> None:
         print(f"Blocked: the gate did not finish within {int(seconds)} s, so it blocks (a hook killed for time "
               f"would let the command through). Find what is slow, then try again.", file=sys.stderr, flush=True)
+        c = threading.Thread(target=clean, daemon=True)
+        c.start()
+        c.join(CLEANUP_SECONDS)                     # never past Claude Code's limit, even if cleanup hangs
         os._exit(2)
 
     t = threading.Timer(seconds, fire)
