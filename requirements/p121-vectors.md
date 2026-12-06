@@ -1,0 +1,54 @@
+# P121: measure from the drawings' own CAD lines
+
+Plan agreed with Florin, 2026-12-06. One step at a time; each ends in a fact and a decision. After P121: P120, then
+P119 ([parking lot](parking-lot.md)).
+
+```mermaid
+flowchart TD
+    s1["1 Why F-008 linings<br/>run 28% over the firm"] --> s2["2 Probe F-011, F-012<br/>board layers by name"]
+    s2 --> g{"3 Gate: do they<br/>agree like F-008?"}
+    g -- no --> park["Park P121<br/>go to P120"]
+    g -- yes --> s4["4 Recount reach:<br/>wall layers, lines vs hatch"]
+    s4 --> s5["5 Layer meaning:<br/>one model read per job"]
+    s5 --> s6["6 Every layered job<br/>both ways: calibration rows"]
+    s6 --> s7["7 Score on quantities;<br/>feed the draft only if compare says better"]
+    s7 --> done["P121 done<br/>then P120, P119"]
+```
+
+## Where we stand
+
+| | What we know | Source |
+|---|---|---|
+| Fact | 61% of 1,542 drawing pages (16 jobs) carry CAD lines with layers | survey 2026-12-05 |
+| Fact | F-008 partitions agree three ways: vector 523 m2, house 534, firm 539 | `extract/vectors.py`, 2026-12-06 |
+| Fact | F-008 linings: vector 1,728 m2, house 841, firm 1,345 | same |
+| Fact | Board layers by name on F-008, F-011, F-012 only | layer survey 2026-12-06 |
+| Hope | The F-008 result holds on other jobs (one job, one clean CAD office so far) | step 2 tests it |
+| Hope | A wall layer is enough where no board layer exists (F-005's wall layers may be hatch fill only) | step 4 |
+| Hope | A model can say what a layer means | step 5 |
+| Hope | Better quantities show in the score (the firm's numbers may be post-bid) | step 7 |
+| Against | Vectors do not add lines, so the headline (coverage 85%, target 95%) barely moves; P120 and P119 may move it more | ADR 0030 scores |
+
+## Steps
+
+| # | Step | Done when | Decides |
+|---|---|---|---|
+| 1 | Why F-008 linings run 28% over the firm: which layers, which walls, openings, heights | each part of the gap named, or marked unknown | whether the lining method holds |
+| 2 | Probe F-011 and F-012: board and partition layers picked by name (a probe, not an eval), both ways against house and firm | calibration rows for both jobs | input to the gate |
+| 3 | Gate | partitions and linings on F-011 and F-012 within the spread seen on F-008, or the gap explained | go on, or park P121 and go to P120 |
+| 4 | Recount reach on the 8 work jobs: wall layers too, real lines apart from hatch, sheets under 2,000 lines included | jobs and item kinds a vector can measure | how much of the work set this covers |
+| 5 | Layer meaning: one model read per job (layer names plus a small picture of each), cached; code keeps scale, pairs, sums | same meaning as the hand pick on F-008, F-011, F-012 | fixed rule needed or not |
+| 6 | Every layered job both ways; one calibration row per item (columns in P121), on the laptop | rows for every layered job | data for step 7 |
+| 7 | Score: Bland-Altman per item kind (AI against vectors); quantities-within-tolerance guard; feed vector quantities to the draft only if `evals.compare` says better (ADR 0033) | scores in the ledger and on the scores page | keep or drop the vector route |
+
+## Rules that hold throughout
+
+- Firm quantities and calibration rows stay on the laptop (rule 1). Only summaries come into git.
+- No scale printed, or two scales on one sheet: a question, not a guess (rule 4).
+- Gaps are for finding causes, never a blanket correction factor.
+
+## Log
+
+| Date | Step | Result |
+|---|---|---|
+| 2026-12-06 | 0 | `extract/vectors.py`, F-008 all floors measured (commit 8f06fa1) |
