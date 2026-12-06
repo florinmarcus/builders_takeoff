@@ -1,14 +1,15 @@
 """ADR 0028 step 5: one house from every sheet's transcript (house.json), then plain-code checks.
 
-Four calls (FOCUS), each with only the sheets it needs (ROUTE: kind from the scrapbook, trade from the title; P120),
-plus the specs. Claude (no tools) gets the json facts of those drawing transcripts and returns storeys, build-ups, elements,
+Three calls (FOCUS), each with every sheet's facts, trimmed of what the house does not use (trim, P120), plus the specs
+and symbols. With --split: four calls (SPLIT_FOCUS), each with only the sheets it needs (ROUTE: kind from the
+scrapbook, trade from the title); measured worse on the work set (P120 step 3), kept, not used by default. Claude (no tools) gets the json facts of those drawing transcripts and returns storeys, build-ups, elements,
 quantities as arithmetic over cited readings, its cross-sheet checks and questions. Code then:
 - computes every quantity's expression (arithmetic only) and keeps the value;
 - checks every cited sheet exists and every cited dimension id is on that sheet;
 - checks grounding: each number of 3 or more digits in an expression is a cited reading, a figure printed on a cited
   sheet, or an assumption's value. Ungrounded numbers are listed, not hidden.
 
-    python -m extract.house OUT_DIR [--model opus]
+    python -m extract.house OUT_DIR [--model opus] [--split] [--no-trim]
 """
 from __future__ import annotations
 
@@ -27,7 +28,33 @@ from extract.validate import facts, split
 PROMPT = Path(__file__).with_name("prompts") / "house.v4.md"
 NOTE_SECTIONS = ("Notes", "Tags and labels")
 NOTES_MAX = 60                     # printed notes and labels kept per sheet
-FOCUS = {           # P120: the old envelope call split in two, words kept; the shell's part first (its storeys stand)
+FOCUS = {
+    "env": "ENVELOPE AND STRUCTURE: storeys; build-ups of every external wall, floor, roof and ceiling; external wall "
+           "girth and area per build-up and storey (gross, and openings to deduct), below-DPC wall area, gable and "
+           "dormer cheeks; foundation trench length and volume (external and loadbearing internal walls, boundary "
+           "walls, lift pit), site strip and reduced level areas and volumes, ground floor area; upper floor areas; "
+           "pitched roof slope area, flat roof area, loft insulation area, eaves, verge, ridge, hip, valley, "
+           "abutment and flashing lengths, fascia and soffit length, gutter and downpipe lengths and counts; "
+           "openings: windows, external doors, rooflights, lanterns, dormers, lintels by span band; scaffold "
+           "perimeter and height; existing building to demolish (footprint, storeys) and existing hard surfaces.",
+    "int": "INTERIORS: rooms with areas and perimeters per storey; internal walls by type (masonry 100 / 140, "
+           "stud partitions, fire-rated) as length and area per storey; wall linings on external walls and both "
+           "faces of internal walls, wet areas apart; ceilings per storey, sloping ceilings apart; floor finishes "
+           "by room group (carpet, tiles, vinyl or wood, wet rooms); skirting and architrave lengths; internal doors "
+           "by type (single, double, fire rated, pocket, glazed) and their counts; stairs, balustrades, Juliet "
+           "balconies; sanitary fittings per room by type (WC, basin, bath, shower tray, screen, taps); kitchen and "
+           "utility run lengths; built-in wardrobes and media wall lengths; window boards; paint areas.",
+    "ext": "SERVICES AND EXTERNAL WORKS: M&E points per storey and in total, by type, from the M&E sheets and their "
+           "legends (light points internal and external, switches, sockets, data and TV, fans, smoke and heat "
+           "detectors, radiators and towel rails, underfloor heating area, boiler, manifold, cylinder, thermostats, "
+           "EV charger, distribution board); hot, cold, foul and gas points from the sanitary and kitchen fittings; "
+           "rainwater and foul drainage: gullies, manholes, inspection chambers, runs, soakaways, attenuation, "
+           "channels; existing drains surveyed and their defects; external works: paving areas by type and use "
+           "(vehicular, pedestrian), sub-base, kerbs and edgings, lawn and planting areas, topsoil, fences by type "
+           "and height, boundary walls (length, height, area, piers), gates (vehicle, pedestrian, automation), "
+           "trees to remove or protect, pergola, external lighting, service trenches.",
+}
+SPLIT_FOCUS = {     # P120 --split: the old envelope call split in two, words kept; the shell's part first (its storeys stand)
     "shell": "ENVELOPE: storeys; build-ups of every external wall, roof and ceiling; external wall girth and area per "
              "build-up and storey (gross, and openings to deduct), below-DPC wall area, gable and dormer cheeks; "
              "pitched roof slope area, flat roof area, loft insulation area, eaves, verge, ridge, hip, valley, "
@@ -84,10 +111,10 @@ def trade_of(entry: dict) -> str:
 
 def routed(refs, entries: dict[str, dict]) -> dict[str, set[str]]:
     """Which sheets each call gets."""
-    out = {name: set() for name in FOCUS}
+    out = {name: set() for name in SPLIT_FOCUS}
     for ref in refs:
         e = entries.get(ref)
-        for name in FOCUS:
+        for name in SPLIT_FOCUS:
             if e is None or e.get("kind") not in KNOWN_KINDS or ROUTE[name](e.get("kind"), trade_of(e)):
                 out[name].add(ref)
     return out
@@ -259,10 +286,49 @@ def scrap_entries(out: Path) -> dict[str, dict]:
     return {e.get("ref"): e for e in json.loads(p.read_text(encoding="utf-8")).get("entries") or []}
 
 
-def build(out: Path, call, jobs: int = 4) -> dict:
+def trim(fs: dict[str, dict]) -> dict[str, dict]:
+    """P120: the sheet facts without what the house does not use (code, no model; a copy, the input is kept for the
+    checks). No tile positions; no empty fields; a dimension's text dropped when it is just its mm; no revision
+    tables; a note or spec printed on many sheets kept on the first, the later sheets name it (notes_same_as)."""
+    def walk(o):
+        if isinstance(o, list):
+            return [walk(v) for v in o]
+        if not isinstance(o, dict):
+            return o
+        d = {k: walk(v) for k, v in o.items() if k not in ("tile", "tiles") and v not in (None, [], "", {})}
+        if "mm" in d and str(d.get("text", "")).replace(",", "").strip() == str(d["mm"]):
+            d.pop("text")
+        return d
+    res, seen = {}, {}
+    for ref, f in fs.items():
+        f = walk(f)
+        if "tables" in f:
+            f["tables"] = [t for t in f["tables"]
+                           if not re.search(r"revision|amendment|issue", str(t.get("title", "")), re.I)]
+        for k in ("notes", "specs"):
+            keep, same = [], set()
+            for it in f.get(k, []):
+                key = json.dumps({a: b for a, b in it.items() if a not in ("id", "view")} if isinstance(it, dict) else it,
+                                 sort_keys=True)
+                if key in seen:
+                    same.add(seen[key])
+                    continue
+                seen[key] = ref
+                keep.append(it)
+            if k in f:
+                f[k] = keep
+            if same:
+                f[f"{k}_same_as"] = sorted(same)
+        res[ref] = {k: v for k, v in f.items() if v not in ([], None)}
+    return res
+
+
+def build(out: Path, call, jobs: int = 4, split: bool = False, trimmed: bool = True) -> dict:
     from concurrent.futures import ThreadPoolExecutor
     fs, superseded = latest(sheets(out, all_revisions=True))
-    route = routed(fs, scrap_entries(out))
+    focus = SPLIT_FOCUS if split else FOCUS
+    route = routed(fs, scrap_entries(out)) if split else {n: set(fs) for n in focus}
+    shown = trim(fs) if trimmed else fs
     sp = spec_items(out)
     specs = "\n\nSPECS:\n" + json.dumps(list(sp.values()), separators=(",", ":"))
     sym = symbol_counts(out)
@@ -272,18 +338,18 @@ def build(out: Path, call, jobs: int = 4) -> dict:
     head = PROMPT.read_text(encoding="utf-8")
 
     def body_for(name: str) -> str:
-        b = "\n\n".join(f"SHEET {s}:\n{json.dumps(f, separators=(',', ':'))}" for s, f in fs.items()
+        b = "\n\n".join(f"SHEET {s}:\n{json.dumps(f, separators=(',', ':'))}" for s, f in shown.items()
                          if s in route[name])
-        return b + specs + (symbols if name == "ext" else "")
-    bodies = {name: body_for(name) for name in FOCUS}
+        return b + specs + (symbols if name == "ext" or not split else "")
+    bodies = {name: body_for(name) for name in focus}
 
     def one(item):
-        name, focus = item
-        text, cost, secs = call(head.replace("{FOCUS}", focus) + "\n\nSHEETS:\n\n" + bodies[name])
+        name, text_of = item
+        text, cost, secs = call(head.replace("{FOCUS}", text_of) + "\n\nSHEETS:\n\n" + bodies[name])
         return name, first_json(text) or {}, cost, secs
     parts, cost, secs = {}, 0.0, 0.0
     with ThreadPoolExecutor(max_workers=jobs) as ex:
-        for name, part, c, sec in ex.map(one, FOCUS.items()):
+        for name, part, c, sec in ex.map(one, focus.items()):
             parts[name], cost, secs = part, cost + c, max(secs, sec)
     (out / "house.parts.json").write_text(json.dumps(parts) + "\n", encoding="utf-8")   # kept if a check fails
     house = merge(parts)
@@ -291,7 +357,8 @@ def build(out: Path, call, jobs: int = 4) -> dict:
     house["_meta"] = {"schema": "house.v1", "prompt_sha256": hashlib.sha256(PROMPT.read_bytes()).hexdigest(),
                       "cost_usd": round(cost, 4), "seconds": round(secs), "sheets": sorted(fs),
                       "superseded": superseded,
-                      "calls": {n: {"sheets": len(route[n]), "chars": len(bodies[n])} for n in FOCUS}, **res}
+                      "split": split, "trimmed": trimmed,
+                      "calls": {n: {"sheets": len(route[n]), "chars": len(bodies[n])} for n in focus}, **res}
     return house
 
 
@@ -300,8 +367,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("out", type=Path)
     ap.add_argument("--model", default="opus")
     ap.add_argument("--budget", type=float, default=15.0)
+    ap.add_argument("--split", action="store_true", help="four calls, each with only its sheets (P120; measured worse)")
+    ap.add_argument("--no-trim", action="store_true", help="every sheet's facts as transcribed (house v4 as built)")
     a = ap.parse_args(argv)
-    h = build(a.out, claude_call(a.model, a.budget, 3600))
+    h = build(a.out, claude_call(a.model, a.budget, 3600), split=a.split, trimmed=not a.no_trim)
     (a.out / "house.json").write_text(json.dumps(h, indent=1) + "\n", encoding="utf-8")
     m = h["_meta"]
     print(f"{len(h.get('elements') or [])} elements, {len(h.get('quantities') or [])} quantities, "
