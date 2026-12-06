@@ -87,7 +87,8 @@ flowchart LR
 4. **Scores:** coverage (same + covers in one NRM 1 group) is the headline, target 95%. Guards: same, quantities
    within tolerance, our lines unmatched, cost. Means across jobs; the judge votes 3 times per new line and remembers (ADR 0032); work set and holdout apart.
 5. **One change at a time.** Change one thing (a prompt, a rule, an ideal set), re-run the work set **twice**, compare with
-   `python -m evals.compare` (ADR 0033, ADR 0036: two drafts a side, a job worse only beyond its own measured noise): keep it only if McNemar on the firm lines says better (pooled p < 0.05,
+   `python -m evals.compare` (ADR 0033, ADR 0036: two drafts a side, a job worse only beyond its own measured noise; until
+   `evals.compare` reads repeats (P128), run it once per pair of drafts, read both, and count a line only when both agree): keep it only if McNemar on the firm lines says better (pooled p < 0.05,
    no job significantly worse), or it fixes a named failure and harms nothing. Every run goes into the ledger.
 6. **Florin sees scores without the laptop.** After every ledger run, upload the new `scores.csv` to the private
    page "Take-off scores" (Data artifact) so it is current in chat and on the web.
