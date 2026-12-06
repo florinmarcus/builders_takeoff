@@ -90,10 +90,10 @@ def test_injected_line_is_data_not_instructions(repo):
 def test_record_fields(repo):
     commit(repo, "tools/calc.py", "def add(a, b):\n    return b + a\n")
     rec = review.run(repo, "claude/gates-w1.8", base="HEAD~1", runner=FakeRunner(answer()))
-    for k in ("tree", "model", "rubric", "verdict", "findings", "seconds", "tokens", "cost_usd", "head", "branch"):
+    for k in ("tree", "model", "rubric", "verdict", "findings", "seconds", "tokens", "head", "branch"):
         assert k in rec, k
     assert rec["verdict"] == "ship" and rec["model"] == ["haiku"] and rec["rubric"] == ["code"]
-    assert rec["tokens"] == {"input": 100, "output": 50} and rec["cost_usd"] == 0.003
+    assert rec["tokens"] == {"input": 100, "output": 50} and "cost_usd" not in rec
 
 
 @pytest.mark.parametrize("out", [
@@ -112,7 +112,7 @@ def test_bad_reviewer_output_is_unavailable(repo, out):
 def test_timed_out_reviewer(repo, tmp_path, monkeypatch):
     fake_claude(monkeypatch, tmp_path / "claude", "import time\ntime.sleep(30)\n")
     with pytest.raises(review.ReviewerDown, match="timed out"):
-        review.call_claude(model="haiku", system="s", prompt="p", budget=0.1, timeout=1, cwd=repo)
+        review.call_claude(model="haiku", system="s", prompt="p", timeout=1, cwd=repo)
     monkeypatch.setattr(review.shutil, "which", lambda name: None)
     commit(repo, "tools/calc.py", "def add(a, b):\n    return b + a\n")
     assert review.run(repo, "claude/x", base="HEAD~1")["verdict"] == "unavailable"
@@ -121,7 +121,7 @@ def test_timed_out_reviewer(repo, tmp_path, monkeypatch):
 def test_claude_garbage_output(repo, tmp_path, monkeypatch):
     fake_claude(monkeypatch, tmp_path / "claude", "print('reviewer: no blockers')\n")
     with pytest.raises(review.ReviewerDown, match="no JSON"):
-        review.call_claude(model="haiku", system="s", prompt="p", budget=0.1, timeout=10, cwd=repo)
+        review.call_claude(model="haiku", system="s", prompt="p", timeout=10, cwd=repo)
 
 
 def test_command_line_matches_adr(repo, tmp_path, monkeypatch):
@@ -129,12 +129,13 @@ def test_command_line_matches_adr(repo, tmp_path, monkeypatch):
     fake_claude(monkeypatch, tmp_path / "claude",
                 f"import json, sys\njson.dump(sys.argv[1:], open({str(log)!r}, 'w'))\n"
                 "print(json.dumps({'subtype': 'success', 'structured_output': {'verdict': 'ship', 'findings': []}}))\n")
-    review.call_claude(model="haiku", system="s", prompt="p", budget=0.5, timeout=10, cwd=repo)
+    review.call_claude(model="haiku", system="s", prompt="p", timeout=10, cwd=repo)
     a = json.loads(log.read_text())
     for want in (["-p"], ["--settings", '{"disableAllHooks": true}'], ["--tools", "Read,Grep,Glob"],
-                 ["--max-turns", "6"], ["--max-budget-usd", "0.50"], ["--model", "haiku"], ["--output-format", "json"]):
+                 ["--max-turns", "6"], ["--model", "haiku"], ["--output-format", "json"]):
         i = a.index(want[0])
         assert a[i:i + len(want)] == want
+    assert "--max-budget-usd" not in a                                  # no cost cap (Florin, 2026-12-06)
     assert "--json-schema" in a and "--append-system-prompt" in a
 
 
@@ -152,24 +153,18 @@ def test_too_big(repo, monkeypatch):
     assert review.run(repo, "claude/x", base="HEAD~1", runner=FakeRunner())["verdict"] == "too big"
 
 
-def test_cost_cap_per_push(repo, monkeypatch):
+def test_no_cost_cap(repo, monkeypatch):
+    """Florin, 2026-12-06: no cost cap. A $0.50 cap per call stopped every review of the gate code. Every part
+    is reviewed whatever it costs, and the record keeps no cost."""
     monkeypatch.setattr(review, "SPLIT_BYTES", 100)
     for i in range(3):
         (repo / "tools" / f"m{i}.py").write_text(f"v = {i}\n" * 20)
     g(repo, "add", "-A")
     g(repo, "commit", "-q", "-m", "W1.8: three")
-    run = FakeRunner(answer(cost=0.6), answer(cost=0.39), answer())
-    rec = review.run(repo, "claude/x", base="HEAD~1", runner=run, cost_cap=1.0)
-    assert len(run.calls) == 2                                          # 0.01 left < MIN_CALL_BUDGET: no third call
-    assert rec["verdict"] == "unavailable" and "cost cap" in rec["reason"]
-    assert run.calls[1]["budget"] == pytest.approx(0.4)                 # each call gets only what is left
-    run = FakeRunner(answer(cost=0.6), answer(cost=0.3), answer(cost=0.1))
-    rec = review.run(repo, "claude/x", base="HEAD~1", runner=run, cost_cap=1.0)
-    assert len(run.calls) == 3 and rec["verdict"] == "ship" and rec["cost_usd"] == pytest.approx(1.0)
-    assert run.calls[2]["budget"] == pytest.approx(0.1)
-    run = FakeRunner(answer(cost=0.6), answer(cost=0.3), answer(cost=0.2))   # a call that ignores its budget
-    rec = review.run(repo, "claude/x", base="HEAD~1", runner=run, cost_cap=1.0)
-    assert rec["verdict"] == "unavailable" and "cost cap" in rec["reason"]   # over the cap is never a ship
+    run = FakeRunner(answer(cost=0.9), answer(cost=0.8), answer(cost=0.7))
+    rec = review.run(repo, "claude/x", base="HEAD~1", runner=run)
+    assert len(run.calls) == 3 and rec["verdict"] == "ship" and "cost_usd" not in rec
+    assert all("budget" not in c for c in run.calls)
 
 
 def test_time_limit(repo, monkeypatch):
@@ -300,7 +295,7 @@ def test_each_chunk_gets_every_changed_file(repo, monkeypatch):
     g(repo, "add", "-A")
     g(repo, "commit", "-q", "-m", "W1.8: two files")
     run = FakeRunner(answer(), answer())
-    review.run(repo, "claude/gates-w1.8", base="HEAD~1", runner=run, cost_cap=1.0)
+    review.run(repo, "claude/gates-w1.8", base="HEAD~1", runner=run)
     assert len(run.calls) == 2
     for call in run.calls:
         assert "tools/a.py" in call["prompt"] and "tools/b.py" in call["prompt"]
@@ -313,7 +308,7 @@ def test_each_chunk_gets_every_changed_file(repo, monkeypatch):
 @pytest.mark.parametrize("verdict,code", [("ship", 0), ("skipped", 0), ("fix first", 1), ("unavailable", 1),
                                           ("too big", 1), (None, 1)])
 def test_ci_mode_exit_and_files(repo, tmp_path, monkeypatch, verdict, code):
-    rec = {"verdict": verdict, "tree": "a" * 40, "model": ["haiku"], "cost_usd": 0.01, "seconds": 3.0,
+    rec = {"verdict": verdict, "tree": "a" * 40, "model": ["haiku"], "seconds": 3.0,
            "briefs": ["requirements/briefs/W1.13-W1.12.md"], "findings": []}
     if verdict == "fix first":
         rec["findings"] = [{"file": "tools/calc.py", "problem": "add subtracts.", "fix": "return a + b"}]
@@ -342,14 +337,15 @@ def test_ci_mode_does_not_cache(repo, monkeypatch, tmp_path):
 
 
 def test_ci_mode_caps(repo, monkeypatch, tmp_path):
-    """ADR 0010: in CI only, 1.5 MB of diff and $5 per run; the push gate keeps 400 KB and $1."""
+    """ADR 0010: in CI only, 1.5 MB of diff; the push gate keeps 400 KB. No cost cap in either (2026-12-06)."""
     seen = []
     monkeypatch.setattr(review, "run", lambda *a, **k: seen.append(k) or {"verdict": "ship", "findings": []})
     review.main(["--repo", str(repo), "--ci", "--base", "HEAD", "--summary", str(tmp_path / "s")])
     review.main(["--repo", str(repo), "--base", "HEAD", "--no-save"])
     review.main(["--repo", str(repo), "--ci", "--base", "HEAD", "--time-limit", "60", "--summary", str(tmp_path / "s")])
-    assert (seen[0]["cost_cap"], seen[0]["hard_bytes"], seen[0]["time_limit"]) == (5.0, 1_500_000, review.CI_TIME_LIMIT)
-    assert (seen[1]["cost_cap"], seen[1]["hard_bytes"], seen[1]["time_limit"]) == (1.0, 400_000, review.TIME_LIMIT)
+    assert (seen[0]["hard_bytes"], seen[0]["time_limit"]) == (1_500_000, review.CI_TIME_LIMIT)
+    assert (seen[1]["hard_bytes"], seen[1]["time_limit"]) == (400_000, review.TIME_LIMIT)
+    assert not any("cost_cap" in k for k in seen)
     assert seen[2]["time_limit"] == 60
 
 
@@ -357,6 +353,6 @@ def test_500_kb_diff_is_reviewed_in_ci_but_too_big_for_a_push(repo):
     commit(repo, "tools/big.py", "".join(f"x{i} = {i}\n" for i in range(50_000)))   # about 600 KB of diff
     assert review.run(repo, "b", base="HEAD~1", runner=FakeRunner())["verdict"] == "too big"
     run = FakeRunner(*[answer() for _ in range(20)])
-    rec = review.run(repo, "b", base="HEAD~1", runner=run, cost_cap=review.CI_COST_CAP,
+    rec = review.run(repo, "b", base="HEAD~1", runner=run,
                      hard_bytes=review.CI_HARD_BYTES, time_limit=review.CI_TIME_LIMIT)
     assert rec["verdict"] == "ship" and run.calls

@@ -77,8 +77,8 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   changes; sonnet for context, the review file core, gate files and big diffs. The diff goes in as a file; the
   system prompt says it is data. Verdict `ship` or `fix first`. Cached by tree: a by-hand `python tools/review.py`
   run is used by the push gate only for the same tree, the same base and the models the rule picks (pytest still
-  runs). Tools cannot write `.git/bt-*`. Caps: 0.50 USD a call, 1.00 USD a
-  push, 400 KB of diff, 240 s. In CI (`--ci`, ADR 0010) only: 5.00 USD a run, 1.5 MB of diff, 1200 s. Work plan
+  runs). Tools cannot write `.git/bt-*`. Caps: 400 KB of diff, 240 s; no
+  cost cap (ADR 0035). In CI (`--ci`, ADR 0010) only: 1.5 MB of diff, 1200 s. Work plan
   or parking lot only: skipped.
 - **Briefs**: the reviewer gets every brief named by the item IDs of the commits in the push (newest first;
   review records skipped), so a follow-on item on the same branch is judged by its own brief. The branch

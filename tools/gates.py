@@ -1174,7 +1174,7 @@ def push_gate(call: Call, t0: float) -> list[str]:
     if is_gates_branch(branch):
         for k, val in (("tree", tree), ("head", _git("rev-parse", "HEAD").strip()), ("base", base),
                        ("branch", branch), ("created", time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())),
-                       ("findings", []), ("cost_usd", 0.0), ("reason", reason)):
+                       ("findings", []), ("reason", reason)):
             rec.setdefault(k, val)
         rec["verdict"] = "unreviewed"
         commit_record(rec, branch)

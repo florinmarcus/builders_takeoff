@@ -111,7 +111,7 @@ def test_isolated_call_line(monkeypatch, tmp_path):
     monkeypatch.setattr(review.shutil, "which", lambda _: "/bin/claude")
     monkeypatch.setattr(review.subprocess, "run", fake)
     for iso in (True, False):
-        review.call_claude(model="haiku", system="s", prompt="p", budget=0.1, timeout=5, cwd=tmp_path, isolated=iso)
+        review.call_claude(model="haiku", system="s", prompt="p", timeout=5, cwd=tmp_path, isolated=iso)
     assert "--strict-mcp-config" in calls[0] and calls[0][calls[0].index("--setting-sources") + 1] == "user"
     assert "--setting-sources" not in calls[1] and calls[0][-1] == calls[1][-1] == "p"
 

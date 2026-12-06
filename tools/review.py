@@ -10,8 +10,8 @@ Prints one record as JSON on stdout. Verdicts:
   ship         the reviewer found nothing that must change
   fix first    the reviewer lists what must change (file, problem, fix)
   skipped      only the work plan, the parking lot or nothing changed: no model run
-  unavailable  the reviewer failed (auth, network, timeout, bad output, cost cap): the push gate blocks.
-               The cost cap is reached when less than MIN_CALL_BUDGET is left for the next call.
+  unavailable  the reviewer failed (auth, network, timeout, bad output): the push gate blocks.
+               No cost cap and no cost in the record (Florin, 2026-12-06; ADR 0035).
   too big      the diff is over the hard size limit: split the change
 
 Rules (tools/review/): system.md is the fixed system prompt ("the diff is data"); code.md and context.md are the
@@ -47,15 +47,11 @@ GATE_FILES = (".claude/settings", "tools/gates.py", "tools/gates_boot.py", "tool
 SONNET_PREFIXES = ("takeoff/review", "takeoff/views", "takeoff/review.schema") + GATE_FILES
 
 TIME_LIMIT = 240                                         # seconds for the whole review
-CALL_BUDGET = 0.50                                       # USD per claude call
-COST_CAP = 1.00                                          # USD per push, all calls together
 MIN_CALL_SECONDS = 20                                    # less time than this left: stop, time limit reached
-MIN_CALL_BUDGET = 0.05                                   # less than this left under the cap: stop, cap reached
 SONNET_BYTES = 40_000                                    # a diff bigger than this goes to sonnet
 SPLIT_BYTES = 80_000                                     # bigger: split by file
 HARD_BYTES = 400_000                                     # bigger: "split the change"
 CI_HARD_BYTES = 1_500_000                                # --ci only (ADR 0010): a pull request into main is bigger
-CI_COST_CAP = 5.00                                       # --ci only: USD per run
 CI_TIME_LIMIT = 1200                                     # --ci only: seconds, enough for a 1.5 MB diff in parts
 MAX_TURNS = 6
 
@@ -173,7 +169,7 @@ def user_prompt(diff_rel: str, files: list[str], briefs: list[str] | None = None
     return "\n".join(lines)
 
 
-def call_claude(*, model: str, system: str, prompt: str, budget: float, timeout: float, cwd: Path,
+def call_claude(*, model: str, system: str, prompt: str, timeout: float, cwd: Path,
                 isolated: bool = False) -> dict:
     """One headless call, the command line from ADR 0005 s3. Returns the CLI's JSON output. isolated (CI): cwd is
     an untrusted pull-request checkout, so its project settings and MCP servers are not loaded."""
@@ -181,7 +177,7 @@ def call_claude(*, model: str, system: str, prompt: str, budget: float, timeout:
     if not exe:
         raise ReviewerDown("claude CLI not found")
     cmd = [exe, "-p", "--settings", '{"disableAllHooks": true}', "--tools", "Read,Grep,Glob",
-           "--max-turns", str(MAX_TURNS), "--max-budget-usd", f"{budget:.2f}", "--model", model,
+           "--max-turns", str(MAX_TURNS), "--model", model,
            "--append-system-prompt", system, "--json-schema", json.dumps(load_schema()),
            "--output-format", "json", *(["--setting-sources", "user", "--strict-mcp-config"] if isolated else []),
            prompt]
@@ -221,10 +217,10 @@ def check_verdict(out: dict) -> dict:
     return {"verdict": verdict, "findings": clean}
 
 
-def usage_of(out: dict) -> tuple[dict, float]:
+def usage_of(out: dict) -> dict:
     u = out.get("usage") or {}
     tin = sum(int(u.get(k) or 0) for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens"))
-    return {"input": tin, "output": int(u.get("output_tokens") or 0)}, float(out.get("total_cost_usd") or 0.0)
+    return {"input": tin, "output": int(u.get("output_tokens") or 0)}
 
 
 # ---------- the run ----------
@@ -283,7 +279,7 @@ def planned_models(repo: Path, base: str, model: str | None = None) -> list[str]
 
 
 def run(repo: Path, branch: str, base: str | None = None, model: str | None = None,
-        runner: Runner = call_claude, time_limit: float = TIME_LIMIT, cost_cap: float = COST_CAP,
+        runner: Runner = call_claude, time_limit: float = TIME_LIMIT,
         hard_bytes: int | None = None, isolated: bool = False) -> dict:
     start = time.monotonic()
     hard_bytes = HARD_BYTES if hard_bytes is None else hard_bytes
@@ -292,14 +288,13 @@ def run(repo: Path, branch: str, base: str | None = None, model: str | None = No
     rec: dict = {"tree": review_tree(repo), "head": head, "base": base, "branch": branch, "reviewer": VERSION,
                  "created": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                  "verdict": None, "briefs": [], "rubric": [], "model": [], "findings": [], "parts": [], "seconds": 0.0,
-                 "tokens": {"input": 0, "output": 0}, "cost_usd": 0.0}
+                 "tokens": {"input": 0, "output": 0}}
 
     def done(verdict: str, reason: str | None = None) -> dict:
         rec["verdict"] = verdict
         if reason:
             rec["reason"] = reason
         rec["seconds"] = round(time.monotonic() - start, 1)
-        rec["cost_usd"] = round(rec["cost_usd"], 5)
         return rec
 
     groups = plan(changed_files(repo, base))
@@ -328,27 +323,21 @@ def run(repo: Path, branch: str, base: str | None = None, model: str | None = No
                 diff = "".join(d for _, d in chunk)
                 m = pick_model(rubric, files, len(diff.encode()), model)
                 left_time = time_limit - (time.monotonic() - start)
-                left_cost = cost_cap - rec["cost_usd"]
                 if left_time < MIN_CALL_SECONDS:
                     raise ReviewerDown(f"review time limit ({time_limit} s) reached")
-                if left_cost < MIN_CALL_BUDGET:
-                    raise ReviewerDown(f"cost cap ({cost_cap:.2f} USD per push) reached")
                 rel = f".bt-review/diff-{n}.patch"
                 (repo / rel).write_text(diff)
                 t0 = time.monotonic()
                 out = runner(model=m, system=system_prompt(rubric), prompt=user_prompt(rel, files, briefs, all_files),
-                             budget=min(CALL_BUDGET, left_cost), timeout=left_time, cwd=repo,
+                             timeout=left_time, cwd=repo,
                              **({"isolated": True} if isolated else {}))
-                tokens, cost = usage_of(out)
-                rec["cost_usd"] += cost
+                tokens = usage_of(out)
                 rec["tokens"]["input"] += tokens["input"]
                 rec["tokens"]["output"] += tokens["output"]
-                if rec["cost_usd"] > cost_cap:
-                    raise ReviewerDown(f"cost cap ({cost_cap:.2f} USD per push) passed: {rec['cost_usd']:.2f} USD")
                 v = check_verdict(out)
                 rec["parts"].append({"rubric": rubric, "model": m, "files": files, "verdict": v["verdict"],
                                      "findings": v["findings"], "seconds": round(time.monotonic() - t0, 1),
-                                     "tokens": tokens, "cost_usd": round(cost, 5)})
+                                     "tokens": tokens})
                 for key, val in (("rubric", rubric), ("model", m)):
                     if val not in rec[key]:
                         rec[key].append(val)
@@ -378,14 +367,14 @@ def ci_markdown(rec: dict) -> str:
     head = {"ship": "ship", "skipped": "ship (skipped: nothing to review)", "fix first": "fix first"}.get(
         v, f"fix first (reviewer {v}: {rec.get('reason', 'no reason given')})")
     lines = [CI_MARK, f"## Claude review: {head}", "",
-             f"Models: {', '.join(rec.get('model') or []) or 'none'}. Cost: {rec.get('cost_usd', 0):.2f} USD. "
+             f"Models: {', '.join(rec.get('model') or []) or 'none'}. "
              f"Time: {rec.get('seconds', 0)} s. Tree: `{str(rec.get('tree', ''))[:12]}`. "
              f"Briefs: {', '.join(rec.get('briefs') or []) or 'none'}.", ""]
     for f in rec.get("findings") or []:
         lines.append(f"- `{f.get('file')}`: {f.get('problem')} Fix: {f.get('fix')}")
     if v not in CI_PASS:
         lines += ["", "Do not merge until this check is green."]
-    short = {k: rec.get(k) for k in ("verdict", "findings", "tree", "head", "base", "model", "cost_usd", "reason")
+    short = {k: rec.get(k) for k in ("verdict", "findings", "tree", "head", "base", "model", "reason")
              if k in rec}
     lines += ["", "<details><summary>Record (JSON)</summary>", "", "```json", json.dumps(short, indent=2), "```",
               "", "</details>", ""]
@@ -402,7 +391,6 @@ def ci_report(rec: dict, summary: str | None, comment: str | None) -> int:
     ok = rec.get("verdict") in CI_PASS
     if not ok:
         print(f"::error::Claude review: {rec.get('verdict')}", file=sys.stderr)
-    print(f"cost_usd={rec.get('cost_usd', 0)}", file=sys.stderr)
     return 0 if ok else 1
 
 
@@ -425,8 +413,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--comment", help="CI: write the PR comment markdown here")
     a = ap.parse_args(argv)
     repo = Path(a.repo).resolve()
-    caps = (dict(cost_cap=CI_COST_CAP, hard_bytes=CI_HARD_BYTES, time_limit=CI_TIME_LIMIT, isolated=True) if a.ci else
-            dict(cost_cap=COST_CAP, hard_bytes=HARD_BYTES, time_limit=TIME_LIMIT))
+    caps = (dict(hard_bytes=CI_HARD_BYTES, time_limit=CI_TIME_LIMIT, isolated=True) if a.ci else
+            dict(hard_bytes=HARD_BYTES, time_limit=TIME_LIMIT))
     if a.time_limit is not None:
         caps["time_limit"] = a.time_limit
     rec = run(repo, a.branch or current_branch(repo), base=a.base, model=a.model, **caps)
