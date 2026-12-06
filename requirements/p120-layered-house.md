@@ -1,21 +1,23 @@
 # P120: a house for big jobs
 
-Plan drafted 2026-12-06, after P121 step 7a; waits for Florin's yes. One step at a time; each ends in a fact and a
+Plan drafted 2026-12-06, after P121 step 7a; Florin's yes given step by step (see the log). One step at a time; each ends in a fact and a
 decision. Parking lot row: [P120](parking-lot.md).
 
 ```mermaid
 flowchart TD
     f["Facts first (done):<br/>input size per job,<br/>why the house says 'partial'"] --> s1["1 Each house call gets only<br/>the sheet kinds it needs<br/>(code, no model)"]
     s1 --> g1{"F-003 every call<br/>under 371k tokens?"}
-    g1 -- yes --> s2["2 Build F-003's house<br/>(model, after Dec 9)"]
-    g1 -- no --> s4["4 Route by trade and kind:<br/>4 calls (shell, structure and ground,<br/>inside, services and outside)"]
-    s4 --> s2
-    s4 -.-> lay["Full layered flow (skeleton,<br/>shell, inside per floor ...):<br/>only if 4 calls fail"]
-    s2 --> s3["3 Same selection on the work set;<br/>keep only if compare says<br/>no job worse (ADR 0033)"]
-    s3 --> done["Holdout scored at milestone<br/>then P119"]
+    g1 -- no --> s4["4 Route by trade and kind:<br/>4 calls (parked: --split,<br/>code kept, not the default)"]
+    s4 --> s3["3 4 calls on the work set:<br/>a little worse, mostly noise<br/>(ADR 0036)"]
+    s3 --> t["5 Trim every job's facts,<br/>3 calls, one logic for all jobs<br/>(default)"]
+    t --> s2["2 F-003's house, trimmed,<br/>one pass: built (fit test)"]
+    t --> tw["Trim on 3 work jobs:<br/>no harm, inside the noise"]
+    s2 --> done["Holdout scored at milestone"]
     f -.-> p121["Missing printed dimensions:<br/>not P120; vectors (P121) or ruler (P118)"]
     classDef done fill:#d4edda,stroke:#2e7d32
-    class f,s1,g1,s4,s3 done
+    classDef parked fill:#eeeeee,stroke:#888888
+    class f,s1,g1,s3,t,s2,tw done
+    class s4 parked
 ```
 
 Green: done. Each step's result is in the log below.
@@ -38,9 +40,10 @@ Green: done. Each step's result is in the log below.
 | # | Step | Done when | Decides | State |
 |---|---|---|---|---|
 | 1 | Each house call (envelope, interiors, services and external) gets only its sheet kinds; code counts each call's input on all 16 jobs | sizes per call per job | step 2 now, or step 4 first | done: not enough, step 4 first |
-| 2 | Build F-003's house with it (one model run) | quantities, checks and questions like a work job | the holdout can be scored | |
-| 3 | Same selection on the 8 work jobs; `evals.compare` before and after (ADR 0033) | no job significantly worse | keep the selection | done: worse (F-002, F-011, F-012); not kept for jobs that fit one call. Proposed: 4 calls only above 371k, for Florin |
-| 4 | Step 1 is not enough, so (Florin chose the lighter way, 2026-12-06): route each sheet by trade (title: services, structure, site, architecture) and kind; the envelope call split in two (shell; structure and ground), words kept: 4 parallel calls. The full layered flow (skeleton, shell, inside per floor, services, outside, chained with summaries) only if this fails | every F-003 call under 371k | step 2 and 3 | done: F-003 calls 289k to 308k |
+| 2 | Build F-003's house (one model run) | quantities, checks and questions like a work job | the holdout can be scored | done with step 5: trimmed, one pass, 3 calls accepted; 246 quantities, 0 problems. Not drafted or scored (holdout) |
+| 3 | Same selection on the 8 work jobs; `evals.compare` before and after (ADR 0033) | no job significantly worse | keep the selection | done: 'worse' by ADR 0033 (F-002, F-011, F-012), but the noise run (no change) lost 74 and won 64 with F-002 'worse' against itself, so mostly noise (ADR 0036). Florin: one logic for all jobs, not a split only big jobs use; replaced by step 5 |
+| 4 | Step 1 is not enough, so (Florin chose the lighter way, 2026-12-06): route each sheet by trade (title: services, structure, site, architecture) and kind; the envelope call split in two (shell; structure and ground), words kept: 4 parallel calls. The full layered flow (skeleton, shell, inside per floor, services, outside, chained with summaries) only if this fails | every F-003 call under 371k | step 2 and 3 | done, then parked: F-003 calls 289k to 308k; code kept behind `--split`, not the default |
+| 5 | Trim every job's sheet facts in code (no tile positions, no empty fields, no revision tables, notes and specs repeated across sheets kept once); 3 calls with every sheet, as house v4 | F-003 accepted in one pass; work jobs not worse | the default house | done: F-003 estimated 419k after trims, over 371k, yet accepted; F-005, F-008, F-011 lost 37, won 40 (inside the noise). Default in `extract/house.py` |
 
 ## Rules that hold throughout
 
@@ -57,3 +60,4 @@ Green: done. Each step's result is in the log below.
 | 2026-12-06 | 4 | Florin chose the lighter way. `extract/house.py`: FOCUS split (shell; structure and ground; words kept from the old envelope focus), ROUTE by kind and trade (`trade_of`: services, structure, site words in the title; else architecture); a sheet with no scrapbook entry or an unknown kind goes to every call; symbols to the services call only; each call's sheets and size kept in `_meta.calls`. Sizes: F-003 289k to 308k a call, all under 371k. Steps 2 and 3 next. |
 | 2026-12-06 | 3 | Work set judged (judge v2, ledger label "P120 4 routed house calls 2026-12-06"). `evals.compare` against notes-v4: lost 99, won 74, p 0.068; F-002 (2 sheets, same input to all 4 calls), F-011 and F-012 significantly worse. Verdict by ADR 0033: worse, not kept for jobs that fit one call. `evals.totals`: no change. Proposed to Florin: 4 calls only when one call is over 371k (F-003), work set unchanged. |
 | 2026-12-06 | trim 1 | Florin: one logic for all jobs, not a split path only the holdout uses (8 work jobs are too few to split). New way: trim every job's input so F-003 fits one pass. Counted (code, no model): F-003 577k to 419k, not under 371k; F-010 to 225k. The 4-call split is parked, code kept, unused by default. |
+| 2026-12-06 | 5, 2 | Trimmed house built: F-003 accepted in one pass (246 quantities, 0 problems; holdout, not scored); F-005, F-008, F-011 drafted and judged: lost 37, won 40, no job worse. Noise run, notes-v4 redrafted with no change: lost 74, won 64, F-002 'worse' against itself; so step 3's verdict was mostly noise (ADR 0036). Trim is the default; the 4-call split is parked behind `--split`. |
