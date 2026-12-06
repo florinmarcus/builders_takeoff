@@ -362,7 +362,8 @@ def run(repo: Path, branch: str, base: str | None = None, model: str | None = No
 
 def save_cached(repo: Path, rec: dict) -> None:
     """Cache by tree in .git/bt-reviews/, so the push gate does not pay for the same review twice."""
-    d = Path(git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()) / "bt-reviews"
+    # --git-common-dir may be relative: join it to the repo (--path-format=absolute needs git 2.31; P117)
+    d = (Path(repo) / git(repo, "rev-parse", "--git-common-dir").strip()).resolve() / "bt-reviews"
     d.mkdir(exist_ok=True)
     (d / f"{rec['tree']}.json").write_text(json.dumps(rec, indent=2) + "\n")
 

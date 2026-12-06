@@ -1254,7 +1254,7 @@ def _rel(p: str) -> str:
     try:
         q = Path(p)
         q = q if q.is_absolute() else (ROOT / q)
-        return str(q.resolve().relative_to(ROOT.resolve()))
+        return q.resolve().relative_to(ROOT.resolve()).as_posix()   # / on Windows too: the checks compare posix paths
     except (ValueError, OSError):
         return p
 

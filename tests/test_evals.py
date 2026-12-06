@@ -573,7 +573,8 @@ def test_real_run_through_the_loop_command(tmp_path):
 
 def test_loop_command_shape():
     cmd = run.loop_command(run.DEFAULT_LOOP, Path("/x/F-001/single"), True, 2.0)
-    assert cmd[1:] == ["-m", "takeoff.loop", "/x/F-001/single", "--single-pass", "--max-budget-usd", "2.00"]
+    assert cmd[1:] == ["-m", "takeoff.loop", str(Path("/x/F-001/single")), "--single-pass", "--max-budget-usd",
+                       "2.00"]                                  # the path as this system writes it (P117)
     assert "--single-pass" not in run.loop_command(run.DEFAULT_LOOP, Path("/x"), False, 2.0)
 
 

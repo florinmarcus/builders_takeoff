@@ -1,5 +1,6 @@
 """W1.13, ADR 0010: the pull-request review workflow runs our reviewer, pinned, read-only, failing closed."""
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -82,9 +83,10 @@ def test_bootstrap_fails_closed_when_main_has_no_reviewer(wf, tmp_path):
     names = [s.get("name", "") for s in steps(wf)]
     assert names.index(st["name"]) < names.index(by_name(wf, "review (")["name"])
     (tmp_path / "trusted").mkdir()                                  # run it: main without the reviewer
-    r = subprocess.run(["bash", "-c", st["run"]], cwd=tmp_path, capture_output=True, text=True,
-                       env={"RUNNER_TEMP": str(tmp_path), "GITHUB_STEP_SUMMARY": str(tmp_path / "s.md"),
-                            "PATH": "/usr/bin:/bin"})
+    # the bash on PATH (a bare "bash" on Windows is System32's WSL launcher) and paths as bash writes them (P117)
+    r = subprocess.run([shutil.which("bash") or "bash", "-c", st["run"]], cwd=tmp_path, capture_output=True,
+                       text=True, env={"RUNNER_TEMP": tmp_path.as_posix(),
+                                       "GITHUB_STEP_SUMMARY": (tmp_path / "s.md").as_posix(), "PATH": "/usr/bin:/bin"})
     assert r.returncode == 1
     text = (tmp_path / "comment.md").read_text()
     assert text.startswith(review.CI_MARK)

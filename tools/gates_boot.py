@@ -32,7 +32,7 @@ def _branch() -> str:
 def _gate_file(p: str) -> bool:
     try:
         q = Path(p)
-        rel = str((q if q.is_absolute() else ROOT / q).resolve().relative_to(ROOT.resolve()))
+        rel = (q if q.is_absolute() else ROOT / q).resolve().relative_to(ROOT.resolve()).as_posix()   # / on Windows (P117)
     except (ValueError, OSError):
         return False
     return rel.startswith(GATE_PATHS)
