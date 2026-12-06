@@ -51,6 +51,7 @@ A hook that Claude Code kills for time (600 s) does not block: the command runs.
 itself at 585 s with exit 2, after killing the gate's live pytest or review tree and dropping its push worktree
 (10 s at most); the gate kills the whole process tree of a run that overstays (on Windows, killing `uv` alone left
 pytest holding the pipes; a push went out that way, P117). Gate paths are compared in any letter case.
+git options that run a command or write a file (`--output`, `--open-files-in-pager`, `--ext-diff`, `--textconv`, `grep -O`) are refused in any short or quoted form, and `git-push` or `git-send-pack` by full path counts as `git push`.
 
 | Hook (`.claude/settings.json`) | What it does |
 |---|---|

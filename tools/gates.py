@@ -39,6 +39,9 @@ What blocks (exit 2, reason on stderr):
   slow hook   gates_boot.py exits 2 at 585 s, before Claude Code's 600 s kill, which would let the command run;
               first it kills the live pytest or review tree and drops the push worktree (cleanup).
   paths       gate files, reviews/ and .git/bt-* are compared in any letter case (Windows opens either).
+  git options any start of --output, --open-files-in-pager, --ext-diff, --textconv (quotes stripped, any case),
+              and git grep -O: they run a command or write a file the gate cannot see. git-<sub> by any path,
+              with or without .exe, counts as git <sub> (git-push, git-send-pack).
   git notes   any write (records are committed files, reviews/<tree>.json: the git proxy refuses notes refs).
   plumbing    git commit-tree, update-ref, filter-branch, fast-import, replace: reserved for the gates.
   gate files  Edit, Write or a Bash write to .claude/settings*.json, tools/gates.py, tools/gates_boot.py,
@@ -456,7 +459,7 @@ def _unwrap(argv: list[str]) -> list[str]:
             argv = argv[1:]
         if not argv:
             return argv
-        w = os.path.basename(argv[0])
+        w = _cmd_name(argv[0])
         rest = argv[1:]
         if w in ("command", "builtin", "exec", "nohup", "time", "then", "do", "else", "!", "{", "if", "while",
                  "until"):
@@ -497,6 +500,33 @@ class Call:
         self.kind, self.args, self.cfg = kind, args, cfg or []
 
 
+GIT_RISKY_LONG = ("--output", "--open-files-in-pager", "--ext-diff", "--textconv")
+
+
+def git_risky_option(sub: str, args: list[str]) -> str | None:
+    """The first option of a git call that runs a command or writes a file the gate cannot see, else None (P117).
+    git takes any unique start of a long option (--open-files-in=CMD runs CMD, --out=FILE writes FILE) and quotes
+    can hide it, so quotes are stripped and any start of three letters or more counts, in any letter case.
+    git grep -O runs a pager command, also inside a cluster (-iO)."""
+    for a in args:
+        w = a.replace('"', "").replace("'", "")
+        if w == "--":
+            break
+        if w.startswith("--"):
+            name = w.split("=", 1)[0].casefold()
+            if len(name) >= 3 and any(long.startswith(name) for long in GIT_RISKY_LONG):
+                return a
+        elif sub == "grep" and re.match(r"^-[A-Za-z]*O", w):
+            return a
+    return None
+
+
+def _cmd_name(word: str) -> str:
+    """The program a word names: base name, lower case, no .exe (Windows runs GIT.EXE as git)."""
+    w = os.path.basename(word.replace("\\", "/")).casefold()
+    return w[:-4] if w.endswith(".exe") else w
+
+
 def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
     """(calls, problems) for a whole Bash command string."""
     calls: list[Call] = []
@@ -508,8 +538,10 @@ def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
             calls.append(Call("write", [t]))
         if not argv:
             continue
-        w = os.path.basename(argv[0])
+        w = _cmd_name(argv[0])
         rest = argv[1:]
+        if (m := re.match(r"^git-([a-z0-9][a-z0-9-]*)$", w)):   # git's own programs by path: git-push is git push
+            w, rest = "git", [m.group(1), *rest]
         if w in SHELLS:
             script = None
             for k, a in enumerate(rest):
@@ -576,6 +608,8 @@ def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
                 sub, args = parts[0], parts[1:] + args
             if any(kv.lower().startswith("core.hookspath") for kv in cfg):
                 problems.append("git -c core.hooksPath is not allowed: it turns off the commit checks")
+            if sub and (bad := git_risky_option(sub, args)):
+                problems.append(f"git {sub} {bad[:40]}: runs a command or writes a file the gate cannot see")
             if sub:
                 calls.append(Call("git:" + sub, args, cfg))
         elif w == "gh":
@@ -1358,7 +1392,9 @@ def push_alone_problem(cmd: str) -> str | None:
         argv = _unwrap(c.argv)
         if not argv:
             continue
-        w = os.path.basename(argv[0])
+        w = _cmd_name(argv[0])
+        if (m := re.match(r"^git-([a-z0-9][a-z0-9-]*)$", w)):   # git-push by path is git push
+            w, argv = "git", ["git", m.group(1), *argv[1:]]
         if w == "git":
             k, rest = 0, argv[1:]
             while k < len(rest) and rest[k].startswith("-"):
@@ -1441,8 +1477,8 @@ PS_READ = {c.casefold() for c in (
     "Write-Host", "Get-Command", "gcm", "Get-Date", "Get-Process", "gps", "Get-FileHash", "Resolve-Path", "rvpa",
     "Split-Path", "Compare-Object", "Out-String", "ConvertFrom-Json", "ConvertTo-Json", "Group-Object", "group",
     "Get-Unique", "Get-Member", "gm", "Get-Help", "where.exe", "Get-Variable")}
-PS_GIT_READ = {"log", "status", "show", "diff", "rev-parse", "ls-files", "ls-tree", "blame", "grep", "cat-file",
-               "describe", "shortlog", "merge-base", "rev-list", "--version", "version"}
+PS_GIT_READ = {"log", "status", "show", "diff", "rev-parse", "ls-files", "ls-tree", "blame", "describe", "shortlog",
+               "merge-base", "rev-list", "--version", "version"}   # not grep (-O runs a pager), not cat-file
 PS_GIT_BAD_OPTS = ("--output", "-o", "-O", "--open-files-in-pager", "--ext-diff", "--textconv", "-c", "-C",
                    "--git-dir", "--work-tree", "--exec-path")
 
@@ -1464,7 +1500,9 @@ def powershell_problem(cmd: str) -> str | None:
         if head == "git":
             rest = [w for w in words[1:] if w.casefold() != "--no-pager"]
             sub = rest[0] if rest else ""
-            if sub not in PS_GIT_READ or any(w.startswith(PS_GIT_BAD_OPTS) for w in rest[1:]):
+            opts = [w.replace('"', "").replace("'", "") for w in rest[1:]]
+            if (sub not in PS_GIT_READ or any(w.startswith(PS_GIT_BAD_OPTS) for w in opts)
+                    or git_risky_option(sub, rest[1:])):
                 return (f"PowerShell may only read git ({', '.join(sorted(PS_GIT_READ))}); "
                         f"'git {sub}' goes through the Bash tool, where the gate reads it")
             continue

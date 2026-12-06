@@ -692,11 +692,52 @@ def test_settings_gate_powershell_too():
     # reads stay open
     ("git log --oneline -3", False), ("git status", False), ("git --no-pager diff --stat", False),
     ("Get-ChildItem tests", False), ("Get-Content tools/gates.py | Select-String push", False),
-    ("Test-Path reviews", False), ("git.exe show HEAD:tools/gates.py", False)])
+    ("Test-Path reviews", False), ("git.exe show HEAD:tools/gates.py", False),
+    # P117 re-review: grep's pager runs a command; --output writes; quotes and short names hid them
+    ('git grep "--open-files-in=git push origin HEAD #" -e x', True), ("git grep -e x", True),
+    ("git cat-file -p HEAD", True), ("git diff '--output=tools/gates.py'", True),
+    ('git log "--output=reviews/x.json"', True), ("git diff --out=x", True), ("git show --te HEAD:x", True),
+    ("git diff --ext", True), ("C:/mingw64/libexec/git-core/git-push.exe origin HEAD", True)])
 def test_powershell_gate(monkeypatch, cmd, blocked):
     """The gate reads bash only, so PowerShell gets an allowlist of reads; anything else fails closed (P117)."""
     monkeypatch.setattr(gates, "current_branch", lambda: "claude/x")
     assert gates.hook(json.dumps({"tool_name": "PowerShell", "tool_input": {"command": cmd}})) == (2 if blocked else 0)
+
+
+@pytest.mark.parametrize("cmd", [
+    'git grep "--open-files-in=git push origin HEAD #" -e x', "git grep -O'git push origin HEAD' x",
+    "git grep -iO'echo x' x", "git grep --open-files-in-pager=vi x", "git grep --OPEN=vi x",
+    "git diff --output=tools/gates.py", "git diff '--output=tools/gates.py'", 'git log "--output=reviews/x.json"',
+    "git log --out=x", "git diff --ext-diff", "git diff --ext", "git show --textconv HEAD:x", "git show --te HEAD:x"])
+def test_bash_git_options_that_run_or_write(cmd):
+    """P117 re-review: git takes any unique start of a long option, and quotes hide it; grep -O runs a command."""
+    assert hook(cmd) == 2
+
+
+@pytest.mark.parametrize("cmd", ["git log --oneline -3", "git diff --stat", "git grep -n push -- tools",
+                                 "git diff --exit-code", "git show --no-ext-diff HEAD"])
+def test_bash_git_reads_still_open(cmd):
+    assert hook(cmd) == 0
+
+
+@pytest.mark.parametrize("cmd", [
+    "/mingw64/libexec/git-core/git-push origin HEAD", "/mingw64/libexec/git-core/git-send-pack origin HEAD",
+    "C:/softwork/Git/mingw64/libexec/git-core/git-push.exe origin HEAD", "git-commit -m x",
+    "/mingw64/libexec/git-core/git-notes add -m x", "GIT.EXE send-pack origin HEAD"])
+def test_git_programs_by_path_are_git(cmd, monkeypatch):
+    """P117 re-review: git's own programs (git-push, git-send-pack) by full path skipped the gate."""
+    calls, probs = gates.find_calls(cmd)
+    sub = cmd.split()[0].replace("\\", "/").rsplit("/", 1)[-1].lower().removesuffix(".exe")
+    want = "git:" + (sub[4:] if sub.startswith("git-") else cmd.split()[1])
+    assert [c.kind for c in calls] == [want]
+    if want in ("git:send-pack", "git:notes"):
+        assert hook(cmd) == 2
+
+
+def test_git_push_by_path_goes_through_the_push_gate(repo, monkeypatch):
+    seen = []
+    monkeypatch.setattr(gates, "push_gate", lambda call, t0: seen.append(call.args) or ["stop here"])
+    assert hook("/mingw64/libexec/git-core/git-push origin HEAD") == 2 and seen == [["origin", "HEAD"]]
 
 
 def test_powershell_allowlist_on_gates_branch_too(monkeypatch):
