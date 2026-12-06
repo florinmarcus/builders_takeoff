@@ -1,0 +1,132 @@
+{
+  "tree": "1927d86578e9aecbfe0ab62a2e462758da148866",
+  "head": "961af69dfa16949afbcfd5b5f5b5721a91c15553",
+  "base": "2a8cb1d525df87576a82c4815c42ba08ea417e78",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-06T20:35:48Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/p119-far-off-areas.md",
+      "problem": "The plan still treats vector runs as an untried way to move quantities, which contradicts P121. The 'Hope' row says fix D (vector runs where the job has wall layers) 'moves quantities most' and is 'not tried'. The F-011 case row and the diagram repeat this. P121 step 7b (same date) tried feeding vector lengths into the draft. Coverage and quantities within tolerance did not change, and final sums got worse on F-008 (2.7: 2,332 to 2,909 m2 against the firm's 578). P121 decided 'not fed; checker only'. A fresh session reading P119 would build fix D on the route P121 dropped. P121 also hands the layered-lines overcount to P119 as a case, but P119 has no row for it.",
+      "fix": "Update the Hope row, the F-011 2.7.1 row, the fix D wording in the diagram, and the 'sizing E and D' log row. Say that vectors were tried in P121 7b and gave no gain, and that fix D can only use the ruler (P118) or questions, not vector lengths in the draft. Add the case 'draft counts frames, boards and skim of layered walls as separate lines, which swells longer walls' to the case table."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/gitinit.py",
+        "tests/shell.py",
+        "tests/test_claude_review_workflow.py",
+        "tests/test_evals.py",
+        "tests/test_evals_agreement.py",
+        "tests/test_extract_house.py",
+        "tests/test_extract_layercheck.py",
+        "tests/test_extract_layermeaning.py",
+        "tests/test_extract_outline.py",
+        "tests/test_extract_vectors.py",
+        "tests/test_gates.py",
+        "tests/test_release.py",
+        "tests/test_review_runner.py",
+        "tests/test_takeoff_loop.py",
+        "tests/test_totals.py",
+        "tools/gates.py",
+        "tools/gates_boot.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 27.6,
+      "tokens": {
+        "input": 331984,
+        "output": 2828
+      }
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.8,
+      "tokens": {
+        "input": 156536,
+        "output": 692
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        ".github/workflows/claude-review.yml",
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "architecture/design/extract.md",
+        "architecture/design/loop.md",
+        "decisions/0034-baselines-in-git-numbers-no-text.md",
+        "decisions/0035-review-has-no-cost-cap.md",
+        "decisions/0036-two-runs-a-side-against-measured-noise.md",
+        "evals/agreement.py",
+        "evals/scores.csv",
+        "evals/totals.py",
+        "extract/house.py",
+        "extract/layercheck.py",
+        "extract/layermeaning.py",
+        "extract/outline.py",
+        "extract/prompts/layercheck.v1.md",
+        "extract/prompts/layercheck.v2.md",
+        "extract/prompts/layermeaning.v1.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 33.2,
+      "tokens": {
+        "input": 430513,
+        "output": 3911
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "extract/vectors.py",
+        "pyproject.toml",
+        "requirements/p119-far-off-areas.md",
+        "requirements/p120-layered-house.md",
+        "requirements/p121-vectors.md",
+        "uv.lock"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/p119-far-off-areas.md",
+          "problem": "The plan still treats vector runs as an untried way to move quantities, which contradicts P121. The 'Hope' row says fix D (vector runs where the job has wall layers) 'moves quantities most' and is 'not tried'. The F-011 case row and the diagram repeat this. P121 step 7b (same date) tried feeding vector lengths into the draft. Coverage and quantities within tolerance did not change, and final sums got worse on F-008 (2.7: 2,332 to 2,909 m2 against the firm's 578). P121 decided 'not fed; checker only'. A fresh session reading P119 would build fix D on the route P121 dropped. P121 also hands the layered-lines overcount to P119 as a case, but P119 has no row for it.",
+          "fix": "Update the Hope row, the F-011 2.7.1 row, the fix D wording in the diagram, and the 'sizing E and D' log row. Say that vectors were tried in P121 7b and gave no gain, and that fix D can only use the ruler (P118) or questions, not vector lengths in the draft. Add the case 'draft counts frames, boards and skim of layered walls as separate lines, which swells longer walls' to the case table."
+        }
+      ],
+      "seconds": 18.6,
+      "tokens": {
+        "input": 94889,
+        "output": 1858
+      }
+    }
+  ],
+  "seconds": 95.5,
+  "tokens": {
+    "input": 1013922,
+    "output": 9289
+  }
+}
