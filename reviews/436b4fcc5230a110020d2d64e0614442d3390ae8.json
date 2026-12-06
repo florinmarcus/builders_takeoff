@@ -1,0 +1,42 @@
+{
+  "tree": "436b4fcc5230a110020d2d64e0614442d3390ae8",
+  "head": "b103244c89f4da1bb04096aabf235765e9d44df6",
+  "base": "127b4b3ada35f043f354347251ad3ed3f90b681c",
+  "branch": "claude/gates-p117",
+  "reviewer": "review.py v2",
+  "created": "2026-12-06T18:13:25Z",
+  "verdict": "unreviewed",
+  "briefs": [],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 27.9,
+      "tokens": {
+        "input": 88769,
+        "output": 2010
+      },
+      "cost_usd": 0.32973
+    }
+  ],
+  "seconds": 37.3,
+  "tokens": {
+    "input": 154841,
+    "output": 2480
+  },
+  "cost_usd": 0.84829,
+  "reason": "claude reported an error: error_max_budget_usd None"
+}
