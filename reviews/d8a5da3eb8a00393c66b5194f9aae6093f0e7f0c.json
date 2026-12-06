@@ -1,0 +1,132 @@
+{
+  "tree": "d8a5da3eb8a00393c66b5194f9aae6093f0e7f0c",
+  "head": "0e0de8d41a409baee1b61595efad7118081f95de",
+  "base": "2a8cb1d525df87576a82c4815c42ba08ea417e78",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-06T20:53:07Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/p119-far-off-areas.md",
+      "problem": "The first F-008 case row (\"Layers written as separate lines\") is still marked \"our method\" with \"Fix A: one line per wall, partition or lining type\" as the plan. The flowchart and the Facts table both say fix A is dropped, because it would fit one person's line style (AGENTS.md measuring rule 1). The next row says it \"stays open\". A fresh session could read this as an approved fix and code it.",
+      "fix": "Change that row to say fix A is dropped, and why (the firm writes layers as lines on F-011 to F-013, so one line per type is one person's habit). Move it out of \"our method\" into a scoring or firm-style box. Reword the next row so it does not say the case is open or point back to fix A."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/gitinit.py",
+        "tests/shell.py",
+        "tests/test_claude_review_workflow.py",
+        "tests/test_evals.py",
+        "tests/test_evals_agreement.py",
+        "tests/test_extract_house.py",
+        "tests/test_extract_layercheck.py",
+        "tests/test_extract_layermeaning.py",
+        "tests/test_extract_outline.py",
+        "tests/test_extract_vectors.py",
+        "tests/test_gates.py",
+        "tests/test_release.py",
+        "tests/test_review_runner.py",
+        "tests/test_takeoff_loop.py",
+        "tests/test_totals.py",
+        "tools/gates.py",
+        "tools/gates_boot.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 55.7,
+      "tokens": {
+        "input": 453434,
+        "output": 5879
+      }
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.9,
+      "tokens": {
+        "input": 409613,
+        "output": 1420
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        ".github/workflows/claude-review.yml",
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "architecture/design/extract.md",
+        "architecture/design/loop.md",
+        "decisions/0034-baselines-in-git-numbers-no-text.md",
+        "decisions/0035-review-has-no-cost-cap.md",
+        "decisions/0036-two-runs-a-side-against-measured-noise.md",
+        "evals/agreement.py",
+        "evals/scores.csv",
+        "evals/totals.py",
+        "extract/house.py",
+        "extract/layercheck.py",
+        "extract/layermeaning.py",
+        "extract/outline.py",
+        "extract/prompts/layercheck.v1.md",
+        "extract/prompts/layercheck.v2.md",
+        "extract/prompts/layermeaning.v1.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 28.9,
+      "tokens": {
+        "input": 542370,
+        "output": 3179
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "extract/vectors.py",
+        "pyproject.toml",
+        "requirements/p119-far-off-areas.md",
+        "requirements/p120-layered-house.md",
+        "requirements/p121-vectors.md",
+        "uv.lock"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/p119-far-off-areas.md",
+          "problem": "The first F-008 case row (\"Layers written as separate lines\") is still marked \"our method\" with \"Fix A: one line per wall, partition or lining type\" as the plan. The flowchart and the Facts table both say fix A is dropped, because it would fit one person's line style (AGENTS.md measuring rule 1). The next row says it \"stays open\". A fresh session could read this as an approved fix and code it.",
+          "fix": "Change that row to say fix A is dropped, and why (the firm writes layers as lines on F-011 to F-013, so one line per type is one person's habit). Move it out of \"our method\" into a scoring or firm-style box. Reword the next row so it does not say the case is open or point back to fix A."
+        }
+      ],
+      "seconds": 29.3,
+      "tokens": {
+        "input": 196248,
+        "output": 3126
+      }
+    }
+  ],
+  "seconds": 141.2,
+  "tokens": {
+    "input": 1601665,
+    "output": 13604
+  }
+}
