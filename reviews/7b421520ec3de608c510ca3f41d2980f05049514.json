@@ -1,0 +1,143 @@
+{
+  "tree": "7b421520ec3de608c510ca3f41d2980f05049514",
+  "head": "20430eca05d9692f5d70e2852e23c4538a32b092",
+  "base": "2a8cb1d525df87576a82c4815c42ba08ea417e78",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-06T20:03:52Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "AGENTS.md",
+      "problem": "Rule 1 now states a standing exception to 'no firm's files in git' (eval baselines in evals/baselines/ with line ids, codes, units, quantities) and cites ADR 0034. But ADR 0034 is 'Status: proposed' (Florin's yes was only to write it), and architecture/design/evals.md says the baselines are 'proposed, not built yet'. A fresh session reads rule 1 as permission to put firm numbers in git, while the ADR is not accepted. Rule 10 needs a decision record before firm data comes in. This lets a session skip the rule on the strength of a proposal. Also the rule lists only firm lines, but the ADR also packs our own lines' quantities, so the two texts do not match.",
+      "fix": "Either get Florin's accept on ADR 0034 and set its Status to accepted (with the date and his words), or remove the exception sentence from AGENTS.md rule 1 until it is accepted. If kept, make the rule match the ADR: firm lines and our lines, ids, codes, kinds, units, quantities and hashes only."
+    },
+    {
+      "file": "requirements/p120-layered-house.md",
+      "problem": "The diagram and the Steps table no longer match the log. The last log row (trim 1) says Florin chose one logic for all jobs: trim every job's input, and the 4-call split is parked, unused by default. But the diagram still shows s4 (route by trade) and s3 as done green and has no trim step. Step 3 still says 'Proposed: 4 calls only above 371k, for Florin', which Florin has since replaced. Step 4 says 'done' with no mention that it is parked. The header still says 'waits for Florin's yes'. A fresh session would follow the 4-call path.",
+      "fix": "Add the trim step to the diagram and the Steps table, with its state (F-003 419k, still over 371k, two more trims proposed). Mark step 4 as parked, code kept, unused by default. Change step 3's 'Proposed' text to what Florin decided. Update the header line so it no longer says it waits for a yes."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/gitinit.py",
+        "tests/shell.py",
+        "tests/test_claude_review_workflow.py",
+        "tests/test_evals.py",
+        "tests/test_evals_agreement.py",
+        "tests/test_extract_house.py",
+        "tests/test_extract_layercheck.py",
+        "tests/test_extract_layermeaning.py",
+        "tests/test_extract_outline.py",
+        "tests/test_extract_vectors.py",
+        "tests/test_gates.py",
+        "tests/test_release.py",
+        "tests/test_review_runner.py",
+        "tests/test_takeoff_loop.py",
+        "tests/test_totals.py",
+        "tools/gates.py",
+        "tools/gates_boot.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 40.0,
+      "tokens": {
+        "input": 331149,
+        "output": 3790
+      }
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.2,
+      "tokens": {
+        "input": 292903,
+        "output": 853
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        ".github/workflows/claude-review.yml",
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "architecture/design/extract.md",
+        "architecture/design/loop.md",
+        "decisions/0034-baselines-in-git-numbers-no-text.md",
+        "decisions/0035-review-has-no-cost-cap.md",
+        "decisions/0036-two-runs-a-side-against-measured-noise.md",
+        "evals/agreement.py",
+        "evals/scores.csv",
+        "evals/totals.py",
+        "extract/house.py",
+        "extract/layercheck.py",
+        "extract/layermeaning.py",
+        "extract/outline.py",
+        "extract/prompts/layercheck.v1.md",
+        "extract/prompts/layercheck.v2.md",
+        "extract/prompts/layermeaning.v1.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "AGENTS.md",
+          "problem": "Rule 1 now states a standing exception to 'no firm's files in git' (eval baselines in evals/baselines/ with line ids, codes, units, quantities) and cites ADR 0034. But ADR 0034 is 'Status: proposed' (Florin's yes was only to write it), and architecture/design/evals.md says the baselines are 'proposed, not built yet'. A fresh session reads rule 1 as permission to put firm numbers in git, while the ADR is not accepted. Rule 10 needs a decision record before firm data comes in. This lets a session skip the rule on the strength of a proposal. Also the rule lists only firm lines, but the ADR also packs our own lines' quantities, so the two texts do not match.",
+          "fix": "Either get Florin's accept on ADR 0034 and set its Status to accepted (with the date and his words), or remove the exception sentence from AGENTS.md rule 1 until it is accepted. If kept, make the rule match the ADR: firm lines and our lines, ids, codes, kinds, units, quantities and hashes only."
+        }
+      ],
+      "seconds": 26.8,
+      "tokens": {
+        "input": 257437,
+        "output": 2061
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "extract/vectors.py",
+        "pyproject.toml",
+        "requirements/p119-far-off-areas.md",
+        "requirements/p120-layered-house.md",
+        "requirements/p121-vectors.md",
+        "uv.lock"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/p120-layered-house.md",
+          "problem": "The diagram and the Steps table no longer match the log. The last log row (trim 1) says Florin chose one logic for all jobs: trim every job's input, and the 4-call split is parked, unused by default. But the diagram still shows s4 (route by trade) and s3 as done green and has no trim step. Step 3 still says 'Proposed: 4 calls only above 371k, for Florin', which Florin has since replaced. Step 4 says 'done' with no mention that it is parked. The header still says 'waits for Florin's yes'. A fresh session would follow the 4-call path.",
+          "fix": "Add the trim step to the diagram and the Steps table, with its state (F-003 419k, still over 371k, two more trims proposed). Mark step 4 as parked, code kept, unused by default. Change step 3's 'Proposed' text to what Florin decided. Update the header line so it no longer says it waits for a yes."
+        }
+      ],
+      "seconds": 24.4,
+      "tokens": {
+        "input": 109183,
+        "output": 1794
+      }
+    }
+  ],
+  "seconds": 127.8,
+  "tokens": {
+    "input": 990672,
+    "output": 8498
+  }
+}
