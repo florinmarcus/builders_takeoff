@@ -1,0 +1,61 @@
+"""P121: measuring a CAD layer's lines to the printed scale."""
+import pytest
+
+from extract import vectors as V
+
+
+def test_scale_one_printed():
+    assert V.scale_of(["GA First Floor Plan", "Scale 1:50 @ A1"]) == (50, "printed 1:50")
+
+
+def test_scale_missing_is_a_question_not_a_guess():
+    assert V.scale_of(["GA First Floor Plan"])[0] is None
+
+
+def test_scale_several_uses_the_title_block_else_none():
+    assert V.scale_of(["Detail 1:5", "Scale: 1:50"])[0] == 50
+    assert V.scale_of(["Detail A 1:5", "Detail B 1:10"])[0] is None
+
+
+def test_scale_ignores_ratios_that_are_not_scales():
+    assert V.scale_of(["falls 1:80", "1:50"])[0] == 50        # 1:80 is a gradient, not a drawing scale
+
+
+def board(x0, x1, y, gap):
+    """One board seen in plan: its two faces, gap paper mm apart."""
+    return [(x0, y, x1, y), (x0, y + gap, x1, y + gap)]
+
+
+def test_board_faces_pair_and_count_once():
+    segs = board(0, 100, 0, 0.25)                      # 100 mm on paper, 12.5 mm board at 1:50
+    r = V.run_of(segs, 50)
+    assert r["line_m"] == 10.0 and r["paired_m"] == 10.0 and r["run_m"] == 5.0
+
+
+def test_single_lines_count_whole():
+    segs = [(0, 0, 100, 0), (0, 2.2, 100, 2.2)]        # partition faces 110 mm apart at 1:50: not a pair
+    assert V.run_of(segs, 50)["run_m"] == 10.0
+
+
+def test_pairs_need_to_lie_alongside():
+    segs = [(0, 0, 100, 0), (300, 0.25, 400, 0.25)]   # parallel, right gap, but far along: no pair
+    assert V.run_of(segs, 50)["paired_m"] == 0
+
+
+def test_pairs_work_at_any_angle():
+    import math
+    a = math.radians(30)
+    ux, uy, nx, ny = math.cos(a), math.sin(a), -math.sin(a), math.cos(a)
+    segs = [(0, 0, 100 * ux, 100 * uy), (0.25 * nx, 0.25 * ny, 0.25 * nx + 100 * ux, 0.25 * ny + 100 * uy)]
+    assert V.run_of(segs, 50)["run_m"] == pytest.approx(5.0, abs=0.01)
+
+
+def test_measure_reads_a_pdf(tmp_path):
+    pytest.importorskip("pymupdf")
+    from tests.test_extract_pages import make_pdf
+    pdf = tmp_path / "plan.pdf"
+    make_pdf(pdf, [(841, 594, [(700, 550, "Scale 1:50")], 3)])
+    m = V.measure(pdf)
+    assert m["scale"] == 50
+    row = m["layers"][V.NO_LAYER]
+    assert row["lines"] == 3 and row["run_m"] > 0

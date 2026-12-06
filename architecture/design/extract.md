@@ -31,6 +31,7 @@ flowchart LR
 | 6 house | `extract/house.py` | `house.json` | 3 parallel calls (envelope, internal, external); code evaluates expressions; keeps the latest revision per drawing number; each sheet's facts carry its printed notes and labels (house v4: a change note such as "side extension" or "to be removed and infilled" is work); an assumption's value grounds the figures it holds |
 | 7 draft | `extract/draft.py` | `draft.json`, `RUN/F-xxx/plain/takeoff.csv` | NRM 1 cards per writer; no firm style (ADR 0030) |
 | 8 review | `extract/draft.py --review` | lines marked `review: true` | only adds work nothing covers |
+| probe | `extract/vectors.py` | prints json | P121: a sheet's CAD lines per layer to its printed scale; board pairs count half; no printed scale is a question; not in the route yet |
 | all | `extract/route.py` | `route.log` | runs 1 to 8 in order, skips steps already done, fixed page choices |
 
 ## Page choices are rules
