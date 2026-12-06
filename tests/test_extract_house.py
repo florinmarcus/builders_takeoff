@@ -86,10 +86,29 @@ def test_build_sends_sheets_specs_and_symbols_and_keeps_parts(tmp_path):
         return json.dumps({"quantities": [{"id": f"q{len(seen)}", "expr": "5000/1000*1500/1000",
                                            "refs": ["P1:d1", "S001"]}]}), 0.1, 1.0
     h = H.build(out, call, jobs=1)
-    assert len(seen) == 4 and all("SPECS:" in p and "SHEET P1:" in p for p in seen)   # no scrapbook: every sheet
-    assert sum("SYM-P1" in p for p in seen) == 1                                    # symbols: services call only
+    assert len(seen) == 3 and all("SPECS:" in p and "SHEET P1:" in p and "SYM-P1" in p for p in seen)
     assert h["_meta"]["ungrounded"] == [] and (out / "house.parts.json").exists()
-    assert {q["value"] for q in h["quantities"]} == {7.5}
+    assert {q["value"] for q in h["quantities"]} == {7.5} and h["_meta"]["trimmed"] and not h["_meta"]["split"]
+    seen.clear()
+    H.build(out, call, jobs=1, split=True)
+    assert len(seen) == 4 and all("SPECS:" in p and "SHEET P1:" in p for p in seen)   # no scrapbook: every sheet
+    assert sum("SYM-P1" in p for p in seen) == 1                                    # split: symbols to services only
+
+
+def test_trim_drops_only_what_the_house_does_not_use():
+    fs = {"P1": {"dimensions": [{"id": "d1", "text": "24,610", "mm": 24610, "label": None, "tile": "r0c1"},
+                                {"id": "d2", "text": "3.5m", "mm": 3500, "view": "v1"}],
+                 "tables": [{"id": "s1", "title": "Revision table", "rows": [["A"]]},
+                            {"id": "s2", "title": "Door schedule", "rows": [["D1"]], "tiles": ["r0c0"]}],
+                 "notes": ["All blockwork 7N", "Garage door infilled"],
+                 "specs": [{"id": "p1", "element": "block", "text": "7N block", "view": "v2"}]},
+          "P2": {"notes": ["All blockwork 7N"], "specs": [{"id": "p4", "element": "block", "text": "7N block", "view": "v9"}],
+                 "tags": []}}
+    t = H.trim(fs)
+    assert t["P1"]["dimensions"] == [{"id": "d1", "mm": 24610}, {"id": "d2", "text": "3.5m", "mm": 3500, "view": "v1"}]
+    assert [x["id"] for x in t["P1"]["tables"]] == ["s2"] and "tiles" not in t["P1"]["tables"][0]
+    assert t["P2"] == {"notes_same_as": ["P1"], "specs_same_as": ["P1"]}
+    assert fs["P1"]["dimensions"][0]["tile"] == "r0c1"                                # the input is not changed
 
 
 def test_draft_gaps_and_review_add_only_missing_lines(tmp_path):
