@@ -43,9 +43,10 @@ def test_tolerance_and_band():
 
 
 def test_size_counts_layers_once_and_adds_rooms():
-    ours = [_l("2.5.1", 100, "m2"), _l("2.5.1", 100, "m2"), _l("2.5.1", 98, "m2")]     # brick, insulation, block
+    ours = [_l("2.5.1", 100, "m2"), _l("2.5.1", 100, "m2"), _l("2.5.1", 100.2, "m2")]  # brick, insulation, block
     firm = [_l("2.5.1", 60, "m2"), _l("2.5.1", 40, "m2")]                               # two walls
     c = T.compare(firm, ours, "size")
-    assert c["within_tol"] == 1 and c["closeness"] == 1.0
+    assert c["within_tol"] == 1 and c["closeness"] >= 0.99
     assert T.compare(firm, ours, "element")["within_tol"] == 0
-    assert abs(T.size([10, 10.4, 5, 2.5]) - 17.9) < 1e-9     # 10 is a layer of 10.4
+    assert abs(T.size([10, 10.03, 5, 2.5]) - 17.53) < 1e-9   # 10 is a layer of 10.03 (rounding)
+    assert abs(T.size([385, 378]) - 763) < 1e-9              # two walls 2% apart are two walls, not layers

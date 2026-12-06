@@ -201,7 +201,8 @@ flowchart LR
 ### Final sums, in plain code (P116)
 
 `evals/totals.py` sums both take-offs by unit at three levels (job; NRM 1 group; NRM 1 element), plus the element's
-size (lines within 5% of each other in one element are layers of one area and count once; the rest are added), and
+size (lines with equal quantities, within 0.5% rounding, in one element are layers of one area and count once; the rest
+are added; 5% merged different walls, P119 fix C), and
 compares them. No model: firm codes come from the cached tags, ours from the section column. Rows go to `evals/totals.csv`.
 A person's split of one item into many lines does not change a sum.
 

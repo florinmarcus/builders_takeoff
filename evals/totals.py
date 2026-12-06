@@ -5,7 +5,7 @@ So both take-offs are summed by unit at three levels and compared:
   job      - the whole job, per unit (all m2 together, all m together ...);
   group    - per NRM 1 group (first two levels of the code, "2.5") and unit;
   element  - per NRM 1 code ("2.5.1") and unit;
-  size     - per NRM 1 code and unit, the element's size: lines whose quantities are within LAYER of each other are
+  size     - per NRM 1 code and unit, the element's size: lines whose quantities are equal (within LAYER, rounding) are
              layers of one area (brick, insulation, block on one wall) and count once; the rest (rooms, storeys,
              walls) are added. So layers on our side and room splits on the firm's both come to the element's size.
 Firm lines get their code from the cached tags (nrm-tags.json beside the ideal set, made once by evals.judge_nrm);
@@ -37,7 +37,8 @@ from evals.score import TOLERANCE
 
 LEDGER = Path(__file__).with_name("totals.csv")
 LEVELS = ("job", "group", "element", "size")
-LAYER = 0.05
+LAYER = 0.005     # layers of one area come from one measure, so they carry the same number (rounding only);
+                  # at 5% two different walls merged (F-008 firm brick 385 and render 378, P119 fix C)
 UNITS = ("m", "m2", "m3", "t", "nr")
 FIELDS = ["when", "label", "commit", "set", "job", "level", "golden_sha", "tag_sha", "draft_sha", "buckets",
           "within_tol", "within_25", "closeness", "extra", "firm_uncoded", "ours_uncoded"]
