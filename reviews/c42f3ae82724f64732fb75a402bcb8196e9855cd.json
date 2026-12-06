@@ -1,0 +1,120 @@
+{
+  "tree": "c42f3ae82724f64732fb75a402bcb8196e9855cd",
+  "head": "4940447cffe43e270300541ea21ed300e78eb5af",
+  "base": "2a8cb1d525df87576a82c4815c42ba08ea417e78",
+  "branch": "claude/modest-gates-qavxkg",
+  "reviewer": "review.py v2",
+  "created": "2026-12-06T21:06:27Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/gitinit.py",
+        "tests/shell.py",
+        "tests/test_claude_review_workflow.py",
+        "tests/test_evals.py",
+        "tests/test_evals_agreement.py",
+        "tests/test_extract_house.py",
+        "tests/test_extract_layercheck.py",
+        "tests/test_extract_layermeaning.py",
+        "tests/test_extract_outline.py",
+        "tests/test_extract_vectors.py",
+        "tests/test_gates.py",
+        "tests/test_release.py",
+        "tests/test_review_runner.py",
+        "tests/test_takeoff_loop.py",
+        "tests/test_totals.py",
+        "tools/gates.py",
+        "tools/gates_boot.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 57.9,
+      "tokens": {
+        "input": 336357,
+        "output": 6769
+      }
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.8,
+      "tokens": {
+        "input": 324907,
+        "output": 1566
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        ".github/workflows/claude-review.yml",
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "architecture/design/extract.md",
+        "architecture/design/loop.md",
+        "decisions/0034-baselines-in-git-numbers-no-text.md",
+        "decisions/0035-review-has-no-cost-cap.md",
+        "decisions/0036-two-runs-a-side-against-measured-noise.md",
+        "evals/agreement.py",
+        "evals/scores.csv",
+        "evals/totals.py",
+        "extract/house.py",
+        "extract/layercheck.py",
+        "extract/layermeaning.py",
+        "extract/outline.py",
+        "extract/prompts/layercheck.v1.md",
+        "extract/prompts/layercheck.v2.md",
+        "extract/prompts/layermeaning.v1.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 44.8,
+      "tokens": {
+        "input": 558642,
+        "output": 5189
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "extract/vectors.py",
+        "pyproject.toml",
+        "requirements/p119-far-off-areas.md",
+        "requirements/p120-layered-house.md",
+        "requirements/p121-vectors.md",
+        "uv.lock"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 28.2,
+      "tokens": {
+        "input": 197061,
+        "output": 3108
+      }
+    }
+  ],
+  "seconds": 154.3,
+  "tokens": {
+    "input": 1416967,
+    "output": 16632
+  }
+}
