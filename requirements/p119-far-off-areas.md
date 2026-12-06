@@ -39,8 +39,8 @@ Green: done. Each job's cases are in the log below.
 
 | Job | Case | Box | Plain words |
 |---|---|---|---|
-| F-008 | Layers written as separate lines (2.5, 2.7, 3.1, 3.3) | our method | Fix A: one line per wall, partition or lining type, layers in its description, quantity once |
-| F-008, F-011, F-012 | The draft writes the frame, each board and the skim of a layered wall as separate lines, so long walls swell the sums (handed over by P121) | our method | Same as fix A for F-008; on F-011 to F-013 the firm writes layers as lines too, so it stays open. Scoring counts equal layers once (fix C) |
+| F-008 | Layers written as separate lines (2.5, 2.7, 3.1, 3.3) | firm style | Fix A dropped: one line per wall type would fit one person's habit. The firm writes layers as lines on F-011 to F-013 (AGENTS.md, measuring and scoring 1). Scoring counts equal layers once (fix C) |
+| F-008, F-011, F-012 | The draft writes the frame, each board and the skim of a layered wall as separate lines, so long walls swell the sums (handed over by P121) | firm style | Not a fix: the firm does the same on F-011 to F-013. Scoring counts equal layers once (fix C) |
 | F-008 | External walls gross (brick 365 against net 226; block inner leaf 131 against net 83) | scoring problem | NRM 1 2.5.1 C1: no deduction for openings, so gross is right; the firm writes net. Fix B dropped |
 | F-008 | Render 199 m2 against the firm's 316 net | input not exact | The house measured part of the girth only ("partial girth"); a vector girth (P121 outline) or P120 |
 | F-008 | Block inner leaf: firm 24 m2, our net 83 | scope | Which walls are block on the firm's line: expert question |
