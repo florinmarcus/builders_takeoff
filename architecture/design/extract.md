@@ -31,7 +31,8 @@ flowchart LR
 | 6 house | `extract/house.py` | `house.json` | 3 parallel calls (envelope, internal, external); code evaluates expressions; keeps the latest revision per drawing number; each sheet's facts carry its printed notes and labels (house v4: a change note such as "side extension" or "to be removed and infilled" is work); an assumption's value grounds the figures it holds |
 | 7 draft | `extract/draft.py` | `draft.json`, `RUN/F-xxx/plain/takeoff.csv` | NRM 1 cards per writer; no firm style (ADR 0030) |
 | 8 review | `extract/draft.py --review` | lines marked `review: true` | only adds work nothing covers |
-| probe | `extract/vectors.py` | prints json | P121: a sheet's CAD lines per layer to its printed scale; board pairs count half; no printed scale is a question; not in the route yet |
+| probe | `extract/vectors.py` | prints json | P121: a sheet's CAD lines per layer to its printed scale; each board face counts once; no printed scale is a question; not in the route yet |
+| outline | `extract/outline.py` | prints json | P121 step 6: a storey's outer wall girth (gross) and footprint from its wall and opening lines; gaps up to 2.5 m closed; courtyards not in the girth |
 | meaning | `extract/layermeaning.py` | `layers.<sha12>.json`, `layers.png` | P121 step 5: each CAD layer of a sheet given one kind (board, wall, hatch, opening ...) by one model read of a list and a picture per layer; cached |
 | check | `extract/layercheck.py` | `layercheck.json`, `overlay.png` | P121 check B: board layer in red over wall layers in grey, one model look: full, partial or unsure; for a layer that check A (`vectors.gap`, vector and house over 20% apart) flags |
 | all | `extract/route.py` | `route.log` | runs 1 to 8 in order, skips steps already done, fixed page choices |
