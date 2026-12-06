@@ -176,7 +176,7 @@ flowchart LR
   lines NRM 1 counts inside an element's rate (fixings boxes, mortar ingredients, notes) come out, each logged.
   Wording, splits and quantities stay as the firm wrote them.
 
-### Is a change more than noise? (ADR 0033)
+### Is a change more than noise? (ADR 0033, read with ADR 0036)
 
 `python -m evals.compare --golden IDEAL --a RUN.. --b RUN..` takes two judged scorings of the same jobs.
 
@@ -193,7 +193,10 @@ flowchart LR
 - Baselines (ADR 0034, proposed, not built yet: P122): each baseline's per-line verdicts packed into git as ids,
   codes, kinds, units, quantities and hashes, no text (`evals/baselines/<label>/<job>.json`), so coverage and
   quantities compare from any clone.
-- Noise: between two drafts about 11% of firm lines flip with no real change (2026-12-05, 8 jobs).
+- Noise: between two drafts about 11% of firm lines flip with no real change (2026-12-05, 8 jobs); 9% on
+  2026-12-06, when F-002 came out "significantly worse" against itself. So (ADR 0036): two drafts a side, a line
+  counts only when both drafts agree, and a job is worse only beyond its own measured noise. Baseline: `notes-v4` and
+  `notes-v4-r2`. Repeats in `evals.compare`: P128.
 - Quantities are split-aware: the firm splits one item by room or floor; comparing each part with our one line
   made 27% of area and length pairs look over twice too big; against the sum, 5% do. House v4, work set: areas
   13% within 5%, lengths 16%, counts 57%; all units 57% within 25%.
