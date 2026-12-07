@@ -1,53 +1,69 @@
-# builders-takeoff
+# Builders take-off
 
-Draft quantity take-offs for small UK building firms, made from drawings by Claude on the firm's own Claude plan.
+**Draft quantity take-offs from building drawings, for small UK building firms, made by Claude and checked by the
+estimator.**
 
-A take-off is the list of quantities an estimator measures from drawings: walls in m2, foundations in m3, doors as a
-number. It is the first step of a price. This project gives the estimator a **draft**: measured, sourced to the
-drawing and page, in a fixed layout. The estimator checks it, corrects it and prices it. We never send a price
-to anyone.
+Before a builder can price a job, someone measures the drawings: walls in m², concrete in m³, doors counted. That
+is the take-off. It takes hours for every tender, and most tenders are lost, so most of that time is wasted.
 
-Status: **early.** The review file (schema, checks, views) is built; no working take-off skill yet. What is next: [work plan](requirements/workplan.md).
+This plugin gives the estimator a **draft** to start from. Every line is measured, sourced to its drawing and page, and
+shows its working. Anything it cannot measure becomes a question, never a guess dressed as a fact. The estimator
+checks it, corrects it and prices it. We never send a price to anyone.
 
 ```mermaid
 flowchart LR
-    e["Estimator<br/>(laptop, Claude app)"] --> p["builders-takeoff plugin<br/>skills + rules"]
-    p --> d[("Firm's drawings<br/>own cloud storage")]
-    p --> c[("Council planning documents<br/>planning connector")]
-    p --> o["Draft take-off<br/>(spreadsheet, for the estimator to check)"]
+    e(["Estimator<br/>Claude app"]) --> p["Take-off plugin<br/>skills, rules, checks"]
+    d[("Drawings<br/>firm's folder or<br/>council planning documents")] --> p
+    p --> r["Reviewer agent<br/>checks the draft,<br/>up to 3 rounds"]
+    r --> x(["Excel take-off<br/>quantities, sources, workings,<br/>open questions"])
+    x --> e
 ```
 
-## How it works (planned)
+## What it does
 
-1. The estimator opens the Claude app and asks: "Draft a take-off for this job."
-2. The plugin's skill reads the drawings: from the firm's own files, or from council planning documents.
-3. It finds the scale, measures by element, and writes each quantity with its source (drawing, page, how measured).
-4. Anything it cannot measure goes into a list of questions, never a guess shown as a fact.
+- **Measures to the method UK estimators use** (RICS NRM 1), element by element, from the drawings and the
+  specification.
+- **Shows where every number came from:** drawing, page and how it was measured, with sums that are checked.
+- **Asks instead of guessing:** missing dimensions and unclear notes become a list of questions for the estimator.
+- **Starts from a planning job:** "Start take-off" on a planning application reads the council's drawings and saves
+  the draft to the builder's Google Drive.
+- **Runs on the firm's own Claude plan.** Drawings stay in the firm's own storage.
 
-Measurement follows RICS NRM (New Rules of Measurement). NRM is RICS copyright: it is not in this repository and is
-never quoted at length to users. See [context](context/README.md).
+## How good is it
 
-## Where to read
+Measured against one firm's real, priced take-offs (16 past jobs; 8 used for tuning, 3 kept back and never tuned
+on), scored line by line by a blind judge:
+
+- **Coverage:** the draft covers **85%** of the lines the firm's estimator priced (up from 80% in the last round).
+- **Quantities** within tolerance are the current work: that is where a draft most needs the estimator.
+
+A change is kept only when it beats run-to-run noise. Method: [eval design](architecture/design/evals.md).
+
+## What it does not do
+
+- **No prices or quotes.** It drafts quantities; pricing stays with the builder.
+- **No sign-off.** A draft for an estimator to check, not a finished bill of quantities.
+- **NRM is RICS copyright.** The rules here are in our own words and cite section numbers only.
+
+## Status
+
+Alpha, running from the plugin in the Claude app. Next: quantity accuracy, then a pilot with an estimator.
+[Work plan](requirements/workplan.md).
+
+## For engineers
 
 | To... | Read |
 |---|---|
-| Understand the problem and the users | [context](context/README.md) |
-| Understand the parts | [architecture](architecture/ARCHITECTURE.md) |
-| See how we work: manager, workers, hooks | [loop engineering](architecture/design/loop.md) |
-| Rules for people and agents | [AGENTS.md](AGENTS.md) |
-| Decisions | [decisions/](decisions/) |
-| What is next, and the shortcuts | [work plan](requirements/workplan.md), [parking lot](requirements/parking-lot.md) |
-| The plugin | [plugin/README.md](plugin/README.md) |
-
-## Set-up for developers
+| See how it works: plugin, agents, review loop, evals | [architecture/ARCHITECTURE.md](architecture/ARCHITECTURE.md) |
+| How the AI team builds it: manager, workers, hooks, gates | [loop engineering](architecture/design/loop.md) |
+| Work on it, with or without an AI agent | [AGENTS.md](AGENTS.md) |
+| See why it was built this way | [decisions/](decisions/) |
 
 ```
-uv sync                                # dev tools from uv.lock (ADR 0014; uv pinned in pyproject.toml)
-uv run pytest -q
-python tools/gates.py install     # the same commit checks as a git hook, for clones outside Claude Code
+uv sync && uv run pytest -q
 ```
 
 ## Licence
 
-All rights reserved. See [LICENSE](LICENSE). Drawings and take-offs that firms share with us stay theirs and are
-never stored in this repository.
+Source visible, all rights reserved. See [LICENSE](LICENSE). Drawings and take-offs that firms share stay theirs and
+are never stored in this repository.
