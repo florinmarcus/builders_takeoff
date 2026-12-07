@@ -44,6 +44,7 @@ Next free: see `python tools/next_id.py w`.
 | W1.27 | Take-off from a planning job: "Start take-off" on the jobs card, planning connector in, Google Drive out, rough costs on request ([ADR 0031](../decisions/0031-takeoff-from-a-planning-job.md), [brief](briefs/W1.27.md), [design](../architecture/design/planning-takeoff.md)) | take-off builder | in progress (demo 4 Dec) |
 | W1.28 | Judge and house-route speed: judge retries and parallel votes, process-pool render, parallel scrapbook batches, transcription retry for empty sheets, progress file (no change to scores in the quality check) | evals / extract | done (7 Dec) |
 | W1.29 | Gap investigation on uncovered firm lines: classes, grouped questions for the user, count checks still open ([gap-classification](gap-classification.md), [overnight-results](overnight-results.md), [business-questions-draft](business-questions-draft.md)) | evals | in progress (7 Dec) |
+| W1.30 | Eval ledger rows from 6-7 Dec runs (scores.csv, plain and house holdout) and the MarkItDown-for-drawings research notes (reports/, research_notes/). Ids and numbers only (ADR 0034). | evals | done (7 Dec) |
 | W2.2 | Plugin install guide for a firm's laptop | stream | later |
 | W2.3 | Estimator review session 1, before discovery ([questions](estimator-review.md)) | Florin, manager | Thursday |
 | W2.8 | Golden builder: read the firm's golden files into the laptop golden folder ([ADR 0031](../decisions/0019-read-golden-files-into-laptop-folder.md)) | take-off builder | in progress |
