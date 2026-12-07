@@ -49,5 +49,5 @@ python tools/gates.py install     # the same commit checks as a git hook, for cl
 
 ## Licence
 
-All rights reserved. See [LICENSE](LICENSE). Drawings and take-offs that firms share with us stay theirs and are
-never stored in this repository.
+[MIT](LICENSE). NRM is RICS copyright and is not in this repository. Drawings and take-offs that firms share stay
+theirs and are never stored here.

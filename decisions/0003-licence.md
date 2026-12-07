@@ -18,3 +18,8 @@ All rights reserved, copyright Florin Marcus. Firms' files stay theirs. NRM is n
 ## Consequences
 
 Sharing with a firm's staff needs Florin's yes. A different licence later needs a new ADR.
+
+## Update, 7 Dec 2026
+
+Superseded in part: the repo is public and the code is under the MIT licence (Florin, 7 Dec 2026). Firms' files
+still stay theirs and are never stored here; NRM is still not included.
