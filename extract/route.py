@@ -6,6 +6,8 @@ baseline is the same for every job:
 - transcribe: drawing pages the scrapbook marks take-off "yes" or "maybe";
 - symbols: up to 6 of those whose title or contents name electrical, lighting, power or small power.
 
+While it runs, OUT/progress.json says which step is running and how many sheets are done (extract/progress.py).
+
     python -m extract.route JOB_PDF_DIR --out OUT_DIR --run RUN_DIR --job F-0xx
 """
 from __future__ import annotations
@@ -17,7 +19,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+from extract import progress
+
 SERVICES = re.compile(r"\b(electric\w*|lighting|small power|power|sockets?)\b", re.I)
+POLL_S = 5
+TRANSCRIBE_JOBS = 12        # sessions at once: 12 concurrent sessions finished in 76 s, no errors (was 3)
 
 
 def transcribe_refs(entries: list[dict]) -> list[str]:
@@ -30,12 +36,20 @@ def symbol_refs(entries: list[dict], limit: int = 6) -> list[str]:
             and SERVICES.search(f"{e.get('title') or ''} {e.get('shows') or ''}")][:limit]
 
 
-def _step(args: list[str], log: Path) -> None:
+def _step(name: str, args: list[str], log: Path, out: Path, job: str, total: int | None = None) -> None:
+    progress.update(out, job, name, "running", total)
     with open(log, "a", encoding="utf-8") as f:
         f.write(f"\n$ {' '.join(args)}\n")
         f.flush()
-        p = subprocess.run([sys.executable, "-m", *args], stdout=f, stderr=subprocess.STDOUT,
-                           cwd=Path(__file__).resolve().parents[1])
+        p = subprocess.Popen([sys.executable, "-m", *args], stdout=f, stderr=subprocess.STDOUT,
+                             cwd=Path(__file__).resolve().parents[1])
+        while True:
+            try:
+                p.wait(timeout=POLL_S)
+                break
+            except subprocess.TimeoutExpired:
+                progress.update(out, job)          # live counts while the step runs
+    progress.update(out, job, name, "failed" if p.returncode else "done")
     if p.returncode:
         raise SystemExit(f"{args[0]} failed (exit {p.returncode}); see {log}")
 
@@ -50,23 +64,37 @@ def main(argv: list[str] | None = None) -> int:
     a.out.mkdir(parents=True, exist_ok=True)
     log = a.out / "route.log"
     o, j = str(a.out), str(a.job_dir)
+    progress.update(a.out, a.job)
     if not (a.out / "pages.json").exists():
-        _step(["extract.pages", j, "--out", o, "--render"], log)
+        _step("pages", ["extract.pages", j, "--out", o, "--render"], log, a.out, a.job)
+    else:
+        progress.update(a.out, a.job, "pages", "done")
     if not (a.out / "scrapbook.json").exists():
-        _step(["extract.scrapbook", o, j], log)
+        _step("scrapbook", ["extract.scrapbook", o, j], log, a.out, a.job)
+    else:
+        progress.update(a.out, a.job, "scrapbook", "done")
     entries = json.loads((a.out / "scrapbook.json").read_text(encoding="utf-8"))["entries"]
     refs = transcribe_refs(entries)
-    todo = [r for r in refs if not (a.out / "transcripts" / f"{r}.md").exists()]
+    todo = [r for r in refs if not progress.is_done(a.out / "transcripts" / f"{r}.md")]   # failed or empty: again
     if todo:
-        _step(["extract.transcribe", o, "--jobs", "3", "--refs", *todo], log)
+        _step("transcribe", ["extract.transcribe", o, "--jobs", str(TRANSCRIBE_JOBS), "--refs", *todo], log, a.out, a.job,
+              total=len(refs))
+    else:
+        progress.update(a.out, a.job, "transcribe", "done", total=len(refs))
     if not (a.out / "specs.json").exists():
-        _step(["extract.specs", o, j], log)
+        _step("specs", ["extract.specs", o, j], log, a.out, a.job)
+    else:
+        progress.update(a.out, a.job, "specs", "done")
     sym = [r for r in symbol_refs(entries) if not (a.out / "symbols" / f"{r}.json").exists()]
     if sym:
-        _step(["extract.symbols", o, "--refs", *sym], log)
+        _step("symbols", ["extract.symbols", o, "--refs", *sym], log, a.out, a.job)
+    else:
+        progress.update(a.out, a.job, "symbols", "done")
     if not (a.out / "house.json").exists():
-        _step(["extract.house", o], log)
-    _step(["extract.draft", o, "--run", str(a.run), "--job", a.job, "--review"], log)
+        _step("house", ["extract.house", o], log, a.out, a.job)
+    else:
+        progress.update(a.out, a.job, "house", "done")
+    _step("draft", ["extract.draft", o, "--run", str(a.run), "--job", a.job, "--review"], log, a.out, a.job)
     (a.run / a.job).mkdir(parents=True, exist_ok=True)
     (a.run / a.job / "draft.json").write_bytes((a.out / "draft.json").read_bytes())
     print(f"{a.job}: {len(refs)} sheets transcribed, {len(symbol_refs(entries))} symbol sheets; log {log}")

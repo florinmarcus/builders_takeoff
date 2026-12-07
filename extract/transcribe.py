@@ -44,15 +44,23 @@ def front_matter(meta: dict) -> str:
 def transcribe_page(out: Path, page: dict, run, model: str | None) -> dict:
     """run(cmd_cwd, prompt) -> (stdout, seconds). Writes transcripts/<ref>.md; returns its meta."""
     folder = out / "pages" / page["ref"]
-    text, seconds = run(folder, prompt_text())
-    try:
-        res = json.loads(text)
-    except json.JSONDecodeError:
-        res = {"result": "", "is_error": True}
+    cost, seconds = 0.0, 0.0
+    for _ in range(2):      # an empty answer with no error flag is a silent failure (P185, F-005): ask once more
+        text, secs = run(folder, prompt_text())
+        seconds += secs
+        try:
+            res = json.loads(text)
+        except json.JSONDecodeError:
+            res = {"result": "", "is_error": True}
+        cost += float(res.get("total_cost_usd") or 0.0)
+        if res.get("is_error") or str(res.get("result") or "").strip():
+            break
+    empty = not str(res.get("result") or "").strip()
     meta = {"schema": "transcript.v1", "ref": page["ref"], "file": page["file"], "page": page["page"],
             "sha256": page["sha256"], "prompt": PROMPT.name, "prompt_sha256": prompt_sha(), "model": model or "default",
-            "cost_usd": round(float(res.get("total_cost_usd") or 0.0), 4), "seconds": round(seconds, 1),
-            "tiles": len(page.get("render", {}).get("tiles", [])), "error": bool(res.get("is_error"))}
+            "cost_usd": round(cost, 4), "seconds": round(seconds, 1),
+            "tiles": len(page.get("render", {}).get("tiles", [])),
+            "error": bool(res.get("is_error")) or empty}
     (out / FOLDER).mkdir(exist_ok=True)
     (out / FOLDER / f"{page['ref']}.md").write_text(front_matter(meta) + str(res.get("result") or ""),
                                                     encoding="utf-8")

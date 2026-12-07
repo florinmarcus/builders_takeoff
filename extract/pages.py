@@ -16,6 +16,7 @@ import hashlib
 import json
 import math
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 MM_PER_PT = 25.4 / 72
@@ -26,6 +27,7 @@ OVERLAP_PX = 200
 DRAWING_MIN_MM = 400        # long edge A3 or above, or any page with many vector lines: a drawing sheet
 DRAWING_MIN_LINES = 300
 LIST = "pages.json"
+RENDER_WORKERS = 4          # pages rendered at once, in processes (threads gain nothing: PyMuPDF holds the GIL)
 
 
 def sha256(path: Path) -> str:
@@ -137,14 +139,24 @@ def render(pdf: Path, page: int, folder: Path) -> dict:
     return {"overview": "overview.png", "tile_dpi": TILE_DPI, "tiles": tiles}
 
 
-def build(job: Path, out: Path, do_render: bool = False) -> list[dict]:
+def _render_one(job: Path, out: Path, p: dict) -> dict:
+    """Renders one page and writes its text layer. Returns the render info (run in a worker process, so the caller stores it)."""
+    folder = out / "pages" / p["ref"]
+    info = render(job / p["file"], p["page"], folder)
+    (folder / "words.json").write_text(json.dumps(words_of(job / p["file"], p["page"])) + "\n")
+    return info
+
+
+def build(job: Path, out: Path, do_render: bool = False, workers: int = RENDER_WORKERS) -> list[dict]:
     pages = list_pages(job)
     out.mkdir(parents=True, exist_ok=True)
-    for p in pages:
-        if do_render and p.get("drawing") and p.get("page"):
-            folder = out / "pages" / p["ref"]
-            p["render"] = render(job / p["file"], p["page"], folder)
-            (folder / "words.json").write_text(json.dumps(words_of(job / p["file"], p["page"])) + "\n")
+    todo = [p for p in pages if do_render and p.get("drawing") and p.get("page")]
+    # Each page is independent (its own PDF handle and folder). Processes, not threads: PyMuPDF does not run in parallel
+    # under threads (measured 1.01x on 40 pages); in processes it did 2.8x with byte-identical output.
+    with ProcessPoolExecutor(max_workers=max(1, workers)) as ex:
+        renders = ex.map(_render_one, [job] * len(todo), [out] * len(todo), todo)
+        for p, info in zip(todo, renders):
+            p["render"] = info
     (out / LIST).write_text(json.dumps({"schema": "pages.v1", "job_dir": job.name, "pages": pages}, indent=1) + "\n")
     return pages
 

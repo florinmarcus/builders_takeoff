@@ -15,11 +15,13 @@ import json
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 PROMPT = Path(__file__).with_name("prompts") / "scrapbook.v1.md"
 SNIPPET = 500
 BATCH = 40
+BATCH_WORKERS = 4           # batches sent to claude at once
 KINDS = {"plan", "elevation", "section", "detail", "schedule", "notes", "site", "specification", "survey",
          "report", "contract", "planning", "photo", "other", "unknown"}
 
@@ -59,21 +61,29 @@ def parse(text: str, refs: list[str]) -> dict[str, dict]:
     return out
 
 
-def build(pages: list[dict], snippets: dict[str, str], call, batch: int = BATCH) -> dict:
-    """call(prompt) -> (answer, cost). {'entries': [... one per page, in page order], 'left_out': n, 'cost_usd'}"""
+def _batch(part: list[dict], snippets: dict[str, str], call) -> tuple[dict[str, dict], float]:
+    rows = [dict(p, snippet=snippets.get(p["ref"], "")) for p in part]
+    refs = [p["ref"] for p in part]
+    got, cost = {}, 0.0
+    for _ in range(2):
+        text, c = call(render_batch(rows))
+        cost += c
+        got = parse(text, refs)
+        if len(got) == len(refs):
+            break
+    return got, cost
+
+
+def build(pages: list[dict], snippets: dict[str, str], call, batch: int = BATCH,
+          workers: int = BATCH_WORKERS) -> dict:
+    """call(prompt) -> (answer, cost). {'entries': [... one per page, in page order], 'left_out': n, 'cost_usd'}
+    Batches are independent, so `workers` of them run at once; the entries are put back in page order."""
     entries, cost = {}, 0.0
-    for k in range(0, len(pages), batch):
-        part = pages[k:k + batch]
-        rows = [dict(p, snippet=snippets.get(p["ref"], "")) for p in part]
-        refs = [p["ref"] for p in part]
-        got = {}
-        for _ in range(2):
-            text, c = call(render_batch(rows))
+    parts = [pages[k:k + batch] for k in range(0, len(pages), batch)]
+    with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+        for got, c in ex.map(lambda part: _batch(part, snippets, call), parts):
+            entries.update(got)
             cost += c
-            got = parse(text, refs)
-            if len(got) == len(refs):
-                break
-        entries.update(got)
     left = 0
     out = []
     for p in pages:
@@ -124,12 +134,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("job", type=Path)
     ap.add_argument("--model", default="sonnet")
     ap.add_argument("--batch", type=int, default=BATCH)
+    ap.add_argument("--workers", type=int, default=BATCH_WORKERS, help="batches sent at once")
     ap.add_argument("--budget", type=float, default=1.0)
     ap.add_argument("--timeout", type=float, default=600)
     a = ap.parse_args(argv)
     pages = json.loads((a.out / "pages.json").read_text())["pages"]
     snippets = {p["ref"]: page_text(a.job, p) for p in pages if p.get("page")}
-    scrap = build(pages, snippets, claude_call(a.model, a.budget, a.timeout), a.batch)
+    scrap = build(pages, snippets, claude_call(a.model, a.budget, a.timeout), a.batch, a.workers)
     (a.out / "scrapbook.json").write_text(json.dumps(scrap, indent=1) + "\n", encoding="utf-8")
     probs = check(scrap, pages)
     kinds = {}

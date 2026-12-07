@@ -21,6 +21,7 @@ import re
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from evals import judge as J
@@ -54,6 +55,15 @@ def card_brief() -> list[dict]:
              "exclude": c.get("exclude")} for c in cards]
 
 
+def _ask(call, text: str):
+    """One model call. A stall (TimeoutExpired) or a JudgeError from the call is not fatal: returns None and the
+    caller retries. Before, either one escaped judge() and lost the whole job's verdicts."""
+    try:
+        return call(text)
+    except (J.JudgeError, subprocess.TimeoutExpired):
+        return None
+
+
 def tag(lines: list[dict], call, cache: dict[str, str] | None = None) -> tuple[dict[str, str], float]:
     """{line key: code} for every line, asking only for keys not in the cache. Returns (cache, cost)."""
     cache = dict(cache or {})
@@ -64,8 +74,12 @@ def tag(lines: list[dict], call, cache: dict[str, str] | None = None) -> tuple[d
         part = todo[s:s + TAG_CHUNK]
         body = "\n".join(f"L{i + 1} | {ln.get('unit') or ln.get('unit_raw') or ''} | "
                          f"{' '.join(str(ln.get('description') or '').split())[:200]}" for i, ln in enumerate(part))
+        rows = []
         for _ in range(2):
-            text, c = call(f"{head}\n\nLINES ({len(part)}):\n{body}\n")
+            reply = _ask(call, f"{head}\n\nLINES ({len(part)}):\n{body}\n")
+            if reply is None:
+                continue
+            text, c = reply
             cost += c
             try:
                 rows = J._json_in(text).get("codes") or []
@@ -109,8 +123,13 @@ def judge(firm: list[dict], ours: list[dict], call, chunk: int = J.CHUNK) -> dic
         tags = [f"F{s + k + 1}" for k in range(len(part))]
         got = {}
         for _ in range(2):
-            text, c = call(render(part, ours, s))
-            cost, calls = cost + c, calls + 1
+            reply = _ask(call, render(part, ours, s))
+            calls += 1
+            if reply is None:
+                got = {}
+                continue
+            text, c = reply
+            cost += c
             try:
                 got = J.parse(text, tags, len(ours), KINDS)
                 break
@@ -190,7 +209,8 @@ def judge_memo(firm: list[dict], ours: list[dict], call, memo: dict | None, vote
     cost, calls, dropped, unjudged, split = 0.0, 0, 0, 0, 0
     if todo:
         part = [firm[i] for i in todo]
-        runs = [judge(part, ours, call, chunk) for _ in range(max(1, votes))]
+        with ThreadPoolExecutor(max_workers=max(1, votes)) as ex:   # the votes are independent: run them at once
+            runs = list(ex.map(lambda _: judge(part, ours, call, chunk), range(max(1, votes))))
         cost = sum(r["cost_usd"] for r in runs)
         calls = sum(r["calls"] for r in runs)
         dropped = round(sum(r["dropped_covers"] for r in runs) / len(runs))
@@ -312,7 +332,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--runs", required=True, nargs="+", type=Path)
     ap.add_argument("--model", default="sonnet")
     ap.add_argument("--budget", type=float, default=2.0)
-    ap.add_argument("--timeout", type=float, default=900)
+    ap.add_argument("--timeout", type=float, default=300, help="seconds per model call; measured calls take 8-17 s")
     ap.add_argument("--chunk", type=int, default=J.CHUNK)
     ap.add_argument("--votes", type=int, default=3, help="runs per unsettled line; the majority is remembered")
     ap.add_argument("--no-memo", action="store_true", help="the old way: plain runs, nothing remembered")
