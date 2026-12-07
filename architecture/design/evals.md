@@ -165,8 +165,9 @@ flowchart LR
 - Each row records the ideal file hash, judge, tag, draft and review prompt hashes and the commit. A change in any
   of them is a break in the series.
 - The judge remembers (ADR 0032): a verdict is kept while what it rested on is unchanged (a match: our line still
-  there word for word; a none: our lines in that NRM 1 group unchanged). Other lines get 3 runs and the majority
-  is saved. Same draft, same score; a draft change is re-judged only where it changed. A plain-code pairing was
+  there word for word; a none: our lines in that NRM 1 group unchanged). Other lines get 3 runs, made at once, and
+  the majority is saved. A stalled call (timeout, 300 s by default) or a failed one gives no answer and is asked
+  again; it is not counted as a vote. Same draft, same score; a draft change is re-judged only where it changed. A plain-code pairing was
   tried first and dropped: it found 15 of 892 pairs (firm lines are short, ours long).
 - Means are across jobs, not lines. Work set and holdout are never mixed; the holdout is scored at milestones only.
 - A change is kept when mean coverage goes up on the work set and the guards do not get worse.

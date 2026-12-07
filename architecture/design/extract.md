@@ -23,9 +23,9 @@ flowchart LR
 
 | Step | Module | Writes (in OUT) | Notes |
 |---|---|---|---|
-| 1 pages | `extract/pages.py` | `pages.json`, renders, `words.json` | ADR 0029 (PyMuPDF; install with `uv sync --group extract`) |
-| 2 scrapbook | `extract/scrapbook.py` | `scrapbook.json` | `takeoff`: yes, maybe or no per page |
-| 3 transcribe | `extract/transcribe.py` | `transcripts/<ref>.md` | one call per drawing page, Read tool on the renders; a page that times out is written with `error: true` and logged, the job goes on |
+| 1 pages | `extract/pages.py` | `pages.json`, renders, `words.json` | ADR 0029 (PyMuPDF; install with `uv sync --group extract`); renders 4 pages at once in processes (`RENDER_WORKERS`; threads gain nothing, PyMuPDF holds the GIL) |
+| 2 scrapbook | `extract/scrapbook.py` | `scrapbook.json` | `takeoff`: yes, maybe or no per page; 4 batches sent at once (`BATCH_WORKERS`, `--workers`) |
+| 3 transcribe | `extract/transcribe.py` | `transcripts/<ref>.md` | one call per drawing page, Read tool on the renders; 12 sessions at once (`TRANSCRIBE_JOBS`, route.py); an empty answer is asked once more; a page that times out is written with `error: true` and logged, the job goes on |
 | 4 specs | `extract/specs.py` | `specs.json` | work items with kind (work, provisional sum, by others ...) |
 | 5 symbols | `extract/symbols.py` | `symbols/<ref>.json` | M&E counts per room from the sheet's legend |
 | 6 house | `extract/house.py` | `house.json` | 3 parallel calls (envelope and structure, interiors, services and external), each with every sheet's facts trimmed in code of what the house does not use (tile positions, empty fields, revision tables, notes and specs repeated across sheets; P120); `--split`: 4 calls, each with only its sheets (kind from the scrapbook, trade from the title), measured worse on the work set, not the default; code evaluates expressions; keeps the latest revision per drawing number; each sheet's facts carry its printed notes and labels (house v4: a change note such as "side extension" or "to be removed and infilled" is work); an assumption's value grounds the figures it holds |
@@ -35,7 +35,7 @@ flowchart LR
 | outline | `extract/outline.py` | prints json | P121 step 6: a storey's outer wall girth (gross) and footprint from its wall and opening lines; gaps up to 2.5 m closed; courtyards not in the girth |
 | meaning | `extract/layermeaning.py` | `layers.<sha12>.json`, `layers.png` | P121 step 5: each CAD layer of a sheet given one kind (board, wall, hatch, opening ...) by one model read of a list and a picture per layer; cached |
 | check | `extract/layercheck.py` | `layercheck.json`, `overlay.png` | P121 check B: board layer in red over wall layers in grey, one model look: full, partial or unsure; for a layer that check A (`vectors.gap`, vector and house over 20% apart) flags |
-| all | `extract/route.py` | `route.log` | runs 1 to 8 in order, skips steps already done, fixed page choices |
+| all | `extract/route.py` | `route.log`, `progress.json` | runs 1 to 8 in order, skips steps already done, fixed page choices; `progress.json` (`extract/progress.py`) says which step runs and how many sheets are done |
 
 ## Page choices are rules
 
@@ -51,7 +51,7 @@ they are not shown yet (parking lot P109).
 ## How it is scored
 
 See [evals: scores and the ledger](evals.md#scores-and-the-ledger-adr-0030-p109). The take-off goes to judge v2
-against the job's ideal set; each run lands in `evals/scores.csv` and on the private scores page.
+against the job's ideal set; each run lands in `evals/scores.csv`.
 
 ```
 python -m extract.route JOB_PDF_DIR --out OUT --run RUN --job F-0xx     # the whole route for one job
