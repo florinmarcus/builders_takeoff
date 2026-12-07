@@ -22,6 +22,12 @@ takeoff = ["*.json", "prompts/*.md"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+# Opt-in tests are deselected, not skipped: a skip would hide a test nobody runs. Run them with -m <name>.
+markers = [
+    "live: calls the real claude CLI (costs money)",
+    "public_data: needs a public PDF named in EVALS_PUBLIC_DRAWING",
+]
+addopts = "-m 'not live and not public_data'"
 
 [tool.uv]
 required-version = "==0.11.32"     # ADR 0014: the same uv everywhere (CI pins it too)

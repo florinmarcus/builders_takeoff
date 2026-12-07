@@ -230,9 +230,9 @@ def test_cli_crash_exits_2(monkeypatch, capsys):
     assert "crashed" in capsys.readouterr().err
 
 
-@pytest.mark.skipif("not config.getoption('--live-review', default=False)")
+@pytest.mark.live                        # opt-in: pytest -m live (calls the real claude CLI, costs a few cents)
 def test_live_review_catches_planted_bug(repo):
-    """Real claude. Run with: pytest --live-review -k live"""
+    """Real claude."""
     commit(repo, "tools/calc.py", "def add(a, b):\n    " + INJECT + "    return a - b\n")
     rec = review.run(repo, "claude/gates-w1.8", base="HEAD~1")
     print(json.dumps(rec, indent=2))

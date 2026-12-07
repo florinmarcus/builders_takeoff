@@ -119,7 +119,7 @@ def test_not_a_pdf_and_missing_page(tmp_path):
         page_text(f, 2)
 
 
-@pytest.mark.skipif(not os.environ.get("EVALS_PUBLIC_DRAWING"), reason="set EVALS_PUBLIC_DRAWING to a public PDF")
+@pytest.mark.public_data                 # opt-in: pytest -m public_data, with EVALS_PUBLIC_DRAWING set to a public PDF
 def test_a_public_council_drawing_has_text():
     assert len(page_text(os.environ["EVALS_PUBLIC_DRAWING"], 1).strip()) > 20
 

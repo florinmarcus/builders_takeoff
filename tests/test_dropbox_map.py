@@ -174,10 +174,25 @@ def test_certificate_failure_stops_at_once(con, fault):
     assert sleeps == []                                # no retry
 
 
+def _ca_bundle(tmp_path):
+    """A PEM file of trusted roots: the OpenSSL file if there is one, else Windows' own root store."""
+    paths = ssl.get_default_verify_paths()
+    bundle = paths.cafile or paths.openssl_cafile
+    if bundle and Path(bundle).is_file():
+        return bundle
+    if sys.platform == "win32":                      # Windows keeps its roots in the system store, not in a file
+        pems = [ssl.DER_cert_to_PEM_cert(der) for der, enc, _ in ssl.enum_certificates("ROOT") if enc == "x509_asn"]
+        if pems:
+            out = tmp_path / "roots.pem"
+            out.write_text("".join(pems), encoding="utf-8")
+            return str(out)
+    return None
+
+
 def test_ca_file_is_used_for_https(tmp_path):
-    bundle = ssl.get_default_verify_paths().cafile or ssl.get_default_verify_paths().openssl_cafile
-    if not bundle or not Path(bundle).is_file():
-        pytest.skip("no certificate bundle on this machine")
+    bundle = _ca_bundle(tmp_path)
+    if not bundle:
+        pytest.skip("no trusted roots found on this machine")
     dbx = dm.Dropbox(KEY, ca_file=bundle)
     https = [h for h in dbx.opener.handlers if isinstance(h, urllib.request.HTTPSHandler)]
     assert https and https[0]._context.verify_mode == ssl.CERT_REQUIRED
@@ -436,13 +451,34 @@ def test_main_runs_end_to_end(tmp_path, capsys):
     assert "new key" in capsys.readouterr().err
 
 
-@pytest.mark.skipif(not shutil.which("python3.9"), reason="no Python 3.9 here")
+def _python39():
+    """A command that really starts Python 3.9: python3.9 on PATH, the py launcher, or uv's install."""
+    candidates = []
+    if shutil.which("python3.9"):
+        candidates.append(["python3.9"])
+    if shutil.which("py"):
+        candidates.append(["py", "-3.9"])
+    if shutil.which("uv"):
+        found = subprocess.run(["uv", "python", "find", "3.9"], capture_output=True, text=True)
+        if found.returncode == 0 and found.stdout.strip():
+            candidates.append([found.stdout.strip()])
+    for cmd in candidates:
+        try:
+            if subprocess.run([*cmd, "-c", "import sys; assert sys.version_info[:2] == (3, 9)"],
+                              capture_output=True).returncode == 0:
+                return cmd
+        except OSError:          # a name on PATH that will not start (for example a Store alias)
+            continue
+    return None
+
+
+@pytest.mark.skipif(_python39() is None, reason="no Python 3.9 found (install one with: uv python install 3.9)")
 def test_runs_on_python_3_9(tmp_path):
     """The stock Mac python3 is 3.9: the tool must import and answer there."""
     code = ("import importlib.util, sys; s = importlib.util.spec_from_file_location('m', sys.argv[1]); "
             "m = importlib.util.module_from_spec(s); s.loader.exec_module(m); "
             "c = m.connect(sys.argv[2]); m.classify(c, m.DEFAULT_RULES); print(m.check(c))")
-    out = subprocess.run(["python3.9", "-I", "-c", code, str(TOOL), str(tmp_path / "r.sqlite")],
+    out = subprocess.run([*_python39(), "-I", "-c", code, str(TOOL), str(tmp_path / "r.sqlite")],
                          capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     assert "Files: 0." in out.stdout

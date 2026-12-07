@@ -105,7 +105,7 @@ uv run pytest -q
 python tools/gates.py install          # git commit-msg hook for clones outside Claude Code
 python tools/gates.py ci BASE..HEAD    # CI checks: every commit in the range, plus a review record
 python tools/review.py [--model sonnet]  # headless review of your unpushed change (the push gate runs it)
-pytest --live-review -k live           # one real headless review on a planted bug (costs a cent)
+pytest -m live                          # one real headless review on a planted bug (costs a cent; opt-in)
 python tools/where.py <topic>          # where a topic lives: flow doc, sections, code lines, tests, ADRs
 python tools/next_id.py adr|p|w [N]    # next free number
 claude plugin validate ./plugin        # plugin check
