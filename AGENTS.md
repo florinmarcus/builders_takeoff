@@ -1,7 +1,7 @@
 # builders-takeoff
 
 Draft quantity take-offs for small UK building firms, made from drawings by Claude on the firm's own plan. Generic:
-for any small firm, not one client. Private repo. Overview: [README](README.md).
+for any small firm, not one client. Public repo, open source under MIT ([ADR 0037](decisions/0037-open-source-under-mit.md)). Overview: [README](README.md).
 
 ## Read first
 
