@@ -65,5 +65,5 @@ uv sync && uv run pytest -q
 
 ## Licence
 
-Source visible, all rights reserved. See [LICENSE](LICENSE). Drawings and take-offs that firms share stay theirs and
-are never stored in this repository.
+[MIT](LICENSE) ([ADR 0037](decisions/0037-open-source-under-mit.md)). NRM is RICS copyright and is not in this
+repository. Drawings and take-offs that firms share stay theirs and are never stored here.
