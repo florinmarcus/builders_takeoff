@@ -42,6 +42,7 @@ Next free: see `python tools/next_id.py w`.
 |---|---|---|---|
 | W2.1 | Discovery: what a pilot firm keeps in its cloud folder (read-only, with consent); questions for the estimator | manager | next |
 | W1.27 | Take-off from a planning job: "Start take-off" on the jobs card, planning connector in, Google Drive out, rough costs on request ([ADR 0031](../decisions/0031-takeoff-from-a-planning-job.md), [brief](briefs/W1.27.md), [design](../architecture/design/planning-takeoff.md)) | take-off builder | in progress (demo 4 Dec) |
+| W1.28 | Judge and house-route speed: judge retries and parallel votes, process-pool render, parallel scrapbook batches, transcription retry for empty sheets, progress file (no change to scores in the quality check) | evals / extract | done (7 Dec) |
 | W2.2 | Plugin install guide for a firm's laptop | stream | later |
 | W2.3 | Estimator review session 1, before discovery ([questions](estimator-review.md)) | Florin, manager | Thursday |
 | W2.8 | Golden builder: read the firm's golden files into the laptop golden folder ([ADR 0031](../decisions/0019-read-golden-files-into-laptop-folder.md)) | take-off builder | in progress |
