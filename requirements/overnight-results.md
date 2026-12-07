@@ -1,0 +1,50 @@
+# Overnight results (running log, 2026-12-06)
+
+One row per experiment. Numbers and ids only. Each row says what was run, what it was compared to, and the decision.
+Evidence lives on the laptop under `~/bt-eval-runs/`. Firm text never goes here.
+
+## Experiments
+
+| # | Experiment | Compared to | Jobs | Result | Decision | Status |
+|---|---|---|---|---|---|---|
+| E0a | Holdout baseline, house route (current code) | none (first holdout score, milestone) | F-003, F-006, F-010 | routes done (all three, 05:03 UTC). Judge restarted 06:18 UTC, running; first run stopped partway. | baseline | running |
+| E0b | Plain prompt, customer style (`evals/prompts/plain.v1.md`) | house v4 (2026-12-05, 8 work jobs, same judge) | 8 work jobs | **Plain mean coverage 33%** (per job: F-002 16, F-005 29, F-007 55, F-008 26, F-009 31, F-011 34, F-012 63, F-013 11). House v4 mean 85% (F-002 78, F-005 86, F-007 98, F-008 80, F-009 74, F-011 86, F-012 91, F-013 84). House noise rerun 82%. Plain qty ok 43% mean, unpaired ours 70%. | **KEEP house route** (plain is worse on all 8 jobs, gap ~50 points vs noise ~3 mean, up to ~13 per job) | done |
+| E1 | Inventory of uncovered firm lines | n/a | 8 work jobs | 233 lines | n/a | done |
+
+## Conclusions
+
+- **E0b (plain vs house), 22:54 UTC, Measured.** The plain prompt covers 33% of firm lines on the work set. House v4 covers 85%, and its rerun 82%. Plain is lower on every job. Decision: KEEP the house route. Caveat: plain was run once per job, so its own noise is not measured; the gap is far larger than the house noise band, so this does not change the decision.
+- **Step 2-3 (labels), Measured:** all 233 uncovered firm lines are labelled in `labels.csv` (laptop). Label counts: needs count check 91, needs expert answer 85 (after 6 F-005 sheet checks moved to count check, 7 Dec), format: firm lump vs our split 43, quantity differs: check 10, our mistake candidate 2, format: heading row 2. The rule-based "our mistake" default of 166 is retired; it was a Hypothesis. Count checks still open: 85 (per-job split to be recounted from labels.csv; earlier estimate 39/27/7/6/4/3/1 summed to 87).
+- **Holdout (E0a):** route for F-003 still running since 21:14 UTC, F-006 and F-010 not started. No holdout score yet.
+
+## Investigation log: uncovered firm lines (Dec 2026, working notes)
+
+Why this log exists: the next person to pick this up needs to know how we got to the labels and what we ruled out.
+
+Approach, in order:
+1. Inventory: 233 firm lines with no same or covering line in our house draft (8 work jobs). Holdout (F-003, F-006, F-010) not read, by rule.
+2. Label each line against our draft text, then against the drawings. Labels: needs count check, needs expert answer, our mistake candidate, quantity differs: check, format (firm lump vs our split, heading row).
+3. Drawing checks: render at 200 dpi; crop at 400 dpi where text is small. Only the sheets named in the evidence column were rendered.
+4. Text search: the drawing sets are pre-extracted to text (per job, under `text\<job>\`). Search by item wording, then confirm on the sheet.
+5. Repeat-quantity rule (two firm lines in one job with the same quantity): tested, does not separate gaps from normal repeats. Not used as a flag.
+
+Found so far:
+- F-002 R65: real miss in our draft (WC and en-suite shown on plans; no sanitary line). Our mistake candidate.
+- F-012 R118: real miss in our draft (driveway block paving area not in our draft). Our mistake candidate.
+- F-011, R417, R422, R396, R440/R446 scope: several items trace only to an interior concept document (a suggestion of finishes, not a drawing). Labelled as scope questions for the expert.
+- F-013 steel lines R95–R98: the layout sheet and the structural specification have no section sizes or beam lengths. Not measurable from the folder. Needs the structural calculation or beam schedule.
+- F-009: cornices, coffer and several scope items have no drawing source in the sheets seen. Expert question list in `expert-questions-F-009.md` (laptop).
+
+Judge: a quality check of the judge's own variance was started. Two old runs of the same F-002 transcript gave different drafts (126 vs 150 lines), so drafting noise is large. The check is not finished; no judge conclusion yet.
+
+Open items: 87 count checks; F-013 electrical layout not in the folder (R231, R232); holdout not scored.
+
+## Known so far (not yet results)
+
+- Plain prompt on F-007, 3 Dec: 32% coverage. Our single pass the same day: 12%. Not the current route.
+- House route, F-007, house v4: 98% coverage. Plain on the current code: not run until E0b.
+
+## Conclusion rule
+
+Each experiment ends with one of: KEEP, SKIP, PARK (from `overnight-goal.md`, section 4). The line of evidence
+(numbers, noise band, job list) is written beside the decision. A conclusion with no numbers is not written.
