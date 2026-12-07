@@ -1,6 +1,6 @@
 # 0003. Licence: all rights reserved
 
-Date: 2026-12-01. Status: accepted.
+Date: 2026-12-01. Status: superseded by [ADR 0037](0037-open-source-under-mit.md) (open source under MIT, 7 Dec 2026).
 
 ## Context
 
