@@ -1,8 +1,12 @@
 """Compare two scorings of the same jobs (ADR 0033): which firm lines changed, and is the change more than noise?
 
 Both sides must be judged with judge v2 (judge-nrm.json beside each take-off). For every job in both:
+- Two drafts a side (ADR 0036): a line is covered on a side only when every draft covers it, and missed only when
+  every draft misses it. A line that flips between a side's own drafts is noise and does not count.
 - McNemar on the firm lines (covered = same or covers): only lines that changed count, lost against won; exact
   two-sided binomial p. Pooled over all jobs as well.
+- Noise per job: the two "before" drafts compared with each other (lost plus won). A job is worse only when its
+  before-after loss is significant and larger than that noise.
 - A sign test over jobs (jobs better against jobs worse): lines inside one job share one draft, so the job is the
   honest unit; with few jobs it is weak, and says so.
 - Quantities, split-aware: each line of ours is compared with the sum of the firm lines the judge paired with it as
@@ -49,6 +53,20 @@ def mcnemar(a: dict, b: dict) -> dict:
             "covered_b": sum(covered(b[r]) for r in refs), "lost": lost, "won": won, "p": binom_p(lost, won)}
 
 
+def stable(drafts: list[dict]) -> dict:
+    """One side from its drafts: a line is covered only when every draft covers it, missed only when every draft
+    misses it. Lines that flip between the side's own drafts are left out (ADR 0036)."""
+    out = {}
+    for r, v in drafts[0].items():
+        if any(r not in d for d in drafts[1:]):
+            continue
+        if all(covered(d[r]) for d in drafts):
+            out[r] = v
+        elif not any(covered(d[r]) for d in drafts):
+            out[r] = {"kind": "none"}
+    return out
+
+
 def split_qty(firm: dict[str, dict], ours: dict[str, dict], verdicts: dict) -> dict:
     """Each line of ours against the sum of the firm lines paired with it as same, in its unit."""
     groups = defaultdict(list)
@@ -74,13 +92,14 @@ def split_qty(firm: dict[str, dict], ours: dict[str, dict], verdicts: dict) -> d
     return dict(out)
 
 
-def _jobs(runs: list[Path]) -> dict[str, Path]:
-    found = {}
+def _jobs(runs: list[Path]) -> dict[str, list[Path]]:
+    """Per job, the plain folder of every run that scored it (one draft per run), in run order."""
+    found: dict[str, list[Path]] = defaultdict(list)
     for run in runs:
         for jd in sorted(p for p in run.iterdir() if p.is_dir() and R.JOB_RE.match(p.name)):
             if (jd / "plain" / "judge-nrm.json").exists() and (jd / "plain" / "takeoff.csv").exists():
-                found[jd.name] = jd / "plain"
-    return found
+                found[jd.name].append(jd / "plain")
+    return dict(found)
 
 
 def side(golden: Path, plain: Path, job: str) -> tuple[dict, dict]:
@@ -94,15 +113,22 @@ def compare(golden: Path, a_runs: list[Path], b_runs: list[Path]) -> dict:
     a, b = _jobs(a_runs), _jobs(b_runs)
     jobs, tot = {}, {"lost": 0, "won": 0}
     for job in sorted(set(a) & set(b)):
-        va, qa = side(golden, a[job], job)
-        vb, qb = side(golden, b[job], job)
-        m = mcnemar(va, vb)
-        jobs[job] = m | {"qty_a": qa, "qty_b": qb}
+        sa = [side(golden, p, job) for p in a[job]]
+        sb = [side(golden, p, job) for p in b[job]]
+        m = mcnemar(stable([v for v, _ in sa]), stable([v for v, _ in sb]))
+        # Noise: the two "before" drafts against each other (ADR 0036). One draft a side: no noise measured.
+        noise = 0
+        if len(sa) > 1:
+            n = mcnemar(sa[0][0], sa[1][0])
+            noise = n["lost"] + n["won"]
+        jobs[job] = m | {"noise": noise, "drafts_a": len(sa), "drafts_b": len(sb),
+                         "qty_a": sa[0][1], "qty_b": sb[0][1]}
         tot["lost"] += m["lost"]
         tot["won"] += m["won"]
     better = sum(1 for m in jobs.values() if m["won"] > m["lost"])
     worse = sum(1 for m in jobs.values() if m["lost"] > m["won"])
-    worse_sig = [j for j, m in jobs.items() if m["lost"] > m["won"] and m["p"] < ALPHA]
+    worse_sig = [j for j, m in jobs.items()
+                 if m["lost"] > m["won"] and m["p"] < ALPHA and m["lost"] > m["noise"]]
     pooled = binom_p(tot["lost"], tot["won"])
     verdict = ("better" if pooled < ALPHA and tot["won"] > tot["lost"] and not worse_sig else
                "worse" if (pooled < ALPHA and tot["lost"] > tot["won"]) or worse_sig else "no clear change")
@@ -120,10 +146,11 @@ def _qty_line(q: dict) -> str:
 
 
 def to_text(res: dict) -> str:
-    out = ["| Job | Lines | Covered A | Covered B | Lost | Won | McNemar p |", "|---|---|---|---|---|---|---|"]
+    out = ["| Job | Drafts A/B | Lines | Covered A | Covered B | Lost | Won | Noise | McNemar p |",
+           "|---|---|---|---|---|---|---|---|---|"]
     for j, m in res["jobs"].items():
-        out.append(f"| {j} | {m['lines']} | {m['covered_a']} | {m['covered_b']} | {m['lost']} | {m['won']} | "
-                   f"{m['p']:.3g} |")
+        out.append(f"| {j} | {m['drafts_a']}/{m['drafts_b']} | {m['lines']} | {m['covered_a']} | {m['covered_b']} | "
+                   f"{m['lost']} | {m['won']} | {m['noise']} | {m['p']:.3g} |")
     p, s = res["pooled"], res["sign"]
     out += ["", f"Pooled: lost {p['lost']}, won {p['won']}, p = {p['p']:.3g}. "
                 f"Jobs better {s['better']}, worse {s['worse']}, sign test p = {s['p']:.3g}.",
@@ -137,8 +164,10 @@ def to_text(res: dict) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m evals.compare", description=__doc__.split("\n")[0])
     ap.add_argument("--golden", required=True, type=Path)
-    ap.add_argument("--a", required=True, nargs="+", type=Path, help="run folders before the change")
-    ap.add_argument("--b", required=True, nargs="+", type=Path, help="run folders after the change")
+    ap.add_argument("--a", required=True, nargs="+", type=Path,
+                    help="run folders before the change, one draft each (two for noise, ADR 0036)")
+    ap.add_argument("--b", required=True, nargs="+", type=Path,
+                    help="run folders after the change, one draft each (two for a fair test, ADR 0036)")
     a = ap.parse_args(argv)
     print(to_text(compare(a.golden, a.a, a.b)))
     return 0

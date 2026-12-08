@@ -179,7 +179,11 @@ flowchart LR
 
 ### Is a change more than noise? (ADR 0033, read with ADR 0036)
 
-`python -m evals.compare --golden IDEAL --a RUN.. --b RUN..` takes two judged scorings of the same jobs.
+`python -m evals.compare --golden IDEAL --a RUN.. --b RUN..` takes judged scorings of the same jobs: one run
+folder per draft, two drafts a side for a fair test (ADR 0036). A line is covered on a side only when every draft covers
+it, missed only when every draft misses it; flips are left out. A job's noise is the lost plus won between the first two
+before drafts; a job is worse only when its loss is significant and larger than that noise. Quantities use the first
+draft of each side.
 
 ```mermaid
 flowchart LR
@@ -197,7 +201,7 @@ flowchart LR
 - Noise: between two drafts about 11% of firm lines flip with no real change (2026-12-05, 8 jobs); 9% on
   2026-12-06, when F-002 came out "significantly worse" against itself. So (ADR 0036): two drafts a side, a line
   counts only when both drafts agree, and a job is worse only beyond its own measured noise. Baseline: `notes-v4` and
-  `notes-v4-r2`. Repeats in `evals.compare`: P128.
+  `notes-v4-r2`. Repeats in `evals.compare`: built (W1.36, P128 closed).
 - Quantities are split-aware: the firm splits one item by room or floor; comparing each part with our one line
   made 27% of area and length pairs look over twice too big; against the sum, 5% do. House v4, work set: areas
   13% within 5%, lengths 16%, counts 57%; all units 57% within 25%.

@@ -38,8 +38,48 @@ def test_verdict_needs_pooled_significance_and_no_significantly_worse_job(tmp_pa
     s, n = {"kind": "same"}, {"kind": "none"}
     a = {"J1": {f"R{i}": n for i in range(30)}, "J2": {f"R{i}": s for i in range(10)}}
     b = {"J1": {f"R{i}": s for i in range(30)}, "J2": {f"R{i}": s for i in range(10)}}
-    monkeypatch.setattr(C, "_jobs", lambda runs: a if runs == ["A"] else b)
+    monkeypatch.setattr(C, "_jobs", lambda runs: {j: [d] for j, d in (a if runs == ["A"] else b).items()})
     assert C.compare(tmp_path, ["A"], ["B"])["verdict"] == "better"
     b["J2"] = {f"R{i}": n for i in range(10)}               # J2 loses 10 of 10: significantly worse
     r = C.compare(tmp_path, ["A"], ["B"])
     assert r["worse_significant"] == ["J2"] and r["verdict"] == "worse"
+
+
+def test_stable_keeps_only_lines_every_draft_agrees_on():
+    s, n = {"kind": "same"}, {"kind": "none"}
+    d1 = {"R1": s, "R2": s, "R3": n, "R4": s, "R5": n}
+    d2 = {"R1": s, "R2": n, "R3": n, "R4": {"kind": "covers"}, "R6": s}
+    out = C.stable([d1, d2])
+    assert set(out) == {"R1", "R3", "R4"}                   # R2 flips (out), R5 and R6 are in one draft only (out)
+    assert out["R1"]["kind"] == "same" and out["R3"]["kind"] == "none"
+
+
+def test_two_drafts_a_side_flips_are_noise_and_job_worse_only_beyond_it(tmp_path, monkeypatch):
+    s, n = {"kind": "same"}, {"kind": "none"}
+    # Before, J1: R0-R3 flip between its two drafts (noise 4); R4-R19 covered in both.
+    # After, J1: R4-R9 missed in both drafts, so 6 stable lines lost (6 > noise 4, p < 0.05): worse.
+    # After, J2: all 10 missed in both drafts; no noise on its before side, so worse.
+    before = {"J1": [{f"R{i}": s for i in range(20)}, {f"R{i}": (n if i < 4 else s) for i in range(20)}],
+              "J2": [{f"R{i}": s for i in range(10)}, {f"R{i}": s for i in range(10)}]}
+    after = {"J1": [{f"R{i}": (n if 4 <= i < 10 else s) for i in range(20)}] * 2,
+             "J2": [{f"R{i}": n for i in range(10)}] * 2}
+    monkeypatch.setattr(C, "side", lambda golden, plain, job: (plain, {}))
+    monkeypatch.setattr(C, "_jobs", lambda runs: before if runs == ["A"] else after)
+    r = C.compare(tmp_path, ["A"], ["B"])
+    j1 = r["jobs"]["J1"]
+    assert (j1["noise"], j1["drafts_a"], j1["drafts_b"]) == (4, 2, 2)
+    assert j1["lost"] == 6 and j1["won"] == 0
+    assert r["jobs"]["J2"]["noise"] == 0 and r["jobs"]["J2"]["lost"] == 10
+    assert r["worse_significant"] == ["J1", "J2"] and r["verdict"] == "worse"
+
+
+def test_job_not_worse_when_loss_is_inside_its_noise(tmp_path, monkeypatch):
+    s, n = {"kind": "same"}, {"kind": "none"}
+    # J1 before drafts flip on R0-R7 (noise 8). After loses R8-R15 (8 lines, p < 0.05), but 8 is not above noise 8.
+    before = {"J1": [{f"R{i}": s for i in range(20)}, {f"R{i}": (n if i < 8 else s) for i in range(20)}]}
+    after = {"J1": [{f"R{i}": (n if 8 <= i < 16 else s) for i in range(20)}] * 2}
+    monkeypatch.setattr(C, "side", lambda golden, plain, job: (plain, {}))
+    monkeypatch.setattr(C, "_jobs", lambda runs: before if runs == ["A"] else after)
+    r = C.compare(tmp_path, ["A"], ["B"])
+    assert r["jobs"]["J1"]["lost"] == 8 and r["jobs"]["J1"]["noise"] == 8
+    assert r["worse_significant"] == []                      # pooled may still say worse; this job is not flagged
