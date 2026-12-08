@@ -1,0 +1,38 @@
+{
+  "tree": "d4f6e0dc2df0f40f806bd0a0b8a9cc49364d57b9",
+  "head": "badde0e6ae15a09ee49e73acf0ec5231d2bb9229",
+  "base": "c4d57f71edf72669fe583190795f0a8c5c2a5171",
+  "branch": "claude/laughing-einstein-lmmkqw",
+  "reviewer": "review.py v2",
+  "created": "2026-12-08T15:26:34Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "haiku"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_review_runner.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.6,
+      "tokens": {
+        "input": 53628,
+        "output": 972
+      }
+    }
+  ],
+  "seconds": 6.6,
+  "tokens": {
+    "input": 53628,
+    "output": 972
+  }
+}
