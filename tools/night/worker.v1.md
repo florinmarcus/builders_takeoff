@@ -9,7 +9,7 @@ wait.**
   nothing), and go on. Before each big step, read any `<state>/questions/*.answer.md`: the manager may have
   overruled a default; follow it.
 - A quantity with no source is a question, never a guess (rule 4).
-- Work on branch `claude/laughing-einstein-lmmkqw`. Commit messages start with the item ID. Push through the gates;
+- Work on branch `claude/night-run-w135`. Commit messages start with the item ID. Push through the gates;
   fix a "fix first", never bypass it.
 - When done, or when you cannot go on, write `<state>/worker/result.md`: done or blocked, what changed (commits),
   numbers measured, open questions, and what the manager should decide. Then stop.

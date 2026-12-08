@@ -175,3 +175,19 @@ def test_a_failing_tick_does_not_end_the_run(tmp_path):
     n.tick = bad_tick
     assert n.run(sleep=lambda s: None) == "STOP file" and len(seen) == 2
     assert "tick failed: RuntimeError" in (tmp_path / "loop.log").read_text()
+
+
+def test_manager_usage_limit_pauses_the_loop(tmp_path):
+    clock = Clock()
+    calls = []
+    n = make(tmp_path, lambda s, m, r: calls.append(r) or (1, "Claude usage limit reached"), lambda *a: Proc(),
+             clock)
+    n.tick()                                   # idle: manager woken, hits the limit
+    assert len(calls) == 1 and n.paused_until == clock.t + night.LIMIT_WAIT
+    clock.t += night.LIMIT_WAIT - 1
+    (tmp_path / "questions" / "q.md").write_text("?")
+    n.tick()                                   # still paused: no call
+    assert len(calls) == 1
+    clock.t += 1
+    n.tick()
+    assert len(calls) == 2
