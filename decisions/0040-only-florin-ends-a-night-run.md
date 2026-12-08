@@ -1,8 +1,9 @@
 # 0040. Only Florin ends a night run; the manager keeps briefing work
 
 Date: 2026-12-08. Status: **accepted** 2026-12-08 by Florin ("I don't want the manager to have tools to stop
-something"; "I want both": no fixed end time, and the manager picks the next work). Changes ADR 0039 points 4 and 6
-(the `DONE` file and the morning stop). The rest of ADR 0039 holds.
+something"; "I want both": no fixed end time, and the manager picks the next work). Changes ADR 0039 point 4 only
+(the `DONE` file and the morning stop). The rest of ADR 0039 holds; point 6 still holds, but Florin's review
+comes whenever he stops the run.
 
 ## Decision
 
