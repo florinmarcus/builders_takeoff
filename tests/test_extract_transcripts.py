@@ -121,7 +121,8 @@ def test_scrapbook_one_entry_per_page_in_order():
         return answer(refs), 0.01
     s = S.build(PAGES, {"P001": "Specification of works"}, call, batch=2)
     assert [e["ref"] for e in s["entries"]] == [p["ref"] for p in PAGES] and len(calls) == 3
-    assert "Specification of works" in calls[0] and "(no text layer)" in calls[0]
+    first = next(c for c in calls if "\nP001 |" in c)   # batches run in parallel (W1.28): order of calls varies
+    assert "Specification of works" in first and "(no text layer)" in first
     assert S.check(s, PAGES) == [] and s["entries"][2]["kind"] == "plan"
 
 
