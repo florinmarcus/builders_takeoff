@@ -1,0 +1,63 @@
+{
+  "tree": "596b9192326229bb68cb767a6861e2e9752f950e",
+  "head": "499a01b9fbc8450c5a20aaaa2940a3e1302aa75c",
+  "base": "ea16062e8888d29891896bcf09b2de7f52c45a0a",
+  "branch": "claude/night-run-w135",
+  "reviewer": "review.py v2",
+  "created": "2026-12-08T20:42:03Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.35.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_extract_transcripts.py",
+        "tests/test_night.py",
+        "tools/night.py",
+        "tools/night/manager.v2.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 19.3,
+      "tokens": {
+        "input": 94324,
+        "output": 3454
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/loop.md",
+        "decisions/0040-only-florin-ends-a-night-run.md",
+        "requirements/briefs/W1.35.md",
+        "requirements/night-2026-12-08.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.9,
+      "tokens": {
+        "input": 43046,
+        "output": 504
+      }
+    }
+  ],
+  "seconds": 25.2,
+  "tokens": {
+    "input": 137370,
+    "output": 3958
+  }
+}
