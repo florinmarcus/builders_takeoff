@@ -1,0 +1,84 @@
+{
+  "tree": "4e488432539d56c55c1da71ce6d2d928e49e03db",
+  "head": "f60fe992c8f1872143e1b99a58ad7ce3f76f6ce1",
+  "base": "ea16062e8888d29891896bcf09b2de7f52c45a0a",
+  "branch": "claude/night-run-w135",
+  "reviewer": "review.py v2",
+  "created": "2026-12-08T20:40:16Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.35.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0040-only-florin-ends-a-night-run.md",
+      "problem": "The header says this ADR changes ADR 0039 \"points 4 and 6 (the DONE file and the morning stop)\". The DONE file and the morning stop are both in point 4 of ADR 0039. Point 6 is \"Florin reviews in the morning\", which this ADR does not change. The reference is false and could mislead a reader about what 0039 still says.",
+      "fix": "Say it changes ADR 0039 point 4 only (the `DONE` file and the morning stop). Add that point 6 still holds, but the review may now come whenever Florin stops the run."
+    },
+    {
+      "file": "requirements/briefs/W1.35.md",
+      "problem": "Doc drift. The scope text now names `manager.v2.md`, but the diagram in the Goal section still shows `tools/night/manager.v1.md`. A fresh session reading the brief gets two different manager files.",
+      "fix": "Change the diagram node in the Goal section to `tools/night/manager.v2.md`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_night.py",
+        "tools/night.py",
+        "tools/night/manager.v2.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 21.1,
+      "tokens": {
+        "input": 96178,
+        "output": 4033
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/loop.md",
+        "decisions/0040-only-florin-ends-a-night-run.md",
+        "requirements/briefs/W1.35.md",
+        "requirements/night-2026-12-08.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0040-only-florin-ends-a-night-run.md",
+          "problem": "The header says this ADR changes ADR 0039 \"points 4 and 6 (the DONE file and the morning stop)\". The DONE file and the morning stop are both in point 4 of ADR 0039. Point 6 is \"Florin reviews in the morning\", which this ADR does not change. The reference is false and could mislead a reader about what 0039 still says.",
+          "fix": "Say it changes ADR 0039 point 4 only (the `DONE` file and the morning stop). Add that point 6 still holds, but the review may now come whenever Florin stops the run."
+        },
+        {
+          "file": "requirements/briefs/W1.35.md",
+          "problem": "Doc drift. The scope text now names `manager.v2.md`, but the diagram in the Goal section still shows `tools/night/manager.v1.md`. A fresh session reading the brief gets two different manager files.",
+          "fix": "Change the diagram node in the Goal section to `tools/night/manager.v2.md`."
+        }
+      ],
+      "seconds": 11.9,
+      "tokens": {
+        "input": 43310,
+        "output": 1286
+      }
+    }
+  ],
+  "seconds": 33.0,
+  "tokens": {
+    "input": 139488,
+    "output": 5319
+  }
+}
