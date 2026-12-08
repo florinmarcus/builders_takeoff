@@ -1,0 +1,40 @@
+{
+  "tree": "d6bf9f72f7b4acd6a22efa6f6e209d14d1c6b4a8",
+  "head": "b9424dc011579484dd5e2c7d31dd91e480343bb5",
+  "base": "1616a45ea75915ff8c13e72fd5d6580a168d6a98",
+  "branch": "claude/laughing-einstein-lmmkqw",
+  "reviewer": "review.py v2",
+  "created": "2026-12-08T20:03:46Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.33.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/night-2026-12-08.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.3,
+      "tokens": {
+        "input": 100154,
+        "output": 2011
+      }
+    }
+  ],
+  "seconds": 18.3,
+  "tokens": {
+    "input": 100154,
+    "output": 2011
+  }
+}
