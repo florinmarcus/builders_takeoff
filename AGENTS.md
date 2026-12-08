@@ -42,7 +42,7 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
    **Replies to Florin: caveman style** (his ask, 4 Dec 2026, every session). Tiny words. No filler, no politeness. Facts, numbers, asks first. Example: "Fix done. Tests pass. Not live. Need: your yes to release." Code, commits and docs stay plain English. Never drop a fact, risk or ask to be short.
 9. **Small steps.** The manager says what it will do and waits for a yes. Product and scope: Florin. Loop and
    engineering steps: Florin, or Victor (director) when Florin is away. The manager plans, briefs and reviews; it writes no code. Workers act on the manager's brief
-   (item IDs) and report back. Team and review loop: [ADR 0005](decisions/0005-team-and-review-loop.md).
+   (item IDs) and report back. On a night run (`python tools/night.py`, [ADR 0039](decisions/0039-night-manager-decides-alone.md)) the manager decides alone and Florin reviews in the morning. Team and review loop: [ADR 0005](decisions/0005-team-and-review-loop.md).
 10. **Two environments, kept apart.** Ours (this repo, cloud sessions, our checks) builds the product. The firm's
     (their laptops, the Claude app, the plugin, their storage) uses it. Nothing from the firm's environment comes
     into ours without their consent and a decision record. See [ADR 0001](decisions/0001-scope-and-two-environments.md).
@@ -108,6 +108,7 @@ python tools/review.py [--model sonnet]  # headless review of your unpushed chan
 pytest -m live                          # one real headless review on a planted bug (costs a cent; opt-in)
 python tools/where.py <topic>          # where a topic lives: flow doc, sections, code lines, tests, ADRs
 python tools/next_id.py adr|p|w [N]    # next free number
+python tools/night.py [--until 07:30]  # night run on the laptop: manager decides alone, workers, plain loop (ADR 0039)
 claude plugin validate ./plugin        # plugin check
 python -m evals.run --golden FOLDER --dry-run   # evals on a golden folder outside the repo (W1.16)
 python -m extract.draft OUT --run RUN --job F-0xx --review    # draft v5 to NRM 1 from a built house (ADR 0030)

@@ -49,6 +49,7 @@ Next free: see `python tools/next_id.py w`.
 | W1.32 | Test skips: machine gaps fixed (Windows root store for the certificate test; Python 3.9 found via uv); live and public-data tests opt-in (deselected, not skipped); git 2.34 gap logged as P129 | loop | done (7 Dec) |
 | W1.33 | Close the totals gap one change at a time (Florin, 8 Dec): step 1 layers once, step 2 CAD lengths into the house, step 3 the ruler (W1.34); yardstick `evals.totals` ([brief](briefs/W1.33.md)) | extract / evals | step 1 measured 8 Dec, small gain, not built (P130); step 2 next (laptop) |
 | W1.34 | The ruler: measure drawn elements with no printed figure from the sheet scale (picture-only drawings); marked scaled from the drawing; no scale is a question | extract | after W1.33 |
+| W1.35 | Night run: `tools/night.py`, a manager that decides alone, workers, plain loop ([ADR 0039](../decisions/0039-night-manager-decides-alone.md), [night plan](night-2026-12-08.md)) | loop | built 8 Dec; first run on the laptop the night of 8 Dec |
 | W2.2 | Plugin install guide for a firm's laptop | stream | later |
 | W2.3 | Estimator review session 1, before discovery ([questions](estimator-review.md)) | Florin, manager | Thursday |
 | W2.8 | Golden builder: read the firm's golden files into the laptop golden folder ([ADR 0031](../decisions/0019-read-golden-files-into-laptop-folder.md)) | take-off builder | in progress |

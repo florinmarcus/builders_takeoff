@@ -251,6 +251,23 @@ flowchart LR
 - Fails closed: any git failure (an unknown base or head, a crash, a timeout) blocks with
   "sync gate could not read git". Only a map or picture that is really not in the commit counts as absent.
 
+## Night run (ADR 0039)
+
+```mermaid
+flowchart LR
+    loop["tools/night.py<br/>plain code"] -->|"every 60 s check;<br/>questions: wake at most every 10 min"| mgr["manager<br/>night/manager.v1.md"]
+    mgr -->|"next-brief.md"| loop
+    loop -->|"starts"| wk["worker<br/>night/worker.v1.md"]
+    wk -->|"questions/*.md<br/>goes on with a default"| loop
+    wk -->|"worker/result.md"| loop
+    mgr --> d[("decisions.md,<br/>morning report")]
+```
+
+Florin starts it on the laptop. The manager decides alone (scope inside its goal, keep or drop, every question)
+and never waits; the loop restarts what dies, waits out a usage limit, stops a worker after 4 hours, and ends on
+`STOP`, `DONE` or the morning time. State lives in `~/bt-night/<date>`, outside the repo. Hooks and gates stay on.
+Tests: `tests/test_night.py` (fake manager and workers, no claude).
+
 ## When a gate is broken
 
 `.claude/settings.json` calls `tools/gates_boot.py` (standard library, tiny), which imports and runs `gates.py`.

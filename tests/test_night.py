@@ -1,0 +1,132 @@
+"""tools/night.py (ADR 0039): the loop around the night manager, with a fake manager and fake workers."""
+import datetime as dt
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import night  # noqa: E402
+
+
+class Proc:
+    def __init__(self, rc=0):
+        self.rc, self.returncode, self.killed = rc, None, False
+
+    def poll(self):
+        return self.returncode
+
+    def kill(self):
+        self.killed, self.returncode = True, -9
+
+
+class Clock:
+    def __init__(self):
+        self.t = 0.0
+
+    def __call__(self):
+        return self.t
+
+
+def make(tmp_path, manager, spawn, clock=None, until=None):
+    now = dt.datetime(2026, 12, 8, 22, 0)
+    return night.Night(tmp_path, "bypassPermissions", until or now + dt.timedelta(hours=9), manager=manager,
+                       spawn=spawn, clock=clock or Clock(), now=lambda: now)
+
+
+def test_open_questions_skips_answered(tmp_path):
+    q = tmp_path / "questions"
+    q.mkdir()
+    (q / "a.md").write_text("?")
+    (q / "b.md").write_text("?")
+    (q / "b.answer.md").write_text("yes")
+    assert [p.name for p in night.open_questions(tmp_path)] == ["a.md"]
+
+
+def test_limited_and_until():
+    assert night.limited("Claude usage limit reached, resets 3am") and not night.limited("all done")
+    now = dt.datetime(2026, 12, 8, 22, 0)
+    assert night.until_time("07:30", now) == dt.datetime(2026, 12, 9, 7, 30)
+    assert night.until_time("23:00", now) == dt.datetime(2026, 12, 8, 23, 0)
+
+
+def test_brief_worker_result_done(tmp_path):
+    calls, procs = [], []
+
+    def manager(state, mode, reason):
+        calls.append(reason)
+        if len(calls) == 1:
+            (state / "next-brief.md").write_text("W1.33 step 2")
+        else:
+            (state / "DONE").write_text("")
+        return 0, "ok"
+
+    def spawn(state, brief, mode):
+        assert brief.name == "brief-1.md" and brief.read_text() == "W1.33 step 2"
+        procs.append(Proc())
+        return procs[-1]
+
+    n = make(tmp_path, manager, spawn)
+    n.tick()                                   # idle: manager writes a brief
+    n.tick()                                   # loop starts the worker
+    assert n.worker is procs[0] and not (tmp_path / "next-brief.md").exists()
+    (tmp_path / "worker" / "result.md").write_text("done")
+    procs[0].returncode = 0
+    n.tick()                                   # worker finished: manager woken, writes DONE
+    assert "finished" in calls[1] and n.done() == "DONE file (manager)"
+
+
+def test_question_wakes_manager_at_most_every_10_minutes(tmp_path):
+    calls = []
+    clock = Clock()
+
+    def manager(state, mode, reason):
+        calls.append(reason)
+        return 0, ""
+
+    n = make(tmp_path, manager, lambda *a: Proc(), clock)
+    n.worker = Proc()                          # a worker is running
+    (tmp_path / "questions" / "scale.md").write_text("two scales on P12?")
+    n.tick()
+    clock.t += 60
+    n.tick()
+    assert len(calls) == 1 and "scale.md" in calls[0]
+    clock.t += night.QUESTION_EVERY
+    n.tick()
+    assert len(calls) == 2
+
+
+def test_worker_without_result_is_blocked_and_limit_reruns(tmp_path):
+    clock = Clock()
+    n = make(tmp_path, lambda *a: (0, ""), lambda *a: Proc(), clock)
+    (tmp_path / "next-brief.md").write_text("task")
+    n.tick()
+    n.worker.returncode = 1
+    n.tick()
+    assert (tmp_path / "worker" / "result.md").read_text().startswith("blocked: worker exited 1")
+    (tmp_path / "next-brief.md").write_text("task 2")
+    n.tick()
+    (tmp_path / "worker" / "log.txt").write_text("Error: usage limit reached")
+    n.worker.returncode = 1
+    n.tick()                                   # limit: same brief back, loop pauses
+    assert (tmp_path / "next-brief.md").read_text() == "task 2" and n.worker is None
+    calls = []
+    n.manager = lambda *a: calls.append(a) or (0, "")
+    n.tick()
+    assert calls == [] and not (tmp_path / "worker" / "brief-3.md").exists()
+
+
+def test_long_worker_is_stopped(tmp_path):
+    clock = Clock()
+    n = make(tmp_path, lambda *a: (0, ""), lambda *a: Proc(), clock)
+    (tmp_path / "next-brief.md").write_text("task")
+    n.tick()
+    clock.t += night.WORKER_HOURS * 3600 + 1
+    n.tick()
+    assert n.worker.killed
+
+
+def test_stop_file_and_morning(tmp_path):
+    n = make(tmp_path, lambda *a: (0, ""), lambda *a: Proc(), until=dt.datetime(2026, 12, 8, 21, 0))
+    assert n.done() == "morning time"
+    n2 = make(tmp_path, lambda *a: (0, ""), lambda *a: Proc())
+    (tmp_path / "STOP").write_text("")
+    assert n2.run(sleep=lambda s: None) == "STOP file"
