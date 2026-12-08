@@ -2,9 +2,10 @@
 
 The loop never thinks. It starts the manager, starts each worker the manager briefs, wakes the manager when a worker
 leaves a question or ends, reruns a brief after a usage limit (at most twice), writes any other worker exit as
-blocked for the manager to decide, and stops on STOP, DONE or the morning time.
+blocked for the manager to decide. It runs until Florin's STOP file (or --until, if he gives one); the manager
+cannot end the run (ADR 0040).
 
-    python tools/night.py [--state DIR] [--until 07:30] [--permission-mode bypassPermissions]
+    python tools/night.py [--state DIR] [--until HH:MM] [--permission-mode bypassPermissions]
 
 State folder (default ~/bt-night/<date>, outside the repo, so nothing in it reaches git):
     decisions.md          the manager's decisions, one line each
@@ -12,7 +13,7 @@ State folder (default ~/bt-night/<date>, outside the repo, so nothing in it reac
     next-brief.md         the manager's brief for the next worker (the loop starts it, then moves it)
     worker/brief-N.md     briefs already started;  worker/log.txt  the running worker's output
     worker/result.md      the worker's result;     loop.log  the loop's own heartbeat
-    STOP                  Florin's stop;           DONE      the manager's end of run
+    STOP                  Florin's stop (the only early end)
 """
 from __future__ import annotations
 
@@ -68,7 +69,7 @@ def claude_cmd(system: str, mode: str) -> list[str]:
 
 def run_manager(state: Path, mode: str, reason: str) -> tuple[int, str]:
     """One manager turn, blocking. The prompt goes in on stdin (no command-line length limit on Windows)."""
-    system = (PROMPTS / "manager.v1.md").read_text(encoding="utf-8")
+    system = (PROMPTS / "manager.v2.md").read_text(encoding="utf-8")
     prompt = f"State folder: {state}\nRepo: {ROOT}\nWhy you were woken: {reason}\nDo this turn's actions now."
     try:
         r = subprocess.run(claude_cmd(system, mode), input=prompt, cwd=ROOT, capture_output=True, text=True,
@@ -94,7 +95,7 @@ def start_worker(state: Path, brief: Path, mode: str):
 class Night:
     """The loop's state between ticks. Runner and spawner are swappable so tests need no claude."""
 
-    def __init__(self, state: Path, mode: str, until: dt.datetime,
+    def __init__(self, state: Path, mode: str, until: Optional[dt.datetime],
                  manager: Callable[[Path, str, str], tuple[int, str]] = run_manager,
                  spawn: Callable = start_worker, clock: Callable[[], float] = time.time,
                  now: Callable[[], dt.datetime] = dt.datetime.now):
@@ -117,10 +118,8 @@ class Night:
     def done(self) -> Optional[str]:
         if (self.state / "STOP").exists():
             return "STOP file"
-        if (self.state / "DONE").exists():
-            return "DONE file (manager)"
-        if self.now() >= self.until:
-            return "morning time"
+        if self.until is not None and self.now() >= self.until:
+            return "until time"
         return None
 
     def wake(self, reason: str) -> None:
@@ -185,10 +184,10 @@ class Night:
             return
         if self.worker is None and self.clock() - self.last_idle_wake >= QUESTION_EVERY:
             self.last_idle_wake = self.clock()   # a manager that wrote nothing is woken again in 10 min, not each tick
-            self.wake("no worker running and no brief: decide the next task, or write DONE")
+            self.wake("no worker running and no brief: brief the next task (only Florin ends the run)")
 
     def run(self, sleep: Callable[[float], None] = time.sleep) -> str:
-        self.log(f"night run start, until {self.until:%Y-%m-%d %H:%M}")
+        self.log("night run start, until " + (f"{self.until:%Y-%m-%d %H:%M}" if self.until else "Florin's STOP"))
         while True:
             why = self.done()
             if why:
@@ -206,7 +205,7 @@ class Night:
 def main(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--state", help="state folder (default ~/bt-night/<date>)")
-    ap.add_argument("--until", default="07:30", help="stop at this local time (HH:MM)")
+    ap.add_argument("--until", help="stop at this local time (HH:MM); default: run until the STOP file")
     ap.add_argument("--permission-mode", default="bypassPermissions",
                     help="claude permission mode for the sessions (hooks and gates stay on)")
     a = ap.parse_args(argv)
@@ -215,8 +214,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     if not shutil.which("claude"):
         print("claude CLI not found on PATH", file=sys.stderr)
         return 2
-    night = Night(state, a.permission_mode, until_time(a.until, now))
-    print(f"night run: state {state}, until {night.until:%H:%M}. Stop early: create {state / 'STOP'}")
+    night = Night(state, a.permission_mode, until_time(a.until, now) if a.until else None)
+    print(f"night run: state {state}. Runs until you create {state / 'STOP'}"
+          + (f" or {night.until:%H:%M}" if night.until else ""))
     print(night.run())
     return 0
 

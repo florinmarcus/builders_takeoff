@@ -255,7 +255,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    loop["tools/night.py<br/>plain code"] -->|"every 60 s check;<br/>questions: wake at most every 10 min"| mgr["manager<br/>night/manager.v1.md"]
+    loop["tools/night.py<br/>plain code"] -->|"every 60 s check;<br/>questions: wake at most every 10 min"| mgr["manager<br/>night/manager.v2.md"]
     mgr -->|"next-brief.md"| loop
     loop -->|"starts"| wk["worker<br/>night/worker.v1.md"]
     wk -->|"questions/*.md<br/>goes on with a default"| loop
@@ -267,7 +267,7 @@ Florin starts it on the laptop. The manager decides alone (scope inside its goal
 and never waits. The loop reruns a worker's brief after a usage limit (at most twice); any other worker exit is
 written as blocked and the manager decides the next step; a manager that exits runs again on its next wake (at most
 every 10 min). It stops a worker after 4 hours and ends on
-`STOP`, `DONE` or the morning time. State lives in `~/bt-night/<date>`, outside the repo. Hooks and gates stay on.
+Florin's `STOP` file (or `--until HH:MM` if he gives one); the manager cannot end it (ADR 0040). State lives in `~/bt-night/<date>`, outside the repo. Hooks and gates stay on.
 Tests: `tests/test_night.py` (fake manager and workers, no claude).
 
 ## When a gate is broken

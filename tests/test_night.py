@@ -28,7 +28,7 @@ class Clock:
 
 def make(tmp_path, manager, spawn, clock=None, until=None):
     now = dt.datetime(2026, 12, 8, 22, 0)
-    return night.Night(tmp_path, "bypassPermissions", until or now + dt.timedelta(hours=9), manager=manager,
+    return night.Night(tmp_path, "bypassPermissions", until, manager=manager,
                        spawn=spawn, clock=clock or Clock(), now=lambda: now)
 
 
@@ -56,7 +56,7 @@ def test_brief_worker_result_done(tmp_path):
         if len(calls) == 1:
             (state / "next-brief.md").write_text("W1.33 step 2")
         else:
-            (state / "DONE").write_text("")
+            (state / "DONE").write_text("")    # a manager that tries to end the run
         return 0, "ok"
 
     def spawn(state, brief, mode):
@@ -71,7 +71,7 @@ def test_brief_worker_result_done(tmp_path):
     (tmp_path / "worker" / "result.md").write_text("done")
     procs[0].returncode = 0
     n.tick()                                   # worker finished: manager woken, writes DONE
-    assert "finished" in calls[1] and n.done() == "DONE file (manager)"
+    assert "finished" in calls[1] and n.done() is None   # ADR 0040: the manager cannot end the run
 
 
 def test_question_wakes_manager_at_most_every_10_minutes(tmp_path):
@@ -126,7 +126,9 @@ def test_long_worker_is_stopped(tmp_path):
 
 def test_stop_file_and_morning(tmp_path):
     n = make(tmp_path, lambda *a: (0, ""), lambda *a: Proc(), until=dt.datetime(2026, 12, 8, 21, 0))
-    assert n.done() == "morning time"
+    assert n.done() == "until time"
+    forever = make(tmp_path / "x", lambda *a: (0, ""), lambda *a: Proc())
+    assert forever.until is None and forever.done() is None   # no --until: only STOP ends the run
     n2 = make(tmp_path, lambda *a: (0, ""), lambda *a: Proc())
     (tmp_path / "STOP").write_text("")
     assert n2.run(sleep=lambda s: None) == "STOP file"

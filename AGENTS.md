@@ -108,7 +108,7 @@ python tools/review.py [--model sonnet]  # headless review of your unpushed chan
 pytest -m live                          # one real headless review on a planted bug (costs a cent; opt-in)
 python tools/where.py <topic>          # where a topic lives: flow doc, sections, code lines, tests, ADRs
 python tools/next_id.py adr|p|w [N]    # next free number
-python tools/night.py [--until 07:30]  # night run on the laptop: manager decides alone, workers, plain loop (ADR 0039)
+python tools/night.py [--until HH:MM]  # night run on the laptop until a STOP file: manager decides alone (ADR 0039, 0040)
 claude plugin validate ./plugin        # plugin check
 python -m evals.run --golden FOLDER --dry-run   # evals on a golden folder outside the repo (W1.16)
 python -m extract.draft OUT --run RUN --job F-0xx --review    # draft v5 to NRM 1 from a built house (ADR 0030)
