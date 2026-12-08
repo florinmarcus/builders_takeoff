@@ -1,0 +1,85 @@
+{
+  "tree": "4e8abef8d08ed63384d9942d3b33f92bc3e80bd9",
+  "head": "635bb0211a9ec4037f0dfff8f930b3bc665a674f",
+  "base": "b75be563e29fd8079c272a2fd3ea0325b99e8c0b",
+  "branch": "claude/night-run-w135",
+  "reviewer": "review.py v2",
+  "created": "2026-12-08T20:29:02Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.35.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/night/worker.v1.md",
+      "problem": "The worker prompt tells every worker to work on branch `claude/laughing-einstein-lmmkqw`. The brief (requirements/briefs/W1.35.md, Branch section) says that branch failed review twice and this run uses the new branch `claude/night-run-w135`. As written, night workers would commit and push to the failed branch, which the brief rules out.",
+      "fix": "Change the branch line in tools/night/worker.v1.md to `claude/night-run-w135` (the branch in the brief), or have the manager name the branch in each brief and tell the worker to use that one. Re-check the prompt against the brief after the edit."
+    },
+    {
+      "file": "tests/test_night.py",
+      "problem": "Untested behaviour: tools/night.py wake() pauses the loop for LIMIT_WAIT when the manager's own turn fails with a usage limit (`rc != 0 and limited(out)`). No test covers it. The worker-limit rerun is tested; the manager-limit pause is not, so it could break without a test failing.",
+      "fix": "Add a test in tests/test_night.py where the fake manager returns (1, 'Claude usage limit reached') on a wake. Assert that paused_until is set to clock + LIMIT_WAIT, and that a later tick before that time does not call the manager again."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_night.py",
+        "tools/night.py",
+        "tools/night/manager.v1.md",
+        "tools/night/worker.v1.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/night/worker.v1.md",
+          "problem": "The worker prompt tells every worker to work on branch `claude/laughing-einstein-lmmkqw`. The brief (requirements/briefs/W1.35.md, Branch section) says that branch failed review twice and this run uses the new branch `claude/night-run-w135`. As written, night workers would commit and push to the failed branch, which the brief rules out.",
+          "fix": "Change the branch line in tools/night/worker.v1.md to `claude/night-run-w135` (the branch in the brief), or have the manager name the branch in each brief and tell the worker to use that one. Re-check the prompt against the brief after the edit."
+        },
+        {
+          "file": "tests/test_night.py",
+          "problem": "Untested behaviour: tools/night.py wake() pauses the loop for LIMIT_WAIT when the manager's own turn fails with a usage limit (`rc != 0 and limited(out)`). No test covers it. The worker-limit rerun is tested; the manager-limit pause is not, so it could break without a test failing.",
+          "fix": "Add a test in tests/test_night.py where the fake manager returns (1, 'Claude usage limit reached') on a wake. Assert that paused_until is set to clock + LIMIT_WAIT, and that a later tick before that time does not call the manager again."
+        }
+      ],
+      "seconds": 28.0,
+      "tokens": {
+        "input": 34663,
+        "output": 5574
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/loop.md",
+        "decisions/0039-night-manager-decides-alone.md",
+        "requirements/briefs/W1.35.md",
+        "requirements/night-2026-12-08.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.4,
+      "tokens": {
+        "input": 47920,
+        "output": 745
+      }
+    }
+  ],
+  "seconds": 35.5,
+  "tokens": {
+    "input": 82583,
+    "output": 6319
+  }
+}
