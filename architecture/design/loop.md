@@ -264,7 +264,9 @@ flowchart LR
 ```
 
 Florin starts it on the laptop. The manager decides alone (scope inside its goal, keep or drop, every question)
-and never waits; the loop restarts what dies, waits out a usage limit, stops a worker after 4 hours, and ends on
+and never waits. The loop reruns a worker's brief after a usage limit (at most twice); any other worker exit is
+written as blocked and the manager decides the next step; a manager that exits runs again on its next wake (at most
+every 10 min). It stops a worker after 4 hours and ends on
 `STOP`, `DONE` or the morning time. State lives in `~/bt-night/<date>`, outside the repo. Hooks and gates stay on.
 Tests: `tests/test_night.py` (fake manager and workers, no claude).
 

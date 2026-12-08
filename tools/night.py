@@ -1,7 +1,8 @@
 """Night run (ADR 0039): a plain-code loop around a manager session that decides alone, and the workers it briefs.
 
-The loop never thinks. It starts the manager, starts each worker the manager briefs, restarts what dies, wakes the
-manager when a worker leaves a question, waits out a usage limit, and stops on STOP, DONE or the morning time.
+The loop never thinks. It starts the manager, starts each worker the manager briefs, wakes the manager when a worker
+leaves a question or ends, reruns a brief after a usage limit (at most twice), writes any other worker exit as
+blocked for the manager to decide, and stops on STOP, DONE or the morning time.
 
     python tools/night.py [--state DIR] [--until 07:30] [--permission-mode bypassPermissions]
 
