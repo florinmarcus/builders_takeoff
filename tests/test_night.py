@@ -130,3 +130,48 @@ def test_stop_file_and_morning(tmp_path):
     n2 = make(tmp_path, lambda *a: (0, ""), lambda *a: Proc())
     (tmp_path / "STOP").write_text("")
     assert n2.run(sleep=lambda s: None) == "STOP file"
+
+
+def test_worker_that_cannot_start_wakes_manager(tmp_path):
+    calls = []
+
+    def spawn(*a):
+        raise BrokenPipeError("claude exited")
+
+    n = make(tmp_path, lambda s, m, r: calls.append(r) or (0, ""), spawn)
+    (tmp_path / "next-brief.md").write_text("task")
+    n.tick()
+    assert n.worker is None and "could not start" in calls[0]
+    assert (tmp_path / "worker" / "result.md").read_text().startswith("blocked: could not start worker 1")
+
+
+def test_limit_words_in_the_middle_of_a_log_are_not_a_limit_and_reruns_are_capped(tmp_path):
+    assert not night.limited("reading takeoff code about rate limit handling\n" + "line\n" * 10 + "Error: tests fail")
+    clock = Clock()
+    woken = []
+    n = make(tmp_path, lambda s, m, r: woken.append(r) or (0, ""), lambda *a: Proc(), clock)
+    for _ in range(night.LIMIT_RERUNS + 1):
+        if not (tmp_path / "next-brief.md").exists():
+            (tmp_path / "next-brief.md").write_text("task")
+        clock.t = n.paused_until
+        n.tick()                               # start
+        (tmp_path / "worker" / "log.txt").write_text("Error: usage limit reached")
+        n.worker.returncode = 1
+        n.tick()                               # finished with a limit
+    assert not (tmp_path / "next-brief.md").exists() and any("finished" in r for r in woken)
+    assert (tmp_path / "worker" / "result.md").read_text().startswith("blocked: worker exited 1")
+
+
+def test_a_failing_tick_does_not_end_the_run(tmp_path):
+    n = make(tmp_path, lambda *a: (0, ""), lambda *a: Proc())
+    seen = []
+
+    def bad_tick():
+        seen.append(1)
+        if len(seen) == 2:
+            (tmp_path / "STOP").write_text("")
+        raise RuntimeError("boom")
+
+    n.tick = bad_tick
+    assert n.run(sleep=lambda s: None) == "STOP file" and len(seen) == 2
+    assert "tick failed: RuntimeError" in (tmp_path / "loop.log").read_text()

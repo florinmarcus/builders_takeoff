@@ -32,6 +32,8 @@ QUESTION_EVERY = 600          # wake the manager for open questions at most this
 MANAGER_TIMEOUT = 45 * 60
 WORKER_HOURS = 4.0            # a worker running longer is stopped and reported blocked
 LIMIT_WAIT = 15 * 60          # a usage limit: wait this long, then try again
+LIMIT_RERUNS = 2              # a brief rerun at most this often for a limit, then reported blocked
+LIMIT_TAIL_LINES = 5          # only the last lines of a failed log are read for a limit message
 LIMIT_RE = re.compile(r"usage limit|rate limit|limit reached|\b429\b|overloaded", re.I)
 
 
@@ -45,8 +47,10 @@ def open_questions(state: Path) -> list[Path]:
 
 
 def limited(text: str) -> bool:
-    """True when the output says a usage or rate limit stopped the session."""
-    return bool(LIMIT_RE.search(text or ""))
+    """True when the last lines of the output say a usage or rate limit stopped the session. Only the end is read,
+    so a worker that merely read code about rate limits is not taken for one."""
+    tail = "\n".join((text or "").strip().splitlines()[-LIMIT_TAIL_LINES:])
+    return bool(LIMIT_RE.search(tail))
 
 
 def until_time(hhmm: str, now: dt.datetime) -> dt.datetime:
@@ -100,6 +104,7 @@ class Night:
         self.last_question_wake = -1e9
         self.last_idle_wake = -1e9
         self.paused_until = 0.0
+        self.limit_reruns = 0
         self.n = len(list((state / "worker").glob("brief-*.md")))
         for d in (state, state / "questions", state / "worker"):
             d.mkdir(parents=True, exist_ok=True)
@@ -135,12 +140,14 @@ class Night:
             res = self.state / "worker" / "result.md"
             logf = self.state / "worker" / "log.txt"
             tail = logf.read_text(encoding="utf-8", errors="replace")[-2000:] if logf.exists() else ""
-            if w.returncode != 0 and limited(tail):
-                self.log("worker hit a usage limit: rerun its brief after the wait")
+            if w.returncode != 0 and limited(tail) and self.limit_reruns < LIMIT_RERUNS:
+                self.limit_reruns += 1
+                self.log(f"worker hit a usage limit: rerun its brief after the wait ({self.limit_reruns})")
                 shutil.copy(self.state / "worker" / f"brief-{self.n}.md", self.state / "next-brief.md")
                 self.paused_until = self.clock() + LIMIT_WAIT
                 self.worker = None
                 return
+            self.limit_reruns = 0
             if not res.exists():
                 res.write_text(f"blocked: worker exited {w.returncode} with no result.md\n\n{tail}", encoding="utf-8")
             self.worker = None
@@ -164,7 +171,14 @@ class Night:
             res = self.state / "worker" / "result.md"
             if res.exists():
                 res.replace(self.state / "worker" / f"result-{self.n - 1}.md")
-            self.worker = self.spawn(self.state, started, self.mode)
+            try:
+                self.worker = self.spawn(self.state, started, self.mode)
+            except (OSError, ValueError) as e:      # BrokenPipeError is an OSError
+                self.worker = None
+                res.write_text(f"blocked: could not start worker {self.n}: {e}\n", encoding="utf-8")
+                self.log(f"worker {self.n} did not start: {e}")
+                self.wake(f"worker {self.n} could not start: read worker/result.md")
+                return
             self.worker_started = self.clock()
             self.log(f"worker {self.n} started")
             return
@@ -181,7 +195,10 @@ class Night:
                     self.log("worker still running: left to finish on its own")
                 self.log(f"stop: {why}")
                 return why
-            self.tick()
+            try:
+                self.tick()
+            except Exception as e:                   # one bad tick is logged; the night goes on
+                self.log(f"tick failed: {type(e).__name__}: {e}")
             sleep(TICK)
 
 
