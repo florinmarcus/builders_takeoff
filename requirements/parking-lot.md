@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P122. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P131. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -120,3 +120,4 @@ Shortcuts and open gaps. Next free: P122. IDs are never reused. Remove a row whe
 | P127 | loop | The gate's pytest took 388 s with `-n auto` while the laptop ran evals; the limit is 300 s (PYTEST_TIMEOUT), and it was 3m03s to 3m30s on a quieter laptop. Limit not changed. | Re-measure on an idle laptop; then decide the limit, or split slow tests. |
 | P128 | evals | `evals.compare` takes one draft a side. ADR 0036: two drafts a side, a line covered only when both cover it, and a job worse only beyond its own measured noise (before draft 1 against before draft 2). Until built, run compare twice and read both. | Build repeats per side in `evals.compare`, with a test; then re-read the P120 4-call and P121 verdicts. |
 | P129 | loop | This laptop has git 2.26.2; ssh commit signing needs git 2.34 or later, so `test_record_commit_signed_like_git_commit[True]` does not run here. Fix: install Git for Windows 2.34 or later (needs the user's own installer: winget is blocked for this account). | Florin installs git; the test then runs in the default suite |
+| P130 | evals | An element-total view for the estimator (one size per NRM 1 element: layers once, splits add, the `size` rule of `evals/totals.py`) is not in the take-off file. Measured 8 Dec (W1.33 step 1): on the 4 Dec drafts it lifts closeness to the firm only 39% -> 43%, so it was not built. | Build it once steps 2 and 3 of W1.33 have closed more of the gap, if the estimator wants totals per element. |
