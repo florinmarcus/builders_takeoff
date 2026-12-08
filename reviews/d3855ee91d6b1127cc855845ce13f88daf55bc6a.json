@@ -1,0 +1,63 @@
+{
+  "tree": "d3855ee91d6b1127cc855845ce13f88daf55bc6a",
+  "head": "0d25d1668b13b2cd81565a360580885b1a4dd760",
+  "base": "b75be563e29fd8079c272a2fd3ea0325b99e8c0b",
+  "branch": "claude/night-run-w135",
+  "reviewer": "review.py v2",
+  "created": "2026-12-08T20:31:39Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.35.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_night.py",
+        "tools/night.py",
+        "tools/night/manager.v1.md",
+        "tools/night/worker.v1.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 36.6,
+      "tokens": {
+        "input": 34980,
+        "output": 7565
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/loop.md",
+        "decisions/0039-night-manager-decides-alone.md",
+        "requirements/briefs/W1.35.md",
+        "requirements/night-2026-12-08.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.9,
+      "tokens": {
+        "input": 48250,
+        "output": 751
+      }
+    }
+  ],
+  "seconds": 45.5,
+  "tokens": {
+    "input": 83230,
+    "output": 8316
+  }
+}
