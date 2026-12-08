@@ -47,6 +47,8 @@ Next free: see `python tools/next_id.py w`.
 | W1.30 | Eval ledger rows from 6-7 Dec runs (scores.csv, plain and house holdout) and the MarkItDown-for-drawings research notes (reports/, research_notes/). Ids and numbers only (ADR 0034). | evals | done (7 Dec) |
 | W1.31 | Docs in step with the eval and house-route code (judge retries and parallel votes, worker counts, progress.json); ADR 0038 grill simulator accepted (beta: developer sample check) | evals | done (7 Dec) |
 | W1.32 | Test skips: machine gaps fixed (Windows root store for the certificate test; Python 3.9 found via uv); live and public-data tests opt-in (deselected, not skipped); git 2.34 gap logged as P129 | loop | done (7 Dec) |
+| W1.33 | Element totals in the draft (layers once, splits add), then CAD lengths fed to the house; test F-008 timber-frame wall boarding within 5% of the firm ([brief](briefs/W1.33.md)) | extract / evals | next (Florin, 8 Dec) |
+| W1.34 | The ruler: measure drawn elements with no printed figure from the sheet scale (picture-only drawings); marked scaled from the drawing; no scale is a question | extract | after W1.33 |
 | W2.2 | Plugin install guide for a firm's laptop | stream | later |
 | W2.3 | Estimator review session 1, before discovery ([questions](estimator-review.md)) | Florin, manager | Thursday |
 | W2.8 | Golden builder: read the firm's golden files into the laptop golden folder ([ADR 0031](../decisions/0019-read-golden-files-into-laptop-folder.md)) | take-off builder | in progress |
