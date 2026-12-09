@@ -69,7 +69,7 @@ def claude_cmd(system: str, mode: str) -> list[str]:
 
 def run_manager(state: Path, mode: str, reason: str) -> tuple[int, str]:
     """One manager turn, blocking. The prompt goes in on stdin (no command-line length limit on Windows)."""
-    system = (PROMPTS / "manager.v2.md").read_text(encoding="utf-8")
+    system = (PROMPTS / "manager.v3.md").read_text(encoding="utf-8")
     prompt = f"State folder: {state}\nRepo: {ROOT}\nWhy you were woken: {reason}\nDo this turn's actions now."
     try:
         r = subprocess.run(claude_cmd(system, mode), input=prompt, cwd=ROOT, capture_output=True, text=True,

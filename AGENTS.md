@@ -35,7 +35,9 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 3. **Drafts only.** A take-off is a draft for an estimator to check. Never send a price, a quote or an email.
 4. **Never invent a quantity.** Every quantity has a source: drawing, page, and how it was measured. If the scale or
    a dimension is missing, it is a question, not a guess. Guesses are marked as guesses.
-5. **No model on our server.** Plain code only on any server. Claude does the reading, on the firm's plan.
+5. **No model on our server.** Plain code only on any server. Claude does the reading, on the firm's plan. Claude
+   sessions (cloud or the firm's side) may read firm files from the `takeoff/` prefix in S3 (ADR 0042). Our own code
+   calls no model API.
 6. **No personal data.** No names of applicants, agents or clients in git or in answers' stored records.
 7. **Secrets never printed.** Not in chat, logs or commits. Keys live in AWS Parameter Store.
 8. **Plain English.** Short sentences, common words. Diagrams first (Mermaid), few words.
