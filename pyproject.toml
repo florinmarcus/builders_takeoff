@@ -11,7 +11,10 @@ dependencies = []          # standard library only (ADR 0006)
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-xdist>=3", "pyyaml>=6", "jsonschema>=4"]   # dev only (uv sync installs it): workflow tests parse YAML, schema tests cross-check; xdist runs the push gate's tests in parallel (P117); runtime stays standard library
-extract = ["pymupdf>=1.24"]   # ADR 0028, 0029: the page pipeline (extract/), laptop only, not the core: uv sync --group extract
+extract = [
+    "opencv-python-headless>=4.8",
+    "pymupdf>=1.24",
+]   # ADR 0028, 0029: the page pipeline (extract/), laptop only, not the core: uv sync --group extract
 
 [tool.setuptools]
 packages = ["takeoff"]

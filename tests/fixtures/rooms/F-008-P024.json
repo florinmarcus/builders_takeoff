@@ -1,0 +1,101 @@
+{
+ "case": "F-008 P024 plan: room spans, printed figures (frozen holdout for the room finder)",
+ "job": "F-008",
+ "sha256": "1464a437b7ea275c02f0d44d5f0220b04485f9b4f1edc9f4febecdc68d36655a",
+ "page": 0,
+ "scale": 50,
+ "frame": "page as displayed (rotation applied), mm from top left",
+ "spans": [
+  {
+   "id": "S0",
+   "along": "x",
+   "at_mm": 347.8,
+   "from_mm": 183.1,
+   "to_mm": 204.4,
+   "answer_m": 1.062,
+   "answer_from": "printed figure on a dimension line across one room, wall face to wall face"
+  },
+  {
+   "id": "S11",
+   "along": "x",
+   "at_mm": 217.2,
+   "from_mm": 190.0,
+   "to_mm": 231.0,
+   "answer_m": 2.05,
+   "answer_from": "printed figure on a dimension line across one room, wall face to wall face"
+  },
+  {
+   "id": "S15",
+   "along": "x",
+   "at_mm": 262.8,
+   "from_mm": 200.0,
+   "to_mm": 231.0,
+   "answer_m": 1.549,
+   "answer_from": "printed figure on a dimension line across one room, wall face to wall face"
+  },
+  {
+   "id": "S22",
+   "along": "y",
+   "at_mm": 382.4,
+   "from_mm": 281.8,
+   "to_mm": 302.8,
+   "answer_m": 1.05,
+   "answer_from": "printed figure on a dimension line across one room, wall face to wall face"
+  },
+  {
+   "id": "S24",
+   "along": "x",
+   "at_mm": 253.1,
+   "from_mm": 317.5,
+   "to_mm": 355.5,
+   "answer_m": 1.9,
+   "answer_from": "printed figure on a dimension line across one room, wall face to wall face"
+  },
+  {
+   "id": "S29",
+   "along": "x",
+   "at_mm": 265.6,
+   "from_mm": 259.7,
+   "to_mm": 289.2,
+   "answer_m": 1.488,
+   "answer_from": "printed figure on a dimension line across one room, wall face to wall face"
+  },
+  {
+   "id": "S37",
+   "along": "y",
+   "at_mm": 410.7,
+   "from_mm": 345.5,
+   "to_mm": 364.5,
+   "answer_m": 0.95,
+   "answer_from": "printed figure on a dimension line across one room, wall face to wall face"
+  },
+  {
+   "id": "S38",
+   "along": "x",
+   "at_mm": 345.5,
+   "from_mm": 410.7,
+   "to_mm": 466.9,
+   "answer_m": 2.806,
+   "answer_from": "printed figure on a dimension line across one room, wall face to wall face"
+  },
+  {
+   "id": "S44",
+   "along": "y",
+   "at_mm": 443.2,
+   "from_mm": 412.5,
+   "to_mm": 433.7,
+   "answer_m": 1.062,
+   "answer_from": "printed figure on a dimension line across one room, wall face to wall face"
+  },
+  {
+   "id": "S47",
+   "along": "x",
+   "at_mm": 299.7,
+   "from_mm": 496.8,
+   "to_mm": 522.7,
+   "answer_m": 1.296,
+   "answer_from": "printed figure on a dimension line across one room, wall face to wall face"
+  }
+ ],
+ "notes": "Picked by eye on 9 Dec from code-found dimension lines; only spans crossing one room wall to wall kept. The room finder was tuned on F-009 only and never run on this sheet before freezing."
+}

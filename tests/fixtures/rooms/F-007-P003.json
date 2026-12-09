@@ -1,0 +1,38 @@
+{
+ "case": "F-007 P003 plan: room spans, printed figures (frozen holdout for the room finder)",
+ "job": "F-007",
+ "sha256": "4610a6f423e94154d027d78ddd457083aaa9e0f6b9e8beaecb4691f6ff3712aa",
+ "page": 0,
+ "scale": 50,
+ "frame": "page as displayed (rotation applied), mm from top left",
+ "spans": [
+  {
+   "id": "S4",
+   "along": "x",
+   "at_mm": 219.7,
+   "from_mm": 257.2,
+   "to_mm": 331.7,
+   "answer_m": 3.675,
+   "answer_from": "printed figure on a dimension line across one room, wall face to wall face"
+  },
+  {
+   "id": "S5",
+   "along": "x",
+   "at_mm": 219.7,
+   "from_mm": 183.6,
+   "to_mm": 255.2,
+   "answer_m": 3.575,
+   "answer_from": "printed figure on a dimension line across one room, wall face to wall face"
+  },
+  {
+   "id": "S8",
+   "along": "x",
+   "at_mm": 303.3,
+   "from_mm": 183.6,
+   "to_mm": 257.6,
+   "answer_m": 3.697,
+   "answer_from": "printed figure on a dimension line across one room, wall face to wall face"
+  }
+ ],
+ "notes": "Picked by eye on 9 Dec from code-found dimension lines; only spans crossing one room wall to wall kept. The room finder was tuned on F-009 only and never run on this sheet before freezing."
+}
