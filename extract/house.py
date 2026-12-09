@@ -340,7 +340,7 @@ def build(out: Path, call, jobs: int = 4, split: bool = False, trimmed: bool = T
              "room's outline, code measured it; use one only for a room with no printed dimensions, a printed figure "
              "always wins; give a quantity that uses one basis 'scaled'; cite as RS-P003):\n" +
              json.dumps(rs, separators=(",", ":"))) if rs else ""
-    sp = sp | sym | rs
+    sp = sp | sym | rs | {r["id"]: r for v in rs.values() for r in v["rooms"]}   # a room's own id grounds too
     head = PROMPT.read_text(encoding="utf-8")
 
     def body_for(name: str) -> str:

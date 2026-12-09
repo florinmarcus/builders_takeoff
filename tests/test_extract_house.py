@@ -108,7 +108,8 @@ def test_scaled_room_sizes_reach_the_house_and_ground_a_quantity(tmp_path):
 
     def call(prompt):
         seen.append(prompt)
-        return json.dumps({"quantities": [{"id": f"q{len(seen)}", "expr": "112.25", "refs": ["RS-P1"]}]}), 0.1, 1.0
+        return json.dumps({"quantities": [{"id": f"q{len(seen)}", "expr": "112.25", "refs": ["RS-P1"]},
+                                          {"id": f"r{len(seen)}", "expr": "112.25", "refs": ["RS-P1-R01"]}]}), 0.1, 1.0
     h = H.build(out, call, jobs=1)
     assert all("ROOM SIZES" in p and "RS-P1-R01" in p and "KITCHEN" not in p for p in seen)   # used sizes only
     assert h["_meta"]["ungrounded"] == [] and h["_meta"]["problems"] == []                    # RS-P1 grounds 112.25
