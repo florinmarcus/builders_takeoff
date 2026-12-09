@@ -1,0 +1,65 @@
+{
+ "case": "F-012 P334 plan, printed dimension lines (frozen holdout for the wall finder)",
+ "job": "F-012",
+ "sha256": "e3710bbdfd6f84d27a648ce79733730b166e46c0ec4ebc94991f262a5afccbdf",
+ "page": 0,
+ "scale": 50,
+ "frame": "page as displayed (rotation applied), mm from top left",
+ "spans": [
+  {
+   "id": "S1",
+   "along": "x",
+   "at_mm": 557.2,
+   "from_mm": 120.9,
+   "to_mm": 495.4,
+   "answer_m": 18.439,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S2",
+   "along": "y",
+   "at_mm": 49.0,
+   "from_mm": 130.0,
+   "to_mm": 509.8,
+   "answer_m": 18.888,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S3",
+   "along": "y",
+   "at_mm": 57.1,
+   "from_mm": 173.3,
+   "to_mm": 486.1,
+   "answer_m": 15.515,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S4",
+   "along": "y",
+   "at_mm": 563.0,
+   "from_mm": 133.1,
+   "to_mm": 459.4,
+   "answer_m": 16.302,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S5",
+   "along": "y",
+   "at_mm": 524.7,
+   "from_mm": 139.8,
+   "to_mm": 347.2,
+   "answer_m": 10.395,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S6",
+   "along": "x",
+   "at_mm": 136.2,
+   "from_mm": 133.1,
+   "to_mm": 380.4,
+   "answer_m": 12.249,
+   "answer_from": "printed figure on its dimension line"
+  }
+ ],
+ "notes": "Built by code 9 Dec before tuning the wall finder; not looked at while tuning. Scale: the one at which most printed figures match their line. A printed figure may measure to centre lines or structure, not finished faces: a miss can be the case's fault."
+}

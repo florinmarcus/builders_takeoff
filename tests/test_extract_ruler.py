@@ -48,6 +48,34 @@ def test_wall_finder_gets_every_answered_span():
     assert not misses, "\n".join(misses)
 
 
+HOLDOUT = sorted((CASES / "holdout").glob("*.json"))
+
+
+def test_wall_finder_on_the_frozen_holdout():
+    """Sheets of 5 other jobs, built by code from printed dimension lines on 9 Dec before the wall finder was
+    tuned, and not looked at while tuning (guards against fitting F-009). Pass marks set before the first run:
+    a value given is right (within 2 cm or 1%) for 95% of values given: a wrong number is worse than none (rule 4);
+    and a value is given for at least half the spans. A printed figure may measure to centre lines, not faces,
+    so some misses can be the case's fault."""
+    assert len(HOLDOUT) >= 5
+    given = right = n = 0
+    for p in HOLDOUT:
+        c = json.loads(p.read_text(encoding="utf-8"))
+        pdf = ruler.find_drawing(c["job"], c["sha256"])
+        if pdf is None:
+            pytest.fail(f"{p.name}: drawing not found under {ruler.drawings_root(c['job'])}")
+        for s in c["spans"]:
+            n += 1
+            got = ruler.wall_span(pdf, c["page"], s["along"], s["at_mm"], s["from_mm"], s["to_mm"], c["scale"])
+            if got is None:
+                continue
+            given += 1
+            right += abs(got - s["answer_m"]) <= max(0.02, 0.01 * s["answer_m"])
+    print(f"holdout: {n} spans, value given {given}, right {right}")
+    assert given and right / given >= 0.95, f"right {right} of {given} given"
+    assert given / n >= 0.5, f"given {given} of {n}"
+
+
 def test_wall_finder_agrees_with_printed_figures_where_both_exist():
     """A check on the answer key itself: on spans with a printed figure and clean wall lines, the two agree."""
     c, pdf = case("F-009-ff.json")

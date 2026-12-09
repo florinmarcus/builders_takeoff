@@ -1,0 +1,596 @@
+{
+ "case": "F-008 P023 plan, printed dimension lines (frozen holdout for the wall finder)",
+ "job": "F-008",
+ "sha256": "5c8148c7fa815a01b9d657ad273465176ffaf2442aa2ed1a677f44d8371a66ec",
+ "page": 0,
+ "scale": 50,
+ "frame": "page as displayed (rotation applied), mm from top left",
+ "spans": [
+  {
+   "id": "S1",
+   "along": "x",
+   "at_mm": 347.8,
+   "from_mm": 184.5,
+   "to_mm": 205.0,
+   "answer_m": 1.062,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S2",
+   "along": "y",
+   "at_mm": 229.2,
+   "from_mm": 337.5,
+   "to_mm": 357.8,
+   "answer_m": 1.111,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S3",
+   "along": "y",
+   "at_mm": 310.8,
+   "from_mm": 339.6,
+   "to_mm": 366.4,
+   "answer_m": 1.335,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S4",
+   "along": "y",
+   "at_mm": 206.4,
+   "from_mm": 329.4,
+   "to_mm": 346.9,
+   "answer_m": 0.914,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S5",
+   "along": "x",
+   "at_mm": 349.8,
+   "from_mm": 183.8,
+   "to_mm": 209.4,
+   "answer_m": 1.151,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S6",
+   "along": "x",
+   "at_mm": 308.3,
+   "from_mm": 314.4,
+   "to_mm": 358.4,
+   "answer_m": 2.224,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S7",
+   "along": "x",
+   "at_mm": 332.5,
+   "from_mm": 262.4,
+   "to_mm": 318.8,
+   "answer_m": 2.728,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S8",
+   "along": "x",
+   "at_mm": 308.3,
+   "from_mm": 70.0,
+   "to_mm": 183.0,
+   "answer_m": 5.447,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S9",
+   "along": "y",
+   "at_mm": 286.0,
+   "from_mm": 268.0,
+   "to_mm": 300.2,
+   "answer_m": 1.604,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S10",
+   "along": "x",
+   "at_mm": 271.0,
+   "from_mm": 256.3,
+   "to_mm": 287.0,
+   "answer_m": 1.577,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S11",
+   "along": "y",
+   "at_mm": 233.0,
+   "from_mm": 215.4,
+   "to_mm": 233.7,
+   "answer_m": 0.85,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S12",
+   "along": "x",
+   "at_mm": 217.2,
+   "from_mm": 187.6,
+   "to_mm": 229.9,
+   "answer_m": 2.05,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S13",
+   "along": "y",
+   "at_mm": 190.0,
+   "from_mm": 217.9,
+   "to_mm": 260.8,
+   "answer_m": 2.193,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S14",
+   "along": "y",
+   "at_mm": 233.0,
+   "from_mm": 256.3,
+   "to_mm": 281.2,
+   "answer_m": 1.396,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S15",
+   "along": "x",
+   "at_mm": 262.8,
+   "from_mm": 179.2,
+   "to_mm": 201.0,
+   "answer_m": 1.062,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S16",
+   "along": "x",
+   "at_mm": 262.8,
+   "from_mm": 197.9,
+   "to_mm": 228.5,
+   "answer_m": 1.549,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S17",
+   "along": "y",
+   "at_mm": 231.0,
+   "from_mm": 264.0,
+   "to_mm": 279.8,
+   "answer_m": 0.825,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S18",
+   "along": "x",
+   "at_mm": 261.0,
+   "from_mm": 192.6,
+   "to_mm": 233.9,
+   "answer_m": 2.05,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S19",
+   "along": "y",
+   "at_mm": 175.2,
+   "from_mm": 259.6,
+   "to_mm": 280.4,
+   "answer_m": 1.003,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S20",
+   "along": "y",
+   "at_mm": 188.2,
+   "from_mm": 200.9,
+   "to_mm": 262.2,
+   "answer_m": 3.093,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S21",
+   "along": "x",
+   "at_mm": 302.6,
+   "from_mm": 73.2,
+   "to_mm": 228.4,
+   "answer_m": 7.821,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S22",
+   "along": "x",
+   "at_mm": 302.6,
+   "from_mm": 234.5,
+   "to_mm": 261.9,
+   "answer_m": 1.592,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S23",
+   "along": "y",
+   "at_mm": 360.6,
+   "from_mm": 279.7,
+   "to_mm": 305.2,
+   "answer_m": 1.05,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S24",
+   "along": "y",
+   "at_mm": 382.4,
+   "from_mm": 282.4,
+   "to_mm": 300.6,
+   "answer_m": 1.05,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S25",
+   "along": "y",
+   "at_mm": 357.5,
+   "from_mm": 278.8,
+   "to_mm": 302.3,
+   "answer_m": 1.296,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S26",
+   "along": "x",
+   "at_mm": 276.7,
+   "from_mm": 358.3,
+   "to_mm": 375.5,
+   "answer_m": 0.825,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S27",
+   "along": "x",
+   "at_mm": 253.1,
+   "from_mm": 320.2,
+   "to_mm": 357.7,
+   "answer_m": 1.9,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S28",
+   "along": "y",
+   "at_mm": 405.4,
+   "from_mm": 211.5,
+   "to_mm": 274.5,
+   "answer_m": 3.326,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S29",
+   "along": "y",
+   "at_mm": 407.3,
+   "from_mm": 156.5,
+   "to_mm": 207.7,
+   "answer_m": 2.568,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S30",
+   "along": "y",
+   "at_mm": 290.9,
+   "from_mm": 267.3,
+   "to_mm": 302.1,
+   "answer_m": 1.85,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S31",
+   "along": "x",
+   "at_mm": 265.6,
+   "from_mm": 258.9,
+   "to_mm": 286.9,
+   "answer_m": 1.488,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S32",
+   "along": "y",
+   "at_mm": 288.9,
+   "from_mm": 227.7,
+   "to_mm": 250.6,
+   "answer_m": 1.231,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S33",
+   "along": "y",
+   "at_mm": 317.5,
+   "from_mm": 156.8,
+   "to_mm": 233.0,
+   "answer_m": 3.597,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S34",
+   "along": "y",
+   "at_mm": 382.4,
+   "from_mm": 283.2,
+   "to_mm": 304.9,
+   "answer_m": 1.05,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S35",
+   "along": "y",
+   "at_mm": 405.9,
+   "from_mm": 283.4,
+   "to_mm": 300.3,
+   "answer_m": 1.05,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S36",
+   "along": "y",
+   "at_mm": 411.4,
+   "from_mm": 218.3,
+   "to_mm": 310.2,
+   "answer_m": 4.519,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S37",
+   "along": "x",
+   "at_mm": 217.4,
+   "from_mm": 410.7,
+   "to_mm": 460.9,
+   "answer_m": 2.555,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S38",
+   "along": "x",
+   "at_mm": 340.6,
+   "from_mm": 408.0,
+   "to_mm": 463.5,
+   "answer_m": 2.56,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S39",
+   "along": "y",
+   "at_mm": 410.7,
+   "from_mm": 346.7,
+   "to_mm": 363.2,
+   "answer_m": 0.95,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S40",
+   "along": "x",
+   "at_mm": 345.5,
+   "from_mm": 412.7,
+   "to_mm": 469.8,
+   "answer_m": 2.806,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S41",
+   "along": "x",
+   "at_mm": 364.5,
+   "from_mm": 410.6,
+   "to_mm": 468.1,
+   "answer_m": 2.806,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S42",
+   "along": "x",
+   "at_mm": 409.3,
+   "from_mm": 497.8,
+   "to_mm": 602.8,
+   "answer_m": 5.193,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S43",
+   "along": "x",
+   "at_mm": 472.0,
+   "from_mm": 496.5,
+   "to_mm": 540.1,
+   "answer_m": 2.425,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S44",
+   "along": "x",
+   "at_mm": 369.4,
+   "from_mm": 410.7,
+   "to_mm": 460.0,
+   "answer_m": 2.56,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S45",
+   "along": "y",
+   "at_mm": 441.4,
+   "from_mm": 413.3,
+   "to_mm": 435.5,
+   "answer_m": 1.151,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S46",
+   "along": "y",
+   "at_mm": 443.2,
+   "from_mm": 413.4,
+   "to_mm": 432.0,
+   "answer_m": 1.062,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S47",
+   "along": "y",
+   "at_mm": 461.5,
+   "from_mm": 469.3,
+   "to_mm": 482.3,
+   "answer_m": 0.814,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S48",
+   "along": "y",
+   "at_mm": 491.6,
+   "from_mm": 293.7,
+   "to_mm": 334.9,
+   "answer_m": 2.173,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S49",
+   "along": "x",
+   "at_mm": 299.7,
+   "from_mm": 494.3,
+   "to_mm": 524.4,
+   "answer_m": 1.296,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S50",
+   "along": "x",
+   "at_mm": 292.7,
+   "from_mm": 541.2,
+   "to_mm": 563.0,
+   "answer_m": 1.062,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S51",
+   "along": "y",
+   "at_mm": 562.6,
+   "from_mm": 292.5,
+   "to_mm": 315.3,
+   "answer_m": 1.028,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S52",
+   "along": "x",
+   "at_mm": 343.3,
+   "from_mm": 565.3,
+   "to_mm": 627.9,
+   "answer_m": 3.1,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S53",
+   "along": "x",
+   "at_mm": 294.8,
+   "from_mm": 495.4,
+   "to_mm": 519.1,
+   "answer_m": 1.05,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S54",
+   "along": "x",
+   "at_mm": 271.2,
+   "from_mm": 497.9,
+   "to_mm": 517.7,
+   "answer_m": 1.05,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S55",
+   "along": "x",
+   "at_mm": 271.2,
+   "from_mm": 498.6,
+   "to_mm": 515.4,
+   "answer_m": 1.05,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S56",
+   "along": "x",
+   "at_mm": 249.5,
+   "from_mm": 498.5,
+   "to_mm": 518.6,
+   "answer_m": 1.05,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S57",
+   "along": "x",
+   "at_mm": 244.6,
+   "from_mm": 495.5,
+   "to_mm": 523.4,
+   "answer_m": 1.296,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S58",
+   "along": "x",
+   "at_mm": 287.3,
+   "from_mm": 548.1,
+   "to_mm": 586.8,
+   "answer_m": 2.125,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S59",
+   "along": "x",
+   "at_mm": 246.6,
+   "from_mm": 543.5,
+   "to_mm": 587.3,
+   "answer_m": 2.125,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S60",
+   "along": "x",
+   "at_mm": 202.8,
+   "from_mm": 543.5,
+   "to_mm": 564.5,
+   "answer_m": 1.062,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S61",
+   "along": "y",
+   "at_mm": 565.5,
+   "from_mm": 159.4,
+   "to_mm": 200.6,
+   "answer_m": 1.993,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S62",
+   "along": "x",
+   "at_mm": 201.0,
+   "from_mm": 543.2,
+   "to_mm": 566.2,
+   "answer_m": 1.151,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S63",
+   "along": "x",
+   "at_mm": 159.0,
+   "from_mm": 388.6,
+   "to_mm": 409.6,
+   "answer_m": 0.916,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S64",
+   "along": "x",
+   "at_mm": 215.4,
+   "from_mm": 190.0,
+   "to_mm": 231.7,
+   "answer_m": 2.139,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S65",
+   "along": "y",
+   "at_mm": 190.2,
+   "from_mm": 195.6,
+   "to_mm": 217.3,
+   "answer_m": 0.9,
+   "answer_from": "printed figure on its dimension line"
+  }
+ ],
+ "notes": "Built by code 9 Dec before tuning the wall finder; not looked at while tuning. Scale: the one at which most printed figures match their line. A printed figure may measure to centre lines or structure, not finished faces: a miss can be the case's fault."
+}

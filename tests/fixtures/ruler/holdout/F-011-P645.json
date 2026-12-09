@@ -1,0 +1,110 @@
+{
+ "case": "F-011 P645 plan, printed dimension lines (frozen holdout for the wall finder)",
+ "job": "F-011",
+ "sha256": "28d905c42f1ccb9c4ca950ae4e6d7ea3fb10fbdb389e187178f4bfbb01cfd773",
+ "page": 0,
+ "scale": 50,
+ "frame": "page as displayed (rotation applied), mm from top left",
+ "spans": [
+  {
+   "id": "S1",
+   "along": "x",
+   "at_mm": 39.0,
+   "from_mm": 153.2,
+   "to_mm": 294.2,
+   "answer_m": 7.141,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S2",
+   "along": "x",
+   "at_mm": 39.0,
+   "from_mm": 292.2,
+   "to_mm": 382.3,
+   "answer_m": 4.301,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S3",
+   "along": "x",
+   "at_mm": 39.0,
+   "from_mm": 379.3,
+   "to_mm": 468.4,
+   "answer_m": 4.535,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S4",
+   "along": "x",
+   "at_mm": 544.6,
+   "from_mm": 133.2,
+   "to_mm": 197.7,
+   "answer_m": 3.208,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S5",
+   "along": "x",
+   "at_mm": 544.6,
+   "from_mm": 197.6,
+   "to_mm": 217.3,
+   "answer_m": 0.968,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S6",
+   "along": "x",
+   "at_mm": 544.6,
+   "from_mm": 211.7,
+   "to_mm": 261.8,
+   "answer_m": 2.24,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S7",
+   "along": "x",
+   "at_mm": 394.3,
+   "from_mm": 299.6,
+   "to_mm": 374.8,
+   "answer_m": 3.628,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S8",
+   "along": "x",
+   "at_mm": 310.9,
+   "from_mm": 140.6,
+   "to_mm": 171.9,
+   "answer_m": 1.652,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S9",
+   "along": "x",
+   "at_mm": 133.5,
+   "from_mm": 273.7,
+   "to_mm": 292.3,
+   "answer_m": 1.1,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S10",
+   "along": "x",
+   "at_mm": 133.5,
+   "from_mm": 293.1,
+   "to_mm": 314.1,
+   "answer_m": 1.1,
+   "answer_from": "printed figure on its dimension line"
+  },
+  {
+   "id": "S11",
+   "along": "x",
+   "at_mm": 126.5,
+   "from_mm": 410.7,
+   "to_mm": 464.3,
+   "answer_m": 2.75,
+   "answer_from": "printed figure on its dimension line"
+  }
+ ],
+ "notes": "Built by code 9 Dec before tuning the wall finder; not looked at while tuning. Scale: the one at which most printed figures match their line. A printed figure may measure to centre lines or structure, not finished faces: a miss can be the case's fault."
+}
