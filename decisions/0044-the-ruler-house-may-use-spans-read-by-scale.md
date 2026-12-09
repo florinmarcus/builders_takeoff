@@ -61,6 +61,20 @@ flowchart LR
 - The 8 hard first-floor spans become the first failing test for the wall finder (external walls share a pen with
   furniture; spans that cross openings).
 
+## Update, 9 Dec 2026 evening (still proposed): outlines, not spans
+
+Built as `extract/roomsize.py` (step 5b). Changed from the decision above, after tests on two CAD jobs whose room
+areas are known (W1.33 brief, items 4 to 9; drawings and answers outside git):
+1. Claude traces the room's whole outline on the grid (corners in metres), not two wall faces. Code snaps each
+   corner to the sheet's own lines (0.05 m) and computes area and perimeter.
+2. The reader is Opus. Sonnet 81%, Haiku 71%, Opus 95% on the same 38 rooms (seen rooms); a panel of three readers
+   that must agree kept only a fifth to a third of the floor.
+3. Rule B: open-plan names (living, kitchen, hall, landing, corridor, lobby ...) are questions; a reading with
+   another room's name inside its outline is a question; rooms under 8 m2 are questions. On a second job, rooms
+   never read before: 24 of 25 within 10%. Without the open-plan rule the same job failed (77%).
+4. Point 4 above (faces on wall lines) is replaced by the name checks: a wrong outline usually takes in a
+   neighbour's name or misses its own.
+
 ## Open
 
 - Florin: accept or change.

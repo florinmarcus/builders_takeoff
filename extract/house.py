@@ -1,7 +1,7 @@
 """ADR 0028 step 5: one house from every sheet's transcript (house.json), then plain-code checks.
 
 Three calls (FOCUS), each with every sheet's facts, trimmed of what the house does not use (trim, P120), plus the specs
-and symbols. With --split: four calls (SPLIT_FOCUS), each with only the sheets it needs (ROUTE: kind from the
+and symbols and scaled room sizes (roomsizes/, ADR 0044). With --split: four calls (SPLIT_FOCUS), each with only the sheets it needs (ROUTE: kind from the
 scrapbook, trade from the title); measured worse on the work set (P120 step 3), kept, not used by default. Claude (no tools) gets the json facts of those drawing transcripts and returns storeys, build-ups, elements,
 quantities as arithmetic over cited readings, its cross-sheet checks and questions. Code then:
 - computes every quantity's expression (arithmetic only) and keeps the value;
@@ -334,13 +334,19 @@ def build(out: Path, call, jobs: int = 4, split: bool = False, trimmed: bool = T
     sym = symbol_counts(out)
     symbols = ("\n\nSYMBOLS (counted room by room from each services sheet's legend; cite as SYM-P335):\n" +
                json.dumps(sym, separators=(",", ":"))) if sym else ""
-    sp = sp | sym
+    from extract.roomsize import for_house
+    rs = for_house(out)
+    rooms = ("\n\nROOM SIZES (scaled off the plan by its checked scale bar, basis 'scaled': Claude traced each walled "
+             "room's outline, code measured it; use one only for a room with no printed dimensions, a printed figure "
+             "always wins; give a quantity that uses one basis 'scaled'; cite as RS-P003):\n" +
+             json.dumps(rs, separators=(",", ":"))) if rs else ""
+    sp = sp | sym | rs
     head = PROMPT.read_text(encoding="utf-8")
 
     def body_for(name: str) -> str:
         b = "\n\n".join(f"SHEET {s}:\n{json.dumps(f, separators=(',', ':'))}" for s, f in shown.items()
                          if s in route[name])
-        return b + specs + (symbols if name == "ext" or not split else "")
+        return b + specs + (symbols if name == "ext" or not split else "") + (rooms if name == "int" or not split else "")
     bodies = {name: body_for(name) for name in focus}
 
     def one(item):

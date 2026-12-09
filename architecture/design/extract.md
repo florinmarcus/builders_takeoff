@@ -11,7 +11,8 @@ flowchart LR
     scrap --> tr["3 transcribe<br/>drawing pages marked<br/>take-off yes or maybe"]
     scrap --> specs["4 specs<br/>written documents<br/>to work items"]
     tr --> sym["5 symbols<br/>services sheets:<br/>counts from the legend"]
-    tr & specs & sym --> house["6 house<br/>storeys, build-ups,<br/>elements, quantities<br/>(latest revision only;<br/>facts + printed notes)"]
+    tr --> rs["5b room sizes<br/>plan sheets: Claude traces<br/>walled rooms, code measures"]
+    tr & specs & sym & rs --> house["6 house<br/>storeys, build-ups,<br/>elements, quantities<br/>(latest revision only;<br/>facts + printed notes)"]
     cards[("NRM 1 rule cards")] --> draft
     house & specs --> draft["7 draft v5<br/>4 writers by NRM 1 group<br/>qty = expression over q:id"]
     draft --> rev["8 review<br/>adds lines for unused<br/>quantities and specs"]
@@ -28,6 +29,7 @@ flowchart LR
 | 3 transcribe | `extract/transcribe.py` | `transcripts/<ref>.md` | one call per drawing page, Read tool on the renders; 12 sessions at once (`TRANSCRIBE_JOBS`, route.py); an empty answer is asked once more; a page that times out is written with `error: true` and logged, the job goes on |
 | 4 specs | `extract/specs.py` | `specs.json` | work items with kind (work, provisional sum, by others ...) |
 | 5 symbols | `extract/symbols.py` | `symbols/<ref>.json` | M&E counts per room from the sheet's legend |
+| 5b room sizes | `extract/roomsize.py` | `roomsizes/<ref>.json`, crops | ADR 0044, W1.34: plan sheets whose scale bar agrees with the stated scale; room labels from the text layer; open-plan names (living, kitchen, hall, landing ...) are questions; one Opus call per 10 crops (1 m grid, printed numbers hidden) traces each outline; code snaps corners to the sheet's lines, measures area and perimeter, and keeps a size only if its own name is inside, no other room's is, and it is 8 m2 or more. The house uses a size only where nothing is printed (basis `scaled`, cite RS-<ref>). Tested first on two CAD jobs (W1.33 brief, items 5 to 9) |
 | 6 house | `extract/house.py` | `house.json` | 3 parallel calls (envelope and structure, interiors, services and external), each with every sheet's facts trimmed in code of what the house does not use (tile positions, empty fields, revision tables, notes and specs repeated across sheets; P120); `--split`: 4 calls, each with only its sheets (kind from the scrapbook, trade from the title), measured worse on the work set, not the default; code evaluates expressions; keeps the latest revision per drawing number; each sheet's facts carry its printed notes and labels (house v4: a change note such as "side extension" or "to be removed and infilled" is work); an assumption's value grounds the figures it holds |
 | 7 draft | `extract/draft.py` | `draft.json`, `RUN/F-xxx/plain/takeoff.csv` | NRM 1 cards per writer; no firm style (ADR 0030) |
 | 8 review | `extract/draft.py --review` | lines marked `review: true` | only adds work nothing covers |

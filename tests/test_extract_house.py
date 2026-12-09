@@ -95,6 +95,25 @@ def test_build_sends_sheets_specs_and_symbols_and_keeps_parts(tmp_path):
     assert sum("SYM-P1" in p for p in seen) == 1                                    # split: symbols to services only
 
 
+def test_scaled_room_sizes_reach_the_house_and_ground_a_quantity(tmp_path):
+    import json
+    out = tmp_path / "out"
+    (out / "transcripts").mkdir(parents=True)
+    (out / "roomsizes").mkdir()
+    (out / "transcripts" / "P1.md").write_text("---\n---\n```json\n{}\n```\n", encoding="utf-8")
+    (out / "roomsizes" / "P1.json").write_text(json.dumps({"rooms": [
+        {"id": "RS-P1-R01", "name": "BEDROOM 2", "status": "used", "area_m2": 112.25, "perimeter_m": 43.1},
+        {"id": "RS-P1-R02", "name": "KITCHEN", "status": "question", "why": "open-plan name"}]}))
+    seen = []
+
+    def call(prompt):
+        seen.append(prompt)
+        return json.dumps({"quantities": [{"id": f"q{len(seen)}", "expr": "112.25", "refs": ["RS-P1"]}]}), 0.1, 1.0
+    h = H.build(out, call, jobs=1)
+    assert all("ROOM SIZES" in p and "RS-P1-R01" in p and "KITCHEN" not in p for p in seen)   # used sizes only
+    assert h["_meta"]["ungrounded"] == [] and h["_meta"]["problems"] == []                    # RS-P1 grounds 112.25
+
+
 def test_trim_drops_only_what_the_house_does_not_use():
     fs = {"P1": {"dimensions": [{"id": "d1", "text": "24,610", "mm": 24610, "label": None, "tile": "r0c1"},
                                 {"id": "d2", "text": "3.5m", "mm": 3500, "view": "v1"}],

@@ -1,10 +1,11 @@
 """The house route for one job, every step in order, with fixed page choices (ADR 0028, ADR 0030).
 
-pages -> scrapbook -> transcribe -> specs -> symbols -> house -> draft (+ review). Each step is skipped when its
+pages -> scrapbook -> transcribe -> specs -> symbols -> room sizes -> house -> draft (+ review). Each step is skipped when its
 output is already there, so a stopped run picks up where it stopped. Page choices are rules, not hand-picked, so a
 baseline is the same for every job:
 - transcribe: drawing pages the scrapbook marks take-off "yes" or "maybe";
-- symbols: up to 6 of those whose title or contents name electrical, lighting, power or small power.
+- symbols: up to 6 of those whose title or contents name electrical, lighting, power or small power;
+- room sizes: those of kind plan (ADR 0044: scaled sizes of walled rooms, used only where nothing is printed).
 
 While it runs, OUT/progress.json says which step is running and how many sheets are done (extract/progress.py).
 
@@ -90,6 +91,12 @@ def main(argv: list[str] | None = None) -> int:
         _step("symbols", ["extract.symbols", o, "--refs", *sym], log, a.out, a.job)
     else:
         progress.update(a.out, a.job, "symbols", "done")
+    plans = [e["ref"] for e in entries if e["ref"] in set(refs) and e.get("kind") == "plan"]
+    rs = [r for r in plans if not (a.out / "roomsizes" / f"{r}.json").exists()]
+    if rs:
+        _step("roomsizes", ["extract.roomsize", o, "--refs", *rs], log, a.out, a.job)
+    else:
+        progress.update(a.out, a.job, "roomsizes", "done")
     if not (a.out / "house.json").exists():
         _step("house", ["extract.house", o], log, a.out, a.job)
     else:
