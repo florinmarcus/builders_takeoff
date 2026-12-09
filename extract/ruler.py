@@ -91,11 +91,17 @@ def scale_check(pdf: Path, page: int) -> dict:
             "why": f"bar {best[1]:.1f} against stated {stated}: {100 * err:.1f}% apart"}
 
 
-def _wall_segments(pg) -> list[tuple[float, float, float, float]]:
+THIN_PEN = 0.4          # external walls may share this pen with furniture: kept only as part of a wall pair
+WALL_THICK_M = (0.10, 0.45)   # a wall's two faces are this far apart (real metres)
+THIN_MIN_M = 1.0        # a thin-pen face must be at least this long (real metres)
+SLIDE_MM = [0.0] + [s * d for s in (0.5, 1, 1.5, 2, 3, 4, 5, 6) for d in (1, -1)]   # along the wall, past openings
+
+
+def _segments(pg, lo: float, hi: float = 99.0) -> list[tuple[float, float, float, float]]:
     m = pg.rotation_matrix
     out = []
     for dr in pg.get_drawings():
-        if (dr.get("width") or 0) < WALL_PEN:
+        if not lo <= (dr.get("width") or 0) < hi:
             continue
         for it in dr["items"]:
             if it[0] == "l":
@@ -114,23 +120,48 @@ def _wall_segments(pg) -> list[tuple[float, float, float, float]]:
     return out
 
 
+def _across(segs, along: str, at: float) -> list[tuple[float, float, float]]:
+    """Lines that cross the measuring line: (position along the span, extent start, extent end)."""
+    out = []
+    for x0, y0, x1, y1 in segs:
+        if along == "x" and abs(x0 - x1) < 0.3 and min(y0, y1) - 0.3 <= at <= max(y0, y1) + 0.3:
+            out.append(((x0 + x1) / 2, min(y0, y1), max(y0, y1)))
+        elif along == "y" and abs(y0 - y1) < 0.3 and min(x0, x1) - 0.3 <= at <= max(x0, x1) + 0.3:
+            out.append(((y0 + y1) / 2, min(x0, x1), max(x0, x1)))
+    return out
+
+
+def _faces(thick, thin, along: str, at: float, mid: float, scale: int) -> list[float]:
+    """Wall faces on the measuring line: every thick-pen line, and a thin-pen line only when it is long and has a
+    partner one wall thickness away on the side away from the room (so a bath rim or a wardrobe is not a wall)."""
+    k = scale / 1000
+    faces = [p for p, _, _ in _across(thick, along, at)]
+    cands = [c for c in _across(thin, along, at) if (c[2] - c[1]) * k >= THIN_MIN_M]
+    for p, a, b in cands:
+        out = 1 if p > mid else -1
+        for q, c, d in cands:
+            gap = (q - p) * out * k
+            if WALL_THICK_M[0] <= gap <= WALL_THICK_M[1] and min(b, d) - max(a, c) > 0:
+                faces.append(p)
+                break
+    return faces
+
+
 def wall_span(pdf: Path, page: int, along: str, at_mm: float, from_mm: float, to_mm: float, scale: int) -> float | None:
     """Metres between the wall faces either side of the middle of a rough span, on the line `at_mm`.
-    along 'x': a span left to right at height at_mm; 'y': top to bottom at x = at_mm. None when a face is not found."""
+    along 'x': a span left to right at height at_mm; 'y': top to bottom at x = at_mm. When a side has no face there
+    (a door or a window), the line slides along the wall, nearest first. None when no line finds both faces."""
     pg = pymupdf.open(pdf)[page]
-    segs = _wall_segments(pg)
+    thick, thin = _segments(pg, WALL_PEN), _segments(pg, THIN_PEN, WALL_PEN)
     mid = (from_mm + to_mm) / 2
-    faces = []
-    for x0, y0, x1, y1 in segs:
-        if along == "x" and abs(x0 - x1) < 0.3 and min(y0, y1) - 0.3 <= at_mm <= max(y0, y1) + 0.3:
-            faces.append((x0 + x1) / 2)
-        elif along == "y" and abs(y0 - y1) < 0.3 and min(x0, x1) - 0.3 <= at_mm <= max(x0, x1) + 0.3:
-            faces.append((y0 + y1) / 2)
-    lo = [c for c in faces if min(from_mm, to_mm) - FIND_WINDOW_MM <= c < mid]
-    hi = [c for c in faces if mid < c <= max(from_mm, to_mm) + FIND_WINDOW_MM]
-    if not lo or not hi:
-        return None
-    return round((min(hi) - max(lo)) * scale / 1000, 3)
+    win = FIND_WINDOW_MM * 100 / scale
+    for d in SLIDE_MM:
+        faces = _faces(thick, thin, along, at_mm + d * 100 / scale, mid, scale)
+        lo = [c for c in faces if min(from_mm, to_mm) - win <= c < mid]
+        hi = [c for c in faces if mid < c <= max(from_mm, to_mm) + win]
+        if lo and hi:
+            return round((min(hi) - max(lo)) * scale / 1000, 3)
+    return None
 
 
 def main(argv: list[str] | None = None) -> int:
