@@ -212,10 +212,18 @@ class Sheet:
         return res | {"status": "used", "why": ""}
 
 
+NOT_GA = re.compile(r"electric|lighting|power|small power|drain|heating|mechanical|plumbing|sprinkler|fire|"
+                    r"structur|foundation|roof|site|setting|ceiling|demoli|existing|survey|services|ventilat|"
+                    r"m&e|mep|section|elevation|detail", re.I)
+
+
 def sheet_refs(out: Path) -> list[dict]:
+    """Floor plans of the proposed building: scrapbook kind plan, take-off yes or maybe, and a title that is not a
+    services, structural, roof, site, existing or ceiling sheet (those repeat the same rooms or have none)."""
     entries = json.loads((out / "scrapbook.json").read_text(encoding="utf-8"))["entries"]
     return [e for e in entries if e.get("drawing") and e.get("kind") == "plan"
-            and str(e.get("takeoff")).lower() in ("yes", "maybe")]
+            and str(e.get("takeoff")).lower() in ("yes", "maybe")
+            and not NOT_GA.search(f"{e.get('title') or ''}")]
 
 
 def job_dir_of(out: Path) -> Path:

@@ -55,7 +55,7 @@ def stated_scale(words: list[tuple[str, float, float]]) -> int | None:
     """The sheet's stated scale: '1:100' as one word, or '1', ':', '100' in a row."""
     texts = [w[0] for w in words]
     for t in texts:
-        m = re.fullmatch(r"1:(\d{1,4})", t)
+        m = re.fullmatch(r"1:(\d{1,4})(?:@A[0-4])?", t)          # '1:100', '1:150@A1
         if m:
             return int(m.group(1))
     for i in range(len(texts) - 2):
@@ -64,31 +64,59 @@ def stated_scale(words: list[tuple[str, float, float]]) -> int | None:
     return None
 
 
+PAPER_MM = {"A0": (1189, 841), "A1": (841, 594), "A2": (594, 420), "A3": (420, 297), "A4": (297, 210)}
+
+
+def bar_scale(words: list[tuple[str, float, float]]) -> float | None:
+    """The scale a printed bar shows: from a '0' label, the labels to its right on the same line ('1', '2.5', '5',
+    '10m', '10.0'); their positions against their values must lie on one straight line (within 1 mm). Labels left of
+    the 0 (a bar's reverse part) are not used. None when no such row of 3 or more labels is found."""
+    nums = []
+    for t, x, y in words:
+        m = re.fullmatch(r"(\d{1,3}(?:\.\d+)?)m?", t)
+        if m:
+            nums.append((float(m.group(1)), x, y))
+    best = None
+    for v0, x0, y0 in (n for n in nums if n[0] == 0.0):
+        row = sorted({(v, x) for v, x, y in nums if abs(y - y0) <= 1.0 and x > x0 + 1 and v > 0})
+        pts = [(0.0, x0)] + row
+        if len(pts) < 3 or any(b[1] <= a[1] for a, b in zip(pts, pts[1:])):
+            continue
+        n = len(pts)
+        mv, mx = sum(p[0] for p in pts) / n, sum(p[1] for p in pts) / n
+        sv = sum((p[0] - mv) ** 2 for p in pts)
+        k = sum((p[0] - mv) * (p[1] - mx) for p in pts) / sv                      # mm of paper per metre
+        if k <= 0 or max(abs(p[1] - (mx + k * (p[0] - mv))) for p in pts) > 1.0:
+            continue
+        if best is None or pts[-1][0] > best[0]:
+            best = (pts[-1][0], 1000 / k)
+    return best and best[1]
+
+
 def scale_check(pdf: Path, page: int) -> dict:
-    """{'stated', 'bar_scale', 'agrees', 'why'}. The bar: two of its labels '0' and the largest whole number of
-    metres ('10.0'), on one line; their gap in mm on paper against the metres they name."""
+    """{'stated', 'bar_scale', 'agrees', 'by', 'why'}. First the printed bar (bar_scale) against the stated scale.
+    With no readable bar: the stated paper size (A0 to A4, printed on the sheet) must be the page's own size within
+    2%, so the sheet is printed at the size its scale is for (weaker: 'by' says which check passed)."""
     pg = pymupdf.open(pdf)[page]
     words = _words_mm(pg)
     stated = stated_scale(words)
-    nums = [(float(t), x, y) for t, x, y in words if re.fullmatch(r"\d{1,3}\.\d", t)]
-    best = None
-    for v0, x0, y0 in (n for n in nums if n[0] == 0.0):
-        for v1, x1, y1 in nums:
-            if v1 <= 0 or abs(y1 - y0) > 1.0:
-                continue
-            gap_mm = abs(x1 - x0)
-            if gap_mm < 5:
-                continue
-            bar = v1 * 1000 / gap_mm
-            if best is None or v1 > best[0]:
-                best = (v1, bar)
+    bar = bar_scale(words)
     if stated is None:
-        return {"stated": None, "bar_scale": best and round(best[1], 1), "agrees": False, "why": "no stated scale"}
-    if best is None:
-        return {"stated": stated, "bar_scale": None, "agrees": False, "why": "no scale bar found"}
-    err = abs(best[1] - stated) / stated
-    return {"stated": stated, "bar_scale": round(best[1], 1), "agrees": err <= SCALE_TOL,
-            "why": f"bar {best[1]:.1f} against stated {stated}: {100 * err:.1f}% apart"}
+        return {"stated": None, "bar_scale": bar and round(bar, 1), "agrees": False, "by": None, "why": "no stated scale"}
+    if bar is not None:
+        err = abs(bar - stated) / stated
+        return {"stated": stated, "bar_scale": round(bar, 1), "agrees": err <= SCALE_TOL, "by": "bar",
+                "why": f"bar {bar:.1f} against stated {stated}: {100 * err:.1f}% apart"}
+    w, h = sorted((pg.rect.width * MM_PER_PT, pg.rect.height * MM_PER_PT), reverse=True)
+    papers = {t for t, _, _ in words if t in PAPER_MM} | {m.group(1) for t, _, _ in words
+                                                         for m in [re.search(r"@(A[0-4])$", t)] if m}
+    for a in sorted(papers):
+        pw, ph = PAPER_MM[a]
+        if abs(w - pw) / pw <= SCALE_TOL and abs(h - ph) / ph <= SCALE_TOL:
+            return {"stated": stated, "bar_scale": None, "agrees": True, "by": "paper",
+                    "why": f"no scale bar read; stated paper {a} is the page size ({w:.0f} x {h:.0f} mm)"}
+    return {"stated": stated, "bar_scale": None, "agrees": False, "by": None,
+            "why": "no scale bar read, and no stated paper size matching the page"}
 
 
 THIN_PEN = 0.4          # external walls may share this pen with furniture: kept only as part of a wall pair

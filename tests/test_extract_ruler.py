@@ -34,6 +34,17 @@ def test_scale_is_checked_on_the_sheet(name):
     assert got["agrees"], got
 
 
+def test_scale_is_checked_on_other_jobs_bars_and_paper():
+    """Bars with whole-metre labels ('0 1 2.5 5', '0 ... 10m') and '1:150@A1'; a sheet with no readable bar passes
+    only by its stated paper size being the page size (W1.34)."""
+    for s in json.loads((CASES / "scale.json").read_text(encoding="utf-8"))["sheets"]:
+        pdf = ruler.find_drawing(s["job"], s["sha256"])
+        if pdf is None:
+            pytest.fail(f"{s['job']} drawing {s['sha256'][:12]} not found under {ruler.drawings_root(s['job'])}")
+        got = ruler.scale_check(pdf, s["page"])
+        assert got["stated"] == s["scale"] and got["agrees"] and got["by"] == s["by"], (s["job"], got)
+
+
 def test_wall_finder_gets_every_answered_span():
     """Every first-floor span with an answer, wall face to wall face, within 2 cm.
     Fails today on external walls (pen shared with furniture) and spans across openings (ADR 0044)."""

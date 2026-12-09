@@ -1,0 +1,33 @@
+{
+ "case": "plan sheets whose scale the room-sizes step checks (W1.34); numbers only",
+ "sheets": [
+  {
+   "job": "F-008",
+   "sha256": "20988a96331ff8174528b28a5fbba58b199d098037cb534762d17d4e82d4386b",
+   "page": 0,
+   "scale": 50,
+   "by": "bar"
+  },
+  {
+   "job": "F-011",
+   "sha256": "9a1e9d038818808644a332fe7aa6eeaa68290dbefebe1213d22f9d8250cda8a8",
+   "page": 0,
+   "scale": 150,
+   "by": "bar"
+  },
+  {
+   "job": "F-012",
+   "sha256": "f4f1b14091601d509f527e3f21d8002a2315b94c279ee79f6401ae20e1003fac",
+   "page": 0,
+   "scale": 100,
+   "by": "bar"
+  },
+  {
+   "job": "F-002",
+   "sha256": "fe35501b6fa6d34d48aa18367cfefb94479325770f414dccd6dd8bd26f8d3f99",
+   "page": 0,
+   "scale": 100,
+   "by": "paper"
+  }
+ ]
+}
