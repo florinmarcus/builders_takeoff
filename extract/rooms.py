@@ -59,6 +59,8 @@ def span(pdf: Path, page: int, scale: int, along: str, at_mm: float, from_mm: fl
     b = p
     while b < len(line) - 1 and not line[b + 1]:
         b += 1
+    if a == 0 or b == len(line) - 1:
+        return None     # ran to the page edge: no room closed off here
     a2 = a - 1
     while a2 > 0 and raw[a2 - 1]:
         a2 -= 1
