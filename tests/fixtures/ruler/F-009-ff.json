@@ -1,0 +1,162 @@
+{
+ "case": "F-009 first floor, rooms the house left unmeasured",
+ "job": "F-009",
+ "sha256": "faaf27de0faaa1012afaf690259ff93215a81bc286d42e14a1216d382422a836",
+ "page": 1,
+ "paper": "A2",
+ "scale": 100,
+ "frame": "page as displayed (rotation applied), mm from top left",
+ "spans": [
+  {
+   "id": "R1",
+   "room": "ensuite bed 3 width",
+   "along": "x",
+   "at_mm": 188.0,
+   "from_mm": 120.0,
+   "to_mm": 141.9,
+   "answer_m": null,
+   "answer_from": "no clean answer"
+  },
+  {
+   "id": "R2",
+   "room": "ensuite bed 3 depth",
+   "along": "y",
+   "at_mm": 130.8,
+   "from_mm": 179.1,
+   "to_mm": 208.9,
+   "answer_m": 2.98,
+   "answer_from": "printed D24"
+  },
+  {
+   "id": "R3",
+   "room": "dressing bed 3 width",
+   "along": "x",
+   "at_mm": 189.2,
+   "from_mm": 143.1,
+   "to_mm": 168.7,
+   "answer_m": 2.6,
+   "answer_from": "wall lines"
+  },
+  {
+   "id": "R4",
+   "room": "dressing bed 3 depth",
+   "along": "y",
+   "at_mm": 156.2,
+   "from_mm": 179.1,
+   "to_mm": 199.6,
+   "answer_m": null,
+   "answer_from": "no clean answer"
+  },
+  {
+   "id": "R5",
+   "room": "bathroom width",
+   "along": "x",
+   "at_mm": 171.4,
+   "from_mm": 169.9,
+   "to_mm": 202.2,
+   "answer_m": 3.27,
+   "answer_from": "printed D27, wall lines"
+  },
+  {
+   "id": "R6",
+   "room": "bathroom depth",
+   "along": "y",
+   "at_mm": 177.8,
+   "from_mm": 164.8,
+   "to_mm": 199.6,
+   "answer_m": 3.45,
+   "answer_from": "wall lines"
+  },
+  {
+   "id": "R7",
+   "room": "ensuite bed 4 width",
+   "along": "x",
+   "at_mm": 238.8,
+   "from_mm": 120.0,
+   "to_mm": 141.9,
+   "answer_m": 2.22,
+   "answer_from": "printed D22, wall lines"
+  },
+  {
+   "id": "R8",
+   "room": "ensuite bed 4 depth",
+   "along": "y",
+   "at_mm": 130.8,
+   "from_mm": 210.2,
+   "to_mm": 245.7,
+   "answer_m": 3.57,
+   "answer_from": "printed D23"
+  },
+  {
+   "id": "R9",
+   "room": "ensuite top right width",
+   "along": "x",
+   "at_mm": 105.4,
+   "from_mm": 295.3,
+   "to_mm": 321.9,
+   "answer_m": 2.35,
+   "answer_from": "printed D9; room has a recess, the printed span is the narrow part"
+  },
+  {
+   "id": "R10",
+   "room": "ensuite top right depth",
+   "along": "y",
+   "at_mm": 304.8,
+   "from_mm": 84.1,
+   "to_mm": 135.5,
+   "answer_m": 5.13,
+   "answer_from": "printed D13"
+  },
+  {
+   "id": "R11",
+   "room": "store depth",
+   "along": "y",
+   "at_mm": 269.2,
+   "from_mm": 183.1,
+   "to_mm": 200.0,
+   "answer_m": 1.85,
+   "answer_from": "printed D16"
+  },
+  {
+   "id": "R12",
+   "room": "dressing bed 5 width",
+   "along": "x",
+   "at_mm": 194.3,
+   "from_mm": 294.9,
+   "to_mm": 321.9,
+   "answer_m": 2.82,
+   "answer_from": "printed D18, wall lines"
+  },
+  {
+   "id": "R13",
+   "room": "dressing bed 5 depth",
+   "along": "y",
+   "at_mm": 304.8,
+   "from_mm": 183.1,
+   "to_mm": 217.4,
+   "answer_m": 3.42,
+   "answer_from": "printed D15, wall lines"
+  },
+  {
+   "id": "R14",
+   "room": "ensuite bed 5 width",
+   "along": "x",
+   "at_mm": 229.9,
+   "from_mm": 299.7,
+   "to_mm": 321.9,
+   "answer_m": 2.22,
+   "answer_from": "printed D19, wall lines"
+  },
+  {
+   "id": "R15",
+   "room": "ensuite bed 5 depth",
+   "along": "y",
+   "at_mm": 310.5,
+   "from_mm": 218.4,
+   "to_mm": 245.5,
+   "answer_m": null,
+   "answer_from": "no clean answer"
+  }
+ ],
+ "notes": "from_mm and to_mm are rough wall-face positions (a reader's, 9 Dec), to find the room; the answer is answer_m. Internal walls: pens 0.72 and 1.44; external walls share pen 0.48 with furniture."
+}

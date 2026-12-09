@@ -35,6 +35,7 @@ flowchart LR
 | outline | `extract/outline.py` | prints json | P121 step 6: a storey's outer wall girth (gross) and footprint from its wall and opening lines; gaps up to 2.5 m closed; courtyards not in the girth |
 | meaning | `extract/layermeaning.py` | `layers.<sha12>.json`, `layers.png` | P121 step 5: each CAD layer of a sheet given one kind (board, wall, hatch, opening ...) by one model read of a list and a picture per layer; cached |
 | check | `extract/layercheck.py` | `layercheck.json`, `overlay.png` | P121 check B: board layer in red over wall layers in grey, one model look: full, partial or unsure; for a layer that check A (`vectors.gap`, vector and house over 20% apart) flags |
+| ruler | `extract/ruler.py` | prints json | ADR 0044, W1.34, being built test first: `scale_check` (stated scale against the printed bar, within 2%; no agreement is a question) and `wall_span` (span between the wall faces either side of a room from the sheet's wall-pen lines). Not in the route yet. Tests on real golden sheets, opt-in: `pytest -m golden` (`tests/fixtures/ruler/`, numbers only; drawings found by sha256 under `BT_DRAWINGS` or `~/bt-extract`) |
 | all | `extract/route.py` | `route.log`, `progress.json` | runs 1 to 8 in order, skips steps already done, fixed page choices; `progress.json` (`extract/progress.py`) says which step runs and how many sheets are done |
 
 ## Page choices are rules
