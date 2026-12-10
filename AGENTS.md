@@ -21,6 +21,7 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 | Change the house route (pages, transcribe, house, draft) | ADR 0028, ADR 0030, `extract/`, parking lot P109 |
 | Score a change, read a baseline | "Measuring and scoring" below, [evals design](architecture/design/evals.md) |
 | Make a decision | `decisions/` (add an ADR; check the next free number) |
+| Change, loosen or judge a threshold or gate | [rules register](architecture/design/rules-register.md): its evidence first; update the row in the same commit |
 
 ## Rules
 
