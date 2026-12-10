@@ -39,7 +39,10 @@ Stations (Florin, 10 Dec, Q14, Q15): six; the grill is shown to customers as "Cl
 | Clarifying questions | the intro, then each question and answer; the draft lines each question is about are marked | grill |
 | Final take-off | "171 lines; 22 changed by your answers", "was 98, now 230" on each | swap |
 
-## The grill, from the customer's side
+## The clarifying questions, from the customer's side
+
+ADR 0047: answered in the app (Yes button, text box, microphone), saved to `answers.jsonl`; Claude reads it and goes on.
+
 
 1. Intro, a few lines: what we understand; what the drawings make clear; how many questions are left.
 2. One question at a time in the chat, with a recommended answer ("yes" accepts it). The page opens the drawing piece.
