@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Take-off live</title>
-<meta name="claude:search" content="A live board for quantity take-offs being drafted from building drawings. Each job shows a train line of stations (read drawings, rooms, building, draft take-off, clarifying questions, final take-off), an overall percent with time left, and what is happening right now; when a job waits for the estimator it shows the question with the piece of drawing it is about. Navy and amber, like a site board; a job tracker, build monitor or progress dashboard.">
+<meta name="claude:search" content="A live board for quantity take-offs being drafted from building drawings. Each job shows a train line of stations (read drawings, rooms, building, draft take-off, clarifying questions, final take-off), an overall percent with time left, and what is happening right now; when a job waits for the estimator it shows the question with the piece of drawing it is about, and takes the answer by a Yes button, typing or voice. Navy and amber, like a site board; a job tracker, build monitor or progress dashboard.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "notifications"]}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap">
 <style>
@@ -67,6 +67,15 @@ h3{font-size:15px;margin:26px 0 10px;color:var(--soft);font-weight:700}
 .ask .q{font-size:clamp(18px,2vw,21px);font-weight:700;line-height:1.3}
 .ask .rec{color:var(--soft)}
 .ask .go{font-size:14px;margin-top:12px}
+.reply{margin-top:14px;display:grid;gap:10px}
+.reply textarea{width:100%;min-height:96px;font:16px/1.45 inherit;font-family:inherit;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+.reply textarea:focus-visible{outline:3px solid var(--amber);outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.yes{background:var(--navy);color:#fff;border:0;font-weight:700}
+.send{background:var(--amber);color:#1f2a44;border:0;font-weight:700}
+.mic[aria-pressed=true]{background:#c0392b;color:#fff;border:0}
+.hint{font-size:13px;color:var(--soft)}
+.sent{font-weight:700;color:var(--ok)}
 .piece{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff;min-height:180px;display:grid;place-items:center;color:#5b6573;font-size:14px}
 .piece img{width:100%;display:block}
 .piece+button{margin-top:8px;width:100%}
@@ -126,16 +135,36 @@ async function drawJob(){
  let h=`<div class="head"><h2>${esc(j.name)}</h2><div><div class="big">${+e.pct||0}%</div><div class="left">${wait?"waiting for you":done?"done":esc(mins(e.eta_s))}</div></div></div>
  <div class="bar${wait?" wait":""}"><i style="width:${+e.pct||0}%"></i></div>
  <div class="train"><span class="run" style="width:${run}%"></span>${ST.map((s,k)=>`<div class="stn ${done||k<i?"past":k===i?"now":""}"><div class="dot">${done||k<i?"✓":k+1}</div>${s[1]}</div>`).join("")}</div>`;
- if(wait&&q)h+=`<div class="ask"><div><div class="k">Question ${+q.n} of ${+q.total}${j.intro?"":""}</div>${j.intro&&q.n==1?`<p>${esc(j.intro)}</p>`:""}<p class="q">${esc(q.text)}</p><p class="rec">Recommended: ${esc(q.rec)}</p><p class="go">Answer in this job's Claude chat: "yes", or the right figure.</p></div><div><div class="piece" id="piece">${q.img?"Loading the drawing…":esc(q.drawing||"Drawing")}</div>${q.pdf?`<button id="full">Open the whole drawing</button>`:""}</div></div>`;
+ if(wait&&q)h+=`<div class="ask"><div><div class="k">Question ${+q.n} of ${+q.total}${j.intro?"":""}</div>${j.intro&&q.n==1?`<p>${esc(j.intro)}</p>`:""}<p class="q">${esc(q.text)}</p><p class="rec">Recommended: ${esc(q.rec)}</p>${sentFor(j,q)?`<p class="sent">Sent. Claude is reading your answer.</p>`:`<div class="reply"><div class="row"><button class="yes" id="yes">Yes</button><span class="hint">accept the recommended answer</span></div><textarea id="txt" placeholder="Or say what is right, in your own words: a figure, which rooms, anything else."></textarea><div class="row"><button class="send" id="send">Send answer</button><button class="mic" id="mic" aria-pressed="false" hidden>Speak</button><span class="hint" id="hint">To speak instead of typing: click the box, then Windows + H (Mac: press Fn twice).</span></div></div>`}</div><div><div class="piece" id="piece">${q.img?"Loading the drawing…":esc(q.drawing||"Drawing")}</div>${q.pdf?`<button id="full">Open the whole drawing</button>`:""}</div></div>`;
  if(j.intro&&!(wait&&q&&q.n==1))h+=`<h3>What we understand</h3><p>${esc(j.intro)}</p>`;
  if(j.lines?.length)h+=`<h3>Take-off, ${j.lines.length} lines shown</h3><div class="scroll"><table><thead><tr><th>Section</th><th>Description</th><th>Quantity</th><th>Unit</th></tr></thead><tbody>${j.lines.map(r=>`<tr class="${r[4]!=null&&r[4]!==""?"ch":""}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="n">${esc(r[2])}${r[4]!=null&&r[4]!==""?`<span class="was">was ${esc(r[4])}</span>`:""}</td><td>${esc(r[3])}</td></tr>`).join("")}</tbody></table></div>`;
  h+=`<h3>What is happening</h3><ol class="feed">${[...j.ev].reverse().slice(0,8).map(x=>`<li><time>${esc(ago(x.t))}</time>${esc(x.say)}</li>`).join("")}</ol>`;
  P.innerHTML=h;
  if(wait&&q&&q.img&&desk?.fs){try{const b=await desk.fs.readFile(`${folder}/${j.id}/${q.img}`,"base64");const el=document.getElementById("piece");if(el){el.textContent="";const im=new Image();im.alt=q.drawing||"Drawing";im.src="data:image/png;base64,"+b;el.appendChild(im)}}catch(err){const el=document.getElementById("piece");if(el)el.textContent="Could not open the drawing: "+err.message}}
+ if(wait&&q)wireReply(j,q);
  document.getElementById("full")?.addEventListener("click",()=>desk?.shell?.openPath(`${folder}/${j.id}/${q.pdf}`).catch(err=>alert2(err.message)));
 }
+const sent={};
+function sentFor(j,q){return sent[j.id+"#"+q.n]||(j.answers||[]).some(a=>a.q===q.n)}
+async function sendAnswer(j,q,text){
+ text=String(text||"").trim();if(!text)return;
+ const line=JSON.stringify({t:new Date().toISOString(),q:q.n,text})+String.fromCharCode(10);
+ if(desk?.fs){try{await desk.fs.appendFile(`${folder}/${j.id}/answers.jsonl`,line,"utf8")}catch(err){alert2("Could not save the answer: "+err.message);return}}
+ sent[j.id+"#"+q.n]=1;drawJob();
+}
+let dict=null,listening=false;
+function wireReply(j,q){
+ const txt=document.getElementById("txt");if(!txt)return;
+ document.getElementById("yes").onclick=()=>sendAnswer(j,q,"Yes: "+q.rec);
+ document.getElementById("send").onclick=()=>sendAnswer(j,q,txt.value);
+ const mic=document.getElementById("mic");
+ if(dict){mic.hidden=false;document.getElementById("hint").hidden=true;
+  mic.onclick=()=>{if(listening){dict.stop().catch(()=>{});return}dict.start().catch(err=>{mic.hidden=true;document.getElementById("hint").hidden=false})};
+  dict.onFinal(({text})=>{const el=document.getElementById("txt");if(el)el.value=(el.value?el.value+" ":"")+text});
+  dict.onState(({state})=>{listening=state==="listening";const m=document.getElementById("mic");if(m){m.setAttribute("aria-pressed",listening);m.textContent=listening?"Stop":"Speak"}});}
+}
 function alert2(t){document.getElementById("note").textContent=t}
-function draw(){drawList();drawJob()}
+function draw(){drawList();const el=document.getElementById("txt");if(el&&(document.activeElement===el||el.value))return;drawJob()}
 document.getElementById("list").addEventListener("click",ev=>{const b=ev.target.closest(".job");if(b){open=b.dataset.id;draw()}});
 async function readJobs(){
  const ents=await desk.fs.readdir(folder),out=[];
@@ -143,6 +172,7 @@ async function readJobs(){
   const base=`${folder}/${d.name}`,j={id:d.name,name:d.name,ev:[]};
   try{const m=JSON.parse(await desk.fs.readFile(`${base}/job.json`,"utf8"));j.name=m.name||d.name;j.intro=m.intro}catch{}
   try{j.ev=(await desk.fs.readFile(`${base}/trace.jsonl`,"utf8")).split("\n").filter(Boolean).map(l=>{try{return JSON.parse(l)}catch{return null}}).filter(Boolean)}catch{continue}
+  try{j.answers=(await desk.fs.readFile(`${base}/answers.jsonl`,"utf8")).split(String.fromCharCode(10)).filter(Boolean).map(l=>{try{return JSON.parse(l)}catch{return null}}).filter(Boolean)}catch{j.answers=[]}
   try{const c=(await desk.fs.readFile(`${base}/takeoff.csv`,"utf8")).trim().split("\n").slice(1).map(l=>l.match(/("([^"]|"")*"|[^,]*)/g).filter((_,k)=>k%2===0).map(x=>x.replace(/^"|"$/g,"").replace(/""/g,'"')));j.lines=c.slice(0,400)}catch{}
   out.push(j);
  }
@@ -158,6 +188,7 @@ async function tick(){
 function icon(){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");x.fillStyle="#1f2a44";x.beginPath();x.roundRect(0,0,256,256,56);x.fill();x.strokeStyle="#5b6a8f";x.lineWidth=14;x.beginPath();x.moveTo(40,150);x.lineTo(216,150);x.stroke();[[64,"#e8a33d"],[128,"#fff"],[192,"#5b6a8f"]].forEach(([cx,col])=>{x.fillStyle=col;x.beginPath();x.arc(cx,150,24,0,7);x.fill()});x.fillStyle="#e8a33d";x.fillRect(40,70,176*.56,22);return c.toDataURL("image/png")}
 async function start(){
  draw();
+ window.claude?.use?.("dictation").then(d=>{dict=d||null;if(dict)drawJob()}).catch(()=>{});
  desk=await window.claude?.use?.("desktop");
  const act=document.getElementById("act");
  if(!desk?.fs){
