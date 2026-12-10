@@ -61,6 +61,10 @@ Bar: 85% within 15%. **Result: 28 of 33 (85%), passes on the line**; within 10% 
 Reading: plain walled small rooms (bathrooms, en-suites, WCs) size well; small odd rooms (utilities, changing,
 tech) do not, and nothing in the reading flags which is which. Not yet built into the route.
 
+### Step 1 applied to the tuning jobs (10 Dec, stored readings recounted, no spend)
+
+Of the 229 labels under 8 m2 on 6 jobs: 52 wet rooms now used (rough, 297 m2), 53 odd rooms presumed (311 m2), 124 under 4 m2 stay questions. Rooms with a size: 174 to 279 of 860 labels (20% to 32%); area 3,050 to 3,658 m2 (+20%). Counts include repeated sheets (F-002 shows each plan 4 times). Effect on the take-off score: not yet run.
+
 ### Order of changes agreed (Florin, 10 Dec)
 
 One at a time, each tested on all the tuning jobs and recorded here before the next:
