@@ -52,19 +52,42 @@ def main(argv: list[str] | None = None) -> int:
 
     before = json.loads((out / "draft.json").read_text(encoding="utf-8"))["lines"]
     after = json.loads((t / "grill" / "draft.swapped.json").read_text(encoding="utf-8"))["lines"]
-    changed = 0
+    changes = json.loads((t / "grill" / "grill-human.json").read_text(encoding="utf-8")).get("changes") or []
+    rows, changed = rows_for(before, after, house, changes)
     with open(t / "takeoff.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["section", "description", "quantity", "unit", "was"])
-        for b, n in zip(before, after):
-            was = b.get("quantity") if b.get("quantity") != n.get("quantity") else ""
-            changed += was != ""
-            w.writerow([n.get("section") or "", n.get("description"), _num(n.get("quantity")), n.get("unit") or "item",
-                        _num(was) if was != "" else ""])
-    trace.event(t, "takeoff", 100, f"Take-off ready: {len(after)} lines, {changed} changed by your answers",
-                state="done")
+        w.writerow(["section", "description", "quantity", "unit", "was", "answer"])
+        w.writerows(rows)
+    trace.event(t, "takeoff", 100, f"Take-off ready: {len(rows)} lines. {changed} changed and "
+                f"{len(changes)} agreed in your answers, listed first", state="done")
     print(f"{a.name}: take-off ready in {t}")
     return 0
+
+
+AGREED = "0 Agreed in clarifying questions"
+
+
+def rows_for(before: list[dict], after: list[dict], house: dict, changes: list[dict]) -> tuple[list[list], int]:
+    """The take-off rows: first every change the estimator agreed, word for word (so no answer is lost, even one no
+    draft line uses), then the draft lines with "was" where an answer changed the quantity. Returns rows, changed."""
+    old = {q.get("id"): q.get("value") for q in house.get("quantities") or []}
+    rows = []
+    for c in changes:
+        try:
+            v = float(c.get("value"))
+        except (TypeError, ValueError):
+            continue
+        was = old.get(c.get("replaces"))
+        was = _num(was) if isinstance(was, (int, float)) and _num(was) != _num(v) else ""
+        rows.append([AGREED, str(c.get("what") or ""), _num(v), c.get("unit") or "item", was,
+                     str(c.get("how") or "")[:120]])
+    changed = 0
+    for b, n in zip(before, after):
+        was = _num(b.get("quantity")) if _num(b.get("quantity")) != _num(n.get("quantity")) else ""
+        changed += was != ""
+        rows.append([n.get("section") or "", n.get("description"), _num(n.get("quantity")), n.get("unit") or "item",
+                     was, ""])
+    return rows, changed
 
 
 def _num(v):
