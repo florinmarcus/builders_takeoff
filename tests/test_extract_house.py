@@ -103,7 +103,9 @@ def test_scaled_room_sizes_reach_the_house_and_ground_a_quantity(tmp_path):
     (out / "transcripts" / "P1.md").write_text("---\n---\n```json\n{}\n```\n", encoding="utf-8")
     (out / "roomsizes" / "P1.json").write_text(json.dumps({"rooms": [
         {"id": "RS-P1-R01", "name": "BEDROOM 2", "status": "used", "area_m2": 112.25, "perimeter_m": 43.1},
-        {"id": "RS-P1-R02", "name": "KITCHEN", "status": "question", "why": "open-plan name"}]}))
+        {"id": "RS-P1-R02", "name": "KITCHEN", "status": "question", "why": "open-plan name"},
+        {"id": "RS-P1-R03", "name": "UTILITY", "status": "presumed", "confidence": "presumed, check",
+         "area_m2": 5.0, "perimeter_m": 9.0, "why": "small room"}]}))
     seen = []
 
     def call(prompt):
@@ -113,10 +115,13 @@ def test_scaled_room_sizes_reach_the_house_and_ground_a_quantity(tmp_path):
                                           {"id": f"s{len(seen)}", "expr": "43.1 * 2.4", "refs": ["RS-P1-SUM"]}]}), 0.1, 1.0
     h = H.build(out, call, jobs=1)
     assert all("ROOM SIZES" in p and "RS-P1-R01" in p for p in seen)
-    rs = json.loads(seen[0].split("never a storey left out):\n")[1].split("\n\n")[0])
-    assert rs["RS-P1"]["sum"] == {"id": "RS-P1-SUM", "rooms_sized": 1, "room_labels": 2, "area_m2": 112.25,
-                                  "perimeter_m": 43.1, "not_sized": ["KITCHEN"]}           # the kitchen: named, no size
-    assert [r["id"] for r in rs["RS-P1"]["rooms"]] == ["RS-P1-R01"]                          # used sizes only
+    assert "presumed, check" in seen[0]
+    rs = json.loads(seen[0].split("needs no question):\n")[1].split("\n\n")[0])
+    assert rs["RS-P1"]["sum"] == {"id": "RS-P1-SUM", "rooms_sized": 2, "room_labels": 3, "area_m2": 117.25,
+                                  "perimeter_m": 52.1, "of_which_presumed_m2": 5.0,
+                                  "not_sized": ["KITCHEN"]}                                  # the kitchen: named, no size
+    assert [r["id"] for r in rs["RS-P1"]["rooms"]] == ["RS-P1-R01", "RS-P1-R03"]             # used and presumed
+    assert rs["RS-P1"]["rooms"][1]["confidence"] == "presumed, check"
     assert h["_meta"]["ungrounded"] == [] and h["_meta"]["problems"] == []                  # RS-P1, -R01, -SUM ground
 
 
@@ -235,3 +240,20 @@ def test_each_call_gets_only_its_sheets():
     assert r["int"] == {"A1", "D1", "X1", "N1"}
     assert r["ext"] == {"A1", "E1", "L1", "X1", "N1"}
     assert H.trade_of({"title": "Steel Frames 2"}) == "structure" and H.trade_of({"title": "M&E Layout"}) == "services"
+
+
+def test_small_rooms_wet_used_rough_odd_presumed_tiny_question():
+    """Rules register, step 1: 4-8 m2 wet rooms used (rough), other 4-8 m2 rooms presumed, under 4 m2 a question."""
+    from extract import roomsize as R
+    s = R.Sheet.__new__(R.Sheet)
+    s.vx, s.hy = [], []
+
+    def room(name, side_m):
+        s.words = [(name.split()[0], 40, 40, 60, 50, 0, 0)]
+        return s.measure([[0, 0], [side_m, 0], [side_m, side_m], [0, side_m]], (0, 0), 100, name)
+
+    assert room("BATHROOM", 2.2)["status"] == "used"
+    assert room("BATHROOM", 2.2)["confidence"] == "rough, about 15%"
+    assert room("UTILITY", 2.2)["status"] == "presumed"
+    assert room("UTILITY", 1.8)["status"] == "question"
+    assert room("BEDROOM", 3.0)["status"] == "used" and "confidence" not in room("BEDROOM", 3.0)

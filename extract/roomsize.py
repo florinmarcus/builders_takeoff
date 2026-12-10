@@ -41,7 +41,9 @@ SIDE_M = 14.0           # crop side, real metres: a 9 m room fits with its walls
 PX_PER_M = 60
 MARGIN = 60
 SNAP_M = 0.05
-MIN_AREA_M2 = 8.0       # rule A: smaller rooms read worse (C-001); they stay questions
+MIN_AREA_M2 = 8.0       # rule A: smaller rooms read worse (C-001); see the rules register
+SMALL_M2 = 4.0          # 4-8 m2: wet rooms used (rough), others presumed with a question; under 4: question
+WET = re.compile(r"bath|en.?suite|shower|\bw\.?\s?c\b|toilet|cloak", re.I)
 BATCH = 10
 MAX_ROOMS = 80          # per sheet
 ROOM = re.compile(r"^(bed\w*|kitchen\w*|living|lounge|dining|hall\w*|landing|bath\w*|shower\w*|wc|w\.?c\.?|toilet|"
@@ -207,8 +209,13 @@ class Sheet:
         others = sorted({w for w in inw if is_room_word(w) and w not in own})
         if others:
             return res | {"status": "question", "why": f"other room names inside the outline: {', '.join(others[:3])}"}
+        if area < SMALL_M2:
+            return res | {"status": "question", "why": f"under {SMALL_M2:g} m2: very small rooms read worse"}
         if area < MIN_AREA_M2:
-            return res | {"status": "question", "why": f"under {MIN_AREA_M2:g} m2: small rooms read worse"}
+            if WET.search(name):                       # register: plain wet rooms 4-8 m2 read well (23 of 23)
+                return res | {"status": "used", "why": "", "confidence": "rough, about 15%"}
+            return res | {"status": "presumed", "confidence": "presumed, check",   # odd small rooms: up to 50% off
+                          "why": f"small room ({area:g} m2 traced): presumed size, please check"}
         return res | {"status": "used", "why": ""}
 
 
@@ -308,14 +315,17 @@ def for_house(out: Path) -> dict[str, dict]:
     for p in sorted(d.glob("*.json")) if d.exists() else []:
         o = json.loads(p.read_text(encoding="utf-8"))
         rooms = o.get("rooms") or []
-        used = [{k: r[k] for k in ("id", "name", "area_m2", "perimeter_m")} for r in rooms
-                if r.get("status") == "used"]
+        # used: a size we stand by (a small wet room says "rough"); presumed: a small odd room, sized but to check
+        used = [{k: r[k] for k in ("id", "name", "area_m2", "perimeter_m", "confidence") if k in r} for r in rooms
+                if r.get("status") in ("used", "presumed")]
         if used:
+            pres = [r for r in rooms if r.get("status") == "presumed"]
             res[f"RS-{p.stem}"] = {"basis": "scaled", "rooms": used, "sum": {
                 "id": f"RS-{p.stem}-SUM", "rooms_sized": len(used), "room_labels": len(rooms),
                 "area_m2": round(sum(r["area_m2"] for r in used), 2),
                 "perimeter_m": round(sum(r["perimeter_m"] for r in used), 2),
-                "not_sized": sorted({r["name"] for r in rooms if r.get("status") != "used"})}}
+                "of_which_presumed_m2": round(sum(r["area_m2"] for r in pres), 2),
+                "not_sized": sorted({r["name"] for r in rooms if r.get("status") not in ("used", "presumed")})}}
     return res
 
 

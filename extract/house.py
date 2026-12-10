@@ -342,7 +342,9 @@ def build(out: Path, call, jobs: int = 4, split: bool = False, trimmed: bool = T
              "added up by code: the sized rooms' total area and perimeter, how many room labels the sheet has, and "
              "the rooms not sized. Measure every storey whole: floor area per storey = the sum plus printed figures "
              "for the rooms not sized; wall lining area = perimeter times storey height; cite the sum as "
-             "RS-P003-SUM; any room still without a size is a question naming it, never a storey left out):\n" +
+             "RS-P003-SUM; any room still without a size is a question naming it, never a storey left out. A room "
+             "with confidence 'presumed, check' is a small odd room: use its size, say 'presumed' in the basis, and "
+             "add one question listing those rooms and their presumed sizes; 'rough, about 15%' needs no question):\n" +
              json.dumps(rs, separators=(",", ":"))) if rs else ""
     sp = (sp | sym | rs | {r["id"]: r for v in rs.values() for r in v["rooms"]}   # a room's own id grounds too
           | {v["sum"]["id"]: v["sum"] for v in rs.values() if "sum" in v})
