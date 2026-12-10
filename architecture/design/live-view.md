@@ -20,7 +20,7 @@ flowchart LR
 ```mermaid
 flowchart TB
     subgraph page["Live page"]
-        train["Train line: read drawings ● rooms ● building ○ draft take-off ○ grill ○ final take-off"]
+        train["Train line: read drawings ● rooms ● building ○ draft take-off ○ clarifying questions ○ final take-off"]
         bar["56% · about 20 minutes left"]
         now["Now: reading drawing 12 of 40, first floor plan<br/>found 9 rooms on the ground floor plan"]
         q["During the grill: the question, its drawing piece with our outlines, link to the whole drawing"]
@@ -28,7 +28,7 @@ flowchart TB
     end
 ```
 
-Stations (Florin, 10 Dec, Q14): six, the draft comes before the grill and the final take-off after it.
+Stations (Florin, 10 Dec, Q14, Q15): six; the grill is shown to customers as "Clarifying questions"; the draft comes before the grill and the final take-off after it.
 
 | Station | What the activity area says | Comes from |
 |---|---|---|
@@ -36,7 +36,7 @@ Stations (Florin, 10 Dec, Q14): six, the draft comes before the grill and the fi
 | Rooms | "Found 9 rooms on the ground floor plan" | room sizes, footprints |
 | Building | "Ground floor 440 m2, first floor 327 m2" (any building: house, garage, office) | house |
 | Draft take-off | "Draft take-off: 171 lines" | draft |
-| Grill | the intro, then each question and answer; the draft lines each question is about are marked | grill |
+| Clarifying questions | the intro, then each question and answer; the draft lines each question is about are marked | grill |
 | Final take-off | "171 lines; 22 changed by your answers", "was 98, now 230" on each | swap |
 
 ## The grill, from the customer's side
