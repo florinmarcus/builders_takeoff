@@ -53,7 +53,9 @@ def main(argv: list[str] | None = None) -> int:
     before = json.loads((out / "draft.json").read_text(encoding="utf-8"))["lines"]
     after = json.loads((t / "grill" / "draft.swapped.json").read_text(encoding="utf-8"))["lines"]
     changes = json.loads((t / "grill" / "grill-human.json").read_text(encoding="utf-8")).get("changes") or []
-    rows, changed = rows_for(before, after, house, changes)
+    trace.event(t, "takeoff", 97, "Checking which draft lines your answers replace, so nothing is counted twice")
+    replaced = supersede(after, changes, t)
+    rows, changed = rows_for(before, after, house, changes, replaced)
     with open(t / "takeoff.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["section", "description", "quantity", "unit", "was", "answer"])
@@ -67,9 +69,44 @@ def main(argv: list[str] | None = None) -> int:
 AGREED = "0 Agreed in clarifying questions"
 
 
-def rows_for(before: list[dict], after: list[dict], house: dict, changes: list[dict]) -> tuple[list[list], int]:
+REPLACED = "Z Replaced by your answers (not counted)"
+SUPERSEDE = Path(__file__).parent / "prompts" / "supersede.v1.md"
+
+
+def supersede(lines: list[dict], changes: list[dict], cwd: Path, call=None) -> dict[int, int]:
+    """Which draft lines an agreed change replaces (same work, so it is not counted twice): {line index: change
+    index}, both from 0. One model call through the claude CLI; on any failure, nothing is replaced."""
+    if not changes or not lines:
+        return {}
+    from evals.oracle import caller
+    call = call or caller("opus", 2.0, 600, False)
+    body = SUPERSEDE.read_text(encoding="utf-8")
+    body += "\nDraft lines:\n" + "\n".join(f"{i + 1}. [{l.get('section')}] {l.get('description')}: "
+                                           f"{l.get('quantity')} {l.get('unit') or ''}" for i, l in enumerate(lines))
+    body += "\n\nAgreed changes:\n" + "\n".join(f"{k + 1}. {c.get('what')}: {c.get('value')} {c.get('unit') or ''}"
+                                              for k, c in enumerate(changes))
+    o, _ = call(body, cwd)
+    out = {}
+    for r in (o or {}).get("replaces") or []:
+        try:
+            k = int(r.get("change")) - 1
+            ids = [int(n) - 1 for n in r.get("lines") or []]
+        except (TypeError, ValueError, AttributeError):
+            continue
+        if 0 <= k < len(changes):
+            for i in ids:
+                if 0 <= i < len(lines):
+                    out.setdefault(i, k)
+    return out
+
+
+def rows_for(before: list[dict], after: list[dict], house: dict, changes: list[dict],
+             replaced: dict[int, int] | None = None) -> tuple[list[list], int]:
     """The take-off rows: first every change the estimator agreed, word for word (so no answer is lost, even one no
-    draft line uses), then the draft lines with "was" where an answer changed the quantity. Returns rows, changed."""
+    draft line uses), then the draft lines with "was" where an answer changed the quantity, then the draft lines an
+    agreed change replaces, with no quantity (their old one in "was"), so nothing is counted twice.
+    Returns rows, changed."""
+    replaced = replaced or {}
     old = {q.get("id"): q.get("value") for q in house.get("quantities") or []}
     rows = []
     for c in changes:
@@ -81,13 +118,18 @@ def rows_for(before: list[dict], after: list[dict], house: dict, changes: list[d
         was = _num(was) if isinstance(was, (int, float)) and _num(was) != _num(v) else ""
         rows.append([AGREED, str(c.get("what") or ""), _num(v), c.get("unit") or "item", was,
                      str(c.get("how") or "")[:120]])
-    changed = 0
-    for b, n in zip(before, after):
+    changed, gone = 0, []
+    for i, (b, n) in enumerate(zip(before, after)):
+        if i in replaced:
+            k = replaced[i]
+            gone.append([REPLACED, f"[{n.get('section') or ''}] {n.get('description')}", "", n.get("unit") or "item",
+                         _num(n.get("quantity")), f"replaced by: {str(changes[k].get('what') or '')[:80]}"])
+            continue
         was = _num(b.get("quantity")) if _num(b.get("quantity")) != _num(n.get("quantity")) else ""
         changed += was != ""
         rows.append([n.get("section") or "", n.get("description"), _num(n.get("quantity")), n.get("unit") or "item",
                      was, ""])
-    return rows, changed
+    return rows + gone, changed
 
 
 def _num(v):

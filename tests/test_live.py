@@ -1,4 +1,4 @@
-from evals.live import AGREED, rows_for
+from evals.live import AGREED, REPLACED, rows_for, supersede
 
 HOUSE = {"quantities": [{"id": "wall_net", "value": 195.634}, {"id": "slab", "value": 100.0}]}
 BEFORE = [{"section": "2.5.1", "description": "Brick", "quantity": 242.18, "unit": "m2"},
@@ -25,3 +25,18 @@ def test_was_only_where_the_quantity_really_changed():
     assert by["Beam and block floor"][4] == 100.0
     assert by["Slab"][4] == 100.0 and by["Brick"][4] == ""
     assert changed == 1
+
+
+def test_a_replaced_draft_line_is_not_counted_twice():
+    rows, _ = rows_for(BEFORE, AFTER, HOUSE, CHANGES, {0: 0})      # draft "Brick" replaced by agreed change 1
+    counted = [r for r in rows if r[2] != ""]
+    assert not any(r[1] == "Brick" for r in counted)
+    last = rows[-1]
+    assert last[0] == REPLACED and last[2] == "" and last[4] == 242.18 and "Facing brick net" in last[5]
+
+
+def test_supersede_reads_the_model_answer_and_drops_bad_numbers(tmp_path):
+    fake = lambda prompt, cwd: ({"replaces": [{"change": 1, "lines": [1, 99]}, {"change": 9, "lines": [2]},
+                                              {"change": "x"}]}, 0.0)
+    assert supersede(AFTER, CHANGES, tmp_path, fake) == {0: 0}
+    assert supersede(AFTER, [], tmp_path, fake) == {}
