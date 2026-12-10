@@ -63,7 +63,14 @@ tech) do not, and nothing in the reading flags which is which. Not yet built int
 
 ### Step 1 applied to the tuning jobs (10 Dec, stored readings recounted, no spend)
 
-Of the 229 labels under 8 m2 on 6 jobs: 52 wet rooms now used (rough, 297 m2), 53 odd rooms presumed (311 m2), 124 under 4 m2 stay questions. Rooms with a size: 174 to 279 of 860 labels (20% to 32%); area 3,050 to 3,658 m2 (+20%). Counts include repeated sheets (F-002 shows each plan 4 times). Effect on the take-off score: not yet run.
+Of the 229 labels under 8 m2 on 6 jobs: 52 wet rooms now used (rough, 297 m2), 53 odd rooms presumed (311 m2), 124 under 4 m2 stay questions. Rooms with a size: 174 to 279 of 860 labels (20% to 32%); area 3,050 to 3,658 m2 (+20%). Counts include repeated sheets (F-002 shows each plan 4 times).
+
+Score (10 Dec, house + draft v5 twice a side, 6 jobs, judge v2): **no clear change.** Firm lines won 7, lost 6
+(F-011 +5, F-012 -3, others 0 or -1, none significant). Matched-work closeness about 70% both sides (F-008 71 to
+65, F-009 71 to 74, others within 4 points). Quantities within tolerance move both ways within run noise. Kept:
+harmless, and small rooms are now sized with the doubtful ones asked. Small rooms are not a score lever. Note: the
+house marks presumed sizes and asks, but the draft line does not carry the word "presumed" (gap, to fix with the
+draft prompt). Ledger: "small rooms 2026-12-10".
 
 ### Order of changes agreed (Florin, 10 Dec)
 
