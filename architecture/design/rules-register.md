@@ -50,6 +50,17 @@ bathrooms and changing rooms, 10 to 18% off (about 0.5 m2), one change room 49%.
 So a lower cut (4 m2) only holds if the bar becomes about "within 15%": step 1 depends on step 4. Seen data: a
 new cut must still pass a frozen test on unseen rooms (C-002 has about 36 rooms never read).
 
+### Step 1 blind re-read: small rooms 4-8 m2 (10 Dec, frozen and hashed, run once)
+
+Fresh Opus readers, no earlier answers, same crops and prompt, the same 33 rooms (laptop `~/bt-cad/small`).
+Bar: 85% within 15%. **Result: 28 of 33 (85%), passes on the line**; within 10% 25 (76%), median 5.4%.
+- By building: C-002 (residential) 23 of 23; C-001 (hospital, colour-filled, odd-shaped rooms) 5 of 10.
+- The 5 misses are big, not 0.5 m2: 16% to 51% (a 7.0 m2 utility read 10.6). The same rooms read well before
+  (the tech room 0.9% then, 43% now): on small odd rooms the reader is not repeatable.
+- 23 of the 33 are one repeated bathroom type: the C-002 pass is about 2 distinct rooms.
+Reading: plain walled small rooms (bathrooms, en-suites, WCs) size well; small odd rooms (utilities, changing,
+tech) do not, and nothing in the reading flags which is which. Not yet built into the route.
+
 ### Order of changes agreed (Florin, 10 Dec)
 
 One at a time, each tested on all the tuning jobs and recorded here before the next:
