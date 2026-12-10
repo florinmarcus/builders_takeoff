@@ -109,10 +109,15 @@ def test_scaled_room_sizes_reach_the_house_and_ground_a_quantity(tmp_path):
     def call(prompt):
         seen.append(prompt)
         return json.dumps({"quantities": [{"id": f"q{len(seen)}", "expr": "112.25", "refs": ["RS-P1"]},
-                                          {"id": f"r{len(seen)}", "expr": "112.25", "refs": ["RS-P1-R01"]}]}), 0.1, 1.0
+                                          {"id": f"r{len(seen)}", "expr": "112.25", "refs": ["RS-P1-R01"]},
+                                          {"id": f"s{len(seen)}", "expr": "43.1 * 2.4", "refs": ["RS-P1-SUM"]}]}), 0.1, 1.0
     h = H.build(out, call, jobs=1)
-    assert all("ROOM SIZES" in p and "RS-P1-R01" in p and "KITCHEN" not in p for p in seen)   # used sizes only
-    assert h["_meta"]["ungrounded"] == [] and h["_meta"]["problems"] == []                    # RS-P1 grounds 112.25
+    assert all("ROOM SIZES" in p and "RS-P1-R01" in p for p in seen)
+    rs = json.loads(seen[0].split("never a storey left out):\n")[1].split("\n\n")[0])
+    assert rs["RS-P1"]["sum"] == {"id": "RS-P1-SUM", "rooms_sized": 1, "room_labels": 2, "area_m2": 112.25,
+                                  "perimeter_m": 43.1, "not_sized": ["KITCHEN"]}           # the kitchen: named, no size
+    assert [r["id"] for r in rs["RS-P1"]["rooms"]] == ["RS-P1-R01"]                          # used sizes only
+    assert h["_meta"]["ungrounded"] == [] and h["_meta"]["problems"] == []                  # RS-P1, -R01, -SUM ground
 
 
 def test_trim_drops_only_what_the_house_does_not_use():

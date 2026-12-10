@@ -338,9 +338,14 @@ def build(out: Path, call, jobs: int = 4, split: bool = False, trimmed: bool = T
     rs = for_house(out)
     rooms = ("\n\nROOM SIZES (scaled off the plan by its checked scale bar, basis 'scaled': Claude traced each walled "
              "room's outline, code measured it; use one only for a room with no printed dimensions, a printed figure "
-             "always wins; give a quantity that uses one basis 'scaled'; cite as RS-P003):\n" +
+             "always wins; give a quantity that uses one basis 'scaled'; cite as RS-P003). Each sheet's 'sum' is "
+             "added up by code: the sized rooms' total area and perimeter, how many room labels the sheet has, and "
+             "the rooms not sized. Measure every storey whole: floor area per storey = the sum plus printed figures "
+             "for the rooms not sized; wall lining area = perimeter times storey height; cite the sum as "
+             "RS-P003-SUM; any room still without a size is a question naming it, never a storey left out):\n" +
              json.dumps(rs, separators=(",", ":"))) if rs else ""
-    sp = sp | sym | rs | {r["id"]: r for v in rs.values() for r in v["rooms"]}   # a room's own id grounds too
+    sp = (sp | sym | rs | {r["id"]: r for v in rs.values() for r in v["rooms"]}   # a room's own id grounds too
+          | {v["sum"]["id"]: v["sum"] for v in rs.values() if "sum" in v})
     head = PROMPT.read_text(encoding="utf-8")
 
     def body_for(name: str) -> str:

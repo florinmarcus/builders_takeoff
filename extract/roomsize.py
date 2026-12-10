@@ -299,15 +299,23 @@ def size_sheet(out: Path, entry: dict, read, model: str) -> dict:
 
 
 def for_house(out: Path) -> dict[str, dict]:
-    """The used sizes per sheet, keyed RS-<ref>, for the house (empty if the step has not run)."""
+    """The used sizes per sheet, keyed RS-<ref>, for the house (empty if the step has not run). Each sheet also
+    gets its sum in plain code (id RS-<ref>-SUM): the sized rooms' area and perimeter, how many room labels the
+    sheet has, and the names of the rooms not sized, so the house measures a whole storey from one cited total
+    and asks about the rest instead of leaving the storey out (W1.34)."""
     res = {}
     d = out / FOLDER
     for p in sorted(d.glob("*.json")) if d.exists() else []:
         o = json.loads(p.read_text(encoding="utf-8"))
-        used = [{k: r[k] for k in ("id", "name", "area_m2", "perimeter_m")} for r in o.get("rooms") or []
+        rooms = o.get("rooms") or []
+        used = [{k: r[k] for k in ("id", "name", "area_m2", "perimeter_m")} for r in rooms
                 if r.get("status") == "used"]
         if used:
-            res[f"RS-{p.stem}"] = {"basis": "scaled", "rooms": used}
+            res[f"RS-{p.stem}"] = {"basis": "scaled", "rooms": used, "sum": {
+                "id": f"RS-{p.stem}-SUM", "rooms_sized": len(used), "room_labels": len(rooms),
+                "area_m2": round(sum(r["area_m2"] for r in used), 2),
+                "perimeter_m": round(sum(r["perimeter_m"] for r in used), 2),
+                "not_sized": sorted({r["name"] for r in rooms if r.get("status") != "used"})}}
     return res
 
 
