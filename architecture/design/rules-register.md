@@ -72,6 +72,16 @@ harmless, and small rooms are now sized with the doubtful ones asked. Small room
 house marks presumed sizes and asks, but the draft line does not carry the word "presumed" (gap, to fix with the
 draft prompt). Ledger: "small rooms 2026-12-10".
 
+### Step 3 check: why 228 labels got no outline (10 Dec, stored readings, no spend)
+
+Sorted by label text: 117 are notes or spec text (office addresses, "moisture resistant plasterboard to bathrooms",
+revision notes). The other 111 carry a room word, but crops seen by eye (F-012 P333 R20, P334 R03; F-007 P002 R35,
+R42) are not rooms either: labels in a dimension strip under the plan ("BEDROOM ... DRESSING ... EN-SUITE") and rows
+of a door schedule ("Master Bedroom", "Snug"). The reader rightly gave no outline. So the crop is not the limit:
+no crop-size change. The 860 labels hold far fewer rooms than counted; the real unsized rooms are mostly the
+open-plan questions (161) and outlines that took in a neighbour (63). Step 2 (drop notes before reading) is a
+clean-up that saves reading cost, not a score lever.
+
 ### Order of changes agreed (Florin, 10 Dec)
 
 One at a time, each tested on all the tuning jobs and recorded here before the next:
