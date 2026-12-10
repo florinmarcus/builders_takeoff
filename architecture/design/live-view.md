@@ -50,5 +50,6 @@ Plain words only, no firm text beyond drawing titles; the file stays in the job 
 
 ## Open
 
-- How a Claude page updates live from a file on the customer's PC (to find out before building).
+- Settled by ADR 0046: the page is one Claude artifact installed as a desktop app; it watches `Take-offs/`, lists every job (station, percent, time left, 'waiting for you'), and opens a job's live view; one chat per job.
+- To test: whether the app can open by itself when a job starts.
 - Time left: from the time per drawing so far on this job, marked "about".
