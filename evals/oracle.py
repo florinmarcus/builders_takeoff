@@ -29,7 +29,7 @@ from extract.llm import first_json
 
 PROMPTS = Path(__file__).parent / "prompts"
 PROMPT = {"expert": PROMPTS / "oracle_expert.v2.md", "firm": PROMPTS / "oracle_firm.v2.md"}
-TAG = {"expert": "assumed by simulator", "firm": "firm take-off (oracle)"}
+TAG = {"expert": "assumed by simulator", "firm": "firm take-off (oracle)", "human": "the estimator's answer"}
 BATCH = 10            # questions per call
 MAX_SHEETS = 8        # sheet images offered per call
 

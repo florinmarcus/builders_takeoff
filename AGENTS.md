@@ -1,5 +1,8 @@
 # builders-takeoff
 
+> **SHIPPING NOW. Before any code, read [production/README.md](production/README.md) and work on its top open
+> blocker.** Florin's order, 10 Dec 2026: ship the product to the first customer. Anything else waits for his yes.
+
 Draft quantity take-offs for small UK building firms, made from drawings by Claude on the firm's own plan. Generic:
 for any small firm, not one client. Public repo, open source under MIT ([ADR 0037](decisions/0037-open-source-under-mit.md)). Overview: [README](README.md).
 

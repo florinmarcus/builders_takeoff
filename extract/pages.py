@@ -157,7 +157,7 @@ def build(job: Path, out: Path, do_render: bool = False, workers: int = RENDER_W
         renders = ex.map(_render_one, [job] * len(todo), [out] * len(todo), todo)
         for p, info in zip(todo, renders):
             p["render"] = info
-    (out / LIST).write_text(json.dumps({"schema": "pages.v1", "job_dir": job.name, "pages": pages}, indent=1) + "\n")
+    (out / LIST).write_text(json.dumps({"schema": "pages.v1", "job_dir": str(job.resolve()), "pages": pages}, indent=1) + "\n")
     return pages
 
 

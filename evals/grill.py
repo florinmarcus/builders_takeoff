@@ -19,6 +19,7 @@ from pathlib import Path
 
 from evals.oracle import PROMPT, TAG, caller, images_for, swap_draft
 from extract.draft import write_csv
+from extract.trace import QUESTIONS_AT, event as trace_event, wait_answer
 
 ASKER = Path(__file__).parent / "prompts" / "grill_asker.v1.md"
 MAX_Q = 15
@@ -63,8 +64,36 @@ def apply(house: dict, changes: list[dict], arm: str) -> dict:
     return h
 
 
+def picture(house: dict, targets, pages: Path | None, trace: Path, n: int) -> tuple[str | None, str | None]:
+    """The drawing a question is about: the first sheet its target figures were measured on, copied as qN.png."""
+    own = {q.get("id"): q for q in house.get("quantities") or []}
+    for tid in targets or []:
+        for r in (own.get(tid) or {}).get("refs") or []:
+            ref = str(r).split(":")[0]
+            src = pages / ref / "overview.png" if pages else None
+            if src and src.exists():
+                shutil.copy(src, trace / f"q{n}.png")
+                return f"q{n}.png", f"Drawing {ref}"
+    return None, None
+
+
+def human(house: dict, pages: Path | None, trace: Path):
+    """The customer answers in the live page (ADR 0047): each question is a trace event with its drawing, and the
+    answer is read from answers.jsonl, word for word. Returns person(n, o, total, intro) for session()."""
+    def person(n: int, o: dict, total: int, intro: str | None = None) -> str:
+        img, name = picture(house, o.get("targets"), pages, trace, n)
+        q = {"n": n, "total": total, "text": o.get("question"), "rec": o.get("recommended"), "drawing": name,
+             "img": img} | ({"intro": intro} if intro else {})
+        pct = min(95, QUESTIONS_AT + round((95 - QUESTIONS_AT) * (n - 1) / max(total, 1)))
+        trace_event(trace, "grill", pct, f"Waiting for you: question {n}", state="waiting", q=q)
+        text = wait_answer(trace, n)
+        trace_event(trace, "grill", pct, f"Your answer: {text[:140]}")
+        return text
+    return person
+
+
 def session(house: dict, arm: str, ask, answer, pages: Path | None, firm: str, cwd: Path,
-            max_q: int = MAX_Q) -> dict:
+            max_q: int = MAX_Q, person=None) -> dict:
     """The grill: one question, one answer, until the asker is done. Returns the transcript and agreed changes."""
     figs = json.dumps(figures(house), separators=(",", ":"))
     lead = "\n".join(f"- {q.get('q')}" for q in house.get("questions") or [])
@@ -74,7 +103,7 @@ def session(house: dict, arm: str, ask, answer, pages: Path | None, firm: str, c
     head += f"\nAssumptions you made:\n{json.dumps(house.get('assumptions') or [], separators=(',', ':'))}\n"
     if sheets:
         head += "\nSheet images you may open:\n" + "\n".join(images_for(pages, sheets)) + "\n"
-    ans_head = PROMPT[arm].read_text(encoding="utf-8")
+    ans_head = PROMPT[arm].read_text(encoding="utf-8") if arm in PROMPT else ""
     ans_tail = f"\nWhat the draft measured (house quantities; ids for \"replaces\"):\n{figs}\n"
     if arm == "firm":
         ans_tail += "\nThe firm's take-off (section, description, quantity, unit):\n" + firm + "\n"
@@ -91,16 +120,30 @@ def session(house: dict, arm: str, ask, answer, pages: Path | None, firm: str, c
             end = o or {}
             break
         q = f"{o.get('question')} (Recommended: {o.get('recommended')})"
-        a, c = answer(ans_head + f"1. {q}\n" + ans_tail, cwd)
-        cost += c
-        a1 = (a.get("answers") or [{}])[0] if isinstance(a.get("answers"), list) else {}
+        if person:
+            a1 = {"answer": person(n, o, max_q, o.get("intro") if n == 1 else None), "source": "the estimator"}
+        else:
+            a, c = answer(ans_head + f"1. {q}\n" + ans_tail, cwd)
+            cost += c
+            a1 = (a.get("answers") or [{}])[0] if isinstance(a.get("answers"), list) else {}
         turns.append({"n": n, "round": o.get("round"), "question": o.get("question"),
                       "recommended": o.get("recommended"), "targets": o.get("targets"),
                       "answer": a1.get("answer") or "cannot tell", "source": a1.get("source"),
                       "quantities": a1.get("quantities") or []})
     changes = [c for c in end.get("changes") or [] if isinstance(c, dict)]
     fixes = []
-    if changes:
+    if changes and person:
+        lines = "; ".join(f"{x.get('what')}: {x.get('value')} {x.get('unit') or ''}" for x in changes)
+        reply = person(len(turns) + 1, {"question": f"I think I have asked enough. Proceed with these {len(changes)} "
+                                                    f"changes? {lines}", "recommended": "Yes", "targets": []},
+                       len(turns) + 1)
+        if not reply.lower().startswith("yes"):
+            o, c = ask(head + "\n## The grill so far\n" + talk + "\n\nYou listed these changes: "
+                       + json.dumps(changes) + "\nThe estimator replied: " + reply +
+                       "\nGive the final list now (done).", cwd)
+            cost += c
+            changes = [x for x in (o or {}).get("changes") or [] if isinstance(x, dict)] or changes
+    elif changes:
         o, c = answer(ans_head.split("The questions, numbered:")[0] + ans_tail + "\n" + CONFIRM +
                       json.dumps(changes, indent=0), cwd)
         cost += c
@@ -113,7 +156,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m evals.grill", description=__doc__.split("\n")[0])
     ap.add_argument("src", type=Path, help="built job folder (house.json, draft.json)")
     ap.add_argument("dest", type=Path, help="folder for the grill record and the changed house")
-    ap.add_argument("--arm", choices=("expert", "firm"), required=True)
+    ap.add_argument("--arm", choices=("expert", "firm", "human"), required=True)
     ap.add_argument("--job", required=True)
     ap.add_argument("--golden", type=Path, help="ideal sets folder (firm arm)")
     ap.add_argument("--pages", type=Path, help="page renders; default <src parent>/<job>-out/pages")
@@ -121,6 +164,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--max-q", type=int, default=MAX_Q)
     ap.add_argument("--budget", type=float, default=2.0, help="dollar cap per call")
     ap.add_argument("--timeout", type=float, default=1200)
+    ap.add_argument("--trace", type=Path, help="human arm: the job folder the live page watches (ADR 0047)")
     ap.add_argument("--swap-run", type=Path, help="write the recomputed draft to SWAP_RUN/<job>/plain/takeoff.csv")
     a = ap.parse_args(argv)
     house = json.loads((a.src / "house.json").read_text(encoding="utf-8"))
@@ -132,7 +176,10 @@ def main(argv: list[str] | None = None) -> int:
         firm = (a.golden / a.job / "takeoff.csv").read_text(encoding="utf-8")
     ask = caller(a.model, a.budget, a.timeout, True)
     answer = caller(a.model, a.budget, a.timeout, a.arm == "expert")
-    res = session(house, a.arm, ask, answer, pages, firm, a.src, a.max_q)
+    if a.arm == "human" and not a.trace:
+        raise SystemExit("--trace is needed for the human arm")
+    person = human(house, pages, a.trace) if a.arm == "human" else None
+    res = session(house, a.arm, ask, answer, pages, firm, a.src, a.max_q, person)
     a.dest.mkdir(parents=True, exist_ok=True)
     (a.dest / f"grill-{a.arm}.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
     h = apply(house, res["changes"] + res["corrections"], a.arm)

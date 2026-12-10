@@ -1,0 +1,37 @@
+# Road to production
+
+**Goal: ship the product to the first customer.** Florin's order, 10 Dec 2026. Every coding session reads this first
+and works on the top open blocker, unless Florin says otherwise. Anything else waits.
+
+```mermaid
+flowchart LR
+    b1["1 Answers reach<br/>the take-off"] --> b2["2 Plugin runs the<br/>live page itself"]
+    b3["3 Work saved<br/>in git"] --> b2
+    b2 --> b5["5 Install kit"]
+    b6["6 Dependencies per<br/>machine + doctor check"] --> b5
+    b4["4 Holdout quality<br/>check"] --> ship(["First customer"])
+    b5 --> ship
+```
+
+## Blockers
+
+| # | Blocker | Why it matters | Done when | State |
+|---|---|---|---|---|
+| 1 | Answers don't reach the take-off. On F-007, 17 changes were agreed and 8 were lost: walls stayed 242 m2 gross with insulation "not printed". | The questions are the product's value. If answers vanish, the customer gets a wrong draft. | Every agreed change shows in `takeoff.csv`, with `was` on changed lines. A test covers it. | open |
+| 2 | The live page is run by hand: Claude copies each question to the page and each answer back to the run. | A customer has no one doing that. | The plugin writes the trace to the page and reads answers back, with no hand steps. | open |
+| 3 | Work not saved in git: live page, trace, questions, `evals/live.py`, UI tests. | It could be lost, and nobody can install it. | Committed and pushed on the branch; full `pytest` passes. | open |
+| 4 | Quality on unseen jobs unknown. The holdout check is running. | We don't know if it is good enough to sell. Target: 95% coverage. | Holdout score read and logged in the experiment log. | waiting |
+| 6 | No clear list of what each machine needs. Tonight a step failed because PIL was missing on the laptop. | Every machine must run the same way: our laptop, cloud sessions, the customer's laptop. | One file lists, per machine kind, every dependency with its version (Python, uv, Python packages, claude CLI, PDF tools, browser for UI tests). One check command (`python tools/doctor.py`) says pass or names what is missing. | open |
+| 5 | Install for a customer: plugin, setup steps, first-run guide. | They must get it working without us. | A new person installs it and gets a take-off from one job, from the guide alone. | open |
+
+## Rules while shipping
+
+1. One blocker at a time, top down. Done means the "Done when" column, checked, not claimed.
+2. Every page change runs the UI tests first: serve the repo (`python -m http.server`), open
+   `tests/ui/live_view.html`, all checks pass before publishing.
+3. Nothing new outside this list without Florin's yes. New findings go in the parking lot.
+4. Update the State column in the same commit that changes it.
+
+## Open question for Florin
+
+Who is the first customer, and by when?

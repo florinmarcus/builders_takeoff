@@ -17,3 +17,4 @@ dist/
 
 # Dropbox map registries hold firm file names (ADR 0015)
 *.sqlite
+.live-assets/

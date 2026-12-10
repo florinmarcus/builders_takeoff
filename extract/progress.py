@@ -16,6 +16,8 @@ import re
 import time
 from pathlib import Path
 
+from extract import trace
+
 FILE = "progress.json"
 STEPS = ("pages", "scrapbook", "transcribe", "specs", "symbols", "house", "draft")
 FIELD = re.compile(r"^(cost_usd|seconds|error): (.+)$", re.M)
@@ -72,3 +74,4 @@ def update(out: Path, job: str, step: str | None = None, state: str | None = Non
     tmp = f.with_suffix(".tmp")
     tmp.write_text(json.dumps(cur, indent=1) + "\n", encoding="utf-8")
     os.replace(tmp, f)
+    trace.on_progress(out, cur, step)          # the live page's words, when BT_TRACE is set (ADR 0046)

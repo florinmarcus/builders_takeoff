@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>UI tests: Take-off live</title>
+<style>
+body{font:14px/1.4 system-ui,sans-serif;margin:16px;background:#f6f6f6}
+#out{white-space:pre-wrap;font-family:ui-monospace,monospace}
+.pass{color:#1d7a4c}.fail{color:#b3261e;font-weight:700}
+iframe{border:1px solid #999;background:#fff;height:900px;display:block;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>UI tests: Take-off live <span id="sum"></span></h1>
+<div id="out"></div>
+<iframe id="f"></iframe>
+<script>
+// Serve the repo with `python -m http.server` and open /tests/ui/live_view.html. Each case loads the page at a
+// width, shows a fixed state through window.tlTest, and checks the rules the page must keep.
+const PAGE = "../../plugin/live-view/index.html";
+const WIDTHS = {wide: 1280, panel: 560, phone: 390};
+const now = Date.now(), ago = m => new Date(now - m * 60000).toISOString();
+function pic(label) {
+  const c = document.createElement("canvas"); c.width = 900; c.height = 560;
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 900, 560);
+  x.strokeStyle = "#333"; x.lineWidth = 4; x.strokeRect(40, 40, 820, 480);
+  x.fillStyle = "#000"; x.font = "48px Arial"; x.fillText(label, 120, 300); return c.toDataURL("image/png");
+}
+const IMG = {a: pic("Floor Plans"), b: pic("Elevations"), c: pic("Sections")};
+const FACTS = [["Job", "New-build detached house, integral single garage"], ["Size", "269 m2 outside, 241 m2 inside"],
+  ["Walls", "300 cavity, facing brick"], ["Roof", "Tiled, hipped 30 deg"]];
+const LONG = "Here's how I read the job. A new-build two-storey detached house with an integral single garage. " +
+  "About 269 m2 outside, 241 m2 inside including the garage. External walls 300 cavity masonry, mostly facing brick. " +
+  "Suspended, ventilated ground floor. Pitched tiled roof. Is that the job?";
+const reads = [{img: IMG.a, name: "Floor Plans", done: true}, {img: IMG.b, name: "Elevations", done: true},
+  {img: IMG.c, name: "Sections", done: false}];
+const STATES = {
+  reading: [{id: "J1", name: "Job reading", reads, ev: [
+    {t: ago(5), station: "read", pct: 4, say: "Started: 3 drawing files"},
+    {t: ago(1), station: "read", pct: 20, say: "Read drawing 2 of 3: Elevations", img: IMG.b, name: "Elevations",
+     found: "85 items noted"}]}],
+  question_facts: [{id: "J2", name: "Job asking", intro: "A 2-storey house. Up to 8 questions.", reads, ev: [
+    {t: ago(3), station: "draft", pct: 70, say: "Draft take-off: 259 lines"},
+    {t: ago(1), station: "grill", pct: 70, state: "waiting", say: "Waiting for you: question 1",
+     q: {n: 1, total: 8, text: "Here's how I read the job. Is that the job?", facts: FACTS, ask: "Is that the job?",
+         rec: "Yes", drawing: "Floor Plans", img: IMG.a}}]}],
+  question_long: [{id: "J3", name: "Job asking, long text", ev: [
+    {t: ago(1), station: "grill", pct: 72, state: "waiting", say: "Waiting for you: question 2",
+     q: {n: 2, total: 8, text: LONG, rec: "Yes", drawing: "Floor Plans", img: IMG.a}}]}],
+  answered: [{id: "J4", name: "Job answered", ev: [
+    {t: ago(1), station: "grill", pct: 72, state: "waiting", say: "Waiting for you: question 1",
+     q: {n: 1, total: 8, text: "Is the garage boarded?", rec: "Yes", img: IMG.a}}]}],
+  done: [{id: "J5", name: "Job done", ev: [
+    {t: ago(2), station: "takeoff", pct: 100, state: "done", say: "Take-off ready: 3 lines, 1 changed"}],
+    lines: [["Walls", "Blockwork 100 mm", "230", "m2", "92"], ["Floors", "Screed 65 mm", "212.6", "m2", ""],
+            ["Doors", "Internal door sets", "14", "nr", ""]]}],
+};
+STATES.two_jobs = [...STATES.reading, ...STATES.question_facts];
+const ANSWERS = {answered: {"J4-q1": {q: 1, text: "Yes"}}};
+
+const $ = (d, s) => d.querySelector(s), $$ = (d, s) => [...d.querySelectorAll(s)];
+const shown = el => !!el && el.offsetParent !== null && !el.hidden;
+const cols = el => getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length;
+
+// Rules: [state, name, check(doc, win, width) -> true | message]
+const RULES = [
+  ["*", "no sideways scroll", (d, w) => d.documentElement.scrollWidth <= w.innerWidth + 1 ||
+    `page is ${d.documentElement.scrollWidth}px wide in ${w.innerWidth}px`],
+  ["*", "six stations on the train line", d => $$(d, ".train .stn").length === 6],
+  ["*", "station dots do not overlap", d => {
+    const r = $$(d, ".stn .dot").map(e => e.getBoundingClientRect());
+    return r.every((a, i) => i === 0 || a.left >= r[i - 1].right - 1) || "dots overlap"; }],
+  ["*", "station labels fit or are hidden", d => $$(d, ".stn .lbl").every(l => !shown(l) ||
+    l.getBoundingClientRect().width <= l.parentElement.getBoundingClientRect().width + 1) || "a label spills over"],
+  ["reading", "the drawing being read is shown", d => shown($(d, ".nowcard img"))],
+  ["reading", "a live working clock on the latest line", d => shown($(d, ".busy"))],
+  ["reading", "no question card while reading", d => !$(d, ".ask")],
+  ["question_facts", "Yes button", d => shown($(d, "#yes"))],
+  ["question_facts", "text box", d => shown($(d, "#txt"))],
+  ["question_facts", "Send button", d => shown($(d, "#send"))],
+  ["question_facts", "facts as a list, one per line", d => $$(d, ".facts dt").length === FACTS.length],
+  ["question_facts", "the question itself in bold", d => $(d, ".ask .q")?.textContent === "Is that the job?"],
+  ["question_facts", "the drawing beside or above the question", d => shown($(d, ".piece img"))],
+  ["question_facts", "on narrow screens the drawing is above, full width", (d, w, width) => width >= 1100 ||
+    cols($(d, ".ask")) === 1 || "question card still has 2 columns"],
+  ["question_facts", "question text column at least 280px wide", d => {
+    const el = $(d, ".ask > div:first-child"); return el.getBoundingClientRect().width >= 280 ||
+      `text column only ${Math.round(el.getBoundingClientRect().width)}px`; }],
+  ["question_long", "long text split into short lines", d => $$(d, ".ask .body li").length >= 3],
+  ["question_long", "only the question is bold", d => $(d, ".ask .q")?.textContent === "Is that the job?"],
+  ["question_long", "Yes button", d => shown($(d, "#yes"))],
+  ["answered", "an answered question shows Sent, no buttons", d => shown($(d, ".sent")) && !$(d, "#yes")],
+  ["done", "take-off table", d => $$(d, "tbody tr").length === 3],
+  ["done", "changed line shows was", d => $(d, "tr.ch .was")?.textContent === "was 92"],
+  ["done", "all stations ticked", d => $$(d, ".stn.past").length === 6],
+  ["reading", "one job: no job list", d => !shown($(d, "#list"))],
+  ["two_jobs", "two jobs: job list shown", d => shown($(d, "#list")) && $$(d, "#list .job").length === 2],
+  ["question_facts", "drawing opens large on click", d => {
+    $(d, ".piece img").click(); return $(d, "#pop").classList.contains("on") || "pop-up did not open"; }],
+  ["reading", "arrows go to the next drawing", (d, w) => {
+    $(d, ".strip img").click(); const t0 = $(d, "#poptitle").textContent;
+    d.dispatchEvent(new w.KeyboardEvent("keydown", {key: "ArrowRight"}));
+    const t1 = $(d, "#poptitle").textContent;
+    return (t0 !== t1 && shown($(d, "#snext"))) || `title stayed "${t0}"`; }],
+];
+
+const out = document.getElementById("out"), f = document.getElementById("f");
+let pass = 0, fail = 0;
+const log = (ok, msg) => { const s = document.createElement("div"); s.className = ok ? "pass" : "fail";
+  s.textContent = (ok ? "PASS " : "FAIL ") + msg; out.appendChild(s); ok ? pass++ : fail++; };
+const load = width => new Promise(res => { f.style.width = width + "px"; f.onload = () => res(); f.src = PAGE + "?t=" + Math.random(); });
+const tick = () => new Promise(r => setTimeout(r, 60));
+
+(async () => {
+  for (const [wname, width] of Object.entries(WIDTHS)) {
+    for (const [sname, jobs] of Object.entries(STATES)) {
+      await load(width);
+      const w = f.contentWindow, d = f.contentDocument;
+      w.tlTest.show(JSON.parse(JSON.stringify(jobs)), ANSWERS[sname] || {});
+      await tick();
+      for (const [st, name, check] of RULES) {
+        if (st !== "*" && st !== sname) continue;
+        let r; try { r = check(d, w, width); } catch (e) { r = "error: " + e.message; }
+        log(r === true, `[${wname} ${width}px] ${sname}: ${name}${r === true ? "" : " -> " + (r || "false")}`);
+      }
+    }
+  }
+  document.getElementById("sum").textContent = fail ? `${fail} FAILED, ${pass} passed` : `all ${pass} passed`;
+  document.title = fail ? `FAIL ${fail}` : `PASS ${pass}`;
+})();
+</script>
+</body>
+</html>
