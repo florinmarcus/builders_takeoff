@@ -246,7 +246,7 @@ flowchart LR
 
 `evals/oracle.py` answers the house's questions two ways and writes the answers back as house quantities and
 assumptions (expert answers tagged "assumed by simulator"); answered questions leave the list. The draft then
-runs as usual. The firm arm reads the firm's take-off, so it is the ceiling, never a product path.
+runs as usual. The firm arm reads the firm's take-off, so it is the ceiling, never a product path. From v2 each answered figure names the house figure it corrects ("replaces"); code swaps the value and recomputes the draft lines that use it (`--swap-run`, no model), so an answer cannot be ignored. Answers with no house figure are new work and still need the draft.
 
 ## Commands
 

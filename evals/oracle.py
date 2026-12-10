@@ -24,10 +24,11 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from extract.draft import compute, write_csv
 from extract.llm import first_json
 
 PROMPTS = Path(__file__).parent / "prompts"
-PROMPT = {"expert": PROMPTS / "oracle_expert.v1.md", "firm": PROMPTS / "oracle_firm.v1.md"}
+PROMPT = {"expert": PROMPTS / "oracle_expert.v2.md", "firm": PROMPTS / "oracle_firm.v2.md"}
 TAG = {"expert": "assumed by simulator", "firm": "firm take-off (oracle)"}
 BATCH = 10            # questions per call
 MAX_SHEETS = 8        # sheet images offered per call
@@ -43,7 +44,8 @@ def merge(house: dict, answers: list[dict], arm: str) -> dict:
     answers: [{"q": 1-based index into house["questions"], "answer", "source", "quantities": [...]}]."""
     h = json.loads(json.dumps(house))
     qs = h.get("questions") or []
-    answered = set()
+    answered, replaced = set(), set()
+    own = {q.get("id"): q for q in h.get("quantities") or [] if not str(q.get("id", "")).startswith("ANS-")}
     for a in answers:
         try:
             i = int(a.get("q")) - 1
@@ -52,13 +54,18 @@ def merge(house: dict, answers: list[dict], arm: str) -> dict:
         if not 0 <= i < len(qs) or (a.get("source") or "none") == "none":
             continue
         answered.add(i)
-        n = 0
         for k, x in enumerate(a.get("quantities") or []):
             try:
                 v = float(x.get("value"))
             except (TypeError, ValueError):
                 continue
-            n += 1
+            rid = x.get("replaces")
+            if rid in own and rid not in replaced:          # the answer corrects the house's own figure: swap it
+                q = own[rid]
+                replaced.add(rid)
+                q.update(was=q.get("value"), value=v, expr=repr(v),
+                         basis=f"answer, {TAG[arm]} (was {q.get('value')}): {str(x.get('how') or '')[:120]}")
+                continue
             h.setdefault("quantities", []).append({
                 "id": f"ANS-{arm}-{i + 1}-{k + 1}", "what": str(x.get("what") or qs[i].get("q", ""))[:160],
                 "unit": x.get("unit"), "expr": repr(v), "value": v, "refs": ["ANSWER"], "storey": x.get("storey"),
@@ -68,9 +75,26 @@ def merge(house: dict, answers: list[dict], arm: str) -> dict:
             "why": f"answer, {TAG[arm]}: {str(a.get('answer') or '')[:300]}"})
     h["questions"] = [q for i, q in enumerate(qs) if i not in answered]
     h.setdefault("_meta", {})["oracle"] = {"arm": arm, "asked": len(qs), "answered": len(answered),
+                                           "replaced": len(replaced),
                                            "quantities_added": sum(1 for q in h.get("quantities", [])
                                                                    if str(q.get("id", "")).startswith("ANS-"))}
     return h
+
+
+def swap_draft(draft: dict, house: dict) -> dict:
+    """The same draft lines, quantities recomputed from the answered house (plain code, no model): every line that
+    uses a swapped figure (q:<id>) changes; nothing else does. New work from the answers is not added here."""
+    d = json.loads(json.dumps(draft))
+    values = {q.get("id"): q.get("value") for q in house.get("quantities") or []
+              if isinstance(q.get("value"), (int, float))}
+    changed = 0
+    for ln in d.get("lines") or []:
+        new = compute(ln.get("qty"), values)
+        if new is not None and new != ln.get("quantity"):
+            changed += 1
+        ln["quantity"] = new if new is not None else ln.get("quantity")
+    d["changed"] = changed
+    return d
 
 
 def caller(model: str, budget: float, timeout: float, images: bool):
@@ -112,12 +136,12 @@ def ask(house: dict, arm: str, call, pages: Path | None, firm_lines: str, cwd: P
         body = PROMPT[arm].read_text(encoding="utf-8")
         body += "\n".join(f"{i + 1}. {qs[i].get('q')}  (refs: {', '.join(map(str, qs[i].get('refs') or []))})"
                           for i in idx) + "\n"
+        body += "\nWhat the draft measured (house quantities; ids for \"replaces\"):\n" + json.dumps(
+            [{k: q.get(k) for k in ("id", "what", "unit", "value", "storey")} for q in house.get("quantities", [])
+             if not str(q.get("id", "")).startswith("ANS-")], separators=(",", ":")) + "\n"
         if arm == "expert":
             refs = sorted({s for i in idx for s in sheets_of(qs[i])})
             body += "\nSheet images you may open:\n" + "\n".join(images_for(pages, refs)) + "\n"
-            body += "\nWhat the draft already measured (house quantities, for context):\n" + json.dumps(
-                [{k: q.get(k) for k in ("id", "what", "unit", "value", "storey")} for q in house.get("quantities", [])
-                 if not str(q.get("id", "")).startswith("ANS-")][:300]) + "\n"
         else:
             body += "\nThe firm's take-off (section, description, quantity, unit):\n" + firm_lines + "\n"
         o, c = call(body, cwd)
@@ -141,6 +165,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", default="opus")
     ap.add_argument("--budget", type=float, default=3.0, help="dollar cap per batch of questions")
     ap.add_argument("--timeout", type=float, default=1800)
+    ap.add_argument("--swap-run", type=Path, help="also recompute SRC's own draft with the swapped figures (no "
+                    "model) and write it to SWAP_RUN/<job>/plain/takeoff.csv")
+    ap.add_argument("--reuse", action="store_true", help="reuse DEST/oracle-<arm>.json instead of asking again")
     a = ap.parse_args(argv)
     house = json.loads((a.src / "house.json").read_text(encoding="utf-8"))
     pages = a.pages or a.src.parent / f"{a.job}-out" / "pages"
@@ -151,14 +178,21 @@ def main(argv: list[str] | None = None) -> int:
         firm = (a.golden / a.job / "takeoff.csv").read_text(encoding="utf-8")
     elif not pages.exists():
         raise SystemExit(f"no page renders at {pages}")
-    res = ask(house, a.arm, caller(a.model, a.budget, a.timeout, a.arm == "expert"), pages, firm, a.src)
+    saved = a.dest / f"oracle-{a.arm}.json"
+    res = (json.loads(saved.read_text(encoding="utf-8")) if a.reuse and saved.exists() else
+           ask(house, a.arm, caller(a.model, a.budget, a.timeout, a.arm == "expert"), pages, firm, a.src))
     if not a.dest.exists():
         shutil.copytree(a.src, a.dest, ignore=shutil.ignore_patterns("draft.json", "route-*.log"))
     (a.dest / f"oracle-{a.arm}.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
     h = merge(house, res["answers"], a.arm)
     (a.dest / "house.json").write_text(json.dumps(h, indent=1) + "\n", encoding="utf-8")
     m = h["_meta"]["oracle"]
-    print(f"{a.job} {a.arm}: asked {m['asked']}, answered {m['answered']}, quantities added "
+    if a.swap_run:
+        d = swap_draft(json.loads((a.src / "draft.json").read_text(encoding="utf-8")), h)
+        (a.dest / "draft.swapped.json").write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
+        write_csv(d["lines"], a.swap_run / a.job / "plain" / "takeoff.csv")
+        print(f"{a.job} swapped draft: {d['changed']} lines changed")
+    print(f"{a.job} {a.arm}: asked {m['asked']}, answered {m['answered']}, replaced {m['replaced']}, quantities added "
           f"{m['quantities_added']}, ${res['cost_usd']:.2f}, empty batches {res['empty_batches']}/{res['batches']}")
     return 0
 
