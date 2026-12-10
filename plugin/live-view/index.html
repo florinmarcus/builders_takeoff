@@ -76,6 +76,15 @@ h3{font-size:15px;margin:26px 0 10px;color:var(--soft);font-weight:700}
 .mic[aria-pressed=true]{background:#c0392b;color:#fff;border:0}
 .hint{font-size:13px;color:var(--soft)}
 .sent{font-weight:700;color:var(--ok)}
+.piece img{cursor:zoom-in}
+.zoomhint{font-size:13px;color:var(--soft);margin-top:6px}
+.pop{position:fixed;inset:0;background:#0e1320;z-index:50;display:none;flex-direction:column}
+.pop.on{display:flex}
+.popbar{display:flex;gap:8px;padding:10px;align-items:center;flex-wrap:wrap}
+.popbar span{color:#fff;flex:1;font-weight:700}
+.popbar button{background:#fff;color:#1f2a44;border:0;font-weight:700;min-width:44px}
+.stage{flex:1;overflow:hidden;position:relative;cursor:grab;touch-action:none}
+.stage img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none}
 .piece{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff;min-height:180px;display:grid;place-items:center;color:#5b6573;font-size:14px}
 .piece img{width:100%;display:block}
 .piece+button{margin-top:8px;width:100%}
@@ -95,6 +104,7 @@ tr.ch td{background:color-mix(in srgb,var(--amber) 12%,transparent)}
 <header class="top"><h1>Take-off live</h1><span class="where" id="where">Sample jobs</span><button id="act" hidden></button></header>
 <div class="note" id="note">Sample jobs, to show the layout. Installed as an app, this page reads your Take-offs folder instead.</div>
 <main class="wrap"><nav class="list" id="list" aria-label="Jobs"></nav><section class="panel" id="job" aria-live="polite"></section></main>
+<div class="pop" id="pop" role="dialog" aria-label="Drawing"><div class="popbar"><span id="poptitle">Drawing</span><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button><button id="zfit">Fit</button><button id="zclose">Close</button></div><div class="stage" id="stage"><img id="popimg" alt="Drawing"></div></div>
 <script>
 {
 const ST=[["read","Read drawings"],["rooms","Rooms"],["house","Building"],["draft","Draft take-off"],["grill","Clarifying questions"],["takeoff","Final take-off"]];
@@ -140,7 +150,7 @@ async function drawJob(){
  if(j.lines?.length)h+=`<h3>Take-off, ${j.lines.length} lines shown</h3><div class="scroll"><table><thead><tr><th>Section</th><th>Description</th><th>Quantity</th><th>Unit</th></tr></thead><tbody>${j.lines.map(r=>`<tr class="${r[4]!=null&&r[4]!==""?"ch":""}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="n">${esc(r[2])}${r[4]!=null&&r[4]!==""?`<span class="was">was ${esc(r[4])}</span>`:""}</td><td>${esc(r[3])}</td></tr>`).join("")}</tbody></table></div>`;
  h+=`<h3>What is happening</h3><ol class="feed">${[...j.ev].reverse().slice(0,8).map(x=>`<li><time>${esc(ago(x.t))}</time>${esc(x.say)}</li>`).join("")}</ol>`;
  P.innerHTML=h;
- if(wait&&q&&q.img&&desk?.fs){try{const b=await desk.fs.readFile(`${folder}/${j.id}/${q.img}`,"base64");const el=document.getElementById("piece");if(el){el.textContent="";const im=new Image();im.alt=q.drawing||"Drawing";im.src="data:image/png;base64,"+b;el.appendChild(im)}}catch(err){const el=document.getElementById("piece");if(el)el.textContent="Could not open the drawing: "+err.message}}
+ if(wait&&q&&q.img&&desk?.fs){try{const b=await desk.fs.readFile(`${folder}/${j.id}/${q.img}`,"base64");const el=document.getElementById("piece");if(el){el.textContent="";const im=new Image();im.alt=q.drawing||"Drawing";im.src="data:image/png;base64,"+b;el.appendChild(im);im.onclick=()=>openPop(im.src,im.alt);const h=document.createElement("div");h.className="zoomhint";h.textContent="Click the drawing to open it large and zoom.";el.after(h)}}catch(err){const el=document.getElementById("piece");if(el)el.textContent="Could not open the drawing: "+err.message}}
  if(wait&&q)wireReply(j,q);
  document.getElementById("full")?.addEventListener("click",()=>desk?.shell?.openPath(`${folder}/${j.id}/${q.pdf}`).catch(err=>alert2(err.message)));
 }
@@ -163,6 +173,21 @@ function wireReply(j,q){
   dict.onFinal(({text})=>{const el=document.getElementById("txt");if(el)el.value=(el.value?el.value+" ":"")+text});
   dict.onState(({state})=>{listening=state==="listening";const m=document.getElementById("mic");if(m){m.setAttribute("aria-pressed",listening);m.textContent=listening?"Stop":"Speak"}});}
 }
+let Z={s:1,x:0,y:0};
+function popApply(){const i=document.getElementById("popimg");i.style.transform=`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`}
+function popFit(){const st=document.getElementById("stage"),i=document.getElementById("popimg");const s=Math.min(st.clientWidth/i.naturalWidth,st.clientHeight/i.naturalHeight)||1;Z={s,x:(st.clientWidth-i.naturalWidth*s)/2,y:(st.clientHeight-i.naturalHeight*s)/2};popApply()}
+function popZoom(f,cx,cy){const st=document.getElementById("stage");cx??=st.clientWidth/2;cy??=st.clientHeight/2;const s=Math.min(12,Math.max(.05,Z.s*f));Z.x=cx-(cx-Z.x)*s/Z.s;Z.y=cy-(cy-Z.y)*s/Z.s;Z.s=s;popApply()}
+function openPop(src,title){const i=document.getElementById("popimg");document.getElementById("poptitle").textContent=title||"Drawing";i.onload=popFit;i.src=src;document.getElementById("pop").classList.add("on");if(i.complete)popFit();document.getElementById("zclose").focus()}
+{const st=document.getElementById("stage"),pts=new Map();let last=null,pinch=0;
+ document.getElementById("zin").onclick=()=>popZoom(1.4);document.getElementById("zout").onclick=()=>popZoom(1/1.4);document.getElementById("zfit").onclick=popFit;
+ document.getElementById("zclose").onclick=()=>document.getElementById("pop").classList.remove("on");
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")document.getElementById("pop").classList.remove("on")});
+ st.addEventListener("wheel",e=>{e.preventDefault();const r=st.getBoundingClientRect();popZoom(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+ st.addEventListener("pointerdown",e=>{st.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);last=[e.clientX,e.clientY];if(pts.size===2){const[a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+ st.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),r=st.getBoundingClientRect();if(pinch)popZoom(d/pinch,(a[0]+b[0])/2-r.left,(a[1]+b[1])/2-r.top);pinch=d;return}
+  Z.x+=e.clientX-last[0];Z.y+=e.clientY-last[1];last=[e.clientX,e.clientY];popApply()});
+ const up=e=>{pts.delete(e.pointerId);pinch=0;const v=[...pts.values()][0];if(v)last=v};st.addEventListener("pointerup",up);st.addEventListener("pointercancel",up);}
 function alert2(t){document.getElementById("note").textContent=t}
 function draw(){drawList();const el=document.getElementById("txt");if(el&&(document.activeElement===el||el.value))return;drawJob()}
 document.getElementById("list").addEventListener("click",ev=>{const b=ev.target.closest(".job");if(b){open=b.dataset.id;draw()}});
