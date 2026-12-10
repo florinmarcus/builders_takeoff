@@ -1,7 +1,7 @@
 # Overnight results (running log, 2026-12-06)
 
 One row per experiment. Numbers and ids only. Each row says what was run, what it was compared to, and the decision.
-Evidence lives on the laptop under `~/bt-eval-runs/`. Firm text never goes here.
+Evidence lives on the laptop under `~/bt-eval-runs/` (E2, E3: `~/bt-eval-runs/ade-f009/`). Firm text never goes here.
 
 ## Experiments
 
@@ -10,6 +10,8 @@ Evidence lives on the laptop under `~/bt-eval-runs/`. Firm text never goes here.
 | E0a | Holdout baseline, house route (current code) | none (first holdout score, milestone) | F-003, F-006, F-010 | routes done (all three, 05:03 UTC). Judge restarted 06:18 UTC, running; first run stopped partway. | baseline | running |
 | E0b | Plain prompt, customer style (`evals/prompts/plain.v1.md`) | house v4 (2026-12-05, 8 work jobs, same judge) | 8 work jobs | **Plain mean coverage 33%** (per job: F-002 16, F-005 29, F-007 55, F-008 26, F-009 31, F-011 34, F-012 63, F-013 11). House v4 mean 85% (F-002 78, F-005 86, F-007 98, F-008 80, F-009 74, F-011 86, F-012 91, F-013 84). House noise rerun 82%. Plain qty ok 43% mean, unpaired ours 70%. | **KEEP house route** (plain is worse on all 8 jobs, gap ~50 points vs noise ~3 mean, up to ~13 per job) | done |
 | E1 | Inventory of uncovered firm lines | n/a | 8 work jobs | 233 lines | n/a | done |
+| E2 | Why our m² run short on matched lines (no spend; 264 m² groups, both v6 drafts, 24 worst read by eye) | draft v6 matched-line closeness (m² 62-65%) | 8 work jobs | 17 distinct worst cases: 10 judge or ruler (one firm line per layer or room linked to one of ours), 7 real short (storey, wall or roof area missing). Groups with several firm lines: 39% of the m² loss, ours vs biggest firm line ~1.05-1.18. Two quick fixes tried: firm lines filtered by NRM code 63%→63%; layers counted once 63%→64%. F-009: storey floor areas are read (house.json `gia_m2`) but the draft does not use them (screed 375 vs 1127). | **PARK** quick fixes. Next: draft uses storey floor area; judge-side grouping. | done |
+| E3 | Outside reader test: LandingAI ADE (dpt-2), one sheet, consent for this sheet only | our route on the same sheet (F-009 P003, run rs1) | F-009, 1 page | 3 credits (3¢), 11 s, 11 boxes. Floor-area table and title block read right; same numbers we already had. Plan: one text description, about 12 rooms, no areas, no per-room boxes. Ours: 17 rooms, 12 with m² and perimeter, 5 open-plan as questions. | **SKIP** (adds nothing on plans; also against rules 5 and 10 for the product). No more jobs. | done |
 
 ## Conclusions
 
