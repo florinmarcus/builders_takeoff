@@ -1,0 +1,54 @@
+# Live view: a job run in the plugin (ADR 0045)
+
+Status: design, not built. The customer watches a take-off form, is grilled one question at a time, and gets the
+take-off. The page is a view of the trace file; the data in the job folder is the record.
+
+```mermaid
+flowchart LR
+    cust(["Customer<br/>(Claude desktop app)"]) -- "draft a take-off<br/>from this folder" --> plug["Plugin skill"]
+    plug --> route["Route steps<br/>(plain code + Claude reading)"]
+    route -- "events, as they happen" --> trace[("trace.jsonl<br/>job folder")]
+    route --> data[("house.json, grill.json,<br/>takeoff.xlsx")]
+    trace --> page["Live page in Claude"]
+    data --> page
+    plug -- "one question at a time" --> cust
+    cust -- "yes / a figure" --> plug
+```
+
+## The page
+
+```mermaid
+flowchart TB
+    subgraph page["Live page"]
+        train["Train line: read drawings ● rooms ● house ○ grill ○ take-off"]
+        bar["56% · about 20 minutes left"]
+        now["Now: reading drawing 12 of 40, first floor plan<br/>found 9 rooms on the ground floor plan"]
+        q["During the grill: the question, its drawing piece with our outlines, link to the whole drawing"]
+        t["At the end: the take-off table, lines linked to drawings, 'was 98, now 230'"]
+    end
+```
+
+| Station | What the activity area says | Comes from |
+|---|---|---|
+| Read drawings | "Reading drawing 12 of 40: first floor plan" | pages, transcribe |
+| Rooms | "Found 9 rooms on the ground floor plan" | room sizes, footprints |
+| House | "Ground floor 440 m2, first floor 327 m2" | house |
+| Grill | the intro, then each question and answer | grill |
+| Take-off | "171 lines; 22 changed by your answers" | draft, swap |
+
+## The grill, from the customer's side
+
+1. Intro, a few lines: what we understand; what the drawings make clear; how many questions are left.
+2. One question at a time in the chat, with a recommended answer ("yes" accepts it). The page opens the drawing piece.
+3. At the end: the changes listed, "Proceed with these changes?". On yes, code puts them into the take-off.
+4. Claude always waits for the customer between steps 1 and 3, and notifies them when the reading is done.
+
+## Trace events (one JSON line each)
+
+`{"t": time, "station": "rooms", "pct": 41, "say": "Found 9 rooms on the ground floor plan", "ref": "P003"}`.
+Plain words only, no firm text beyond drawing titles; the file stays in the job folder (rule 1, ADR 0041).
+
+## Open
+
+- How a Claude page updates live from a file on the customer's PC (to find out before building).
+- Time left: from the time per drawing so far on this job, marked "about".
