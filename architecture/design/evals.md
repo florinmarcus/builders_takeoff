@@ -246,7 +246,7 @@ flowchart LR
 
 `evals/oracle.py` answers the house's questions two ways and writes the answers back as house quantities and
 assumptions (expert answers tagged "assumed by simulator"); answered questions leave the list. The draft then
-runs as usual. The firm arm reads the firm's take-off, so it is the ceiling, never a product path. From v2 each answered figure names the house figure it corrects ("replaces"); code swaps the value and recomputes the draft lines that use it (`--swap-run`, no model), so an answer cannot be ignored. Answers with no house figure are new work and still need the draft.
+runs as usual. The firm arm reads the firm's take-off, so it is the ceiling, never a product path. From v2 each answered figure names the house figure it corrects ("replaces"); code swaps the value and recomputes the draft lines that use it (`--swap-run`, no model), so an answer cannot be ignored. Answers with no house figure are new work and still need the draft. The grill (`python -m evals.grill SRC DEST --arm firm|expert --job F-0xx --swap-run RUN`) asks one question at a time, top down (the story, the big figures, then the gaps biggest first), each question seeing the answers before it; at the end it lists the changes for the estimator to confirm, and code swaps them in. Firm answers: closeness 70% to 79% (experiment log E8).
 
 ## Commands
 
