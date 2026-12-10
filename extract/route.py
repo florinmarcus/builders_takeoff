@@ -97,6 +97,11 @@ def main(argv: list[str] | None = None) -> int:
         _step("roomsizes", ["extract.roomsize", o, "--refs", *rs], log, a.out, a.job)
     else:
         progress.update(a.out, a.job, "roomsizes", "done")
+    fp = [r for r in plans if not (a.out / "footprints" / f"{r}.json").exists()]
+    if fp:
+        _step("footprints", ["extract.footprint", o, "--refs", *fp], log, a.out, a.job)
+    else:
+        progress.update(a.out, a.job, "footprints", "done")
     if not (a.out / "house.json").exists():
         _step("house", ["extract.house", o], log, a.out, a.job)
     else:

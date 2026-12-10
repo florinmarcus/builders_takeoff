@@ -120,6 +120,27 @@ def test_scaled_room_sizes_reach_the_house_and_ground_a_quantity(tmp_path):
     assert h["_meta"]["ungrounded"] == [] and h["_meta"]["problems"] == []                  # RS-P1, -R01, -SUM ground
 
 
+def test_sound_outlines_reach_the_house_and_a_doubtful_one_does_not(tmp_path):
+    import json
+    out = tmp_path / "out"
+    (out / "transcripts").mkdir(parents=True)
+    (out / "footprints").mkdir()
+    (out / "transcripts" / "P1.md").write_text("---\n---\n```json\n{}\n```\n", encoding="utf-8")
+    (out / "footprints" / "P1.json").write_text(json.dumps({"sheet": "P1", "title": "GF", "area_m2": 287.0,
+                                                            "girth_m": 84.66, "note": "outer face, gross"}))
+    (out / "footprints" / "P2.json").write_text(json.dumps({"sheet": "P2", "title": "FF", "area_m2": 432.0,
+                                                            "girth_m": 125.2, "question": "P2: jagged shape"}))
+    seen = []
+
+    def call(prompt):
+        seen.append(prompt)
+        return json.dumps({"quantities": [{"id": f"q{len(seen)}", "expr": "287.0 - 84.66 * 0.35",
+                                           "refs": ["OL-P1"]}]}), 0.1, 1.0
+    h = H.build(out, call, jobs=1)
+    assert all("OUTLINES" in p and "OL-P1" in p and "OL-P2" not in p for p in seen)   # a jagged outline is a question
+    assert h["_meta"]["ungrounded"] == [] and h["_meta"]["problems"] == []
+
+
 def test_trim_drops_only_what_the_house_does_not_use():
     fs = {"P1": {"dimensions": [{"id": "d1", "text": "24,610", "mm": 24610, "label": None, "tile": "r0c1"},
                                 {"id": "d2", "text": "3.5m", "mm": 3500, "view": "v1"}],

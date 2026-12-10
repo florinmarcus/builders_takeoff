@@ -12,7 +12,8 @@ flowchart LR
     scrap --> specs["4 specs<br/>written documents<br/>to work items"]
     tr --> sym["5 symbols<br/>services sheets:<br/>counts from the legend"]
     tr --> rs["5b room sizes<br/>plan sheets: Claude traces<br/>walled rooms, code measures"]
-    tr & specs & sym & rs --> house["6 house<br/>storeys, build-ups,<br/>elements, quantities<br/>(latest revision only;<br/>facts + printed notes)"]
+    tr --> fp["5c outlines<br/>plan sheets with CAD layers:<br/>footprint and girth by code"]
+    tr & specs & sym & rs & fp --> house["6 house<br/>storeys, build-ups,<br/>elements, quantities<br/>(latest revision only;<br/>facts + printed notes)"]
     cards[("NRM 1 rule cards")] --> draft
     house & specs --> draft["7 draft v5<br/>4 writers by NRM 1 group<br/>qty = expression over q:id"]
     draft --> rev["8 review<br/>adds lines for unused<br/>quantities and specs"]
@@ -30,6 +31,7 @@ flowchart LR
 | 4 specs | `extract/specs.py` | `specs.json` | work items with kind (work, provisional sum, by others ...) |
 | 5 symbols | `extract/symbols.py` | `symbols/<ref>.json` | M&E counts per room from the sheet's legend |
 | 5b room sizes | `extract/roomsize.py` | `roomsizes/<ref>.json`, crops | ADR 0044, W1.34: plan sheets whose scale bar agrees with the stated scale; room labels from the text layer; open-plan names (living, kitchen, hall, landing ...) are questions; one Opus call per 10 crops (1 m grid, printed numbers hidden) traces each outline; code snaps corners to the sheet's lines, measures area and perimeter, and keeps a size only if its own name is inside, no other room's is, and it is 8 m2 or more. The house uses a size only where nothing is printed (basis `scaled`, cite RS-<ref>). Code also sums each sheet (RS-<ref>-SUM: sized area and perimeter, room labels, rooms not sized) so the house measures a storey whole and asks about the rooms not sized. Tested first on two CAD jobs (W1.33 brief, items 5 to 9) |
+| 5c outlines | `extract/footprint.py` | `footprints/<ref>.json` | W1.34: the same floor plans as 5b, when they carry CAD layers; the layer reader (`layermeaning.py`, one cached call a sheet) names the wall and opening layers; `outline.py` measures the outer face: footprint (m2, gross) and girth (m, gross). No layers, no scale or a jagged shape is a question. The house uses them to measure each storey whole (cite OL-<ref>, basis `vector`) |
 | 6 house | `extract/house.py` | `house.json` | 3 parallel calls (envelope and structure, interiors, services and external), each with every sheet's facts trimmed in code of what the house does not use (tile positions, empty fields, revision tables, notes and specs repeated across sheets; P120); `--split`: 4 calls, each with only its sheets (kind from the scrapbook, trade from the title), measured worse on the work set, not the default; code evaluates expressions; keeps the latest revision per drawing number; each sheet's facts carry its printed notes and labels (house v4: a change note such as "side extension" or "to be removed and infilled" is work); an assumption's value grounds the figures it holds |
 | 7 draft | `extract/draft.py` | `draft.json`, `RUN/F-xxx/plain/takeoff.csv` | NRM 1 cards per writer; no firm style (ADR 0030) |
 | 8 review | `extract/draft.py --review` | lines marked `review: true` | only adds work nothing covers |

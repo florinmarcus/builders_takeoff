@@ -346,12 +346,22 @@ def build(out: Path, call, jobs: int = 4, split: bool = False, trimmed: bool = T
              json.dumps(rs, separators=(",", ":"))) if rs else ""
     sp = (sp | sym | rs | {r["id"]: r for v in rs.values() for r in v["rooms"]}   # a room's own id grounds too
           | {v["sum"]["id"]: v["sum"] for v in rs.values() if "sum" in v})
+    from extract.footprint import for_house as outlines_for_house
+    ol = outlines_for_house(out)
+    outlines = ("\n\nOUTLINES (each floor plan's building outline measured by code from its own CAD wall layers, basis "
+                "'vector': footprint_m2_gross is the area inside the outer face, girth_m_gross the outer face length, "
+                "openings included; courtyard walls not included. Use them to measure every storey whole and to "
+                "check storey totals: floor area inside the walls = footprint less girth times the external wall "
+                "thickness from its build-up; external wall girth per storey. A printed figure wins where it covers "
+                "the whole storey; where storey totals from rooms fall short of the outline, measure the storey "
+                "from the outline and say so. Cite as OL-P003):\n" + json.dumps(ol, separators=(",", ":"))) if ol else ""
+    sp = sp | ol
     head = PROMPT.read_text(encoding="utf-8")
 
     def body_for(name: str) -> str:
         b = "\n\n".join(f"SHEET {s}:\n{json.dumps(f, separators=(',', ':'))}" for s, f in shown.items()
                          if s in route[name])
-        return b + specs + (symbols if name == "ext" or not split else "") + (rooms if name == "int" or not split else "")
+        return b + specs + (symbols if name == "ext" or not split else "") + (rooms if name == "int" or not split else "") + (outlines if name != "ext" or not split else "")
     bodies = {name: body_for(name) for name in focus}
 
     def one(item):
