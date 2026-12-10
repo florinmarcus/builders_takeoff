@@ -33,6 +33,23 @@ Measured 174 (20%); under 8 m2 229; no outline 228; open-plan name 161; another 
 inside 5. F-002 by eye: of 14 questions on one sheet, 2 are real (living, kitchen/dining); 6 are notes, not
 rooms; 6 are small rooms read right.
 
+### Step 1 check: error by room size, Opus only (10 Dec, no spend, seen data)
+
+All Opus readings with a CAD truth (C-001 69 rooms, C-002 60 + 49), open-plan names and name-check failures left
+out, banded by true area:
+
+| True area | Rooms | Within 10% | Within 15% | Median error |
+|---|---|---|---|---|
+| under 3 m2 | 14 | 57% | 64% | 8.7% |
+| 3 to 4 m2 | 7 | 14% | 43% | 15.5% |
+| 4 to 8 m2 | 33 | 73% | 88% | about 5% |
+| 8 m2 and over | 82 | 96% | 98% | 3.1% |
+
+Under today's bar (90% within 10%) the 8 m2 cut is right: 4 to 8 m2 rooms reach 73%. Their misses are small
+bathrooms and changing rooms, 10 to 18% off (about 0.5 m2), one change room 49%. Under 4 m2 is poor on any bar.
+So a lower cut (4 m2) only holds if the bar becomes about "within 15%": step 1 depends on step 4. Seen data: a
+new cut must still pass a frozen test on unseen rooms (C-002 has about 36 rooms never read).
+
 ### Order of changes agreed (Florin, 10 Dec)
 
 One at a time, each tested on all the tuning jobs and recorded here before the next:
