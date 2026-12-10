@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Take-off live</title>
+<meta name="claude:search" content="A live board for quantity take-offs being drafted from building drawings. Each job shows a train line of stations (read drawings, rooms, house, grill, take-off), an overall percent with time left, and what is happening right now; when a job waits for the estimator it shows the question with the piece of drawing it is about. Navy and amber, like a site board; a job tracker, build monitor or progress dashboard.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "notifications"]}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap">
+<style>
+/* VOICE work: a site board a builder glances at between calls
+   IDEA the departure board at a station: each job a train, each step a station
+   PICTURE the train line of the open job, drawn large, the token at its station
+   COLOUR navy ground strip, stone page, amber for "now" and "waiting for you", slate text
+   TYPE Inter 800 for figures and titles, Inter 400/500 for the rest
+   LAYOUT laptop: job list left, the open job right; phone: list, then the job below */
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ec,#10151f);--card:light-dark(#fff,#18202e);--ink:light-dark(#141821,#eef0f4);--soft:light-dark(#5b6573,#9aa3b2);--line:light-dark(#ddd8ce,#2a3446);--navy:#1f2a44;--amber:#e8a33d;--amberink:light-dark(#8a5a12,#f2bd6b);--ok:light-dark(#1d7a4c,#5fd19a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,"Source Sans 3",Arial,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;padding:0 16px}
+button:focus-visible,.job:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.top{background:var(--navy);color:#fff;padding:14px max(4vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap;app-region:drag}
+.top h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.02em}
+.top .where{color:#c9cfdb;font-size:14px;flex:1}
+.top button{app-region:no-drag;background:var(--amber);border:0;color:#1f2a44;font-weight:700}
+.note{padding:8px max(4vw,16px);font-size:13px;color:var(--soft);border-bottom:1px solid var(--line)}
+.wrap{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:20px;padding:20px max(4vw,16px);max-width:1400px;margin:0 auto}
+.list{display:flex;flex-direction:column;gap:10px}
+.job{display:block;width:100%;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);min-height:auto}
+.job.on{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy) inset}
+:root[data-theme=dark] .job.on,.job.on:where(:root:not([data-theme=light]) *){}
+.job b{display:block;font-size:16px}
+.job .st{font-size:14px;color:var(--soft);margin-top:2px}
+.job .st.wait{color:var(--amberink);font-weight:700}
+.job .st.done{color:var(--ok);font-weight:700}
+.mini{height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
+.mini i{display:block;height:100%;background:var(--navy)}
+.job .st.wait+.mini i{background:var(--amber)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,32px)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.head h2{margin:0;font-size:clamp(26px,3.4vw,40px);line-height:1.05;letter-spacing:-.02em;font-weight:800;text-wrap:balance}
+.big{font-size:clamp(40px,6vw,64px);font-weight:800;letter-spacing:-.03em;line-height:1;white-space:nowrap}
+.left{color:var(--soft);font-size:15px;white-space:nowrap;text-align:right}
+.bar{height:14px;border-radius:7px;background:var(--line);margin:18px 0 6px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--navy),#3a4d7a);transition:width .6s}
+.bar.wait i{background:var(--amber)}
+.train{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:30px 0 10px}
+.train::before{content:"";position:absolute;left:10%;right:10%;top:17px;height:6px;border-radius:3px;background:var(--line)}
+.train .run{position:absolute;left:10%;top:17px;height:6px;border-radius:3px;background:var(--navy);transition:width .6s}
+.stn{position:relative;text-align:center;font-size:14px;color:var(--soft)}
+.stn .dot{width:40px;height:40px;border-radius:50%;margin:0 auto 8px;border:4px solid var(--line);background:var(--card);display:grid;place-items:center;font-weight:800;font-size:15px;color:var(--soft)}
+.stn.past .dot{background:var(--navy);border-color:var(--navy);color:#fff}
+.stn.now .dot{border-color:var(--amber);color:var(--ink);box-shadow:0 0 0 6px color-mix(in srgb,var(--amber) 30%,transparent)}
+.stn.now{color:var(--ink);font-weight:700}
+@media (prefers-reduced-motion:no-preference){.stn.now .dot{animation:pulse 1.6s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 12px color-mix(in srgb,var(--amber) 10%,transparent)}}}
+h3{font-size:15px;margin:26px 0 10px;color:var(--soft);font-weight:700}
+.feed{list-style:none;margin:0;padding:0;border-left:3px solid var(--line)}
+.feed li{padding:6px 0 6px 16px;position:relative}
+.feed li::before{content:"";position:absolute;left:-7px;top:14px;width:11px;height:11px;border-radius:50%;background:var(--line)}
+.feed li:first-child{font-weight:600}.feed li:first-child::before{background:var(--amber)}
+.feed time{color:var(--soft);font-size:13px;margin-right:10px;white-space:nowrap}
+.ask{margin-top:24px;border-radius:16px;background:color-mix(in srgb,var(--amber) 14%,var(--card));border:2px solid var(--amber);padding:clamp(16px,2.5vw,24px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px}
+.ask .k{font-size:13px;font-weight:700;color:var(--amberink)}
+.ask p{margin:6px 0}
+.ask .q{font-size:clamp(18px,2vw,21px);font-weight:700;line-height:1.3}
+.ask .rec{color:var(--soft)}
+.ask .go{font-size:14px;margin-top:12px}
+.piece{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#fff;min-height:180px;display:grid;place-items:center;color:#5b6573;font-size:14px}
+.piece img{width:100%;display:block}
+.piece+button{margin-top:8px;width:100%}
+.scroll{overflow-x:auto;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--soft);font-weight:700}
+td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.ch td{background:color-mix(in srgb,var(--amber) 12%,transparent)}
+.was{color:var(--soft);font-size:13px;display:block}
+.empty{color:var(--soft);padding:24px 0}
+@media(max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}.ask{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.stn{font-size:12px}.stn .dot{width:32px;height:32px;font-size:13px}.train::before,.train .run{top:13px}.left{text-align:left}th,td{padding:6px 4px}table{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="top"><h1>Take-off live</h1><span class="where" id="where">Sample jobs</span><button id="act" hidden></button></header>
+<div class="note" id="note">Sample jobs, to show the layout. Installed as an app, this page reads your Take-offs folder instead.</div>
+<main class="wrap"><nav class="list" id="list" aria-label="Jobs"></nav><section class="panel" id="job" aria-live="polite"></section></main>
+<script>
+{
+const ST=[["read","Read drawings"],["rooms","Rooms"],["house","House"],["grill","Grill"],["takeoff","Take-off"]];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ago=t=>{const d=new Date(t);return isNaN(d)?"":d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})};
+const mins=s=>s==null?"":s<90?"under 2 minutes left":`about ${Math.round(s/60)} minutes left`;
+const now=Date.now(),m=k=>new Date(now-k*60000).toISOString();
+const SAMPLE=[
+ {id:"demo-1",name:"Two-storey extension",ev:[
+  {t:m(14),station:"read",pct:4,say:"Started: 7 drawings in the folder"},
+  {t:m(9),station:"read",pct:22,say:"Read drawing 5 of 7: first floor plan"},
+  {t:m(6),station:"rooms",pct:41,say:"Found 9 rooms on the ground floor plan"},
+  {t:m(2),station:"house",pct:56,say:"Ground floor 128 m2, first floor 96 m2",eta_s:1200}]},
+ {id:"demo-2",name:"Three-storey new house",ev:[
+  {t:m(40),station:"house",pct:70,say:"House built: 3 storeys, 962 m2"},
+  {t:m(3),station:"grill",pct:76,state:"waiting",say:"Waiting for you: question 4 of 9",
+   q:{n:4,total:9,text:"I have ceilings for the ground floor only, 98 m2. Are the first floor and garage boarded too? Then the whole figure is about 230 m2.",rec:"Yes, about 230 m2",drawing:"First floor plan"}}],
+  intro:"A 3-storey new-build house, about 960 m2, block and render, slate roof, high spec. Clear: floor areas, walls, roof, windows. To clarify: 9 questions."},
+ {id:"demo-3",name:"Barn conversion",ev:[
+  {t:m(90),station:"grill",pct:90,say:"Grill done: 6 answers, 11 figures changed"},
+  {t:m(60),station:"takeoff",pct:100,state:"done",say:"Take-off ready: 142 lines, 11 changed by your answers"}],
+  lines:[["Walls","Blockwork 100 mm, internal partitions",230.0,"m2",92.0],["Walls","Plaster skim to walls",611.4,"m2",null],["Ceilings","Plasterboard and skim to ceilings",230.0,"m2",98.0],["Floors","Screed 65 mm",212.6,"m2",null],["Doors","Internal door sets",14,"nr",16]]}
+];
+let jobs=SAMPLE,open=jobs[1].id,desk=null,folder=null,warned={};
+const last=j=>j.ev[j.ev.length-1]||{station:"read",pct:0,say:"Waiting to start"};
+const stIdx=s=>Math.max(0,ST.findIndex(x=>x[0]===s));
+function status(j){const e=last(j);return e.state==="waiting"?["wait","Waiting for you"]:e.state==="done"?["done","Take-off ready"]:["",`${ST[stIdx(e.station)][1]}, ${e.pct}%`]}
+function drawList(){
+ const L=document.getElementById("list");
+ L.innerHTML=jobs.length?jobs.map(j=>{const e=last(j),[c,s]=status(j);return `<button class="job${j.id===open?" on":""}" data-id="${esc(j.id)}"><b>${esc(j.name)}</b><span class="st ${c}">${esc(s)}</span><span class="mini"><i style="width:${+e.pct||0}%"></i></span></button>`}).join(""):`<p class="empty">No jobs yet. A job appears here when a take-off starts in your Take-offs folder.</p>`;
+}
+async function drawJob(){
+ const j=jobs.find(x=>x.id===open)||jobs[0],P=document.getElementById("job");
+ if(!j){P.innerHTML=`<p class="empty">Nothing running.</p>`;return}
+ const e=last(j),i=stIdx(e.station),wait=e.state==="waiting",done=e.state==="done";
+ const run=done?80:i*20;
+ const q=[...j.ev].reverse().find(x=>x.q)?.q;
+ let h=`<div class="head"><h2>${esc(j.name)}</h2><div><div class="big">${+e.pct||0}%</div><div class="left">${wait?"waiting for you":done?"done":esc(mins(e.eta_s))}</div></div></div>
+ <div class="bar${wait?" wait":""}"><i style="width:${+e.pct||0}%"></i></div>
+ <div class="train"><span class="run" style="width:${run}%"></span>${ST.map((s,k)=>`<div class="stn ${done||k<i?"past":k===i?"now":""}"><div class="dot">${done||k<i?"✓":k+1}</div>${s[1]}</div>`).join("")}</div>`;
+ if(wait&&q)h+=`<div class="ask"><div><div class="k">Question ${+q.n} of ${+q.total}${j.intro?"":""}</div>${j.intro&&q.n==1?`<p>${esc(j.intro)}</p>`:""}<p class="q">${esc(q.text)}</p><p class="rec">Recommended: ${esc(q.rec)}</p><p class="go">Answer in this job's Claude chat: "yes", or the right figure.</p></div><div><div class="piece" id="piece">${q.img?"Loading the drawing…":esc(q.drawing||"Drawing")}</div>${q.pdf?`<button id="full">Open the whole drawing</button>`:""}</div></div>`;
+ if(j.intro&&!(wait&&q&&q.n==1))h+=`<h3>What we understand</h3><p>${esc(j.intro)}</p>`;
+ if(j.lines?.length)h+=`<h3>Take-off, ${j.lines.length} lines shown</h3><div class="scroll"><table><thead><tr><th>Section</th><th>Description</th><th>Quantity</th><th>Unit</th></tr></thead><tbody>${j.lines.map(r=>`<tr class="${r[4]!=null&&r[4]!==""?"ch":""}"><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="n">${esc(r[2])}${r[4]!=null&&r[4]!==""?`<span class="was">was ${esc(r[4])}</span>`:""}</td><td>${esc(r[3])}</td></tr>`).join("")}</tbody></table></div>`;
+ h+=`<h3>What is happening</h3><ol class="feed">${[...j.ev].reverse().slice(0,8).map(x=>`<li><time>${esc(ago(x.t))}</time>${esc(x.say)}</li>`).join("")}</ol>`;
+ P.innerHTML=h;
+ if(wait&&q&&q.img&&desk?.fs){try{const b=await desk.fs.readFile(`${folder}/${j.id}/${q.img}`,"base64");const el=document.getElementById("piece");if(el){el.textContent="";const im=new Image();im.alt=q.drawing||"Drawing";im.src="data:image/png;base64,"+b;el.appendChild(im)}}catch(err){const el=document.getElementById("piece");if(el)el.textContent="Could not open the drawing: "+err.message}}
+ document.getElementById("full")?.addEventListener("click",()=>desk?.shell?.openPath(`${folder}/${j.id}/${q.pdf}`).catch(err=>alert2(err.message)));
+}
+function alert2(t){document.getElementById("note").textContent=t}
+function draw(){drawList();drawJob()}
+document.getElementById("list").addEventListener("click",ev=>{const b=ev.target.closest(".job");if(b){open=b.dataset.id;draw()}});
+async function readJobs(){
+ const ents=await desk.fs.readdir(folder),out=[];
+ for(const d of ents.filter(x=>x.isDirectory)){
+  const base=`${folder}/${d.name}`,j={id:d.name,name:d.name,ev:[]};
+  try{const m=JSON.parse(await desk.fs.readFile(`${base}/job.json`,"utf8"));j.name=m.name||d.name;j.intro=m.intro}catch{}
+  try{j.ev=(await desk.fs.readFile(`${base}/trace.jsonl`,"utf8")).split("\n").filter(Boolean).map(l=>{try{return JSON.parse(l)}catch{return null}}).filter(Boolean)}catch{continue}
+  try{const c=(await desk.fs.readFile(`${base}/takeoff.csv`,"utf8")).trim().split("\n").slice(1).map(l=>l.match(/("([^"]|"")*"|[^,]*)/g).filter((_,k)=>k%2===0).map(x=>x.replace(/^"|"$/g,"").replace(/""/g,'"')));j.lines=c.slice(0,400)}catch{}
+  out.push(j);
+ }
+ return out.sort((a,b)=>(status(a)[0]==="wait"?-1:0)-(status(b)[0]==="wait"?-1:0));
+}
+async function tick(){
+ try{jobs=await readJobs();if(!jobs.find(x=>x.id===open))open=jobs[0]?.id;
+  for(const j of jobs){const e=last(j),k=j.id+e.t;if(e.state==="waiting"&&!warned[k]){warned[k]=1;desk.notification?.show({body:`${j.name}: waiting for your answers`}).catch(()=>{})}}
+  document.getElementById("note").textContent=`${jobs.length} job${jobs.length==1?"":"s"} in ${folder}. Updates every 3 seconds.`;
+ }catch(err){document.getElementById("note").textContent=`Can't read ${folder}: ${err.message}`}
+ draw();
+}
+function icon(){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");x.fillStyle="#1f2a44";x.beginPath();x.roundRect(0,0,256,256,56);x.fill();x.strokeStyle="#5b6a8f";x.lineWidth=14;x.beginPath();x.moveTo(40,150);x.lineTo(216,150);x.stroke();[[64,"#e8a33d"],[128,"#fff"],[192,"#5b6a8f"]].forEach(([cx,col])=>{x.fillStyle=col;x.beginPath();x.arc(cx,150,24,0,7);x.fill()});x.fillStyle="#e8a33d";x.fillRect(40,70,176*.56,22);return c.toDataURL("image/png")}
+async function start(){
+ draw();
+ desk=await window.claude?.use?.("desktop");
+ const act=document.getElementById("act");
+ if(!desk?.fs){
+  const st=await desk?.install?.state?.().catch(()=>"unavailable");
+  if(st==="available"||(st==="installed"&&desk.install.open)){act.hidden=false;act.textContent=st==="installed"?"Open the app":"Install as app";act.onclick=()=>desk.install[st==="installed"?"open":"request"]().catch(err=>alert2(err.message))}
+  return;
+ }
+ desk.app?.dock?.setIcon(icon()).catch(()=>{});
+ const home=await desk.os.homedir().catch(()=>"~");
+ folder=(localStorage.getItem("tl-folder")||`${home}/Take-offs`).replace(/\\/g,"/");
+ document.getElementById("where").textContent=folder;
+ act.hidden=false;act.textContent="Watch my Take-offs folder";
+ act.onclick=async()=>{const p=await desk.permissions.request(["full-access","notifications"]).catch(err=>({error:err.message}));if(p["full-access"]!=="granted"){alert2("This app needs to read your Take-offs folder. Allow it in the app's permissions.");return}act.hidden=true;await desk.fs.mkdir(folder,{recursive:true}).catch(()=>{});tick();setInterval(tick,3000)};
+ const s=await desk.permissions.state("full-access").catch(()=>"prompt");
+ if(s==="granted"){act.hidden=true;tick();setInterval(tick,3000)}
+ else document.getElementById("note").textContent="Click 'Watch my Take-offs folder' to start. Sample jobs shown until then.";
+}
+start();
+}
+</script>
+</body>
+</html>
