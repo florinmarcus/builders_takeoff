@@ -236,6 +236,18 @@ element), so our element sums are often 2 to 3 times the firm's; the firm splits
 only when added. Layers and splits pull the sum opposite ways; money is the measure that adds both (no price list
 yet; parking lot P116).
 
+## The question loop, measured (ADR 0038)
+
+```mermaid
+flowchart LR
+    house["house.json<br/>questions"] --> e["expert oracle<br/>Claude as estimator,<br/>sheet images"] & f["firm oracle<br/>firm take-off<br/>(ceiling)"]
+    e & f --> m["answers into a copy of the house<br/>quantities ANS-…, assumptions"] --> d["draft v5"] --> j["judge v2, compare<br/>against the baseline draft"]
+```
+
+`evals/oracle.py` answers the house's questions two ways and writes the answers back as house quantities and
+assumptions (expert answers tagged "assumed by simulator"); answered questions leave the list. The draft then
+runs as usual. The firm arm reads the firm's take-off, so it is the ceiling, never a product path.
+
 ## Commands
 
 ```
@@ -251,6 +263,7 @@ python -m evals.run --golden ~/golden --single-pass --job F-007   # one job of t
 python -m evals.judge_nrm --golden IDEAL --runs RUN [RUN ...] --label TEXT   # judge v2, remembered verdicts, 3 votes per new line
 python -m evals.ledger [--label TEXT] [--set work|holdout]     # the score table
 python -m evals.compare --golden IDEAL --a RUN [RUN ...] --b RUN [RUN ...]   # McNemar, split-aware quantities
+python -m evals.oracle SRC DEST --arm expert|firm --job F-0xx [--golden IDEAL]   # answer the house questions (ADR 0038)
 ```
 
 The golden folder: `columns.json` at the top (see `evals/importer.py`), and one folder per job with its PDFs (or a
