@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Take-off live</title>
-<meta name="claude:search" content="A live board for quantity take-offs being drafted from building drawings. Each job shows a train line of stations (read drawings, rooms, house, grill, take-off), an overall percent with time left, and what is happening right now; when a job waits for the estimator it shows the question with the piece of drawing it is about. Navy and amber, like a site board; a job tracker, build monitor or progress dashboard.">
+<meta name="claude:search" content="A live board for quantity take-offs being drafted from building drawings. Each job shows a train line of stations (read drawings, rooms, building, draft take-off, grill, final take-off), an overall percent with time left, and what is happening right now; when a job waits for the estimator it shows the question with the piece of drawing it is about. Navy and amber, like a site board; a job tracker, build monitor or progress dashboard.">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "notifications"]}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap">
 <style>
@@ -32,10 +32,10 @@ button:focus-visible,.job:focus-visible{outline:3px solid var(--amber);outline-o
 .job.on{border-color:var(--navy);box-shadow:0 0 0 2px var(--navy) inset}
 :root[data-theme=dark] .job.on,.job.on:where(:root:not([data-theme=light]) *){}
 .job b{display:block;font-size:16px}
-.job .st{font-size:14px;color:var(--soft);margin-top:2px}
+.job .st{display:block;font-size:14px;color:var(--soft);margin-top:2px}
 .job .st.wait{color:var(--amberink);font-weight:700}
 .job .st.done{color:var(--ok);font-weight:700}
-.mini{height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
+.mini{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:10px;overflow:hidden}
 .mini i{display:block;height:100%;background:var(--navy)}
 .job .st.wait+.mini i{background:var(--amber)}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,32px)}
@@ -46,9 +46,9 @@ button:focus-visible,.job:focus-visible{outline:3px solid var(--amber);outline-o
 .bar{height:14px;border-radius:7px;background:var(--line);margin:18px 0 6px;overflow:hidden}
 .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--navy),#3a4d7a);transition:width .6s}
 .bar.wait i{background:var(--amber)}
-.train{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:30px 0 10px}
-.train::before{content:"";position:absolute;left:10%;right:10%;top:17px;height:6px;border-radius:3px;background:var(--line)}
-.train .run{position:absolute;left:10%;top:17px;height:6px;border-radius:3px;background:var(--navy);transition:width .6s}
+.train{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin:30px 0 10px}
+.train::before{content:"";position:absolute;left:8.33%;right:8.33%;top:17px;height:6px;border-radius:3px;background:var(--line)}
+.train .run{position:absolute;left:8.33%;top:17px;height:6px;border-radius:3px;background:var(--navy);transition:width .6s}
 .stn{position:relative;text-align:center;font-size:14px;color:var(--soft)}
 .stn .dot{width:40px;height:40px;border-radius:50%;margin:0 auto 8px;border:4px solid var(--line);background:var(--card);display:grid;place-items:center;font-weight:800;font-size:15px;color:var(--soft)}
 .stn.past .dot{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -88,7 +88,7 @@ tr.ch td{background:color-mix(in srgb,var(--amber) 12%,transparent)}
 <main class="wrap"><nav class="list" id="list" aria-label="Jobs"></nav><section class="panel" id="job" aria-live="polite"></section></main>
 <script>
 {
-const ST=[["read","Read drawings"],["rooms","Rooms"],["house","House"],["grill","Grill"],["takeoff","Take-off"]];
+const ST=[["read","Read drawings"],["rooms","Rooms"],["house","Building"],["draft","Draft take-off"],["grill","Grill"],["takeoff","Final take-off"]];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const ago=t=>{const d=new Date(t);return isNaN(d)?"":d.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})};
 const mins=s=>s==null?"":s<90?"under 2 minutes left":`about ${Math.round(s/60)} minutes left`;
@@ -100,7 +100,7 @@ const SAMPLE=[
   {t:m(6),station:"rooms",pct:41,say:"Found 9 rooms on the ground floor plan"},
   {t:m(2),station:"house",pct:56,say:"Ground floor 128 m2, first floor 96 m2",eta_s:1200}]},
  {id:"demo-2",name:"Three-storey new house",ev:[
-  {t:m(40),station:"house",pct:70,say:"House built: 3 storeys, 962 m2"},
+  {t:m(40),station:"house",pct:62,say:"Building model done: 3 storeys, 962 m2"},{t:m(30),station:"draft",pct:70,say:"Draft take-off: 171 lines"},
   {t:m(3),station:"grill",pct:76,state:"waiting",say:"Waiting for you: question 4 of 9",
    q:{n:4,total:9,text:"I have ceilings for the ground floor only, 98 m2. Are the first floor and garage boarded too? Then the whole figure is about 230 m2.",rec:"Yes, about 230 m2",drawing:"First floor plan"}}],
   intro:"A 3-storey new-build house, about 960 m2, block and render, slate roof, high spec. Clear: floor areas, walls, roof, windows. To clarify: 9 questions."},
@@ -111,7 +111,7 @@ const SAMPLE=[
 ];
 let jobs=SAMPLE,open=jobs[1].id,desk=null,folder=null,warned={};
 const last=j=>j.ev[j.ev.length-1]||{station:"read",pct:0,say:"Waiting to start"};
-const stIdx=s=>Math.max(0,ST.findIndex(x=>x[0]===s));
+const stIdx=s=>Math.max(0,ST.findIndex(x=>x[0]===(s==="building"?"house":s)));
 function status(j){const e=last(j);return e.state==="waiting"?["wait","Waiting for you"]:e.state==="done"?["done","Take-off ready"]:["",`${ST[stIdx(e.station)][1]}, ${e.pct}%`]}
 function drawList(){
  const L=document.getElementById("list");
@@ -121,7 +121,7 @@ async function drawJob(){
  const j=jobs.find(x=>x.id===open)||jobs[0],P=document.getElementById("job");
  if(!j){P.innerHTML=`<p class="empty">Nothing running.</p>`;return}
  const e=last(j),i=stIdx(e.station),wait=e.state==="waiting",done=e.state==="done";
- const run=done?80:i*20;
+ const run=(done?5:i)*100/6;
  const q=[...j.ev].reverse().find(x=>x.q)?.q;
  let h=`<div class="head"><h2>${esc(j.name)}</h2><div><div class="big">${+e.pct||0}%</div><div class="left">${wait?"waiting for you":done?"done":esc(mins(e.eta_s))}</div></div></div>
  <div class="bar${wait?" wait":""}"><i style="width:${+e.pct||0}%"></i></div>
