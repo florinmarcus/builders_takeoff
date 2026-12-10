@@ -92,6 +92,47 @@ def split_qty(firm: dict[str, dict], ours: dict[str, dict], verdicts: dict) -> d
     return dict(out)
 
 
+def group_closeness(firm: dict[str, dict], ours: dict[str, dict], verdicts: dict) -> dict:
+    """Quantity closeness on matched work only (W1.34): firm and our lines the judge linked ("same" or "covers")
+    form one group; per unit, closeness = smaller sum / larger sum. Firm lines of equal quantity in one group are
+    layers of the same area (board, skim, paint) and count once. Items are left out (1 against 1 says nothing)."""
+    parent: dict = {}
+
+    def root(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for r, v in verdicts.items():
+        if covered(v) and v.get("ours") in ours and r in firm:
+            parent[root(("F", r))] = root(("O", v["ours"]))
+    groups: dict = defaultdict(lambda: {"F": [], "O": []})
+    for n in list(parent):
+        groups[root(n)][n[0]].append(n[1])
+    by_unit: dict = defaultdict(list)
+    for g in groups.values():
+        sums: dict = defaultdict(lambda: [0.0, 0.0])
+        seen: dict = defaultdict(set)
+        for r in g["F"]:
+            f = firm[r]
+            q, u = f.get("quantity"), f.get("unit")
+            if q and round(q, 2) not in seen[u]:
+                seen[u].add(round(q, 2))
+                sums[u][0] += q
+        for o in g["O"]:
+            q, u = ours[o].get("quantity"), ours[o].get("unit")
+            if q:
+                sums[u][1] += q
+        for u, (fs, os_) in sums.items():
+            if u != "item" and fs > 0 and os_ > 0:
+                by_unit[u].append(min(fs, os_) / max(fs, os_))
+    every = [c for cs in by_unit.values() for c in cs]
+    return {"groups": len(every), "closeness": sum(every) / len(every) if every else None,
+            "by_unit": {u: (sum(cs) / len(cs), len(cs)) for u, cs in sorted(by_unit.items())}}
+
+
 def _jobs(runs: list[Path]) -> dict[str, list[Path]]:
     """Per job, the plain folder of every run that scored it (one draft per run), in run order."""
     found: dict[str, list[Path]] = defaultdict(list)
@@ -106,7 +147,7 @@ def side(golden: Path, plain: Path, job: str) -> tuple[dict, dict]:
     v = json.loads((plain / "judge-nrm.json").read_text(encoding="utf-8"))["verdicts"]
     firm = {f["ref"]: f for f in J.firm_lines(golden, job)}
     ours = {o["ref"]: o for o in R.plain_lines(plain / "takeoff.csv")}
-    return v, split_qty(firm, ours, v)
+    return v, split_qty(firm, ours, v) | {"group": group_closeness(firm, ours, v)}
 
 
 def compare(golden: Path, a_runs: list[Path], b_runs: list[Path]) -> dict:
@@ -122,7 +163,9 @@ def compare(golden: Path, a_runs: list[Path], b_runs: list[Path]) -> dict:
             n = mcnemar(sa[0][0], sa[1][0])
             noise = n["lost"] + n["won"]
         jobs[job] = m | {"noise": noise, "drafts_a": len(sa), "drafts_b": len(sb),
-                         "qty_a": sa[0][1], "qty_b": sb[0][1]}
+                         "qty_a": sa[0][1], "qty_b": sb[0][1],
+                         "groups_a": [q["group"] for _, q in sa if "group" in q],
+                         "groups_b": [q["group"] for _, q in sb if "group" in q]}
         tot["lost"] += m["lost"]
         tot["won"] += m["won"]
     better = sum(1 for m in jobs.values() if m["won"] > m["lost"])
@@ -158,6 +201,17 @@ def to_text(res: dict) -> str:
             "", "Quantities, our line against the sum of the firm lines paired with it:"]
     for j, m in res["jobs"].items():
         out.append(f"- {j}: A {_qty_line(m['qty_a'])}; B {_qty_line(m['qty_b'])}")
+    out += ["", "Matched work: closeness of each group of linked lines (layers once, items left out, mean of drafts):"]
+    means: dict = {"A": [], "B": []}
+    for j, m in res["jobs"].items():
+        cells = []
+        for s in ("A", "B"):
+            gs = [g["closeness"] for g in m.get(f"groups_{s.lower()}") or [] if g["closeness"] is not None]
+            if gs:
+                means[s].append(sum(gs) / len(gs))
+            cells.append(f"{sum(gs) / len(gs):.0%}" if gs else "-")
+        out.append(f"- {j}: A {cells[0]}, B {cells[1]}")
+    out.append("Mean over jobs: " + ", ".join(f"{s} {sum(v) / len(v):.0%}" for s, v in means.items() if v))
     return "\n".join(out)
 
 

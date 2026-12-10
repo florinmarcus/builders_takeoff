@@ -31,6 +31,21 @@ def test_split_qty_sums_the_firm_parts():
     assert q["within_25"] == 1 and q["not_comparable"] == 1   # 3 nr against 2 is outside 25%
 
 
+def test_group_closeness_sums_linked_lines_and_counts_layers_once():
+    # Firm: board, skim and paint over one 100 m2 wall (layers), plus 20 m2 wet wall. Ours: dry 90 + wet 25.
+    firm = {"R1": {"quantity": 100.0, "unit": "m2"}, "R2": {"quantity": 100.0, "unit": "m2"},
+            "R3": {"quantity": 100.0, "unit": "m2"}, "R4": {"quantity": 20.0, "unit": "m2"},
+            "R5": {"quantity": 1.0, "unit": "item"}}
+    ours = {"O1": {"quantity": 90.0, "unit": "m2"}, "O2": {"quantity": 25.0, "unit": "m2"},
+            "O3": {"quantity": 1.0, "unit": "item"}}
+    v = {"R1": {"kind": "same", "ours": "O1"}, "R2": {"kind": "covers", "ours": "O1"},
+         "R3": {"kind": "same", "ours": "O1"}, "R4": {"kind": "same", "ours": "O2"},
+         "R5": {"kind": "same", "ours": "O3"}}                # items say nothing: left out
+    g = C.group_closeness(firm, ours, v)
+    assert g["groups"] == 2 and g["by_unit"]["m2"][1] == 2
+    assert abs(g["closeness"] - (0.9 + 0.8) / 2) < 1e-9       # 90/100 with layers once, 20/25
+
+
 def test_verdict_needs_pooled_significance_and_no_significantly_worse_job(tmp_path, monkeypatch):
     def fake_side(golden, plain, job):
         return plain, {}

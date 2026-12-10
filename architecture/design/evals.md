@@ -205,6 +205,11 @@ flowchart LR
 - Quantities are split-aware: the firm splits one item by room or floor; comparing each part with our one line
   made 27% of area and length pairs look over twice too big; against the sum, 5% do. House v4, work set: areas
   13% within 5%, lengths 16%, counts 57%; all units 57% within 25%.
+- Matched work (W1.34, shown beside the rest, not yet the headline): every firm and our line the judge linked
+  ("same" or "covers") forms one group; per unit, closeness = smaller sum / larger sum; equal firm quantities in one
+  group are layers of one area and count once; items are left out. It answers "on work we both wrote, how close are
+  the quantities", which the bucket sums of `evals.totals` cannot: they add unlike lines (doors and hinges in one
+  "nr"). 6 work jobs, two drafts a side: house v4 67%, room sizes 67%, draft v6 69% (totals: 41%, 43%, 43%).
 
 ### Final sums, in plain code (P116)
 
