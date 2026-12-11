@@ -342,3 +342,9 @@ Plain code from the saved `qty_groups`; no model. The weights (shares only) are 
 workbook line totals and stay outside git; no price or rate enters the repo. Never the headline: one firm's rates,
 provisional sums and prelims can mislead, and a cheap line still counts in quantity right. Jobs whose workbook
 holds quantities only (F-007, F-008) show none.
+
+`python -m evals.money_weights` tries the index idea (E19): active share (1/2 x sum of |our money share - his| per
+NRM element and unit, at his rates), level (our priced total / his) and a risk-weighted check-first list for live
+jobs (our quantity x a rate pooled from the other jobs x the miss rate there, capped). On the four priced jobs it is
+noise for now: active share tells a wrong-job draft apart on one job of four, and the list is led by accessories
+(ties, hinges) because one rate per code and unit gives them the element's rate. Kept as an experiment, not a score.
