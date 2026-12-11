@@ -321,3 +321,8 @@ different groups (padstones under walls or under frame). `python -m evals.miss_b
 with evidence picked by plain code from the drawing readings (lines sharing the piece's words), so each bucket gets
 its own fix: the judge, a method rule grounded in NRM (ADR 0049), a question for the customer, or nothing.
 "Not on drawings" means not found by that word search: an upper bound.
+
+`python -m evals.drawn_check` checks that upper bound before anything leaves the score (E13): the model picks up to
+4 pages from the job's page list, reads them in full and answers shown, implied or not shown, implied when in doubt.
+Only "not shown" leaves the score. The customer's take-offs are end-of-job versions, so work from outside the
+drawings is not our miss; work the drawings show or imply is.
