@@ -1,0 +1,452 @@
+{
+ "schema": "trigger-rules.draft.v0",
+ "about": "Method rules found from misses against the golden take-offs (E13): a trigger seen on drawings, the work it brings, how NRM 1 measures it (section only; the quote is in the private repo, ADR 0049), and the regulation behind it where one exists.",
+ "regulations_licence": "Contains public sector information licensed under the Open Government Licence v3.0.",
+ "cards": [
+  {
+   "id": "decorate-every-painted-surface",
+   "status": "draft, not reviewed",
+   "trigger": "joinery, cornices, mouldings, external doors or rainwater goods are drawn in decorated areas, or a note says they are painted",
+   "work": "prepare and decorate each surface type as its own line: architraves and window boards, doors, cornices, mouldings and band courses, rainwater goods",
+   "nrm1": "2.8.1",
+   "nrm1_heading": "Internal doors",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Covers decorating internal doors only; external doors (2.6.2 item 15) and rainwater goods (2.3.4 item 5) sit in other elements, and cornices and mouldings are not named.",
+   "regulations": [],
+   "misses_found": 8,
+   "jobs": [
+    "F-002",
+    "F-009",
+    "F-011"
+   ]
+  },
+  {
+   "id": "fittings-to-every-wet-room",
+   "status": "draft, not reviewed",
+   "trigger": "a WC, bathroom, en-suite or shower room is drawn",
+   "work": "sanitary appliances and an IPS duct/panel system to each wet room",
+   "nrm1": "5.1.1",
+   "nrm1_heading": "Sanitary appliances",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Covers the sanitary appliances, but no listed item names an IPS duct or panel system.",
+   "regulations": [
+    {
+     "regulation": "AD F para 1.17",
+     "quote": "Extract ventilation to the outside should be provided in all of the following spaces. a. Kitchens. b. Utility rooms. c. Bathrooms. d. Sanitary accommodation.",
+     "supports": "both"
+    },
+    {
+     "regulation": "AD H Table 1",
+     "quote": "Minimum trap sizes and seal depths ... Bath 40 50; Shower 40 50; WC pan - outlet <80mm 75 50",
+     "supports": "work"
+    }
+   ],
+   "misses_found": 7,
+   "jobs": [
+    "F-002",
+    "F-007",
+    "F-008",
+    "F-012"
+   ]
+  },
+  {
+   "id": "joint-fillers-and-sealants-named-in-details",
+   "status": "draft, not reviewed",
+   "trigger": "a detail specifies movement joints, bedding in mastic or other joint sealing",
+   "work": "measure the compressible filler and the mastic sealant as their own lines",
+   "nrm1": "1.1.3",
+   "nrm1_heading": "Lowest floor construction",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Designed joints in the floor slab are their own component, but filler and mastic are not named as separate lines.",
+   "regulations": [],
+   "misses_found": 7,
+   "jobs": [
+    "F-011"
+   ]
+  },
+  {
+   "id": "floor-finish-to-every-finished-room",
+   "status": "draft, not reviewed",
+   "trigger": "a finished room is drawn or a floor build-up leaves a finishes zone",
+   "work": "a floor finish by room type (carpet to bedrooms, tile to wet rooms, timber or LVT to living areas) with its preparation layer (ply overlay, levelling, uncoupling mat)",
+   "nrm1": "3.2.1",
+   "nrm1_heading": "Finishes to floors",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Carpet, vinyl/LVT and tiles (Included 7, 12) and levelling (Included 2) are in 3.2.1, but ply overlay and uncoupling mat are not named.",
+   "regulations": [],
+   "misses_found": 6,
+   "jobs": [
+    "F-002",
+    "F-008"
+   ]
+  },
+  {
+   "id": "strip-out-rooms-that-are-re-planned",
+   "status": "draft, not reviewed",
+   "trigger": "existing rooms are re-planned, merged or converted (walls moved, garage converted, room use changed)",
+   "work": "take up existing floor finishes, strip wall finishes, remove skirtings, internal doors and sanitary ware in the affected rooms",
+   "nrm1": "7.1.1",
+   "nrm1_heading": "Minor demolition and alteration works",
+   "nrm1_covers": "yes",
+   "nrm1_note": "Skirtings, sanitary ware and doors are also included, at items 3, 6 and 23 of 7.1.1.",
+   "regulations": [],
+   "misses_found": 5,
+   "jobs": [
+    "F-002"
+   ]
+  },
+  {
+   "id": "infill-an-existing-opening",
+   "status": "draft, not reviewed",
+   "trigger": "an existing door or garage door opening is bricked up or infilled with a window",
+   "work": "break out the threshold, take out masonry to dpc, build the infill and plinth below to match, re-use salvaged bricks where they match",
+   "nrm1": "7.1.1",
+   "nrm1_heading": "Minor demolition and alteration works",
+   "nrm1_covers": "yes",
+   "nrm1_note": "Bricking up an existing door or garage opening is filling in an existing opening, an alteration work in 7.1.1.",
+   "regulations": [],
+   "misses_found": 5,
+   "jobs": [
+    "F-002"
+   ]
+  },
+  {
+   "id": "chimney-stacks-need-their-parts",
+   "status": "draft, not reviewed",
+   "trigger": "chimney stacks are drawn or tagged on elevations or the roof plan",
+   "work": "build the stacks, fit flue liners, fit pots or caps",
+   "nrm1": "2.5.1",
+   "nrm1_heading": "External enclosing walls above ground level",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Stacks are included with external walls; flue liners, pots and caps are not named.",
+   "regulations": [
+    {
+     "regulation": "AD J para 1.27",
+     "quote": "New masonry chimneys should be constructed with flue liners and masonry suitable for the intended application.",
+     "supports": "both"
+    }
+   ],
+   "misses_found": 4,
+   "jobs": [
+    "F-009",
+    "F-011"
+   ]
+  },
+  {
+   "id": "wall-finishes-to-every-room-on-a-finishes-plan",
+   "status": "draft, not reviewed",
+   "trigger": "a wall finishes plan or schedule names a finish type per room",
+   "work": "measure the finish in each room it names, including landings, utility and kitchen backsplashes",
+   "nrm1": "3.1.1",
+   "nrm1_heading": "Wall finishes",
+   "nrm1_covers": "partly",
+   "nrm1_note": "NRM measures wall finish by type, not per room; landings walls (included item 11) and backsplash tiling (item 4) do fall in 3.1.1.",
+   "regulations": [],
+   "misses_found": 4,
+   "jobs": [
+    "F-011"
+   ]
+  },
+  {
+   "id": "substructure-work-implied-by-foundations-and-slabs",
+   "status": "draft, not reviewed",
+   "trigger": "trench fill foundations, slabs, reinforced screeds or a ventilated void under a suspended floor are drawn",
+   "work": "excavation with spoil stored for reuse, formwork, reinforcement, a capping layer to the void formation",
+   "nrm1": "1.1.3",
+   "nrm1_heading": "Lowest floor construction",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Formwork and reinforcement are named, but storing spoil for reuse and a capping layer to the void formation are not.",
+   "regulations": [],
+   "misses_found": 4,
+   "jobs": [
+    "F-012"
+   ]
+  },
+  {
+   "id": "make-good-after-alterations-to-existing-walls",
+   "status": "draft, not reviewed",
+   "trigger": "openings are formed, widened or infilled in existing walls",
+   "work": "make good walls, floors and reveals ready for finishes, and repair the external finish (render) around the work",
+   "nrm1": "7.1.1",
+   "nrm1_heading": "Minor demolition and alteration works",
+   "nrm1_covers": "partly",
+   "nrm1_note": "The render repair is covered, but making good walls, floors and reveals around openings is only implied by item 8 (cutting openings) and item 24 (filling openings).",
+   "regulations": [
+    {
+     "regulation": "Regulation 4 (via AD 7)",
+     "quote": "the building must be no more unsatisfactory in relation to the requirements than before the work was carried out.",
+     "supports": "trigger"
+    }
+   ],
+   "misses_found": 3,
+   "jobs": [
+    "F-002"
+   ]
+  },
+  {
+   "id": "new-external-walls-match-the-existing-facade",
+   "status": "draft, not reviewed",
+   "trigger": "an extension or infill is shown 'to match existing' beside a house with a plinth or render",
+   "work": "build the matching plinth course and apply the matching external finish above it",
+   "nrm1": "2.5.1",
+   "nrm1_heading": "External enclosing walls above ground level",
+   "nrm1_covers": "yes",
+   "nrm1_note": "Component 2 measures the plinth in metres as extra over the wall, and component 11 measures the external finish above it in square metres.",
+   "regulations": [],
+   "misses_found": 3,
+   "jobs": [
+    "F-002"
+   ]
+  },
+  {
+   "id": "wall-preparation-and-finishes-to-wet-rooms",
+   "status": "draft, not reviewed",
+   "trigger": "a WC, bathroom, en-suite, kitchen or utility is drawn",
+   "work": "ply backing for wall-hung fixtures, tanking to wet areas, wall tiling",
+   "nrm1": "3.1.1",
+   "nrm1_heading": "Wall finishes",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Wall tiling is named in 3.1.1; ply backing and tanking are not named in any of these sections.",
+   "regulations": [],
+   "misses_found": 3,
+   "jobs": [
+    "F-002",
+    "F-009",
+    "F-012"
+   ]
+  },
+  {
+   "id": "remove-existing-external-surfaces-before-new",
+   "status": "draft, not reviewed",
+   "trigger": "new paving, patio or driveway is drawn where an existing hard surface is",
+   "work": "break up and remove the existing paving, slab or tarmac",
+   "nrm1": "8.1.1",
+   "nrm1_heading": "Site clearance",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Site clearance counts minor demolition outside buildings, but none of these rules names breaking up existing paving, slab or tarmac.",
+   "regulations": [],
+   "misses_found": 3,
+   "jobs": [
+    "F-011"
+   ]
+  },
+  {
+   "id": "steelwork-bearings-and-protection",
+   "status": "draft, not reviewed",
+   "trigger": "steel beams, plates or columns are drawn on a structural plan",
+   "work": "every tagged plate and member, packing shims at bearings, concrete encasement to steel below ground",
+   "nrm1": "2.1.1",
+   "nrm1_heading": "Steel frames",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Members, plates and shims fall in 2.1.1, but concrete encasement to steel is excluded here and measured in 2.1.3.",
+   "regulations": [
+    {
+     "regulation": "AD B Vol 1 para 6.1",
+     "quote": "Elements of structure such as structural frames, beams, columns, loadbearing walls (internal and external), floor structures and gallery structures should have, as a minimum, the fire resistance given in Appendix B, Table B1.",
+     "supports": "work"
+    }
+   ],
+   "misses_found": 3,
+   "jobs": [
+    "F-011"
+   ]
+  },
+  {
+   "id": "built-in-storage-drawn-on-interior-elevations",
+   "status": "draft, not reviewed",
+   "trigger": "interior elevations draw cupboards, drawers or niches",
+   "work": "measure each fitted storage item",
+   "nrm1": "4.1.1",
+   "nrm1_heading": "General fittings, furnishings and equipment",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Fitted cupboards and drawer units are included, but niches are not named, and kitchen units go to 4.1.2.",
+   "regulations": [],
+   "misses_found": 3,
+   "jobs": [
+    "F-011"
+   ]
+  },
+  {
+   "id": "new-stair-cut-into-an-existing-floor",
+   "status": "draft, not reviewed",
+   "trigger": "a new stair is drawn through an existing upper floor or landing",
+   "work": "temporarily support the existing stair above, remove the existing landing floor structure, trim the opening",
+   "nrm1": "7.1.1",
+   "nrm1_heading": "Minor demolition and alteration works",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Items 8 and 13 cover cutting the opening and removing the landing floor; no item names temporary support of the stair above or the new trimming timbers.",
+   "regulations": [
+    {
+     "regulation": "AD K paras 1.34, 1.41",
+     "quote": "Provide guarding at the sides of flights and landings when there is a drop of more than 600mm.",
+     "supports": "both"
+    }
+   ],
+   "misses_found": 2,
+   "jobs": [
+    "F-002"
+   ]
+  },
+  {
+   "id": "work-on-existing-heating-and-services",
+   "status": "draft, not reviewed",
+   "trigger": "existing heating, plumbing or electrics are altered or extended",
+   "work": "drain down and refill the heating system, then test and commission all altered services",
+   "nrm1": "7.2.1",
+   "nrm1_heading": "Repairs to existing services",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Testing and commissioning of existing services is included, but draining down and refilling the heating system is not named.",
+   "regulations": [],
+   "misses_found": 2,
+   "jobs": [
+    "F-002"
+   ]
+  },
+  {
+   "id": "conceal-fixings-to-painted-plant-on-items",
+   "status": "draft, not reviewed",
+   "trigger": "plant-on mouldings, cornices or screw-fixed boards are drawn with a painted finish",
+   "work": "fill and conceal fixings before decoration",
+   "nrm1": "3.1.1",
+   "nrm1_heading": "Wall finishes",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Filling and hiding fixings is preparation inside the painting rate; NRM names painting but not this step.",
+   "regulations": [],
+   "misses_found": 2,
+   "jobs": [
+    "F-011"
+   ]
+  },
+  {
+   "id": "builder-s-attendance-on-specialists",
+   "status": "draft, not reviewed",
+   "trigger": "the drawings show work by a client's or specialist contractor (AV, heating plant, UFH)",
+   "work": "attendance and builder's work for their second fix, final connections and commissioning",
+   "nrm1": "5.14.1",
+   "nrm1_heading": "Builder’s work in connection with services",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Builder's work for services is covered, but attendance on specialists and their commissioning are not named here.",
+   "regulations": [],
+   "misses_found": 2,
+   "jobs": [
+    "F-011"
+   ]
+  },
+  {
+   "id": "remove-windows-noted-for-replacement",
+   "status": "draft, not reviewed",
+   "trigger": "a note or elevation says existing windows or doors are to be changed",
+   "work": "remove the existing windows or doors and frames before the new ones go in",
+   "nrm1": "7.1.1",
+   "nrm1_heading": "Minor demolition and alteration works",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Names taking out windows, doors and frames, but for filling openings or taking down walls, not for fitting replacements.",
+   "regulations": [],
+   "misses_found": 1,
+   "jobs": [
+    "F-002"
+   ]
+  },
+  {
+   "id": "deck-to-new-suspended-timber-floors",
+   "status": "draft, not reviewed",
+   "trigger": "a new timber joisted floor is drawn",
+   "work": "supply and fix a floor deck (e.g. T&G chipboard) over the joists",
+   "nrm1": "2.2.1",
+   "nrm1_heading": "Floors",
+   "nrm1_covers": "yes",
+   "nrm1_note": "The 2.2.1 definition includes floorboards in timber floors, and a T&G chipboard deck over joists is that floorboarding.",
+   "regulations": [],
+   "misses_found": 1,
+   "jobs": [
+    "F-002"
+   ]
+  },
+  {
+   "id": "ironmongery-to-scheduled-doors-and-windows",
+   "status": "draft, not reviewed",
+   "trigger": "a door or window schedule lists restrictors, pocket or concealed doors or other operating items",
+   "work": "supply and fix the ironmongery and fittings",
+   "nrm1": "2.8.1",
+   "nrm1_heading": "Internal doors",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Covers internal door ironmongery, including pocket and concealed doors; window restrictors fall in 2.6.1 and external door ironmongery in 2.6.2.",
+   "regulations": [],
+   "misses_found": 1,
+   "jobs": [
+    "F-011"
+   ]
+  },
+  {
+   "id": "box-in-pipes-and-plant-in-rooms",
+   "status": "draft, not reviewed",
+   "trigger": "soil stacks, pipes or fan coil units are drawn inside finished rooms",
+   "work": "form casings or boxing with access panels",
+   "nrm1": "5.14.1",
+   "nrm1_heading": "Builder’s work in connection with services",
+   "nrm1_covers": "partly",
+   "nrm1_note": "Boxing to service pipes is builder's work in connection with services, but casings and access panels are not named.",
+   "regulations": [],
+   "misses_found": 1,
+   "jobs": [
+    "F-011"
+   ]
+  },
+  {
+   "id": "lifting-plant-for-heavy-items",
+   "status": "draft, not reviewed",
+   "trigger": "steel beams, factory trusses or heavy stone items are drawn",
+   "work": "allow cranage to place them",
+   "nrm1": "9.2.7.3",
+   "nrm1_heading": "Mobile cranes",
+   "nrm1_covers": "yes",
+   "nrm1_note": "A crane hired to lift beams, trusses or stone into place is mobile crane hire under preliminaries.",
+   "regulations": [],
+   "misses_found": 1,
+   "jobs": [
+    "F-012"
+   ]
+  },
+  {
+   "id": "fence-posts-set-in-concrete",
+   "status": "draft, not reviewed",
+   "trigger": "a fence detail shows posts in footings",
+   "work": "excavate and concrete-fill each post hole or pillar",
+   "nrm1": "8.4.1",
+   "nrm1_heading": "Fencing and railings",
+   "nrm1_covers": "yes",
+   "nrm1_note": "8.4.1 includes digging, concreting and backfilling post holes for fencing.",
+   "regulations": [],
+   "misses_found": 1,
+   "jobs": [
+    "F-012"
+   ]
+  }
+ ],
+ "triggers_from_regulations": [
+  {
+   "new_trigger": "new habitable room above or below ground storey",
+   "regulation": "AD B Vol 1 para 1.8",
+   "quote": "A fire detection and alarm system should be installed where either of the following applies. a. A new habitable room is provided above or below the ground storey.",
+   "new_work": "smoke and heat alarms"
+  },
+  {
+   "new_trigger": "new storey added by conversion above 4.5 m",
+   "regulation": "AD B Vol 1 para 2.21",
+   "quote": "Fire resisting doors (minimum E 20) and partitions (minimum REI 30) should be provided, including upgrading the existing doors where necessary.",
+   "new_work": "fire doors to escape route, upgrade existing doors"
+  },
+  {
+   "new_trigger": "extension or new thermal element",
+   "regulation": "AD L Vol 1 para 10.7, Table 4.2",
+   "quote": "New thermal elements should meet the standards in Table 4.2 ... Roof 0.15; Wall 0.18; Floor 0.18",
+   "new_work": "insulation to every new wall, floor and roof"
+  },
+  {
+   "new_trigger": "new openings in cavity walls",
+   "regulation": "AD C para 5.9; AD L para 4.15",
+   "quote": "damp-proof courses, cavity trays and closers should be provided and designed to ensure that water drains outwards",
+   "new_work": "cavity trays and insulated closers at every opening"
+  }
+ ]
+}
