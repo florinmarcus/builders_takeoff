@@ -35,8 +35,9 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
    One exception, ADR 0034 (accepted): eval numbers from the golden sets, cleared by the firm: F-0xx ids, NRM codes,
    kinds, units, quantities, counts and hashes, for firm lines and ours, in `evals/baselines/` and in plan files
    and docs that report results. Never their text or the firm's name.
-2. **NRM is RICS copyright.** Never in git. Never quote more than a short phrase to a user. Write our own rules in
-   our own words, citing NRM by section number. The word-for-word copy lives in our private store (not in git).
+2. **NRM is RICS copyright.** Never in this (public) repo. Write our own rules in our own words, citing NRM by
+   section number. The rule's NRM quote lives in the private repo `builders_takeoff_nrm`, keyed by that section number
+   (ADR 0049); nothing else goes there. The customer's plugin zip bundles the quotes (the customer owns NRM).
 3. **Drafts only.** A take-off is a draft for an estimator to check. Never send a price, a quote or an email.
 4. **Never invent a quantity.** Every quantity has a source: drawing, page, and how it was measured. If the scale or
    a dimension is missing, it is a question, not a guess. Guesses are marked as guesses.
