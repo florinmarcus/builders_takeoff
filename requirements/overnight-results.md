@@ -52,7 +52,7 @@ Judge: a quality check of the judge's own variance was started. Two old runs of 
 
 Open items: 87 count checks; F-013 electrical layout not in the folder (R231, R232); holdout not scored.
 
-## Area gaps (m2), 11 Dec 2026 (session area-why, PARK)
+## Area gaps (m2), 11 Dec 2026 (session area-why, PARK: next rung a second job, with a yes)
 
 sm-r1-g3: 138 firm m2 groups have m2 on both sides; 82 are outside 25%. Of the 20 biggest, by inspection of our
 other lines in the same job: about 13 are splits or grouping (our other lines close the gap, or the firm lists one
@@ -66,7 +66,13 @@ lists the wall key text but not which wall carries which hatch.
 Cheap test, `transcribe.v4.md` (adds a Walls list: each wall run, its key type by fill, its printed length), three
 plan sheets, not wired into the route: F-007 FF block 15.9 m (x 2.422 = 38.5 m2, firm 44.7: within 25%; was 12.0),
 GF block 20.6 m (x 2.635 = 54.3, firm 57.5). F-012 GF and FF: no better (100 and 140 hatches look alike; 11 runs
-with no length). Next, with a yes: one job (F-007) through house and draft with v4.
+with no length). Done (Florin's yes): one job (F-007) through house and draft with v4.
+F-007, all 7 sheets with v4, then house, draft, judge_flow: quantity right 64% (36/56), vs 57% and 62% for
+sm-r1-g3 and sm-r2-g3; m2 lines 11/21 (8 and 11). The two block wall lines are now right (ours 101.9 vs firm 102.2;
+were 12 and 64 to 73). Other m2 lines flip both ways between drafts, so one draft is inside the noise.
+F-012 sheet level, plain code: its PDFs keep a 'HATCH BLOCK' layer; strips split by thickness give 140 ~50 m and
+100 ~26 m over three floors (~186 m2), ours 138, firm 270. Only F-012 of the golden jobs has such a layer: parked.
+F-007 ground floor grade: cross-hatch is 7.3N on the key; the v4 transcript said 3.6N (wrong, no score effect).
 
 ## Known so far (not yet results)
 
