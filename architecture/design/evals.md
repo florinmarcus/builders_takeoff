@@ -236,6 +236,21 @@ element), so our element sums are often 2 to 3 times the firm's; the firm splits
 only when added. Layers and splits pull the sum opposite ways; money is the measure that adds both (no price list
 yet; parking lot P116).
 
+### Quantities by group (P131)
+
+`evals/qty_groups.py` compares totals, not line pairs. The judge links each firm line to one of ours, so splits on
+either side break the pair check (on 6 work jobs, 244 of 688 same pairs had different units and 157 differed over
+2x). Here one model call per NRM 1 group sorts both sides' lines into items of work (`prompts/qty_groups.v1.md`:
+same scope, same place, layers never added); plain code adds each side per unit and bands the totals with
+`score.TOLERANCE`. Groups are kept per job in the run folder (`qty-groups.json`, laptop) and reused while their lines
+are unchanged. First run (sm-r1, 6 jobs, 241 items compared): 34% within tolerance, 57% within 25%, median ratio
+1.0. Diagnostic, not in the ledger.
+
+A blind referee (scratch script, 11 Dec, experiment E10) measured the 21 biggest gaps from the job's own documents
+without seeing either number: the documents back ours 4, the firm's 2, neither 9 (closer to ours 5, to the firm's 4),
+and 6 cannot be measured from the documents (heights, foundation depth, tiling extent, door sizes). So the firm's
+take-off is not the truth on big gaps; a gap the documents cannot settle is a question, not an error.
+
 ## The question loop, measured (ADR 0038)
 
 ```mermaid
