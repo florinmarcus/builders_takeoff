@@ -326,3 +326,9 @@ its own fix: the judge, a method rule grounded in NRM (ADR 0049), a question for
 4 pages from the job's page list, reads them in full and answers shown, implied or not shown, implied when in doubt.
 Only "not shown" leaves the score. The customer's take-offs are end-of-job versions, so work from outside the
 drawings is not our miss; work the drawings show or imply is.
+
+**Headline: quantity right (E14).** "Found" is mostly generic: judged against another house's draft it still
+scores 51 to 86%. The headline is the share of the firm's measured lines (not "item") whose item group, from step 8,
+totals within 25% of the firm's. "Found and measured" counts only matches on our lines with a quantity, not on a
+provisional sum. Every judge change is checked with the wrong-job test: a golden judged against another job's draft
+must score far lower than against its own.

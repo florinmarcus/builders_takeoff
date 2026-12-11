@@ -79,3 +79,18 @@ def test_second_pass_finds_a_piece_filed_under_another_group():
     assert first["pieces"] == {0: [None]}                     # own group (2.5) has no padstones
     again = F.second_pass(firm, ours, pmap, first, call, votes=1)
     assert again["pieces"] == {0: [1]}
+
+
+def test_named_only_lines_do_not_count_as_measured():
+    ours = OURS + [_l("O4", "Provisional sum: footings", "item", 1)]
+    s = F.score(FIRM, KINDS, {0: [0], 1: [3, None]}, ours)
+    assert s["headline"] == 0.75 and s["headline_measured"] == 0.5
+
+
+def test_quantity_right_uses_group_totals_within_25_percent():
+    firm = [_l("R1", "Brick wall", "m2", 100), _l("R2", "Block wall", "m2", 50), _l("R3", "Kitchen", "item", 1)]
+    ours = [_l("O1", "Brick wall front", "m2", 60), _l("O2", "Brick wall back", "m2", 55), _l("O3", "Block", "m2", 90)]
+    kinds = {N._key(f): "measured" for f in firm}
+    made = {"2.5": {"groups": [{"firm": ["R1"], "ours": ["O1", "O2"]}, {"firm": ["R2"], "ours": ["O3"]}]}}
+    q = F.qty_right(firm, ours, made, kinds)
+    assert q == {"qty_lines": 2, "qty_right": 1, "headline_qty": 0.5}      # 115 vs 100 right; 90 vs 50 not; item left out

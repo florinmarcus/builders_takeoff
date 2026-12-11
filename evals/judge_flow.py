@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -216,31 +217,71 @@ def second_pass(firm: list[dict], ours: list[dict], pmap: dict, first: dict, cal
             "calls": first["calls"] + m2["calls"]}
 
 
+def qty_right(firm: list[dict], ours: list[dict], made: dict, kinds: dict) -> dict:
+    """Headline from E14: of the firm's measured lines with a quantity (not "item"), the share whose item group
+    (step 8: firm lines and ours grouped as one item, totals added per unit) comes within 25% of the firm's total.
+    A line in no group, or in a group we have nothing for in its unit, is not right. "Found" alone is not enough:
+    a take-off of another house names most of the same kinds of work."""
+    fr, orr = {x["ref"]: x for x in firm}, {x["ref"]: x for x in ours}
+    right = set()
+    for entry in made.values():
+        for grp in entry["groups"]:
+            fs, os_ = defaultdict(float), defaultdict(float)
+            for r in grp["firm"]:
+                x = fr.get(r)
+                if x and x.get("unit") and x.get("quantity") is not None:
+                    fs[x["unit"]] += x["quantity"]
+            for r in grp["ours"]:
+                x = orr.get(r)
+                if x and x.get("unit") and x.get("quantity") is not None:
+                    os_[x["unit"]] += x["quantity"]
+            ok = {u for u in fs if fs[u] and u in os_ and abs(os_[u] / fs[u] - 1) <= 0.25 + 1e-9}
+            right |= {r for r in grp["firm"] if r in fr and fr[r].get("unit") in ok}
+    base = [f for f in firm if kinds.get(N._key(f)) == "measured" and f.get("unit") not in (None, "", "item")
+            and f.get("quantity") is not None]
+    n = sum(1 for f in base if f["ref"] in right)
+    return {"qty_lines": len(base), "qty_right": n, "headline_qty": round(n / len(base), 4) if base else None}
+
+
 # step 9 -----------------------------------------------------------------------------------------------------------
+NAMED_ONLY = re.compile(r"\s*(provisional|prov\.? ?sum|p\.?c\.? sum|ps|allow)", re.I)
+
+
+def named_only(o: dict) -> bool:
+    """Our line names the work but measures nothing: a provisional sum, an allowance, or no quantity."""
+    return bool(NAMED_ONLY.match(str(o.get("description") or ""))) or o.get("quantity") in (None, "")
+
+
 def score(firm: list[dict], kinds: dict, matched: dict, ours: list[dict], totals: dict | None = None) -> dict:
     """Measured: covered when its one piece is found; quantity on that pair. Package: share of pieces found.
-    Headline: (measured covered + package shares) / (measured + package lines)."""
+    Headline: (measured covered + package shares) / (measured + package lines). Headline measured: the same, counting
+    only pieces found on our lines that carry a quantity (not a provisional sum or allowance), so naming a thing
+    without measuring it does not count (E14)."""
     n = Counter(kinds.get(N._key(f), "package") for f in firm)
-    m_cov, p_share, qc, qok = 0, 0.0, 0, 0
+    m_cov, p_share, qc, qok, m_meas, p_meas = 0, 0.0, 0, 0, 0, 0.0
     for i, f in enumerate(firm):
         kind = kinds.get(N._key(f), "package")
         got = matched.get(i)
         if not got:
             continue
         found = [o for o in got if o is not None]
+        meas = [o for o in found if not named_only(ours[o])]
         if kind == "measured" and found:
             m_cov += 1
+            m_meas += bool(meas)
             ok = N.qty_ok(f, ours[found[0]])
             if ok is not None:
                 qc += 1
                 qok += ok
         elif kind == "package":
             p_share += len(found) / len(got)
+            p_meas += len(meas) / len(got)
     nm, np_ = n["measured"], n["package"]
     share = lambda a, b: round(a / b, 4) if b else None
     out = {"measured_n": nm, "measured_covered": m_cov, "package_n": np_, "package_found": round(p_share, 2),
            "allowance_n": n["allowance"], "running_n": n["running"],
            "headline": share(m_cov + p_share, nm + np_), "measured": share(m_cov, nm), "package": share(p_share, np_),
+           "headline_measured": share(m_meas + p_meas, nm + np_),
            "qty_comparable": qc, "qty_ok": qok}
     if totals:
         out |= {"totals_compared": totals["compared"], "totals_within_tolerance": totals["within_tolerance"],
@@ -272,6 +313,8 @@ def judge_job(golden: Path, jd: Path, call, votes: int = 3, with_totals: bool = 
         totals = Q.compare(firm, ours, made)
         keep.write_text(json.dumps({"made": made, "result": totals, "cost_usd": c8}, indent=1) + "\n", encoding="utf-8")
     s = score(firm, kinds, m["pieces"], ours, totals)                           # step 9
+    if with_totals:
+        s |= qty_right(firm, ours, made, kinds)
     s["cost_usd"] = round(c2 + c3 + c4 + m["cost_usd"] + c8, 4)
     (jd / "plain" / OUT_FILE).write_text(json.dumps(                            # step 10
         {"score": s, "pieces": {firm[i]["ref"]: [ours[o]["ref"] if o is not None else None for o in v]
@@ -290,8 +333,8 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     call = J.claude_call(a.model, 2.0, 300)
     pct = lambda x: "-" if x is None else f"{x:.0%}"
-    print("| Run | Job | Headline | Measured | Package | Allowance n | Running n | Qty ok (pairs) | Totals within 25% |")
-    print("|---|---|---|---|---|---|---|---|---|")
+    print("| Run | Job | Quantity right | Headline | Found and measured | Measured | Package | Allowance n | Running n | Qty ok (pairs) | Totals within 25% |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|")
     for run in a.runs:
         R.check_out(run, a.golden)
         for jd in sorted(p for p in run.iterdir() if p.is_dir() and R.JOB_RE.match(p.name)):
@@ -300,7 +343,7 @@ def main(argv: list[str] | None = None) -> int:
             if a.no_memo:
                 (a.golden / jd.name / MEMO_FILE).unlink(missing_ok=True)
             s = judge_job(a.golden, jd, call, a.votes, not a.no_totals)
-            print(f"| {run.name} | {jd.name} | {pct(s['headline'])} | {pct(s['measured'])} ({s['measured_n']}) | "
+            print(f"| {run.name} | {jd.name} | {pct(s.get('headline_qty'))} | {pct(s['headline'])} | {pct(s['headline_measured'])} | {pct(s['measured'])} ({s['measured_n']}) | "
                   f"{pct(s['package'])} ({s['package_n']}) | {s['allowance_n']} | {s['running_n']} | "
                   f"{s['qty_ok']}/{s['qty_comparable']} | {pct(s.get('totals_within_25'))} |", flush=True)
     return 0
