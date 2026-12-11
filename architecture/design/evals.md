@@ -340,6 +340,12 @@ judge-flow.json (`python -m evals.judge_flow ... --match-prompt part_match.v2.md
 drafts, the wrong-job draft): no clear change, and about half the further lines were not the same item (inner leaf
 added to a wall measured once, membrane added to a slab). v1 stays the default.
 
+**Counting rule (E25).** `python -m evals.qty_compare rescore --once` totals both sides of an item group by one
+rule (`judge_flow.side_total`): a wall once, not per leaf (inner-leaf lines and outer-leaf lines each summed, the
+larger is the wall), and an area once across its layers (m2 lines within 0.5% of each other count once). Rescored
+on the saved judge matches, 6 work jobs: right drafts 446 -> 454 lines, wrong-job draft 81 -> 85; McNemar per
+cluster no clear change. Off by default. Weak spot: two rooms or walls of the same size also count once.
+
 **A second unit, only when sourced (`evals/alt_units.py`).** One thing is often measured in two units that NRM 1
 allows either way: windows counted or by area, a foundation by length or by volume. When the draft and house that
 made a take-off sit beside it in the run folder (`draft.json`, `house.json`), each of our lines may get a second
