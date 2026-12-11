@@ -87,10 +87,20 @@ def test_named_only_lines_do_not_count_as_measured():
     assert s["headline"] == 0.75 and s["headline_measured"] == 0.5
 
 
-def test_quantity_right_uses_group_totals_within_25_percent():
+def test_quantity_right_groups_come_from_the_matches():
     firm = [_l("R1", "Brick wall", "m2", 100), _l("R2", "Block wall", "m2", 50), _l("R3", "Kitchen", "item", 1)]
     ours = [_l("O1", "Brick wall front", "m2", 60), _l("O2", "Brick wall back", "m2", 55), _l("O3", "Block", "m2", 90)]
     kinds = {N._key(f): "measured" for f in firm}
-    made = {"2.5": {"groups": [{"firm": ["R1"], "ours": ["O1", "O2"]}, {"firm": ["R2"], "ours": ["O3"]}]}}
-    q = F.qty_right(firm, ours, made, kinds)
-    assert q == {"qty_lines": 2, "qty_right": 1, "headline_qty": 0.5}      # 115 vs 100 right; 90 vs 50 not; item left out
+    groups = F.match_groups(firm, ours, {"R1": ["O1", "O2"], "R2": ["O3"], "R3": ["O1"]}, kinds)
+    assert sorted(map(str, groups)) == sorted(map(str, [{"firm": ["R1"], "ours": ["O1", "O2"]},
+                                                        {"firm": ["R2"], "ours": ["O3"]}]))   # item line left out
+    q = F.qty_right(firm, ours, groups, kinds)
+    assert (q["qty_lines"], q["qty_right"], q["headline_qty"]) == (2, 1, 0.5)   # 115 vs 100 right; 90 vs 50 not
+
+
+def test_groups_join_when_they_share_a_line():
+    firm = [_l("R1", "Walls ground", "m2", 50), _l("R2", "Walls first", "m2", 50)]
+    ours = [_l("O1", "All walls", "m2", 105)]
+    kinds = {N._key(f): "measured" for f in firm}
+    groups = F.match_groups(firm, ours, {"R1": ["O1"], "R2": ["O1"]}, kinds)
+    assert len(groups) == 1 and F.qty_right(firm, ours, groups, kinds)["qty_right"] == 2

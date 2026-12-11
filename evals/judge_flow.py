@@ -217,30 +217,58 @@ def second_pass(firm: list[dict], ours: list[dict], pmap: dict, first: dict, cal
             "calls": first["calls"] + m2["calls"]}
 
 
-def qty_right(firm: list[dict], ours: list[dict], made: dict, kinds: dict) -> dict:
-    """Headline from E14: of the firm's measured lines with a quantity (not "item"), the share whose item group
-    (step 8: firm lines and ours grouped as one item, totals added per unit) comes within 25% of the firm's total.
-    A line in no group, or in a group we have nothing for in its unit, is not right. "Found" alone is not enough:
-    a take-off of another house names most of the same kinds of work."""
+def match_groups(firm: list[dict], ours: list[dict], pieces_by_ref: dict, kinds: dict) -> list[dict]:
+    """Item groups built from the judge's own matches, plain code (E15): a firm measured line (not "item") and every
+    line of ours one of its pieces was matched to are one item; items sharing a line on either side are joined."""
+    fr = {f["ref"]: f for f in firm}
+    parent: dict = {}
+
+    def find(x):
+        parent.setdefault(x, x)
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+    for ref, got in pieces_by_ref.items():
+        f = fr.get(ref)
+        if not f or kinds.get(N._key(f)) != "measured" or f.get("unit") in (None, "", "item"):
+            continue
+        find(("f", ref))
+        for o in got or []:
+            if o:
+                parent[find(("o", o))] = find(("f", ref))
+    groups = defaultdict(lambda: {"firm": [], "ours": []})
+    for node in list(parent):
+        side, ref = node
+        groups[find(node)]["firm" if side == "f" else "ours"].append(ref)
+    return [{"firm": sorted(g["firm"]), "ours": sorted(g["ours"])} for g in groups.values() if g["firm"]]
+
+
+def qty_right(firm: list[dict], ours: list[dict], groups: list[dict], kinds: dict) -> dict:
+    """Headline (E14, E15): of the firm's measured lines with a quantity (not "item"), the share whose item group
+    totals within 25% of the firm's total, per unit. A line whose group has nothing of ours in its unit is not right.
+    "Found" alone is not enough: a take-off of another house names most of the same kinds of work."""
     fr, orr = {x["ref"]: x for x in firm}, {x["ref"]: x for x in ours}
-    right = set()
-    for entry in made.values():
-        for grp in entry["groups"]:
-            fs, os_ = defaultdict(float), defaultdict(float)
-            for r in grp["firm"]:
-                x = fr.get(r)
-                if x and x.get("unit") and x.get("quantity") is not None:
-                    fs[x["unit"]] += x["quantity"]
-            for r in grp["ours"]:
-                x = orr.get(r)
-                if x and x.get("unit") and x.get("quantity") is not None:
-                    os_[x["unit"]] += x["quantity"]
-            ok = {u for u in fs if fs[u] and u in os_ and abs(os_[u] / fs[u] - 1) <= 0.25 + 1e-9}
-            right |= {r for r in grp["firm"] if r in fr and fr[r].get("unit") in ok}
+    right, out_groups = set(), []
+    for grp in groups:
+        fs, os_ = defaultdict(float), defaultdict(float)
+        for r in grp["firm"]:
+            x = fr.get(r)
+            if x and x.get("unit") and x.get("quantity") is not None:
+                fs[x["unit"]] += x["quantity"]
+        for r in grp["ours"]:
+            x = orr.get(r)
+            if x and x.get("unit") and x.get("quantity") is not None:
+                os_[x["unit"]] += x["quantity"]
+        ok = {u for u in fs if fs[u] and u in os_ and abs(os_[u] / fs[u] - 1) <= 0.25 + 1e-9}
+        mine = {r for r in grp["firm"] if r in fr and fr[r].get("unit") in ok}
+        right |= mine
+        out_groups.append(grp | {"right": sorted(mine)})
     base = [f for f in firm if kinds.get(N._key(f)) == "measured" and f.get("unit") not in (None, "", "item")
             and f.get("quantity") is not None]
     n = sum(1 for f in base if f["ref"] in right)
-    return {"qty_lines": len(base), "qty_right": n, "headline_qty": round(n / len(base), 4) if base else None}
+    return {"qty_lines": len(base), "qty_right": n, "headline_qty": round(n / len(base), 4) if base else None,
+            "qty_groups": out_groups}
 
 
 # step 9 -----------------------------------------------------------------------------------------------------------
@@ -313,12 +341,12 @@ def judge_job(golden: Path, jd: Path, call, votes: int = 3, with_totals: bool = 
         totals = Q.compare(firm, ours, made)
         keep.write_text(json.dumps({"made": made, "result": totals, "cost_usd": c8}, indent=1) + "\n", encoding="utf-8")
     s = score(firm, kinds, m["pieces"], ours, totals)                           # step 9
-    if with_totals:
-        s |= qty_right(firm, ours, made, kinds)
+    by_ref = {firm[i]["ref"]: [ours[o]["ref"] if o is not None else None for o in v] for i, v in m["pieces"].items()}
+    q = qty_right(firm, ours, match_groups(firm, ours, by_ref, kinds), kinds)    # headline: groups from the matches
+    s |= {k: v for k, v in q.items() if k != "qty_groups"}
     s["cost_usd"] = round(c2 + c3 + c4 + m["cost_usd"] + c8, 4)
     (jd / "plain" / OUT_FILE).write_text(json.dumps(                            # step 10
-        {"score": s, "pieces": {firm[i]["ref"]: [ours[o]["ref"] if o is not None else None for o in v]
-                                for i, v in m["pieces"].items()}}, indent=1) + "\n", encoding="utf-8")
+        {"score": s, "pieces": by_ref, "qty_groups": q["qty_groups"]}, indent=1) + "\n", encoding="utf-8")
     return s
 
 
