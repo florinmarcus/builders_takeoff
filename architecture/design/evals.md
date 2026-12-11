@@ -251,6 +251,22 @@ without seeing either number: the documents back ours 4, the firm's 2, neither 9
 and 6 cannot be measured from the documents (heights, foundation depth, tiling extent, door sizes). So the firm's
 take-off is not the truth on big gaps; a gap the documents cannot settle is a question, not an error.
 
+### Kinds of firm line (ADR 0048)
+
+`evals/kinds.py` sorts every ideal line into one of four kinds and scores each by its own test: measured (a quantity
+in m, m2, m3, t, nr: covered and quantity), package (work priced as one: covered, where "covers" counts), allowance
+(provisional sums: reported, not scored) and running the job (scaffolding, fees, management: left out). Rules decide
+first; a model (`prompts/line_kind.v1.md`) decides "item", "sum" and blank-unit lines, cached beside the ideal set
+(`kind-tags.json`, laptop). Headline: coverage on measured and package lines. The old coverage column stays in the
+ledger.
+
+The firm's workbooks (surveyed 11 Dec, experiment E11) come in five layouts: a measuring-tool export (one row per
+shape: subject, layer, space, label, measurement, unit), a priced bill by trade, a summary of priced packages, free
+calculation sheets (room tables, lengths by widths by depths, pitch factors) and non-measuring sheets (spec index,
+door schedule, price checks). Where an ideal set was read from a summary whose packages have calculation sheets
+behind them, those measurements were read in as measured lines (golden v2: two work jobs), each checked against the
+cell it came from. The data dictionary per job is on the laptop beside the ideal sets.
+
 ## The question loop, measured (ADR 0038)
 
 ```mermaid
