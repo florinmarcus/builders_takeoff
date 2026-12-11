@@ -152,7 +152,28 @@ def job_lines(golden: Path, jd: Path) -> tuple[list[dict], list[dict]]:
     ours, codes = R.plain_lines(p), N.our_codes(p)
     for ln in ours:
         ln["code"] = codes.get(" ".join(str(ln.get("description") or "").split()))
+    attach_alt(ours, jd / "plain")
     return firm, ours
+
+
+def attach_alt(ours: list[dict], plain: Path) -> int:
+    """When the draft and house that made the take-off sit beside it (draft.json, house.json), each of our lines gets
+    its sourced second unit (`also`, evals.alt_units). Lines join on their words. Returns how many got one."""
+    dp, hp = plain / "draft.json", plain / "house.json"
+    if not (dp.exists() and hp.exists()):
+        return 0
+    from evals import alt_units
+    hq = json.loads(hp.read_text(encoding="utf-8")).get("quantities") or []
+    by = {" ".join(str(x.get("description") or "").split()): x
+          for x in json.loads(dp.read_text(encoding="utf-8")).get("lines") or []}
+    n = 0
+    for ln in ours:
+        d = by.get(" ".join(str(ln.get("description") or "").split()))
+        a = alt_units.alt(d, hq) if d else {}
+        if a:
+            ln["also"] = a
+            n += 1
+    return n
 
 
 def main(argv: list[str] | None = None) -> int:

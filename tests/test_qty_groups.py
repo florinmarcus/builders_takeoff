@@ -47,3 +47,13 @@ def test_saved_groups_reused_new_group_asked_once():
     made, cost = Q.make_groups(FIRM, OURS, call, saved)
     assert len(calls) == 1 and set(made) == {"2.5", "2.8"} and cost == 0.01
     assert made["2.5"] == saved["2.5"]
+
+
+def test_attach_alt_reads_draft_and_house_beside_the_takeoff(tmp_path):
+    (tmp_path / "draft.json").write_text(json.dumps({"lines": [
+        {"description": "Sash window 1023 x 1950", "unit": "m2", "quantity": 11.97, "qty": "6 * 1.023 * 1.95"}]}))
+    (tmp_path / "house.json").write_text(json.dumps({"quantities": []}))
+    ours = [{"ref": "O1", "description": "Sash  window 1023 x 1950", "unit": "m2", "quantity": 11.97},
+            {"ref": "O2", "description": "Other", "unit": "m", "quantity": 3}]
+    assert Q.attach_alt(ours, tmp_path) == 1 and ours[0]["also"] == {"nr": 6.0} and "also" not in ours[1]
+    assert Q.attach_alt(ours, tmp_path / "none") == 0

@@ -332,3 +332,13 @@ scores 51 to 86%. The headline is the share of the firm's measured lines (not "i
 totals within 25% of the firm's. "Found and measured" counts only matches on our lines with a quantity, not on a
 provisional sum. Every judge change is checked with the wrong-job test: a golden judged against another job's draft
 must score far lower than against its own.
+
+**A second unit, only when sourced (`evals/alt_units.py`).** One thing is often measured in two units that NRM 1
+allows either way: windows counted or by area, a foundation by length or by volume. When the draft and house that
+made a take-off sit beside it in the run folder (`draft.json`, `house.json`), each of our lines may get a second
+quantity from its own numbers: a count times the size printed in its words gives nr; a count and one printed size
+gives m2; a layer written as house quantities of one unit times literal factors gives that base unit. The group uses
+it only in a unit none of our lines in the group has natively, so it never changes a "wrong amount". No steel weight
+from a count (no length on the line). Measured 11 Dec on the 6 work jobs: of 340 different-unit misses in two drafts,
+36 convert, 22 become right; 140 are lines we did not measure (item, provisional sum), 34 steel weights, 130 a
+different thing linked or data not on the line. Right 31.5% -> 33.1%, wrong-job 11.4% -> 11.7%.

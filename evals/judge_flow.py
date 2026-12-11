@@ -260,7 +260,12 @@ def qty_right(firm: list[dict], ours: list[dict], groups: list[dict], kinds: dic
             x = orr.get(r)
             if x and x.get("unit") and x.get("quantity") is not None:
                 os_[x["unit"]] += x["quantity"]
-        ok = {u for u in fs if fs[u] and u in os_ and abs(os_[u] / fs[u] - 1) <= 0.25 + 1e-9}
+        native = set(os_)
+        for r in grp["ours"]:                       # a sourced second unit (alt_units), only where we have none native
+            for u, v in ((orr.get(r) or {}).get("also") or {}).items():
+                if u not in native:
+                    os_[u] += v
+        ok ={u for u in fs if fs[u] and u in os_ and abs(os_[u] / fs[u] - 1) <= 0.25 + 1e-9}
         mine = {r for r in grp["firm"] if r in fr and fr[r].get("unit") in ok}
         right |= mine
         out_groups.append(grp | {"right": sorted(mine)})
