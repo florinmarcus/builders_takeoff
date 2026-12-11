@@ -20,6 +20,7 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 | Change the evals (scorer, matcher, source check, runner) | [evals design](architecture/design/evals.md), `evals/` |
 | Change the house route (pages, transcribe, house, draft) | ADR 0028, ADR 0030, `extract/`, parking lot P109 |
 | Score a change, read a baseline | "Measuring and scoring" below, [evals design](architecture/design/evals.md) |
+| Pick or change a model (IDs, prices, effort) | the `claude-api` skill, not memory (it does not cover `claude -p` flags) |
 | Make a decision | `decisions/` (add an ADR; check the next free number) |
 
 ## Rules
