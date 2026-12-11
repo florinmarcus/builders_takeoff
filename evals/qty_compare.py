@@ -24,13 +24,13 @@ from evals import qty_groups as Q
 from evals import run as R
 
 
-def rescore(golden: Path, jd: Path) -> dict:
+def rescore(golden: Path, jd: Path, once: bool = False) -> dict:
     """Groups and quantity right from the saved matches of one job; writes them back into judge-flow.json."""
     p = jd / "plain" / F.OUT_FILE
     data = json.loads(p.read_text(encoding="utf-8"))
     firm, ours = Q.job_lines(golden, jd)
     kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
-    q = F.qty_right(firm, ours, F.match_groups(firm, ours, data["pieces"], kinds, data.get("more")), kinds)
+    q = F.qty_right(firm, ours, F.match_groups(firm, ours, data["pieces"], kinds, data.get("more")), kinds, once)
     data["qty_groups"] = q.pop("qty_groups")
     data["score"] = data["score"] | q
     p.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -113,6 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("rescore")
     r.add_argument("--golden", required=True, type=Path)
     r.add_argument("--runs", required=True, nargs="+", type=Path)
+    r.add_argument("--once", action="store_true", help="count a wall once and an area once across its layers (E25)")
     c = sub.add_parser("compare")
     c.add_argument("--golden", required=True, type=Path)
     c.add_argument("--a", required=True, nargs="+", type=Path)
@@ -124,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
         print("|---|---|---|---|")
         for run in a.runs:
             for jd in sorted(p for p in run.iterdir() if p.is_dir() and (p / "plain" / F.OUT_FILE).exists()):
-                s = rescore(a.golden, jd)
+                s = rescore(a.golden, jd, a.once)
                 print(f"| {run.name} | {jd.name} | {pct(s['headline_qty'])} | {s['qty_right']}/{s['qty_lines']} |")
         return 0
     res = compare(a.golden, a.a, a.b)
