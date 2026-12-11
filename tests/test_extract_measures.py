@@ -129,3 +129,22 @@ def test_house_v5_gives_the_vocabulary_to_the_interiors_call_only(tmp_path):
     seen.clear()
     H.build(out, call, jobs=1)                              # v4: no vocabulary
     assert not any("FIXED NAMES" in p for p in seen)
+
+
+def test_wet_floors_always_get_a_line_of_their_own():
+    h = {"storeys": [{"id": "GF"}], "quantities": [q("floor_wet_gf", 3.0), q("floor_kitchen_gf", 18.0),
+                                                   q("floor_living_gf", 60.0)]}
+    ms = M.measures(h)
+    assert ms["floor_wet"]["alone"] and not ms["floor_kitchen"]["alone"]
+    lines = [{"section": "3.2.1", "description": "Tiling to kitchen and wet rooms", "refs": ["S1"],
+              "measures": ["floor_kitchen", "floor_wet.gf"]},
+             {"section": "3.2.1", "description": "Tanking", "measures": ["floor_wet", "floor_kitchen"], "extra": True},
+             {"section": "3.2.1", "description": "Oak", "measures": ["floor_living"]}]
+    out, rep = M.apply(lines, ms, skip=[])
+    by = {ln["description"]: ln for ln in out}
+    assert by["Tiling to kitchen and wet rooms"]["quantity"] == 18.0
+    wet = [ln for ln in out if ln.get("measures") == ["floor_wet.gf"]]
+    assert len(wet) == 1 and wet[0]["quantity"] == 3.0 and wet[0]["refs"] == ["S1"]
+    assert wet[0]["description"].startswith("Floor finish, wet rooms, GF")
+    assert by["Tanking"]["quantity"] == 21.0                    # an extra line keeps its grouping
+    assert rep["moved_alone"] == ["floor_wet.gf"] and rep["auto_added"] == 0 and rep["problems"] == []
