@@ -304,3 +304,20 @@ no header row (`"header_row": 0`). The golden list
 (`golden.vN.json`, from `tools/golden_build.py`) may name jobs to leave out.
 
 Shortcuts: parking lot P53 to P58; the loop's, P66 to P69. Not yet: the judge, McNemar, baselines (ADR 0007 item 13).
+
+## Judge v3: a fixed workflow, and sorting what it misses (E12)
+
+```mermaid
+flowchart LR
+    firm["firm lines<br/>+ NRM 1 code + kind"] --> pieces["packages into pieces<br/>(firm words only, frozen)"]
+    pieces --> own["match in own NRM 1 group<br/>3 votes"] --> any["not found: match in<br/>whole take-off"] --> score["score per kind<br/>packages = share of pieces"]
+    any --> sort["sort each miss:<br/>we have it / drawn, missed /<br/>not on drawings / firm's extra"]
+```
+
+`python -m evals.judge_flow` runs the judge as plain code holding the order; each model step answers small
+questions and is saved (pieces beside the ideal set, verdicts remembered while the shortlist is unchanged). A piece
+not found in its own NRM 1 group is looked for in the whole take-off: two estimators often file one thing under
+different groups (padstones under walls or under frame). `python -m evals.miss_buckets` sorts what is still missed,
+with evidence picked by plain code from the drawing readings (lines sharing the piece's words), so each bucket gets
+its own fix: the judge, a method rule grounded in NRM (ADR 0049), a question for the customer, or nothing.
+"Not on drawings" means not found by that word search: an upper bound.
