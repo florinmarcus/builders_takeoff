@@ -352,3 +352,18 @@ Plain code from the saved `qty_groups`; no model. The weights (shares only) are 
 workbook line totals and stay outside git; no price or rate enters the repo. Never the headline: one firm's rates,
 provisional sums and prelims can mislead, and a cheap line still counts in quantity right. Jobs whose workbook
 holds quantities only (F-007, F-008) show none.
+
+`python -m evals.money_weights` tries the index idea (E19): active share (1/2 x sum of |our money share - his| per
+NRM element and unit, at his rates), level (our priced total / his) and a risk-weighted check-first list for live
+jobs (our quantity x a rate pooled from the other jobs x the miss rate there, capped). On the four priced jobs it is
+noise for now: active share tells a wrong-job draft apart on one job of four, and the list is led by accessories
+(ties, hinges) because one rate per code and unit gives them the element's rate. Kept as an experiment, not a score.
+Round 2 (E20) prices each of our lines from the firm's most similar lines (shared words, same NRM group and unit;
+else the group median), gives provisional sums no weight and caps at 5%: still noise. Accessories borrow the
+group median, layers of one wall each take a full wall rate, and 40-60% of our lines find no rate.
+
+**NRM scorecard (E20).** `python -m evals.scorecard`: the same fixed questions for every job, one per NRM 1 element
+(21: substructure, roof, external walls, windows, electrical ...), each answered on quantity (qty right, size
+closeness) and cost (his share of the money, money right, cost closeness), pooled over jobs and drafts beside the
+wrong-job drafts. His share and money right use only the firm's own money, so they are sound; cost closeness prices
+our lines with borrowed rates (above), so it is not trusted yet.
