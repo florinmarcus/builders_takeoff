@@ -332,3 +332,13 @@ scores 51 to 86%. The headline is the share of the firm's measured lines (not "i
 totals within 25% of the firm's. "Found and measured" counts only matches on our lines with a quantity, not on a
 provisional sum. Every judge change is checked with the wrong-job test: a golden judged against another job's draft
 must score far lower than against its own.
+
+**Second view: money right (W1.34, Florin 11 Dec).** Quantity right counts every line the same, but 25% off on the
+roof moves the price far more than 25% off on paint. `python -m evals.money_right` weights each counted firm line by
+its share of the firm's own priced total and reports: money right (share of the counted money in quantity-right
+lines), the same money by cause (right, wrong amount, different unit, not found), the share of his money that
+quantity right does not count (item, package, allowance lines) and the costliest misses as NRM code, unit and share.
+Plain code from the saved `qty_groups`; no model. The weights (shares only) are built on the laptop from the firm's
+workbook line totals and stay outside git; no price or rate enters the repo. Never the headline: one firm's rates,
+provisional sums and prelims can mislead, and a cheap line still counts in quantity right. Jobs whose workbook
+holds quantities only (F-007, F-008) show none.
