@@ -332,3 +332,14 @@ scores 51 to 86%. The headline is the share of the firm's measured lines (not "i
 totals within 25% of the firm's. "Found and measured" counts only matches on our lines with a quantity, not on a
 provisional sum. Every judge change is checked with the wrong-job test: a golden judged against another job's draft
 must score far lower than against its own.
+
+**Item groups and why one of our lines is often alone (E16).** A measured firm line is one piece, and the judge
+names ONE of our lines per piece. So when we write an item per area (screed ground floor, screed upper floors) only
+one of our lines joins its group; the rest join only if some other firm line claims them. Three joins in plain code
+finish a group from lines nobody claimed (`judge_flow.JOINS`, `python -m evals.qty_compare rescore --joins ...`):
+`ours_split` (our unclaimed measured line, same NRM 1 code, unit and first two words), `firm_split` (the firm's
+unmatched line, same code and unit and a shared word, added to the total but never scored right), `layers` (a
+length, area or volume repeated exactly on one side counts once: board then skim on one wall). Measured 11 Dec on
+2 right drafts and the wrong-job drafts: none lifted quantity right (McNemar no clear change; `layers` lifted the
+wrong drafts as much as the right ones). They stay off by default. Most honest joins also expose our own
+over-measures, so the headline barely moves; what remains is the judge's one-line answer (parking lot P132).

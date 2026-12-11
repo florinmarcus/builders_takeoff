@@ -104,3 +104,48 @@ def test_groups_join_when_they_share_a_line():
     kinds = {N._key(f): "measured" for f in firm}
     groups = F.match_groups(firm, ours, {"R1": ["O1"], "R2": ["O1"]}, kinds)
     assert len(groups) == 1 and F.qty_right(firm, ours, groups, kinds)["qty_right"] == 2
+
+
+def test_ours_split_finishes_an_item_from_unclaimed_lines_only():
+    firm = [_l("R1", "Screed", "m2", 400), _l("R2", "Tiles", "m2", 50)]
+    ours = [_l("O1", "65 screed on insulation, ground floor", "m2", 280),
+            _l("O2", "65 screed on resilient layer, upper floor", "m2", 130),      # same item, nobody matched it
+            _l("O3", "65 screed to plant room", "item", 1),                        # other unit: stays out
+            _l("O4", "Provisional sum: 65 screed to lobby", "m2", 30),             # provisional: stays out
+            _l("O5", "Floor tiles to WC", "m2", 50)]
+    kinds = {N._key(f): "measured" for f in firm}
+    got = {"R1": ["O1"], "R2": ["O5"]}
+    assert F.qty_right(firm, ours, F.match_groups(firm, ours, got, kinds), kinds)["qty_right"] == 1    # 280 vs 400
+    groups = F.match_groups(firm, ours, got, kinds, ("ours_split",))
+    assert {"firm": ["R1"], "ours": ["O1", "O2"]} in groups
+    assert F.qty_right(firm, ours, groups, kinds, ("ours_split",))["qty_right"] == 2                    # 410 vs 400
+
+
+def test_ours_split_skips_a_line_that_fits_two_items():
+    firm = [_l("R1", "Screed GF", "m2", 100), _l("R2", "Screed FF", "m2", 100)]
+    ours = [_l("O1", "65 screed GF", "m2", 100), _l("O2", "65 screed FF", "m2", 100), _l("O3", "65 screed SF", "m2", 90)]
+    kinds = {N._key(f): "measured" for f in firm}
+    groups = F.match_groups(firm, ours, {"R1": ["O1"], "R2": ["O2"]}, kinds, ("ours_split",))
+    assert all("O3" not in g["ours"] for g in groups)
+
+
+def test_firm_split_adds_his_unmatched_line_to_the_total_but_never_scores_it():
+    firm = [_l("R1", "Single doors", "nr", 25, "2.8.1"), _l("R2", "Double doors", "nr", 7, "2.8.1")]
+    ours = [_l("O1", "Internal door set, single", "nr", 35, "2.8.1")]
+    kinds = {N._key(f): "measured" for f in firm}
+    got = {"R1": ["O1"], "R2": [None]}
+    assert F.qty_right(firm, ours, F.match_groups(firm, ours, got, kinds), kinds)["qty_right"] == 0     # 35 vs 25
+    groups = F.match_groups(firm, ours, got, kinds, ("firm_split",))
+    assert {"firm": ["R1"], "ours": ["O1"], "firm_extra": ["R2"]} in groups
+    q = F.qty_right(firm, ours, groups, kinds, ("firm_split",))
+    assert q["qty_right"] == 1 and q["qty_lines"] == 2                                                   # 35 vs 32; R2 not right
+
+
+def test_layers_count_a_repeated_area_once_but_not_a_repeated_count():
+    firm = [_l("R1", "Linings", "m2", 200), _l("R2", "Plastering", "m2", 200),
+            _l("R3", "Sockets GF", "nr", 10), _l("R4", "Sockets FF", "nr", 10)]
+    ours = [_l("O1", "Board and skim", "m2", 190), _l("O2", "Sockets", "nr", 20)]
+    kinds = {N._key(f): "measured" for f in firm}
+    groups = F.match_groups(firm, ours, {"R1": ["O1"], "R2": ["O1"], "R3": ["O2"], "R4": ["O2"]}, kinds)
+    assert F.qty_right(firm, ours, groups, kinds)["qty_right"] == 2                    # 190 vs 400 wrong; 20 vs 20
+    assert F.qty_right(firm, ours, groups, kinds, ("layers",))["qty_right"] == 4       # 190 vs 200

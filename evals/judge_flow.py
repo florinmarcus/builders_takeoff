@@ -217,9 +217,31 @@ def second_pass(firm: list[dict], ours: list[dict], pmap: dict, first: dict, cal
             "calls": first["calls"] + m2["calls"]}
 
 
-def match_groups(firm: list[dict], ours: list[dict], pieces_by_ref: dict, kinds: dict) -> list[dict]:
+JOINS = ("layers", "ours_split", "firm_split")   # E16: each one alone, switched on by name
+FLAT_UNITS = ("m", "m2", "m3")
+STOP = {"with", "and", "the", "for", "from", "into", "onto", "over", "under", "type", "extra", "allow"}
+
+
+def _head(ln: dict, n: int = 2) -> tuple:
+    """The first words of a line: how an estimator names the item before saying where it goes."""
+    return tuple(re.findall(r"[a-z0-9.]+", str(ln.get("description") or "").lower())[:n])
+
+
+def _content(ln: dict) -> set:
+    return {w for w in re.findall(r"[a-z]{4,}", str(ln.get("description") or "").lower()) if w not in STOP}
+
+
+def match_groups(firm: list[dict], ours: list[dict], pieces_by_ref: dict, kinds: dict, joins=()) -> list[dict]:
     """Item groups built from the judge's own matches, plain code (E15): a firm measured line (not "item") and every
-    line of ours one of its pieces was matched to are one item; items sharing a line on either side are joined."""
+    line of ours one of its pieces was matched to are one item; items sharing a line on either side are joined.
+
+    The judge names ONE of our lines per piece, so an item we write per area (screed GF, screed upper floors) gets
+    one line in. Two joins finish the item from lines nobody else claimed, and never move a matched line (E16):
+      ours_split  our line no firm line matched, same NRM code, unit and first two words as one of our lines in
+                  exactly one group, and measured (not a provisional sum): it joins that group's total.
+      firm_split  firm measured line the judge found nothing for, same NRM code and unit as a firm line in exactly
+                  one group and a shared word: it joins that group's firm total as "firm_extra", never scored right
+                  (no match of its own), so it can only make the total stricter or fairer, not add a right line."""
     fr = {f["ref"]: f for f in firm}
     parent: dict = {}
 
@@ -229,37 +251,76 @@ def match_groups(firm: list[dict], ours: list[dict], pieces_by_ref: dict, kinds:
             parent[x] = parent[parent[x]]
             x = parent[x]
         return x
+    measured = lambda f: kinds.get(N._key(f)) == "measured" and f.get("unit") not in (None, "", "item")
     for ref, got in pieces_by_ref.items():
         f = fr.get(ref)
-        if not f or kinds.get(N._key(f)) != "measured" or f.get("unit") in (None, "", "item"):
+        if not f or not measured(f):
             continue
         find(("f", ref))
         for o in got or []:
             if o:
                 parent[find(("o", o))] = find(("f", ref))
+    extra: dict = {}
+    if "ours_split" in joins:
+        by_key = defaultdict(set)
+        for o in ours:
+            if ("o", o["ref"]) in parent and o.get("code") and o.get("unit"):
+                by_key[(o["code"], o["unit"], _head(o))].add(find(("o", o["ref"])))
+        for o in ours:
+            roots = by_key.get((o.get("code"), o.get("unit"), _head(o))) if ("o", o["ref"]) not in parent else None
+            if roots and len(roots) == 1 and not named_only(o):
+                parent[find(("o", o["ref"]))] = next(iter(roots))
+    if "firm_split" in joins:
+        with_ours = {find(n) for n in parent if n[0] == "o"}
+        for f in firm:
+            if find(("f", f["ref"])) in with_ours or not measured(f) or not f.get("code") or f.get("quantity") is None:
+                continue
+            words = _content(f)
+            roots = {find(("f", g["ref"])) for g in firm if ("f", g["ref"]) in parent and g.get("code") == f["code"]
+                     and g.get("unit") == f["unit"] and find(("f", g["ref"])) in with_ours and words & _content(g)}
+            if len(roots) == 1:
+                extra.setdefault(next(iter(roots)), []).append(f["ref"])
     groups = defaultdict(lambda: {"firm": [], "ours": []})
     for node in list(parent):
         side, ref = node
         groups[find(node)]["firm" if side == "f" else "ours"].append(ref)
-    return [{"firm": sorted(g["firm"]), "ours": sorted(g["ours"])} for g in groups.values() if g["firm"]]
+    out = []
+    for root, g in groups.items():
+        if not g["firm"]:
+            continue
+        grp = {"firm": sorted(g["firm"]), "ours": sorted(g["ours"])}
+        if extra.get(root):
+            grp["firm_extra"] = sorted(extra[root])
+        out.append(grp)
+    return out
 
 
-def qty_right(firm: list[dict], ours: list[dict], groups: list[dict], kinds: dict) -> dict:
+def _side_total(lines: list[dict], layers: bool) -> dict:
+    """Total per unit. With layers, a length, area or volume that repeats exactly on one side counts once: the
+    same surface written again for its next layer (board, then skim) is one area, not two (E16)."""
+    tot, seen = defaultdict(float), set()
+    for x in lines:
+        if not x.get("unit") or x.get("quantity") is None:
+            continue
+        key = (x["unit"], round(float(x["quantity"]), 2))
+        if layers and x["unit"] in FLAT_UNITS and x["quantity"] > 0:
+            if key in seen:
+                continue
+            seen.add(key)
+        tot[x["unit"]] += x["quantity"]
+    return tot
+
+
+def qty_right(firm: list[dict], ours: list[dict], groups: list[dict], kinds: dict, joins=()) -> dict:
     """Headline (E14, E15): of the firm's measured lines with a quantity (not "item"), the share whose item group
     totals within 25% of the firm's total, per unit. A line whose group has nothing of ours in its unit is not right.
     "Found" alone is not enough: a take-off of another house names most of the same kinds of work."""
     fr, orr = {x["ref"]: x for x in firm}, {x["ref"]: x for x in ours}
+    layers = "layers" in joins
     right, out_groups = set(), []
     for grp in groups:
-        fs, os_ = defaultdict(float), defaultdict(float)
-        for r in grp["firm"]:
-            x = fr.get(r)
-            if x and x.get("unit") and x.get("quantity") is not None:
-                fs[x["unit"]] += x["quantity"]
-        for r in grp["ours"]:
-            x = orr.get(r)
-            if x and x.get("unit") and x.get("quantity") is not None:
-                os_[x["unit"]] += x["quantity"]
+        fs = _side_total([fr[r] for r in grp["firm"] + grp.get("firm_extra", []) if r in fr], layers)
+        os_ = _side_total([orr[r] for r in grp["ours"] if r in orr], layers)
         ok = {u for u in fs if fs[u] and u in os_ and abs(os_[u] / fs[u] - 1) <= 0.25 + 1e-9}
         mine = {r for r in grp["firm"] if r in fr and fr[r].get("unit") in ok}
         right |= mine
