@@ -372,4 +372,6 @@ money only). The job score is the mean qty right over its questions, weighted by
 priced (F-002, F-009, F-011, F-012) and equally elsewhere. Pooled per question, the right drafts sit beside the
 wrong-job drafts; a question is flagged not informative when the wrong job scores within 5 points of the right
 drafts ("wrong job as good") or both are 0 ("both 0": we never get it right, so it cannot tell). v1 (E20) had 21
-groups and a cost closeness from borrowed rates, dropped in v2.
+groups and a cost closeness from borrowed rates, dropped in v2. `--tol` rebuilds quantity right at another
+tolerance from the saved groups (E22: tighter does not separate better). A wrong-job contrast is only as good as the
+pairing: look-alike buildings (the F-011 and F-012 swap) fit each other nearly as well as their own drafts.

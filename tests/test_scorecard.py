@@ -52,3 +52,13 @@ def test_pooled_counts_only_jobs_that_ask_the_question():
     c = S.card(FIRM, OURS, GROUPS, KINDS, {})
     p = S.pooled({"r": {"F-1": c, "F-2": {}}})
     assert p["2.5.1"]["jobs"] == 1 and p["2.5.1"]["qty_right"] == 1 and "2.6.1" not in p
+
+
+def test_tighter_tolerance_rebuilds_quantity_right_from_the_groups():
+    firm = [_l("R1", "2.5.1", "m2", 10)]
+    ours = [_l("O1", "2.5.1", "m2", 12)]                       # 20% over
+    groups = [{"firm": ["R1"], "ours": ["O1"], "right": ["R1"]}]
+    assert S.right_at(firm, ours, groups, 0.25) == {"R1"} and S.right_at(firm, ours, groups, 0.10) == set()
+    kinds = {N._key(firm[0]): "measured"}
+    assert S.card(firm, ours, groups, kinds, {})["2.5.1"]["qty_right"] == 1
+    assert S.card(firm, ours, groups, kinds, {}, tol=0.10)["2.5.1"]["qty_right"] == 0

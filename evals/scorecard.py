@@ -116,10 +116,32 @@ def _close(a: float, b: float) -> float:
     return min(a, b) / max(a, b) if max(a, b) > 0 else 1.0
 
 
-def card(firm: list[dict], ours: list[dict], groups: list[dict], kinds: dict, weights: dict[str, float]) -> dict:
-    """{question id: answers} for one job and draft: only the questions his take-off has a counted line in."""
+def right_at(firm: list[dict], ours: list[dict], groups: list[dict], tol: float) -> set[str]:
+    """Firm refs quantity right at this tolerance: the item group's total in his unit within tol of his (the rule of
+    judge_flow.qty_right, which uses 25%)."""
+    fr, orr = {x["ref"]: x for x in firm}, {x["ref"]: x for x in ours}
+    right = set()
+    for g in groups:
+        fs, os_ = defaultdict(float), defaultdict(float)
+        for r in g.get("firm", []):
+            x = fr.get(r)
+            if x and x.get("unit") and x.get("quantity") is not None:
+                fs[x["unit"]] += x["quantity"]
+        for r in g.get("ours", []):
+            x = orr.get(r)
+            if x and x.get("unit") and x.get("quantity") is not None:
+                os_[x["unit"]] += x["quantity"]
+        ok = {u for u in fs if fs[u] and u in os_ and abs(os_[u] / fs[u] - 1) <= tol + 1e-9}
+        right |= {r for r in g.get("firm", []) if r in fr and fr[r].get("unit") in ok}
+    return right
+
+
+def card(firm: list[dict], ours: list[dict], groups: list[dict], kinds: dict, weights: dict[str, float],
+         tol: float | None = None) -> dict:
+    """{question id: answers} for one job and draft: only the questions his take-off has a counted line in.
+    tol None: the saved quantity-right verdicts (25%); else rebuilt at that tolerance."""
     base = M.base_refs(firm, kinds)
-    right = {r for g in groups for r in g.get("right", [])}
+    right = ({r for g in groups for r in g.get("right", [])} if tol is None else right_at(firm, ours, groups, tol))
     fq, oq = defaultdict(list), defaultdict(list)
     for f in firm:
         fq[question(f.get("code"))].append(f)
@@ -161,14 +183,14 @@ def job_score(c: dict) -> dict:
     return {"questions": len(c), "weighting": "equal", "plain": round(plain, 4), "weighted": round(plain, 4)}
 
 
-def cards(golden: Path, wdir: Path, runs: list[Path]) -> dict:
+def cards(golden: Path, wdir: Path, runs: list[Path], tol: float | None = None) -> dict:
     out = {}
     for run in runs:
         for jd in sorted(p for p in run.iterdir() if (p / "plain" / F.OUT_FILE).exists() and R.JOB_RE.match(p.name)):
             firm, ours = Q.job_lines(golden, jd)
             kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
             groups = json.loads((jd / "plain" / F.OUT_FILE).read_text(encoding="utf-8")).get("qty_groups") or []
-            out.setdefault(run.name, {})[jd.name] = card(firm, ours, groups, kinds, M.load_weights(wdir, jd.name))
+            out.setdefault(run.name, {})[jd.name] = card(firm, ours, groups, kinds, M.load_weights(wdir, jd.name), tol)
     return out
 
 
@@ -229,10 +251,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--runs", required=True, nargs="+", type=Path)
     ap.add_argument("--wrong", nargs="+", type=Path, help="wrong-job drafts, for contrast")
     ap.add_argument("--wrong-golden", type=Path, help="golden for the wrong-job drafts (default: --golden)")
+    ap.add_argument("--tol", type=float, help="rebuild quantity right at this tolerance (default: saved, 25%%)")
     ap.add_argument("--json", type=Path, help="also write every job's card here (laptop, outside git)")
     a = ap.parse_args(argv)
-    right = cards(a.golden, a.weights, a.runs)
-    wrong = cards(a.wrong_golden or a.golden, a.weights, a.wrong) if a.wrong else None
+    right = cards(a.golden, a.weights, a.runs, a.tol)
+    wrong = cards(a.wrong_golden or a.golden, a.weights, a.wrong, a.tol) if a.wrong else None
     if a.json:
         a.json.write_text(json.dumps({"right": right, "wrong": wrong}, indent=1) + "\n", encoding="utf-8")
     print(to_markdown(right, wrong))
