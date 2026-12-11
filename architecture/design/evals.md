@@ -333,6 +333,13 @@ totals within 25% of the firm's. "Found and measured" counts only matches on our
 provisional sum. Every judge change is checked with the wrong-job test: a golden judged against another job's draft
 must score far lower than against its own.
 
+**One firm line, several of ours (E23).** The judge names ONE of our lines per piece, so an item we write per floor
+or area joins its group with one line. `part_match.v2.md` lets a piece name every line of ours that makes the
+same item; a further line counts when most votes name it, is remembered with the piece, and is saved as "more" in
+judge-flow.json (`python -m evals.judge_flow ... --match-prompt part_match.v2.md`). Tested on F-009 only (2 right
+drafts, the wrong-job draft): no clear change, and about half the further lines were not the same item (inner leaf
+added to a wall measured once, membrane added to a slab). v1 stays the default.
+
 **A second unit, only when sourced (`evals/alt_units.py`).** One thing is often measured in two units that NRM 1
 allows either way: windows counted or by area, a foundation by length or by volume. When the draft and house that
 made a take-off sit beside it in the run folder (`draft.json`, `house.json`), each of our lines may get a second

@@ -30,7 +30,7 @@ def rescore(golden: Path, jd: Path) -> dict:
     data = json.loads(p.read_text(encoding="utf-8"))
     firm, ours = Q.job_lines(golden, jd)
     kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
-    q = F.qty_right(firm, ours, F.match_groups(firm, ours, data["pieces"], kinds), kinds)
+    q = F.qty_right(firm, ours, F.match_groups(firm, ours, data["pieces"], kinds, data.get("more")), kinds)
     data["qty_groups"] = q.pop("qty_groups")
     data["score"] = data["score"] | q
     p.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")

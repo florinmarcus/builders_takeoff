@@ -99,8 +99,15 @@ def render(items: list[tuple[str, str]], short: list[dict]) -> str:
             f"OURS ({len(short)} lines):\n{o}\n")
 
 
-def ask_match(items: list[tuple[str, str]], short: list[dict], call) -> tuple[dict, float]:
-    """{piece id: our index or None} for one vote; pieces the answer leaves out are missing from the dict."""
+def _our_idx(o, short: list[dict]):
+    o = str(o or "")
+    return int(o[1:]) - 1 if o[:1] == "O" and o[1:].isdigit() and 0 < int(o[1:]) <= len(short) else None
+
+
+def ask_match(items: list[tuple[str, str]], short: list[dict], call, more: dict | None = None) -> tuple[dict, float]:
+    """{piece id: our index or None} for one vote; pieces the answer leaves out are missing from the dict. A list
+    answer (part_match.v2: every line of ours that makes the item) gives its first line here and the rest in
+    `more` {piece id: [our index, ...]}."""
     cost = 0.0
     for _ in range(2):
         reply = N._ask(call, render(items, short))
@@ -117,8 +124,11 @@ def ask_match(items: list[tuple[str, str]], short: list[dict], call) -> tuple[di
         for r in rows:
             if not isinstance(r, dict) or r.get("piece") not in ids:
                 continue
-            o = str(r.get("ours") or "")
-            got[r["piece"]] = int(o[1:]) - 1 if o[:1] == "O" and o[1:].isdigit() and 0 < int(o[1:]) <= len(short) else None
+            named = r.get("ours") if isinstance(r.get("ours"), list) else [r.get("ours")]
+            idx = [x for x in (_our_idx(o, short) for o in named) if x is not None]
+            got[r["piece"]] = idx[0] if idx else None
+            if more is not None:
+                more[r["piece"]] = list(dict.fromkeys(idx[1:]))
         return got, cost
     return {}, cost
 
@@ -135,16 +145,26 @@ def vote(answers: list) -> tuple[bool, object]:
     return True, top
 
 
+def more_vote(primary, votes_more: list, answered: int) -> list:
+    """Further lines of ours for a found piece (part_match.v2): a line counts when a majority of the answered votes
+    name it, as any of their lines."""
+    if primary is None or not answered:
+        return []
+    n = Counter(x for m in votes_more for x in set(m))
+    return sorted(x for x, k in n.items() if x != primary and k * 2 > answered)
+
+
 def match(firm: list[dict], ours: list[dict], piece_map: dict, call, memo: dict | None, votes: int = 3) -> dict:
     """Steps 5 to 7: {firm index: [our index or None per piece]}, plus cost and counts. A piece keeps its saved
-    answer while its text and its shortlist (our lines in that NRM 1 group, word for word) are unchanged."""
+    answer while its text and its shortlist (our lines in that NRM 1 group, word for word) are unchanged. "more"
+    holds, per firm index and piece number, further lines of ours that make the same item (part_match.v2 only)."""
     memo = dict(memo or {})
     okeys = [N._key(o) for o in ours]
     where = {}
     for j, k in enumerate(okeys):
         where.setdefault(k, j)
     by_group, sigs = defaultdict(list), {}
-    result = {}
+    result, more = {}, defaultdict(dict)
     for i, f in enumerate(firm):
         ps = piece_map.get(N._key(f))
         if not ps:
@@ -158,6 +178,8 @@ def match(firm: list[dict], ours: list[dict], piece_map: dict, call, memo: dict 
             e = memo.get(mk)
             if e is not None:
                 result[i][n] = where.get(e["ours"]) if e["ours"] is not None else None
+                if e.get("more"):
+                    more[i][n] = [where[k] for k in e["more"] if k in where]
             else:
                 by_group[g].append((i, n, p, mk))
     cost, calls = 0.0, 0
@@ -174,14 +196,16 @@ def match(firm: list[dict], ours: list[dict], piece_map: dict, call, memo: dict 
     def run(job):
         todo, short = job
         items = [(f"P{k + 1}", p) for k, (_, _, p, _) in enumerate(todo)]
-        votes_got, c = [], 0.0
+        votes_got, mores, c = [], [], 0.0
         for _ in range(max(1, votes)):
-            got, cc = ask_match(items, short, call)
+            m = {}
+            got, cc = ask_match(items, short, call, m)
             votes_got.append(got)
+            mores.append(m)
             c += cc
-        return todo, short, items, votes_got, c
+        return todo, short, items, votes_got, mores, c
     with ThreadPoolExecutor(max_workers=4) as ex:
-        for todo, short, items, votes_got, c in ex.map(run, jobs):
+        for todo, short, items, votes_got, mores, c in ex.map(run, jobs):
             cost += c
             calls += len(votes_got)
             for (i, n, _, mk), (pid, _) in zip(todo, items):
@@ -191,7 +215,14 @@ def match(firm: list[dict], ours: list[dict], piece_map: dict, call, memo: dict 
                 o = ours.index(short[top]) if top is not None else None
                 result[i][n] = o
                 memo[mk] = {"ours": okeys[o] if o is not None else None}
-    return {"pieces": result, "memo": memo, "cost_usd": round(cost, 4), "calls": calls}
+                named = [m.get(pid, []) + ([v[pid]] if v.get(pid) is not None else []) for v, m in zip(votes_got, mores)
+                         if pid in v]
+                extra = [ours.index(short[x]) for x in more_vote(top, named, len(named))]
+                if extra:
+                    more[i][n] = extra
+                    memo[mk]["more"] = [okeys[x] for x in extra]
+    return {"pieces": result, "more": {i: dict(v) for i, v in more.items() if v}, "memo": memo,
+            "cost_usd": round(cost, 4), "calls": calls}
 
 
 def second_pass(firm: list[dict], ours: list[dict], pmap: dict, first: dict, call, votes: int = 3) -> dict:
@@ -208,18 +239,24 @@ def second_pass(firm: list[dict], ours: list[dict], pmap: dict, first: dict, cal
     pmap2 = {k: sorted(v) for k, v in missed.items()}
     anywhere = [dict(f, code=None) for f in firm]
     m2 = match(anywhere, ours, pmap2, call, first["memo"], votes)
-    merged = {}
+    merged, more = {}, {i: dict(v) for i, v in (first.get("more") or {}).items()}
     for i, got in first["pieces"].items():
         ps = pmap.get(N._key(firm[i])) or []
-        again = dict(zip(pmap2.get(N._key(firm[i]), []), m2["pieces"].get(i, [])))
+        names = pmap2.get(N._key(firm[i]), [])
+        again = dict(zip(names, m2["pieces"].get(i, [])))
+        again_more = {names[k]: v for k, v in (m2.get("more") or {}).get(i, {}).items()}
         merged[i] = [o if o is not None else again.get(p) for p, o in zip(ps, got)]
-    return {"pieces": merged, "memo": m2["memo"], "cost_usd": round(first["cost_usd"] + m2["cost_usd"], 4),
-            "calls": first["calls"] + m2["calls"]}
+        for n, (p, o) in enumerate(zip(ps, got)):
+            if o is None and again_more.get(p):
+                more.setdefault(i, {})[n] = again_more[p]
+    return {"pieces": merged, "more": more, "memo": m2["memo"],
+            "cost_usd": round(first["cost_usd"] + m2["cost_usd"], 4), "calls": first["calls"] + m2["calls"]}
 
 
-def match_groups(firm: list[dict], ours: list[dict], pieces_by_ref: dict, kinds: dict) -> list[dict]:
+def match_groups(firm: list[dict], ours: list[dict], pieces_by_ref: dict, kinds: dict, more: dict | None = None) -> list[dict]:
     """Item groups built from the judge's own matches, plain code (E15): a firm measured line (not "item") and every
-    line of ours one of its pieces was matched to are one item; items sharing a line on either side are joined."""
+    line of ours one of its pieces was matched to are one item; items sharing a line on either side are joined.
+    `more` {firm ref: [our ref, ...]}: further lines the judge named for the same item (part_match.v2)."""
     fr = {f["ref"]: f for f in firm}
     parent: dict = {}
 
@@ -234,7 +271,7 @@ def match_groups(firm: list[dict], ours: list[dict], pieces_by_ref: dict, kinds:
         if not f or kinds.get(N._key(f)) != "measured" or f.get("unit") in (None, "", "item"):
             continue
         find(("f", ref))
-        for o in got or []:
+        for o in list(got or []) + list((more or {}).get(ref) or []):
             if o:
                 parent[find(("o", o))] = find(("f", ref))
     groups = defaultdict(lambda: {"firm": [], "ours": []})
@@ -347,15 +384,18 @@ def judge_job(golden: Path, jd: Path, call, votes: int = 3, with_totals: bool = 
         keep.write_text(json.dumps({"made": made, "result": totals, "cost_usd": c8}, indent=1) + "\n", encoding="utf-8")
     s = score(firm, kinds, m["pieces"], ours, totals)                           # step 9
     by_ref = {firm[i]["ref"]: [ours[o]["ref"] if o is not None else None for o in v] for i, v in m["pieces"].items()}
-    q = qty_right(firm, ours, match_groups(firm, ours, by_ref, kinds), kinds)    # headline: groups from the matches
+    more = {firm[i]["ref"]: sorted({ours[o]["ref"] for x in v.values() for o in x}) for i, v in (m.get("more") or {}).items()}
+    q = qty_right(firm, ours, match_groups(firm, ours, by_ref, kinds, more), kinds)    # headline: groups from the matches
     s |= {k: v for k, v in q.items() if k != "qty_groups"}
     s["cost_usd"] = round(c2 + c3 + c4 + m["cost_usd"] + c8, 4)
     (jd / "plain" / OUT_FILE).write_text(json.dumps(                            # step 10
-        {"score": s, "pieces": by_ref, "qty_groups": q["qty_groups"]}, indent=1) + "\n", encoding="utf-8")
+        {"score": s, "pieces": by_ref, "more": more, "match_prompt": MATCH_PROMPT.name,
+         "qty_groups": q["qty_groups"]}, indent=1) + "\n", encoding="utf-8")
     return s
 
 
 def main(argv: list[str] | None = None) -> int:
+    global MATCH_PROMPT
     ap = argparse.ArgumentParser(prog="python -m evals.judge_flow", description=__doc__.split("\n")[0])
     ap.add_argument("--golden", required=True, type=Path)
     ap.add_argument("--runs", required=True, nargs="+", type=Path)
@@ -363,7 +403,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--votes", type=int, default=3)
     ap.add_argument("--no-totals", action="store_true", help="skip step 8 (totals by item)")
     ap.add_argument("--no-memo", action="store_true", help="forget saved piece answers (to measure judge noise)")
+    ap.add_argument("--match-prompt", default="part_match.v1.md", help="match prompt file in evals/prompts (step 6)")
+    ap.add_argument("--jobs", nargs="*", help="only these jobs (F-0xx)")
     a = ap.parse_args(argv)
+    MATCH_PROMPT = MATCH_PROMPT.with_name(a.match_prompt)
     call = J.claude_call(a.model, 2.0, 300)
     pct = lambda x: "-" if x is None else f"{x:.0%}"
     print("| Run | Job | Quantity right | Headline | Found and measured | Measured | Package | Allowance n | Running n | Qty ok (pairs) | Totals within 25% |")
@@ -371,7 +414,7 @@ def main(argv: list[str] | None = None) -> int:
     for run in a.runs:
         R.check_out(run, a.golden)
         for jd in sorted(p for p in run.iterdir() if p.is_dir() and R.JOB_RE.match(p.name)):
-            if not (jd / "plain" / "takeoff.csv").exists():
+            if not (jd / "plain" / "takeoff.csv").exists() or (a.jobs and jd.name not in a.jobs):
                 continue
             if a.no_memo:
                 (a.golden / jd.name / MEMO_FILE).unlink(missing_ok=True)
