@@ -1,0 +1,22 @@
+{
+ "schema": "house-vocab.v1",
+ "about": "The fixed names of the house quantities that the take-off measures come from (spec: architecture/design/measures.md). Same ids and splits on every job and every run; the house step fills values only. {st} is a storey id from the house, lower case (gf, ff, sf, b1). {t} is a wall type: material and thickness in mm, letters and digits only (block100, block140, stud70, brick102). Parts of one family never overlap: their sum is the whole. A part with nothing in it is 0, never left out, unless it is marked optional.",
+ "ids": [
+  {"id": "wall_lining_dry_{st}", "unit": "m2", "what": "wall face to plaster or dry line in dry rooms of the storey: inner face of external walls and both faces of internal walls, room perimeter times room height, openings left in"},
+  {"id": "wall_lining_wet_{st}", "unit": "m2", "what": "the same in wet rooms (bathroom, en-suite, shower room, WC with shower or wetroom), openings left in"},
+  {"id": "wall_lining_other_{st}", "unit": "m2", "what": "the same in rooms not finished like the house (garage, plant room, store); 0 when none"},
+  {"id": "wall_tiling_{st}", "unit": "m2", "optional": true, "what": "wall area the drawings or documents say is tiled (an extent or a height given); leave out when not given: the measures then take the wet-room walls full height"},
+  {"id": "ceiling_dry_{st}", "unit": "m2", "what": "ceiling area of the storey in dry rooms, under floors and under roofs, stair openings out"},
+  {"id": "ceiling_wet_{st}", "unit": "m2", "what": "ceiling area in wet rooms (moisture resistant board)"},
+  {"id": "ceiling_fire_{st}", "unit": "m2", "what": "fire-rated ceiling area (garage under a room, escape routes where the drawings say so); 0 when none"},
+  {"id": "floor_wet_{st}", "unit": "m2", "what": "floor finish area, wet rooms"},
+  {"id": "floor_kitchen_{st}", "unit": "m2", "what": "floor finish area, kitchen and utility"},
+  {"id": "floor_living_{st}", "unit": "m2", "what": "floor finish area, living, dining, sitting, study, snug"},
+  {"id": "floor_bedroom_{st}", "unit": "m2", "what": "floor finish area, bedrooms and dressing rooms"},
+  {"id": "floor_circulation_{st}", "unit": "m2", "what": "floor finish area, hall, landing, lobby, corridor"},
+  {"id": "floor_other_{st}", "unit": "m2", "what": "floor finish area, every other finished room (cupboards, stores, garage when finished)"},
+  {"id": "skirting_dry_{st}", "unit": "m", "what": "skirting length in dry rooms, room perimeter less door openings"},
+  {"id": "skirting_wet_{st}", "unit": "m", "what": "skirting length in wet rooms, less door openings; 0 when the walls are tiled to the floor"},
+  {"id": "int_wall_{t}_{st}", "unit": "m2", "family": true, "what": "internal wall area of one type on the storey, on its centre line, floor to ceiling, openings left in; one id per type (block100, stud70 ...); not the inner leaf of an external wall"}
+ ]
+}

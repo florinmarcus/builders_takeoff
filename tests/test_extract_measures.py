@@ -1,0 +1,131 @@
+"""W1.34: a fixed house vocabulary and measures computed in code, so the same house gives the same quantities."""
+import json
+
+from extract import draft as D
+from extract import house as H
+from extract import measures as M
+
+
+MARK = "\n\nMEASURES:\n"          # where code puts the measures in a writer's prompt
+
+
+def q(i, v):
+    return {"id": i, "unit": "m2", "value": v, "expr": str(v)}
+
+
+HOUSE = {"storeys": [{"id": "GF"}, {"id": "FF"}], "quantities": [
+    q("wall_lining_dry_gf", 200.0), q("wall_lining_wet_gf", 15.0), q("wall_lining_other_gf", 40.0),
+    q("wall_lining_dry_ff", 190.0), q("wall_lining_wet_ff", 60.0), q("wall_lining_other_ff", 0),
+    q("wall_tiling_ff", 45.0),
+    q("ceiling_dry_gf", 95.0), q("ceiling_wet_gf", 3.0), q("ceiling_fire_gf", 16.0),
+    q("ceiling_dry_ff", 90.0), q("ceiling_wet_ff", 12.0), q("ceiling_fire_ff", 0),
+    q("int_wall_block100_gf", 60.0), q("int_wall_stud70_ff", 90.0), q("gf_paint_walls", 180.0)]}
+
+
+def test_vocab_and_map_files_load_and_name_only_known_codes():
+    v, mp = M._load(M.VOCAB), M._load(M.MAP)
+    ids = {x["id"] for x in v["ids"]}
+    for m in mp["measures"]:
+        for a in m["add"] + m.get("minus", []):
+            assert a in ids or a in mp["derived"], a
+    cards = {c["code"] for c in json.loads(D.CARDS.read_text(encoding="utf-8"))["cards"]}
+    assert {m["code"] for m in mp["measures"]} <= cards
+
+
+def test_check_names_storeys_types_and_missing_ids():
+    c = M.check(HOUSE)
+    assert c["storeys"] == ["gf", "ff"] and c["wall_types"] == ["block100", "stud70"]
+    assert "floor_wet_gf" in c["missing"] and "wall_tiling_gf" not in c["missing"]     # optional
+    assert "gf_paint_walls" not in c["vocab_ids"] and "int_wall_block100_gf" in c["vocab_ids"]
+
+
+def test_plaster_is_lining_less_tiling_and_tiling_falls_back_to_wet_walls():
+    ms = M.measures(HOUSE)
+    assert ms["wall_tiling.ff"]["value"] == 45.0                   # extent given
+    assert ms["wall_tiling.gf"]["value"] == 15.0                   # none given: wet walls full height
+    assert ms["wall_plaster.gf"]["value"] == 200.0                 # wet walls all tiled: dry only
+    assert ms["wall_plaster.ff"]["value"] == 190.0 + 60.0 - 45.0   # wet walls above the tiles are plastered
+    assert ms["wall_plaster"]["value"] == 405.0 and ms["wall_plaster"]["storeys"] == ["gf", "ff"]
+    assert "wall_other.ff" not in ms and ms["wall_other"]["value"] == 40.0    # zero parts drop out
+    assert ms["int_wall_block100"]["value"] == 60.0 and ms["int_wall_stud70.ff"]["code"] == "2.7.1"
+
+
+def test_apply_fills_quantities_refuses_double_use_and_adds_unused():
+    ms = {k: m for k, m in M.measures(HOUSE).items() if m["code"].startswith("3.3")}
+    lines = [{"description": "board ceilings", "measures": ["ceiling_dry", "ceiling_wet.gf"]},
+             {"description": "paint", "measures": ["ceiling_dry"], "extra": True},
+             {"description": "fire board", "measures": ["ceiling_fire.gf"]}]
+    out, rep = M.apply(lines, ms, skip=[])
+    assert out[0]["quantity"] == 188.0 and out[0]["qty"] == "m:ceiling_dry + m:ceiling_wet.gf"
+    assert out[1]["quantity"] == 185.0                              # extra: same area, not used up
+    added = [ln for ln in out if ln.get("auto")]
+    assert [ln["measures"] for ln in added] == [["ceiling_wet.ff"]] and rep["auto_added"] == 1
+    lines = [{"description": "a", "measures": ["ceiling_dry"]}, {"description": "b", "measures": ["ceiling_dry.ff"]},
+             {"description": "c", "measures": ["nope"]}]
+    out, rep = M.apply(lines, ms, skip=[{"measure": "ceiling_wet"}, {"measure": "ceiling_fire"}])
+    assert out[0]["quantity"] is None and out[1]["quantity"] is None and out[2]["quantity"] is None
+    assert any("twice" in p for p in rep["problems"]) and rep["auto_added"] == 0
+
+
+def test_draft_with_vocabulary_house_sends_measures_and_hides_their_ids(tmp_path):
+    (tmp_path / "house.json").write_text(json.dumps(HOUSE))
+    (tmp_path / "specs.json").write_text(json.dumps({"items": []}))
+    (tmp_path / "scrapbook.json").write_text(json.dumps({"entries": []}))
+    seen = []
+
+    def call(prompt):
+        seen.append(prompt)
+        if MARK not in prompt:
+            return json.dumps({"lines": []}), 0.0, 1
+        return json.dumps({"lines": [
+            {"section": "3.1.1", "description": "dot and dab", "measures": ["wall_plaster.gf", "wall_plaster.ff"]},
+            {"section": "3.1.1", "description": "tiling", "measures": ["wall_tiling"]},
+            {"section": "3.1.1", "description": "paint", "unit": "m2", "qty": "q:gf_paint_walls"}],
+            "skip": [{"measure": "wall_other", "why": "garage left fair faced"}]}), 0.0, 1
+    d = D.build(tmp_path, call, jobs=1)
+    with_m = [p for p in seen if MARK in p]
+    assert len(with_m) == 1                              # 2.7 and 3 are in one writer; the other three get none
+    assert all("draft.v7" not in p for p in seen) and "q:wall_lining_dry_gf" not in json.dumps(with_m)
+    hb = with_m[0].split("HOUSE:\n")[1].split("\n\n")[0]
+    assert "wall_lining_dry_gf" not in hb and "gf_paint_walls" in hb
+    by = {ln["description"]: ln["quantity"] for ln in d["lines"] if not ln.get("auto")}
+    assert by["dot and dab"] == 405.0 and by["tiling"] == 60.0 and by["paint"] == 180.0
+    auto = {ln["measures"][0] for ln in d["lines"] if ln.get("auto")}
+    assert "wall_other.gf" not in auto and "ceiling_dry.gf" in auto
+    assert d["measures"]["vocab_missing"] and d["prompt_sha256"] == D.hashlib.sha256(
+        D.PROMPT_MEASURED.read_bytes()).hexdigest()
+
+
+def test_draft_without_vocabulary_is_unchanged(tmp_path):
+    (tmp_path / "house.json").write_text(json.dumps({"quantities": [q("gf_area", 10.0)]}))
+    (tmp_path / "specs.json").write_text(json.dumps({"items": []}))
+    (tmp_path / "scrapbook.json").write_text(json.dumps({"entries": []}))
+    seen = []
+
+    def call(prompt):
+        seen.append(prompt)
+        return json.dumps({"lines": [{"description": "x", "qty": "q:gf_area"}]}), 0.0, 1
+    d = D.build(tmp_path, call, jobs=1)
+    assert not any(MARK in p for p in seen) and "measures" not in d
+    assert d["prompt_sha256"] == D.hashlib.sha256(D.PROMPT.read_bytes()).hexdigest()
+    assert [ln["quantity"] for ln in d["lines"]] == [10.0] * 4
+
+
+def test_house_v5_gives_the_vocabulary_to_the_interiors_call_only(tmp_path):
+    out = tmp_path / "out"
+    (out / "transcripts").mkdir(parents=True)
+    (out / "transcripts" / "P1.md").write_text("---\n---\n```json\n" + json.dumps(
+        {"dimensions": [{"id": "d1", "mm": 5000}]}) + "\n```\n", encoding="utf-8")
+    seen = []
+
+    def call(prompt):
+        seen.append(prompt)
+        return json.dumps({"storeys": [{"id": "GF"}], "quantities": [
+            {"id": "wall_lining_dry_gf", "expr": "5000/1000", "refs": ["P1:d1"]}] if "FIXED NAMES" in prompt
+            else []}), 0.0, 1.0
+    h = H.build(out, call, jobs=1, prompt=H.PROMPT.with_name("house.v5.md"))
+    assert sum("FIXED NAMES" in p for p in seen) == 1 and all("{VOCAB}" not in p for p in seen)
+    assert "wall_lining_wet_gf" in h["_meta"]["vocab"]["missing"]
+    seen.clear()
+    H.build(out, call, jobs=1)                              # v4: no vocabulary
+    assert not any("FIXED NAMES" in p for p in seen)

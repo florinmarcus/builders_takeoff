@@ -6,6 +6,10 @@ house.json (storeys, build-ups, elements, quantities with values), specs.json (w
 the sheet list. Each line's quantity is an expression over house quantity ids (q:id); code computes it. Lines whose
 expression does not compute keep a null quantity and say so.
 
+When the house carries the fixed vocabulary (extract/house_vocab.v1.json, W1.34), code measures the finishes and
+internal walls itself (extract/measures.py) and the writers (draft v7) cite those measures instead of house ids:
+the same house then gives the same quantities on every draft.
+
     python -m extract.draft OUT_DIR --run RUN_DIR [--model opus] [--review / --review-only]   # writes RUN_DIR/F-xxx/plain/takeoff.csv
 """
 from __future__ import annotations
@@ -19,10 +23,12 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from extract import measures as M
 from extract.house import evaluate
 from extract.llm import claude_call, first_json
 
 PROMPT = Path(__file__).with_name("prompts") / "draft.v5.md"
+PROMPT_MEASURED = Path(__file__).with_name("prompts") / "draft.v7.md"    # when the house has the vocabulary
 CARDS = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "nrm1-rules.v1.json"
 REVIEW = Path(__file__).with_name("prompts") / "review.v2.md"
 GROUPS = [      # NRM 1 group elements per writer (ADR 0030): (description, code prefixes)
@@ -46,10 +52,13 @@ def cards_for(prefixes: tuple[str, ...]) -> list[dict]:
             if any(c["code"] == p or (p.endswith(".") and c["code"].startswith(p)) for p in prefixes)]
 
 
-def house_brief(h: dict) -> dict:
+def house_brief(h: dict, hide: set[str] | None = None) -> dict:
+    """The house as the writer sees it; quantity ids in `hide` (the vocabulary, shown as MEASURES) left out."""
+    hide = hide or set()
     qs = [{"id": q.get("id"), "what": q.get("what"), "unit": q.get("unit"),
            "value": round(q["value"], 3) if isinstance(q.get("value"), (int, float)) else None,
-           "storey": q.get("storey"), "build_up": q.get("build_up")} for q in h.get("quantities") or []]
+           "storey": q.get("storey"), "build_up": q.get("build_up")} for q in h.get("quantities") or []
+          if q.get("id") not in hide]
     return {k: h.get(k) for k in ("storeys", "build_ups", "elements", "assumptions")} | {"quantities": qs}
 
 
@@ -70,35 +79,54 @@ def compute(qty, values: dict[str, float]) -> float | None:
     return None if missing else evaluate(e)
 
 
-def build(out: Path, call, jobs: int = 4) -> dict:
+def in_group(code: str, prefixes: tuple[str, ...]) -> bool:
+    return any(code == p or (p.endswith(".") and code.startswith(p)) for p in prefixes)
+
+
+def build(out: Path, call, jobs: int = 4, prompt: Path | None = None) -> dict:
     h = json.loads((out / "house.json").read_text(encoding="utf-8"))
+    vc = M.check(h)
+    ms = M.measures(h) if vc["vocab_ids"] else {}
+    prompt = prompt or (PROMPT_MEASURED if ms else PROMPT)
     specs = json.loads((out / "specs.json").read_text(encoding="utf-8"))["items"]
     scrap = json.loads((out / "scrapbook.json").read_text(encoding="utf-8"))["entries"]
     sheet_list = [{"ref": e["ref"], "kind": e.get("kind"), "title": e.get("title"), "shows": e.get("shows")}
                   for e in scrap if e.get("drawing")]
     spec_brief = [{k: it.get(k) for k in ("id", "section", "item", "spec", "kind", "basis", "applies_to")}
                   for it in specs]
-    inputs = ("\n\nHOUSE:\n" + json.dumps(house_brief(h), separators=(",", ":")) +
+    inputs = ("\n\nHOUSE:\n" + json.dumps(house_brief(h, set(vc["vocab_ids"]) if ms else None),
+                                           separators=(",", ":")) +
               "\n\nSPECS:\n" + json.dumps(spec_brief, separators=(",", ":")) +
               "\n\nSHEETS:\n" + json.dumps(sheet_list, separators=(",", ":")))
-    head = PROMPT.read_text(encoding="utf-8")
+    head = prompt.read_text(encoding="utf-8")
     values = {q.get("id"): q.get("value") for q in h.get("quantities") or []
               if isinstance(q.get("value"), (int, float))}
 
     def one(group):
         name, prefixes = group
+        mine = [m for m in M.brief(ms) if in_group(m["code"], prefixes)]
         text, cost, secs = call(head.replace("{GROUP}", name) + inputs +
+                                ("\n\nMEASURES:\n" + json.dumps(mine, separators=(",", ":")) if mine else "") +
                                 "\n\nCARDS:\n" + json.dumps(cards_for(prefixes), separators=(",", ":")))
-        return (first_json(text) or {}).get("lines") or [], cost
-    lines, cost = [], 0.0
+        got = first_json(text) or {}
+        skip = got.get("skip") if isinstance(got.get("skip"), list) else []
+        return got.get("lines") or [], skip, cost
+    lines, skip, cost = [], [], 0.0
     with ThreadPoolExecutor(max_workers=jobs) as ex:
-        for got, c in ex.map(one, GROUPS):
+        for got, sk, c in ex.map(one, GROUPS):
             lines += [ln for ln in got if isinstance(ln, dict) and ln.get("description")]
+            skip += sk
             cost += c
     for ln in lines:
-        ln["quantity"] = compute(ln.get("qty"), values)
-    return {"schema": "draft.v2", "method": "NRM 1", "prompt_sha256": hashlib.sha256(PROMPT.read_bytes()).hexdigest(),
-            "lines": lines, "cost_usd": round(cost, 4),
+        if not ln.get("measures"):
+            ln["quantity"] = compute(ln.get("qty"), values)
+    report = None
+    if ms:          # only the measures some writer here was given (a one-group run leaves the others alone)
+        given = {k: m for k, m in ms.items() if any(in_group(m["code"], g[1]) for g in GROUPS)}
+        lines, report = M.apply(lines, given, skip)
+        report |= {"vocab_missing": vc["missing"], "values": M.brief(ms)}
+    return {"schema": "draft.v2", "method": "NRM 1", "prompt_sha256": hashlib.sha256(prompt.read_bytes()).hexdigest(),
+            "lines": lines, "cost_usd": round(cost, 4), **({"measures": report} if report else {}),
             "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
 
 
@@ -108,6 +136,8 @@ def gaps(draft: dict, h: dict, specs: list[dict]) -> dict:
     for ln in draft["lines"]:
         used |= set(re.findall(r"q:([A-Za-z0-9_]+)", str(ln.get("qty"))))
         cited |= {str(r).split(":")[-1] if str(r).startswith("house:") else str(r) for r in ln.get("refs") or []}
+    if draft.get("measures"):                  # the vocabulary went in as measures: every one is used or skipped
+        used |= set(M.check(h)["vocab_ids"])
     qs = [q for q in house_brief(h)["quantities"] if q["id"] not in used and q["id"] not in cited]
     sp = [{k: it.get(k) for k in ("id", "section", "item", "spec", "kind")} for it in specs
           if it["id"] not in cited and it.get("kind") != "by_others"]
@@ -156,14 +186,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--budget", type=float, default=10.0)
     ap.add_argument("--review", action="store_true", help="then one pass that adds lines for work nothing covers")
     ap.add_argument("--review-only", action="store_true", help="review the saved draft.json, do not redraft")
-    ap.add_argument("--prompt", type=Path, help="another draft prompt version to try (default: PROMPT)")
+    ap.add_argument("--prompt", type=Path, help="another draft prompt version to try (default: v5, or v7 when the "
+                    "house has the fixed vocabulary)")
     a = ap.parse_args(argv)
-    if a.prompt:
-        global PROMPT
-        PROMPT = a.prompt
     call = claude_call(a.model, a.budget, 3600)
     d = (json.loads((a.out / "draft.json").read_text(encoding="utf-8")) if a.review_only
-         else build(a.out, call))
+         else build(a.out, call, prompt=a.prompt))
     if a.review or a.review_only:
         d = review(a.out, d, call)
         print(f"review added {d['review_added']} lines, ${d['review_cost_usd']:.2f}")
