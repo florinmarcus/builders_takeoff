@@ -81,6 +81,12 @@ were 12 and 64 to 73). Other m2 lines flip both ways between drafts, so one draf
 F-012 sheet level, plain code: its PDFs keep a 'HATCH BLOCK' layer; strips split by thickness give 140 ~50 m and
 100 ~26 m over three floors (~186 m2), ours 138, firm 270. Only F-012 of the golden jobs has such a layer: parked.
 F-007 ground floor grade: cross-hatch is 7.3N on the key; the v4 transcript said 3.6N (wrong, no score effect).
+Second job (Florin's yes; sheet tests first): F-002 has no measured wall lines, F-009 plans show no wall key, so
+F-011 (GA plans with a key). v4 on its three GA plans only, then house and draft. House internal walls vs firm, m2:
+100 block 153.4 -> 28.1 (firm 28.0); 215 block 59.4 -> 75.1 (68.0); GF stud 0 -> 63.3 incl. 57.2 "type not shown,
+priced as stud" (51.0); FF stud and buttress 123.3 -> 109.6 (111.6); SF attic walls 74.2 -> 45.9 (130.5, worse).
+Job quantity right 31% (sm 31%, 33%): flat, and noisy until the draft writer is steadier (session draft-stable).
+F-007 below DPC (firm 23.3, ours 43.4 a leaf in both houses): the drawing prints no foundation depth; left.
 
 ## Known so far (not yet results)
 
