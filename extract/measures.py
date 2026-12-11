@@ -1,0 +1,191 @@
+"""Stable take-off quantities (W1.34, spec architecture/design/measures.md): a fixed house vocabulary, and code that
+assembles each measured quantity from it, so the same house gives the same quantities on every draft.
+
+- VOCAB (extract/house_vocab.v1.json): the house quantity ids, the same names and splits on every job.
+- MAP (plugin/.../method/qty-map.v1.json): which vocabulary ids make each measure (add, minus), per NRM 1 code.
+- measures(house): every measure per storey (key.st) and in total (key), computed here, never by a model.
+- apply(lines, ms, skip): the writer's lines cite measures; code puts in the quantity, refuses a measure used twice,
+  and adds a line for any measure the writer neither used nor skipped.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+VOCAB = Path(__file__).with_name("house_vocab.v1.json")
+MAP = (Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "qty-map.v1.json")
+ROUND = 3
+
+
+def _load(p: Path) -> dict:
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def _pattern(template: str) -> re.Pattern:
+    """A vocabulary template as a regex: {st} and {t} are letters and digits."""
+    rx = re.escape(template).replace(r"\{st\}", r"(?P<st>[a-z0-9]+)").replace(r"\{t\}", r"(?P<t>[a-z0-9]+)")
+    return re.compile(rx + "$")
+
+
+def values(house: dict) -> dict[str, float]:
+    return {q["id"]: float(q["value"]) for q in house.get("quantities") or []
+            if isinstance(q, dict) and q.get("id") and isinstance(q.get("value"), (int, float))}
+
+
+def vocab_ids(vocab: dict | None = None) -> list[dict]:
+    return (vocab or _load(VOCAB))["ids"]
+
+
+def is_vocab(qid: str, vocab: dict | None = None) -> bool:
+    return any(_pattern(v["id"]).match(qid) for v in vocab_ids(vocab))
+
+
+def storeys(house: dict, vocab: dict | None = None) -> list[str]:
+    """Storeys that carry at least one vocabulary id, in the house's storey order, then any others found."""
+    found: list[str] = []
+    for qid in values(house):
+        for v in vocab_ids(vocab):
+            m = _pattern(v["id"]).match(qid)
+            if m and m.group("st") not in found:
+                found.append(m.group("st"))
+    order = [re.sub(r"[^a-z0-9]", "", str(s.get("id") if isinstance(s, dict) else s).lower())
+             for s in house.get("storeys") or []]
+    return [s for s in order if s in found] + [s for s in found if s not in order]
+
+
+def wall_types(house: dict) -> list[str]:
+    ts: list[str] = []
+    for qid in values(house):
+        m = re.fullmatch(r"int_wall_([a-z0-9]+)_([a-z0-9]+)", qid)
+        if m and m.group(1) not in ts:
+            ts.append(m.group(1))
+    return ts
+
+
+def check(house: dict, vocab: dict | None = None) -> dict:
+    """Which required vocabulary ids the house left out, per storey that has any (a question, never a guess)."""
+    have, missing = values(house), []
+    for st in storeys(house, vocab):
+        for v in vocab_ids(vocab):
+            if v.get("optional") or v.get("family"):
+                continue
+            qid = v["id"].replace("{st}", st)
+            if qid not in have:
+                missing.append(qid)
+    return {"storeys": storeys(house, vocab), "wall_types": wall_types(house), "missing": missing,
+            "vocab_ids": sorted(q for q in have if is_vocab(q, vocab))}
+
+
+def _resolve(qid: str, have: dict[str, float], derived: dict, st: str) -> tuple[float | None, str | None]:
+    """(value, the id that gave it) for a plain or derived id on storey st."""
+    if qid in have:
+        return have[qid], qid
+    for tmpl, rule in derived.items():
+        if tmpl.replace("{st}", st) == qid:
+            for alt in rule["first_of"]:
+                a = alt.replace("{st}", st)
+                if a in have:
+                    return have[a], a
+    return None, None
+
+
+def measures(house: dict, mapping: dict | None = None) -> dict[str, dict]:
+    """Every measure with a value: per storey (key.st) and the whole building (key). Missing ids are named."""
+    mp = mapping or _load(MAP)
+    have, derived = values(house), mp.get("derived") or {}
+    out: dict[str, dict] = {}
+    for m in mp["measures"]:
+        kinds = [{"t": t} for t in wall_types(house)] if "{t}" in m["key"] else [{}]
+        for k in kinds:
+            key = m["key"].replace("{t}", k.get("t", ""))
+            per = []
+            for st in storeys(house):
+                add_ids = [a.replace("{st}", st).replace("{t}", k.get("t", "")) for a in m["add"]]
+                minus_ids = [a.replace("{st}", st).replace("{t}", k.get("t", "")) for a in m.get("minus") or []]
+                adds = [_resolve(a, have, derived, st) for a in add_ids]
+                if all(v is None for v, _ in adds):
+                    continue                           # nothing of this measure on the storey
+                mins = [_resolve(a, have, derived, st) for a in minus_ids]
+                for i, (_, src) in enumerate(mins):     # x - x: both out (no tiling extent: tiled = wet walls)
+                    j = next((j for j, (_, s) in enumerate(adds) if src and s == src), None)
+                    if j is not None:
+                        adds[j], mins[i] = (0.0, None), (0.0, None)
+                miss = [a for a, (v, _) in zip(add_ids + minus_ids, adds + mins) if v is None]
+                val = sum(v for v, _ in adds if v is not None) - sum(v for v, _ in mins if v is not None)
+                expr = " + ".join(f"q:{src}" for _, src in adds if src) + "".join(
+                    f" - q:{src}" for _, src in mins if src)
+                per.append({"key": f"{key}.{st}", "storey": st, "value": round(val, ROUND), "expr": expr,
+                            "missing": miss})
+            per = [p for p in per if abs(p["value"]) > 1e-9 or p["missing"]]
+            if not per:
+                continue
+            base = {"code": m["code"], "unit": m["unit"], "name": m["name"].replace("{t}", k.get("t", ""))}
+            for p in per:
+                out[p["key"]] = base | p
+            out[key] = base | {"key": key, "storey": None, "value": round(sum(p["value"] for p in per), ROUND),
+                               "expr": " + ".join(f"({p['expr']})" for p in per),
+                               "missing": [x for p in per for x in p["missing"]], "storeys": [p["storey"] for p in per]}
+    return out
+
+
+def brief(ms: dict[str, dict]) -> list[dict]:
+    """What the writer sees: key, code, name, unit, value, storey."""
+    return [{k: m.get(k) for k in ("key", "code", "name", "unit", "value", "storey")} for m in ms.values()]
+
+
+def _cells(key: str, ms: dict[str, dict]) -> list[str]:
+    """The per-storey cells a key covers: a total covers each of its storeys."""
+    m = ms[key]
+    return [f"{key}.{s}" for s in m["storeys"]] if m.get("storey") is None else [key]
+
+
+def apply(lines: list[dict], ms: dict[str, dict], skip: list | None = None) -> tuple[list[dict], dict]:
+    """Quantities into the lines that cite measures; a cell used twice is a problem (both lines lose it); every
+    cell neither used nor skipped gets its own line (auto: true). 'extra' lines (paint, sealer over the same
+    area) take the quantity but do not count as using the measure."""
+    used: dict[str, int] = {}
+    problems: list[str] = []
+    for ln in lines:
+        keys = ln.get("measures")
+        if not keys:
+            continue
+        keys = [keys] if isinstance(keys, str) else list(keys)
+        bad = [k for k in keys if k not in ms]
+        units = {ms[k]["unit"] for k in keys if k in ms}
+        if bad or len(units) != 1:
+            ln["quantity"] = None
+            problems.append(f"{ln.get('description', '')[:40]}: " +
+                            (f"no such measure {bad}" if bad else f"mixed units {sorted(units)}"))
+            continue
+        ln["unit"] = units.pop()
+        ln["qty"] = " + ".join(f"m:{k}" for k in keys)
+        ln["quantity"] = round(sum(ms[k]["value"] for k in keys), ROUND)
+        if not ln.get("extra"):
+            for k in keys:
+                for c in _cells(k, ms):
+                    used[c] = used.get(c, 0) + 1
+    twice = sorted(c for c, n in used.items() if n > 1)
+    if twice:
+        for ln in lines:
+            if ln.get("measures") and not ln.get("extra") and any(
+                    c in twice for k in ([ln["measures"]] if isinstance(ln["measures"], str) else ln["measures"])
+                    if k in ms for c in _cells(k, ms)):
+                ln["quantity"] = None
+                ln["problem"] = "measure used twice: " + ", ".join(twice)
+        problems.append("measure used twice: " + ", ".join(twice))
+    skipped = set()
+    for s in skip or []:
+        k = s.get("measure") if isinstance(s, dict) else s
+        if k in ms:
+            skipped |= set(_cells(k, ms))
+    added = []
+    for key, m in ms.items():
+        if m.get("storey") is None:
+            continue
+        if key in used or key in skipped:
+            continue
+        added.append({"section": f"{m['code']} (measure)", "description": m["name"] + f", {m['storey'].upper()}",
+                      "unit": m["unit"], "qty": f"m:{key}", "measures": [key], "quantity": m["value"],
+                      "basis": "measure no line used; added by code", "auto": True})
+    return lines + added, {"problems": problems, "auto_added": len(added), "skipped": sorted(skipped)}
