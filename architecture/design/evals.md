@@ -342,7 +342,7 @@ it only in a unit none of our lines in the group has natively, so it never chang
 from a count (no length on the line). Measured 11 Dec on the 6 work jobs: of 340 different-unit misses in two drafts,
 36 convert, 22 become right; 140 are lines we did not measure (item, provisional sum), 34 steel weights, 130 a
 different thing linked or data not on the line. Right 31.5% -> 33.1%, wrong-job 11.4% -> 11.7%.
-/^>>>>>>> origin/claude/money-right$/d
+
 **Second view: money right (W1.34, Florin 11 Dec).** Quantity right counts every line the same, but 25% off on the
 roof moves the price far more than 25% off on paint. `python -m evals.money_right` weights each counted firm line by
 its share of the firm's own priced total and reports: money right (share of the counted money in quantity-right
@@ -352,4 +352,3 @@ Plain code from the saved `qty_groups`; no model. The weights (shares only) are 
 workbook line totals and stay outside git; no price or rate enters the repo. Never the headline: one firm's rates,
 provisional sums and prelims can mislead, and a cheap line still counts in quantity right. Jobs whose workbook
 holds quantities only (F-007, F-008) show none.
->>>>>>> origin/claude/money-right
