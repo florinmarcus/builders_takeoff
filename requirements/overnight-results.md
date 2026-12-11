@@ -52,6 +52,22 @@ Judge: a quality check of the judge's own variance was started. Two old runs of 
 
 Open items: 87 count checks; F-013 electrical layout not in the folder (R231, R232); holdout not scored.
 
+## Area gaps (m2), 11 Dec 2026 (session area-why, PARK)
+
+sm-r1-g3: 138 firm m2 groups have m2 on both sides; 82 are outside 25%. Of the 20 biggest, by inspection of our
+other lines in the same job: about 13 are splits or grouping (our other lines close the gap, or the firm lists one
+area twice in a group), 3-4 are reading misses, 2 are scope the drawings do not set. No firm error found.
+
+Checked on the drawing: F-007 1st floor 100 block, ours 12.0 vs firm 44.7 m2; the plan shows about 17 m of that
+hatch (x 2.422 = ~41 m2), the house took one wrong 4.9 m run. F-012 internal block, ours 137.9 vs firm 269.7 m2;
+the plans show far more hatched block than the house took (no FF 100, no SF walls). Cause in both: the transcript
+lists the wall key text but not which wall carries which hatch.
+
+Cheap test, `transcribe.v4.md` (adds a Walls list: each wall run, its key type by fill, its printed length), three
+plan sheets, not wired into the route: F-007 FF block 15.9 m (x 2.422 = 38.5 m2, firm 44.7: within 25%; was 12.0),
+GF block 20.6 m (x 2.635 = 54.3, firm 57.5). F-012 GF and FF: no better (100 and 140 hatches look alike; 11 runs
+with no length). Next, with a yes: one job (F-007) through house and draft with v4.
+
 ## Known so far (not yet results)
 
 - Plain prompt on F-007, 3 Dec: 32% coverage. Our single pass the same day: 12%. Not the current route.
