@@ -1,4 +1,5 @@
-"""NRM scorecard: fixed questions per NRM element, answered on quantity and on cost."""
+"""NRM scorecard v2: a fixed master list of sub-element questions; a job asks only those it has; money-weighted
+job score where priced; right drafts against the wrong job, uninformative questions flagged."""
 from evals import judge_nrm as N
 from evals import scorecard as S
 
@@ -7,29 +8,47 @@ def _l(ref, code, unit, q, text=None):
     return {"ref": ref, "code": code, "unit": unit, "quantity": q, "description": text or ref}
 
 
-def test_codes_map_to_fixed_questions():
-    assert S.question("2.5.1") == "2.5" and S.question("1.1.3") == "1" and S.question("5.8.1") == "5.8"
-    assert S.question("5.12.1") == "5.10+" and S.question("8.6.1") == "8.6" and S.question("8.2.1") == "8"
-    assert S.question("9") == "0/9/13" and S.question("13.1") == "0/9/13" and S.question("2.10.1") is None
+def test_master_list_is_fixed_generic_and_unique():
+    ids = [q for q, _, _ in S.QUESTIONS]
+    assert len(ids) == len(set(ids)) and 40 <= len(ids) <= 70
 
 
-def test_card_answers_quantity_and_cost_per_element():
-    firm = [_l("R1", "2.5.1", "m2", 10, "facing brick"), _l("R2", "2.3.2", "m2", 10, "roof tiles"),
-            _l("R3", "2.3.2", "item", 1, "roof sundries")]
-    kinds = {N._key(f): "measured" for f in firm}
-    ours = [_l("O1", "2.5.1", "m2", 10, "facing brick"), _l("O2", "2.3.2", "m2", 20, "roof tiles")]
-    groups = [{"firm": ["R1"], "ours": ["O1"], "right": ["R1"]}, {"firm": ["R2"], "ours": ["O2"], "right": []}]
-    weights = {"R1": 0.2, "R2": 0.6, "R3": 0.2}
-    c = S.card(firm, ours, groups, kinds, weights, {"R1": 10.0, "R2": 30.0})
-    assert c["2.5"] == {"his_lines": 1, "counted": 1, "his_share": 0.2, "qty_right": 1.0, "size_close": 1.0,
-                        "money_right": 1.0, "cost_close": 1.0}
-    assert c["2.3"]["his_share"] == 0.8 and c["2.3"]["qty_right"] == 0 and c["2.3"]["size_close"] == 0.5
-    assert c["2.3"]["money_right"] == 0 and c["2.3"]["cost_close"] == 0.5
+def test_codes_map_to_sub_elements_specific_first():
+    assert S.question("2.3.2") == "2.3.2" and S.question("2.3.3") == "2.3" and S.question("2.5.1") == "2.5.1"
+    assert S.question("5.8.3") == "5.8.3" and S.question("5.8.6") == "5.8" and S.question("5.9.2") == "5"
+    assert S.question("9") == "9" and S.question("9.2") == "9" and S.question("13.1") == "13"
+    assert S.question("7.4") == "7" and S.question("8.6.1") == "8.6" and S.question("1.1.5") == "1.1"
+    assert S.question("other") is None and S.question(None) is None
 
 
-def test_unpriced_job_answers_quantity_only_and_pooled_skips_missing():
-    firm = [_l("R1", "2.5.1", "m2", 10)]
-    c = S.card(firm, [], [], {N._key(firm[0]): "measured"}, {}, {})
-    assert c["2.5"]["qty_right"] == 0 and c["2.5"]["size_close"] == 0 and c["2.5"]["money_right"] is None
+FIRM = [_l("R1", "2.5.1", "m2", 10), _l("R2", "2.3.2", "m2", 10), _l("R3", "2.6.1", "item", 1)]
+KINDS = {N._key(f): "measured" for f in FIRM}
+OURS = [_l("O1", "2.5.1", "m2", 10), _l("O2", "2.3.2", "m2", 20)]
+GROUPS = [{"firm": ["R1"], "ours": ["O1"], "right": ["R1"]}, {"firm": ["R2"], "ours": ["O2"], "right": []}]
+
+
+def test_a_job_asks_only_sub_elements_with_a_counted_line_of_his():
+    c = S.card(FIRM, OURS, GROUPS, KINDS, {})
+    assert set(c) == {"2.5.1", "2.3.2"}                       # windows: only an item line, so not asked ("-")
+    assert c["2.3.2"]["qty_right"] == 0 and c["2.3.2"]["size_close"] == 0.5 and c["2.3.2"]["money_right"] is None
+
+
+def test_job_score_is_money_weighted_where_priced_and_plain_elsewhere():
+    priced = S.card(FIRM, OURS, GROUPS, KINDS, {"R1": 0.2, "R2": 0.6, "R3": 0.2})
+    assert priced["2.5.1"]["his_share"] == 0.2 and priced["2.3.2"]["money_right"] == 0
+    assert S.job_score(priced) == {"questions": 2, "weighting": "money", "plain": 0.5, "weighted": 0.25}
+    assert S.job_score(S.card(FIRM, OURS, GROUPS, KINDS, {}))["weighting"] == "equal"
+    assert S.job_score({})["weighted"] is None
+
+
+def test_wrong_job_as_good_as_right_is_flagged():
+    assert S.informative({"qty_right": 0.4}, {"qty_right": 0.1}) == "yes"
+    assert S.informative({"qty_right": 0.2}, {"qty_right": 0.17}) == "no: wrong job as good"
+    assert S.informative({"qty_right": 0.0}, {"qty_right": 0.0}) == "no: both 0"
+    assert S.informative({"qty_right": 0.3}, None) is None
+
+
+def test_pooled_counts_only_jobs_that_ask_the_question():
+    c = S.card(FIRM, OURS, GROUPS, KINDS, {})
     p = S.pooled({"r": {"F-1": c, "F-2": {}}})
-    assert p["2.5"]["jobs"] == 1 and p["2.5"]["qty_right"] == 0 and p["2.5"]["cost_close"] is None
+    assert p["2.5.1"]["jobs"] == 1 and p["2.5.1"]["qty_right"] == 1 and "2.6.1" not in p

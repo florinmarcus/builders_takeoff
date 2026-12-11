@@ -362,8 +362,14 @@ Round 2 (E20) prices each of our lines from the firm's most similar lines (share
 else the group median), gives provisional sums no weight and caps at 5%: still noise. Accessories borrow the
 group median, layers of one wall each take a full wall rate, and 40-60% of our lines find no rate.
 
-**NRM scorecard (E20).** `python -m evals.scorecard`: the same fixed questions for every job, one per NRM 1 element
-(21: substructure, roof, external walls, windows, electrical ...), each answered on quantity (qty right, size
-closeness) and cost (his share of the money, money right, cost closeness), pooled over jobs and drafts beside the
-wrong-job drafts. His share and money right use only the firm's own money, so they are sound; cost closeness prices
-our lines with borrowed rates (above), so it is not trusted yet.
+**NRM scorecard (E20, v2 E21).** `python -m evals.scorecard`: one fixed, generic master list of questions, one per
+NRM 1 sub-element (63: roof structure, roof coverings, rooflights, external walls above ground, windows, external
+doors, power, lighting ...), our own short names and the NRM codes only. A job asks only the sub-elements it has:
+for now, those where the firm's take-off has a counted line (measured, with a unit); absent is "-", never 0. Later
+the drawings should decide which questions a job asks, so that lines only we have are judged too. Each question is
+answered on quantity (qty right, size closeness) and money (his share of the money, money right; the firm's own
+money only). The job score is the mean qty right over its questions, weighted by his money share where the job is
+priced (F-002, F-009, F-011, F-012) and equally elsewhere. Pooled per question, the right drafts sit beside the
+wrong-job drafts; a question is flagged not informative when the wrong job scores within 5 points of the right
+drafts ("wrong job as good") or both are 0 ("both 0": we never get it right, so it cannot tell). v1 (E20) had 21
+groups and a cost closeness from borrowed rates, dropped in v2.
