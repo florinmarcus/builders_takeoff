@@ -88,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
         progress.update(a.out, a.job, "specs", "done")
     sym = [r for r in symbol_refs(entries) if not (a.out / "symbols" / f"{r}.json").exists()]
     if sym:
-        _step("symbols", ["extract.symbols", o, "--refs", *sym], log, a.out, a.job)
+        _step("symbols", ["extract.symbols", o, "--job-dir", j, "--refs", *sym], log, a.out, a.job)
     else:
         progress.update(a.out, a.job, "symbols", "done")
     plans = [e["ref"] for e in entries if e["ref"] in set(refs) and e.get("kind") == "plan"]

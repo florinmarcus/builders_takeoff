@@ -257,3 +257,19 @@ def test_small_rooms_wet_used_rough_odd_presumed_tiny_question():
     assert room("UTILITY", 2.2)["status"] == "presumed"
     assert room("UTILITY", 1.8)["status"] == "question"
     assert room("BEDROOM", 3.0)["status"] == "used" and "confidence" not in room("BEDROOM", 3.0)
+
+
+def test_symbol_step_renders_sharp_tiles_once(tmp_path):
+    import json
+    import pymupdf
+    from extract import symbols as S
+    job, out = tmp_path / "job", tmp_path / "out"
+    job.mkdir()
+    doc = pymupdf.open()
+    doc.new_page(width=200, height=100)
+    doc.save(str(job / "E.pdf"))
+    (out / "pages" / "P1").mkdir(parents=True)
+    (out / "pages.json").write_text(json.dumps({"job_dir": str(job), "pages": [{"ref": "P1", "file": "E.pdf", "page": 1}]}))
+    f = S.sharp_folder(out, "P1", None)
+    assert f.name == f"sym{S.SYMBOL_DPI}" and (f / "overview.png").exists() and list(f.glob("t_r*.png"))
+    assert S.sharp_folder(out, "P1", None) == f

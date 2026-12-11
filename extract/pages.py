@@ -116,7 +116,7 @@ def refresh_words(out: Path, job: Path) -> int:
     return n
 
 
-def render(pdf: Path, page: int, folder: Path) -> dict:
+def render(pdf: Path, page: int, folder: Path, dpi: int = TILE_DPI) -> dict:
     """Overview and tiles for one page. {'overview': name, 'tiles': [{name, row, col, x_mm, y_mm, w_mm, h_mm}]}"""
     import pymupdf
     folder.mkdir(parents=True, exist_ok=True)
@@ -125,18 +125,18 @@ def render(pdf: Path, page: int, folder: Path) -> dict:
         w_pt, h_pt = pg.rect.width, pg.rect.height
         ov = OVERVIEW_PX / max(w_pt, h_pt)
         pg.get_pixmap(matrix=pymupdf.Matrix(ov, ov)).save(str(folder / "overview.png"))
-        full = pg.get_pixmap(dpi=TILE_DPI)
+        full = pg.get_pixmap(dpi=dpi)
         w_px, h_px = full.width, full.height
         tiles = []
-        px_mm = 25.4 / TILE_DPI
+        px_mm = 25.4 / dpi
         for r, c, x0, y0 in tile_grid(w_px, h_px):
             name = f"t_r{r}c{c}.png"
             x1, y1 = min(x0 + TILE_PX, w_px), min(y0 + TILE_PX, h_px)
-            clip = pymupdf.Rect(x0 * 72 / TILE_DPI, y0 * 72 / TILE_DPI, x1 * 72 / TILE_DPI, y1 * 72 / TILE_DPI)
-            pg.get_pixmap(dpi=TILE_DPI, clip=clip).save(str(folder / name))
+            clip = pymupdf.Rect(x0 * 72 / dpi, y0 * 72 / dpi, x1 * 72 / dpi, y1 * 72 / dpi)
+            pg.get_pixmap(dpi=dpi, clip=clip).save(str(folder / name))
             tiles.append({"name": name, "row": r, "col": c, "x_mm": round(x0 * px_mm, 1), "y_mm": round(y0 * px_mm, 1),
                           "w_mm": round((x1 - x0) * px_mm, 1), "h_mm": round((y1 - y0) * px_mm, 1)})
-    return {"overview": "overview.png", "tile_dpi": TILE_DPI, "tiles": tiles}
+    return {"overview": "overview.png", "tile_dpi": dpi, "tiles": tiles}
 
 
 def _render_one(job: Path, out: Path, p: dict) -> dict:
