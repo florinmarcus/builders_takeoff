@@ -114,3 +114,27 @@ def test_second_unit_counts_only_where_we_have_none_native():
     groups = [{"firm": ["R1"], "ours": ["O1"]}, {"firm": ["R2"], "ours": ["O2", "O3"]}]
     q = F.qty_right(firm, ours, groups, kinds)
     assert q["qty_right"] == 1          # R1 right from the second unit; R2 compares our native nr (1), not 1 + 3
+
+
+def test_v2_list_answer_keeps_further_lines_named_by_a_majority_and_remembers_them():
+    firm = [_l("R1", "Screed", "m2", 400)]
+    ours = [_l("O1", "Screed GF", "m2", 280), _l("O2", "Screed FF", "m2", 130), _l("O3", "Floor tiles", "m2", 50)]
+    kinds = {N._key(firm[0]): "measured"}
+    pmap = {N._key(firm[0]): ["Screed"]}
+    answers = iter([["O1", "O2"], ["O1", "O2", "O3"], ["O1"]])     # O2 named 2 of 3: kept; O3 1 of 3: not
+
+    def call(text):
+        return json.dumps({"pieces": [{"piece": "P1", "ours": next(answers)}]}), 0.01
+    m = F.match(firm, ours, pmap, call, None, votes=3)
+    assert m["pieces"] == {0: [0]} and m["more"] == {0: {0: [1]}}
+    again = F.match(firm, ours, pmap, call, m["memo"], votes=3)    # nothing asked: the memo holds the extra line
+    assert again["more"] == m["more"]
+    groups = F.match_groups(firm, ours, {"R1": ["O1"]}, kinds, {"R1": ["O2"]})
+    assert groups == [{"firm": ["R1"], "ours": ["O1", "O2"]}]
+    assert F.qty_right(firm, ours, groups, kinds)["qty_right"] == 1                  # 410 vs 400
+
+
+def test_v1_string_answer_has_no_further_lines():
+    call, _ = _call_matching([{"piece": "P1", "ours": "O1"}])
+    m = F.match(FIRM[:1], OURS, {N._key(FIRM[0]): ["Trench fill foundations"]}, call, None, votes=1)
+    assert m["pieces"] == {0: [0]} and m["more"] == {}
