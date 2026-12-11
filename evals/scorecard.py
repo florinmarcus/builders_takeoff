@@ -12,9 +12,11 @@ short names and the NRM codes only. Plain code, no model; reads the saved item g
       money right  share of his counted money here sitting in quantity-right lines
     per job      score = mean of qty right over the questions it asks, each weighted by his money share of the
                  counted money where the job is priced (F-002, F-009, F-011, F-012), equally elsewhere
-    per question, pooled: mean over jobs and drafts, right drafts beside wrong-job drafts. A question is flagged
-                 "not informative" when the wrong job scores within MARGIN of the right drafts (or above): it cannot
-                 tell our house from another one.
+    per question, pooled: right drafts (mean over jobs and drafts) against the wrong-job drafts (E23: the other
+                 five jobs' drafts per golden): their mean, and the best wrong draft per job. Flagged "not informative"
+                 when the best wrong comes within MARGIN of the right drafts (or above), or both are 0: it cannot
+                 tell our house from another one. "Jobs close": jobs whose best wrong draft is within MARGIN.
+    headline     per job, the saved headline quantity right: does every right draft beat every wrong draft?
 
 Shares only; no price leaves the laptop.
 
@@ -221,9 +223,53 @@ def informative(right: dict | None, wrong: dict | None, margin: float = MARGIN) 
     return "no: both 0" if right["qty_right"] == wrong["qty_right"] == 0 else "no: wrong job as good"
 
 
-def to_markdown(right: dict, wrong: dict | None = None) -> str:
+def spread(right: dict, wrong: dict, margin: float = MARGIN) -> dict[str, dict]:
+    """Per question: qty right of the right drafts (mean over jobs and drafts) against the wrong-job drafts: their
+    mean over every (job, wrong draft), and the best wrong draft per job averaged over jobs ("best wrong"). A job is
+    "close" when its best wrong draft comes within margin of its own right drafts' mean. The flag compares the right
+    mean with the best-wrong mean (informative)."""
+    rq, wq = defaultdict(lambda: defaultdict(list)), defaultdict(lambda: defaultdict(list))
+    for res, acc in ((right, rq), (wrong, wq)):
+        for by_job in res.values():
+            for job, c in by_job.items():
+                for q, a in c.items():
+                    acc[q][job].append(a["qty_right"])
+    out = {}
+    for q, by_job in rq.items():
+        r_job = {j: statistics.mean(v) for j, v in by_job.items()}
+        w_all = [x for j in r_job for x in wq[q].get(j, [])]
+        best = {j: max(wq[q][j]) for j in r_job if wq[q].get(j)}
+        if not best:
+            out[q] = {"right": round(statistics.mean(r_job.values()), 4), "wrong_mean": None, "best_wrong": None,
+                      "close_jobs": None, "jobs": len(r_job), "flag": None}
+            continue
+        r = statistics.mean(r_job[j] for j in best)
+        bw = statistics.mean(best.values())
+        out[q] = {"right": round(r, 4), "wrong_mean": round(statistics.mean(w_all), 4), "best_wrong": round(bw, 4),
+                  "close_jobs": sum(best[j] >= r_job[j] - margin for j in best), "jobs": len(best),
+                  "flag": informative({"qty_right": r}, {"qty_right": bw}, margin)}
+    return out
+
+
+def headline(runs: list[Path], wrong: list[Path]) -> dict[str, dict]:
+    """Per job: the saved headline quantity right (judge-flow.json) of each right draft and each wrong-job draft;
+    "separates" when every right draft beats every wrong one."""
+    def scores(rs):
+        out = defaultdict(list)
+        for run in rs:
+            for jd in sorted(p for p in run.iterdir() if (p / "plain" / F.OUT_FILE).exists() and R.JOB_RE.match(p.name)):
+                s = json.loads((jd / "plain" / F.OUT_FILE).read_text(encoding="utf-8"))["score"].get("headline_qty")
+                if s is not None:
+                    out[jd.name].append(s)
+        return out
+    r, w = scores(runs), scores(wrong)
+    return {j: {"right": v, "wrong": w.get(j, []), "separates": bool(w.get(j)) and min(v) > max(w[j]),
+                "gap": round(min(v) - max(w[j]), 4) if w.get(j) else None} for j, v in sorted(r.items())}
+
+
+def to_markdown(right: dict, wrong: dict | None = None, head: dict | None = None) -> str:
     pct = lambda x: "-" if x is None else f"{x:.0%}"
-    p, w = pooled(right), pooled(wrong) if wrong else {}
+    p = pooled(right)
     rows = ["| Job | Draft | Questions asked | Score (weighting) | Plain mean |", "|---|---|---|---|---|"]
     for side, res in (("right", right), ("wrong job", wrong or {})):
         for run, by_job in res.items():
@@ -231,16 +277,27 @@ def to_markdown(right: dict, wrong: dict | None = None) -> str:
                 s = job_score(c)
                 rows.append(f"| {job} | {run} ({side}) | {s['questions']} | {pct(s['weighted'])} ({s['weighting']}) | "
                             f"{pct(s['plain'])} |")
-    rows += ["", "| NRM | Question | Jobs | His share of money | Qty right: right / wrong job | Size close: right / "
-             "wrong | Money right: right / wrong | Informative |", "|---|---|---|---|---|---|---|---|"]
+    if head:
+        rows += ["", "| Job | Headline qty right: right drafts | wrong drafts (min-max) | Separates every wrong |",
+                 "|---|---|---|---|"]
+        for j, h in head.items():
+            ws = h["wrong"]
+            rows.append(f"| {j} | {' / '.join(pct(x) for x in h['right'])} | "
+                        f"{pct(min(ws)) + '-' + pct(max(ws)) if ws else '-'} ({len(ws)}) | "
+                        f"{'yes' if h['separates'] else '**no**'} |")
+    sp = spread(right, wrong or {})
+    rows += ["", "| NRM | Question | Jobs | His share of money | Qty right: right | wrong mean | best wrong | "
+             "Jobs close | Size close (right) | Money right (right) | Informative |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
     order = {q: i for i, (q, _, _) in enumerate(QUESTIONS)}
     for q, a in sorted(p.items(), key=lambda x: (-(x[1]["his_share"] or 0), order[x[0]])):
-        b = w.get(q, {})
-        inf = informative(a, b)
-        rows.append(f"| {q} | {NAMES[q]} | {a['jobs']} | {pct(a['his_share'])} | {pct(a['qty_right'])} / "
-                    f"{pct(b.get('qty_right'))} | {pct(a['size_close'])} / {pct(b.get('size_close'))} | "
-                    f"{pct(a['money_right'])} / {pct(b.get('money_right'))} | "
-                    f"{'-' if inf is None else inf if inf == 'yes' else '**' + inf + '**'} |")
+        x = sp.get(q, {})
+        f = x.get("flag")
+        rows.append(f"| {q} | {NAMES[q]} | {a['jobs']} | {pct(a['his_share'])} | {pct(x.get('right'))} | "
+                    f"{pct(x.get('wrong_mean'))} | {pct(x.get('best_wrong'))} | "
+                    f"{'-' if x.get('close_jobs') is None else str(x['close_jobs']) + '/' + str(x['jobs'])} | "
+                    f"{pct(a['size_close'])} | {pct(a['money_right'])} | "
+                    f"{'-' if f is None else f if f == 'yes' else '**' + f + '**'} |")
     return "\n".join(rows)
 
 
@@ -256,9 +313,11 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     right = cards(a.golden, a.weights, a.runs, a.tol)
     wrong = cards(a.wrong_golden or a.golden, a.weights, a.wrong, a.tol) if a.wrong else None
+    head = headline(a.runs, a.wrong) if a.wrong else None
     if a.json:
-        a.json.write_text(json.dumps({"right": right, "wrong": wrong}, indent=1) + "\n", encoding="utf-8")
-    print(to_markdown(right, wrong))
+        a.json.write_text(json.dumps({"right": right, "wrong": wrong, "spread": spread(right, wrong or {}),
+                                      "headline": head}, indent=1) + "\n", encoding="utf-8")
+    print(to_markdown(right, wrong, head))
     return 0
 
 

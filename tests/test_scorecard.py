@@ -62,3 +62,28 @@ def test_tighter_tolerance_rebuilds_quantity_right_from_the_groups():
     kinds = {N._key(firm[0]): "measured"}
     assert S.card(firm, ours, groups, kinds, {})["2.5.1"]["qty_right"] == 1
     assert S.card(firm, ours, groups, kinds, {}, tol=0.10)["2.5.1"]["qty_right"] == 0
+
+
+def _c(q):
+    return {"2.5.1": {"qty_right": q}}
+
+
+def test_spread_compares_right_with_the_mean_and_the_best_wrong_draft_per_job():
+    right = {"r1": {"F-1": _c(0.6), "F-2": _c(0.2)}, "r2": {"F-1": _c(0.4), "F-2": _c(0.2)}}
+    wrong = {"w1": {"F-1": _c(0.1), "F-2": _c(0.0)}, "w2": {"F-1": _c(0.48), "F-2": _c(0.1)}}
+    s = S.spread(right, wrong)["2.5.1"]
+    assert s["right"] == 0.35 and s["wrong_mean"] == 0.17 and s["best_wrong"] == 0.29
+    assert s["close_jobs"] == 1 and s["jobs"] == 2 and s["flag"] == "yes"     # F-1: best wrong 48% vs right 50%
+    assert S.spread(right, {})["2.5.1"]["flag"] is None
+
+
+def test_headline_separates_only_when_every_right_draft_beats_every_wrong(tmp_path):
+    import json
+
+    def put(run, job, q):
+        d = tmp_path / run / job / "plain"
+        d.mkdir(parents=True)
+        (d / "judge-flow.json").write_text(json.dumps({"score": {"headline_qty": q}}))
+    put("r1", "F-001", 0.3), put("r2", "F-001", 0.2), put("w1", "F-001", 0.1), put("w2", "F-001", 0.25)
+    h = S.headline([tmp_path / "r1", tmp_path / "r2"], [tmp_path / "w1", tmp_path / "w2"])["F-001"]
+    assert h["right"] == [0.3, 0.2] and not h["separates"] and h["gap"] == -0.05
