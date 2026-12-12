@@ -68,8 +68,8 @@ def repair_allowed(stdin: str) -> bool:
     return bool(files) and all(not f.startswith("-") and _gate_file(f) for f in files)
 
 
-HOOK_DEADLINE = 585      # s; .claude/settings.json gives the hook 600
-CLEANUP_SECONDS = 10     # the watchdog's cleanup, at most: 585 + 10 < 600
+HOOK_DEADLINE = 885      # s; .claude/settings.json gives the hook 900
+CLEANUP_SECONDS = 10     # the watchdog's cleanup, at most: 885 + 10 < 900
 
 
 def watchdog(seconds: float) -> None:

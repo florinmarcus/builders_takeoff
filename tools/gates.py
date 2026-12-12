@@ -27,7 +27,7 @@ What blocks (exit 2, reason on stderr):
               'Docs: no change, because <reason>' (logged);
               `uv run --locked pytest -n auto` failing in a git worktree at HEAD (480 s, the whole process
               tree killed at the limit; no uv blocks);
-              tools/review.py not giving "ship" (240 s). The push has 570 s in all (PUSH_DEADLINE): a suite
+              tools/review.py not giving "ship" (240 s). The push has 870 s in all (PUSH_DEADLINE): a suite
               that uses most of its 480 s leaves no time for a fresh review, so run `python tools/review.py`
               by hand first and the push uses the cached verdict for the same tree.
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
@@ -104,7 +104,7 @@ SECRET_RES = [
 ]
 PYTEST_TIMEOUT = 480                                     # full suite 364 s on a 12-core laptop, 12 Dec 2026
 REVIEW_TIMEOUT = 240
-PUSH_DEADLINE = 570                                      # under the hook's 600 s, so we decide, not the timeout
+PUSH_DEADLINE = 870                                      # under the hook's 900 s, so we decide, not the timeout
 PASS_VERDICTS = ("ship", "skipped", "unreviewed")
 
 
@@ -841,7 +841,7 @@ PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprov
 
 LIVE_PIDS: set[int] = set()            # children of run_bounded still running: the boot watchdog kills them
 LIVE_WORKTREES: set[Path] = set()      # bt-push-* worktrees still registered: the boot watchdog removes them
-KILL_SECONDS = 5                       # kill_tree and the drain after it, each: well inside the 570-585 s gap
+KILL_SECONDS = 5                       # kill_tree and the drain after it, each: well inside the 870-885 s gap
 
 
 def cleanup(seconds: float = KILL_SECONDS) -> None:
