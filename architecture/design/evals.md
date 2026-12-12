@@ -349,6 +349,12 @@ larger is the wall), and an area once across its layers (m2 lines within 0.5% of
 on the saved judge matches, 6 work jobs: right drafts 446 -> 454 lines, wrong-job draft 81 -> 85; McNemar per
 cluster no clear change. Off by default. Weak spot: two rooms or walls of the same size also count once.
 
+**McNemar on quantity right (`evals.qty_compare compare`, E36).** Two drafts a side; a unit is right on a side only
+when every draft has it right (ADR 0036). Unit: `--by cluster` (default; firm lines sharing a group in any draft are
+one unit) or `--by line` (each counted firm line). Each job's noise is side A's first two drafts against each other;
+a job is significantly worse only when it loses more than it wins, p < 0.05 and lost > noise. `--weights DIR` adds
+the same McNemar on the firm's priced lines and the money share lost and won (money right's weights, laptop only).
+
 **Counting once, by key (ADR 0052, E33).** One rule serves all three scorers (`evals/count_once.py`:
 `judge_flow.side_total`, `compare.group_closeness`, the `size` level of `evals.totals`), **only behind the `once`
 flag, off by default** (`--once` on `evals.qty_compare`, `evals.compare`, `evals.totals`, and on the two money views

@@ -73,14 +73,35 @@ def side_right(cl: list[set[str]], drafts: list[dict]) -> list[bool]:
     return [all(c <= r for r in rs) for c in cl]
 
 
-def compare_job(golden: Path, job: str, a: list[dict], b: list[dict]) -> dict:
+def compare_job(golden: Path, job: str, a: list[dict], b: list[dict], by: str = "cluster",
+                weights: dict[str, float] | None = None) -> dict:
+    """McNemar of one job. by="cluster": firm lines sharing a group are one unit (default); by="line": each firm
+    line is its own unit (ADR 0033 wording). Noise (ADR 0036): side A's first two drafts against each other; a job is
+    significantly worse only when it loses more than it wins, p < 0.05 and lost > noise. weights: the firm's priced
+    shares (money right, laptop only); adds the same McNemar on priced lines and the money share lost and won."""
     firm = Q.J.firm_lines(golden, job)
-    cl = clusters(base_lines(golden, job, firm), a + b)
+    base = base_lines(golden, job, firm)
+    cl = clusters(base, a + b) if by == "cluster" else [{r} for r in sorted(base)]
     ra, rb = side_right(cl, a), side_right(cl, b)
     lost = sum(1 for x, y in zip(ra, rb) if x and not y)
     won = sum(1 for x, y in zip(ra, rb) if not x and y)
-    return {"clusters": len(cl), "right_a": sum(ra), "right_b": sum(rb), "lost": lost, "won": won,
-            "p": round(C.binom_p(lost, won), 4)}
+    noise = None
+    if len(a) > 1:
+        n1, n2 = side_right(cl, a[:1]), side_right(cl, a[1:2])
+        noise = sum(1 for x, y in zip(n1, n2) if x != y)
+    out = {"clusters": len(cl), "right_a": sum(ra), "right_b": sum(rb), "lost": lost, "won": won,
+           "p": round(C.binom_p(lost, won), 4), "noise": noise}
+    if weights:
+        priced = [i for i, c in enumerate(cl) if any(r in weights for r in c)]
+        w = [sum(weights.get(r, 0.0) for r in cl[i]) for i in range(len(cl))]
+        tot = sum(w[i] for i in priced) or 1.0
+        pl = [i for i in priced if ra[i] and not rb[i]]
+        pw = [i for i in priced if not ra[i] and rb[i]]
+        out["money"] = {"units": len(priced), "lost": len(pl), "won": len(pw), "p": round(C.binom_p(len(pl), len(pw)), 4),
+                        "lost_share": round(sum(w[i] for i in pl) / tot, 4), "won_share": round(sum(w[i] for i in pw) / tot, 4),
+                        "right_a": round(sum(w[i] for i in priced if ra[i]) / tot, 4),
+                        "right_b": round(sum(w[i] for i in priced if rb[i]) / tot, 4)}
+    return out
 
 
 def _drafts(runs: list[Path], job: str) -> list[dict]:
@@ -92,19 +113,30 @@ def _drafts(runs: list[Path], job: str) -> list[dict]:
     return out
 
 
-def compare(golden: Path, a_runs: list[Path], b_runs: list[Path]) -> dict:
+def compare(golden: Path, a_runs: list[Path], b_runs: list[Path], by: str = "cluster",
+            weights_dir: Path | None = None) -> dict:
     jobs = sorted({p.name for run in a_runs + b_runs for p in run.iterdir() if p.is_dir() and R.JOB_RE.match(p.name)})
     res = {}
     for job in jobs:
         a, b = _drafts(a_runs, job), _drafts(b_runs, job)
         if a and b:
-            res[job] = compare_job(golden, job, a, b)
+            w = None
+            if weights_dir:
+                wp = weights_dir / f"{job}.json"
+                w = json.loads(wp.read_text(encoding="utf-8")).get("weights") if wp.exists() else None
+            res[job] = compare_job(golden, job, a, b, by, w)
     lost, won = sum(r["lost"] for r in res.values()), sum(r["won"] for r in res.values())
-    worse = [j for j, r in res.items() if r["lost"] > r["won"] and r["p"] < C.ALPHA]
+    worse = [j for j, r in res.items() if r["lost"] > r["won"] and r["p"] < C.ALPHA and r["lost"] > (r["noise"] or 0)]
     p = C.binom_p(lost, won)
     verdict = ("better" if p < C.ALPHA and won > lost and not worse else
                "worse" if (p < C.ALPHA and lost > won) or worse else "no clear change")
-    return {"jobs": res, "lost": lost, "won": won, "p": round(p, 4), "worse_jobs": worse, "verdict": verdict}
+    out = {"jobs": res, "lost": lost, "won": won, "p": round(p, 4), "worse_jobs": worse, "verdict": verdict, "by": by}
+    mj = {j: r["money"] for j, r in res.items() if r.get("money")}
+    if mj:
+        ml, mw = sum(m["lost"] for m in mj.values()), sum(m["won"] for m in mj.values())
+        out["money"] = {"lost": ml, "won": mw, "p": round(C.binom_p(ml, mw), 4),
+                        "worse_jobs": [j for j, m in mj.items() if m["lost"] > m["won"] and m["p"] < C.ALPHA]}
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -118,6 +150,9 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--golden", required=True, type=Path)
     c.add_argument("--a", required=True, nargs="+", type=Path)
     c.add_argument("--b", required=True, nargs="+", type=Path)
+    c.add_argument("--by", choices=("cluster", "line"), default="cluster",
+                   help="McNemar unit: firm lines sharing a group (default) or each firm line")
+    c.add_argument("--weights", type=Path, help="laptop folder of <job>.json money shares: McNemar on priced lines too")
     a = ap.parse_args(argv)
     pct = lambda x: "-" if x is None else f"{x:.0%}"
     if a.cmd == "rescore":
@@ -128,12 +163,18 @@ def main(argv: list[str] | None = None) -> int:
                 s = rescore(a.golden, jd, a.once)
                 print(f"| {run.name} | {jd.name} | {pct(s['headline_qty'])} | {s['qty_right']}/{s['qty_lines']} |")
         return 0
-    res = compare(a.golden, a.a, a.b)
-    print("| Job | Clusters | Right A | Right B | Lost | Won | p |")
-    print("|---|---|---|---|---|---|---|")
+    res = compare(a.golden, a.a, a.b, a.by, a.weights)
+    print(f"| Job | Units ({a.by}) | Right A | Right B | Lost | Won | Noise | p | Money lost / won (p) |")
+    print("|---|---|---|---|---|---|---|---|---|")
     for j, x in res["jobs"].items():
-        print(f"| {j} | {x['clusters']} | {x['right_a']} | {x['right_b']} | {x['lost']} | {x['won']} | {x['p']} |")
+        m = x.get("money")
+        ms = f"{m['lost']} ({m['lost_share']:.1%}) / {m['won']} ({m['won_share']:.1%}) ({m['p']})" if m else "-"
+        print(f"| {j} | {x['clusters']} | {x['right_a']} | {x['right_b']} | {x['lost']} | {x['won']} | "
+              f"{'-' if x['noise'] is None else x['noise']} | {x['p']} | {ms} |")
     print(f"\nPooled: lost {res['lost']}, won {res['won']}, p {res['p']}. Verdict: **{res['verdict']}**")
+    if res.get("money"):
+        m = res["money"]
+        print(f"Money (priced lines): lost {m['lost']}, won {m['won']}, p {m['p']}; worse jobs {m['worse_jobs'] or 'none'}")
     return 0
 
 
