@@ -368,6 +368,25 @@ is not recommended. The keyed view separates the right house from the wrong one 
 keyed firm lines in both drafts; F-007 drafts as F-011: 4 of 28, 38 lines; McNemar 53 vs 24, p 0.001) but the
 wrong house still lands 31% of keyed lines, so it is a check beside the judge groups, not a score.
 
+**Storey lines joined (E41).** Draft v10 (map v6) writes a measured line over several storeys as a total row (no
+quantity, not scored) and one line per storey. The judge may pair a firm line for the whole building with our GF
+line only and leave FF and SF unpaired. `--join` (on `qty_compare rescore`, `money_right`, `ledger add-qty`; count
+mode `plain+join` or `once+join`) mends that in code after the match: our lines that are storeys of one total
+(`judge_flow.storey_stem`: same words before the storey, same measures without the storey, layer, unit and NRM 1
+code) and in no group join the group that holds a sibling. A sibling the judge grouped on its own stays; firm lines
+never move (unlike E38). Older drafts have no such lines: 0 joins on 16 run-jobs.
+E49 widens the siblings and narrows where they go. Siblings: draft v13 lines whose id `k:<entry>/<building>/<storey>/<part>`
+matches without the storey; un-keyed lines (the old route) whose NRM 1 code, unit, layer and words match once storey
+words (ground / first / second floor, GF / FF / SF / TF, level n; not finish codes such as FF-07) are removed. Groups:
+only a group whose firm lines have no known storey (area tags) takes a sibling. Rung 3 (F-008, F-012): v13 joins 7 and
+4 per draft, lost 1 won 5 (p 0.22); the old route names storeys on 36-45 lines per draft but has no two lines of the
+same words, so 0 joins. Reported as a view ("with storey join") beside the headline, which stays on the plain match.
+
+```mermaid
+flowchart LR
+    m["judge's match<br/>firm whole building = our GF"] --> j["storey_join<br/>+ our FF, SF (unpaired)"] --> q["qty_right<br/>sum of storeys vs firm"]
+```
+
 **McNemar on quantity right (`evals.qty_compare compare`, E36).** Two drafts a side; a unit is right on a side only
 when every draft has it right (ADR 0036). Unit: `--by cluster` (default; firm lines sharing a group in any draft are
 one unit) or `--by line` (each counted firm line). Each job's noise is side A's first two drafts against each other;

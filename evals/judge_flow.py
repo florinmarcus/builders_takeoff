@@ -70,15 +70,17 @@ def pieces_of(data: dict, where) -> dict:
     return data["pieces"]
 
 
-def mode_stamp(golden: Path | None, job: str | None, once: bool, bykey: bool = False) -> dict:
+def mode_stamp(golden: Path | None, job: str | None, once: bool, bykey: bool = False, join: bool = False) -> dict:
     """What a score was counted with (ADR 0053): count_mode plain|once|once-key; with once, the hash of the counting
     rule (count_once) and of the firm area-tag rules the job's tags were made with. Saved in judge-flow.json score.
-    once-key: once, with the judge's groups mended by key (key_regroup, E38)."""
+    once-key: once, with the judge's groups mended by key (key_regroup, E38). "+join": our storey lines of one total
+    joined into the group of their sibling (storey_join, E41)."""
+    tail = "+join" if join else ""
     if not once:
-        return {"count_mode": "plain", "count_rules": None, "tags_rules": None}
+        return {"count_mode": "plain" + tail, "count_rules": None, "tags_rules": None}
     p = golden / job / CO.TAGS if golden and job else None
     tags = json.loads(p.read_text(encoding="utf-8")).get("rules_sha256") if p and p.exists() else None
-    return {"count_mode": "once-key" if bykey else "once", "count_rules": CO.RULES_SHA, "tags_rules": tags}
+    return {"count_mode": ("once-key" if bykey else "once") + tail, "count_rules": CO.RULES_SHA, "tags_rules": tags}
 
 
 def load_flow(jd: Path, mode: str | None = None, golden: Path | None = None, judge: str | None = None) -> dict:
@@ -96,7 +98,7 @@ def load_flow(jd: Path, mode: str | None = None, golden: Path | None = None, jud
                         f"python -m evals.qty_compare rescore --golden IDEAL --runs RUN [--once]")
     if mode and got != mode:
         raise ModeError(f"{p}: scored {got}, asked for {mode}")
-    if got in ("once", "once-key") and golden is not None:
+    if got.startswith("once") and golden is not None:
         want = mode_stamp(golden, jd.name, True)
         bad = [k for k in ("count_rules", "tags_rules") if s.get(k) != want[k]]
         if bad:
@@ -377,6 +379,77 @@ def key_regroup(firm: list[dict], ours: list[dict], groups: list[dict]) -> tuple
             out[home[k]]["firm"].append(r)
             moves.append({"ref": r, "key": list(k), "from": i, "to": home[k]})
     return [{"firm": sorted(g["firm"]), "ours": sorted(g["ours"])} for g in out if g["firm"]], moves
+
+
+KEY_ID = re.compile(r"^k:([^/]+)/([^/]+)/([^/]+)/(.+)$")    # draft v13 line id: k:<entry>/<building>/<storey>/<part>
+WHOLE_STOREY = {"all", "whole", ""}
+STOREY_WORDS = re.compile(r"\b(?:lower\s+)?(?:ground|first|second|third|fourth|top)\s+floors?\b"
+                          r"|\b(?:gf|ff|sf|tf)\b(?!\s*-?\s*\d)|\blevel\s*\d+\b", re.I)
+
+
+def text_stem(o: dict) -> tuple | None:
+    """Sibling key of an un-keyed line (E49, both routes alike): NRM 1 code, unit, layer and the description with its
+    storey words removed (ground / first / second / GF / FF / level n). None when the description names no storey."""
+    d = " ".join(str(o.get("description") or "").split())
+    if not STOREY_WORDS.search(d) or not o.get("code"):
+        return None
+    rest = re.sub(r"[\s,;:()\-]+", " ", STOREY_WORDS.sub(" ", d)).strip().lower()
+    return ("t", o.get("code"), o.get("unit"), o.get("layer"), rest)
+
+
+def storey_stem(o: dict) -> tuple | None:
+    """What one storey line of ours shares with its siblings under one total row (draft v10, map v6): its words
+    without the storey and place words code added, the measures it cites without their storey, its layer, unit and
+    NRM 1 code. None for a line that is not one storey of a measured line. Draft v13 (E49): the line id without its
+    storey segment (entry, building, part), with layer and unit."""
+    m = KEY_ID.match(str(o.get("line_id") or ""))
+    if m:
+        if m.group(3).lower() in WHOLE_STOREY:
+            return None
+        return ("k", m.group(1), m.group(2), m.group(4), o.get("layer"), o.get("unit"))
+    cs = o.get("cells") or {}
+    if not cs:
+        return text_stem(o)
+    sts = {k.partition(".")[2] for k in cs}
+    if len(sts) != 1 or not next(iter(sts)):
+        return None
+    st = next(iter(sts)).upper()
+    d = " ".join(str(o.get("description") or "").split())
+    m = re.search(rf", {re.escape(st)}(?: \(.*\))?$", d)
+    if not m:
+        return None
+    return (d[:m.start()], tuple(sorted({k.partition(".")[0] for k in cs})), o.get("layer"), o.get("unit"), o.get("code"))
+
+
+def storey_join(ours: list[dict], groups: list[dict], firm: list[dict] | None = None) -> tuple[list[dict], list[dict]]:
+    """Join our storey lines of one total into the judge's group (E41), in code, after the match. Draft v10 writes a
+    measured line over several storeys as a total row (not scored: no quantity) and one line per storey. The judge
+    may pair a firm line for the whole building with one storey line and leave the others unpaired; its group then
+    holds a part of our quantity. A sibling (same storey_stem, another storey) that is in no group joins the group
+    of the first sibling found there. A sibling the judge put in a group of its own stays there. Firm lines never
+    move. With firm given (E49): only into a group whose firm lines have no known storey (their area tag says none),
+    so a firm line for one storey is never compared with our other storeys. Returns (groups, joins)."""
+    fst = {f["ref"]: f.get("storey") for f in firm or []}
+    open_ = lambda g: firm is None or all(fst.get(r) in (None, "", CO.UNKNOWN) for r in g["firm"])
+    sib: dict[tuple, list[str]] = defaultdict(list)
+    for o in ours:
+        k = storey_stem(o)
+        if k:
+            sib[k].append(o["ref"])
+    orr = {o["ref"]: o for o in ours}
+    taken = {r for g in groups for r in g["ours"]}
+    out, joins = [], []
+    for i, g in enumerate(groups):
+        add = []
+        for r in (g["ours"] if open_(g) else []):
+            k = storey_stem(orr[r]) if r in orr else None
+            for s in sib.get(k, []) if k else []:
+                if s not in taken:
+                    taken.add(s)
+                    add.append(s)
+                    joins.append({"ref": s, "to": i, "with": r})
+        out.append({"firm": list(g["firm"]), "ours": sorted(g["ours"] + add)})
+    return out, joins
 
 
 def side_total(lines: list[dict], once: bool = False) -> dict:

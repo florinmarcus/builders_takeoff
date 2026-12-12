@@ -91,26 +91,28 @@ def load_weights(wdir: Path, job: str) -> dict[str, float]:
     return json.loads(p.read_text(encoding="utf-8")).get("weights", {}) if p.exists() else {}
 
 
-def regroup(golden: Path, jd: Path, once: bool = False, bykey: bool = False) -> tuple[list[dict], dict]:
+def regroup(golden: Path, jd: Path, once: bool = False, bykey: bool = False, join: bool = False) -> tuple[list[dict], dict]:
     """(item groups with their right refs, score) of one job. Off: as saved in judge-flow.json. Once: rebuilt from
     the saved matches with the one counting rule, both sides alike (nothing written back; no model)."""
-    if not once:
+    if not once and not join:
         data = F.load_flow(jd, "plain")
         return data.get("qty_groups") or [], data.get("score") or {}
     data = json.loads((jd / "plain" / F.OUT_FILE).read_text(encoding="utf-8"))
-    firm, ours = Q.job_lines(golden, jd, True)
+    firm, ours = Q.job_lines(golden, jd, once)
     kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
     groups = F.groups_from(data, firm, ours, kinds)
     if bykey:
         groups = F.key_regroup(firm, ours, groups)[0]
-    q = F.qty_right(firm, ours, groups, kinds, True)
-    return q.pop("qty_groups"), q | F.mode_stamp(golden, jd.name, True, bykey) | {"judge_mode": F.judge_mode(data)}
+    if join:
+        groups = F.storey_join(ours, groups, firm)[0]
+    q = F.qty_right(firm, ours, groups, kinds, once)
+    return q.pop("qty_groups"), q | F.mode_stamp(golden, jd.name, once, bykey, join) | {"judge_mode": F.judge_mode(data)}
 
 
-def job_money(golden: Path, wdir: Path, jd: Path, once: bool = False, bykey: bool = False) -> dict:
+def job_money(golden: Path, wdir: Path, jd: Path, once: bool = False, bykey: bool = False, join: bool = False) -> dict:
     firm, ours = Q.job_lines(golden, jd, once)
     kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
-    return money_right(firm, ours, regroup(golden, jd, once, bykey)[0], kinds, load_weights(wdir, jd.name))
+    return money_right(firm, ours, regroup(golden, jd, once, bykey, join)[0], kinds, load_weights(wdir, jd.name))
 
 
 def to_markdown(res: dict) -> str:
@@ -139,8 +141,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--runs", required=True, nargs="+", type=Path)
     ap.add_argument("--json", type=Path, help="also write the shares here (laptop, outside git)")
     ap.add_argument("--once", action="store_true", help="groups by the one counting rule (ADR 0052; off by default)")
+    ap.add_argument("--join", action="store_true", help="our unpaired storey lines of one total join their sibling's group (E41)")
     a = ap.parse_args(argv)
-    res = {run.name: {jd.name: job_money(a.golden, a.weights, jd, a.once)
+    res = {run.name: {jd.name: job_money(a.golden, a.weights, jd, a.once, join=a.join)
                       for jd in sorted(p for p in run.iterdir() if (p / "plain" / F.OUT_FILE).exists())}
            for run in a.runs}
     if a.json:
