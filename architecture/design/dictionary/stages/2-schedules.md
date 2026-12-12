@@ -47,7 +47,29 @@ flowchart LR
 
 | | Rule | Check | State |
 |---|---|---|---|
-| Must | build every row from the transcripts, both table forms, continuation pages joined | `schedule_rows(out)`; `test_n_rows_in_n_rows_out` (a transcript with N rows gives N rows, with a continuation page and a mis-headed table) | to build |
+| Must | build every row from the transcripts, both table forms, continuation pages joined | `extract/schedules.py` `schedule_rows(out)`; `test_n_rows_in_n_rows_out` (a transcript with N rows gives N rows, with a continuation page and a mis-headed table) | exists |
 | Must | Claude assigns every take-off row once, or gives a `not_takeoff` reason | `check_keyset`: an unassigned row, a row used twice, or a `not_takeoff` schedule with no reason fails | to build |
 | Never | let Claude add, drop or edit a row | `check_keyset`: a row id not from `schedule_rows` fails | to build |
-| Must | match tags within a storey after normalising | `test_tags_match_within_storey` (`W-05` on ff = `1W 05`) | to build |
+| Must | match tags within a storey after normalising | `schedules.match_tag`; `test_tags_match_within_storey` (`W-05` on ff = `1W 05`) | exists |
+
+## As built (12 Dec 2026, E44; `extract/schedules.py`, `tests/test_schedules.py`)
+
+Choices the contract left open, taken by the key set worker on the night run:
+
+- **Band rows** (only the first cell filled, "First Floor") are no rows; the band sets the storey of the rows under it.
+- **Column match**: a name equal to an alias, or ending with one as a word, singular or plural ("Window Frame
+  Material", "Floor Level", "Materials"); the first column wins an axis. The tag column: Ref, Reference, Door No.,
+  Mark, Symbol ...; else the first column.
+- **Storey order**: level column, band, tag prefix (`D1-03`, `W0-01`, `1W 05`, `2D 01`; digit 0 or none = gf,
+  1 = ff, 2 = sf), schedule title, then the location text ("GF Communal Entrance"); else none (the plan decides).
+- **Continuation** also joins the next page of one file when its title and columns repeat the first page's.
+- **Revision rule** (rule 7) is a question, never a drop: one element tag in one storey on two schedules. Rows of one
+  schedule with the same tag are both kept (the schedule lists them).
+- `rows.json` holds `schedules` (id, title, pages, columns, roles) and `rows` (id `schN.rM`, page, tag, `tag_norm`,
+  storey and where it came from, band, axes, count, every cell); a firm file, never in git.
+
+Checked on two work jobs (scan `v10-F-0xx-1`): F-008 internal doors 105 rows (3 schedules over 11 pages, 8 of
+them continuation pages with no headings), external doors 10 (one schedule, two pages), windows 64 (7 tables);
+F-012 doors 29, windows 34 (headed "Door No.", 7 of them rooflights). The brief expected 106 and 68 on F-008: 106
+counts the "First Floor" band row; the scan's window tables hold 64 rows, every tag W0-01 to W2-22 and WR-01 with
+no gap.
