@@ -25,6 +25,7 @@ from extract import measures as M
 
 CARDS = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "nrm1-rules.v1.json"
 QTY_RX = re.compile(r"^\s*[+-]?\s*q:[A-Za-z0-9_]+(\s*[+-]\s*q:[A-Za-z0-9_]+)*\s*$")
+COUNT_RX = re.compile(r"^\s*e:[A-Za-z0-9_.-]+(\s*\+\s*e:[A-Za-z0-9_.-]+)*\s*$")
 STOREY_WORDS = {"lg": "lg", "lgf": "lg", "basement": "lg", "b": "lg", "gf": "gf", "g": "gf", "ground": "gf",
                 "ff": "ff", "1f": "ff", "first": "ff", "sf": "sf", "2f": "sf", "second": "sf", "loft": "sf",
                 "attic": "sf", "tf": "tf", "3f": "tf", "third": "tf", "4f": "4f"}
@@ -84,6 +85,8 @@ def house_line(ln: dict, house: dict, fed: set[str]) -> dict:
     ln["quantity"] = None
     if qty in (None, "", "null"):
         return ln
+    if not isinstance(qty, (int, float)) and COUNT_RX.match(str(qty)):
+        return element_line(ln, house, str(qty))
     if isinstance(qty, (int, float)) or not QTY_RX.match(str(qty)):
         ln["problem"] = f"refused: qty '{qty}' is not house ids joined by + or - (the writer writes no numbers)"
         return ln
@@ -106,6 +109,25 @@ def house_line(ln: dict, house: dict, fed: set[str]) -> dict:
     ln["layer"] = lay
     ln["key"] = {"kind": "house", "faces": "none", "layer": lay, "storeys": sts}
     ln["line_id"] = "q:" + "+".join(sorted(cells)) + "/" + lay
+    return ln
+
+
+def element_line(ln: dict, house: dict, qty: str) -> dict:
+    """A count of house elements (e:e12 + e:e13): code adds each element's own count; unit nr. An element without a
+    count, or an unknown id, gives no quantity and says why."""
+    els = {str(e.get("id")): e for e in house.get("elements") or [] if isinstance(e, dict)}
+    ids = re.findall(r"e:([A-Za-z0-9_.-]+)", qty)
+    bad = [i for i in ids if i not in els or not isinstance(els[i].get("count"), (int, float))]
+    if bad or len(set(ids)) != len(ids):
+        ln["problem"] = f"refused: elements {bad or ids} unknown, without a count, or named twice"
+        return ln
+    ln["unit"] = "nr"
+    ln["cells"] = {f"e:{i}": float(els[i]["count"]) for i in ids}
+    ln["quantity"] = round(sum(ln["cells"].values()), M.ROUND)
+    sts = sorted({storey_word(els[i].get("storey")) for i in ids}) or ["all"]
+    ln["layer"] = "whole"
+    ln["key"] = {"kind": "element", "faces": "none", "layer": "whole", "storeys": sts}
+    ln["line_id"] = "e:" + "+".join(sorted(ids))
     return ln
 
 
@@ -209,3 +231,124 @@ def coverage(house: dict, ms: dict[str, dict], lines: list[dict], mapping: dict 
     return {"schema": "coverage.v1", "cards": rows, "vocab_gaps": gaps,
             "summary": {s: sum(1 for r in rows if r["status"] == s) for s in
                         ("measured", "map measure, house gave nothing", "house ids only", "no quantity", "no line")}}
+
+
+# Draft v12: every line on a node of the job key set (ADR 0055) ---------------------------------------------------
+def ks_lines(ks: dict, ms: dict[str, dict]) -> list[dict]:
+    """One code line per measured instance of the job key set. Map measures as in v11; house ids and element counts
+    keyed as house and element cells; a node whose layer is extra_over (sloped ceilings) is a part of an area already
+    measured: its line is extra (it does not add)."""
+    from extract import nodes as N
+    by_measure = {ln["measures"][0]: ln for ln in code_lines(ms)}
+    out = []
+    for key, x in N.instances(ks).items():
+        if x["kind"] == "measure":
+            ln = dict(by_measure[key])
+        else:
+            what = x.get("what") or " ".join(str(v) for v in (x.get("tag"), x.get("type"), x.get("size")) if v)
+            name = next(n["what"] for n in ks["nodes"] if n["id"] == x["node"])
+            ln = {"section": f"{x['element']} {element(x['element'])}".strip(),
+                  "description": f"{name[:1].upper()}{name[1:]}: {what}".strip(": "),
+                  "unit": x["unit"], "qty": key, "quantity": x["value"], "cells": dict(x["cells"]),
+                  "basis": f"from the house ({key}), by code", "code_line": True, "layer": x["layer"],
+                  "key": {"kind": x["kind"], "faces": x["faces"], "layer": x["layer"], "storeys": x["storeys"]}}
+            if x["layer"] == "extra_over":
+                ln["extra"] = True
+            ln["line_id"] = ("e:" if x["kind"] == "element" else "q:") + key.split(":", 1)[1] + "/" + x["layer"]
+        ln["node"], ln["instance"] = x["node"], key
+        out.append(ln)
+    return out
+
+
+def join_lines(code: list[dict], joins: list) -> tuple[list[dict], list[str]]:
+    """The writer may join code lines of one NRM element, kind and unit into one line (the same oak floor in living
+    rooms and halls); code adds them. Anything else is refused."""
+    by = {ln["line_id"]: ln for ln in code}
+    gone, made, probs = set(), [], []
+    for j in joins or []:
+        ids = j.get("line_ids") if isinstance(j, dict) else None
+        group = [by.get(i) for i in ids or []]
+        if not ids or len(ids) < 2 or None in group or any(i in gone for i in ids) or not j.get("description"):
+            probs.append(f"join refused: {json.dumps(j)[:80]}")
+            continue
+        if len({(g["section"].split(" ")[0], g["unit"], g["key"]["kind"], bool(g.get("extra"))) for g in group}) != 1:
+            probs.append(f"join refused (element, unit or kind differ): {ids}")
+            continue
+        cells = {c: v for g in group for c, v in g["cells"].items()}
+        ln = dict(group[0]) | {"description": str(j["description"]), "refs": j.get("refs") or [], "worded": True,
+                               "quantity": round(sum(g["quantity"] for g in group), M.ROUND), "cells": cells,
+                               "nodes": sorted({g["node"] for g in group}), "instances": [g["instance"] for g in group],
+                               "measures": [m for g in group for m in g.get("measures") or []],
+                               "key": group[0]["key"] | {"storeys": sorted({s for g in group for s in g["key"]["storeys"]})}}
+        ln["line_id"] = "j:" + "+".join(sorted(ids))
+        if any(g.get("gross") is not None for g in group):
+            ln["gross"] = round(sum(g.get("gross", g["quantity"]) for g in group), M.ROUND)
+            ln["working"] = "; ".join(g["working"] for g in group if g.get("working"))
+        gone |= set(ids)
+        made.append(ln)
+    return [ln for ln in code if ln["line_id"] not in gone] + made, probs
+
+
+def merge_ks(code: list[dict], got: dict, house: dict, ms: dict[str, dict], ks: dict) -> tuple[list[dict], list[str]]:
+    """v12: words and joins on code lines, extra items over them, other work on '<group>.other' nodes (no quantity
+    unless house ids or element counts that no code line holds), and the writer's questions."""
+    from extract import nodes as N
+    taken = set(N.instances(ks))
+    others = []
+    probs: list[str] = []
+    for o in got.get("lines") or []:
+        if not isinstance(o, dict) or not o.get("description"):
+            continue
+        refs = set(re.findall(r"([qe]:[A-Za-z0-9_.-]+)", str(o.get("qty") or "")))
+        if refs & taken:
+            o = dict(o) | {"qty": None, "problem": f"refused: {sorted(refs & taken)} already a code line"}
+            probs.append(f"{str(o['description'])[:40]}: {o['problem']}")
+        others.append(o)
+    joined, jp = join_lines(code, got.get("join"))
+    lines, mp = merge(joined, got.get("words"), got.get("extra"), [], house, ms)
+    fed = fed_ids(ms) | {t.split(":", 1)[1] for t in taken if t.startswith("q:")}
+    for o in others:
+        ln = o if o.get("problem") else house_line(o, house, fed)
+        ln["node"] = N.other_node(ln.get("section"))
+        if ln.get("problem"):
+            ln["quantity"] = None
+            probs.append(f"{str(ln['description'])[:40]}: {ln['problem']}")
+        lines.append(ln)
+    for ln in lines:                       # extra items keep the node of the line they sit on
+        if ln.get("extra") and not ln.get("node"):
+            base = next((c for c in code if c["cells"] == ln.get("cells")), None)
+            ln["node"] = base["node"] if base else None
+    return lines, probs + jp + mp
+
+
+def check_ks(lines: list[dict], ks: dict) -> dict:
+    """v12 checks: every key set node has an outcome; every line sits on a node (a dictionary node or its group's
+    other); every measured instance is in exactly one line that adds (an extra_over node's line counts as its one);
+    every line with a quantity has a sound key."""
+    from extract import nodes as N
+    known = {n["id"] for n in ks["nodes"]}
+    on = [ln for ln in lines if (ln.get("node") in known or str(ln.get("node") or "").endswith(".other")
+                                 or set(ln.get("nodes") or []) <= known and ln.get("nodes"))]
+    off = [str(ln.get("description"))[:60] for ln in lines if ln not in on]
+    use: dict[str, int] = {}
+    for ln in lines:
+        if ln.get("quantity") is None or (ln.get("extra") and not ln.get("code_line")):
+            continue
+        for i in ln.get("instances") or ([ln["instance"]] if ln.get("instance") else []):
+            use[i] = use.get(i, 0) + 1
+    inst = N.instances(ks)
+    unused = sorted(i for i in inst if not use.get(i))
+    twice = sorted(i for i, n in use.items() if n > 1)
+    with_q = [ln for ln in lines if ln.get("quantity") is not None]
+    bad = [{"line_id": ln.get("line_id"), "description": str(ln.get("description"))[:60], "problems": KY.problems(ln)}
+           for ln in with_q if KY.problems(ln)]
+    kp = N.check_keyset(ks)
+    nodes_out = sum(1 for n in ks["nodes"] if n.get("outcome") in KY.OUTCOMES)
+    return {"nodes": len(ks["nodes"]), "nodes_with_outcome": nodes_out,
+            "outcomes": {o: sum(1 for n in ks["nodes"] if n.get("outcome") == o) for o in KY.OUTCOMES},
+            "lines": len(lines), "lines_on_node": len(on), "lines_on_node_share": round(len(on) / len(lines), 4) if lines else None,
+            "lines_on_dictionary_node": sum(1 for ln in on if not str(ln.get("node") or "").endswith(".other")),
+            "with_quantity": len(with_q), "keyed": len(with_q) - len(bad),
+            "keyed_share": round((len(with_q) - len(bad)) / len(with_q), 4) if with_q else None,
+            "off_node": off, "unkeyed": bad, "instances_unused": unused, "instances_twice": twice,
+            "keyset_problems": kp, "ok": not (off or bad or unused or twice or kp)}

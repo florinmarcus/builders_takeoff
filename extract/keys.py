@@ -8,6 +8,8 @@ one of them, so a free string can never pass for a key.
   `measure.storey` (ceiling_dry.ff) and its faces come from the map.
 - kind `house`: the line is one or more house quantity ids the map has no measure for yet (roof, drains ...);
   its cells are `q:<house id>` and its faces are `none` until the vocabulary names them (a coverage gap).
+- kind `element`: a count of house elements (doors, windows by type); cells `e:<element id>` with each element's
+  count, unit nr.
 """
 from __future__ import annotations
 
@@ -18,12 +20,16 @@ from pathlib import Path
 MAP = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "qty-map.v5.json"
 VOCAB = Path(__file__).with_name("house_vocab.v3.json")
 
-KINDS = ("measure", "house")
-FACES = ("ext_wall", "int_wall", "wall_lining", "wall_trim", "floor", "skirting", "ceiling", "ceiling_trim", "none")
-STOREYS = ("lg", "gf", "ff", "sf", "tf", "4f", "all")
-LAYERS = ("board", "skim", "plaster", "paint", "tile", "screed", "insulation", "finish", "whole", "extra_over")
-UNITS = ("m", "m2", "m3", "nr", "kg", "t", "week")
-HOUSE_CELL = re.compile(r"q:[a-z0-9_]+")
+DICTIONARY = MAP.with_name("dictionary.v1.json")          # the one source of the fixed values (ADR 0055)
+_ENUMS = json.loads(DICTIONARY.read_text(encoding="utf-8"))["enums"]
+KINDS = tuple(_ENUMS["kinds"])
+FACES = tuple(_ENUMS["faces"])
+STOREYS = tuple(_ENUMS["storeys"])
+LAYERS = tuple(_ENUMS["layers"])
+UNITS = tuple(_ENUMS["units"])
+OUTCOMES = tuple(_ENUMS["outcomes"])
+HOUSE_CELL = re.compile(r"q:[A-Za-z0-9_]+")
+ELEMENT_CELL = re.compile(r"e:[A-Za-z0-9_.-]+")
 
 
 def _map() -> dict:
@@ -46,8 +52,8 @@ def same_lists(mapping: dict | None = None) -> list[str]:
     out = []
     if set(mp.get("layers") or ()) != set(LAYERS):
         out.append(f"layers: map {sorted(mp.get('layers') or ())} vs keys {sorted(LAYERS)}")
-    if set(mp.get("faces") or ()) | {"none"} != set(FACES):
-        out.append(f"faces: map {sorted(mp.get('faces') or ())} vs keys {sorted(FACES)}")
+    if not set(mp.get("faces") or ()) <= set(FACES):
+        out.append(f"faces: map {sorted(mp.get('faces') or ())} not all in the dictionary {sorted(FACES)}")
     return out
 
 
@@ -83,6 +89,11 @@ def problems(ln: dict, mapping: dict | None = None) -> list[str]:
                 out.append(f"cell {c!r} is no measure of the map")
             elif hit != key.get("faces"):
                 out.append(f"cell {c!r} has faces {hit!r}, key says {key.get('faces')!r}")
+        elif key.get("kind") == "element":
+            if not ELEMENT_CELL.fullmatch(c):
+                out.append(f"cell {c!r} is not an element cell e:<id>")
+            if ln.get("unit") != "nr":
+                out.append(f"an element count in unit {ln.get('unit')!r}, not nr")
         elif not HOUSE_CELL.fullmatch(c):
             out.append(f"cell {c!r} is not a house cell q:<id>")
     return out

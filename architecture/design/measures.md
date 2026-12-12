@@ -119,6 +119,25 @@ flowchart LR
 The fixed key values (kinds, faces, storeys, layers, units) live in `extract/keys.py`. Chosen with
 `python -m extract.draft OUT --run RUN --job F-0xx --review --prompt draft.v11.md`.
 
+### Draft v12: the data dictionary and the job key set (ADR 0055)
+
+```mermaid
+flowchart LR
+    dic[("dictionary.v1.json")] --> scan["nodes.keyset(house)"] --> ks[("keyset.json, frozen")]
+    ks --> code["code lines (keyed.ks_lines)<br/>one per measured instance"] --> w["writer v12<br/>words / joins / extra / other / questions"]
+    w --> m["merge_ks"] --> chk["check_ks"]
+```
+
+| Node source | Instance key | Example |
+|---|---|---|
+| map measure | `ceiling_dry` (cells `ceiling_dry.ff`) | walls, ceilings, floors, skirting |
+| house ids by pattern | `q:<house id>` | roofs, eaves, hips, foundations, sloped ceilings |
+| house elements by kind | `e:<element id>` (each element's count) | windows, external and internal doors, rooflights |
+
+Every node ends `measured`, `question` or `not_on_job` with a reason. `query(rows, node)` gives a node's quantity
+and sources from the key set, the draft lines or tagged firm lines. Chosen with
+`python -m extract.draft OUT --run RUN --job F-0xx --review --prompt draft.v12.md`.
+
 ## Scope and test
 
 Walls, ceilings, floors, internal and (v4) external walls only (2.5.1, 2.7.1, 3.1.1, 3.2.1, 3.3.1). Florin's ladder step 1 and 2 on

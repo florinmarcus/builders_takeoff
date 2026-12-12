@@ -33,6 +33,7 @@ from extract.llm import claude_call, first_json
 PROMPT = Path(__file__).with_name("prompts") / "draft.v5.md"
 PROMPT_MEASURED = Path(__file__).with_name("prompts") / "draft.v9.md"    # when the house has the vocabulary
 PROMPT_KEYED = "draft.v11.md"            # code writes every measured line, the writer only words (extract/keyed.py)
+PROMPT_NODES = "draft.v12.md"            # v11 on the job key set: one line per dictionary node instance (ADR 0055)
 CARDS = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "nrm1-rules.v1.json"
 REVIEW = Path(__file__).with_name("prompts") / "review.v2.md"
 GROUPS = [      # NRM 1 group elements per writer (ADR 0030): (description, code prefixes)
@@ -88,7 +89,7 @@ def in_group(code: str, prefixes: tuple[str, ...]) -> bool:
 
 
 def build(out: Path, call, jobs: int = 4, prompt: Path | None = None) -> dict:
-    if prompt is not None and Path(prompt).name == PROMPT_KEYED:
+    if prompt is not None and Path(prompt).name in (PROMPT_KEYED, PROMPT_NODES):
         return build_keyed(out, call, jobs, Path(prompt))
     h = json.loads((out / "house.json").read_text(encoding="utf-8"))
     vc = M.check(h)
@@ -141,11 +142,17 @@ def build(out: Path, call, jobs: int = 4, prompt: Path | None = None) -> dict:
 def build_keyed(out: Path, call, jobs: int = 4, prompt: Path | None = None) -> dict:
     """Draft v11: code writes one line per measure (quantity, cells, key); the writers give words, extra items over
     those areas, and lines for other work from house ids only. Then the key check and the NRM card coverage."""
-    prompt = prompt if prompt and prompt.exists() else Path(__file__).with_name("prompts") / PROMPT_KEYED
+    prompt = prompt if prompt and prompt.exists() else Path(__file__).with_name("prompts") / Path(prompt or PROMPT_KEYED).name
     h = json.loads((out / "house.json").read_text(encoding="utf-8"))
     vc = M.check(h)
     ms = M.measures(h) if vc["vocab_ids"] else {}
-    code = KD.code_lines(ms)
+    v12 = prompt.name == PROMPT_NODES
+    if v12:
+        from extract import nodes as NO
+        ks = NO.freeze(out, NO.keyset(h, ms, job=out.name))     # the scan: built once after the house, then frozen
+        code = KD.ks_lines(ks, ms)
+    else:
+        code = KD.code_lines(ms)
     specs = json.loads((out / "specs.json").read_text(encoding="utf-8"))["items"]
     scrap = json.loads((out / "scrapbook.json").read_text(encoding="utf-8"))["entries"]
     sheet_list = [{"ref": e["ref"], "kind": e.get("kind"), "title": e.get("title"), "shows": e.get("shows")}
@@ -160,16 +167,33 @@ def build_keyed(out: Path, call, jobs: int = 4, prompt: Path | None = None) -> d
     def one(group):
         name, prefixes = group
         mine = [ln for ln in KD.brief(code) if in_group(ln["section"].split(" ")[0], prefixes)]
+        if v12:
+            nl = {ln["line_id"]: ln["node"] for ln in code}
+            mine = [b | {"node": nl[b["line_id"]]} for b in mine]
+            gaps = [{"node": n["id"], "what": n["what"], "outcome": n["outcome"], "why": n.get("reason")}
+                    for n in ks["nodes"] if n["outcome"] != "measured" and in_group(n["element"], prefixes)]
         text, cost, _ = call(head.replace("{GROUP}", name) + inputs +
                              ("\n\nCODE LINES:\n" + json.dumps(mine, separators=(",", ":")) if mine else "") +
+                             ("\n\nNOT ON THIS JOB / QUESTIONS:\n" + json.dumps(gaps, separators=(",", ":"))
+                              if v12 and gaps else "") +
                              "\n\nCARDS:\n" + json.dumps(cards_for(prefixes), separators=(",", ":")))
         got = first_json(text) or {}
         pick = lambda k: [x for x in got.get(k) or [] if isinstance(x, dict)]
-        return pick("words"), pick("extra"), pick("lines"), cost
-    words, extra, others, cost = [], [], [], 0.0
+        return {k: pick(k) for k in ("words", "extra", "lines", "join", "questions")}, cost
+    got, cost = {k: [] for k in ("words", "extra", "lines", "join", "questions")}, 0.0
     with ThreadPoolExecutor(max_workers=jobs) as ex:
-        for w, e, o, c in ex.map(one, GROUPS):
-            words, extra, others, cost = words + w, extra + e, others + o, cost + c
+        for g, c in ex.map(one, GROUPS):
+            got, cost = {k: got[k] + g[k] for k in got}, cost + c
+    if v12:
+        lines, probs = KD.merge_ks(code, got, h, ms, ks)
+        report = {"problems": probs, "vocab_missing": vc["missing"], "values": M.brief(ms),
+                  "unworded": [ln["line_id"] for ln in lines if ln.get("code_line") and not ln.get("worded")]}
+        return {"schema": "draft.v4", "method": "NRM 1", "keyed": True, "keyset": True,
+                "prompt_sha256": hashlib.sha256(prompt.read_bytes()).hexdigest(), "lines": lines,
+                "questions": got["questions"], "cost_usd": round(cost, 4), "measures": report,
+                "key_check": KD.check_ks(lines, ks), "coverage": KD.coverage(h, ms, lines),
+                "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
+    words, extra, others = got["words"], got["extra"], got["lines"]
     lines, probs = KD.merge(code, words, extra, others, h, ms)
     report = {"problems": probs, "vocab_missing": vc["missing"], "values": M.brief(ms),
               "unworded": [ln["line_id"] for ln in lines if ln.get("code_line") and not ln.get("worded")]}
@@ -216,8 +240,24 @@ def review(out: Path, draft: dict, call) -> dict:
     if draft.get("keyed"):                     # v11: review lines from house ids only, keyed; then check again
         ms = M.measures(h) if M.check(h)["vocab_ids"] else {}
         fed = KD.fed_ids(ms)
+        if draft.get("keyset"):
+            from extract import nodes as NO
+            ks = json.loads((out / "keyset.json").read_text(encoding="utf-8"))
+            fed |= {t.split(":", 1)[1] for t in NO.instances(ks) if t.startswith("q:")}
+            taken = set(NO.instances(ks))
+            for ln in added:
+                if set(re.findall(r"([qe]:[A-Za-z0-9_.-]+)", str(ln.get("qty") or ""))) & taken:
+                    ln["qty"], ln["problem"] = None, "refused: already a code line"
         added = [KD.house_line(ln, h, fed) | {"review": True} for ln in added]
+        if draft.get("keyset"):
+            for ln in added:
+                ln["node"] = NO.other_node(ln.get("section"))
         lines = [ln for ln in draft["lines"] if not ln.get("review")] + added
+        if draft.get("keyset"):
+            return draft | {"lines": lines, "review_added": len(added), "review_cost_usd": round(cost, 4),
+                            "review_prompt_sha256": hashlib.sha256(REVIEW.read_bytes()).hexdigest(),
+                            "key_check": KD.check_ks(lines, ks), "coverage": KD.coverage(h, ms, lines),
+                            "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
         return draft | {"lines": lines, "review_added": len(added), "review_cost_usd": round(cost, 4),
                         "review_prompt_sha256": hashlib.sha256(REVIEW.read_bytes()).hexdigest(),
                         "key_check": KD.check(lines, ms), "coverage": KD.coverage(h, ms, lines),
@@ -292,9 +332,17 @@ def main(argv: list[str] | None = None) -> int:
     if d.get("keyed"):
         (a.run / a.job / "plain" / "coverage.json").write_text(json.dumps(d["coverage"], indent=1) + "\n", encoding="utf-8")
         kc = d["key_check"]
-        print(f"key check {'ok' if kc['ok'] else 'FAILED'}: {kc['keyed']} of {kc['with_quantity']} lines with a "
-              f"quantity keyed ({kc['measure_lines']} measure, {kc['house_lines']} house); unkeyed {len(kc['unkeyed'])}, "
-              f"measures unused {len(kc['unused_measures'])}; coverage {d['coverage']['summary']}")
+        if d.get("keyset"):
+            import shutil
+            shutil.copy(a.out / "keyset.json", a.run / a.job / "plain" / "keyset.json")
+            print(f"key check {'ok' if kc['ok'] else 'FAILED'}: nodes with an outcome {kc['nodes_with_outcome']} of "
+                  f"{kc['nodes']} {kc['outcomes']}; lines on a node {kc['lines_on_node']} of {kc['lines']} "
+                  f"({kc['lines_on_dictionary_node']} on a dictionary node); keyed {kc['keyed']} of {kc['with_quantity']}; "
+                  f"instances unused {len(kc['instances_unused'])}, twice {len(kc['instances_twice'])}")
+        else:
+            print(f"key check {'ok' if kc['ok'] else 'FAILED'}: {kc['keyed']} of {kc['with_quantity']} lines with a "
+                  f"quantity keyed ({kc['measure_lines']} measure, {kc['house_lines']} house); unkeyed {len(kc['unkeyed'])}, "
+                  f"measures unused {len(kc['unused_measures'])}; coverage {d['coverage']['summary']}")
     print(f"{len(d['lines'])} lines, {d['no_quantity']} without a quantity, ${d['cost_usd']:.2f}")
     return 0
 
