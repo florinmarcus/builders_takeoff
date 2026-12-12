@@ -7,7 +7,8 @@ So both take-offs are summed by unit at three levels and compared:
   element  - per NRM 1 code ("2.5.1") and unit;
   size     - per NRM 1 code and unit, the element's size: lines whose quantities are equal (within LAYER, rounding) are
              layers of one area (brick, insulation, block on one wall) and count once; the rest (rooms, storeys,
-             walls) are added. So layers on our side and room splits on the firm's both come to the element's size.
+             walls) are added. With --once (off by default, ADR 0052): the one counting rule (evals/count_once.py)
+             instead, keyed lines (ours: measures; the firm's: area tags) each faces and storey once.
 Firm lines get their code from the cached tags (nrm-tags.json beside the ideal set, made once by evals.judge_nrm);
 ours from the section column. Lines in "item" or with no unit or quantity are left out (a sum of items says nothing).
 
@@ -30,6 +31,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
+from evals import count_once as CO
 from evals import judge as J
 from evals import judge_nrm as N
 from evals import run as R
@@ -53,21 +55,24 @@ def key(code: str | None, level: str) -> str:
 
 
 def size(qs: list[float], layer: float = LAYER) -> float:
-    """Add the distinct quantities; a quantity within `layer` of one already counted is another layer of it."""
-    kept: list[float] = []
-    for q in sorted(qs, reverse=True):
-        if not any(abs(q - k) <= layer * k for k in kept):
-            kept.append(q)
-    return sum(kept)
+    """Add the distinct quantities; a quantity within `layer` of one already counted is another layer of it
+    (the un-keyed part of the one counting rule, evals/count_once.py)."""
+    return CO.distinct(qs, layer)
 
 
-def sums(lines: list[dict], level: str) -> dict[tuple[str, str], float]:
-    qs: dict[tuple[str, str], list[float]] = defaultdict(list)
+def sums(lines: list[dict], level: str, once: bool = False) -> dict[tuple[str, str], float]:
+    """Per bucket and unit. At size level equal quantities count once; with once (ADR 0052) the one counting rule:
+    keyed lines by faces and storey, once whatever their layers; the rest by equal areas."""
+    got: dict[tuple[str, str], list[dict]] = defaultdict(list)
     for ln in lines:
         q, u = ln.get("quantity"), ln.get("unit")
         if u in UNITS and isinstance(q, (int, float)) and q:
-            qs[(key(ln.get("code"), "element" if level == "size" else level), u)].append(float(q))
-    return {k: size(v) if level == "size" else sum(v) for k, v in qs.items()}
+            got[(key(ln.get("code"), "element" if level == "size" else level), u)].append(ln)
+    if level == "size" and once:
+        return {k: CO.count_once(v)[k[1]] for k, v in got.items()}
+    if level == "size":
+        return {k: size([float(ln["quantity"]) for ln in v]) for k, v in got.items()}
+    return {k: sum(float(ln["quantity"]) for ln in v) for k, v in got.items()}
 
 
 def ok(ours: float, firm: float, unit: str) -> bool:
@@ -78,9 +83,9 @@ def closeness(ours: float, firm: float) -> float:
     return min(ours, firm) / max(ours, firm) if ours > 0 and firm > 0 else 0.0
 
 
-def compare(firm: list[dict], ours: list[dict], level: str) -> dict:
+def compare(firm: list[dict], ours: list[dict], level: str, once: bool = False) -> dict:
     """One level: per firm bucket, how near our sum is. Unknown codes ("?") are left out above job level."""
-    f, o = sums(firm, level), sums(ours, level)
+    f, o = sums(firm, level, once), sums(ours, level, once)
     keys = [k for k in f if k[0] != "?"]
     rows = [{"key": k[0], "unit": k[1], "firm": round(f[k], 3), "ours": round(o.get(k, 0.0), 3)} for k in sorted(keys)]
     for r in rows:
@@ -93,7 +98,7 @@ def compare(firm: list[dict], ours: list[dict], level: str) -> dict:
             "extra": sum(1 for k in o if k[0] != "?" and k not in f), "rows": rows}
 
 
-def coded(golden: Path, run: Path, job: str) -> tuple[list[dict], list[dict]]:
+def coded(golden: Path, run: Path, job: str, once: bool = False) -> tuple[list[dict], list[dict]]:
     """Both take-offs with an NRM 1 code on each line. The firm's tags must already be cached."""
     firm = J.firm_lines(golden, job)
     tags_p = golden / job / "nrm-tags.json"
@@ -102,6 +107,8 @@ def coded(golden: Path, run: Path, job: str) -> tuple[list[dict], list[dict]]:
     tags = json.loads(tags_p.read_text(encoding="utf-8"))
     for ln in firm:
         ln["code"] = tags.get(N._key(ln))
+    if once:
+        CO.tag_firm(firm, golden, job)
     p = run / job / "plain" / "takeoff.csv"
     ours, codes = R.plain_lines(p), N.our_codes(p)
     for ln in ours:
@@ -109,14 +116,14 @@ def coded(golden: Path, run: Path, job: str) -> tuple[list[dict], list[dict]]:
     return firm, ours
 
 
-def score_job(golden: Path, run: Path, job: str) -> dict:
-    firm, ours = coded(golden, run, job)
+def score_job(golden: Path, run: Path, job: str, once: bool = False) -> dict:
+    firm, ours = coded(golden, run, job, once)
     ctx = N.context(golden, run, job)
     return {"job": job, **{k: ctx[k] for k in ("golden_sha", "set", "draft_sha")},
             "tag_sha": hashlib.sha256(N.TAG_PROMPT.read_bytes()).hexdigest()[:12],
             "firm_uncoded": sum(1 for ln in firm if N.group(ln.get("code")) is None),
             "ours_uncoded": sum(1 for ln in ours if N.group(ln.get("code")) is None),
-            "levels": {lv: compare(firm, ours, lv) for lv in LEVELS}}
+            "levels": {lv: compare(firm, ours, lv, once) for lv in LEVELS}}
 
 
 def jobs_in(runs: list[Path]) -> list[tuple[Path, str]]:
@@ -173,8 +180,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--runs", required=True, nargs="+", type=Path)
     ap.add_argument("--label", help="add the rows to evals/totals.csv under this label")
     ap.add_argument("--detail", type=Path, help="write each job's buckets (codes and sums, no text) to this folder")
+    ap.add_argument("--once", action="store_true",
+                    help="size level by the one counting rule with firm area tags (ADR 0052; off by default)")
     a = ap.parse_args(argv)
-    res = [score_job(a.golden, run, job) for run, job in jobs_in(a.runs)]
+    res = [score_job(a.golden, run, job, a.once) for run, job in jobs_in(a.runs)]
     if a.detail:
         a.detail.mkdir(parents=True, exist_ok=True)
         for s in res:

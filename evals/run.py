@@ -260,7 +260,28 @@ def plain_lines(csv_path: Path) -> list[dict]:
     missing = [f for f in PLAIN_COLUMNS[1:] if f not in cols]
     if missing:
         raise importer.TakeoffImportError(f"takeoff.csv: no column called {missing[0]!r}")
-    return importer.import_takeoff(csv_path, {"columns": cols})["lines"]
+    lines = importer.import_takeoff(csv_path, {"columns": cols})["lines"]
+    if {"line_id", "measures", "layer"} & set(header):       # the key from draft to score (ADR 0052)
+        key = {f"R{n}": row for n, row in enumerate(rows[1:], start=2)}
+        names = [h.strip().lower() for h in rows[0]]
+        for ln in lines:
+            row = dict(zip(names, key.get(ln["ref"]) or []))
+            ln["line_id"] = (row.get("line_id") or "").strip() or None
+            ln["cells"] = parse_cells(row.get("measures") or "")
+            ln["layer"] = (row.get("layer") or "").strip() or None
+    return lines
+
+
+def parse_cells(text: str) -> dict[str, float]:
+    """'ceiling_dry.ff=201.44; ceiling_dry.sf=14.39' -> {cell: value}; a cell without a number is left out."""
+    out = {}
+    for part in text.split(";"):
+        k, _, v = part.strip().partition("=")
+        try:
+            out[k.strip()] = float(v)
+        except ValueError:
+            continue
+    return out
 
 
 def run_loop(loop_cmd: list[str], work: Path, single: bool, budget: float, timeout: float) -> dict:

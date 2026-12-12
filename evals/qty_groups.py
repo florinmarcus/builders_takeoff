@@ -23,6 +23,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from evals import count_once as CO
 from evals import judge as J
 from evals import judge_nrm as N
 from evals import run as R
@@ -141,13 +142,15 @@ def compare(firm: list[dict], ours: list[dict], made: dict) -> dict:
             "rows": rows}
 
 
-def job_lines(golden: Path, jd: Path) -> tuple[list[dict], list[dict]]:
+def job_lines(golden: Path, jd: Path, once: bool = False) -> tuple[list[dict], list[dict]]:
     """Firm lines with their cached NRM 1 codes, ours with the section-column codes."""
     firm = J.firm_lines(golden, jd.name)
     tags_p = golden / jd.name / "nrm-tags.json"
     tags = json.loads(tags_p.read_text(encoding="utf-8")) if tags_p.exists() else {}
     for ln in firm:
         ln["code"] = tags.get(N._key(ln))
+    if once:                                      # faces, storey, layer from the ideal set's area tags (ADR 0052)
+        CO.tag_firm(firm, golden, jd.name)
     p = jd / "plain" / "takeoff.csv"
     ours, codes = R.plain_lines(p), N.our_codes(p)
     for ln in ours:

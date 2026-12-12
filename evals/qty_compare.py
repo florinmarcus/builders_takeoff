@@ -28,7 +28,7 @@ def rescore(golden: Path, jd: Path, once: bool = False) -> dict:
     """Groups and quantity right from the saved matches of one job; writes them back into judge-flow.json."""
     p = jd / "plain" / F.OUT_FILE
     data = json.loads(p.read_text(encoding="utf-8"))
-    firm, ours = Q.job_lines(golden, jd)
+    firm, ours = Q.job_lines(golden, jd, once)
     kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
     q = F.qty_right(firm, ours, F.match_groups(firm, ours, data["pieces"], kinds, data.get("more")), kinds, once)
     data["qty_groups"] = q.pop("qty_groups")
@@ -113,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("rescore")
     r.add_argument("--golden", required=True, type=Path)
     r.add_argument("--runs", required=True, nargs="+", type=Path)
-    r.add_argument("--once", action="store_true", help="count a wall once and an area once across its layers (E25)")
+    r.add_argument("--once", action="store_true", help="the one counting rule, with firm area tags (E25, ADR 0052; off by default)")
     c = sub.add_parser("compare")
     c.add_argument("--golden", required=True, type=Path)
     c.add_argument("--a", required=True, nargs="+", type=Path)

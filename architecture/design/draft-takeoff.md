@@ -69,6 +69,9 @@ flowchart TB
   instead, how to split, the NRM reference and `lines` in the private extraction. The skill reads the card first
   and measures to it; the full text is an optional deeper check on the laptop. A test keeps the cards free of any
   7-word run from the NRM text. Gaps: P98, P99.
+- `method/qty-map.v*.json` sits in the same folder but is read by the house route (`extract/draft.py`), not by
+  this skill: which house measures make each take-off quantity. From v5 (ADR 0052) each measure also names its
+  faces, split and layer, and the CSV carries `line_id`, `measures`, `layer`. Flow: [measures](measures.md).
 - P81 (ADR 0022): after the method, the skill walks `detail/items.v1.json` (in its folder, in git): per section
   the item kinds a builder prices, unit, how to split (per storey, wall type, window) and how common in 8 work
   jobs. One line per kind the drawings show; not shown is skipped; likely but not shown is a question. Built from

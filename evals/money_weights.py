@@ -129,7 +129,7 @@ def active_share(firm: list[dict], ours: list[dict], line_rates: dict[str, float
     return {"active_share": round(sum(abs(v) for v in act.values()) / 2, 4) if hs else None,
             "level": round(sum(mine.values()) / sum(his.values()), 4) if his else None, "rates": how,
             "top_active": [{"key": k, "active": round(v, 4), "his": round(hs.get(k, 0.0), 4), "ours": round(os_.get(k, 0.0), 4)}
-                           for k, v in sorted(act.items(), key=lambda x: -abs(x[1]))[:TOP]]}
+                           for k, v in sorted(act.items(), key=lambda x: (-round(abs(x[1]), 9), x[0]))[:TOP]]}
 
 
 def miss_rates(evals: list[tuple[list[dict], set[str], set[str]]]) -> dict[str, float]:

@@ -30,8 +30,9 @@ markers = [
     "live: calls the real claude CLI (costs money)",
     "public_data: needs a public PDF named in EVALS_PUBLIC_DRAWING",
     "golden: needs a golden-set drawing outside git (BT_DRAWINGS or ~/bt-extract); ADR 0044",
+    "extract: needs the extract dependency group (pymupdf; uv sync --group extract), laptop only",
 ]
-addopts = "-m 'not live and not public_data and not golden'"
+addopts = "-m 'not live and not public_data and not golden and not extract'"
 
 [tool.uv]
 required-version = "==0.11.32"     # ADR 0014: the same uv everywhere (CI pins it too)

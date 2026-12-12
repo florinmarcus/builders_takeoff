@@ -28,6 +28,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from evals import count_once as CO
 from evals import judge as J
 from evals import judge_nrm as N
 from evals import kinds as K
@@ -281,34 +282,16 @@ def match_groups(firm: list[dict], ours: list[dict], pieces_by_ref: dict, kinds:
     return [{"firm": sorted(g["firm"]), "ours": sorted(g["ours"])} for g in groups.values() if g["firm"]]
 
 
-LEAF = re.compile(r"\b(inner|outer)\s+leaf\b", re.I)
-SAME_AREA = 0.005                                    # two areas within 0.5% of each other are one surface
-
-
 def side_total(lines: list[dict], once: bool = False) -> dict:
-    """Total per unit of one side of an item group. With once (E25, both sides alike): a wall is counted once, not
-    per leaf (the inner-leaf lines and the outer-leaf lines are each summed; the wall is the larger), and an area
-    is counted once across its layers (board, skim, paint written as the same m2 again count once)."""
+    """Total per unit of one side of an item group. With once (E25, ADR 0052, both sides alike): the one counting
+    rule, evals/count_once.py (each faces and storey once whatever its layers; un-keyed lines: equal areas within 0.5%
+    once, a wall once not per leaf)."""
+    if once:
+        return CO.count_once(lines)
     tot = defaultdict(float)
-    seen: list[float] = []
-    leaves = {"inner": 0.0, "outer": 0.0}
     for x in lines:
-        if not x.get("unit") or x.get("quantity") is None:
-            continue
-        q = float(x["quantity"])
-        if once and x["unit"] == "m2" and q > 0:
-            m = LEAF.search(str(x.get("description") or ""))
-            if m:
-                leaves[m.group(1).lower()] += q
-                continue
-            if any(abs(q - v) <= SAME_AREA * max(q, v) for v in seen):
-                continue
-            seen.append(q)
-        tot[x["unit"]] += q
-    if once and (leaves["inner"] or leaves["outer"]):
-        wall = max(leaves.values())
-        if not any(abs(wall - v) <= SAME_AREA * max(wall, v) for v in seen):
-            tot["m2"] += wall
+        if x.get("unit") and x.get("quantity") is not None:
+            tot[x["unit"]] += float(x["quantity"])
     return tot
 
 
@@ -316,7 +299,7 @@ def qty_right(firm: list[dict], ours: list[dict], groups: list[dict], kinds: dic
     """Headline (E14, E15): of the firm's measured lines with a quantity (not "item"), the share whose item group
     totals within 25% of the firm's total, per unit. A line whose group has nothing of ours in its unit is not right.
     "Found" alone is not enough: a take-off of another house names most of the same kinds of work.
-    once: the counting rule of side_total, both sides alike (E25)."""
+    once: the one counting rule (evals/count_once.py), both sides alike (E25, ADR 0052)."""
     fr, orr = {x["ref"]: x for x in firm}, {x["ref"]: x for x in ours}
     right, out_groups = set(), []
     for grp in groups:

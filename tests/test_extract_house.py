@@ -1,4 +1,6 @@
 """ADR 0028 steps 5 and 7, and the spec digest: the plain-code parts (no model)."""
+import pytest
+
 from extract import draft as D
 from extract import house as H
 from extract import specs as S
@@ -70,6 +72,7 @@ def test_symbol_totals_are_the_room_sums():
     assert sums({"rooms": [{"counts": {"socket": 2, "light": 3}}, {"counts": {"socket": 4}}]}) == {"socket": 6, "light": 3}
 
 
+@pytest.mark.extract       # needs the extract group (pymupdf): laptop only, run with -m extract
 def test_build_sends_sheets_specs_and_symbols_and_keeps_parts(tmp_path):
     import json
     out = tmp_path / "out"
@@ -95,6 +98,7 @@ def test_build_sends_sheets_specs_and_symbols_and_keeps_parts(tmp_path):
     assert sum("SYM-P1" in p for p in seen) == 1                                    # split: symbols to services only
 
 
+@pytest.mark.extract       # needs the extract group (pymupdf): laptop only, run with -m extract
 def test_scaled_room_sizes_reach_the_house_and_ground_a_quantity(tmp_path):
     import json
     out = tmp_path / "out"
@@ -125,6 +129,7 @@ def test_scaled_room_sizes_reach_the_house_and_ground_a_quantity(tmp_path):
     assert h["_meta"]["ungrounded"] == [] and h["_meta"]["problems"] == []                  # RS-P1, -R01, -SUM ground
 
 
+@pytest.mark.extract       # needs the extract group (pymupdf): laptop only, run with -m extract
 def test_sound_outlines_reach_the_house_and_a_doubtful_one_does_not(tmp_path):
     import json
     out = tmp_path / "out"
@@ -242,6 +247,7 @@ def test_each_call_gets_only_its_sheets():
     assert H.trade_of({"title": "Steel Frames 2"}) == "structure" and H.trade_of({"title": "M&E Layout"}) == "services"
 
 
+@pytest.mark.extract       # needs the extract group (pymupdf): laptop only, run with -m extract
 def test_small_rooms_wet_used_rough_odd_presumed_tiny_question():
     """Rules register, step 1: 4-8 m2 wet rooms used (rough), other 4-8 m2 rooms presumed, under 4 m2 a question."""
     from extract import roomsize as R
@@ -259,6 +265,7 @@ def test_small_rooms_wet_used_rough_odd_presumed_tiny_question():
     assert room("BEDROOM", 3.0)["status"] == "used" and "confidence" not in room("BEDROOM", 3.0)
 
 
+@pytest.mark.extract       # needs the extract group (pymupdf): laptop only, run with -m extract
 def test_symbol_step_renders_sharp_tiles_once(tmp_path):
     import json
     import pymupdf

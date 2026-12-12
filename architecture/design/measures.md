@@ -8,11 +8,11 @@ names in the house, and code (not the writer) adds them up into each take-off qu
 flowchart LR
     vocab[("house vocabulary<br/>extract/house_vocab.v3.json<br/>fixed ids per storey<br/>walls gross, openings apart")] --> house
     house["6 house v7<br/>fills the fixed ids<br/>(values only)"] --> meas
-    map[("quantity map<br/>method/qty-map.v4.json<br/>measure = add - minus<br/>2.5, 3.1 net; 2.7 gross")] --> meas
+    map[("quantity map<br/>method/qty-map.v5.json<br/>measure = add - minus<br/>2.5, 3.1 net; 2.7 gross<br/>faces, split, layer")] --> meas
     meas["measures<br/>extract/measures.py<br/>code adds, per storey<br/>and in total"] --> writer
     cards[("NRM 1 cards")] --> writer
     writer["7 draft v9<br/>words lines, groups<br/>measures into lines"] --> apply
-    apply["apply (code)<br/>quantity = sum of measures<br/>gross + each opening in working<br/>used twice: refused<br/>unused: own line"] --> csv[("takeoff.csv<br/>gross.json")]
+    apply["apply (code)<br/>quantity = sum of measures<br/>gross + each opening in working<br/>used twice: refused<br/>inside a measure: refused (E.O. kept)<br/>unused: own line"] --> csv[("takeoff.csv + key<br/>line_id, measures, layer<br/>gross.json")]
 ```
 
 ## Part a: the house vocabulary
@@ -41,7 +41,7 @@ guess.
 
 ## Part b: the quantity map
 
-`plugin/skills/draft-takeoff/method/qty-map.v4.json` (v1 to v3 kept), in our own words, cites NRM 1 by sub-element only. Each
+`plugin/skills/draft-takeoff/method/qty-map.v5.json` (v1 to v4 kept; v5 = v4 plus the key, ADR 0052), in our own words, cites NRM 1 by sub-element only. Each
 measure names its code, unit and which ids it adds and takes off, per storey. Examples:
 
 | Measure | Code | Quantity |
@@ -60,6 +60,33 @@ openings taken off carries its gross and each opening (id, value, the house expr
 shows them in `working` ("gross 200 less openings: wall_opening_dry_gf 12.5 (2*1.2*1.5+...) = 187.5"), and
 `plain/gross.json` lists every such line for the second score view ([evals](evals.md)). Internal walls (2.7) stay
 gross. An opening id not given is listed as missing (a question) and counts 0.
+
+## The key from draft to score (v5, ADR 0052)
+
+```mermaid
+flowchart LR
+    m[("map v5 measure<br/>faces: ceiling<br/>split: use<br/>layer: whole")] --> cell["cell<br/>ceiling_dry.ff = 120"]
+    cell --> line["draft line<br/>cells, layer, line_id"]
+    line --> csv[("takeoff.csv<br/>section, description, quantity, unit,<br/>line_id, measures, layer")]
+    csv --> q["evals.count_once.query<br/>faces x storey x layer"]
+```
+
+- **faces**: what surface or run a measure measures: `ceiling`, `wall_lining`, `wall_trim`, `floor`, `skirting`,
+  `ceiling_trim`, `int_wall`, `ext_wall`. Two measures with the same faces on one storey are parts of it (dry and
+  wet ceilings) or the same faces cut another way (finish codes).
+- **split**: `use` (dry, wet, other; wall or facing type) or `finish_code` (`{f}` families). Parts of one split add
+  up; the two splits cover the same faces.
+- **layer**: one word from a fixed list in the map: board, skim, plaster, paint, tile, screed, insulation, finish,
+  whole, extra_over. A line takes the writer's word when it is on the list; an `extra` line takes the word its
+  description names (paint, sealer); else its measures' own layer.
+- **line_id**: `m:` + its cells + `/` + layer for a keyed line (stable between drafts of one house), `h:` + a short
+  hash of section and description otherwise; a repeat gets `#2`.
+- The `measures` column lists each cell with its value (`ceiling_dry.gf=80; ceiling_dry.ff=70`): a total key is
+  written as its storeys, so every cell has a storey.
+- **A line inside a measure** (`measures.inside`): a line priced from a house id whose expression is already a term
+  inside a cited measure (same NRM 1 group) loses its quantity: the sloped attic ceiling was its own line and again
+  inside `ceiling_dry_sf`. An extra-over line (E.O.) keeps its quantity as a part of that cell (layer extra_over),
+  never as more area.
 
 ## The writer and code
 

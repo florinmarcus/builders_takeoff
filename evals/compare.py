@@ -25,6 +25,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+from evals import count_once as CO
 from evals import judge as J
 from evals import run as R
 from evals.score import TOLERANCE
@@ -92,10 +93,11 @@ def split_qty(firm: dict[str, dict], ours: dict[str, dict], verdicts: dict) -> d
     return dict(out)
 
 
-def group_closeness(firm: dict[str, dict], ours: dict[str, dict], verdicts: dict) -> dict:
+def group_closeness(firm: dict[str, dict], ours: dict[str, dict], verdicts: dict, once: bool = False) -> dict:
     """Quantity closeness on matched work only (W1.34): firm and our lines the judge linked ("same" or "covers")
     form one group; per unit, closeness = smaller sum / larger sum. Firm lines of equal quantity in one group are
-    layers of the same area (board, skim, paint) and count once. Items are left out (1 against 1 says nothing)."""
+    layers of the same area (board, skim, paint) and count once. With once (off by default, ADR 0052): both sides
+    by the one counting rule (evals/count_once.py) instead. Items are left out (1 against 1 says nothing)."""
     parent: dict = {}
 
     def root(x):
@@ -113,18 +115,22 @@ def group_closeness(firm: dict[str, dict], ours: dict[str, dict], verdicts: dict
         groups[root(n)][n[0]].append(n[1])
     by_unit: dict = defaultdict(list)
     for g in groups.values():
-        sums: dict = defaultdict(lambda: [0.0, 0.0])
-        seen: dict = defaultdict(set)
-        for r in g["F"]:
-            f = firm[r]
-            q, u = f.get("quantity"), f.get("unit")
-            if q and round(q, 2) not in seen[u]:
-                seen[u].add(round(q, 2))
-                sums[u][0] += q
-        for o in g["O"]:
-            q, u = ours[o].get("quantity"), ours[o].get("unit")
-            if q:
-                sums[u][1] += q
+        if once:
+            fs_, os_t = CO.count_once([firm[r] for r in g["F"]]), CO.count_once([ours[o] for o in g["O"]])
+            sums = {u: (fs_.get(u, 0.0), os_t.get(u, 0.0)) for u in set(fs_) | set(os_t)}
+        else:
+            sums = defaultdict(lambda: [0.0, 0.0])
+            seen: dict = defaultdict(set)
+            for r in g["F"]:
+                f = firm[r]
+                q, u = f.get("quantity"), f.get("unit")
+                if q and round(q, 2) not in seen[u]:
+                    seen[u].add(round(q, 2))
+                    sums[u][0] += q
+            for o in g["O"]:
+                q, u = ours[o].get("quantity"), ours[o].get("unit")
+                if q:
+                    sums[u][1] += q
         for u, (fs, os_) in sums.items():
             if u != "item" and fs > 0 and os_ > 0:
                 by_unit[u].append(min(fs, os_) / max(fs, os_))
@@ -143,19 +149,21 @@ def _jobs(runs: list[Path]) -> dict[str, list[Path]]:
     return dict(found)
 
 
-def side(golden: Path, plain: Path, job: str) -> tuple[dict, dict]:
+def side(golden: Path, plain: Path, job: str, once: bool = False) -> tuple[dict, dict]:
     v = json.loads((plain / "judge-nrm.json").read_text(encoding="utf-8"))["verdicts"]
     firm = {f["ref"]: f for f in J.firm_lines(golden, job)}
+    if once:
+        CO.tag_firm(list(firm.values()), golden, job)
     ours = {o["ref"]: o for o in R.plain_lines(plain / "takeoff.csv")}
-    return v, split_qty(firm, ours, v) | {"group": group_closeness(firm, ours, v)}
+    return v, split_qty(firm, ours, v) | {"group": group_closeness(firm, ours, v, once)}
 
 
-def compare(golden: Path, a_runs: list[Path], b_runs: list[Path]) -> dict:
+def compare(golden: Path, a_runs: list[Path], b_runs: list[Path], once: bool = False) -> dict:
     a, b = _jobs(a_runs), _jobs(b_runs)
     jobs, tot = {}, {"lost": 0, "won": 0}
     for job in sorted(set(a) & set(b)):
-        sa = [side(golden, p, job) for p in a[job]]
-        sb = [side(golden, p, job) for p in b[job]]
+        sa = [side(golden, p, job, once=True) if once else side(golden, p, job) for p in a[job]]
+        sb = [side(golden, p, job, once=True) if once else side(golden, p, job) for p in b[job]]
         m = mcnemar(stable([v for v, _ in sa]), stable([v for v, _ in sb]))
         # Noise: the two "before" drafts against each other (ADR 0036). One draft a side: no noise measured.
         noise = 0
@@ -222,8 +230,10 @@ def main(argv: list[str] | None = None) -> int:
                     help="run folders before the change, one draft each (two for noise, ADR 0036)")
     ap.add_argument("--b", required=True, nargs="+", type=Path,
                     help="run folders after the change, one draft each (two for a fair test, ADR 0036)")
+    ap.add_argument("--once", action="store_true",
+                    help="matched-work closeness by the one counting rule with firm area tags (ADR 0052; off by default)")
     a = ap.parse_args(argv)
-    print(to_text(compare(a.golden, a.a, a.b)))
+    print(to_text(compare(a.golden, a.a, a.b, a.once)))
     return 0
 
 

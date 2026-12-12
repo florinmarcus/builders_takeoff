@@ -1,6 +1,8 @@
 """W1.34: a fixed house vocabulary and measures computed in code, so the same house gives the same quantities."""
 import json
 
+import pytest
+
 from extract import draft as D
 from extract import house as H
 from extract import measures as M
@@ -111,6 +113,7 @@ def test_draft_without_vocabulary_is_unchanged(tmp_path):
     assert [ln["quantity"] for ln in d["lines"]] == [10.0] * 4
 
 
+@pytest.mark.extract       # needs the extract group (pymupdf): laptop only, run with -m extract
 def test_house_v5_gives_the_vocabulary_to_the_interiors_call_only(tmp_path):
     out = tmp_path / "out"
     (out / "transcripts").mkdir(parents=True)
@@ -168,6 +171,7 @@ def test_finish_codes_are_a_second_split_and_wall_types_are_a_fixed_list():
     assert out[0]["quantity"] == 200.0 and out[1]["quantity"] == 330.0 and rep["problems"] == []
 
 
+@pytest.mark.extract       # needs the extract group (pymupdf): laptop only, run with -m extract
 def test_house_v6_sends_vocabulary_v2_with_its_own_wording(tmp_path):
     out = tmp_path / "out"
     (out / "transcripts").mkdir(parents=True)

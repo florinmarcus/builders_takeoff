@@ -349,6 +349,41 @@ larger is the wall), and an area once across its layers (m2 lines within 0.5% of
 on the saved judge matches, 6 work jobs: right drafts 446 -> 454 lines, wrong-job draft 81 -> 85; McNemar per
 cluster no clear change. Off by default. Weak spot: two rooms or walls of the same size also count once.
 
+**Counting once, by key (ADR 0052, E33).** One rule serves all three scorers (`evals/count_once.py`:
+`judge_flow.side_total`, `compare.group_closeness`, the `size` level of `evals.totals`), **only behind the `once`
+flag, off by default** (`--once` on `evals.qty_compare`, `evals.compare`, `evals.totals`). Without it every scorer
+keeps its old rule (plain sums; equal firm quantities once in a matched group; equal quantities once at size level)
+and firm lines get no area tags, so no existing score changes. The flag turns on all of it together: `count_once`
+on both sides and `tag_firm` on the firm's lines. Evidence: E33, E34.
+
+```mermaid
+flowchart TB
+    ours[("our line<br/>cells + layer<br/>(takeoff.csv)")] --> cell
+    firm[("firm line<br/>area-tags.json<br/>faces, storey, layer")] --> cell
+    cell["cell: faces, storey,<br/>coat, source, value"] --> coat["per storey and coat:<br/>distinct sources add"]
+    coat --> st["storey = largest coat"]
+    st --> tot["total = storeys added<br/>(or our whole-building line,<br/>if larger; a firm line of<br/>unknown storey adds, E34)"]
+    plain["line with no key"] --> e25["E25: m2 within 0.5% once,<br/>a wall once not per leaf"]
+```
+
+- A coat on our side is the map's split (use or finish_code): a paint or extra-over line over a cell is that cell
+  again. On the firm's side each covering layer (board, skim, plaster, screed, insulation, whole, extra_over) is a
+  coat, and paint, tile and finish are one coat together, since the firm splits them by room.
+- `query(rows, job=, faces=, storey=, layer=, unit=)` gives the same numbers by fixed keys: per storey (and per
+  room where every line names one), then the total, with every line and cell it came from.
+- Firm tags: `python -m evals.area_tags --golden IDEAL` (laptop only; writes `area-tags.json` and a log beside the
+  ideal set; refuses the holdout). Rules in the module docstring: faces from the NRM 1 code and unit, storey the
+  last one named in the heading path, layer from fixed words.
+- Result (E33, saved matches, no model): with firm tags the right drafts gain on F-011 ceilings, but the wrong-job
+  draft gains more lines (55 to 91), through judge groups that pool a storey's walls against one line. By key
+  (faces x storey, no judge groups) the right house is within 25% on 8 of 27 cells, the wrong house on 2 to 3.
+  `once` stays off by default.
+- Why the wrong draft gained (E34, plain code): the firm's lines with no storey were read as the whole building, so
+  in a pooled wall group one wrong-house line was compared with the largest of them, not their sum. A firm line of
+  unknown storey is now a part that adds (`count_once.UNKNOWN`). Wrong draft on F-011 back to 63 (plain 55); right
+  drafts 140 / 168 / 139 / 153 (plain 130 / 137 / 119 / 111), ceilings kept. Over 6 jobs and 5 wrong-job controls:
+  right won 50 lines, lost 5 (p < 0.001); wrong 29 / 25 (p 0.68).
+
 **A second unit, only when sourced (`evals/alt_units.py`).** One thing is often measured in two units that NRM 1
 allows either way: windows counted or by area, a foundation by length or by volume. When the draft and house that
 made a take-off sit beside it in the run folder (`draft.json`, `house.json`), each of our lines may get a second

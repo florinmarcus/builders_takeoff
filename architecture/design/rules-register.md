@@ -89,3 +89,19 @@ One at a time, each tested on all the tuning jobs and recorded here before the n
 2. Notes mistaken for rooms: drop them, not ask.
 3. Crop too small for big rooms.
 4. The bar itself.
+
+## Counting once in the scorer (`evals/count_once.py`, ADR 0052)
+
+Every rule in this table applies only with the `once` flag (off by default; `--once` on `evals.qty_compare`,
+`evals.compare`, `evals.totals`). Without it each scorer keeps its old rule, so no existing score changes.
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Keyed lines: one faces and storey once | per coat the distinct sources add; the storey is the largest coat | the firm writes one area once per layer (house-accuracy review, 12 Dec: F-011 53 layer repeats) | seen | a coat rule that lifts the wrong-job control (E33 did, inside judge groups) |
+| Firm visible coats are one coat | paint, tile, finish added together | F-011 wall finishes are split by room and type (W1 to W5) | seen (one job) | a job whose paint and finish lines cover the same rooms |
+| Matched-group and size de-duplication (`compare.group_closeness`, `totals` size) | default (old): firm lines of equal quantity (to 0.01) once in a matched group, ours added; size level, equal quantities within 0.5% once. With `once` (new, off by default): `count_once` on both sides, firm lines tagged | E33: the old rules see only equal numbers, so a firm area split by storey or room reads 0.25 to 0.5 against our one line; E34: with tags, unknown storey must add or the wrong job gains | seen | E34 settled: the coordinator turns `once` on for all scorers together |
+| Firm line of unknown storey | a part that adds (storey "unknown"), never the whole building; only our own storey "all" line may stand for the storeys | E34: as the whole building it let one wrong-house line match pooled F-011 wall groups (wrong 55 to 91); as a part, wrong 63, right drafts kept | seen (6 jobs, 5 controls) | a job whose untagged-storey lines repeat the whole house |
+| Un-keyed equal areas | m2 within 0.5% count once; runs, counts, volumes, weights never | E25 (m2 only); E33: extending it to m merged DPC and cavity trays along one run | seen | - |
+| Wall once, not per leaf | inner and outer leaf lines each summed, the larger | E25 | seen | - |
+| Firm storey from text | the last storey named, with floor, level or storey after the ordinal; attic, loft, roof space = sf | "first fix" was read as a storey; heading paths name the previous heading first | guess | tags shown to Florin |
+

@@ -127,9 +127,17 @@ def build(out: Path, call, jobs: int = 4, prompt: Path | None = None) -> dict:
         given = {k: m for k, m in ms.items() if any(in_group(m["code"], g[1]) for g in GROUPS)}
         lines, report = M.apply(lines, given, skip)
         report |= {"vocab_missing": vc["missing"], "values": M.brief(ms)}
+        report["problems"] += M.inside(lines, h, given, report["skipped"])
+    keyed(lines, report)
     return {"schema": "draft.v2", "method": "NRM 1", "prompt_sha256": hashlib.sha256(prompt.read_bytes()).hexdigest(),
             "lines": lines, "cost_usd": round(cost, 4), **({"measures": report} if report else {}),
             "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
+
+
+def keyed(lines: list[dict], report: dict | None) -> list[dict]:
+    """The key from draft to score (ADR 0052): cells, layer and line_id on every line, from the measures' values."""
+    values = {v["key"]: v["value"] for v in (report or {}).get("values") or []}
+    return M.annotate(lines, values)
 
 
 def gaps(draft: dict, h: dict, specs: list[dict]) -> dict:
@@ -162,21 +170,35 @@ def review(out: Path, draft: dict, call) -> dict:
     added = [ln for ln in (first_json(text) or {}).get("lines") or [] if isinstance(ln, dict) and ln.get("description")]
     for ln in added:
         ln["quantity"], ln["review"] = compute(ln.get("qty"), values), True
+    if draft.get("measures"):                  # a review line over an area a measure already holds (ADR 0052)
+        draft["measures"]["problems"] = draft["measures"].get("problems", []) + M.inside(
+            added, h, M.measures(h), draft["measures"].get("skipped"))
     lines = [ln for ln in draft["lines"] if not ln.get("review")] + added
     return draft | {"lines": lines, "review_added": len(added), "review_cost_usd": round(cost, 4),
                     "review_prompt_sha256": hashlib.sha256(REVIEW.read_bytes()).hexdigest(),
                     "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
 
 
+CSV_COLUMNS = ["section", "description", "quantity", "unit", "line_id", "measures", "layer"]  # the old 4 first
+
+
+def cells_text(cells: dict[str, float]) -> str:
+    """'ceiling_dry.ff=201.44; ceiling_dry.sf=14.39': each cell the line measures, with its value (evals reads it)."""
+    return "; ".join(f"{k}={round(v, 3):g}" for k, v in cells.items())
+
+
 def write_csv(lines: list[dict], path: Path) -> None:
+    """takeoff.csv: the 4 columns every reader knows, then the key (ADR 0052): line_id, measures (cells with values),
+    layer. A line without a key leaves measures and layer empty."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["section", "description", "quantity", "unit"])
+        w.writerow(CSV_COLUMNS)
         for ln in lines:                          # an unmeasured line is written as 1 item (scorers drop blanks);
             q = ln.get("quantity")                    # draft.json keeps quantity null for it
             w.writerow([ln.get("section") or "", ln["description"], 1 if q is None else round(q, 2),
-                        "item" if q is None else (ln.get("unit") or "")])
+                        "item" if q is None else (ln.get("unit") or ""), ln.get("line_id") or "",
+                        cells_text(ln.get("cells") or {}), ln.get("layer") or ""])
 
 
 def write_gross(lines: list[dict], path: Path) -> int:
@@ -208,6 +230,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.review or a.review_only:
         d = review(a.out, d, call)
         print(f"review added {d['review_added']} lines, ${d['review_cost_usd']:.2f}")
+    keyed(d["lines"], d.get("measures"))       # review lines too
     (a.out / "draft.json").write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
     write_csv(d["lines"], a.run / a.job / "plain" / "takeoff.csv")
     write_gross(d["lines"], a.run / a.job / "plain" / "gross.json")
