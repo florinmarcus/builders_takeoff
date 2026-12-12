@@ -387,7 +387,9 @@ flowchart TB
   room where every line names one), then the total, with every line and cell it came from.
 - Firm tags: `python -m evals.area_tags --golden IDEAL` (laptop only; writes `area-tags.json` and a log beside the
   ideal set; refuses the holdout). Rules in the module docstring: faces from the NRM 1 code and unit, storey the
-  last one named in the heading path, layer from fixed words.
+  last one named in the heading path (a span "A to B" is A; GF/FF + number is a finish code, E37), layer from fixed
+  words. Changed tags are logged beside the ideal set (`area-tags.changes.txt`) for Florin. Equal firm lines of one
+  faces, storey and layer under different headings count once (`count_once.repeats`, E37).
 - Result (E33, saved matches, no model): with firm tags the right drafts gain on F-011 ceilings, but the wrong-job
   draft gains more lines (55 to 91), through judge groups that pool a storey's walls against one line. By key
   (faces x storey, no judge groups) the right house is within 25% on 8 of 27 cells, the wrong house on 2 to 3.

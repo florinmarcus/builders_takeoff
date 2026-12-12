@@ -116,3 +116,30 @@ def test_new_counting_in_compare_and_totals_only_with_once():
     lines = [dict(x, code="3.3.1") for x in fl.values()]
     assert T.sums(lines, "size")[("3.3.1", "m2")] == 200.0
     assert T.sums(lines, "size", once=True)[("3.3.1", "m2")] == 100.0
+
+
+def test_a_span_heading_takes_the_first_storey():
+    from evals import area_tags as A
+    assert A.storey("Masonry > Ground floor to First Floor > 100mm block") == "gf"
+    assert A.storey("Masonry > Ground floor to First Floor > First floor to Second Floor > block") == "ff"
+    assert A.storey("Masonry > Ground floor to First Floor > block", span=False) == "ff"
+    assert A.storey("Finishes > First floor > Ceilings") == "ff"
+    assert A.storey("Ground floor > Walls > First floor stud") == "ff"
+
+
+def test_equal_firm_lines_of_one_layer_under_different_headings_count_once():
+    a = firm("R1", 154.0, "ceiling", "sf", "board", description="Roof > Attic > board")
+    b = firm("R2", 154.0, "ceiling", "sf", "board", description="Finishes > Ceilings > Second floor > board")
+    assert CO.count_once([a, b])["m2"] == 154.0
+    c = firm("R3", 154.0, "ceiling", "sf", "board", description="Finishes > Ceilings > Second floor > board")
+    assert CO.count_once([b, c])["m2"] == 308.0                 # one heading: two rooms of one size
+    d = firm("R4", 154.0, "ceiling", "sf", "skim", description="Roof > Attic > skim")
+    assert CO.count_once([a, d])["m2"] == 154.0                 # other layer: the largest coat, as before
+
+
+def test_a_finish_code_is_not_a_storey():
+    from evals import area_tags as A
+    assert A.storey("Finishes > Floor finishes at ground floor > Type FF-01 oak") == "gf"
+    assert A.storey("Finishes > Type FF-07 mosaic") is None
+    assert A.storey("Finishes > FF ceilings") == "ff"
+
