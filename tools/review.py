@@ -65,7 +65,7 @@ class ReviewerDown(Exception):
 # ---------- git helpers ----------
 
 def git(repo: Path, *args: str, check: bool = True, env: dict | None = None, inp: str | None = None) -> str:
-    r = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, env=env, input=inp, timeout=60)
+    r = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, input=inp, timeout=60)
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {r.stderr.strip()[:300]}")
     return r.stdout
@@ -73,7 +73,7 @@ def git(repo: Path, *args: str, check: bool = True, env: dict | None = None, inp
 
 def rev(repo: Path, name: str) -> str | None:
     r = subprocess.run(["git", "rev-parse", "--verify", "--quiet", name + "^{commit}"], cwd=repo,
-                       capture_output=True, text=True, timeout=60)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
     return r.stdout.strip() or None
 
 
@@ -182,7 +182,7 @@ def call_claude(*, model: str, system: str, prompt: str, timeout: float, cwd: Pa
            "--output-format", "json", *(["--setting-sources", "user", "--strict-mcp-config"] if isolated else []),
            prompt]
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout,
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
                            stdin=subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
         raise ReviewerDown(f"reviewer timed out after {int(timeout)} s")

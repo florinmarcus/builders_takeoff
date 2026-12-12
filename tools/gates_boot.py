@@ -25,7 +25,7 @@ GATE_PATHS = (".claude/settings", "tools/gates.py", "tools/gates_boot.py", "tool
 def _branch() -> str:
     try:
         return subprocess.run(["git", "symbolic-ref", "--short", "HEAD"], cwd=ROOT, capture_output=True,
-                              text=True, timeout=30).stdout.strip()
+                              text=True, encoding="utf-8", errors="replace", timeout=30).stdout.strip()
     except Exception:
         return ""
 
