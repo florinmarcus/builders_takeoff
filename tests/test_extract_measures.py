@@ -184,3 +184,12 @@ def test_house_v6_sends_vocabulary_v2_with_its_own_wording(tmp_path):
     assert len(vocab) == 1 and "wall_finish_{f}_{st}" in vocab[0] and "stud100, metalstud, other" in vocab[0]
     assert "no totals or other splits" not in vocab[0] and all("{VOCAB" not in p for p in seen)
     assert h["_meta"]["vocab"]["unknown_wall_types"] == ["cavity350"]
+
+
+def test_a_total_under_a_fixed_name_is_not_a_storey():
+    h = {"storeys": [{"id": "GF"}, {"id": "FF"}], "quantities": [
+        q("wall_lining_dry_gf", 200.0), q("wall_lining_dry_ff", 100.0), q("wall_lining_dry_total", 300.0)]}
+    c = M.check(h)
+    assert c["storeys"] == ["gf", "ff"] and c["not_storey"] == ["wall_lining_dry_total"]
+    assert M.measures(h)["wall_plaster"]["value"] == 300.0
+    assert M.storeys({"quantities": h["quantities"]}) == ["gf", "ff"]         # no storey list: known words dropped

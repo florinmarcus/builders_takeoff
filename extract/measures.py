@@ -76,7 +76,25 @@ def storeys(house: dict, vocab: dict | None = None) -> list[str]:
                 found.append(m.group("st"))
     order = [re.sub(r"[^a-z0-9]", "", str(s.get("id") if isinstance(s, dict) else s).lower())
              for s in house.get("storeys") or []]
-    return [s for s in order if s in found] + [s for s in found if s not in order]
+    if order:            # only the house's own storeys: wall_lining_dry_total is a total, not a storey to add
+        return [s for s in order if s in found]
+    return [s for s in found if s not in NOT_STOREYS]
+
+
+NOT_STOREYS = {"total", "all", "whole", "house", "building", "sum"}
+
+
+def not_storey_ids(house: dict, vocab: dict | None = None) -> list[str]:
+    """Vocabulary-shaped ids whose storey is not one of the house's storeys (totals and the like): not added."""
+    keep = set(storeys(house, vocab))
+    out = []
+    for qid in values(house):
+        for v in vocab_ids(vocab):
+            m = _pattern(v["id"]).match(qid)
+            if m and m.group("st") not in keep:
+                out.append(qid)
+                break
+    return sorted(out)
 
 
 PLACEHOLDERS = ("st", "t", "f")
@@ -104,6 +122,7 @@ def check(house: dict, vocab: dict | None = None) -> dict:
     known = (vocab or _load(VOCAB)).get("wall_types")
     odd = [t for t in wall_types(house) if known and t not in known]
     return {"storeys": storeys(house, vocab), "wall_types": wall_types(house), "unknown_wall_types": odd,
+            "not_storey": not_storey_ids(house, vocab),
             "finish_codes": sorted({k["f"] for v in vocab_ids(vocab) if "{f}" in v["id"]
                                     for k in family_values(house, v["id"])}),
             "missing": missing,
