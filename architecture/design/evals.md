@@ -144,6 +144,9 @@ flowchart TB
 
 ## Scores and the ledger (ADR 0030, P109)
 
+**Target (Florin, 12 Dec 2026): 60% quantity right and 60% money right, across all jobs** (means over the work
+set; quantity right as in judge v3 step 8, money right as in E18). Coverage stays a guard, not the target.
+
 ```mermaid
 flowchart LR
     ideal[("ideal set per job<br/>laptop, NRM 1 recalibrated")] --> j["judge v2<br/>same / covers / none<br/>3 votes, remembered"]
