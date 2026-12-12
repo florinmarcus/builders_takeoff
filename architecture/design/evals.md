@@ -392,3 +392,5 @@ The standing control (E27) judges each golden against the drafts of all 5 other 
 right drafts beside the wrong mean and the best wrong draft per job (`--wrong` takes every wrong run), and a
 headline check (does every right draft beat every wrong one). The best of five small samples runs high, so read a
 question with few lines on the wrong mean.
+Since E28 the flag is on the wrong mean, and the best wrong draft per job is checked only where the question has
+at least 20 of his lines in that job (below that, one line moves the score more than the 5-point margin).

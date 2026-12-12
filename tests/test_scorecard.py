@@ -64,16 +64,20 @@ def test_tighter_tolerance_rebuilds_quantity_right_from_the_groups():
     assert S.card(firm, ours, groups, kinds, {}, tol=0.10)["2.5.1"]["qty_right"] == 0
 
 
-def _c(q):
-    return {"2.5.1": {"qty_right": q}}
+def _c(q, n=1):
+    return {"2.5.1": {"qty_right": q, "counted": n}}
 
 
-def test_spread_compares_right_with_the_mean_and_the_best_wrong_draft_per_job():
-    right = {"r1": {"F-1": _c(0.6), "F-2": _c(0.2)}, "r2": {"F-1": _c(0.4), "F-2": _c(0.2)}}
-    wrong = {"w1": {"F-1": _c(0.1), "F-2": _c(0.0)}, "w2": {"F-1": _c(0.48), "F-2": _c(0.1)}}
+def test_flag_is_on_the_wrong_mean_and_best_of_5_only_where_the_question_has_enough_lines():
+    right = {"r1": {"F-1": _c(0.6, 25), "F-2": _c(0.2, 3)}, "r2": {"F-1": _c(0.4, 25), "F-2": _c(0.2, 3)}}
+    wrong = {"w1": {"F-1": _c(0.1), "F-2": _c(0.0)}, "w2": {"F-1": _c(0.48), "F-2": _c(0.2)}}
     s = S.spread(right, wrong)["2.5.1"]
-    assert s["right"] == 0.35 and s["wrong_mean"] == 0.17 and s["best_wrong"] == 0.29
-    assert s["close_jobs"] == 1 and s["jobs"] == 2 and s["flag"] == "yes"     # F-1: best wrong 48% vs right 50%
+    assert s["right"] == 0.35 and s["wrong_mean"] == 0.195 and s["flag"] == "yes"
+    assert s["tested_jobs"] == 1 and s["close_jobs"] == 1        # F-1 (25 lines): best 48% vs 50%; F-2 untested
+    s = S.spread(right, wrong, min_lines=30)["2.5.1"]
+    assert s["tested_jobs"] == 0 and s["close_jobs"] is None
+    close = {"w1": {"F-1": _c(0.45), "F-2": _c(0.2)}}
+    assert S.spread(right, close)["2.5.1"]["flag"] == "no: wrong job as good"
     assert S.spread(right, {})["2.5.1"]["flag"] is None
 
 
