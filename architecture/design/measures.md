@@ -35,7 +35,7 @@ Parts never overlap; a part with nothing is 0. Why v2: on F-011 (a finish schedu
 and house v5 was told not to split further, so wall finishes, ceilings and trims were lost (E26). Why v3 (ADR 0050):
 external walls and wall finishes are measured net of openings, so the house gives the gross and the openings apart
 and code takes them off. Vocabularies v1, v2 and houses v5, v6 are kept. The house step (prompt `house.v7.md`,
-`{VOCAB:v3}`; v6 uses v2, v5 uses v1; the interiors call only) gets
+`{VOCAB:v3}`; v6 uses v2, v5 uses v1; the interiors call, and in v3 the envelope call the external-wall ids) gets
 the list from the file and fills values; code lists any it left out (`_meta.vocab.missing`): a question, never a
 guess.
 

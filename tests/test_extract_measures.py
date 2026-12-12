@@ -233,4 +233,8 @@ def test_v3_vocab_asks_for_openings_and_names_external_facing_types():
     v = M._load(M.VOCAB)
     assert v["schema"] == "house-vocab.v3" and "brick" in v["ext_wall_types"]
     assert "wall_opening_other_gf" in M.check(NETS)["missing"] and "wall_opening_dry_gf" not in M.check(NETS)["missing"]
-    assert "GROSS here" in H.vocab_text("v3") and "{e} = an external wall facing type" in H.vocab_text("v3")
+    inner, env = H.vocab_text("v3"), H.vocab_text("v3", "env")
+    assert "GROSS here" in inner and "wall_opening_dry_{st}" in inner and "ext_wall_{e}_{st}" not in inner
+    assert "ext_wall_{e}_{st}" in env and "ext_opening_{e}_{st}" in env and "wall_lining_dry" not in env
+    assert "{e} = the outer facing type" in env
+    assert H.vocab_text("v2", "env") == "" and H.vocab_text("v3", "ext") == ""     # older vocabularies: interiors only

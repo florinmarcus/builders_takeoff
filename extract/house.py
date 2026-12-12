@@ -326,12 +326,18 @@ def trim(fs: dict[str, dict]) -> dict[str, dict]:
 VOCAB_RE = re.compile(r"\{VOCAB(?::(v\d+))?\}")      # house v5: {VOCAB} (vocabulary v1); v6: {VOCAB:v2}
 
 
-def vocab_text(version: str = "v1") -> str:
-    """The fixed quantity names (extract/house_vocab.<version>.json) as the interiors call reads them. v2 carries its
-    own wording (finish-code families, fixed wall types); v1 keeps the house v5 wording."""
+def vocab_text(version: str = "v1", call: str = "int") -> str:
+    """The fixed quantity names (extract/house_vocab.<version>.json) as one house call reads them. Ids marked
+    "call": "env" (v3: external walls and their openings) go to the envelope call, the rest to the interiors call.
+    v2 carries its own wording (finish-code families, fixed wall types); v1 keeps the house v5 wording."""
     v = json.loads((Path(__file__).with_name(f"house_vocab.{version}.json")).read_text(encoding="utf-8"))
+    ids = [x for x in v["ids"] if x.get("call", "int") == call]
+    if not ids:
+        return ""
     rows = "\n".join(f"- {x['id']} ({x['unit']}{', optional' if x.get('optional') else ''}): {x['what']}"
-                     for x in v["ids"])
+                     for x in ids)
+    if call != "int":
+        return v["prompt_" + call] + rows + "\n\n"
     if v.get("prompt"):
         return v["prompt"] + rows + "\n\n"
     return ("FIXED NAMES. These quantities have the same ids on every job, so the take-off is measured the same way "
@@ -389,7 +395,8 @@ def build(out: Path, call, jobs: int = 4, split: bool = False, trimmed: bool = T
 
     def one(item):
         name, text_of = item
-        text, cost, secs = call(VOCAB_RE.sub(lambda m: vocab_text(m.group(1) or "v1") if name == "int" else "",
+        which = "env" if name in ("env", "shell") else name
+        text, cost, secs = call(VOCAB_RE.sub(lambda m: vocab_text(m.group(1) or "v1", which),
                                              head.replace("{FOCUS}", text_of))
                                 + "\n\nSHEETS:\n\n" + bodies[name])
         return name, first_json(text) or {}, cost, secs

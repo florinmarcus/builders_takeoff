@@ -133,13 +133,15 @@
    "id": "ext_wall_{e}_{st}",
    "unit": "m2",
    "family": true,
-   "what": "external wall area of one facing type {e} on the storey, outer face, GROSS: girth times height, openings in"
+   "what": "external wall area of one facing type {e} on the storey, outer face, GROSS: girth times height, openings in",
+   "call": "env"
   },
   {
    "id": "ext_opening_{e}_{st}",
    "unit": "m2",
    "family": true,
-   "what": "the window and external door openings in ext_wall_{e} on the storey (structural opening sizes from the schedules); expr lists each opening"
+   "what": "the window and external door openings in ext_wall_{e} on the storey (structural opening sizes from the schedules); expr lists each opening",
+   "call": "env"
   }
  ],
  "wall_types": [
@@ -155,7 +157,7 @@
   "metalstud",
   "other"
  ],
- "prompt": "FIXED NAMES. Wall areas are GROSS here, with their openings given apart in the opening ids (expr: each opening, width x height): code takes them off where the take-off measures net. These quantities have the same ids on every job, so the take-off is measured the same way each time. Give each of them, with exactly these ids, for every storey that has rooms ({st} = the storey id in lower case: gf, ff, sf). {e} = an external wall facing type: brick, render, block, stone, cladding, timber, other. {t} = an internal wall type from this list only: block100, block140, block215, brick102, brick215, cavity, stud70, stud89, stud100, metalstud, other. {f} = a code from the job's finish schedule in lower case, letters and digits only (WF-01 -> wf01). Parts of one family never overlap: wet and dry, room groups, wall types add up to the whole. A part with nothing in it is 0 (expr \"0\"), unless it says optional or is a family. The finish-code families (wall_finish, ceiling_finish, trims) are a second split of the same walls and ceilings by scheduled finish: give one id per code the schedule or plans name, keep the dry and wet linings and ceilings as well. Other quantities (other splits, totals, finishes without a code) keep ids of your own.\n",
+ "prompt": "FIXED NAMES. Wall areas are GROSS here, with their openings given apart in the opening ids (expr: each opening, width x height): code takes them off where the take-off measures net. These quantities have the same ids on every job, so the take-off is measured the same way each time. Give each of them, with exactly these ids, for every storey that has rooms ({st} = the storey id in lower case: gf, ff, sf). {t} = an internal wall type from this list only: block100, block140, block215, brick102, brick215, cavity, stud70, stud89, stud100, metalstud, other. {f} = a code from the job's finish schedule in lower case, letters and digits only (WF-01 -> wf01). Parts of one family never overlap: wet and dry, room groups, wall types add up to the whole. A part with nothing in it is 0 (expr \"0\"), unless it says optional or is a family. The finish-code families (wall_finish, ceiling_finish, trims) are a second split of the same walls and ceilings by scheduled finish: give one id per code the schedule or plans name, keep the dry and wet linings and ceilings as well. Other quantities (other splits, totals, finishes without a code) keep ids of your own.\n",
  "ext_wall_types": [
   "brick",
   "render",
@@ -164,5 +166,6 @@
   "cladding",
   "timber",
   "other"
- ]
+ ],
+ "prompt_env": "FIXED NAMES (external walls). Besides your own ids, give these for every storey, with exactly these ids ({st} = the storey id in lower case: gf, ff, sf; {e} = the outer facing type, one of: brick, render, block, stone, cladding, timber, other). The wall area is GROSS (openings in); the openings in it are given apart, expr listing each window and external door (width x height, structural opening sizes from the schedules): code takes them off. Facing types never overlap; a storey with no wall of a type has no id for it.\n"
 }
