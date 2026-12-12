@@ -473,3 +473,19 @@ headline check (does every right draft beat every wrong one). The best of five s
 question with few lines on the wrong mean.
 Since E28 the flag is on the wrong mean, and the best wrong draft per job is checked only where the question has
 at least 20 of his lines in that job (below that, one line moves the score more than the 5-point margin).
+
+## The node judge (ADR 0056)
+
+```mermaid
+flowchart LR
+    firm["firm lines"] --> place["model places each line<br/>on a dictionary node or other<br/>3 votes, memo"]
+    ours["our lines: node column (v12)<br/>or placed the same way"] --> grp
+    place --> grp["code: node groups"] --> sc["code: quantity right, money right, count-once"]
+```
+
+`python -m evals.judge_node --golden IDEAL --runs RUN [RUN ...]` (count-once by default, `--plain` for plain,
+`--no-memo` to measure judge noise) writes `judge-flow.json` with `judge_mode: node` into a copy of the run (it
+never writes over the pair judge's file). Every firm placement is logged in `node-tags.json` beside the ideal set.
+`qty_compare rescore` and `money_right` rebuild node groups from the saved placements, with no model. McNemar
+refuses to compare a node-judged side with a pair-judged one; `miss_buckets` and `drawn_check` refuse node files.
+

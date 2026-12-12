@@ -100,11 +100,11 @@ def regroup(golden: Path, jd: Path, once: bool = False, bykey: bool = False) -> 
     data = json.loads((jd / "plain" / F.OUT_FILE).read_text(encoding="utf-8"))
     firm, ours = Q.job_lines(golden, jd, True)
     kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
-    groups = F.match_groups(firm, ours, data["pieces"], kinds, data.get("more"))
+    groups = F.groups_from(data, firm, ours, kinds)
     if bykey:
         groups = F.key_regroup(firm, ours, groups)[0]
     q = F.qty_right(firm, ours, groups, kinds, True)
-    return q.pop("qty_groups"), q | F.mode_stamp(golden, jd.name, True, bykey)
+    return q.pop("qty_groups"), q | F.mode_stamp(golden, jd.name, True, bykey) | {"judge_mode": F.judge_mode(data)}
 
 
 def job_money(golden: Path, wdir: Path, jd: Path, once: bool = False, bykey: bool = False) -> dict:

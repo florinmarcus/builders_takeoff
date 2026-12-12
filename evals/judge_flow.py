@@ -42,7 +42,32 @@ CHUNK = 40
 
 
 class ModeError(ValueError):
-    """A judge-flow.json scored under another counting mode (or none recorded) than the reader asks for."""
+    """A judge-flow.json scored under another counting mode (or none recorded), or by another judge, than the reader
+    asks for."""
+
+
+JUDGE_MODES = ("pair", "node")      # pair: this judge matches our lines to the firm's; node: evals/judge_node (ADR 0056)
+
+
+def judge_mode(data: dict) -> str:
+    """The judge that made a judge-flow.json: 'node' when it says so, else 'pair' (every file before ADR 0056)."""
+    return (data.get("score") or {}).get("judge_mode") or "pair"
+
+
+def groups_from(data: dict, firm: list[dict], ours: list[dict], kinds: dict) -> list[dict]:
+    """Item groups rebuilt from a judge-flow.json's saved answers, by its own judge: the pair judge's matches, or the
+    node judge's placements. No model."""
+    if judge_mode(data) == "node":
+        from evals import judge_node as JN
+        return JN.node_groups(firm, ours, data["nodes"])
+    return match_groups(firm, ours, data["pieces"], kinds, data.get("more"))
+
+
+def pieces_of(data: dict, where) -> dict:
+    """The pair judge's matches; a node-judge file has none, and a reader that needs them refuses it."""
+    if judge_mode(data) != "pair":
+        raise ModeError(f"{where}: judged by nodes; this reader needs the pair judge's matches")
+    return data["pieces"]
 
 
 def mode_stamp(golden: Path | None, job: str | None, once: bool, bykey: bool = False) -> dict:
@@ -56,11 +81,14 @@ def mode_stamp(golden: Path | None, job: str | None, once: bool, bykey: bool = F
     return {"count_mode": "once-key" if bykey else "once", "count_rules": CO.RULES_SHA, "tags_rules": tags}
 
 
-def load_flow(jd: Path, mode: str | None = None, golden: Path | None = None) -> dict:
+def load_flow(jd: Path, mode: str | None = None, golden: Path | None = None, judge: str | None = None) -> dict:
     """judge-flow.json of one job, refused (ModeError) when it records no count mode, another mode than `mode`, or,
-    in once mode with golden given, other counting or tag rules than today's. Every reader of saved groups uses it."""
+    in once mode with golden given, other counting or tag rules than today's, or another judge than `judge`. Every
+    reader of saved groups uses it."""
     p = jd / "plain" / OUT_FILE
     data = json.loads(p.read_text(encoding="utf-8"))
+    if judge and judge_mode(data) != judge:
+        raise ModeError(f"{p}: judged by {judge_mode(data)}, asked for {judge}")
     s = data.get("score") or {}
     got = s.get("count_mode")
     if got is None:
@@ -438,6 +466,9 @@ def score(firm: list[dict], kinds: dict, matched: dict, ours: list[dict], totals
 
 # the runner -------------------------------------------------------------------------------------------------------
 def judge_job(golden: Path, jd: Path, call, votes: int = 3, with_totals: bool = True) -> dict:
+    p = jd / "plain" / OUT_FILE
+    if p.exists() and judge_mode(json.loads(p.read_text(encoding="utf-8"))) != "pair":
+        raise ModeError(f"{p}: judged by nodes; the pair judge never writes over another judge")
     firm, ours = Q.job_lines(golden, jd)                                        # step 1 (ours carry their codes)
     gdir = golden / jd.name
     read = lambda p: json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
@@ -463,7 +494,7 @@ def judge_job(golden: Path, jd: Path, call, votes: int = 3, with_totals: bool = 
     by_ref = {firm[i]["ref"]: [ours[o]["ref"] if o is not None else None for o in v] for i, v in m["pieces"].items()}
     more = {firm[i]["ref"]: sorted({ours[o]["ref"] for x in v.values() for o in x}) for i, v in (m.get("more") or {}).items()}
     q = qty_right(firm, ours, match_groups(firm, ours, by_ref, kinds, more), kinds)    # headline: groups from the matches
-    s |= {k: v for k, v in q.items() if k != "qty_groups"} | mode_stamp(golden, jd.name, False)
+    s |= {k: v for k, v in q.items() if k != "qty_groups"} | mode_stamp(golden, jd.name, False) | {"judge_mode": "pair"}
     s["cost_usd"] = round(c2 + c3 + c4 + m["cost_usd"] + c8, 4)
     (jd / "plain" / OUT_FILE).write_text(json.dumps(                            # step 10
         {"score": s, "pieces": by_ref, "more": more, "match_prompt": MATCH_PROMPT.name,

@@ -36,7 +36,9 @@ def rescore(golden: Path, jd: Path, once: bool = False, bykey: bool = False, key
     if key_ours:
         key_ours(ours)
     kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
-    groups = F.match_groups(firm, ours, data["pieces"], kinds, data.get("more"))
+    if bykey and F.judge_mode(data) != "pair":
+        raise F.ModeError(f"{p}: bykey mends the pair judge's groups; a node-judge file has none to mend")
+    groups = F.groups_from(data, firm, ours, kinds)
     moves = []
     if bykey:
         groups, moves = F.key_regroup(firm, ours, groups)
@@ -121,9 +123,10 @@ def _drafts(runs: list[Path], job: str, mode: str | None = None, golden: Path | 
     for run in runs:
         if (run / job / "plain" / F.OUT_FILE).exists():
             out.append(F.load_flow(run / job, mode))
-    modes = {tuple(d["score"].get(k) for k in ("count_mode", "count_rules", "tags_rules")) for d in out}
+    modes = {tuple(d["score"].get(k) for k in ("count_mode", "count_rules", "tags_rules")) + (F.judge_mode(d),)
+             for d in out}
     if len(modes) > 1:
-        raise F.ModeError(f"{job}: one side mixes count modes or rule hashes {sorted(map(str, modes))}")
+        raise F.ModeError(f"{job}: one side mixes count modes, rule hashes or judges {sorted(map(str, modes))}")
     return out
 
 
@@ -133,6 +136,9 @@ def compare(golden: Path, a_runs: list[Path], b_runs: list[Path], by: str = "clu
     res = {}
     for job in jobs:
         a, b = _drafts(a_runs, job, mode_a, golden), _drafts(b_runs, job, mode_b, golden)
+        if a and b and F.judge_mode(a[0]) != F.judge_mode(b[0]):
+            raise F.ModeError(f"{job}: side A judged by {F.judge_mode(a[0])}, side B by {F.judge_mode(b[0])}; "
+                              f"compare like with like")
         if a and b:
             w = None
             if weights_dir:
@@ -140,7 +146,7 @@ def compare(golden: Path, a_runs: list[Path], b_runs: list[Path], by: str = "clu
                 w = json.loads(wp.read_text(encoding="utf-8")).get("weights") if wp.exists() else None
             res[job] = compare_job(golden, job, a, b, by, w) | {
                 f"{k}_{s}": d[0]["score"].get(k) for s, d in (("a", a), ("b", b))
-                for k in ("count_mode", "count_rules", "tags_rules")}
+                for k in ("count_mode", "count_rules", "tags_rules")} | {"judge_mode": F.judge_mode(a[0])}
     lost, won = sum(r["lost"] for r in res.values()), sum(r["won"] for r in res.values())
     worse = [j for j, r in res.items() if r["lost"] > r["won"] and r["p"] < C.ALPHA and r["lost"] > (r["noise"] or 0)]
     p = C.binom_p(lost, won)

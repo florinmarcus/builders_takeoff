@@ -91,7 +91,9 @@ def qty_rows(golden: Path, wdir: Path, runs: list[Path], label: str, commit: str
                         "golden_sha": hashlib.sha256(ideal.read_bytes()).hexdigest()[:12] if ideal.exists() else "",
                         "qty_lines": s.get("qty_lines"), "qty_right": s.get("qty_right"),
                         "money_right": "" if m["money_right"] is None else m["money_right"],
-                        "count_mode": s["count_mode"], "count_rules": s.get("count_rules") or "",
+                        "count_mode": s["count_mode"] if (s.get("judge_mode") or "pair") == "pair"
+                        else f"{s['judge_mode']}-{s['count_mode']}",          # node judge rows never mix (ADR 0056)
+                        "count_rules": s.get("count_rules") or "",
                         "tags_rules": s.get("tags_rules") or ""})
     return out
 

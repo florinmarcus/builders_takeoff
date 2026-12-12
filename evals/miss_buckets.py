@@ -125,7 +125,7 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             firm, ours = Q.job_lines(a.golden, jd)
             pmap = json.loads((a.golden / jd.name / F.PIECES_FILE).read_text(encoding="utf-8"))
-            ms = misses(firm, pmap, json.loads(flow_p.read_text(encoding="utf-8"))["pieces"])
+            ms = misses(firm, pmap, F.pieces_of(json.loads(flow_p.read_text(encoding="utf-8")), flow_p))
             lines = transcript_lines(a.extract / f"{jd.name}-out" / "transcripts")
             done, cost = sort_job(ms, ours, lines, call)
             (jd / "plain" / OUT_FILE).write_text(json.dumps({"misses": done, "cost_usd": cost}, indent=1) + "\n",

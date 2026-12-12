@@ -273,7 +273,7 @@ def review(out: Path, draft: dict, call) -> dict:
                     "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
 
 
-CSV_COLUMNS = ["section", "description", "quantity", "unit", "line_id", "measures", "layer"]  # the old 4 first
+CSV_COLUMNS = ["section", "description", "quantity", "unit", "line_id", "measures", "layer", "node"]  # the old 4 first
 
 
 def cells_text(cells: dict[str, float]) -> str:
@@ -283,7 +283,8 @@ def cells_text(cells: dict[str, float]) -> str:
 
 def write_csv(lines: list[dict], path: Path) -> None:
     """takeoff.csv: the 4 columns every reader knows, then the key (ADR 0052): line_id, measures (cells with values),
-    layer. A line without a key leaves measures and layer empty."""
+    layer, and the job key set node (draft v12, ADR 0055; '+' between the nodes of a joined line). A line without a
+    key leaves measures and layer empty; a draft before v12 leaves node empty."""
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
@@ -292,7 +293,8 @@ def write_csv(lines: list[dict], path: Path) -> None:
             q = ln.get("quantity")                    # draft.json keeps quantity null for it
             w.writerow([ln.get("section") or "", ln["description"], 1 if q is None else round(q, 2),
                         "item" if q is None else (ln.get("unit") or ""), ln.get("line_id") or "",
-                        cells_text(ln.get("cells") or {}), ln.get("layer") or ""])
+                        cells_text(ln.get("cells") or {}), ln.get("layer") or "",
+                        "+".join(ln.get("nodes") or ([ln["node"]] if ln.get("node") else []))])
 
 
 def write_gross(lines: list[dict], path: Path) -> int:

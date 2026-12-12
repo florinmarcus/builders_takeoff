@@ -50,7 +50,7 @@ def job_view(golden: Path, jd: Path) -> dict | None:
     firm, ours = Q.job_lines(golden, jd)
     kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
     swapped = use_gross(ours, rows)
-    q = F.qty_right(firm, ours, F.match_groups(firm, ours, data["pieces"], kinds, data.get("more")), kinds)
+    q = F.qty_right(firm, ours, F.groups_from(data, firm, ours, kinds), kinds)
     out = {"job": jd.name, "headline_qty": data["score"].get("headline_qty"), "gross_view_qty": q["headline_qty"],
            "qty_lines": q["qty_lines"], "qty_right_gross": q["qty_right"], "lines_with_gross": swapped,
            "right_gross": sorted({r for g in q["qty_groups"] for r in g["right"]})}
