@@ -436,7 +436,7 @@ def repo(tmp_path, monkeypatch):
     g(r, "update-ref", "refs/remotes/origin/main", "HEAD")
     g(r, "checkout", "-q", "-b", "claude/builder-w1.5")
     monkeypatch.setattr(gates, "ROOT", r)
-    monkeypatch.setattr(gates, "run_pytest", lambda cwd, timeout: None)
+    monkeypatch.setattr(gates, "run_pytest", lambda cwd, timeout, gate_suite=True: None)
     return r
 
 
@@ -485,7 +485,7 @@ def test_push_ship_commits_record_and_caches(repo, monkeypatch):
 def test_push_uses_by_hand_review_of_same_tree(repo, monkeypatch):
     calls, ran = [], []
     monkeypatch.setattr(gates, "run_review", fake_review(["ship"], calls))
-    monkeypatch.setattr(gates, "run_pytest", lambda cwd, timeout: ran.append(1))
+    monkeypatch.setattr(gates, "run_pytest", lambda cwd, timeout, gate_suite=True: ran.append(1))
     change(repo)
     base = review.default_base(repo, "claude/builder-w1.5")
     rec = fake_review(["ship"])(repo, "claude/builder-w1.5", base, 10)
@@ -502,7 +502,7 @@ def test_push_uses_by_hand_review_of_same_tree(repo, monkeypatch):
 
 
 def test_push_pytest_fail_blocks(repo, monkeypatch):
-    monkeypatch.setattr(gates, "run_pytest", lambda cwd, timeout: "pytest failed: 1 failed")
+    monkeypatch.setattr(gates, "run_pytest", lambda cwd, timeout, gate_suite=True: "pytest failed: 1 failed")
     change(repo)
     assert "pytest failed" in push(repo)[0]
 
