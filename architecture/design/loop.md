@@ -34,7 +34,7 @@ flowchart LR
     cm -- no --> x1["blocked, reason"]
     cm -- yes --> p{"git push gate:<br/>push alone in its call,<br/>HEAD only, cap,<br/>commit checks,<br/>sync: pictures, docs"}
     p -- no --> x2["blocked, reason"]
-    p -- yes --> wt["worktree at HEAD:<br/>pytest 480 s,<br/>parallel (xdist)"]
+    p -- yes --> wt["worktree at HEAD:<br/>pytest 1200 s,<br/>parallel (xdist);<br/>gate tests only if<br/>a gate file changed"]
     wt --> rv{"tools/review.py<br/>claude -p, 240 s<br/>ship?"}
     rv -- "fix first" --> x3["blocked, findings<br/>2 in a row: branch refused"]
     rv -- ship --> rec["commit reviews/&lt;tree&gt;.json"] --> ci["CI: gates.py ci<br/>same checks + record"]
@@ -47,7 +47,7 @@ Spec: [ADR 0005](../../decisions/0005-team-and-review-loop.md) section 3. Code: 
 the full list), `tools/review.py`, rubrics in `tools/review/`. Every gate fails closed: a crash, bad input or a
 timeout exits 2 with a reason. In `.claude/settings.json` the hook and SessionStart commands (through `tools/gates_boot.py`) end in `|| exit 2`,
 so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the turn, not loop.
-A hook that Claude Code kills for time (900 s) does not block: the command runs. So `gates_boot.py` ends the hook
+A hook that Claude Code kills for time (1800 s) does not block: the command runs. So `gates_boot.py` ends the hook
 itself at 585 s with exit 2, after killing the gate's live pytest or review tree and dropping its push worktree
 (10 s at most); the gate kills the whole process tree of a run that overstays (on Windows, killing `uv` alone left
 pytest holding the pipes; a push went out that way, P117). Gate paths are compared in any letter case.
@@ -72,8 +72,8 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   it. The hook runs before the call, so it checks the HEAD it sees then: a `commit && push` in one call pushed
   309bc5a with no review. Commit and merge first, then push in a new call. No `git -C`, `--git-dir` or `GIT_DIR=` with a push.
 - **Push**: only HEAD, to the current branch. Every commit in the push passes the commit checks. Then pytest and the
-  headless review run in a git worktree at HEAD. pytest gets 480 s (the full suite took 364 s on a 12-core laptop,
-  12 Dec 2026; 300 s killed it), and the whole push 870 s (hook 900 s; 12 Dec 2026: checks before pytest took about 180 s). A suite near its limit leaves no time for a fresh review:
+  headless review run in a git worktree at HEAD. pytest gets 1200 s; the gate's own tests (marker gate_suite) run only when the push changes a gate file, CI runs all (the full suite took 364 s on a 12-core laptop, 766 s in a fresh worktree under load;
+  12 Dec 2026; 300 s killed it), and the whole push 1770 s (hook 1800 s; 12 Dec 2026: checks before pytest took about 180 s). A suite near its limit leaves no time for a fresh review:
   run `python tools/review.py` by hand first, and the push uses that cached verdict for the same tree.
 - **Review**: rubric by files (code: `takeoff/`, `tools/`, `tests/`; context: the rest). Haiku for small code
   changes; sonnet for context, the review file core, gate files and big diffs. The diff goes in as a file; the
