@@ -1356,3 +1356,17 @@ def test_record_commit_signed_like_git_commit(repo, tmp_path, signing):
     raw = g(repo, "cat-file", "-p", new)
     assert ("gpgsig " in raw) is signing
     assert "committer t <t@example.com>" in raw                      # the committer comes from git config
+
+
+def test_review_base_is_nearest_origin_branch(repo):
+    main = g(repo, "rev-parse", "HEAD").strip()
+    assert review.default_base(repo, "claude/builder-w1.5") == main          # nothing new: origin/main
+    change(repo, text="x = 3\n", msg="W1.5: shared work")
+    shared = g(repo, "rev-parse", "HEAD").strip()
+    g(repo, "update-ref", "refs/remotes/origin/claude/shared", "HEAD")          # a pushed shared branch
+    g(repo, "checkout", "-q", "-b", "claude/gates-new")
+    change(repo, text="x = 4\n", msg="W1.5: gate fix")
+    assert review.default_base(repo, "claude/gates-new") == shared           # its own commit only, not since main
+    g(repo, "update-ref", "refs/remotes/origin/claude/gates-new", "HEAD")
+    change(repo, text="x = 5\n", msg="W1.5: more")
+    assert review.default_base(repo, "claude/gates-new") == g(repo, "rev-parse", "HEAD~1").strip()  # own branch first

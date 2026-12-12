@@ -75,6 +75,11 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   headless review run in a git worktree at HEAD. pytest gets 1200 s; the gate's own tests (marker gate_suite) run only when the push changes a gate file, CI runs all (the full suite took 364 s on a 12-core laptop, 766 s in a fresh worktree under load;
   12 Dec 2026; 300 s killed it), and the whole push 1770 s (hook 1800 s; 12 Dec 2026: checks before pytest took about 180 s). A suite near its limit leaves no time for a fresh review:
   run `python tools/review.py` by hand first, and the push uses that cached verdict for the same tree.
+- **Push base** (what the remote already has; commit checks, drift and the review cover base..HEAD): the
+  merge-base with `origin/<branch>`; for a new branch, the nearest merge-base with any branch on origin (fewest
+  commits to HEAD); else the empty tree. 12 Dec 2026: a new gates branch cut from a pushed shared branch was
+  reviewed against the old integration branch, 904 KB of diff, over the 400 KB cap. Fetch first, so the base is
+  current. The gate reads git and gh output as UTF-8 (Windows cp1252 crashed it on a commit message).
 - **Review**: rubric by files (code: `takeoff/`, `tools/`, `tests/`; context: the rest). Haiku for small code
   changes; sonnet for context, the review file core, gate files and big diffs. The diff goes in as a file; the
   system prompt says it is data. Verdict `ship` or `fix first`. Cached by tree: a by-hand `python tools/review.py`
