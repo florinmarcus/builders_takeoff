@@ -42,23 +42,23 @@ flowchart TD
 
 | | Rule | Check | State |
 |---|---|---|---|
-| Must | read `transcripts/`, `specs.json` and code's rows only (and the change log on a rebuild) | `keyset_inputs()`; `test_keyset_reads_only_scan_outputs` | to build |
-| Never | read the firm's take-off, past jobs or the house | same check | to build |
-| Must | list every thing the documents show as a node or a `<group>.other` entry | `check_keyset`: an entry whose node is not in the dictionary fails | to build (today's `nodes.check_keyset` checks enums and outcomes only) |
-| Never | invent a node or a type | `check_keyset`: type not in the element's list, or axis values not the row's, fails | to build |
-| Must | type by the ladder, citing page (or spec item) and exact label | `check_keyset`: a confirmed type whose label is not in the cited page text fails | to build |
-| Never | take a type from `## Notes` only | `check_keyset`: a label found only under `## Notes` fails | to build |
-| Must | give an unclear type `to_confirm` plus a type question, and keep the entry listed | `check_keyset`: a `to_confirm` entry with no type question, or a drawn thing made `question`, fails | to build |
-| Must | give every entry a locator, or a locator question | `check_keyset`: neither fails | to build |
-| Must | keep rows that differ on an axis on different entries | `check_axes`: rows with different axis values on one entry fail (also N10) | to build |
-| Must | assign every take-off row once; a `not_takeoff` schedule has a reason | `check_keyset` (see [2-schedules.md](2-schedules.md)) | to build |
-| Must | match counts to the schedule (nr) | `check_keyset`: `expect_count` not equal to the sum of its rows' counts fails | to build |
-| Must | add usual items only as `question`, never with a quantity, never counted on a bar | `check_keyset`: a `usual` entry with another outcome or a quantity fails | to build |
+| Must | read `transcripts/`, `specs.json` and code's rows only (and the change log on a rebuild) | `extract/keyset.py` `keyset_inputs()`; `test_keyset_reads_only_scan_outputs` | exists |
+| Never | read the firm's take-off, past jobs or the house | same check | exists |
+| Must | list every thing the documents show as a node or a `<group>.other` entry | `keyset.check_keyset`: an entry whose node is not in the dictionary fails (`test_node_not_in_dictionary`) | exists |
+| Never | invent a node or a type | `check_keyset`: type axes not the node's (`test_type_axes_must_be_the_nodes`); rows that differ on fire or material on one entry (`check_axes`) | exists |
+| Must | type by the ladder, citing page (or spec item) and exact label | `check_keyset`: a confirmed type whose label is not in the cited page text fails (`test_label_not_on_page_fails`) | exists |
+| Never | take a type from `## Notes` only | `check_keyset` (`test_label_only_in_notes_fails`) | exists |
+| Must | give an unclear type `to_confirm` plus a type question, and keep the entry listed | `check_keyset` (`test_to_confirm_needs_a_type_question_and_stays_listed`, `test_usual_only_as_question`) | exists |
+| Must | give every entry a locator, or a locator question | `check_keyset`: neither fails (`test_locator_or_locator_question`) | exists |
+| Must | keep rows that differ on an axis on different entries | `check_axes`: rows with different fire or material on one entry fail (`test_rows_that_differ_on_fire_never_share_an_entry`); location is a class Claude gives, so its printed text may differ | exists |
+| Must | assign every take-off row once; a `not_takeoff` schedule has a reason | `check_keyset` (`test_every_row_assigned_once_and_only_code_rows`, `test_schedule_kind_and_not_takeoff_reason`) | exists |
+| Must | match counts to the schedule (nr) | code sets `expect_count` from the rows (`fill_counts`); `check_keyset` fails a mismatch (`test_expect_count_is_its_rows`) | exists |
+| Must | add usual items only as `question`, never with a quantity, never counted on a bar | `check_keyset` (`test_usual_only_as_question`, `test_no_quantity_in_a_key_set`) | exists |
 | Never | force an unknown thing onto a near node | none in code (Claude's judgement); seen by the short circuit and the review | to build: review rubric line |
-| Must | write `not_on_job` only for a thing the documents mark omitted or by others, with its page | `check_keyset`: `not_on_job` with no page fails | to build |
-| Must | put groups 0, 8, 9 and over on building `site`; every alias resolves to one building; `uses[]` cited | `check_keyset`: an unknown building, such a group elsewhere, or a use with no page fails | to build |
-| Must | freeze after the checks pass, with the output hash | `freeze` writes only when `check_keyset` is empty | to build (today's `nodes.freeze` writes without the check) |
-| Never | write over a frozen key set, except one rebuild per run | `freeze` refuses ([freeze.md](../freeze.md)) | exists for house and dictionary hashes (`nodes.freeze`, `test_freeze_writes_once_and_refuses_another_house`); to build for the rest |
+| Must | write `not_on_job` only for a thing the documents mark omitted or by others, with its page | `check_keyset` (`test_not_on_job_needs_a_page`) | exists |
+| Must | put groups 0, 8, 9 and over on building `site`; every alias resolves to one building; `uses[]` cited | `check_keyset` (`test_site_groups_and_buildings`); uses cited by label check | exists |
+| Must | freeze after the checks pass, with the output hash | `keyset.freeze` writes only when `check_keyset` is empty, with the output hash (`test_freeze_writes_once_only_when_checks_pass`) | exists |
+| Never | write over a frozen key set, except one rebuild per run | `keyset.freeze` refuses a second write except version 2 with a change-log hash; `keyset.verify` catches a hand edit | exists |
 
 ## Definition of done
 
@@ -66,3 +66,19 @@ flowchart TD
 - On F-008 and F-012: every take-off schedule row assigned; every drawn thing listed (confirmed or to confirm).
 - `keyset.json` frozen in its run folder with all hashes. It is a firm file: never in git.
 - Needs dictionary v2 first ([build.md](../build.md)); see [open question 13](../open-questions.md).
+
+## As built (12 Dec 2026, E44; `extract/keyset.py`, `extract/prompts/keyset.v1.md`, `tests/test_keyset.py`)
+
+- `python -m extract.keyset OUT --job F-0xx` writes `OUT/keyset/keyset.v1-dictionary.v2/` (`keyset.json` frozen,
+  `rows.json`, `calls.json`, `changelog.json`); a failing answer is sent back once with its problems, then written
+  as `keyset.failed.json` and `problems.json`, never frozen.
+- **Page text** for the label check: the transcript body without `## Notes` and without the json block, plus the
+  json block's table cells, tags and rooms; for a spec item, its item, spec, applies-to and basis text. Labels match
+  in lower case with spaces collapsed and markdown stars and quotes dropped.
+- `to_confirm` entries may sit on any node of their element; their axes are not checked (the type is the question).
+- An empty model answer (an API error, a usage limit) stops the run loudly: no code-only key set.
+- Short circuit: `evals/short_circuit.py` reads the dictionary build's firm placements (one node per firm line) and
+  reports three shares: all lines, counted (allowances, running items, groups 9 to 13, options and provisional sums
+  apart, as the build's coverage) and lines with a document source. The document-source mark uses
+  `sources_map.schedule_kinds` with the key set's schedule kinds (code rows of a take-off schedule); work sections
+  and sheet kinds have no map yet, so that share covers schedule-typed elements only.
