@@ -369,6 +369,13 @@ workbook line totals and stay outside git; no price or rate enters the repo. Nev
 provisional sums and prelims can mislead, and a cheap line still counts in quantity right. Jobs whose workbook
 holds quantities only (F-007, F-008) show none.
 
+**Beside the headline: right on the gross (ADR 0050, Florin 12 Dec).** External walls (2.5) and wall finishes (3.1)
+are drafted net of openings, the gross and each opening in the line's working; the firm measures some jobs gross
+(E30). `python -m evals.gross_view --golden IDEAL --runs RUN ...` reuses the judge's saved matches, puts our gross
+(from `plain/gross.json`) in place of the net on those lines only, and scores quantity right again: plain code, no
+model, written to `plain/gross-view.json`. It is reported beside the headline and never folded into it: the
+headline counts only the line's main figure.
+
 `python -m evals.money_weights` tries the index idea (E19): active share (1/2 x sum of |our money share - his| per
 NRM element and unit, at his rates), level (our priced total / his) and a risk-weighted check-first list for live
 jobs (our quantity x a rate pooled from the other jobs x the miss rate there, capped). On the four priced jobs it is
