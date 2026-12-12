@@ -143,3 +143,23 @@ def test_a_finish_code_is_not_a_storey():
     assert A.storey("Finishes > Type FF-07 mosaic") is None
     assert A.storey("Finishes > FF ceilings") == "ff"
 
+
+def test_key_regroup_moves_a_keyed_firm_line_to_the_group_with_our_line_of_its_key():
+    from evals import judge_flow as F
+    f1 = firm("R1", 100.0, "ceiling", "ff", "board")
+    f2 = firm("R2", 100.0, "ceiling", "ff", "skim")
+    f3 = firm("R3", 50.0, "ceiling", None, "skim")                  # unknown storey: stays
+    o1 = ours("L1", {"ceiling_dry.ff": 98.0}, "whole")
+    groups = [{"firm": ["R1"], "ours": ["L1"]}, {"firm": ["R2"], "ours": []}, {"firm": ["R3"], "ours": []}]
+    got, moves = F.key_regroup([f1, f2, f3], [o1], groups)
+    assert got == [{"firm": ["R1", "R2"], "ours": ["L1"]}, {"firm": ["R3"], "ours": []}]
+    assert [m["ref"] for m in moves] == ["R2"]
+
+
+def test_key_view_scores_cells_and_a_draft_with_no_keys_scores_nothing():
+    from evals import key_view as V
+    fl = [firm("R1", 100.0, "ceiling", "ff", "board"), firm("R2", 100.0, "ceiling", "ff", "skim"),
+          firm("R3", 80.0, "ceiling", "gf", "board")]
+    v = V.view(fl, [ours("L1", {"ceiling_dry.ff": 98.0, "ceiling_dry.gf": 40.0}, "whole")])
+    assert (v["cells"], v["cells_right"], v["firm_lines_right"], v["keyed_firm_lines"]) == (3, 2, 2, 3)  # ff + total
+    assert V.view(fl, [{"ref": "L9", "unit": "m2", "quantity": 180.0}])["cells_right"] == 0

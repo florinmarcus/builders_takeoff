@@ -45,14 +45,15 @@ class ModeError(ValueError):
     """A judge-flow.json scored under another counting mode (or none recorded) than the reader asks for."""
 
 
-def mode_stamp(golden: Path | None, job: str | None, once: bool) -> dict:
-    """What a score was counted with (ADR 0053): count_mode plain|once; with once, the hash of the counting rule
-    (count_once) and of the firm area-tag rules the job's tags were made with. Saved in judge-flow.json score."""
+def mode_stamp(golden: Path | None, job: str | None, once: bool, bykey: bool = False) -> dict:
+    """What a score was counted with (ADR 0053): count_mode plain|once|once-key; with once, the hash of the counting
+    rule (count_once) and of the firm area-tag rules the job's tags were made with. Saved in judge-flow.json score.
+    once-key: once, with the judge's groups mended by key (key_regroup, E38)."""
     if not once:
         return {"count_mode": "plain", "count_rules": None, "tags_rules": None}
     p = golden / job / CO.TAGS if golden and job else None
     tags = json.loads(p.read_text(encoding="utf-8")).get("rules_sha256") if p and p.exists() else None
-    return {"count_mode": "once", "count_rules": CO.RULES_SHA, "tags_rules": tags}
+    return {"count_mode": "once-key" if bykey else "once", "count_rules": CO.RULES_SHA, "tags_rules": tags}
 
 
 def load_flow(jd: Path, mode: str | None = None, golden: Path | None = None) -> dict:
@@ -67,7 +68,7 @@ def load_flow(jd: Path, mode: str | None = None, golden: Path | None = None) -> 
                         f"python -m evals.qty_compare rescore --golden IDEAL --runs RUN [--once]")
     if mode and got != mode:
         raise ModeError(f"{p}: scored {got}, asked for {mode}")
-    if got == "once" and golden is not None:
+    if got in ("once", "once-key") and golden is not None:
         want = mode_stamp(golden, jd.name, True)
         bad = [k for k in ("count_rules", "tags_rules") if s.get(k) != want[k]]
         if bad:
@@ -314,6 +315,40 @@ def match_groups(firm: list[dict], ours: list[dict], pieces_by_ref: dict, kinds:
         side, ref = node
         groups[find(node)]["firm" if side == "f" else "ours"].append(ref)
     return [{"firm": sorted(g["firm"]), "ours": sorted(g["ours"])} for g in groups.values() if g["firm"]]
+
+
+def _keys(line: dict) -> set[tuple[str, str, str]]:
+    """(faces, storey, unit) of a line's keyed cells; storey unknown or our whole-building line give no key."""
+    return {(c["faces"], c["storey"], c["unit"]) for c in CO.cells(line)
+            if c["storey"] not in (CO.UNKNOWN, CO.ALL)}
+
+
+def key_regroup(firm: list[dict], ours: list[dict], groups: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Mend the judge's groups by key (E38), in code, after the match: a keyed firm line (faces and a known storey)
+    whose group holds none of our lines of its faces, storey and unit moves to the group that holds our line of that
+    key (the group with the most of our lines of it; ties: the first). A firm line with no such line of ours stays.
+    Returns (groups, moves); a group left with no firm line is dropped, as match_groups drops one."""
+    fr, orr = {x["ref"]: x for x in firm}, {x["ref"]: x for x in ours}
+    gk = [set().union(*(_keys(orr[o]) for o in g["ours"] if o in orr)) if g["ours"] else set() for g in groups]
+    home: dict[tuple, int] = {}
+    for k in {k for ks in gk for k in ks}:
+        best = max(range(len(groups)), key=lambda i: (sum(1 for o in groups[i]["ours"] if o in orr and k in _keys(orr[o])),
+                                                       -i))
+        home[k] = best
+    out = [{"firm": list(g["firm"]), "ours": list(g["ours"])} for g in groups]
+    moves = []
+    for i, g in enumerate(groups):
+        for r in g["firm"]:
+            ks = _keys(fr[r]) if r in fr else set()
+            if len(ks) != 1:
+                continue
+            k = next(iter(ks))
+            if k in gk[i] or k not in home or home[k] == i:
+                continue
+            out[i]["firm"].remove(r)
+            out[home[k]]["firm"].append(r)
+            moves.append({"ref": r, "key": list(k), "from": i, "to": home[k]})
+    return [{"firm": sorted(g["firm"]), "ours": sorted(g["ours"])} for g in out if g["firm"]], moves
 
 
 def side_total(lines: list[dict], once: bool = False) -> dict:

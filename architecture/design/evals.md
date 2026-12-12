@@ -355,6 +355,19 @@ larger is the wall), and an area once across its layers (m2 lines within 0.5% of
 on the saved judge matches, 6 work jobs: right drafts 446 -> 454 lines, wrong-job draft 81 -> 85; McNemar per
 cluster no clear change. Off by default. Weak spot: two rooms or walls of the same size also count once.
 
+**Groups mended by key, and a keyed view (E38).** The judge groups lines by words; it never sees the key, so a
+keyed firm line can land in a group with none of our lines of its faces and storey. `qty_compare rescore --once
+--bykey` (count mode `once-key`) mends that in code after the match: such a firm line moves to the group holding our
+line of its faces, storey and unit (`judge_flow.key_regroup`). Beside the judge groups, `python -m evals.key_view
+--golden IDEAL --runs RUN ...` compares both sides by key alone, faces x storey (`count_once.query`), and with
+`--as-job F-0xx` scores keyed drafts against another job's firm lines: the keyed wrong-job control.
+Result (E38): mending by key **loses** (F-011 v7 drafts 21 lines, p < 0.001; with our lines keyed by the firm's
+word rules, right sm drafts on F-011 lose 33 and gain 10 while the wrong swap draft gains 19): moving part of a
+judge group strands the lines left behind and pools the moved ones with other layers. So `--bykey` stays off and
+is not recommended. The keyed view separates the right house from the wrong one (F-011 v7: 10 of 28 cells, 67
+keyed firm lines in both drafts; F-007 drafts as F-011: 4 of 28, 38 lines; McNemar 53 vs 24, p 0.001) but the
+wrong house still lands 31% of keyed lines, so it is a check beside the judge groups, not a score.
+
 **McNemar on quantity right (`evals.qty_compare compare`, E36).** Two drafts a side; a unit is right on a side only
 when every draft has it right (ADR 0036). Unit: `--by cluster` (default; firm lines sharing a group in any draft are
 one unit) or `--by line` (each counted firm line). Each job's noise is side A's first two drafts against each other;

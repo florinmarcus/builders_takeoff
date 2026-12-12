@@ -24,15 +24,25 @@ from evals import qty_groups as Q
 from evals import run as R
 
 
-def rescore(golden: Path, jd: Path, once: bool = False) -> dict:
-    """Groups and quantity right from the saved matches of one job; writes them back into judge-flow.json."""
+def rescore(golden: Path, jd: Path, once: bool = False, bykey: bool = False, key_ours=None) -> dict:
+    """Groups and quantity right from the saved matches of one job; writes them back into judge-flow.json.
+    bykey (needs once): the judge's groups mended by key first (judge_flow.key_regroup, E38). key_ours: a function
+    that keys our lines in place before scoring (the keyed wrong-job control only; never a scorer default)."""
+    if bykey and not once:
+        raise ValueError("bykey needs once: firm keys come from the area tags")
     p = jd / "plain" / F.OUT_FILE
     data = json.loads(p.read_text(encoding="utf-8"))
     firm, ours = Q.job_lines(golden, jd, once)
+    if key_ours:
+        key_ours(ours)
     kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
-    q = F.qty_right(firm, ours, F.match_groups(firm, ours, data["pieces"], kinds, data.get("more")), kinds, once)
+    groups = F.match_groups(firm, ours, data["pieces"], kinds, data.get("more"))
+    moves = []
+    if bykey:
+        groups, moves = F.key_regroup(firm, ours, groups)
+    q = F.qty_right(firm, ours, groups, kinds, once)
     data["qty_groups"] = q.pop("qty_groups")
-    data["score"] = data["score"] | q | F.mode_stamp(golden, jd.name, once)
+    data["score"] = data["score"] | q | F.mode_stamp(golden, jd.name, once, bykey) | {"key_moves": len(moves)}
     p.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     return data["score"]
 
@@ -152,6 +162,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--golden", required=True, type=Path)
     r.add_argument("--runs", required=True, nargs="+", type=Path)
     r.add_argument("--once", action="store_true", help="the one counting rule, with firm area tags (E25, ADR 0052; off by default)")
+    r.add_argument("--bykey", action="store_true", help="with --once: mend the judge's groups by key (E38; off by default)")
     c = sub.add_parser("compare")
     c.add_argument("--golden", required=True, type=Path)
     c.add_argument("--a", required=True, nargs="+", type=Path)
@@ -168,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
         print("|---|---|---|---|")
         for run in a.runs:
             for jd in sorted(p for p in run.iterdir() if p.is_dir() and (p / "plain" / F.OUT_FILE).exists()):
-                s = rescore(a.golden, jd, a.once)
+                s = rescore(a.golden, jd, a.once, a.bykey)
                 print(f"| {run.name} | {jd.name} | {pct(s['headline_qty'])} | {s['qty_right']}/{s['qty_lines']} |")
         return 0
     res = compare(a.golden, a.a, a.b, a.by, a.weights, a.mode_a, a.mode_b)

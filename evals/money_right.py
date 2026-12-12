@@ -91,7 +91,7 @@ def load_weights(wdir: Path, job: str) -> dict[str, float]:
     return json.loads(p.read_text(encoding="utf-8")).get("weights", {}) if p.exists() else {}
 
 
-def regroup(golden: Path, jd: Path, once: bool = False) -> tuple[list[dict], dict]:
+def regroup(golden: Path, jd: Path, once: bool = False, bykey: bool = False) -> tuple[list[dict], dict]:
     """(item groups with their right refs, score) of one job. Off: as saved in judge-flow.json. Once: rebuilt from
     the saved matches with the one counting rule, both sides alike (nothing written back; no model)."""
     if not once:
@@ -100,14 +100,17 @@ def regroup(golden: Path, jd: Path, once: bool = False) -> tuple[list[dict], dic
     data = json.loads((jd / "plain" / F.OUT_FILE).read_text(encoding="utf-8"))
     firm, ours = Q.job_lines(golden, jd, True)
     kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
-    q = F.qty_right(firm, ours, F.match_groups(firm, ours, data["pieces"], kinds, data.get("more")), kinds, True)
-    return q.pop("qty_groups"), q | F.mode_stamp(golden, jd.name, True)
+    groups = F.match_groups(firm, ours, data["pieces"], kinds, data.get("more"))
+    if bykey:
+        groups = F.key_regroup(firm, ours, groups)[0]
+    q = F.qty_right(firm, ours, groups, kinds, True)
+    return q.pop("qty_groups"), q | F.mode_stamp(golden, jd.name, True, bykey)
 
 
-def job_money(golden: Path, wdir: Path, jd: Path, once: bool = False) -> dict:
+def job_money(golden: Path, wdir: Path, jd: Path, once: bool = False, bykey: bool = False) -> dict:
     firm, ours = Q.job_lines(golden, jd, once)
     kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
-    return money_right(firm, ours, regroup(golden, jd, once)[0], kinds, load_weights(wdir, jd.name))
+    return money_right(firm, ours, regroup(golden, jd, once, bykey)[0], kinds, load_weights(wdir, jd.name))
 
 
 def to_markdown(res: dict) -> str:
