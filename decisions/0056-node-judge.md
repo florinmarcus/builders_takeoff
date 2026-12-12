@@ -1,6 +1,6 @@
 # 0056. The node judge: the model places lines on nodes, code compares
 
-Date: 2026-12-12. Status: **proposed; code and tests done, not yet scored** (W1.34, Florin's decision 12 Dec,
+Date: 2026-12-12. Status: **proposed; scored once (E42), on hold while the data dictionary is redesigned** (W1.34, Florin's decision 12 Dec,
 through the coordinator). Builds on ADR 0052 (one key from draft to score), ADR 0053 (count mode recorded) and
 ADR 0055 (data dictionary and job key set).
 
@@ -52,5 +52,9 @@ flowchart LR
   group: per-type splits inside a node do not count against us, and do not count for us either.
 - The wrong-job control must stay low under this judge: a made-up control is in the tests. The real control
   (F-007's draft judged as F-011) runs with the first scoring.
-- Not scored yet: the model account hit its weekly limit on 12 Dec. Scoring the v12 drafts and the old sm runs
-  both ways, the wrong-job control and judge noise (two judgings of one draft, `--no-memo`) wait for the reset.
+- First scoring (E42, 12 Dec): v12 against the old route (sm), node judge, by line: lost 19, won 113,
+  pooled p < 0.0001, no job worse; money lost 14, won 94. Wrong-job control (F-007 drafts as F-011): 14 and
+  20 of 420 right (3%, 5%). Judge noise, one draft judged twice with no memo: 23 lost, 9 won by line
+  (p 0.02, mostly F-011), about 5% of lines flip; the noise is in where firm lines are placed. Most firm lines
+  land on "other" (F-011 208 of 553 placements on a node), so the dictionary is too thin for the firm's lines.
+  Florin paused the work on 12 Dec to redesign the data dictionary first; this ADR waits for that.
