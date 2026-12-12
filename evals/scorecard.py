@@ -13,9 +13,9 @@ short names and the NRM codes only. Plain code, no model; reads the saved item g
     per job      score = mean of qty right over the questions it asks, each weighted by his money share of the
                  counted money where the job is priced (F-002, F-009, F-011, F-012), equally elsewhere
     per question, pooled: right drafts (mean over jobs and drafts) against the wrong-job drafts (E27: the other
-                 five jobs' drafts per golden): their mean, and the best wrong draft per job. Flagged "not informative"
-                 when the best wrong comes within MARGIN of the right drafts (or above), or both are 0: it cannot
-                 tell our house from another one. "Jobs close": jobs whose best wrong draft is within MARGIN.
+                 five jobs' drafts per golden). Flagged "not informative" when the wrong drafts' MEAN comes within
+                 MARGIN of the right drafts (or above), or both are 0 (E28). The best wrong draft per job is checked
+                 only where the question has MIN_LINES of his lines in that job ("best-of-5 close").
     headline     per job, the saved headline quantity right: does every right draft beat every wrong draft?
 
 Shares only; no price leaves the laptop.
@@ -38,6 +38,7 @@ from evals import qty_groups as Q
 from evals import run as R
 
 MARGIN = 0.05
+MIN_LINES = 20         # best-of-5 test only on a job with this many counted lines in the question (E28)
 QUESTIONS = [   # (id, our name, NRM 1 codes): a code ending "." takes every code under it; first match wins
     ("0.2", "Demolition", ("0.2.",)),
     ("0", "Other facilitating works", ("0.",)),
@@ -223,31 +224,37 @@ def informative(right: dict | None, wrong: dict | None, margin: float = MARGIN) 
     return "no: both 0" if right["qty_right"] == wrong["qty_right"] == 0 else "no: wrong job as good"
 
 
-def spread(right: dict, wrong: dict, margin: float = MARGIN) -> dict[str, dict]:
-    """Per question: qty right of the right drafts (mean over jobs and drafts) against the wrong-job drafts: their
-    mean over every (job, wrong draft), and the best wrong draft per job averaged over jobs ("best wrong"). A job is
-    "close" when its best wrong draft comes within margin of its own right drafts' mean. The flag compares the right
-    mean with the best-wrong mean (informative)."""
-    rq, wq = defaultdict(lambda: defaultdict(list)), defaultdict(lambda: defaultdict(list))
+def spread(right: dict, wrong: dict, margin: float = MARGIN, min_lines: int = MIN_LINES) -> dict[str, dict]:
+    """Per question: qty right of the right drafts (mean over jobs and drafts) against the wrong-job drafts.
+    flag        on the WRONG MEAN (every job and wrong draft): "yes" when right beats it by more than margin.
+    best wrong  the best wrong draft per job, averaged; tested only on jobs where the question has at least
+                min_lines of his counted lines: below that, one line moves the score by more than the margin and the
+                best of five small samples runs high (E28: with fewer than 20 lines it came within 5 points on 38-69%
+                of questions the mean called informative, at 20 or more on none). "close" = tested jobs whose best
+                wrong draft comes within margin of the right drafts; None when no job has enough lines."""
+    rq, wq, n = defaultdict(lambda: defaultdict(list)), defaultdict(lambda: defaultdict(list)), defaultdict(dict)
     for res, acc in ((right, rq), (wrong, wq)):
         for by_job in res.values():
             for job, c in by_job.items():
                 for q, a in c.items():
                     acc[q][job].append(a["qty_right"])
+                    if acc is rq:
+                        n[q][job] = a.get("counted", 0)
     out = {}
     for q, by_job in rq.items():
         r_job = {j: statistics.mean(v) for j, v in by_job.items()}
-        w_all = [x for j in r_job for x in wq[q].get(j, [])]
         best = {j: max(wq[q][j]) for j in r_job if wq[q].get(j)}
         if not best:
             out[q] = {"right": round(statistics.mean(r_job.values()), 4), "wrong_mean": None, "best_wrong": None,
-                      "close_jobs": None, "jobs": len(r_job), "flag": None}
+                      "tested_jobs": 0, "close_jobs": None, "jobs": len(r_job), "flag": None}
             continue
         r = statistics.mean(r_job[j] for j in best)
-        bw = statistics.mean(best.values())
-        out[q] = {"right": round(r, 4), "wrong_mean": round(statistics.mean(w_all), 4), "best_wrong": round(bw, 4),
-                  "close_jobs": sum(best[j] >= r_job[j] - margin for j in best), "jobs": len(best),
-                  "flag": informative({"qty_right": r}, {"qty_right": bw}, margin)}
+        wm = statistics.mean(x for j in best for x in wq[q][j])
+        tested = [j for j in best if n[q].get(j, 0) >= min_lines]
+        out[q] = {"right": round(r, 4), "wrong_mean": round(wm, 4), "best_wrong": round(statistics.mean(best.values()), 4),
+                  "tested_jobs": len(tested), "jobs": len(best),
+                  "close_jobs": sum(best[j] >= r_job[j] - margin for j in tested) if tested else None,
+                  "flag": informative({"qty_right": r}, {"qty_right": wm}, margin)}
     return out
 
 
@@ -287,7 +294,7 @@ def to_markdown(right: dict, wrong: dict | None = None, head: dict | None = None
                         f"{'yes' if h['separates'] else '**no**'} |")
     sp = spread(right, wrong or {})
     rows += ["", "| NRM | Question | Jobs | His share of money | Qty right: right | wrong mean | best wrong | "
-             "Jobs close | Size close (right) | Money right (right) | Informative |",
+             "Best-of-5 close (jobs with 20+ lines) | Size close (right) | Money right (right) | Informative |",
              "|---|---|---|---|---|---|---|---|---|---|---|"]
     order = {q: i for i, (q, _, _) in enumerate(QUESTIONS)}
     for q, a in sorted(p.items(), key=lambda x: (-(x[1]["his_share"] or 0), order[x[0]])):
@@ -295,7 +302,7 @@ def to_markdown(right: dict, wrong: dict | None = None, head: dict | None = None
         f = x.get("flag")
         rows.append(f"| {q} | {NAMES[q]} | {a['jobs']} | {pct(a['his_share'])} | {pct(x.get('right'))} | "
                     f"{pct(x.get('wrong_mean'))} | {pct(x.get('best_wrong'))} | "
-                    f"{'-' if x.get('close_jobs') is None else str(x['close_jobs']) + '/' + str(x['jobs'])} | "
+                    f"{'-' if x.get('close_jobs') is None else str(x['close_jobs']) + '/' + str(x['tested_jobs'])} | "
                     f"{pct(a['size_close'])} | {pct(a['money_right'])} | "
                     f"{'-' if f is None else f if f == 'yes' else '**' + f + '**'} |")
     return "\n".join(rows)
