@@ -28,7 +28,7 @@ What blocks (exit 2, reason on stderr):
               `uv run --locked pytest -n auto` failing in a git worktree at HEAD (1200 s, the whole process
               tree killed at the limit; no uv blocks);
               tools/review.py not giving "ship" (240 s). The push has 1770 s in all (PUSH_DEADLINE): a suite
-              that uses most of its 480 s leaves no time for a fresh review, so run `python tools/review.py`
+              that uses most of its 1200 s leaves no time for a fresh review, so run `python tools/review.py`
               by hand first and the push uses the cached verdict for the same tree.
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
               The cap does not apply on the integration branch or main.
@@ -38,7 +38,7 @@ What blocks (exit 2, reason on stderr):
   PowerShell  anything but a short allowlist of reads (Get-ChildItem, Get-Content, Select-String, git log/
               status/diff/show...): the gate reads bash only, so the rest goes through the Bash tool (P117).
               Set-Location too: PowerShell keeps its folder between calls. No >, no & or . call operators.
-  slow hook   gates_boot.py exits 2 at 585 s, before Claude Code's 600 s kill, which would let the command run;
+  slow hook   gates_boot.py exits 2 at 1785 s, before Claude Code's 1800 s kill, which would let the command run;
               first it kills the live pytest or review tree and drops the push worktree (cleanup).
   paths       gate files, reviews/ and .git/bt-* are compared in any letter case (Windows opens either).
   git options any start of --output, --open-files-in-pager, --ext-diff, --textconv (quotes stripped, any case),
@@ -847,6 +847,19 @@ def touches_gate(paths: list[str]) -> bool:
     return any(p.startswith(GATE_PATHS) or p in GATE_SUITE_FILES for p in paths)
 
 
+def wants_gate_suite(base: str) -> bool:
+    """Run the gate's own tests at push? Yes when base..HEAD touches a gate file, and fail closed: yes on no base,
+    a git error or timeout, or an empty file list."""
+    import review
+    if base == review.EMPTY_TREE:
+        return True
+    try:
+        changed = _git("diff", "--name-only", f"{base}..HEAD", check=True).split()
+    except (RuntimeError, OSError, subprocess.TimeoutExpired):
+        return True
+    return not changed or touches_gate(changed)
+
+
 LIVE_PIDS: set[int] = set()            # children of run_bounded still running: the boot watchdog kills them
 LIVE_WORKTREES: set[Path] = set()      # bt-push-* worktrees still registered: the boot watchdog removes them
 KILL_SECONDS = 5                       # kill_tree and the drain after it, each: well inside the 1770-1785 s gap
@@ -1157,9 +1170,7 @@ def push_gate(call: Call, t0: float) -> list[str]:
     try:
         _git("worktree", "add", "--detach", str(wt), "HEAD", check=True)
         left = PUSH_DEADLINE - (time.monotonic() - t0)
-        changed = [] if base == review.EMPTY_TREE else _git("diff", "--name-only", f"{base}..HEAD").split()
-        gate_suite = base == review.EMPTY_TREE or touches_gate(changed)
-        if (r := run_pytest(wt, min(PYTEST_TIMEOUT, left - 30), gate_suite)):
+        if (r := run_pytest(wt, min(PYTEST_TIMEOUT, left - 30), wants_gate_suite(base))):
             return [r]
         left = PUSH_DEADLINE - (time.monotonic() - t0)
         if cached is not None:

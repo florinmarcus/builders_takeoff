@@ -48,8 +48,8 @@ the full list), `tools/review.py`, rubrics in `tools/review/`. Every gate fails 
 timeout exits 2 with a reason. In `.claude/settings.json` the hook and SessionStart commands (through `tools/gates_boot.py`) end in `|| exit 2`,
 so even a SyntaxError (exit 1) blocks. Stop does not: there a crash must end the turn, not loop.
 A hook that Claude Code kills for time (1800 s) does not block: the command runs. So `gates_boot.py` ends the hook
-itself at 585 s with exit 2, after killing the gate's live pytest or review tree and dropping its push worktree
-(10 s at most); the gate kills the whole process tree of a run that overstays (on Windows, killing `uv` alone left
+itself at 1785 s with exit 2, after killing the gate's live pytest or review tree and dropping its push worktree
+(10 s at most, so 1795 s, still under 1800 s); the gate kills the whole process tree of a run that overstays (on Windows, killing `uv` alone left
 pytest holding the pipes; a push went out that way, P117). Gate paths are compared in any letter case.
 git options that run a command or write a file (`--output`, `--open-files-in-pager`, `--ext-diff`, `--textconv`, `grep -O`) are refused in any short or quoted form, and `git-push` or `git-send-pack` by full path counts as `git push`.
 
@@ -72,7 +72,7 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   it. The hook runs before the call, so it checks the HEAD it sees then: a `commit && push` in one call pushed
   309bc5a with no review. Commit and merge first, then push in a new call. No `git -C`, `--git-dir` or `GIT_DIR=` with a push.
 - **Push**: only HEAD, to the current branch. Every commit in the push passes the commit checks. Then pytest and the
-  headless review run in a git worktree at HEAD. pytest gets 1200 s; the gate's own tests (marker gate_suite) run only when the push changes a gate file, CI runs all (the full suite took 364 s on a 12-core laptop, 766 s in a fresh worktree under load;
+  headless review run in a git worktree at HEAD. pytest gets 1200 s; the gate's own tests (marker gate_suite) run only when the push changes a gate file or their test files (a git error or an empty file list counts as a change: fail closed), CI runs all (the full suite took 364 s on a 12-core laptop, 766 s in a fresh worktree under load;
   12 Dec 2026; 300 s killed it), and the whole push 1770 s (hook 1800 s; 12 Dec 2026: checks before pytest took about 180 s). A suite near its limit leaves no time for a fresh review:
   run `python tools/review.py` by hand first, and the push uses that cached verdict for the same tree.
 - **Push base** (what the remote already has; commit checks, drift and the review cover base..HEAD): the

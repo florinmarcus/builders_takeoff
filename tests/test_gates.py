@@ -1370,3 +1370,43 @@ def test_review_base_is_nearest_origin_branch(repo):
     g(repo, "update-ref", "refs/remotes/origin/claude/gates-new", "HEAD")
     change(repo, text="x = 5\n", msg="W1.5: more")
     assert review.default_base(repo, "claude/gates-new") == g(repo, "rev-parse", "HEAD~1").strip()  # own branch first
+
+
+def test_touches_gate_names_gate_files_and_their_tests():
+    for p in ("tools/gates.py", "tools/review/x.py", ".claude/settings.json", "tests/test_gates.py",
+              "tests/test_sync.py", "pyproject.toml"):
+        assert gates.touches_gate([p]), p
+    assert not gates.touches_gate(["evals/x.py", "docs/a.md"])
+
+
+def test_run_pytest_leaves_gate_suite_out_only_when_asked(monkeypatch, tmp_path):
+    seen = []
+    monkeypatch.setattr(gates.shutil, "which", lambda _: "uv")
+    monkeypatch.setattr(gates, "run_bounded", lambda cmd, cwd, timeout: seen.append(cmd) or
+                        subprocess.CompletedProcess(cmd, 0, "", ""))
+    assert gates.run_pytest(tmp_path, 10, gate_suite=False) is None
+    assert gates.run_pytest(tmp_path, 10, gate_suite=True) is None
+    assert seen[0][-2:] == gates.NOT_GATE_SUITE and "gate_suite" not in " ".join(seen[1])
+
+
+def test_push_runs_gate_suite_only_for_gate_changes_and_fails_closed(repo, monkeypatch):
+    got = []
+    monkeypatch.setattr(gates, "run_pytest", lambda cwd, timeout, gate_suite=True: got.append(gate_suite))
+    monkeypatch.setattr(gates, "run_review", fake_review(["ship", "ship"]))
+    change(repo)
+    assert push(repo) == [] and got == [False]                                # a.py only: CI runs the gate's tests
+    (repo / "tests").mkdir()
+    change(repo, name="tests/test_sync.py", text="# gate test\n")
+    assert push(repo) == [] and got == [False, True]                          # the gate's tests changed: run them
+    base = review.default_base(repo, "claude/builder-w1.5")
+    real = gates._git
+
+    def broken(*args, **kw):
+        if args[:2] == ("diff", "--name-only"):
+            raise RuntimeError("git diff failed")
+        return real(*args, **kw)
+    monkeypatch.setattr(gates, "_git", broken)
+    assert gates.wants_gate_suite(base) is True                               # git error: run them (fail closed)
+    monkeypatch.setattr(gates, "_git", lambda *a, **k: "" if a[:2] == ("diff", "--name-only") else real(*a, **k))
+    assert gates.wants_gate_suite(base) is True                               # empty list: run them
+    assert gates.wants_gate_suite(review.EMPTY_TREE) is True
