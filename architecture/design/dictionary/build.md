@@ -1,0 +1,29 @@
+# How the dictionary is built, bottom-up
+
+Part of the [data dictionary contract](README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
+Read with: [model.md](model.md), [levels.md](levels.md).
+
+```mermaid
+flowchart LR
+    w8[("8 work jobs<br/>firm take-offs + ours<br/>every line")] --> u["union of lines<br/>(laptop)"]
+    b4[("second firm<br/>4 jobs")] --> u2["second pass"]
+    u --> p["Claude proposes merges<br/>by meaning: NRM code ><br/>element > type > layer"]
+    p --> c{"code checks each merge<br/>same NRM element and unit<br/>no two types of one schedule merged"}
+    c --> d[("dictionary.v2.json<br/>our own words<br/>NRM section numbers only")]
+    d --> u2 --> p
+    d --> h{"holdout coverage<br/>once, no tuning"}
+```
+
+1. Take the union of every line of the 8 work jobs (F-002, F-005, F-007, F-008, F-009, F-011, F-012, F-013): the
+   firm's take-offs and ours. Then the second firm's 4 jobs (B-001 to B-004, ADR 0051).
+2. Dedupe by meaning into nodes, in this order: NRM code > element > type > layer. Claude proposes merges; code
+   checks them (same element and unit; never two types that one schedule keeps apart).
+3. Write each node in our own words with NRM section numbers only. No firm text and no firm names in git
+   (AGENTS rule 1, ADR 0034, ADR 0051). NRM is copyright, so section numbers only (rule 2). The union, the
+   proposals and the merge log stay on the laptop.
+
+## Overfit guards
+
+- Check dictionary coverage **once** on the holdout (F-003, F-006, F-010): coverage only (share of firm lines on a
+  node), no tuning on it, no change made because of it.
+- The second firm is the second check.

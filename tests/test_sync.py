@@ -208,6 +208,16 @@ def test_where_rebuilds_when_out_of_date_and_finds(tmp_path):
     assert where.render(where.find(idx, "zzzz")).startswith("nothing found")
 
 
+def test_where_contract_topics_point_to_files_that_exist():
+    empty = {"modules": {}, "flows": [], "docs": {}, "tests": {}, "adrs": {}, "skills": {}}
+    for topic, files in where.TOPICS.items():
+        assert files and all((ROOT / f).is_file() for f in files), topic
+        assert where.find(empty, topic)["Start here"] == files
+    assert where.find(empty, "keyset")["Start here"][0].endswith("dictionary/stages/2-keyset.md")
+    assert where.find(empty, "house")["Start here"] == ["architecture/design/dictionary/stages/3-house.md"]
+    assert where.find(empty, "zzzz")["Start here"] == []
+
+
 def test_index_json_is_not_committed():
     assert "index.json" in (ROOT / ".gitignore").read_text().split()
 

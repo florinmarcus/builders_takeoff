@@ -2,6 +2,7 @@
 
   python tools/where.py review         # flow docs, doc sections, code lines, tests, ADRs, skills
   python tools/where.py "sync gate"    # every word must match
+  python tools/where.py keyset         # a contract topic (TOPICS) lists its files first, under "Start here"
 
 Reads index.json and rebuilds it first when any indexed file changed (tools/index.py). Plain code, no model.
 """
@@ -15,6 +16,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import index  # noqa: E402
 
 CAP = 12
+DIC = "architecture/design/dictionary/"
+# Topics with a contract file to read first (ADR 0057): any word of the topic that is a key here lists its files
+# under "Start here", before the search results.
+TOPICS = {
+    "dictionary": [DIC + "README.md", DIC + "model.md", DIC + "levels.md", DIC + "build.md"],
+    "keyset": [DIC + "stages/2-keyset.md", DIC + "freeze.md", DIC + "life.md"],
+    "scan": [DIC + "stages/1-scan.md"],
+    "transcribe": [DIC + "stages/1-scan.md"],
+    "house": [DIC + "stages/3-house.md"],
+    "draft": [DIC + "stages/4-draft.md"],
+    "judge": [DIC + "stages/5-judge.md"],
+    "score": [DIC + "stages/6-score.md"],
+    "freeze": [DIC + "freeze.md"],
+    "query": [DIC + "query.md"],
+    "node": [DIC + "model.md", DIC + "life.md"],
+}
+TOPICS["key set"] = TOPICS["keyset"]
 
 
 def load(root: Path = index.ROOT) -> tuple[dict, bool]:
@@ -36,8 +54,12 @@ def hit(words: list[str], *texts: str) -> bool:
 def find(idx: dict, topic: str) -> dict[str, list[str]]:
     import gates
     words = topic.lower().split()
-    out: dict[str, list[str]] = {k: [] for k in ("Flow docs", "Doc sections", "Code", "Tests", "ADRs", "Skills",
+    out: dict[str, list[str]] = {k: [] for k in ("Start here", "Flow docs", "Doc sections", "Code", "Tests", "ADRs", "Skills",
                                                     "Other files")}
+    start = list(TOPICS.get(topic.lower().strip(), []))
+    for w in words:
+        start += [f for f in TOPICS.get(w, []) if f not in start]
+    out["Start here"] = list(dict.fromkeys(start))
     code_hits = []
     for p, m in sorted(idx["modules"].items()):
         if hit(words, p):

@@ -48,8 +48,8 @@ flowchart LR
 | `plugin/skills/draft-takeoff/` | `architecture/design/draft-takeoff.md` |
 | `plugin/skills/planning-takeoff/` | `architecture/design/planning-takeoff.md` |
 | `extract/` | `architecture/design/extract.md` |
-| `extract/nodes.py` | `architecture/design/data-dictionary.md` |
-| `extract/keys.py` | `architecture/design/data-dictionary.md` |
-| `plugin/skills/draft-takeoff/method/dictionary*.json` | `architecture/design/data-dictionary.md` |
+| `extract/nodes.py` | `architecture/design/dictionary/stages/2-keyset.md` |
+| `extract/keys.py` | `architecture/design/dictionary/levels.md` |
+| `plugin/skills/draft-takeoff/method/dictionary*.json` | `architecture/design/dictionary/build.md` |
 | `evals/` | `architecture/design/evals.md` |
-| `evals/judge_node.py` | `architecture/design/data-dictionary.md` |
+| `evals/judge_node.py` | `architecture/design/dictionary/stages/5-judge.md` |

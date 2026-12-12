@@ -2,7 +2,7 @@
 
 Date: 2026-12-12. Status: **accepted as the design** (Florin, 12 Dec 2026, through the coordinator: build work
 paused until the design is written as diagrams workers must follow). No code yet; each stage is built against
-[the contract](../architecture/design/data-dictionary.md). Changes ADR 0055 (proposed) and keeps ADR 0056
+[the contract](../architecture/design/dictionary/README.md). Changes ADR 0055 (proposed) and keeps ADR 0056
 (proposed, on hold) with one change.
 
 ## Context
