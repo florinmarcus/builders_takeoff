@@ -281,22 +281,47 @@ def match_groups(firm: list[dict], ours: list[dict], pieces_by_ref: dict, kinds:
     return [{"firm": sorted(g["firm"]), "ours": sorted(g["ours"])} for g in groups.values() if g["firm"]]
 
 
-def qty_right(firm: list[dict], ours: list[dict], groups: list[dict], kinds: dict) -> dict:
+LEAF = re.compile(r"\b(inner|outer)\s+leaf\b", re.I)
+SAME_AREA = 0.005                                    # two areas within 0.5% of each other are one surface
+
+
+def side_total(lines: list[dict], once: bool = False) -> dict:
+    """Total per unit of one side of an item group. With once (E25, both sides alike): a wall is counted once, not
+    per leaf (the inner-leaf lines and the outer-leaf lines are each summed; the wall is the larger), and an area
+    is counted once across its layers (board, skim, paint written as the same m2 again count once)."""
+    tot = defaultdict(float)
+    seen: list[float] = []
+    leaves = {"inner": 0.0, "outer": 0.0}
+    for x in lines:
+        if not x.get("unit") or x.get("quantity") is None:
+            continue
+        q = float(x["quantity"])
+        if once and x["unit"] == "m2" and q > 0:
+            m = LEAF.search(str(x.get("description") or ""))
+            if m:
+                leaves[m.group(1).lower()] += q
+                continue
+            if any(abs(q - v) <= SAME_AREA * max(q, v) for v in seen):
+                continue
+            seen.append(q)
+        tot[x["unit"]] += q
+    if once and (leaves["inner"] or leaves["outer"]):
+        wall = max(leaves.values())
+        if not any(abs(wall - v) <= SAME_AREA * max(wall, v) for v in seen):
+            tot["m2"] += wall
+    return tot
+
+
+def qty_right(firm: list[dict], ours: list[dict], groups: list[dict], kinds: dict, once: bool = False) -> dict:
     """Headline (E14, E15): of the firm's measured lines with a quantity (not "item"), the share whose item group
     totals within 25% of the firm's total, per unit. A line whose group has nothing of ours in its unit is not right.
-    "Found" alone is not enough: a take-off of another house names most of the same kinds of work."""
+    "Found" alone is not enough: a take-off of another house names most of the same kinds of work.
+    once: the counting rule of side_total, both sides alike (E25)."""
     fr, orr = {x["ref"]: x for x in firm}, {x["ref"]: x for x in ours}
     right, out_groups = set(), []
     for grp in groups:
-        fs, os_ = defaultdict(float), defaultdict(float)
-        for r in grp["firm"]:
-            x = fr.get(r)
-            if x and x.get("unit") and x.get("quantity") is not None:
-                fs[x["unit"]] += x["quantity"]
-        for r in grp["ours"]:
-            x = orr.get(r)
-            if x and x.get("unit") and x.get("quantity") is not None:
-                os_[x["unit"]] += x["quantity"]
+        fs = side_total([fr[r] for r in grp["firm"] if r in fr], once)
+        os_ = side_total([orr[r] for r in grp["ours"] if r in orr], once)
         native = set(os_)
         for r in grp["ours"]:                       # a sourced second unit (alt_units), only where we have none native
             for u, v in ((orr.get(r) or {}).get("also") or {}).items():
@@ -314,7 +339,7 @@ def qty_right(firm: list[dict], ours: list[dict], groups: list[dict], kinds: dic
 
 
 # step 9 -----------------------------------------------------------------------------------------------------------
-NAMED_ONLY = re.compile(r"\s*(provisional|prov\.? ?sum|p\.?c\.? sum|ps|allow)", re.I)
+NAMED_ONLY = re.compile(r"\s*(provisional|prov\.? ?sum|p\.?c\.? sum|ps\b|allow)", re.I)
 
 
 def named_only(o: dict) -> bool:

@@ -2,7 +2,8 @@
 assembles each measured quantity from it, so the same house gives the same quantities on every draft.
 
 - VOCAB (extract/house_vocab.v1.json): the house quantity ids, the same names and splits on every job.
-- MAP (plugin/.../method/qty-map.v1.json): which vocabulary ids make each measure (add, minus), per NRM 1 code.
+- MAP (plugin/.../method/qty-map.v2.json): which vocabulary ids make each measure (add, minus), per NRM 1 code;
+  a measure marked alone (wet-room floors) always gets a line of its own.
 - measures(house): every measure per storey (key.st) and in total (key), computed here, never by a model.
 - apply(lines, ms, skip): the writer's lines cite measures; code puts in the quantity, refuses a measure used twice,
   and adds a line for any measure the writer neither used nor skipped.
@@ -14,7 +15,7 @@ import re
 from pathlib import Path
 
 VOCAB = Path(__file__).with_name("house_vocab.v1.json")
-MAP = (Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "qty-map.v1.json")
+MAP = (Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "qty-map.v2.json")
 ROUND = 3
 
 
@@ -120,7 +121,8 @@ def measures(house: dict, mapping: dict | None = None) -> dict[str, dict]:
             per = [p for p in per if abs(p["value"]) > 1e-9 or p["missing"]]
             if not per:
                 continue
-            base = {"code": m["code"], "unit": m["unit"], "name": m["name"].replace("{t}", k.get("t", ""))}
+            base = {"code": m["code"], "unit": m["unit"], "name": m["name"].replace("{t}", k.get("t", "")),
+                    "alone": bool(m.get("alone"))}
             for p in per:
                 out[p["key"]] = base | p
             out[key] = base | {"key": key, "storey": None, "value": round(sum(p["value"] for p in per), ROUND),
@@ -140,12 +142,37 @@ def _cells(key: str, ms: dict[str, dict]) -> list[str]:
     return [f"{key}.{s}" for s in m["storeys"]] if m.get("storey") is None else [key]
 
 
+def split_alone(lines: list[dict], ms: dict[str, dict], moved: list[str]) -> list[dict]:
+    """A measure marked alone, grouped with other measures in one line, is moved to a line of its own (code, so the
+    writer's grouping cannot merge, say, wet-room floors into the kitchen tiling)."""
+    out = []
+    for ln in lines:
+        keys = ln.get("measures")
+        keys = [keys] if isinstance(keys, str) else list(keys or [])
+        lone = [k for k in keys if k in ms and ms[k].get("alone")]
+        if not lone or len(keys) == 1 or ln.get("extra"):
+            out.append(ln)
+            continue
+        rest = [k for k in keys if k not in lone]
+        out.append(ln | {"measures": rest})
+        for k in lone:
+            m = ms[k]
+            where = "" if m.get("storey") is None else f", {m['storey'].upper()}"
+            out.append({k2: v for k2, v in ln.items() if k2 not in ("qty", "quantity", "measures")} |
+                       {"description": f"{m['name'][0].upper()}{m['name'][1:]}{where} (apart from: {ln['description']})",
+                        "measures": [k], "basis": "a measure of its own (map: alone), moved out by code"})
+        moved += lone
+    return out
+
+
 def apply(lines: list[dict], ms: dict[str, dict], skip: list | None = None) -> tuple[list[dict], dict]:
     """Quantities into the lines that cite measures; a cell used twice is a problem (both lines lose it); every
     cell neither used nor skipped gets its own line (auto: true). 'extra' lines (paint, sealer over the same
     area) take the quantity but do not count as using the measure."""
     used: dict[str, int] = {}
     problems: list[str] = []
+    moved: list[str] = []
+    lines = split_alone(lines, ms, moved)
     for ln in lines:
         keys = ln.get("measures")
         if not keys:
@@ -188,4 +215,5 @@ def apply(lines: list[dict], ms: dict[str, dict], skip: list | None = None) -> t
         added.append({"section": f"{m['code']} (measure)", "description": m["name"] + f", {m['storey'].upper()}",
                       "unit": m["unit"], "qty": f"m:{key}", "measures": [key], "quantity": m["value"],
                       "basis": "measure no line used; added by code", "auto": True})
-    return lines + added, {"problems": problems, "auto_added": len(added), "skipped": sorted(skipped)}
+    return lines + added, {"problems": problems, "auto_added": len(added), "skipped": sorted(skipped),
+                          "moved_alone": moved}

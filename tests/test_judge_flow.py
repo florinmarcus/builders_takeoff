@@ -138,3 +138,26 @@ def test_v1_string_answer_has_no_further_lines():
     call, _ = _call_matching([{"piece": "P1", "ours": "O1"}])
     m = F.match(FIRM[:1], OURS, {N._key(FIRM[0]): ["Trench fill foundations"]}, call, None, votes=1)
     assert m["pieces"] == {0: [0]} and m["more"] == {}
+
+
+def test_once_counts_a_wall_once_not_per_leaf():
+    lines = [_l("O1", "External wall outer leaf below DPC, blocks", "m2", 92), _l("O2", "External wall inner leaf below DPC", "m2", 90),
+             _l("O3", "Inner leaf, first floor", "m2", 40)]
+    assert F.side_total(lines)["m2"] == 222
+    assert F.side_total(lines, once=True)["m2"] == 130                  # inner 90 + 40 beats outer 92
+
+
+def test_once_counts_an_area_once_across_its_layers_but_not_counts():
+    lines = [_l("R1", "Linings", "m2", 1991.375), _l("R2", "Plastering", "m2", 1991.375), _l("R3", "E/O bathrooms", "m2", 167),
+             _l("R4", "Sockets GF", "nr", 10), _l("R5", "Sockets FF", "nr", 10)]
+    tot = F.side_total(lines, once=True)
+    assert round(tot["m2"], 3) == 2158.375 and tot["nr"] == 20
+
+
+def test_qty_right_once_applies_to_both_sides():
+    firm = [_l("R1", "Screed", "m2", 250), _l("R2", "Separating layer", "m2", 250)]
+    ours = [_l("O1", "75 screed on separating layer", "m2", 240)]
+    kinds = {N._key(f): "measured" for f in firm}
+    groups = F.match_groups(firm, ours, {"R1": ["O1"], "R2": ["O1"]}, kinds)
+    assert F.qty_right(firm, ours, groups, kinds)["qty_right"] == 0            # 240 vs 500
+    assert F.qty_right(firm, ours, groups, kinds, once=True)["qty_right"] == 2  # 240 vs 250

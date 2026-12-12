@@ -8,10 +8,10 @@ names in the house, and code (not the writer) adds them up into each take-off qu
 flowchart LR
     vocab[("house vocabulary<br/>extract/house_vocab.v1.json<br/>fixed ids per storey")] --> house
     house["6 house v5<br/>fills the fixed ids<br/>(values only)"] --> meas
-    map[("quantity map<br/>method/qty-map.v1.json<br/>measure = add - minus")] --> meas
+    map[("quantity map<br/>method/qty-map.v2.json<br/>measure = add - minus")] --> meas
     meas["measures<br/>extract/measures.py<br/>code adds, per storey<br/>and in total"] --> writer
     cards[("NRM 1 cards")] --> writer
-    writer["7 draft v7<br/>words lines, groups<br/>measures into lines"] --> apply
+    writer["7 draft v8<br/>words lines, groups<br/>measures into lines"] --> apply
     apply["apply (code)<br/>quantity = sum of measures<br/>used twice: refused<br/>unused: own line"] --> csv[("takeoff.csv")]
 ```
 
@@ -33,7 +33,7 @@ guess.
 
 ## Part b: the quantity map
 
-`plugin/skills/draft-takeoff/method/qty-map.v1.json`, in our own words, cites NRM 1 by sub-element only. Each
+`plugin/skills/draft-takeoff/method/qty-map.v2.json` (v1 kept), in our own words, cites NRM 1 by sub-element only. Each
 measure names its code, unit and which ids it adds and takes off, per storey. Examples:
 
 | Measure | Code | Quantity |
@@ -48,9 +48,11 @@ Each measure has a whole-building key (`wall_plaster`) and one per storey (`wall
 
 ## The writer and code
 
-- The writer (draft v7) gets MEASURES with their values for its elements and HOUSE without the vocabulary ids. A
-  line cites `measures` instead of `qty`; it may group measures of one unit (floor_wet + floor_kitchen when both
-  are tiled) and choose total or per storey.
+- The writer (draft v8; v7 without the wet-floor rule) gets MEASURES with their values for its elements and HOUSE without the vocabulary ids. A
+  line cites `measures` instead of `qty`; it may group measures of one unit (floor_living + floor_circulation when
+  both are oak) and choose total or per storey.
+- Map v2 marks a measure `alone` (wet-room floors): code moves it out of any line that groups it with others,
+  into a line of its own (draft v8 says so too). Seen on F-007: kitchen + wet floors tiled together, 35 vs firm 13.
 - Code (`measures.apply`): quantity = sum of the cited measures; a storey part cited twice: both lines lose the
   quantity and say why; `extra: true` lines (paint over the same plaster) do not use a measure up; a measure
   neither used nor in the writer's `skip` gets its own line (`auto: true`).
