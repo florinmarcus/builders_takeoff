@@ -32,7 +32,7 @@ def rescore(golden: Path, jd: Path, once: bool = False) -> dict:
     kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
     q = F.qty_right(firm, ours, F.match_groups(firm, ours, data["pieces"], kinds, data.get("more")), kinds, once)
     data["qty_groups"] = q.pop("qty_groups")
-    data["score"] = data["score"] | q
+    data["score"] = data["score"] | q | F.mode_stamp(golden, jd.name, once)
     p.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     return data["score"]
 
@@ -104,27 +104,33 @@ def compare_job(golden: Path, job: str, a: list[dict], b: list[dict], by: str = 
     return out
 
 
-def _drafts(runs: list[Path], job: str) -> list[dict]:
+def _drafts(runs: list[Path], job: str, mode: str | None = None, golden: Path | None = None) -> list[dict]:
+    """The side's saved judge files of one job: all of one count mode (`mode` when given) and one set of rule hashes,
+    else ModeError. The two sides may differ (that is what a before/after compares)."""
     out = []
     for run in runs:
-        p = run / job / "plain" / F.OUT_FILE
-        if p.exists():
-            out.append(json.loads(p.read_text(encoding="utf-8")))
+        if (run / job / "plain" / F.OUT_FILE).exists():
+            out.append(F.load_flow(run / job, mode))
+    modes = {tuple(d["score"].get(k) for k in ("count_mode", "count_rules", "tags_rules")) for d in out}
+    if len(modes) > 1:
+        raise F.ModeError(f"{job}: one side mixes count modes or rule hashes {sorted(map(str, modes))}")
     return out
 
 
 def compare(golden: Path, a_runs: list[Path], b_runs: list[Path], by: str = "cluster",
-            weights_dir: Path | None = None) -> dict:
+            weights_dir: Path | None = None, mode_a: str | None = None, mode_b: str | None = None) -> dict:
     jobs = sorted({p.name for run in a_runs + b_runs for p in run.iterdir() if p.is_dir() and R.JOB_RE.match(p.name)})
     res = {}
     for job in jobs:
-        a, b = _drafts(a_runs, job), _drafts(b_runs, job)
+        a, b = _drafts(a_runs, job, mode_a, golden), _drafts(b_runs, job, mode_b, golden)
         if a and b:
             w = None
             if weights_dir:
                 wp = weights_dir / f"{job}.json"
                 w = json.loads(wp.read_text(encoding="utf-8")).get("weights") if wp.exists() else None
-            res[job] = compare_job(golden, job, a, b, by, w)
+            res[job] = compare_job(golden, job, a, b, by, w) | {
+                f"{k}_{s}": d[0]["score"].get(k) for s, d in (("a", a), ("b", b))
+                for k in ("count_mode", "count_rules", "tags_rules")}
     lost, won = sum(r["lost"] for r in res.values()), sum(r["won"] for r in res.values())
     worse = [j for j, r in res.items() if r["lost"] > r["won"] and r["p"] < C.ALPHA and r["lost"] > (r["noise"] or 0)]
     p = C.binom_p(lost, won)
@@ -152,6 +158,8 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--b", required=True, nargs="+", type=Path)
     c.add_argument("--by", choices=("cluster", "line"), default="cluster",
                    help="McNemar unit: firm lines sharing a group (default) or each firm line")
+    c.add_argument("--mode-a", choices=("plain", "once"), help="refuse side A files of another count mode")
+    c.add_argument("--mode-b", choices=("plain", "once"), help="refuse side B files of another count mode")
     c.add_argument("--weights", type=Path, help="laptop folder of <job>.json money shares: McNemar on priced lines too")
     a = ap.parse_args(argv)
     pct = lambda x: "-" if x is None else f"{x:.0%}"
@@ -163,7 +171,7 @@ def main(argv: list[str] | None = None) -> int:
                 s = rescore(a.golden, jd, a.once)
                 print(f"| {run.name} | {jd.name} | {pct(s['headline_qty'])} | {s['qty_right']}/{s['qty_lines']} |")
         return 0
-    res = compare(a.golden, a.a, a.b, a.by, a.weights)
+    res = compare(a.golden, a.a, a.b, a.by, a.weights, a.mode_a, a.mode_b)
     print(f"| Job | Units ({a.by}) | Right A | Right B | Lost | Won | Noise | p | Money lost / won (p) |")
     print("|---|---|---|---|---|---|---|---|---|")
     for j, x in res["jobs"].items():

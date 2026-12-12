@@ -41,6 +41,40 @@ PIECES_FILE, MEMO_FILE, OUT_FILE = "pieces.json", "flow-memo.json", "judge-flow.
 CHUNK = 40
 
 
+class ModeError(ValueError):
+    """A judge-flow.json scored under another counting mode (or none recorded) than the reader asks for."""
+
+
+def mode_stamp(golden: Path | None, job: str | None, once: bool) -> dict:
+    """What a score was counted with (ADR 0053): count_mode plain|once; with once, the hash of the counting rule
+    (count_once) and of the firm area-tag rules the job's tags were made with. Saved in judge-flow.json score."""
+    if not once:
+        return {"count_mode": "plain", "count_rules": None, "tags_rules": None}
+    p = golden / job / CO.TAGS if golden and job else None
+    tags = json.loads(p.read_text(encoding="utf-8")).get("rules_sha256") if p and p.exists() else None
+    return {"count_mode": "once", "count_rules": CO.RULES_SHA, "tags_rules": tags}
+
+
+def load_flow(jd: Path, mode: str | None = None, golden: Path | None = None) -> dict:
+    """judge-flow.json of one job, refused (ModeError) when it records no count mode, another mode than `mode`, or,
+    in once mode with golden given, other counting or tag rules than today's. Every reader of saved groups uses it."""
+    p = jd / "plain" / OUT_FILE
+    data = json.loads(p.read_text(encoding="utf-8"))
+    s = data.get("score") or {}
+    got = s.get("count_mode")
+    if got is None:
+        raise ModeError(f"{p}: no count mode recorded; stamp it with "
+                        f"python -m evals.qty_compare rescore --golden IDEAL --runs RUN [--once]")
+    if mode and got != mode:
+        raise ModeError(f"{p}: scored {got}, asked for {mode}")
+    if got == "once" and golden is not None:
+        want = mode_stamp(golden, jd.name, True)
+        bad = [k for k in ("count_rules", "tags_rules") if s.get(k) != want[k]]
+        if bad:
+            raise ModeError(f"{p}: scored with other {', '.join(bad)} than today's; rescore it")
+    return data
+
+
 def _sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
@@ -394,7 +428,7 @@ def judge_job(golden: Path, jd: Path, call, votes: int = 3, with_totals: bool = 
     by_ref = {firm[i]["ref"]: [ours[o]["ref"] if o is not None else None for o in v] for i, v in m["pieces"].items()}
     more = {firm[i]["ref"]: sorted({ours[o]["ref"] for x in v.values() for o in x}) for i, v in (m.get("more") or {}).items()}
     q = qty_right(firm, ours, match_groups(firm, ours, by_ref, kinds, more), kinds)    # headline: groups from the matches
-    s |= {k: v for k, v in q.items() if k != "qty_groups"}
+    s |= {k: v for k, v in q.items() if k != "qty_groups"} | mode_stamp(golden, jd.name, False)
     s["cost_usd"] = round(c2 + c3 + c4 + m["cost_usd"] + c8, 4)
     (jd / "plain" / OUT_FILE).write_text(json.dumps(                            # step 10
         {"score": s, "pieces": by_ref, "more": more, "match_prompt": MATCH_PROMPT.name,

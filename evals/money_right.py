@@ -94,13 +94,14 @@ def load_weights(wdir: Path, job: str) -> dict[str, float]:
 def regroup(golden: Path, jd: Path, once: bool = False) -> tuple[list[dict], dict]:
     """(item groups with their right refs, score) of one job. Off: as saved in judge-flow.json. Once: rebuilt from
     the saved matches with the one counting rule, both sides alike (nothing written back; no model)."""
-    data = json.loads((jd / "plain" / F.OUT_FILE).read_text(encoding="utf-8"))
     if not once:
+        data = F.load_flow(jd, "plain")
         return data.get("qty_groups") or [], data.get("score") or {}
+    data = json.loads((jd / "plain" / F.OUT_FILE).read_text(encoding="utf-8"))
     firm, ours = Q.job_lines(golden, jd, True)
     kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
     q = F.qty_right(firm, ours, F.match_groups(firm, ours, data["pieces"], kinds, data.get("more")), kinds, True)
-    return q.pop("qty_groups"), q
+    return q.pop("qty_groups"), q | F.mode_stamp(golden, jd.name, True)
 
 
 def job_money(golden: Path, wdir: Path, jd: Path, once: bool = False) -> dict:

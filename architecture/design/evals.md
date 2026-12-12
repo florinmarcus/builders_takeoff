@@ -173,6 +173,12 @@ flowchart LR
   again; it is not counted as a vote. Same draft, same score; a draft change is re-judged only where it changed. A plain-code pairing was
   tried first and dropped: it found 15 of 892 pairs (firm lines are short, ours long).
 - Means are across jobs, not lines. Work set and holdout are never mixed; the holdout is scored at milestones only.
+- **Quantity rows (ADR 0053).** `python -m evals.ledger add-qty --golden IDEAL --weights DIR --runs RUN ... --label
+  TEXT [--once]` writes one row per job per draft with `qty_lines`, `qty_right`, `money_right` (the 60/60 target),
+  `count_mode` (plain or once) and the hashes of the counting rule and the firm tag rules. No coverage columns; the
+  table shows them apart, per mode. Every `judge-flow.json` score records its `count_mode` (judge_flow writes plain,
+  `qty_compare rescore` writes the mode it used); every reader of saved groups (`judge_flow.load_flow`) refuses a file
+  with no mode, another mode, or, in once mode, other rule hashes than today's.
 - A change is kept when mean coverage goes up on the work set and the guards do not get worse.
 - Florin sees the ledger without the laptop: a private claude.ai page (Data artifact "Take-off scores") reads a copy of
   `scores.csv`. Claude uploads the new copy after every ledger run. It holds the same ids and numbers as git.

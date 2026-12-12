@@ -44,3 +44,34 @@ def test_money_mcnemar_on_priced_lines_only(monkeypatch):
     b = _d([{"firm": ["R1"], "ours": [], "right": ["R1"]}, {"firm": ["R2"], "ours": [], "right": ["R2"]}])
     m = Q.compare_job(None, "F-000", [a], [b], by="line", weights={"R1": 0.3})["money"]
     assert (m["units"], m["won"], m["lost"], m["won_share"], m["right_b"]) == (1, 1, 0, 1.0, 1.0)
+
+
+def test_readers_refuse_a_file_with_no_mode_or_another_mode(tmp_path):
+    import json
+    import pytest
+    from evals import judge_flow as F
+    jd = tmp_path / "RUN" / "F-000"
+    (jd / "plain").mkdir(parents=True)
+    f = jd / "plain" / F.OUT_FILE
+    f.write_text(json.dumps({"score": {}, "qty_groups": []}))
+    with pytest.raises(F.ModeError):
+        F.load_flow(jd)
+    f.write_text(json.dumps({"score": F.mode_stamp(None, None, True) | {"count_mode": "once"}, "qty_groups": []}))
+    with pytest.raises(F.ModeError):
+        F.load_flow(jd, "plain")
+    assert F.load_flow(jd, "once")["score"]["count_mode"] == "once"
+    with pytest.raises(F.ModeError):                       # other counting rule than today's
+        json.dump({"score": {"count_mode": "once", "count_rules": "old", "tags_rules": None}}, open(f, "w"))
+        F.load_flow(jd, "once", tmp_path)
+
+
+def test_a_side_mixing_modes_is_refused(tmp_path):
+    import json
+    import pytest
+    from evals import judge_flow as F
+    for run, once in (("A1", False), ("A2", True)):
+        (tmp_path / run / "F-000" / "plain").mkdir(parents=True)
+        (tmp_path / run / "F-000" / "plain" / F.OUT_FILE).write_text(
+            json.dumps({"score": F.mode_stamp(None, None, once), "qty_groups": []}))
+    with pytest.raises(F.ModeError):
+        Q._drafts([tmp_path / "A1", tmp_path / "A2"], "F-000")

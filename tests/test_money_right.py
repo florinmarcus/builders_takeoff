@@ -51,7 +51,7 @@ def _job(tmp_path, firm, groups_saved, score_saved):
     from evals import judge_flow as F, kinds as K
     jd = tmp_path / "run" / "F-001"
     (jd / "plain").mkdir(parents=True)
-    (jd / "plain" / F.OUT_FILE).write_text(json.dumps({"pieces": {}, "qty_groups": groups_saved, "score": score_saved}))
+    (jd / "plain" / F.OUT_FILE).write_text(json.dumps({"pieces": {}, "qty_groups": groups_saved, "score": score_saved | {"count_mode": "plain"}}))
     g = tmp_path / "golden" / "F-001"
     g.mkdir(parents=True)
     (g / K.FILE).write_text(json.dumps({N._key(f): "measured" for f in firm}))
@@ -69,7 +69,7 @@ def test_once_rebuilds_the_groups_by_the_counting_rule_and_off_keeps_the_saved_o
     monkeypatch.setattr(Q, "job_lines", lambda g, j, once=False: ([dict(f) for f in firm], [dict(o) for o in ours]))
     monkeypatch.setattr(F, "match_groups", lambda *a, **k: [{"firm": ["R1", "R2", "R3"], "ours": ["O1"]}])
     off, s_off = M.regroup(golden, jd)
-    assert off == saved and s_off == {"headline_qty": 0.0}
+    assert off == saved and s_off == {"headline_qty": 0.0, "count_mode": "plain"}
     on, s_on = M.regroup(golden, jd, once=True)
     assert on[0]["right"] == ["R1", "R2", "R3"] and s_on["headline_qty"] == 1.0
     w = {"R1": 0.5, "R2": 0.3, "R3": 0.2}

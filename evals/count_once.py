@@ -44,6 +44,7 @@ LAYERED = ("m2",)                              # un-keyed: only areas are layere
                                                # along one wall), counts, volumes and weights are items and add up
 LEAF = re.compile(r"\b(inner|outer)\s+leaf\b", re.I)
 TAGS = "area-tags.json"                        # beside the ideal set's nrm-tags.json (laptop only)
+RULES_SHA = __import__("hashlib").sha256((__doc__ or "").encode("utf-8")).hexdigest()[:12]   # the rule as written
 
 
 def cells(line: dict, mapping: dict | None = None) -> list[dict]:

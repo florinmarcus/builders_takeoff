@@ -214,7 +214,7 @@ def run_all(golden: Path, wdir: Path, runs: list[Path], eval_runs: list[Path]) -
     for run in eval_runs:
         for jd in sorted(p for p in run.iterdir() if (p / "plain" / F.OUT_FILE).exists()):
             firm, _ = Q.job_lines(golden, jd)
-            groups = _load(jd / "plain" / F.OUT_FILE).get("qty_groups") or []
+            groups = F.load_flow(jd, "plain").get("qty_groups") or []
             evals[jd.name].append((firm, M.base_refs(firm, _load(golden / jd.name / K.FILE)),
                                    {r for g in groups for r in g.get("right", [])}))
     out = {}
@@ -223,7 +223,7 @@ def run_all(golden: Path, wdir: Path, runs: list[Path], eval_runs: list[Path]) -
             job = jd.name
             firm, ours = Q.job_lines(golden, jd)
             kinds = _load(golden / job / K.FILE)
-            groups = _load(jd / "plain" / F.OUT_FILE).get("qty_groups") or []
+            groups = F.load_flow(jd, "plain").get("qty_groups") or []
             lib = [x for j, lb in libs.items() if j != job for x in lb]
             mr = miss_rates([e for j, es in evals.items() if j != job for e in es])
             risk = risk_list(ours, line_weights(ours, lib), mr)

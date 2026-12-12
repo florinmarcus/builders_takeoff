@@ -5,7 +5,12 @@ our lines no firm line points to (unpaired), cost. Each row records what it was 
 judge, tag and draft prompt hashes, commit), so a change in any of them is a break in the series, not a jump.
 Work set and holdout are always apart. Means are across jobs, not lines.
 
+Quantity rows (ADR 0053): the 60/60 target metrics, quantity right and money right, one row per job per draft, with
+the counting mode (plain or once) and the hashes of the counting and tag rules. They come from the saved judge
+matches (judge-flow.json, stamped with its mode; no model) and have no coverage columns.
+
     python -m evals.ledger [--label TEXT] [--set work|holdout]       # the table: per label, per job, mean of runs
+    python -m evals.ledger add-qty --golden IDEAL --weights DIR --runs RUN [RUN ...] --label TEXT [--once]
 """
 from __future__ import annotations
 
@@ -16,12 +21,31 @@ import sys
 from pathlib import Path
 
 LEDGER = Path(__file__).with_name("scores.csv")
+HOLDOUT = ("F-003", "F-006", "F-010")             # AGENTS.md: fixed split, seed 20261203
 FIELDS = ["when", "label", "commit", "set", "job", "run", "golden_sha", "judge_sha", "tag_sha", "draft_sha",
           "review_sha", "firm_lines", "ours_lines", "covered", "same", "covers", "qty_comparable", "qty_ok",
-          "unpaired_ours", "judge_usd", "draft_usd"]
+          "unpaired_ours", "judge_usd", "draft_usd", "qty_lines", "qty_right", "money_right", "count_mode",
+          "count_rules", "tags_rules"]
+
+
+def _upgrade(path: Path) -> None:
+    """Rewrite an older ledger whose header lacks today's columns (old rows keep their values, new columns empty)."""
+    if not path.exists():
+        return
+    with open(path, encoding="utf-8", newline="") as f:
+        head = next(csv.reader(f), [])
+    if head == FIELDS:
+        return
+    rows = read(path)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: r.get(k) or "" for k in FIELDS})
 
 
 def append(rows: list[dict], path: Path = LEDGER) -> None:
+    _upgrade(path)
     new = not path.exists()
     with open(path, "a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")
@@ -41,6 +65,57 @@ def read(path: Path = LEDGER) -> list[dict]:
 def _share(a, b) -> float | None:
     a, b = float(a or 0), float(b or 0)
     return a / b if b else None
+
+
+def is_qty(r: dict) -> bool:
+    return bool(r.get("count_mode")) and not r.get("firm_lines")
+
+
+def qty_rows(golden: Path, wdir: Path, runs: list[Path], label: str, commit: str, when: str, once: bool = False,
+             st: str = "work") -> list[dict]:
+    """One ledger row per job per draft: quantity right and money right from the saved judge matches, under the
+    count mode asked for (once: groups rebuilt by count_once; plain: the saved groups, refused if not plain)."""
+    import hashlib
+    from evals import judge_flow as F
+    from evals import money_right as M
+    from evals import run as R
+    out = []
+    for run in runs:
+        for jd in sorted(p for p in run.iterdir() if (p / "plain" / F.OUT_FILE).exists() and R.JOB_RE.match(p.name)):
+            if jd.name in HOLDOUT and st == "work":
+                raise SystemExit(f"{jd.name} is holdout: use --set holdout")
+            groups, s = M.regroup(golden, jd, once)
+            m = M.job_money(golden, wdir, jd, once)
+            ideal = golden / jd.name / "takeoff.csv"
+            out.append({"when": when, "label": label, "commit": commit, "set": st, "job": jd.name, "run": run.name,
+                        "golden_sha": hashlib.sha256(ideal.read_bytes()).hexdigest()[:12] if ideal.exists() else "",
+                        "qty_lines": s.get("qty_lines"), "qty_right": s.get("qty_right"),
+                        "money_right": "" if m["money_right"] is None else m["money_right"],
+                        "count_mode": s["count_mode"], "count_rules": s.get("count_rules") or "",
+                        "tags_rules": s.get("tags_rules") or ""})
+    return out
+
+
+def qty_table(rows: list[dict]) -> str:
+    """Per (label, mode, set, job): quantity right and money right, mean of the drafts; then the mean across jobs."""
+    g: dict[tuple, list[dict]] = {}
+    for r in rows:
+        g.setdefault((r["label"], r["count_mode"], r["set"], r["job"]), []).append(r)
+    lines = ["| Label | Mode | Set | Job | Drafts | Quantity right | Money right |", "|---|---|---|---|---|---|---|"]
+    by: dict[tuple, list[tuple]] = {}
+    for (label, mode, st, job), rs in sorted(g.items()):
+        q = statistics.mean(_share(r["qty_right"], r["qty_lines"]) or 0 for r in rs)
+        ms = [float(r["money_right"]) for r in rs if r.get("money_right") not in (None, "")]
+        m = statistics.mean(ms) if ms else None
+        lines.append(f"| {label} | {mode} | {st} | {job} | {len(rs)} | {_pct(q)} | {_pct(m)} |")
+        by.setdefault((label, mode, st), []).append((q, m))
+    lines += ["", "| Label | Mode | Set | Jobs | Mean quantity right | Mean money right (priced jobs) |",
+              "|---|---|---|---|---|---|"]
+    for (label, mode, st), v in by.items():
+        ms = [m for _, m in v if m is not None]
+        lines.append(f"| {label} | {mode} | {st} | {len(v)} | {_pct(statistics.mean(q for q, _ in v))} | "
+                     f"{_pct(statistics.mean(ms) if ms else None)} |")
+    return "\n".join(lines) + "\n"
 
 
 def table(rows: list[dict]) -> list[dict]:
@@ -88,12 +163,31 @@ def to_markdown(rows: list[dict]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["add-qty"]:
+        import subprocess
+        from datetime import datetime, timezone
+        ap = argparse.ArgumentParser(prog="python -m evals.ledger add-qty")
+        ap.add_argument("--golden", required=True, type=Path)
+        ap.add_argument("--weights", required=True, type=Path)
+        ap.add_argument("--runs", required=True, nargs="+", type=Path)
+        ap.add_argument("--label", required=True)
+        ap.add_argument("--once", action="store_true", help="count mode once (ADR 0052); default plain")
+        ap.add_argument("--set", default="work", choices=("work", "holdout"))
+        a = ap.parse_args(argv[1:])
+        commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+        when = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+        rows = qty_rows(a.golden, a.weights, a.runs, a.label, commit, when, a.once, a.set)
+        append(rows)
+        print(qty_table(rows))
+        return 0
     ap = argparse.ArgumentParser(prog="python -m evals.ledger", description=__doc__.split("\n")[0])
     ap.add_argument("--label")
     ap.add_argument("--set", choices=("work", "holdout"))
     a = ap.parse_args(argv)
     rows = [r for r in read() if (not a.label or r["label"] == a.label) and (not a.set or r["set"] == a.set)]
-    print(to_markdown(rows) if rows else "no rows")
+    cov, qty = [r for r in rows if not is_qty(r)], [r for r in rows if is_qty(r)]
+    print((to_markdown(cov) if cov else "") + ("\n" + qty_table(qty) if qty else "") if rows else "no rows")
     return 0
 
 
