@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P132. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P136. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -122,3 +122,4 @@ Shortcuts and open gaps. Next free: P132. IDs are never reused. Remove a row whe
 | P130 | evals | An element-total view for the estimator (one size per NRM 1 element: layers once, splits add, the `size` rule of `evals/totals.py`) is not in the take-off file. Measured 8 Dec (W1.33 step 1): on the 4 Dec drafts it lifts closeness to the firm only 39% -> 43%, so it was not built. | Build it once steps 2 and 3 of W1.33 have closed more of the gap, if the estimator wants totals per element. |
 | P131 | evals | Quantities by group (`evals/qty_groups.py`) is a diagnostic only: one vote per NRM 1 group, grouping errors seen by eye (part of the building paired with the whole), not in the ledger, and a gap the documents cannot settle still counts as a miss. | Measure grouping noise (two runs), then decide whether it replaces qty ok on same pairs and how \"documents don't say\" items are scored. |
 | P132 | evals | Quantity right compares a firm wall measured once with ours per leaf, and the firm's repeated area per layer (board, skim) with our one line (E16, E23). The counting rule (E25, `rescore --once`) is honest on 13 of 15 flips but gives no clear gain and is off by default; it also merges two rooms of the same size. | Guard against same-size rooms (count once only lines that name different work), then decide default with Florin |
+| P135 | draft | Floor finishes (NRM 1 3.2): 55% of the firm's missed 3.2 money (E39, 8.3 pts) sits in groups where our only lines are `1 item` (mostly F-002, F-009), though the house gives room areas. Draft work, not house work: left out of the house-gaps step. | A draft rule: a floor finish line takes its room-group area from the house when one exists; `1 item` only when nothing measures it. One change, F-002 and F-009 first, McNemar per job |

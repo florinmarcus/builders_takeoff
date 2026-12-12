@@ -96,6 +96,19 @@ def test_transcribe_page_writes_front_matter_and_answer(tmp_path):
     assert V.check_transcript(text, PAGE) == []
 
 
+def test_prompt_flag_sends_that_version_and_records_it(tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    (out / "pages" / "P001").mkdir(parents=True)
+    (out / "pages.json").write_text(json.dumps({"pages": [PAGE]}), encoding="utf-8")
+    seen = {}
+    monkeypatch.setattr(T, "PROMPT", T.PROMPT)                  # restored after the test
+    monkeypatch.setattr(T, "claude_runner", lambda *a: lambda cwd, prompt: (
+        seen.setdefault("prompt", prompt), (json.dumps({"result": body()}), 1.0))[1])
+    T.main([str(out), "--prompt", "transcribe.v4.md", "--jobs", "1"])
+    assert "## Walls" in seen["prompt"]
+    assert 'prompt: "transcribe.v4.md"' in (out / "transcripts" / "P001.md").read_text(encoding="utf-8")
+
+
 def test_command_reads_only():
     cmd = T.command("claude", "opus", 3)
     assert cmd[cmd.index("--tools") + 1] == "Read" and "--strict-mcp-config" in cmd and "Write" not in " ".join(cmd)
