@@ -1,0 +1,236 @@
+{
+ "schema": "qty-map.v4",
+ "about": "Which house quantities (house vocabulary, extract/house_vocab.v3.json) make each measured take-off quantity, in our own words, citing NRM 1 by sub-element only. Code adds the 'add' ids and takes off the 'minus' ids, per storey; the writer words the lines and chooses only how to group measures into lines. A measure is used once. A measure marked alone always has a line of its own: code moves it out of a line that groups it with others (v2: wet-room floors, 11 Dec). 'first_of' gives a derived id: the first of its ids the house has. v3: measures per scheduled finish code ({f}) for wall and ceiling finishes and trims; they are a second split of the same faces, so a finish-code line (paint WF-01) and a board or plaster line (wall_plaster) both stand. v4 (ADR 0050): external walls (2.5) and wall finishes (3.1) are NET of openings, the gross and each opening shown in the line's working; internal walls (2.7) stay gross. A derived id is a first_of list (ids or {add, minus} sums), or an add/minus sum that holds only when its 'when' id is given.",
+ "derived": {
+  "tiled_{st}": {
+   "first_of": [
+    "wall_tiling_{st}",
+    {
+     "add": [
+      "wall_lining_wet_{st}"
+     ],
+     "minus": [
+      "wall_opening_wet_{st}"
+     ]
+    }
+   ],
+   "why": "no tiling extent given: wet-room walls tiled full height, less their openings"
+  },
+  "wet_above_tiles_{st}": {
+   "when": "wall_tiling_{st}",
+   "add": [
+    "wall_lining_wet_{st}"
+   ],
+   "minus": [
+    "wall_opening_wet_{st}",
+    "wall_tiling_{st}"
+   ],
+   "why": "wet-room walls above a part-height tiling are plastered"
+  }
+ },
+ "measures": [
+  {
+   "key": "ext_wall_{e}",
+   "code": "2.5.1",
+   "unit": "m2",
+   "name": "external wall, {e} facing",
+   "add": [
+    "ext_wall_{e}_{st}"
+   ],
+   "minus": [
+    "ext_opening_{e}_{st}"
+   ],
+   "why": "each facing type apart, net of window and door openings (ADR 0050: 2.5 net)"
+  },
+  {
+   "key": "wall_plaster",
+   "code": "3.1.1",
+   "unit": "m2",
+   "name": "plaster, skim or dry lining (dot and dab) to walls",
+   "add": [
+    "wall_lining_dry_{st}",
+    "wet_above_tiles_{st}"
+   ],
+   "minus": [
+    "wall_opening_dry_{st}"
+   ],
+   "why": "dry-room wall faces less their openings, and wet-room faces above any part-height tiling (ADR 0050: 3.1 net)"
+  },
+  {
+   "key": "wall_tiling",
+   "code": "3.1.1",
+   "unit": "m2",
+   "name": "wall tiling",
+   "add": [
+    "tiled_{st}"
+   ]
+  },
+  {
+   "key": "wall_other",
+   "code": "3.1.1",
+   "unit": "m2",
+   "name": "wall finish to garage, plant and store rooms",
+   "add": [
+    "wall_lining_other_{st}"
+   ],
+   "minus": [
+    "wall_opening_other_{st}"
+   ]
+  },
+  {
+   "key": "ceiling_dry",
+   "code": "3.3.1",
+   "unit": "m2",
+   "name": "plasterboard and skim ceilings, dry rooms",
+   "add": [
+    "ceiling_dry_{st}"
+   ]
+  },
+  {
+   "key": "ceiling_wet",
+   "code": "3.3.1",
+   "unit": "m2",
+   "name": "moisture resistant board ceilings, wet rooms",
+   "add": [
+    "ceiling_wet_{st}"
+   ]
+  },
+  {
+   "key": "ceiling_fire",
+   "code": "3.3.1",
+   "unit": "m2",
+   "name": "fire-rated board ceilings",
+   "add": [
+    "ceiling_fire_{st}"
+   ]
+  },
+  {
+   "key": "floor_wet",
+   "code": "3.2.1",
+   "unit": "m2",
+   "name": "floor finish, wet rooms",
+   "add": [
+    "floor_wet_{st}"
+   ],
+   "alone": true,
+   "why": "wet-room floors are a finish of their own (tanked, tiled or sheet), priced apart from kitchen and dry floors"
+  },
+  {
+   "key": "floor_kitchen",
+   "code": "3.2.1",
+   "unit": "m2",
+   "name": "floor finish, kitchen and utility",
+   "add": [
+    "floor_kitchen_{st}"
+   ]
+  },
+  {
+   "key": "floor_living",
+   "code": "3.2.1",
+   "unit": "m2",
+   "name": "floor finish, living rooms",
+   "add": [
+    "floor_living_{st}"
+   ]
+  },
+  {
+   "key": "floor_bedroom",
+   "code": "3.2.1",
+   "unit": "m2",
+   "name": "floor finish, bedrooms",
+   "add": [
+    "floor_bedroom_{st}"
+   ]
+  },
+  {
+   "key": "floor_circulation",
+   "code": "3.2.1",
+   "unit": "m2",
+   "name": "floor finish, hall and landing",
+   "add": [
+    "floor_circulation_{st}"
+   ]
+  },
+  {
+   "key": "floor_other",
+   "code": "3.2.1",
+   "unit": "m2",
+   "name": "floor finish, other rooms",
+   "add": [
+    "floor_other_{st}"
+   ]
+  },
+  {
+   "key": "skirting_dry",
+   "code": "3.2.1",
+   "unit": "m",
+   "name": "skirting, dry rooms",
+   "add": [
+    "skirting_dry_{st}"
+   ]
+  },
+  {
+   "key": "skirting_wet",
+   "code": "3.2.1",
+   "unit": "m",
+   "name": "skirting, wet rooms",
+   "add": [
+    "skirting_wet_{st}"
+   ]
+  },
+  {
+   "key": "int_wall_{t}",
+   "code": "2.7.1",
+   "unit": "m2",
+   "name": "internal wall, {t}",
+   "add": [
+    "int_wall_{t}_{st}"
+   ],
+   "why": "each wall type apart, openings stay in (card 2.7.1)"
+  },
+  {
+   "key": "wall_finish_{f}",
+   "code": "3.1.1",
+   "unit": "m2",
+   "name": "scheduled wall finish {f}",
+   "add": [
+    "wall_finish_{f}_{st}"
+   ],
+   "why": "each finish type apart (card 3.1.1 split by finish type)",
+   "minus": [
+    "wall_finish_opening_{f}_{st}"
+   ],
+   "optional_minus": true
+  },
+  {
+   "key": "ceiling_finish_{f}",
+   "code": "3.3.1",
+   "unit": "m2",
+   "name": "scheduled ceiling finish {f}",
+   "add": [
+    "ceiling_finish_{f}_{st}"
+   ],
+   "why": "each finish type apart (card 3.3.1)"
+  },
+  {
+   "key": "wall_trim_{f}",
+   "code": "3.1.1",
+   "unit": "m",
+   "name": "scheduled wall trim {f}",
+   "add": [
+    "wall_trim_{f}_{st}"
+   ],
+   "why": "rails and mouldings by length (card 3.1.1)"
+  },
+  {
+   "key": "ceiling_trim_{f}",
+   "code": "3.3.1",
+   "unit": "m",
+   "name": "scheduled cornice or coving {f}",
+   "add": [
+    "ceiling_trim_{f}_{st}"
+   ],
+   "why": "covings by length (card 3.3.1)"
+  }
+ ]
+}

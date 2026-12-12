@@ -193,3 +193,44 @@ def test_a_total_under_a_fixed_name_is_not_a_storey():
     assert c["storeys"] == ["gf", "ff"] and c["not_storey"] == ["wall_lining_dry_total"]
     assert M.measures(h)["wall_plaster"]["value"] == 300.0
     assert M.storeys({"quantities": h["quantities"]}) == ["gf", "ff"]         # no storey list: known words dropped
+
+
+NETS = {"storeys": [{"id": "GF"}], "quantities": [
+    q("wall_lining_dry_gf", 200.0), {"id": "wall_opening_dry_gf", "unit": "m2", "value": 12.5,
+                                     "expr": "2*1.2*1.5+5*0.9*2.1"},
+    q("wall_lining_wet_gf", 30.0), q("wall_opening_wet_gf", 2.0),
+    q("ext_wall_brick_gf", 120.0), q("ext_opening_brick_gf", 18.0), q("ext_wall_render_gf", 40.0),
+    q("wall_finish_wf01_gf", 80.0), q("int_wall_stud70_gf", 50.0)]}
+
+
+def test_v3_walls_are_net_of_openings_with_gross_and_each_opening_in_the_working():
+    ms = M.measures(NETS)
+    assert ms["ext_wall_brick.gf"]["value"] == 102.0 and ms["ext_wall_brick.gf"]["gross"] == 120.0
+    assert ms["ext_wall_brick"]["code"] == "2.5.1"
+    assert ms["ext_wall_render.gf"]["missing"] == ["ext_opening_render_gf"]       # not given: asked, not guessed
+    assert ms["wall_plaster.gf"]["value"] == 187.5 and ms["wall_plaster.gf"]["gross"] == 200.0
+    assert "wall_opening_dry_gf 12.5 (2*1.2*1.5+5*0.9*2.1)" in ms["wall_plaster.gf"]["working"]
+    assert ms["wall_tiling.gf"]["value"] == 28.0 and ms["wall_tiling.gf"]["gross"] == 30.0   # wet walls less openings
+    assert ms["wall_finish_wf01.gf"]["value"] == 80.0 and ms["wall_finish_wf01.gf"]["missing"] == []  # optional
+    assert ms["int_wall_stud70"]["value"] == 50.0 and ms["int_wall_stud70"]["working"] == ""      # 2.7 stays gross
+
+
+def test_apply_puts_gross_and_working_on_the_line_and_draft_writes_gross_json(tmp_path):
+    ms = M.measures(NETS)
+    out, _ = M.apply([{"description": "Facing brick", "measures": ["ext_wall_brick"]},
+                      {"description": "Studs", "measures": ["int_wall_stud70"]}], ms, skip=[])
+    brick, studs = out[0], out[1]
+    assert brick["quantity"] == 102.0 and brick["gross"] == 120.0
+    assert brick["working"].startswith("ext_wall_brick: GF: gross 120 less openings: ext_opening_brick_gf 18")
+    assert "gross" not in studs and "working" not in studs
+    p = tmp_path / "plain" / "gross.json"
+    assert D.write_gross(out, p) >= 1
+    rows = json.loads(p.read_text(encoding="utf-8"))["lines"]
+    assert {"description": "Facing brick", "net": 102.0, "gross": 120.0}.items() <= rows[0].items()
+
+
+def test_v3_vocab_asks_for_openings_and_names_external_facing_types():
+    v = M._load(M.VOCAB)
+    assert v["schema"] == "house-vocab.v3" and "brick" in v["ext_wall_types"]
+    assert "wall_opening_other_gf" in M.check(NETS)["missing"] and "wall_opening_dry_gf" not in M.check(NETS)["missing"]
+    assert "GROSS here" in H.vocab_text("v3") and "{e} = an external wall facing type" in H.vocab_text("v3")

@@ -1,0 +1,168 @@
+{
+ "schema": "house-vocab.v3",
+ "about": "The fixed names of the house quantities that the take-off measures come from (spec: architecture/design/measures.md). Same ids and splits on every job and every run; the house step fills values only. {st} is a storey id from the house, lower case (gf, ff, sf, b1). {t} is a wall type from wall_types (anything else is 'other'). {f} is a code from the job's finish schedule, lower case, letters and digits only (WF-01 -> wf01, CL-CC01 -> clcc01). Parts of one family never overlap: their sum is the whole. A part with nothing in it is 0, never left out, unless it is marked optional. v3 (Florin, 12 Dec, ADR 0050): wall areas are given GROSS and the openings in them apart; code takes the openings off for external walls (2.5) and wall finishes (3.1); internal walls (2.7) stay gross. {e} is an external wall facing type from ext_wall_types.",
+ "ids": [
+  {
+   "id": "wall_lining_dry_{st}",
+   "unit": "m2",
+   "what": "wall face to plaster or dry line in dry rooms of the storey: inner face of external walls and both faces of internal walls, room perimeter times room height, GROSS (openings in; give them in wall_opening_dry)"
+  },
+  {
+   "id": "wall_lining_wet_{st}",
+   "unit": "m2",
+   "what": "the same in wet rooms (bathroom, en-suite, shower room, WC with shower or wetroom), GROSS (openings in wall_opening_wet)"
+  },
+  {
+   "id": "wall_lining_other_{st}",
+   "unit": "m2",
+   "what": "the same in rooms not finished like the house (garage, plant room, store), GROSS; 0 when none"
+  },
+  {
+   "id": "wall_tiling_{st}",
+   "unit": "m2",
+   "optional": true,
+   "what": "wall area the drawings or documents say is tiled (an extent or a height given), NET of the openings in it; leave out when not given: the measures then take the wet-room walls full height, less their openings"
+  },
+  {
+   "id": "ceiling_dry_{st}",
+   "unit": "m2",
+   "what": "ceiling area of the storey in dry rooms, under floors and under roofs, stair openings out"
+  },
+  {
+   "id": "ceiling_wet_{st}",
+   "unit": "m2",
+   "what": "ceiling area in wet rooms (moisture resistant board)"
+  },
+  {
+   "id": "ceiling_fire_{st}",
+   "unit": "m2",
+   "what": "fire-rated ceiling area (garage under a room, escape routes where the drawings say so); 0 when none"
+  },
+  {
+   "id": "floor_wet_{st}",
+   "unit": "m2",
+   "what": "floor finish area, wet rooms"
+  },
+  {
+   "id": "floor_kitchen_{st}",
+   "unit": "m2",
+   "what": "floor finish area, kitchen and utility"
+  },
+  {
+   "id": "floor_living_{st}",
+   "unit": "m2",
+   "what": "floor finish area, living, dining, sitting, study, snug"
+  },
+  {
+   "id": "floor_bedroom_{st}",
+   "unit": "m2",
+   "what": "floor finish area, bedrooms and dressing rooms"
+  },
+  {
+   "id": "floor_circulation_{st}",
+   "unit": "m2",
+   "what": "floor finish area, hall, landing, lobby, corridor"
+  },
+  {
+   "id": "floor_other_{st}",
+   "unit": "m2",
+   "what": "floor finish area, every other finished room (cupboards, stores, garage when finished)"
+  },
+  {
+   "id": "skirting_dry_{st}",
+   "unit": "m",
+   "what": "skirting length in dry rooms, room perimeter less door openings"
+  },
+  {
+   "id": "skirting_wet_{st}",
+   "unit": "m",
+   "what": "skirting length in wet rooms, less door openings; 0 when the walls are tiled to the floor"
+  },
+  {
+   "id": "int_wall_{t}_{st}",
+   "unit": "m2",
+   "family": true,
+   "what": "internal wall area of one type on the storey, on its centre line, floor to ceiling, openings left in; {t} from the fixed list: block100, block140, block215 (blockwork by thickness), brick102, brick215, cavity (an internal cavity wall of any width), stud70, stud89, stud100 (timber stud by depth), metalstud, other (anything else: say what in the basis); not the inner leaf of an external wall"
+  },
+  {
+   "id": "wall_finish_{f}_{st}",
+   "unit": "m2",
+   "family": true,
+   "what": "wall area that gets the scheduled finish {f}, GROSS (openings in; give them in wall_finish_opening_{f}); one id per finish code; a SPLIT of the wall linings by finish, never added to them; only when the drawings have a finish schedule or finish codes"
+  },
+  {
+   "id": "ceiling_finish_{f}_{st}",
+   "unit": "m2",
+   "family": true,
+   "what": "ceiling area that gets the scheduled finish or ceiling type {f} (paint, MF suspended ceiling, timber lining by code); a SPLIT of the ceilings by finish, never added to them; only when the drawings give codes"
+  },
+  {
+   "id": "wall_trim_{f}_{st}",
+   "unit": "m",
+   "family": true,
+   "what": "length of a scheduled wall trim {f} (panel moulding, dado or picture rail, cornice at wall head when coded as a wall item)"
+  },
+  {
+   "id": "ceiling_trim_{f}_{st}",
+   "unit": "m",
+   "family": true,
+   "what": "length of a scheduled cornice or coving {f}, end to end"
+  },
+  {
+   "id": "wall_opening_dry_{st}",
+   "unit": "m2",
+   "what": "area of the window, door and screen openings in the dry-room wall faces of the storey: each opening once for each lined face it breaks (a window once, an internal door once on each lined side); 0 when none; expr lists each opening (width x height)"
+  },
+  {
+   "id": "wall_opening_wet_{st}",
+   "unit": "m2",
+   "what": "the same in the wet-room wall faces"
+  },
+  {
+   "id": "wall_opening_other_{st}",
+   "unit": "m2",
+   "what": "the same in wall_lining_other faces (garage door, store doors); 0 when none"
+  },
+  {
+   "id": "wall_finish_opening_{f}_{st}",
+   "unit": "m2",
+   "family": true,
+   "what": "openings in the faces that get scheduled finish {f}, each opening once per face"
+  },
+  {
+   "id": "ext_wall_{e}_{st}",
+   "unit": "m2",
+   "family": true,
+   "what": "external wall area of one facing type {e} on the storey, outer face, GROSS: girth times height, openings in"
+  },
+  {
+   "id": "ext_opening_{e}_{st}",
+   "unit": "m2",
+   "family": true,
+   "what": "the window and external door openings in ext_wall_{e} on the storey (structural opening sizes from the schedules); expr lists each opening"
+  }
+ ],
+ "wall_types": [
+  "block100",
+  "block140",
+  "block215",
+  "brick102",
+  "brick215",
+  "cavity",
+  "stud70",
+  "stud89",
+  "stud100",
+  "metalstud",
+  "other"
+ ],
+ "prompt": "FIXED NAMES. Wall areas are GROSS here, with their openings given apart in the opening ids (expr: each opening, width x height): code takes them off where the take-off measures net. These quantities have the same ids on every job, so the take-off is measured the same way each time. Give each of them, with exactly these ids, for every storey that has rooms ({st} = the storey id in lower case: gf, ff, sf). {e} = an external wall facing type: brick, render, block, stone, cladding, timber, other. {t} = an internal wall type from this list only: block100, block140, block215, brick102, brick215, cavity, stud70, stud89, stud100, metalstud, other. {f} = a code from the job's finish schedule in lower case, letters and digits only (WF-01 -> wf01). Parts of one family never overlap: wet and dry, room groups, wall types add up to the whole. A part with nothing in it is 0 (expr \"0\"), unless it says optional or is a family. The finish-code families (wall_finish, ceiling_finish, trims) are a second split of the same walls and ceilings by scheduled finish: give one id per code the schedule or plans name, keep the dry and wet linings and ceilings as well. Other quantities (other splits, totals, finishes without a code) keep ids of your own.\n",
+ "ext_wall_types": [
+  "brick",
+  "render",
+  "block",
+  "stone",
+  "cladding",
+  "timber",
+  "other"
+ ]
+}

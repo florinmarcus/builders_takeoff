@@ -8,7 +8,9 @@ expression does not compute keep a null quantity and say so.
 
 When the house carries the fixed vocabulary (extract/house_vocab.v1.json, W1.34), code measures the finishes and
 internal walls itself (extract/measures.py) and the writers (draft v9) cite those measures instead of house ids:
-the same house then gives the same quantities on every draft.
+the same house then gives the same quantities on every draft. External walls (2.5) and wall finishes (3.1) are net
+of openings (ADR 0050): such a line carries its gross and each opening in 'working', and RUN/F-xxx/plain/gross.json
+lists them for the second score view (evals/gross_view.py).
 
     python -m extract.draft OUT_DIR --run RUN_DIR [--model opus] [--review / --review-only]   # writes RUN_DIR/F-xxx/plain/takeoff.csv
 """
@@ -177,6 +179,17 @@ def write_csv(lines: list[dict], path: Path) -> None:
                         "item" if q is None else (ln.get("unit") or "")])
 
 
+def write_gross(lines: list[dict], path: Path) -> int:
+    """Lines measured net of openings (ADR 0050): their gross and working, for the second score view, beside
+    takeoff.csv. Written even when empty, so the view knows the draft had none."""
+    rows = [{"section": ln.get("section") or "", "description": ln["description"], "net": ln.get("quantity"),
+             "gross": ln["gross"], "unit": ln.get("unit"), "working": ln.get("working")}
+            for ln in lines if ln.get("gross") is not None]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"schema": "gross.v1", "lines": rows}, indent=1) + "\n", encoding="utf-8")
+    return len(rows)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m extract.draft", description=__doc__.split("\n")[0])
     ap.add_argument("out", type=Path)
@@ -197,6 +210,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"review added {d['review_added']} lines, ${d['review_cost_usd']:.2f}")
     (a.out / "draft.json").write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
     write_csv(d["lines"], a.run / a.job / "plain" / "takeoff.csv")
+    write_gross(d["lines"], a.run / a.job / "plain" / "gross.json")
     print(f"{len(d['lines'])} lines, {d['no_quantity']} without a quantity, ${d['cost_usd']:.2f}")
     return 0
 

@@ -6,22 +6,25 @@ names in the house, and code (not the writer) adds them up into each take-off qu
 
 ```mermaid
 flowchart LR
-    vocab[("house vocabulary<br/>extract/house_vocab.v2.json<br/>fixed ids per storey")] --> house
-    house["6 house v6<br/>fills the fixed ids<br/>(values only)"] --> meas
-    map[("quantity map<br/>method/qty-map.v3.json<br/>measure = add - minus")] --> meas
+    vocab[("house vocabulary<br/>extract/house_vocab.v3.json<br/>fixed ids per storey<br/>walls gross, openings apart")] --> house
+    house["6 house v7<br/>fills the fixed ids<br/>(values only)"] --> meas
+    map[("quantity map<br/>method/qty-map.v4.json<br/>measure = add - minus<br/>2.5, 3.1 net; 2.7 gross")] --> meas
     meas["measures<br/>extract/measures.py<br/>code adds, per storey<br/>and in total"] --> writer
     cards[("NRM 1 cards")] --> writer
     writer["7 draft v9<br/>words lines, groups<br/>measures into lines"] --> apply
-    apply["apply (code)<br/>quantity = sum of measures<br/>used twice: refused<br/>unused: own line"] --> csv[("takeoff.csv")]
+    apply["apply (code)<br/>quantity = sum of measures<br/>gross + each opening in working<br/>used twice: refused<br/>unused: own line"] --> csv[("takeoff.csv<br/>gross.json")]
 ```
 
 ## Part a: the house vocabulary
 
-One list of ids, the same on every job and every run (`{st}` = storey, `{t}` = wall type):
+One list of ids, the same on every job and every run (`{st}` = storey, `{t}` = internal wall type, `{e}` = external
+facing type):
 
 | Family | Ids | Parts add up to |
 |---|---|---|
-| wall linings | `wall_lining_dry_{st}`, `wall_lining_wet_{st}`, `wall_lining_other_{st}`; optional `wall_tiling_{st}` | every lined wall face of the storey |
+| wall linings | `wall_lining_dry_{st}`, `wall_lining_wet_{st}`, `wall_lining_other_{st}` (gross, v3); optional `wall_tiling_{st}` (net) | every lined wall face of the storey |
+| openings (v3) | `wall_opening_dry_{st}`, `wall_opening_wet_{st}`, `wall_opening_other_{st}`, `wall_finish_opening_{f}_{st}`; expr lists each opening | the openings in those faces, once per face |
+| external walls (v3) | `ext_wall_{e}_{st}` (gross), `ext_opening_{e}_{st}`; {e} from a fixed list (brick, render, block, stone, cladding, timber, other) | outer face of every external wall |
 | ceilings | `ceiling_dry_{st}`, `ceiling_wet_{st}`, `ceiling_fire_{st}` | every ceiling of the storey |
 | floor finishes | `floor_{wet,kitchen,living,bedroom,circulation,other}_{st}` | every finished floor of the storey |
 | skirting | `skirting_dry_{st}`, `skirting_wet_{st}` | room perimeters less doors |
@@ -29,27 +32,34 @@ One list of ids, the same on every job and every run (`{st}` = storey, `{t}` = w
 | scheduled finishes (v2) | `wall_finish_{f}_{st}`, `ceiling_finish_{f}_{st}` (m2), `wall_trim_{f}_{st}`, `ceiling_trim_{f}_{st}` (m); {f} = finish schedule code (wf01) | a second split of the same walls and ceilings by finish, not added to them |
 
 Parts never overlap; a part with nothing is 0. Why v2: on F-011 (a finish schedule) v1 had no place for finish types
-and house v5 was told not to split further, so wall finishes, ceilings and trims were lost (E26). Vocabulary v1 and
-house v5 are kept. The house step (prompt `house.v6.md`, `{VOCAB:v2}`; `house.v5.md` uses v1; the interiors call only) gets
+and house v5 was told not to split further, so wall finishes, ceilings and trims were lost (E26). Why v3 (ADR 0050):
+external walls and wall finishes are measured net of openings, so the house gives the gross and the openings apart
+and code takes them off. Vocabularies v1, v2 and houses v5, v6 are kept. The house step (prompt `house.v7.md`,
+`{VOCAB:v3}`; v6 uses v2, v5 uses v1; the interiors call only) gets
 the list from the file and fills values; code lists any it left out (`_meta.vocab.missing`): a question, never a
 guess.
 
 ## Part b: the quantity map
 
-`plugin/skills/draft-takeoff/method/qty-map.v3.json` (v1, v2 kept), in our own words, cites NRM 1 by sub-element only. Each
+`plugin/skills/draft-takeoff/method/qty-map.v4.json` (v1 to v3 kept), in our own words, cites NRM 1 by sub-element only. Each
 measure names its code, unit and which ids it adds and takes off, per storey. Examples:
 
 | Measure | Code | Quantity |
 |---|---|---|
-| `wall_plaster` | 3.1.1 | dry + wet linings - tiled; tiled = `wall_tiling` if given, else the wet walls full height |
-| `wall_tiling` | 3.1.1 | tiled |
+| `ext_wall_{e}` | 2.5.1 | that facing, gross less its openings (v4) |
+| `wall_plaster` | 3.1.1 | dry linings less their openings, plus wet linings above a part-height tiling (v4) |
+| `wall_tiling` | 3.1.1 | `wall_tiling` if given, else the wet walls full height less their openings |
 | `ceiling_dry`, `ceiling_wet`, `ceiling_fire` | 3.3.1 | that ceiling part |
 | `floor_wet` ... `floor_other`, `skirting_dry`, `skirting_wet` | 3.2.1 | that part |
 | `int_wall_{t}` | 2.7.1 | that wall type |
-| `wall_finish_{f}`, `wall_trim_{f}` | 3.1.1 | that scheduled finish or trim (a finish line beside the board line) |
+| `wall_finish_{f}`, `wall_trim_{f}` | 3.1.1 | that scheduled finish or trim, the finish less its openings when given |
 | `ceiling_finish_{f}`, `ceiling_trim_{f}` | 3.3.1 | that scheduled ceiling finish or cornice |
 
-Each measure has a whole-building key (`wall_plaster`) and one per storey (`wall_plaster.gf`).
+Each measure has a whole-building key (`wall_plaster`) and one per storey (`wall_plaster.gf`). A measure with
+openings taken off carries its gross and each opening (id, value, the house expr listing each opening): the line
+shows them in `working` ("gross 200 less openings: wall_opening_dry_gf 12.5 (2*1.2*1.5+...) = 187.5"), and
+`plain/gross.json` lists every such line for the second score view ([evals](evals.md)). Internal walls (2.7) stay
+gross. An opening id not given is listed as missing (a question) and counts 0.
 
 ## The writer and code
 
@@ -65,6 +75,6 @@ Each measure has a whole-building key (`wall_plaster`) and one per storey (`wall
 
 ## Scope and test
 
-Walls, ceilings, floors and internal walls only (3.1.1, 3.2.1, 3.3.1, 2.7.1). Florin's ladder step 1 and 2 on
+Walls, ceilings, floors, internal and (v4) external walls only (2.5.1, 2.7.1, 3.1.1, 3.2.1, 3.3.1). Florin's ladder step 1 and 2 on
 F-007: fixed house drafted 3 times before and after, then fresh houses; results in the
 [experiment log](../../requirements/overnight-results.md). A second job waits for Florin's yes.

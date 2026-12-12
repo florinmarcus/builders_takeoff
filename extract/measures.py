@@ -1,10 +1,12 @@
 """Stable take-off quantities (W1.34, spec architecture/design/measures.md): a fixed house vocabulary, and code that
 assembles each measured quantity from it, so the same house gives the same quantities on every draft.
 
-- VOCAB (extract/house_vocab.v2.json): the house quantity ids, the same names and splits on every job; v2 adds
-  families per scheduled finish code ({f}) and a fixed list of wall types ({t}).
-- MAP (plugin/.../method/qty-map.v2.json): which vocabulary ids make each measure (add, minus), per NRM 1 code;
-  a measure marked alone (wet-room floors) always gets a line of its own.
+- VOCAB (extract/house_vocab.v3.json): the house quantity ids, the same names and splits on every job; v2 adds
+  families per scheduled finish code ({f}) and a fixed list of wall types ({t}); v3 gives wall areas GROSS and their
+  openings apart, and external walls per facing type ({e}).
+- MAP (plugin/.../method/qty-map.v4.json): which vocabulary ids make each measure (add, minus), per NRM 1 code;
+  a measure marked alone (wet-room floors) always gets a line of its own. v4 (ADR 0050): 2.5 and 3.1 net of
+  openings, 2.7 gross; each measure carries its gross and every opening taken off, for the line's working.
 - measures(house): every measure per storey (key.st) and in total (key), computed here, never by a model.
 - apply(lines, ms, skip): the writer's lines cite measures; code puts in the quantity, refuses a measure used twice,
   and adds a line for any measure the writer neither used nor skipped.
@@ -15,8 +17,8 @@ import json
 import re
 from pathlib import Path
 
-VOCAB = Path(__file__).with_name("house_vocab.v2.json")
-MAP = (Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "qty-map.v3.json")
+VOCAB = Path(__file__).with_name("house_vocab.v3.json")
+MAP = (Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "qty-map.v4.json")
 ROUND = 3
 
 
@@ -97,7 +99,7 @@ def not_storey_ids(house: dict, vocab: dict | None = None) -> list[str]:
     return sorted(out)
 
 
-PLACEHOLDERS = ("st", "t", "f")
+PLACEHOLDERS = ("st", "t", "f", "e")
 
 
 def wall_types(house: dict) -> list[str]:
@@ -129,23 +131,60 @@ def check(house: dict, vocab: dict | None = None) -> dict:
             "vocab_ids": sorted(q for q in have if is_vocab(q, vocab))}
 
 
-def _resolve(qid: str, have: dict[str, float], derived: dict, st: str) -> tuple[float | None, str | None]:
-    """(value, the id that gave it) for a plain or derived id on storey st."""
+def is_opening(qid: str) -> bool:
+    return "opening" in qid
+
+
+def _sum(add: list[str], minus: list[str], have: dict[str, float], st: str):
+    """add - minus from the house on storey st: (value, label, openings taken off), or None when no add id is given.
+    A missing minus id counts 0."""
+    a = [x.replace("{st}", st) for x in add]
+    m = [x.replace("{st}", st) for x in minus]
+    if not any(x in have for x in a):
+        return None
+    val = sum(have.get(x, 0.0) for x in a) - sum(have.get(x, 0.0) for x in m)
+    label = "(" + " + ".join(f"q:{x}" for x in a if x in have) + "".join(
+        f" - q:{x}" for x in m if x in have) + ")"
+    return val, label, [(x, have[x], 1) for x in m if x in have and is_opening(x)]
+
+
+def _resolve(qid: str, have: dict[str, float], derived: dict, st: str):
+    """(value, label, openings) for a plain or derived id on storey st; openings are (id, value, sign): sign 1 when
+    taken off inside this value. A derived id is a first_of list (ids or {add, minus} sums), or an add/minus sum that
+    holds only 'when' its id is given (0 otherwise, never missing)."""
     if qid in have:
-        return have[qid], qid
+        return have[qid], f"q:{qid}", []
     for tmpl, rule in derived.items():
-        if tmpl.replace("{st}", st) == qid:
-            for alt in rule["first_of"]:
+        if tmpl.replace("{st}", st) != qid:
+            continue
+        if "when" in rule:
+            if rule["when"].replace("{st}", st) not in have:
+                return 0.0, None, []
+            return _sum(rule["add"], rule.get("minus") or [], have, st) or (None, None, [])
+        for alt in rule["first_of"]:
+            if isinstance(alt, dict):
+                got = _sum(alt["add"], alt.get("minus") or [], have, st)
+                if got:
+                    return got
+            elif alt.replace("{st}", st) in have:
                 a = alt.replace("{st}", st)
-                if a in have:
-                    return have[a], a
-    return None, None
+                return have[a], f"q:{a}", []
+    return None, None, []
+
+
+def _working(gross: float, value: float, openings: list[dict]) -> str:
+    """'gross G less openings: id v (expr), ... = net' (ADR 0050), or '' when nothing was taken off."""
+    if not openings:
+        return ""
+    ops = ", ".join(f"{o['id']} {o['value']:g}" + (f" ({o['expr']})" if o.get("expr") else "") for o in openings)
+    return f"gross {gross:g} less openings: {ops} = {value:g}"
 
 
 def measures(house: dict, mapping: dict | None = None) -> dict[str, dict]:
     """Every measure with a value: per storey (key.st) and the whole building (key). Missing ids are named."""
     mp = mapping or _load(MAP)
     have, derived = values(house), mp.get("derived") or {}
+    exprs = {q["id"]: q.get("expr") for q in house.get("quantities") or [] if isinstance(q, dict) and q.get("id")}
     out: dict[str, dict] = {}
     for m in mp["measures"]:
         for k in family_values(house, m["add"][0]):
@@ -155,29 +194,44 @@ def measures(house: dict, mapping: dict | None = None) -> dict[str, dict]:
                 add_ids = [_fill(a, st=st, **k) for a in m["add"]]
                 minus_ids = [_fill(a, st=st, **k) for a in m.get("minus") or []]
                 adds = [_resolve(a, have, derived, st) for a in add_ids]
-                if all(v is None for v, _ in adds):
+                if all(src is None for _, src, _ in adds):
                     continue                           # nothing of this measure on the storey
                 mins = [_resolve(a, have, derived, st) for a in minus_ids]
-                for i, (_, src) in enumerate(mins):     # x - x: both out (no tiling extent: tiled = wet walls)
-                    j = next((j for j, (_, s) in enumerate(adds) if src and s == src), None)
+                for i, (_, src, _) in enumerate(mins):  # x - x: both out (no tiling extent: tiled = wet walls)
+                    j = next((j for j, (_, s, _) in enumerate(adds) if src and s == src), None)
                     if j is not None:
-                        adds[j], mins[i] = (0.0, None), (0.0, None)
-                miss = [a for a, (v, _) in zip(add_ids + minus_ids, adds + mins) if v is None]
-                val = sum(v for v, _ in adds if v is not None) - sum(v for v, _ in mins if v is not None)
-                expr = " + ".join(f"q:{src}" for _, src in adds if src) + "".join(
-                    f" - q:{src}" for _, src in mins if src)
+                        adds[j], mins[i] = (0.0, None, []), (0.0, None, [])
+                miss = [a for a, (v, _, _) in zip(add_ids + minus_ids, adds + mins) if v is None
+                        and not (m.get("optional_minus") and a in minus_ids)]
+                val = sum(v for v, _, _ in adds if v is not None) - sum(v for v, _, _ in mins if v is not None)
+                expr = " + ".join(src for _, src, _ in adds if src) + "".join(
+                    f" - {src}" for _, src, _ in mins if src)
+                ops = [(i, v, s) for _, _, o in adds for i, v, s in o] + \
+                      [(i, v, -s) for _, _, o in mins for i, v, s in o] + \
+                      [(a, v, 1) for a, (v, src, o) in zip(minus_ids, mins) if v and src and not o and is_opening(a)]
+                gross = val + sum(v * s for _, v, s in ops)
+                openings = [{"id": i, "value": round(v * s, ROUND), "expr": exprs.get(i)} for i, v, s in ops]
                 per.append({"key": f"{key}.{st}", "storey": st, "value": round(val, ROUND), "expr": expr,
-                            "missing": miss})
-            per = [p for p in per if abs(p["value"]) > 1e-9 or p["missing"]]
+                            "missing": miss, "_add_missing": any(x in miss for x in add_ids),
+                            "gross": round(gross, ROUND), "openings": openings,
+                            "working": _working(round(gross, ROUND), round(val, ROUND), openings)})
+            per = [p for p in per if abs(p["value"]) > 1e-9 or p.pop("_add_missing")]  # nothing to deduct from
+            for p in per:
+                p.pop("_add_missing", None)
             if not per:
                 continue
             base = {"code": m["code"], "unit": m["unit"], "name": _fill(m["name"], **k),
                     "alone": bool(m.get("alone"))}
             for p in per:
                 out[p["key"]] = base | p
-            out[key] = base | {"key": key, "storey": None, "value": round(sum(p["value"] for p in per), ROUND),
+            tot = round(sum(p["value"] for p in per), ROUND)
+            out[key] = base | {"key": key, "storey": None, "value": tot,
                                "expr": " + ".join(f"({p['expr']})" for p in per),
-                               "missing": [x for p in per for x in p["missing"]], "storeys": [p["storey"] for p in per]}
+                               "missing": [x for p in per for x in p["missing"]], "storeys": [p["storey"] for p in per],
+                               "gross": round(sum(p["gross"] for p in per), ROUND),
+                               "openings": [o for p in per for o in p["openings"]],
+                               "working": "; ".join(f"{p['storey'].upper()}: {p['working']}" for p in per
+                                                    if p["working"])}
     return out
 
 
@@ -215,6 +269,14 @@ def split_alone(lines: list[dict], ms: dict[str, dict], moved: list[str]) -> lis
     return out
 
 
+def _put_working(ln: dict, keys: list[str], ms: dict[str, dict]) -> None:
+    """A line from measures with openings taken off shows its gross and each opening (ADR 0050)."""
+    if not any(ms[k].get("openings") for k in keys):
+        return
+    ln["gross"] = round(sum(ms[k].get("gross", ms[k]["value"]) for k in keys), ROUND)
+    ln["working"] = "; ".join(f"{k}: {ms[k]['working']}" for k in keys if ms[k].get("working"))
+
+
 def apply(lines: list[dict], ms: dict[str, dict], skip: list | None = None) -> tuple[list[dict], dict]:
     """Quantities into the lines that cite measures; a cell used twice is a problem (both lines lose it); every
     cell neither used nor skipped gets its own line (auto: true). 'extra' lines (paint, sealer over the same
@@ -238,6 +300,7 @@ def apply(lines: list[dict], ms: dict[str, dict], skip: list | None = None) -> t
         ln["unit"] = units.pop()
         ln["qty"] = " + ".join(f"m:{k}" for k in keys)
         ln["quantity"] = round(sum(ms[k]["value"] for k in keys), ROUND)
+        _put_working(ln, keys, ms)
         if not ln.get("extra"):
             for k in keys:
                 for c in _cells(k, ms):
@@ -265,5 +328,6 @@ def apply(lines: list[dict], ms: dict[str, dict], skip: list | None = None) -> t
         added.append({"section": f"{m['code']} (measure)", "description": m["name"] + f", {m['storey'].upper()}",
                       "unit": m["unit"], "qty": f"m:{key}", "measures": [key], "quantity": m["value"],
                       "basis": "measure no line used; added by code", "auto": True})
+        _put_working(added[-1], [key], ms)
     return lines + added, {"problems": problems, "auto_added": len(added), "skipped": sorted(skipped),
                           "moved_alone": moved}
