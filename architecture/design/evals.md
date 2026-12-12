@@ -388,3 +388,7 @@ drafts ("wrong job as good") or both are 0 ("both 0": we never get it right, so 
 groups and a cost closeness from borrowed rates, dropped in v2. `--tol` rebuilds quantity right at another
 tolerance from the saved groups (E22: tighter does not separate better). A wrong-job contrast is only as good as the
 pairing: look-alike buildings (the F-011 and F-012 swap) fit each other nearly as well as their own drafts.
+The standing control (E27) judges each golden against the drafts of all 5 other jobs: the scorecard shows the
+right drafts beside the wrong mean and the best wrong draft per job (`--wrong` takes every wrong run), and a
+headline check (does every right draft beat every wrong one). The best of five small samples runs high, so read a
+question with few lines on the wrong mean.

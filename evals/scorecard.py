@@ -12,7 +12,7 @@ short names and the NRM codes only. Plain code, no model; reads the saved item g
       money right  share of his counted money here sitting in quantity-right lines
     per job      score = mean of qty right over the questions it asks, each weighted by his money share of the
                  counted money where the job is priced (F-002, F-009, F-011, F-012), equally elsewhere
-    per question, pooled: right drafts (mean over jobs and drafts) against the wrong-job drafts (E23: the other
+    per question, pooled: right drafts (mean over jobs and drafts) against the wrong-job drafts (E27: the other
                  five jobs' drafts per golden): their mean, and the best wrong draft per job. Flagged "not informative"
                  when the best wrong comes within MARGIN of the right drafts (or above), or both are 0: it cannot
                  tell our house from another one. "Jobs close": jobs whose best wrong draft is within MARGIN.
