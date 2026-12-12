@@ -25,12 +25,14 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from extract import keyed as KD
 from extract import measures as M
 from extract.house import evaluate
 from extract.llm import claude_call, first_json
 
 PROMPT = Path(__file__).with_name("prompts") / "draft.v5.md"
 PROMPT_MEASURED = Path(__file__).with_name("prompts") / "draft.v9.md"    # when the house has the vocabulary
+PROMPT_KEYED = "draft.v11.md"            # code writes every measured line, the writer only words (extract/keyed.py)
 CARDS = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "nrm1-rules.v1.json"
 REVIEW = Path(__file__).with_name("prompts") / "review.v2.md"
 GROUPS = [      # NRM 1 group elements per writer (ADR 0030): (description, code prefixes)
@@ -86,6 +88,8 @@ def in_group(code: str, prefixes: tuple[str, ...]) -> bool:
 
 
 def build(out: Path, call, jobs: int = 4, prompt: Path | None = None) -> dict:
+    if prompt is not None and Path(prompt).name == PROMPT_KEYED:
+        return build_keyed(out, call, jobs, Path(prompt))
     h = json.loads((out / "house.json").read_text(encoding="utf-8"))
     vc = M.check(h)
     ms = M.measures(h) if vc["vocab_ids"] else {}
@@ -134,6 +138,47 @@ def build(out: Path, call, jobs: int = 4, prompt: Path | None = None) -> dict:
             "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
 
 
+def build_keyed(out: Path, call, jobs: int = 4, prompt: Path | None = None) -> dict:
+    """Draft v11: code writes one line per measure (quantity, cells, key); the writers give words, extra items over
+    those areas, and lines for other work from house ids only. Then the key check and the NRM card coverage."""
+    prompt = prompt if prompt and prompt.exists() else Path(__file__).with_name("prompts") / PROMPT_KEYED
+    h = json.loads((out / "house.json").read_text(encoding="utf-8"))
+    vc = M.check(h)
+    ms = M.measures(h) if vc["vocab_ids"] else {}
+    code = KD.code_lines(ms)
+    specs = json.loads((out / "specs.json").read_text(encoding="utf-8"))["items"]
+    scrap = json.loads((out / "scrapbook.json").read_text(encoding="utf-8"))["entries"]
+    sheet_list = [{"ref": e["ref"], "kind": e.get("kind"), "title": e.get("title"), "shows": e.get("shows")}
+                  for e in scrap if e.get("drawing")]
+    spec_brief = [{k: it.get(k) for k in ("id", "section", "item", "spec", "kind", "basis", "applies_to")}
+                  for it in specs]
+    inputs = ("\n\nHOUSE:\n" + json.dumps(house_brief(h, set(vc["vocab_ids"]) if ms else None), separators=(",", ":")) +
+              "\n\nSPECS:\n" + json.dumps(spec_brief, separators=(",", ":")) +
+              "\n\nSHEETS:\n" + json.dumps(sheet_list, separators=(",", ":")))
+    head = prompt.read_text(encoding="utf-8")
+
+    def one(group):
+        name, prefixes = group
+        mine = [ln for ln in KD.brief(code) if in_group(ln["section"].split(" ")[0], prefixes)]
+        text, cost, _ = call(head.replace("{GROUP}", name) + inputs +
+                             ("\n\nCODE LINES:\n" + json.dumps(mine, separators=(",", ":")) if mine else "") +
+                             "\n\nCARDS:\n" + json.dumps(cards_for(prefixes), separators=(",", ":")))
+        got = first_json(text) or {}
+        pick = lambda k: [x for x in got.get(k) or [] if isinstance(x, dict)]
+        return pick("words"), pick("extra"), pick("lines"), cost
+    words, extra, others, cost = [], [], [], 0.0
+    with ThreadPoolExecutor(max_workers=jobs) as ex:
+        for w, e, o, c in ex.map(one, GROUPS):
+            words, extra, others, cost = words + w, extra + e, others + o, cost + c
+    lines, probs = KD.merge(code, words, extra, others, h, ms)
+    report = {"problems": probs, "vocab_missing": vc["missing"], "values": M.brief(ms),
+              "unworded": [ln["line_id"] for ln in lines if ln.get("code_line") and not ln.get("worded")]}
+    return {"schema": "draft.v3", "method": "NRM 1", "keyed": True,
+            "prompt_sha256": hashlib.sha256(prompt.read_bytes()).hexdigest(), "lines": lines,
+            "cost_usd": round(cost, 4), "measures": report, "key_check": KD.check(lines, ms),
+            "coverage": KD.coverage(h, ms, lines), "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
+
+
 def keyed(lines: list[dict], report: dict | None) -> list[dict]:
     """The key from draft to score (ADR 0052): cells, layer and line_id on every line, from the measures' values."""
     values = {v["key"]: v["value"] for v in (report or {}).get("values") or []}
@@ -168,6 +213,15 @@ def review(out: Path, draft: dict, call) -> dict:
     values = {q.get("id"): q.get("value") for q in h.get("quantities") or []
               if isinstance(q.get("value"), (int, float))}
     added = [ln for ln in (first_json(text) or {}).get("lines") or [] if isinstance(ln, dict) and ln.get("description")]
+    if draft.get("keyed"):                     # v11: review lines from house ids only, keyed; then check again
+        ms = M.measures(h) if M.check(h)["vocab_ids"] else {}
+        fed = KD.fed_ids(ms)
+        added = [KD.house_line(ln, h, fed) | {"review": True} for ln in added]
+        lines = [ln for ln in draft["lines"] if not ln.get("review")] + added
+        return draft | {"lines": lines, "review_added": len(added), "review_cost_usd": round(cost, 4),
+                        "review_prompt_sha256": hashlib.sha256(REVIEW.read_bytes()).hexdigest(),
+                        "key_check": KD.check(lines, ms), "coverage": KD.coverage(h, ms, lines),
+                        "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
     for ln in added:
         ln["quantity"], ln["review"] = compute(ln.get("qty"), values), True
     if draft.get("measures"):                  # a review line over an area a measure already holds (ADR 0052)
@@ -230,10 +284,17 @@ def main(argv: list[str] | None = None) -> int:
     if a.review or a.review_only:
         d = review(a.out, d, call)
         print(f"review added {d['review_added']} lines, ${d['review_cost_usd']:.2f}")
-    keyed(d["lines"], d.get("measures"))       # review lines too
+    if not d.get("keyed"):
+        keyed(d["lines"], d.get("measures"))   # review lines too (v11 lines carry their key from code)
     (a.out / "draft.json").write_text(json.dumps(d, indent=1) + "\n", encoding="utf-8")
     write_csv(d["lines"], a.run / a.job / "plain" / "takeoff.csv")
     write_gross(d["lines"], a.run / a.job / "plain" / "gross.json")
+    if d.get("keyed"):
+        (a.run / a.job / "plain" / "coverage.json").write_text(json.dumps(d["coverage"], indent=1) + "\n", encoding="utf-8")
+        kc = d["key_check"]
+        print(f"key check {'ok' if kc['ok'] else 'FAILED'}: {kc['keyed']} of {kc['with_quantity']} lines with a "
+              f"quantity keyed ({kc['measure_lines']} measure, {kc['house_lines']} house); unkeyed {len(kc['unkeyed'])}, "
+              f"measures unused {len(kc['unused_measures'])}; coverage {d['coverage']['summary']}")
     print(f"{len(d['lines'])} lines, {d['no_quantity']} without a quantity, ${d['cost_usd']:.2f}")
     return 0
 

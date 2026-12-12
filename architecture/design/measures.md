@@ -100,6 +100,25 @@ flowchart LR
   neither used nor in the writer's `skip` gets its own line (`auto: true`).
 - A house without the vocabulary drafts as before (draft v5): nothing changes until house v5 is chosen.
 
+### Draft v11: code writes the measured lines (ADR 0054)
+
+```mermaid
+flowchart LR
+    meas["measures"] --> code["code lines (extract/keyed.py)<br/>one per measure, whole building"]
+    code --> w["writer v11<br/>words / extra / other work"]
+    w --> m["merge"] --> chk["key check + coverage.json"]
+```
+
+| Who | Writes |
+|---|---|
+| code | every measure's line: section, unit, quantity, cells, key (kind measure, faces, storeys, layer), line_id |
+| writer | `words` per line_id; `extra` items over a code line (layer from the fixed list; code copies the quantity); `lines` for other work, `qty` = house ids joined by + or - or null |
+| code | other work keyed as house cells (`q:<id>`, kind house, faces none); a number, * or /, an unknown id or an id inside a measure: no quantity, and why |
+| code | `key_check` in draft.json (keyed share of lines with a quantity, unkeyed lines, unused measures); `coverage.json` per NRM 1 card, and vocabulary gaps (sloped ceilings) |
+
+The fixed key values (kinds, faces, storeys, layers, units) live in `extract/keys.py`. Chosen with
+`python -m extract.draft OUT --run RUN --job F-0xx --review --prompt draft.v11.md`.
+
 ## Scope and test
 
 Walls, ceilings, floors, internal and (v4) external walls only (2.5.1, 2.7.1, 3.1.1, 3.2.1, 3.3.1). Florin's ladder step 1 and 2 on
