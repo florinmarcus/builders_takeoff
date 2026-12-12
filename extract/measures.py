@@ -1,7 +1,8 @@
 """Stable take-off quantities (W1.34, spec architecture/design/measures.md): a fixed house vocabulary, and code that
 assembles each measured quantity from it, so the same house gives the same quantities on every draft.
 
-- VOCAB (extract/house_vocab.v1.json): the house quantity ids, the same names and splits on every job.
+- VOCAB (extract/house_vocab.v2.json): the house quantity ids, the same names and splits on every job; v2 adds
+  families per scheduled finish code ({f}) and a fixed list of wall types ({t}).
 - MAP (plugin/.../method/qty-map.v2.json): which vocabulary ids make each measure (add, minus), per NRM 1 code;
   a measure marked alone (wet-room floors) always gets a line of its own.
 - measures(house): every measure per storey (key.st) and in total (key), computed here, never by a model.
@@ -14,8 +15,8 @@ import json
 import re
 from pathlib import Path
 
-VOCAB = Path(__file__).with_name("house_vocab.v1.json")
-MAP = (Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "qty-map.v2.json")
+VOCAB = Path(__file__).with_name("house_vocab.v2.json")
+MAP = (Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "qty-map.v3.json")
 ROUND = 3
 
 
@@ -24,9 +25,32 @@ def _load(p: Path) -> dict:
 
 
 def _pattern(template: str) -> re.Pattern:
-    """A vocabulary template as a regex: {st} and {t} are letters and digits."""
-    rx = re.escape(template).replace(r"\{st\}", r"(?P<st>[a-z0-9]+)").replace(r"\{t\}", r"(?P<t>[a-z0-9]+)")
+    """A vocabulary template as a regex: {st}, {t} (wall type) and {f} (finish code) are letters and digits."""
+    rx = re.escape(template)
+    for name in PLACEHOLDERS:
+        rx = rx.replace(re.escape("{" + name + "}"), rf"(?P<{name}>[a-z0-9]+)")
     return re.compile(rx + "$")
+
+
+def _fill(template: str, **kw: str) -> str:
+    for k, v in kw.items():
+        template = template.replace("{" + k + "}", v)
+    return template
+
+
+def family_values(house: dict, template: str) -> list[dict[str, str]]:
+    """The {t} / {f} values a family template takes in this house (in first-seen order), e.g. [{"f": "wf01"}]."""
+    names = [n for n in PLACEHOLDERS if n != "st" and "{" + n + "}" in template]
+    if not names:
+        return [{}]
+    rx, out = _pattern(template), []
+    for qid in values(house):
+        m = rx.match(qid)
+        if m:
+            k = {n: m.group(n) for n in names}
+            if k not in out:
+                out.append(k)
+    return out
 
 
 def values(house: dict) -> dict[str, float]:
@@ -55,6 +79,9 @@ def storeys(house: dict, vocab: dict | None = None) -> list[str]:
     return [s for s in order if s in found] + [s for s in found if s not in order]
 
 
+PLACEHOLDERS = ("st", "t", "f")
+
+
 def wall_types(house: dict) -> list[str]:
     ts: list[str] = []
     for qid in values(house):
@@ -74,7 +101,12 @@ def check(house: dict, vocab: dict | None = None) -> dict:
             qid = v["id"].replace("{st}", st)
             if qid not in have:
                 missing.append(qid)
-    return {"storeys": storeys(house, vocab), "wall_types": wall_types(house), "missing": missing,
+    known = (vocab or _load(VOCAB)).get("wall_types")
+    odd = [t for t in wall_types(house) if known and t not in known]
+    return {"storeys": storeys(house, vocab), "wall_types": wall_types(house), "unknown_wall_types": odd,
+            "finish_codes": sorted({k["f"] for v in vocab_ids(vocab) if "{f}" in v["id"]
+                                    for k in family_values(house, v["id"])}),
+            "missing": missing,
             "vocab_ids": sorted(q for q in have if is_vocab(q, vocab))}
 
 
@@ -97,13 +129,12 @@ def measures(house: dict, mapping: dict | None = None) -> dict[str, dict]:
     have, derived = values(house), mp.get("derived") or {}
     out: dict[str, dict] = {}
     for m in mp["measures"]:
-        kinds = [{"t": t} for t in wall_types(house)] if "{t}" in m["key"] else [{}]
-        for k in kinds:
-            key = m["key"].replace("{t}", k.get("t", ""))
+        for k in family_values(house, m["add"][0]):
+            key = _fill(m["key"], **k)
             per = []
             for st in storeys(house):
-                add_ids = [a.replace("{st}", st).replace("{t}", k.get("t", "")) for a in m["add"]]
-                minus_ids = [a.replace("{st}", st).replace("{t}", k.get("t", "")) for a in m.get("minus") or []]
+                add_ids = [_fill(a, st=st, **k) for a in m["add"]]
+                minus_ids = [_fill(a, st=st, **k) for a in m.get("minus") or []]
                 adds = [_resolve(a, have, derived, st) for a in add_ids]
                 if all(v is None for v, _ in adds):
                     continue                           # nothing of this measure on the storey
@@ -121,7 +152,7 @@ def measures(house: dict, mapping: dict | None = None) -> dict[str, dict]:
             per = [p for p in per if abs(p["value"]) > 1e-9 or p["missing"]]
             if not per:
                 continue
-            base = {"code": m["code"], "unit": m["unit"], "name": m["name"].replace("{t}", k.get("t", "")),
+            base = {"code": m["code"], "unit": m["unit"], "name": _fill(m["name"], **k),
                     "alone": bool(m.get("alone"))}
             for p in per:
                 out[p["key"]] = base | p

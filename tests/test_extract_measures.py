@@ -148,3 +148,39 @@ def test_wet_floors_always_get_a_line_of_their_own():
     assert wet[0]["description"].startswith("Floor finish, wet rooms, GF")
     assert by["Tanking"]["quantity"] == 21.0                    # an extra line keeps its grouping
     assert rep["moved_alone"] == ["floor_wet.gf"] and rep["auto_added"] == 0 and rep["problems"] == []
+
+
+def test_finish_codes_are_a_second_split_and_wall_types_are_a_fixed_list():
+    h = {"storeys": [{"id": "GF"}, {"id": "FF"}], "quantities": [
+        q("wall_lining_dry_gf", 200.0), q("wall_lining_wet_gf", 10.0), q("wall_finish_wf01_gf", 180.0),
+        q("wall_finish_wf03_gf", 20.0), q("wall_finish_wf01_ff", 150.0), q("ceiling_finish_cl01_gf", 90.0),
+        {"id": "ceiling_trim_cc01_gf", "unit": "m", "value": 40.0}, q("int_wall_block100_gf", 50.0),
+        q("int_wall_cavity350_gf", 15.0)]}
+    c = M.check(h)
+    assert c["finish_codes"] == ["cc01", "cl01", "wf01", "wf03"] and c["unknown_wall_types"] == ["cavity350"]
+    ms = M.measures(h)
+    assert ms["wall_finish_wf01"]["value"] == 330.0 and ms["wall_finish_wf01"]["storeys"] == ["gf", "ff"]
+    assert ms["wall_finish_wf03.gf"]["name"] == "scheduled wall finish wf03"
+    assert ms["ceiling_trim_cc01"]["unit"] == "m" and ms["ceiling_finish_cl01"]["code"] == "3.3.1"
+    assert ms["wall_plaster"]["value"] == 200.0                     # the finish split does not add to the linings
+    out, rep = M.apply([{"description": "board", "measures": ["wall_plaster"]},
+                        {"description": "paint", "measures": ["wall_finish_wf01"]}], ms, skip=[])
+    assert out[0]["quantity"] == 200.0 and out[1]["quantity"] == 330.0 and rep["problems"] == []
+
+
+def test_house_v6_sends_vocabulary_v2_with_its_own_wording(tmp_path):
+    out = tmp_path / "out"
+    (out / "transcripts").mkdir(parents=True)
+    (out / "transcripts" / "P1.md").write_text("---\n---\n```json\n" + json.dumps(
+        {"dimensions": [{"id": "d1", "mm": 5000}]}) + "\n```\n", encoding="utf-8")
+    seen = []
+
+    def call(prompt):
+        seen.append(prompt)
+        return json.dumps({"storeys": [{"id": "GF"}], "quantities": [
+            {"id": "int_wall_cavity350_gf", "expr": "5000/1000", "refs": ["P1:d1"]}]}), 0.0, 1.0
+    h = H.build(out, call, jobs=1, prompt=H.PROMPT.with_name("house.v6.md"))
+    vocab = [p for p in seen if "FIXED NAMES" in p]
+    assert len(vocab) == 1 and "wall_finish_{f}_{st}" in vocab[0] and "stud100, metalstud, other" in vocab[0]
+    assert "no totals or other splits" not in vocab[0] and all("{VOCAB" not in p for p in seen)
+    assert h["_meta"]["vocab"]["unknown_wall_types"] == ["cavity350"]

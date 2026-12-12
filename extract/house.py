@@ -323,11 +323,17 @@ def trim(fs: dict[str, dict]) -> dict[str, dict]:
     return res
 
 
-def vocab_text() -> str:
-    """House v5: the fixed quantity names (extract/house_vocab.v1.json) as the interiors call reads them."""
-    v = json.loads((Path(__file__).with_name("house_vocab.v1.json")).read_text(encoding="utf-8"))
+VOCAB_RE = re.compile(r"\{VOCAB(?::(v\d+))?\}")      # house v5: {VOCAB} (vocabulary v1); v6: {VOCAB:v2}
+
+
+def vocab_text(version: str = "v1") -> str:
+    """The fixed quantity names (extract/house_vocab.<version>.json) as the interiors call reads them. v2 carries its
+    own wording (finish-code families, fixed wall types); v1 keeps the house v5 wording."""
+    v = json.loads((Path(__file__).with_name(f"house_vocab.{version}.json")).read_text(encoding="utf-8"))
     rows = "\n".join(f"- {x['id']} ({x['unit']}{', optional' if x.get('optional') else ''}): {x['what']}"
                      for x in v["ids"])
+    if v.get("prompt"):
+        return v["prompt"] + rows + "\n\n"
     return ("FIXED NAMES. These quantities have the same ids on every job, so the take-off is measured the same way "
             "each time. Give each of them, with exactly these ids, for every storey that has rooms ({st} = the storey "
             "id in lower case: gf, ff, sf; {t} = the wall type as material and thickness, letters and digits only: "
@@ -383,7 +389,8 @@ def build(out: Path, call, jobs: int = 4, split: bool = False, trimmed: bool = T
 
     def one(item):
         name, text_of = item
-        text, cost, secs = call(head.replace("{FOCUS}", text_of).replace("{VOCAB}", vocab_text() if name == "int" else "")
+        text, cost, secs = call(VOCAB_RE.sub(lambda m: vocab_text(m.group(1) or "v1") if name == "int" else "",
+                                             head.replace("{FOCUS}", text_of))
                                 + "\n\nSHEETS:\n\n" + bodies[name])
         return name, first_json(text) or {}, cost, secs
     parts, cost, secs = {}, 0.0, 0.0
@@ -393,9 +400,10 @@ def build(out: Path, call, jobs: int = 4, split: bool = False, trimmed: bool = T
     (out / "house.parts.json").write_text(json.dumps(parts) + "\n", encoding="utf-8")   # kept if a check fails
     house = merge(parts)
     res = check(house, fs, sp)
-    if "{VOCAB}" in head:                      # house v5: which fixed names the house left out (questions, W1.34)
-        from extract.measures import check as vocab_check
-        res["vocab"] = vocab_check(house)
+    vm = VOCAB_RE.search(head)
+    if vm:                                     # house v5/v6: which fixed names the house left out (questions, W1.34)
+        from extract.measures import _load, check as vocab_check
+        res["vocab"] = vocab_check(house, _load(Path(__file__).with_name(f"house_vocab.{vm.group(1) or 'v1'}.json")))
     house["_meta"] = {"schema": "house.v1",
                       "prompt_sha256": hashlib.sha256((prompt or PROMPT).read_bytes()).hexdigest(),
                       "cost_usd": round(cost, 4), "seconds": round(secs), "sheets": sorted(fs),
@@ -412,7 +420,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--budget", type=float, default=15.0)
     ap.add_argument("--split", action="store_true", help="four calls, each with only its sheets (P120; measured worse)")
     ap.add_argument("--no-trim", action="store_true", help="every sheet's facts as transcribed (house v4 as built)")
-    ap.add_argument("--prompt", type=Path, help="another house prompt version (house.v5.md: the fixed vocabulary)")
+    ap.add_argument("--prompt", type=Path, help="another house prompt version (house.v5.md: the fixed vocabulary; house.v6.md: "
+                    "vocabulary v2, finish codes and fixed wall types)")
     a = ap.parse_args(argv)
     h = build(a.out, claude_call(a.model, a.budget, 3600), split=a.split, trimmed=not a.no_trim, prompt=a.prompt)
     (a.out / "house.json").write_text(json.dumps(h, indent=1) + "\n", encoding="utf-8")

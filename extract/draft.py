@@ -7,7 +7,7 @@ the sheet list. Each line's quantity is an expression over house quantity ids (q
 expression does not compute keep a null quantity and say so.
 
 When the house carries the fixed vocabulary (extract/house_vocab.v1.json, W1.34), code measures the finishes and
-internal walls itself (extract/measures.py) and the writers (draft v8) cite those measures instead of house ids:
+internal walls itself (extract/measures.py) and the writers (draft v9) cite those measures instead of house ids:
 the same house then gives the same quantities on every draft.
 
     python -m extract.draft OUT_DIR --run RUN_DIR [--model opus] [--review / --review-only]   # writes RUN_DIR/F-xxx/plain/takeoff.csv
@@ -28,7 +28,7 @@ from extract.house import evaluate
 from extract.llm import claude_call, first_json
 
 PROMPT = Path(__file__).with_name("prompts") / "draft.v5.md"
-PROMPT_MEASURED = Path(__file__).with_name("prompts") / "draft.v8.md"    # when the house has the vocabulary
+PROMPT_MEASURED = Path(__file__).with_name("prompts") / "draft.v9.md"    # when the house has the vocabulary
 CARDS = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "nrm1-rules.v1.json"
 REVIEW = Path(__file__).with_name("prompts") / "review.v2.md"
 GROUPS = [      # NRM 1 group elements per writer (ADR 0030): (description, code prefixes)
