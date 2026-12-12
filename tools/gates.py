@@ -160,7 +160,7 @@ def message_ok(msg: str) -> str | None:
 
 def _git(*args: str, cwd: Path | None = None, check: bool = False, env: dict | None = None,
          inp: str | None = None) -> str:
-    r = subprocess.run(["git", *args], cwd=cwd or ROOT, capture_output=True, text=True, env=env, input=inp, timeout=60)
+    r = subprocess.run(["git", *args], cwd=cwd or ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, input=inp, timeout=60)
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {r.stderr.strip()[:300]}")
     return r.stdout
@@ -169,7 +169,7 @@ def _git(*args: str, cwd: Path | None = None, check: bool = False, env: dict | N
 def _rc(*args: str) -> int:
     """The exit code of a git command (fail closed: a timeout counts as failure)."""
     try:
-        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=120).returncode
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120).returncode
     except subprocess.TimeoutExpired:
         return 1
 
@@ -802,7 +802,7 @@ def range_problems(commits: list[str], branch: str) -> list[str]:
 
 def record_for(tree: str, commit: str = "HEAD") -> dict | None:
     out = subprocess.run(["git", "show", f"{commit}:{RECORDS}{tree}.json"], cwd=ROOT, capture_output=True,
-                         text=True, timeout=60)
+                         text=True, encoding="utf-8", errors="replace", timeout=60)
     if out.returncode != 0:
         return None
     try:
@@ -1263,7 +1263,7 @@ def origin_repo() -> str | None:
 def gh_get(path: str):
     """A gh api GET, parsed. Any failure raises Block."""
     try:
-        p = subprocess.run(["gh", "api", path], capture_output=True, text=True, timeout=GH_TIMEOUT)
+        p = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=GH_TIMEOUT)
     except (OSError, subprocess.SubprocessError) as e:
         raise Block(f"gh api {path}: {type(e).__name__}")
     if p.returncode != 0:
