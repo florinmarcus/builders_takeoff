@@ -4,15 +4,17 @@ Part of the [data dictionary contract](README.md) (W1.34, ADR 0057). Design, agr
 Read with: [model.md](model.md); written by [stage 2](stages/2-keyset.md) and [stage 3](stages/3-house.md), checked by [stage 4](stages/4-draft.md).
 
 Two files, two outcomes (changed 12 Dec after the deep dive, M1): the **frozen key set** holds `listed`, `question`
-or `not_on_job`; the **house's own output** holds `measured` or `question` per listed entry. Nothing writes into the
-frozen file. `query` joins the two ([query.md](query.md)).
+or `not_on_job`; the **house's own output** holds `measured` or `question` per listed entry. After deep dive 2 (N1):
+an unclear type is **listed** with type `to_confirm` and a type question, and is measured; `question` as a key set
+outcome is only for usual items with no evidence; `not_on_job` only for things the documents mark omitted or by
+others. Nothing writes into the frozen file. `query` joins the two ([query.md](query.md)).
 
 ```mermaid
 stateDiagram-v2
     state "key set (frozen)" as KS {
-        [*] --> listed: key set stage lists it
-        [*] --> question: unknown type, usual item, or no source
-        [*] --> not_on_job: with a reason
+        [*] --> listed: drawn or specified (type confirmed or to confirm)
+        [*] --> question: usual item, no evidence
+        [*] --> not_on_job: omitted or by others, with its page
     }
     state "house output" as HO {
         measured

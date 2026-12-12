@@ -15,10 +15,14 @@ flowchart LR
 
 | Reads from the key set | Writes (its own files; never the key set) |
 |---|---|
-| every listed entry (not `other`); schedule rows and plan tags | a result per listed entry, `measured` or `question`; house quantities per entry (building, storey, room, layer) at the node's `measured_at`, each with sources; counts of plan tags with no schedule row; anything outside the list to the change log |
+| every listed entry (not `other`), type `confirmed` or `to_confirm`; schedule rows and plan tags | a result per listed entry, `measured` or `question`; house quantities per entry (building, storey, room, layer) at the node's `measured_at`, each with sources; counts of plan tags with no schedule row; anything outside the list to the change log |
 
 Counts: a house count that differs from the schedule is a **question**, not a fail (changed 12 Dec after the deep
-dive, M3; was open question 5).
+dive, M3; was open question 5). Plan-tag counts come from the image, not the transcript (transcripts miss tags), and
+tags match rows within their storey ([2-schedules.md](2-schedules.md), N8).
+
+An entry with type `to_confirm` is measured like any other, from the drawing, with sources; only its type stays a
+question (N1, AGENTS rule 4).
 
 ## Must, Never, check
 
@@ -26,7 +30,7 @@ dive, M3; was open question 5).
 
 | | Rule | Check | State |
 |---|---|---|---|
-| Must | measure only the key set's listed entries | `check_house`: a quantity on no entry fails | to build |
+| Must | measure only the key set's listed entries, `to_confirm` ones included | `check_house`: a quantity on no entry fails; a listed entry with type `to_confirm` and no result fails | to build |
 | Never | measure a node the key set does not hold, or an `other` entry | same check | to build |
 | Must | give every quantity its sources (page, how measured) | `check_house`: a quantity with no sources fails | to build |
 | Must | measure each node at its `measured_at` (room, storey, building or job), with building, storey, room and layer where they apply | `check_house`: a quantity at another level, or a key level not from the enums, fails (`keys.problems` for enums) | enums exist (`extract/keys.py`); levels to build |

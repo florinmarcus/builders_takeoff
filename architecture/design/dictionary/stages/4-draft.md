@@ -14,7 +14,7 @@ flowchart LR
 
 | Reads from the key set | Writes |
 |---|---|
-| every entry, its house result and quantities | one code line per measured entry, split at the node's `line_at` (room, storey, building or job: never per room unless the node says so, changed 12 Dec after the deep dive, m5); one item line per `other` entry (unit `item`, our words, flags `option` / `provisional` shown, M7); Claude adds words and questions only |
+| every entry, its house result and quantities | one code line per measured entry, split at the node's `line_at` (room, storey, building or job: never per room unless the node says so, changed 12 Dec after the deep dive, m5); one item line per `other` entry (unit `item`, or `week` for prelims given in weeks, our words, flags `option` / `provisional` shown, M7); Claude adds words and questions only |
 
 ## Must, Never, check
 
@@ -27,7 +27,7 @@ flowchart LR
 | Must | the line quantity is the sum of its house quantities | `check_draft`: line quantity not equal to the sum of its cells fails | to build (today `keyed.ks_lines` sets it; no separate check) |
 | Must | Claude writes words, joins of one element and unit, and questions only | `join_lines`: a join across elements or units is refused | exists (`keyed.join_lines`) |
 | Never | put a line off a node | `check_ks`: a line not on a node or `<group>.other` fails | exists (`keyed.check_ks`, `test_merge_joins_words_others_and_fails_a_line_off_node`) |
-| Must | every measured entry in exactly one line | `check_ks`: unused instance fails | exists (`keyed.check_ks`) |
+| Must | every measured quantity in exactly one line (an entry split at `line_at` makes several lines) | `check_ks`: unused instance fails | exists (`keyed.check_ks`) |
 | Never | use an entry twice | `check_ks`: an instance in two lines fails | exists (`keyed.check_ks`) |
 | Must | split each line at its node's `line_at` | `check_draft`: a line at another level fails | to build |
 | Must | write every `other` entry as one item line, with its flags | `check_draft`: an `other` entry with no item line, or an item line with a quantity from the house, fails | to build |
@@ -35,5 +35,5 @@ flowchart LR
 ## Definition of done
 
 - Every row above passes its check; each `to build` check is built with its test in the same change.
-- Every measured entry is in exactly one code line at its `line_at`; every `other` entry is one item line; every line
+- Every measured quantity is in exactly one code line at its entry's `line_at`; every `other` entry is one item line; every line
   is on a node or `<group>.other`.

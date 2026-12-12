@@ -12,23 +12,35 @@ flowchart LR
     c --> d[("dictionary.v2.json<br/>our own words<br/>NRM section numbers only<br/>+ usual lists per use")]
     d --> u2 --> p
     d --> h{"holdout coverage<br/>once, bar set before,<br/>no tuning"}
-    d --> k["first key sets:<br/>no two types of one<br/>schedule on one node"]
+    d --> k["first key sets: rows that<br/>differ on an axis never<br/>share an entry"]
 ```
 
 1. Take the union of every line of the 8 work jobs (F-002, F-005, F-007, F-008, F-009, F-011, F-012, F-013): the
    firm's take-offs and ours. Then the second firm's 4 jobs (B-001 to B-004, ADR 0051).
 2. Dedupe by meaning into nodes, in this order: NRM code > element > type > layer. Claude proposes merges; code
-   checks them: same element and unit. The union has no schedules, so "never two types that one schedule keeps
-   apart" is checked later, against the first key sets (a schedule's types on one node fail), not at build time.
+   checks them: same element and unit. Each element's type list names its **axes** (doors: location class x fire
+   rating). The union has no schedules, so the axis check runs later, on the first key sets: rows that differ on an
+   axis and sit on one entry fail (`check_axes`, [stages/2-keyset.md](stages/2-keyset.md); N10). Several codes of
+   one type on one entry are fine (`type.codes`).
 3. Write each node in our own words with NRM section numbers only. No firm text and no firm names in git
    (AGENTS rule 1, ADR 0034, ADR 0051). NRM is copyright, so section numbers only (rule 2). The union, the
    proposals and the merge log stay on the laptop.
 4. **Text-leak check** (code): no word of a node's `what` may appear in the firm lines unless it is on a
    common-word list (building words such as wall, door, floor). A product or firm word fails the build.
-5. **Usual lists** (changed 12 Dec after the deep dive, C3): per building use (dwelling, flats, commercial), a fixed
-   list of nodes such a job always has (sockets, switches, WCs, floor finishes ...), taken from the union: a node
-   the firm lines carry on every job of that use. The key set may add a usual node only as a `question` with type
-   source `usual for <use>`, never with a quantity ([stages/2-keyset.md](stages/2-keyset.md)).
+5. **Usual lists** (C3; still a proposal after deep dive 2, N6): per building use (dwelling, flats, commercial), a
+   list of nodes such a job always has. How a list is drawn is [open question 12](open-questions.md); until a list
+   is built from more than the work set, **no usual list counts toward any bar**. The key set adds a usual node only
+   as a `question` with type source `usual`, never with a quantity, reported apart.
+6. **Source map** (`sources_map`, N5): work section to element, schedule kind to element, sheet kind to element,
+   for the document-source mark ([stages/6-score.md](stages/6-score.md)).
+
+## Checks
+
+| | Rule | Check | State |
+|---|---|---|---|
+| Must | every merge keeps one element and one unit | `check_merges` | to build |
+| Never | a firm or product word in a node's `what` | `check_text_leak`: a word in the firm lines and not on the common-word list fails; `test_text_leak_blocks_a_product_word` | to build |
+| Must | rows that differ on an axis never share an entry (first key sets) | `check_axes` | to build |
 
 ## Overfit guards
 

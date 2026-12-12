@@ -2,7 +2,7 @@
 
 Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
 Depends on: [model.md](../model.md), [2-keyset.md](2-keyset.md) (the short circuit reads the frozen key set),
-[5-judge.md](5-judge.md); AGENTS "Measuring and scoring".
+[5-judge.md](5-judge.md), [5-judge-compare.md](5-judge-compare.md); AGENTS "Measuring and scoring".
 
 ```mermaid
 flowchart TD
@@ -14,9 +14,9 @@ flowchart TD
 
 ## Inputs and outputs
 
-| Reads from the key set | Writes |
+| Reads | Writes |
 |---|---|
-| nothing new | ledger rows |
+| the frozen key set and the firm placements (short circuit); `transcripts/`, `specs.json` (document-source mark); judge verdicts (score) | `short-circuit.json`, ledger rows |
 
 ## Short circuit before measuring (evals only)
 
@@ -34,6 +34,20 @@ Changed 12 Dec after the deep dive (C3; was open question 7):
   all 8 work jobs. Never a hand edit of one job's list.
 - **90% stays a guess** until the first key sets are measured (the rules-register row says so).
 
+Changed 12 Dec after deep dive 2 (N5, N6): the edge cases, exactly.
+
+- **On the list** = **every** node of the firm line's placement is a `listed` entry of the key set (type
+  `confirmed` or `to_confirm`). Only these lines count toward the bar.
+- **Usual questions** are a separate share, reported, **never** counted on the list or toward any bar (N6).
+- A placement on `<group>.other` (provisional sums and prelims included) counts **off** the list.
+- **Has a document source** is set **by code, from the scan**, once per job, before any key set: a firm line has
+  one when its placed element has at least one scan item: a `specs.json` item whose work section maps to that
+  element, a code-built schedule row of a kind that maps to it, or a transcript sheet of a kind that shows it
+  (the maps live in dictionary v2, `sources_map`). Element level, so an upper bound. The marks are logged beside
+  the ideal set and shown to Florin, like ideal-set removals.
+- `short-circuit.json`: per job, counts and shares for: on the list (all lines; lines with a document source),
+  usual questions, `other`, off the list.
+
 ## Must, Never, check
 
 **Check** names the code check or test that fails when the rule is broken. **State**: `exists` (on this branch today, name given) or `to build` (the name the worker must use). A rule with no check yet is still binding.
@@ -44,6 +58,9 @@ Changed 12 Dec after the deep dive (C3; was open question 7):
 | Never | mix node and pair judges in one comparison | McNemar refuses a mixed side; `test_readers_refuse_mixing_judges` | exists |
 | Never | run house, draft or judge on a job below the short-circuit bar | `short_circuit(job)` writes `short-circuit.json`; the house refuses to start without a pass | to build |
 | Must | report both shares (lines with a document source; all lines) | `short_circuit(job)` writes both; `test_short_circuit_reports_two_shares` | to build |
+| Must | count on the list only lines whose every placed node is a listed entry | `test_on_list_needs_every_node_listed` | to build |
+| Never | count usual questions or `other` placements on the list | `test_usual_and_other_never_on_list` | to build |
+| Must | set the document-source mark by code from the scan, before any key set, logged | `source_marks(job)`; `test_source_marks_use_only_the_scan` | to build |
 | Never | fix one job's list by hand | `freeze` refuses a key set not made by the key-set stage (hashes); a fix is a prompt or dictionary version, run on all 8 jobs | to build |
 
 ## Definition of done

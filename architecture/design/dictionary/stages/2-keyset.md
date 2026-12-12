@@ -1,18 +1,21 @@
 # Stage 2: job key set
 
 Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
-Depends on: [model.md](../model.md), [levels.md](../levels.md) (type-source ladder), [life.md](../life.md),
+Depends on: [model.md](../model.md), [levels.md](../levels.md) (ladder, axes), [life.md](../life.md),
 [freeze.md](../freeze.md), [build.md](../build.md) (usual lists), [1-scan.md](1-scan.md).
+**Read with:** [2-keyset-schema.md](2-keyset-schema.md) (the exact file, call and rules) and
+[2-schedules.md](2-schedules.md) (schedule rows and tags, by code).
 Next: [3-house.md](3-house.md) (after the short circuit in [6-score.md](6-score.md), evals only).
 
 ```mermaid
 flowchart TD
-    st[("transcripts/ + specs.json")] --> ks["2 job key set<br/>Claude reads the scan outputs ONLY<br/>lists WHAT the job has, node by node<br/>types by the ladder"]
-    dic[("dictionary.v2.json<br/>+ usual lists")] --> ks
+    st[("transcripts/ + specs.json")] --> rows["code: schedule rows<br/>(2-schedules.md)"]
+    st --> ks["2 job key set (Claude)<br/>lists WHAT the job has, node by node<br/>types by the ladder, or to confirm<br/>assigns kind and used_by to rows"]
+    rows --> ks
+    dic[("dictionary.v2.json")] --> ks
     cl[("change log<br/>(rebuild only, once)")] -.-> ks
-    ks --> kc{"code checks<br/>node, ladder label on page<br/>take-off schedule rows used<br/>counts = schedule"}
+    ks --> kc{"code checks<br/>node, label on page,<br/>axes, rows assigned,<br/>counts = schedule"}
     kc -- fail --> ks
-    kc -- unknown --> q[("questions")]
     kc -- pass --> frz[("keyset.json, FROZEN<br/>listed / question / not_on_job")]
 ```
 
@@ -20,21 +23,18 @@ flowchart TD
 
 | Reads | Writes |
 |---|---|
-| the dictionary; `transcripts/` and `specs.json`; on a rebuild only, the change log | `keyset.json` (version, hashes, buildings with aliases, entries, schedule rows, questions); then frozen |
+| the dictionary; `transcripts/`, `specs.json`, code's schedule rows; on a rebuild only, the change log | `keyset.json` as in [2-keyset-schema.md](2-keyset-schema.md); then frozen |
 
-## Schedules (changed 12 Dec after the deep dive, M3)
+## Changed 12 Dec after deep dive 2
 
-- Each schedule gets a **kind** (enum in [levels.md](../levels.md)). Only take-off kinds (door, window, finish,
-  build-up, sanitary) must be used row by row; a `not_takeoff` schedule (trees, pipe tables, revision tables) needs
-  a reason; an `me_legend` (symbols, no count column) gives types, not counts.
-- Two schedules of one thing: the **later revision wins**; two of the same revision that disagree are a question.
-- **Tags are normalised** before any check (spaces and hyphens dropped: `D 01`, `D-01`, `D01` are one tag).
-- Tags drawn on plans with no schedule row are listed and **counted by the house**, not by the schedule.
-
-## Usual entries (C3)
-
-From the dictionary's usual list for the job's building use, the key set may add nodes the documents do not show,
-only as `question` with type source `usual for <use>`, **never with a quantity**.
+- **N1: an unclear type never blocks measuring.** A thing the documents show, with no rung for its type, is
+  `listed` with type `to_confirm` and a type question. The house measures it with sources; only the type is asked.
+  `question` as an outcome is kept for usual items with no evidence at all.
+- **N2:** code builds the schedule rows; Claude sets only kinds and `used_by` ([2-schedules.md](2-schedules.md)).
+- **N3:** a type is the combination of its element's axes (doors: location class x fire rating). Rows that differ
+  on an axis never share an entry.
+- **N4:** spec items and plan labels are rungs; every entry carries a `locator` (where it is drawn) or a question.
+- **N6:** usual entries stay questions, reported apart, and count toward no bar ([build.md](../build.md)).
 
 ## Must, Never, check
 
@@ -42,24 +42,27 @@ only as `question` with type source `usual for <use>`, **never with a quantity**
 
 | | Rule | Check | State |
 |---|---|---|---|
-| Must | read `transcripts/` and `specs.json` only (and the change log on a rebuild) | `keyset_inputs()` records its input files; `test_keyset_reads_only_scan_outputs` fails on any other input | to build |
+| Must | read `transcripts/`, `specs.json` and code's rows only (and the change log on a rebuild) | `keyset_inputs()`; `test_keyset_reads_only_scan_outputs` | to build |
 | Never | read the firm's take-off, past jobs or the house | same check | to build |
-| Must | list every thing the job has as a dictionary node or a `<group>.other` entry | `check_keyset`: an entry whose node is not in the dictionary fails | to build (today's `nodes.check_keyset` checks enums and outcomes only) |
-| Never | invent a node or a type | `check_keyset`: node not in the dictionary, or type not in the element's type list, fails | to build |
-| Must | type by the ladder, citing page and exact label | `check_keyset`: a type with no `type_source`, or a label not found in the cited page text, fails | to build |
-| Never | take a type from words in general notes | same check (general notes are no rung) | to build |
-| Must | use every take-off schedule row once; a `not_takeoff` row has a reason | `check_keyset`: a take-off row with no `used_by`, or a `not_takeoff` row with no reason, fails | to build |
-| Never | use a schedule row twice | `check_keyset`: a row used by two entries fails | to build |
-| Must | match counts to the schedule (nr), after tag normalising and the revision rule | `check_keyset`: `expect_count` not equal to the sum of its rows' counts fails | to build |
-| Never | change a schedule count | same check | to build |
-| Must | write an unknown thing, and a usual item, as a question | `check_keyset`: a `question` entry has a question record; a `usual` entry with a quantity fails | to build |
+| Must | list every thing the documents show as a node or a `<group>.other` entry | `check_keyset`: an entry whose node is not in the dictionary fails | to build (today's `nodes.check_keyset` checks enums and outcomes only) |
+| Never | invent a node or a type | `check_keyset`: type not in the element's list, or axis values not the row's, fails | to build |
+| Must | type by the ladder, citing page (or spec item) and exact label | `check_keyset`: a confirmed type whose label is not in the cited page text fails | to build |
+| Never | take a type from `## Notes` only | `check_keyset`: a label found only under `## Notes` fails | to build |
+| Must | give an unclear type `to_confirm` plus a type question, and keep the entry listed | `check_keyset`: a `to_confirm` entry with no type question, or a drawn thing made `question`, fails | to build |
+| Must | give every entry a locator, or a locator question | `check_keyset`: neither fails | to build |
+| Must | keep rows that differ on an axis on different entries | `check_axes`: rows with different axis values on one entry fail (also N10) | to build |
+| Must | assign every take-off row once; a `not_takeoff` schedule has a reason | `check_keyset` (see [2-schedules.md](2-schedules.md)) | to build |
+| Must | match counts to the schedule (nr) | `check_keyset`: `expect_count` not equal to the sum of its rows' counts fails | to build |
+| Must | add usual items only as `question`, never with a quantity, never counted on a bar | `check_keyset`: a `usual` entry with another outcome or a quantity fails | to build |
 | Never | force an unknown thing onto a near node | none in code (Claude's judgement); seen by the short circuit and the review | to build: review rubric line |
-| Must | put groups 0, 8, 9 and over on building `site`; every building alias resolves to one building | `check_keyset`: an unknown building name, or such a group on another building, fails | to build |
-| Must | freeze after the checks pass | `freeze` writes `keyset.json` only when `check_keyset` is empty | to build (today's `nodes.freeze` writes without the check) |
-| Never | change the key set after freeze, except one rebuild (version + 1, change-log hash, reason) | `freeze` refuses any other write | exists for house and dictionary hashes (`nodes.freeze`, `test_freeze_writes_once_and_refuses_another_house`); to build for scan, change log, version |
+| Must | write `not_on_job` only for a thing the documents mark omitted or by others, with its page | `check_keyset`: `not_on_job` with no page fails | to build |
+| Must | put groups 0, 8, 9 and over on building `site`; every alias resolves to one building; `uses[]` cited | `check_keyset`: an unknown building, such a group elsewhere, or a use with no page fails | to build |
+| Must | freeze after the checks pass, with the output hash | `freeze` writes only when `check_keyset` is empty | to build (today's `nodes.freeze` writes without the check) |
+| Never | write over a frozen key set, except one rebuild per run | `freeze` refuses ([freeze.md](../freeze.md)) | exists for house and dictionary hashes (`nodes.freeze`, `test_freeze_writes_once_and_refuses_another_house`); to build for the rest |
 
 ## Definition of done
 
 - Every row above passes its check; each `to build` check is built with its test in the same change.
-- Every entry is `listed`, `question` or `not_on_job` (with a reason) ([life.md](../life.md)).
-- `keyset.json` is frozen with its version and the scan, dictionary and change-log hashes. It is a firm file: never in git.
+- On F-008 and F-012: every take-off schedule row assigned; every drawn thing listed (confirmed or to confirm).
+- `keyset.json` frozen in its run folder with all hashes. It is a firm file: never in git.
+- Needs dictionary v2 first ([build.md](../build.md)); see [open question 13](../open-questions.md).

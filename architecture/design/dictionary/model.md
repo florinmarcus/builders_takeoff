@@ -35,13 +35,13 @@ classDiagram
         schema: keyset.v2
         job, version
         scan_sha, dictionary_sha, changelog_sha
-        buildings: id + aliases, site
+        buildings: id, aliases, uses[], site
         entries, schedules, questions
     }
     class KeyEntry {
         node: Node.id or GROUP.other
-        type_codes[]
-        type_source: rung, page, label
+        type: status, codes[], axes, rung, page, label
+        locator: page, what, label
         buildings, storeys, rooms
         expect_count: from schedule, nr only
         outcome: listed, question, not_on_job
@@ -49,9 +49,8 @@ classDiagram
         reason
     }
     class ScheduleRow {
-        page, kind, revision, tag: normalised
-        location, fire, material, count
-        used_by: KeyEntry or reason
+        built by code: page, tag, storey, axes, count
+        set by Claude: kind, used_by or reason
     }
     class Question {
         node or other, page, what is missing
@@ -97,7 +96,8 @@ classDiagram
 - A key set entry, a house quantity and a draft line each carry **one** node id (a joined draft line carries its
   nodes joined by `+`, as draft v12 does). A firm line carries a **set** of nodes when it spans types, layers or
   elements; code joins those nodes into one group, as for our joined lines (`node_groups`).
-- `type_codes[]` holds every code of the entry's type; `ScheduleRow.used_by` links each schedule row to its entry.
+- `type.codes` holds every code of the entry's type; `ScheduleRow.used_by` links each row to its entry. The exact
+  file is in [stages/2-keyset-schema.md](stages/2-keyset-schema.md).
 - Work that fits no node sits on `<group>.other`. A firm line there is never forced onto a node.
 - **`other` entries** (prelims, provisional sums, options, work no node holds) may be key set entries: outcome
   `question` or `listed` with unit `item` and our own words; flags `option` or `provisional` where they apply. The

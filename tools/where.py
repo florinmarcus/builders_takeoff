@@ -21,19 +21,20 @@ DIC = "architecture/design/dictionary/"
 # under "Start here", before the search results.
 TOPICS = {
     "dictionary": [DIC + "README.md", DIC + "model.md", DIC + "levels.md", DIC + "build.md"],
-    "keyset": [DIC + "stages/2-keyset.md", DIC + "freeze.md", DIC + "life.md"],
+    "keyset": [DIC + "stages/2-keyset.md", DIC + "stages/2-keyset-schema.md", DIC + "stages/2-schedules.md",
+                DIC + "freeze.md", DIC + "life.md"],
     "scan": [DIC + "stages/1-scan.md"],
     "transcribe": [DIC + "stages/1-scan.md"],
     "house": [DIC + "stages/3-house.md"],
     "draft": [DIC + "stages/4-draft.md"],
-    "judge": [DIC + "stages/5-judge.md"],
+    "judge": [DIC + "stages/5-judge.md", DIC + "stages/5-judge-compare.md"],
     "score": [DIC + "stages/6-score.md"],
     "freeze": [DIC + "freeze.md"],
     "query": [DIC + "query.md"],
     "node": [DIC + "model.md", DIC + "life.md"],
     "stages": [DIC + "stages/README.md"],
     "ladder": [DIC + "levels.md"],
-    "schedule": [DIC + "stages/2-keyset.md"],
+    "schedule": [DIC + "stages/2-schedules.md"],
 }
 TOPICS["key set"] = TOPICS["keyset"]
 

@@ -12,7 +12,12 @@ Read with: [stages/2-keyset.md](stages/2-keyset.md) (writes and freezes), [stage
   beside the scan texts (the inputs test allows it). The rebuilt key set carries `version` + 1 and the change log's
   hash. `freeze` accepts only `version` + 1 with a logged reason. Stages after it run again.
 - **One rebuild per run.** After it, anything new found is a question, not a rebuild.
-- `keyset.json` records the scan, dictionary and change-log hashes and its version; any other write is refused.
+- `keyset.json` records the scan, dictionary, change-log and **key-set prompt** hashes, the **model**, its version,
+  and the hash of the **checked output** (changed 12 Dec after deep dive 2, N7). The house refuses a key set whose
+  output hash differs: a hand edit is caught.
+- **A run = one run folder** (`OUT/keyset/<prompt version>-<dictionary version>/`). A new prompt or dictionary
+  version writes a **new folder** with key set v1, never over the old one. Within a folder, any write other than the
+  one rebuild is refused.
 - `keyset.json` and the change log copy schedule text (locations, notes): they are **firm files**, laptop or the
   firm's storage only, never in git.
 

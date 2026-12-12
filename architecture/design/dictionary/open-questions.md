@@ -15,14 +15,22 @@ Do not guess these. A worker who meets one stops and asks.
 8. **Second firm, B-004** carries totals only (ADR 0051). Is it in the union for the dictionary?
 9. **Plugin route.** This contract is for the house route (`extract/`). Does the plugin's draft-takeoff skill take
    the same key set stage now, or later?
-10. **Status of ADR 0056.** It is proposed and on hold. After the deep dive (C4) its candidates stay as they are
-    (all dictionary nodes of the group); it gains sets of nodes per firm line and one placement per job. Should it
-    stay on hold until dictionary v2 exists?
 11. **Holdout coverage bar** (m3). The bar must be written before the holdout check runs. What is it?
 12. **How a usual list is drawn** (C3). [build.md](build.md) proposes: a node the firm lines carry on every job of
-    that building use. Confirm, or set another rule (for example most jobs, or a list Florin writes).
+    that building use. Confirm, or set another rule (for example most jobs, or a list Florin writes). Until then
+    no usual list counts toward any bar (deep dive 2, N6).
+13. **Order of work: dictionary v2 before stage 2.** The key set points to dictionary v2 nodes and types, and v2 is
+    not built. Build v2 from the 8 work jobs first ([build.md](build.md)), or let stage 2 on F-008 and F-012 run
+    against a v2 built from those two jobs only, as a trial? Ask before building stage 2.
+14. **Wrong-job control bar and pairs.** The control bar is 10% ([rules register](../rules-register.md)), a guess:
+    E42 gave 3% and 5%. Only one pair is named (F-011 lines against F-007's draft); the rest go in
+    `evals/controls.json`. Confirm the bar and the pairs.
+15. **Ladder order of spec items.** Deep dive 2 (N4) adds spec items as a type source; the contract puts `spec_item`
+    as rung 3, above build-up titles, legends and plan labels ([levels.md](levels.md)). Confirm the order.
 
 ## Closed 12 Dec after the deep dive
+
+10. Status of ADR 0056: it stays on hold until dictionary v2 exists, as ADR 0057 says (deep dive 2, N11).
 
 2. Which nodes have rooms: each node carries `measured_at` and `line_at` ([levels.md](levels.md), M6).
 3. Two meanings of type: a job's codes go in `type_codes[]` on the entry, typed by the ladder; the entry points to
