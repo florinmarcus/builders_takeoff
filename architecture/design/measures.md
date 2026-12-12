@@ -138,6 +138,9 @@ Every node ends `measured`, `question` or `not_on_job` with a reason. `query(row
 and sources from the key set, the draft lines or tagged firm lines. Chosen with
 `python -m extract.draft OUT --run RUN --job F-0xx --review --prompt draft.v12.md`.
 
+Next (ADR 0057, design only): the key set moves before the house, built from the scan texts; the
+[data dictionary contract](data-dictionary.md) is what workers build to.
+
 ## Scope and test
 
 Walls, ceilings, floors, internal and (v4) external walls only (2.5.1, 2.7.1, 3.1.1, 3.2.1, 3.3.1). Florin's ladder step 1 and 2 on

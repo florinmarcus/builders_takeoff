@@ -107,3 +107,8 @@ same rule, E35). Without it each scorer keeps its old rule, so no existing score
 | Firm storey from text | the last storey named, with floor, level or storey after the ordinal; attic, loft, roof space = sf; a span "A to B" is A; GF, FF, SF, TF followed by a number are finish codes, not storeys | "first fix" was read as a storey; heading paths name the previous heading first; E37: F-011 "Ground floor to First floor" walls were tagged one storey high (28 lines) and "Type FF-07" floor finishes first floor (15 lines) | guess | tags shown to Florin (`area-tags.E37-changes.txt` beside the ideal set) |
 | Firm repeats | two firm lines of one faces, storey and layer within 0.5% under different headings count once; under one heading they add | principal review 12 Dec: F-011 R78 + R373 (one 154 m2 board layer filed under the roof and under the ceilings); E37: 2 such pairs on F-011, none on 7 other jobs; no score changed | guess | a job where equal rooms sit under different headings |
 
+## Data dictionary and job key set ([contract](data-dictionary.md), ADR 0057)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Short circuit before measuring | the share of firm lines that fall on a node of the job's frozen key set must be at least 90%; below it, fix the list and run no house, draft or judge for that job (evals only; the firm's take-off tests a list, never builds one) | set by Florin, 12 Dec, as a start. E42: with the v1 dictionary most firm lines land on "other" (F-011 208 of 553 on a node, about 38%) | guess | the first key sets built from dictionary v2 on the work jobs; open questions 7 (which firm lines count) in the contract |

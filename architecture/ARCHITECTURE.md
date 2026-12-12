@@ -44,6 +44,7 @@ flowchart TB
 | Gates | `tools/gates.py`, `.claude/settings.json` | Commit and push checks. See [loop engineering](design/loop.md). |
 | Specs | `architecture/workspace.dsl`, [flow map](flows.md) | C4 context and containers; each code path's flow doc, kept in step by the sync gate. `python tools/where.py <topic>`. |
 | House route | `extract/`, [design](design/extract.md) | Reads every page once, builds one house model, drafts to NRM 1; quantities computed in code (ADR 0028, ADR 0030). |
+| Data dictionary | `method/dictionary.v*.json`, `extract/nodes.py`, [contract](design/data-dictionary.md) | What a take-off measures, as nodes; the job key set every stage reads, frozen before the house (ADR 0055, ADR 0057). |
 | Evals | `evals/`, [design](design/evals.md) | Golden set on the laptop (8 work, 3 holdout, 5 left out), ideal sets, judge v2, score ledger `evals/scores.csv`, private scores page. |
 | Tests | `tests/` | Plain-code tests. Quality is measured by the evals, not the tests. |
 
