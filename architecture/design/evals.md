@@ -351,7 +351,9 @@ cluster no clear change. Off by default. Weak spot: two rooms or walls of the sa
 
 **Counting once, by key (ADR 0052, E33).** One rule serves all three scorers (`evals/count_once.py`:
 `judge_flow.side_total`, `compare.group_closeness`, the `size` level of `evals.totals`), **only behind the `once`
-flag, off by default** (`--once` on `evals.qty_compare`, `evals.compare`, `evals.totals`). Without it every scorer
+flag, off by default** (`--once` on `evals.qty_compare`, `evals.compare`, `evals.totals`, and on the two money views
+`evals.money_right` and `evals.scorecard`, which then rebuild the item groups from the saved matches by the same rule
+(`money_right.regroup`), so money right and quantity right use one rule). Without it every scorer
 keeps its old rule (plain sums; equal firm quantities once in a matched group; equal quantities once at size level)
 and firm lines get no area tags, so no existing score changes. The flag turns on all of it together: `count_once`
 on both sides and `tag_firm` on the firm's lines. Evidence: E33, E34.
@@ -383,6 +385,11 @@ flowchart TB
   unknown storey is now a part that adds (`count_once.UNKNOWN`). Wrong draft on F-011 back to 63 (plain 55); right
   drafts 140 / 168 / 139 / 153 (plain 130 / 137 / 119 / 111), ceilings kept. Over 6 jobs and 5 wrong-job controls:
   right won 50 lines, lost 5 (p < 0.001); wrong 29 / 25 (p 0.68).
+- The true score (E35, flag on vs off, 6 work jobs, sm-r1/r2-g3): quantity right 30.1% -> 31.5%, money right
+  26.8% -> 28.5%; wrong drafts move only on F-011, where the gap to the right draft grows. Removing the firm's
+  unknown-storey tags changes no score. The judge's matching never sees the key: groups are made by meaning. On the
+  keyed drafts, 57-60 of F-011's 152 grouped keyed firm lines and 8 of F-007's 16 sit in a group with no line of ours
+  of the same faces and storey.
 
 **A second unit, only when sourced (`evals/alt_units.py`).** One thing is often measured in two units that NRM 1
 allows either way: windows counted or by area, a foundation by length or by volume. When the draft and house that

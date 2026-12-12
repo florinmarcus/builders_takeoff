@@ -43,3 +43,36 @@ def test_job_without_prices_gives_none_not_zero():
 def test_line_missing_from_groups_counts_as_not_found():
     s = M.money_right(FIRM, OURS, GROUPS[:1], KINDS, W)
     assert s["money_by_cause"]["not_found"] == 0.875                       # R2, R3, R4: 0.7 of 0.8
+
+
+def _job(tmp_path, firm, groups_saved, score_saved):
+    """A made-up job folder: saved judge-flow.json (pieces, groups as saved) and the golden kinds file."""
+    import json
+    from evals import judge_flow as F, kinds as K
+    jd = tmp_path / "run" / "F-001"
+    (jd / "plain").mkdir(parents=True)
+    (jd / "plain" / F.OUT_FILE).write_text(json.dumps({"pieces": {}, "qty_groups": groups_saved, "score": score_saved}))
+    g = tmp_path / "golden" / "F-001"
+    g.mkdir(parents=True)
+    (g / K.FILE).write_text(json.dumps({N._key(f): "measured" for f in firm}))
+    return tmp_path / "golden", jd
+
+
+def test_once_rebuilds_the_groups_by_the_counting_rule_and_off_keeps_the_saved_ones(tmp_path, monkeypatch):
+    """Three firm layers of one 100 m2 ceiling vs our one 100 m2 line: plain sums 300 vs 100 (wrong), counted once
+    100 vs 100 (right). Off: the saved groups exactly, so no change for anyone not asking for once."""
+    from evals import judge_flow as F, qty_groups as Q
+    firm = [_f(r, "m2", 100.0, "3.3.2") for r in ("R1", "R2", "R3")]
+    ours = [{"ref": "O1", "unit": "m2", "quantity": 100.0, "description": "ceiling"}]
+    saved = [{"firm": ["R1", "R2", "R3"], "ours": ["O1"], "right": []}]
+    golden, jd = _job(tmp_path, firm, saved, {"headline_qty": 0.0})
+    monkeypatch.setattr(Q, "job_lines", lambda g, j, once=False: ([dict(f) for f in firm], [dict(o) for o in ours]))
+    monkeypatch.setattr(F, "match_groups", lambda *a, **k: [{"firm": ["R1", "R2", "R3"], "ours": ["O1"]}])
+    off, s_off = M.regroup(golden, jd)
+    assert off == saved and s_off == {"headline_qty": 0.0}
+    on, s_on = M.regroup(golden, jd, once=True)
+    assert on[0]["right"] == ["R1", "R2", "R3"] and s_on["headline_qty"] == 1.0
+    w = {"R1": 0.5, "R2": 0.3, "R3": 0.2}
+    monkeypatch.setattr(M, "load_weights", lambda wdir, job: w)
+    assert M.job_money(golden, tmp_path, jd)["money_right"] == 0.0
+    assert M.job_money(golden, tmp_path, jd, once=True)["money_right"] == 1.0

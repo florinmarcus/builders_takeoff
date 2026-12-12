@@ -93,7 +93,8 @@ One at a time, each tested on all the tuning jobs and recorded here before the n
 ## Counting once in the scorer (`evals/count_once.py`, ADR 0052)
 
 Every rule in this table applies only with the `once` flag (off by default; `--once` on `evals.qty_compare`,
-`evals.compare`, `evals.totals`). Without it each scorer keeps its old rule, so no existing score changes.
+`evals.compare`, `evals.totals`, `evals.money_right`, `evals.scorecard`; the money views rebuild the groups by the
+same rule, E35). Without it each scorer keeps its old rule, so no existing score changes.
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|

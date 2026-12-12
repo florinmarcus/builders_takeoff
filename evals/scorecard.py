@@ -119,12 +119,18 @@ def _close(a: float, b: float) -> float:
     return min(a, b) / max(a, b) if max(a, b) > 0 else 1.0
 
 
-def right_at(firm: list[dict], ours: list[dict], groups: list[dict], tol: float) -> set[str]:
+def right_at(firm: list[dict], ours: list[dict], groups: list[dict], tol: float, once: bool = False) -> set[str]:
     """Firm refs quantity right at this tolerance: the item group's total in his unit within tol of his (the rule of
-    judge_flow.qty_right, which uses 25%)."""
+    judge_flow.qty_right, which uses 25%). once: totals by the one counting rule (judge_flow.side_total)."""
     fr, orr = {x["ref"]: x for x in firm}, {x["ref"]: x for x in ours}
     right = set()
     for g in groups:
+        if once:
+            fs = F.side_total([fr[r] for r in g.get("firm", []) if r in fr], True)
+            os_ = F.side_total([orr[r] for r in g.get("ours", []) if r in orr], True)
+            ok = {u for u in fs if fs[u] and u in os_ and abs(os_[u] / fs[u] - 1) <= tol + 1e-9}
+            right |= {r for r in g.get("firm", []) if r in fr and fr[r].get("unit") in ok}
+            continue
         fs, os_ = defaultdict(float), defaultdict(float)
         for r in g.get("firm", []):
             x = fr.get(r)
@@ -140,11 +146,11 @@ def right_at(firm: list[dict], ours: list[dict], groups: list[dict], tol: float)
 
 
 def card(firm: list[dict], ours: list[dict], groups: list[dict], kinds: dict, weights: dict[str, float],
-         tol: float | None = None) -> dict:
+         tol: float | None = None, once: bool = False) -> dict:
     """{question id: answers} for one job and draft: only the questions his take-off has a counted line in.
     tol None: the saved quantity-right verdicts (25%); else rebuilt at that tolerance."""
     base = M.base_refs(firm, kinds)
-    right = ({r for g in groups for r in g.get("right", [])} if tol is None else right_at(firm, ours, groups, tol))
+    right = ({r for g in groups for r in g.get("right", [])} if tol is None else right_at(firm, ours, groups, tol, once))
     fq, oq = defaultdict(list), defaultdict(list)
     for f in firm:
         fq[question(f.get("code"))].append(f)
@@ -186,14 +192,16 @@ def job_score(c: dict) -> dict:
     return {"questions": len(c), "weighting": "equal", "plain": round(plain, 4), "weighted": round(plain, 4)}
 
 
-def cards(golden: Path, wdir: Path, runs: list[Path], tol: float | None = None) -> dict:
+def cards(golden: Path, wdir: Path, runs: list[Path], tol: float | None = None, once: bool = False) -> dict:
+    """once (off by default, ADR 0052): groups rebuilt by the one counting rule (money_right.regroup)."""
     out = {}
     for run in runs:
         for jd in sorted(p for p in run.iterdir() if (p / "plain" / F.OUT_FILE).exists() and R.JOB_RE.match(p.name)):
-            firm, ours = Q.job_lines(golden, jd)
+            firm, ours = Q.job_lines(golden, jd, once)
             kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
-            groups = json.loads((jd / "plain" / F.OUT_FILE).read_text(encoding="utf-8")).get("qty_groups") or []
-            out.setdefault(run.name, {})[jd.name] = card(firm, ours, groups, kinds, M.load_weights(wdir, jd.name), tol)
+            groups = M.regroup(golden, jd, once)[0]
+            out.setdefault(run.name, {})[jd.name] = card(firm, ours, groups, kinds, M.load_weights(wdir, jd.name), tol,
+                                                         once)
     return out
 
 
@@ -258,18 +266,19 @@ def spread(right: dict, wrong: dict, margin: float = MARGIN, min_lines: int = MI
     return out
 
 
-def headline(runs: list[Path], wrong: list[Path]) -> dict[str, dict]:
+def headline(runs: list[Path], wrong: list[Path], golden: Path | None = None, wrong_golden: Path | None = None,
+             once: bool = False) -> dict[str, dict]:
     """Per job: the saved headline quantity right (judge-flow.json) of each right draft and each wrong-job draft;
-    "separates" when every right draft beats every wrong one."""
-    def scores(rs):
+    "separates" when every right draft beats every wrong one. once: rebuilt by the one counting rule (needs golden)."""
+    def scores(rs, g):
         out = defaultdict(list)
         for run in rs:
             for jd in sorted(p for p in run.iterdir() if (p / "plain" / F.OUT_FILE).exists() and R.JOB_RE.match(p.name)):
-                s = json.loads((jd / "plain" / F.OUT_FILE).read_text(encoding="utf-8"))["score"].get("headline_qty")
+                s = M.regroup(g, jd, once)[1].get("headline_qty")
                 if s is not None:
                     out[jd.name].append(s)
         return out
-    r, w = scores(runs), scores(wrong)
+    r, w = scores(runs, golden), scores(wrong, wrong_golden or golden)
     return {j: {"right": v, "wrong": w.get(j, []), "separates": bool(w.get(j)) and min(v) > max(w[j]),
                 "gap": round(min(v) - max(w[j]), 4) if w.get(j) else None} for j, v in sorted(r.items())}
 
@@ -317,10 +326,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--wrong-golden", type=Path, help="golden for the wrong-job drafts (default: --golden)")
     ap.add_argument("--tol", type=float, help="rebuild quantity right at this tolerance (default: saved, 25%%)")
     ap.add_argument("--json", type=Path, help="also write every job's card here (laptop, outside git)")
+    ap.add_argument("--once", action="store_true", help="groups by the one counting rule (ADR 0052; off by default)")
     a = ap.parse_args(argv)
-    right = cards(a.golden, a.weights, a.runs, a.tol)
-    wrong = cards(a.wrong_golden or a.golden, a.weights, a.wrong, a.tol) if a.wrong else None
-    head = headline(a.runs, a.wrong) if a.wrong else None
+    right = cards(a.golden, a.weights, a.runs, a.tol, a.once)
+    wrong = cards(a.wrong_golden or a.golden, a.weights, a.wrong, a.tol, a.once) if a.wrong else None
+    head = headline(a.runs, a.wrong, a.golden, a.wrong_golden, a.once) if a.wrong else None
     if a.json:
         a.json.write_text(json.dumps({"right": right, "wrong": wrong, "spread": spread(right, wrong or {}),
                                       "headline": head}, indent=1) + "\n", encoding="utf-8")
