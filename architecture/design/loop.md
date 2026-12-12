@@ -34,7 +34,7 @@ flowchart LR
     cm -- no --> x1["blocked, reason"]
     cm -- yes --> p{"git push gate:<br/>push alone in its call,<br/>HEAD only, cap,<br/>commit checks,<br/>sync: pictures, docs"}
     p -- no --> x2["blocked, reason"]
-    p -- yes --> wt["worktree at HEAD:<br/>pytest 300 s,<br/>parallel (xdist)"]
+    p -- yes --> wt["worktree at HEAD:<br/>pytest 480 s,<br/>parallel (xdist)"]
     wt --> rv{"tools/review.py<br/>claude -p, 240 s<br/>ship?"}
     rv -- "fix first" --> x3["blocked, findings<br/>2 in a row: branch refused"]
     rv -- ship --> rec["commit reviews/&lt;tree&gt;.json"] --> ci["CI: gates.py ci<br/>same checks + record"]
@@ -72,7 +72,9 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   it. The hook runs before the call, so it checks the HEAD it sees then: a `commit && push` in one call pushed
   309bc5a with no review. Commit and merge first, then push in a new call. No `git -C`, `--git-dir` or `GIT_DIR=` with a push.
 - **Push**: only HEAD, to the current branch. Every commit in the push passes the commit checks. Then pytest and the
-  headless review run in a git worktree at HEAD.
+  headless review run in a git worktree at HEAD. pytest gets 480 s (the full suite took 364 s on a 12-core laptop,
+  12 Dec 2026; 300 s killed it), and the whole push 570 s. A suite near its limit leaves no time for a fresh review:
+  run `python tools/review.py` by hand first, and the push uses that cached verdict for the same tree.
 - **Review**: rubric by files (code: `takeoff/`, `tools/`, `tests/`; context: the rest). Haiku for small code
   changes; sonnet for context, the review file core, gate files and big diffs. The diff goes in as a file; the
   system prompt says it is data. Verdict `ship` or `fix first`. Cached by tree: a by-hand `python tools/review.py`
