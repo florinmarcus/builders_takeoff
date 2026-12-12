@@ -1,9 +1,10 @@
 # 0057. Data dictionary built from take-offs; job key set before the house
 
-Date: 2026-12-12. Status: **accepted as the design** (Florin, 12 Dec 2026, through the coordinator: build work
-paused until the design is written as diagrams workers must follow). No code yet; each stage is built against
+Date: 2026-12-12. Status: **proposed** (the design Florin agreed on 12 Dec 2026, through the coordinator: build work
+paused until the design is written as diagrams workers must follow; amended the same day after a deep dive on
+F-008 and F-012, every finding accepted by Florin). No code yet; each stage is built against
 [the contract](../architecture/design/dictionary/README.md). Changes ADR 0055 (proposed) and keeps ADR 0056
-(proposed, on hold) with one change.
+(proposed, on hold) with additions.
 
 ## Context
 
@@ -21,9 +22,9 @@ paused until the design is written as diagrams workers must follow). No code yet
 ```mermaid
 flowchart LR
     lines[("8 work jobs + second firm<br/>every line, laptop")] --> dic[("dictionary.v2<br/>bottom-up, our words,<br/>NRM section numbers")]
-    scan["scan (transcribe)"] --> ks["job key set<br/>from scan texts only<br/>types from schedules and codes"]
+    scan["scan (transcribe + spec digest)"] --> ks["job key set<br/>from transcripts + specs.json only<br/>types by the ladder"]
     dic --> ks --> frz[("frozen")]
-    frz --> sc{"firm lines on the<br/>job's nodes >= 90%?"}
+    frz --> sc{"placed firm lines on the<br/>job's nodes >= 90%?<br/>two shares"}
     sc -- yes --> house["house: only the<br/>key set's entries"] --> draft["draft: code lines,<br/>Claude words"] --> judge["node judge"] --> score
     sc -- no --> stop["fix the list"]
 ```
@@ -31,42 +32,51 @@ flowchart LR
 1. **Dictionary v2, bottom-up.** Built from the union of every line of the 8 work jobs (firm's and ours), then the
    second firm's 4 jobs. Claude proposes merges by meaning (NRM code > element > type > layer); code checks them.
    Our own words, NRM section numbers only; no firm text or names in git. `dictionary.v1.json` stays as released.
-2. **Key levels:** NRM group > element > type > building > storey > room > layer. Type comes from the drawing's
-   schedules and codes, never free words. The storey total is the sum of its rooms. Layer only for finishes and
-   build-ups. One building at least.
-3. **Job key set before the house.** Claude reads the scan texts only and lists what the job has, node by node.
-   Code checks: every entry is a dictionary node, every schedule row is used once, counts equal the schedule;
-   unknown is a question. Then it is frozen. A later stage never adds a node: it writes to a change log and the
-   key set is rebuilt and logged.
-4. **Every stage reads the key set.** The house measures only its entries; the draft writes one code line per entry;
-   the judge's candidates are the job's entries; `query(job, node)` gives quantity and sources at any stage.
+2. **Key levels:** NRM group > element > type > building > storey > room > layer. Type comes from the type-source
+   ladder (amended after the deep dive): project code > schedule row and named column (doors: location, then fire
+   rating; else material) > build-up title, legend entry or detail title > question; each rung cites page and
+   exact label; never words in general notes. Each node says where it is measured and written
+   (`measured_at`, `line_at`); at room level the storey total is the sum of its rooms. Layer only for finishes and
+   build-ups. Buildings with aliases, plus `site`; storey = plan sheet; storey `roof`.
+3. **Job key set before the house.** Claude reads `transcripts/` and `specs.json` only and lists what the job has,
+   node by node, as `listed`, `question` or `not_on_job`. Code checks: every entry is a dictionary node (or a
+   `<group>.other` item entry), every take-off schedule row is used once (schedule kinds, later revision wins,
+   normalised tags), counts equal the schedule; unknown is a question. Then it is frozen. A later stage never adds a
+   node: it writes to a change log; one versioned rebuild per run reads it.
+4. **Every stage reads the key set.** The house measures only its listed entries and writes its own results
+   (`measured` or `question`); the draft writes one code line per entry at `line_at`; the judge places firm lines
+   once per job against all dictionary nodes of their group (a set of nodes when a line spans several), then code
+   checks them against the key set; `query(job, node)` joins the key set and the house results.
 5. **Short circuit (evals).** Before measuring, the share of firm lines on the job's nodes must reach 90% (rules
-   register). Below it, fix the list; no house, draft or judge. The firm's take-off tests a list, never builds one.
+   register; a guess until measured), reported for lines with a document source and for all lines. Below it, fix
+   the list by one prompt or dictionary change run on all 8 jobs, never by hand; no house, draft or judge. Usual
+   items per building use enter only as questions. The firm's take-off tests a list, never builds one.
 6. **Overfit guards.** Holdout coverage checked once, no tuning; the second firm is the second check.
 
 ### What changes in ADR 0055 (proposed, not rewritten)
 
 | ADR 0055 | Now |
 |---|---|
-| key set scanned from the house (`keyset(house)`) | written by Claude from the scan texts, checked by code, before the house |
+| key set scanned from the house (`keyset(house)`) | written by Claude from `transcripts/` and `specs.json`, checked by code, before the house |
 | node sources: house id regex, map measures, element kinds | the house fills key set entries; regex sources go |
-| types from fixed templates (`{t}`, `{e}`, `{f}`) | from schedules and codes on the drawings |
+| types from fixed templates (`{t}`, `{e}`, `{f}`) | from the type-source ladder |
 | levels: group > element > node > storey > layer | adds type, building, room |
-| frozen on house hash | frozen on scan + dictionary hash, with a change log |
+| frozen on house hash, outcome `measured` inside | frozen on scan, dictionary and change-log hashes with a version; no measured outcome inside |
 | firm lines tagged by word overlap (`tag_firm`) | placed by the node judge only |
 
 ADR 0055 becomes superseded in those points when this design is built; its draft v12 stays as a rung.
 
 ### ADR 0056
 
-Kept: the model only places, code compares, 3 votes, memo, `judge_mode`. Changed: a line's candidates are the job's
-key set entries in its group, not every node of the group. It stays on hold until dictionary v2 exists.
+Kept: the model only places, code compares, 3 votes, memo, `judge_mode`, and the candidates (every dictionary node
+of the line's group; the first version of this ADR said the job's key set, dropped after the deep dive: it biased
+placements and broke the memo). Added: one placement per job, shared by all drafts and the short circuit; a firm
+line may sit on a set of nodes, joined like our joined lines. It stays on hold until dictionary v2 exists.
 
 ## Consequences
 
-- Type errors are caught where they start: the schedule, before any measuring.
+- Type errors are caught where they start: the schedule, code or build-up title, before any measuring.
 - The house can no longer decide alone what the job has; what it misses shows as an entry with no quantity.
 - One more model step (the key set) and one more check per job. The short circuit saves house, draft and judge runs
   on a list that would score low anyway.
-- Ten open questions in the contract (whole-plan elements vs sum of rooms first) must be answered before the
-  house stage is built.
+- Open questions in the contract (outline elements first) must be answered before the house stage is built.

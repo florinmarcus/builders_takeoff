@@ -1,12 +1,12 @@
 # Stage 4: draft
 
 Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
-Depends on: [model.md](../model.md), [levels.md](../levels.md), [life.md](../life.md), [freeze.md](../freeze.md),
+Depends on: [model.md](../model.md) (`other` entries), [levels.md](../levels.md) (`line_at`), [life.md](../life.md), [freeze.md](../freeze.md),
 [3-house.md](3-house.md). Next: [5-judge.md](5-judge.md).
 
 ```mermaid
 flowchart LR
-    house["3 house"] --> draft["4 draft<br/>code: one line per entry<br/>Claude: words and questions only"] --> judge["5 judge"]
+    house["3 house"] --> draft["4 draft<br/>code: one line per entry at line_at<br/>other entries: item lines<br/>Claude: words and questions only"] --> judge["5 judge"]
     draft -. "a node not in the list" .-> cl[("change log")]
 ```
 
@@ -14,7 +14,7 @@ flowchart LR
 
 | Reads from the key set | Writes |
 |---|---|
-| every entry and its house quantities | one code line per entry (and per storey or room when the entry is split); Claude adds words and questions only |
+| every entry, its house result and quantities | one code line per measured entry, split at the node's `line_at` (room, storey, building or job: never per room unless the node says so, changed 12 Dec after the deep dive, m5); one item line per `other` entry (unit `item`, our words, flags `option` / `provisional` shown, M7); Claude adds words and questions only |
 
 ## Must, Never, check
 
@@ -29,8 +29,11 @@ flowchart LR
 | Never | put a line off a node | `check_ks`: a line not on a node or `<group>.other` fails | exists (`keyed.check_ks`, `test_merge_joins_words_others_and_fails_a_line_off_node`) |
 | Must | every measured entry in exactly one line | `check_ks`: unused instance fails | exists (`keyed.check_ks`) |
 | Never | use an entry twice | `check_ks`: an instance in two lines fails | exists (`keyed.check_ks`) |
+| Must | split each line at its node's `line_at` | `check_draft`: a line at another level fails | to build |
+| Must | write every `other` entry as one item line, with its flags | `check_draft`: an `other` entry with no item line, or an item line with a quantity from the house, fails | to build |
 
 ## Definition of done
 
 - Every row above passes its check; each `to build` check is built with its test in the same change.
-- Every measured entry is in exactly one code line; every line is on a node or `<group>.other`.
+- Every measured entry is in exactly one code line at its `line_at`; every `other` entry is one item line; every line
+  is on a node or `<group>.other`.

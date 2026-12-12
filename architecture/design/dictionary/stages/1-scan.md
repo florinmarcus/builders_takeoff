@@ -1,18 +1,24 @@
-# Stage 1: scan (transcribe)
+# Stage 1: scan (transcribe + spec digest)
 
 Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
 Depends on: nothing before it. Next: [2-keyset.md](2-keyset.md).
 
+The scan has **two outputs**, both from the job's own documents and both made by steps that exist today, unchanged
+(changed 12 Dec after the deep dive, C1): `transcripts/` (drawing pages) and `specs.json` (the written documents:
+spec, scope of works, schedules in prose). Wall-type codes, prelims, provisional sums and options often live only in
+the spec.
+
 ```mermaid
 flowchart LR
-    pdf[("drawings, PDF")] --> scan["1 scan = transcribe (unchanged)<br/>Claude reads each page,<br/>one text per page"] --> st[("transcripts/&lt;ref&gt;.md")] --> ks["2 job key set"]
+    pdf[("drawings, PDF")] --> tr["transcribe (unchanged)<br/>Claude reads each page,<br/>one text per page"] --> st[("transcripts/&lt;ref&gt;.md")] --> ks["2 job key set"]
+    docs[("spec, scope,<br/>written documents")] --> sp["spec digest (unchanged)<br/>extract/specs.py"] --> sj[("specs.json<br/>work items, page refs")] --> ks
 ```
 
 ## Inputs and outputs
 
 | Reads from the key set | Writes |
 |---|---|
-| nothing (it comes first) | one text per page, as transcribe does today |
+| nothing (it comes first) | one text per drawing page, as transcribe does today; `specs.json`, as the spec digest does today |
 
 ## Must, Never, check
 
@@ -21,9 +27,10 @@ flowchart LR
 | | Rule | Check | State |
 |---|---|---|---|
 | Must | one text per drawing page, written as today | `extract/transcribe.py`: an empty answer is asked once more, then the page is written with `error: true` and logged | exists |
-| Never | measure, choose nodes, or skip a schedule | `test_scan_prompt_has_no_dictionary_input` (the transcribe prompt gets no dictionary and no node list) | to build |
+| Must | the written documents digested into `specs.json`, each item citing its page | `extract/specs.py` (ADR 0028); `extract/route.py` runs it when `specs.json` is missing | exists |
+| Never | measure, choose nodes, or skip a schedule | `test_scan_prompt_has_no_dictionary_input` (the transcribe and spec prompts get no dictionary and no node list) | to build |
 
 ## Definition of done
 
 - Every row above passes its check; a `to build` check is built with its test in the same change.
-- Every drawing page has one text, or is logged with `error: true`.
+- Every drawing page has one text, or is logged with `error: true`; `specs.json` exists for the job.

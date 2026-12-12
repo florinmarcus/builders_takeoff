@@ -6,8 +6,8 @@ Depends on: [model.md](../model.md), [2-keyset.md](2-keyset.md) (the short circu
 
 ```mermaid
 flowchart TD
-    frz[("keyset.json<br/>FROZEN")] --> sc{"short circuit (evals only)<br/>firm lines on the job's nodes<br/>at least 90%?"}
-    sc -- no --> fix["stop: fix the list<br/>no house, draft or judge"]
+    frz[("keyset.json<br/>FROZEN")] --> sc{"short circuit (evals only)<br/>firm lines on the job's nodes<br/>(placed once, 5-judge.md)<br/>at least 90%? two shares"}
+    sc -- no --> fix["stop: fix the list<br/>one prompt or dictionary change,<br/>run on all 8 jobs"]
     sc -- "yes, or no firm take-off" --> house["3 house"]
     judge["5 judge"] --> score[("6 score<br/>ledger")]
 ```
@@ -20,10 +20,19 @@ flowchart TD
 
 ## Short circuit before measuring (evals only)
 
-Per job, compare the frozen key set with the firm's take-off: the share of firm lines that fall on a node of the
-job's list. Below the bar (start at **90%**, a [rules register](../../rules-register.md) row), stop and fix the list:
-run no house, draft or judge for that job. The firm's take-off is used only to **test** a list, never to build a
-job's list. On a firm's own job (no take-off to compare) there is no short circuit.
+Per job, compare the frozen key set with the firm's take-off: the share of firm lines whose placed node
+([5-judge.md](5-judge.md), placed once per job against all dictionary nodes) is on the job's list. Below the bar
+(start at **90%**, a [rules register](../../rules-register.md) row), stop and fix the list: run no house, draft or
+judge for that job. The firm's take-off is used only to **test** a list, never to build a job's list. On a firm's
+own job (no take-off to compare) there is no short circuit.
+
+Changed 12 Dec after the deep dive (C3; was open question 7):
+
+- **Two shares, both reported**: firm lines with a document source (a drawing, spec or scope page), and all firm
+  lines. Every firm line counts in the second.
+- **Fix the list** means one change to the key-set prompt or to the dictionary (for example a usual list), run on
+  all 8 work jobs. Never a hand edit of one job's list.
+- **90% stays a guess** until the first key sets are measured (the rules-register row says so).
 
 ## Must, Never, check
 
@@ -34,6 +43,8 @@ job's list. On a firm's own job (no take-off to compare) there is no short circu
 | Must | one change at a time, two runs a side, McNemar (AGENTS "Measuring and scoring") | `evals.compare` (ADR 0033, ADR 0036) | exists |
 | Never | mix node and pair judges in one comparison | McNemar refuses a mixed side; `test_readers_refuse_mixing_judges` | exists |
 | Never | run house, draft or judge on a job below the short-circuit bar | `short_circuit(job)` writes `short-circuit.json`; the house refuses to start without a pass | to build |
+| Must | report both shares (lines with a document source; all lines) | `short_circuit(job)` writes both; `test_short_circuit_reports_two_shares` | to build |
+| Never | fix one job's list by hand | `freeze` refuses a key set not made by the key-set stage (hashes); a fix is a prompt or dictionary version, run on all 8 jobs | to build |
 
 ## Definition of done
 

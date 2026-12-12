@@ -1,25 +1,36 @@
 # Node life (one key set entry)
 
 Part of the [data dictionary contract](README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
-Read with: [model.md](model.md); moved by [stage 2](stages/2-keyset.md), [stage 3](stages/3-house.md), checked by [stage 4](stages/4-draft.md).
+Read with: [model.md](model.md); written by [stage 2](stages/2-keyset.md) and [stage 3](stages/3-house.md), checked by [stage 4](stages/4-draft.md).
+
+Two files, two outcomes (changed 12 Dec after the deep dive, M1): the **frozen key set** holds `listed`, `question`
+or `not_on_job`; the **house's own output** holds `measured` or `question` per listed entry. Nothing writes into the
+frozen file. `query` joins the two ([query.md](query.md)).
 
 ```mermaid
 stateDiagram-v2
-    [*] --> candidate: key set stage lists it
-    candidate --> question: key set check (unknown type or code)
-    candidate --> not_on_job: key set stage, with a reason
-    candidate --> measured: house, with sources
-    candidate --> question: house cannot measure it
-    question --> measured: estimator answers (step 2, later)
-    measured --> [*]
+    state "key set (frozen)" as KS {
+        [*] --> listed: key set stage lists it
+        [*] --> question: unknown type, usual item, or no source
+        [*] --> not_on_job: with a reason
+    }
+    state "house output" as HO {
+        measured
+        hquestion: question
+    }
+    listed --> measured: house, with sources
+    listed --> hquestion: house cannot measure it
     question --> [*]
     not_on_job --> [*]
+    measured --> [*]
+    hquestion --> [*]
 ```
 
-| Move | Stage | Check that fails if a node is left `candidate` |
+| Move | Stage | Check that fails |
 |---|---|---|
-| candidate to question or not on job | 2 key set | `check_keyset` (to build): every entry has a dictionary node, every schedule row is used once, counts equal the schedule, `not_on_job` has a reason |
-| candidate to measured or question | 3 house | `check_house` (to build): every entry ends `measured` (each quantity with sources) or `question`; an entry still `candidate` after the house fails the house |
-| none (reads only) | 4 draft | `keyed.check_ks` (exists) and `check_draft` (to build): every measured entry is in exactly one code line; every line is on a node or `<group>.other` |
+| to listed, question or not on job | 2 key set | `check_keyset` (to build): every entry has a dictionary node or `<group>.other`, every take-off schedule row is used once, counts equal the schedule, `not_on_job` has a reason |
+| listed to measured or question | 3 house | `check_house` (to build): every listed entry (not `other`) has a house result, `measured` (each quantity with sources) or `question` |
+| none (reads only) | 4 draft | `keyed.check_ks` (exists) and `check_draft` (to build): every measured entry is in exactly one code line; every `other` entry is one item line; every line is on a node or `<group>.other` |
 
 A node of the dictionary that the key set does not list is simply not on this job; it is not an entry.
+An estimator's answer to a question (step 2, later) is a new house result, not an edit of the key set.

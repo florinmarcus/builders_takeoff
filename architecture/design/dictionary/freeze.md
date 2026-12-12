@@ -4,17 +4,25 @@ Part of the [data dictionary contract](README.md) (W1.34, ADR 0057). Design, agr
 Read with: [stages/2-keyset.md](stages/2-keyset.md) (writes and freezes), [stages/3-house.md](stages/3-house.md) and
 [stages/4-draft.md](stages/4-draft.md) (write the change log).
 
-- The key set freezes after its checks pass and **before any measuring**.
+- The key set freezes after its checks pass and **before any measuring**. It holds `listed`, `question` and
+  `not_on_job` only; the house writes its results to its own file ([life.md](life.md)), never into the key set.
 - A later stage never adds a node. It writes the thing it found to the key set's change log (stage, page, what,
-  which node it thinks). The key set is then rebuilt from the scan texts, checked, frozen again, and the rebuild is
-  logged with the reason. Stages after it run again.
-- `keyset.json` records the scan and dictionary hashes; a write with other hashes is refused.
+  which node it thinks).
+- **Versioned rebuild** (changed 12 Dec after the deep dive, M2): the change log is a **named input** of the rebuild,
+  beside the scan texts (the inputs test allows it). The rebuilt key set carries `version` + 1 and the change log's
+  hash. `freeze` accepts only `version` + 1 with a logged reason. Stages after it run again.
+- **One rebuild per run.** After it, anything new found is a question, not a rebuild.
+- `keyset.json` records the scan, dictionary and change-log hashes and its version; any other write is refused.
+- `keyset.json` and the change log copy schedule text (locations, notes): they are **firm files**, laptop or the
+  firm's storage only, never in git.
 
 ```mermaid
 flowchart LR
-    ks["2 job key set"] --> frz[("keyset.json<br/>FROZEN")]
+    ks["2 job key set<br/>v1"] --> frz[("keyset.json<br/>FROZEN v1")]
     frz --> house["3 house"] --> draft["4 draft"]
     house -. "a node not in the list" .-> cl[("change log")]
     draft -. "a node not in the list" .-> cl
-    cl -. "rebuild key set, logged" .-> ks
+    cl -. "named input,<br/>once per run" .-> rb["rebuild<br/>v2 + change-log hash"]
+    rb --> frz2[("keyset.json<br/>FROZEN v2")]
+    frz2 -. "new item after v2" .-> q[("question")]
 ```

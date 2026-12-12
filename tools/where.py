@@ -31,6 +31,9 @@ TOPICS = {
     "freeze": [DIC + "freeze.md"],
     "query": [DIC + "query.md"],
     "node": [DIC + "model.md", DIC + "life.md"],
+    "stages": [DIC + "stages/README.md"],
+    "ladder": [DIC + "levels.md"],
+    "schedule": [DIC + "stages/2-keyset.md"],
 }
 TOPICS["key set"] = TOPICS["keyset"]
 

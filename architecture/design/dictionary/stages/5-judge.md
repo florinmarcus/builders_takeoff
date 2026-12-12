@@ -12,17 +12,20 @@ flowchart LR
 
 | Reads from the key set | Writes |
 |---|---|
-| the job's entries (the nodes the firm lines can fall on) | node placements of firm lines (laptop), groups, verdicts |
+| the job's entries, only to check where a placed firm line fell (on our list or not) | node placements of firm lines, once per job (laptop), groups, verdicts |
 
 ## Judge detail
 
 ```mermaid
 flowchart TD
     firm["firm lines<br/>(ideal set, laptop)"] --> tag["tag by code: NRM group,<br/>storey, layer"]
-    tag --> place["model places each line<br/>on a node of its group, or other<br/>3 votes, majority, memo"]
+    tag --> place["model places each line, once per job<br/>on one or more nodes of its group, or other<br/>candidates: ALL dictionary nodes of the group<br/>3 votes, majority, memo"]
     dic[("dictionary nodes")] --> place
+    place --> onks{"code: placed node<br/>in our key set?"}
+    ks[("keyset.json")] --> onks
+    onks --> sc["short circuit<br/>(6-score.md)"]
     ours["our lines<br/>(node column from the draft)"] --> grp
-    place --> grp["code: groups of nodes<br/>(a joined line joins its nodes)"]
+    place --> grp["code: groups of nodes<br/>(a joined line, ours or the firm's,<br/>joins its nodes)"]
     grp --> cmp["code compares node with node<br/>quantity right, money right,<br/>count once"]
     cmp --> out[("judge-flow.json<br/>judge_mode: node")]
     place --> log[("node-tags.json<br/>every placement, laptop")]
@@ -31,6 +34,11 @@ flowchart TD
 ```
 
 - The model **only places** a line on a node or on `other`. It never pairs our lines with the firm's (ADR 0056).
+- **Candidates are fixed** (changed 12 Dec after the deep dive, C4): every dictionary node of the line's group, never
+  our key set. Each firm line is placed **once per job**, so the memo stays stable across drafts and key sets.
+  Code then checks whether the placed node is in our key set; the short circuit uses the same placement.
+- **A set of nodes** (M4): a firm line that spans types, layers or elements is placed on each node it covers; code
+  joins them into one group, as for our joined lines (`node_groups`).
 - Code does every comparison: quantity right, money right, count once, with the same rules as judge v3.
 - The wrong-job control and the judge-noise check run beside every scoring that is reported. A control that rises
   stops the result from counting.
@@ -42,7 +50,10 @@ flowchart TD
 | | Rule | Check | State |
 |---|---|---|---|
 | Must | the model places each firm line on a node or `other`, 3 votes, memo | `judge_node.vote` (tie is other), `test_vote_majority_tie_is_other`, `test_no_memo_asks_again_and_keeps_the_saved_answers` | exists |
-| Must | candidates are the job's key set entries in the line's group | `test_candidates_are_the_job_key_set` | to build (today: every node of the group) |
+| Must | candidates are all dictionary nodes of the line's group, never our key set | `judge_node.candidates` (group nodes); `test_candidates_ignore_the_key_set` | exists in code (`candidates(code)`); test to build |
+| Must | each firm line placed once per job; the memo key holds no key set | `test_one_placement_per_job_across_drafts` | to build |
+| Must | a firm line may sit on a set of nodes; code joins them into one group | `test_firm_line_on_two_nodes_joins_them` | to build (today one node per firm line) |
+| Never | place a firm line by looking at our key set | same as the candidates test | to build |
 | Never | let the model pair lines or judge quantities | `judge_flow.load_flow(judge=)` refuses another judge; `test_readers_refuse_mixing_judges` | exists |
 | Must | code compares node with node: quantity right, money right, count once | `test_joined_line_joins_its_nodes_into_one_group`, `test_made_up_job_end_to_end` | exists |
 | Must | run the wrong-job control beside each reported score | `test_wrong_job_control_scores_low` (made-up job); the real control on each reported scoring | test exists; a gate that refuses a ledger row without a control is to build |
