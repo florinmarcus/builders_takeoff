@@ -83,7 +83,7 @@ flowchart TD
   `sources_map.schedule_kinds` with the key set's schedule kinds (code rows of a take-off schedule); work sections
   and sheet kinds have no map yet, so that share covers schedule-typed elements only.
 
-## As built: double counts (13 Dec 2026, E47)
+## As built: double counts (13 Dec 2026, E50)
 
 Coordinator's order for Florin, after the rung-2 deep dive on F-008:
 

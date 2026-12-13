@@ -38,7 +38,8 @@ from extract import llm
 
 PROMPT = Path(__file__).with_name("prompts") / "dict_build.v1.md"
 MAP = DI.METHOD / "nrm1-map.v1.json"
-UNITS = {"": "item", "no": "nr", "nr.": "nr", "sum": "item", "wk": "week", "weeks": "week", "m²": "m2", "m³": "m3"}
+UNITS = {"": "item", "no": "nr", "no.": "nr", "nr.": "nr", "sum": "item", "wk": "week", "wks": "week", "weeks": "week",
+         "m²": "m2", "m³": "m3", "lm": "m"}
 NO_NODES = re.compile(r"^(9|10|11|12|13)(\.|$)")         # preliminaries, overheads, fees, other costs, risks
 EXCLUDED_KINDS = {"allowance", "running"}
 # options, plus the provisional words of evals/kinds.ALLOW (prime cost is provisional: stages/2-keyset-schema.md)
@@ -116,6 +117,7 @@ class Builder:
         self.elements: dict[str, dict] = {}            # nrm -> {name, axes, nodes: [..]}
         self.placed: dict[str, str] = {}               # item id -> node id or '<group>.other'
         self.log: list[dict] = []
+        self.base_ids: set[str] = set()                # nodes of a base dictionary (a second pass): always kept
         (out / "calls").mkdir(parents=True, exist_ok=True)
 
     # -- one model call, remembered by its prompt hash
@@ -145,7 +147,7 @@ class Builder:
         if not isinstance(t, dict) or set(t) != set(axes) or not all(isinstance(v, str) and v for v in t.values()):
             return f"{n['id']}: type {t!r} vs axes {axes}"
         for ax, e in (("location", "door_locations"), ("fire", "fire_ratings")):
-            if ax in t and t[ax] not in (*en[e], "any"):
+            if ax in t and t[ax] not in (*en[e], "any", "unspecified"):
                 return f"{n['id']}: {ax} {t[ax]!r}"
         if len(str(n.get("what") or "").split()) > 16 or not n.get("what"):
             return f"{n['id']}: what"
@@ -370,7 +372,7 @@ SOURCES_MAP = {
 
 def dictionary(b: Builder, names: dict[str, str]) -> dict:
     groups: dict[str, dict] = {}
-    held = set(b.placed.values())                         # bottom-up: a node no line sits on is dropped
+    held = set(b.placed.values()) | b.base_ids            # bottom-up: a node no line sits on is dropped (base kept)
     for el in sorted(b.elements, key=lambda c: [int(x) for x in c.split(".")]):
         e = b.elements[el] | {"nodes": [n for n in b.elements[el]["nodes"] if n["id"] in held]}
         if not e["nodes"]:
@@ -423,11 +425,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--chunk", type=int, default=150)
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--write", action="store_true", help="write plugin/.../dictionary.v2.json when every check passes")
+    ap.add_argument("--base", type=Path, help="second pass: start from this dictionary's nodes (build.md, second firm)")
+    ap.add_argument("--leak-union", type=Path, nargs="*", default=[], help="more unions whose firm words the leak check reads")
+    ap.add_argument("--version", default=None, help="version field of the written dictionary (second pass: 2.2)")
     a = ap.parse_args(argv)
     union = json.loads(a.union.read_text(encoding="utf-8"))
     its = items(union)
     names = element_names()
     b = Builder(a.out, llm.claude_call(a.model, 3.0, 900), a.chunk)
+    if a.base:                                            # second pass: the base's nodes are the nodes it already has
+        base = DI.load(a.base)
+        for g in base["groups"]:
+            for e in g["elements"]:
+                b.elements[e["nrm"]] = {"name": e["name"], "axes": list(e["axes"]),
+                                        "nodes": [{k: n[k] for k in ("id", "type", "layer", "unit", "faces",
+                                                                     "measured_at", "line_at", "what")}
+                                                  for n in e["nodes"]]}
+                names.setdefault(e["nrm"], e["name"])
+        b.base_ids = {n["id"] for n in DI.nodes(base)}
     buckets: dict[str, list[dict]] = defaultdict(list)
     for it in its.values():
         buckets[it["element"]].append(it)
@@ -457,11 +472,17 @@ def main(argv: list[str] | None = None) -> int:
     for g in sorted(lost, key=lambda g: (g == "other", [int(x) for x in g.split(".")] if g != "other" else [])):
         b.run_rescue(lost[g], g)                          # in a fixed order: a rerun from the memo is the same file
     dic = dictionary(b, names)
+    if a.base:                                            # general nodes for any element the pass added (v2.1 rule)
+        from extract import dictgeneral as G
+        dic, _ = G.add_general(dic, a.version or "2.2")
+        dic["about"] += (f" v{dic['version']}: a second pass from v{DI.load(a.base).get('version', '2')} on more lines "
+                         "(the second firm's jobs, ADR 0051): the same prompts and checks; earlier nodes kept as they were.")
     problems = DI.check_schema(dic)
     lines = {iid: {"code": it["element"] if it["element"] != "other" else None, "unit": it["unit"]}
              for iid, it in its.items()}
     problems += DI.check_merges(dic, b.placed, lines)
-    leak = DI.check_text_leak(dic, [ln["text"] for ln in union if ln["side"] == "firm"])
+    more = [ln for u in a.leak_union for ln in json.loads(u.read_text(encoding="utf-8"))]
+    leak = DI.check_text_leak(dic, [ln["text"] for ln in union + more if ln["side"] == "firm"])
     cov = coverage(union, its, b.placed)
     log = defaultdict(lambda: {"items": 0, "lines": 0, "firm": 0, "ours": 0, "jobs": set(), "texts": []})
     for iid, nid in b.placed.items():

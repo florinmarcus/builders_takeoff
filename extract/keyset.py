@@ -38,7 +38,7 @@ PROMPT = Path(__file__).with_name("prompts") / "keyset.v1.md"
 METHOD = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method"
 DICTIONARY = METHOD / "dictionary.v2.json"
 MAX_CHARS = 360_000           # one call's prompt; over it, the job goes in stages (the contract's 150,000 predates a
-SPEC_BATCH = 60_000           # dictionary of 1,000 nodes, which alone is about 137,000: E45)
+SPEC_BATCH = 60_000           # dictionary of 1,000 nodes, which alone is about 137,000: E48)
 ROW_BATCH = 60_000
 SECTIONS = ("What is drawn where", "Tags and labels", "Notes")
 SITE_GROUPS = re.compile(r"^(0|8|9|1[0-9])(\.|$)")      # groups 0, 8, 9 and over sit on building `site`
@@ -707,10 +707,10 @@ def build(out: Path, job: str, call, dic: dict, model: str, dic_path: Path = DIC
 REBUILDS = {
     "general": (lambda ks, dic: general_to_confirm(ks, dic),
                 "general nodes written to_confirm on their element, with a type question (N1; coordinator for "
-                "Florin, 13 Dec 2026, E45)"),
+                "Florin, 13 Dec 2026, E48)"),
     "conflicts": (lambda ks, dic: [c["drop"] for c in resolve_conflicts(ks, dic)],
                   "double counts: one material at one place in two entries; the part kept as a question 'counted "
-                  "in X?' (coordinator for Florin, 13 Dec 2026, E47)"),
+                  "in X?' (coordinator for Florin, 13 Dec 2026, E50)"),
 }
 
 

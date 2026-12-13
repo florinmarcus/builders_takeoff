@@ -68,7 +68,7 @@ Changed 12 Dec after deep dive 2 (N5, N6): the edge cases, exactly.
 - Every row above passes its check; each `to build` check is built with its test in the same change.
 - Every ledger row comes from two runs a side and one judge mode; no job below the bar was run past the key set.
 
-## As built (13 Dec 2026, E45)
+## As built (13 Dec 2026, E48)
 
 - **To confirm covers its element** (coordinator's decision for Florin, 13 Dec, N1): a firm line whose placed node
   has no entry counts on the list when its element has a `listed` entry of type `to_confirm` (`on_list_tc`, shown
