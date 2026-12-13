@@ -284,6 +284,8 @@ Existing works (E73, rule `existing`): note lines on an existing sheet that say 
 with none, rooms that change between existing and proposed plans give one strip-out entry to confirm, the proposed
 plan its check. No quantity from the room list.
 
+Usual, legend and opening types (E80). A usual item is one no line on the sheets names: a transcript or notes line, a key or legend row holding the node's head noun and one qualifier names it, and then it is listed, citing that page, its type to confirm (rule `named`); the build fails a usual entry a line names. A legend row counts symbols, so its entry sits on an nr node; only an item no nr node takes (a system, an area) keeps another unit; an outlet row goes to the outlet node, not the equipment (rule `legendnr`). Windows and doors are counted by type, as NRM describes enumerated items: one entry per type, the schedule's type column, else rows alike but for mark, room and comments, else each drawn tag (rule `pertype`, `type.mark`).
+
 Dictionary 2.4 is live again from E65. Firm lines in a non-NRM unit (known gap): 13, 1, 0, 18, 84, 19.
 
 Sanitary room sets (11 F-011 lines) are not added: the firm prices a room's appliances as one sum, NRM 1 counts each

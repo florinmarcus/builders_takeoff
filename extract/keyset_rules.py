@@ -14,6 +14,7 @@ model already placed alone, and never adds a node the key set already holds in t
 """
 from __future__ import annotations
 
+import json
 import math
 import re
 from collections import Counter
@@ -29,7 +30,7 @@ SAME = [(r"\bfused\b", "fuse"), (r"\bdown ?light(er)?s?\b", "downlight"), (r"\be
         (r"\btelevision\b", "tv"), (r"\bair ?con(ditioning)?\b", "aircon"), (r"\bco-?ax\b", "tv"),
         (r"\bwi-?fi\b", "wifi"), (r"\bsmoke alarm\b", "smoke detector"), (r"\bheat alarm\b", "heat detector"),
         (r"\blighting\b", "light"), (r"\bluminaire\b", "light"), (r"\bchandelier\b", "pendant light"),
-        (r"\buplight\b", "light")]
+        (r"\buplight\b", "light"), (r"\bstrip ?light\b", "batten light")]
 
 
 def _words(text: str) -> list[str]:
@@ -89,7 +90,7 @@ def _main_building(ks: dict) -> list[str]:
 # ---------- 1. services legends: one entry per legend item ----------
 
 LEGEND_GROUPS = re.compile(r"^5\.")
-NOT_ITEM = re.compile(r"\b(flow and return|circuit|supply$)|\b(line|pipe|pipework|route|cable|duct|zone|boundary|refer|denote|indicate|section|"
+NOT_ITEM = re.compile(r"\b(flow and return|circuit|supply$|automatic air vent|drain[- ]?off cock)|\b(line|pipe|pipework|route|cable|duct|zone|boundary|refer|denote|indicate|section|"
                       r"setting out|hatch|tray|trunking|run)\b", re.I)
 
 
@@ -120,14 +121,16 @@ def _name(nid: str) -> set[str]:
     return set(_words(nid.split(".", 1)[1].replace("_", " "))) | _AKA.get(nid, set())
 
 
-def _corpus(dic: dict, groups: re.Pattern, unit: str | None = "nr") -> dict[str, list[str]]:
+def _corpus(dic: dict, groups: re.Pattern, unit: str | None = "nr", items: bool = True) -> dict[str, list[str]]:
+    """Nodes of the groups by their words. `items` False: only nodes in `unit` (a legend row counts symbols, E80)."""
     out = {}
     for g in dic["groups"]:
         for e in g["elements"]:
             if not groups.match(e["nrm"]):
                 continue
             for n in e["nodes"]:
-                if (unit is None or n["unit"] in (unit, "item") or n.get("aka")) and not K.is_general(n):
+                ok = unit is None or n["unit"] == unit or (items and (n["unit"] == "item" or n.get("aka")))
+                if ok and not K.is_general(n):
                     out[n["id"]] = _words(n["id"].split(".", 1)[1].replace("_", " ") + " "
                                           + " ".join(map(str, (n.get("type") or {}).values())) + " " + n["what"]
                                           + " " + " ".join(n.get("aka") or []))
@@ -135,6 +138,7 @@ def _corpus(dic: dict, groups: re.Pattern, unit: str | None = "nr") -> dict[str,
     return out
 
 
+OUTLET = re.compile(r"\boutlets?\b\W*$", re.I)
 GENERIC_HEAD = {"light", "lighting", "fitting", "fittings", "unit", "units", "point", "system", "outlet", "fixture",
                 "mounted", "installed", "specialist", "control"}     # E66: a head noun names the item, these do not
 WET = ("cold_water.", "hot_water.", "gas.", "foul_ag.")
@@ -166,6 +170,8 @@ def pick_node(text: str, corpus: dict[str, list[str]]) -> tuple[str | None, floa
             s += 3
         best.append((s, -len(name), -len(ws), nid))
     named = [b for b in best if noun in _name(b[3]) and b[0] > 0]
+    if OUTLET.search(head):                             # E80: the outlet is counted, not the equipment it serves
+        named = [b for b in best if "outlet" in b[3] and b[0] > 0] or named
     best = named or best                                # a node named by the item's head noun first
     best.sort(reverse=True)
     if not best or best[0][0] < MIN_SCORE:
@@ -173,18 +179,24 @@ def pick_node(text: str, corpus: dict[str, list[str]]) -> tuple[str | None, floa
     return best[0][3], best[0][0]
 
 
+def pick_legend(text: str, dic: dict) -> tuple[str | None, float]:
+    """A legend item counts symbols: the best nr node (E80). Only an item no nr node takes (a system or an area,
+    "underfloor heating system") falls back to any unit."""
+    nid, score = pick_node(text, _corpus(dic, LEGEND_GROUPS, items=False))
+    return (nid, score) if nid else pick_node(text, _corpus(dic, LEGEND_GROUPS))
+
+
 def legend_entries(ks: dict, dic: dict, rows: dict, texts: dict) -> list[str]:
     """One entry per services node a legend item names, where the key set has none in that building (rung legend).
     The legend row is the type's source; the symbols are counted per room on the plans (a locator question). Items
     are not row-assigned: one legend row may print several items. Low scores give a type to confirm."""
     nodes, kinds = K.dict_nodes(dic), {s["id"]: s.get("kind") for s in ks.get("schedules") or []}
-    corpus = _corpus(dic, LEGEND_GROUPS)
     holder = {r: e for e in ks["entries"] for r in e.get("rows") or []}
     picks: dict[tuple, list] = {}
     for it in legend_items(rows, kinds):
         if NOT_ITEM.search(it["text"]):
             continue
-        nid, score = pick_node(it["text"], corpus)
+        nid, score = pick_legend(it["text"], dic)
         if not nid:
             continue
         bs = (holder.get(it["row"]) or {}).get("buildings") or _main_building(ks)
@@ -533,7 +545,8 @@ def entry_sources(ks: dict, dic: dict, inp: dict) -> list[str]:
         n = nodes.get(e.get("node")) or {}
         own, g = node_words(n), f"{e.get('group') or n.get('group') or ''}."
         hit = next((ref for ref, ys, ws in cands if ref and own and own <= ws
-                    and any(g.startswith(y if y.endswith(".") or not y else y + ".") for y in ys)), None)
+                    and any(g.startswith(y if y.endswith(".") or not y else y + ".") for y in ys)), None) \
+            or K.named_on(n, inp["texts"], inp["rows"])     # E80: a line naming it is a source too
         if hit:
             e["page"] = hit
         else:
@@ -745,6 +758,141 @@ def legend_again(ks: dict, dic: dict, inp: dict) -> list[str]:
     done += legend_lumps(ks, dic, inp)
     K.fill_counts(ks, inp["rows"])
     return list(dict.fromkeys(done))
+
+
+# ---------- E80: usual only when nothing names it; legend rows on nr nodes; one opening entry per type ----------
+
+def named_again(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """A usual item (outcome question, rung usual, no counted_in) that a transcript, key or legend line names is
+    listed again: that page is its source, its type to confirm. The usual question goes; type and locator
+    questions stay or are added."""
+    nodes = K.dict_nodes(dic)
+    changed = []
+    for e in ks["entries"]:
+        t = e.get("type") or {}
+        if e.get("outcome") != "question" or t.get("rung") != "usual" or e.get("counted_in"):
+            continue
+        n = nodes.get(e.get("node")) or {}
+        p = K.named_on(n, inp["texts"], inp["rows"])
+        if not p:
+            continue
+        e["outcome"], e["page"] = "listed", p
+        t.update({"rung": "plan_label", "status": "to_confirm", "page": None, "label": None})
+        e["type"] = t
+        ks["questions"] = [q for q in ks.get("questions") or [] if not (q.get("entry") == e["id"]
+                                                                        and q.get("kind") == "other")]
+        loc = e.get("locator") or {}
+        if loc and K._label_check("x", loc.get("page"), loc.get("label"), inp["texts"]) is not None:
+            e["locator"] = None                         # a usual item's old locator may cite only a note
+        kinds = {q.get("kind") for q in ks["questions"] if q.get("entry") == e["id"]}
+        if "type" not in kinds:
+            _ask(ks, e["id"], e["node"], "type", f"named on {p} by its words: is it a {n.get('what')}?", p)
+        if "locator" not in kinds and not e.get("locator"):
+            _ask(ks, e["id"], e["node"], "locator", f"where is it on the plans? Named on {p}", p)
+        changed.append(e["id"])
+    return changed
+
+
+def legend_nr(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """A legend entry on a node not counted in nr (an item or other node), or an outlet row on equipment: its rows
+    matched again on the nr nodes. A new node: a new entry with the legend rows, the old one counted in it (or, where
+    the building already holds the new node, the rows join that entry)."""
+    nodes = K.dict_nodes(dic)
+    corpus = _corpus(dic, LEGEND_GROUPS, items=False)
+    changed = []
+    for e in list(ks["entries"]):
+        t = e.get("type") or {}
+        if e.get("outcome") != "listed" or t.get("rung") != "legend" or not e.get("legend"):
+            continue
+        n = nodes.get(e["node"]) or {}
+        texts = [x["text"] for x in e["legend"] if not NOT_ITEM.search(x["text"])]
+        if not texts:                                   # a pipework accessory: in the pipework's rate, left as it is
+            continue
+        outlet = any(OUTLET.search(x) for x in texts) and "outlet" not in e["node"]
+        if n.get("unit") == "nr" and not outlet:
+            continue
+        nid, score = max((pick_node(x, corpus) for x in texts), key=lambda r: r[1])
+        if not nid or nid == e["node"]:
+            continue
+        b = (e.get("buildings") or _main_building(ks))[0]
+        to = _taken(ks, nid, b)
+        if to and score < SURE_SCORE:                   # a weak match never joins another entry: left as it is
+            continue
+        if to and to.get("outcome") == "listed":
+            to["legend"] = (to.get("legend") or []) + [x for x in e["legend"] if x not in (to.get("legend") or [])]
+        else:
+            top = e["legend"][0]
+            page = t.get("page")
+            sure = score >= SURE_SCORE and page and K._label_check("x", page, top["text"], inp["texts"]) is None
+            to = _entry(ks, nodes, nid, e.get("buildings") or [b], e.get("storeys") or ["all"], "legend", page,
+                        top["text"] if sure else None, status="confirmed" if sure else "to_confirm",
+                        legend=list(e["legend"]))
+            _ask(ks, to["id"], nid, "locator", f"count each symbol of this legend item per room on the plans "
+                                               f"(legend {page}: {'; '.join(texts)[:300]})", page)
+            if not sure:
+                _ask(ks, to["id"], nid, "type", f"is the legend item '{'; '.join(texts)[:200]}' a "
+                                                f"{nodes[nid]['what']}? Placed by its words only", page)
+        e["legend"] = None
+        _retire(ks, e, [to["id"]], "a legend row counts symbols: its entry is on an nr node")
+        changed += [e["id"], to["id"]]
+    K.fill_counts(ks, inp["rows"])
+    return list(dict.fromkeys(changed))
+
+
+TYPE_COL = re.compile(r"^\W*((door|window|opening) ?)?type\b", re.I)
+NOT_TYPE_COL = re.compile(r"room|location|level|floor|storey|comment|note|remark|qty|quantit|count|no\.? off",
+                          re.I)                         # where a door is, not what it is
+MARK_COL = re.compile(r"^\W*(ref(erence)?|mark|tag|code|no\.?|number|id)\b", re.I)
+
+
+def per_type(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """NRM counts enumerated items by type: a window or door entry on several types becomes one entry per type.
+    The type is the schedule's type column where it has one, else rows alike in every cell but mark, room and
+    comments are one type, named by its first mark; with no rows, each code (tag) in the entry's type. Each entry keeps the node and type source, takes its own rows, codes and a locator
+    printing its mark, and carries `type.mark`; quantities follow (rule openings)."""
+    from extract import sheetmap as M
+    nodes = K.dict_nodes(dic)
+    rows = {r["id"]: r for r in inp["rows"]["rows"]}
+    pages = [p["ref"] for p in inp["pages"] if M.sheet_kind(p) in ("elevation", "floor_plan")]
+    changed = []
+    for e in [e for e in ks["entries"] if e.get("outcome") == "listed" and _opening(nodes.get(e["node"]) or {})
+              and nodes[e["node"]]["unit"] == "nr" and not (e.get("type") or {}).get("mark")]:
+        groups: dict[str, list[str]] = {}
+        sigs: dict[str, str] = {}                       # type (type column, or the row's other cells) -> first mark
+        rs = [rows[r] for r in e.get("rows") or [] if r in rows]
+        for r in rs:
+            c = r.get("cells") or {}
+            mark = next((str(v).strip() for col, v in c.items() if MARK_COL.search(col) and str(v).strip()), None)
+            k = next((str(v).strip() for col, v in c.items() if TYPE_COL.search(col) and str(v).strip()), None) \
+                or json.dumps(sorted((col, K._flat(str(v))) for col, v in c.items()
+                                     if not (MARK_COL.search(col) or NOT_TYPE_COL.search(col))))
+            sigs.setdefault(k, mark or r["id"])
+            groups.setdefault(sigs[k], []).append(r["id"])
+        if not rs:
+            groups = {c: [] for c in (e.get("type") or {}).get("codes") or []}
+        if len(groups) < 2:
+            continue
+        qs = [q for q in ks.get("questions") or [] if q.get("entry") == e["id"]]
+        for k, (mark, rids) in enumerate(groups.items()):
+            x = e if k == 0 else json.loads(json.dumps(e)) | {"id": _next_id(ks)}
+            if k:
+                ks["entries"].append(x)
+                for q in qs:
+                    _ask(ks, x["id"], x["node"], q["kind"], q["text"], q.get("page"))
+            x["type"]["mark"] = mark
+            x["type"]["codes"] = sorted({str(rows[r].get("tag") or mark) for r in rids}) if rids else [mark]
+            x["rows"] = rids
+            x.pop("quantities", None)
+            loc = x.get("locator") or {}
+            if not rids:
+                hit = next((p for p in [loc.get("page")] + pages
+                            if p and K._label_check("x", p, mark, inp["texts"]) is None), None)
+                if hit:
+                    x["locator"] = {"page": hit, "what": "tag", "label": mark}
+            changed.append(x["id"])
+    K.fill_counts(ks, inp["rows"])
+    openings(ks, dic, inp)
+    return list(dict.fromkeys(changed))
 
 
 # ---------- finish plans: wall, floor and ceiling finish codes and notes (E68) ----------

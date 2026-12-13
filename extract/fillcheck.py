@@ -127,7 +127,6 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
 
     # 3. legend items: an entry, or not ours (a line type or route); no node is a named dictionary gap
     leg = Counter()
-    corpus = R._corpus(dic, R.LEGEND_GROUPS)
     for it in R.legend_items(inp["rows"], kinds):
         e = by_row.get(it["row"])
         if (it["row"], it["item"]) in legend_used:
@@ -135,7 +134,7 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
         elif R.NOT_ITEM.search(it["text"]):
             leg["not ours: a line, route or note"] += 1
         else:
-            nid, _ = R.pick_node(it["text"], corpus)
+            nid, _ = R.pick_legend(it["text"], dic)
             held = {x["node"] for x in ks["entries"] if x.get("outcome") in ("listed", "question")}
             if nid and nid in held:
                 leg["entry (node already listed)"] += 1

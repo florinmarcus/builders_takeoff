@@ -37,6 +37,8 @@ Written 12 Dec after deep dive 2 (context check, stage 2), so the worker guesses
 
 - `type.status`: `confirmed` (a rung found) or `to_confirm` (no rung: a question of kind `type`, and the entry is
   still listed and measured, N1). `type.rung`: one of the type sources in [levels.md](../levels.md).
+- `type.mark` (E80, windows and doors): the type this entry counts, named by its first mark. A node sits twice in
+  one building only as entries with distinct marks: NRM counts enumerated items by type.
 - `locator`: where the thing is drawn (a tag, legend entry, hatch or label on a drawing page), or `null` with a
   question of kind `locator`.
 - `outcome`: `listed`, `question` (usual items only, `type.rung` `usual`) or `not_on_job`.
