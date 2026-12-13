@@ -834,6 +834,11 @@ def _views(which: str):
     return run
 
 
+def _sheetroles(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import sheet_roles
+    return sheet_roles(ks, dic, inp)
+
+
 REBUILDS = {
     "general": (lambda ks, dic: general_to_confirm(ks, dic),
                 "general nodes written to_confirm on their element, with a type question (N1; coordinator for "
@@ -873,6 +878,8 @@ REBUILDS = {
     "citeservices": (_views("services"), "services and drainage plans cited on the entries they show (E70)"),
     "citesections": (_views("sections"), "sections and details cited on the entries whose build-up they print (E70)"),
     "citeviews": (_views("views"), "plans and elevations cited on every entry they show, traceability (E70)"),
+    "sheetroles": (_sheetroles, "every sheet a source or a check: cited sheets become checks, duplicate views "
+                   "dropped with a reason, survey, existing and planning sheets serve their entries (E71)"),
     "legend25": (_legend25, "dictionary 2.5: services legend items matched again (aka words, a head noun that names "
                  "the item), then symbols counted once (E66)"),
 }

@@ -40,9 +40,34 @@ MAP: dict[str, dict] = {
     "schedule": {"from": ("schedule",), "title": r"", "groups": (), "where": ("schedule rows",)},
     "notes": {"from": ("notes", "other"), "title": r"", "groups": (), "where": ("notes",)},
     "spec": {"from": (), "title": r"", "groups": (), "where": ("spec items",)},
+    # E71: sheets of what exists or what was proposed for planning; ROLE says how they serve the key set
+    "drainage_survey": {"from": (), "title": r"", "groups": ("8.6",),
+                        "where": ("existing runs", "lengths", "depths", "diameters")},
+    "existing": {"from": (), "title": r"", "groups": ("0.2", "7.1"), "checks": ("2.", "3."),
+                 "where": ("extents to strip out or demolish", "old against new")},
+    "planning_image": {"from": (), "title": r"", "groups": (), "checks": ("2.3", "2.5"), "where": ("materials",)},
 }
 ORDER = ("location_plan", "services_plan", "drainage_plan", "foundation_plan", "roof_plan", "site_plan", "floor_plan",
          "section", "elevation", "detail", "schedule", "notes")
+
+# how a kind serves an entry: "source" (it may be the entry's source), "check" (it confirms a quantity or a type
+# another sheet gives), "materials" (it confirms a type only, never a quantity). Existing sheets source demolition
+# and alteration (0.2, 7.1) and check the rest; a drainage survey sources existing drains or checks them.
+ROLE = {"planning_image": "materials"}
+
+
+def checks(kind: str) -> tuple[str, ...]:
+    """Groups a kind only checks (never sources): they widen no group the sheet must yield."""
+    return MAP.get(kind, {}).get("checks", ())
+
+
+def role(kind: str, group: str) -> str:
+    """"source" where the kind yields the group, else "materials" (planning images) or "check"."""
+    g = str(group)
+    if any(g.startswith(y if y.endswith(".") else y + ".") for y in yields(kind)):
+        return "source"
+    return ROLE.get(kind, "check")
+
 
 # schedule kind -> NRM 1 groups its rows give
 SCHEDULE_GROUPS = {"door": ("2.6", "2.8"), "window": ("2.6",), "finish": ("3.",), "build-up": ("2.", "3."),
@@ -69,26 +94,27 @@ SKIP = [
 SPEC_DOC = r"spec|work sections|scope of works|employer'?s requirem|preliminar"
 
 
-TITLE_SKIP = [  # a transcribed sheet whose title says it holds no work to measure (E67)
+TITLE_KIND = [  # a transcribed sheet whose title says what it is, ahead of its drawn kind (E71, Florin: no sheet
+    # is ignored; every sheet sources an entry or checks one)
     (r"cctv|wincan|drainage survey|section profile|section summary|project summary|defect summary",
-     "drainage survey report: what exists below ground, no measured work"),
-    (r"^\W*existing\b|\bexisting (ground |first |second )?(floor )?(plans?|elevations?|sections?)\b",
-     "existing: what is there now; the work is drawn on the proposed sheets"),
-    (r"\bthe proposal\b|street scene", "planning image: the proposal for approval, not to scale"),
+     "drainage_survey"),
+    (r"^\W*existing\b|\bexisting (ground |first |second |lower ground )?(floor )?(plans?|elevations?|sections?)\b",
+     "existing"),
+    (r"\bthe proposal\b|street scene", "planning_image"),
 ]
 
 
-def title_skip(page: dict) -> str | None:
-    """Why a transcribed sheet yields nothing, by its title, or None."""
+def title_kind(page: dict) -> str | None:
+    """The kind a sheet's title gives it (survey report, existing, planning image), or None."""
     t = str(page.get("title") or "").lower()
-    return next((why for rx, why in TITLE_SKIP if re.search(rx, t)), None)
+    return next((k for rx, k in TITLE_KIND if re.search(rx, t)), None)
 
 
 def sheet_kind(page: dict) -> str:
     """A transcribed page's sheet kind: its transcript kind, refined by its title (a plan of the electrics is a
-    services plan). A sheet whose title says it holds no work is `not_ours` (E67)."""
-    if title_skip(page):
-        return "not_ours"
+    services plan). A survey report, an existing sheet or a planning image is its own kind (E71)."""
+    if title_kind(page):
+        return title_kind(page)
     k = page.get("kind") or "other"
     title = f"{page.get('title') or ''} {page.get('file') or ''}".lower()
     for kind in ORDER:

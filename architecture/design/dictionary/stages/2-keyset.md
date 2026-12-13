@@ -265,6 +265,15 @@ The E66 row is same unit; covered: 33.3, 63.3, 27.3, 55.2, 83.1, 78.8. Test 1 "l
 
 After E70 test 1 misses: F-002 6, F-007 4, F-008 3, F-009 0, F-011 2, F-012 0; sheets no entry cites 66 to 3.
 
+Sheet roles (E71, Florin: no sheet is ignored). Every sheet is one of:
+- a **source** of an entry;
+- a **check** (`checks` on the entry): another view of the same item, measured again by the house to confirm the
+  quantity, a mismatch flagged for the estimator; a planning image checks the type (materials) only;
+- a **duplicate**, dropped with the sheet it repeats (`sheets_dropped`): same kind and title, most words shared;
+- **not ours**, by its file's reason.
+Survey reports, existing sheets and planning images are their own kinds: a drainage survey sources or checks 8.6, an
+existing sheet sources 0.2 and 7.1 (strip-out, alteration) and checks the rest, a planning image checks materials.
+
 Dictionary 2.4 is live again from E65. Firm lines in a non-NRM unit (known gap): 13, 1, 0, 18, 84, 19.
 
 Sanitary room sets (11 F-011 lines) are not added: the firm prices a room's appliances as one sum, NRM 1 counts each

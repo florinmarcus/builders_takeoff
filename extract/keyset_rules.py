@@ -754,10 +754,14 @@ FINISH_PLAN = [(r"reflected ceiling|ceiling (plan|layout)", r"^3\.3"), (r"wall f
 CODE_LINE = re.compile(r"^\W*([A-Z]{1,2}\d{1,2}[A-Z]?)\b\s*[-:]?\s*(.+)$")
 
 
-def cite(e: dict, page: str) -> None:
-    """Another sheet that shows the entry's work, for traceability (`cited`, read as a source)."""
+def cite(e: dict, page: str, what: str = "quantity") -> None:
+    """Another sheet that shows the entry's item: a check (E71). `what` "quantity": the house measures it again to
+    confirm the quantity, a mismatch flagged for the estimator; "type": it confirms the type only (a planning image's
+    materials), never a quantity."""
     if page and page not in {(e.get("type") or {}).get("page"), (e.get("locator") or {}).get("page"), e.get("page")}:
-        e["cited"] = sorted(set(e.get("cited") or []) | {page})
+        if not any(c["page"] == page for c in e.get("checks") or []):
+            e.setdefault("checks", []).append({"page": page, "what": what})
+            e["checks"].sort(key=lambda c: c["page"])
 
 
 def finish_plans(ks: dict, dic: dict, inp: dict) -> list[str]:
@@ -822,7 +826,7 @@ def opening_sheets(ks: dict, dic: dict, inp: dict) -> list[str]:
     changed = []
     for p in inp["pages"]:
         t = str(p.get("title") or "").lower()
-        if M.title_skip(p) or not OPENING_SHEET.search(t):
+        if M.title_kind(p) or not OPENING_SHEET.search(t):
             continue
         heads = (("ext_window.",) if "window" in t else ()) + (
             ("ext_door.",) if "external door" in t else ("int_door.",) if "internal door" in t
@@ -830,9 +834,9 @@ def opening_sheets(ks: dict, dic: dict, inp: dict) -> list[str]:
         for e in ks["entries"]:
             if (e.get("outcome") == "listed" and str(e.get("node", "")).startswith(heads)
                     and (e.get("rows") or (e.get("quantities") or {}).get("nr"))):
-                before = list(e.get("cited") or [])
+                before = len(e.get("checks") or [])
                 cite(e, p["ref"])
-                if e.get("cited") != before:
+                if len(e.get("checks") or []) != before:
                     changed.append(e["id"])
     return list(dict.fromkeys(changed))
 
@@ -840,32 +844,92 @@ def opening_sheets(ks: dict, dic: dict, inp: dict) -> list[str]:
 # ---------- views: every sheet that shows an entry's item is cited on it (E70) ----------
 
 VIEW_KINDS = {"services": ("services_plan", "drainage_plan"), "sections": ("section", "detail"),
-              "views": ("floor_plan", "elevation", "roof_plan", "foundation_plan", "site_plan")}
+              "views": ("floor_plan", "elevation", "roof_plan", "foundation_plan", "site_plan"),
+              "exists": ("drainage_survey", "existing", "planning_image")}
+DUP_SAME = 0.85          # page words shared (Jaccard) at or over it, with the same kind and title: the same view
 
 
 def cite_views(ks: dict, dic: dict, inp: dict, kinds: tuple[str, ...]) -> list[str]:
-    """A drawn sheet of these kinds is cited on each listed entry it shows: the sheet's kind yields the entry's
-    group and all of the entry node's own words are printed on it (a section printing a wall's build-up layers,
-    a UFH zoning plan its pipe loops, a second plan of the same floor). Traceability only: no entry, count or
-    type changes; a sheet title says it holds no work: skipped."""
+    """A drawn sheet of these kinds serves each listed entry it shows: the sheet's kind yields the entry's group and
+    all of the entry node's own words are printed on it. Its role (sheetmap.role): a source where the entry has
+    none and the kind may source it, else a check of the quantity, or of the type only (planning images). A
+    dropped duplicate serves nothing. No entry, count or type changes."""
     from evals.drawing_tags import node_words
+    from extract import fillcheck as F
     nodes = K.dict_nodes(dic)
+    row_page = {r["id"]: r.get("page") for r in inp["rows"]["rows"]}
+    dropped = {d["page"] for d in ks.get("sheets_dropped") or []}
     changed = []
     for p in inp["pages"]:
         kind = M.sheet_kind(p)
-        if kind not in kinds:
+        if kind not in kinds or p["ref"] in dropped:
             continue
         t = inp["texts"].get(p["ref"], {})
         ws = _page_words(f"{t.get('text', '')} {t.get('notes', '')} {p.get('title') or ''}")
-        ys = M.yields(kind)
+        ys = M.yields(kind) + M.checks(kind)
         for e in ks["entries"]:
             if e.get("outcome") != "listed":
                 continue
             n = nodes.get(e.get("node")) or {}
             own, g = node_words(n), f"{e.get('group') or n.get('group') or ''}."
-            if own and own <= ws and any(g.startswith(y if y.endswith(".") else y + ".") for y in ys):
-                before = list(e.get("cited") or [])
-                cite(e, p["ref"])
-                if e.get("cited") != before:
-                    changed.append(e["id"])
+            if not (own and own <= ws and any(g.startswith(y if y.endswith(".") else y + ".") for y in ys)):
+                continue
+            r = M.role(kind, g)
+            if r == "source" and not F._sources(e, row_page):
+                e["page"] = p["ref"]
+                changed.append(e["id"])
+                continue
+            before = len(e.get("checks") or [])
+            cite(e, p["ref"], "type" if r == "materials" else "quantity")
+            if len(e.get("checks") or []) != before:
+                changed.append(e["id"])
+    return list(dict.fromkeys(changed))
+
+
+def _norm_title(t: str) -> str:
+    t = re.sub(r"\(r\dc\d\)|\*+|[\"'`]|\brev(ision)?\.?\s*\w+\b|\bsheet \d+( of \d+)?\b", " ", str(t or "").lower())
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9 ]", " ", t)).strip()
+
+
+def sheet_roles(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """Rebuild rule `sheetroles` (E71, Florin: no sheet is ignored). Old `cited` lists become `checks`. A sheet
+    with the same kind and title as another, sharing at least DUP_SAME of its words, is the same view (a duplicate
+    revision): dropped, with the sheet it repeats, into `sheets_dropped`; the one an entry already uses is kept,
+    else the later. Then survey reports, existing sheets and planning images serve the entries they show."""
+    from extract import fillcheck as F
+    changed = []
+    for e in ks["entries"]:
+        for ref in e.pop("cited", None) or []:
+            cite(e, ref)
+            changed.append(e["id"])
+    row_page = {r["id"]: r.get("page") for r in inp["rows"]["rows"]}
+    used = {ref for e in ks["entries"] for ref in F._sources(e, row_page)} | \
+           {c["page"] for e in ks["entries"] for c in e.get("checks") or []}
+    words = {p["ref"]: _page_words(" ".join(str(inp["texts"].get(p["ref"], {}).get(k) or "") for k in ("text", "notes")))
+             for p in inp["pages"]}
+    groups: dict[tuple, list] = {}
+    for p in inp["pages"]:
+        kind = M.sheet_kind(p)
+        if kind in ("schedule", "notes", "spec", "location_plan") or not _norm_title(p.get("title")):
+            continue
+        groups.setdefault((kind, _norm_title(p.get("title"))), []).append(p["ref"])
+    dropped = []
+    for (kind, title), refs in groups.items():
+        keep: list[str] = []
+        for ref in sorted(refs, key=lambda r: (r not in used, [-int(x) for x in re.findall(r"\d+", r)])):
+            a = words[ref]
+            twin = next((k for k in keep if a and words[k] and len(a & words[k]) / len(a | words[k]) >= DUP_SAME),
+                        None)
+            if twin:
+                dropped.append({"page": ref, "same_as": twin, "reason": f"same view as {twin}: a duplicate revision"})
+            else:
+                keep.append(ref)
+    ks["sheets_dropped"] = sorted(dropped, key=lambda d: d["page"])
+    gone = {d["page"] for d in dropped}
+    for e in ks["entries"]:                          # a dropped sheet checks nothing
+        if e.get("checks"):
+            e["checks"] = [c for c in e["checks"] if c["page"] not in gone]
+            if not e["checks"]:
+                e.pop("checks")
+    changed += cite_views(ks, dic, inp, VIEW_KINDS["exists"])
     return list(dict.fromkeys(changed))

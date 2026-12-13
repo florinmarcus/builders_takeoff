@@ -233,13 +233,27 @@ def test_legend_match_reads_aka_words_and_skips_generic_head_nouns():
 
 def test_title_skip_and_opening_sheets_and_views_cite_without_new_entries():
     from extract import sheetmap as M
-    assert M.title_skip({"title": "CCTV Drainage Survey"})
-    assert M.title_skip({"title": "EXISTING ELEVATIONS"})
-    assert not M.title_skip({"title": "PROPOSED ELEVATIONS"})
-    assert M.sheet_kind({"title": "Project Summary", "kind": "schedule"}) == "not_ours"
+    assert M.title_kind({"title": "CCTV Drainage Survey"}) == "drainage_survey"
+    assert M.title_kind({"title": "EXISTING ELEVATIONS"}) == "existing"
+    assert not M.title_kind({"title": "PROPOSED ELEVATIONS"})
+    assert M.sheet_kind({"title": "Project Summary", "kind": "schedule"}) == "drainage_survey"
+    assert M.role("existing", "7.1.1") == "source" and M.role("existing", "2.5.1") == "check"
+    assert M.role("planning_image", "2.5.1") == "materials"
     ks = {"entries": [{"id": "e1", "node": "int_door.room_fd30", "outcome": "listed", "rows": ["r1"], "page": "P1"},
                       {"id": "e2", "node": "ext_window.timber_m2", "outcome": "listed", "rows": ["r2"]}]}
     inp = {"pages": [{"ref": "P9", "title": "Internal Door Elevations", "kind": "elevation"}], "texts": {}}
     assert R.opening_sheets(ks, DIC, inp) == ["e1"]
-    assert ks["entries"][0]["cited"] == ["P9"] and "cited" not in ks["entries"][1]
+    assert ks["entries"][0]["checks"] == [{"page": "P9", "what": "quantity"}] and "checks" not in ks["entries"][1]
     assert len(ks["entries"]) == 2
+
+
+def test_sheet_roles_drop_a_duplicate_view_and_turn_cited_into_checks():
+    ks = {"entries": [{"id": "e1", "node": "int_door.room_fd30", "outcome": "listed", "page": "P1", "cited": ["P2"]}]}
+    words = "door frame lining leaf ironmongery hall kitchen bedroom landing"
+    inp = {"pages": [{"ref": "P2", "title": "Proposed Plans", "kind": "plan"},
+                     {"ref": "P3", "title": "Proposed Plans (r1c2)", "kind": "plan"}],
+           "texts": {"P2": {"text": words}, "P3": {"text": words}}, "rows": {"rows": []}}
+    R.sheet_roles(ks, DIC, inp)
+    e = ks["entries"][0]
+    assert "cited" not in e and e["checks"] == [{"page": "P2", "what": "quantity"}]
+    assert ks["sheets_dropped"] == [{"page": "P3", "same_as": "P2", "reason": "same view as P2: a duplicate revision"}]
