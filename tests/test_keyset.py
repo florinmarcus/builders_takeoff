@@ -359,3 +359,51 @@ def test_the_double_count_becomes_a_question_and_passes_the_checks(job):
     assert K.resolve_conflicts(ks, dic) == []                        # once only
     w2["counted_in"] = "w3x"
     assert any("counted_in" in p for p in K.check_keyset(ks, dic, inp["rows"], inp["texts"]))
+
+
+def _layer_dic():
+    dic = copy.deepcopy(DIC)
+    grp = lambda g, el, nodes: {"nrm": g, "name": g, "other": f"{g}.other", "elements": [
+        {"nrm": el, "name": el, "axes": ["material"], "types": [n["type"] for n in nodes], "nodes": nodes}]}
+    node = lambda i, mat, layer, faces: {"id": i, "type": {"material": mat}, "unit": "m2", "layer": layer,
+                                         "faces": faces, "what": i}
+    dic["groups"][:0] = [
+        grp("2.7", "2.7.1", [node("int_wall.stud_partition_board", "stud_partition", "board", "wall_lining")]),
+        grp("3.1", "3.1.1", [node("wall_finish.plasterboard_finish", "plasterboard", "finish", "wall_lining"),
+                             node("wall_finish.insulated_plasterboard_insulation", "insulated_plasterboard",
+                                  "insulation", "wall_lining")]),
+        grp("2.4", "2.4.2", [node("stair_finish.plasterboard_board_m2", "plasterboard", "board", "ceiling")]),
+        grp("3.3", "3.3.1", [node("ceiling.acoustic_plasterboard_board", "acoustic_plasterboard", "board",
+                                  "ceiling")])]
+    return dic
+
+
+def _layer_entries():
+    ent = lambda i, node, el: {"id": i, "node": node, "group": el.rsplit(".", 1)[0], "element": el,
+                               "type": {"status": "confirmed", "codes": [], "rung": None}, "locator": None,
+                               "buildings": ["B1"], "storeys": ["all"], "rows": [], "outcome": "listed",
+                               "flags": [], "unit": "m2"}
+    return [ent("p1", "int_wall.stud_partition_board", "2.7.1"), ent("f1", "wall_finish.plasterboard_finish", "3.1.1"),
+            ent("f2", "wall_finish.insulated_plasterboard_insulation", "3.1.1"),
+            ent("s1", "stair_finish.plasterboard_board_m2", "2.4.2"),
+            ent("c1", "ceiling.acoustic_plasterboard_board", "3.3.1")]
+
+
+def test_a_wall_finish_board_inside_the_partition_board_is_a_double_count():
+    found = K.conflicts({"entries": _layer_entries()}, _layer_dic())
+    # the partition's board (2.7, the build-up) is kept; insulated board names more than board: apart;
+    # a stair soffit (2.4) sits beside the room ceiling, never on it
+    assert [(c["keep"], c["drop"], c["material"]) for c in found] == [("p1", "f1", ["board"])]
+
+
+def test_the_house_check_finds_one_area_measured_under_two_elements():
+    q = lambda e, node, st, room, v: {"entry": e, "node": node, "unit": "m2", "storey": st, "room": room, "value": v}
+    house = {"quantities": [
+        q("p1", "int_wall.stud_partition_board", "gf", "r1", 164.42), q("p1", "int_wall.stud_partition_board", "ff", "r2", 80),
+        q("f1", "wall_finish.plasterboard_finish", "gf", "r1", 164.4), q("f1", "wall_finish.plasterboard_finish", "ff", "r2", 80),
+        q("f2", "wall_finish.insulated_plasterboard_insulation", "gf", "ext", 51.0),     # another wall
+        q("f3", "wall_finish.plasterboard_finish", "gf", "r1", 164.4)]}                  # f1's element: by right
+    found = K.shared_quantities(house, _layer_dic())
+    assert [c["entries"] for c in found] == [["f1", "p1"], ["f3", "p1"]]
+    assert found[0] == {"entries": ["f1", "p1"], "shared": 2, "m2": 244.4, "material": ["board"]}
+    # f2 measured another wall; f3 is f1's own element (layers of one build-up share their areas)

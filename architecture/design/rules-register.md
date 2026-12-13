@@ -97,6 +97,9 @@ One at a time, each tested on all the tuning jobs and recorded here before the n
 | Same material, same place | two listed m2 entries, different elements, one material family named by type and id, same stacked face, building and storey | the deep dive's F-008 frame (2.1.5 in 2.5.1) and ceilings (3.3.1 under 3.3.2); a looser first rule (descriptions, nr items, all faces) gave 200+ false pairs | seen, one deep dive | a second deep dive's double counts |
 | Keep | the whole build-up over a part; of two wholes, the composite naming all the other's materials and more | a rendered frame holds its frame; batten and joist, or sleeper and foundation walls, are separate items | guess | - |
 | Faces | walls, linings, ceilings, floors, roofs only | foundations and openings hold items side by side | seen | - |
+| Two layers (E52) | two part layers, different elements, one naming only the other's materials; keep the lower NRM group | rung-3 deep dive: F-008 wall board 2,874 m2 under 2.7.1 and 3.1.1, the same 69 house quantities | seen, one deep dive | F-012: its house measured the wall finishes (918 m2) and left the partition board a question, so the rule there would drop the measured one |
+| Stairs apart | 2.4 left out of the two-layer rule | F-012: a stair soffit board paired with the room's acoustic ceiling board | seen | - |
+| House check | same storey, room and value for half the smaller entry's m2 quantities; different elements, same family | finds only F-008 e73 and e78 over 8 runs; one build-up's layers share areas by right | seen | - |
 
 ## Wall runs and room perimeters (step 5d, `extract/wallruns.py`; deep dive v13 F-008, E49)
 

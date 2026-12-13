@@ -101,3 +101,29 @@ Coordinator's order for Florin, after the rung-2 deep dive on F-008:
 - **First run, 6 work jobs:** F-008 has 3: the softwood frame inside the rendered frame wall, and the acoustic and
   plasterboard ceilings under the board ceiling on frame. F-008 is now version 3. F-011 has 2 (ceilings). F-012,
   F-007, F-002 and F-009 have none.
+
+### Two layers, and the house check (13 Dec 2026, E52)
+
+Rung-3 deep dive, F-008: the same 2,874 m2 of wall board sat under the partition board (2.7.1) and the wall finish
+(3.1.1), from the same 69 house quantities.
+
+```mermaid
+flowchart LR
+    ks[("key set")] --> c["conflicts: two layers,<br/>different elements,<br/>one names only the other's materials"]
+    c --> r["keep the build-up's layer<br/>(lower NRM group);<br/>other: 'counted in X?'"]
+    h[("house.json")] --> s["shared_quantities:<br/>same storey, room, value;<br/>different elements, same material"]
+    s --> rep["report only (--conflicts --house)"]
+```
+
+- **Two layer entries** (neither a whole build-up) of different elements now conflict when one names only
+  materials the other names. The build-up's layer is kept: the lower NRM group (a partition's board, 2.7, over a
+  wall finish, 3.1), else the one naming more. Stairs (2.4) are left out: a stair soffit sits beside a room's
+  ceiling, never on it.
+- **House check**, `keyset.shared_quantities(house, dic)`: two entries of different elements, the same material
+  family, whose m2 quantities are the same measurements (storey, room, value) for half or more of the smaller.
+  Layers of one element (board, skim, paint) share areas by right and are never flagged. It reports; it changes
+  nothing. `python -m extract.keyset OUT --job F-0xx --conflicts --house RUN/house.json`.
+- **Run on 6 jobs:** F-008 e78 in e73 (now version 4). F-011 e277 in e270 and F-012 e108 and e201 in e99, plus
+  F-012 roof insulation e58 in e44: listed, not re-frozen (see the log, E52). The house check on the 8 rung-2 and
+  rung-3 runs finds only F-008 e73 and e78 (69 quantities, 2,753 and 2,874 m2).
+

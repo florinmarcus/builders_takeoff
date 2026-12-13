@@ -533,6 +533,7 @@ def general_to_confirm(ks: dict, dic: dict) -> list[str]:
 
 STACKED = {"ext_wall", "int_wall", "wall_lining", "ceiling", "floor", "roof"}   # faces where layers stack;
 # foundations and openings hold items side by side (a sleeper wall is not in the foundation wall)
+BESIDE = ("2.4.",)   # stairs: their soffits and finishes sit beside the rooms' ceilings and floors (two-layer rule, E52)
 FAMILIES = {"frame": r"frame|stud|softwood|joist|noggin",
             "board": r"board|plasterboard|sheathing|osb|plywood",
             "insulation": r"insulat|mineral wool|quilt",
@@ -560,11 +561,17 @@ def _overlap(a: list, b: list) -> bool:
     return "all" in a or "all" in b or bool(set(a) & set(b))
 
 
+def _grp(element: str) -> tuple:
+    return tuple(int(x) for x in re.findall(r"\d+", element or "")[:2])
+
+
 def conflicts(ks: dict, dic: dict) -> list[dict]:
     """Two listed area entries (m2) in different elements that name the same material at the same place (face,
     building, storey) count it twice. The whole build-up entry is kept (it holds the layer); the part entry is the
     double count. Two whole entries conflict only when one is a composite naming all the other's materials and more
-    (a rendered frame holds the frame); it is kept. Only faces where layers stack (walls, linings, ceilings, floors,
+    (a rendered frame holds the frame); it is kept. Two layer entries (E52) conflict when one names only materials the
+    other names (a wall finish's plasterboard is the partition's board); the build-up's layer, the lower NRM group,
+    is kept. Only faces where layers stack (walls, linings, ceilings, floors,
     roofs). An entry names its materials by its node's type and id, never by its description (which
     names its neighbours: "over sheathing")."""
     nodes, out = dict_nodes(dic), []
@@ -579,22 +586,58 @@ def conflicts(ks: dict, dic: dict) -> list[dict]:
         na, wa, fa, pa = info[a["id"]]
         for b in ents[x + 1:]:
             nb, wb, fb, pb = info[b["id"]]
-            if na["element"] == nb["element"] or not (wa or wb):
+            if na["element"] == nb["element"]:
                 continue
             if wa and wb:                                 # two whole build-ups: only a composite holds another
                 small, big = (fa, fb) if len(fa) <= len(fb) else (fb, fa)
                 same = small if small and small < big else set()
-            else:
+            elif wa or wb:
                 same = fa & fb
+            elif any(x["element"].startswith(BESIDE) for x in (na, nb)):
+                same = set()                              # a stair's soffit is not the room's ceiling
+            else:                                         # two layers (E52): one names only the other's materials
+                small, big = (fa, fb) if len(fa) <= len(fb) else (fb, fa)
+                same = small if small and small <= big else set()
             face = pa & pb & STACKED
             if not same or not face or not _overlap(a.get("storeys") or [], b.get("storeys") or []) \
                     or not set(a.get("buildings") or []) & set(b.get("buildings") or []):
                 continue
             if wa and wb:                                 # keep the composite (it names more)
                 keep, drop = (a, b) if len(fa) > len(fb) else (b, a)
-            else:
+            elif wa or wb:
                 keep, drop = (a, b) if wa else (b, a)
+            else:                                         # keep the build-up's layer: the lower NRM group (a
+                ga, gb = _grp(na["element"]), _grp(nb["element"])   # partition's board over a wall finish), else
+                keep, drop = (a, b) if (ga, -len(fa)) <= (gb, -len(fb)) else (b, a)   # the one naming more
             out.append({"keep": keep["id"], "drop": drop["id"], "material": sorted(same), "face": sorted(face)})
+    return out
+
+
+def shared_quantities(house: dict, dic: dict, min_share: float = 0.5) -> list[dict]:
+    """After a house run (E52): two entries of different elements, naming the same material family, whose m2
+    quantities are the same measurements (storey, room, value) for at least min_share of the smaller one, counted
+    one area twice. Layers of one build-up (board, skim, paint) share areas by right: same element, never flagged.
+    Plain code; reports, changes nothing."""
+    nodes = dict_nodes(dic)
+    by: dict[str, set] = {}
+    node_of: dict[str, str] = {}
+    for q in house.get("quantities") or []:
+        if q.get("unit") == "m2" and q.get("value") and nodes.get(q.get("node")):
+            by.setdefault(q["entry"], set()).add((q.get("storey"), q.get("room"), round(float(q["value"]), 1)))
+            node_of[q["entry"]] = q["node"]
+
+    def fam(e):
+        n = nodes[node_of[e]]
+        return _families(" ".join(str(v) for v in (n.get("type") or {}).values()) + " " + n["id"].split(".", 1)[1])
+    ids, out = sorted(by), []
+    for x, a in enumerate(ids):
+        for b in ids[x + 1:]:
+            if nodes[node_of[a]]["element"] == nodes[node_of[b]]["element"] or not fam(a) & fam(b):
+                continue
+            same = by[a] & by[b]
+            if same and len(same) >= min_share * min(len(by[a]), len(by[b])):
+                out.append({"entries": [a, b], "shared": len(same), "m2": round(sum(v for *_, v in same), 1),
+                            "material": sorted(fam(a) & fam(b))})
     return out
 
 
@@ -710,7 +753,8 @@ REBUILDS = {
                 "Florin, 13 Dec 2026, E48)"),
     "conflicts": (lambda ks, dic: [c["drop"] for c in resolve_conflicts(ks, dic)],
                   "double counts: one material at one place in two entries; the part kept as a question 'counted "
-                  "in X?' (coordinator for Florin, 13 Dec 2026, E50)"),
+                  "in X?' (coordinator for Florin, 13 Dec 2026, E50); two layers of different elements naming "
+                  "the same material, the build-up's kept (rung-3 deep dive, E52)"),
 }
 
 
@@ -755,6 +799,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--conflict-rebuild", action="store_true",
                     help="rebuild: double counts to questions on the frozen key set, next version, logged")
     ap.add_argument("--conflicts", action="store_true", help="list the double counts of the frozen key set")
+    ap.add_argument("--house", type=Path, help="with --conflicts: also list entries a house run measured twice")
     a = ap.parse_args(argv)
     from extract.llm import claude_call
     dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
@@ -765,6 +810,11 @@ def main(argv: list[str] | None = None) -> int:
         for c in conflicts(ks, dic):
             print(f"{a.job} keep {c['keep']} {by[c['keep']]['node']} | drop {c['drop']} {by[c['drop']]['node']} | "
                   f"{c['material']} at {c['face']}")
+        if a.house:
+            for c in shared_quantities(json.loads(a.house.read_text(encoding="utf-8")), dic):
+                x, y = c["entries"]
+                print(f"{a.job} house {a.house.parent.name}: {x} and {y} share {c['shared']} quantities, {c['m2']} m2 "
+                      f"({', '.join(c['material'])})")
         return 0
     if a.general_rebuild or a.conflict_rebuild:
         return rebuild(a.out, folder, dic, "general" if a.general_rebuild else "conflicts")
