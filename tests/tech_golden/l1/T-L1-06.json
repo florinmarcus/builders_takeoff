@@ -1,0 +1,22 @@
+{
+ "id": "T-L1-06", "job": "F-906", "expected": "50%",
+ "trap": "generic node: half the matches sit only on a general node (ext_wall.general_m2, int_wall.unspecified), with equal quantities on both sides",
+ "catches": "the generic-node rule (E49, E79) not applied: two take-offs agree on a general node by what they leave out",
+ "firm": [
+  {"id": "F1", "description": "Facing brick walls", "quantity": 100, "unit": "m2", "code": "2.5.1", "weight": 0.25},
+  {"id": "F2", "description": "Blockwork partitions", "quantity": 60, "unit": "m2", "code": "2.7.1", "weight": 0.25},
+  {"id": "F3", "description": "External walls, other", "quantity": 40, "unit": "m2", "code": "2.5.1", "weight": 0.25},
+  {"id": "F4", "description": "Internal walls, unspecified", "quantity": 30, "unit": "m2", "code": "2.7.1", "weight": 0.25}
+ ],
+ "ours": [
+  {"id": "O1", "code": "2.5.1", "description": "Brick external walls", "quantity": 100, "unit": "m2"},
+  {"id": "O2", "code": "2.7.1", "description": "Block partitions", "quantity": 60, "unit": "m2"},
+  {"id": "O3", "code": "2.5.1", "description": "External walls, general", "quantity": 40, "unit": "m2"},
+  {"id": "O4", "code": "2.7.1", "description": "Internal walls, general", "quantity": 30, "unit": "m2"}
+ ],
+ "judge": {},
+ "places": {
+  "firm": {"F1": "ext_wall.brick", "F2": "int_wall.block", "F3": "ext_wall.general_m2", "F4": "int_wall.unspecified"},
+  "ours": {"O1": ["ext_wall.brick"], "O2": ["int_wall.block"], "O3": ["ext_wall.general_m2"], "O4": ["int_wall.unspecified"]}
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "id": "T-L1-02", "job": "F-902", "expected": "75%",
+ "trap": "unit mismatch: windows in m2 on the firm side, ours in nr with a sourced second unit (also m2 from the size in its words); door linings in m on the firm side, ours in nr with no second unit; one firm line in item (outside the base)",
+ "catches": "a sourced `also` ignored (windows lost), a unit gap scored as a loss of ours, or an item line counted in the base",
+ "firm": [
+  {"id": "F1", "description": "Facing brick external walls", "quantity": 120, "unit": "m2", "code": "2.5.1", "weight": 0.4},
+  {"id": "F2", "description": "Casement windows 1200 x 1050", "quantity": 3.78, "unit": "m2", "code": "2.6.1", "weight": 0.3},
+  {"id": "F3", "description": "Internal door linings", "quantity": 30, "unit": "m", "code": "2.8.1", "weight": 0.2},
+  {"id": "F4", "description": "Softwood skirting board", "quantity": 50, "unit": "m", "code": "3.1.1", "weight": 0.05},
+  {"id": "F5", "description": "Door ironmongery", "quantity": 1, "unit": "item", "code": "2.8.1", "weight": 0.05}
+ ],
+ "ours": [
+  {"id": "O1", "code": "2.5.1", "description": "Brick facing to external walls", "quantity": 120, "unit": "m2"},
+  {"id": "O2", "code": "2.6.1", "description": "Window W1 casement 1200 x 1050", "quantity": 3, "unit": "nr", "draft": {}},
+  {"id": "O3", "code": "2.8.1", "description": "Internal door sets", "quantity": 6, "unit": "nr"},
+  {"id": "O4", "code": "3.1.1", "description": "Skirting, softwood", "quantity": 48, "unit": "m"},
+  {"id": "O5", "code": "2.8.1", "description": "Ironmongery sets to doors", "quantity": 6, "unit": "nr"}
+ ],
+ "judge": {"F1": ["O1"], "F2": ["O2"], "F3": ["O3"], "F4": ["O4"], "F5": ["O5"]}
+}

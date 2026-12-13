@@ -2,8 +2,8 @@
 
 > Where am I: [map](../README.md) → [method](method.md) → **this page**.
 
-Status: **design only, no code yet** (coordinator's brief for Florin, 13 Dec 2026). Each level is built and
-reviewed on its own, starting with L1.
+Status: **L1 and L2 built** (13 Dec 2026, W1.34): `tests/test_tech_golden_l1.py`, `tests/test_tech_golden_l2.py`,
+data under `tests/tech_golden/`. L3 is design only. Each level is built and reviewed on its own.
 
 The business golden set (the firm's jobs, on the laptop) tells us whether we are **good**. It cannot tell us whether
 our code is **right**: its answers are a person's take-off, with habits, double counts and work not on the
@@ -28,18 +28,25 @@ flowchart LR
 
 | Level | What it proves | Inputs | Runs | Time | Pass |
 |---|---|---|---|---|---|
-| L1 | the scorer counts right: count once, units, storeys, tolerance, wrong-job control, McNemar | invented firm lines, our lines, and the judge's verdicts given (no model) | `pytest -m tech_l1`, in every pytest run and the push gate | seconds | every case gives its exact planted score |
-| L2 | the key set and house code: schedule rows, legend, finishes per storey, questions instead of guesses | mocked transcripts and `specs.json`, canned model answers | `pytest -m tech_l2`, in every pytest run and the push gate | seconds | entries, counts and questions exactly as planted |
+| L1 | the scorer counts right: count once, units, storeys, tolerance, wrong-job control, McNemar | invented firm lines, our lines, and the judge's verdicts given (no model) | `pytest -m tech_l1`, in every pytest run and the push gate | about 4 s | every case gives its exact planted score |
+| L2 | the key set and house code: schedule rows, legend, finishes per storey, questions instead of guesses | mocked transcripts, canned model answers | `pytest -m tech_l2`, in every pytest run and the push gate | about 8 s | entries, counts and questions exactly as planted |
 | L3 | the whole route end to end: scan, key set, house, draft, judge | a tiny PDF drawn by code into a temp folder | `pytest -m "live and tech_l3"`, opt-in, on the laptop | minutes | every quantity within its tolerance, no line missing, no guess unflagged |
 
 Nothing of a firm's is in this set: the line text is our own generic words, the jobs are numbered `T-xxx` (never
-`F-0xx`), and the L3 PDF is never committed (the gate blocks `.pdf`): code draws it each run.
+`F-0xx`), and the L3 PDF is never committed (the gate blocks `.pdf`): code draws it each run. Both levels together:
+`pytest -m techgolden`. The scorer's readers find jobs by `evals.run.JOB_RE` (`F-` and three digits), so an L1 case
+is written to a temp folder named `F-9xx` (an invented range, never a firm's id); its id in git stays `T-L1-xx`.
 
 ## L1: judge and score, plain code
 
-Each case is a JSON job under `tests/tech_golden/l1/`: firm lines (with NRM code, unit, quantity, storey, area tags),
-our lines, and the verdicts a judge would give (as `judge-memo.json`, so no model runs). The scorer must give the
-planted score exactly. Each case plants one trap that a scorer bug would fall into.
+Each case is a JSON job under `tests/tech_golden/l1/`: firm lines (with NRM code, unit, quantity, area tags, money
+share), our lines, and the matches a pair judge would give. `tests/tech_golden/l1.py` writes them where the scorer
+reads them (ideal set, `nrm-tags.json`, `kind-tags.json`, `area-tags.json`, weights, our `takeoff.csv`) and saves the
+matches as the judge's own memo (`flow-memo.json`, keyed as `judge_flow.match` keys a piece), so
+`judge_flow.judge_job` runs whole with a model call that fails the test if it is ever made. Then
+`qty_compare.rescore` (plain, once, each with and without the storey join), `money_right.job_money`,
+`ledger.qty_rows` and, for the McNemar case, `qty_compare.compare` and `evals.compare`. The planted score is the
+headline mode (pair judge, count once); every other mode is asserted beside it.
 
 ```mermaid
 flowchart LR
@@ -50,21 +57,27 @@ flowchart LR
     eq -- no --> bug["scorer bug:<br/>the trap names it"]
 ```
 
-| Case | Planted score | Trap | A scorer bug it catches |
-|---|---|---|---|
-| T-L1-01 | 100% | tolerance edge: one m2 line 4.9% off (right), its twin 5.1% off in a second case (wrong) | tolerance read as <= vs <, or per line instead of per item total |
-| T-L1-02 | 75% | unit mismatch: one firm line in "item" where NRM 1 counts nr, ours in nr with `also` | a unit gap scored as a loss, or `also` ignored |
-| T-L1-03 | 50% | storey split: the firm writes ground and first floor apart; we write one line per storey and one "all" line | the "all" line counted again on top of the storeys |
-| T-L1-04 | 25% | double count: the firm repeats one wall area for inner and outer leaf | count once not applied, so our one-leaf area looks half |
-| T-L1-05 | 0% | wrong job: our draft is job A's, the firm lines are job B's | wrong-job control: any score above 0 here is a loose rule |
-| T-L1-06 | 50% | generic node: half our matches sit only on an "unspecified" node | the generic-node rule (E49) not applied |
-| T-L1-07 | 75% | rule 4 guess: one right quantity rests on an assumption with no flag | an unflagged assumed line counted as right; the draft's key check must refuse it |
-| T-L1-08 | p known | McNemar: two drafts a side with planted won 8, lost 1 | `evals.compare` gives the exact two-sided p (0.039) and the right per-job noise |
+The item tolerance is the code's (`judge_flow.qty_right`): an item group is right when our total is within 25% of
+the firm's, bound included. The 5% m2 tolerance (`score.TOLERANCE`) is the pair check beside it (`qty_ok`).
+
+| Case | Planted score (once) | Trap | A scorer bug it catches | Other modes asserted |
+|---|---|---|---|---|
+| T-L1-01 | 100% | tolerance edge: items exactly 25% over and 25% under (right); the twin 25.1% over (75%). Pair check: 4.9% off ok, 5.1% not | the bound read as < not <=, per line not per item; pair tolerance the wrong way | all modes 100%; money 1.0, twin 0.6 |
+| T-L1-02 | 75% | unit mismatch: windows m2 (firm) against ours in nr with a sourced `also` m2; door linings m (firm) against our nr; one firm `item` line | `also` ignored (then 50%), a unit gap as our loss, an item line in the base | money 0.7895, different unit 0.2105 |
+| T-L1-03 | 50% | storey split: firm ceilings per storey; our GF, FF and "all" lines in one item. Firm skirting for the whole house paired with our GF line only | the "all" line counted on top of the storeys; the storey join (ADR 0059) joining wrong | plain 0%, plain+join 25%, once+join 75% |
+| T-L1-04 | 25% | double count: the firm writes one wall twice, inner and outer leaf, against our one cavity wall | count once not applied (plain gives 0%) | plain 0% |
+| T-L1-05 | 0% | wrong job: another, smaller house's draft; the judge finds every kind of work | found (100%) taken for right | every mode 0% |
+| T-L1-06 | 50% | generic node (node judge): half the items sit only on `ext_wall.general_m2`, `int_wall.unspecified` | the generic-node rule (E49, E79) not applied | plain 50%; ledger mode `node-once` |
+| T-L1-07 | 75% | rule 4 guess: one right quantity rests on an assumed trench width. Draft v13 flags it; stripped of its flag, `keyed.check_v13` refuses the line | an unflagged assumed line passing the draft check. The score does not read flags: rule 4 is enforced at the draft | all modes 75% |
+| T-L1-08 | p 0.0391 | McNemar: 10 firm lines, two drafts a side; B wins 8, loses 1; one line flips between A's own drafts | a wrong exact p (2 x 10 / 512), a flip counted as a change, noise not from A's two drafts | `qty_compare.compare` by cluster and by line, `evals.compare` (judge v2), ledger rows |
 
 ## L2: key set and house logic on mocked transcripts
 
-One invented job, `T-L2`, as the scan would leave it: transcripts per page, `specs.json`, and the model's answers
-saved as files (the key set call, the house call), so the code runs with no model.
+One invented job, `T-L2` (`tests/tech_golden/l2/T-L2/`), as the scan would leave it: nine page transcripts, the
+job's page list, and the model's answers saved as files (`keyset-answer.json`, `house-answers.json`), so the code
+runs with no model: `extract.keyset.build` (one canned call), freeze, the rebuild rules `rung5`, `sheetroles`,
+`citeviews` through `keyset.rebuild`, `extract.fillcheck` (test 1), `evals.drawing_tags` on invented firm placements
+(test 2), and `extract.house8.build` (canned frame and entries calls).
 
 ```mermaid
 flowchart TD
@@ -77,14 +90,25 @@ flowchart TD
     ks --> e3{"3 door entries,<br/>expected counts 3 + 2 + 2"}
 ```
 
-| Planted | Expected |
+| Planted | Expected (asserted) |
 |---|---|
-| door schedule of 7 doors in 3 types (one on a continuation page, one tag with a storey prefix) | 3 entries with expected counts 3, 2, 2; the prefixed tag on the right storey |
-| a services legend of 5 items, the canned key set lists 4 | test 1 names the 5th as a miss |
-| a finish schedule of 4 rows over 2 storeys | floor, wall and ceiling finish entries on each storey |
-| one plan sheet with no scale and no figures | the house raises a question for every entry it sources; no quantity |
-| a repeat view of the same plan | the sheet's role is "check", not "not ours" |
-| a canned key set that cites a label only found in its notes | `check_keyset` fails it |
+| door schedule of 7 doors in 3 types over 2 pages (`D06` on the continuation page, `1D07` with a storey prefix); the canned key set lumps the cupboard doors with the room doors | `rung5` splits them: `int_door.room_none` 3 (`1D07` on ff by its prefix), `room_fd30` 2, `cupboard_or_store_none` 2, each with its marks |
+| a services legend of 5 items; the canned key set lists 4 and leaves the fifth on the catch-all `5.8.other` | test 1 names it ("held only by catch-all"); after `rung5` a `power.fused_spur_nr` entry with a locator question, and test 1 has no miss |
+| a room finish schedule of 4 rows over 2 storeys | floor, wall and ceiling finish entries on each storey; without the ceiling entry test 1 names both storeys |
+| a garden room sketch with no scale and no figures | the house answers a question for the entry it sources, no quantity; a number read off it must be refused (xfail, P138) |
+| a repeat view of the ground floor (furniture layout) | its role is check (stair, partitions), never a source |
+| a canned key set that cites a label only found in a page's notes | `check_keyset` fails it, by name, and freeze refuses it |
+| test 2 on 12 invented firm lines | v1 named 7, exact 5, same unit 4; after the rules exact 7, same unit 6; one unit gap (windows in nr) |
+
+### Bugs L2 found (strict xfail, parking lot)
+
+| Id | Where | What |
+|---|---|---|
+| P138 | `extract/house.py` `check`, `house8.build` | a quantity read off a sheet with no scale and no figure is kept: only figures of 3 or more digits are grounded, and ungrounded or uncited figures are listed in `_meta`, never a problem |
+| P139 | `extract/keyset_rules.py` `cite_views` | a sheet checks an entry when the node's words are on it, type values included ("room", "none"): the garden room sketch checks the room doors; "Timber stair" checks the timber floor |
+| P140 | `evals/drawing_tags.py` `sheet_words` | test 2 shows a finish schedule's groups but never reads its words, so a finish named only there is "not named" |
+
+L1 found no scorer bug.
 
 ## L3: a box house drawn by code, through the full route
 
@@ -149,9 +173,10 @@ flowchart LR
 
 ## To build (in order, each its own item)
 
-1. L1: the 8 cases, the `tech_l1` marker, a runner that loads each case into the real scorer. Plain code.
-2. L2: the mocked job `T-L2` and the canned answers; `tech_l2` marker.
+1. L1: the 8 cases, the `tech_l1` marker, a runner that loads each case into the real scorer. Plain code. **Built.**
+2. L2: the mocked job `T-L2` and the canned answers; `tech_l2` marker. **Built.**
 3. L3: `draw.py` (vector PDF, standard library or the extract group's PyMuPDF), the known take-off, a `live`
    `tech_l3` test that runs the route headless on the laptop.
 
-Markers to add to `pyproject.toml` when built: `tech_l1`, `tech_l2` (default run), `tech_l3` (opt-in with `live`).
+Markers in `pyproject.toml`: `techgolden` (both levels), `tech_l1`, `tech_l2` (default run). `tech_l3` (opt-in with
+`live`) is added with L3.

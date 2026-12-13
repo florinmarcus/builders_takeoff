@@ -1,0 +1,18 @@
+{
+ "id": "T-L1-05", "job": "F-905", "expected": "0%",
+ "trap": "wrong job: our draft is a smaller house's, the firm lines are this house's. The judge finds every kind of work (found 100%), but no quantity agrees",
+ "catches": "a loose rule that scores another house's draft above 0 (found taken for right)",
+ "firm": [
+  {"id": "F1", "description": "Facing brick walls", "quantity": 210, "unit": "m2", "code": "2.5.1", "weight": 0.4},
+  {"id": "F2", "description": "Plasterboard ceilings", "quantity": 160, "unit": "m2", "code": "3.3.1", "weight": 0.3},
+  {"id": "F3", "description": "Internal doors", "quantity": 14, "unit": "nr", "code": "2.8.1", "weight": 0.2},
+  {"id": "F4", "description": "Skirting", "quantity": 140, "unit": "m", "code": "3.1.1", "weight": 0.1}
+ ],
+ "ours": [
+  {"id": "O1", "code": "2.5.1", "description": "Facing brick external walls", "quantity": 95, "unit": "m2"},
+  {"id": "O2", "code": "3.3.1", "description": "Plasterboard to ceilings", "quantity": 70, "unit": "m2"},
+  {"id": "O3", "code": "2.8.1", "description": "Internal door sets", "quantity": 6, "unit": "nr"},
+  {"id": "O4", "code": "3.1.1", "description": "Softwood skirting", "quantity": 60, "unit": "m"}
+ ],
+ "judge": {"F1": ["O1"], "F2": ["O2"], "F3": ["O3"], "F4": ["O4"]}
+}

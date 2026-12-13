@@ -116,6 +116,9 @@ flowchart LR
     mc --> led[("ledger row<br/>'W1.34 v13 rung N'")]
 ```
 
+- **Before a rung: the technical golden set passes.** `uv run pytest -q -m techgolden` (L1 judge and score, L2 key
+  set and house logic; seconds, no model, in every pytest run). A failed case is a bug to fix first, never a tuning
+  ([tech golden set](tech-golden.md)); its strict xfails are known bugs in the parking lot.
 - **Two drafts a side**, a line counts only when both drafts get it; a job is worse only beyond its own noise
   (ADR 0033, ADR 0036).
 - **Never edit a prompt in place.** A changed prompt is a new file (`extract/prompts/draft.v13.md`,

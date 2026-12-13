@@ -1,0 +1,19 @@
+{
+ "id": "T-L1-04", "job": "F-904", "expected": "25%",
+ "trap": "double count: the firm writes one wall area twice, inner leaf and outer leaf, against our one cavity wall line",
+ "catches": "count once not applied, so our one-wall area looks half of the firm's two leaves",
+ "firm": [
+  {"id": "F1", "description": "Blockwork inner leaf", "quantity": 100, "unit": "m2", "code": "2.5.1", "weight": 0.25},
+  {"id": "F2", "description": "Facing brick outer leaf", "quantity": 100, "unit": "m2", "code": "2.5.1", "weight": 0.25},
+  {"id": "F3", "description": "Cavity insulation 100mm", "quantity": 95, "unit": "m2", "code": "2.5.1", "weight": 0.1},
+  {"id": "F4", "description": "DPC to base of wall", "quantity": 40, "unit": "m", "code": "2.5.1", "weight": 0.1},
+  {"id": "F5", "description": "Lintels over openings", "quantity": 6, "unit": "nr", "code": "2.5.1", "weight": 0.1},
+  {"id": "F6", "description": "Cavity trays", "quantity": 12, "unit": "m", "code": "2.5.1", "weight": 0.1},
+  {"id": "F7", "description": "Weep vents", "quantity": 10, "unit": "nr", "code": "2.5.1", "weight": 0.05},
+  {"id": "F8", "description": "Wall ties", "quantity": 95, "unit": "m2", "code": "2.5.1", "weight": 0.05}
+ ],
+ "ours": [
+  {"id": "O1", "code": "2.5.1", "description": "External cavity wall, brick and block", "quantity": 100, "unit": "m2"}
+ ],
+ "judge": {"F1": ["O1"], "F2": ["O1"], "F3": [], "F4": [], "F5": [], "F6": [], "F7": [], "F8": []}
+}

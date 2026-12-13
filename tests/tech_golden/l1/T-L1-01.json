@@ -1,0 +1,19 @@
+{
+ "id": "T-L1-01", "job": "F-901", "expected": "100%",
+ "trap": "tolerance edge: one item exactly 25% over the firm and one exactly 25% under (right: the bound is inclusive); its twin 25.1% over (wrong). Pair check beside it: 4.9% off is within the 5% m2 tolerance, 5.1% is not",
+ "catches": "the 25% item bound read as < instead of <=, or per line instead of per item total; the pair tolerance read the wrong way",
+ "firm": [
+  {"id": "F1", "description": "Facing brick outer skin to front wall", "quantity": 100, "unit": "m2", "code": "2.5.1", "weight": 0.4},
+  {"id": "F2", "description": "Blockwork to rear wall", "quantity": 200, "unit": "m2", "code": "2.5.1", "weight": 0.3},
+  {"id": "F3", "description": "Render to side walls", "quantity": 100, "unit": "m2", "code": "2.5.1", "weight": 0.2},
+  {"id": "F4", "description": "Timber cladding to gable", "quantity": 100, "unit": "m2", "code": "2.5.1", "weight": 0.1}
+ ],
+ "ours": [
+  {"id": "O1", "code": "2.5.1", "description": "Brick facing, front wall", "quantity": 125.0, "unit": "m2"},
+  {"id": "O2", "code": "2.5.1", "description": "Block wall, rear", "quantity": 150.0, "unit": "m2"},
+  {"id": "O3", "code": "2.5.1", "description": "Render, side walls", "quantity": 104.9, "unit": "m2"},
+  {"id": "O4", "code": "2.5.1", "description": "Timber cladding, gable", "quantity": 105.1, "unit": "m2"}
+ ],
+ "twin": {"O1": 125.1},
+ "judge": {"F1": ["O1"], "F2": ["O2"], "F3": ["O3"], "F4": ["O4"]}
+}

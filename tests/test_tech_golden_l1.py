@@ -1,0 +1,170 @@
+"""Technical golden set, level 1: judge and score on invented cases with known answers (tech-golden.md).
+
+Each case plants one trap a scorer bug would fall into, runs through the real scorer path (judge_flow.judge_job
+from the judge's saved answers, qty_compare.rescore, money_right, ledger, compare) with no model, and asserts its
+exact numbers. Headline mode: pair judge, count once (method.md); the other modes are asserted beside it.
+"""
+import json
+
+import pytest
+
+from evals import compare as C
+from evals import judge_flow as F
+from evals import ledger as LG
+from evals import money_right as M
+from evals import qty_compare as QC
+from extract import keyed as KD
+from extract import keyset as KS
+from tests.tech_golden import l1 as T
+
+pytestmark = [pytest.mark.techgolden, pytest.mark.tech_l1]
+
+
+def _modes(r: dict) -> dict:
+    """Quantity right of one judged job under each count mode; the file ends in once (the headline)."""
+    out = {"plain": r["plain"]["headline_qty"]}
+    for name, once, join in (("plain+join", False, True), ("once+join", True, True), ("once", True, False)):
+        out[name] = QC.rescore(r["golden"], r["jd"], once=once, join=join)["headline_qty"]
+    return out
+
+
+def _ledger(r: dict) -> list[dict]:
+    return LG.qty_rows(r["golden"], r["weights"], [r["run"]], "tech golden", "test", "2026-12-13", once=True)
+
+
+def test_l1_01_tolerance_edge(tmp_path):
+    c = T.case("T-L1-01")
+    r = T.pair_job(tmp_path, c["job"], c)
+    s = r["plain"]
+    assert (s["measured_n"], s["measured_covered"], s["qty_lines"], s["qty_right"]) == (4, 4, 4, 4)
+    assert (s["qty_comparable"], s["qty_ok"]) == (4, 1)                    # pair check: only 4.9% is within 5%
+    assert _modes(r) == {"plain": 1.0, "plain+join": 1.0, "once+join": 1.0, "once": 1.0}
+    assert M.job_money(r["golden"], r["weights"], r["jd"], once=True)["money_right"] == 1.0
+    row = _ledger(r)[0]
+    assert (row["job"], row["qty_lines"], row["qty_right"], row["money_right"], row["count_mode"]) == \
+           (c["job"], 4, 4, 1.0, "once")
+    # the twin: 25.1% over is wrong
+    twin = [dict(o, quantity=c["twin"].get(o["id"], o["quantity"])) for o in c["ours"]]
+    r2 = T.pair_job(tmp_path / "twin", c["job"], c, twin)
+    assert _modes(r2)["once"] == 0.75
+    m = M.job_money(r2["golden"], r2["weights"], r2["jd"], once=True)
+    assert m["money_right"] == 0.6 and m["money_by_cause"]["wrong_amount"] == 0.4
+
+
+def test_l1_02_unit_mismatch_and_also(tmp_path):
+    c = T.case("T-L1-02")
+    r = T.pair_job(tmp_path, c["job"], c)
+    assert (r["plain"]["qty_lines"], r["plain"]["qty_right"]) == (4, 3)   # the item line is outside the base
+    assert _modes(r) == {"plain": 0.75, "plain+join": 0.75, "once+join": 0.75, "once": 0.75}
+    m = M.job_money(r["golden"], r["weights"], r["jd"], once=True)
+    assert m["money_right"] == round(0.75 / 0.95, 4)
+    assert m["money_by_cause"]["different_unit"] == round(0.2 / 0.95, 4)
+    assert m["counted_share_of_money"] == 0.95
+    # without the draft beside it, our window line has no second unit: the windows are lost
+    r2 = T.pair_job(tmp_path / "no-also", c["job"], c, also=False)
+    assert _modes(r2)["once"] == 0.5
+
+
+def test_l1_03_storey_split_with_and_without_the_join(tmp_path):
+    c = T.case("T-L1-03")
+    r = T.pair_job(tmp_path, c["job"], c)
+    assert _modes(r) == {"plain": 0.0, "plain+join": 0.25, "once": 0.5, "once+join": 0.75}
+    s = QC.rescore(r["golden"], r["jd"], once=True, join=True)
+    assert s["storey_joins"] == 1 and s["count_mode"] == "once+join"      # our FF skirting joins its GF sibling
+    s = QC.rescore(r["golden"], r["jd"], once=True)                       # back to the headline mode
+    data = json.loads((r["jd"] / "plain" / F.OUT_FILE).read_text(encoding="utf-8"))
+    ceil = next(g for g in data["qty_groups"] if r["refs"]["F1"] in g["firm"])
+    assert ceil["firm"] == sorted([r["refs"]["F1"], r["refs"]["F2"]]) and len(ceil["ours"]) == 3
+    assert sorted(ceil["right"]) == sorted([r["refs"]["F1"], r["refs"]["F2"]])
+    assert M.job_money(r["golden"], r["weights"], r["jd"], once=True)["money_right"] == 0.6
+
+
+def test_l1_04_double_count_inner_and_outer_leaf(tmp_path):
+    c = T.case("T-L1-04")
+    r = T.pair_job(tmp_path, c["job"], c)
+    assert _modes(r) == {"plain": 0.0, "plain+join": 0.0, "once+join": 0.25, "once": 0.25}
+    assert M.job_money(r["golden"], r["weights"], r["jd"], once=True)["money_right"] == 0.5
+
+
+def test_l1_05_wrong_job_scores_zero(tmp_path):
+    c = T.case("T-L1-05")
+    r = T.pair_job(tmp_path, c["job"], c)
+    s = r["plain"]
+    assert (s["measured"], s["headline"]) == (1.0, 1.0)                    # every kind of work found ...
+    assert _modes(r) == {"plain": 0.0, "plain+join": 0.0, "once+join": 0.0, "once": 0.0}   # ... none right
+    m = M.job_money(r["golden"], r["weights"], r["jd"], once=True)
+    assert m["money_right"] == 0.0 and m["money_by_cause"]["wrong_amount"] == 1.0
+
+
+def test_l1_06_generic_node_never_proves_a_match(tmp_path):
+    c = T.case("T-L1-06")
+    r = T.node_job(tmp_path, c["job"], c)
+    s = QC.rescore(r["golden"], r["jd"], once=True)
+    assert (s["qty_lines"], s["qty_right"], s["headline_qty"]) == (4, 2, 0.5)
+    data = json.loads((r["jd"] / "plain" / F.OUT_FILE).read_text(encoding="utf-8"))
+    assert sorted(g["node"] for g in data["qty_groups"] if g["generic"]) == ["ext_wall.general_m2",
+                                                                             "int_wall.unspecified"]
+    assert QC.rescore(r["golden"], r["jd"], once=False)["headline_qty"] == 0.5
+    row = _ledger(r)[0]
+    assert (row["qty_right"], row["money_right"], row["count_mode"]) == (2, 0.5, "node-once")
+
+
+def _rule4_draft(c: dict) -> tuple[list[dict], dict]:
+    d = c["draft"]
+    nodes = KS.dict_nodes(d["dictionary"])
+    lines, _ = KD.v13_lines(d["keyset"], d["house"], nodes)
+    KD.v13_words(lines, [])
+    return lines, nodes
+
+
+def test_l1_07_rule_4_guess_flagged_in_the_draft_and_scored(tmp_path):
+    c = T.case("T-L1-07")
+    d = c["draft"]
+    lines, nodes = _rule4_draft(c)
+    (line,) = lines
+    assert line["flags"] == ["assumed"] and "[assumed: trench width (m) = 0.6]" in line["description"]
+    kc = KD.check_v13(lines, d["keyset"], d["house"], nodes)
+    assert kc["ok"] and kc["assumed"] == 1 and kc["assumed_unflagged"] == []
+    # the flag stripped: the draft's key check refuses the line
+    bare = [dict(line, flags=[], type_status="confirmed")]
+    kc = KD.check_v13(bare, d["keyset"], d["house"], nodes)
+    assert kc["assumed_unflagged"] == [line["line_id"]] and not kc["ok"]
+    # the flagged line, as the draft wrote it, is scored like any other: right when its quantity is right
+    ours = [dict(o, description=line["description"]) if o["id"] == "O2" else o for o in c["ours"]]
+    r = T.pair_job(tmp_path, c["job"], c, ours)
+    assert _modes(r) == {"plain": 0.75, "plain+join": 0.75, "once+join": 0.75, "once": 0.75}
+    assert M.job_money(r["golden"], r["weights"], r["jd"], once=True)["money_right"] == 0.75
+
+
+def _mcnemar_runs(tmp_path, c):
+    ours = lambda qs: [{"id": f"O{i + 1}", "code": "2.5.1", "description": w, "quantity": q, "unit": "m2"}
+                       for i, (w, q) in enumerate(zip(c["ours_words"], qs))]
+    runs = {}
+    for name, qs in c["drafts"].items():
+        r = T.pair_job(tmp_path, c["job"], c, ours(qs), run=name)
+        QC.rescore(r["golden"], r["jd"], once=True)
+        cov = c["covered"][name]                 # judge v2 verdicts for evals.compare (ADR 0033)
+        verdicts = {r["refs"][f"F{i + 1}"]: ({"ours": r["refs"][f"O{i + 1}"], "kind": "same"} if k
+                                            else {"ours": None, "kind": "none"}) for i, k in enumerate(cov)}
+        (r["jd"] / "plain" / "judge-nrm.json").write_text(json.dumps({"verdicts": verdicts}), encoding="utf-8")
+        runs[name] = r
+    return runs
+
+
+def test_l1_08_mcnemar_known_p(tmp_path):
+    c = T.case("T-L1-08")
+    runs = _mcnemar_runs(tmp_path, c)
+    golden = runs["a1"]["golden"]
+    a, b = [runs["a1"]["run"], runs["a2"]["run"]], [runs["b1"]["run"], runs["b2"]["run"]]
+    for by in ("cluster", "line"):               # the pair judge's quantity right (headline)
+        res = QC.compare(golden, a, b, by=by, mode_a="once", mode_b="once")
+        j = res["jobs"][c["job"]]
+        assert (j["clusters"], j["right_a"], j["right_b"], j["lost"], j["won"], j["noise"]) == (10, 1, 8, 1, 8, 1)
+        assert (res["lost"], res["won"], res["p"], res["verdict"], res["worse_jobs"]) == (1, 8, 0.0391, "better", [])
+    assert C.binom_p(1, 8) == 20 / 512
+    res = C.compare(golden, a, b)                # judge v2 coverage (python -m evals.compare)
+    j = res["jobs"][c["job"]]
+    assert (j["lines"], j["covered_a"], j["covered_b"], j["lost"], j["won"], j["noise"]) == (9, 1, 8, 1, 8, 1)
+    assert res["pooled"] == {"lost": 1, "won": 8, "p": 0.0390625} and res["verdict"] == "better"
+    rows = LG.qty_rows(golden, runs["a1"]["weights"], a + b, "tech golden", "test", "2026-12-13", once=True)
+    assert [(x["run"], x["qty_right"]) for x in rows] == [("a1", 2), ("a2", 1), ("b1", 8), ("b2", 8)]

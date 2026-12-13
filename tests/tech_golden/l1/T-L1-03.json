@@ -1,0 +1,19 @@
+{
+ "id": "T-L1-03", "job": "F-903", "expected": "50%",
+ "trap": "storey split: the firm writes the ceilings per storey; we write one line per storey and one 'all' line, and the judge puts all three in one item. The firm writes skirting for the whole house with no storey; the judge pairs it with our ground floor line only (ADR 0059's join on and off)",
+ "catches": "the 'all' line counted again on top of the storeys (count once off); the storey join joining into a firm line that has a storey, or not joining where it should",
+ "firm": [
+  {"id": "F1", "description": "Plasterboard ceilings, ground floor", "quantity": 100, "unit": "m2", "code": "3.3.1", "tag": {"faces": "ceiling", "storey": "gf", "layer": "board"}, "weight": 0.3},
+  {"id": "F2", "description": "Plasterboard ceilings, first floor", "quantity": 80, "unit": "m2", "code": "3.3.1", "tag": {"faces": "ceiling", "storey": "ff", "layer": "board"}, "weight": 0.3},
+  {"id": "F3", "description": "Softwood skirting, whole house", "quantity": 60, "unit": "m", "code": "3.1.1", "weight": 0.2},
+  {"id": "F4", "description": "Stair balustrade", "quantity": 8, "unit": "m", "code": "2.4.1", "weight": 0.2}
+ ],
+ "ours": [
+  {"id": "O1", "code": "3.3.1", "description": "Plasterboard ceilings, GF", "quantity": 100, "unit": "m2", "line_id": "k:e1/B1/gf/whole", "measures": "ceiling_dry.gf=100", "layer": "whole"},
+  {"id": "O2", "code": "3.3.1", "description": "Plasterboard ceilings, FF", "quantity": 80, "unit": "m2", "line_id": "k:e1/B1/ff/whole", "measures": "ceiling_dry.ff=80", "layer": "whole"},
+  {"id": "O3", "code": "3.3.1", "description": "Plasterboard ceilings, whole house", "quantity": 180, "unit": "m2", "line_id": "k:e1/B1/all/whole", "measures": "ceiling_dry=180", "layer": "whole"},
+  {"id": "O4", "code": "3.1.1", "description": "Softwood skirting, GF", "quantity": 35, "unit": "m", "line_id": "k:e2/B1/gf/whole", "measures": "skirting_dry.gf=35", "layer": "whole"},
+  {"id": "O5", "code": "3.1.1", "description": "Softwood skirting, FF", "quantity": 25, "unit": "m", "line_id": "k:e2/B1/ff/whole", "measures": "skirting_dry.ff=25", "layer": "whole"}
+ ],
+ "judge": {"F1": ["O1", "O3"], "F2": ["O2", "O3"], "F3": ["O4"], "F4": []}
+}

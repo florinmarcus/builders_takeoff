@@ -1,0 +1,28 @@
+{
+ "_about": "The canned answer of the key set call (extract/prompts/keyset.v1.md) for the invented job T-L2. Compact: each entry is [id, node, storeys, rung, page, label, rows]; tests/tech_golden/l2.py adds group, element, unit and the node's type axes, which the model copies from the dictionary it is shown. Planted slip: the key set lists 4 of the 5 legend items; the fifth row (sch2.r5, Fused spur) sits on the catch-all 5.8.other, as a first key set leaves a leftover. The door entries lump the cupboard doors with the room doors (one entry per fire rating), as the first key sets did.",
+ "buildings": [{"id": "B1", "aliases": ["house"]}, {"id": "site", "aliases": []}],
+ "schedules": [{"id": "sch1", "kind": "door"}, {"id": "sch2", "kind": "me_legend"}, {"id": "sch3", "kind": "finish"}],
+ "entries": [
+  ["e1", "int_door.room_none", ["gf", "ff"], "schedule_column", "P003", "D01", ["sch1.r1", "sch1.r2", "sch1.r4", "sch1.r5", "sch1.r6"], {"page": "P001", "label": "D01"}],
+  ["e2", "int_door.room_fd30", ["gf", "ff"], "schedule_column", "P003", "FD30", ["sch1.r3", "sch1.r7"], {"page": "P001", "label": "D02"}],
+  ["e3", "power.twin_socket_nr", ["all"], "legend", "P005", "Double switched socket outlet", ["sch2.r1"]],
+  ["e4", "lighting.pendant_point_nr", ["all"], "legend", "P005", "Ceiling pendant light", ["sch2.r2"]],
+  ["e5", "comms.smoke_detector_nr", ["all"], "legend", "P005", "Smoke detector, mains powered", ["sch2.r3"]],
+  ["e6", "lighting.downlight_nr", ["all"], "legend", "P005", "Recessed LED downlight", ["sch2.r4"]],
+  ["e7", "floor_finish.tiles_tile", ["gf", "ff"], "schedule_column", "P006", "Ceramic floor tiles", ["sch3.r1", "sch3.r4"]],
+  ["e8", "floor_finish.timber_finish", ["gf"], "schedule_column", "P006", "Oak boards", ["sch3.r2"]],
+  ["e9", "floor_finish.carpet_finish", ["ff"], "schedule_column", "P006", "Carpet", ["sch3.r3"]],
+  ["e10", "wall_finish.paint_paint", ["gf", "ff"], "schedule_column", "P006", "Emulsion paint", []],
+  ["e11", "wall_finish.tiles_tile", ["ff"], "schedule_column", "P006", "Ceramic wall tiles", []],
+  ["e12", "ceiling.plasterboard_board", ["gf", "ff"], "schedule_column", "P006", "Plasterboard and skim", []],
+  ["e13", "floor_finish.resin_finish", ["gf"], "plan_label", "P007", "Resin floor", []],
+  ["e14", "ext_wall.brick", ["gf", "ff"], "plan_label", "P009", "Facing brick", []],
+  ["e15", "roof_cover.clay_tile", ["roof"], "plan_label", "P009", "clay roof tiles", []],
+  ["e16", "ext_window.pvcu_m2", ["gf", "ff"], "plan_label", "P001", "PVCu windows", []],
+  ["e17", "stair.timber_nr", ["gf"], "plan_label", "P001", "Timber stair", []],
+  ["e18", "int_wall.stud_partition", ["gf", "ff"], "plan_label", "P001", "stud partition", []],
+  ["e19", "sanitary.wc_nr", ["gf"], "plan_label", "P001", "close coupled WC", []],
+  ["e20", "5.8.other", ["all"], "legend", "P005", "Fused spur", ["sch2.r5"]]
+ ],
+ "questions": []
+}
