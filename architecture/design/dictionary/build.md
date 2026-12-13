@@ -1,6 +1,8 @@
 # How the dictionary is built, bottom-up
 
-Part of the [data dictionary contract](README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
+Part of the [data dictionary contract](README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026.
+
+Status: **v2 built from the 8 work jobs, 12-13 Dec 2026 (E44)**: `dictionary.v2.json`, 1,079 nodes in 80 elements, 39 groups with nodes (prelims, overheads, risks: `other` only); schema, merge and text-leak checks pass; firm lines on a node 95.5% to 100% per job (prelims, provisional sums and options left out). Code: `extract/dictbuild.py` (Claude proposes nodes and places lines, prompt `extract/prompts/dict_build.v1.md`), `extract/dictionary.py` (checks), common words `method/common-words.v1.json`. `extract/keys.py` reads its enums from v2; `extract/nodes.py` (v12 route) keeps v1 for its house `source` patterns until stage 2. Second firm and holdout coverage: not run.
 Read with: [model.md](model.md), [levels.md](levels.md).
 
 ```mermaid
@@ -34,13 +36,34 @@ flowchart LR
 6. **Source map** (`sources_map`, N5): work section to element, schedule kind to element, sheet kind to element,
    for the document-source mark ([stages/6-score.md](stages/6-score.md)).
 
+## How v2 was built (`extract/dictbuild.py`)
+
+```mermaid
+flowchart TB
+    u[("union.json, laptop<br/>7,733 lines, 7,542 distinct")] --> b["code: bucket by NRM 1 element<br/>(group only, no code: own passes)"]
+    b --> e["Claude, per element, 150 lines a batch:<br/>nodes + a node for every line<br/>(dict_build.v1.md)"]
+    e --> c{"code: node in the line's element,<br/>same unit; else sent once more,<br/>then other"}
+    c --> g["group pass, then no-code pass"]
+    g --> r["rescue: counted firm lines left on other,<br/>once (dict_rescue.v1.md)"]
+    r --> k{"check_schema, check_merges,<br/>check_text_leak; empty nodes dropped"}
+    k --> d[("dictionary.v2.json")]
+    k --> l[("laptop: placements, merge log,<br/>coverage, calls memo")]
+```
+
+- Groups 9, 10, 11, 12, 13 have no nodes: their lines sit on `<group>.other` (prelims are group 9, NRM 1).
+- The 95% share counts firm lines that are not prelims, overheads or risks, not kind `allowance` or `running`
+  (`kind-tags.json`), and not worded as an option, provisional or prime cost sum, contingency or allowance.
+- Calls are remembered by prompt hash and run in a fixed order: a rerun from the memo writes the same file.
+- Axis value `any` (the same part whatever the type) and `unspecified` (a firm line that names no type) are allowed.
+
 ## Checks
 
 | | Rule | Check | State |
 |---|---|---|---|
-| Must | every merge keeps one element and one unit | `check_merges` | to build |
-| Never | a firm or product word in a node's `what` | `check_text_leak`: a word in the firm lines and not on the common-word list fails; `test_text_leak_blocks_a_product_word` | to build |
+| Must | every merge keeps one element and one unit | `check_merges`; `test_merge_keeps_one_element_and_one_unit` | built |
+| Never | a firm or product word in a node's `what` | `check_text_leak`: a word in the firm lines and not on the common-word list fails; `test_text_leak_blocks_a_product_word` | built (ids, type values, `what`, element names) |
 | Must | rows that differ on an axis never share an entry (first key sets) | `check_axes` | to build |
+| Must | the file's enums, axes, node fields; one `<group>.other` per group | `check_schema`; `test_real_dictionary_v2_passes_and_keys_reads_it` | built |
 
 ## Overfit guards
 

@@ -1,6 +1,6 @@
 # Data dictionary and job key set: the contract (W1.34, ADR 0057)
 
-Status: **design, agreed by Florin on 12 Dec 2026 (through the coordinator). No code yet.** Every worker session
+Status: **design, agreed by Florin on 12 Dec 2026 (through the coordinator). Dictionary v2 built 13 Dec (E44, [build.md](build.md)); stages 2 to 6 not built yet.** Every worker session
 that builds a stage of the house route follows these pages. A stage that needs to break a rule here stops and asks;
 it does not build around it. [Open questions](open-questions.md) are not decided: do not guess them.
 
@@ -64,7 +64,7 @@ Taken 12 Dec after deep dive 2:
 20. N6: usual lists stay a proposal; none counts toward any bar until built from more than the work set. [build.md](build.md), open question 12.
 21. N7: the key set's hash includes prompt and dictionary versions; a new version means a new key set; a run is one folder. [freeze.md](freeze.md).
 22. N8: tags match within a storey, floor prefix stripped (`W-05` on a first-floor plan = `1W 05`). [stages/2-schedules.md](stages/2-schedules.md).
-23. N9: firm provisional sums and prelims are placed only on `9.other` / `0.other`, never on a measured node. [stages/5-judge-compare.md](stages/5-judge-compare.md).
+23. N9: firm provisional sums and prelims are placed only on `9.other` (or a `9.x.other`), never on a measured node. [stages/5-judge-compare.md](stages/5-judge-compare.md).
 
 ## Deep dive 2, 12 Dec 2026 (`~/bt-ideal/handover/deep-dive-design-2.md`, laptop): every finding
 
