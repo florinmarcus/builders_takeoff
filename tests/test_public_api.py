@@ -251,7 +251,7 @@ def test_old_file_helper_imports_still_work():
 
 
 # ================================================================ the house-quantities API (W1.34, ADR 0062)
-# takeoff.quantities: its own surface and version (API_VERSION, tags api-vX.Y.Z). Synthetic pair only: no firm file.
+# takeoff.quantities: its own surface and version (API_VERSION, tags takeoff-house-api-vX.Y.Z). Synthetic pair only: no firm file.
 
 import takeoff.quantities as hq  # noqa: E402
 
@@ -358,7 +358,7 @@ def test_house_api_names_signatures_and_constants_are_pinned():
 def test_house_api_version_is_in_the_adr_and_the_doc():
     """A new API_VERSION is written down where the client reads it (ADR 0062's tag scheme)."""
     doc = (ROOT / "architecture" / "design" / "review-file.md").read_text(encoding="utf-8")
-    assert f"api-v{hq.API_VERSION}" in doc
+    assert f"takeoff-house-api-v{hq.API_VERSION}" in doc
 
 
 def test_house_api_imports_with_the_standard_library_only():
@@ -554,6 +554,22 @@ def test_values_are_worked_out_only_from_a_plain_sum():
 
 
 # ---- kind (the row's outcome) and layer, the other filters
+
+def test_pieces_on_one_key_keep_their_own_ids_and_add_up():
+    """Two quantities on one key (entry, building, storey, room, layer) on purpose: two walls of one type on one
+    storey. Both come back, each with its own id; sums add them (review-file.md, API rules: pieces on one key)."""
+    ks, house = _pair()
+    piece = dict(house["quantities"][0], id="e1.q3", value=12.0, expr="12.0", refs=["P002:p2"])
+    house["quantities"].append(piece)
+    h = hq.House(ks, house)
+    assert h.problems == []
+    rows = [r for r in h.rows(node="wall.ext_m2", storey="gf")["rows"] if r["kind"] == "measured"]
+    assert sorted(r["id"] for r in rows) == ["e1.q1", "e1.q3"]
+    assert [r["value"] for r in sorted(rows, key=lambda r: r["id"])] == [40.5, 12.0]
+    q = hq.query(ks, house, "wall.ext_m2", storey="gf")
+    assert q["total"] == 52.5 and {s["id"] for s in q["sources"]} == {"e1.q1", "e1.q3"}
+    assert {e["id"]: e for e in h.list_entries()}["e1"]["building_total"] == {"B1": {"whole": 90.75}}
+
 
 def test_kind_is_the_row_s_outcome_and_layer_is_its_own_filter():
     ks, house = _pair()

@@ -73,8 +73,8 @@ flowchart LR
 
 ## The house-quantities API (W1.34, ADR 0062)
 
-builders_estimate reads our house quantities through `takeoff.quantities` only, pinned to a tag `api-vX.Y.Z`
-(today `api-v1.0.0`); `tests/test_public_api.py` pins it. `extract.query` is the same `query`.
+builders_estimate reads our house quantities through `takeoff.quantities` only, pinned to a tag `takeoff-house-api-vX.Y.Z`
+(today `takeoff-house-api-v1.0.0`); `tests/test_public_api.py` pins it. `extract.query` is the same `query`.
 
 ```mermaid
 flowchart LR
@@ -113,7 +113,8 @@ flowchart LR
 | Whole building (ADR 0059) | a whole-building quantity beside storey quantities of the same entry is refused, equal (counted twice) or not |
 | Building total | per entry, building and layer; storeys add up to it; equal to the `building_total` house8 stores |
 | Numbers | `value`, else a plain sum in `expr` (`+ - * /`, brackets); else `HouseError` naming the entry |
-| Tags (ADR 0062) | `api-vMAJOR.MINOR.PATCH`, set by the coordinator after merge; major: a name, field or schema removed or changed; minor: added; patch: a fix. Apart from the wheel's `vX.Y.Z` |
+| Tags (ADR 0062) | `takeoff-house-api-vMAJOR.MINOR.PATCH`, set by the coordinator after merge; major: a name, field or schema removed or changed; minor: added; patch: a fix. Apart from the wheel's `vX.Y.Z` |
+| Pieces on one key | several quantities may share (entry, building, storey, room, layer) on purpose, one per measured piece (two walls of one type in one room); each has its own `id` (`eN.qM`), stable for one house file (the loader's hash pins it), not across rebuilds. Sums add them; a draft line cites each by `id` |
 | Real files | checked on the 35 v13 houses: experiment E83; parking lot P150 (title blocks), P151 (mismatched pairs) |
 
 ## What is in the file

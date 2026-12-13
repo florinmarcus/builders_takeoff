@@ -64,7 +64,7 @@ flowchart TD
 | [discovery](design/discovery.md) | reading a firm's Dropbox |
 | [draft-takeoff](design/draft-takeoff.md), [review-takeoff](design/review-takeoff.md), [planning-takeoff](design/planning-takeoff.md) | the plugin's skills on the firm's laptop |
 | [review-file](design/review-file.md), [takeoff-loop](design/takeoff-loop.md) | the review file and the drafter-reviewer loop |
-| [public APIs](design/review-file.md#the-public-api-w124-adr-0013), [house API](design/review-file.md#the-house-quantities-api-w134-adr-0062) | other repos read us: `takeoff.api` (review file, ADR 0013) and `takeoff.quantities` (house quantities, tags `api-vX.Y.Z`, ADR 0062) |
+| [public APIs](design/review-file.md#the-public-api-w124-adr-0013), [house API](design/review-file.md#the-house-quantities-api-w134-adr-0062) | other repos read us: `takeoff.api` (review file, ADR 0013) and `takeoff.quantities` (house quantities, tags `takeoff-house-api-vX.Y.Z`, ADR 0062) |
 | [running model calls](design/extract.md#running-model-calls-w134), [judge votes](design/evals.md) | run a rung (`extract.rung`), the call limit and rate-limit waits (`extract.slots`), the answer cache; numbers in E83 |
 | [live-view](design/live-view.md), [demo-pack](design/demo-pack.md) | the live page; the customer demo |
 | [flows](flows.md) | which doc you must update with a code change (the sync gate) |
