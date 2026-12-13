@@ -56,3 +56,27 @@ def test_real_dictionary_v2_passes_and_keys_reads_it():
     assert {"9.other", "2.8.other"} <= DI.ids(dic)
     words = DI.common_words()
     assert words and all(w == w.lower() and " " not in w for w in words)
+
+
+def test_coverage_places_on_frozen_nodes_only(tmp_path):
+    """The holdout check (extract/dictcover.py): a placement on a node of another unit, or on a node the dictionary
+    does not have, falls to other; prelims never reach the model; the dictionary is not changed."""
+    import json
+
+    from extract import dictcover as C
+    union = [{"uid": "X:f0", "job": "X", "side": "firm", "code": "2.8.1", "kind": None, "unit": "nr", "text": "door a"},
+             {"uid": "X:f1", "job": "X", "side": "firm", "code": "2.8.1", "kind": None, "unit": "m2", "text": "door b"},
+             {"uid": "X:f2", "job": "X", "side": "firm", "code": "2.8.1", "kind": None, "unit": "nr", "text": "door c"},
+             {"uid": "X:f3", "job": "X", "side": "firm", "code": "9.2.1", "kind": None, "unit": "week", "text": "site"}]
+    calls = []
+
+    def call(prompt):
+        calls.append(prompt)
+        return json.dumps({"nodes": [{"id": "int_door.new_nr"}], "assign": {
+            "0": "int_door.room_none", "1": "int_door.room_none", "2": "int_door.new_nr"}}), 0.0, 0.0
+    before = json.dumps(MINI, sort_keys=True)
+    by = C.place(MINI, union, tmp_path, call, 150, 1)
+    assert by == {"X:f0": "int_door.room_none", "X:f1": "2.8.other", "X:f2": "2.8.other", "X:f3": "9.2.other"}
+    assert len(calls) == 1 and json.dumps(MINI, sort_keys=True) == before
+    cov, others = C.report(union, by)
+    assert cov["X"]["counted"] == 3 and cov["X"]["on_a_node"] == 1 and others == {"X": {"2.8.1": 2}}

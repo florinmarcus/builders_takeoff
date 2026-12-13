@@ -2,7 +2,7 @@
 
 Part of the [data dictionary contract](README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026.
 
-Status: **v2 built from the 8 work jobs, 12-13 Dec 2026 (E44)**: `dictionary.v2.json`, 1,079 nodes in 80 elements, 39 groups with nodes (prelims, overheads, risks: `other` only); schema, merge and text-leak checks pass; firm lines on a node 95.5% to 100% per job (prelims, provisional sums and options left out). Code: `extract/dictbuild.py` (Claude proposes nodes and places lines, prompt `extract/prompts/dict_build.v1.md`), `extract/dictionary.py` (checks), common words `method/common-words.v1.json`. `extract/keys.py` reads its enums from v2; `extract/nodes.py` (v12 route) keeps v1 for its house `source` patterns until stage 2. Second firm and holdout coverage: not run.
+Status: **v2 built from the 8 work jobs, 12-13 Dec 2026 (E44)**: `dictionary.v2.json`, 1,079 nodes in 80 elements, 39 groups with nodes (prelims, overheads, risks: `other` only); schema, merge and text-leak checks pass; firm lines on a node 95.5% to 100% per job (prelims, provisional sums and options left out). Code: `extract/dictbuild.py` (Claude proposes nodes and places lines, prompt `extract/prompts/dict_build.v1.md`), `extract/dictionary.py` (checks), common words `method/common-words.v1.json`. `extract/keys.py` reads its enums from v2; `extract/nodes.py` (v12 route) keeps v1 for its house `source` patterns until stage 2. Holdout coverage (E45, run once, `extract/dictcover.py`): 62% pooled against the 85% bar (F-003 75.5%, F-006 98.2%, F-010 44.8%): **not met**; v2 left unchanged, result to Florin. Second firm: not run.
 Read with: [model.md](model.md), [levels.md](levels.md).
 
 ```mermaid
