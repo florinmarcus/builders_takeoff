@@ -8,7 +8,7 @@ check, stage 5), so the worker guesses nothing. Laptop files sit beside the idea
 flowchart LR
     ideal[("ideal set<br/>takeoff.csv")] --> tag["1 tag (exists)<br/>nrm-tags.json: NRM code<br/>kinds.json: measured / package<br/>area-tags.json: faces, storey, layer"]
     tag --> prov{"2 provisional<br/>or prelim?"}
-    prov -- yes --> bucket["9.other (provisional)<br/>0.other (prelims)"]
+    prov -- yes --> bucket["9.other<br/>(provisional, prelims)"]
     prov -- no --> place["3 place (model)<br/>group nodes; wrong group<br/>or no group: all nodes"]
     place --> vote["4 votes on sets<br/>node in >= 2 of 3"]
     vote --> tags[("node-tags.json<br/>node-memo.json")]
@@ -25,7 +25,7 @@ flowchart LR
 
 Code flags a firm line provisional when its own section is A54, or its words start as a provisional or PC sum or an
 allowance (`judge_flow.NAMED_ONLY`); prelims when its section is A10 to A53. A flagged line is placed on `9.other`
-(provisional) or `0.other` (prelims), **never on a work node**, whatever its NRM tag.
+(provisional and prelims; NRM 1 puts prelims in group 9), **never on a work node**, whatever its NRM tag.
 
 ## 3. Place
 

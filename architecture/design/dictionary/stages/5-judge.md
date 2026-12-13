@@ -20,7 +20,7 @@ flowchart LR
 ```mermaid
 flowchart TD
     firm["firm lines<br/>(ideal set, laptop)"] --> tag["tag (exists): nrm-tags.json,<br/>kinds.json, area-tags.json"]
-    tag --> prov["provisional / prelim lines<br/>to 9.other / 0.other"]
+    tag --> prov["provisional / prelim lines<br/>to 9.other"]
     tag --> place["model places each line, once per job<br/>on one or more nodes of its group, or other<br/>wrong group or no group: all nodes<br/>3 votes, node in 2 of 3, memo"]
     dic[("dictionary nodes")] --> place
     place --> onks{"code: placed node<br/>in our key set?"}
@@ -41,7 +41,7 @@ flowchart TD
   Code then checks whether the placed node is in our key set; the short circuit uses the same placement.
 - **A set of nodes** (M4): a firm line that spans types, layers or elements is placed on each node it covers; code
   joins them into one group, as for our joined lines (`node_groups`).
-- **Provisional sums and prelims** (N9): placed only on `9.other` or `0.other`, never on a measured node.
+- **Provisional sums and prelims** (N9): placed only on `9.other` (or a `9.x.other`), never on a measured node.
 - **Wrong group, no group** (N9): placed again against all dictionary nodes, so a set may cross groups.
 - Code does every comparison: quantity right, money right, count once, with the judge v3 rules written out in
   [5-judge-compare.md](5-judge-compare.md).
@@ -58,7 +58,7 @@ flowchart TD
 | Must | candidates are all dictionary nodes of the line's group, never our key set | `judge_node.candidates` (group nodes); `test_candidates_ignore_the_key_set` | exists in code (`candidates(code)`); test to build |
 | Must | each firm line placed once per job; the memo key holds no key set | `test_one_placement_per_job_across_drafts` | to build |
 | Must | a firm line may sit on a set of nodes (a node kept when in 2 of 3 votes); code joins them into one group | `test_firm_line_on_two_nodes_joins_them`, `test_set_vote_two_of_three` | to build (today one node per firm line) |
-| Must | provisional and prelim firm lines go to `9.other` / `0.other` only | `test_provisional_never_on_a_work_node` | to build |
+| Must | provisional and prelim firm lines go to `9.other` (or a `9.x.other`) only | `test_provisional_never_on_a_work_node` | to build |
 | Must | a wrong-group or no-group line is placed again against all nodes | `test_no_group_line_placed_against_all_nodes` | to build |
 | Never | place a firm line by looking at our key set | same as the candidates test | to build |
 | Never | let the model pair lines or judge quantities | `judge_flow.load_flow(judge=)` refuses another judge; `test_readers_refuse_mixing_judges` | exists |

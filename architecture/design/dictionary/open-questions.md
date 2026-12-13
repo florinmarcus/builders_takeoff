@@ -11,7 +11,6 @@ Do not guess these. A worker who meets one stops and asks.
 8. **Second firm, B-004** carries totals only (ADR 0051). Is it in the union for the dictionary?
 9. **Plugin route.** This contract is for the house route (`extract/`). Does the plugin's draft-takeoff skill take
    the same key set stage now, or later?
-11. **Holdout coverage bar** (m3). The bar must be written before the holdout check runs. What is it?
 12. **How a usual list is drawn** (C3). [build.md](build.md) proposes: a node the firm lines carry on every job of
     that building use. Confirm, or set another rule (for example most jobs, or a list Florin writes). Until then
     no usual list counts toward any bar (deep dive 2, N6).
@@ -31,6 +30,9 @@ Do not guess these. A worker who meets one stops and asks.
    0.9 x the outline is a code question ([stages/3-house.md](stages/3-house.md), ADR 0058).
 
 ## Closed 12 Dec after the deep dive
+
+11. Holdout coverage bar: 85% of counted firm lines, pooled over F-003, F-006, F-010 (coordinator for Florin, 13 Dec;
+    [rules register](../rules-register.md)).
 
 10. Status of ADR 0056: it stays on hold until dictionary v2 exists, as ADR 0057 says (deep dive 2, N11).
 

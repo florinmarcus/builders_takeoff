@@ -24,7 +24,7 @@ from pathlib import Path
 from extract import keys as KY
 from extract import measures as M
 
-DICTIONARY = KY.DICTIONARY
+DICTIONARY = KY.MAP.with_name("dictionary.v1.json")   # v1 holds the house `source` patterns of this v12 route; enums from v2 (KY)
 TOTAL = re.compile(r"(^|_)(total|gross|all)(_|$)")
 
 

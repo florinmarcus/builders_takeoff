@@ -20,14 +20,20 @@ from pathlib import Path
 MAP = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "qty-map.v5.json"
 VOCAB = Path(__file__).with_name("house_vocab.v3.json")
 
-DICTIONARY = MAP.with_name("dictionary.v1.json")          # the one source of the fixed values (ADR 0055)
+DICTIONARY = MAP.with_name("dictionary.v2.json")          # the one source of the fixed values (ADR 0055, ADR 0057)
 _ENUMS = json.loads(DICTIONARY.read_text(encoding="utf-8"))["enums"]
 KINDS = tuple(_ENUMS["kinds"])
 FACES = tuple(_ENUMS["faces"])
-STOREYS = tuple(_ENUMS["storeys"])
+STOREYS = tuple(_ENUMS["storeys"])                         # 'all' last: a measure cell never ends in it
 LAYERS = tuple(_ENUMS["layers"])
 UNITS = tuple(_ENUMS["units"])
-OUTCOMES = tuple(_ENUMS["outcomes"])
+KEYSET_OUTCOMES = tuple(_ENUMS["keyset_outcomes"])         # listed, question, not_on_job (keyset.v2)
+HOUSE_OUTCOMES = tuple(_ENUMS["house_outcomes"])           # measured, question
+LEVELS = tuple(_ENUMS["levels"])                           # measured_at, line_at
+AXES = tuple(_ENUMS["axes"])
+TYPE_SOURCES = tuple(_ENUMS["type_sources"])
+# keyset.v1 (draft v12 route, extract/nodes.py) gives each node a house outcome or not_on_job, in one field
+OUTCOMES = HOUSE_OUTCOMES + ("not_on_job",)
 HOUSE_CELL = re.compile(r"q:[A-Za-z0-9_]+")
 ELEMENT_CELL = re.compile(r"e:[A-Za-z0-9_.-]+")
 

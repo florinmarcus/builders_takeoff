@@ -44,3 +44,13 @@ def test_counted_leaves_allowances_prelims_and_options_apart():
 def test_source_marks_use_only_the_scan_schedules_with_rows():
     assert SC.source_marks(DIC, KS, {"rows": []}) == set()
     assert SC.source_marks(DIC, KS, {"rows": [{"schedule": "sch2"}]}) == set()
+
+
+def test_a_to_confirm_entry_puts_its_element_on_the_list():
+    ks = {"entries": [{"node": "door.room", "element": "2.8.1", "outcome": "listed",
+                       "type": {"status": "to_confirm"}}]}
+    el = SC.element_of(DIC)
+    assert SC.bucket("door.riser", ks, el) == "on_list_tc"
+    assert SC.bucket("floor.finish", ks, el) == "off"
+    r = SC.short_circuit([_ln("door.riser"), _ln("door.room")], ks, DIC)
+    assert (r["all"]["on_list"], r["all"]["on_list_tc"], r["all"]["share"], r["all"]["share_exact"]) == (1, 1, 1.0, 0.5)

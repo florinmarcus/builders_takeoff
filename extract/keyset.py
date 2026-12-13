@@ -37,8 +37,9 @@ SCHEMA = "keyset.v2"
 PROMPT = Path(__file__).with_name("prompts") / "keyset.v1.md"
 METHOD = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method"
 DICTIONARY = METHOD / "dictionary.v2.json"
-MAX_CHARS = 360_000           # one call's prompt; over it, spec items go in batches (the contract's 150,000 predates a
-SPEC_BATCH = 60_000           # dictionary of 1,000 nodes, which alone is about 137,000: E44)
+MAX_CHARS = 360_000           # one call's prompt; over it, the job goes in stages (the contract's 150,000 predates a
+SPEC_BATCH = 60_000           # dictionary of 1,000 nodes, which alone is about 137,000: E45)
+ROW_BATCH = 60_000
 SECTIONS = ("What is drawn where", "Tags and labels", "Notes")
 SITE_GROUPS = re.compile(r"^(0|8|9|1[0-9])(\.|$)")      # groups 0, 8, 9 and over sit on building `site`
 
@@ -91,6 +92,11 @@ def keyset_inputs(out: Path) -> dict:
     return {"pages": pages, "specs": specs, "rows": rows, "texts": texts}
 
 
+def dict_hash(dic: dict) -> str:
+    """The dictionary's hash by content (sorted keys), so line endings or spacing of the file never change it."""
+    return sha(json.dumps(dic, sort_keys=True, ensure_ascii=False, separators=(",", ":")))
+
+
 def scan_hash(out: Path) -> str:
     h = hashlib.sha256()
     for p in sorted((Path(out) / SC.FOLDER).glob("*.md")) + [Path(out) / "specs.json"]:
@@ -133,51 +139,144 @@ def _rows_view(rows: dict) -> dict:
                       "count": r["count"]} for r in rows["rows"]]}
 
 
-def prompts(inp: dict, dic: dict, job: str, problems: list[str] | None = None, prev: dict | None = None) -> list[str]:
-    """One prompt, or several when it would pass MAX_CHARS: spec items in batches of about SPEC_BATCH characters
-    by work section, each batch with the dictionary and all drawing facts. Rows are assigned in the first batch."""
-    head = PROMPT.read_text(encoding="utf-8")
-    enums = {k: dic["enums"][k] for k in ("storeys", "units", "keyset_outcomes", "type_status", "schedule_kinds",
-                                          "type_sources", "entry_flags", "question_kinds", "door_locations",
-                                          "fire_ratings") if k in dic["enums"]}
-    pages = [{k: p[k] for k in ("ref", "file", "kind", "title", "what", "tags")} | {"NOTES (not a type source)": p["notes"]}
-             for p in inp["pages"]]
-    base = (f"{head}\n\n# Job {job}\n\n## Enums\n```json\n{json.dumps(enums)}\n```\n\n## Dictionary\n```json\n"
-            f"{json.dumps(dict_view(dic), separators=(',', ':'))}\n```\n\n## Drawing pages\n```json\n"
-            f"{json.dumps(pages, ensure_ascii=False, separators=(',', ':'))}\n```\n\n## Schedule rows (built by code)\n"
-            f"```json\n{json.dumps(_rows_view(inp['rows']), ensure_ascii=False, separators=(',', ':'))}\n```\n")
-    if problems:
-        base += ("\n## Your last answer failed these code checks. Answer again, whole, with every one fixed\n"
-                 + "\n".join(f"- {p}" for p in problems[:200])
-                 + f"\n\nYour last answer:\n```json\n{json.dumps(prev, ensure_ascii=False)}\n```\n")
-    specs = inp["specs"]
-    whole = len(json.dumps(specs, ensure_ascii=False, separators=(',', ':')))
-    budget = whole + 1 if len(base) + whole <= MAX_CHARS else SPEC_BATCH
-    batches, cur, size = [], [], 0
-    for sec in sorted({s.get("section") or "" for s in specs}):
-        part = [s for s in specs if (s.get("section") or "") == sec]
-        n = len(json.dumps(part, ensure_ascii=False))
-        if cur and size + n > budget:
-            batches.append(cur)
-            cur, size = [], 0
-        cur += part
-        size += n
-    if cur or not batches:
-        batches.append(cur)
+def _enums(dic: dict) -> dict:
+    return {k: dic["enums"][k] for k in ("storeys", "units", "keyset_outcomes", "type_status", "schedule_kinds",
+                                         "type_sources", "entry_flags", "question_kinds", "door_locations",
+                                         "fire_ratings") if k in dic["enums"]}
+
+
+def _j(x) -> str:
+    return json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+
+
+def _pages(inp: dict, notes_cap: int | None = None, refs: set | None = None, notes: bool = True) -> list[dict]:
     out = []
-    for i, b in enumerate(batches):
-        note = "" if i == 0 else ("\n## Later batch\nThe schedule rows were assigned in batch 1: give `rows: []` on "
-                                  "every entry and `schedules: []`. List only what these spec items add.\n")
-        out.append(base + note + f"\n## Spec items (batch {i + 1} of {len(batches)})\n```json\n"
-                   f"{json.dumps(b, ensure_ascii=False, separators=(',', ':'))}\n```\n")
+    for p in inp["pages"]:
+        if refs is not None and p["ref"] not in refs:
+            continue
+        d = {k: p[k] for k in ("ref", "file", "kind", "title", "what", "tags")}
+        if notes:
+            n = p["notes"] if notes_cap is None else p["notes"][:notes_cap]
+            d["NOTES (not a type source)"] = n + (" [cut]" if notes_cap is not None and len(p["notes"]) > notes_cap else "")
+        out.append(d)
     return out
+
+
+def _head(dic: dict, job: str, mode: str) -> str:
+    return (f"{PROMPT.read_text(encoding='utf-8')}\n\n# Job {job}\n\n**Mode: {mode}**\n\n## Enums\n```json\n"
+            f"{json.dumps(_enums(dic))}\n```\n\n## Dictionary\n```json\n{_j(dict_view(dic))}\n```\n")
+
+
+def _chunks(items: list, key, size: int) -> list[list]:
+    """Items in order, grouped by key, cut into chunks of about `size` characters (a group is never split)."""
+    groups: dict = {}
+    for it in items:
+        groups.setdefault(key(it), []).append(it)
+    out, cur, n = [], [], 0
+    for g in groups.values():
+        m = len(_j(g))
+        if cur and n + m > size:
+            out.append(cur)
+            cur, n = [], 0
+        cur += g
+        n += m
+    if cur:
+        out.append(cur)
+    return out
+
+
+def prompts(inp: dict, dic: dict, job: str) -> list[str]:
+    """The first round. One `whole` call when it fits MAX_CHARS. Else stages: `drawings` (all pages, notes cut to
+    fit; buildings and what the drawings show), then `rows` batches by schedule and `specs` batches by work section,
+    each told the buildings with the placeholder BUILDINGS (filled from the drawings answer)."""
+    rows = _rows_view(inp["rows"])
+    whole = (_head(dic, job, "whole") + f"\n## Drawing pages\n```json\n{_j(_pages(inp))}\n```\n\n"
+             f"## Schedule rows (built by code)\n```json\n{_j(rows)}\n```\n\n## Spec items\n```json\n"
+             f"{_j(inp['specs'])}\n```\n")
+    if len(whole) <= MAX_CHARS:
+        return [whole]
+    head = _head(dic, job, "drawings")
+    bare = len(head) + len(_j(_pages(inp, notes=False))) + 200
+    cap = max(200, (MAX_CHARS - bare) // max(1, len(inp["pages"])))
+    out = [head + f"\n## Drawing pages\n```json\n{_j(_pages(inp, notes_cap=cap))}\n```\n"]
+    sch_rows = [(s, [r for r in rows["rows"] if r["id"].split(".")[0] == s["id"]]) for s in rows["schedules"]]
+    for chunk in _chunks(sch_rows, lambda x: x[0]["id"], ROW_BATCH):
+        refs = {p for s, _ in chunk for p in s["pages"]}
+        view = {"schedules": [s for s, _ in chunk], "rows": [r for _, rs in chunk for r in rs]}
+        out.append(_head(dic, job, "rows") + "\n## Buildings (fixed)\n```json\nBUILDINGS\n```\n\n"
+                   f"## The schedules' pages\n```json\n{_j(_pages(inp, refs=refs, notes=False))}\n```\n\n"
+                   f"## Schedule rows (built by code)\n```json\n{_j(view)}\n```\n")
+    for chunk in _chunks(inp["specs"], lambda s: s.get("section") or "", SPEC_BATCH):
+        out.append(_head(dic, job, "specs") + "\n## Buildings (fixed)\n```json\nBUILDINGS\n```\n\n"
+                   f"## Spec items\n```json\n{_j(chunk)}\n```\n")
+    return out
+
+
+def patch_prompt(ks: dict, problems: list[str], inp: dict, dic: dict, job: str) -> str:
+    """The retry: the failing entries whole, the rest as [id, node, buildings, outcome], the rows and pages the
+    problems name. The answer is a patch, never the whole key set."""
+    named = set(re.findall(r"\b(e\d+)\b", " ".join(problems)))
+    rows_named = set(re.findall(r"\b(sch\d+\.r\d+)\b", " ".join(problems)))
+    sch_named = set(re.findall(r"\bschedule (sch\d+)\b", " ".join(problems)))
+    ents = [e for e in ks["entries"] if e.get("id") in named]
+    for e in ents:
+        rows_named |= set(e.get("rows") or [])
+    rest = [[e.get("id"), e.get("node"), e.get("buildings"), e.get("outcome")] for e in ks["entries"]
+            if e.get("id") not in named]
+    rv = _rows_view(inp["rows"])
+    rows = [r for r in rv["rows"] if r["id"] in rows_named or r["id"].split(".")[0] in sch_named]
+    refs = {r["page"] for r in rows} | {(e.get("type") or {}).get("page") for e in ents} | \
+        {(e.get("locator") or {}).get("page") for e in ents}
+    specs = [s for s in inp["specs"] if s["id"] in refs]
+    return (_head(dic, job, "patch") + "\n## Your key set failed these code checks\n"
+            + "\n".join(f"- {p}" for p in problems[:300])
+            + f"\n\n## Buildings\n```json\n{_j(ks.get('buildings'))}\n```\n\n## Schedules and kinds\n```json\n"
+            f"{_j([{'id': s['id'], 'title': s['title'], 'kind': next((k.get('kind') for k in ks.get('schedules') or [] if k.get('id') == s['id']), None)} for s in rv['schedules']])}"
+            f"\n```\n\n## The failing entries\n```json\n{_j(ents)}\n```\n\n## Every other entry [id, node, "
+            f"buildings, outcome]\n```json\n{_j(rest)}\n```\n\n## Questions\n```json\n{_j(ks.get('questions'))}"
+            f"\n```\n\n## Rows the problems name\n```json\n{_j(rows)}\n```\n\n## Pages the problems name\n```json"
+            f"\n{_j(_pages(inp, refs=refs, notes=True))}\n```\n\n## Spec items cited\n```json\n{_j(specs)}\n```\n")
+
+
+def apply_patch(ks: dict, patch: dict) -> dict:
+    """Entries with an existing id are replaced, new ids added, `remove` ids dropped (with their questions);
+    schedules replaced by id; buildings replaced by id; questions added."""
+    ks = json.loads(json.dumps(ks))
+    gone = set(patch.get("remove") or [])
+    by = {e["id"]: i for i, e in enumerate(ks["entries"])}
+    for e in patch.get("entries") or []:
+        if e.get("id") in by:
+            ks["entries"][by[e["id"]]] = e
+        else:
+            if not e.get("id") or any(x["id"] == e["id"] for x in ks["entries"]):
+                e = dict(e, id=f"e{len(ks['entries']) + 1}")
+            ks["entries"].append(e)
+            by[e["id"]] = len(ks["entries"]) - 1
+    ks["entries"] = [e for e in ks["entries"] if e["id"] not in gone]
+    ks["questions"] = [q for q in ks.get("questions") or [] if q.get("entry") not in gone]
+    sch = {s["id"]: s for s in ks.get("schedules") or []}
+    for s in patch.get("schedules") or []:
+        sch[s.get("id")] = s
+    ks["schedules"] = list(sch.values())
+    bl = {b["id"]: b for b in ks.get("buildings") or []}
+    for b in patch.get("buildings") or []:
+        bl[b.get("id")] = b
+    ks["buildings"] = list(bl.values())
+    have = {q.get("id") for q in ks["questions"]}
+    for q in patch.get("questions") or []:
+        n = len(ks["questions"]) + 1
+        while f"q{n}" in have:
+            n += 1
+        ks["questions"].append(dict(q, id=f"q{n}"))
+        have.add(f"q{n}")
+    return ks
 
 
 def merge(answers: list[dict]) -> dict:
     """Batches into one key set: entries merged by node and buildings (a later batch adds codes, never a second
     entry); questions renumbered."""
     ks = {"buildings": [], "schedules": [], "entries": [], "questions": []}
-    by_key, bmap = {}, {}
+    by_key, bmap, drop = {}, {}, set()
     for a in answers:
         for b in a.get("buildings") or []:
             if b.get("id") not in bmap:
@@ -189,8 +288,14 @@ def merge(answers: list[dict]) -> dict:
             k = (e.get("node"), tuple(sorted(e.get("buildings") or [])))
             if k in by_key and e.get("outcome") == by_key[k].get("outcome"):
                 old = by_key[k]
-                t = old.setdefault("type", {})
-                t["codes"] = sorted(set(t.get("codes") or []) | set((e.get("type") or {}).get("codes") or []))
+                t, nt = old.setdefault("type", {}), e.get("type") or {}
+                codes = sorted(set(t.get("codes") or []) | set(nt.get("codes") or []))
+                if t.get("status") != "confirmed" and nt.get("status") == "confirmed":
+                    old["type"] = t = dict(nt)                   # a later batch found the rung
+                    drop.add(old["id"])
+                t["codes"] = codes
+                if not old.get("locator") and e.get("locator"):
+                    old["locator"] = e["locator"]
                 old["rows"] = list(dict.fromkeys((old.get("rows") or []) + (e.get("rows") or [])))
                 old["storeys"] = sorted(set(old.get("storeys") or []) | set(e.get("storeys") or []))
                 idmap[e.get("id")] = old["id"]
@@ -201,6 +306,11 @@ def merge(answers: list[dict]) -> dict:
             ks["entries"].append(new)
         for q in a.get("questions") or []:
             ks["questions"].append(dict(q, id=f"q{len(ks['questions']) + 1}", entry=idmap.get(q.get("entry"), q.get("entry"))))
+    ks["questions"] = [q for q in ks["questions"] if not (q.get("entry") in drop and q.get("kind") == "type")]
+    has_loc = {e["id"] for e in ks["entries"] if e.get("locator")}
+    ks["questions"] = [q for q in ks["questions"] if not (q.get("entry") in has_loc and q.get("kind") == "locator")]
+    for n, q in enumerate(ks["questions"], 1):
+        q["id"] = f"q{n}"
     return ks
 
 
@@ -377,6 +487,40 @@ def check_keyset(ks: dict, dic: dict, rows: dict, texts: dict) -> list[str]:
     return out
 
 
+# ---------- general nodes: a type the documents do not give is a type to confirm (N1; coordinator, 13 Dec) ----------
+
+GENERAL = re.compile(r"(^|_)(unspecified|unstated|not_stated)$")
+
+
+def is_general(node: dict) -> bool:
+    """A node that says the type is not given (`unspecified`, `unstated`, `not_stated`), or flagged general."""
+    return bool(node.get("general")) or any(GENERAL.search(str(v)) for v in (node.get("type") or {}).values())
+
+
+def general_to_confirm(ks: dict, dic: dict) -> list[str]:
+    """Code, after the model: every listed entry on a general node is written `to_confirm` on its element, with a
+    type question if it has none. Returns the entry ids changed."""
+    nodes, changed = dict_nodes(dic), []
+    asked = {q.get("entry") for q in ks.get("questions") or [] if q.get("kind") == "type"}
+    for e in ks.get("entries") or []:
+        n = nodes.get(e.get("node"))
+        if not n or not n["element"] or e.get("outcome") != "listed" or not is_general(n):
+            continue
+        t = e.get("type") or {}
+        if t.get("status") != "to_confirm":
+            e["type"] = {"status": "to_confirm", "codes": t.get("codes") or [], "rung": None,
+                         "seen": {k: t.get(k) for k in ("rung", "page", "label") if t.get(k)}}
+            changed.append(e["id"])
+        if e["id"] not in asked:
+            ks.setdefault("questions", []).append({
+                "id": f"q{len(ks['questions']) + 1}", "entry": e["id"], "node": e["node"], "kind": "type",
+                "page": t.get("page"), "text": f"which type of {n['what']}? The documents do not say."})
+            asked.add(e["id"])
+            if e["id"] not in changed:
+                changed.append(e["id"])
+    return changed
+
+
 # ---------- freeze ----------
 
 def output_hash(ks: dict) -> str:
@@ -415,34 +559,76 @@ def verify(path: Path) -> bool:
 
 # ---------- the run ----------
 
-def build(out: Path, job: str, call, dic: dict, model: str, dic_path: Path = DICTIONARY,
-          retries: int = 1) -> tuple[dict, list[str], list[dict]]:
-    """(key set, problems, calls). Claude answers; code fills counts and hashes and checks; one retry."""
+def _ask(call, p: str, calls: list, attempt: int, model: str) -> dict:
+    from extract.llm import first_json
+    text, cost, secs = call(p)
+    calls.append({"attempt": attempt, "chars": len(p), "cost_usd": cost, "seconds": round(secs, 1), "model": model,
+                  "prompt_sha256": sha(PROMPT.read_text(encoding="utf-8"))})
+    if not text.strip():
+        raise RuntimeError("the model call returned nothing (an API error or a usage limit): no key set")
+    ans = first_json(text)
+    if not isinstance(ans, dict):
+        raise RuntimeError("the model answer holds no JSON object")
+    return ans
+
+
+def build(out: Path, job: str, call, dic: dict, model: str, dic_path: Path = DICTIONARY, retries: int = 2,
+          start: dict | None = None) -> tuple[dict, list[str], list[dict]]:
+    """(key set, problems, calls). Claude answers (one call, or stages); code merges, fills counts and hashes,
+    checks; up to `retries` patch calls. `start`: a failed key set to resume from (no first round)."""
     inp = keyset_inputs(out)
-    calls, problems, prev, ks = [], None, None, None
-    for attempt in range(retries + 1):
-        answers = []
-        for p in prompts(inp, dic, job, problems, prev):
-            text, cost, secs = call(p)
-            calls.append({"attempt": attempt, "chars": len(p), "cost_usd": cost, "seconds": round(secs, 1),
-                          "model": model, "prompt_sha256": sha(PROMPT.read_text(encoding="utf-8"))})
-            if not text.strip():
-                raise RuntimeError("the model call returned nothing (an API error or a usage limit): no key set")
-            from extract.llm import first_json
-            ans = first_json(text)
-            if not isinstance(ans, dict):
-                raise RuntimeError("the model answer holds no JSON object")
-            answers.append(ans)
-        prev = answers[0] if len(answers) == 1 else merge(answers)
-        ks = {"schema": SCHEMA, "job": job, "version": 1,
-              "hashes": {"scan": scan_hash(out), "dictionary": sha(Path(dic_path).read_bytes()),
-                         "prompt": sha(PROMPT.read_text(encoding="utf-8")), "model": model, "changelog": None,
-                         "output": None}} | merge([prev] if len(answers) == 1 else answers)
-        fill_counts(ks, inp["rows"])
-        problems = check_keyset(ks, dic, inp["rows"], inp["texts"])
+    calls: list[dict] = []
+    if start is None:
+        ps = prompts(inp, dic, job)
+        first = _ask(call, ps[0], calls, 0, model)
+        answers = [first]
+        blist = _j(first.get("buildings") or [])
+        for p in ps[1:]:
+            answers.append(_ask(call, p.replace("BUILDINGS", blist), calls, 0, model))
+        body = merge(answers)
+    else:
+        body = {k: start.get(k) or [] for k in ("buildings", "schedules", "entries", "questions")}
+    hashes = {"scan": scan_hash(out), "dictionary": dict_hash(dic), "prompt": sha(PROMPT.read_text(encoding="utf-8")),
+              "model": model, "changelog": None, "output": None}
+    ks = {"schema": SCHEMA, "job": job, "version": 1, "hashes": hashes} | body
+    general_to_confirm(ks, dic)
+    fill_counts(ks, inp["rows"])
+    problems = check_keyset(ks, dic, inp["rows"], inp["texts"])
+    for attempt in range(1, retries + 1):
         if not problems:
             break
+        patch = _ask(call, patch_prompt(ks, problems, inp, dic, job), calls, attempt, model)
+        ks = apply_patch(ks, patch)
+        general_to_confirm(ks, dic)
+        fill_counts(ks, inp["rows"])
+        problems = check_keyset(ks, dic, inp["rows"], inp["texts"])
     return ks, problems, calls
+
+
+def general_rebuild(out: Path, folder: Path, dic: dict) -> int:
+    """Version 2 of a frozen key set: the general-node rule by code, through the change log (freeze.md)."""
+    f = folder / "keyset.json"
+    ks = json.loads(f.read_text(encoding="utf-8"))
+    if ks.get("version") != 1 or not verify(f):
+        print(f"{f}: not an unchanged version 1")
+        return 1
+    (folder / "keyset.v1.json").write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+    new = json.loads(json.dumps(ks))
+    changed = general_to_confirm(new, dic)
+    log = json.loads((folder / "changelog.json").read_text(encoding="utf-8")) + [
+        {"stage": "keyset", "what": "general nodes written to_confirm on their element, with a type question "
+         "(N1; coordinator for Florin, 13 Dec 2026, E45)", "entries": changed}]
+    (folder / "changelog.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
+    inp = keyset_inputs(out)
+    new["version"] = 2
+    new["hashes"]["changelog"] = sha(json.dumps(log, sort_keys=True))
+    probs = check_keyset(new, dic, inp["rows"], inp["texts"])
+    if probs:
+        print(f"rebuild fails {len(probs)} checks: {probs[:5]}")
+        return 2
+    freeze(folder, new, probs)
+    print(f"version 2 frozen {f}: {len(changed)} entries now to_confirm or asked")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -452,17 +638,25 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", default="opus")
     ap.add_argument("--budget", type=float, default=25.0)
     ap.add_argument("--dictionary", type=Path, default=DICTIONARY)
-    ap.add_argument("--retries", type=int, default=1)
+    ap.add_argument("--retries", type=int, default=2)
+    ap.add_argument("--resume", action="store_true", help="start from keyset.failed.json in the run folder")
+    ap.add_argument("--general-rebuild", action="store_true",
+                    help="the one rebuild: apply the general-node rule to the frozen key set, version 2, logged")
     a = ap.parse_args(argv)
     from extract.llm import claude_call
     dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
     folder = run_folder(a.out, dic)
+    if a.general_rebuild:
+        return general_rebuild(a.out, folder, dic)
     if (folder / "keyset.json").exists():
         print(f"{folder / 'keyset.json'} is frozen: a new prompt or dictionary version writes a new folder")
         return 1
     t0 = time.monotonic()
+    start = json.loads((folder / "keyset.failed.json").read_text(encoding="utf-8")) if a.resume else None
+    old_calls = json.loads((folder / "calls.json").read_text(encoding="utf-8")) if a.resume else []
     ks, problems, calls = build(a.out, a.job, claude_call(a.model, a.budget, 3600), dic, a.model, a.dictionary,
-                                a.retries)
+                                a.retries, start)
+    calls = old_calls + calls
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "rows.json").write_text(json.dumps(keyset_inputs(a.out)["rows"], indent=1, ensure_ascii=False),
                                       encoding="utf-8")
