@@ -277,6 +277,25 @@ def test_a_bad_answer_gets_one_retry_with_the_problems(job):
     assert any("FAILED THESE CODE CHECKS" in c and "storey-level entry" in c for c in calls)
 
 
+def test_an_entry_left_out_of_an_answer_is_sent_back_in_the_same_task(job):
+    """ADR 0064: an entries answer that drops an entry it was given (rung 6 asked) is wrong; the task names the
+    entry, the model answers again, and the house has every entry."""
+    out, ksp = job
+    calls, real = [], fake()
+
+    def call(prompt):
+        calls.append(prompt)
+        text, c, s = real(prompt)
+        if "ENTRIES (measure every one)" in prompt and "FAILED THESE CODE CHECKS" not in prompt and '"e8"' in prompt:
+            ans = json.loads(text)
+            ans["results"] = [r for r in ans["results"] if r["entry"] != "e8"]       # e8 left out the first time
+            return json.dumps(ans), c, s
+        return text, c, s
+    h = H8.build(out, ksp, DIC, call, prompt=V14)
+    assert any("FAILED THESE CODE CHECKS" in c and "e8: listed entry with no result" in c for c in calls)
+    assert "e8" in {r["entry"] for r in h["results"]} and h["_meta"]["problems"] == []
+
+
 def test_an_answer_still_wrong_after_two_fixes_fails_the_house(job):
     """ADR 0064: no leftover problem goes on quietly; the house stage fails and says which task and why."""
     from extract.tasks import ModelAnswerError
