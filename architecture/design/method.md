@@ -142,9 +142,9 @@ usual items fit one firm's habit and come after quoting). A usual item we cannot
 **Headline score = drawings only** (Florin, 13 Dec 12:14): the firm lines tagged "drawn", by a tagger blind to our
 drafts, 3 votes, with a finder that rechecks every "not drawn" line; unsure counts as drawn. The full score (every
 firm line) is second, because a tag may be wrong. Both columns in the ledger. Code: `evals/drawn.py`, prompts
-`drawn_tag.v1.md` and `drawn_find.v1.md` (scorer session, not committed yet; the earlier check is
-`evals/drawn_check.py`, E13, an upper bound). The decision is ADR 0060 (scorer session, being written): read it
-there; this page does not repeat it.
+`drawn_tag.v1.md` and `drawn_find.v1.md`; `qty_compare compare --drawn`, `ledger add-qty --drawn`. The earlier
+check is `evals/drawn_check.py` (E13, an upper bound). The decision is
+[ADR 0060](../../decisions/0060-headline-on-drawn-lines.md) (accepted); the first tags and baselines are E81.
 
 ## Units: NRM unit wins; `also` second quantity; the unit gap
 
@@ -228,7 +228,7 @@ All proposed. Florin accepts or changes each.
 | [0057](../../decisions/0057-data-dictionary-built-from-takeoffs-key-set-before-house.md) | dictionary built from take-offs; job key set before the house |
 | [0058](../../decisions/0058-house-measures-the-key-set-from-a-frame.md) | the house measures the key set from a frame; whole-plan elements from the outline |
 | [0059](../../decisions/0059-judge-joins-our-storey-lines.md) | the judge joins our storey lines for a firm line with no storey |
-| 0060 | drawings-only headline score (scorer session; not in git at 13 Dec, 14:00) |
+| [0060](../../decisions/0060-headline-on-drawn-lines.md) | drawings-only headline score (accepted, Florin 13 Dec) |
 
 ## Where the rest lives
 
