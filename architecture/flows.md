@@ -26,6 +26,7 @@ flowchart LR
 
 | Code path | Flow doc |
 |---|---|
+| `extract/llm.py` | `architecture/design/model-calls.md` |
 | `tools/gates.py` | `architecture/design/loop.md` |
 | `tools/gates_boot.py` | `architecture/design/loop.md` |
 | `tools/review.py` | `architecture/design/loop.md` |

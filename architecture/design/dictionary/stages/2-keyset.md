@@ -85,6 +85,17 @@ flowchart TD
   `sources_map.schedule_kinds` with the key set's schedule kinds (code rows of a take-off schedule); work sections
   and sheet kinds have no map yet, so that share covers schedule-typed elements only.
 
+## The first round: small calls at once ([ADR 0061](../../../../decisions/0061-model-calls-small-stateless-parallel.md), [model calls](../../model-calls.md))
+
+```mermaid
+flowchart LR
+    inp["scan: pages, rows, specs"] --> b["buildings call"] & s["sheets x 4 by NRM group<br/>0-1 | 2.1-2.6 | 2.7-4 | rest<br/>every page, its groups' dictionary"] & r["rows | specs calls"]
+    b & s & r --> m["merge_split: one entry per node and building<br/>better type wins, listed beats question"]
+    m --> sp["seen_pages: no cited sheet takes<br/>its call's page naming it"] --> ty["typewords"] --> tw["drop_general_twins: general entry goes<br/>beside a typed one, same element, unit, faces, layer"] --> ck["check, patch, freeze"]
+```
+
+Prompt `keyset.v2.md` (v1 stays). Tests `tests/test_split_calls.py`.
+
 ## As built: double counts (13 Dec 2026, E50)
 
 Coordinator's order for Florin, after the rung-2 deep dive on F-008:
