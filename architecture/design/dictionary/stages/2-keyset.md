@@ -1,5 +1,7 @@
 # Stage 2: job key set
 
+> Where am I: [map](../../../README.md) → [method](../../method.md) → [dictionary contract](../README.md) → [stage flow](README.md) → **this stage**.
+
 Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
 Depends on: [model.md](../model.md), [levels.md](../levels.md) (ladder, axes), [life.md](../life.md),
 [freeze.md](../freeze.md), [build.md](../build.md) (usual lists), [1-scan.md](1-scan.md).

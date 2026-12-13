@@ -1,5 +1,7 @@
 # Data dictionary and job key set: the contract (W1.34, ADR 0057)
 
+> Where am I: [map](../../README.md) → [method](../method.md) → **dictionary contract**.
+
 Status: **design, agreed by Florin on 12 Dec 2026 (through the coordinator). Dictionary v2 built 13 Dec (E44, [build.md](build.md)); stages 2 to 6 not built yet.** Every worker session
 that builds a stage of the house route follows these pages. A stage that needs to break a rule here stops and asks;
 it does not build around it. [Open questions](open-questions.md) are not decided: do not guess them.

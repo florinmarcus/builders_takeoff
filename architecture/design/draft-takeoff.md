@@ -1,5 +1,7 @@
 # Draft take-off skill, step 1 (W1.5)
 
+> Where am I: [map](../README.md) → plugin side → **this page**.
+
 Step 1 of [ADR 0004](../../decisions/0004-review-file-and-two-steps.md): Claude reads a job's drawings and
 specification, measures on its own, and writes a review file that the core checks. Skill: [plugin/skills/draft-takeoff/SKILL.md](../../plugin/skills/draft-takeoff/SKILL.md).
 

@@ -3,13 +3,22 @@
   python tools/where.py review         # flow docs, doc sections, code lines, tests, ADRs, skills
   python tools/where.py "sync gate"    # every word must match
   python tools/where.py keyset         # a contract topic (TOPICS) lists its files first, under "Start here"
+  python tools/where.py rung           # a method topic: architecture/design/method.md first
 
 Reads index.json and rebuilds it first when any indexed file changed (tools/index.py). Plain code, no model.
+
+Every query is logged, one JSON line (time, session, branch, topic, hits per section), to bt-where.log in the git
+common dir (outside git, shared by all worktrees; BT_WHERE_LOG overrides). The session is CLAUDE_CODE_SESSION_ID.
+The edit gate (tools/gates.py, where_problem) reads this log: a session edits nothing in the repo until it has
+asked where.py once (W1.34).
 """
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -37,6 +46,24 @@ TOPICS = {
     "schedule": [DIC + "stages/2-schedules.md"],
 }
 TOPICS["key set"] = TOPICS["keyset"]
+# The method (13 Dec, W1.34): today's decisions, one hub page; the tech golden set; the map.
+METHOD, MAP, TECH = "architecture/design/method.md", "architecture/README.md", "architecture/design/tech-golden.md"
+for _t in ("method", "route", "rung", "rungs", "mcnemar", "cheap tests", "test 1", "test 2", "fillcheck",
+           "short circuit", "same unit", "sheet roles", "drawings only", "usual items", "headline", "deep dive",
+           "unit gap", "nrm unit", "also", "pair judge", "node judge", "wrong-job control", "generic node",
+           "storey join"):
+    TOPICS[_t] = [METHOD] + [f for f in TOPICS.get(_t, []) if f != METHOD]
+for _t, _f in (("short circuit", "stages/6-score.md"), ("test 2", "stages/6-score.md"), ("test 1", "stages/2-keyset.md"),
+               ("fillcheck", "stages/2-keyset.md"), ("sheet roles", "stages/2-keyset.md"),
+               ("node judge", "stages/5-judge.md"), ("node judge", "stages/5-judge-compare.md"),
+               ("pair judge", "stages/5-judge-compare.md"), ("pair judge", "stages/5-judge.md"),
+               ("node judge", "model.md"), ("node judge", "life.md"),
+               ("generic node", "model.md"), ("generic node", "life.md")):
+    TOPICS[_t].append(DIC + _f)
+for _t in ("map", "architecture", "docs"):
+    TOPICS[_t] = [MAP, "architecture/ARCHITECTURE.md"]
+for _t in ("tech golden", "golden", "synthetic"):
+    TOPICS[_t] = [TECH, "architecture/design/evals.md"]
 
 
 def load(root: Path = index.ROOT) -> tuple[dict, bool]:
@@ -114,6 +141,29 @@ def render(found: dict[str, list[str]], cap: int = CAP) -> str:
     return "\n".join(lines) if lines else "nothing found: try a shorter or different word"
 
 
+def log_path(root: Path = index.ROOT) -> Path:
+    """bt-where.log in the git common dir, so every worktree writes the one log; BT_WHERE_LOG overrides."""
+    if os.environ.get("BT_WHERE_LOG"):
+        return Path(os.environ["BT_WHERE_LOG"])
+    d = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=root, capture_output=True, text=True,
+                       timeout=30).stdout.strip()
+    return (root / (d or ".git")).resolve() / "bt-where.log"
+
+
+def log_query(topic: str, found: dict[str, list[str]], root: Path = index.ROOT) -> None:
+    """One line per query. A failed write warns and never stops the answer."""
+    try:
+        branch = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=root, capture_output=True,
+                                text=True, timeout=30).stdout.strip()
+        row = {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+               "session": os.environ.get("CLAUDE_CODE_SESSION_ID") or "unknown", "branch": branch,
+               "topic": topic, "hits": {k: len(v) for k, v in found.items() if v}}
+        with open(log_path(root), "a", encoding="utf-8") as f:
+            f.write(json.dumps(row) + "\n")
+    except Exception as e:                      # noqa: BLE001: the log must never cost the answer
+        print(f"(where.py: query not logged: {type(e).__name__}: {e})", file=sys.stderr)
+
+
 def main(argv: list[str]) -> int:
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
@@ -121,7 +171,10 @@ def main(argv: list[str]) -> int:
     idx, rebuilt = load()
     if rebuilt:
         print("(index.json rebuilt)")
-    print(render(find(idx, " ".join(argv))))
+    topic = " ".join(argv)
+    found = find(idx, topic)
+    log_query(topic, found)
+    print(render(found))
     return 0
 
 

@@ -1,5 +1,7 @@
 # Stage 2: the key set file, exactly
 
+> Where am I: [map](../../../README.md) → [method](../../method.md) → [dictionary contract](../README.md) → [stage flow](README.md) → **this stage**.
+
 Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
 Read with: [2-keyset.md](2-keyset.md), [2-schedules.md](2-schedules.md), [levels.md](../levels.md), [freeze.md](../freeze.md).
 Written 12 Dec after deep dive 2 (context check, stage 2), so the worker guesses nothing.

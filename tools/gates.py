@@ -57,6 +57,9 @@ What blocks (exit 2, reason on stderr):
               run on the head sha completed (success or skipped), with test, actionlint and review each present
               and green. Any error, pending, failed or missing check: refused. Logged.
   main        no git push while on main: only the gated merge above writes it.
+  where first Edit, Write, MultiEdit or NotebookEdit of a file in the repo, until this session has asked
+              tools/where.py once (its line in .git/bt-where.log, or a Bash call to where.py seen here). W1.34.
+              Not checked: files outside the repo; hook input without a session_id.
 
 Blocked files (the one list; architecture/design/loop.md must agree, tests/test_gates.py checks):
   - drawings and documents: .pdf .dwg .dxf .xlsx .xls .doc .docx .zip
@@ -1486,11 +1489,55 @@ def bash_gate(cmd: str, t0: float) -> list[str]:
     return problems
 
 
-def edit_gate(tool_input: dict) -> list[str]:
+WHERE_LOG = "bt-where.log"                                  # tools/where.py writes it, one JSON line a query
+WHERE_CALL = re.compile(r"(^|[\s/\\'\"])where\.py\b")
+
+
+def where_log() -> Path:
+    return Path(os.environ["BT_WHERE_LOG"]) if os.environ.get("BT_WHERE_LOG") else git_dir() / WHERE_LOG
+
+
+def where_asked(sid: str) -> bool:
+    """This session asked tools/where.py at least once: a line of its own in the where log, or a Bash call to
+    where.py seen by this hook (state 'where', for a session whose where.py could not read its id)."""
+    if _load_state(sid).get("where"):
+        return True
+    try:
+        with open(where_log(), encoding="utf-8") as f:
+            for line in f:
+                if sid in line:
+                    try:
+                        if json.loads(line).get("session") == sid:
+                            return True
+                    except ValueError:
+                        continue
+    except OSError:
+        pass
+    return False
+
+
+def in_repo(path: str) -> bool:
+    r = _rel(path)
+    return not Path(r).is_absolute() and not r.startswith("..")
+
+
+def where_problem(sid: str | None, path: str) -> str | None:
+    """Where first (W1.34): the first Edit or Write to a file in the repo waits for a where.py query in this session.
+    No session id (a caller other than Claude Code) is not checked; files outside the repo are not checked."""
+    if not sid or not in_repo(path) or where_asked(sid):
+        return None
+    _log(f"where-first {sid}: edit of {_rel(path)} blocked, no where.py query yet")
+    return (f"edit {_rel(path)}: this session has not run tools/where.py yet. Run `python tools/where.py <topic>` "
+            f"first (Bash tool), e.g. `python tools/where.py judge`. It names the flow doc, doc sections, code lines, "
+            f"tests and ADRs for the topic: read those, then edit. One query per session opens edits; every query "
+            f"is logged to .git/{WHERE_LOG} (AGENTS.md, Read first; architecture/design/loop.md, Where first).")
+
+
+def edit_gate(tool_input: dict, sid: str | None = None) -> list[str]:
     path = tool_input.get("file_path") or tool_input.get("notebook_path")
     if not isinstance(path, str) or not path:
         return ["Edit/Write call without a file path"]
-    r = protected_problem([path], current_branch(), "edit")
+    r = protected_problem([path], current_branch(), "edit") or where_problem(sid, path)
     return [r] if r else []
 
 
@@ -1543,6 +1590,7 @@ def hook(stdin: str) -> int:
         if not isinstance(data, dict):
             raise ValueError("not an object")
         tool = data.get("tool_name") or "Bash"
+        sid = data.get("session_id") if isinstance(data.get("session_id"), str) else None
         ti = data.get("tool_input")
         if not isinstance(ti, dict):
             raise ValueError("no tool_input")
@@ -1551,8 +1599,13 @@ def hook(stdin: str) -> int:
             if not isinstance(cmd, str):
                 raise ValueError("no command")
             problems = bash_gate(cmd, t0)
+            if not problems and sid and WHERE_CALL.search(cmd):
+                st = _load_state(sid)
+                if not st.get("where"):
+                    st["where"] = True
+                    _save_state(sid, st)
         elif tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
-            problems = edit_gate(ti)
+            problems = edit_gate(ti, sid)
         elif tool == "PowerShell":
             cmd = ti.get("command")
             if not isinstance(cmd, str):

@@ -1,5 +1,7 @@
 # Take-off from a planning job (W1.27)
 
+> Where am I: [map](../README.md) → plugin side → **this page**.
+
 The builder taps a button on a job in the planning connector's jobs card. Claude, with this plugin, makes a draft
 take-off from the job's drawings and saves it in the builder's Google Drive. [ADR 0031](../../decisions/0031-takeoff-from-a-planning-job.md).
 Skill: [plugin/skills/planning-takeoff/SKILL.md](../../plugin/skills/planning-takeoff/SKILL.md). The card side:

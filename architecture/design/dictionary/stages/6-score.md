@@ -1,5 +1,7 @@
 # Stage 6: score, and the short circuit before measuring
 
+> Where am I: [map](../../../README.md) → [method](../../method.md) → [dictionary contract](../README.md) → [stage flow](README.md) → **this stage**.
+
 Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
 Depends on: [model.md](../model.md), [2-keyset.md](2-keyset.md) (the short circuit reads the frozen key set),
 [5-judge.md](5-judge.md), [5-judge-compare.md](5-judge-compare.md); AGENTS "Measuring and scoring".

@@ -1,5 +1,7 @@
 # Stage 2: schedule rows and tags, by code
 
+> Where am I: [map](../../../README.md) → [method](../../method.md) → [dictionary contract](../README.md) → [stage flow](README.md) → **this stage**.
+
 Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
 Read with: [2-keyset.md](2-keyset.md), [2-keyset-schema.md](2-keyset-schema.md), [levels.md](../levels.md) (axes).
 

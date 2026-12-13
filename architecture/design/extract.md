@@ -1,5 +1,7 @@
 # Extract: the house route (ADR 0028, ADR 0030)
 
+> Where am I: [map](../README.md) → [method](method.md) → **this page**.
+
 Reads every page of a job once, builds one model of the building, and drafts the take-off from it, measured to
 NRM 1. Runs on the laptop with `claude -p`; quantities are computed in code, never by the model. Parking lot P108,
 P109.

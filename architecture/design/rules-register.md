@@ -1,5 +1,7 @@
 # Rules register
 
+> Where am I: [map](../README.md) → [method](method.md) → **this page**.
+
 Every threshold and gate the route uses, with the evidence behind it. Read this before changing a rule; update the
 row in the same commit as the change. One row per rule. "Sure" says how firmly the evidence holds:
 **proven** (frozen test on unseen cases, passed), **seen** (chosen after looking at the data, not yet tested
@@ -163,6 +165,8 @@ One at a time, each tested on all the tuning jobs and recorded here before the n
 Every rule in this table applies only with the `once` flag (off by default; `--once` on `evals.qty_compare`,
 `evals.compare`, `evals.totals`, `evals.money_right`, `evals.scorecard`; the money views rebuild the groups by the
 same rule, E35). Without it each scorer keeps its old rule, so no existing score changes.
+In practice every rung since 12 Dec is scored with `once` on (E36 kept it); flipping the default waits for the
+coordinator's yes (ADR 0052).
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
@@ -212,3 +216,17 @@ Code, not the model. Evidence: the v13 deep dive on F-008 (13 Dec, laptop note).
 |---|---|---|---|---|
 | Assumed basis flagged (rule 4) | a line whose house quantity rests on an assumption anywhere in its chain (quantity and cited frame figures): a cited assumption id, an inline marker such as `(a1)` cited or not, or text saying assumed, typical or taken as, carries the `assumed` flag and the assumption in words; type status `assumed`, never `confirmed`. Otherwise the key check fails | F-008 d2: 47 of 91 measured lines rested on an assumption, none flagged, 40 said confirmed (trench 600 x 1000, strip 300). Rung 2: F-012 frame rows wrote "(a1)" uncited; the check saw 0 unflagged (house 1: 20 lines flagged, 45 after) | seen | none: rule 4 |
 | Lost group refuses the draft | an NRM group with 3 or more listed measured entries and no house quantity: draft exits 3 before any writer call (`LOST_GROUP_MIN`) | F-008 house 1: no quantity in 1.1 (21 entries), 2.1, 2.7, 3.1. House 2: only 5.3, 8.3, 8.6 unmeasured, 1 or 2 entries each, all asked | guess | a real job whose 3-entry group is rightly all questions. Seen once: F-012 house 1, 8.2 paving (8 entries), site plan not dimensioned. Override per group: `--allow-lost 8.2`, recorded in `lost_groups_allowed` |
+
+## Key set, cheap tests and judge (W1.34; [method](method.md))
+
+The short-circuit bar, the wrong-job control bar and the generic-node rule are in the key set and node judge
+table above. These rows add the rest of the 13 Dec method.
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Named exact (test 2) | a firm line counts only if its NRM group is yielded by the job's sheet kinds and its node words are on such a sheet | the first drawing-sourced tag was circular, 100% by definition (13 Dec 08:53) | seen | the drawings-only tag replacing it |
+| Same-unit gate | a dictionary merge must keep test 2's same-unit score at or above the pre-merge exact score on every job | dictionary 2.4 failed on F-011 (-8, windows nr vs m2), rolled back (E62); passed on all 6 after the openings rule (E65) | seen (6 jobs) | - |
+| NRM unit wins | a node carries NRM 1's unit; the firm's other unit goes to `also` or the unit gap | Florin, 13 Dec 09:22; 57 of 185 test 1 misses were unit twins | seen | - |
+| Full rung only when flat | a full rung runs only when one-fix loops no longer move test 1 or test 2 | rungs 1 to 4 ran before the key set was ready: worse or level (night 12-13 Dec) | seen | - |
+| Storey join | firm line with no storey may join our storey lines; a view only | +2 lines over rungs 2 and 3, not significant (E50, E51); ADR 0059 proposed | seen | Florin accepts ADR 0059 |
+

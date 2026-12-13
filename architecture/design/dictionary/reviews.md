@@ -1,5 +1,7 @@
 # Deep dive 1: findings and where each was fixed
 
+> Where am I: [map](../../README.md) → [method](../method.md) → [dictionary contract](README.md) → **this page**.
+
 Part of the [data dictionary contract](README.md) (W1.34, ADR 0057). Deep dive 2's table is at the end of the README.
 
 ## Deep dive 1, 12 Dec 2026 (`~/bt-ideal/handover/deep-dive-design.md`, laptop): every finding, accepted by Florin

@@ -1,5 +1,7 @@
 # Measures: same house in, same quantities out (W1.34)
 
+> Where am I: [map](../README.md) → [method](method.md) → **this page**.
+
 The draft writer took house quantities freely: each house named and split its quantities its own way, and each
 writer picked which ids to add. Robert's dot and dab came out 484 / 143 / 304 m2 in three drafts. The fix: fixed
 names in the house, and code (not the writer) adds them up into each take-off quantity.

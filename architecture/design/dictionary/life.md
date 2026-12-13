@@ -1,5 +1,7 @@
 # Node life (one key set entry)
 
+> Where am I: [map](../../README.md) → [method](../method.md) → [dictionary contract](README.md) → **this page**.
+
 Part of the [data dictionary contract](README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
 Read with: [model.md](model.md); written by [stage 2](stages/2-keyset.md) and [stage 3](stages/3-house.md), checked by [stage 4](stages/4-draft.md).
 

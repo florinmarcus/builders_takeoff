@@ -1,5 +1,7 @@
 # Freeze rule, change log, rebuild
 
+> Where am I: [map](../../README.md) → [method](../method.md) → [dictionary contract](README.md) → **this page**.
+
 Part of the [data dictionary contract](README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
 Read with: [stages/2-keyset.md](stages/2-keyset.md) (writes and freezes), [stages/3-house.md](stages/3-house.md) and
 [stages/4-draft.md](stages/4-draft.md) (write the change log).

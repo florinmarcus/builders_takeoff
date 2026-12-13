@@ -1,5 +1,7 @@
 # Stage 5: judge
 
+> Where am I: [map](../../../README.md) → [method](../../method.md) → [dictionary contract](../README.md) → [stage flow](README.md) → **this stage**.
+
 Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026. Built 13 Dec on dictionary v2.2 (`evals/judge_node.py`, prompt `node_place.v2.md`; E78).
 Depends on: [model.md](../model.md), [4-draft.md](4-draft.md); ADR 0056 (the node judge). Next: [6-score.md](6-score.md).
 **Read with:** [5-judge-compare.md](5-judge-compare.md) (tagging, provisional lines, votes on sets, compare rules, control and noise, exactly).

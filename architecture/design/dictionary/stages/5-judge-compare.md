@@ -1,5 +1,7 @@
 # Stage 5: how firm lines are tagged, placed and compared, exactly
 
+> Where am I: [map](../../../README.md) → [method](../../method.md) → [dictionary contract](../README.md) → [stage flow](README.md) → **this stage**.
+
 Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026. Built 13 Dec (`evals/judge_node.py`, E78).
 Read with: [5-judge.md](5-judge.md), [model.md](../model.md). Written 12 Dec after deep dive 2 (N9 and the context
 check, stage 5), so the worker guesses nothing. Laptop files sit beside the ideal set; none goes in git.

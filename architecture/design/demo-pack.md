@@ -1,5 +1,7 @@
 # Demo pack: one page for the customer demo (P79)
 
+> Where am I: [map](../README.md) → plugin side → **this page**.
+
 The firm already runs one plain prompt on a PDF and likes it. This page shows what ours adds, in about 5 minutes.
 Code: `tools/demo_pack.py`. Tests: `tests/test_demo_pack.py`, on made-up fixtures in `tests/fixtures/demo-pack/`.
 Plain code, standard library only (ADR 0006). It reads files and writes one HTML file. No model.

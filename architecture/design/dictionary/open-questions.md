@@ -1,5 +1,7 @@
 # Open questions (not decided: ask Florin or the coordinator)
 
+> Where am I: [map](../../README.md) → [method](../method.md) → [dictionary contract](README.md) → **this page**.
+
 Part of the [data dictionary contract](README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
 Do not guess these. A worker who meets one stops and asks.
 

@@ -1,5 +1,7 @@
 # Stage 4: draft
 
+> Where am I: [map](../../../README.md) → [method](../../method.md) → [dictionary contract](../README.md) → [stage flow](README.md) → **this stage**.
+
 Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
 Depends on: [model.md](../model.md) (`other` entries), [levels.md](../levels.md) (`line_at`), [life.md](../life.md), [freeze.md](../freeze.md),
 [3-house.md](3-house.md). Next: [5-judge.md](5-judge.md).

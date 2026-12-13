@@ -1,5 +1,7 @@
 # Evals: the runner and scorer (W1.16)
 
+> Where am I: [map](../README.md) → [method](method.md) → **this page**.
+
 Built to [ADR 0017](../../decisions/0017-evals-run-on-florins-laptop.md) (proposed) on top of
 [ADR 0007](../../decisions/0007-evals-outer-loop.md), and runs the drafter and reviewer loop of
 [ADR 0018](../../decisions/0018-drafter-reviewer-loop.md). Plain code, standard library only. It runs on Florin's
@@ -27,6 +29,10 @@ flowchart LR
 ```
 
 ## The golden set at a glance
+
+Two golden sets. This page is about the **business** golden set below (the firm's jobs, laptop only): is our
+take-off good? The **technical** golden set ([tech-golden](tech-golden.md), design) is synthetic jobs with exact
+answers in git: is our code right? L1 and L2 run in every pytest; L3, a code-drawn box house, runs before a rung.
 
 ```mermaid
 flowchart TB
@@ -144,6 +150,12 @@ flowchart TB
 
 ## Scores and the ledger (ADR 0030, P109)
 
+> **13 Dec: the headline changed.** The headline is now the **drawings-only** score from the **pair judge** with
+> count once: firm lines tagged drawn (blind to our drafts, 3 votes, a finder recheck, unsure counts as drawn); the
+> full score is second. The node judge (ADR 0056) is a view. Before a full rung, the key set passes test 1
+> (`extract.fillcheck`) and test 2 (`evals.short_circuit`). Coverage and judge v2 below are the older series, kept
+> for the ledger's history. Route, cheap tests, rungs and the judge: [the method](method.md).
+
 **Target (Florin, 12 Dec 2026): 60% quantity right and 60% money right, across all jobs** (means over the work
 set; quantity right as in judge v3 step 8, money right as in E18). Coverage stays a guard, not the target.
 
@@ -159,7 +171,9 @@ flowchart LR
 
 | Score | Meaning | Role |
 |---|---|---|
-| Coverage | ideal lines we price: same + covers in the same NRM 1 group | headline |
+| Drawings-only quantity right | firm lines tagged drawn whose total we get within tolerance (pair judge, count once) | headline since 13 Dec ([method](method.md)) |
+| Full quantity right, money right | the same over every firm line | second |
+| Coverage | ideal lines we price: same + covers in the same NRM 1 group | guard (headline until 12 Dec) |
 | Same | ideal lines with a one-to-one line | guard: covers cannot inflate |
 | Qty ok | same pairs within tolerance (5% m, m2; 10% m3, t; exact nr, item) | guard |
 | Unpaired ours | our lines no ideal line points to | guard: no coverage bought with bulk |

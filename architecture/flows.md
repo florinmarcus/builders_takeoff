@@ -1,5 +1,7 @@
 # Flow map: code path to flow doc
 
+> Where am I: [CLAUDE.md](../CLAUDE.md) → [AGENTS.md](../AGENTS.md) → [map](README.md) → **this page**.
+
 Each code path has the flow doc that describes it (ADR 0005 s4). The push gate and CI read this table: a code path
 changed with its flow doc unchanged blocks the push, unless a commit that changes the path says
 `Docs: no change, because <reason>`. Code: `tools/gates.py` (`sync_problems`). Lookup: `python tools/where.py <topic>`.
@@ -17,6 +19,10 @@ flowchart LR
 - A row ending in `/` is a folder: every file under it. `*` matches any characters. A file row beats a folder row.
   If several rows of the same kind match, changing any one of their docs is enough.
 - Paths not in the table are not checked. A new part gets a flow doc and a row here.
+- The method hub, [method.md](design/method.md), is not a flow doc: it maps the route (dictionary, key set,
+  house, draft, judge) to the stage contracts under `architecture/design/dictionary/stages/`. `extract/` and
+  `evals/` code is covered by the rows below; the stage contracts get their own rows when their branches merge.
+- Before editing any path here, run `python tools/where.py <topic>`: the edit hook blocks until you have (W1.34).
 
 | Code path | Flow doc |
 |---|---|

@@ -1,5 +1,7 @@
 # Stage 3: house
 
+> Where am I: [map](../../../README.md) → [method](../../method.md) → [dictionary contract](../README.md) → [stage flow](README.md) → **this stage**.
+
 Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026.
 Built 13 Dec as house v8 ([ADR 0058](../../../../decisions/0058-house-measures-the-key-set-from-a-frame.md)): `extract/house8.py`,
 prompt `extract/prompts/house.v8.md`, `extract/query.py`, tests `tests/test_house8.py`.

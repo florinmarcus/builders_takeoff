@@ -1,0 +1,65 @@
+# Architecture map: what to read, and when
+
+> Where am I: [CLAUDE.md](../CLAUDE.md) → [AGENTS.md](../AGENTS.md) → **this map**.
+
+Every design doc is on this tree. Start at the top and go down only as far as your task needs. Before you read
+code, run `python tools/where.py <topic>` (see AGENTS.md, "where.py: run it first"): it jumps straight to the leaf.
+
+```mermaid
+flowchart TD
+    claude["CLAUDE.md<br/>points to AGENTS.md"] --> agents["AGENTS.md<br/>rules, read first, scoring"]
+    agents --> map["architecture/README.md<br/>this map"]
+    map --> arch["ARCHITECTURE.md<br/>two environments, parts"]
+    map --> method["design/method.md<br/>route, cheap tests, rungs, scores"]
+    map --> loop["design/loop.md<br/>gates, where first, night run"]
+    map --> plug["plugin side"]
+    map --> flows["flows.md<br/>code path to flow doc"]
+    map --> adr[("decisions/<br/>ADRs")]
+
+    method --> dict["design/dictionary/README.md<br/>dictionary and key set contract"]
+    method --> evals["design/evals.md<br/>runner, judge, ledger"]
+    method --> tg["design/tech-golden.md<br/>synthetic jobs, known answers"]
+    method --> rr["design/rules-register.md<br/>every threshold, its evidence"]
+    method --> extract["design/extract.md<br/>house route, pages to house"]
+    method --> measures["design/measures.md<br/>same house in, same quantities out"]
+    dict --> stages["dictionary/stages/README.md<br/>stage flow"]
+    stages --> s1["1-scan"] & s2["2-keyset, 2-keyset-schema,<br/>2-schedules"] & s3["3-house"] & s4["4-draft"] & s5["5-judge, 5-judge-compare"] & s6["6-score"]
+    dict --> dsub["build, model, levels, freeze,<br/>life, query, migration,<br/>open-questions, reviews"]
+
+    loop --> discovery["design/discovery.md<br/>Dropbox map"]
+    plug --> dt["design/draft-takeoff.md"] & rt["design/review-takeoff.md"] & pt["design/planning-takeoff.md"]
+    plug --> rf["design/review-file.md"] & tl["design/takeoff-loop.md"] & lv["design/live-view.md"] & dp["design/demo-pack.md"]
+
+    flows -.-> code[("code: extract/, evals/,<br/>takeoff/, tools/, plugin/")]
+    s2 -.-> code
+    evals -.-> code
+```
+
+| Node | Read it when |
+|---|---|
+| [AGENTS.md](../AGENTS.md) | always, first: rules, how to do a work item, scoring, commands |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | you need the big picture: our environment vs the firm's, the parts table |
+| [method](design/method.md) | any work on the route (dictionary, key set, house, draft, judge) or on scores |
+| [dictionary contract](design/dictionary/README.md) | you change what a take-off measures (nodes) or the key set |
+| [stage flow](design/dictionary/stages/README.md) | you work on one stage; then read only that stage's file |
+| [1-scan](design/dictionary/stages/1-scan.md) | transcripts and the spec digest |
+| [2-keyset](design/dictionary/stages/2-keyset.md), [schema](design/dictionary/stages/2-keyset-schema.md), [schedules](design/dictionary/stages/2-schedules.md) | the key set, its file, schedule rows; test 1 |
+| [3-house](design/dictionary/stages/3-house.md) | the house measures the listed entries |
+| [4-draft](design/dictionary/stages/4-draft.md) | draft lines from the house; rule 4 |
+| [5-judge](design/dictionary/stages/5-judge.md), [compare](design/dictionary/stages/5-judge-compare.md) | firm lines placed and compared |
+| [6-score](design/dictionary/stages/6-score.md) | the short circuit (test 2) and ledger rows |
+| [build](design/dictionary/build.md), [model](design/dictionary/model.md), [levels](design/dictionary/levels.md), [freeze](design/dictionary/freeze.md), [life](design/dictionary/life.md), [query](design/dictionary/query.md), [migration](design/dictionary/migration.md), [open questions](design/dictionary/open-questions.md), [reviews](design/dictionary/reviews.md) | the dictionary's own detail: how it is built, its data model, key levels, freezing, an entry's life, queries, what moved, what is undecided, deep dive findings |
+| [evals](design/evals.md) | you run or change the scorer, judge, ledger or compare |
+| [tech golden set](design/tech-golden.md) | you change scoring or route logic: synthetic jobs with known answers gate it first |
+| [rules register](design/rules-register.md) | before you change, loosen or judge any threshold |
+| [extract](design/extract.md) | pages, transcripts, the older house route |
+| [measures](design/measures.md) | one key from house to draft to score |
+| [loop](design/loop.md) | gates, hooks, where first, push, review, night run |
+| [discovery](design/discovery.md) | reading a firm's Dropbox |
+| [draft-takeoff](design/draft-takeoff.md), [review-takeoff](design/review-takeoff.md), [planning-takeoff](design/planning-takeoff.md) | the plugin's skills on the firm's laptop |
+| [review-file](design/review-file.md), [takeoff-loop](design/takeoff-loop.md) | the review file and the drafter-reviewer loop |
+| [live-view](design/live-view.md), [demo-pack](design/demo-pack.md) | the live page; the customer demo |
+| [flows](flows.md) | which doc you must update with a code change (the sync gate) |
+| [decisions/](../decisions/) | why something is so; add an ADR for a new decision |
+
+Every design doc starts with a "Where am I" line that links back up this tree.

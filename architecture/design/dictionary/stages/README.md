@@ -1,5 +1,7 @@
 # Stage flow (all stages)
 
+> Where am I: [map](../../../README.md) → [method](../../method.md) → [dictionary contract](../README.md) → **stage flow**.
+
 Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
 Each stage has its own file here: [1-scan](1-scan.md), [2-keyset](2-keyset.md), [3-house](3-house.md),
 [4-draft](4-draft.md), [5-judge](5-judge.md), [6-score](6-score.md).
