@@ -57,10 +57,10 @@ Changed 12 Dec after deep dive 2 (N5, N6): the edge cases, exactly.
 | Must | one change at a time, two runs a side, McNemar (AGENTS "Measuring and scoring") | `evals.compare` (ADR 0033, ADR 0036) | exists |
 | Never | mix node and pair judges in one comparison | McNemar refuses a mixed side; `test_readers_refuse_mixing_judges` | exists |
 | Never | run house, draft or judge on a job below the short-circuit bar | `short_circuit(job)` writes `short-circuit.json`; the house refuses to start without a pass | to build |
-| Must | report both shares (lines with a document source; all lines) | `short_circuit(job)` writes both; `test_short_circuit_reports_two_shares` | to build |
-| Must | count on the list only lines whose every placed node is a listed entry | `test_on_list_needs_every_node_listed` | to build |
-| Never | count usual questions or `other` placements on the list | `test_usual_and_other_never_on_list` | to build |
-| Must | set the document-source mark by code from the scan, before any key set, logged | `source_marks(job)`; `test_source_marks_use_only_the_scan` | to build |
+| Must | report both shares (lines with a document source; all lines) | `evals/short_circuit.py` `short_circuit`; `test_short_circuit_reports_two_shares` | exists |
+| Must | count on the list only lines whose every placed node is a listed entry | `bucket`; `test_on_list_needs_a_listed_entry` (one placement per firm line today) | exists |
+| Never | count usual questions or `other` placements on the list | `test_usual_and_other_never_on_list` | exists |
+| Must | set the document-source mark by code from the scan, before any key set, logged | `source_marks`; `test_source_marks_use_only_the_scan_schedules_with_rows` (schedule kinds only; work sections and sheet kinds not mapped yet) | partly |
 | Never | fix one job's list by hand | `freeze` refuses a key set not made by the key-set stage (hashes); a fix is a prompt or dictionary version, run on all 8 jobs | to build |
 
 ## Definition of done
