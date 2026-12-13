@@ -65,7 +65,7 @@ class ReviewerDown(Exception):
 # ---------- git helpers ----------
 
 def git(repo: Path, *args: str, check: bool = True, env: dict | None = None, inp: str | None = None) -> str:
-    r = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, env=env, input=inp, timeout=60)
+    r = subprocess.run(["git", *args], cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, input=inp, timeout=60)
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {r.stderr.strip()[:300]}")
     return r.stdout
@@ -73,7 +73,7 @@ def git(repo: Path, *args: str, check: bool = True, env: dict | None = None, inp
 
 def rev(repo: Path, name: str) -> str | None:
     r = subprocess.run(["git", "rev-parse", "--verify", "--quiet", name + "^{commit}"], cwd=repo,
-                       capture_output=True, text=True, timeout=60)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
     return r.stdout.strip() or None
 
 
@@ -84,14 +84,26 @@ def review_tree(repo: Path, commit: str = "HEAD") -> str:
 
 
 def default_base(repo: Path, branch: str) -> str:
-    """What the remote already has: origin/<branch>, else where we left the integration branch, else main."""
-    for cand in (f"refs/remotes/origin/{branch}", f"refs/remotes/origin/{INTEGRATION_BRANCH}",
-                 "refs/remotes/origin/main"):
-        if rev(repo, cand):
-            mb = git(repo, "merge-base", "HEAD", cand, check=False).strip()
-            if mb:
-                return mb
-    return EMPTY_TREE
+    """What the remote already has: origin/<branch>; else the nearest merge-base with any branch on origin (a new
+    branch cut from a pushed shared branch is reviewed on its own commits only, not on everything since the
+    integration branch, 12 Dec 2026: 904 KB); else main."""
+    own = f"refs/remotes/origin/{branch}"
+    if rev(repo, own):
+        mb = git(repo, "merge-base", "HEAD", own, check=False).strip()
+        if mb:
+            return mb
+    best, best_n = "", None
+    refs = git(repo, "for-each-ref", "--format=%(refname)", "refs/remotes/origin/", check=False).split()
+    for cand in [f"refs/remotes/origin/{INTEGRATION_BRANCH}", "refs/remotes/origin/main"] + refs:
+        if cand.endswith("/HEAD") or not rev(repo, cand):
+            continue
+        mb = git(repo, "merge-base", "HEAD", cand, check=False).strip()
+        if not mb:
+            continue
+        n = int(git(repo, "rev-list", "--count", f"{mb}..HEAD", check=False).strip() or 0)
+        if best_n is None or n < best_n:
+            best, best_n = mb, n
+    return best or EMPTY_TREE
 
 
 def changed_files(repo: Path, base: str, head: str = "HEAD") -> list[str]:
@@ -182,7 +194,7 @@ def call_claude(*, model: str, system: str, prompt: str, timeout: float, cwd: Pa
            "--output-format", "json", *(["--setting-sources", "user", "--strict-mcp-config"] if isolated else []),
            prompt]
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout,
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
                            stdin=subprocess.DEVNULL)
     except subprocess.TimeoutExpired:
         raise ReviewerDown(f"reviewer timed out after {int(timeout)} s")
