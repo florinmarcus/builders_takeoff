@@ -1,0 +1,299 @@
+"""Stage 3 house v8 (ADR 0057, 0058): measures only the frozen key set. A made-up two-storey house, made-up
+dictionary and key set: no firm's text, no model (a fake call answers)."""
+import copy
+import json
+import re
+
+import pytest
+
+from extract import house8 as H8
+from extract import keyset as KS
+from extract.query import query
+
+
+def _node(i, unit, faces, layer, at, what, **type_):
+    return {"id": i, "type": type_, "layer": layer, "unit": unit, "faces": faces, "measured_at": at,
+            "line_at": "building", "what": what}
+
+
+DIC = {"schema": "dictionary.v2",
+       "enums": {"storeys": ["gf", "ff", "roof", "all"], "units": ["m2", "nr", "item"],
+                 "house_outcomes": ["measured", "question"], "layers": ["whole", "board", "tile", "screed"]},
+       "groups": [
+           {"nrm": "1.1", "name": "substructure", "other": "1.1.other", "elements": [
+               {"nrm": "1.1.3", "name": "lowest floor", "axes": ["material"], "nodes": [
+                   _node("low_floor.slab", "m2", "slab", "whole", "storey", "ground bearing slab, area",
+                         material="concrete")]}]},
+           {"nrm": "2.2", "name": "upper floors", "other": "2.2.other", "elements": [
+               {"nrm": "2.2.1", "name": "upper floors", "axes": ["material"], "nodes": [
+                   _node("upper_floor.joist", "m2", "floor", "whole", "storey", "timber joisted floor, gross area",
+                         material="joist")]}]},
+           {"nrm": "2.3", "name": "roof", "other": "2.3.other", "elements": [
+               {"nrm": "2.3.2", "name": "roof coverings", "axes": ["material"], "nodes": [
+                   _node("roof_cover.tile", "m2", "roof", "whole", "building", "tile covering to pitched roof, area "
+                         "on slope", material="tile"),
+                   _node("roof_cover.flat", "m2", "roof", "whole", "building", "flat roof membrane, plan area",
+                         material="membrane")]}]},
+           {"nrm": "2.5", "name": "external walls", "other": "2.5.other", "elements": [
+               {"nrm": "2.5.1", "name": "external walls", "axes": ["material"], "nodes": [
+                   _node("ext_wall.brick", "m2", "ext_wall", "whole", "storey", "brick facing, wall face area",
+                         material="brick"),
+                   _node("ext_wall.render", "m2", "ext_wall", "whole", "storey", "render facing, wall face area",
+                         material="render")]}]},
+           {"nrm": "2.8", "name": "internal doors", "other": "2.8.other", "elements": [
+               {"nrm": "2.8.1", "name": "internal doors", "axes": ["location", "fire"], "nodes": [
+                   _node("int_door.room_none", "nr", "opening", "whole", "storey", "room door set",
+                         location="room", fire="none")]}]},
+           {"nrm": "3.1", "name": "wall finishes", "other": "3.1.other", "elements": [
+               {"nrm": "3.1.1", "name": "wall finishes", "axes": ["material"], "nodes": [
+                   _node("wall_finish.board", "m2", "wall_lining", "board", "room", "board lining to walls, net",
+                         material="plasterboard"),
+                   _node("wall_finish.tile", "m2", "wall_lining", "tile", "room", "ceramic wall tiling, net",
+                         material="ceramic")]}]},
+           {"nrm": "3.2", "name": "floor finishes", "other": "3.2.other", "elements": [
+               {"nrm": "3.2.1", "name": "floor finishes", "axes": ["material"], "nodes": [
+                   _node("floor_finish.screed", "m2", "floor", "screed", "storey", "cement screed to floors",
+                         material="screed")]}]},
+           {"nrm": "9", "name": "preliminaries", "other": "9.other", "elements": []}]}
+
+
+def _sheet(out, ref, dims, kind="plan", rooms=None):
+    body = ("## Title block\n- Drawing title: **made-up**\n\n## What is drawn where\n- a view\n\n## Notes\nnone\n\n"
+            "```json\n" + json.dumps({"kind": kind, "dimensions": [{"id": f"d{i + 1}", "mm": mm}
+                                                                    for i, mm in enumerate(dims)],
+                                      "rooms": rooms or []}) + "\n```\n")
+    (out / "transcripts").mkdir(parents=True, exist_ok=True)
+    (out / "transcripts" / f"{ref}.md").write_text(f"---\nref: \"{ref}\"\n---\n\n" + body, encoding="utf-8")
+
+
+def _entry(i, node, group, element, unit, storeys, buildings=("B1",), status="confirmed", count=None):
+    return {"id": i, "node": node, "group": group, "element": element,
+            "type": {"status": status, "codes": [], "axes": {}, "rung": "plan_label", "page": "P001", "label": "x"},
+            "locator": {"page": "P001", "what": "label", "label": "x"}, "buildings": list(buildings),
+            "storeys": list(storeys), "rooms": [], "rows": [], "expect_count": count, "outcome": "listed",
+            "flags": [], "unit": unit, "reason": None}
+
+
+def _keyset():
+    es = [_entry("e1", "low_floor.slab", "1.1", "1.1.3", "m2", ["gf"]),
+          _entry("e2", "upper_floor.joist", "2.2", "2.2.1", "m2", ["ff"]),
+          _entry("e3", "floor_finish.screed", "3.2", "3.2.1", "m2", ["gf", "ff"]),
+          _entry("e4", "roof_cover.tile", "2.3", "2.3.2", "m2", ["roof"]),
+          _entry("e5", "ext_wall.brick", "2.5", "2.5.1", "m2", ["gf", "ff"]),
+          _entry("e6", "ext_wall.render", "2.5", "2.5.1", "m2", ["gf", "ff"], status="to_confirm"),
+          _entry("e7", "int_door.room_none", "2.8", "2.8.1", "nr", ["gf"], count=2),
+          _entry("e8", "wall_finish.board", "3.1", "3.1.1", "m2", ["gf"]),
+          _entry("e9", "wall_finish.tile", "3.1", "3.1.1", "m2", ["gf"]),
+          _entry("e10", "9.other", "9", None, "item", ["all"], buildings=("site",)),
+          dict(_entry("e11", "roof_cover.flat", "2.3", "2.3.2", "m2", ["roof"]), outcome="not_on_job",
+               page="P001")]
+    return {"schema": "keyset.v2", "job": "F-900", "version": 1,
+            "hashes": {"scan": "s", "dictionary": "d", "prompt": "p", "model": "opus", "changelog": None,
+                       "output": None},
+            "buildings": [{"id": "B1", "aliases": ["House"], "uses": []}, {"id": "site", "aliases": [], "uses": []}],
+            "schedules": [], "entries": es,
+            "questions": [{"id": "q1", "entry": "e6", "node": "ext_wall.render", "page": "P003", "kind": "type",
+                           "text": "render system not named"}]}
+
+
+FRAME = {"frame": [
+    {"id": "FR1", "kind": "outline_gross", "building": "B1", "storey": "gf", "expr": "10000*8000/1000000",
+     "refs": ["P001:d1", "P001:d2"], "basis": "overall dimensions"},
+    {"id": "FR2", "kind": "outline_inside", "building": "B1", "storey": "gf", "expr": "(10000-600)*(8000-600)/1000000",
+     "refs": ["P001:d1", "P001:d2", "P001:d3"], "basis": "less 300 walls"},
+    {"id": "FR3", "kind": "girth", "building": "B1", "storey": "gf", "expr": "2*(10000+8000)/1000",
+     "refs": ["P001:d1", "P001:d2"], "basis": "outer face"},
+    {"id": "FR4", "kind": "height", "building": "B1", "storey": "gf", "expr": "2700/1000", "refs": ["P004:d1"],
+     "basis": "section"},
+    {"id": "FR5", "kind": "outline_inside", "building": "B1", "storey": "ff", "expr": "(10000-600)*(8000-600)/1000000",
+     "refs": ["P002:d1", "P002:d2", "P002:d3"], "basis": "as gf"},
+    {"id": "FR6", "kind": "height", "building": "B1", "storey": "ff", "expr": "2700/1000", "refs": ["P004:d1"],
+     "basis": "section"},
+    {"id": "FR7", "kind": "face", "building": "B1", "storey": "gf", "face": "front", "material": "brick",
+     "entry": "e5", "expr": "10000/1000", "refs": ["P003:d1"], "basis": "front elevation"},
+    {"id": "FR8", "kind": "face", "building": "B1", "storey": "gf", "face": "rear", "material": "brick",
+     "entry": "e5", "expr": "10000/1000", "refs": ["P003:d1"], "basis": "rear elevation"},
+    {"id": "FR9", "kind": "face", "building": "B1", "storey": "gf", "face": "left", "material": "render",
+     "entry": "e6", "expr": "8000/1000", "refs": ["P003:d2"], "basis": "side elevation"},
+    {"id": "FR10", "kind": "face", "building": "B1", "storey": "gf", "face": "right", "material": "render",
+     "entry": "e6", "expr": "8000/1000", "refs": ["P003:d2"], "basis": "side elevation"},
+    {"id": "FR11", "kind": "roof_part", "building": "B1", "storey": "roof", "roof": "pitched", "pitch_deg": 35,
+     "pitch_refs": ["P004:d2"], "expr": "10600*8600/1000000", "refs": ["P001:d4", "P001:d5"], "basis": "roof plan"}],
+    "questions": [], "assumptions": []}
+
+
+def _q(b, s, expr, refs, room=None, layer=None):
+    q = {"building": b, "storey": s, "room": room, "expr": expr, "refs": refs, "basis": "made-up"}
+    return q | ({"layer": layer} if layer else {})
+
+
+GOOD = {
+    "e1": {"outcome": "measured", "quantities": [_q("B1", "gf", "{FR2}", ["FR2"])]},
+    "e2": {"outcome": "measured", "quantities": [_q("B1", "ff", "{FR5} - 2.4*1.1", ["FR5", "P002:d4"])]},
+    "e3": {"outcome": "measured", "quantities": [_q("B1", "gf", "{FR2}", ["FR2"]),
+                                                 _q("B1", "ff", "4*10", ["P002:room/BED"])]},     # a sum of rooms
+    "e4": {"outcome": "measured", "quantities": [_q("B1", "all", "10600*8600/1000000/0.8192", ["FR11", "P001:d4"])]},
+    "e5": {"outcome": "measured", "quantities": [_q("B1", "gf", "({FR7}+{FR8})*{FR4} - 2*1.2*1.2", ["P005:d1"])]},
+    "e6": {"outcome": "measured", "quantities": [_q("B1", "gf", "({FR9}+{FR10})*{FR4}", ["P003:d2"])]},
+    "e7": {"outcome": "measured", "quantities": [_q("B1", "gf", "3", ["P001:tag/D01"])]},     # schedule says 2
+    "e8": {"outcome": "measured", "quantities": [_q("B1", "gf", "20", ["P001:room/BATH"], room="gf.bath",
+                                                    layer="board")]},
+    "e9": {"outcome": "measured", "quantities": [_q("B1", "gf", "25", ["P001:room/BATH"], room="gf.bath",
+                                                    layer="tile")]},
+}
+
+
+@pytest.fixture
+def job(tmp_path):
+    out = tmp_path / "job"
+    _sheet(out, "P001", [10000, 8000, 300, 10600, 8600])
+    _sheet(out, "P002", [10000, 8000, 300, 2400])
+    _sheet(out, "P003", [10000, 8000], kind="elevation")
+    _sheet(out, "P004", [2700, 35], kind="section")
+    _sheet(out, "P005", [1200], kind="schedule")
+    folder = out / "keyset" / "keyset.v1-dictionary.v2"
+    ks = _keyset()
+    KS.freeze(folder, ks, [])
+    (folder / "rows.json").write_text(json.dumps({"rows": [{"id": "sch1.r1", "tag": "D01", "storey": "gf",
+                                                            "count": 2}]}), encoding="utf-8")
+    return out, folder / "keyset.json"
+
+
+def fake(answers=None, frame=None, calls=None):
+    answers = answers if answers is not None else GOOD
+
+    def call(prompt):
+        if calls is not None:
+            calls.append(prompt)
+        if "THIS CALL: the frame" in prompt:
+            return json.dumps(frame or FRAME), 0.0, 0.0
+        ents = json.loads(re.search(r"ENTRIES \(measure every one\):\n(.*)\n", prompt).group(1))
+        res = [{"entry": v["entry"]} | answers.get(v["entry"], {"outcome": "question", "question": "none"})
+               for v in ents]
+        return json.dumps({"results": res, "tags": [{"tag": "D09", "storey": "gf", "count": 1,
+                                                     "refs": ["P001:tag/D09"]}],
+                           "changelog": [{"page": "P001", "what": "a made-up thing", "node": "4.1.other"}]}), 0.0, 0.0
+    return call
+
+
+def test_house_measures_every_listed_entry_and_nothing_else(job):
+    out, ksp = job
+    calls = []
+    h = H8.build(out, ksp, DIC, fake(calls=calls))
+    assert h["_meta"]["problems"] == []
+    got = {r["entry"]: r["outcome"] for r in h["results"]}
+    assert set(got) == {f"e{i}" for i in range(1, 10)}            # not e10 (other), not e11 (not_on_job)
+    assert got["e6"] == "measured"                                # to_confirm is measured (N1)
+    assert {q["entry"] for q in h["quantities"]} <= set(got)
+    assert all(q["refs"] and q["basis"] for q in h["quantities"])
+    assert len(calls) == 3 and "THIS CALL: the frame" in calls[0]      # frame, envelope, interiors (no services)
+    assert all("e10" not in c.split("ENTRIES (measure every one):")[-1].split("SCHEDULE TAGS")[0] for c in calls[1:])
+
+
+def test_frame_figures_are_computed_and_substituted(job):
+    out, ksp = job
+    h = H8.build(out, ksp, DIC, fake())
+    fr = {f["id"]: f for f in h["frame"]}
+    assert fr["FR2"]["value"] == pytest.approx(69.56)
+    assert fr["FR11"]["slope"] == pytest.approx(91.16 / 0.819152, rel=1e-4)
+    q = next(q for q in h["quantities"] if q["entry"] == "e5")
+    assert q["value"] == pytest.approx(20 * 2.7 - 2.88) and "FR7" in q["refs"] and "{" not in q["expr"]
+
+
+def test_code_questions_count_whole_plan_board_under_tiles(job):
+    out, ksp = job
+    h = H8.build(out, ksp, DIC, fake())
+    code = {(q["entry"], q["kind"]) for q in h["questions"] if q.get("by") == "code"}
+    assert ("e7", "count") in code                         # 3 counted, schedule 2: a question, not a fail
+    assert ("e3", "whole_plan") in code                    # ff screed 40 m2 against 69.56 inside the walls
+    assert ("e1", "whole_plan") not in code and ("e2", "whole_plan") not in code
+    assert (None, "board_under_tiles") in code             # board 20 under tiles 25
+    assert ("e4", "roof") not in code                      # slope 111.3 against the pitched part
+    assert not any(k == "facing" for _, k in code)
+
+
+def test_facings_and_faces_against_the_girth(job):
+    out, ksp = job
+    fr = copy.deepcopy(FRAME)
+    fr["frame"] = [f for f in fr["frame"] if f["id"] != "FR10"]     # one face missing: 28 m against 36 m
+    ans = copy.deepcopy(GOOD)
+    ans["e5"]["quantities"][0]["expr"] = "({FR7}+{FR8})*{FR4}*1.5"   # above the gross of its faces
+    h = H8.build(out, ksp, DIC, fake(answers=ans, frame=fr))
+    code = [(q["entry"], q["kind"]) for q in h["questions"] if q.get("by") == "code"]
+    assert (None, "frame") in code and ("e5", "facing") in code
+
+
+def test_roof_by_type_flags_plan_area_given_for_a_slope(job):
+    out, ksp = job
+    ans = copy.deepcopy(GOOD)
+    ans["e4"]["quantities"][0]["expr"] = "10600*8600/1000000*0.8"     # less than the plan: not on the slope
+    h = H8.build(out, ksp, DIC, fake(answers=ans))
+    assert ("e4", "roof") in {(q["entry"], q["kind"]) for q in h["questions"] if q.get("by") == "code"}
+
+
+def test_check_house_fails_off_list_levels_sources_and_missing(job):
+    out, ksp = job
+    h = H8.build(out, ksp, DIC, fake())
+    ks = json.loads(ksp.read_text(encoding="utf-8"))
+    nodes = KS.dict_nodes(DIC)
+    bad = copy.deepcopy(h)
+    bad["results"] = [r for r in bad["results"] if r["entry"] != "e2"]
+    bad["quantities"] = [q for q in bad["quantities"] if q["entry"] != "e2"]
+    bad["results"].append({"entry": "e10", "outcome": "measured"})             # an other entry
+    room = next(q for q in bad["quantities"] if q["entry"] == "e8")
+    room["room"] = None                                                         # a storey total on a room entry
+    slab = next(q for q in bad["quantities"] if q["entry"] == "e1")
+    slab["refs"] = []                                                           # no sources
+    bad["tags"].append({"tag": "D10", "storey": "gf"})                         # no count, no question
+    bad["changelog"].append({"stage": "house", "page": "P001"})                 # no what, no node
+    p = " | ".join(H8.check_house(ks, nodes, bad, DIC["enums"]))
+    for want in ("e2: listed entry with no result", "'e10': is not a listed entry", "e8.q1 (e8): a room-level",
+                 "e1.q1 (e1): a quantity needs sources", "plan tag 'D10'", "change log row 3: no what, node"):
+        assert want in p
+    bad = copy.deepcopy(h)
+    bad["questions"] = [q for q in bad["questions"] if q.get("kind") != "count"]
+    assert any("not the schedule's 2" in x for x in H8.check_house(ks, nodes, bad, DIC["enums"]))
+
+
+def test_a_bad_answer_gets_one_retry_with_the_problems(job):
+    out, ksp = job
+    bad = copy.deepcopy(GOOD)
+    bad["e1"]["quantities"][0]["storey"] = "all"                     # wrong level for a storey node
+    calls, seen = [], {"n": 0}
+    good = fake(calls=calls)
+
+    def call(p):
+        if "ENTRIES (measure every one)" in p and '"e1"' in p.split("ENTRIES (measure every one):")[1][:4000] \
+                and seen["n"] == 0:
+            seen["n"] += 1
+            return fake(answers=bad)(p)
+        return good(p)
+    h = H8.build(out, ksp, DIC, call)
+    assert h["_meta"]["problems"] == []
+    assert any("FAILED THESE CODE CHECKS" in c and "storey-level entry" in c for c in calls)
+
+
+def test_refuses_an_edited_key_set(job):
+    out, ksp = job
+    ks = json.loads(ksp.read_text(encoding="utf-8"))
+    ks["entries"][0]["storeys"] = ["ff"]
+    ksp.write_text(json.dumps(ks), encoding="utf-8")
+    with pytest.raises(ValueError, match="not a frozen key set"):
+        H8.build(out, ksp, DIC, fake())
+
+
+def test_query_joins_key_set_and_house(job):
+    out, ksp = job
+    h = H8.build(out, ksp, DIC, fake())
+    ks = json.loads(ksp.read_text(encoding="utf-8"))
+    r = query(ks, h, "floor_finish.screed")
+    assert r["result"] == "measured" and r["total"] == pytest.approx(69.56 + 40)
+    assert r["by_storey"] == {"B1/gf": pytest.approx(69.56), "B1/ff": 40.0}
+    assert any(q.get("kind") == "whole_plan" for q in r["questions"])
+    assert query(ks, h, "roof_cover.flat")["outcome"] == "not_on_job"
+    assert query(ks, h, "ext_wall.stone")["outcome"] == "not_listed"
+    rr = query(ks, h, "wall_finish.board", storey="gf")
+    assert rr["by_room"] == {"B1/gf/gf.bath": 20.0}
+    lines = [{"id": "L1", "node": "floor_finish.screed", "quantity": 69.56 + 40}, {"id": "L2", "node": "x"}]
+    assert query(ks, h, "floor_finish.screed", lines=lines)["agrees"] is True
+    assert json.loads(ksp.read_text(encoding="utf-8")) == ks                 # the key set is never written
