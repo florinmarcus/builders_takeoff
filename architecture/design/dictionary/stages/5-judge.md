@@ -1,6 +1,6 @@
 # Stage 5: judge
 
-Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
+Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026. Built 13 Dec on dictionary v2.2 (`evals/judge_node.py`, prompt `node_place.v2.md`; E48).
 Depends on: [model.md](../model.md), [4-draft.md](4-draft.md); ADR 0056 (the node judge). Next: [6-score.md](6-score.md).
 **Read with:** [5-judge-compare.md](5-judge-compare.md) (tagging, provisional lines, votes on sets, compare rules, control and noise, exactly).
 
@@ -55,16 +55,16 @@ flowchart TD
 | | Rule | Check | State |
 |---|---|---|---|
 | Must | the model places each firm line on a node or `other`, 3 votes, memo | `judge_node.vote` (tie is other), `test_vote_majority_tie_is_other`, `test_no_memo_asks_again_and_keeps_the_saved_answers` | exists |
-| Must | candidates are all dictionary nodes of the line's group, never our key set | `judge_node.candidates` (group nodes); `test_candidates_ignore_the_key_set` | exists in code (`candidates(code)`); test to build |
-| Must | each firm line placed once per job; the memo key holds no key set | `test_one_placement_per_job_across_drafts` | to build |
-| Must | a firm line may sit on a set of nodes (a node kept when in 2 of 3 votes); code joins them into one group | `test_firm_line_on_two_nodes_joins_them`, `test_set_vote_two_of_three` | to build (today one node per firm line) |
-| Must | provisional and prelim firm lines go to `9.other` (or a `9.x.other`) only | `test_provisional_never_on_a_work_node` | to build |
-| Must | a wrong-group or no-group line is placed again against all nodes | `test_no_group_line_placed_against_all_nodes` | to build |
-| Never | place a firm line by looking at our key set | same as the candidates test | to build |
+| Must | candidates are all dictionary nodes of the line's group, never our key set | `judge_node.candidates` (group nodes of dictionary v2); `test_candidates_ignore_the_key_set` | exists |
+| Must | each firm line placed once per job; the memo key holds no key set | `judge_node.firm_placements`; `test_one_placement_per_job_across_drafts` | exists |
+| Must | a firm line may sit on a set of nodes (a node kept when in 2 of 3 votes); code joins them into one group | `judge_node.vote`, `node_groups`; `test_firm_line_on_two_nodes_joins_them`, `test_set_vote_two_of_three` | exists |
+| Must | provisional and prelim firm lines go to `9.other` (or a `9.x.other`) only | `judge_node.provisional`; `test_provisional_never_on_a_work_node` | exists |
+| Must | a wrong-group or no-group line is placed again against all nodes | `judge_node.place` (second round); `test_no_group_line_placed_against_all_nodes` | exists |
+| Never | place a firm line by looking at our key set | same as the candidates test | exists |
 | Never | let the model pair lines or judge quantities | `judge_flow.load_flow(judge=)` refuses another judge; `test_readers_refuse_mixing_judges` | exists |
 | Must | code compares node with node: quantity right, money right, count once | `test_joined_line_joins_its_nodes_into_one_group`, `test_made_up_job_end_to_end` | exists |
-| Must | run the wrong-job control beside each reported score, with its bar | `test_wrong_job_control_scores_low` (made-up job); `evals/controls.json` pairs; the real control on each reported scoring | test exists; pairs, bar check and a gate that refuses a ledger row without a control are to build |
-| Must | run the judge-noise check beside each reported score | none in code | to build: a ledger column for the noise run |
+| Must | run the wrong-job control beside each reported score, with its bar | `test_wrong_job_control_scores_low` (made-up job); `evals/controls.json` pairs and bar, `judge_node.control_run`, `control_rises` (`test_control_run_copies_the_paired_draft`); `--control` on a scoring | exists; a gate that refuses a ledger row without a control is to build (parking lot) |
+| Must | run the judge-noise check beside each reported score | `judge_node.noise` (`--place --no-memo`, then `--noise`); `test_noise_counts_lines_whose_set_changed` | exists; a ledger column for it is to build (parking lot) |
 | Never | report a score without the control and noise check | none in code; the manager review checks it | to build (with the two rows above) |
 
 ## Definition of done

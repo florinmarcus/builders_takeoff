@@ -1,6 +1,6 @@
 # Stage 5: how firm lines are tagged, placed and compared, exactly
 
-Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
+Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026. Built 13 Dec (`evals/judge_node.py`, E48).
 Read with: [5-judge.md](5-judge.md), [model.md](../model.md). Written 12 Dec after deep dive 2 (N9 and the context
 check, stage 5), so the worker guesses nothing. Laptop files sit beside the ideal set; none goes in git.
 
@@ -32,6 +32,11 @@ allowance (`judge_flow.NAMED_ONLY`); prelims when its section is A10 to A53. A f
 - **Candidates**: every dictionary node of the line's NRM group, plus `other`. Never our key set.
 - The model may answer **"wrong group"**. That line, and a line with no group (tag `other`), is placed again against
   **all** dictionary nodes. So a set may cross groups (external and communal doors).
+- **Our lines**: the draft's node column is used when every id in it is a node of the dictionary in use. A draft's
+  `other`, or an id of another dictionary version (draft v12 wrote v1 ids), is placed by the model as a firm line is,
+  so the judge never takes a draft's own "no node" as final.
+- **Sections**: the firm's sections are its own headings, not NRM codes, on the work jobs today; so the A10 to A54
+  rule rarely fires and the words rule does the work (E48).
 - **Once per job** per dictionary version and prompt: the memo key is the line key + candidate ids + prompt hash
   (`judge_node.py`, as today). All drafts and the short circuit read the same placements.
 

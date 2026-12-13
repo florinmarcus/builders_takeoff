@@ -21,6 +21,10 @@ FIRM = [  # ref, code, unit, quantity, words
     ("R6", "3.2.1", "m2", 12.0, "Oak floor to hall"),
     ("R7", "2.3.2", "item", 1.0, "Lead work generally"),
 ]
+NODES = [{"id": i, "group": g, "unit": u, "what": i.replace("_", " ")} for i, g, u in (
+    ("roof_pitched", "2.3", "m2"), ("roof_hip", "2.3", "m"), ("roof_fascia_soffit", "2.3", "m"),
+    ("int_door", "2.8", "nr"), ("floor_living", "3.2", "m2"), ("floor_circulation", "3.2", "m2"),
+    ("ext_door", "2.6", "nr"))]
 WORDS = {"tiles on battens": "roof_pitched", "slates": "roof_pitched", "hip": "roof_hip", "fascia": "roof_fascia_soffit",
          "door": "int_door", "living": "floor_living", "hall": "floor_circulation", "oak floor": "floor_living"}
 
@@ -49,19 +53,26 @@ def our_csv(path, scale=1.0, nodes=True):
     D.write_csv(lines, path)
 
 
+def shown_nodes(text):
+    return [ln.split(" | ")[0] for ln in text.split("NODES:\n")[1].split("\n\nLINES")[0].splitlines()]
+
+
 class FakeModel:
-    """Places a line by a word in it; counts calls."""
-    def __init__(self):
-        self.calls = 0
+    """Places a line by a word in it (every node whose word it holds); 'wrong group' when a word's node is not
+    listed; counts calls and keeps the node lists it was shown."""
+    def __init__(self, words=None):
+        self.calls, self.shown, self.words = 0, [], words or WORDS
 
     def __call__(self, text):
         self.calls += 1
-        allowed = {n["id"] for n in json.loads(text.split("NODES:\n")[1].split("\n\nLINES")[0])}
+        allowed = set(shown_nodes(text))
+        self.shown.append(allowed)
         rows = []
         for m in re.finditer(r"^(L\d+) \| [^|]* \| (.*)$", text.split("LINES (")[1], re.M):
             words = m.group(2).lower()
-            node = next((n for w, n in WORDS.items() if w in words and n in allowed), "other")
-            rows.append({"line": m.group(1), "node": node})
+            hit = sorted({n for w, n in self.words.items() if w in words})
+            on = [n for n in hit if n in allowed]
+            rows.append({"line": m.group(1), "nodes": on} | ({"wrong_group": True} if hit and not on else {}))
         return json.dumps({"lines": rows}), 0.01
 
 
@@ -81,6 +92,8 @@ def job(tmp_path, monkeypatch):
             o["code"] = codes.get(" ".join(str(o.get("description") or "").split()))
         return firm_lines(), ours
     monkeypatch.setattr(JN.Q, "job_lines", job_lines)
+    monkeypatch.setattr(JN, "all_nodes", lambda: [dict(n) for n in NODES])
+    monkeypatch.setattr(JN.DI, "load", lambda path=None: {"version": "test"})
     return golden, run, jd
 
 
@@ -90,13 +103,84 @@ def test_csv_carries_the_node_column_and_the_reader_reads_it(job):
     assert [o["node"] for o in ours] == ["roof_pitched", "roof_hip", "roof_fascia_soffit", "int_door",
                                          "floor_circulation+floor_living", "9.other"]
     assert JN.our_nodes(ours[4]) == ["floor_circulation", "floor_living"]
-    assert JN.our_nodes({"node": "made_up"}) is None
+    assert JN.our_nodes({"node": "made_up"}) is None and JN.our_nodes(ours[5]) is None    # a draft's other: placed
 
 
 def test_vote_majority_tie_is_other():
-    assert JN.vote(["roof_hip", "roof_hip", "other"]) == "roof_hip"
-    assert JN.vote(["roof_hip", "roof_ridge"]) == "other"
-    assert JN.vote([None, "roof_hip"]) == "roof_hip" and JN.vote([None, None]) is None
+    assert JN.vote([["roof_hip"], ["roof_hip"], []]) == ["roof_hip"]
+    assert JN.vote([["roof_hip"], ["roof_ridge"], []]) == []                 # no node in 2 of 3: other
+    assert JN.vote([None, ["roof_hip"], ["roof_hip"]]) == ["roof_hip"] and JN.vote([None, None]) is None
+    assert JN.vote([None, ["roof_hip"], []]) == []                           # 2 of the 3 asked, not of the answered
+
+
+def test_set_vote_two_of_three():
+    got = JN.vote([["floor_living", "floor_circulation"], ["floor_living"], ["floor_circulation", "floor_living"]])
+    assert got == ["floor_circulation", "floor_living"]
+    assert JN.vote([["a", "b"], ["a"], ["a", "c"]]) == ["a"]
+    assert JN.vote([JN.WRONG, JN.WRONG, ["a"]]) == JN.WRONG
+
+
+def test_candidates_ignore_the_key_set(job, tmp_path):
+    golden, run, jd = job
+    m = FakeModel()
+    JN.judge_job(golden, jd, m, votes=1, once=False)
+    (jd / "plain" / "keyset.json").write_text(json.dumps({"entries": [{"node": "roof_hip"}]}))  # a key set beside it
+    assert [n["id"] for n in JN.candidates("2.3.2")] == ["roof_pitched", "roof_hip", "roof_fascia_soffit"]
+    assert all(s <= {n["id"] for n in NODES} for s in m.shown)
+    assert {"roof_pitched", "roof_hip", "roof_fascia_soffit"} in m.shown   # the whole group, whatever the draft holds
+
+
+def test_one_placement_per_job_across_drafts(job, tmp_path):
+    golden, _, jd = job
+    m = FakeModel()
+    JN.judge_job(golden, jd, m, votes=3, once=False)
+    first = json.loads((golden / "F-000" / JN.TAGS_FILE).read_text())
+    other = tmp_path / "OTHER" / "F-000"
+    our_csv(other / "plain" / "takeoff.csv", scale=0.5)                  # another draft of the same job
+    n = m.calls
+    JN.judge_job(golden, other, m, votes=3, once=False)
+    assert m.calls == n                                                  # firm lines not asked again; ours drafted
+    assert json.loads((golden / "F-000" / JN.TAGS_FILE).read_text()) == first
+
+
+def test_firm_line_on_two_nodes_joins_them(job, tmp_path):
+    golden, _, _ = job
+    joined = dict(WORDS, **{"oak floor": "floor_living", "halls and living": "floor_circulation"})
+    firm = [{"ref": "F1", "code": "3.2.1", "unit": "m2", "quantity": 52.0,
+             "description": "Oak floor to halls and living rooms"}]
+    got, _, _ = JN.place(firm, FakeModel(joined), votes=3, nodes=NODES)
+    assert got[JN.N._key(firm[0])]["nodes"] == ["floor_circulation", "floor_living"]
+    ours = [{"ref": "O1"}, {"ref": "O2"}]
+    gs = JN.node_groups(firm, ours, {"firm": {"F1": ["floor_circulation", "floor_living"]},
+                                     "ours": {"O1": ["floor_living"], "O2": ["floor_circulation"]}})
+    assert gs == [{"node": "floor_circulation+floor_living", "firm": ["F1"], "ours": ["O1", "O2"]}]
+
+
+def test_provisional_never_on_a_work_node():
+    m = FakeModel(dict(WORDS, provisional="roof_pitched", allow="roof_pitched"))
+    firm = [{"ref": "P1", "code": "2.3.2", "unit": "item", "description": "Provisional sum for roof repairs"},
+            {"ref": "P2", "code": "2.3.2", "unit": "item", "description": "Allow for scaffold to roof slopes"},
+            {"ref": "P3", "code": "2.3.2", "unit": "item", "section": "A41 site accommodation",
+             "description": "Roof slopes, site hut"},
+            {"ref": "P4", "code": "2.3.2", "unit": "m2", "description": "Slates to roof slopes"}]
+    got, _, _ = JN.place(firm, m, votes=3, nodes=NODES)
+    on = [got[JN.N._key(f)]["nodes"] for f in firm]
+    assert on[:3] == [["9.other"]] * 3 and on[3] == ["roof_pitched"]
+    assert [got[JN.N._key(f)]["votes"] for f in firm[:3]] == ["provisional", "provisional", "prelims"]
+    assert m.calls == 3                                                  # only the slates line was asked
+
+
+def test_no_group_line_placed_against_all_nodes():
+    m = FakeModel()
+    firm = [{"ref": "X1", "code": None, "unit": "nr", "description": "FD30 door sets"},          # no group
+            {"ref": "X2", "code": "2.3.2", "unit": "nr", "description": "Front entrance sets"}]
+    words = dict(WORDS, entrance="ext_door")
+    m.words = words
+    got, _, _ = JN.place(firm, m, votes=3, nodes=NODES)
+    assert got[JN.N._key(firm[0])] | {} == {"nodes": ["int_door"], "votes": [["int_door"]] * 3, "scope": "all"}
+    x2 = got[JN.N._key(firm[1])]
+    assert x2["nodes"] == ["ext_door"] and x2["scope"] == "all" and x2["wrong_group"] == ["wrong_group"] * 3
+    assert {n["id"] for n in NODES} in m.shown                           # the whole dictionary was shown
 
 
 def test_joined_line_joins_its_nodes_into_one_group():
@@ -113,11 +197,11 @@ def test_made_up_job_end_to_end(job):
     s = JN.judge_job(golden, jd, m, votes=3, once=False)
     assert s["judge_mode"] == "node" and s["count_mode"] == "plain"
     assert (s["qty_right"], s["qty_lines"]) == (6, 6)              # every measured firm line right, node by node
-    assert s["firm_other"] == 1 and s["ours_from_draft"] == 6      # lead work generally: its group's other
+    assert s["firm_other"] == 1 and s["ours_from_draft"] == 5      # lead work generally: its group's other
     data = json.loads((jd / "plain" / F.OUT_FILE).read_text())
-    assert data["nodes"]["firm"]["R1"] == "roof_pitched" and data["nodes"]["firm"]["R7"] == "2.3.other"
+    assert data["nodes"]["firm"]["R1"] == ["roof_pitched"] and data["nodes"]["firm"]["R7"] == ["2.3.other"]
     log = json.loads((golden / "F-000" / JN.TAGS_FILE).read_text())["lines"]
-    assert {x["ref"] for x in log} == {r for r, *_ in FIRM} and log[0]["votes"] == ["roof_pitched"] * 3
+    assert {x["ref"] for x in log} == {r for r, *_ in FIRM} and log[0]["votes"] == [["roof_pitched"]] * 3
     n = m.calls
     JN.judge_job(golden, jd, m, votes=3, once=False)                # remembered: no new call
     assert m.calls == n
@@ -130,7 +214,26 @@ def test_wrong_job_control_scores_low(job, tmp_path):
     wrong = tmp_path / "WRONG" / "F-000"
     our_csv(wrong / "plain" / "takeoff.csv", scale=2.4)            # another house's quantities, same words
     s = JN.judge_job(golden, wrong, FakeModel(), votes=3, once=False)
-    assert s["qty_right"] == 0
+    assert s["qty_right"] == 0 and JN.control_rises(s, JN.controls()["bar"]) is False
+
+
+def test_control_run_copies_the_paired_draft(tmp_path):
+    src = tmp_path / "RUN"
+    our_csv(src / "F-007" / "plain" / "takeoff.csv")
+    made = JN.control_run(src, tmp_path / "CTL", {"F-011": "F-007", "F-099": "F-098"})
+    assert made == [tmp_path / "CTL" / "F-011"]
+    assert (made[0] / "plain" / "takeoff.csv").read_bytes() == (src / "F-007" / "plain" / "takeoff.csv").read_bytes()
+    assert JN.controls()["pairs"]["F-011"] == "F-007" and JN.control_rises({"headline_qty": 0.2}, 0.1)
+
+
+def test_noise_counts_lines_whose_set_changed(job):
+    golden, _, jd = job
+    JN.judge_job(golden, jd, FakeModel(), votes=1, once=False)
+    flip = dict(WORDS, hip="roof_fascia_soffit")
+    firm = firm_lines()
+    JN.firm_placements(golden, "F-000", firm, FakeModel(flip), votes=1, memo=False, nodes=NODES)
+    n = JN.noise(golden, "F-000")
+    assert (n["lines"], n["changed"]) == (7, 1)
 
 
 def test_our_lines_without_nodes_are_placed_by_the_model(job, tmp_path):
@@ -139,7 +242,7 @@ def test_our_lines_without_nodes_are_placed_by_the_model(job, tmp_path):
     our_csv(old / "plain" / "takeoff.csv", nodes=False)
     s = JN.judge_job(golden, old, FakeModel(), votes=3, once=False)
     assert s["ours_from_draft"] == 0
-    assert s["qty_right"] == 4        # the joined oak floor lands on one node: living 52 vs 40 is off, hall unmatched
+    assert s["qty_right"] == 6        # the joined oak floor is placed on a set (living + hall): one group, 52 vs 52
 
 
 def test_readers_refuse_mixing_judges(job, tmp_path):
