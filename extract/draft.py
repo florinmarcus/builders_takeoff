@@ -34,6 +34,7 @@ PROMPT = Path(__file__).with_name("prompts") / "draft.v5.md"
 PROMPT_MEASURED = Path(__file__).with_name("prompts") / "draft.v9.md"    # when the house has the vocabulary
 PROMPT_KEYED = "draft.v11.md"            # code writes every measured line, the writer only words (extract/keyed.py)
 PROMPT_NODES = "draft.v12.md"            # v11 on the job key set: one line per dictionary node instance (ADR 0055)
+PROMPT_V13 = "draft.v13.md"              # one line per key set entry at its line_at, from house v8 (ADR 0057)
 CARDS = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "nrm1-rules.v1.json"
 REVIEW = Path(__file__).with_name("prompts") / "review.v2.md"
 GROUPS = [      # NRM 1 group elements per writer (ADR 0030): (description, code prefixes)
@@ -203,6 +204,83 @@ def build_keyed(out: Path, call, jobs: int = 4, prompt: Path | None = None) -> d
             "coverage": KD.coverage(h, ms, lines), "no_quantity": sum(1 for ln in lines if ln["quantity"] is None)}
 
 
+def _sheets(out: Path) -> list[dict]:
+    """The drawing sheets: the scrapbook when there is one, else the page list of the scan."""
+    sb = out / "scrapbook.json"
+    if sb.exists():
+        return [{"ref": e["ref"], "kind": e.get("kind"), "title": e.get("title"), "shows": e.get("shows")}
+                for e in json.loads(sb.read_text(encoding="utf-8"))["entries"] if e.get("drawing")]
+    pp = out / "pages.json"
+    if not pp.exists():
+        return []
+    return [{"ref": p["ref"], "file": p.get("file"), "page": p.get("page")}
+            for p in json.loads(pp.read_text(encoding="utf-8"))["pages"] if p.get("drawing")]
+
+
+def _code_group(code: str, prefixes: tuple[str, ...]) -> bool:
+    """'2.3.2', '2.3' (an other node's group) or '9' against writer prefixes ('2.3.', '9')."""
+    return any(code == p or (code + ".").startswith(p) for p in prefixes) if code else False
+
+
+def build_v13(out: Path, call, ks_path: Path, house_path: Path, dic_path: Path, jobs: int = 4,
+              prompt: Path | None = None) -> dict:
+    """Draft v13 (ADR 0057, dictionary/stages/4-draft.md): code writes one line per key set entry at its node's
+    line_at, with a total row on top where it splits, quantities from the house v8 output; item lines for other,
+    provisional and option entries. The writers give words, joins and questions only. Then the draft checks."""
+    from extract import keyset as KS
+    prompt = prompt if prompt and prompt.exists() else Path(__file__).with_name("prompts") / PROMPT_V13
+    ks = json.loads(ks_path.read_text(encoding="utf-8"))
+    house = json.loads(house_path.read_text(encoding="utf-8"))
+    dic = json.loads(dic_path.read_text(encoding="utf-8"))
+    nodes = KS.dict_nodes(dic)
+    lines, kq = KD.v13_lines(ks, house, nodes)
+    sp = out / "specs.json"
+    specs = json.loads(sp.read_text(encoding="utf-8"))["items"] if sp.exists() else []
+    spec_brief = [{k: it.get(k) for k in ("id", "section", "item", "spec", "kind", "basis", "applies_to")}
+                  for it in specs]
+    inputs = ("\n\nBUILDINGS:\n" + json.dumps(ks.get("buildings") or [], separators=(",", ":")) +
+              "\n\nSPECS:\n" + json.dumps(spec_brief, separators=(",", ":")) +
+              "\n\nSHEETS:\n" + json.dumps(_sheets(out), separators=(",", ":")))
+    head = prompt.read_text(encoding="utf-8")
+    keep = ("line_id", "node", "what", "type_status", "type_codes", "type_label", "flags", "unit", "quantity",
+            "total_value", "level", "key", "questions", "basis")
+
+    def one(group):
+        name, prefixes = group
+        mine = [{k: ln.get(k) for k in keep if ln.get(k) not in (None, [], {}, "")} | {"section": ln["section"]}
+                for ln in lines if _code_group(ln["section"].split(" ")[0], prefixes)]
+        if not mine:
+            return {"words": [], "join": [], "questions": []}, 0.0
+        text, cost, _ = call(head.replace("{GROUP}", name) + inputs +
+                             "\n\nCODE LINES:\n" + json.dumps(mine, separators=(",", ":")) +
+                             "\n\nCARDS:\n" + json.dumps(cards_for(prefixes), separators=(",", ":")))
+        got = first_json(text) or {}
+        pick = lambda k: [x for x in got.get(k) or [] if isinstance(x, dict)]
+        return {k: pick(k) for k in ("words", "join", "questions")}, cost
+    got, cost = {"words": [], "join": [], "questions": []}, 0.0
+    with ThreadPoolExecutor(max_workers=jobs) as ex:
+        for g, c in ex.map(one, GROUPS):
+            got, cost = {k: got[k] + g[k] for k in got}, cost + c
+    missed = [ln["line_id"] for ln in lines if not any(_code_group(ln["section"].split(" ")[0], p) for _, p in GROUPS)]
+    probs = KD.v13_words(lines, got["words"])
+    lines, jp = KD.v13_join(lines, got["join"])
+    hq = [{"entry": q.get("entry"), "kind": q.get("kind"), "q": q.get("text"), "by": q.get("by") or "house"}
+          for q in house.get("questions") or []]
+    return {"schema": "draft.v5", "method": "NRM 1", "keyset": True, "v13": True, "keyed": True,
+            "prompt_sha256": hashlib.sha256(prompt.read_bytes()).hexdigest(),
+            "inputs": {"keyset": str(ks_path), "keyset_output": (ks.get("hashes") or {}).get("output"),
+                       "house": str(house_path), "house_sha256": hashlib.sha256(house_path.read_bytes()).hexdigest(),
+                       "dictionary": dic_path.name},
+            "lines": lines, "questions": kq + hq + [q | {"by": "writer"} for q in got["questions"]],
+            "cost_usd": round(cost, 4), "problems": probs + jp + [f"no writer group for {i}" for i in missed],
+            "key_check": KD.check_v13(lines, ks, house, nodes), "no_quantity": no_quantity(lines)}
+
+
+def no_quantity(lines: list[dict]) -> int:
+    """Lines without a quantity; a total row is not one: its parts carry the quantity."""
+    return sum(1 for ln in lines if ln.get("quantity") is None and not ln.get("total"))
+
+
 def keyed(lines: list[dict], report: dict | None) -> list[dict]:
     """The key from draft to score (ADR 0052): cells, layer and line_id on every line, from the measures' values."""
     values = {v["key"]: v["value"] for v in (report or {}).get("values") or []}
@@ -274,6 +352,7 @@ def review(out: Path, draft: dict, call) -> dict:
 
 
 CSV_COLUMNS = ["section", "description", "quantity", "unit", "line_id", "measures", "layer", "node"]  # the old 4 first
+V13_COLUMNS = ["entry", "building", "storey", "room", "type_status", "flags"]   # draft v13 adds the key set levels
 
 
 def cells_text(cells: dict[str, float]) -> str:
@@ -286,6 +365,8 @@ def write_csv(lines: list[dict], path: Path) -> None:
     layer, and the job key set node (draft v12, ADR 0055; '+' between the nodes of a joined line). A line without a
     key leaves measures and layer empty; a draft before v12 leaves node empty."""
     path.parent.mkdir(parents=True, exist_ok=True)
+    if any(ln.get("entry") for ln in lines):
+        return write_csv_v13(lines, path)
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(CSV_COLUMNS)
@@ -295,6 +376,31 @@ def write_csv(lines: list[dict], path: Path) -> None:
                         "item" if q is None else (ln.get("unit") or ""), ln.get("line_id") or "",
                         cells_text(ln.get("cells") or {}), ln.get("layer") or "",
                         "+".join(ln.get("nodes") or ([ln["node"]] if ln.get("node") else []))])
+
+
+def write_csv_v13(lines: list[dict], path: Path) -> None:
+    """Draft v13: the v12 columns, then entry (joined: '+'), building, storey, room, type status and flags. A total
+    row is words only (no quantity: readers skip it); a line with no quantity is written as 1 item, as before."""
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(CSV_COLUMNS + V13_COLUMNS)
+        for ln in lines:
+            node = "+".join(ln.get("nodes") or ([ln["node"]] if ln.get("node") else []))
+            if ln.get("total"):
+                w.writerow([ln.get("section") or "", f"{ln['description']}: {ln['total_value']:g} {ln.get('unit') or ''}".rstrip(),
+                            "", "", ln["line_id"], "", ln.get("layer") or "", node, ln["entry"], "", "", "", "", ""])
+                continue
+            q, k = ln.get("quantity"), ln.get("key") or {}
+            parts = ln.get("parts") or []
+            pk = lambda f: "+".join(sorted({str((p.get("key") or {}).get(f)) for p in parts if (p.get("key") or {}).get(f)}))
+            w.writerow([ln.get("section") or "", ln["description"], 1 if q is None else round(q, 2),
+                        "item" if q is None and ln.get("unit") != "week" else (ln.get("unit") or ""),
+                        ln.get("line_id") or "", cells_text(ln.get("cells") or {}), ln.get("layer") or "", node,
+                        "+".join(ln.get("entries") or [ln["entry"]]),
+                        pk("building") if parts else k.get("building") or "",
+                        pk("storey") if parts else k.get("storey") or "",
+                        pk("room") if parts else k.get("room") or "",
+                        ln.get("type_status") or "", "+".join(ln.get("flags") or [])])
 
 
 def write_gross(lines: list[dict], path: Path) -> int:
@@ -319,8 +425,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--review-only", action="store_true", help="review the saved draft.json, do not redraft")
     ap.add_argument("--prompt", type=Path, help="another draft prompt version to try (default: v5, or v7 when the "
                     "house has the fixed vocabulary)")
+    ap.add_argument("--keyset", type=Path, help="draft v13: the frozen keyset.json")
+    ap.add_argument("--house", type=Path, help="draft v13: the house v8 house.json")
+    ap.add_argument("--dictionary", type=Path, help="draft v13: the data dictionary (default dictionary.v2.json)")
     a = ap.parse_args(argv)
     call = claude_call(a.model, a.budget, 3600)
+    if a.prompt and a.prompt.name == PROMPT_V13:
+        return main_v13(a, call)
     d = (json.loads((a.out / "draft.json").read_text(encoding="utf-8")) if a.review_only
          else build(a.out, call, prompt=a.prompt))
     if a.review or a.review_only:
@@ -347,6 +458,33 @@ def main(argv: list[str] | None = None) -> int:
                   f"measures unused {len(kc['unused_measures'])}; coverage {d['coverage']['summary']}")
     print(f"{len(d['lines'])} lines, {d['no_quantity']} without a quantity, ${d['cost_usd']:.2f}")
     return 0
+
+
+def main_v13(a, call) -> int:
+    """Draft v13: no review pass (the writer adds no lines; the key set holds the work)."""
+    from extract import keyset as KS
+    if not (a.keyset and a.house):
+        raise SystemExit("draft v13 needs --keyset and --house")
+    if a.review or a.review_only:
+        raise SystemExit("draft v13 has no review pass: the key set lists the work, the writer adds no lines")
+    d = build_v13(a.out, call, a.keyset, a.house, a.dictionary or KS.DICTIONARY, prompt=a.prompt)
+    folder = a.out / "draft13"
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "draft.json").write_text(json.dumps(d, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    plain = a.run / a.job / "plain"
+    write_csv(d["lines"], plain / "takeoff.csv")
+    import shutil
+    shutil.copy(a.keyset, plain / "keyset.json")
+    shutil.copy(a.house, plain / "house.json")
+    (plain / "questions.json").write_text(json.dumps(d["questions"], indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    kc = d["key_check"]
+    print(f"key check {'ok' if kc['ok'] else 'FAILED'}: {kc['lines']} lines (+{kc['total_rows']} total rows), "
+          f"{kc['with_quantity']} with a quantity ({kc['keyed']} keyed, {kc['with_sources']} with sources), "
+          f"{kc['item_lines']} item, {kc['no_quantity']} no quantity, {kc['to_confirm']} type to confirm; on a node "
+          f"{kc['lines_on_node']}; unused {len(kc['unused'])}, twice {len(kc['twice'])}, wrong level "
+          f"{len(kc['wrong_level'])}, query disagrees {len(kc['query_disagrees'])}; {len(d['questions'])} questions; "
+          f"writer problems {len(d['problems'])}, ${d['cost_usd']:.2f}")
+    return 0 if kc["ok"] else 2
 
 
 if __name__ == "__main__":
