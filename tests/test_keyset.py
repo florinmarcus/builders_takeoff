@@ -300,3 +300,62 @@ def test_general_node_becomes_to_confirm_with_a_question(job):
     assert ks["entries"][2]["type"]["status"] == "to_confirm" and ks["questions"][0]["kind"] == "type"
     assert K.check_keyset(ks, dic, inp["rows"], inp["texts"]) == []
     assert K.general_to_confirm(ks, dic) == []                       # once only
+
+
+def _stack_dic():
+    dic = copy.deepcopy(DIC)
+    dic["groups"].insert(0, {"nrm": "2.5", "name": "external walls", "other": "2.5.other", "elements": [
+        {"nrm": "2.5.1", "name": "external walls", "axes": ["material"], "types": [{"material": "rendered_frame"}],
+         "nodes": [{"id": "ext_wall.rendered_frame", "type": {"material": "rendered_frame"}, "unit": "m2",
+                    "layer": "whole", "faces": "ext_wall", "what": "framed wall with rendered board facing"}]}]})
+    dic["groups"].insert(0, {"nrm": "2.1", "name": "frame", "other": "2.1.other", "elements": [
+        {"nrm": "2.1.5", "name": "timber frame", "axes": ["material"],
+         "types": [{"material": "softwood"}, {"material": "membrane"}],
+         "nodes": [{"id": "timber_frame.softwood_m2", "type": {"material": "softwood"}, "unit": "m2",
+                    "layer": "whole", "faces": "none", "what": "studs and rails"},
+                   {"id": "timber_frame.membrane_m2", "type": {"material": "membrane"}, "unit": "m2",
+                    "layer": "whole", "faces": "ext_wall", "what": "breathable wrap over sheathing"}]}]})
+    return dic
+
+
+def _stack_entries():
+    t = {"status": "to_confirm", "codes": [], "rung": None}
+    ent = lambda i, node, g, el, st: {"id": i, "node": node, "group": g, "element": el, "type": dict(t),
+                                      "locator": None, "buildings": ["B1"], "storeys": st, "rows": [],
+                                      "outcome": "listed", "flags": [], "unit": "m2"}
+    return [ent("w1", "ext_wall.rendered_frame", "2.5", "2.5.1", ["all"]),
+            ent("w2", "timber_frame.softwood_m2", "2.1", "2.1.5", ["ff"]),
+            ent("w3", "timber_frame.membrane_m2", "2.1", "2.1.5", ["ff"])]
+
+
+def test_a_frame_inside_a_rendered_frame_wall_is_a_double_count():
+    ks = {"entries": _stack_entries()}
+    found = K.conflicts(ks, _stack_dic())
+    assert [(c["keep"], c["drop"], c["material"]) for c in found] == [("w1", "w2", ["frame"])]
+    # a membrane is not named by the rendered frame; another storey or building is another place
+    ks["entries"][1]["storeys"] = ["ff"]
+    ks["entries"][0]["storeys"] = ["gf"]
+    assert K.conflicts(ks, _stack_dic()) == []
+
+
+def test_the_double_count_becomes_a_question_and_passes_the_checks(job):
+    _, inp = job
+    dic = _stack_dic()
+    ks = _good()
+    extra = _stack_entries()
+    for e in extra:
+        e["locator"] = None
+    ks["entries"] += extra
+    for e in extra:
+        ks["questions"] += [{"id": f"q{len(ks['questions']) + 1}", "entry": e["id"], "node": e["node"], "kind": k,
+                             "page": "P002", "text": "which?"} for k in ("type", "locator")]
+    done = K.resolve_conflicts(ks, dic)
+    assert [c["drop"] for c in done] == ["w2"]
+    w2 = next(e for e in ks["entries"] if e["id"] == "w2")
+    assert w2["outcome"] == "question" and w2["counted_in"] == "w1"
+    assert any(q["entry"] == "w2" and q["kind"] == "other" and q["text"].startswith("counted in w1")
+               for q in ks["questions"])
+    assert K.check_keyset(ks, dic, inp["rows"], inp["texts"]) == []
+    assert K.resolve_conflicts(ks, dic) == []                        # once only
+    w2["counted_in"] = "w3x"
+    assert any("counted_in" in p for p in K.check_keyset(ks, dic, inp["rows"], inp["texts"]))

@@ -90,6 +90,14 @@ One at a time, each tested on all the tuning jobs and recorded here before the n
 3. Crop too small for big rooms.
 4. The bar itself.
 
+## Double counts in the key set (`extract/keyset.py` conflicts; rung-2 deep dive F-008, E47)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Same material, same place | two listed m2 entries, different elements, one material family named by type and id, same stacked face, building and storey | the deep dive's F-008 frame (2.1.5 in 2.5.1) and ceilings (3.3.1 under 3.3.2); a looser first rule (descriptions, nr items, all faces) gave 200+ false pairs | seen, one deep dive | a second deep dive's double counts |
+| Keep | the whole build-up over a part; of two wholes, the composite naming all the other's materials and more | a rendered frame holds its frame; batten and joist, or sleeper and foundation walls, are separate items | guess | - |
+| Faces | walls, linings, ceilings, floors, roofs only | foundations and openings hold items side by side | seen | - |
+
 ## Wall runs and room perimeters (step 5d, `extract/wallruns.py`; deep dive v13 F-008, E46)
 
 | Rule | Value | Why (evidence) | Sure | What would change it |

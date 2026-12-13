@@ -82,3 +82,22 @@ flowchart TD
   apart, as the build's coverage) and lines with a document source. The document-source mark uses
   `sources_map.schedule_kinds` with the key set's schedule kinds (code rows of a take-off schedule); work sections
   and sheet kinds have no map yet, so that share covers schedule-typed elements only.
+
+## As built: double counts (13 Dec 2026, E47)
+
+Coordinator's order for Florin, after the rung-2 deep dive on F-008:
+
+- `keyset.conflicts`: two listed area entries (m2) in different elements that name the same material at the same
+  place (face where layers stack, building, storey) count it twice. The material comes from the node's type and
+  id, never from its description, which names its neighbours ("wrap over sheathing").
+- **Keeping one:** a whole build-up is kept over a part layer. Two whole build-ups conflict only when one is a
+  composite that names all the other's materials and more (a rendered frame holds the frame); the composite is
+  kept.
+- `keyset.resolve_conflicts`, by code after the model: the other entry becomes outcome `question` with
+  `counted_in: <kept id>` and an `other` question, "counted in X?". This extends the contract: outcome `question`
+  was for usual items only. The check accepts `counted_in` only with a listed entry kept and its question asked.
+- **Rebuilds:** each one is the next version, through the change log (`--general-rebuild`, `--conflict-rebuild`).
+  `--conflicts` lists the double counts of a frozen key set.
+- **First run, 6 work jobs:** F-008 has 3: the softwood frame inside the rendered frame wall, and the acoustic and
+  plasterboard ceilings under the board ceiling on frame. F-008 is now version 3. F-011 has 2 (ceilings). F-012,
+  F-007, F-002 and F-009 have none.

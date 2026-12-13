@@ -404,6 +404,7 @@ def check_keyset(ks: dict, dic: dict, rows: dict, texts: dict) -> list[str]:
             out.append(f"question {q.get('id')}: entry {q.get('entry')!r} is no entry")
         if not q.get("text"):
             out.append(f"question {q.get('id')}: no text")
+    by_id = {e.get("id"): e for e in ks.get("entries") or []}
     for e in ks.get("entries") or []:
         i = e.get("id")
         n = nodes.get(e.get("node"))
@@ -425,9 +426,16 @@ def check_keyset(ks: dict, dic: dict, rows: dict, texts: dict) -> list[str]:
         rung = t.get("rung")
         if t.get("status") not in en["type_status"]:
             out.append(f"{i}: type status {t.get('status')!r}")
-        if rung == "usual" or e.get("outcome") == "question":
+        if e.get("counted_in"):                          # a double count found by code (conflicts)
+            k = by_id.get(e["counted_in"])
+            if e.get("outcome") != "question" or not k or k.get("outcome") != "listed":
+                out.append(f"{i}: counted_in {e['counted_in']!r} needs outcome question and a listed entry kept")
+            if (i, "other") not in q_of:
+                out.append(f"{i}: counted_in with no question")
+        elif rung == "usual" or e.get("outcome") == "question":
             if not (rung == "usual" and e.get("outcome") == "question"):
-                out.append(f"{i}: usual items are outcome question only, and outcome question is for usual items")
+                out.append(f"{i}: usual items are outcome question only, and outcome question is for usual items "
+                           "or a double count (counted_in)")
         elif e.get("outcome") == "not_on_job":
             if not (e.get("page") or t.get("page")):
                 out.append(f"{i}: not_on_job needs the page that says omitted or by others")
@@ -521,6 +529,95 @@ def general_to_confirm(ks: dict, dic: dict) -> list[str]:
     return changed
 
 
+# ---------- double counts: one material at one place in two entries (coordinator, 13 Dec, rung-2 deep dive) ----------
+
+STACKED = {"ext_wall", "int_wall", "wall_lining", "ceiling", "floor", "roof"}   # faces where layers stack;
+# foundations and openings hold items side by side (a sleeper wall is not in the foundation wall)
+FAMILIES = {"frame": r"frame|stud|softwood|joist|noggin",
+            "board": r"board|plasterboard|sheathing|osb|plywood",
+            "insulation": r"insulat|mineral wool|quilt",
+            "membrane": r"breath|wrap|^membrane|[^r]_membrane",
+            "vapour control": r"vapour|vcl",
+            "render": r"render", "brick": r"brick", "block": r"block", "screed": r"screed",
+            "plaster": r"plaster(?!board)|skim"}
+
+
+def _families(text: str) -> set[str]:
+    return {f for f, rx in FAMILIES.items() if re.search(rx, text, re.I)}
+
+
+def _place_faces(n: dict, nodes: dict) -> set[str]:
+    """Where a node's work sits: its faces; a node with none takes its element's (a frame member sits where the
+    frame's boards do)."""
+    f = {x for x in (n.get("faces") if isinstance(n.get("faces"), list) else [n.get("faces")]) if x and x != "none"}
+    if f or not n["element"]:
+        return f
+    return {x for m in nodes.values() if m["element"] == n["element"]
+            for x in (m.get("faces") if isinstance(m.get("faces"), list) else [m.get("faces")]) if x and x != "none"}
+
+
+def _overlap(a: list, b: list) -> bool:
+    return "all" in a or "all" in b or bool(set(a) & set(b))
+
+
+def conflicts(ks: dict, dic: dict) -> list[dict]:
+    """Two listed area entries (m2) in different elements that name the same material at the same place (face,
+    building, storey) count it twice. The whole build-up entry is kept (it holds the layer); the part entry is the
+    double count. Two whole entries conflict only when one is a composite naming all the other's materials and more
+    (a rendered frame holds the frame); it is kept. Only faces where layers stack (walls, linings, ceilings, floors,
+    roofs). An entry names its materials by its node's type and id, never by its description (which
+    names its neighbours: "over sheathing")."""
+    nodes, out = dict_nodes(dic), []
+    ents = [e for e in ks.get("entries") or [] if e.get("outcome") == "listed" and nodes.get(e.get("node"))
+            and nodes[e["node"]]["element"] and e.get("unit") == "m2"]
+    info = {}
+    for e in ents:
+        n = nodes[e["node"]]
+        words = " ".join(str(v) for v in (n.get("type") or {}).values()) + " " + n["id"].split(".", 1)[1]
+        info[e["id"]] = (n, n.get("layer") == "whole", _families(words), _place_faces(n, nodes))
+    for x, a in enumerate(ents):
+        na, wa, fa, pa = info[a["id"]]
+        for b in ents[x + 1:]:
+            nb, wb, fb, pb = info[b["id"]]
+            if na["element"] == nb["element"] or not (wa or wb):
+                continue
+            if wa and wb:                                 # two whole build-ups: only a composite holds another
+                small, big = (fa, fb) if len(fa) <= len(fb) else (fb, fa)
+                same = small if small and small < big else set()
+            else:
+                same = fa & fb
+            face = pa & pb & STACKED
+            if not same or not face or not _overlap(a.get("storeys") or [], b.get("storeys") or []) \
+                    or not set(a.get("buildings") or []) & set(b.get("buildings") or []):
+                continue
+            if wa and wb:                                 # keep the composite (it names more)
+                keep, drop = (a, b) if len(fa) > len(fb) else (b, a)
+            else:
+                keep, drop = (a, b) if wa else (b, a)
+            out.append({"keep": keep["id"], "drop": drop["id"], "material": sorted(same), "face": sorted(face)})
+    return out
+
+
+def resolve_conflicts(ks: dict, dic: dict) -> list[dict]:
+    """Code, after the model: each double count keeps one entry; the other becomes outcome question, counted_in the
+    kept one, with the question 'counted in X?'. An entry already dropped is not dropped again."""
+    found, done = conflicts(ks, dic), []
+    by = {e["id"]: e for e in ks.get("entries") or []}
+    for c in found:
+        k, d = by[c["keep"]], by[c["drop"]]
+        if d.get("outcome") != "listed" or k.get("outcome") != "listed":
+            continue
+        d["outcome"], d["counted_in"] = "question", k["id"]
+        ks.setdefault("questions", []).append({
+            "id": f"q{len(ks['questions']) + 1}", "entry": d["id"], "node": d["node"], "kind": "other",
+            "page": (d.get("type") or {}).get("page"),
+            "text": f"counted in {k['id']} ({k['node']})? Both name {', '.join(c['material'])} at the "
+                    f"{', '.join(c['face'])}, storeys {d.get('storeys')}; kept {k['id']}, this one is not measured "
+                    "unless you say it is apart"})
+        done.append(c)
+    return done
+
+
 # ---------- freeze ----------
 
 def output_hash(ks: dict) -> str:
@@ -534,16 +631,16 @@ def run_folder(out: Path, dic: dict, prompt: Path = PROMPT) -> Path:
 
 
 def freeze(folder: Path, ks: dict, problems: list[str]) -> Path:
-    """Write keyset.json once, only when the checks pass; the output hash catches a hand edit. One rebuild per
-    folder (version + 1, with the change log's hash) is the only other write."""
+    """Write keyset.json once, only when the checks pass; the output hash catches a hand edit. A logged rebuild
+    (version + 1, with the change log's hash; a rule by code ordered for every job) is the only other write."""
     if problems:
         raise ValueError(f"key set fails {len(problems)} checks: not frozen")
     folder.mkdir(parents=True, exist_ok=True)
     f = folder / "keyset.json"
     if f.exists():
         old = json.loads(f.read_text(encoding="utf-8"))
-        if not (ks.get("version") == old.get("version", 1) + 1 == 2 and ks["hashes"].get("changelog")):
-            raise ValueError(f"{f} is frozen: only one rebuild (version 2, with the change log hash) is allowed")
+        if not (ks.get("version") == old.get("version", 1) + 1 and ks["hashes"].get("changelog")):
+            raise ValueError(f"{f} is frozen: a rebuild is the next version, with the change log hash")
     ks["hashes"]["output"] = output_hash(ks)
     f.write_text(json.dumps(ks, indent=1, ensure_ascii=False), encoding="utf-8")
     if not (folder / "changelog.json").exists():
@@ -592,6 +689,7 @@ def build(out: Path, job: str, call, dic: dict, model: str, dic_path: Path = DIC
               "model": model, "changelog": None, "output": None}
     ks = {"schema": SCHEMA, "job": job, "version": 1, "hashes": hashes} | body
     general_to_confirm(ks, dic)
+    resolve_conflicts(ks, dic)
     fill_counts(ks, inp["rows"])
     problems = check_keyset(ks, dic, inp["rows"], inp["texts"])
     for attempt in range(1, retries + 1):
@@ -600,34 +698,46 @@ def build(out: Path, job: str, call, dic: dict, model: str, dic_path: Path = DIC
         patch = _ask(call, patch_prompt(ks, problems, inp, dic, job), calls, attempt, model)
         ks = apply_patch(ks, patch)
         general_to_confirm(ks, dic)
+        resolve_conflicts(ks, dic)
         fill_counts(ks, inp["rows"])
         problems = check_keyset(ks, dic, inp["rows"], inp["texts"])
     return ks, problems, calls
 
 
-def general_rebuild(out: Path, folder: Path, dic: dict) -> int:
-    """Version 2 of a frozen key set: the general-node rule by code, through the change log (freeze.md)."""
+REBUILDS = {
+    "general": (lambda ks, dic: general_to_confirm(ks, dic),
+                "general nodes written to_confirm on their element, with a type question (N1; coordinator for "
+                "Florin, 13 Dec 2026, E45)"),
+    "conflicts": (lambda ks, dic: [c["drop"] for c in resolve_conflicts(ks, dic)],
+                  "double counts: one material at one place in two entries; the part kept as a question 'counted "
+                  "in X?' (coordinator for Florin, 13 Dec 2026, E47)"),
+}
+
+
+def rebuild(out: Path, folder: Path, dic: dict, rule: str) -> int:
+    """The next version of a frozen key set: one rule by code, through the change log (freeze.md)."""
     f = folder / "keyset.json"
     ks = json.loads(f.read_text(encoding="utf-8"))
-    if ks.get("version") != 1 or not verify(f):
-        print(f"{f}: not an unchanged version 1")
+    v = ks.get("version", 1)
+    if not verify(f):
+        print(f"{f}: changed since freeze")
         return 1
-    (folder / "keyset.v1.json").write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+    (folder / f"keyset.v{v}.json").write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
     new = json.loads(json.dumps(ks))
-    changed = general_to_confirm(new, dic)
+    fn, what = REBUILDS[rule]
+    changed = fn(new, dic)
     log = json.loads((folder / "changelog.json").read_text(encoding="utf-8")) + [
-        {"stage": "keyset", "what": "general nodes written to_confirm on their element, with a type question "
-         "(N1; coordinator for Florin, 13 Dec 2026, E45)", "entries": changed}]
+        {"stage": "keyset", "version": v + 1, "what": what, "entries": changed}]
     (folder / "changelog.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
     inp = keyset_inputs(out)
-    new["version"] = 2
+    new["version"] = v + 1
     new["hashes"]["changelog"] = sha(json.dumps(log, sort_keys=True))
     probs = check_keyset(new, dic, inp["rows"], inp["texts"])
     if probs:
         print(f"rebuild fails {len(probs)} checks: {probs[:5]}")
         return 2
     freeze(folder, new, probs)
-    print(f"version 2 frozen {f}: {len(changed)} entries now to_confirm or asked")
+    print(f"version {v + 1} frozen {f}: {len(changed)} entries changed ({rule})")
     return 0
 
 
@@ -641,13 +751,23 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--retries", type=int, default=2)
     ap.add_argument("--resume", action="store_true", help="start from keyset.failed.json in the run folder")
     ap.add_argument("--general-rebuild", action="store_true",
-                    help="the one rebuild: apply the general-node rule to the frozen key set, version 2, logged")
+                    help="rebuild: the general-node rule on the frozen key set, next version, logged")
+    ap.add_argument("--conflict-rebuild", action="store_true",
+                    help="rebuild: double counts to questions on the frozen key set, next version, logged")
+    ap.add_argument("--conflicts", action="store_true", help="list the double counts of the frozen key set")
     a = ap.parse_args(argv)
     from extract.llm import claude_call
     dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
     folder = run_folder(a.out, dic)
-    if a.general_rebuild:
-        return general_rebuild(a.out, folder, dic)
+    if a.conflicts:
+        ks = json.loads((folder / "keyset.json").read_text(encoding="utf-8"))
+        by = {e["id"]: e for e in ks["entries"]}
+        for c in conflicts(ks, dic):
+            print(f"{a.job} keep {c['keep']} {by[c['keep']]['node']} | drop {c['drop']} {by[c['drop']]['node']} | "
+                  f"{c['material']} at {c['face']}")
+        return 0
+    if a.general_rebuild or a.conflict_rebuild:
+        return rebuild(a.out, folder, dic, "general" if a.general_rebuild else "conflicts")
     if (folder / "keyset.json").exists():
         print(f"{folder / 'keyset.json'} is frozen: a new prompt or dictionary version writes a new folder")
         return 1
