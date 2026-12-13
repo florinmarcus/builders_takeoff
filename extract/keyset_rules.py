@@ -842,7 +842,8 @@ def legend_nr(ks: dict, dic: dict, inp: dict) -> list[str]:
 TYPE_COL = re.compile(r"^\W*((door|window|opening) ?)?type\b", re.I)
 NOT_TYPE_COL = re.compile(r"room|location|level|floor|storey|comment|note|remark|qty|quantit|count|no\.? off",
                           re.I)                         # where a door is, not what it is
-MARK_COL = re.compile(r"^\W*(ref(erence)?|mark|tag|code|no\.?|number|id)\b", re.I)
+MARK_COL = re.compile(r"^\W*((door|window|opening)\s*)?(ref(erence)?|mark|tag|code|no\.?|number|id)\b",
+                      re.I)                         # "Door Ref", "Window Reference", "Door No." (P141)
 
 
 def per_type(ks: dict, dic: dict, inp: dict) -> list[str]:
