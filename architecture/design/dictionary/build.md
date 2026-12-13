@@ -2,7 +2,7 @@
 
 Part of the [data dictionary contract](README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026.
 
-Status: **v2 built from the 8 work jobs, 12-13 Dec 2026 (E44)**: `dictionary.v2.json`, 1,079 nodes in 80 elements, 39 groups with nodes (prelims, overheads, risks: `other` only); schema, merge and text-leak checks pass; firm lines on a node 95.5% to 100% per job (prelims, provisional sums and options left out). Code: `extract/dictbuild.py` (Claude proposes nodes and places lines, prompt `extract/prompts/dict_build.v1.md`), `extract/dictionary.py` (checks), common words `method/common-words.v1.json`. `extract/keys.py` reads its enums from v2; `extract/nodes.py` (v12 route) keeps v1 for its house `source` patterns until stage 2. Holdout coverage (E45, run once, `extract/dictcover.py`): 62% pooled against the 85% bar (F-003 75.5%, F-006 98.2%, F-010 44.8%): **not met**; v2 left unchanged, result to Florin. Second firm: not run.
+Status: **v2 built from the 8 work jobs, 12-13 Dec 2026 (E44)**: `dictionary.v2.json`, 1,079 nodes in 80 elements, 39 groups with nodes (prelims, overheads, risks: `other` only); schema, merge and text-leak checks pass; firm lines on a node 95.5% to 100% per job (prelims, provisional sums and options left out). Code: `extract/dictbuild.py` (Claude proposes nodes and places lines, prompt `extract/prompts/dict_build.v1.md`), `extract/dictionary.py` (checks), common words `method/common-words.v1.json`. `extract/keys.py` reads its enums from v2; `extract/nodes.py` (v12 route) keeps v1 for its house `source` patterns until stage 2. Holdout coverage (E45, run once, `extract/dictcover.py`): 62% pooled against the 85% bar (F-003 75.5%, F-006 98.2%, F-010 44.8%): **not met**; v2 left unchanged, result to Florin. **v2.1 (E46)**: every NRM 1 element of the rule cards and the map has a general node (type `unspecified`, the card's unit, and `item`), added by code from the cards (`extract/dictgeneral.py`): 1,215 nodes; work-set coverage did not drop. Second firm: not run.
 Read with: [model.md](model.md), [levels.md](levels.md).
 
 ```mermaid
@@ -54,6 +54,7 @@ flowchart TB
 - The 95% share counts firm lines that are not prelims, overheads or risks, not kind `allowance` or `running`
   (`kind-tags.json`), and not worded as an option, provisional or prime cost sum, contingency or allowance.
 - Calls are remembered by prompt hash and run in a fixed order: a rerun from the memo writes the same file.
+- **General nodes (v2.1)**: after the build, code gives each NRM 1 element of the rule cards and the map a node of type `unspecified` in the card's unit and in `item`, so a line of a known element never needs `other`.
 - Axis value `any` (the same part whatever the type) and `unspecified` (a firm line that names no type) are allowed.
 
 ## Checks

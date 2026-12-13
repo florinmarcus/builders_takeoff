@@ -1,6 +1,6 @@
 {
  "schema": "dictionary.v2",
- "about": "What a take-off measures, as one tree: NRM 1 group > element > node (element > type > layer, one unit). Built bottom-up from the lines of 8 work jobs, the firm's and ours, deduped by meaning: Claude proposed nodes and placements (extract/prompts/dict_build.v1.md), code checked every merge (extract/dictionary.py). Our own words; NRM 1 cited by section number only. Work no node holds sits on '<group>.other'. ADR 0057, architecture/design/dictionary/.",
+ "about": "What a take-off measures, as one tree: NRM 1 group > element > node (element > type > layer, one unit). Built bottom-up from the lines of 8 work jobs, the firm's and ours, deduped by meaning: Claude proposed nodes and placements (extract/prompts/dict_build.v1.md), code checked every merge (extract/dictionary.py). Our own words; NRM 1 cited by section number only. Work no node holds sits on '<group>.other'. ADR 0057, architecture/design/dictionary/. v2.1: every NRM 1 element of the rule cards and the map has a general node (type 'unspecified', the card's unit, and 'item'), added by code from the cards, not from any job (extract/dictgeneral.py).",
  "enums": {
   "storeys": [
    "lg",
@@ -149,6 +149,16 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "survey of existing buildings for hazardous materials before works, one sum"
+      },
+      {
+       "id": "hazmat.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "hazardous material survey and removal, type not given, one sum"
       }
      ]
     }
@@ -226,6 +236,26 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "temporary support and protection of neighbouring buildings during demolition"
+      },
+      {
+       "id": "demolish.general_m2",
+       "type": {},
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "demolishing whole buildings or large parts, type not given, area"
+      },
+      {
+       "id": "demolish.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "demolishing whole buildings or large parts, type not given, one sum"
       }
      ]
     }
@@ -253,6 +283,16 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "temporary propping and protection of neighbouring buildings, kept up throughout, one sum"
+      },
+      {
+       "id": "temp_support.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "temporary support to adjoining structures, type not given, one sum"
       }
      ]
     }
@@ -317,6 +357,9 @@
       },
       {
        "material": "wall_tie"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -1003,6 +1046,68 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "cavity tray and weep vents at wall base as one sum"
+      },
+      {
+       "id": "fnd.general_m",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m",
+       "faces": "foundation",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "standard foundations to DPC, type not given, length"
+      },
+      {
+       "id": "fnd.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "foundation",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "standard foundations to DPC, type not given, one sum"
+      }
+     ]
+    },
+    {
+     "nrm": "1.1.2",
+     "name": "specialist foundations (piles, underpinning)",
+     "axes": [
+      "material"
+     ],
+     "types": [
+      {
+       "material": "unspecified"
+      }
+     ],
+     "nodes": [
+      {
+       "id": "specialist_foundations.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "foundation",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "specialist foundations (piles, underpinning), type not given, counted"
+      },
+      {
+       "id": "specialist_foundations.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "foundation",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "specialist foundations (piles, underpinning), type not given, one sum"
       }
      ]
     },
@@ -1678,6 +1783,9 @@
       },
       {
        "material": "fire_protection"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -1824,6 +1932,30 @@
        "measured_at": "building",
        "line_at": "building",
        "what": "site erection of steel members, bolted or welded, by length"
+      },
+      {
+       "id": "steel_frame.general_t",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "t",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "steel frames and beams, type not given, weight in tonnes"
+      },
+      {
+       "id": "steel_frame.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "steel frames and beams, type not given, one sum"
       }
      ]
     },
@@ -1854,6 +1986,9 @@
       },
       {
        "material": "hardwood"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -1964,6 +2099,30 @@
        "measured_at": "building",
        "line_at": "building",
        "what": "cut carpentry joints in hardwood frame, per joint"
+      },
+      {
+       "id": "timber_frame.general_m2",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "timber frames, type not given, area"
+      },
+      {
+       "id": "timber_frame.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "timber frames, type not given, one sum"
       }
      ]
     }
@@ -2028,6 +2187,9 @@
       },
       {
        "material": "any"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -2330,6 +2492,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "floor joists, beams and trimming round openings, one sum"
+      },
+      {
+       "id": "upper_floor.general_m2",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "floor",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "upper floors, type not given, area"
+      },
+      {
+       "id": "upper_floor.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "floor",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "upper floors, type not given, one sum"
       }
      ]
     },
@@ -2380,6 +2566,26 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "extra over balcony for drainage gutter and outlet, per balcony"
+      },
+      {
+       "id": "balcony.general_nr",
+       "type": {},
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "floor",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "balconies, type not given, counted"
+      },
+      {
+       "id": "balcony.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "floor",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "balconies, type not given, one sum"
       }
      ]
     }
@@ -2453,6 +2659,9 @@
       },
       {
        "material": "fascia_soffit"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -2791,6 +3000,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "fascia, soffit and barge boards at roof edges, one sum"
+      },
+      {
+       "id": "roof_struct.general_m2",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "roof",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "roof structure, type not given, area"
+      },
+      {
+       "id": "roof_struct.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "roof",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "roof structure, type not given, one sum"
       }
      ]
     },
@@ -3495,6 +3728,18 @@
        "measured_at": "building",
        "line_at": "building",
        "what": "roof covering, type and pitch not stated, area"
+      },
+      {
+       "id": "roof_cover.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "roof",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "roof coverings, type not given, one sum"
       }
      ]
     },
@@ -3710,6 +3955,18 @@
        "measured_at": "building",
        "line_at": "building",
        "what": "gutter run, type not stated, measured along its length"
+      },
+      {
+       "id": "rwg.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "roof_edge",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "roof drainage, type not given, one sum"
       }
      ]
     },
@@ -3749,6 +4006,9 @@
       },
       {
        "material": "any"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -3907,6 +4167,30 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "sealing round a rooflight frame, counted per rooflight"
+      },
+      {
+       "id": "rooflight.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "opening",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "rooflights, type not given, counted"
+      },
+      {
+       "id": "rooflight.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "opening",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "rooflights, type not given, one sum"
       }
      ]
     }
@@ -4021,6 +4305,30 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "stair strings and landing edges, length along rake or edge"
+      },
+      {
+       "id": "stair.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "stair structure, type not given, counted"
+      },
+      {
+       "id": "stair.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "stair structure, type not given, one sum"
       }
      ]
     },
@@ -4143,6 +4451,18 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "finish to stair treads and risers of unknown type, one sum"
+      },
+      {
+       "id": "stair_finish.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "stair finishes, type not given, counted"
       }
      ]
     },
@@ -4164,6 +4484,9 @@
       },
       {
        "material": "wall_handrail"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -4286,6 +4609,30 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "single handrail to one side of a flight, counted per flight"
+      },
+      {
+       "id": "stair_bal.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "stair balustrades and handrails, type not given, counted"
+      },
+      {
+       "id": "stair_bal.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "stair balustrades and handrails, type not given, one sum"
       }
      ]
     }
@@ -5123,6 +5470,18 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "lintels over openings to whole job, priced as one sum"
+      },
+      {
+       "id": "ext_wall.general_m2",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "ext_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "external walls above ground, type not given, area"
       }
      ]
     },
@@ -5335,6 +5694,9 @@
       },
       {
        "material": "render"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -5409,6 +5771,30 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "rendered low plinth under a balustrade, measured along its length"
+      },
+      {
+       "id": "balustrade.general_m",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "subsidiary walls and balustrades, type not given, length"
+      },
+      {
+       "id": "balustrade.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "subsidiary walls and balustrades, type not given, one sum"
       }
      ]
     }
@@ -5458,6 +5844,10 @@
       {
        "material": "any",
        "fire": "fd30"
+      },
+      {
+       "material": "unspecified",
+       "fire": "unspecified"
       }
      ],
      "nodes": [
@@ -5876,6 +6266,32 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "lining board to underside of window heads, finished, one sum"
+      },
+      {
+       "id": "ext_window.general_m2",
+       "type": {
+        "material": "unspecified",
+        "fire": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "opening",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "external windows, type not given, area"
+      },
+      {
+       "id": "ext_window.general_item",
+       "type": {
+        "material": "unspecified",
+        "fire": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "opening",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "external windows, type not given, one sum"
       }
      ]
     },
@@ -5910,6 +6326,10 @@
       {
        "location": "external",
        "fire": "any"
+      },
+      {
+       "location": "unspecified",
+       "fire": "unspecified"
       }
      ],
      "nodes": [
@@ -6094,6 +6514,32 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "porch or canopy over an external door, one sum"
+      },
+      {
+       "id": "ext_door.general_nr",
+       "type": {
+        "location": "unspecified",
+        "fire": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "opening",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "external doors, type not given, counted"
+      },
+      {
+       "id": "ext_door.general_item",
+       "type": {
+        "location": "unspecified",
+        "fire": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "opening",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "external doors, type not given, one sum"
       }
      ]
     }
@@ -6496,6 +6942,18 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "forming and finishing a plain or arched opening head, length"
+      },
+      {
+       "id": "int_wall.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "int_wall",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "internal walls and partitions, type not given, one sum"
       }
      ]
     },
@@ -6511,6 +6969,9 @@
       },
       {
        "material": "metal"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -6549,6 +7010,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "metal guarding to a void edge, priced as one sum"
+      },
+      {
+       "id": "int_balustrade.general_m",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "internal balustrades and handrails, type not given, length"
+      },
+      {
+       "id": "int_balustrade.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "internal balustrades and handrails, type not given, one sum"
       }
      ]
     },
@@ -6569,6 +7054,26 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "sliding or folding screen panels, measured along the track length"
+      },
+      {
+       "id": "room_divider.general_m",
+       "type": {},
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "moveable room dividers and sliding screens, type not given, length"
+      },
+      {
+       "id": "room_divider.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "moveable room dividers and sliding screens, type not given, one sum"
       }
      ]
     }
@@ -6618,6 +7123,10 @@
       {
        "location": "any",
        "fire": "any"
+      },
+      {
+       "location": "unspecified",
+       "fire": "unspecified"
       }
      ],
      "nodes": [
@@ -6932,6 +7441,32 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "painting doors, frames and trim, one sum"
+      },
+      {
+       "id": "int_door.general_nr",
+       "type": {
+        "location": "unspecified",
+        "fire": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "opening",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "internal doors, type not given, counted"
+      },
+      {
+       "id": "int_door.general_item",
+       "type": {
+        "location": "unspecified",
+        "fire": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "opening",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "internal doors, type not given, one sum"
       }
      ]
     }
@@ -7349,6 +7884,18 @@
        "measured_at": "room",
        "line_at": "building",
        "what": "wall finish to a room, type not given, net area"
+      },
+      {
+       "id": "wall_finish.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "wall_lining",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "wall finishes, type not given, one sum"
       }
      ]
     }
@@ -7943,6 +8490,18 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "sheet separating layer under screed, priced as one sum"
+      },
+      {
+       "id": "floor_finish.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "floor",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "floor finishes, type not given, one sum"
       }
      ]
     }
@@ -8303,6 +8862,18 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "ceiling feature work such as coffers and recesses, one sum"
+      },
+      {
+       "id": "ceiling.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "ceiling",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "ceiling finishes, type not given, one sum"
       }
      ]
     },
@@ -8330,6 +8901,9 @@
       },
       {
        "material": "plywood"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -8452,6 +9026,30 @@
        "measured_at": "room",
        "line_at": "storey",
        "what": "extra for sheet timber fixing strip on ceiling frame, length run"
+      },
+      {
+       "id": "false_ceiling.general_m2",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "ceiling",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "false ceilings, type not given, area"
+      },
+      {
+       "id": "false_ceiling.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "ceiling",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "false ceilings, type not given, one sum"
       }
      ]
     }
@@ -8617,6 +9215,18 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "extra over a fitting for an added feature, one sum"
+      },
+      {
+       "id": "fittings.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "general fittings, type not given, counted"
       }
      ]
     },
@@ -8667,6 +9277,26 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "kitchen units, worktops and appliances, one sum"
+      },
+      {
+       "id": "kitchen.general_nr",
+       "type": {},
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "kitchen units and appliances, type not given, counted"
+      },
+      {
+       "id": "kitchen.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "kitchen units and appliances, type not given, one sum"
       }
      ]
     }
@@ -8752,6 +9382,9 @@
       },
       {
        "material": "any"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -9042,6 +9675,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "sanitary appliances, taps and their fixing, one sum"
+      },
+      {
+       "id": "sanitary.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "sanitary appliances, type not given, counted"
+      },
+      {
+       "id": "sanitary.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "sanitary appliances, type not given, one sum"
       }
      ]
     },
@@ -9066,6 +9723,9 @@
       },
       {
        "material": "grab_rail"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -9152,6 +9812,30 @@
        "measured_at": "job",
        "line_at": "building",
        "what": "support and grab rails to one room, priced as one sum"
+      },
+      {
+       "id": "san_anc.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "sanitary ancillaries, type not given, counted"
+      },
+      {
+       "id": "san_anc.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "sanitary ancillaries, type not given, one sum"
       }
      ]
     }
@@ -9228,6 +9912,9 @@
       },
       {
        "material": "alteration"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -9458,6 +10145,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "alterations to existing soil and waste pipework, one sum"
+      },
+      {
+       "id": "foul_ag.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "foul drainage above ground, type not given, counted"
+      },
+      {
+       "id": "foul_ag.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "foul drainage above ground, type not given, one sum"
       }
      ]
     }
@@ -9510,6 +10221,9 @@
       },
       {
        "material": "testing"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -9680,6 +10394,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "water supply pipework, fittings and connections to points, one sum"
+      },
+      {
+       "id": "cold_water.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "cold water, type not given, counted"
+      },
+      {
+       "id": "cold_water.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "cold water, type not given, one sum"
       }
      ]
     },
@@ -9710,6 +10448,9 @@
       },
       {
        "material": "insulation"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -9844,6 +10585,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "insulation to hot water pipes and vessels, one sum per job"
+      },
+      {
+       "id": "hot_water.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "hot water, type not given, counted"
+      },
+      {
+       "id": "hot_water.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "hot water, type not given, one sum"
       }
      ]
     },
@@ -9859,6 +10624,9 @@
       },
       {
        "material": "boiling_water_tap"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -9885,6 +10653,30 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "instant boiling water tap with under-sink heater tank, per tap"
+      },
+      {
+       "id": "local_hw.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "local hot water appliances, type not given, counted"
+      },
+      {
+       "id": "local_hw.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "local hot water appliances, type not given, one sum"
       }
      ]
     }
@@ -9937,6 +10729,9 @@
       },
       {
        "material": "combustion_ventilation"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -10131,6 +10926,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "air supply duct, terminal and grille for appliance, one sum"
+      },
+      {
+       "id": "heat_source.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "heat source (boiler, heat pump), type not given, counted"
+      },
+      {
+       "id": "heat_source.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "heat source (boiler, heat pump), type not given, one sum"
       }
      ]
     }
@@ -10201,6 +11020,9 @@
       },
       {
        "material": "ufh_fixing"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -10503,6 +11325,30 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "clip holding underfloor heating pipe to floor insulation, per piece"
+      },
+      {
+       "id": "heating.general_m2",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "central heating, type not given, area"
+      },
+      {
+       "id": "heating.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "central heating, type not given, one sum"
       }
      ]
     },
@@ -10518,6 +11364,9 @@
       },
       {
        "material": "fire"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -10544,6 +11393,30 @@
        "measured_at": "room",
        "line_at": "room",
        "what": "room fire appliance with its surround, supplied and fitted, per piece"
+      },
+      {
+       "id": "local_heat.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "local heating, type not given, counted"
+      },
+      {
+       "id": "local_heat.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "local heating, type not given, one sum"
       }
      ]
     },
@@ -10571,6 +11444,9 @@
       },
       {
        "material": "any"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -10693,6 +11569,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "outdoor condensing unit set on mounts and connected, one sum"
+      },
+      {
+       "id": "aircon.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "air conditioning and cooling, type not given, counted"
+      },
+      {
+       "id": "aircon.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "air conditioning and cooling, type not given, one sum"
       }
      ]
     },
@@ -10711,6 +11611,9 @@
       },
       {
        "location": "any"
+      },
+      {
+       "location": "unspecified"
       }
      ],
      "nodes": [
@@ -10749,6 +11652,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "refrigerant pipework, central controls, testing and commissioning, one sum"
+      },
+      {
+       "id": "aircon_5_6_4.general_nr",
+       "type": {
+        "location": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "air conditioning and cooling, type not given, counted"
+      },
+      {
+       "id": "aircon_5_6_4.general_item",
+       "type": {
+        "location": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "air conditioning and cooling, type not given, one sum"
       }
      ]
     }
@@ -10789,6 +11716,9 @@
       },
       {
        "material": "controller"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -10971,6 +11901,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "wired ventilation controls supplied and connected, one sum"
+      },
+      {
+       "id": "vent.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "ventilation systems, type not given, counted"
+      },
+      {
+       "id": "vent.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "ventilation systems, type not given, one sum"
       }
      ]
     },
@@ -11041,6 +11995,26 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "whole-dwelling heat recovery ventilation installed complete, one sum"
+      },
+      {
+       "id": "local_vent.general_nr",
+       "type": {},
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "local ventilation (extract fans), type not given, counted"
+      },
+      {
+       "id": "local_vent.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "local ventilation (extract fans), type not given, one sum"
       }
      ]
     }
@@ -11078,6 +12052,9 @@
       },
       {
        "material": "any"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -11188,6 +12165,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "testing, inspection and certification of the electrical installation, one sum"
+      },
+      {
+       "id": "mains_dist.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "electrical mains and sub-mains distribution, type not given, counted"
+      },
+      {
+       "id": "mains_dist.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "electrical mains and sub-mains distribution, type not given, one sum"
       }
      ]
     },
@@ -11269,6 +12270,9 @@
       },
       {
        "material": "cable_fixing"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -11583,6 +12587,30 @@
        "measured_at": "building",
        "line_at": "building",
        "what": "fixings holding power cable runs, counted per fixing"
+      },
+      {
+       "id": "power.general_m2",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "power, type not given, area"
+      },
+      {
+       "id": "power.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "power, type not given, one sum"
       }
      ]
     },
@@ -11652,6 +12680,9 @@
       },
       {
        "material": "cable_fixing"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -11930,6 +12961,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "first fix cabling only for controls, equipment fitted by others, one sum"
+      },
+      {
+       "id": "lighting.general_m2",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "lighting, type not given, area"
+      },
+      {
+       "id": "lighting.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "lighting, type not given, one sum"
       }
      ]
     },
@@ -11945,6 +13000,9 @@
       },
       {
        "material": "inverter"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -11971,6 +13029,30 @@
        "measured_at": "building",
        "line_at": "building",
        "what": "solar inverter with isolators and data link, per unit"
+      },
+      {
+       "id": "power_gen.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "local power generation and storage, type not given, counted"
+      },
+      {
+       "id": "power_gen.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "local power generation and storage, type not given, one sum"
       }
      ]
     },
@@ -11991,6 +13073,16 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "earthing and bonding of the whole electrical installation, one sum"
+      },
+      {
+       "id": "earthing.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "earthing and bonding, type not given, one sum"
       }
      ]
     }
@@ -12010,6 +13102,9 @@
      "types": [
       {
        "material": "gas"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -12024,6 +13119,30 @@
        "measured_at": "building",
        "line_at": "building",
        "what": "gas supply pipework from incoming supply to appliances, tested, per installation"
+      },
+      {
+       "id": "fuel.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "fuel supply installations, type not given, counted"
+      },
+      {
+       "id": "fuel.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "fuel supply installations, type not given, one sum"
       }
      ]
     },
@@ -12042,6 +13161,9 @@
       },
       {
        "material": "any"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -12080,6 +13202,30 @@
        "measured_at": "room",
        "line_at": "building",
        "what": "gas supply point to one appliance, tested, per point"
+      },
+      {
+       "id": "gas.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "gas installation, type not given, counted"
+      },
+      {
+       "id": "gas.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "gas installation, type not given, one sum"
       }
      ]
     }
@@ -12127,6 +13273,16 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "passenger or platform lift installed and certified, one sum"
+      },
+      {
+       "id": "lift.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "lifts, type not given, one sum"
       }
      ]
     }
@@ -12206,6 +13362,9 @@
       },
       {
        "material": "any"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -12544,6 +13703,30 @@
        "measured_at": "building",
        "line_at": "building",
        "what": "signal cable for television or data, length laid"
+      },
+      {
+       "id": "comms.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "communication, data, audio-visual and fire alarm systems, type not given, counted"
+      },
+      {
+       "id": "comms.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "communication, data, audio-visual and fire alarm systems, type not given, one sum"
       }
      ]
     },
@@ -12595,6 +13778,9 @@
       },
       {
        "material": "access_control"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -12801,6 +13987,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "access control readers and tokens for gates or doors, one sum"
+      },
+      {
+       "id": "security.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "security systems, type not given, counted"
+      },
+      {
+       "id": "security.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "security systems, type not given, one sum"
       }
      ]
     },
@@ -12871,6 +14081,26 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "controls for heating and mechanical plant, wired and commissioned, one sum"
+      },
+      {
+       "id": "control.general_nr",
+       "type": {},
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "building and home control systems, type not given, counted"
+      },
+      {
+       "id": "control.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "building and home control systems, type not given, one sum"
       }
      ]
     }
@@ -12898,6 +14128,16 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "test, commission and certify all services installations, one sum per job"
+      },
+      {
+       "id": "services_test.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "services testing and commissioning, type not given, one sum"
       }
      ]
     }
@@ -13122,6 +14362,16 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "testing, commissioning and certifying one service installation, one sum each"
+      },
+      {
+       "id": "commission.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "testing and commissioning of services, type not given, one sum"
       }
      ]
     }
@@ -13339,6 +14589,61 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "temporary support to existing structure during alterations, one sum"
+      },
+      {
+       "id": "alter.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "minor demolition and alterations to an existing building, type not given, one sum"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "nrm": "7.3",
+   "name": "7.3",
+   "other": "7.3.other",
+   "elements": [
+    {
+     "nrm": "7.3.1",
+     "name": "damp-proof course in existing walls",
+     "axes": [
+      "material"
+     ],
+     "types": [
+      {
+       "material": "unspecified"
+      }
+     ],
+     "nodes": [
+      {
+       "id": "damp_proof_course_in.general_m",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "damp-proof course in existing walls, type not given, length"
+      },
+      {
+       "id": "damp_proof_course_in.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "damp-proof course in existing walls, type not given, one sum"
       }
      ]
     }
@@ -13366,6 +14671,26 @@
        "measured_at": "building",
        "line_at": "building",
        "what": "temporary support to kept existing outer walls, measured along length"
+      },
+      {
+       "id": "facade_ret.general_m",
+       "type": {},
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "facade retention, type not given, length"
+      },
+      {
+       "id": "facade_ret.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "facade retention, type not given, one sum"
       }
      ]
     }
@@ -13394,6 +14719,9 @@
       },
       {
        "material": "fence"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -13468,6 +14796,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "take down existing boundary fence run and cart away, per run"
+      },
+      {
+       "id": "site_clear_8_1_1.general_m2",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "site clearance, type not given, area"
+      },
+      {
+       "id": "site_clear_8_1_1.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "site clearance, type not given, one sum"
       }
      ]
     },
@@ -13504,6 +14856,9 @@
       },
       {
        "material": "any"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -13650,6 +15005,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "prepare ground for building, including stripping topsoil, one sum"
+      },
+      {
+       "id": "prep.general_m2",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "preparatory groundworks, type not given, area"
+      },
+      {
+       "id": "prep_8_1_2.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "preparatory groundworks, type not given, one sum"
       }
      ]
     }
@@ -13732,6 +15111,9 @@
       },
       {
        "material": "porcelain_tiles"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -14094,6 +15476,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "external paving and drive works as one package, one sum"
+      },
+      {
+       "id": "paving.general_m2",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "roads, paths and paving, type not given, area"
+      },
+      {
+       "id": "paving.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "roads, paths and paving, type not given, one sum"
       }
      ]
     }
@@ -14122,6 +15528,9 @@
       },
       {
        "material": "any"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -14196,6 +15605,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "grassed areas, soil, seeding and turfing priced as one sum"
+      },
+      {
+       "id": "seed_turf.general_m2",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "seeding and turfing, type not given, area"
+      },
+      {
+       "id": "seed_turf_8_3_1.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "seeding and turfing, type not given, one sum"
       }
      ]
     },
@@ -14229,6 +15662,9 @@
       },
       {
        "material": "any"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -14363,6 +15799,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "replacing dead plants over a set period after handover, one sum"
+      },
+      {
+       "id": "planting.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "planting, type not given, counted"
+      },
+      {
+       "id": "planting.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "planting, type not given, one sum"
       }
      ]
     }
@@ -14579,6 +16039,18 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "fencing and gates priced as one sum, type not given"
+      },
+      {
+       "id": "fence.general_m",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "fences, railings and gates, type not given, length"
       }
      ]
     },
@@ -14603,6 +16075,9 @@
       },
       {
        "material": "any"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -14833,6 +16308,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "removing dug spoil off site, volume"
+      },
+      {
+       "id": "bnd_wall.general_m",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "garden and boundary walls, type not given, length"
+      },
+      {
+       "id": "bnd_wall.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "garden and boundary walls, type not given, one sum"
       }
      ]
     },
@@ -14874,6 +16373,18 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "retaining wall complete with base and drainage, material not yet fixed"
+      },
+      {
+       "id": "ret_wall.general_m",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "retaining walls, type not given, length"
       }
      ]
     }
@@ -14901,6 +16412,26 @@
        "measured_at": "building",
        "line_at": "building",
        "what": "freestanding external fixture, supplied and fixed down, counted per piece"
+      },
+      {
+       "id": "site_furn.general_nr",
+       "type": {},
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "site furniture and external fixtures, type not given, counted"
+      },
+      {
+       "id": "site_furn.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "site furniture and external fixtures, type not given, one sum"
       }
      ]
     }
@@ -15013,6 +16544,9 @@
       },
       {
        "material": "sand_bed"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -15471,6 +17005,30 @@
        "measured_at": "building",
        "line_at": "building",
        "what": "level sand bed under a soakaway, per soakaway"
+      },
+      {
+       "id": "drain.general_m",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "below-ground foul and surface water drainage, type not given, length"
+      },
+      {
+       "id": "drain.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "below-ground foul and surface water drainage, type not given, one sum"
       }
      ]
     },
@@ -15486,6 +17044,9 @@
       },
       {
        "material": "flow_control"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -15524,6 +17085,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "fitting a flow limiting device in a chamber, one sum"
+      },
+      {
+       "id": "drain_plant.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "pumping stations, tanks and treatment plants, type not given, counted"
+      },
+      {
+       "id": "drain_plant.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "pumping stations, tanks and treatment plants, type not given, one sum"
       }
      ]
     }
@@ -15601,6 +17186,26 @@
        "measured_at": "building",
        "line_at": "building",
        "what": "outside water tap with valves and fittings, counted per tap"
+      },
+      {
+       "id": "water_main.general_m",
+       "type": {},
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "water main, type not given, length"
+      },
+      {
+       "id": "water_main.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "water main, type not given, one sum"
       }
      ]
     },
@@ -15661,6 +17266,26 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "incoming electricity supply and connection work, one sum"
+      },
+      {
+       "id": "elec_main.general_m",
+       "type": {},
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "electricity main, type not given, length"
+      },
+      {
+       "id": "elec_main.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "electricity main, type not given, one sum"
       }
      ]
     },
@@ -15681,6 +17306,16 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "buried power cabling to outside equipment, with ducts and trench, one sum"
+      },
+      {
+       "id": "ext_power.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "external power distribution, type not given, one sum"
       }
      ]
     },
@@ -15711,6 +17346,26 @@
        "measured_at": "building",
        "line_at": "building",
        "what": "incoming gas service pipe laid in trench, measured along its length"
+      },
+      {
+       "id": "gas_main.general_m",
+       "type": {},
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "gas main, type not given, length"
+      },
+      {
+       "id": "gas_main.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "gas main, type not given, one sum"
       }
      ]
     },
@@ -15741,6 +17396,26 @@
        "measured_at": "building",
        "line_at": "building",
        "what": "buried service duct with draw cord, measured along its run"
+      },
+      {
+       "id": "telecom.general_m",
+       "type": {},
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "telecoms connection, type not given, length"
+      },
+      {
+       "id": "telecom.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "telecoms connection, type not given, one sum"
       }
      ]
     },
@@ -15761,6 +17436,16 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "complete outdoor lighting system: fittings, controls and cabling, one sum"
+      },
+      {
+       "id": "ext_light.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "external lighting, type not given, one sum"
       }
      ]
     },
@@ -15791,6 +17476,16 @@
        "measured_at": "building",
        "line_at": "building",
        "what": "external lighting control system with cabling, counted per system"
+      },
+      {
+       "id": "ext_light_8_7_9.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "external lighting, type not given, one sum"
       }
      ]
     },
@@ -15812,6 +17507,9 @@
       },
       {
        "material": "any"
+      },
+      {
+       "material": "unspecified"
       }
      ],
      "nodes": [
@@ -15886,6 +17584,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "general builder's work for incoming services, one sum"
+      },
+      {
+       "id": "ext_bwic.general_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "builder's work for external services, type not given, counted"
+      },
+      {
+       "id": "ext_bwic.general_item",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "builder's work for external services, type not given, one sum"
       }
      ]
     }
@@ -15913,6 +17635,16 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "small stand-alone structure on site, priced as one complete sum"
+      },
+      {
+       "id": "ancillary.general_item",
+       "type": {},
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "ancillary buildings and structures, type not given, one sum"
       }
      ]
     }
@@ -16008,5 +17740,6 @@
    ],
    "not_takeoff": []
   }
- }
+ },
+ "version": "2.1"
 }

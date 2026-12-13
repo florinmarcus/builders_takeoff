@@ -54,5 +54,6 @@ flowchart LR
 | `extract/dictbuild.py` | `architecture/design/dictionary/build.md` |
 | `extract/dictionary.py` | `architecture/design/dictionary/build.md` |
 | `extract/dictcover.py` | `architecture/design/dictionary/build.md` |
+| `extract/dictgeneral.py` | `architecture/design/dictionary/build.md` |
 | `evals/` | `architecture/design/evals.md` |
 | `evals/judge_node.py` | `architecture/design/dictionary/stages/5-judge.md` |

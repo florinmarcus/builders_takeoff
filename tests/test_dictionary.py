@@ -80,3 +80,21 @@ def test_coverage_places_on_frozen_nodes_only(tmp_path):
     assert len(calls) == 1 and json.dumps(MINI, sort_keys=True) == before
     cov, others = C.report(union, by)
     assert cov["X"]["counted"] == 3 and cov["X"]["on_a_node"] == 1 and others == {"X": {"2.8.1": 2}}
+
+
+def test_every_card_element_has_a_general_node():
+    """v2.1 (extract/dictgeneral.py): each NRM 1 element of the cards and the map, groups 9 to 13 aside, has a general
+    node of type 'unspecified' in the card's unit and in 'item'; running it again adds nothing."""
+    from extract import dictgeneral as G
+    dic = DI.load()
+    assert dic.get("version") == "2.1"
+    els = {e["nrm"]: e for g in dic["groups"] for e in g["elements"]}
+    for code, c in G.cards().items():
+        if B.NO_NODES.match(code):
+            continue
+        e = els[code]
+        typ = {ax: "unspecified" for ax in e["axes"]}
+        units = {n["unit"] for n in e["nodes"] if n["type"] == typ}
+        assert "item" in units and (c["unit"] is None or c["unit"] in units), code
+    again, added = G.add_general(dic)
+    assert added == {} and DI.check_schema(again) == []

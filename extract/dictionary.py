@@ -84,8 +84,8 @@ def check_schema(dic: dict) -> list[str]:
                     out.append(f"node {i}: what missing or over 16 words")
                 else:
                     for ax, enum in (("location", "door_locations"), ("fire", "fire_ratings")):
-                        if ax in t and t[ax] not in (*en.get(enum, ()), "any"):
-                            out.append(f"node {i}: {ax} {t[ax]!r} not one of {enum} or any")
+                        if ax in t and t[ax] not in (*en.get(enum, ()), "any", "unspecified"):
+                            out.append(f"node {i}: {ax} {t[ax]!r} not one of {enum}, any or unspecified")
                 types.add(json.dumps(t, sort_keys=True))
             if types != {json.dumps(t, sort_keys=True) for t in e.get("types") or []}:
                 out.append(f"element {e['nrm']}: types list is not the node types")

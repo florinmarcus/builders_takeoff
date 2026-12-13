@@ -145,7 +145,7 @@ class Builder:
         if not isinstance(t, dict) or set(t) != set(axes) or not all(isinstance(v, str) and v for v in t.values()):
             return f"{n['id']}: type {t!r} vs axes {axes}"
         for ax, e in (("location", "door_locations"), ("fire", "fire_ratings")):
-            if ax in t and t[ax] not in (*en[e], "any"):
+            if ax in t and t[ax] not in (*en[e], "any", "unspecified"):
                 return f"{n['id']}: {ax} {t[ax]!r}"
         if len(str(n.get("what") or "").split()) > 16 or not n.get("what"):
             return f"{n['id']}: what"
