@@ -107,6 +107,45 @@ def split_checks(quants: list[dict]) -> tuple[list[dict], list[dict]]:
     return [q for q in quants if not q.get("check")], [q for q in quants if q.get("check")]
 
 
+PRINTED_REF = re.compile(r"^P\d+[:/]")   # a figure on a drawing or schedule page: P004:d12, P001:p1
+
+
+def depth_guessed(node: str | None, unit: str | None) -> bool:
+    """Below-DPC masonry and substructure volumes: their size rests on the foundation depth (and trench width)."""
+    node = node or ""
+    return node.startswith("fnd_wall.") or (node.startswith("fnd.") and (unit or "").lower() == "m3")
+
+
+def unprinted_depth_guesses(house: dict) -> list[dict]:
+    """House v14: a below-DPC height or a trench or disposal volume may rest on a guess only when the guess is built
+    from printed figures (GL to DPC, the trench-fill top below GL, the trench width and depth), cited in the
+    assumption's `refs`. One resting on a guess with no printed figure (a default depth, say 1.0 m) is withdrawn and
+    asked instead: the firm's own figure differs too much to stand a default (F-007 rung 5: about 0.48 m drawn
+    against 1.0 m). Returns the code questions; the withdrawn quantities go to house['withdrawn']."""
+    bare = {a["id"] for a in house.get("assumptions") or [] if isinstance(a, dict) and a.get("guess")
+            and not any(PRINTED_REF.match(str(r)) for r in a.get("refs") or [])}
+    keep, out, asked = [], [], {}
+    for q in house.get("quantities") or []:
+        hit = [r for r in q.get("refs") or [] if r in bare]
+        if hit and depth_guessed(q.get("node"), q.get("unit")):
+            out.append(dict(q, withdrawn=f"rests on a guess with no printed figure: {', '.join(hit)}"))
+            asked.setdefault(q.get("entry"), set()).update(hit)
+        else:
+            keep.append(q)
+    if not out:
+        return []
+    house["quantities"] = keep
+    house.setdefault("withdrawn", []).extend(out)
+    left = {q.get("entry") for q in keep}
+    for r in house.get("results") or []:
+        if r.get("entry") in asked and r.get("entry") not in left:
+            r["outcome"] = "question"
+    return [{"entry": e, "kind": "depth", "by": "code",
+             "text": "The foundation depth (or trench width) is not printed, so this is not measured on a default: "
+                     "give GL to DPC, the trench-fill top below GL, and the trench width and depth "
+                     f"(the guess {', '.join(sorted(a))} was withdrawn)."} for e, a in sorted(asked.items())]
+
+
 def compare_checks(measured: list[dict], checks: list[dict], tol: float = CHECK_TOL) -> list[dict]:
     """A code question per entry, building and storey whose check figure is more than `tol` off the measured total
     there (or has no measured figure at all). Numbers only: the estimator decides which is right."""
@@ -998,6 +1037,8 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
         q.setdefault("id", f"hq{i + 1}")
     resolved = resolve_refs(house)
     carried = carry_assumptions(house)
+    if v14:
+        house["questions"] += unprinted_depth_guesses(house)
     settle(ks, nodes, house)
     house["questions"] += compare_checks(house["quantities"], house["checks"])
     g = ground(house, fs, grounds)

@@ -23,15 +23,21 @@ Rules for every number:
   from the documents first (a printed minimum or typical, the same item elsewhere on the job, the ground report,
   a build-up), else the usual UK figure for that item, and say which in `why`. This holds for the entry's own size
   too, for example:
-  - depth below DPC (foundation masonry, trench fill, excavation, backfill): the foundation depth from a section,
-    the ground report or a printed minimum, else 1.0 m below ground as a guess, less the DPC height above ground
-    (150 mm unless printed);
+  - depth below DPC (foundation masonry): the height from the printed figures only, GL to DPC (a printed minimum,
+    such as "min 150 DPC to GL") plus the trench-fill or foundation top below GL from a section or the engineer;
+    cite each printed figure in the assumption's `refs`. With no printed figure: ask, no quantity; never a default
+    depth;
+  - trench excavation, disposal and fill (m3): only when the trench width and depth are printed (a section, the
+    engineer, a printed minimum), cited in the assumption's `refs`. Otherwise ask, no quantity; the trench run (m)
+    is still measured;
   - gable apex and chimney stack faces (brick, block, cladding above the eaves): the triangle from the span and
     the roof pitch (half span times the rise), the stack from its plan size and the height the elevation shows
     above the roof, at the printed scale where no dimension is printed;
   - borders, upstands and edges (a vinyl or tile border, a kerb, a skirting to a wet room, a flashing): the
     perimeter of the room or roof part it runs round, from the plan or WALL RUNS;
-  - a foundation's width: from a section or the engineer, else 600 mm as a guess.
+  - a foundation's width: from a section or the engineer, else ask (see trench volumes above).
+  Code withdraws any below-DPC or substructure m3 quantity that rests on a guess citing no printed figure (P...) in
+  its `refs`, and asks instead.
   Never guess a member size (a steel section, a beam depth), a count of things not drawn, or a run never drawn:
   those stay questions with no quantity. A size printed only as a minimum or a typical ("min 1000 deep", "typical
   600 wide") is not the size: measure at it the same way (a guess, citing it; the basis says "printed minimum,
@@ -96,7 +102,7 @@ Answer:
             "pitch_deg": 35, "pitch_refs": ["P012:p3"], "expr": "13.0*10.7", "refs": ["P011:d1", "P011:d2"],
             "basis": "..."}],
  "questions": [{"q": "...", "refs": ["..."]}],
- "assumptions": [{"id": "a1", "what": "...", "value": 2.4, "why": "...", "guess": true}]}
+ "assumptions": [{"id": "a1", "what": "...", "value": 2.4, "why": "...", "guess": true, "refs": ["P004:d12"]}]}
 Frame ids are FR1, FR2 ... unique.
 
 === ENTRIES ===
@@ -199,4 +205,4 @@ Answer:
  "tags": [{"tag": "D-31", "storey": "ff", "count": 2, "refs": ["P004:tag/D-31"]}],
  "changelog": [{"page": "P007", "what": "a boot room sink not on any entry", "node": "5.1.other"}],
  "questions": [{"q": "...", "refs": ["..."]}],
- "assumptions": [{"id": "a1", "what": "...", "value": 2.4, "why": "...", "guess": true}]}
+ "assumptions": [{"id": "a1", "what": "...", "value": 2.4, "why": "...", "guess": true, "refs": ["P004:d12"]}]}

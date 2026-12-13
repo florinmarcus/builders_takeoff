@@ -72,7 +72,7 @@ assumption with a question; the printed minimum only with no report. Wall lining
 picture (`extract/wallpic.py`, basis `picture`): wall faces paired and read by what is drawn between them against
 the plan's key, so trench, block and stud partitions have a length where only a picture exists; used only for a
 storey with no CAD runs. A figure the documents do not give is measured at a listed assumption marked as a guess,
-with the question, instead of only asked (depth below DPC, gable apex and stack faces, borders, foundation width);
+with the question, instead of only asked (gable apex and stack faces, borders); a below-DPC height or a trench volume only from printed figures, else asked, never a default depth (code withdraws one resting on a guess with no printed figure);
 never a member size, a count not drawn or a run never drawn. Rule 4 holds: the draft flags every line resting on
 it as assumed. The key set's cited sheets are shown to the house as `checks`: it measures again from them, the
 check never adds, and code asks the estimator about a storey more than 10% apart. House v13 stays as released. Two masonry leaves side by side inside the outline (an integral garage, a party wall) are one cavity wall, given to the house as `separating`, not as two partitions; the trench runs under it.
