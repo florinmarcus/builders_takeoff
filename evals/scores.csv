@@ -195,3 +195,7 @@ when,label,commit,set,job,run,golden_sha,judge_sha,tag_sha,draft_sha,review_sha,
 2026-12-12T13:09Z,wrong-job control 2026-12-12,7eca472,work,F-009,mr-ctl-k4,629c3e387368,,,,,,,,,,,,,,,50,5,0.0683,once,731e3f313679,5c0d8c3dc870
 2026-12-12T13:09Z,wrong-job control 2026-12-12,7eca472,work,F-011,mr-ctl-k4,49e1ac6b6f79,,,,,,,,,,,,,,,420,28,0.1034,once,731e3f313679,5c0d8c3dc870
 2026-12-12T13:09Z,wrong-job control 2026-12-12,7eca472,work,F-012,mr-ctl-k4,0f7b05c7139c,,,,,,,,,,,,,,,110,14,0.1189,once,731e3f313679,5c0d8c3dc870
+2026-12-13T02:30Z,W1.34 v13 rung 1,d687072,work,F-008,sm-r1-g3,dacb570eb62a,,,,,,,,,,,,,,,50,12,,once,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T02:30Z,W1.34 v13 rung 1,d687072,work,F-008,sm-r2-g3,dacb570eb62a,,,,,,,,,,,,,,,50,13,,once,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T02:30Z,W1.34 v13 rung 1,d687072,work,F-008,v13-d1,dacb570eb62a,,,,,,,,,,,,,,,50,4,,once,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T02:30Z,W1.34 v13 rung 1,d687072,work,F-008,v13-d2,dacb570eb62a,,,,,,,,,,,,,,,50,5,,once,ce0fa9819bc3,0cffa1b46ac6
