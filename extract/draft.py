@@ -28,7 +28,7 @@ from pathlib import Path
 from extract import keyed as KD
 from extract import measures as M
 from extract.house import evaluate
-from extract.llm import claude_call, first_json
+from extract.llm import cached, claude_call, first_json
 
 PROMPT = Path(__file__).with_name("prompts") / "draft.v5.md"
 PROMPT_MEASURED = Path(__file__).with_name("prompts") / "draft.v9.md"    # when the house has the vocabulary
@@ -446,7 +446,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--allow-lost", action="append", default=[], metavar="GROUP",
                     help="draft v13: draft anyway when the house measured nothing in this NRM group (recorded)")
     a = ap.parse_args(argv)
-    call = claude_call(a.model, a.budget, 3600, a.cache)
+    call = cached(claude_call(a.model, a.budget, 3600), a.model, a.cache)   # cache: opt-in, W1.34
     if a.prompt and a.prompt.name == PROMPT_V13:
         return main_v13(a, call)
     d = (json.loads((a.out / "draft.json").read_text(encoding="utf-8")) if a.review_only
