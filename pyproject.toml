@@ -31,6 +31,7 @@ markers = [
     "public_data: needs a public PDF named in EVALS_PUBLIC_DRAWING",
     "golden: needs a golden-set drawing outside git (BT_DRAWINGS or ~/bt-extract); ADR 0044",
     "extract: needs the extract dependency group (pymupdf; uv sync --group extract), laptop only",
+    "tech_l2: tech golden L2, invented cases with known answers (architecture/design/tech-golden.md); default run",
 ]
 addopts = "-m 'not live and not public_data and not golden and not extract'"
 

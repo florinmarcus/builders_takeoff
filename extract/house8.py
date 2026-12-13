@@ -269,7 +269,11 @@ def wall_runs(out: Path, ks_path: Path | None = None) -> dict[str, dict]:
                                                  if r.get("side") == "internal"},
                     "internal_runs_m_by_key": {f"{b['kind']}: {' / '.join(b['key_rows']) or 'no key row'}": b["length_m"]
                                                for b in sh.get("by_kind") or [] if b.get("side") == "internal"},
+                    "separating_runs_m_by_key": {f"{b['kind']}: {' / '.join(b['key_rows']) or 'no key row'}":
+                                                 b["length_m"] for b in sh.get("by_kind") or []
+                                                 if b.get("side") == "separating"},
                     "internal_wall_run_m": sh.get("internal_wall_m"), "external_wall_run_m": sh.get("external_wall_m"),
+                    "separating_wall_run_m": sh.get("separating_wall_m"),
                     "doubt": sh.get("doubt"), "note": sh.get("note")}
                 continue
             res[f"WR-{ref}"] = {

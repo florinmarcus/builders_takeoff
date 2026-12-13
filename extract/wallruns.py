@@ -455,7 +455,8 @@ def run(out: Path, refs: list[str] | None = None, looks: Path | None = None) -> 
 
 
 GA = re.compile(r"\bGA\b|general arrangement", re.I)
-PIC_KEYS = ("title", "storey", "scale", "internal_wall_m", "external_wall_m", "wall_runs", "by_kind", "plan_title",
+PIC_KEYS = ("title", "storey", "scale", "internal_wall_m", "external_wall_m", "separating_wall_m", "wall_runs", "by_kind",
+            "plan_title",
             "doubt", "question")
 
 

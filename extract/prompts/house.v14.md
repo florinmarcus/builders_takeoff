@@ -140,8 +140,11 @@ How to measure:
   drawn kind, with the key rows of that kind (cross: crossed hatch, hatch: one-way hatch, board: board lines inside
   both faces, a stud partition). Give each wall type entry the length of the kind whose key row names its product
   (a block by its strength or make, a stud by its size), times the storey height less doors; where two key rows
-  share a kind, split it by what the plan shows of each, else give it to the first and ask. Picture runs have no
-  rooms: linings and skirting stay on the rooms' printed sizes.
+  share a kind, split it by what the plan shows of each, else give it to the first and ask. A picture run may also
+  give `separating_runs_m_by_key`: a cavity wall inside the outline (two masonry leaves side by side, as to an
+  integral garage, or a party wall), each leaf by its kind. It is not a partition: give each leaf to the wall type
+  its key row names, say it is that wall, and the trench runs under it. Picture runs have no rooms: linings and
+  skirting stay on the rooms' printed sizes.
   - Partitions and other internal walls (storey level): the internal runs of the thickness class that matches the
     wall type's build-up (up to 110, 110 to 160, 160 to 250, over 250 mm), times the storey height (the frame's
     FR height), less the door openings in them (door schedule sizes). Where two wall types share a class, split
@@ -161,7 +164,8 @@ How to measure:
   plan inside the external walls (the roof part less the overhang and wall band), not a share of a floor.
 - Foundations: the trench runs under every loadbearing wall, the external girth and the internal loadbearing walls
   the plans or sections show (block or brick internal walls on the lowest storey: their WALL RUNS class, or on a
-  picture run the hatched kinds, never board; less any wall a foundation plan marks "non-load bearing"), less
+  picture run the hatched kinds and the separating walls, never board; less any wall a foundation plan marks
+  "non-load bearing"), less
   nothing for crossings under 1 m. Width from a section or the engineer's drawing. Depth: where GROUND REPORT gives the ground, the depth
   is to the stratum the report says to found in (below the made ground or fill it names, at least its minimum), an
   assumption citing the GR- page (the basis says "to the bearing stratum per the ground report, assumed") and a

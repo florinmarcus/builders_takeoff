@@ -75,4 +75,4 @@ storey with no CAD runs. A figure the documents do not give is measured at a lis
 with the question, instead of only asked (depth below DPC, gable apex and stack faces, borders, foundation width);
 never a member size, a count not drawn or a run never drawn. Rule 4 holds: the draft flags every line resting on
 it as assumed. The key set's cited sheets are shown to the house as `checks`: it measures again from them, the
-check never adds, and code asks the estimator about a storey more than 10% apart. House v13 stays as released.
+check never adds, and code asks the estimator about a storey more than 10% apart. House v13 stays as released. Two masonry leaves side by side inside the outline (an integral garage, a party wall) are one cavity wall, given to the house as `separating`, not as two partitions; the trench runs under it.
