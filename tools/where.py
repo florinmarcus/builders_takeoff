@@ -63,7 +63,7 @@ for _t, _f in (("short circuit", "stages/6-score.md"), ("test 2", "stages/6-scor
 for _t in ("map", "architecture", "docs"):
     TOPICS[_t] = [MAP, "architecture/ARCHITECTURE.md"]
 # The public APIs other repos import (ADR 0013, ADR 0060): their contract, then the modules and their pin test.
-for _t in ("public api", "api", "house api", "quantities"):
+for _t in ("public api", "api", "quantities"):          # "house api": the words "house" and "api" join
     TOPICS[_t] = ["architecture/design/review-file.md", "takeoff/api.py", "takeoff/quantities.py",
                   "tests/test_public_api.py", "decisions/0060-public-house-quantities-api.md"]
 for _t in ("tech golden", "golden", "synthetic"):
