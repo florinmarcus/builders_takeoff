@@ -115,3 +115,16 @@ same rule, E35). Without it each scorer keeps its old rule, so no existing score
 | Wrong-job control bar (node judge) | a job's firm lines placed against another job's draft must cover at most 10% of them (F-011 against F-007's draft; other pairs in `evals/controls.json`, to build) | E42, 12 Dec: 3% and 5% on the two controls run; deep dive 2 asked for the bar in writing | guess | the first controls on dictionary v2 ([open question 14](dictionary/open-questions.md)) |
 | Dictionary build target (work set) | at least 95% of each work job's firm lines on a dictionary node (not `other`) when the dictionary is built; prelims, overheads and risks (groups 9 to 13), kinds `allowance` and `running`, and lines worded as options, provisional or prime cost sums, contingencies or allowances left out (`extract/dictbuild.py` `counted`) | set by the coordinator for the night run, 12 Dec. E44: v2 reaches 95.5% (F-009) to 100% per job | met on the work set it was built from; says nothing about a new job | the holdout check and the second firm |
 | Holdout dictionary coverage bar | at least 85% of the counted firm lines of F-003, F-006, F-010, pooled, on a dictionary v2 node (counted as in the build target row; placed with the build's rules, no new nodes); run once; the result goes to Florin with no change made to the dictionary | set by the coordinator for Florin, 13 Dec, before the check ran (open question 11); written after E44 showed 61% of v2's nodes held by one work job | guess | the second firm's jobs |
+
+## House v8 code questions (stage 3, `extract/house8.py`; ADR 0058)
+
+Each raises a question, never fails a house. Evidence: the house-depth deep dive (12 Dec, laptop note), 30 groups
+traced to the drawing on F-008, F-012, F-011.
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Whole-plan entry against its storey outline | under 0.9 x outline inside the external walls: question (`WHOLE_PLAN_MIN`) | F-008 screed took one storey (288 vs firm 462); F-008 timber floor took flat areas only (303 vs 530); F-011 SF floor 71 vs 169: each well under 0.9 of the outline | guess (the bar; the cause is seen) | a job with real voids over 10% of a storey (atria, double-height halls) |
+| Wall faces add up to the girth | within 5% (`FACE_GIRTH_TOL`) | F-008 render girth 42 m against a rendered-building perimeter of 48 to 58 m | guess | elevations that miss a face (courtyards, party walls) |
+| Facing entry against its faces | 0.6 to 1.05 of faces x storey height (`FACING_RANGE`) | net of openings is below gross; flats with many windows reach about 0.7 | guess | a glazed facade under 0.6 |
+| Roof covering against roof parts of its kind | under 0.9 x parts (slope for pitched, plan for flat): question | F-008 pitched roof given flat-roof areas; F-011 crown flat outside the flat roof node | guess | - |
+| Board under tiles | a storey's tiled wall area above its board: question (`BOARD_LAYERS`) | F-012 wall plaster dropped wet walls (board under tiles) | seen | - |

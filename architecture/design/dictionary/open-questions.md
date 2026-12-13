@@ -5,10 +5,6 @@ Do not guess these. A worker who meets one stops and asks.
 
 ## Open
 
-1. **Whole-plan elements vs "storey = sum of rooms".** The house-depth note says slab, screed, structural floor
-   and roof must come from the plan outline per storey, never the sum of room areas (14.9 money points). Nodes now
-   carry `measured_at` ([levels.md](levels.md)), but which level outline elements take (storey, from the outline;
-   or rooms that include corridors, walls and voids) is still open. Answer before the house is built.
 4. **Layer position.** The key order puts layer last (after room), but merges dedupe by "NRM code > element > type
    > layer", so a layer is a separate dictionary node. The contract keeps layer on the node and last in the key. Confirm.
    (A firm line on two layers is now a set of nodes, [stages/5-judge.md](stages/5-judge.md); that does not settle this.)
@@ -26,6 +22,12 @@ Do not guess these. A worker who meets one stops and asks.
     `evals/controls.json`. Confirm the bar and the pairs.
 15. **Ladder order of spec items.** Deep dive 2 (N4) adds spec items as a type source; the contract puts `spec_item`
     as rung 3, above build-up titles, legends and plan labels ([levels.md](levels.md)). Confirm the order.
+
+## Closed 13 Dec (night run, ADR 0058)
+
+1. Whole-plan elements (slab, screed, structural floor, roof): measured at the storey per building, from the
+   frame's outline inside the external walls less named voids, never a sum of rooms; a whole-plan entry under
+   0.9 x the outline is a code question ([stages/3-house.md](stages/3-house.md), ADR 0058).
 
 ## Closed 12 Dec after the deep dive
 
