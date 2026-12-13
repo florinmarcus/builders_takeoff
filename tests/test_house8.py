@@ -221,6 +221,7 @@ def test_facings_and_faces_against_the_girth(job):
     fr["frame"] = [f for f in fr["frame"] if f["id"] != "FR10"]     # one face missing: 28 m against 36 m
     ans = copy.deepcopy(GOOD)
     ans["e5"]["quantities"][0]["expr"] = "({FR7}+{FR8})*{FR4}*1.5"   # above the gross of its faces
+    ans["e6"]["quantities"][0]["expr"] = "{FR9}*{FR4}"               # no FR10 to cite (ADR 0064: a dangling ref raises)
     h = H8.build(out, ksp, DIC, fake(answers=ans, frame=fr), prompt=V14)
     code = [(q["entry"], q["kind"]) for q in h["questions"] if q.get("by") == "code"]
     assert (None, "frame") in code and ("e5", "facing") in code
@@ -274,6 +275,38 @@ def test_a_bad_answer_gets_one_retry_with_the_problems(job):
     h = H8.build(out, ksp, DIC, call, prompt=V14)
     assert h["_meta"]["problems"] == []
     assert any("FAILED THESE CODE CHECKS" in c and "storey-level entry" in c for c in calls)
+
+
+def test_an_entry_left_out_of_an_answer_is_sent_back_in_the_same_task(job):
+    """ADR 0064: an entries answer that drops an entry it was given (rung 6 asked) is wrong; the task names the
+    entry, the model answers again, and the house has every entry."""
+    out, ksp = job
+    calls, real = [], fake()
+
+    def call(prompt):
+        calls.append(prompt)
+        text, c, s = real(prompt)
+        if "ENTRIES (measure every one)" in prompt and "FAILED THESE CODE CHECKS" not in prompt and '"e8"' in prompt:
+            ans = json.loads(text)
+            ans["results"] = [r for r in ans["results"] if r["entry"] != "e8"]       # e8 left out the first time
+            return json.dumps(ans), c, s
+        return text, c, s
+    h = H8.build(out, ksp, DIC, call, prompt=V14)
+    assert any("FAILED THESE CODE CHECKS" in c and "e8: listed entry with no result" in c for c in calls)
+    assert "e8" in {r["entry"] for r in h["results"]} and h["_meta"]["problems"] == []
+
+
+def test_an_answer_still_wrong_after_two_fixes_fails_the_house(job):
+    """ADR 0064: no leftover problem goes on quietly; the house stage fails and says which task and why."""
+    from extract.tasks import ModelAnswerError
+    out, ksp = job
+    bad = copy.deepcopy(GOOD)
+    bad["e1"]["quantities"][0]["storey"] = "all"                     # wrong level, every time
+    calls = []
+    with pytest.raises(ModelAnswerError, match="storey-level entry") as e:
+        H8.build(out, ksp, DIC, fake(answers=bad, calls=calls), prompt=V14)
+    assert "house:" in e.value.task
+    assert sum("FAILED THESE CODE CHECKS" in c and "storey-level entry" in c for c in calls) == 2
 
 
 def test_refuses_an_edited_key_set(job):

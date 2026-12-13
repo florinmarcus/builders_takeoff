@@ -1,6 +1,6 @@
 # 0064. Each model call is a typed function that fixes its own answer
 
-Date: 2026-12-13. Status: **proposed** (Florin, 13 Dec: "it's just code; the prompt sits in the function, parameters
+Date: 2026-12-13. Status: **accepted** (built 13 Dec: `extract/tasks.py`, `extract/keyset_calls.py`, `extract/house_calls.py`) (Florin, 13 Dec: "it's just code; the prompt sits in the function, parameters
 in and parameters out, well prescribed"; on retries: "within one successful call you're stateless, not within the
 error"). Builds on [ADR 0063](0063-model-calls-small-stateless-parallel.md), and replaces its point 1 for retries.
 Flow: [model calls](../architecture/design/model-calls.md).
@@ -15,7 +15,9 @@ end as an empty answer the stage reads past. Tests fake the model by matching pr
 
 1. **One function per model task.** Its prompt file, rendering, call, parsing and checks live inside it. The caller
    passes typed values in and gets typed values out; it never sees a prompt.
-2. **Types:** dataclasses (standard library, ADR 0006), each with `from_json` and `to_json`.
+2. **Types:** standard library only (ADR 0006). A job's inputs are a dataclass (`KeySetJob`, `HouseJob`); answers are
+   TypedDicts (`KeySetAnswer`, `FrameAnswer`, `EntriesAnswer`): typed, and still the JSON the prompt asks for, so the
+   code after them is unchanged.
 3. **Stateless between tasks:** every task starts a new session; no session is used for two tasks, two jobs or a
    rung's two drafts.
 4. **Fixes in the same session:** an answer that fails the function's checks goes back in the same session
@@ -58,14 +60,17 @@ flowchart LR
 
 | Function | In | Out |
 |---|---|---|
-| `find_buildings` | pages | `list[Building]` |
+| `find_buildings` | `KeySetJob` | `list[Building]` |
 | `list_items` | pages, dictionary groups, buildings | `list[Entry]`, `list[Question]` |
 | `type_rows` | schedules and rows, pages, buildings | `list[Schedule]`, `list[Entry]` |
 | `items_from_specs` | spec items, buildings | `list[Entry]` |
 | `frame_plan` / `frame_faces` / `frame_roof` | key set, house inputs | `PlanFrame` / `FacesFrame` / `RoofFrame` |
-| `measure_entries` | frame, entries of one group part | `list[Measured]` |
+| `measure_entries` | frame, entries of one group part | `EntriesAnswer` |
+| `patch_key_set` | key set, job-wide check failures | `KeySetAnswer` (a patch) |
 
-The key set's patch call goes: a failed check is fixed in the session that gave the answer.
+The key set's job-wide check (`check_keyset`: every row, sheet and building across all parts) stays its own task,
+`patch_key_set`, since no one part's session holds the whole key set. Each part's own answer is checked for shape and
+fixed in its session.
 
 ## Consequences
 

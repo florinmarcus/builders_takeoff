@@ -65,12 +65,31 @@ class Model:
             return self.record[k], 0.0, 0.0
         return call
 
+    def typed(self, model: str, budget: float, timeout: float, cache=None):
+        """The Model typed tasks use (ADR 0064): its store is the record, the final answer under the sha256 of the
+        task's first prompt. Live: the real model (a session per task, fixes resume it), finals recorded. Replay:
+        a store hit, no model; a prompt not in the record fails as before."""
+        from extract import llm
+        from extract.tasks import CallModel, ShaStore
+        store = ShaStore(self.record)
+        if self.live:
+            real = llm.REAL_CLAUDE_MODEL(model, budget, timeout)
+            real.store = store
+            return real
+
+        def missing(prompt: str):
+            raise AssertionError(f"prompt changed: record again (python -m tests.tech_golden.l3.run OUT): "
+                                 f"{sha(prompt)[:12]}")
+        return CallModel(missing, store)
+
 
 def _patched(model: Model):
     from extract import draft, llm
     if not hasattr(llm, "REAL_CLAUDE_CALL"):
         llm.REAL_CLAUDE_CALL = llm.claude_call
+        llm.REAL_CLAUDE_MODEL = llm.claude_model
     llm.claude_call = draft.claude_call = model.factory
+    llm.claude_model = model.typed
 
 
 def stages(out: Path, drafts: Path, model: Model, times: dict) -> dict:

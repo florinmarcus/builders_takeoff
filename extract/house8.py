@@ -11,7 +11,7 @@ transcripts/ specs roomsizes outlines ┼─► FRAME (v15: 3 calls at once, pla
                                       └─► 3 ENTRIES calls (envelope, interiors, services): every listed entry
                                             measured at its node's measured_at, from the frame, with sources,
                                             or a question.  Plan tags with no schedule row.  Change-log rows.
-code: compute each expr ({FR3} = a frame figure), ground it, check_house (hard rules, one retry per call), then
+code: compute each expr ({FR3} = a frame figure), ground it, check_house (hard rules; a failed answer fixed in its session, at most 2, ADR 0064), then
 settle: questions raised by code (count differs from the schedule; whole-plan entry under 0.9 x the storey outline;
 facings against their faces; roof by type; board under tiles; frame faces against the girth).
 writes OUT/house8/<key set run>/house.json and changelog.json; never the key set.
@@ -829,12 +829,6 @@ def entries_prompt(head: str, part: str, ks: dict, ents: list[dict], frame: list
             f"{json.dumps(tags, ensure_ascii=False)}\n\nSHEETS:\n\n{context}")
 
 
-def _retry(prompt: str, problems: list[str], prev: dict) -> str:
-    return (prompt + "\n\nYOUR LAST ANSWER FAILED THESE CODE CHECKS. Answer again, whole, with every one fixed:\n"
-            + "\n".join(f"- {p}" for p in problems[:150])
-            + "\n\nYour last answer:\n" + json.dumps(prev, ensure_ascii=False))
-
-
 def ground(house: dict, fs: dict, grounds: dict) -> dict:
     """The old house's checks on these quantities: cited sheets and dimension ids exist; numbers grounded."""
     pseudo = {"quantities": [{"id": q["id"], "expr": q.get("expr") or "", "refs": q.get("refs")}
@@ -1034,74 +1028,37 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     head, fpart, epart = prompt_parts(prompt)
     fs, context, grounds = sheet_context(out, ks_path)
     tags = schedule_tags(Path(ks_path).parent)
-    calls_log = []
+    from extract import house_calls as HC
+    hj = HC.HouseJob(ks, nodes, enums, entries, views, head, fpart, epart, fs, grounds, context, tags)
+    calls_log = hj.log
 
-    def run(p: str, check_fn, name: str):
-        ans, probs = {}, []
-        for attempt in range(retries + 1):
-            text, cost, secs = call(p if attempt == 0 else _retry(p, probs, ans))
-            calls_log.append({"call": name, "attempt": attempt, "chars": len(p), "cost_usd": cost,
-                              "seconds": round(secs, 1)})
-            if not str(text).strip():
-                raise RuntimeError(f"{name}: the model call returned nothing (an API error or a usage limit)")
-            from extract.llm import first_json
-            ans = first_json(text) or {}
-            probs = check_fn(ans)
-            if not probs:
-                break
-        return ans, probs
-
-    # 1 the frame
-    def frame_check(ans):
-        fr = [f for f in ans.get("frame") or [] if isinstance(f, dict)]
-        p = compute_frame(fr)
-        p += [x for x in ground({"frame": fr, "assumptions": ans.get("assumptions")}, fs, grounds)["problems"]]
-        return p
+    # 1 the frame: one task (v14) or three at once (v15: plan, faces, roof), code joins them
     split = frame_parts(fpart)
     if split is None:
-        fans, fprobs = run(frame_prompt(head, fpart, ks, list(views.values()), context), frame_check, "frame")
+        fans = HC.frame(call, hj, None)
         join_log: list[str] = []
-    else:                                   # v15: plan, faces and roof at once; code joins them
-        def one_frame(kp):
-            k, txt = kp
-            ans, probs = run(frame_prompt(head, txt, ks, list(views.values()), context, facings=k == "faces"),
-                             frame_check, f"frame-{k}")
-            return k, ans, probs
+    else:
         with ThreadPoolExecutor(max_workers=3) as ex:
-            got = list(ex.map(one_frame, split.items()))
-        fans, join_log = join_frames([(k, a) for k, a, _ in got])
-        fprobs = [f"{k}: {p}" for k, _, ps in got for p in ps]
+            got = list(ex.map(lambda kp: (kp[0], HC.frame(call, hj, kp[0], kp[1])), split.items()))
+        fans, join_log = join_frames(got)
+    fprobs: list[str] = []                    # a frame task that stays wrong raises (ModelAnswerError)
     fans = prefix_assumptions(fans, "frame")
     frame = [f for f in fans.get("frame") or [] if isinstance(f, dict)]
     compute_frame(frame)
     fvals = frame_values(frame)
     grounds = grounds | frame_grounds(frame)
+    hj.grounds = grounds
 
-    # 2 the entries, one call per part of the building
+    # 2 the entries, one task per part of the building
     parts = defaultdict(list)
     for i, v in views.items():
         parts[call_of(nodes[v["node"]]["group"], CALLS_V15 if split is not None else CALLS) or "svc"].append(v)
-
-    def one(item):
-        name, vs = item
-        mine = {v["entry"] for v in vs}
-
-        def chk(ans):
-            res, qs, tg, cl, _ = take_entries(ans, name, nodes, entries, fvals)
-            qs, _ = split_checks(qs)
-            sub = {"entries": [entries[i] for i in mine] + [e for e in ks.get("entries") or [] if e["id"] not in mine
-                                                            and e.get("outcome") != "listed"]}
-            h = {"results": res, "quantities": qs, "tags": tg, "changelog": cl,
-                 "questions": [{"entry": i, "kind": "count"} for i in mine]}       # count questions: code adds them
-            p = check_house(sub, nodes, h, enums)
-            g = ground({"quantities": qs, "assumptions": ans.get("assumptions")}, fs, grounds)
-            return p + g["problems"] + blind_problems(qs, fs)
-        ans, probs = run(entries_prompt(head, epart, ks, vs, frame, tags, context), chk, name)
-        return name, ans, probs
     answers = {}
     with ThreadPoolExecutor(max_workers=max(jobs, len(parts))) as ex:
-        for name, ans, probs in ex.map(one, sorted(parts.items())):
-            answers[name] = (ans, probs)
+        got = ex.map(lambda item: (item[0], HC.measure_entries(call, hj, item[0], item[1], frame, fvals)),
+                     sorted(parts.items()))
+        for name, ans in got:
+            answers[name] = (ans, [])
 
     house = {"schema": SCHEMA, "job": ks.get("job"),
              "roof_plans": {k: v for k, v in grounds.items() if str(k).startswith("RP-")},
@@ -1211,10 +1168,10 @@ def main(argv: list[str] | None = None) -> int:
         a.resettle.write_text(json.dumps(house, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         print(summary(ks, KS.dict_nodes(dic), house))
         return 0 if not house["_meta"]["problems"] else 2
-    from extract.llm import cached, claude_call
+    from extract import llm
     dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
     t0 = time.monotonic()
-    call = cached(claude_call(a.model, a.budget, 3600), a.model, a.cache)
+    call = llm.claude_model(a.model, a.budget, 3600, a.cache)      # typed tasks: a session each, fixes resume it
     house = build(a.out, a.keyset, dic, call, prompt=a.prompt)
     folder = a.to or run_folder(a.out, a.keyset, a.prompt)
     folder.mkdir(parents=True, exist_ok=True)
@@ -1233,4 +1190,9 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    from extract.tasks import ModelAnswerError
+    try:
+        sys.exit(main())
+    except ModelAnswerError as e:            # ADR 0064: this job's stage fails, the error shown; the run goes on
+        print(f"MODEL ANSWER ERROR: {e}", file=sys.stderr)
+        sys.exit(3)

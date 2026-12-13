@@ -1,7 +1,6 @@
-# 0062. A public house-quantities API, versioned by api-v tags
+# 0062. A public house-quantities API, versioned by takeoff-house-api-v tags
 
-Date: 2026-12-13. Status: **proposed** (W1.34; Florin accepted the ask in chat, the coordinator's brief; this record
-waits for his yes on the tag scheme). Builds on ADR 0013 (the take-off core as a library), ADR 0057 (key set before
+Date: 2026-12-13. Status: **accepted** (13 Dec, Florin; the first tag `takeoff-house-api-v1.0.0` on 4f1f2e7). Builds on ADR 0013 (the take-off core as a library), ADR 0057 (key set before
 house), ADR 0058 (house v8), ADR 0059 (a line with no storey).
 
 ## Context
@@ -58,8 +57,8 @@ flowchart LR
    - major: a name, signature or field removed or changed in meaning, or a schema dropped from `*_READS`;
    - minor: a name, a field or a read schema added;
    - patch: a fix with the same surface.
-   Each version merged to `main` gets the git tag `api-vX.Y.Z` on that merge commit, set by the coordinator after
-   the merge (no worker session creates or pushes tags; the push gate forbids it). The first is `api-v1.0.0`.
+   Each version merged to `main` gets the git tag `takeoff-house-api-vX.Y.Z` on that merge commit, set by the coordinator after
+   the merge (no worker session creates or pushes tags; the push gate forbids it). The first is `takeoff-house-api-v1.0.0`, on 4f1f2e7.
    These tags are apart from the wheel's `vX.Y.Z` (ADR 0013): the wheel's version moves only with a wheel release,
    and lists the house API in `CHANGELOG.md` when it ships.
 6. builders_estimate pins a tag, not `main`, and imports only `takeoff.quantities` names.

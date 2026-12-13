@@ -50,7 +50,7 @@ flowchart TD
 | [1-scan](design/dictionary/stages/1-scan.md) | transcripts and the spec digest |
 | [2-keyset](design/dictionary/stages/2-keyset.md), [schema](design/dictionary/stages/2-keyset-schema.md), [schedules](design/dictionary/stages/2-schedules.md) | the key set, its file, schedule rows; test 1 |
 | [3-house](design/dictionary/stages/3-house.md) | the house measures the listed entries |
-| [model calls](design/model-calls.md) | you change how a stage calls the model (split, limit, cache; ADR 0063; typed functions and fixes: ADR 0064, proposed) |
+| [model calls](design/model-calls.md) | you change how a stage calls the model (split, limit, cache; ADR 0063; typed task functions and fixes: ADR 0064) |
 | [4-draft](design/dictionary/stages/4-draft.md) | draft lines from the house; rule 4 |
 | [5-judge](design/dictionary/stages/5-judge.md), [compare](design/dictionary/stages/5-judge-compare.md) | firm lines placed and compared |
 | [6-score](design/dictionary/stages/6-score.md) | the short circuit (test 2) and ledger rows |
@@ -64,7 +64,7 @@ flowchart TD
 | [discovery](design/discovery.md) | reading a firm's Dropbox |
 | [draft-takeoff](design/draft-takeoff.md), [review-takeoff](design/review-takeoff.md), [planning-takeoff](design/planning-takeoff.md) | the plugin's skills on the firm's laptop |
 | [review-file](design/review-file.md), [takeoff-loop](design/takeoff-loop.md) | the review file and the drafter-reviewer loop |
-| [public APIs](design/review-file.md#the-public-api-w124-adr-0013), [house API](design/review-file.md#the-house-quantities-api-w134-adr-0062) | other repos read us: `takeoff.api` (review file, ADR 0013) and `takeoff.quantities` (house quantities, tags `api-vX.Y.Z`, ADR 0062) |
+| [public APIs](design/review-file.md#the-public-api-w124-adr-0013), [house API](design/review-file.md#the-house-quantities-api-w134-adr-0062) | other repos read us: `takeoff.api` (review file, ADR 0013) and `takeoff.quantities` (house quantities, tags `takeoff-house-api-vX.Y.Z`, ADR 0062) |
 | [running model calls](design/extract.md#running-model-calls-w134), [judge votes](design/evals.md) | run a rung (`extract.rung`), the call limit and rate-limit waits (`extract.slots`), the answer cache; numbers in E83 |
 | [live-view](design/live-view.md), [demo-pack](design/demo-pack.md) | the live page; the customer demo |
 | [flows](flows.md) | which doc you must update with a code change (the sync gate) |

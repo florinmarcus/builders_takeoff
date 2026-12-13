@@ -1,21 +1,22 @@
 # Model calls: small, stateless, parallel
 
-> Where am I: [map](../README.md) → [method](method.md) → **this page**. Decision: [ADR 0063](../../decisions/0063-model-calls-small-stateless-parallel.md). Next (proposed):
-> [ADR 0064](../../decisions/0064-model-calls-are-typed-functions.md), each call a typed function that fixes its own answer in its session.
+> Where am I: [map](../README.md) → [method](method.md) → **this page**. Decision: [ADR 0063](../../decisions/0063-model-calls-small-stateless-parallel.md). Tasks as typed functions:
+> [ADR 0064](../../decisions/0064-model-calls-are-typed-functions.md).
 
-## One call (`extract/llm.py`)
+## One task (`extract/tasks.py`, `extract/llm.py`; ADR 0064)
 
 ```mermaid
 flowchart LR
-    p["prompt"] --> c{"--cache DIR given<br/>and hit? sha256(model, prompt)"}
-    c -- yes --> a["answer"]
-    c -- "no flag / miss" --> l["slot: BT_CALL_SLOTS<br/>shared by every process (slots.py)"] --> run["claude -p<br/>--no-session-persistence"]
-    run -- "429 / 529 / overloaded" --> w["wait 30, 60, 120, 240 s"] --> l
-    run -- "timeout, bad JSON" --> e["empty: stage retries or fails"]
-    run -- ok --> a
+    in["typed inputs"] --> f["task function<br/>keyset_calls / house_calls"] --> r["render prompt vN"]
+    r --> c{"--cache DIR or record:<br/>final answer stored?"}
+    c -- yes --> out["typed answer"]
+    c -- no --> ask["new session: claude -p<br/>(slot: BT_CALL_SLOTS, slots.py)"] --> k{"parse, check"}
+    k -- ok --> out
+    k -- "errors: fix 1, 2" --> fix["same session: --resume<br/>'your answer is wrong: ...'"] --> k
+    k -- "still wrong, or no answer" --> err["ModelAnswerError:<br/>this job's stage fails (exit 3)"]
 ```
 
-Cache: opt-in flag only, never between a rung's two drafts (ADR 0036).
+Stateless between tasks; a session never serves a second task. The store keeps the final answer only.
 
 ## Key set (`extract/keyset.py`, `keyset.v2.md`)
 
@@ -27,7 +28,7 @@ flowchart LR
     b -- "one building: B1 guess stands<br/>more: calls again, told them" --> m["merge_split"]
     s --> m
     r --> m
-    m --> sp["seen_pages"] --> ty["typewords"] --> tw["drop_general_twins"] --> ck["check, patch call, freeze"]
+    m --> sp["seen_pages"] --> ty["typewords"] --> tw["drop_general_twins"] --> ck["check, patch_key_set, freeze"]
 ```
 
 All calls start together. Pages over 250,000 characters go in shares, 4 calls a share.

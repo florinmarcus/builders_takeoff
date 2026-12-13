@@ -1,0 +1,125 @@
+"""The house's model tasks as typed functions (ADR 0064). The caller passes a HouseJob and typed values and gets
+typed answers; prompts, parsing and checks live here (extract.tasks.run_task: fixes in the task's own session, at
+most 2, then ModelAnswerError: the job's house stage fails).
+
+```
+HouseJob(key set, nodes, enums, entry views, prompt parts, sheet facts, grounds, context, tags)
+   ├─ frame(hj, part)                          -> FrameAnswer    part: plan | faces | roof (v15), None: whole (v14)
+   │     checks: every figure computes (compute_frame), every source grounded (ground)
+   └─ measure_entries(hj, part, views, frame)  -> EntriesAnswer  part: sub | env | int | svc (v15)
+         checks: check_house on its entries, grounding, blind sheets
+```
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import TypedDict
+
+from extract.tasks import Reply, run_task
+
+
+class FrameItem(TypedDict, total=False):
+    id: str
+    kind: str
+    storey: str
+    expr: str
+    value: float
+    refs: list[str]
+    basis: str
+
+
+class Assumption(TypedDict, total=False):
+    id: str
+    text: str
+    value: float
+    refs: list[str]
+
+
+class FrameAnswer(TypedDict, total=False):
+    frame: list[FrameItem]
+    assumptions: list[Assumption]
+    questions: list[dict]
+
+
+class EntriesAnswer(TypedDict, total=False):
+    results: list[dict]
+    quantities: list[dict]
+    tags: list[dict]
+    changelog: list[dict]
+    questions: list[dict]
+    assumptions: list[Assumption]
+
+
+@dataclass
+class HouseJob:
+    """What every house task of one job reads; `log` gets one row per model turn (house _meta.calls)."""
+    ks: dict
+    nodes: dict
+    enums: dict
+    entries: dict
+    views: dict
+    head: str
+    frame_text: str
+    entries_text: str
+    facts: dict
+    grounds: dict
+    context: str
+    tags: list
+    log: list[dict] = field(default_factory=list)
+
+    def turn(self, name: str, chars: int):
+        def log(attempt: int, r: Reply) -> None:
+            self.log.append({"call": name, "attempt": attempt, "chars": chars, "cost_usd": r.cost,
+                             "seconds": round(r.seconds, 1)})
+        return log
+
+
+def _dict_lists(obj: dict, keys: tuple[str, ...]) -> list[str]:
+    errs = []
+    for k in keys:
+        v = obj.get(k)
+        if v is not None and not isinstance(v, list):
+            errs.append(f"`{k}` must be a list")
+        for i, x in enumerate(v if isinstance(v, list) else []):
+            if not isinstance(x, dict):
+                errs.append(f"{k}[{i}] must be an object")
+    return errs
+
+
+def frame(model, hj: HouseJob, part: str | None, text: str | None = None) -> FrameAnswer:
+    """The frame (outlines, girth, heights, faces, roof parts) of the whole job, or one part of it (v15)."""
+    from extract import house8 as H8
+    p = H8.frame_prompt(hj.head, text if text is not None else hj.frame_text, hj.ks, list(hj.views.values()),
+                        hj.context, facings=part in (None, "faces"))
+
+    def parse(obj):
+        return obj, _dict_lists(obj, ("frame", "assumptions", "questions"))
+
+    def check(ans: FrameAnswer) -> list[str]:
+        fr = [f for f in ans.get("frame") or [] if isinstance(f, dict)]
+        probs = H8.compute_frame(fr)
+        return probs + H8.ground({"frame": fr, "assumptions": ans.get("assumptions")}, hj.facts, hj.grounds)["problems"]
+    name = "frame" if part is None else f"frame-{part}"
+    return run_task(model, f"{hj.ks.get('job')} house: {name}", p, parse, check, log=hj.turn(name, len(p)))
+
+
+def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_items: list[dict],
+                    frame_values: dict) -> EntriesAnswer:
+    """The quantities of one part's entries (sub, env, int, svc), from the joined frame."""
+    from extract import house8 as H8
+    p = H8.entries_prompt(hj.head, hj.entries_text, hj.ks, views, frame_items, hj.tags, hj.context)
+    mine = {v["entry"] for v in views}
+
+    def parse(obj):
+        return obj, _dict_lists(obj, ("results", "quantities", "tags", "changelog", "questions", "assumptions"))
+
+    def check(ans: EntriesAnswer) -> list[str]:
+        res, qs, tg, cl, _ = H8.take_entries(ans, part, hj.nodes, hj.entries, frame_values)
+        qs, _ = H8.split_checks(qs)
+        sub = {"entries": [hj.entries[i] for i in mine] + [e for e in hj.ks.get("entries") or []
+                                                          if e["id"] not in mine and e.get("outcome") != "listed"]}
+        h = {"results": res, "quantities": qs, "tags": tg, "changelog": cl,
+             "questions": [{"entry": i, "kind": "count"} for i in mine]}       # count questions: code adds them
+        g = H8.ground({"quantities": qs, "assumptions": ans.get("assumptions")}, hj.facts, hj.grounds)
+        return H8.check_house(sub, hj.nodes, h, hj.enums) + g["problems"] + H8.blind_problems(qs, hj.facts)
+    return run_task(model, f"{hj.ks.get('job')} house: {part}", p, parse, check, log=hj.turn(part, len(p)))
