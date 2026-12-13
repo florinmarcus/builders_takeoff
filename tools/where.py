@@ -72,7 +72,8 @@ for _t in ("runner", "cache", "answer cache", "call limit", "rate limit", "slots
 for _t in ("model calls", "model call", "parallel", "llm", "split calls", "stateless", "concurrency"):  # ADR 0063
     TOPICS[_t] = ["architecture/design/model-calls.md", "decisions/0063-model-calls-small-stateless-parallel.md"]
 for _t in ("typed calls", "model function", "model functions", "retry", "fix turns", "model answer error"):  # ADR 0064 (topics are lower case)
-    TOPICS[_t] = ["decisions/0064-model-calls-are-typed-functions.md", "architecture/design/model-calls.md"]
+    TOPICS[_t] = ["decisions/0064-model-calls-are-typed-functions.md", "architecture/design/model-calls.md",
+                  "extract/tasks.py", "extract/keyset_calls.py", "extract/house_calls.py"]
 for _t in ("tech golden", "golden", "synthetic"):
     TOPICS[_t] = [TECH, "architecture/design/evals.md"]
 

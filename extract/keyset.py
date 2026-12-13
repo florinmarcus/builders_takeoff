@@ -947,54 +947,38 @@ def verify(path: Path) -> bool:
 
 # ---------- the run ----------
 
-def _ask(call, p: str, calls: list, attempt: int, model: str, prompt: Path = PROMPT_V1, name: str | None = None) -> dict:
-    from extract.llm import first_json
-    text, cost, secs = call(p)
-    calls.append({"attempt": attempt, "chars": len(p), "cost_usd": cost, "seconds": round(secs, 1), "model": model,
-                  "prompt_sha256": sha(prompt.read_text(encoding="utf-8"))} | ({"call": name} if name else {}))
-    if not text.strip():
-        raise RuntimeError("the model call returned nothing (an API error or a usage limit): no key set")
-    ans = first_json(text)
-    if not isinstance(ans, dict):
-        raise RuntimeError("the model answer holds no JSON object")
-    return ans
-
-
 def is_split(prompt: Path) -> bool:
     return "**sheets**" in prompt.read_text(encoding="utf-8")
 
 
 def first_round(inp: dict, dic: dict, job: str, call, model: str, calls: list, prompt: Path) -> tuple[dict, list[dict]]:
-    """(merged body, merge log). v2: the buildings call, then every sheets, rows and specs call at once (the shared
-    limit in extract.llm caps them); code merges. v1: one call, or the stages in turn."""
-    if not is_split(prompt):
-        ps = prompts(inp, dic, job)
-        first = _ask(call, ps[0], calls, 0, model, prompt)
-        answers = [first]
-        blist = _j(first.get("buildings") or [])
-        for p in ps[1:]:
-            answers.append(_ask(call, p.replace("BUILDINGS", blist), calls, 0, model, prompt))
-        return merge(answers), []
+    """(merged body, merge log). v2: the buildings task, then every sheets, rows and specs task at once (each a typed
+    function, extract.keyset_calls; slots.py caps the calls); code merges. v1: one call, or the stages in turn.
+    `call`: a Model (extract.tasks) or a plain call(prompt) stand-in."""
     from concurrent.futures import ThreadPoolExecutor
-    bp, rest = split_prompts(inp, dic, job, prompt)
+
+    from extract import keyset_calls as KC
+    kj = KC.KeySetJob(inp, dic, job, prompt, model, calls)
+    if not is_split(prompt):
+        return merge(KC.whole_key_set(call, kj)), []
     seen = pages_of(inp)
+    rest = kj.parts()
 
-    def ask_one(n, p):
-        return _ask(call, p, calls, 0, model, prompt, n) | {"_pages": seen.get(n, [])}
+    def ask_one(n, blds):
+        return dict(KC.answer_part(call, kj, n, blds)) | {"_pages": seen.get(n, [])}
 
-    def ask_all(ex, blist):
-        return [ex.submit(ask_one, n, p.replace("BUILDINGS", blist)) for n, p in rest]
-    with ThreadPoolExecutor(max_workers=len(rest) + 1) as ex:      # the shared limit in extract.llm caps them
-        fb = ex.submit(_ask, call, bp, calls, 0, model, prompt, "buildings")
-        guess = ask_all(ex, _j(GUESS))                       # at once with the buildings call (one building)
-        first = fb.result()
-        blds = first.get("buildings") or []
+    def ask_all(ex, blds):
+        return [ex.submit(ask_one, n, blds) for n in rest]
+    with ThreadPoolExecutor(max_workers=len(rest) + 1) as ex:      # slots.py caps the calls of the whole run
+        fb = ex.submit(KC.find_buildings, call, kj)
+        guess = ask_all(ex, GUESS)                           # at once with the buildings task (one building)
+        blds = fb.result()
         if sorted(b.get("id") for b in blds if isinstance(b, dict)) in (["B1", "site"], ["B1"]):
             answers = [f.result() for f in guess]
         else:                                                # more buildings: again, told them
             for f in guess:
                 f.cancel()
-            answers = [f.result() for f in ask_all(ex, _j(blds))]
+            answers = [f.result() for f in ask_all(ex, blds)]
     body, log = merge_split([{"buildings": blds}] + answers)
     filled = seen_pages(body, dic, inp)
     return body, log + [{"page_from_call": i} for i in filled]
@@ -1047,7 +1031,8 @@ def build(out: Path, job: str, call, dic: dict, model: str, dic_path: Path = DIC
     for attempt in range(1, retries + 1):
         if not problems:
             break
-        patch = _ask(call, patch_prompt(ks, problems, inp, dic, job, prompt), calls, attempt, model, prompt, "patch")
+        from extract import keyset_calls as KC
+        patch = KC.patch_key_set(call, KC.KeySetJob(inp, dic, job, prompt, model, calls), ks, problems, attempt)
         ks = apply_patch(ks, patch)
         _typed(ks, dic, inp)
         general_to_confirm(ks, dic)
@@ -1283,7 +1268,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--rung5-rebuild", action="store_true",
                     help="rebuild: legend items, sanitary by kind, doors by mark, finishes per finish (E53)")
     a = ap.parse_args(argv)
-    from extract.llm import cached, claude_call
+    from extract import llm
     dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
     folder = run_folder(a.out, dic, a.prompt)
     if not (folder / "keyset.json").exists() and (a.rebuild or a.conflicts or a.general_rebuild or a.conflict_rebuild
@@ -1313,7 +1298,7 @@ def main(argv: list[str] | None = None) -> int:
     t0 = time.monotonic()
     start = json.loads((folder / "keyset.failed.json").read_text(encoding="utf-8")) if a.resume else None
     old_calls = json.loads((folder / "calls.json").read_text(encoding="utf-8")) if a.resume else []
-    call = cached(claude_call(a.model, a.budget, 3600), a.model, a.cache)
+    call = llm.claude_model(a.model, a.budget, 3600, a.cache)      # typed tasks: a session each, fixes resume it
     ks, problems, calls = build(a.out, a.job, call, dic, a.model, a.dictionary,
                                 a.retries, start, a.prompt)
     calls = old_calls + calls
@@ -1335,4 +1320,9 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    from extract.tasks import ModelAnswerError
+    try:
+        sys.exit(main())
+    except ModelAnswerError as e:            # ADR 0064: this job's stage fails, the error shown; the run goes on
+        print(f"MODEL ANSWER ERROR: {e}", file=sys.stderr)
+        sys.exit(3)

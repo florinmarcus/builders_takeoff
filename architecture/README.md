@@ -50,7 +50,7 @@ flowchart TD
 | [1-scan](design/dictionary/stages/1-scan.md) | transcripts and the spec digest |
 | [2-keyset](design/dictionary/stages/2-keyset.md), [schema](design/dictionary/stages/2-keyset-schema.md), [schedules](design/dictionary/stages/2-schedules.md) | the key set, its file, schedule rows; test 1 |
 | [3-house](design/dictionary/stages/3-house.md) | the house measures the listed entries |
-| [model calls](design/model-calls.md) | you change how a stage calls the model (split, limit, cache; ADR 0063; typed functions and fixes: ADR 0064, proposed) |
+| [model calls](design/model-calls.md) | you change how a stage calls the model (split, limit, cache; ADR 0063; typed task functions and fixes: ADR 0064) |
 | [4-draft](design/dictionary/stages/4-draft.md) | draft lines from the house; rule 4 |
 | [5-judge](design/dictionary/stages/5-judge.md), [compare](design/dictionary/stages/5-judge-compare.md) | firm lines placed and compared |
 | [6-score](design/dictionary/stages/6-score.md) | the short circuit (test 2) and ledger rows |

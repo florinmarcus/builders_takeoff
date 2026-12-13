@@ -70,6 +70,53 @@ def claude_call(model: str, budget: float, timeout: float, cache: str | Path | N
     return cached(call, model, cache)
 
 
+class ClaudeModel:
+    """The model for typed tasks (ADR 0064, extract.tasks): `ask` starts a new headless session, `fix` resumes that
+    same session with the errors. Kept on disk so a fix can resume it; never used for a second task. Every turn goes
+    through slots.run (the call limit and rate-limit waits). `store`: the opt-in answer cache (`--cache DIR`)."""
+
+    def __init__(self, model: str, budget: float, timeout: float, cache: str | Path | None = None):
+        from extract.tasks import DirStore
+        exe = shutil.which("claude")
+        if not exe:
+            raise SystemExit("claude CLI not found")
+        self.model, self.timeout = model, timeout
+        self.cmd = [exe, "-p", "--tools", "", "--strict-mcp-config", "--model", model, "--output-format", "json",
+                    "--max-budget-usd", f"{budget:.2f}"]
+        self.store = DirStore(cache, model) if cache else None
+
+    def _turn(self, cmd: list[str], text: str, prompt: str):
+        from extract.tasks import Reply
+        t0 = time.monotonic()
+        try:
+            p = slots.run(cmd, text, self.timeout)
+        except subprocess.TimeoutExpired:
+            return Reply("", 0.0, time.monotonic() - t0, None, prompt)
+        try:
+            o = json.loads(p.stdout)
+        except json.JSONDecodeError:
+            return Reply("", 0.0, time.monotonic() - t0, None, prompt)
+        if o.get("is_error"):
+            return Reply("", float(o.get("total_cost_usd") or 0.0), time.monotonic() - t0, o.get("session_id"),
+                         prompt)
+        return Reply(str(o.get("result") or ""), float(o.get("total_cost_usd") or 0.0), time.monotonic() - t0,
+                     o.get("session_id"), prompt)
+
+    def ask(self, prompt: str):
+        return self._turn(self.cmd, prompt, prompt)
+
+    def fix(self, reply, message: str):
+        if not reply.session:
+            from extract.tasks import Reply
+            return Reply("", 0.0, 0.0, None, reply.prompt)       # no session to resume: run_task raises
+        return self._turn(self.cmd + ["--resume", reply.session], message, reply.prompt)
+
+
+def claude_model(model: str, budget: float, timeout: float, cache: str | Path | None = None) -> ClaudeModel:
+    """The Model typed tasks use (extract.tasks.run_task); a seam the tech golden replay swaps."""
+    return ClaudeModel(model, budget, timeout, cache)
+
+
 def first_json(text: str):
     """The first JSON object in a text (a fenced block or bare), or None."""
     i = text.find("{")
