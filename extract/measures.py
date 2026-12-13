@@ -25,8 +25,19 @@ MAP = (Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeof
 ROUND = 3
 
 
+_TEXT: dict[tuple, str] = {}     # (path, size, mtime_ns) -> file text: the scorer asked ~7,000 times a ledger run (W1.34)
+
+
 def _load(p: Path) -> dict:
-    return json.loads(p.read_text(encoding="utf-8"))
+    """The JSON file as a new dict on every call (callers may change theirs). The text is read once per version of
+    the file (path, size, modification time); parsing stays per call, so no two callers share an object."""
+    p = Path(p)
+    st = p.stat()
+    key = (str(p), st.st_size, st.st_mtime_ns)
+    text = _TEXT.get(key)
+    if text is None:
+        text = _TEXT[key] = p.read_text(encoding="utf-8")
+    return json.loads(text)
 
 
 def _pattern(template: str) -> re.Pattern:
