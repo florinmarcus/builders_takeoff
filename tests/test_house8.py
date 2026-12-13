@@ -450,3 +450,12 @@ def test_assumptions_named_in_text_are_cited_and_carried_down_from_the_frame():
     q1, q2 = house["quantities"]
     assert "FR1" in house["frame"][1]["refs"] and "frame_a1" in house["frame"][1]["refs"]
     assert "frame_a1" in q1["refs"] and "FR1" in q2["refs"] and "frame_a1" in q2["refs"] and n >= 3
+
+
+def test_a_call_naming_its_own_assumptions_env_a4_cites_them_renamed_only():
+    ans = {"frame": [{"id": "FR1", "expr": "3.1", "refs": ["P026:d2", "env_a4"], "basis": "wall plate (assumed, env_a4)"}],
+           "assumptions": [{"id": "env_a4", "what": "wall plate level", "value": 0.25}]}
+    f = H8.prefix_assumptions(ans, "frame")["frame"][0]
+    assert f["refs"] == ["P026:d2", "frame_env_a4"]
+    q = {"basis": "as the frame (frame_a2) and env_a9 elsewhere", "expr": "1"}
+    assert H8.named_ids(q, {"a1": "env_a1"}) == ["frame_a2"]

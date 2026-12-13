@@ -671,7 +671,7 @@ def prefix_assumptions(ans: dict, name: str) -> dict:
     return ans
 
 
-NAMED_ID = re.compile(r"\b((?:frame|env|int|svc)_a\d+|a\d+)\b")
+NAMED_ID = re.compile(r"\b((?:frame_)?(?:(?:env|int|svc)_)?a\d+)\b")
 NAMED_FR = re.compile(r"\bFR\d+\b")
 
 
@@ -680,8 +680,9 @@ def named_ids(item: dict, amap: dict) -> list[str]:
     text = f"{item.get('basis') or ''} {item.get('expr') or ''}"
     out = []
     for m in NAMED_ID.findall(text):
-        x = amap.get(m, m) if re.fullmatch(r"a\d+", m) else m
-        if re.fullmatch(r"a\d+", x):              # a bare aN that is not this call's: nothing to cite
+        x = amap.get(m, m)
+        # only this call's own assumptions (renamed) and the frame's, which every entries call may cite
+        if x not in amap.values() and not (x.startswith("frame_") and m not in amap):
             continue
         if x not in out:
             out.append(x)
