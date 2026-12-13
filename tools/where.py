@@ -69,6 +69,8 @@ for _t in ("public api", "api", "quantities"):          # "house api": the words
 # Running model calls (W1.34): the rung runner, the call limit, the answer cache.
 for _t in ("runner", "cache", "answer cache", "call limit", "rate limit", "slots"):
     TOPICS[_t] = ["architecture/design/extract.md", "extract/rung.py", "extract/slots.py", "extract/llm.py"]
+for _t in ("model calls", "model call", "parallel", "llm", "split calls", "stateless", "concurrency"):  # ADR 0063
+    TOPICS[_t] = ["architecture/design/model-calls.md", "decisions/0063-model-calls-small-stateless-parallel.md"]
 for _t in ("tech golden", "golden", "synthetic"):
     TOPICS[_t] = [TECH, "architecture/design/evals.md"]
 

@@ -15,8 +15,11 @@ pytestmark = [pytest.mark.techgolden, pytest.mark.tech_l2]
 
 def _run(tmp, rules, edit=None, after_freeze=None):
     out = T.scan(tmp)
-    ks, probs, _ = KS.build(out, "T-L2", T.canned(T.keyset_answer(edit)), T.DIC, "canned", retries=0)
-    f = KS.freeze(KS.run_folder(out, T.DIC), ks, probs)
+    # one canned whole answer, so the one-call prompt (v1): a line added after freeze then meets the rule. The split
+    # first round (v2) drops a general entry with a typed twin at build: tests/test_split_calls.py
+    ks, probs, _ = KS.build(out, "T-L2", T.canned(T.keyset_answer(edit)), T.DIC, "canned", retries=0,
+                            prompt=KS.PROMPT_V1)
+    f = KS.freeze(KS.run_folder(out, T.DIC, KS.PROMPT_V1), ks, probs)
     if after_freeze:
         after_freeze(out)
     for rule in rules:

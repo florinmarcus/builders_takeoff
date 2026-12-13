@@ -4,7 +4,8 @@ Contract: architecture/design/dictionary/stages/3-house.md (with life.md, freeze
 
 ```
 keyset.json (FROZEN, hash checked) ─┐
-transcripts/ specs roomsizes outlines ┼─► 1 FRAME call: per building and storey the plan outline (gross, inside the
+transcripts/ specs roomsizes outlines ┼─► FRAME (v15: 3 calls at once, plan / faces / roof, joined by code; v14: 1
+                                      │     call): per building and storey the plan outline (gross, inside the
                                       │     external walls), girth, height, wall faces by facing material (elevations),
                                       │     roof parts flat / pitched with pitch.  Code computes; slope = plan / cos.
                                       └─► 3 ENTRIES calls (envelope, interiors, services): every listed entry
@@ -34,7 +35,9 @@ from pathlib import Path
 from extract import house as H
 from extract import keyset as KS
 
-PROMPT = Path(__file__).with_name("prompts") / "house.v14.md"
+PROMPT = Path(__file__).with_name("prompts") / "house.v15.md"
+FRAME_SPLIT = {"plan": ("outline_gross", "outline_inside", "girth", "height"), "faces": ("face",),
+               "roof": ("roof_part",)}   # v15 (P144): the frame in three calls at once, joined by code
 CHECK_TOL = 0.10              # a check sheet's figure more than 10% off the measured total is a question (v14)
 SCHEMA = "house-results.v1"
 STAGE = "house"
@@ -54,10 +57,66 @@ BOARD_LAYERS = ("board", "finish", "plaster", "skim")
 # which entries call measures which group (the frame call needs no entries)
 CALLS = {"env": re.compile(r"^(0|1|2\.[1-6])(\.|$)"), "int": re.compile(r"^(2\.[7-9]|3|4)(\.|$)"),
          "svc": re.compile(r"^(5|6|7|8)(\.|$)")}
+CALLS_V15 = {"sub": re.compile(r"^(0|1)(\.|$)"), "env": re.compile(r"^2\.[1-6](\.|$)"),
+             "int": re.compile(r"^(2\.[7-9]|3|4)(\.|$)"), "svc": re.compile(r"^(5|6|7|8)(\.|$)")}
+                              # v15 (P144): substructure apart from the envelope, four entries calls at once
 
 
 def sha(b: bytes | str) -> str:
     return hashlib.sha256(b.encode("utf-8") if isinstance(b, str) else b).hexdigest()
+
+
+def frame_parts(frame: str) -> dict[str, str] | None:
+    """v15: {plan, faces, roof} -> the frame text one call gets (the common part, then its own); None when the
+    prompt has the frame as one call (v14 and before)."""
+    if "--- PLAN ---" not in frame:
+        return None
+    common, rest = frame.split("--- PLAN ---", 1)
+    plan, rest = rest.split("--- FACES ---", 1)
+    faces, roof = rest.split("--- ROOF ---", 1)
+    return {k: f"{common.strip()}\n\n{v.strip()}" for k, v in (("plan", plan), ("faces", faces), ("roof", roof))}
+
+
+FR_ID = re.compile(r"\bFR(\d+)\b")
+A_ID = re.compile(r"\ba(\d+)\b")
+
+
+def join_frames(answers: list[tuple[str, dict]]) -> tuple[dict, list[str]]:
+    """The frame calls' answers as one frame answer: each call's rows of its own kinds only (others are logged and
+    dropped), FR ids numbered on across the calls, assumption ids a1.. numbered on too, and every ref, pitch ref,
+    expr and basis that names them rewritten. Questions and assumptions added up."""
+    out = {"frame": [], "questions": [], "assumptions": []}
+    log, nfr, na = [], 0, 0
+    for name, ans in answers:
+        rows = [f for f in ans.get("frame") or [] if isinstance(f, dict)]
+        keep = [f for f in rows if f.get("kind") in FRAME_SPLIT.get(name, FRAME_KINDS)]
+        log += [f"frame {name}: dropped {f.get('id')} of kind {f.get('kind')!r} (another call gives it)"
+                for f in rows if f not in keep]
+        frmap = {}
+        for f in keep:
+            nfr += 1
+            frmap[str(f.get("id"))] = f"FR{nfr}"
+        ams = [a for a in ans.get("assumptions") or [] if isinstance(a, dict)]
+        amap = {}
+        for a in ams:
+            na += 1
+            amap[str(a.get("id"))] = f"a{na}"
+        fr_sub = lambda s: FR_ID.sub(lambda m: frmap.get(m.group(0), m.group(0)), s)
+        a_sub = lambda s: A_ID.sub(lambda m: amap.get(m.group(0), m.group(0)), s)
+        text = lambda s: a_sub(fr_sub(s)) if isinstance(s, str) else s
+        refs = lambda rs: [frmap.get(r, amap.get(r, r)) if isinstance(r, str) else r for r in rs or []]
+        for f in keep:
+            g = dict(f, id=frmap[str(f.get("id"))], refs=refs(f.get("refs")), expr=text(f.get("expr")),
+                     basis=text(f.get("basis")))
+            if "pitch_refs" in f:
+                g["pitch_refs"] = refs(f.get("pitch_refs"))
+            out["frame"].append(g)
+        for a in ams:
+            out["assumptions"].append(dict(a, id=amap[str(a.get("id"))], refs=refs(a.get("refs"))))
+        for q in ans.get("questions") or []:
+            if isinstance(q, dict):
+                out["questions"].append(dict(q, q=text(q.get("q")), refs=refs(q.get("refs"))))
+    return out, log
 
 
 def prompt_parts(path: Path = PROMPT) -> tuple[str, str, str]:
@@ -174,8 +233,8 @@ def compare_checks(measured: list[dict], checks: list[dict], tol: float = CHECK_
     return out
 
 
-def call_of(group: str) -> str | None:
-    for name, rx in CALLS.items():
+def call_of(group: str, calls: dict | None = None) -> str | None:
+    for name, rx in (calls or CALLS).items():
         if rx.match(str(group)):
             return name
     return None
@@ -750,9 +809,9 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
 
 # ---------- the calls ----------
 
-def frame_prompt(head: str, part: str, ks: dict, ents: list[dict], context: str) -> str:
+def frame_prompt(head: str, part: str, ks: dict, ents: list[dict], context: str, facings: bool = True) -> str:
     bl = [{k: b.get(k) for k in ("id", "aliases", "uses")} for b in ks.get("buildings") or [] if b.get("id") != "site"]
-    fac = [v for v in ents if str(v["node"]).startswith("ext_wall") or v.get("faces") == "ext_wall"]
+    fac = [v for v in ents if str(v["node"]).startswith("ext_wall") or v.get("faces") == "ext_wall"] if facings else []
     return (f"{head}\n\n{part}\n\nBUILDINGS:\n{json.dumps(bl, ensure_ascii=False)}\n\nSTOREYS OF THE KEY SET: "
             f"{json.dumps(sorted({s for e in ks.get('entries') or [] for s in e.get('storeys') or []}))}\n\n"
             f"ENTRIES (external wall facings, for the `entry` of each face):\n{json.dumps(fac, ensure_ascii=False)}"
@@ -833,7 +892,7 @@ def prefix_assumptions(ans: dict, name: str) -> dict:
     return ans
 
 
-NAMED_ID = re.compile(r"\b((?:frame_)?(?:(?:env|int|svc)_)?a\d+)\b")
+NAMED_ID = re.compile(r"\b((?:frame_)?(?:(?:sub|env|int|svc)_)?a\d+)\b")
 NAMED_FR = re.compile(r"\bFR\d+\b")
 
 
@@ -914,6 +973,22 @@ def carry_assumptions(house: dict) -> int:
     return n
 
 
+def whole_storey(quants: list[dict], nodes: dict) -> int:
+    """A building- or job-level entry with ONE quantity for a building, no room, written on one storey: that figure
+    is the building's, so its storey is `all` (P144: the check sent the whole call back for this alone, 25 s on L3).
+    Two or more quantities of one building on storeys stay as written and fail the check. Returns how many."""
+    by = defaultdict(list)
+    for q in quants:
+        if (nodes.get(q.get("node")) or {}).get("measured_at") in ("building", "job") and not q.get("check"):
+            by[(q.get("entry"), q.get("building"))].append(q)
+    n = 0
+    for qs in by.values():
+        if len(qs) == 1 and not qs[0].get("room") and qs[0].get("storey") not in (None, "all"):
+            qs[0]["storey"] = "all"
+            n += 1
+    return n
+
+
 def take_entries(ans: dict, call: str, nodes: dict, entries: dict, fvals: dict) -> tuple[list, list, list, list, list]:
     """(results, quantities, tags, changelog, questions) of one entries answer; quantity ids and values by code."""
     results, quants = [], []
@@ -935,6 +1010,7 @@ def take_entries(ans: dict, call: str, nodes: dict, entries: dict, fvals: dict) 
                            "unit": e.get("unit") or n.get("unit"), "expr_in": q.get("expr"), "expr": expr,
                            "value": H.evaluate(expr) if expr is not None else None, "refs": refs,
                            "basis": q.get("basis")} | ({"check": True} if q.get("check") is True else {}))
+    whole_storey(quants, nodes)
     tags = [t for t in ans.get("tags") or [] if isinstance(t, dict)]
     cl = [{"stage": STAGE} | {k: c.get(k) for k in ("page", "what", "node")} for c in ans.get("changelog") or []
           if isinstance(c, dict)]
@@ -981,7 +1057,20 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
         p = compute_frame(fr)
         p += [x for x in ground({"frame": fr, "assumptions": ans.get("assumptions")}, fs, grounds)["problems"]]
         return p
-    fans, fprobs = run(frame_prompt(head, fpart, ks, list(views.values()), context), frame_check, "frame")
+    split = frame_parts(fpart)
+    if split is None:
+        fans, fprobs = run(frame_prompt(head, fpart, ks, list(views.values()), context), frame_check, "frame")
+        join_log: list[str] = []
+    else:                                   # v15: plan, faces and roof at once; code joins them
+        def one_frame(kp):
+            k, txt = kp
+            ans, probs = run(frame_prompt(head, txt, ks, list(views.values()), context, facings=k == "faces"),
+                             frame_check, f"frame-{k}")
+            return k, ans, probs
+        with ThreadPoolExecutor(max_workers=3) as ex:
+            got = list(ex.map(one_frame, split.items()))
+        fans, join_log = join_frames([(k, a) for k, a, _ in got])
+        fprobs = [f"{k}: {p}" for k, _, ps in got for p in ps]
     fans = prefix_assumptions(fans, "frame")
     frame = [f for f in fans.get("frame") or [] if isinstance(f, dict)]
     compute_frame(frame)
@@ -991,7 +1080,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     # 2 the entries, one call per part of the building
     parts = defaultdict(list)
     for i, v in views.items():
-        parts[call_of(nodes[v["node"]]["group"]) or "svc"].append(v)
+        parts[call_of(nodes[v["node"]]["group"], CALLS_V15 if split is not None else CALLS) or "svc"].append(v)
 
     def one(item):
         name, vs = item
@@ -1010,7 +1099,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
         ans, probs = run(entries_prompt(head, epart, ks, vs, frame, tags, context), chk, name)
         return name, ans, probs
     answers = {}
-    with ThreadPoolExecutor(max_workers=jobs) as ex:
+    with ThreadPoolExecutor(max_workers=max(jobs, len(parts))) as ex:
         for name, ans, probs in ex.map(one, sorted(parts.items())):
             answers[name] = (ans, probs)
 
@@ -1048,7 +1137,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
         problems.append("the frozen key set changed during the house run")
     house["_meta"] = {"prompt": prompt.name, "scan_matches_keyset": KS.scan_hash(out) == ks["hashes"].get("scan"), "prompt_sha256": sha(prompt.read_bytes()), "code": _git_head(), "refs_carried": carried, "refs_resolved": resolved, "calls": calls_log,
                       "cost_usd": round(sum(c["cost_usd"] for c in calls_log), 4),
-                      "frame_problems": fprobs, "call_problems": {n: p for n, (_, p) in answers.items()},
+                      "frame_problems": fprobs, "frame_join": join_log, "call_problems": {n: p for n, (_, p) in answers.items()},
                       "problems": problems, "ungrounded": g["ungrounded"], "uncited": g["uncited"]}
     return house
 
@@ -1112,6 +1201,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--budget", type=float, default=15.0)
     ap.add_argument("--to", type=Path, help="output folder (default OUT/house8/<key set run>-house.v8)")
     ap.add_argument("--prompt", type=Path, default=PROMPT, help="the house prompt version file (default: the latest)")
+    ap.add_argument("--cache", type=Path, help="answer cache folder (opt-in; never across a rung's two runs, ADR 0036)")
     ap.add_argument("--resettle", type=Path, help="a saved house.json: rerun the code questions and checks only")
     a = ap.parse_args(argv)
     if a.resettle:
@@ -1121,10 +1211,11 @@ def main(argv: list[str] | None = None) -> int:
         a.resettle.write_text(json.dumps(house, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         print(summary(ks, KS.dict_nodes(dic), house))
         return 0 if not house["_meta"]["problems"] else 2
-    from extract.llm import claude_call
+    from extract.llm import cached, claude_call
     dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
     t0 = time.monotonic()
-    house = build(a.out, a.keyset, dic, claude_call(a.model, a.budget, 3600), prompt=a.prompt)
+    call = cached(claude_call(a.model, a.budget, 3600), a.model, a.cache)
+    house = build(a.out, a.keyset, dic, call, prompt=a.prompt)
     folder = a.to or run_folder(a.out, a.keyset, a.prompt)
     folder.mkdir(parents=True, exist_ok=True)
     # a run that fails its checks (a call cut short, a missing result) is never written as house.json: the draft

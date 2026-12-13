@@ -225,6 +225,16 @@ Unlike the questions above, this one fails the call: one retry, then the house i
 |---|---|---|---|---|
 | A measured quantity whose sources are all blind sheets | unit m, m2 or m3, and every ref a sheet with no scale, no dimension, no chain and no figure in its rooms: a problem (`house8.blind_problems`). Counts (nr, item) and any quantity citing an assumption, spec, frame figure or ground beside the sheet pass | AGENTS.md rule 4. Tech golden T-L2: a number read off the garden room sketch (4.2 x 3.6, or 4200 x 3600) was kept. Before the change: 0 of about 5,000 quantities in the 16 v13 houses on the laptop (v13e d1/d2, v13f d1/d2) would fail, so no ledger run moves. A wider rule (every figure grounded, mm to m allowed) would have failed 5 to 25% of real quantities (derived and trig figures): not taken | proven by construction (L2); no real case seen | a sheet whose scale the transcript misses but which prints figures in its notes |
 
+## Model calls in small pieces (P144; `extract/keyset.py` v2, `extract/house8.py` v15; E90)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Calls at once | a stage's calls all start together in threads; the limit for the run and the rate-limit wait are `extract/slots.py`'s (`BT_CALL_SLOTS`, 30, 60, 120, 240 s), not this split's own | E90: L3 runs 2 jobs x 10 calls at once with no rate-limit answer; F-011 has about 40 key set calls. One limit for every process (coordinator review of P144, 13 Dec) | guess | rate-limit answers seen in a run's log |
+| Key set pages per call | every drawing page, whole, in one call per group part; a job past 250,000 characters of pages in the fewest shares that fit (`PAGE_BUDGET`) | E90: one page a call (16 groups) dropped test 2 named exact on 3 of 3 jobs (types and strip-out need the other pages) | seen, 3 jobs | a job whose shares lose cross-page items |
+| Key set parts by NRM group | four calls: 0 and 1; 2.1 to 2.6; 2.7 to 4; the rest, each told only its groups of the dictionary (`GROUP_PARTS`) | E90: one key set call is output-bound (L3: one call 98 s for 20 entries); a quarter of the groups writes about a quarter of the answer | seen | an item two parts both place (a double count `conflicts` does not catch) |
+| One-building guess | the page calls start with `B1` and `site`; the buildings call finding more buildings runs them again, told them (`GUESS`) | E90: the buildings call (25 s) need not wait in front of the rest on a one-building job | proven by construction (tests) | none |
+| General twin dropped | a general entry with no rows goes when a listed typed entry of its element, unit, faces and layer shares a building, after `typewords` | E90 L3 first pair: plan sheets gave `ext_wall.general_m2` and `ext_window.unstated_m2` beside the typed entries the section and schedule gave; a roof insulation layer (`roof_cover.insulation_unstated`) was dropped as a twin of the covering until layer joined the rule | seen, one drawing | a real job where a general entry stood for a second, untyped thing |
+
 ## Draft v13 checks (stage 4, `extract/keyed.py`; ADR 0057)
 
 Code, not the model. Evidence: the v13 deep dive on F-008 (13 Dec, laptop note).

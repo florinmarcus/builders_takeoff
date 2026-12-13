@@ -5,7 +5,9 @@ Contract: architecture/design/dictionary/stages/2-keyset.md, 2-keyset-schema.md,
 ```
 transcripts/ + specs.json ──► keyset_inputs (code: page facts, page texts, schedule rows)
                                    │
-dictionary.v2.json ───────────► prompt keyset.v1.md ──► Claude (one call; spec items in batches when long)
+dictionary.v2.json ───────────► prompt keyset.v2.md ──► Claude, split (P144): 1 buildings call (no dictionary),
+                                   │                      then at once: sheets (a few pages each), rows, specs calls
+                                   │                      code merges (merge_split, drop_general_twins)
                                    │                      kind per schedule, entries, rows per entry, questions
                                    ▼
                               check_keyset (code) ── fail ──► one retry with the problems ──► still failing: no freeze
@@ -34,12 +36,21 @@ from extract import schedules as SC
 from extract.validate import facts, split
 
 SCHEMA = "keyset.v2"
-PROMPT = Path(__file__).with_name("prompts") / "keyset.v1.md"
+PROMPT_V1 = Path(__file__).with_name("prompts") / "keyset.v1.md"      # one call (or stages in turn)
+PROMPT = Path(__file__).with_name("prompts") / "keyset.v2.md"         # split: buildings, then sheets/rows/specs at once
 METHOD = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method"
 DICTIONARY = METHOD / "dictionary.v2.json"
 MAX_CHARS = 360_000           # one call's prompt; over it, the job goes in stages (the contract's 150,000 predates a
 SPEC_BATCH = 60_000           # dictionary of 1,000 nodes, which alone is about 137,000: E48)
 ROW_BATCH = 60_000
+PAGE_BUDGET = 250_000         # v2 (P144): every drawing page, whole, in one call where they fit; a bigger job in the
+                              # fewest groups of pages that fit (E90: one page alone types less than the job's pages)
+GROUP_PARTS = (re.compile(r"^(0|1)(\.|$)"), re.compile(r"^2\.[1-6](\.|$)"), re.compile(r"^(2\.[7-9]|3|4)(\.|$)"), None)
+                              # v2: each page group in four calls by NRM group (substructure and works to existing,
+                              # envelope, interiors, services and the rest), each told only its groups of the dictionary
+GUESS = [{"id": "B1", "aliases": [], "uses": []}, {"id": "site", "aliases": [], "uses": []}]
+                              # v2: the sheets calls start at once with one building; kept when the buildings call
+                              # finds one, else they run again with its buildings
 SECTIONS = ("What is drawn where", "Tags and labels", "Notes")
 SITE_GROUPS = re.compile(r"^(0|8|9|1[0-9])(\.|$)")      # groups 0, 8, 9 and over sit on building `site`
 
@@ -168,8 +179,8 @@ def _pages(inp: dict, notes_cap: int | None = None, refs: set | None = None, not
     return out
 
 
-def _head(dic: dict, job: str, mode: str) -> str:
-    return (f"{PROMPT.read_text(encoding='utf-8')}\n\n# Job {job}\n\n**Mode: {mode}**\n\n## Enums\n```json\n"
+def _head(dic: dict, job: str, mode: str, prompt: Path | None = None) -> str:
+    return (f"{(prompt or PROMPT_V1).read_text(encoding='utf-8')}\n\n# Job {job}\n\n**Mode: {mode}**\n\n## Enums\n```json\n"
             f"{json.dumps(_enums(dic))}\n```\n\n## Dictionary\n```json\n{_j(dict_view(dic))}\n```\n")
 
 
@@ -218,7 +229,191 @@ def prompts(inp: dict, dic: dict, job: str) -> list[str]:
     return out
 
 
-def patch_prompt(ks: dict, problems: list[str], inp: dict, dic: dict, job: str) -> str:
+def _sheet_groups(pages: list[dict], budget: int = PAGE_BUDGET) -> list[list[dict]]:
+    """Drawing pages in order, whole: one group when they fit `budget` characters, else the fewest groups about
+    equal in characters that each fit (a page over the budget alone). Report pages with no text go in no group."""
+    pages = [p for p in pages if p.get("what") or p.get("tags") or p.get("notes")]
+    if not pages:
+        return []
+    size = [len(_j(p)) for p in pages]
+    want = min(len(pages), max(1, -(-sum(size) // budget)))
+    while True:
+        out, i, left = [], 0, want
+        while i < len(pages):
+            if left == 1:
+                out.append(pages[i:])
+                break
+            target, j, n = sum(size[i:]) / left, i, size[i]
+            while j + 1 < len(pages) and n + size[j + 1] / 2 <= target and len(pages) - (j + 2) >= left - 1:
+                j += 1
+                n += size[j]
+            out.append(pages[i:j + 1])
+            i, left = j + 1, left - 1
+        if want >= len(pages) or all(sum(len(_j(p)) for p in g) <= budget or len(g) == 1 for g in out):
+            return out
+        want += 1
+
+def split_prompts(inp: dict, dic: dict, job: str, prompt: Path = PROMPT) -> tuple[str, list[tuple[str, str]]]:
+    """v2 (P144): (the buildings prompt, [(name, prompt)] run at once after it). Buildings: the pages without notes
+    and no dictionary. Then each group of drawing pages whole (`sheets`), each batch of schedules (`rows`), each
+    batch of spec items (`specs`), every one told the fixed buildings (placeholder BUILDINGS)."""
+    body = prompt.read_text(encoding="utf-8")
+    bare = _pages(inp, notes=False)
+    first = (f"{body}\n\n# Job {job}\n\n**Mode: buildings**\n\n## Drawing pages (no notes)\n```json\n{_j(bare)}"
+             f"\n```\n")
+    index = [{k: p[k] for k in ("ref", "kind", "title")} for p in inp["pages"]]
+    fixed = "\n## Buildings (fixed)\n```json\nBUILDINGS\n```\n\n"
+    rest = []
+    halves = [_half(dic, rx, i == len(GROUP_PARTS) - 1) for i, rx in enumerate(GROUP_PARTS)]
+    for i, grp in enumerate(_sheet_groups(inp["pages"]), 1):
+        for h, part in enumerate(halves):
+            rest.append((f"sheets{i}{'abcd'[h]}", _head(part, job, "sheets", prompt) + fixed
+                         + f"## Every page of the job (ref, kind, title)\n```json\n{_j(index)}\n```\n\n"
+                         f"## Your pages\n```json\n{_j(_pages(inp, refs={p['ref'] for p in grp}))}\n```\n"))
+    rows = _rows_view(inp["rows"])
+    sch_rows = [(s, [r for r in rows["rows"] if r["id"].split(".")[0] == s["id"]]) for s in rows["schedules"]]
+    for i, chunk in enumerate(_chunks(sch_rows, lambda x: x[0]["id"], ROW_BATCH), 1):
+        refs = {p for s, _ in chunk for p in s["pages"]}
+        view = {"schedules": [s for s, _ in chunk], "rows": [r for _, rs in chunk for r in rs]}
+        rest.append((f"rows{i}", _head(dic, job, "rows", prompt) + fixed
+                     + f"## The schedules' pages\n```json\n{_j(_pages(inp, refs=refs, notes=False))}\n```\n\n"
+                     f"## Schedule rows (built by code)\n```json\n{_j(view)}\n```\n"))
+    for i, chunk in enumerate(_chunks(inp["specs"], lambda s: s.get("section") or "", SPEC_BATCH), 1):
+        rest.append((f"specs{i}", _head(dic, job, "specs", prompt) + fixed
+                     + f"## Spec items\n```json\n{_j(chunk)}\n```\n"))
+    return first, rest
+
+
+def pages_of(inp: dict) -> dict[str, list[str]]:
+    """Sheets call name -> the pages it reads (the names split_prompts gives)."""
+    return {f"sheets{i}{'abcd'[h]}": [p["ref"] for p in grp] for i, grp in enumerate(_sheet_groups(inp["pages"]), 1)
+            for h in range(len(GROUP_PARTS))}
+
+
+def _half(dic: dict, rx, last: bool) -> dict:
+    """The dictionary with the groups one sheets call answers for: those `rx` matches, or (the last half) those no
+    earlier half takes."""
+    earlier = [r for r in GROUP_PARTS if r is not None]
+    keep = (lambda g: not any(r.match(g) for r in earlier)) if last else rx.match
+    return dic | {"groups": [g for g in dic["groups"] if keep(g["nrm"])]}
+
+
+RUNG_ORDER = ("code", "schedule_column", "spec_item", "buildup_title", "legend", "detail_title", "plan_label")
+
+
+def _better_type(old: dict, new: dict) -> bool:
+    """Does the new answer's type beat the kept one: confirmed over not, then the higher rung of the ladder."""
+    oc, nc = old.get("status") == "confirmed", new.get("status") == "confirmed"
+    if oc != nc:
+        return nc
+    rank = lambda t: RUNG_ORDER.index(t.get("rung")) if t.get("rung") in RUNG_ORDER else len(RUNG_ORDER)
+    return nc and rank(new) < rank(old)
+
+
+def merge_split(answers: list[dict]) -> tuple[dict, list[dict]]:
+    """v2: the answers of many calls (buildings first) into one key set, and a log of what code joined. An entry
+    joins the kept entry of its node when their buildings meet (or both name none): buildings, storeys, rows,
+    rooms, flags and codes add up; the better type wins (confirmed, then the higher rung); the first locator stays;
+    listed wins over question. `all` storeys give way to named ones. Questions follow their entry: a type question
+    goes once the type is confirmed, a locator question once there is a locator, a repeat goes."""
+    ks = {"buildings": [], "schedules": [], "entries": [], "questions": []}
+    log: list[dict] = []
+    bmap, smap, by_node = {}, {}, {}
+    for a in answers:
+        for b in a.get("buildings") or []:
+            if isinstance(b, dict) and b.get("id") and b["id"] not in bmap:
+                bmap[b["id"]] = b
+                ks["buildings"].append(b)
+        for s in a.get("schedules") or []:
+            if isinstance(s, dict) and s.get("id") not in smap:
+                smap[s.get("id")] = s
+                ks["schedules"].append(s)
+        idmap = {}
+        for e in a.get("entries") or []:
+            if not isinstance(e, dict):
+                continue
+            e = dict(e, _seen=list(a.get("_pages") or []))
+            bs = set(e.get("buildings") or [])
+            old = next((o for o in by_node.get(e.get("node"), [])
+                        if (bs & set(o.get("buildings") or []) or (not bs and not o.get("buildings")))
+                        and {o.get("outcome"), e.get("outcome")} <= {"listed", "question"}
+                        | ({o.get("outcome")} & {e.get("outcome")})), None)
+            if old is None:
+                new = dict(e, id=f"e{len(ks['entries']) + 1}")
+                idmap[e.get("id")] = new["id"]
+                by_node.setdefault(e.get("node"), []).append(new)
+                ks["entries"].append(new)
+                continue
+            idmap[e.get("id")] = old["id"]
+            log.append({"joined": old["id"], "node": old.get("node")})
+            t, nt = dict(old.get("type") or {}), dict(e.get("type") or {})
+            codes = sorted(set(t.get("codes") or []) | set(nt.get("codes") or []))
+            if _better_type(t, nt):
+                t = nt
+            t["codes"] = codes
+            old["type"] = t
+            if e.get("outcome") == "listed" and old.get("outcome") != "listed":
+                old["outcome"] = "listed"
+            if not old.get("locator") and e.get("locator"):
+                old["locator"] = e["locator"]
+            for k in ("buildings", "rows", "rooms", "flags", "_seen"):
+                old[k] = list(dict.fromkeys((old.get(k) or []) + (e.get(k) or [])))
+            st = list(dict.fromkeys((old.get("storeys") or []) + (e.get("storeys") or [])))
+            old["storeys"] = [s for s in st if s != "all"] or st
+        for q in a.get("questions") or []:
+            if isinstance(q, dict):
+                ks["questions"].append(dict(q, entry=idmap.get(q.get("entry"), q.get("entry"))))
+    by = {e["id"]: e for e in ks["entries"]}
+    seen, qs = set(), []
+    for q in ks["questions"]:
+        e = by.get(q.get("entry"))
+        if e and q.get("kind") == "type" and (e.get("type") or {}).get("status") == "confirmed":
+            continue
+        if e and q.get("kind") == "locator" and e.get("locator"):
+            continue
+        k = (q.get("entry"), q.get("kind"), q.get("entry") is None and q.get("text"))
+        if k in seen:
+            continue
+        seen.add(k)
+        qs.append(q)
+    for n, q in enumerate(qs, 1):
+        q["id"] = f"q{n}"
+    ks["questions"] = qs
+    return ks, log
+
+
+def drop_general_twins(ks: dict, dic: dict) -> list[str]:
+    """v2: a page that shows a thing without its type gives an entry on the element's general node, where another
+    page prints the type: the general entry goes when a listed typed entry of its element shares a building, and it
+    holds no rows (its storeys go to the typed entries). A twin has the same element, unit, faces and layer (a roof
+    insulation layer is no twin of the covering). Runs after `typewords`, which first moves a general entry
+    to a typed node a printed line names (a second layer). The ids dropped."""
+    nodes = dict_nodes(dic)
+    typed = [e for e in ks.get("entries") or [] if e.get("outcome") == "listed"
+             and (nodes.get(e.get("node")) or {}).get("element") and not is_general(nodes[e["node"]])]
+    gone = []
+    for e in ks.get("entries") or []:
+        n = nodes.get(e.get("node")) or {}
+        if e.get("outcome") != "listed" or not n.get("element") or not is_general(n) or e.get("rows"):
+            continue
+        twins = [t for t in typed if nodes[t["node"]]["element"] == n["element"]
+                 and all(nodes[t["node"]].get(k) == n.get(k) for k in ("unit", "faces", "layer"))
+                 and set(t.get("buildings") or []) & set(e.get("buildings") or [])]
+        if not twins:
+            continue
+        for t in twins:
+            if "all" not in (t.get("storeys") or []):
+                t["storeys"] = list(dict.fromkeys((t.get("storeys") or []) + [s for s in e.get("storeys") or []
+                                                                              if s != "all"]))
+        gone.append(e["id"])
+    ks["entries"] = [e for e in ks.get("entries") or [] if e["id"] not in gone]
+    ks["questions"] = [q for q in ks.get("questions") or [] if q.get("entry") not in gone]
+    for n, q in enumerate(ks["questions"], 1):
+        q["id"] = f"q{n}"
+    return gone
+
+
+def patch_prompt(ks: dict, problems: list[str], inp: dict, dic: dict, job: str, prompt: Path | None = None) -> str:
     """The retry: the failing entries whole, the rest as [id, node, buildings, outcome], the rows and pages the
     problems name. The answer is a patch, never the whole key set."""
     named = set(re.findall(r"\b(e\d+)\b", " ".join(problems)))
@@ -234,7 +429,7 @@ def patch_prompt(ks: dict, problems: list[str], inp: dict, dic: dict, job: str) 
     refs = {r["page"] for r in rows} | {(e.get("type") or {}).get("page") for e in ents} | \
         {(e.get("locator") or {}).get("page") for e in ents}
     specs = [s for s in inp["specs"] if s["id"] in refs]
-    return (_head(dic, job, "patch") + "\n## Your key set failed these code checks\n"
+    return (_head(dic, job, "patch", prompt) + "\n## Your key set failed these code checks\n"
             + "\n".join(f"- {p}" for p in problems[:300])
             + f"\n\n## Buildings\n```json\n{_j(ks.get('buildings'))}\n```\n\n## Schedules and kinds\n```json\n"
             f"{_j([{'id': s['id'], 'title': s['title'], 'kind': next((k.get('kind') for k in ks.get('schedules') or [] if k.get('id') == s['id']), None)} for s in rv['schedules']])}"
@@ -751,11 +946,11 @@ def verify(path: Path) -> bool:
 
 # ---------- the run ----------
 
-def _ask(call, p: str, calls: list, attempt: int, model: str) -> dict:
+def _ask(call, p: str, calls: list, attempt: int, model: str, prompt: Path = PROMPT_V1, name: str | None = None) -> dict:
     from extract.llm import first_json
     text, cost, secs = call(p)
     calls.append({"attempt": attempt, "chars": len(p), "cost_usd": cost, "seconds": round(secs, 1), "model": model,
-                  "prompt_sha256": sha(PROMPT.read_text(encoding="utf-8"))})
+                  "prompt_sha256": sha(prompt.read_text(encoding="utf-8"))} | ({"call": name} if name else {}))
     if not text.strip():
         raise RuntimeError("the model call returned nothing (an API error or a usage limit): no key set")
     ans = first_json(text)
@@ -764,26 +959,86 @@ def _ask(call, p: str, calls: list, attempt: int, model: str) -> dict:
     return ans
 
 
-def build(out: Path, job: str, call, dic: dict, model: str, dic_path: Path = DICTIONARY, retries: int = 2,
-          start: dict | None = None) -> tuple[dict, list[str], list[dict]]:
-    """(key set, problems, calls). Claude answers (one call, or stages); code merges, fills counts and hashes,
-    checks; up to `retries` patch calls. `start`: a failed key set to resume from (no first round)."""
-    inp = keyset_inputs(out)
-    calls: list[dict] = []
-    if start is None:
+def is_split(prompt: Path) -> bool:
+    return "**sheets**" in prompt.read_text(encoding="utf-8")
+
+
+def first_round(inp: dict, dic: dict, job: str, call, model: str, calls: list, prompt: Path) -> tuple[dict, list[dict]]:
+    """(merged body, merge log). v2: the buildings call, then every sheets, rows and specs call at once (the shared
+    limit in extract.llm caps them); code merges. v1: one call, or the stages in turn."""
+    if not is_split(prompt):
         ps = prompts(inp, dic, job)
-        first = _ask(call, ps[0], calls, 0, model)
+        first = _ask(call, ps[0], calls, 0, model, prompt)
         answers = [first]
         blist = _j(first.get("buildings") or [])
         for p in ps[1:]:
-            answers.append(_ask(call, p.replace("BUILDINGS", blist), calls, 0, model))
-        body = merge(answers)
+            answers.append(_ask(call, p.replace("BUILDINGS", blist), calls, 0, model, prompt))
+        return merge(answers), []
+    from concurrent.futures import ThreadPoolExecutor
+    bp, rest = split_prompts(inp, dic, job, prompt)
+    seen = pages_of(inp)
+
+    def ask_one(n, p):
+        return _ask(call, p, calls, 0, model, prompt, n) | {"_pages": seen.get(n, [])}
+
+    def ask_all(ex, blist):
+        return [ex.submit(ask_one, n, p.replace("BUILDINGS", blist)) for n, p in rest]
+    with ThreadPoolExecutor(max_workers=len(rest) + 1) as ex:      # the shared limit in extract.llm caps them
+        fb = ex.submit(_ask, call, bp, calls, 0, model, prompt, "buildings")
+        guess = ask_all(ex, _j(GUESS))                       # at once with the buildings call (one building)
+        first = fb.result()
+        blds = first.get("buildings") or []
+        if sorted(b.get("id") for b in blds if isinstance(b, dict)) in (["B1", "site"], ["B1"]):
+            answers = [f.result() for f in guess]
+        else:                                                # more buildings: again, told them
+            for f in guess:
+                f.cancel()
+            answers = [f.result() for f in ask_all(ex, _j(blds))]
+    body, log = merge_split([{"buildings": blds}] + answers)
+    filled = seen_pages(body, dic, inp)
+    return body, log + [{"page_from_call": i} for i in filled]
+
+
+def seen_pages(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """v2: a listed entry that cites no sheet (no type page, locator, row or page) takes a page of the sheets call(s)
+    that listed it: the only one, or the one printing all its node's own words. Otherwise it stays without (rule
+    `sources` asks). The `_seen` working field goes. Rule 4: the page is one the model read the thing on."""
+    from evals.drawing_tags import node_words
+    from extract.keyset_rules import _page_words
+    nodes, done = dict_nodes(dic), []
+    for e in ks.get("entries") or []:
+        seen = e.pop("_seen", None) or []
+        t = e.get("type") or {}
+        if e.get("outcome") != "listed" or t.get("page") or (e.get("locator") or {}).get("page") or e.get("page") \
+                or e.get("rows") or not seen:
+            continue
+        own = node_words(nodes.get(e.get("node")) or {})
+        hit = seen[0] if len(seen) == 1 else next(
+            (r for r in seen if own and own <= _page_words(" ".join((inp["texts"].get(r) or {}).get(k, "")
+                                                                    for k in ("text", "notes")))), None)
+        if hit:
+            e["page"] = hit
+            done.append(e["id"])
+    return done
+
+
+def build(out: Path, job: str, call, dic: dict, model: str, dic_path: Path = DICTIONARY, retries: int = 2,
+          start: dict | None = None, prompt: Path = PROMPT) -> tuple[dict, list[str], list[dict]]:
+    """(key set, problems, calls). Claude answers (v2: many small calls at once; v1: one call, or stages); code
+    merges, fills counts and hashes, checks; up to `retries` patch calls. `start`: a failed key set to resume from
+    (no first round)."""
+    inp = keyset_inputs(out)
+    calls: list[dict] = []
+    if start is None:
+        body, _ = first_round(inp, dic, job, call, model, calls, prompt)
     else:
         body = {k: start.get(k) or [] for k in ("buildings", "schedules", "entries", "questions")}
-    hashes = {"scan": scan_hash(out), "dictionary": dict_hash(dic), "prompt": sha(PROMPT.read_text(encoding="utf-8")),
+    hashes = {"scan": scan_hash(out), "dictionary": dict_hash(dic), "prompt": sha(prompt.read_text(encoding="utf-8")),
               "model": model, "changelog": None, "output": None}
     ks = {"schema": SCHEMA, "job": job, "version": 1, "hashes": hashes} | body
     _typed(ks, dic, inp)
+    if start is None and is_split(prompt):     # after typewords: a general entry a printed line types is kept
+        drop_general_twins(ks, dic)
     general_to_confirm(ks, dic)
     resolve_conflicts(ks, dic)
     fill_counts(ks, inp["rows"])
@@ -791,7 +1046,7 @@ def build(out: Path, job: str, call, dic: dict, model: str, dic_path: Path = DIC
     for attempt in range(1, retries + 1):
         if not problems:
             break
-        patch = _ask(call, patch_prompt(ks, problems, inp, dic, job), calls, attempt, model)
+        patch = _ask(call, patch_prompt(ks, problems, inp, dic, job, prompt), calls, attempt, model, prompt, "patch")
         ks = apply_patch(ks, patch)
         _typed(ks, dic, inp)
         general_to_confirm(ks, dic)
@@ -1014,6 +1269,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--budget", type=float, default=25.0)
     ap.add_argument("--dictionary", type=Path, default=DICTIONARY)
     ap.add_argument("--retries", type=int, default=2)
+    ap.add_argument("--prompt", type=Path, default=PROMPT, help="key set prompt file (v2: split calls; v1: one call)")
+    ap.add_argument("--cache", type=Path, help="answer cache folder (opt-in; never across a rung's two runs, ADR 0036)")
     ap.add_argument("--resume", action="store_true", help="start from keyset.failed.json in the run folder")
     ap.add_argument("--general-rebuild", action="store_true",
                     help="rebuild: the general-node rule on the frozen key set, next version, logged")
@@ -1025,9 +1282,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--rung5-rebuild", action="store_true",
                     help="rebuild: legend items, sanitary by kind, doors by mark, finishes per finish (E53)")
     a = ap.parse_args(argv)
-    from extract.llm import claude_call
+    from extract.llm import cached, claude_call
     dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
-    folder = run_folder(a.out, dic)
+    folder = run_folder(a.out, dic, a.prompt)
+    if not (folder / "keyset.json").exists() and (a.rebuild or a.conflicts or a.general_rebuild or a.conflict_rebuild
+                                                  or a.rung5_rebuild):
+        have = sorted((Path(a.out) / "keyset").glob("*/keyset.json"))       # a rule works on the frozen key set
+        folder = have[0].parent if len(have) == 1 else folder
     if a.conflicts:
         ks = json.loads((folder / "keyset.json").read_text(encoding="utf-8"))
         by = {e["id"]: e for e in ks["entries"]}
@@ -1051,8 +1312,9 @@ def main(argv: list[str] | None = None) -> int:
     t0 = time.monotonic()
     start = json.loads((folder / "keyset.failed.json").read_text(encoding="utf-8")) if a.resume else None
     old_calls = json.loads((folder / "calls.json").read_text(encoding="utf-8")) if a.resume else []
-    ks, problems, calls = build(a.out, a.job, claude_call(a.model, a.budget, 3600), dic, a.model, a.dictionary,
-                                a.retries, start)
+    call = cached(claude_call(a.model, a.budget, 3600), a.model, a.cache)
+    ks, problems, calls = build(a.out, a.job, call, dic, a.model, a.dictionary,
+                                a.retries, start, a.prompt)
     calls = old_calls + calls
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "rows.json").write_text(json.dumps(keyset_inputs(a.out)["rows"], indent=1, ensure_ascii=False),

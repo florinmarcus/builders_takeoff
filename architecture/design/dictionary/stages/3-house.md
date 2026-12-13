@@ -10,8 +10,8 @@ Depends on: [model.md](../model.md), [levels.md](../levels.md) (measured_at, roo
 
 ```mermaid
 flowchart LR
-    frz[("keyset.json<br/>FROZEN, hash checked")] --> frame["frame call<br/>outlines, girth, height,<br/>faces by facing, roof parts"]
-    frame --> house["3 house: 3 entry calls<br/>measures ONLY the listed entries<br/>at each node's measured_at"] --> chk{"check_house<br/>one retry"} --> settle["code questions"] --> res[("house8/…/house.json<br/>results measured / question<br/>quantities with sources")]
+    frz[("keyset.json<br/>FROZEN, hash checked")] --> frame["frame, 3 calls at once (v15)<br/>plan: outlines, girth, height<br/>faces: by facing<br/>roof: roof parts<br/>code joins (join_frames)"]
+    frame --> house["3 house: 4 entry calls at once (v15:<br/>sub, env, int, svc)<br/>measures ONLY the listed entries<br/>at each node's measured_at"] --> chk{"check_house<br/>one retry"} --> settle["code questions"] --> res[("house8/…/house.json<br/>results measured / question<br/>quantities with sources")]
     res --> draft["4 draft"]
     house -. "a node not in the list" .-> cl[("house8/…/changelog.json")]
 ```
@@ -23,6 +23,8 @@ the frame's wall faces, each read from the elevations with its facing entry. Wal
 tiles are a layer on top. Code questions: a count unlike the schedule; a whole-plan entry under 0.9 x the outline it cites
 (a part's, where the parts of a building have different build-ups; else the storey's); a facing outside 0.6 to 1.05 of its faces; a roof covering under its parts; tiles above the board; faces not
 adding up to the girth (bars: [rules register](../../rules-register.md)).
+
+Frame and entry calls: [model calls](../../model-calls.md) ([ADR 0063](../../../../decisions/0063-model-calls-small-stateless-parallel.md)). `join_frames` keeps each call's own kinds and numbers FR and assumption ids on; `whole_storey` writes storey `all` on a building-level entry's one figure.
 
 ## Inputs and outputs
 
