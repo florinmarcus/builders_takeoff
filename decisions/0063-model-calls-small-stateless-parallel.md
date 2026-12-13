@@ -1,7 +1,8 @@
 # 0063. Model calls are small, stateless and parallel
 
 Date: 2026-12-13. Status: **proposed** (Florin, 13 Dec: software with a few narrow model layers, not an AI project).
-Parking lot P144. Flow: [model calls](../architecture/design/model-calls.md).
+Parking lot P144. Point 1 for retries and the patch call: replaced by
+[ADR 0064](0064-model-calls-are-typed-functions.md) (a fix resumes the task's own session). Flow: [model calls](../architecture/design/model-calls.md).
 
 ## Context
 

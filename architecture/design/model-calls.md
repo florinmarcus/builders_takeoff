@@ -1,6 +1,7 @@
 # Model calls: small, stateless, parallel
 
-> Where am I: [map](../README.md) → [method](method.md) → **this page**. Decision: [ADR 0063](../../decisions/0063-model-calls-small-stateless-parallel.md).
+> Where am I: [map](../README.md) → [method](method.md) → **this page**. Decision: [ADR 0063](../../decisions/0063-model-calls-small-stateless-parallel.md). Next (proposed):
+> [ADR 0064](../../decisions/0064-model-calls-are-typed-functions.md), each call a typed function that fixes its own answer in its session.
 
 ## One call (`extract/llm.py`)
 
