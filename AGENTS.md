@@ -24,6 +24,7 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 | Change the house route (pages, transcribe, house, draft) | ADR 0028, ADR 0030, `extract/`, parking lot P109 |
 | Score a change, read a baseline | "Measuring and scoring" below, [evals design](architecture/design/evals.md) |
 | See what was tried before (experiments, results, decisions) | [experiment log](requirements/overnight-results.md); evidence on the laptop under `~/bt-eval-runs/` |
+| Pick or change a model (IDs, prices, effort) | the `claude-api` skill, not memory (it does not cover `claude -p` flags) |
 | Make a decision | `decisions/` (add an ADR; check the next free number) |
 | Change, loosen or judge a threshold or gate | [rules register](architecture/design/rules-register.md): its evidence first; update the row in the same commit |
 
