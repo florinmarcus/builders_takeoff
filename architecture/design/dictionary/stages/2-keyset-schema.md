@@ -43,8 +43,9 @@ Written 12 Dec after deep dive 2 (context check, stage 2), so the worker guesses
 - `legend` (rung `legend` entries, E53): the services legend rows and items the entry stands for, with their symbol and text;
   `finishes` (floor finish entries, E53): the distinct finish texts of its rows.
   Dictionary node `aka` (2.5, E66): other words for the node's item, read by the legend match as its name.
-  Entry `cited` (E67 to E70): other sheets that show the entry's item (finish plans, window and door sheets,
-  services plans, sections, plans and elevations); read by test 1 as sources; no quantity comes from them alone.
+  Entry `checks` (E71; was `cited`, E67 to E70): [{page, what}], other sheets that show the entry's item; `what`
+  "quantity" (the house measures it again, a mismatch is flagged) or "type" (materials only). Never a source.
+  `sheets_dropped` (top level, E71): [{page, same_as, reason}], duplicate views.
   `rows_not_ours` (top level, E64): `[{row, reason}]`, schedule rows that are no work (a key to codes, a
   setting-out mark); each counts as used.
   `page` on a listed entry (E59): the sheet that names it, when nothing else cites one.

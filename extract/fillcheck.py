@@ -40,7 +40,7 @@ def _sources(e: dict, row_page: dict | None = None) -> set[str]:
     """The sheets an entry cites: its type and locator pages, its schedule rows' pages, its legend rows' pages."""
     row_page = row_page or {}
     out = {(e.get("type") or {}).get("page"), (e.get("locator") or {}).get("page"), e.get("page")}
-    out |= {row_page.get(r) for r in e.get("rows") or []} | set(e.get("cited") or [])
+    out |= {row_page.get(r) for r in e.get("rows") or []}
     out |= {x.get("page") or row_page.get(x.get("row")) for x in e.get("legend") or [] if isinstance(x, dict)}
     return {p for p in out if p}
 
@@ -89,16 +89,14 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
     sheets = Counter()
     for p in all_pages:
         ref = p["ref"]
-        if ref in read and M.title_skip(read[ref]):
-            sheets[f"skipped: {M.title_skip(read[ref])}"] += 1
-        elif ref in read:
+        if ref in read:
             sheets[f"read: {M.sheet_kind(read[ref] | {'file': p.get('file')})}"] += 1
         elif ref in spec_pages:
             sheets["read: spec"] += 1
         elif ref in set(inp.get("digested") or ()):        # the digest read it and found no work item on it
             sheets["read: spec, no work items"] += 1
         elif M.skip_reason(p.get("file")):
-            sheets[f"skipped: {M.skip_reason(p.get('file'))}"] += 1
+            sheets[f"skipped: {M.skip_reason(p.get('file'))} (no quantities, judged by title)"] += 1
         else:
             sheets["not read"] += 1
             misses.append(f"sheet {ref} ({p.get('file')}) not read")
@@ -188,15 +186,41 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
     report["elevations"] = face
 
     # 6. sheets that must yield: each the source of an entry, and its groups have a listed entry
+    # every sheet (E71, Florin: no sheet is ignored): a source, a check, a duplicate dropped with its reason, or
+    # not ours by its file's reason; a drawn sheet that is none of these is a miss
     src = Counter(p for e in listed for p in _sources(e, row_page))
+    chk = Counter(c["page"] for e in listed for c in e.get("checks") or [])
+    dropped = {d["page"]: d.get("reason") for d in ks.get("sheets_dropped") or []}
     groups = {str(e.get("group")) for e in listed}
     kinds_seen = Counter()
+    roles = Counter()
+    for p in all_pages:
+        if p["ref"] not in read and p["ref"] not in spec_pages and p["ref"] not in set(inp.get("digested") or ()) \
+                and M.skip_reason(p.get("file")):
+            roles["not ours"] += 1
+    REPORTS = ("drainage_survey", "asbestos_survey", "ground_report")
+    served_docs = {p.get("file") for p in inp["pages"] if M.sheet_kind(p) in REPORTS and (src[p["ref"]] or chk[p["ref"]])}
     for p in inp["pages"]:
         kind = M.sheet_kind(p)
         kinds_seen[kind] += 1
-        if kind in ("floor_plan", "services_plan", "section", "elevation", "detail", "roof_plan",
-                    "foundation_plan", "drainage_plan", "schedule") and not src[p["ref"]]:
-            misses.append(f"{kind.replace('_', ' ')} {p['ref']} ({(p.get('title') or '')[:40]}) is no entry's source")
+        ref = p["ref"]
+        if kind in REPORTS and not src[ref] and not chk[ref] and p.get("file") in served_docs:
+            roles["check (same report)"] += 1      # a report serves as one document: its other pages check too
+        elif src[ref]:
+            roles["source"] += 1
+        elif chk[ref]:
+            roles["check"] += 1
+        elif ref in dropped:
+            roles["duplicate"] += 1
+        elif kind in ("floor_plan", "services_plan", "section", "elevation", "detail", "roof_plan", "foundation_plan",
+                      "drainage_plan", "schedule", "drainage_survey", "existing", "planning_image",
+                      "asbestos_survey", "ground_report"):
+            roles["none"] += 1
+            misses.append(f"{kind.replace('_', ' ')} {ref} ({(p.get('title') or '')[:40]}) is no entry's source or "
+                          f"check")
+        else:
+            roles[f"other: {kind}"] += 1
+    report["sheet_roles"] = dict(roles)
     for kind in kinds_seen:
         for g in M.yields(kind):
             if not any(x.startswith(g) or x == g.rstrip(".") for x in groups):
