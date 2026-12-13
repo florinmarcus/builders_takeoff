@@ -94,7 +94,8 @@ def short_circuit(lines: list[dict], ks: dict, dic: dict, rows: dict | None = No
         on = n["on_list"] + n["on_list_tc"]
         out[name] = {"lines": len(part), **n, "share": round(on / len(part), 3) if part else None,
                      "share_exact": round(n["on_list"] / len(part), 3) if part else None}
-    out["passes"] = out["counted"]["share"] is not None and out["counted"]["share"] >= BAR
+    # the gate headline is the exact node (strict); the element rule is the upper bound (13 Dec)
+    out["passes"] = out["counted"]["share_exact"] is not None and out["counted"]["share_exact"] >= BAR
     out["off_nodes"] = sorted({x["node"] for x in tagged if x["bucket"] == "off" and x["counted"]})
     return out
 
