@@ -20,7 +20,11 @@ Rules for every number:
   assumption may only fill a figure needed to derive from printed ones (a wall thickness, a storey height, a
   build-up depth), never the entry's own main size: where the documents leave that size to an engineer or a
   specialist, or do not give it (a foundation's width and depth, steel sizes, a run never drawn), the entry is a
-  question with no quantity.
+  question with no quantity. A size printed only as a minimum or a typical ("min 1000 deep", "typical 600 wide")
+  is not the size: measure at it as an assumption (listed, cited in `refs`, the basis says "printed minimum,
+  assumed") and ask the real size; never present it as read.
+- Cite every assumption and every frame figure a figure rests on in its `refs` (frame_a1, env_a2, FR3), not only
+  in the basis text: code walks the refs to flag what rests on an assumption.
 - Storeys are the plan sheets: lg, gf, ff, sf, tf, 4f, roof; `all` means not split by storey. Buildings are the key
   set's ids (B1, B2 ...; their aliases are the names on the sheets).
 
@@ -66,7 +70,9 @@ storey it has:
    below (the frame's outline_gross of the part, plus the overhang or less the parapet the roof plan shows), or the
    roof plan's own lines between the parts (ridge, valley, parapet, upstand) at the printed scale; the last part is
    the roof plan less the others (cite the RP- and those parts). Never an assumed share, and never a question only
-   because the roof plan draws one outline round several parts.
+   because the roof plan draws one outline round several parts. A flat roof behind a parapet is measured inside the
+   parapet (the inner parapet line, or the part's outline less its parapet walls), never as the roof plan less the
+   pitched parts. Read each RP- note: an eaves outline has no overhang to add.
 
 Answer:
 {"frame": [{"id": "FR1", "kind": "outline_gross", "building": "B1", "part": null, "storey": "gf", "expr": "12.15*9.85",
@@ -131,6 +137,10 @@ How to measure:
   parts on the slope (the frame gives the slope); roof structure by the node's words (plan area unless it says
   slope). Cite the roof parts used. Loft and ceiling-level insulation under a pitched roof follows the pitched parts'
   plan inside the external walls (the roof part less the overhang and wall band), not a share of a floor.
+- Foundations: the trench runs under every loadbearing wall, the external girth and the internal loadbearing walls
+  the plans or sections show (block or brick internal walls: their WALL RUNS class), less nothing for crossings
+  under 1 m. Width and depth from a section or the engineer's drawing; a printed minimum is an assumption and a
+  question (see above), and a deeper zone named anywhere (trees, drains, a note) is asked about.
 - Counts (unit nr): count the tags or symbols on the plans per storey. An entry with `expect_count` (from the
   schedule) still gets your own count; when they differ, code raises the question.
 - `item` entries: one quantity, expr "1", cited to where the thing is drawn or specified.

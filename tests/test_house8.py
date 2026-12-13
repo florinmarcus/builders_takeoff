@@ -435,3 +435,18 @@ def test_partitions_linings_and_skirting_checked_against_wall_runs():
     h = house(20, 40, 30)                                           # each well short
     H8.settle(ks, nodes, h)
     assert len([q for q in h["questions"] if q["kind"] == "wall_runs"]) == 3
+
+
+def test_assumptions_named_in_text_are_cited_and_carried_down_from_the_frame():
+    ans = {"frame": [{"id": "FR1", "expr": "10*8", "refs": ["P001:d1"], "basis": "plan area, height (a1)"},
+                     {"id": "FR2", "expr": "{FR1}-5", "refs": ["P001:d2"], "basis": "roof plan less FR1"}],
+           "assumptions": [{"id": "a1", "what": "storey height", "value": 2.5}]}
+    fans = H8.prefix_assumptions(ans, "frame")
+    assert "frame_a1" in fans["frame"][0]["refs"]                  # named in the basis only: now cited
+    house = {"frame": fans["frame"], "assumptions": fans["assumptions"],
+             "quantities": [{"entry": "e1", "refs": ["FR2"], "basis": "the flat part"},
+                            {"entry": "e2", "refs": ["P003:d1"], "basis": "as FR1 less the stair"}]}
+    n = H8.carry_assumptions(house)
+    q1, q2 = house["quantities"]
+    assert "FR1" in house["frame"][1]["refs"] and "frame_a1" in house["frame"][1]["refs"]
+    assert "frame_a1" in q1["refs"] and "FR1" in q2["refs"] and "frame_a1" in q2["refs"] and n >= 3

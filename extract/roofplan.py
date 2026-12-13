@@ -27,6 +27,7 @@ NOT_ROOF_PLAN = re.compile(r"electric|services|lighting|power|drain|mechanical|p
                            r"elevation|detail", re.I)
 ROOF_LAYER = re.compile(r"roof", re.I)
 NOT_ROOF_LAYER = re.compile(r"light|text|annot|dim|hatch|title", re.I)
+EAVES_LAYER = re.compile(r"ext\w*[ _-]*wall|wall[ _-]*ext", re.I)   # the wall line drawn on a roof plan: its eaves edge
 
 
 def sheet_refs(out: Path) -> list[dict]:
@@ -64,6 +65,11 @@ def sheet(out: Path, entry: dict, model: str = "opus") -> dict:
     if not lays:
         return res | {"question": f"{ref}: no roof layer among {len(named)} layers"}
     m = outline.measure(pdf, page, lays)
+    if m.get("question") or m.get("doubt") or not m.get("area_m2"):     # roof lines open: try the wall line on it
+        eaves = sorted(n for n in named if EAVES_LAYER.search(n))
+        m2 = outline.measure(pdf, page, eaves) if eaves else {}
+        if m2.get("area_m2") and not m2.get("question") and not m2.get("doubt"):
+            m, lays, how = m2, eaves, "external wall line on the roof plan (eaves outline)"
     res |= {"layers": lays, "layers_by": how, **{k: m[k] for k in ("scale", "girth_m", "area_m2", "shape_ratio",
                                                                     "doubt") if k in m}}
     if m.get("question"):
@@ -93,9 +99,12 @@ def for_house(out: Path) -> dict[str, dict]:
     for p in sorted(d.glob("*.json")) if d.exists() else []:
         o = json.loads(p.read_text(encoding="utf-8"))
         if o.get("area_m2") and not o.get("question"):
+            eaves = "eaves" in str(o.get("layers_by"))
             res[f"RP-{o['sheet']}"] = {"basis": "vector", "sheet_title": o.get("title"),
                                         "roof_plan_m2": o["area_m2"], "edge_m": o.get("girth_m"),
-                                        "note": "outer edge of the roof lines, plan, overhangs included"}
+                                        "note": ("eaves outline (the external wall line on the roof plan): add no "
+                                                 "overhang to it" if eaves else
+                                                 "outer edge of the roof lines, plan, overhangs included")}
     return res
 
 

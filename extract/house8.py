@@ -651,23 +651,75 @@ def ground(house: dict, fs: dict, grounds: dict) -> dict:
 def prefix_assumptions(ans: dict, name: str) -> dict:
     """Assumption ids made unique per call (a1 -> env_a1), and every ref to them in that call's answer with them."""
     amap = {a["id"]: f"{name}_{a['id']}" for a in ans.get("assumptions") or [] if isinstance(a, dict) and a.get("id")}
-    if not amap:
-        return ans
     ans = json.loads(json.dumps(ans))
-    for a in ans["assumptions"]:
+    for a in ans.get("assumptions") or []:
         if isinstance(a, dict) and a.get("id") in amap:
             a["id"] = amap[a["id"]]
 
-    def fix(refs):
-        return [amap.get(r, r) if isinstance(r, str) else r for r in refs or []]
+    def fix(refs, item=None):
+        out = [amap.get(r, r) if isinstance(r, str) else r for r in refs or []]
+        if item is not None:                       # ids named in the basis or expr but left out of refs (rule 4)
+            out += [x for x in named_ids(item, amap) if x not in out]
+        return out
     for f in ans.get("frame") or []:
         if isinstance(f, dict):
-            f["refs"], f["pitch_refs"] = fix(f.get("refs")), fix(f.get("pitch_refs"))
+            f["refs"], f["pitch_refs"] = fix(f.get("refs"), f), fix(f.get("pitch_refs"))
     for r in ans.get("results") or []:
         for q in (r.get("quantities") or []) if isinstance(r, dict) else []:
             if isinstance(q, dict):
-                q["refs"] = fix(q.get("refs"))
+                q["refs"] = fix(q.get("refs"), q)
     return ans
+
+
+NAMED_ID = re.compile(r"\b((?:frame|env|int|svc)_a\d+|a\d+)\b")
+NAMED_FR = re.compile(r"\bFR\d+\b")
+
+
+def named_ids(item: dict, amap: dict) -> list[str]:
+    """Assumption ids a row names in its basis or expr text (a1 is this call's own, renamed)."""
+    text = f"{item.get('basis') or ''} {item.get('expr') or ''}"
+    out = []
+    for m in NAMED_ID.findall(text):
+        x = amap.get(m, m) if re.fullmatch(r"a\d+", m) else m
+        if re.fullmatch(r"a\d+", x):              # a bare aN that is not this call's: nothing to cite
+            continue
+        if x not in out:
+            out.append(x)
+    return out
+
+
+def carry_assumptions(house: dict) -> int:
+    """Each quantity cites, in its refs, the assumptions under the frame figures it cites (through FR to FR), so a
+    line resting on an assumed frame figure is flagged downstream. Returns how many refs were added."""
+    fr = {f["id"]: f for f in house.get("frame") or [] if isinstance(f, dict) and f.get("id")}
+    known = {a.get("id") for a in house.get("assumptions") or [] if isinstance(a, dict)}
+    memo: dict[str, set] = {}
+
+    def under(i, seen=()):
+        if i in memo:
+            return memo[i]
+        got = set()
+        for r in (fr.get(i) or {}).get("refs") or []:
+            if r in known:
+                got.add(r)
+            elif r in fr and r not in seen:
+                got |= under(r, seen + (i,))
+        for r in (fr.get(i) or {}).get("pitch_refs") or []:
+            if r in known:
+                got.add(r)
+        memo[i] = got
+        return got
+    def cited(row):                              # FRs in refs, and FRs the basis names (\"roof plan less FR58\")
+        text = f"{row.get('basis') or ''} {row.get('expr') or ''}"
+        return [r for r in list(row.get("refs") or []) + NAMED_FR.findall(text) if r in fr and r != row.get("id")]
+    n = 0
+    for row in list(fr.values()) + list(house.get("quantities") or []):
+        have = set(row.get("refs") or [])
+        add = sorted(set().union(*[under(r) for r in cited(row)] or [set()]) - have)
+        add += sorted({r for r in cited(row) if r not in have} - set(add))
+        row["refs"] = list(row.get("refs") or []) + add
+        n += len(add)
+    return n
 
 
 def take_entries(ans: dict, call: str, nodes: dict, entries: dict, fvals: dict) -> tuple[list, list, list, list, list]:
@@ -787,12 +839,13 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
         house["assumptions"] += [a for a in ans.get("assumptions") or [] if isinstance(a, dict)]
     for i, q in enumerate(house["questions"]):
         q.setdefault("id", f"hq{i + 1}")
+    carried = carry_assumptions(house)
     settle(ks, nodes, house)
     g = ground(house, fs, grounds)
     problems = check_house(ks, nodes, house, enums) + g["problems"]
     if not KS.verify(ks_path):
         problems.append("the frozen key set changed during the house run")
-    house["_meta"] = {"prompt": prompt.name, "scan_matches_keyset": KS.scan_hash(out) == ks["hashes"].get("scan"), "prompt_sha256": sha(prompt.read_bytes()), "code": _git_head(), "calls": calls_log,
+    house["_meta"] = {"prompt": prompt.name, "scan_matches_keyset": KS.scan_hash(out) == ks["hashes"].get("scan"), "prompt_sha256": sha(prompt.read_bytes()), "code": _git_head(), "refs_carried": carried, "calls": calls_log,
                       "cost_usd": round(sum(c["cost_usd"] for c in calls_log), 4),
                       "frame_problems": fprobs, "call_problems": {n: p for n, (_, p) in answers.items()},
                       "problems": problems, "ungrounded": g["ungrounded"], "uncited": g["uncited"]}

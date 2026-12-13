@@ -56,3 +56,10 @@ flowchart LR
 class times the storey height less doors; linings and skirting are per room from the room perimeters. External
 walls stay on the code outline's girth and faces. Scaled figures say so; code asks the estimator to confirm them.
 
+**Added 13 Dec (house v12, deep dive v13c, before acceptance).** A size printed only as a minimum or a typical is an
+assumption and a question, never a reading; the foundation trench runs under the internal loadbearing walls too.
+Every assumption or frame figure a row names must be in its refs: code adds the ones named only in the basis and
+carries each frame figure's assumptions down to the quantities that cite it (rule 4 reaches the draft's flag). A
+flat roof behind a parapet is measured inside the parapet; a roof plan read from its external wall line is an eaves
+outline with no overhang added.
+
