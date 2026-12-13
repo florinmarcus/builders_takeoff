@@ -86,6 +86,21 @@ flowchart TD
 | a repeat view of the same plan | the sheet's role is "check", not "not ours" |
 | a canned key set that cites a label only found in its notes | `check_keyset` fails it |
 
+### T-L2-W: the wall-picture reader (built, W1.34 house v14)
+
+A 1:50 ground floor plan drawn by code as `extract.wallpic.read` would leave it (no PDF, no model):
+`tests/tech_golden/l2/tl2_wallpic_plan.py` draws it and computes its known runs; `test_tech_l2_wallpic.py` runs
+`wallpic.from_data` on it. Each trap is a bug the reader had on a real flattened plan.
+
+| Planted | Expected |
+|---|---|
+| crossed and one-way hatched block walls, a stud wall with board lines | each run by kind within 50 mm |
+| the stud wall's faces broken in three, its board lines one long line each | still a stud wall (no midpoint judging) |
+| two stud walls 200 apart, a radiator by one face | two walls, never one wide one or a third across the gap |
+| a dimension with ticks and extension lines beside a furniture edge; a fitting with three diagonals | not walls |
+| two masonry leaves side by side inside the outline | one cavity wall, `separating`, not two partitions |
+| a key with a swatch per row, away from the plan | each kind takes its key row; the swatches are not a plan |
+
 ## L3: a box house drawn by code, through the full route
 
 One small house, `T-L3`, drawn as a vector PDF by a script at test time: plan, four elevations, one section, a

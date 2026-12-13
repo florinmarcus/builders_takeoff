@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P137. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P146. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -125,3 +125,4 @@ Shortcuts and open gaps. Next free: P137. IDs are never reused. Remove a row whe
 | P135 | draft | Floor finishes (NRM 1 3.2): 55% of the firm's missed 3.2 money (E39, 8.3 pts) sits in groups where our only lines are `1 item` (mostly F-002, F-009), though the house gives room areas. Draft work, not house work: left out of the house-gaps step. | A draft rule: a floor finish line takes its room-group area from the house when one exists; `1 item` only when nothing measures it. One change, F-002 and F-009 first, McNemar per job |
 | P136 | review file | The job key set (ADR 0057) is not shown to the estimator: it should be the first sheet of the review file, one row per entry (node, type code, building, storeys, rooms, outcome), for the estimator to tick before the quantities. | After the key set stage is built and scored (Florin: later, not now). |
 | P137 | evals | Stage 5 (judge) reports its wrong-job control and judge noise by hand (E78): the ledger has no column for either, and no gate refuses a ledger row that has no control beside it (5-judge.md, last three rows). | Before the next scored rung on dictionary v2: a ledger column for control and noise, and `evals.ledger` refusing a node-judge row without them |
+| P145 | extract | Picture wall runs (`extract/wallpic.py`) do not read the foundation plan: loadbearing internal walls are the lowest storey's hatched (masonry) runs, less any the foundation plan marks non-load bearing (the model reads that note). Tried on F-007 P001: the trench lines, vents and dashed outlines pair as walls (42 m internal against about 30 m), and the plan split into scraps. GF block now reads 14.1 m internal plus 16.4 m separating (the garage cavity wall, both leaves) against about 14.6 m drawn; still open on F-007: the FF ensuite divider with towel rails reads 2.1 m of 2.8 m, two short GF walls read twice (+0.3 m), and the recessed entrance reads as separating (1.8 m). | Read the foundation plan's wall faces only (solid, inside the trench lines), align it to the ground floor by its outline; check against the firm's trench on F-007 |

@@ -32,6 +32,7 @@ markers = [
     "golden: needs a golden-set drawing outside git (BT_DRAWINGS or ~/bt-extract); ADR 0044",
     "extract: needs the extract dependency group (pymupdf; uv sync --group extract), laptop only",
     "gate_suite: tests of the gate itself (tools/gates.py, sync); the push gate runs them only when a gate file changes, CI always",
+    "tech_l2: tech golden L2, invented cases with known answers (architecture/design/tech-golden.md); default run",
 ]
 addopts = "-m 'not live and not public_data and not golden and not extract'"
 
