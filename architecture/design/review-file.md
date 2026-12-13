@@ -102,7 +102,7 @@ flowchart LR
 - **The pair.** The house records the key set's output hash it measured (`house.keyset.output`). The loader
   recomputes the key set's hash (a hand edit fails) and refuses a house that measured another key set. On the 35
   real v13 houses (13 Dec) it refused 4: rung v13d's folders hold a key set version beside a house that measured
-  another (P145).
+  another (P151).
 - **Schemas.** A house schema not in `HOUSE_READS`, or a key set schema not in `KEYSET_READS`, is refused, as
   `takeoff.api.validate` refuses a review schema not in `READS`.
 - **measured_at** (decision 1): from the dictionary node the entry is on (the `dictionary` file given, or the repo's
@@ -111,7 +111,7 @@ flowchart LR
 - **Type codes** (decision 2): the codes as printed, the key set's `page` (our P-id), and `drawing_no` and
   `revision` from that page's title block when the scan read them (`transcripts=`). Not read: both `None` and
   `title_block: "not read"`, never the page id in place of a drawing number. The title block is free text today,
-  so about 77% of pages are read (P144).
+  so about 77% of pages are read (P150).
 - **storeys()** (decision 3): ids as the quantities use them; `name` as the key set names it, `None` when not read.
   The whole building is not a storey.
 - **Whole building** (decision 4): `storey` is `None` in every row and entry. The files say `all`; the loader maps

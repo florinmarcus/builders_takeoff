@@ -69,7 +69,7 @@ flowchart LR
 - `extract/` can change freely; a change to what the house file holds must keep `house-results.v1` readable, or add
   `house-results.v2` to `HOUSE_READS` first.
 - Sheet and revision come from the transcripts' title-block lines, which a model wrote in free text: today they
-  are found for about 77% of pages (13 Dec, 1,243 transcripts). The rest is `None`, never a guess (parking lot P144).
+  are found for about 77% of pages (13 Dec, 1,243 transcripts). The rest is `None`, never a guess (parking lot P150).
 - `measured_at` comes from the dictionary the key set was built on. Without it (an old dictionary, the wheel alone),
   it is read off the quantities and `measured_at_from` says `quantities`.
 
