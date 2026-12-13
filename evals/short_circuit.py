@@ -47,15 +47,69 @@ def counted(ln: dict) -> bool:
             and not OPTION.search(ln.get("text") or ""))
 
 
-def source_marks(dic: dict, ks: dict, rows: dict | None) -> set[str]:
+SOURCES_MAP = Path(__file__).with_name("sources_map.v1.json")
+CAWS = re.compile(r"^\s*([A-Z])(\d{2})\b")
+CAWS_LOOSE = re.compile(r"^\s*([A-Z])\d")
+
+
+def source_marks(dic: dict, ks: dict, rows: dict | None, scan: Path | None = None,
+                 smap: dict | None = None) -> set[str]:
     """Elements with a document source, by code: a take-off schedule with rows, of a kind the dictionary's
-    `sources_map` maps to the element. (Work sections and sheet kinds have no map yet: parking lot.)"""
-    smap = (dic.get("sources_map") or {}).get("schedule_kinds") or {}
+    `sources_map` maps to the element; and, given the scan folder, spec items and drawing sheets
+    (`scan_marks`)."""
+    return set(marks_by_source(dic, ks, rows, scan, smap))
+
+
+def marks_by_source(dic: dict, ks: dict, rows: dict | None, scan: Path | None = None,
+                    smap: dict | None = None) -> dict[str, list[str]]:
+    """element -> the kinds of scan item that show it (schedule, spec, sheet), for the log."""
+    sk = (dic.get("sources_map") or {}).get("schedule_kinds") or {}
     with_rows = {r["schedule"] for r in (rows or {}).get("rows") or []}
-    out = set()
+    out: dict[str, set[str]] = {}
     for s in ks.get("schedules") or []:
         if s.get("kind") != "not_takeoff" and (rows is None or s.get("id") in with_rows):
-            out |= set(smap.get(s.get("kind")) or [])
+            for el in sk.get(s.get("kind")) or []:
+                out.setdefault(el, set()).add("schedule")
+    if scan:
+        for el, src in scan_marks(Path(scan), smap).items():
+            out.setdefault(el, set()).update(src)
+    return {k: sorted(v) for k, v in sorted(out.items())}
+
+
+def spec_elements(item: dict, smap: dict) -> set[str]:
+    """A spec item's elements: its CAWS work section (code, or its letter when the number is short), else the
+    words of the item (a firm's own numbering says nothing)."""
+    codes = smap["caws_codes"]
+    sec = str(item.get("section") or "")
+    m = CAWS.match(sec)
+    if m and m.group(0).strip() in codes:
+        return set(codes[m.group(0).strip()])
+    m = m or CAWS_LOOSE.match(sec)
+    if m:
+        return {x for c, v in codes.items() if c[0] == m.group(1) for x in v}
+    text = f"{item.get('item') or ''} {item.get('spec') or ''}"
+    return {x for rx, v in smap["item_words"] if re.search(rx, text, re.I) for x in v}
+
+
+def scan_marks(scan: Path, smap: dict | None = None) -> dict[str, set[str]]:
+    """element -> {'spec', 'sheet'} from the scan: spec items of a counted kind (specs.json) and drawing sheets
+    marked take-off yes or maybe (scrapbook.json), by kind and by title."""
+    smap = smap or json.loads(SOURCES_MAP.read_text(encoding="utf-8"))
+    out: dict[str, set[str]] = {}
+    f = scan / "specs.json"
+    for it in (json.loads(f.read_text(encoding="utf-8")).get("items") or []) if f.exists() else []:
+        if it.get("kind") in smap["spec_kinds_counted"]:
+            for el in spec_elements(it, smap):
+                out.setdefault(el, set()).add("spec")
+    f = scan / "scrapbook.json"
+    for e in (json.loads(f.read_text(encoding="utf-8")).get("entries") or []) if f.exists() else []:
+        if not e.get("drawing") or str(e.get("takeoff")).lower() not in ("yes", "maybe"):
+            continue
+        els = set(smap["sheet_kinds"].get(e.get("kind")) or [])
+        if e.get("kind") in smap["sheet_kinds"] or e.get("kind") in ("schedule", "other"):
+            els |= {x for rx, v in smap["sheet_titles"] if re.search(rx, e.get("title") or "", re.I) for x in v}
+        for el in els:
+            out.setdefault(el, set()).add("sheet")
     return out
 
 
@@ -81,9 +135,10 @@ def bucket(node: str, ks: dict, element: dict[str, str] | None = None) -> str:
     return "off"
 
 
-def short_circuit(lines: list[dict], ks: dict, dic: dict, rows: dict | None = None) -> dict:
+def short_circuit(lines: list[dict], ks: dict, dic: dict, rows: dict | None = None, scan: Path | None = None) -> dict:
     """Counts and shares per set of lines: all, counted, with a document source."""
-    marks, el = source_marks(dic, ks, rows), element_of(dic)
+    by_src = marks_by_source(dic, ks, rows, scan)
+    marks, el = set(by_src), element_of(dic)
     tagged = [ln | {"bucket": bucket(ln["node"], ks, el), "counted": counted(ln),
                     "doc_source": el.get(ln["node"]) in marks} for ln in lines]
     out = {"job": ks.get("job"), "bar": BAR, "marked_elements": sorted(marks)}
@@ -97,6 +152,7 @@ def short_circuit(lines: list[dict], ks: dict, dic: dict, rows: dict | None = No
     # the gate headline is the exact node (strict); the element rule is the upper bound (13 Dec)
     out["passes"] = out["counted"]["share_exact"] is not None and out["counted"]["share_exact"] >= BAR
     out["off_nodes"] = sorted({x["node"] for x in tagged if x["bucket"] == "off" and x["counted"]})
+    out["marks"] = by_src                       # logged: which scan items gave each element its mark
     return out
 
 
@@ -108,12 +164,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dictionary", type=Path)
     ap.add_argument("--rows", type=Path)
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--scan", type=Path, help="scan folder (specs.json, scrapbook.json); default: the key set's")
+    ap.add_argument("--schedules-only", action="store_true", help="document source from schedule rows only (as E45)")
     a = ap.parse_args(argv)
     ks = json.loads(a.keyset.read_text(encoding="utf-8"))
     from extract.keyset import DICTIONARY
     dic = json.loads((a.dictionary or DICTIONARY).read_text(encoding="utf-8"))
     rows = json.loads(a.rows.read_text(encoding="utf-8")) if a.rows else None
-    res = short_circuit(firm_placements(a.build, a.job), ks, dic, rows)
+    scan = None if a.schedules_only else (a.scan or a.keyset.resolve().parents[2])
+    res = short_circuit(firm_placements(a.build, a.job), ks, dic, rows, scan)
     print("| Job | Set | Lines | On node | On element (to confirm) | Usual q | Other | Off | Share | Share exact |\n"
           "|---|---|---|---|---|---|---|---|---|---|")
     for s in ("all", "counted", "doc_source"):

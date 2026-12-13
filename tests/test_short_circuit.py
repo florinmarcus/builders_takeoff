@@ -1,4 +1,6 @@
 """The short circuit before measuring (ADR 0057, stage 6). Made-up lines: no firm's text."""
+import json
+
 from evals import short_circuit as SC
 
 DIC = {"groups": [{"nrm": "2.8", "other": "2.8.other", "elements": [{"nrm": "2.8.1", "nodes": [
@@ -54,3 +56,25 @@ def test_a_to_confirm_entry_puts_its_element_on_the_list():
     assert SC.bucket("floor.finish", ks, el) == "off"
     r = SC.short_circuit([_ln("door.riser"), _ln("door.room")], ks, DIC)
     assert (r["all"]["on_list"], r["all"]["on_list_tc"], r["all"]["share"], r["all"]["share_exact"]) == (1, 1, 1.0, 0.5)
+
+
+SMAP = {"spec_kinds_counted": ["work"], "caws_codes": {"L20": ["2.8.1"], "M10": ["3.2.1"], "M50": ["3.2.1", "3.3.1"]},
+        "item_words": [["door", ["2.8.1"]], ["screed", ["3.2.1"]]],
+        "sheet_kinds": {"plan": ["2.8.1"]}, "sheet_titles": [["roof plan", ["2.3.2"]]]}
+
+
+def test_spec_items_mark_by_caws_code_letter_or_words():
+    assert SC.spec_elements({"section": "L20", "item": "x"}, SMAP) == {"2.8.1"}
+    assert SC.spec_elements({"section": "M1", "item": "x"}, SMAP) == {"3.2.1", "3.3.1"}      # letter only
+    assert SC.spec_elements({"section": "1.07", "item": "Sand cement screed"}, SMAP) == {"3.2.1"}
+    assert SC.spec_elements({"section": None, "item": "Fire door"}, SMAP) == {"2.8.1"}
+
+
+def test_scan_marks_read_specs_and_take_off_sheets(tmp_path):
+    (tmp_path / "specs.json").write_text(json.dumps({"items": [
+        {"section": "M10", "item": "screed", "kind": "work"}, {"section": "L20", "item": "doors", "kind": "by_others"}]}))
+    (tmp_path / "scrapbook.json").write_text(json.dumps({"entries": [
+        {"drawing": True, "kind": "plan", "takeoff": "yes", "title": "Roof Plan"},
+        {"drawing": True, "kind": "plan", "takeoff": "no", "title": "Existing plan"}]}))
+    m = SC.scan_marks(tmp_path, SMAP)
+    assert m == {"3.2.1": {"spec"}, "2.8.1": {"sheet"}, "2.3.2": {"sheet"}}
