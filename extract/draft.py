@@ -231,7 +231,7 @@ class HouseIncomplete(Exception):
 
 
 def build_v13(out: Path, call, ks_path: Path, house_path: Path, dic_path: Path, jobs: int = 4,
-              prompt: Path | None = None) -> dict:
+              prompt: Path | None = None, allow_lost: tuple[str, ...] = ()) -> dict:
     """Draft v13 (ADR 0057, dictionary/stages/4-draft.md): code writes one line per key set entry at its node's
     line_at, with a total row on top where it splits, quantities from the house v8 output; item lines for other,
     provisional and option entries. The writers give words, joins and questions only. Then the draft checks."""
@@ -241,7 +241,7 @@ def build_v13(out: Path, call, ks_path: Path, house_path: Path, dic_path: Path, 
     house = json.loads(house_path.read_text(encoding="utf-8"))
     dic = json.loads(dic_path.read_text(encoding="utf-8"))
     nodes = KS.dict_nodes(dic)
-    missing = KD.groups_missing(ks, house, nodes)
+    missing = [m for m in KD.groups_missing(ks, house, nodes) if m["group"] not in allow_lost]
     if missing:                   # a whole group lost is a broken house, not a draft: refuse before any writer call
         raise HouseIncomplete(missing)
     lines, kq = KD.v13_lines(ks, house, nodes)
@@ -284,7 +284,9 @@ def build_v13(out: Path, call, ks_path: Path, house_path: Path, dic_path: Path, 
                        "dictionary": dic_path.name},
             "lines": lines, "questions": kq + hq + [q | {"by": "writer"} for q in got["questions"]],
             "cost_usd": round(cost, 4), "problems": probs + jp + [f"no writer group for {i}" for i in missed],
-            "key_check": KD.check_v13(lines, ks, house, nodes), "no_quantity": no_quantity(lines)}
+            "key_check": KD.check_v13(lines, ks, house, nodes, allow_lost),
+            "lost_groups_allowed": [m for m in KD.groups_missing(ks, house, nodes) if m["group"] in allow_lost],
+            "no_quantity": no_quantity(lines)}
 
 
 def no_quantity(lines: list[dict]) -> int:
@@ -439,6 +441,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--keyset", type=Path, help="draft v13: the frozen keyset.json")
     ap.add_argument("--house", type=Path, help="draft v13: the house v8 house.json")
     ap.add_argument("--dictionary", type=Path, help="draft v13: the data dictionary (default dictionary.v2.json)")
+    ap.add_argument("--allow-lost", action="append", default=[], metavar="GROUP",
+                    help="draft v13: draft anyway when the house measured nothing in this NRM group (recorded)")
     a = ap.parse_args(argv)
     call = claude_call(a.model, a.budget, 3600)
     if a.prompt and a.prompt.name == PROMPT_V13:
@@ -479,7 +483,8 @@ def main_v13(a, call) -> int:
     if a.review or a.review_only:
         raise SystemExit("draft v13 has no review pass: the key set lists the work, the writer adds no lines")
     try:
-        d = build_v13(a.out, call, a.keyset, a.house, a.dictionary or KS.DICTIONARY, prompt=a.prompt)
+        d = build_v13(a.out, call, a.keyset, a.house, a.dictionary or KS.DICTIONARY, prompt=a.prompt,
+                      allow_lost=tuple(a.allow_lost))
     except HouseIncomplete as x:
         print(f"draft refused: {x}. Re-run the house; no draft written.", file=sys.stderr)
         return 3

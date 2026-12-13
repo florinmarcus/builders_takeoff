@@ -235,3 +235,19 @@ def test_a_house_that_lost_a_whole_group_is_refused(tmp_path, monkeypatch):
                  "--keyset", str(tmp_path / "keyset.json"), "--house", str(tmp_path / "house.json"),
                  "--dictionary", str(tmp_path / "dictionary.json")])
     assert rc == 3 and not called and not (tmp_path / "run").exists()
+
+
+def test_a_lost_group_can_be_allowed_by_name_and_is_recorded(tmp_path, monkeypatch):
+    ks = json.loads(json.dumps(KSET))
+    ks["entries"] += [entry(f"w{i}", "ext_wall.brick", "m2", ["gf"]) for i in (1, 2)]
+    h = json.loads(json.dumps(HOUSE))
+    h["quantities"] = [q for q in h["quantities"] if q["entry"] != "e1"]
+    out = make_job(tmp_path)
+    (tmp_path / "keyset.json").write_text(json.dumps(ks), encoding="utf-8")
+    (tmp_path / "house.json").write_text(json.dumps(h), encoding="utf-8")
+    monkeypatch.setattr(D, "claude_call", lambda *a, **k: fake_writer)
+    rc = D.main([str(out), "--run", str(tmp_path / "run"), "--job", "F-900", "--prompt", "extract/prompts/draft.v13.md",
+                 "--keyset", str(tmp_path / "keyset.json"), "--house", str(tmp_path / "house.json"),
+                 "--dictionary", str(tmp_path / "dictionary.json"), "--allow-lost", "2.5"])
+    d = json.loads((out / "draft13" / "draft.json").read_text(encoding="utf-8"))
+    assert rc == 0 and d["key_check"]["ok"] and d["lost_groups_allowed"] == [{"group": "2.5", "entries": 4}]

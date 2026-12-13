@@ -603,7 +603,8 @@ def v13_words(lines: list[dict], words: list) -> list[str]:
     return probs
 
 
-def check_v13(lines: list[dict], ks: dict, house: dict | None, nodes: dict[str, dict]) -> dict:
+def check_v13(lines: list[dict], ks: dict, house: dict | None, nodes: dict[str, dict],
+              allow_lost: tuple[str, ...] = ()) -> dict:
     """The draft checks of the contract (stages/4-draft.md): every line on a node or <group>.other; every measured
     house quantity of a listed entry in exactly one line; a line's quantity is the sum of its cells; each line (each
     part of a joined line) at its node's line_at; every other entry one item line with no quantity; every line with a
@@ -648,7 +649,7 @@ def check_v13(lines: list[dict], ks: dict, house: dict | None, nodes: dict[str, 
     assumed = house_assumed(house)
     unflagged = [ln["line_id"] for ln in real if any(c[2:] in assumed for c in ln.get("cells") or {})
                  and ("assumed" not in (ln.get("flags") or []) or ln.get("type_status") == "confirmed")]
-    missing = groups_missing(ks, house, nodes)
+    missing = [m for m in groups_missing(ks, house, nodes) if m["group"] not in allow_lost]
     disagree = []
     for node in sorted({ln["node"] for ln in real if ln.get("quantity") is not None and not ln.get("nodes")} |
                        {x for ln in real if ln.get("nodes") for x in ln["nodes"]}):

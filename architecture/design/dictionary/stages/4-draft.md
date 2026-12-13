@@ -67,5 +67,6 @@ flowchart LR
   every part's flags. The key check fails on `assumed_unflagged`.
 - `keyed.groups_missing`: an NRM group listing `LOST_GROUP_MIN` (3) or more measured entries with no house quantity
   is a lost group. `build_v13` raises `HouseIncomplete` before any writer call, and the CLI exits 3. Smaller groups
-  stay questions on their lines. Thresholds: rules register, "Draft v13 checks".
+  stay questions on their lines. `--allow-lost GROUP` drafts anyway for that group; draft.json records it in
+  `lost_groups_allowed`. Thresholds: rules register, "Draft v13 checks".
 - The prompt does not change: code writes these words, not the writer.
