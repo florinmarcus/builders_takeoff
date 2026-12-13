@@ -25,9 +25,11 @@ What blocks (exit 2, reason on stderr):
               missing or no longer the sha256 of its diagram source; a code path in architecture/flows.md
               changed with its flow doc unchanged, unless a commit touching it says
               'Docs: no change, because <reason>' (logged);
-              `uv run --locked pytest -n auto` failing in a git worktree at HEAD (300 s, the whole process
+              `uv run --locked pytest -n auto` failing in a git worktree at HEAD (480 s, the whole process
               tree killed at the limit; no uv blocks);
-              tools/review.py not giving "ship" (240 s).
+              tools/review.py not giving "ship" (240 s). The push has 570 s in all (PUSH_DEADLINE): a suite
+              that uses most of its 480 s leaves no time for a fresh review, so run `python tools/review.py`
+              by hand first and the push uses the cached verdict for the same tree.
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
               The cap does not apply on the integration branch or main.
               Exception: git push --force-with-lease=refs/heads/<b>:<sha> origin --delete <b> alone in its
@@ -100,7 +102,7 @@ SECRET_RES = [
     re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"),                       # Slack token
     re.compile(r"(?i)\b(password|passwd|secret|api_key|apikey|token)\s*[:=]\s*['\"][^'\"\s]{8,}['\"]"),
 ]
-PYTEST_TIMEOUT = 300
+PYTEST_TIMEOUT = 480                                     # full suite 364 s on a 12-core laptop, 12 Dec 2026
 REVIEW_TIMEOUT = 240
 PUSH_DEADLINE = 570                                      # under the hook's 600 s, so we decide, not the timeout
 PASS_VERDICTS = ("ship", "skipped", "unreviewed")
