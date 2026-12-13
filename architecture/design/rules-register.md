@@ -126,6 +126,9 @@ One at a time, each tested on all the tuning jobs and recorded here before the n
 | Wall parts (fix 4, E60) | part words on a section, elevation, detail, notes or plan line | F-011, F-012: padstones, copings, trays named on sections, not listed | seen | a part named only in a general note that does not apply |
 | Unit twins (E61) | same element, type, layer, id stem; kept unit: rule card, else m for linear parts, nr for discrete parts, else not item | NRM 1 sets one unit per item; the build split items by the unit each line was written in (272 nodes) | seen | a twin pair that is two items |
 | Same unit (E61) | firm line unit equals the node's unit | coordinator: covered in another unit cannot score a quantity | seen | - |
+| Named items (E63) | item words on a plan, section, detail or notes sheet, or a spec item | F-007, F-008, F-011, F-012: loft quilt, boxing, partitions, access panels named, not listed | seen | an item named for another job phase |
+| Finish row not ours (E64) | setting out, refer to, see schedule, datum, north, grid line | F-011 finishes schedule: setting-out points and code keys sat on 3.2 other | seen | - |
+| Sheet not ours (E64) | copyright notice, invoice, planting palette | F-011: four sheets read as not read | seen | a palette that holds quantities |
 | Finish layer (fix 1) | surface word and layer word on one sheet line; sheet kinds floor plan, section, detail, notes, schedule, roof, foundation | the biggest named miss: finish layers, 54 lines over 6 jobs | seen | a layer named for another surface on the same line |
 
 ## Wall runs and room perimeters (step 5d, `extract/wallruns.py`; deep dive v13 F-008, E49)

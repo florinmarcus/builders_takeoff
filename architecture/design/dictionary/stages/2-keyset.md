@@ -250,6 +250,12 @@ than NRM 1's stays a known gap: the procedure is NRM 1, not the firm's habit (co
 firm lines in a non-NRM unit: F-002 13, F-007 1, F-008 0, F-009 19, F-011 111, F-012 27 (171; 68 of them a lump
 sum where NRM 1 counts).
 
+| 5 `items` (E63) | plan, section, detail, notes, spec item: named items (duct panels, wall-hung WCs, shower screens, stud partitions, boxing, loft quilt, timber balustrades, access panels) | 33.3 | 61.2 | 27.3 | 51.7 | 74.7 | 60.0 |
+| `finishrows` (E64) | finishes schedule: a row on a catch-all goes to the node its words name, else the unspecified finish to confirm; a key or setting-out row is not ours. Sheets not ours: copyright notice, invoice, planting palette | 33.3 | 61.2 | 27.3 | 51.7 | 74.7 | 60.0 |
+
+Sanitary room sets (11 F-011 lines) are not added: the firm prices a room's appliances as one sum, NRM 1 counts each
+appliance, and the key set lists each. A room set beside them would count twice.
+
 E62, the guard's other half: where the drawings give an item in a twin's unit too, the entry carries a second
 quantity, `also` (rule `also`, `extract/keyset_rules.py`). Gate: same unit must reach the pre-merge exact score on
 every job. It did not: same unit F-009 51.7 (equal), F-011 72.5 against 74.5 (windows: the firm counts them, NRM

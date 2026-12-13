@@ -179,3 +179,28 @@ def test_unit_twins_merge_into_one_node_and_entries_fold():
     D.remap_keyset(ks, d24)
     assert [e["id"] for e in ks["entries"]] == ["e1"] and ks["entries"][0]["rows"] == ["r1", "r2"]
     assert ks["entries"][0]["node"] == new
+
+
+def test_finish_rows_leave_the_catch_all():
+    rows = {"rows": [
+        {"id": "s1.r1", "schedule": "s1", "page": "P9", "tag": None, "count": 1,
+         "cells": {"Symbol": "SOP", "Description": "Setting Out Point"}},
+        {"id": "s1.r2", "schedule": "s1", "page": "P9", "tag": None, "count": 1,
+         "cells": {"Symbol": "hatch", "Description": "Carpet runner with stair rods"}},
+        {"id": "s1.r3", "schedule": "s1", "page": "P9", "tag": None, "count": 1,
+         "cells": {"Symbol": "FF 07", "Description": "Finish to be agreed"}}]}
+    lump = _held("e1", "3.2.other", ["s1.r1", "s1.r2", "s1.r3"])
+    ks = _ks([lump], [{"id": "s1", "kind": "finish"}])
+    texts = {"P9": {"text": "setting out point carpet runner with stair rods finish to be agreed", "notes": ""}}
+    R.finish_rows(ks, DIC, {"rows": rows, "texts": texts})
+    assert ks["rows_not_ours"] == [{"row": "s1.r1", "reason": ks["rows_not_ours"][0]["reason"]}]
+    by = {e["node"]: e for e in ks["entries"]}
+    assert by["stair_finish.carpet_finish_m2"]["rows"] == ["s1.r2"]
+    assert by["floor_finish.unspecified_finish"]["type"]["status"] == "to_confirm"
+    assert lump["outcome"] == "question"
+
+
+def test_not_ours_sheets_by_file():
+    from extract import sheetmap as M
+    assert M.skip_reason("Copyright Notice.pdf") and M.skip_reason("INV004512.PDF")
+    assert M.skip_reason("Planting Palette.pdf") and not M.skip_reason("Planting Plan.pdf")

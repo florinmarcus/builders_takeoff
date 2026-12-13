@@ -154,9 +154,10 @@ def _add(ks: dict, nodes: dict, inp: dict, found: list[tuple[str, str, str]], wh
     for nid, page, label in found:
         if not b or R._taken(ks, nid, b[0]):
             continue
-        kind = M.sheet_kind(next(p for p in inp["pages"] if p["ref"] == page))
+        pg = next((p for p in inp["pages"] if p["ref"] == page), None)
+        rung = RUNG.get(M.sheet_kind(pg), "buildup_title") if pg else "spec_item"     # else a spec item's id
         ok = K._label_check("x", page, label, inp["texts"]) is None
-        e = R._entry(ks, nodes, nid, b, ["all"], RUNG.get(kind, "buildup_title"), page if ok else None,
+        e = R._entry(ks, nodes, nid, b, ["all"], rung, page if ok else None,
                      label if ok else None, status="confirmed" if ok else "to_confirm",
                      locator={"page": page, "what": "note", "label": label} if ok else None)
         if not ok:
@@ -171,5 +172,49 @@ def rung_parts(ks: dict, dic: dict, inp: dict) -> list[str]:
     nodes = K.dict_nodes(dic)
     done = _add(ks, nodes, inp, named_parts(inp["pages"], nodes), "part")
     done += _add(ks, nodes, inp, all_surface_layers(inp["pages"], nodes), "finish")
+    K.fill_counts(ks, inp["rows"])
+    return done
+
+
+# ---------- fill fix 5 (E63): absent items the sheets name, by sheet kind ----------
+
+ITEMS = [  # item words on a sheet line, nodes in order
+    (r"\bduct(ing)? panel|\bipu? panel|\bvanity panel", ("sanitary.duct_panel_nr",)),
+    (r"\bwall[ -]?hung (wc|w\.c|toilet|pan)", ("sanitary.wc_wall_hung_nr",)),
+    (r"\bshower (screen|enclosure|door)", ("san_anc.shower_screen_nr",)),
+    (r"\bmetal stud", ("int_wall.metal_stud_partition",)),
+    (r"\b(timber )?stud (partition|wall)", ("int_wall.stud_partition",)),
+    (r"\bbox(ing|ed) (in|out)|\bboxing\b", ("int_wall.boxing_m", "int_wall.boxing_nr")),
+    (r"\b(loft|quilt) insulation|\bmineral wool quilt|\binsulation quilt", ("roof_struct.loft_quilt_m2",)),
+    (r"\b(timber|oak|softwood) (balustrad|handrail|newel|spindle)", ("stair_bal.timber_m",)),
+    (r"\baccess panel|\baccess hatch", ("int_wall.access_panel_nr",)),
+]
+
+
+def rung_items(ks: dict, dic: dict, inp: dict) -> list[str]:
+    nodes = K.dict_nodes(dic)
+    found, seen = [], set()
+    for p in inp["pages"]:
+        if M.sheet_kind(p) not in PART_KINDS:
+            continue
+        t = inp["texts"].get(p["ref"], {})
+        lines = "\n".join(str(p.get(k) or "") for k in ("notes", "tags", "what")).splitlines()
+        for line in lines + [f"{t.get('text', '')} {t.get('notes', '')}"]:   # and the page text as printed
+            low = line.lower()
+            for rx, nids in ITEMS:
+                m = re.search(rx, low)
+                nid = next((n for n in nids if n in nodes), None) if m else None
+                if nid and nid not in seen:
+                    seen.add(nid)
+                    found.append((nid, p["ref"], m.group(0).strip()))
+    for sp in inp.get("specs") or []:                   # a spec item that names the item
+        low = " ".join(str(sp.get(k) or "") for k in ("section", "item", "spec")).lower()
+        for rx, nids in ITEMS:
+            m = re.search(rx, low)
+            nid = next((n for n in nids if n in nodes), None) if m else None
+            if nid and nid not in seen:
+                seen.add(nid)
+                found.append((nid, sp["id"], m.group(0).strip()))
+    done = _add(ks, nodes, inp, found, "item")
     K.fill_counts(ks, inp["rows"])
     return done

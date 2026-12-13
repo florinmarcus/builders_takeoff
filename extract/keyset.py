@@ -487,6 +487,12 @@ def check_keyset(ks: dict, dic: dict, rows: dict, texts: dict) -> list[str]:
         rs = [row_by[r] for r in e.get("rows") or [] if r in row_by]
         if rs and unit == "nr" and e.get("expect_count") != sum(r["count"] for r in rs):
             out.append(f"{i}: expect_count {e.get('expect_count')} is not its rows' {sum(r['count'] for r in rs)}")
+    for x in ks.get("rows_not_ours") or []:             # a row that is no work: a key, a setting-out mark (E64)
+        if x.get("row") in used:
+            out.append(f"row {x.get('row')} is not ours and used by {used[x['row']]}")
+        elif not x.get("reason"):
+            out.append(f"row {x.get('row')} is not ours with no reason")
+        used.setdefault(x.get("row"), "not ours")
     for r in rows["rows"]:
         k = kinds.get(r["schedule"])
         if k and k != "not_takeoff" and r["id"] not in used:
@@ -791,6 +797,16 @@ def _also(ks: dict, dic: dict, inp: dict) -> list[str]:
     return also_measured(ks, dic, inp)
 
 
+def _items(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_layers import rung_items
+    return rung_items(ks, dic, inp)
+
+
+def _finishrows(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import finish_rows
+    return finish_rows(ks, dic, inp)
+
+
 REBUILDS = {
     "general": (lambda ks, dic: general_to_confirm(ks, dic),
                 "general nodes written to_confirm on their element, with a type question (N1; coordinator for "
@@ -816,6 +832,11 @@ REBUILDS = {
               "building on it is counted in the first (E61)"),
     "also": (_also, "dictionary 2.4 guard: where the drawings give an item in a merged twin's unit too, the entry "
              "carries a second quantity, also measured as, same source (E62)"),
+    "items": (_items, "fill fix 5: items a plan, section, detail or notes sheet or a spec item names (duct panels, "
+              "wall-hung WCs, shower screens, stud partitions, boxing, loft quilt, timber balustrades, access "
+              "panels) are entries (E63)"),
+    "finishrows": (_finishrows, "fill: a finish schedule row on a catch-all goes to the node its words name, else "
+                   "the element's unspecified finish to confirm; a key or setting-out row is not ours (E64)"),
 }
 
 

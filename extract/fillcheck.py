@@ -104,6 +104,7 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
 
     # 2. schedule rows: an entry, or not ours with the schedule's reason; a catch-all only is a miss
     rows = Counter()
+    not_ours = {x["row"]: x.get("reason") for x in ks.get("rows_not_ours") or []}
     for r in inp["rows"]["rows"]:
         k = kinds.get(r["schedule"])
         e = by_row.get(r["id"])
@@ -111,6 +112,8 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
             continue                                        # by item, below
         if k == "not_takeoff":
             rows[f"not ours: {reasons.get(r['schedule']) or 'not a take-off schedule'}"[:90]] += 1
+        elif r["id"] in not_ours:
+            rows[f"not ours: {not_ours[r['id']]}"[:90]] += 1
         elif e is None:
             rows["no entry"] += 1
             misses.append(f"{k} row {r['id']} ({r.get('tag')}) on {r.get('page')} not used")

@@ -62,6 +62,9 @@ SKIP = [
     (r"issue sheet|drawing list|document issue|flysheet|\bdis\b", "issue sheet or drawing list"),
     (r"building control", "building control notes"),
     (r"concept", "concept issue, superseded by the drawings"),
+    (r"copyright", "copyright notice: no work"),                                     # E64
+    (r"invoice|\binv\d{3,}", "invoice: fees, no work"),
+    (r"planting palette|plant palette", "planting palette: species to choose; the planting plan holds the work"),
 ]
 SPEC_DOC = r"spec|work sections|scope of works|employer'?s requirem|preliminar"
 

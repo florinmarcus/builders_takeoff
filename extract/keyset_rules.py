@@ -573,3 +573,68 @@ def also_measured(ks: dict, dic: dict, inp: dict) -> list[str]:
             e["also"] = got
             changed.append(e["id"])
     return changed
+
+
+# ---------- finish schedule rows: an entry by the type named, or not ours (E64) ----------
+
+NOT_WORK = re.compile(r"setting[ -]?out|\brefer to\b|\bsee (the )?(schedule|drawing)|\bdatum\b|\bnorth\b|"
+                      r"\bgrid line|\bexisting to remain\b", re.I)
+FINISH_ROW = [  # finish schedule rows the floor finish words do not take: other elements, by the words
+    (r"\bstair\b.*\b(carpet|runner)|\b(carpet|runner)\b.*\bstair", ("stair_finish.carpet_finish_m2",)),
+    (r"\bjoinery|\bbuilt[ -]?in|\bwardrobe|\bcupboard unit", ("fittings.timber_item",)),
+]
+
+
+def finish_rows(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """A finish schedule or legend row held only by a catch-all (.other):
+    - no work (a key to codes, a setting-out mark): `rows_not_ours`, with the reason;
+    - a type its words name: the entry of that node (floor finishes by FINISHES, then stair carpet, joinery);
+    - no type named: the element's unspecified finish node, type to confirm.
+    The node holds once per building; the entry lists the codes."""
+    nodes = K.dict_nodes(dic)
+    kinds = {s["id"]: s.get("kind") for s in ks.get("schedules") or []}
+    holder = {r: e for e in ks["entries"] for r in e.get("rows") or []}
+    changed = []
+    for r in inp["rows"]["rows"]:
+        h = holder.get(r["id"])
+        if kinds.get(r["schedule"]) != "finish" or not h or not str(h["node"]).endswith(".other"):
+            continue
+        cells = r.get("cells") or {}
+        text = max((str(v) for v in cells.values()), key=len, default="")
+        code = next((str(v) for k, v in cells.items() if re.search(r"symbol|code|hatch|ref", k, re.I) and v), None)
+        h["rows"].remove(r["id"])
+        changed.append(h["id"])
+        if NOT_WORK.search(text):
+            ks.setdefault("rows_not_ours", []).append({"row": r["id"], "reason": "no work: a key or a setting-out "
+                                                                                   "mark on the finishes schedule"})
+            continue
+        nid = finish_node(text)
+        nid = nid if nid in nodes else next((n for rx, ns in FINISH_ROW if re.search(rx, text, re.I)
+                                             for n in ns if n in nodes), None)
+        status = "confirmed" if nid else "to_confirm"
+        nid = nid or "floor_finish.unspecified_finish"
+        bs = h.get("buildings") or _main_building(ks)
+        t = _taken(ks, nid, bs[0])
+        if not t:
+            ok = K._label_check("x", r["page"], text, inp["texts"]) is None and status == "confirmed"
+            t = _entry(ks, nodes, nid, bs, ["all"], "legend", r["page"] if ok else None, text if ok else None,
+                       status="confirmed" if ok else "to_confirm",
+                       locator={"page": r["page"], "what": "legend", "label": text} if ok else None)
+            if not ok:
+                _ask(ks, t["id"], nid, "type", f"which finish is '{text}'?", r["page"])
+                _ask(ks, t["id"], nid, "locator", "where is this finish on the plans?", r["page"])
+            t["page"] = r["page"]
+            changed.append(t["id"])
+        t.setdefault("rows", []).append(r["id"])
+        if code:
+            tt = t.setdefault("type", {})
+            tt["codes"] = sorted(set(tt.get("codes") or []) | {code})
+    for e in list(ks["entries"]):
+        if e["id"] in changed and str(e["node"]).endswith(".other") and not e.get("rows") \
+                and e.get("outcome") == "listed":
+            e["outcome"] = "question"
+            e.setdefault("type", {})["rung"] = "usual"
+            _ask(ks, e["id"], e["node"], "other", "its finish schedule rows went to their own entries: anything "
+                                                  "left here?")
+    K.fill_counts(ks, inp["rows"])
+    return list(dict.fromkeys(changed))
