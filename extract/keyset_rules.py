@@ -87,6 +87,13 @@ def _main_building(ks: dict) -> list[str]:
     return bs[:1]
 
 
+def _outside(h: dict | None) -> bool:
+    """Is a row's holder outside work (on building `site`, or in a site group)? A schedule the key set calls
+    `finish` may be an external one (paving, hard landscape: P161); its rows stay with that holder, as no floor
+    finish sits on `site`."""
+    return bool(h) and ("site" in (h.get("buildings") or []) or bool(K.SITE_GROUPS.match(str(h.get("group") or ""))))
+
+
 # ---------- 1. services legends: one entry per legend item ----------
 
 LEGEND_GROUPS = re.compile(r"^5\.")
@@ -429,7 +436,7 @@ def finish_entries(ks: dict, dic: dict, rows: dict, texts: dict) -> list[str]:
         text = max((str(v) for v in (r.get("cells") or {}).values()), key=len, default="")
         nid = finish_node(text)
         h = holder.get(r["id"])
-        if not nid or nid not in nodes or (h and h.get("node") == nid):
+        if not nid or nid not in nodes or (h and h.get("node") == nid) or _outside(h):
             continue
         bs = (h or {}).get("buildings") or _main_building(ks)
         t = _taken(ks, nid, bs[0])
@@ -621,7 +628,7 @@ def finish_rows(ks: dict, dic: dict, inp: dict) -> list[str]:
     changed = []
     for r in inp["rows"]["rows"]:
         h = holder.get(r["id"])
-        if kinds.get(r["schedule"]) != "finish" or not h or not str(h["node"]).endswith(".other"):
+        if kinds.get(r["schedule"]) != "finish" or not h or not str(h["node"]).endswith(".other") or _outside(h):
             continue
         cells = r.get("cells") or {}
         text = max((str(v) for v in cells.values()), key=len, default="")

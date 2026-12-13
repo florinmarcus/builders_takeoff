@@ -273,10 +273,11 @@ def split_prompts(inp: dict, dic: dict, job: str, prompt: Path = PROMPT) -> tupl
     rows = _rows_view(inp["rows"])
     sch_rows = [(s, [r for r in rows["rows"] if r["id"].split(".")[0] == s["id"]]) for s in rows["schedules"]]
     for i, chunk in enumerate(_chunks(sch_rows, lambda x: x[0]["id"], ROW_BATCH), 1):
-        refs = {p for s, _ in chunk for p in s["pages"]}
         view = {"schedules": [s for s, _ in chunk], "rows": [r for _, rs in chunk for r in rs]}
+        # every page, no notes: a row's type may be printed on another sheet (an elevation shows an outside door),
+        # not the schedule's own (E90, F-007)
         rest.append((f"rows{i}", _head(dic, job, "rows", prompt) + fixed
-                     + f"## The schedules' pages\n```json\n{_j(_pages(inp, refs=refs, notes=False))}\n```\n\n"
+                     + f"## Every drawing page (no notes)\n```json\n{_j(bare)}\n```\n\n"
                      f"## Schedule rows (built by code)\n```json\n{_j(view)}\n```\n"))
     for i, chunk in enumerate(_chunks(inp["specs"], lambda s: s.get("section") or "", SPEC_BATCH), 1):
         rest.append((f"specs{i}", _head(dic, job, "specs", prompt) + fixed

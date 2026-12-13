@@ -63,8 +63,9 @@ node and building become one entry) and checks the whole key set.
   groups, the schedule rows and the spec items: give no usual item (outcome `question`). `not_on_job` only when one
   of these pages marks the thing omitted or by others. Buildings may start as `B1` and `site` only: use them; code
   runs the call again when the job has more buildings.
-- **rows**: some schedules and their rows, and the fixed buildings. Give a kind for every schedule shown and put
-  every take-off row on an entry (an entry for the node and building, with its rows).
+- **rows**: some schedules and their rows, every drawing page (no notes) and the fixed buildings. Give a kind for
+  every schedule shown and put every take-off row on an entry (an entry for the node and building, with its rows).
+  Type a row from any page that shows it (an elevation shows an outside door), not only the schedule's page.
 - **specs**: some spec items and the fixed buildings. Give only the entries these items add or type (rows `[]`,
   `schedules: []`).
 - **patch**: your key set failed code checks. Give only a patch:

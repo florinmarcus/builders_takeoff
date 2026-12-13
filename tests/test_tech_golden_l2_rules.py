@@ -174,3 +174,30 @@ def test_l2_typewords_a_label_confirms_the_type(tmp_path):
     assert [(e["node"], e["type"]["status"], e["type"]["rung"], e["type"]["label"]) for e in ks["entries"]
             if e["node"] == "ext_wall.block"] == [("ext_wall.block", "confirmed", "plan_label",
                                                    "External wall: block inner leaf")]
+
+
+def test_l2_finish_rules_leave_an_outside_row_on_site(tmp_path):
+    """Rules `rung5` and `finishrows` (P161): the key set may call a schedule with outside rows `finish` (F-011's
+    split key set did). A paving row held by the site catch-all (8.2.other) stays there: no floor finish entry on
+    `site`, so check_keyset passes and both rules apply."""
+    def pre(out):
+        p = out / "transcripts" / "P006.md"
+        p.write_text(p.read_text(encoding="utf-8").replace(
+            '"Plasterboard and skim"]]', '"Plasterboard and skim"], ["Patio", "External", "Concrete block paving", '
+                                         '"", ""]]'), encoding="utf-8")
+
+    def edit(a):
+        a["entries"].append(T.entry(["e21", "8.2.other", ["all"], "schedule_column", "P006", "Patio", ["sch3.r5"]])
+                            | {"buildings": ["site"]})
+    out = T.scan(tmp_path)
+    pre(out)
+    ks, probs, _ = KS.build(out, "T-L2", T.canned(T.keyset_answer(edit)), T.DIC, "canned", retries=0,
+                            prompt=KS.PROMPT_V1)
+    assert probs == []
+    f = KS.freeze(KS.run_folder(out, T.DIC, KS.PROMPT_V1), ks, probs)
+    for rule in ("rung5", "finishrows"):
+        assert KS.rebuild(out, f.parent, T.DIC, rule) == 0, rule
+    ks = json.loads(f.read_text(encoding="utf-8"))
+    assert [(e["node"], e["buildings"], e["rows"]) for e in ks["entries"] if "sch3.r5" in e["rows"]] == \
+           [("8.2.other", ["site"], ["sch3.r5"])]
+    assert not [e for e in ks["entries"] if e["group"].startswith("3.") and "site" in e["buildings"]]
