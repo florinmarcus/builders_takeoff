@@ -164,3 +164,16 @@ def test_wall_parts_and_two_surfaces_on_one_line():
     assert got == {"ext_wall.padstone_nr"}
     layers = {n for n, _, _ in L.all_surface_layers(pages, nodes)}
     assert {"ceiling.plasterboard_board", "wall_finish.plasterboard_board"} <= layers
+
+
+def test_unit_twins_merge_into_one_node_and_entries_fold():
+    from extract import dictmerge as D
+    assert DIC["version"] == "2.4" and DIC["merged"]
+    old, new = next(iter(DIC["merged"].items()))
+    assert D.canon(DIC, old) == new and old not in NODES and new in NODES
+    a, b = _held("e1", new, ["r1"]), _held("e2", new, ["r2"])
+    a["node"] = old
+    ks = _ks([a, b], [])
+    D.remap_keyset(ks, DIC)
+    assert [e["id"] for e in ks["entries"]] == ["e1"] and ks["entries"][0]["rows"] == ["r1", "r2"]
+    assert ks["entries"][0]["node"] == new

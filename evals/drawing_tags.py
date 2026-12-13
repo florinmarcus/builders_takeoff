@@ -95,6 +95,12 @@ def is_shown(group: str | None, shown: set[str]) -> bool:
     return any(g.startswith(y if y.endswith(".") else y + ".") for y in shown)
 
 
+def unit_ok(ln: dict, node: dict) -> bool:
+    """The firm line's unit is its node's (dictionary 2.4: NRM 1's). A node with no unit (other) passes."""
+    u = str(ln.get("unit") or "").lower()
+    return not node.get("unit") or u == node["unit"]
+
+
 def tag_lines(lines: list[dict], ks: dict, dic: dict, shown: set[str] | None = None,
               words: dict[str, set[str]] | None = None) -> list[dict]:
     """One tag per firm line (lines from short_circuit.firm_placements: uid, key, node, ...)."""
@@ -116,7 +122,7 @@ def tag_lines(lines: list[dict], ks: dict, dic: dict, shown: set[str] | None = N
         sh = bool(SC.counted(ln) and is_shown(grp, shown))
         out.append({"key": ln["key"], "drawing": bool(SC.counted(ln) and b == "on_list" and s), "shown": sh,
                     "named": bool(sh and words is not None and is_named(nodes.get(ln["node"]) or {}, grp, words)),
-                    "bucket": b,
+                    "bucket": b, "unit_ok": unit_ok(ln, nodes.get(ln["node"]) or {}),
                     "counted": SC.counted(ln), "source": s, "uid": ln["uid"]})
     return out
 
@@ -144,6 +150,8 @@ def counts(tags: list[dict]) -> dict:
         c["shown_element"] += t["shown"] and t["bucket"] in ("on_list", "on_list_tc")
         c["named"] += t.get("named", False)
         c["named_exact"] += t.get("named", False) and t["bucket"] == "on_list"
+        c["named_same_unit"] += t.get("named", False) and t["bucket"] == "on_list" and t.get("unit_ok", True)
+        c["unit_gap"] += t["counted"] and not t.get("unit_ok", True)
         c["counted"] += t["counted"]
         c["counted_exact"] += t["counted"] and t["bucket"] == "on_list"
     c["not"] = c["lines"] - c["drawing"]
@@ -166,8 +174,8 @@ def main(argv: list[str] | None = None) -> int:
     dic = json.loads(DICTIONARY.read_text(encoding="utf-8"))
     from extract.keyset import keyset_inputs
     print("| Job | Key set | Firm lines | Drawing | of them spec only | Not | Upper (element rule) | Shown | "
-          "Shown exact | Shown element | Named | Named exact | All counted exact |\n"
-          "|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+          "Shown exact | Shown element | Named | Named exact | Named, same unit | All counted exact | Firm unit not NRM |\n"
+          "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for job in a.jobs:
         ks_p = next((a.keysets / f"ks-{job}" / "keyset").glob("*/keyset.json"))
         ks = json.loads(ks_p.read_text(encoding="utf-8"))
@@ -180,7 +188,9 @@ def main(argv: list[str] | None = None) -> int:
               f"{c['upper']} | {c['shown']} | {c['shown_exact']} ({100 * c['shown_exact'] / max(c['shown'], 1):.1f}%) | "
               f"{c['shown_element']} ({100 * c['shown_element'] / max(c['shown'], 1):.1f}%) | {c['named']} | "
               f"{c['named_exact']} ({100 * c['named_exact'] / max(c['named'], 1):.1f}%) | "
-              f"{c['counted_exact']} of {c['counted']} ({100 * c['counted_exact'] / max(c['counted'], 1):.1f}%) |")
+              f"{c['named_same_unit']} ({100 * c['named_same_unit'] / max(c['named'], 1):.1f}%) | "
+              f"{c['counted_exact']} of {c['counted']} ({100 * c['counted_exact'] / max(c['counted'], 1):.1f}%) | "
+              f"{c['unit_gap']} |")
     return 0
 
 

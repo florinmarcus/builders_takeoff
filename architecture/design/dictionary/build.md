@@ -73,3 +73,9 @@ flowchart TB
   node), no tuning on it, no change made because of it. The bar is written in the
   [rules register](../rules-register.md) **before** the check runs; the result goes to Florin, with no change.
 - The second firm is the second check.
+
+v2.4 (E61, `extract/dictmerge.py`): one item, one node. 272 unit twins (same element, type, layer and id stem, in
+another unit) merged into the node in NRM 1's unit: the element's rule card unit when a twin has it, else length for
+a linear part and count for a discrete part, else the twin that is not a lump sum. General nodes stay one per unit
+and item (v2.1). `merged` maps each old id to the kept one; key sets move by rebuild rule `merge`, placements by
+lookup.

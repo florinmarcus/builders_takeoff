@@ -781,6 +781,11 @@ def _parts(ks: dict, dic: dict, inp: dict) -> list[str]:
     return rung_parts(ks, dic, inp)
 
 
+def _merge(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.dictmerge import remap_keyset
+    return remap_keyset(ks, dic, inp)
+
+
 REBUILDS = {
     "general": (lambda ks, dic: general_to_confirm(ks, dic),
                 "general nodes written to_confirm on their element, with a type question (N1; coordinator for "
@@ -802,6 +807,8 @@ REBUILDS = {
                 "else it is a usual-item question (E59)"),
     "parts": (_parts, "fill fix 4: wall parts (2.5) and ceiling systems (3.3) a section, elevation, detail or notes "
               "line names are entries; a line naming two surfaces gives a layer for each (E60)"),
+    "merge": (_merge, "dictionary 2.4: entries on a merged unit twin move to the kept node; a second entry of one "
+              "building on it is counted in the first (E61)"),
 }
 
 

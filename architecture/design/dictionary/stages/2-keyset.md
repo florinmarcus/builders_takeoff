@@ -242,6 +242,14 @@ Test 2 target: exact node on `named` firm lines (evals design, drawing-only view
 | `sources` (E59) | every sheet kind, rule 4: a listed entry citing no sheet gets the page printing its node's words, else it is a usual-item question | 33.3 | 61.2 | 27.3 | 51.7 | 70.7 | 57.5 |
 | 4 `parts` (E60) | section, elevation, detail, notes: wall parts (padstone, coping, lintel, chimney, cavity tray and closer, DPC, weep vent, ties) and ceiling systems named on a line are entries; a line naming two surfaces gives a layer for each | 33.3 | 61.2 | 27.3 | 51.7 | 74.5 | 58.8 |
 
+| `merge` (E61) | dictionary 2.4: one item, one node (unit twins merged, NRM 1's unit kept) | 33.3 | 61.2 | 27.3 | 55.2 | 82.8 | 77.5 |
+| same unit after E61 | firm line's unit equals the node's NRM 1 unit | 33.3 | 61.2 | 27.3 | 48.3 | 68.9 | 56.2 |
+
+From E61, test 2 has two columns: covered (exact node) and covered in the same unit. A firm line in another unit
+than NRM 1's stays a known gap: the procedure is NRM 1, not the firm's habit (coordinator, 13 Dec 2026). Counted
+firm lines in a non-NRM unit: F-002 13, F-007 1, F-008 0, F-009 19, F-011 111, F-012 27 (171; 68 of them a lump
+sum where NRM 1 counts).
+
 `sources` dropped F-007 by one line: an entry the model listed with no sheet behind it matched a firm line. It is
 kept: rule 4 comes before the score (coordinator, 13 Dec 2026).
 
