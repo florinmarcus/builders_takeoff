@@ -294,8 +294,16 @@ flowchart LR
     (`files` in the index); the rest keep their entries. The result is the same as a full build (tested);
   - the module's flow docs are stored at build time, so a query does not import `tools/gates.py`; the log reads
     the branch from the same git status and the shared git dir from `.git`.
-  - Laptop, 13 Dec: a warm query 3.6 s → 1.8 s; after an edit 9-17 s → 4 s; under load (other sessions running)
-    up to 120 s for three queries before. What is left is mostly Python start-up. Answers unchanged on 26 topics.
+  - before and after timings: experiment E83 in the experiment log.
+
+    ```mermaid
+    flowchart LR
+        q["where.py query"] --> st["git status: tree key"] --> same{"key = index.json's?"}
+        same -- "yes" --> ans["answer from the index<br/>(no file read)"]
+        same -- "no" --> fp{"content fingerprint<br/>unchanged?"}
+        fp -- "yes" --> store["store the new key"] --> ans
+        fp -- "no" --> inc["rebuild only the files<br/>whose hash changed"] --> ans
+    ```
 - **Pictures, no renderer**: each picture in `architecture/img/` has `<name>.src.sha256`, one line of
   `sha256sum <diagram source>` output. The gate compares hashes only. Change `workspace.dsl`: render the views again
   and update the hash files. A picture with no hash file, a stale hash, or a hash with no picture blocks.

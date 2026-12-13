@@ -66,6 +66,9 @@ for _t in ("map", "architecture", "docs"):
 for _t in ("public api", "api", "quantities"):          # "house api": the words "house" and "api" join
     TOPICS[_t] = ["architecture/design/review-file.md", "takeoff/api.py", "takeoff/quantities.py",
                   "tests/test_public_api.py", "decisions/0060-public-house-quantities-api.md"]
+# Running model calls (W1.34): the rung runner, the call limit, the answer cache.
+for _t in ("runner", "cache", "answer cache", "call limit", "rate limit", "slots"):
+    TOPICS[_t] = ["architecture/design/extract.md", "extract/rung.py", "extract/slots.py", "extract/llm.py"]
 for _t in ("tech golden", "golden", "synthetic"):
     TOPICS[_t] = [TECH, "architecture/design/evals.md"]
 
