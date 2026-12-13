@@ -96,6 +96,12 @@ How to measure:
   false and `retained` included), length times the storey height, less the window and door openings in those faces
   (from the schedules), per storey. Never leave a face out of its entry: code checks that the facings of a storey
   come to its girth times its height less openings.
+- Floor finishes and ceilings: every space of the storey, not only the rooms with a printed area. Communal and
+  circulation spaces (corridors, stairs, landings, lobbies, stores) are the storey's `outline_inside` less the
+  flats or units (their room areas, or their own outlines) less the wall band between them: cite the FR outline and
+  the rooms taken off. A space whose finish the documents do not give (a shell let to a tenant, a commercial or
+  industrial unit) is a question for that space, never the flats' finish. Code checks a storey's finishes and
+  ceilings against its outline.
 - Wall board and linings: all walls, dry and wet, gross less openings. Tiling is a layer on top: the board under
   tiles stays in the board entry; the tile entry is the tiled area only.
 - Roofs: flat entries from the flat roof parts (plan area); pitched coverings, underlay and battens from the pitched

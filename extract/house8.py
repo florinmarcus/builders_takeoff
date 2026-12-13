@@ -41,6 +41,9 @@ WHOLE_PLAN_MIN = 0.9          # a whole-plan entry under 0.9 x the storey outlin
 FACE_GIRTH_TOL = 0.05         # wall faces of a storey add up to its girth within 5%
 FACING_RANGE = (0.6, 1.05)    # a facing entry against its faces' gross area: net of openings, never above gross
 ROOF_PLAN_TOL = (0.85, 1.05)  # roof parts' plan areas against the code roof plan (parapet walls and gutters between)
+FINISH_COVER_MIN = 0.75       # a storey's floor finishes (or ceiling boards) against its inside outline: walls inside
+                              # take about 10%, stair wells a little more
+FINISH_LAYERS = {"3.2": ("finish", "tile"), "3.3": ("board", "whole")}
 STOREY_FACING_MIN = 0.7       # all facings of a storey against girth x height: openings rarely take more than 30%
 FRAME_KINDS = ("outline_gross", "outline_inside", "girth", "height", "face", "roof_part")
 BOARD_LAYERS = ("board", "finish", "plaster", "skim")
@@ -488,6 +491,20 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
         if got.get((b, s), 0) < STOREY_FACING_MIN * g * h:
             ask(None, "facing", f"facings of {b} {s} come to {got.get((b, s), 0):.1f} m2, girth x height is "
                                 f"{g * h:.1f} m2 (openings rarely over {1 - STOREY_FACING_MIN:.0%}): faces left out?")
+    # floor finishes and ceilings of a storey against its inside outline: communal areas left out show here
+    cover = defaultdict(float)
+    for q in house.get("quantities") or []:
+        e = entries.get(q.get("entry"))
+        n = nodes.get((e or {}).get("node")) or {}
+        g = str(n.get("group"))
+        if n.get("unit") == "m2" and n.get("layer") in FINISH_LAYERS.get(g, ()) and q.get("storey") not in (None, "all"):
+            cover[(g, q.get("building"), q.get("storey"))] += q.get("value") or 0
+    for (g, b, s), v in sorted(cover.items(), key=str):
+        ref = whole_inside.get((b, s))
+        if ref and v < FINISH_COVER_MIN * ref:
+            what = "floor finishes" if g == "3.2" else "ceilings"
+            ask(None, "communal", f"{what} of {b} {s} come to {v:.1f} m2, the outline inside the walls is {ref:.1f} m2: "
+                                  f"corridors, stairs and landings (the outline less the flats) left out?")
     # board under tiles: the board entries of a storey cover at least its tiled area
     tile, board = defaultdict(float), defaultdict(float)
     for q in house.get("quantities") or []:

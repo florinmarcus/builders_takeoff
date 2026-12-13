@@ -369,3 +369,20 @@ def test_roof_plan_layers_and_roof_parts_checked_against_it(job, tmp_path):
     h = H8.build(out, ksp, DIC, fake())                            # one roof part of 91.2 m2 against 200
     assert any(q.get("kind") == "roof" and "code roof plan" in q["text"] for q in h["questions"])
     assert h["roof_plans"]["RP-P001"]["roof_plan_m2"] == 200.0
+
+
+def test_communal_areas_left_out_of_floor_finishes_asked():
+    ks = {"entries": [{"id": "f1", "node": "ff.vinyl", "outcome": "listed"}], "buildings": [{"id": "B1"}]}
+    nodes = {"ff.vinyl": {"group": "3.2", "element": "3.2.1", "unit": "m2", "layer": "finish", "measured_at": "room"}}
+    frame = [{"id": "FR1", "kind": "outline_inside", "building": "B1", "storey": "gf", "value": 100.0}]
+
+    def house(areas):
+        return {"frame": frame, "results": [{"entry": "f1", "outcome": "measured"}], "questions": [],
+                "quantities": [{"entry": "f1", "building": "B1", "storey": "gf", "room": f"r{i}", "value": a}
+                               for i, a in enumerate(areas)]}
+    h = house([30, 30])                                            # flats only: 60 of 100
+    H8.settle(ks, nodes, h)
+    assert any(q["kind"] == "communal" for q in h["questions"])
+    h = house([30, 30, 25])                                        # the corridor too
+    H8.settle(ks, nodes, h)
+    assert not any(q["kind"] == "communal" for q in h["questions"])
