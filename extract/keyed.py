@@ -352,3 +352,343 @@ def check_ks(lines: list[dict], ks: dict) -> dict:
             "keyed_share": round((len(with_q) - len(bad)) / len(with_q), 4) if with_q else None,
             "off_node": off, "unkeyed": bad, "instances_unused": unused, "instances_twice": twice,
             "keyset_problems": kp, "ok": not (off or bad or unused or twice or kp)}
+
+
+# Draft v13: one line per key set entry at its node's line_at (ADR 0057, dictionary/stages/4-draft.md) -----------
+LEVELS = ("job", "building", "storey", "room")          # coarse to fine
+
+
+def _level_key(q: dict, at: str) -> tuple:
+    """The part of a house quantity's key a line at `at` is split by."""
+    k = (q.get("building"), q.get("storey"), q.get("room"))
+    return k[:LEVELS.index(at)] if at in LEVELS else k[:1]
+
+
+def _place_words(key: tuple, at: str, many_buildings: bool) -> str:
+    """', GF (gf.F2.bedroom)': the storey and room code adds to a line split at storey or room; the building only
+    when the job has more than one. A whole-building or job line gets none."""
+    b, s, r = (list(key) + [None, None, None])[:3]
+    bits = [str(b)] if many_buildings and b and b != "site" and at != "job" else []
+    if at in ("storey", "room") and s and s != "all":
+        bits.append(str(s).upper())
+    out = ", " + " ".join(bits) if bits else ""
+    return out + (f" ({r})" if at == "room" and r else "")
+
+
+def is_item_entry(e: dict) -> bool:
+    """An `other` entry or one flagged provisional or option: an item line, never measured by the house."""
+    return str(e.get("node") or "").endswith(".other") or bool(set(e.get("flags") or []) & {"provisional", "option"})
+
+
+def section_of(e: dict, nodes: dict[str, dict]) -> str:
+    n = nodes.get(e.get("node")) or {}
+    code = e.get("element") or n.get("element") or e.get("group") or n.get("group") or ""
+    return f"{code} {element(code)}".strip() if code else ""
+
+
+ASSUMED_WORDS = re.compile(r"\b(assum\w*|typical\w*|taken as|presum\w*|guess\w*)\b", re.I)
+
+
+INLINE_ASSUMPTION = re.compile(r"(?<![\w-])((?:[a-z]+_)?a\d{1,3})(?![\w-])")   # "(a1)", "a1 / tan", "env_a8"
+TEXT_FIELDS = ("basis", "what", "note", "notes", "why", "text")
+
+
+def house_assumed(house: dict | None) -> dict[str, list[dict]]:
+    """Rule 4: per house quantity id, the assumptions it rests on. Anywhere in the chain (the quantity and the frame
+    figures it cites, any depth): a cited assumption id; an assumption marker written in the text, cited or not
+    ("(a1)", "a1 / tan 39", "env_a8"); or text saying assumed, typical or taken as. Read from the documents: not
+    in the map. A marker that names no known assumption still counts (the text says it was assumed)."""
+    h = house or {}
+    amap = {a["id"]: a for a in h.get("assumptions") or [] if isinstance(a, dict) and a.get("id")}
+    frame = {f["id"]: f for f in h.get("frame") or [] if isinstance(f, dict) and f.get("id")}
+
+    def one(aid, where):
+        a = amap.get(aid)
+        if a is None:
+            near = [k for k in amap if k.endswith("_" + aid)]
+            pick = [k for k in near if k.startswith(where + "_")] or near
+            a = amap.get(pick[0]) if len(pick) == 1 else None
+        if a is not None:
+            return {"id": a["id"], "what": a.get("what"), "value": a.get("value"), "why": a.get("why")}
+        return {"id": aid, "what": f"assumption {aid} (not in the list)", "value": None, "why": None}
+
+    def text_of(row):
+        return " ".join(str(row.get(k)) for k in TEXT_FIELDS if isinstance(row.get(k), str))
+
+    def from_text(row, rid, where):
+        t = text_of(row)
+        got = [one(m, where) for m in dict.fromkeys(INLINE_ASSUMPTION.findall(t))]
+        if not got and ASSUMED_WORDS.search(t):
+            got.append({"id": rid, "what": "basis", "value": None, "why": row.get("basis") or t})
+        return got
+
+    def walk(refs, seen):
+        got = []
+        for r in refs or []:
+            if not isinstance(r, str):
+                continue
+            if r in amap:
+                got.append(one(r, ""))
+            elif r in frame and r not in seen:
+                seen.add(r)
+                f = frame[r]
+                got += from_text(f, r, "frame")
+                got += walk((f.get("refs") or []) + (f.get("pitch_refs") or []), seen)
+        return got
+    out = {}
+    for q in h.get("quantities") or []:
+        got = walk(q.get("refs"), set()) + from_text(q, q["id"], "")
+        if got:
+            out[q["id"]] = list({g["id"]: g for g in got}.values())
+    return out
+
+
+LOST_GROUP_MIN = 3    # a group of 1 or 2 entries unmeasured is a question on its lines; 3 or more with none is a lost group
+
+
+def groups_missing(ks: dict, house: dict | None, nodes: dict[str, dict]) -> list[dict]:
+    """NRM groups the key set lists measured work in (listed entries, not items) where the house gave no quantity at
+    all: a whole group lost (a broken frame), not a few questions. The draft refuses such a house. Groups of fewer
+    than LOST_GROUP_MIN measured entries are left to their questions.
+    """
+    got = {q.get("entry") for q in (house or {}).get("quantities") or [] if isinstance(q.get("value"), (int, float))}
+    by: dict[str, list[str]] = {}
+    for e in ks.get("entries") or []:
+        if e.get("outcome") != "listed" or is_item_entry(e):
+            continue
+        n = nodes.get(e.get("node")) or {}
+        by.setdefault(n.get("group") or str(e.get("node")).split(".")[0], []).append(e["id"])
+    return [{"group": g, "entries": len(ids)} for g, ids in sorted(by.items())
+            if len(ids) >= LOST_GROUP_MIN and not any(i in got for i in ids)]
+
+
+def v13_lines(ks: dict, house: dict | None, nodes: dict[str, dict]) -> tuple[list[dict], list[dict]]:
+    """Code lines of draft v13 and the questions they carry. Per listed entry: its house quantities grouped at the
+    node's line_at (each group one line; a total row on top when the entry splits into more than one); an entry the
+    house did not measure is one line with no quantity and the house's question; an `other`, provisional or option
+    entry is one item line (unit item, or week), no quantity. A type `to_confirm` entry keeps its measured quantity
+    and carries its type question. Key set questions (usual items) and not_on_job entries make no line."""
+    many = len([b for b in ks.get("buildings") or [] if b.get("id") != "site"]) > 1
+    assumed = house_assumed(house)
+    res = {r.get("entry"): r for r in (house or {}).get("results") or []}
+    qs_by: dict[str, list[dict]] = {}
+    for q in (house or {}).get("quantities") or []:
+        if isinstance(q.get("value"), (int, float)):
+            qs_by.setdefault(q.get("entry"), []).append(q)
+    kq = {}
+    for q in ks.get("questions") or []:
+        kq.setdefault(q.get("entry"), []).append(q)
+    out, questions = [], []
+    for e in ks.get("entries") or []:
+        n = nodes.get(e.get("node")) or {}
+        if e.get("outcome") != "listed":
+            questions += [{"entry": e["id"], "node": e.get("node"), "kind": q.get("kind"), "q": q.get("text"),
+                           "page": q.get("page"), "by": "keyset"} for q in kq.get(e["id"], [])]
+            continue
+        typeq = [q.get("text") for q in kq.get(e["id"], []) if q.get("text")]
+        ty = e.get("type") or {}
+        base = {"section": section_of(e, nodes), "node": e["node"], "entry": e["id"], "code_line": True,
+                "what": n.get("what") or e.get("what"), "type_status": ty.get("status"),
+                "type_codes": ty.get("codes") or [], "type_label": ty.get("label"), "flags": list(e.get("flags") or []),
+                "questions": typeq}
+        if is_item_entry(e):
+            unit = "week" if e.get("unit") == "week" else "item"
+            out.append(base | {"line_id": f"k:{e['id']}", "unit": unit, "quantity": None, "item": True,
+                               "layer": "whole", "level": "job", "key": {}, "cells": {},
+                               "basis": "an item from the key set; no quantity from the house"})
+            continue
+        at = n.get("line_at") or "building"
+        mine = qs_by.get(e["id"], [])
+        r = res.get(e["id"]) or {}
+        if r.get("outcome") != "measured" or not mine:
+            why = r.get("question") or ("no result from the house" if not r else "the house gave no quantity")
+            out.append(base | {"line_id": f"k:{e['id']}", "unit": e.get("unit") or n.get("unit"), "quantity": None,
+                               "layer": n.get("layer") or "whole", "level": at, "key": {}, "cells": {},
+                               "basis": f"not measured: {why}", "questions": typeq + [why]})
+            continue
+        groups: dict[tuple, list[dict]] = {}
+        for q in mine:
+            groups.setdefault(_level_key(q, at) + (q.get("layer") or "whole",), []).append(q)
+        parts = []
+        for gk, gq in groups.items():
+            key, layer = gk[:-1], gk[-1]
+            cells = {f"h:{q['id']}": float(q["value"]) for q in gq}
+            parts.append(base | {
+                "line_id": "k:" + "/".join([e["id"]] + [str(x) for x in key] + [layer]),
+                "unit": gq[0].get("unit") or e.get("unit") or n.get("unit"), "layer": layer, "level": at,
+                "quantity": round(sum(cells.values()), M.ROUND), "cells": cells, "place": _place_words(key, at, many),
+                "key": dict(zip(("building", "storey", "room"), key)) | {"layer": layer},
+                "sources": [{"id": q["id"], "refs": q.get("refs"), "basis": q.get("basis")} for q in gq],
+                "basis": "; ".join(dict.fromkeys(str(q.get("basis")) for q in gq if q.get("basis"))) or "from the house"})
+            ass = list({a["id"]: a for q in gq for a in assumed.get(q["id"], [])}.values())
+            if ass:                      # rule 4: a guess is marked as a guess; "confirmed" only when read
+                parts[-1]["flags"] = parts[-1]["flags"] + ["assumed"]
+                parts[-1]["assumptions"] = ass
+                if parts[-1]["type_status"] == "confirmed":
+                    parts[-1]["type_status"] = "assumed"
+        if len(parts) > 1:
+            out.append(base | {"line_id": f"t:{e['id']}", "total": True, "quantity": None, "unit": parts[0]["unit"],
+                               "total_value": round(sum(p["quantity"] for p in parts), M.ROUND), "level": at,
+                               "layer": parts[0]["layer"], "cells": {}, "key": {}, "questions": [],
+                               "basis": "total of the lines under it (code)"}
+                       | ({"flags": base["flags"] + ["assumed"]} if any(p.get("assumptions") for p in parts) else {}))
+        out += parts
+    return out, questions
+
+
+def v13_join(lines: list[dict], joins: list) -> tuple[list[dict], list[str]]:
+    """The writer may join code lines that a builder prices as one: same NRM element, unit and layer, each at its own
+    line_at, never two parts of one entry (that would undo its split), never a total row or an item line. Code adds."""
+    by = {ln["line_id"]: ln for ln in lines if not ln.get("total")}
+    gone, made, probs = set(), [], []
+    for j in joins or []:
+        ids = j.get("line_ids") if isinstance(j, dict) else None
+        group = [by.get(i) for i in ids or []]
+        if not ids or len(ids) < 2 or None in group or any(i in gone for i in ids) or not j.get("description"):
+            probs.append(f"join refused: {json.dumps(j)[:80]}")
+            continue
+        if any(g.get("quantity") is None or g.get("item") for g in group):
+            probs.append(f"join refused (a line with no quantity or an item): {ids}")
+            continue
+        if len({g["entry"] for g in group}) != len(group):
+            probs.append(f"join refused (two parts of one entry): {ids}")
+            continue
+        if len({(g["section"].split(" ")[0], g["unit"], g["layer"]) for g in group}) != 1:
+            probs.append(f"join refused (element, unit or layer differ): {ids}")
+            continue
+        cells = {c: v for g in group for c, v in g["cells"].items()}
+        ln = dict(group[0]) | {"description": str(j["description"]), "refs": j.get("refs") or [], "worded": True,
+                               "quantity": round(sum(g["quantity"] for g in group), M.ROUND), "cells": cells,
+                               "nodes": sorted({g["node"] for g in group}), "entries": [g["entry"] for g in group],
+                               "parts": [{k: g.get(k) for k in ("line_id", "entry", "node", "level", "key", "cells")}
+                                         for g in group],
+                               "sources": [s for g in group for s in g.get("sources") or []],
+                               "questions": [q for g in group for q in g.get("questions") or []], "place": "",
+                               "flags": list(dict.fromkeys(f for g in group for f in g.get("flags") or [])),
+                               "assumptions": [a for g in group for a in g.get("assumptions") or []],
+                               "type_status": next((s for s in ("to_confirm", "assumed", "confirmed")
+                                                    if any(g.get("type_status") == s for g in group)),
+                                                   group[0].get("type_status"))}
+        ln["line_id"] = "j:" + "+".join(sorted(ids))
+        gone |= set(ids)
+        made.append(ln)
+    return [ln for ln in lines if ln["line_id"] not in gone] + made, probs
+
+
+def _assumed_words(a: dict) -> str:
+    if a.get("what") == "basis":
+        return str(a.get("why") or "")[:120]
+    v = a.get("value")
+    return f"{a.get('what')}" + (f" = {v}" if v is not None else "")
+
+
+def v13_words(lines: list[dict], words: list) -> list[str]:
+    """The writer's words on code lines; code adds the place words (storey, room, building where it splits), the
+    flags and the type question. A writer field other than words and refs (a number, a unit) is ignored."""
+    by = {ln["line_id"]: ln for ln in lines}
+    probs = []
+    for w in words or []:
+        ln = by.get(w.get("line_id")) if isinstance(w, dict) else None
+        if not ln or not w.get("description"):
+            probs.append(f"words refused: {json.dumps(w)[:80]}")
+            continue
+        if ln.get("total"):
+            continue
+        if set(w) - {"line_id", "description", "refs"}:
+            probs.append(f"{w['line_id']}: fields ignored {sorted(set(w) - {'line_id', 'description', 'refs'})}")
+        ln["description"], ln["refs"], ln["worded"] = str(w["description"]), w.get("refs") or [], True
+    for ln in lines:
+        if ln.get("total"):
+            continue
+        d = ln.get("description") or " ".join(x for x in (str(ln.get("what") or ln["node"]),
+                                                          ln.get("type_label") or "") if x).strip()
+        d = d[:1].upper() + d[1:]
+        if "provisional" in ln.get("flags", []) and not re.match(r"\s*provisional", d, re.I):
+            d = "Provisional sum: " + d
+        if "option" in ln.get("flags", []) and not re.match(r"\s*option", d, re.I):
+            d = "OPTION: " + d
+        d += ln.get("place") or ""
+        if ln.get("type_status") == "to_confirm":
+            d += " [type to confirm" + (f": {ln['questions'][0]}" if ln.get("questions") else "") + "]"
+        elif ln.get("quantity") is None and not ln.get("item") and ln.get("questions"):
+            d += f" [question: {ln['questions'][-1]}]"
+        if "assumed" in ln.get("flags", []) and "[assumed:" not in d:
+            d += " [assumed: " + "; ".join(_assumed_words(a) for a in (ln.get("assumptions") or [])[:3]) + "]"
+        ln["description"] = d
+    for ln in lines:                         # a total row takes the words of its first part
+        if ln.get("total"):
+            first = next((p for p in lines if p.get("entry") == ln["entry"] and not p.get("total")), None)
+            stem = (first or {}).get("description", "")
+            stem = stem[:-len(first.get("place") or "")] if first and first.get("place") and stem.endswith(first["place"]) else stem
+            ln["description"] = f"Total: {stem}"
+    return probs
+
+
+def check_v13(lines: list[dict], ks: dict, house: dict | None, nodes: dict[str, dict],
+              allow_lost: tuple[str, ...] = ()) -> dict:
+    """The draft checks of the contract (stages/4-draft.md): every line on a node or <group>.other; every measured
+    house quantity of a listed entry in exactly one line; a line's quantity is the sum of its cells; each line (each
+    part of a joined line) at its node's line_at; every other entry one item line with no quantity; every line with a
+    quantity keyed (node, entry, unit, layer, cells); per node the draft total equals query's house total."""
+    from extract import query as Q
+    real = [ln for ln in lines if not ln.get("total")]
+    off = [ln["line_id"] for ln in real
+           if not all(x in nodes or str(x).endswith(".other") for x in (ln.get("nodes") or [ln.get("node")]))]
+    listed = {e["id"]: e for e in ks.get("entries") or [] if e.get("outcome") == "listed"}
+    want = {f"h:{q['id']}" for q in (house or {}).get("quantities") or []
+            if q.get("entry") in listed and not is_item_entry(listed[q["entry"]])
+            and isinstance(q.get("value"), (int, float))
+            and ((house or {}).get("results") and any(r.get("entry") == q["entry"] and r.get("outcome") == "measured"
+                                                       for r in house["results"]))}
+    use: dict[str, int] = {}
+    for ln in real:
+        for c in ln.get("cells") or {}:
+            use[c] = use.get(c, 0) + 1
+    unused = sorted(want - set(use))
+    twice = sorted(c for c, k in use.items() if k > 1)
+    stray = sorted(set(use) - want)
+    sums = [ln["line_id"] for ln in real if ln.get("quantity") is not None
+            and abs(ln["quantity"] - round(sum(ln["cells"].values()), M.ROUND)) > 1e-6 * max(1.0, abs(ln["quantity"]))]
+    hq = {f"h:{q['id']}": q for q in (house or {}).get("quantities") or []}
+    level = []
+    for ln in real:
+        for p in ln.get("parts") or [ln]:
+            if not p.get("cells"):
+                continue
+            n = nodes.get(p.get("node")) or {}
+            at = n.get("line_at") or "building"
+            if p.get("level") != at or len({_level_key(hq[c], at) for c in p["cells"] if c in hq}) > 1:
+                level.append(p["line_id"])
+    item_e = [e["id"] for e in listed.values() if is_item_entry(e)]
+    items = {}
+    for ln in real:
+        if ln.get("item"):
+            items[ln["entry"]] = items.get(ln["entry"], 0) + (1 if ln.get("quantity") is None else 99)
+    bad_items = sorted(i for i in item_e if items.get(i) != 1)
+    unkeyed = [ln["line_id"] for ln in real if ln.get("quantity") is not None
+               and not (ln.get("node") and ln.get("entry") and ln.get("unit") and ln.get("layer") and ln.get("cells"))]
+    assumed = house_assumed(house)
+    unflagged = [ln["line_id"] for ln in real if any(c[2:] in assumed for c in ln.get("cells") or {})
+                 and ("assumed" not in (ln.get("flags") or []) or ln.get("type_status") == "confirmed")]
+    missing = [m for m in groups_missing(ks, house, nodes) if m["group"] not in allow_lost]
+    disagree = []
+    for node in sorted({ln["node"] for ln in real if ln.get("quantity") is not None and not ln.get("nodes")} |
+                       {x for ln in real if ln.get("nodes") for x in ln["nodes"]}):
+        got = Q.query(ks, house, node)  # query rounds its total to 4 places: allow that rounding
+        mine = sum(v for ln in real for p in (ln.get("parts") or [ln]) if p.get("node") == node
+                   for v in (p.get("cells") or {}).values())
+        if got.get("total") is not None and abs(mine - got["total"]) > 1e-4 + 1e-6 * abs(got["total"]):
+            disagree.append({"node": node, "draft": round(mine, 4), "house": got["total"]})
+    with_q = [ln for ln in real if ln.get("quantity") is not None]
+    return {"lines": len(real), "total_rows": len(lines) - len(real), "with_quantity": len(with_q),
+            "item_lines": sum(1 for ln in real if ln.get("item")),
+            "no_quantity": sum(1 for ln in real if ln.get("quantity") is None and not ln.get("item")),
+            "to_confirm": sum(1 for ln in real if ln.get("type_status") == "to_confirm"),
+            "lines_on_node": len(real) - len(off), "keyed": len(with_q) - len(unkeyed),
+            "with_sources": sum(1 for ln in with_q if ln.get("sources")),
+            "assumed": sum(1 for ln in with_q if "assumed" in (ln.get("flags") or [])),
+            "assumed_unflagged": unflagged, "groups_missing": missing,
+            "off_node": off, "unused": unused, "twice": twice, "stray": stray, "sum_wrong": sums,
+            "wrong_level": level, "item_entries_wrong": bad_items, "unkeyed": unkeyed, "query_disagrees": disagree,
+            "ok": not (off or unused or twice or stray or sums or level or bad_items or unkeyed or disagree
+                       or unflagged or missing)}

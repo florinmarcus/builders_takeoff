@@ -22,18 +22,52 @@ flowchart LR
 
 | | Rule | Check | State |
 |---|---|---|---|
-| Must | code writes one line per measured entry and split, with its full key | `check_ks`: a measured instance no line holds fails | exists (`keyed.check_ks`, `test_code_writes_one_line_per_instance_and_the_checks_pass`); key levels type, building, room to build |
+| Must | code writes one line per measured entry and split, with its full key | `check_v13`: a measured house quantity no line holds fails (`unused`) | exists (draft v13: `keyed.v13_lines`, `keyed.check_v13`, `test_code_lines_split_at_line_at_with_a_total_row_and_item_lines`); key levels entry, building, storey, room, layer, type status in `takeoff.csv` |
 | Never | let Claude write a number | `keyed.house_line` (called by `merge_ks`): a writer `qty` with a number, `*` or `/` gets no quantity, and why | exists (draft v11, v12) |
-| Must | the line quantity is the sum of its house quantities | `check_draft`: line quantity not equal to the sum of its cells fails | to build (today `keyed.ks_lines` sets it; no separate check) |
+| Must | the line quantity is the sum of its house quantities | `check_v13` (`sum_wrong`), and per node the draft total equals `query`'s house total (`query_disagrees`) | exists (draft v13, `test_checks_fail_on_a_lost_quantity_a_wrong_sum_a_wrong_level_and_an_item_with_a_quantity`) |
 | Must | Claude writes words, joins of one element and unit, and questions only | `join_lines`: a join across elements or units is refused | exists (`keyed.join_lines`) |
 | Never | put a line off a node | `check_ks`: a line not on a node or `<group>.other` fails | exists (`keyed.check_ks`, `test_merge_joins_words_others_and_fails_a_line_off_node`) |
 | Must | every measured quantity in exactly one line (an entry split at `line_at` makes several lines) | `check_ks`: unused instance fails | exists (`keyed.check_ks`) |
 | Never | use an entry twice | `check_ks`: an instance in two lines fails | exists (`keyed.check_ks`) |
-| Must | split each line at its node's `line_at` | `check_draft`: a line at another level fails | to build |
-| Must | write every `other` entry as one item line, with its flags | `check_draft`: an `other` entry with no item line, or an item line with a quantity from the house, fails | to build |
+| Must | split each line at its node's `line_at` | `check_v13` (`wrong_level`): a line, or a part of a joined line, at another level fails; `v13_join` refuses two parts of one entry | exists (draft v13) |
+| Must | write every `other` entry as one item line, with its flags | `check_v13` (`item_entries_wrong`): an `other`, provisional or option entry with no item line, two, or one with a quantity, fails | exists (draft v13) |
 
 ## Definition of done
 
 - Every row above passes its check; each `to build` check is built with its test in the same change.
 - Every measured quantity is in exactly one code line at its entry's `line_at`; every `other` entry is one item line; every line
   is on a node or `<group>.other`.
+
+## Built: draft v13 (W1.34, 13 Dec)
+
+`python -m extract.draft OUT --run RUN --job F-0xx --prompt extract/prompts/draft.v13.md --keyset KEYSET --house
+HOUSE [--dictionary DICT]` writes `OUT/draft13/draft.json` and `RUN/F-0xx/plain/` (`takeoff.csv`, `keyset.json`,
+`house.json`, `questions.json`). Code lines: `keyed.v13_lines` (house quantities grouped at `line_at`, total row
+`t:<entry>` on top where an entry splits; an entry the house did not measure is a line with no quantity and its
+question; usual questions and `not_on_job` make no line). The writer (draft.v13.md) gives words, joins
+(`keyed.v13_join`) and questions only; code adds place words, "Provisional sum:" / "OPTION:" and the type question
+(`keyed.v13_words`). No review pass. `takeoff.csv` keeps the v12 columns and adds entry, building, storey, room,
+type status, flags; `measures` holds the house quantity ids (`h:<id>=value`).
+
+
+Rule 4 and lost groups (after the v13 deep dive):
+
+```mermaid
+flowchart LR
+    house[("house.json")] --> lost{"group with 3+ measured<br/>entries, no quantity?"}
+    lost -- yes --> refuse["exit 3, no draft,<br/>no writer call"]
+    lost -- no --> lines["code lines"] --> ass["refs cite an assumption<br/>(direct or via frame),<br/>or basis says assumed"]
+    ass --> flag["flag assumed, status assumed,<br/>'[assumed: what = value]'"] --> check["key check: assumed_unflagged,<br/>groups_missing"]
+```
+
+- `keyed.house_assumed`: a house quantity rests on an assumption when, anywhere in its chain (the quantity and the
+  frame figures it cites, any depth), a ref cites an `assumptions` id, the text carries an assumption marker cited
+  or not (`(a1)`, `a1 / tan 39`, `env_a8`; one naming no listed assumption still counts), or the text says
+  assumed, typical or taken as. Its line gets the flag `assumed`, the assumptions in `assumptions`, and words
+  `[assumed: what = value]`. Type status `confirmed` becomes `assumed`; `to_confirm` stays. A joined line takes
+  every part's flags. The key check fails on `assumed_unflagged`.
+- `keyed.groups_missing`: an NRM group listing `LOST_GROUP_MIN` (3) or more measured entries with no house quantity
+  is a lost group. `build_v13` raises `HouseIncomplete` before any writer call, and the CLI exits 3. Smaller groups
+  stay questions on their lines. `--allow-lost GROUP` drafts anyway for that group; draft.json records it in
+  `lost_groups_allowed`. Thresholds: rules register, "Draft v13 checks".
+- The prompt does not change: code writes these words, not the writer.
