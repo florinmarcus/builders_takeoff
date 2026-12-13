@@ -484,7 +484,7 @@ def main_v13(a, call) -> int:
         raise SystemExit("draft v13 has no review pass: the key set lists the work, the writer adds no lines")
     try:
         d = build_v13(a.out, call, a.keyset, a.house, a.dictionary or KS.DICTIONARY, prompt=a.prompt,
-                      allow_lost=tuple(a.allow_lost))
+                      allow_lost=tuple(g.strip() for x in a.allow_lost for g in x.split(",") if g.strip()))
     except HouseIncomplete as x:
         print(f"draft refused: {x}. Re-run the house; no draft written.", file=sys.stderr)
         return 3

@@ -248,6 +248,6 @@ def test_a_lost_group_can_be_allowed_by_name_and_is_recorded(tmp_path, monkeypat
     monkeypatch.setattr(D, "claude_call", lambda *a, **k: fake_writer)
     rc = D.main([str(out), "--run", str(tmp_path / "run"), "--job", "F-900", "--prompt", "extract/prompts/draft.v13.md",
                  "--keyset", str(tmp_path / "keyset.json"), "--house", str(tmp_path / "house.json"),
-                 "--dictionary", str(tmp_path / "dictionary.json"), "--allow-lost", "2.5"])
+                 "--dictionary", str(tmp_path / "dictionary.json"), "--allow-lost", "2.5,3.1"])
     d = json.loads((out / "draft13" / "draft.json").read_text(encoding="utf-8"))
     assert rc == 0 and d["key_check"]["ok"] and d["lost_groups_allowed"] == [{"group": "2.5", "entries": 4}]
