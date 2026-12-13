@@ -491,6 +491,10 @@ def v13_lines(ks: dict, house: dict | None, nodes: dict[str, dict]) -> tuple[lis
                 "what": n.get("what") or e.get("what"), "type_status": ty.get("status"),
                 "type_codes": ty.get("codes") or [], "type_label": ty.get("label"), "flags": list(e.get("flags") or []),
                 "questions": typeq}
+        if e.get("also"):                # dictionary 2.5 (E62): the entry's second unit, passed through to its lines;
+            base["also"] = [{k: a.get(k) for k in ("unit", "as", "source", "count")}       # a quantity only when
+                            | {"quantity": a["count"] if isinstance(a.get("count"), int) else None}   # the key set
+                            for a in e["also"] if isinstance(a, dict) and a.get("unit")]       # counted it (rule 4)
         if is_item_entry(e):
             unit = "week" if e.get("unit") == "week" else "item"
             out.append(base | {"line_id": f"k:{e['id']}", "unit": unit, "quantity": None, "item": True,

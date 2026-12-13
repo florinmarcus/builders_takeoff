@@ -275,3 +275,16 @@ def test_an_uncited_inline_assumption_marker_in_a_frame_row_needs_the_flag():
     wall["flags"], wall["type_status"] = [], "confirmed"
     kc = KD.check_v13(lines, KSET, h, nodes())
     assert kc["assumed_unflagged"] == ["k:e1/B1/whole"] and not kc["ok"]
+
+
+def test_an_also_unit_on_the_entry_is_passed_through_to_every_line_with_a_quantity_only_when_counted():
+    ks = json.loads(json.dumps(KSET))
+    ks["entries"][0]["also"] = [{"unit": "nr", "as": "also measured as", "source": "same as the entry", "count": 15}]
+    ks["entries"][1]["also"] = [{"unit": "m", "as": "also measured as", "source": "same as the entry", "count": None}]
+    lines, _ = KD.v13_lines(ks, HOUSE, KS.dict_nodes(DIC))
+    e1 = [ln for ln in lines if ln["entry"] == "e1"]
+    e2 = [ln for ln in lines if ln["entry"] == "e2"]
+    assert e1 and all(ln["also"] == [{"unit": "nr", "as": "also measured as", "source": "same as the entry",
+                                      "count": 15, "quantity": 15}] for ln in e1)
+    assert e2 and all(ln["also"][0]["quantity"] is None for ln in e2)
+    assert not any("also" in ln for ln in lines if ln["entry"] not in ("e1", "e2"))
