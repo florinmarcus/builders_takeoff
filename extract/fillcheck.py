@@ -62,7 +62,11 @@ def digested(out: Path) -> list[str]:
 
 def load(out: Path, folder: Path | None = None) -> dict:
     out = Path(out)
-    folder = folder or out / "keyset" / "keyset.v1-dictionary.v2"
+    if folder is None:                         # the v1 key set, else the one frozen key set (v2 writes its own folder)
+        have = sorted((out / "keyset").glob("*/keyset.json"))
+        folder = out / "keyset" / "keyset.v1-dictionary.v2"
+        if not (folder / "keyset.json").exists() and len(have) == 1:
+            folder = have[0].parent
     pg = json.loads((out / "pages.json").read_text(encoding="utf-8"))
     return {"all_pages": pg["pages"] if isinstance(pg, dict) else pg, "inp": K.keyset_inputs(out) | {"digested": digested(out)},
             "ks": json.loads((folder / "keyset.json").read_text(encoding="utf-8")),

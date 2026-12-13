@@ -62,8 +62,8 @@ for _t, _f in (("short circuit", "stages/6-score.md"), ("test 2", "stages/6-scor
     TOPICS[_t].append(DIC + _f)
 for _t in ("map", "architecture", "docs"):
     TOPICS[_t] = [MAP, "architecture/ARCHITECTURE.md"]
-for _t in ("model calls", "model call", "parallel", "llm", "split calls", "stateless", "concurrency"):  # ADR 0061
-    TOPICS[_t] = ["architecture/design/model-calls.md", "decisions/0061-model-calls-small-stateless-parallel.md"]
+for _t in ("model calls", "model call", "parallel", "llm", "split calls", "stateless", "concurrency"):  # ADR 0063
+    TOPICS[_t] = ["architecture/design/model-calls.md", "decisions/0063-model-calls-small-stateless-parallel.md"]
 for _t in ("tech golden", "golden", "synthetic"):
     TOPICS[_t] = [TECH, "architecture/design/evals.md"]
 

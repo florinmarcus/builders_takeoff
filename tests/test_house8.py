@@ -159,13 +159,16 @@ def job(tmp_path):
     return out, folder / "keyset.json"
 
 
+V14 = H8.PROMPT.with_name("house.v14.md")    # these tests pin the one-call frame (v14); the split is tested apart
+
+
 def fake(answers=None, frame=None, calls=None):
     answers = answers if answers is not None else GOOD
 
     def call(prompt):
         if calls is not None:
             calls.append(prompt)
-        if "THIS CALL: the frame" in prompt:
+        if "THIS CALL: the frame" in prompt or "THIS CALL: one part of the frame" in prompt:
             return json.dumps(frame or FRAME), 0.0, 0.0
         ents = json.loads(re.search(r"ENTRIES \(measure every one\):\n(.*)\n", prompt).group(1))
         res = [{"entry": v["entry"]} | answers.get(v["entry"], {"outcome": "question", "question": "none"})
@@ -179,7 +182,7 @@ def fake(answers=None, frame=None, calls=None):
 def test_house_measures_every_listed_entry_and_nothing_else(job):
     out, ksp = job
     calls = []
-    h = H8.build(out, ksp, DIC, fake(calls=calls))
+    h = H8.build(out, ksp, DIC, fake(calls=calls), prompt=V14)
     assert h["_meta"]["problems"] == []
     got = {r["entry"]: r["outcome"] for r in h["results"]}
     assert set(got) == {f"e{i}" for i in range(1, 10)}            # not e10 (other), not e11 (not_on_job)
@@ -192,7 +195,7 @@ def test_house_measures_every_listed_entry_and_nothing_else(job):
 
 def test_frame_figures_are_computed_and_substituted(job):
     out, ksp = job
-    h = H8.build(out, ksp, DIC, fake())
+    h = H8.build(out, ksp, DIC, fake(), prompt=V14)
     fr = {f["id"]: f for f in h["frame"]}
     assert fr["FR2"]["value"] == pytest.approx(69.56)
     assert fr["FR11"]["slope"] == pytest.approx(91.16 / 0.819152, rel=1e-4)
@@ -202,7 +205,7 @@ def test_frame_figures_are_computed_and_substituted(job):
 
 def test_code_questions_count_whole_plan_board_under_tiles(job):
     out, ksp = job
-    h = H8.build(out, ksp, DIC, fake())
+    h = H8.build(out, ksp, DIC, fake(), prompt=V14)
     code = {(q["entry"], q["kind"]) for q in h["questions"] if q.get("by") == "code"}
     assert ("e7", "count") in code                         # 3 counted, schedule 2: a question, not a fail
     assert ("e3", "whole_plan") in code                    # ff screed 40 m2 against 69.56 inside the walls
@@ -218,7 +221,7 @@ def test_facings_and_faces_against_the_girth(job):
     fr["frame"] = [f for f in fr["frame"] if f["id"] != "FR10"]     # one face missing: 28 m against 36 m
     ans = copy.deepcopy(GOOD)
     ans["e5"]["quantities"][0]["expr"] = "({FR7}+{FR8})*{FR4}*1.5"   # above the gross of its faces
-    h = H8.build(out, ksp, DIC, fake(answers=ans, frame=fr))
+    h = H8.build(out, ksp, DIC, fake(answers=ans, frame=fr), prompt=V14)
     code = [(q["entry"], q["kind"]) for q in h["questions"] if q.get("by") == "code"]
     assert (None, "frame") in code and ("e5", "facing") in code
 
@@ -227,13 +230,13 @@ def test_roof_by_type_flags_plan_area_given_for_a_slope(job):
     out, ksp = job
     ans = copy.deepcopy(GOOD)
     ans["e4"]["quantities"][0]["expr"] = "10600*8600/1000000*0.8"     # less than the plan: not on the slope
-    h = H8.build(out, ksp, DIC, fake(answers=ans))
+    h = H8.build(out, ksp, DIC, fake(answers=ans), prompt=V14)
     assert ("e4", "roof") in {(q["entry"], q["kind"]) for q in h["questions"] if q.get("by") == "code"}
 
 
 def test_check_house_fails_off_list_levels_sources_and_missing(job):
     out, ksp = job
-    h = H8.build(out, ksp, DIC, fake())
+    h = H8.build(out, ksp, DIC, fake(), prompt=V14)
     ks = json.loads(ksp.read_text(encoding="utf-8"))
     nodes = KS.dict_nodes(DIC)
     bad = copy.deepcopy(h)
@@ -268,7 +271,7 @@ def test_a_bad_answer_gets_one_retry_with_the_problems(job):
             seen["n"] += 1
             return fake(answers=bad)(p)
         return good(p)
-    h = H8.build(out, ksp, DIC, call)
+    h = H8.build(out, ksp, DIC, call, prompt=V14)
     assert h["_meta"]["problems"] == []
     assert any("FAILED THESE CODE CHECKS" in c and "storey-level entry" in c for c in calls)
 
@@ -279,12 +282,12 @@ def test_refuses_an_edited_key_set(job):
     ks["entries"][0]["storeys"] = ["ff"]
     ksp.write_text(json.dumps(ks), encoding="utf-8")
     with pytest.raises(ValueError, match="not a frozen key set"):
-        H8.build(out, ksp, DIC, fake())
+        H8.build(out, ksp, DIC, fake(), prompt=V14)
 
 
 def test_query_joins_key_set_and_house(job):
     out, ksp = job
-    h = H8.build(out, ksp, DIC, fake())
+    h = H8.build(out, ksp, DIC, fake(), prompt=V14)
     ks = json.loads(ksp.read_text(encoding="utf-8"))
     r = query(ks, h, "floor_finish.screed")
     assert r["result"] == "measured" and r["total"] == pytest.approx(69.56 + 40)
@@ -310,7 +313,7 @@ def test_assumptions_keep_their_refs_when_made_unique_per_call(job):
         if "results" in o:
             o["assumptions"] = [{"id": "a1", "what": "a void", "value": 2.4, "why": "made-up"}]
         return json.dumps(o), c, s
-    h = H8.build(out, ksp, DIC, call)
+    h = H8.build(out, ksp, DIC, call, prompt=V14)
     assert h["_meta"]["problems"] == []
     q = next(q for q in h["quantities"] if q["entry"] == "e1")
     assert "env_a1" in q["refs"] and any(a["id"] == "env_a1" for a in h["assumptions"])
@@ -326,7 +329,7 @@ def test_parts_whole_plan_against_the_outline_cited_and_unread_faces(job):
          "expr": "10000/1000", "refs": ["P003:d1"], "basis": "not read"}]
     ans = copy.deepcopy(GOOD)
     ans["e3"]["quantities"][1] = _q("B1", "ff", "{FR20}", ["FR20"])            # screed on one part only
-    h = H8.build(out, ksp, DIC, fake(answers=ans, frame=fr))
+    h = H8.build(out, ksp, DIC, fake(answers=ans, frame=fr), prompt=V14)
     code = [(q["entry"], q["kind"]) for q in h["questions"] if q.get("by") == "code"]
     assert ("e3", "whole_plan") not in code                                    # 29.6 against its part's 29.6
     assert (None, "facing") in code                                            # FR21 has no facing entry
@@ -334,7 +337,7 @@ def test_parts_whole_plan_against_the_outline_cited_and_unread_faces(job):
 
 def test_resettle_reruns_code_questions_without_a_model(job):
     out, ksp = job
-    h = H8.build(out, ksp, DIC, fake())
+    h = H8.build(out, ksp, DIC, fake(), prompt=V14)
     n = sum(q.get("by") == "code" for q in h["questions"])
     ks = json.loads(ksp.read_text(encoding="utf-8"))
     h2 = H8.resettle(copy.deepcopy(h), ks, DIC)
@@ -343,7 +346,7 @@ def test_resettle_reruns_code_questions_without_a_model(job):
 
 def test_every_face_counts_unread_and_kept_faces_asked_storey_facings_checked(job):
     out, ksp = job
-    h = H8.build(out, ksp, DIC, fake())
+    h = H8.build(out, ksp, DIC, fake(), prompt=V14)
     assert not [q for q in h["questions"] if q.get("by") == "code" and "faces left out" in q["text"]]
     fr = copy.deepcopy(FRAME)
     for f in fr["frame"]:
@@ -353,7 +356,7 @@ def test_every_face_counts_unread_and_kept_faces_asked_storey_facings_checked(jo
             f["retained"] = True
     ans = copy.deepcopy(GOOD)
     ans["e6"]["quantities"][0]["expr"] = "1"                      # the render faces dropped: 1 m2
-    h = H8.build(out, ksp, DIC, fake(answers=ans, frame=fr))
+    h = H8.build(out, ksp, DIC, fake(answers=ans, frame=fr), prompt=V14)
     texts = [q["text"] for q in h["questions"] if q.get("by") == "code"]
     assert any("material not read" in t for t in texts) and any("kept wall" in t for t in texts)
     assert any("facings of B1 gf" in t and "faces left out" in t for t in texts)
@@ -366,7 +369,7 @@ def test_roof_plan_layers_and_roof_parts_checked_against_it(job, tmp_path):
     (out / "roofplans").mkdir()
     (out / "roofplans" / "P001.json").write_text(json.dumps({"sheet": "P001", "area_m2": 200.0, "girth_m": 60}))
     assert RP.for_house(out)["RP-P001"]["roof_plan_m2"] == 200.0
-    h = H8.build(out, ksp, DIC, fake())                            # one roof part of 91.2 m2 against 200
+    h = H8.build(out, ksp, DIC, fake(), prompt=V14)                            # one roof part of 91.2 m2 against 200
     assert any(q.get("kind") == "roof" and "code roof plan" in q["text"] for q in h["questions"])
     assert h["roof_plans"]["RP-P001"]["roof_plan_m2"] == 200.0
 
@@ -410,7 +413,7 @@ def test_wall_runs_read_from_out_or_beside_the_key_set(job, tmp_path):
     assert [r["id"] for r in wr["WR-P001"]["rooms"]] == ["WR-P001/r1"]     # open air left out
     g = H8.wall_grounds(wr)
     assert "WR-P001/r1" in g and "rooms" not in g["WR-P001"]
-    h = H8.build(out, ksp, DIC, fake())
+    h = H8.build(out, ksp, DIC, fake(), prompt=V14)
     assert h["wall_runs"]["WR-P001"]["skirting_net_m"] == 64.0
 
 

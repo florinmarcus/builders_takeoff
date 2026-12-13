@@ -1,18 +1,20 @@
 # Model calls: small, stateless, parallel
 
-> Where am I: [map](../README.md) → [method](method.md) → **this page**. Decision: [ADR 0061](../../decisions/0061-model-calls-small-stateless-parallel.md).
+> Where am I: [map](../README.md) → [method](method.md) → **this page**. Decision: [ADR 0063](../../decisions/0063-model-calls-small-stateless-parallel.md).
 
 ## One call (`extract/llm.py`)
 
 ```mermaid
 flowchart LR
-    p["prompt"] --> c{"cache hit?<br/>BT_LLM_CACHE, sha256(model, prompt)"}
+    p["prompt"] --> c{"--cache DIR given<br/>and hit? sha256(model, prompt)"}
     c -- yes --> a["answer"]
-    c -- no --> l["shared limit<br/>BT_LLM_JOBS = 8 a process"] --> run["claude -p<br/>--no-session-persistence"]
-    run -- "429 / 529 / overloaded" --> w["wait 5, 10, 20, 40 s"] --> l
-    run -- "usage limit, error" --> e["empty: stage fails"]
+    c -- "no flag / miss" --> l["slot: BT_CALL_SLOTS<br/>shared by every process (slots.py)"] --> run["claude -p<br/>--no-session-persistence"]
+    run -- "429 / 529 / overloaded" --> w["wait 30, 60, 120, 240 s"] --> l
+    run -- "timeout, bad JSON" --> e["empty: stage retries or fails"]
     run -- ok --> a
 ```
+
+Cache: opt-in flag only, never between a rung's two drafts (ADR 0036).
 
 ## Key set (`extract/keyset.py`, `keyset.v2.md`)
 

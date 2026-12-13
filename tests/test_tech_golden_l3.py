@@ -20,9 +20,11 @@ def test_l3_known_answers_are_the_designs():
                        "ext_wall_net_m2": 73.98, "windows_nr": 4, "doors_nr": 2, "floor_m2": 69.56, "roof_m2": 80.0}
 
 
-# A model-layer miss the code check reports (P143): run 2's house wrote the block leaf's centre line as 250 mm in from
-# the outer face, a figure worked out (300 less half of 100), not printed. The grounding check lists it.
-UNGROUNDED = {"run-1": [], "run-2": ["e12.q1:250", "e12.q1:250"]}
+# Recorded 13 Dec with the split calls (keyset.v2 by NRM group part, house.v15 frame in three; P144, E90). No
+# ungrounded figure and no general entry in either run (the older record's P143 miss, a worked-out 250 mm, did not
+# recur).
+UNGROUNDED = {"run-1": [], "run-2": []}
+GENERIC = {"run-1": [], "run-2": []}
 
 
 @pytest.mark.parametrize("run", ["run-1", "run-2"])
@@ -32,7 +34,7 @@ def test_l3_replay_measures_every_known_item(tmp_path, run):
     assert r["codes"] == {"keyset": 0, "house": 0, "draft": 0}
     assert [x["item"] for x in r["items"] if not x["ok"]] == []
     assert r["house_problems"] == [] and r["ungrounded"] == UNGROUNDED[run]
-    assert r["generic_entries"] == []
+    assert r["generic_entries"] == GENERIC[run]
 
 
 @pytest.mark.extract

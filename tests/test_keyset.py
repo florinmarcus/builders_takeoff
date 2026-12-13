@@ -224,7 +224,7 @@ def test_build_end_to_end_with_a_patch_retry(job):
     def call(p):
         prompts.append(p)
         return next(answers), 0.1, 1.0
-    ks, problems, calls = K.build(out, "F-900", call, DIC, "opus")
+    ks, problems, calls = K.build(out, "F-900", call, DIC, "opus", prompt=K.PROMPT_V1)
     assert problems == [] and len(calls) == 2
     assert "Mode: whole" in prompts[0] and "NOTES (not a type source)" in prompts[0]
     assert "Mode: patch" in prompts[1] and "assigned to no entry" in prompts[1]

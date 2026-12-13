@@ -24,7 +24,7 @@ tiles are a layer on top. Code questions: a count unlike the schedule; a whole-p
 (a part's, where the parts of a building have different build-ups; else the storey's); a facing outside 0.6 to 1.05 of its faces; a roof covering under its parts; tiles above the board; faces not
 adding up to the girth (bars: [rules register](../../rules-register.md)).
 
-Frame and entry calls: [model calls](../../model-calls.md) ([ADR 0061](../../../../decisions/0061-model-calls-small-stateless-parallel.md)). `join_frames` keeps each call's own kinds and numbers FR and assumption ids on; `whole_storey` writes storey `all` on a building-level entry's one figure.
+Frame and entry calls: [model calls](../../model-calls.md) ([ADR 0063](../../../../decisions/0063-model-calls-small-stateless-parallel.md)). `join_frames` keeps each call's own kinds and numbers FR and assumption ids on; `whole_storey` writes storey `all` on a building-level entry's one figure.
 
 ## Inputs and outputs
 

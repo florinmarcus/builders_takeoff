@@ -85,7 +85,7 @@ flowchart TD
   `sources_map.schedule_kinds` with the key set's schedule kinds (code rows of a take-off schedule); work sections
   and sheet kinds have no map yet, so that share covers schedule-typed elements only.
 
-## The first round: small calls at once ([ADR 0061](../../../../decisions/0061-model-calls-small-stateless-parallel.md), [model calls](../../model-calls.md))
+## The first round: small calls at once ([ADR 0063](../../../../decisions/0063-model-calls-small-stateless-parallel.md), [model calls](../../model-calls.md))
 
 ```mermaid
 flowchart LR

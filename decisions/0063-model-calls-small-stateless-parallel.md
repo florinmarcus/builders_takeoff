@@ -1,4 +1,4 @@
-# 0061. Model calls are small, stateless and parallel
+# 0063. Model calls are small, stateless and parallel
 
 Date: 2026-12-13. Status: **proposed** (Florin, 13 Dec: software with a few narrow model layers, not an AI project).
 Parking lot P144. Flow: [model calls](../architecture/design/model-calls.md).
@@ -14,10 +14,11 @@ length of its answer.
 1. Every model call is a headless `claude -p` with `--no-session-persistence`: its own process, never a reused
    session.
 2. No repetitive work inside one call. A call answers one narrow part; plain code repeats, joins, dedupes and checks.
-3. All calls of a process share one limit (`BT_LLM_JOBS`, default 8), with backoff on rate-limit answers (5, 10,
-   20, 40 s). A usage limit fails the stage.
-4. Answers may be cached by the sha256 of model and prompt (`BT_LLM_CACHE`); prompts are built in a fixed order, so
-   the same scan gives the same prompts (L3 record and replay).
+3. Calls of one process start together (threads). The call limit is `extract/slots.py`: `BT_CALL_SLOTS` slots
+   shared by every process of a run (an OS file lock), a wait of 30, 60, 120, 240 s on a rate limit or overload.
+4. The answer cache is `extract.llm.cached`: opt-in by a `--cache DIR` flag, never an environment variable, and
+   never between a rung's two drafts (ADR 0036: they measure the model's own noise). Prompts are built in a fixed
+   order, so the same scan gives the same prompts (L3 record and replay).
 5. A split is a new prompt version (`keyset.v2.md`, `house.v15.md`); the old versions stay.
 
 **Key set**
