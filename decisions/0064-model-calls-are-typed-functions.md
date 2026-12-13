@@ -18,14 +18,15 @@ end as an empty answer the stage reads past. Tests fake the model by matching pr
 2. **Types:** dataclasses (standard library, ADR 0006), each with `from_json` and `to_json`.
 3. **Stateless between tasks:** every task starts a new session; no session is used for two tasks, two jobs or a
    rung's two drafts.
-4. **Fixes in the same session:** an answer that fails the function's checks is sent back in the same session
-   (`claude -p --resume <id>`) with the list of errors; the model fixes its own answer. At most 2 fixes.
+4. **Fixes in the same session:** an answer that fails the function's checks goes back in the same session
+   (`claude -p --resume <id>`) as a plain error message, like an exception's text ("your answer is wrong: it lacks
+   X, Y, Z"); the model fixes its own answer. At most 2 fixes. This is internal to the function.
 5. **Errors bubble up:** after 2 fixes, or on a timeout, a usage limit or no answer, the function raises
    `ModelAnswerError` (task, errors, last answer). That job's stage fails with the error shown; nothing that
    depends on it runs. Other jobs carry on (the rung runner, `extract/rung.py`). No empty answer, no silent fallback.
-6. **Replay and cache cover the fixes:** the whole exchange (first answer, each error list, each fixed answer) is
-   stored under the first prompt's hash. Replay and `--cache` give back the same exchange, so tech golden replays
-   with no model and a fixed call replays the same way. The cache stays opt-in and never spans a rung's two drafts.
+6. **Replay and cache hold the final output only:** keyed by the function, its prompt version and its typed
+   inputs; the value is the final, checked output. Replay returns it with no model. Fix turns are inside the
+   function and never recorded. The cache stays opt-in and never spans a rung's two drafts.
 7. The plumbing stays one thing: `extract/llm.py` and `extract/slots.py` (call limit, rate-limit waits).
 8. Tests swap the function: a fake returns typed values. Each prompt's text and checks are tested once, in its
    function's tests.
@@ -49,8 +50,8 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    h["hash of first prompt"] --> rec[("exchange: answer 1,<br/>errors 1, answer 2, ...")]
-    rec -- "replay / --cache" --> f["function gives the same<br/>typed answer, no model"]
+    k["function + prompt version<br/>+ typed inputs"] --> rec[("final, checked output")]
+    rec -- "replay / --cache" --> out["same typed output, no model"]
 ```
 
 **The functions (key set and house first)**
