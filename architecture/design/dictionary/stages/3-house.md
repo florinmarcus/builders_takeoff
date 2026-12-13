@@ -18,8 +18,8 @@ How whole-plan elements are measured (open question 1, closed 13 Dec, ADR 0058):
 and roof are measured at the storey per building from the frame's outline inside the external walls (roof: the
 frame's roof parts, flat on plan, pitched on the slope), less named voids, never a sum of rooms. Facings come from
 the frame's wall faces, each read from the elevations with its facing entry. Wall board covers dry and wet walls;
-tiles are a layer on top. Code questions: a count unlike the schedule; a whole-plan entry under 0.9 x its storey
-outline; a facing outside 0.6 to 1.05 of its faces; a roof covering under its parts; tiles above the board; faces not
+tiles are a layer on top. Code questions: a count unlike the schedule; a whole-plan entry under 0.9 x the outline it cites
+(a part's, where the parts of a building have different build-ups; else the storey's); a facing outside 0.6 to 1.05 of its faces; a roof covering under its parts; tiles above the board; faces not
 adding up to the girth (bars: [rules register](../../rules-register.md)).
 
 ## Inputs and outputs

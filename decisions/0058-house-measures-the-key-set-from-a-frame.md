@@ -24,7 +24,8 @@ flowchart LR
 
 1. **Whole-plan elements are measured at the storey (per building), from the frame's outline inside the external
    walls, less named voids; never a sum of rooms.** Room-level nodes stay room level. A whole-plan entry under
-   0.9 x its storey's outline is a code question (house-depth fix 2). Every floor build-up with a screed gives the
+   0.9 x the outline it cites is a code question (house-depth fix 2); a building in parts whose build-ups differ
+   (F-008: slab and beam and block) gets outlines per part, and each quantity cites its part's. Every floor build-up with a screed gives the
    screed entry a quantity on its storey.
 2. **A frame call first.** Per building and storey: outline gross, outline inside the walls, girth, height; each wall
    face with its facing material read from the elevations and the key set entry it belongs to; roof parts, flat or
