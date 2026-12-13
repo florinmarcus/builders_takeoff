@@ -18,7 +18,7 @@ def answer_key(model: str, prompt: str) -> str:
 
 def cached(call, model: str, folder: str | Path | None = None):
     """call, wrapped: an answer already given for the same model and prompt is read back instead of asked again.
-    Off unless a folder is given (`--cache DIR` on extract.keyset, extract.house8, extract.draft): never by an
+    Off unless a folder is given (`--cache DIR` on extract.draft, `cache=` here): never by an
     environment variable, so steps that ask the same prompt on purpose (judge votes, dictionary runs) stay apart.
     Never for a rung's repeat runs (two drafts a side measure the model's own noise, ADR 0036): one cache folder
     would make the second run a copy of the first. Empty answers (a stall, a failed call) are not kept. A hit

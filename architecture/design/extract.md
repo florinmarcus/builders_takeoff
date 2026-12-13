@@ -88,8 +88,8 @@ flowchart LR
 | Stage | Wall time | Model calls | Plain code | Already side by side | Added (W1.34) |
 |---|---|---|---|---|---|
 | transcribe | ~350 s | 7 sheets, 958 s in all, longest 282 s | none logged | 3 sheets at once (`--jobs`) | `--keep-same`: a sheet read from the same page, tiles, prompt and model is not read again |
-| key set | 544 s | 2, one after the other (build, patch) | ~1 s | no: the patch needs the build's checks | `--cache DIR` |
-| house | 806 s | 6, 1,182 s in all: frame, then svc, int, env at once | ~4 s | yes (3 at once) | `--cache DIR` |
+| key set | 544 s | 2, one after the other (build, patch) | ~1 s | no: the patch needs the build's checks | none (the split-calls work owns its call code) |
+| house | 806 s | 6, 1,182 s in all: frame, then svc, int, env at once | ~4 s | yes (3 at once) | none (as key set) |
 | draft | 92 s | 1 | small | n/a | `--cache DIR` |
 | judge | ~4 min a run | pieces, matches (3 votes each), groups | not logged | 4 chunks at once, votes one after another | each (chunk, vote) its own call under the same limit of 4 |
 
@@ -99,8 +99,8 @@ flowchart LR
 - **Calls that wait for each other** set the floor: the house's frame comes before its three parts, and the key
   set's patch reads the build's checks. Two retries (78 s and 88 s) sit on that path.
 - **Transcribe:** with `--jobs 7` the 7 sheets take as long as the longest (282 s, not ~350 s).
-- **The answer cache** (`extract.llm.cached`, `--cache DIR` on `extract.keyset`, `extract.house8`, `extract.draft`)
-  keeps each answer under sha256(model, prompt). A rerun with the same prompts asks no model and writes the same
+- **The answer cache** (`extract.llm.cached`; `--cache DIR` on `extract.draft`; `claude_call(..., cache=)` for any
+  step that wires it) keeps each answer under sha256(model, prompt). A rerun with the same prompts asks no model and writes the same
   bytes (the stored cost and seconds too). It is opt-in, never an environment variable, and never for a rung's two
   runs: one folder would make d2 a copy of d1 and hide the model's noise (ADR 0036). The judge has no answer cache:
   its 3 votes are the same prompt on purpose; it keeps its own memo by shortlist (flow-memo.json).

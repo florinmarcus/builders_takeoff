@@ -1002,8 +1002,6 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--job", required=True)
     ap.add_argument("--model", default="opus")
     ap.add_argument("--budget", type=float, default=25.0)
-    ap.add_argument("--cache", type=Path, help="answer cache folder: a rerun with the same prompts asks no model "
-                    "(never for a rung's repeat runs)")
     ap.add_argument("--dictionary", type=Path, default=DICTIONARY)
     ap.add_argument("--retries", type=int, default=2)
     ap.add_argument("--resume", action="store_true", help="start from keyset.failed.json in the run folder")
@@ -1043,7 +1041,7 @@ def main(argv: list[str] | None = None) -> int:
     t0 = time.monotonic()
     start = json.loads((folder / "keyset.failed.json").read_text(encoding="utf-8")) if a.resume else None
     old_calls = json.loads((folder / "calls.json").read_text(encoding="utf-8")) if a.resume else []
-    ks, problems, calls = build(a.out, a.job, claude_call(a.model, a.budget, 3600, a.cache), dic, a.model, a.dictionary,
+    ks, problems, calls = build(a.out, a.job, claude_call(a.model, a.budget, 3600), dic, a.model, a.dictionary,
                                 a.retries, start)
     calls = old_calls + calls
     folder.mkdir(parents=True, exist_ok=True)
