@@ -1,6 +1,6 @@
 {
  "schema": "dictionary.v2",
- "about": "What a take-off measures, as one tree: NRM 1 group > element > node (element > type > layer, one unit). Built bottom-up from the lines of 8 work jobs, the firm's and ours, deduped by meaning: Claude proposed nodes and placements (extract/prompts/dict_build.v1.md), code checked every merge (extract/dictionary.py). Our own words; NRM 1 cited by section number only. Work no node holds sits on '<group>.other'. ADR 0057, architecture/design/dictionary/. v2.1: every NRM 1 element of the rule cards and the map has a general node (type 'unspecified', the card's unit, and 'item'), added by code from the cards, not from any job (extract/dictgeneral.py). v2.2: a second pass from v2.1 on more lines (the second firm's jobs, ADR 0051): the same prompts and checks; earlier nodes kept as they were.",
+ "about": "What a take-off measures, as one tree: NRM 1 group > element > node (element > type > layer, one unit). Built bottom-up from the lines of 8 work jobs, the firm's and ours, deduped by meaning: Claude proposed nodes and placements (extract/prompts/dict_build.v1.md), code checked every merge (extract/dictionary.py). Our own words; NRM 1 cited by section number only. Work no node holds sits on '<group>.other'. ADR 0057, architecture/design/dictionary/. v2.1: every NRM 1 element of the rule cards and the map has a general node (type 'unspecified', the card's unit, and 'item'), added by code from the cards, not from any job (extract/dictgeneral.py). v2.2: a second pass from v2.1 on more lines (the second firm's jobs, ADR 0051): the same prompts and checks; earlier nodes kept as they were. v2.3 (13 Dec 2026, coordinator for Florin, E53): twenty minute fire door nodes (int_door.room_fd20, int_door.cupboard_or_store_fd20), as door schedules print FD20; and restores groups 5.11, 9.1 and 9.2 (no elements, each with its other node): the v2.2 pass dropped them as empty, but the F-011 and F-012 key sets hold entries on 5.11.other and 9.1.other (E53).",
  "enums": {
   "storeys": [
    "lg",
@@ -104,6 +104,7 @@
   ],
   "fire_ratings": [
    "none",
+   "fd20",
    "fd30",
    "fd60",
    "fd90"
@@ -7389,6 +7390,14 @@
       {
        "location": "unspecified",
        "fire": "unspecified"
+      },
+      {
+       "location": "room",
+       "fire": "fd20"
+      },
+      {
+       "location": "cupboard_or_store",
+       "fire": "fd20"
       }
      ],
      "nodes": [
@@ -7417,6 +7426,32 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "room fire door set, thirty minute, complete with frame and seals, per set"
+      },
+      {
+       "id": "int_door.room_fd20",
+       "type": {
+        "location": "room",
+        "fire": "fd20"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "opening",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "room fire door set, twenty minute, complete with frame and seals, per set"
+      },
+      {
+       "id": "int_door.cupboard_or_store_fd20",
+       "type": {
+        "location": "cupboard_or_store",
+        "fire": "fd20"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "opening",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "cupboard or store fire door set, twenty minute, complete with frame and seals, per set"
       },
       {
        "id": "int_door.cupboard_or_store_none",
@@ -13933,6 +13968,12 @@
    ]
   },
   {
+   "nrm": "5.11",
+   "name": "fire and lightning protection",
+   "other": "5.11.other",
+   "elements": []
+  },
+  {
    "nrm": "5.12",
    "name": "communication and security",
    "other": "5.12.other",
@@ -18415,6 +18456,18 @@
    "elements": []
   },
   {
+   "nrm": "9.1",
+   "name": "employer's preliminaries",
+   "other": "9.1.other",
+   "elements": []
+  },
+  {
+   "nrm": "9.2",
+   "name": "main contractor's preliminaries",
+   "other": "9.2.other",
+   "elements": []
+  },
+  {
    "nrm": "13",
    "name": "risks",
    "other": "13.other",
@@ -18463,5 +18516,5 @@
    "not_takeoff": []
   }
  },
- "version": "2.2"
+ "version": "2.3"
 }

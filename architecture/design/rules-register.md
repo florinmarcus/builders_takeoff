@@ -101,6 +101,29 @@ One at a time, each tested on all the tuning jobs and recorded here before the n
 | Stairs apart | 2.4 left out of the two-layer rule | F-012: a stair soffit board paired with the room's acoustic ceiling board | seen | - |
 | House check | same storey, room and value for half the smaller entry's m2 quantities; different elements, same family | finds only F-008 e73 and e78 over 8 runs; one build-up's layers share areas by right | seen | - |
 
+## Rung 5 key set rules (`extract/keyset_rules.py`; coordinator for Florin, rung-5 deep dive, E53)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Legend match | word weights log(nodes / nodes with the word); node name words x3; head noun in the name first; item cut at a dash, bracket or preposition | F-007, F-011, F-012 legends read by eye: "socket in enclosure" is a socket, "radiator" not a valve | seen, 3 legends | a legend item placed on the wrong node at review |
+| Legend floor | under 12: no entry; 12 to 17: type to confirm; 17 and over: confirmed | below 12 the matches read wrong (a feature light on an air-con unit, an audio-visual hub on a cable) | guess | the house worker's counts per legend entry |
+| Door kind | from location, type and comment columns only; a room-only row keeps the kind the key set holds | handing reads "outward opening": every F-008 store door became an opening; F-011 attic doors the model read as cupboards | seen | - |
+| One mark, one entry | a door mark as printed (spaces and case aside) in two listed 2.8 entries fails | F-011 v2: 9 marks in two entries; the normalised tag reads D0-03 and D1-03 alike | seen | - |
+| Sanitary split | only from a lumped entry; two or more kinds split, else the lump stays | F-012: one kind (bath) beside listed basins and WCs; its lump may hold more | guess | - |
+| Finish keywords | specific first (microcement, resin, stone, vinyl) then general (tile, timber); stairs stay | F-011 finish schedules | seen, one job | a second job's finish schedule |
+
+## Fill loop: sheet kinds, test 1, test 2 (`extract/sheetmap.py`, `extract/fillcheck.py`, `evals/drawing_tags.py`; E54, E55)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Sheet kind | transcript kind, then title words (electrical, drainage, foundation, roof, site, location) | transcripts lump every plan as "plan"; 6 work jobs | seen | a sheet a title misreads |
+| Not ours | location plans, ground reports, surveys, CDM, planning, ecology, issue sheets, building control, concept issues | F-011 and F-012: 98 ground-report pages flagged as drawings; reports hold no measured work | seen | a report that holds measured work |
+| Spec files must be read | file named spec, work sections, scope of works, employer's requirements | F-012 CAWS work sections (61 pages) and scope of works unread; F-011 spec and mechanical spec unread | seen | - |
+| Shown | firm line's NRM group is one the job's sheet kinds must yield | the E51 tag depends on the key set: a key-set target on it is met by definition | seen | - |
+| Named | shown, and the node's own words (dictionary id and type, generic words dropped) are on a sheet that yields its group; an unspecified node needs only shown | F-002: its sheets name no finish layer, so its finish lines are the estimator's, not the key set's | guess | a named line the sheets do not show by eye |
+| Legend lumps (E56) | a lump is a catch-all or an entry whose items went to 2+ item entries; one item entry beside a services node defers to it | F-011: "5 amp single socket" matched by words, the key set held it as a lamp socket (right) | seen | - |
+| Finish layer (fix 1) | surface word and layer word on one sheet line; sheet kinds floor plan, section, detail, notes, schedule, roof, foundation | the biggest named miss: finish layers, 54 lines over 6 jobs | seen | a layer named for another surface on the same line |
+
 ## Wall runs and room perimeters (step 5d, `extract/wallruns.py`; deep dive v13 F-008, E49)
 
 | Rule | Value | Why (evidence) | Sure | What would change it |

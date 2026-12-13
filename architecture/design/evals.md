@@ -296,6 +296,11 @@ flowchart LR
 - **Not** = usual items, `other`, off the list, or the element rule only (`on_list_tc`, the upper bound).
 - `python -m evals.drawing_tags --golden IDEAL --build DICT_RUN --keysets ~/bt-extract --jobs F-0xx ...`
   A new key-set version: re-run it, so the tags follow the list.
+- **Shown** (E54) = a counted line whose node's NRM group is one the job's sheets must yield, by the sheet-kind map
+  (`extract/sheetmap.py`: transcribed sheet kinds and schedule kinds), read from the scan only. `drawing` depends
+  on the key set, so a key-set target on it is met by definition; the key-set target (test 2) is the exact-node
+  share on `shown` lines, with all lines beside it. Group level is generous: a group a sheet shows may hold layers
+  no sheet names (F-002's finishes).
 
 ## The question loop, measured (ADR 0038)
 

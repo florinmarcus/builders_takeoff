@@ -1,0 +1,140 @@
+"""Rung-5 key set rules (W1.34, E53): legend items, sanitary by kind, doors by mark, floor finishes. Made-up rows."""
+import json
+
+from extract import keyset as K
+from extract import keyset_rules as R
+
+DIC = json.loads(K.DICTIONARY.read_text(encoding="utf-8"))
+NODES = K.dict_nodes(DIC)
+
+
+def _ks(entries, schedules):
+    return {"version": 1, "buildings": [{"id": "B1"}], "schedules": schedules, "entries": entries, "questions": []}
+
+
+def _held(eid, node, rows, **kw):
+    n = NODES[node]
+    return {"id": eid, "node": node, "group": n["group"], "element": n["element"],
+            "type": {"status": "confirmed", "codes": [], "rung": "schedule_column", "axes": dict(n.get("type") or {}),
+                     "page": "P1", "label": "x"}, "locator": {"page": "P1", "what": "tag", "label": "x"},
+            "buildings": ["B1"], "storeys": ["all"], "rooms": [], "rows": list(rows), "outcome": "listed",
+            "flags": [], "unit": n["unit"], "page": None, "expect_count": None} | kw
+
+
+def test_pick_node_reads_the_item_not_its_detail():
+    corpus = R._corpus(DIC, R.LEGEND_GROUPS)
+    assert R.pick_node("Shaver socket", corpus)[0] == "power.shaver_socket_nr"
+    assert R.pick_node("SMOKE DETECTOR - SEPARATE CIRCUIT WITH BATTERY", corpus)[0] == "comms.smoke_detector_nr"
+    assert R.pick_node("EXTERIOR IP66 DOUBLE SWITCHED WALL SOCKET IN ENCLOSURE", corpus)[0] == "power.twin_socket_nr"
+    assert R.pick_node("FLEXIBLE CONNECTION", corpus)[0] is None          # no node: no entry, not a guess
+
+
+def test_legend_entry_per_item_not_already_listed():
+    rows = {"rows": [{"id": "r1", "schedule": "s1", "page": "P5", "tag": None,
+                      "cells": {"Symbol 1": "a", "Description 1": "Shaver socket",
+                                "Symbol 2": "b", "Description 2": "Cooker switch"}}]}
+    ks = _ks([_held("e1", "power.cooker_switch_nr", [])], [{"id": "s1", "kind": "me_legend"}])
+    texts = {"P5": {"text": "legend: shaver socket, cooker switch", "notes": ""}}
+    added = R.legend_entries(ks, DIC, rows, texts)
+    assert [e["node"] for e in ks["entries"] if e["id"] in added] == ["power.shaver_socket_nr"]
+    e = ks["entries"][-1]
+    assert e["type"]["rung"] == "legend" and e["type"]["status"] == "confirmed" and e["rows"] == []
+    assert e["legend"][0]["row"] == "r1" and e["locator"] is None
+    assert any(q["entry"] == e["id"] and q["kind"] == "locator" for q in ks["questions"])
+
+
+def test_doors_by_fire_and_kind():
+    def row(fire, room, note=""):
+        return {"axes": {"fire": fire, "location": room}, "cells": {"ROOM": room, "COMMENTS": note,
+                                                                     "Door Handing": "outward opening"}}
+    assert R.door_node(row("FD20", "BED 1")) == "int_door.room_fd20"
+    assert R.door_node(row("FD30S", "Riser Cpd")) == "int_door.riser_fd30"
+    assert R.door_node(row("-", "Cup'd")) == "int_door.cupboard_or_store_none"
+    assert R.door_node(row("", "LOUNGE", "SPECIALIST POCKET DOOR")) == "int_door.room_pocket_none"
+    assert R.door_node(row("N/A", "Store 1")) == "int_door.cupboard_or_store_none"   # "opening" is a handing column
+    # the schedule only names a room: the kind the key set read from the plans stays, at the schedule's rating
+    assert R._keep_kind("int_door.room_fd20", "int_door.cupboard_or_store_none", NODES) == \
+        "int_door.cupboard_or_store_fd20"
+
+
+def test_door_rows_move_and_a_mark_sits_in_one_entry():
+    rows = {"rows": [{"id": f"r{i}", "schedule": "d", "page": "P1", "tag": t, "axes": {"fire": f, "location": "BED"},
+                      "cells": {"REF": t, "ROOM": "BED"}} for i, (t, f) in enumerate([("D1", "FD20"), ("D2", "")])]}
+    other = _held("e1", "2.8.other", ["r0", "r1"])
+    ks = _ks([other], [{"id": "d", "kind": "door"}])
+    R.door_entries(ks, DIC, rows)
+    by = {e["node"]: e for e in ks["entries"]}
+    assert by["int_door.room_fd20"]["rows"] == ["r0"] and by["int_door.room_none"]["rows"] == ["r1"]
+    assert other["outcome"] == "question" and other["counted_in"] in (by["int_door.room_fd20"]["id"],
+                                                                      by["int_door.room_none"]["id"])
+    assert R.door_marks_twice(ks, rows, {"d": "door"}) == []
+    by["int_door.room_none"]["type"]["codes"] = ["D1"]
+    assert R.door_marks_twice(ks, rows, {"d": "door"}) == [f"{by['int_door.room_none']['id']}: door mark D1 is "
+                                                          f"also in {by['int_door.room_fd20']['id']}"]
+
+
+def test_finishes_one_entry_per_finish_node():
+    assert R.finish_node("Luxury Vinyl plank Flooring Herringbone") == "floor_finish.vinyl_finish"
+    assert R.finish_node("Marble/stone floor Tile") == "floor_finish.stone_tile"
+    assert R.finish_node("Carpet runner with stair rods") is None
+    rows = {"rows": [{"id": "f1", "schedule": "fs", "page": "P9", "cells": {"CODE": "FF-01", "FINISH": "Carpet"}},
+                     {"id": "f2", "schedule": "fs", "page": "P9", "cells": {"CODE": "FF-02", "FINISH": "Micro cement"}}]}
+    other = _held("e1", "3.2.other", ["f1", "f2"])
+    ks = _ks([other], [{"id": "fs", "kind": "finish"}])
+    R.finish_entries(ks, DIC, rows, {"P9": {"text": "ff-01 carpet ff-02 micro cement", "notes": ""}})
+    nodes = {e["node"]: e for e in ks["entries"]}
+    assert nodes["floor_finish.carpet_finish"]["finishes"] == ["Carpet"]
+    assert nodes["floor_finish.microcement_finish"]["rows"] == ["f2"]
+    assert other["outcome"] == "question"
+
+
+def test_sanitary_split_from_a_lump_only_when_the_plans_show_the_rooms():
+    lump = _held("e1", "sanitary.fittings_item", [])
+    ks = _ks([lump], [])
+    pages = [{"ref": "P2", "kind": "plan"}]
+    added = R.sanitary_entries(ks, DIC, pages, {"P2": {"text": "BATHROOM  EN-SUITE  WC  KITCHEN"}})
+    nodes = [e["node"] for e in ks["entries"] if e["id"] in added and e is not lump]
+    assert nodes == ["sanitary.bath_nr", "sanitary.basin_nr", "sanitary.wc_nr", "sanitary.shower_tray_nr"]
+    assert all(e["type"]["status"] == "to_confirm" for e in ks["entries"] if e is not lump)
+    assert lump["outcome"] == "question" and lump["counted_in"] == ks["entries"][1]["id"]
+    # no lump, no split
+    ks2 = _ks([_held("e1", "sanitary.wc_nr", [])], [])
+    assert R.sanitary_entries(ks2, DIC, pages, {"P2": {"text": "BATHROOM"}}) == []
+
+
+def test_finish_layers_named_beside_their_surface():
+    from extract import keyset_layers as L
+    pages = [{"ref": "P3", "kind": "section", "title": "Section A-A", "file": "s.pdf",
+              "notes": "Ceiling: 12.5mm plasterboard and skim\nRoof tiles on battens\nWalls tiled to 1.2m", "tags": "",
+              "what": ""},
+             {"ref": "P9", "kind": "plan", "title": "First Floor Electrical Layout", "file": "e.pdf",
+              "notes": "floor boxes, painted walls", "tags": "", "what": ""}]
+    got = {(n, p) for n, p, _ in L.named_layers(pages, NODES)}
+    assert ("ceiling.plasterboard_board", "P3") in got and ("ceiling.plaster_skim", "P3") in got
+    assert ("wall_finish.tiles_tile", "P3") in got
+    assert not any(n.startswith("roof") for n, _ in got)               # roof tiles name no finish surface
+    assert not any(p == "P9" for _, p in got)                           # a services plan yields no finishes
+    texts = {"P3": {"text": "ceiling: 12.5mm plasterboard and skim walls tiled to 1.2m", "notes": ""}}
+    ks = _ks([_held("e1", "wall_finish.tiles_tile", [])], [])
+    changed = L.layer_entries(ks, DIC, {"pages": pages, "texts": texts, "rows": {"rows": []}})
+    nodes = [e["node"] for e in ks["entries"] if e["id"] in changed]
+    assert nodes == ["ceiling.plasterboard_board", "ceiling.plaster_skim"]   # walls' tiles already listed
+    assert all(e["page"] == "P3" for e in ks["entries"] if e["id"] in changed)
+
+
+def test_legend_symbols_counted_once():
+    rows = {"rows": [{"id": "r1", "schedule": "s1", "page": "P5", "tag": None,
+                      "cells": {"Symbol 1": "a", "Description 1": "Shaver socket", "Symbol 2": "b",
+                                "Description 2": "Cooker switch"}},
+                     {"id": "r2", "schedule": "s1", "page": "P5", "tag": None,
+                      "cells": {"Symbol 1": "c", "Description 1": "Smoke detector", "Symbol 2": "", "Description 2": ""}}]}
+    lump = _held("e1", "5.8.other", ["r1"])
+    single = _held("e2", "comms.heat_detector_nr", ["r2"])
+    ks = _ks([lump, single], [{"id": "s1", "kind": "me_legend"}])
+    texts = {"P5": {"text": "shaver socket cooker switch smoke detector", "notes": ""}}
+    R.legend_entries(ks, DIC, rows, texts)
+    R.legend_lumps(ks, DIC, {"rows": rows})
+    assert lump["outcome"] == "question"                         # both its items have their own entries
+    smoke = next(e for e in ks["entries"] if e["node"] == "comms.smoke_detector_nr")
+    assert single["outcome"] == "listed"                         # the key set read r2 in context: it stays
+    assert smoke["outcome"] == "question" and smoke["counted_in"] == "e2"

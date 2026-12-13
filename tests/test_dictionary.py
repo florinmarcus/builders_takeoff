@@ -87,7 +87,7 @@ def test_every_card_element_has_a_general_node():
     node of type 'unspecified' in the card's unit and in 'item'; running it again adds nothing."""
     from extract import dictgeneral as G
     dic = DI.load()
-    assert dic.get("version") in ("2.1", "2.2")
+    assert dic.get("version") in ("2.1", "2.2", "2.3")
     els = {e["nrm"]: e for g in dic["groups"] for e in g["elements"]}
     for code, c in G.cards().items():
         if B.NO_NODES.match(code):

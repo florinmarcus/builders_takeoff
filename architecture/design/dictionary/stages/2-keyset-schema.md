@@ -40,6 +40,9 @@ Written 12 Dec after deep dive 2 (context check, stage 2), so the worker guesses
 - `locator`: where the thing is drawn (a tag, legend entry, hatch or label on a drawing page), or `null` with a
   question of kind `locator`.
 - `outcome`: `listed`, `question` (usual items only, `type.rung` `usual`) or `not_on_job`.
+- `legend` (rung `legend` entries, E53): the services legend rows and items the entry stands for, with their symbol and text;
+  `finishes` (floor finish entries, E53): the distinct finish texts of its rows.
+  `legend_except` (E56): on an entry holding legend rows, the items another entry counts; the house leaves them out.
 - `hashes.output`: the hash of the checked file, set by `freeze` ([freeze.md](../freeze.md)).
 - Question kinds: `type`, `locator`, `count`, `usual`, `revision`, `other`.
 

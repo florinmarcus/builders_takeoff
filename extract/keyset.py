@@ -492,6 +492,8 @@ def check_keyset(ks: dict, dic: dict, rows: dict, texts: dict) -> list[str]:
         if k and k != "not_takeoff" and r["id"] not in used:
             out.append(f"row {r['id']} ({r['tag']}, {kinds[r['schedule']]}) is assigned to no entry")
     out += check_axes(ks, rows, dic)
+    from extract.keyset_rules import door_marks_twice
+    out += door_marks_twice(ks, rows, kinds)
     return out
 
 
@@ -747,6 +749,23 @@ def build(out: Path, job: str, call, dic: dict, model: str, dic_path: Path = DIC
     return ks, problems, calls
 
 
+def _rung5(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import rung5
+    done = rung5(ks, dic, inp)
+    print("rung 5:", {k: len(v) for k, v in done.items()})
+    return sorted({i for v in done.values() for i in v}, key=lambda x: int(x[1:]))
+
+
+def _layers(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_layers import rung_layers
+    return rung_layers(ks, dic, inp)
+
+
+def _lumps(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import legend_lumps
+    return legend_lumps(ks, dic, inp)
+
+
 REBUILDS = {
     "general": (lambda ks, dic: general_to_confirm(ks, dic),
                 "general nodes written to_confirm on their element, with a type question (N1; coordinator for "
@@ -755,6 +774,13 @@ REBUILDS = {
                   "double counts: one material at one place in two entries; the part kept as a question 'counted "
                   "in X?' (coordinator for Florin, 13 Dec 2026, E50); two layers of different elements naming "
                   "the same material, the build-up's kept (rung-3 deep dive, E52)"),
+    "rung5": (_rung5, "drawn items the first key sets lumped: an entry per services legend item, sanitary counts by "
+              "kind, each door mark in the entry of its fire rating and type (dictionary 2.3, FD20), an entry per "
+              "floor finish (coordinator for Florin, 13 Dec 2026, E53)"),
+    "layers": (_layers, "fill loop fix 1: a finish layer a sheet names beside its surface (wall, floor, ceiling) is "
+               "an entry (sheet kinds floor plan, section, detail, notes, schedule; E55)"),
+    "lumps": (_lumps, "fill loop: services legend symbols counted once; a lump entry beside the item entries is "
+              "counted in them or lists them as except; a word-matched item entry defers to the key set's (E56)"),
 }
 
 
@@ -769,12 +795,17 @@ def rebuild(out: Path, folder: Path, dic: dict, rule: str) -> int:
     (folder / f"keyset.v{v}.json").write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
     new = json.loads(json.dumps(ks))
     fn, what = REBUILDS[rule]
-    changed = fn(new, dic)
+    inp = keyset_inputs(out)
+    changed = fn(new, dic, inp) if fn.__code__.co_argcount == 3 else fn(new, dic)
     log = json.loads((folder / "changelog.json").read_text(encoding="utf-8")) + [
         {"stage": "keyset", "version": v + 1, "what": what, "entries": changed}]
     (folder / "changelog.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
-    inp = keyset_inputs(out)
     new["version"] = v + 1
+    if new["hashes"].get("dictionary") != dict_hash(dic):          # a rebuild on a new dictionary version says so
+        log[-1]["dictionary"] = {"from": new["hashes"].get("dictionary"), "to": dict_hash(dic),
+                                 "version": dic.get("version")}
+        (folder / "changelog.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
+        new["hashes"]["dictionary"] = dict_hash(dic)
     new["hashes"]["changelog"] = sha(json.dumps(log, sort_keys=True))
     probs = check_keyset(new, dic, inp["rows"], inp["texts"])
     if probs:
@@ -800,6 +831,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="rebuild: double counts to questions on the frozen key set, next version, logged")
     ap.add_argument("--conflicts", action="store_true", help="list the double counts of the frozen key set")
     ap.add_argument("--house", type=Path, help="with --conflicts: also list entries a house run measured twice")
+    ap.add_argument("--rebuild", choices=sorted(REBUILDS), help="rebuild by a named rule (the fill loop, E54)")
+    ap.add_argument("--rung5-rebuild", action="store_true",
+                    help="rebuild: legend items, sanitary by kind, doors by mark, finishes per finish (E53)")
     a = ap.parse_args(argv)
     from extract.llm import claude_call
     dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
@@ -816,8 +850,11 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"{a.job} house {a.house.parent.name}: {x} and {y} share {c['shared']} quantities, {c['m2']} m2 "
                       f"({', '.join(c['material'])})")
         return 0
-    if a.general_rebuild or a.conflict_rebuild:
-        return rebuild(a.out, folder, dic, "general" if a.general_rebuild else "conflicts")
+    if a.rebuild:
+        return rebuild(a.out, folder, dic, a.rebuild)
+    if a.general_rebuild or a.conflict_rebuild or a.rung5_rebuild:
+        return rebuild(a.out, folder, dic, "general" if a.general_rebuild else
+                       "conflicts" if a.conflict_rebuild else "rung5")
     if (folder / "keyset.json").exists():
         print(f"{folder / 'keyset.json'} is frozen: a new prompt or dictionary version writes a new folder")
         return 1
