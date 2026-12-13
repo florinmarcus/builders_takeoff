@@ -24,6 +24,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from evals import drawing_tags as DT
 from evals import judge as J
 from evals import ledger
 from evals import run as R
@@ -240,14 +241,21 @@ def qty_ok(f: dict, o: dict) -> bool | None:
     return abs(oq - fq) <= TOLERANCE.get(f["unit"], 0.0) * abs(fq) + 1e-9
 
 
-def summary(res: dict, n: int, firm: list[dict] | None = None, ours: list[dict] | None = None) -> dict:
-    """Coverage (headline), same, quantities right on same pairs, our lines no firm line points to."""
+def summary(res: dict, n: int, firm: list[dict] | None = None, ours: list[dict] | None = None,
+            drawing: set[int] | None = None) -> dict:
+    """Coverage (headline), same, quantities right on same pairs, our lines no firm line points to. With
+    `drawing` (firm line indices tagged drawing-sourced, evals/drawing_tags.py): coverage on those lines too, beside
+    the headline, never instead of it (Florin, 13 Dec 2026)."""
     v = res["verdicts"]
     same = sum(1 for x in v.values() if x["kind"] == "same")
     covers = sum(1 for x in v.values() if x["kind"] == "covers")
     out = {"n": n, "same": same, "covers": covers, "covered": same + covers,
            "covered_share": round((same + covers) / n, 4) if n else None,
            "unjudged": res["unjudged"], "dropped_covers": res["dropped_covers"], "cost_usd": res["cost_usd"]}
+    if drawing is not None:
+        dc = sum(1 for i, x in v.items() if i in drawing and x["kind"] in ("same", "covers"))
+        out |= {"drawing_n": len(drawing), "drawing_covered": dc,
+                "drawing_share": round(dc / len(drawing), 4) if drawing else None}
     if firm is not None and ours is not None:
         checks = [qty_ok(firm[i], ours[x["ours"]]) for i, x in v.items() if x["kind"] == "same"]
         named = {x["ours"] for x in v.values() if x["ours"] is not None}
@@ -284,7 +292,10 @@ def judge_runs(golden: Path, runs: list[Path], call, say=print, chunk: int = J.C
                 memo = json.loads(memo_p.read_text(encoding="utf-8")) if memo_p.exists() else None
                 res = judge_memo(firm, ours, call, memo, votes, chunk)
                 memo_p.write_text(json.dumps(res.pop("memo"), indent=0) + "\n", encoding="utf-8")
-            s = summary(res, len(firm), firm, ours) | {"tag_cost_usd": tag_cost} | context(golden, run, jd.name)
+            dtags = DT.load(golden, jd.name)          # laptop only, beside the ideal set; None: not tagged
+            drawing = None if dtags is None else {i for i, ln in enumerate(firm)
+                                                  if (dtags.get(_key(ln)) or {}).get("drawing")}
+            s = summary(res, len(firm), firm, ours, drawing) | {"tag_cost_usd": tag_cost} | context(golden, run, jd.name)
             s |= {k: res[k] for k in ("reused", "split") if k in res}
             (jd / "plain" / "judge-nrm.json").write_text(json.dumps(
                 {"prompt_sha256": out["prompt_sha256"],
@@ -295,6 +306,7 @@ def judge_runs(golden: Path, runs: list[Path], call, say=print, chunk: int = J.C
             say(f"{jd.name}: covered {s['covered']}/{s['n']} (same {s['same']}, covers {s['covers']}), "
                 f"qty ok {s['qty_ok']}/{s['qty_comparable']}, unpaired ours {s['unpaired_ours']}/{s['ours_lines']}, "
                 f"dropped covers {s['dropped_covers']}, unjudged {s['unjudged']}, "
+                + (f"drawing-only covered {s['drawing_covered']}/{s['drawing_n']}, " if "drawing_n" in s else "") +
                 + (f"reused {s['reused']}, split votes {s['split']}, " if "reused" in s else "") +
                 f"${s['cost_usd'] + tag_cost:.2f}")
     return out
@@ -323,7 +335,8 @@ def ledger_rows(rep: dict, run_no: int, label: str, commit: str, when: str) -> l
              "firm_lines": s["n"], "ours_lines": s["ours_lines"], "covered": s["covered"], "same": s["same"],
              "covers": s["covers"], "qty_comparable": s["qty_comparable"], "qty_ok": s["qty_ok"],
              "unpaired_ours": s["unpaired_ours"], "judge_usd": round(s["cost_usd"] + s["tag_cost_usd"], 4),
-             "draft_usd": s["draft_usd"]} for job, s in sorted(rep["jobs"].items())]
+             "draft_usd": s["draft_usd"], "drawing_lines": s.get("drawing_n", ""),
+             "drawing_covered": s.get("drawing_covered", "")} for job, s in sorted(rep["jobs"].items())]
 
 
 def main(argv: list[str] | None = None) -> int:

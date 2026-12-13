@@ -276,6 +276,27 @@ door schedule, price checks). Where an ideal set was read from a summary whose p
 behind them, those measurements were read in as measured lines (golden v2: two work jobs), each checked against the
 cell it came from. The data dictionary per job is on the laptop beside the ideal sets.
 
+### Drawing-only view (E51, Florin 13 Dec 2026)
+
+Only what the documents show is drafted; usual items (sockets, carpet, radiators no document shows) are the
+estimator's to add at review. So beside the headline the scorer reports coverage on the firm lines a draft could
+have found from the documents. The ideal set and the headline do not change.
+
+```mermaid
+flowchart LR
+    sc["short circuit<br/>firm line -> node -> key set"] --> t["evals/drawing_tags.py<br/>plain code"]
+    ks[("frozen key set<br/>entry sources")] --> t
+    t --> f[("drawing-tags.json<br/>beside the ideal set, laptop")]
+    f --> j["judge_nrm summary:<br/>drawing_n, drawing_covered"] --> l[("ledger: drawing_lines,<br/>drawing_covered")] --> m["Drawing-only column<br/>next to Coverage"]
+```
+
+- **Drawing** = a counted line (no allowance, running item, option or provisional sum) whose placed node is a
+  listed entry of the job's frozen key set, and that entry has a document source: a drawing sheet (locator or
+  type page P..., or schedule rows) or a spec item (S...). The tag says which (`source`).
+- **Not** = usual items, `other`, off the list, or the element rule only (`on_list_tc`, the upper bound).
+- `python -m evals.drawing_tags --golden IDEAL --build DICT_RUN --keysets ~/bt-extract --jobs F-0xx ...`
+  A new key-set version: re-run it, so the tags follow the list.
+
 ## The question loop, measured (ADR 0038)
 
 ```mermaid
