@@ -384,6 +384,18 @@ its own fix: the judge, a method rule grounded in NRM (ADR 0049), a question for
 Only "not shown" leaves the score. The customer's take-offs are end-of-job versions, so work from outside the
 drawings is not our miss; work the drawings show or imply is.
 
+**Votes side by side (W1.34).**
+
+```mermaid
+flowchart LR
+    m["memo: piece + shortlist hash"] -- "remembered" --> res["piece answer"]
+    m -- "new" --> ch["chunks of 40 pieces<br/>per NRM 1 group"] --> fan["every (chunk, vote) one call<br/>WORKERS = 4 at once,<br/>inside the run's call limit"]
+    fan --> v["votes back in vote order<br/>majority per piece"] --> res
+    v --> m
+```
+
+Same answers, same judge-flow.json. No answer cache: the 3 votes are the same prompt on purpose.
+
 **Headline: quantity right (E14).** "Found" is mostly generic: judged against another house's draft it still
 scores 51 to 86%. The headline is the share of the firm's measured lines (not "item") whose item group, from step 8,
 totals within 25% of the firm's. "Found and measured" counts only matches on our lines with a quantity, not on a

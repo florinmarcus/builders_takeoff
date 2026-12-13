@@ -62,19 +62,52 @@ for _t, _f in (("short circuit", "stages/6-score.md"), ("test 2", "stages/6-scor
     TOPICS[_t].append(DIC + _f)
 for _t in ("map", "architecture", "docs"):
     TOPICS[_t] = [MAP, "architecture/ARCHITECTURE.md"]
+# The public APIs other repos import (ADR 0013, ADR 0060): their contract, then the modules and their pin test.
+for _t in ("public api", "api", "quantities"):          # "house api": the words "house" and "api" join
+    TOPICS[_t] = ["architecture/design/review-file.md", "takeoff/api.py", "takeoff/quantities.py",
+                  "tests/test_public_api.py", "decisions/0060-public-house-quantities-api.md"]
+# Running model calls (W1.34): the rung runner, the call limit, the answer cache.
+for _t in ("runner", "cache", "answer cache", "call limit", "rate limit", "slots"):
+    TOPICS[_t] = ["architecture/design/extract.md", "extract/rung.py", "extract/slots.py", "extract/llm.py"]
 for _t in ("tech golden", "golden", "synthetic"):
     TOPICS[_t] = [TECH, "architecture/design/evals.md"]
 
 
+_BRANCH: str | None = None                      # set by load(): the branch git status named
+
+
 def load(root: Path = index.ROOT) -> tuple[dict, bool]:
-    """The map, rebuilt when it is missing, unreadable or out of date. Second value: rebuilt or not."""
+    """The map, rebuilt when it is missing, unreadable or out of date. Second value: rebuilt or not.
+
+    Fast path: the tree's quick key (one git status call) is the one stored in the index: nothing changed, no file
+    is read. Otherwise the content fingerprint decides, as before; a match only stores the new key."""
+    global _BRANCH
+    key, _BRANCH = index.quick_key(root)
+    idx = None
     try:
         idx = json.loads((root / index.INDEX).read_text())
-        if idx.get("version") == 1 and idx.get("fingerprint") == index.fingerprint(root, index.selected(root)):
-            return idx, False
+        if idx.get("version") == 1:
+            if key is not None and idx.get("quick") == key:
+                return idx, False
+            if idx.get("fingerprint") == index.fingerprint(root, index.selected(root)):
+                _store(root, idx, key)
+                return idx, False
     except (OSError, ValueError):
+        idx = None
+    idx = index.write(root, idx if isinstance(idx, dict) and idx.get("version") == 1 else None)
+    _store(root, idx, key)
+    return idx, True
+
+
+def _store(root: Path, idx: dict, key: str | None) -> None:
+    """Write the quick key into index.json (a failed write only costs the fast path next time)."""
+    if key is None or idx.get("quick") == key:
+        return
+    idx["quick"] = key
+    try:
+        (root / index.INDEX).write_text(json.dumps(idx, indent=1, sort_keys=True) + "\n")
+    except OSError:
         pass
-    return index.write(root), True
 
 
 def hit(words: list[str], *texts: str) -> bool:
@@ -83,7 +116,6 @@ def hit(words: list[str], *texts: str) -> bool:
 
 
 def find(idx: dict, topic: str) -> dict[str, list[str]]:
-    import gates
     words = topic.lower().split()
     out: dict[str, list[str]] = {k: [] for k in ("Start here", "Flow docs", "Doc sections", "Code", "Tests", "ADRs", "Skills",
                                                     "Other files")}
@@ -101,7 +133,7 @@ def find(idx: dict, topic: str) -> dict[str, list[str]]:
                 code_hits.append(p)
                 out["Code"].append(f"{p}:{d['line']}-{d['end']}  {d['kind']} {d['name']}  {d['doc']}".rstrip())
     rows = [(f["code"], f["doc"]) for f in idx.get("flows", [])]
-    docs = {d for c, d in rows if hit(words, c, d)} | {d for p in code_hits for d in gates.docs_for(p, rows)}
+    docs = {d for c, d in rows if hit(words, c, d)} | {d for p in code_hits for d in _flow_docs(idx, p, rows)}
     out["Flow docs"] = [f"{d}  {idx['docs'].get(d, {}).get('title', '(missing)')}  covers: "
                         + ", ".join(c for c, dd in rows if dd == d) for d in sorted(docs)]
     for p, d in sorted(idx["docs"].items()):
@@ -129,6 +161,14 @@ def find(idx: dict, topic: str) -> dict[str, list[str]]:
     return out
 
 
+def _flow_docs(idx: dict, path: str, rows: list[tuple[str, str]]) -> list[str]:
+    """The flow docs of a module: stored in the index at build time; gates.docs_for for an index without them."""
+    if path in idx.get("flow_docs", {}):
+        return idx["flow_docs"][path]
+    import gates
+    return gates.docs_for(path, rows)
+
+
 def render(found: dict[str, list[str]], cap: int = CAP) -> str:
     lines = []
     for sec, items in found.items():
@@ -145,16 +185,15 @@ def log_path(root: Path = index.ROOT) -> Path:
     """bt-where.log in the git common dir, so every worktree writes the one log; BT_WHERE_LOG overrides."""
     if os.environ.get("BT_WHERE_LOG"):
         return Path(os.environ["BT_WHERE_LOG"])
-    d = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=root, capture_output=True, text=True,
-                       timeout=30).stdout.strip()
-    return (root / (d or ".git")).resolve() / "bt-where.log"
+    return index.common_dir(root) / "bt-where.log"
 
 
-def log_query(topic: str, found: dict[str, list[str]], root: Path = index.ROOT) -> None:
-    """One line per query. A failed write warns and never stops the answer."""
+def log_query(topic: str, found: dict[str, list[str]], root: Path = index.ROOT, branch: str | None = None) -> None:
+    """One line per query. A failed write warns and never stops the answer. `branch`: known already (quick key)."""
     try:
-        branch = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=root, capture_output=True,
-                                text=True, timeout=30).stdout.strip()
+        if branch is None:
+            branch = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=root, capture_output=True,
+                                    text=True, timeout=30).stdout.strip()
         row = {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                "session": os.environ.get("CLAUDE_CODE_SESSION_ID") or "unknown", "branch": branch,
                "topic": topic, "hits": {k: len(v) for k, v in found.items() if v}}
@@ -173,7 +212,7 @@ def main(argv: list[str]) -> int:
         print("(index.json rebuilt)")
     topic = " ".join(argv)
     found = find(idx, topic)
-    log_query(topic, found)
+    log_query(topic, found, branch=_BRANCH)
     print(render(found))
     return 0
 

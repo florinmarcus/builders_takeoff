@@ -22,6 +22,8 @@ flowchart LR
 - The method hub, [method.md](design/method.md), is not a flow doc: it maps the route (dictionary, key set,
   house, draft, judge) to the stage contracts under `architecture/design/dictionary/stages/`. `extract/` and
   `evals/` code is covered by the rows below; the stage contracts get their own rows when their branches merge.
+- Running model calls (rung runner, call limit, answer cache): [extract.md](design/extract.md#running-model-calls-w134);
+  the house API: [review-file.md](design/review-file.md#the-house-quantities-api-w134-adr-0060).
 - Before editing any path here, run `python tools/where.py <topic>`: the edit hook blocks until you have (W1.34).
 
 | Code path | Flow doc |
@@ -42,6 +44,7 @@ flowchart LR
 | `tools/golden_build.py` | `architecture/design/discovery.md` |
 | `tools/demo_pack.py` | `architecture/design/demo-pack.md` |
 | `takeoff/` | `architecture/design/review-file.md` |
+| `takeoff/quantities.py` | `architecture/design/review-file.md` |
 | `plugin/skills/*/takeoff/` | `architecture/design/review-file.md` |
 | `plugin/skills/review-check/` | `architecture/design/review-file.md` |
 | `takeoff/loop.py` | `architecture/design/takeoff-loop.md` |
@@ -54,6 +57,9 @@ flowchart LR
 | `plugin/skills/draft-takeoff/` | `architecture/design/draft-takeoff.md` |
 | `plugin/skills/planning-takeoff/` | `architecture/design/planning-takeoff.md` |
 | `extract/` | `architecture/design/extract.md` |
+| `extract/rung.py` | `architecture/design/extract.md` |
+| `extract/slots.py` | `architecture/design/extract.md` |
+| `extract/llm.py` | `architecture/design/extract.md` |
 | `extract/nodes.py` | `architecture/design/dictionary/stages/2-keyset.md` |
 | `extract/keys.py` | `architecture/design/dictionary/levels.md` |
 | `plugin/skills/draft-takeoff/method/dictionary*.json` | `architecture/design/dictionary/build.md` |

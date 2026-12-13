@@ -16,13 +16,13 @@ import argparse
 import hashlib
 import json
 import shutil
-import subprocess
 import sys
 import time
 from pathlib import Path
 
 from evals import importer, match
 from evals import run as R
+from extract import slots
 
 PROMPT = Path(__file__).with_name("prompts") / "judge.v1.md"
 KINDS = ("same", "within", "none")
@@ -85,7 +85,7 @@ def claude_call(model: str, budget: float, timeout: float):
            "--max-budget-usd", f"{budget:.2f}", "--no-session-persistence"]
 
     def call(text: str) -> tuple[str, float]:
-        p = subprocess.run(cmd, input=text, capture_output=True, text=True, encoding="utf-8", timeout=timeout)
+        p = slots.run(cmd, text, timeout)
         try:
             out = json.loads(p.stdout)
         except json.JSONDecodeError:

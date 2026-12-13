@@ -18,6 +18,7 @@ import json
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 from extract import progress
@@ -39,8 +40,9 @@ def symbol_refs(entries: list[dict], limit: int = 6) -> list[str]:
 
 def _step(name: str, args: list[str], log: Path, out: Path, job: str, total: int | None = None) -> None:
     progress.update(out, job, name, "running", total)
+    t0 = time.monotonic()
     with open(log, "a", encoding="utf-8") as f:
-        f.write(f"\n$ {' '.join(args)}\n")
+        f.write(f"\n$ {' '.join(args)}\n# start {time.strftime('%Y-%m-%d %H:%M:%S')}\n")
         f.flush()
         p = subprocess.Popen([sys.executable, "-m", *args], stdout=f, stderr=subprocess.STDOUT,
                              cwd=Path(__file__).resolve().parents[1])
@@ -50,6 +52,7 @@ def _step(name: str, args: list[str], log: Path, out: Path, job: str, total: int
                 break
             except subprocess.TimeoutExpired:
                 progress.update(out, job)          # live counts while the step runs
+        f.write(f"# end {name}: exit {p.returncode}, {time.monotonic() - t0:.0f} s\n")
     progress.update(out, job, name, "failed" if p.returncode else "done")
     if p.returncode:
         raise SystemExit(f"{args[0]} failed (exit {p.returncode}); see {log}")

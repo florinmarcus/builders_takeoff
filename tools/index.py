@@ -4,7 +4,9 @@
 
 What it holds: docs and their headings, ADRs and their status, Python modules with functions and classes and their
 line ranges, skills, tests and the names they use, and the flow map (architecture/flows.md). `fingerprint` is the
-sha256 of every indexed file's path and content: tools/where.py rebuilds when it no longer matches.
+sha256 of every indexed file's path and content: tools/where.py rebuilds when it no longer matches. `quick` is the
+cheap key of the tree it was checked against (`quick_key`: one git status call, no file read): where.py reads the
+fingerprint only when that key moved.
 """
 from __future__ import annotations
 
@@ -50,11 +52,64 @@ def selected(root: Path) -> list[str]:
     return [p for p in tracked(root) if wanted(p)]
 
 
-def fingerprint(root: Path, files: list[str]) -> str:
-    h = hashlib.sha256()
+def file_hashes(root: Path, files: list[str]) -> tuple[str, dict[str, str]]:
+    """(fingerprint, {path: sha256 of the file}) in one read of every file."""
+    h, each = hashlib.sha256(), {}
     for p in files:
-        h.update(p.encode() + b"\0" + (root / p).read_bytes() + b"\0")
-    return h.hexdigest()
+        b = (root / p).read_bytes()
+        h.update(p.encode() + b"\0" + b + b"\0")
+        each[p] = hashlib.sha256(b).hexdigest()
+    return h.hexdigest(), each
+
+
+def fingerprint(root: Path, files: list[str]) -> str:
+    return file_hashes(root, files)[0]
+
+
+def quick_key(root: Path) -> tuple[str | None, str | None]:
+    """(key, branch) from one `git status` call: the commit, plus every changed or new file with its size and
+    modification time. The same key means no indexed file changed since the index was written, so where.py skips
+    the full fingerprint (reading every file). None when git fails: the caller falls back to the fingerprint."""
+    try:
+        out = subprocess.run(["git", "status", "--porcelain=v2", "--branch", "-uall", "-z"], cwd=root,
+                             capture_output=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None, None
+    if out.returncode != 0:
+        return None, None
+    h, branch = hashlib.sha256(), None
+    for rec in out.stdout.decode("utf-8", "replace").split("\0"):
+        if rec.startswith("# branch.head "):
+            branch = rec[len("# branch.head "):]
+            branch = "HEAD" if branch == "(detached)" else branch          # as git rev-parse --abbrev-ref says
+        h.update(rec.encode() + b"\0")
+        path = rec.split(" ")[-1] if rec[:2] in ("1 ", "2 ", "u ") else rec[2:] if rec[:2] == "? " else None
+        if path:
+            try:
+                st = (root / path).stat()
+                h.update(f"{st.st_size}:{st.st_mtime_ns}".encode() + b"\0")
+            except OSError:
+                h.update(b"gone\0")
+    return h.hexdigest(), branch
+
+
+def common_dir(root: Path) -> Path:
+    """The git common dir (shared by all worktrees), read from .git as git does; `git rev-parse` when the layout is
+    not the plain one."""
+    try:
+        g = root / ".git"
+        if g.is_dir():
+            return g.resolve()
+        line = g.read_text(encoding="utf-8").strip()
+        if line.startswith("gitdir:"):
+            gd = (root / line[len("gitdir:"):].strip()).resolve()
+            cd = gd / "commondir"
+            return (gd / cd.read_text(encoding="utf-8").strip()).resolve() if cd.is_file() else gd
+    except OSError:
+        pass
+    d = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=root, capture_output=True, text=True,
+                       timeout=30).stdout.strip()
+    return (root / (d or ".git")).resolve()
 
 
 def doc_entry(text: str) -> dict:
@@ -73,15 +128,13 @@ def py_entry(text: str) -> dict:
         tree = ast.parse(text)
     except SyntaxError as e:
         return {"error": f"SyntaxError line {e.lineno}"}
-    defs = []
-    for node in ast.walk(tree):
+    defs, imports, names = [], set(), set()
+    for node in ast.walk(tree):                        # one walk (was two): half the cost of a rebuild
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
             doc = (ast.get_docstring(node) or "").strip().splitlines()
             defs.append({"name": node.name, "kind": "class" if isinstance(node, ast.ClassDef) else "def",
                          "line": node.lineno, "end": node.end_lineno, "doc": doc[0] if doc else ""})
-    imports, names = set(), set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
+        elif isinstance(node, ast.Import):
             imports.update(a.name for a in node.names)
         elif isinstance(node, ast.ImportFrom) and node.module:
             imports.add(node.module)
@@ -94,38 +147,72 @@ def py_entry(text: str) -> dict:
             "imports": sorted(imports), "names": sorted(names)}
 
 
-def build(root: Path = ROOT) -> dict:
+def _entries(p: str, text: str) -> dict:
+    """What one file adds to the index: its doc, adr, skill, test or module entry, or `other`."""
+    out: dict = {}
+    if p.endswith(".md"):
+        e = doc_entry(text)
+        out["docs"] = e
+        if p.startswith("decisions/"):
+            m = STATUS.search(text)
+            out["adrs"] = {"title": e["title"], "status": m.group(1).strip().strip("*. ") if m else ""}
+        if p.startswith("plugin/skills/") and p.endswith("/SKILL.md"):
+            m = re.search(r"(?m)^description:\s*(.+)$", text)
+            out["skills"] = {"path": p, "description": m.group(1).strip() if m else ""}
+    elif p.endswith(".py"):
+        e = py_entry(text)
+        if p.startswith("tests/") and Path(p).name.startswith("test_"):
+            out["tests"] = {"tests": [d for d in e.get("defs", []) if d["name"].startswith("test_")],
+                            "imports": e.get("imports", []), "names": e.get("names", [])}
+        else:
+            out["modules"] = {k: v for k, v in e.items() if k != "names"}
+    else:
+        out["other"] = True
+    return out
+
+
+def _previous(prev: dict | None, p: str) -> dict | None:
+    """The entries `prev` holds for p (a file unchanged since), in the shape `_entries` gives."""
+    out: dict = {}
+    for k in ("docs", "adrs", "tests", "modules"):
+        if p in (prev or {}).get(k, {}):
+            out[k] = prev[k][p]
+    if p.startswith("plugin/skills/") and p.endswith("/SKILL.md") and p.split("/")[2] in (prev or {}).get("skills", {}):
+        out["skills"] = prev["skills"][p.split("/")[2]]
+    if p in (prev or {}).get("other", []):
+        out["other"] = True
+    return out or None
+
+
+def build(root: Path = ROOT, prev: dict | None = None) -> dict:
+    """The index. `prev`: an older index with its per-file hashes (`files`): a file whose hash is the same keeps
+    its entries, so only changed files are parsed again (the result is the same as a full build)."""
     import gates
     files = selected(root)
-    idx: dict = {"version": 1, "fingerprint": fingerprint(root, files), "docs": {}, "adrs": {}, "modules": {},
-                 "tests": {}, "skills": {}, "other": [], "flows": []}
+    fp, each = file_hashes(root, files)
+    old = (prev or {}).get("files") or {}
+    idx: dict = {"version": 1, "fingerprint": fp, "docs": {}, "adrs": {}, "modules": {},
+                 "tests": {}, "skills": {}, "other": [], "flows": [], "files": each}
     for p in files:
-        text = (root / p).read_text(errors="replace")
-        if p.endswith(".md"):
-            e = doc_entry(text)
-            idx["docs"][p] = e
-            if p.startswith("decisions/"):
-                m = STATUS.search(text)
-                idx["adrs"][p] = {"title": e["title"], "status": m.group(1).strip().strip("*. ") if m else ""}
-            if p.startswith("plugin/skills/") and p.endswith("/SKILL.md"):
-                m = re.search(r"(?m)^description:\s*(.+)$", text)
-                idx["skills"][p.split("/")[2]] = {"path": p, "description": m.group(1).strip() if m else ""}
-        elif p.endswith(".py"):
-            e = py_entry(text)
-            if p.startswith("tests/") and Path(p).name.startswith("test_"):
-                idx["tests"][p] = {"tests": [d for d in e.get("defs", []) if d["name"].startswith("test_")],
-                                   "imports": e.get("imports", []), "names": e.get("names", [])}
-            else:
-                idx["modules"][p] = {k: v for k, v in e.items() if k != "names"}
-        else:
+        e = _previous(prev, p) if old.get(p) == each[p] else None
+        if e is None:
+            e = _entries(p, (root / p).read_text(errors="replace"))
+        for k in ("docs", "adrs", "tests", "modules"):
+            if k in e:
+                idx[k][p] = e[k]
+        if "skills" in e:
+            idx["skills"][p.split("/")[2]] = e["skills"]
+        if e.get("other"):
             idx["other"].append(p)
     if (root / gates.FLOW_MAP).is_file():
         idx["flows"] = [{"code": c, "doc": d} for c, d in gates.flow_rows((root / gates.FLOW_MAP).read_text())]
+    rows = [(f["code"], f["doc"]) for f in idx["flows"]]
+    idx["flow_docs"] = {p: gates.docs_for(p, rows) for p in idx["modules"]}   # where.py then never imports gates
     return idx
 
 
-def write(root: Path = ROOT) -> dict:
-    idx = build(root)
+def write(root: Path = ROOT, prev: dict | None = None) -> dict:
+    idx = build(root, prev)
     (root / INDEX).write_text(json.dumps(idx, indent=1, sort_keys=True) + "\n")
     return idx
 

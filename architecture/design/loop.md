@@ -286,7 +286,17 @@ flowchart LR
   when any indexed file changed: docs and headings, ADRs and status, modules with functions and line ranges,
   skills, tests and the names they use, the flow map. Same files, same bytes.
   A contract topic (`TOPICS` in `where.py`: dictionary, keyset, scan, house, draft, judge, score, freeze, query,
-  node) lists its files of the [data dictionary contract](dictionary/README.md) first, under "Start here".
+  node, public api) lists its files of the [data dictionary contract](dictionary/README.md) first, under "Start here".
+- **Speed (W1.34).** Every session runs where.py first, so it must be quick (timings: experiment E83).
+
+    ```mermaid
+    flowchart LR
+        q["where.py query"] --> st["one git status:<br/>tree key"] --> same{"key = index.json's?"}
+        same -- "yes" --> ans["answer from the index<br/>no file read, no gates import"]
+        same -- "no" --> fp{"content fingerprint<br/>unchanged?"}
+        fp -- "yes" --> store["store the new key"] --> ans
+        fp -- "no" --> inc["rebuild only files<br/>whose hash changed"] --> ans
+    ```
 - **Pictures, no renderer**: each picture in `architecture/img/` has `<name>.src.sha256`, one line of
   `sha256sum <diagram source>` output. The gate compares hashes only. Change `workspace.dsl`: render the views again
   and update the hash files. A picture with no hash file, a stale hash, or a hash with no picture blocks.

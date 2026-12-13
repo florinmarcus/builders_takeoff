@@ -71,6 +71,51 @@ flowchart LR
   `None` for a section that does not apply.
 - The file helpers moved to `takeoff.files`; `from takeoff.review import check_folder` still works.
 
+## The house-quantities API (W1.34, ADR 0060)
+
+builders_estimate reads our house quantities through `takeoff.quantities` only, pinned to a tag `api-vX.Y.Z`
+(today `api-v1.0.0`); `tests/test_public_api.py` pins it. `extract.query` is the same `query`.
+
+```mermaid
+flowchart LR
+    ks[("keyset.json<br/>frozen, keyset.v2")] & h[("house.json<br/>house-results.v1")] --> L["load(keyset, house,<br/>dictionary=, transcripts=)"]
+    L --> c{"schemas in *_READS?<br/>key set hash = the one the house measured?<br/>key set unedited? every value a number?<br/>storeys add up to the building total?"}
+    c -- no --> e["HouseError(problems)<br/>each names its entry"]
+    c -- yes --> H["House"]
+    H --> le["list_entries()"] & st["storeys()"] & ro["rows(node=, type_code=, storey=,<br/>building=, kind=, layer=)<br/>rows + questions beside them"] & q["query(node, ...)<br/>totals"]
+```
+
+```mermaid
+flowchart LR
+    subgraph fields["how a field is filled"]
+        ma["measured_at"] --> m1["dictionary node"] -. "else" .-> m2["house result<br/>(house8 stamps it)"] -. "else" .-> m3["read off the quantities"]
+        dn["drawing_no, revision"] --> t1["the page's title block<br/>(transcripts=)"] -. "not read" .-> t2["None, title_block: not read<br/>never the page id"]
+        sy["storey"] --> s1["files say all"] --> s2["API says None<br/>select with storey=WHOLE_BUILDING"]
+        kd["kind"] --> k1{"row cites an assumption?"} -- yes --> ka["assumed"]
+        k1 -- no --> k2{"code question on its entry?"} -- yes --> kc["check"]
+        k2 -- no --> km["measured"]
+        kq["entry with no quantity"] --> kqq["question (value None)"]
+    end
+```
+
+| Call | Gives |
+|---|---|
+| `load(keyset, house, dictionary=None, transcripts=None, strict=True)` | a `House`, or `HouseError` with every problem |
+| `House(keyset_dict, house_dict, dictionary=None, sheets=None, strict=True)` | the same from dicts |
+| `list_entries()` | `id, node, group, element, unit, outcome, result, measured_at, measured_at_from, buildings, storeys, rooms, building_total, type {codes, status, label, page, drawing_no, revision, title_block}` |
+| `storeys()` | `id, name` (as read, else None), `buildings`; the whole building is not a storey |
+| `rows(...)` | `{"rows", "questions"}`; a row: `id, entry, node, group, element, type_codes, kind, unit, value, building, storey, room, layer, expr, basis, assumptions, checks, questions, sources [{ref, page, drawing_no, revision}]` |
+| `query(node, ..., strict=False)` | outcome, total, `by_building`, `by_storey`, `by_room`, sources, questions; `strict=True` raises on a value that is not a number |
+| `API_VERSION`, `HOUSE_READS`, `KEYSET_READS`, `KINDS`, `STOREYS`, `WHOLE_BUILDING` | `1.0.0`; `("house-results.v1",)`; `("keyset.v2",)`; the four kinds; storey ids in order; `"all"` |
+
+| Rule | |
+|---|---|
+| Whole building (ADR 0059) | a whole-building quantity beside storey quantities of the same entry is refused, equal (counted twice) or not |
+| Building total | per entry, building and layer; storeys add up to it; equal to the `building_total` house8 stores |
+| Numbers | `value`, else a plain sum in `expr` (`+ - * /`, brackets); else `HouseError` naming the entry |
+| Tags (ADR 0060) | `api-vMAJOR.MINOR.PATCH`, set by the coordinator after merge; major: a name, field or schema removed or changed; minor: added; patch: a fix. Apart from the wheel's `vX.Y.Z` |
+| Real files | checked on the 35 v13 houses: experiment E83; parking lot P150 (title blocks), P151 (mismatched pairs) |
+
 ## What is in the file
 
 ```mermaid

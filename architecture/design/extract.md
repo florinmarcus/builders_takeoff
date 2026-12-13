@@ -38,7 +38,7 @@ flowchart LR
 | 5c outlines | `extract/footprint.py` | `footprints/<ref>.json` | W1.34: the same floor plans as 5b, when they carry CAD layers; the layer reader (`layermeaning.py`, one cached call a sheet) names the wall and opening layers; `outline.py` measures the outer face: footprint (m2, gross) and girth (m, gross). No layers, no scale or a jagged shape is a question. The house uses them to measure each storey whole (cite OL-<ref>, basis `vector`) |
 | 5d wall runs | `extract/wallruns.py` | `wallruns/<ref>.json`, `wallruns.json` | W1.34, E49, no model: the same plans as 5b; layers grouped by fixed words (structure, board, opening; insulation, hatch, furniture ... skipped); walls as parallel line pairs (centre line, thickness class, internal or external), pairs side by side one wall; lining face run from the board layers (each face once); rooms by flood between walls, boards and windows with door ways closed, perimeter per room; skirting = perimeters less door widths from the schedule rows (`schedules.py`). Services copies (M&E titles) are not measured; one sheet per storey (GA first); a sheet with no CAD layers, no scale or no structure layer is a question; a room over 60 m2 is a doubt; `--look DIR` draws runs and rooms per sheet. `for_house` gives WR-<ref> (basis `vector`, scaled: confirm). A sheet with no CAD layers goes to `extract/wallpic.py` (house v14): wall faces paired on the plan picture, kept by what is drawn between them (crossed or one-way hatch, board lines), a pair over two walls left out, runs grouped per plan title, internal, external or separating (a cavity wall inside the outline), each kind with the plan key's rows; tech golden L2 case T-L2-W (`tests/tech_golden/l2/`) plants each trap; one WR-<ref>:<storey> per plan (basis `picture`), used only for a storey with no CAD runs. The house reads `wallruns.json` (WR-) |
 | 6 house | `extract/house.py` | `house.json` | 3 parallel calls (envelope and structure, interiors, services and external), each with every sheet's facts trimmed in code of what the house does not use (tile positions, empty fields, revision tables, notes and specs repeated across sheets; P120); `--split`: 4 calls, each with only its sheets (kind from the scrapbook, trade from the title), measured worse on the work set, not the default; code evaluates expressions; keeps the latest revision per drawing number; each sheet's facts carry its printed notes and labels (house v4: a change note such as "side extension" or "to be removed and infilled" is work); an assumption's value grounds the figures it holds |
-| 6' house v8 | `extract/house8.py` | `house8/<key set run>-house.v8/house.json`, `changelog.json` | ADR 0057 stage 3, ADR 0058: reads a frozen `keyset.json` (hash checked) and measures only its listed entries; a frame call (outlines, girth, height, faces by facing, roof parts) then 3 entry calls; code checks (`check_house`, one retry) and code questions; `extract/query.py` joins key set and house. Not in `route.py` yet |
+| 6' house v8 | `extract/house8.py` | `house8/<key set run>-house.v8/house.json`, `changelog.json` | ADR 0057 stage 3, ADR 0058: reads a frozen `keyset.json` (hash checked) and measures only its listed entries; a frame call (outlines, girth, height, faces by facing, roof parts) then 3 entry calls; code checks (`check_house`, one retry) and code questions; `extract/query.py` joins key set and house (the function lives in the public `takeoff.quantities`, ADR 0060). Not in `route.py` yet |
 | 5d roof plan | `extract/roofplan.py` | `roofplans/<ref>.json` | each roof plan's outline from its CAD roof layers (RP-), code only bar a cached layer read; the house's roof parts add up to it |
 | 7 draft | `extract/draft.py` | `draft.json`, `RUN/F-xxx/plain/takeoff.csv` | NRM 1 cards per writer; no firm style (ADR 0030). W1.34: when the house has the fixed vocabulary (house v6, `--prompt extract/prompts/house.v6.md`; v5 = vocabulary v1), finishes and internal walls are measured in code (`extract/measures.py`) and the writer (draft v9) cites measures; see [measures](measures.md). ADR 0052: `takeoff.csv` adds `line_id`, `measures` (cells with values), `layer` after the 4 old columns |
 | 8 review | `extract/draft.py --review` | lines marked `review: true` | only adds work nothing covers |
@@ -73,3 +73,50 @@ against the job's ideal set; each run lands in `evals/scores.csv`.
 python -m extract.route JOB_PDF_DIR --out OUT --run RUN --job F-0xx     # the whole route for one job
 python -m extract.draft OUT --run RUN --job F-0xx --review              # redraft from a built house
 ```
+
+## Running model calls (W1.34)
+
+Calls are small, stateless and side by side: the split-calls ADR (that work's); this is the run plumbing. Numbers:
+experiment E83.
+
+### The rung runner (`extract/rung.py`)
+
+```mermaid
+flowchart LR
+    plan[("PLAN.json<br/>tasks: cmd, needs, lock, log")] --> r["extract.rung<br/>a task starts when its needs are done<br/>and its lock is free; a failure skips what needs it"]
+    r --> h1["house d1"] --> d1["draft d1"] --> j1["judge d1"]
+    r --> h2["house d2"] --> d2["draft d2"] --> j2["judge d2"]
+    j1 -. "lock memo:job<br/>one flow-memo.json (P153)" .-> j2
+    r --> log[("rung-log.json<br/>start, end, exit")]
+    r -. "--mock: recorded call times<br/>played, nothing run" .-> dry["dry run"]
+```
+
+`python -m extract.rung PLAN.json --out DIR [--limit 24] [--mock --scale S]`. `extract.route` logs each step's
+seconds to `route.log` (P152).
+
+### One call limit, and a wait on a rate limit (`extract/slots.py`)
+
+```mermaid
+flowchart LR
+    c1["extract.llm"] & c2["extract.transcribe"] & c3["evals.judge"] --> run["slots.run(cmd, prompt)"]
+    run --> slot{"a free slot of N?<br/>slot files, OS lock,<br/>across processes"}
+    slot -- "no" --> slot
+    slot -- "yes" --> call["claude -p"] --> lim{"error answer says<br/>rate limit or overloaded?"}
+    lim -- "yes" --> back["let go of the slot,<br/>wait 30, 60, 120, 240 s"] --> slot
+    lim -- "no" --> ans["the answer, as it came"]
+```
+
+`BT_CALL_SLOTS=N` (the runner sets it for its children) is the limit; unset, no limit, as before.
+
+### The answer cache (`extract.llm.cached`), and kept transcripts
+
+```mermaid
+flowchart LR
+    p["model + prompt"] --> k["sha256"] --> hit{"in the cache folder?"}
+    hit -- "yes" --> same["stored text, cost, seconds<br/>same bytes out"]
+    hit -- "no" --> ask["claude -p"] --> keep{"empty?"} -- "no" --> store[("cache/ab/abcd....json")]
+    pg["transcribe --keep-same"] --> same2{"page hash, tiles, prompt hash,<br/>model unchanged, no error?"} -- "yes" --> kept["transcript kept"]
+```
+
+Opt-in (`--cache DIR` on `extract.draft`), never an environment variable, never for a rung's two runs (ADR 0036);
+the judge's votes and the dictionary runs repeat prompts on purpose.

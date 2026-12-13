@@ -1,0 +1,111 @@
+"""Model calls at once, across every process of a run, and a wait when the service says "too many" (W1.34).
+
+Every headless `claude -p` call (extract.llm, extract.transcribe, evals.judge) goes through `run`. With
+BT_CALL_SLOTS=N set (the rung runner sets it for its children), a call first takes one of N slot files under
+BT_CALL_SLOTS_DIR, held by an operating-system file lock while it runs, so N is a limit for the whole run, not per
+process; a process that dies lets go of its lock. Unset: no limit, as before. A call refused for a rate limit or an
+overload is asked again after 30, 60, 120, 240 s (outside its slot); any other answer comes back as it is.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from contextlib import contextmanager
+from pathlib import Path
+
+ENV_N, ENV_DIR = "BT_CALL_SLOTS", "BT_CALL_SLOTS_DIR"
+BACKOFF = (30, 60, 120, 240)
+_LIMITED = re.compile(r"rate.?limit|too many requests|\b429\b|overloaded|\b529\b", re.I)
+
+if os.name == "nt":
+    import msvcrt
+
+    def _lock(f) -> bool:
+        try:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            return True
+        except OSError:
+            return False
+
+    def _unlock(f) -> None:
+        f.seek(0)
+        msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
+else:
+    import fcntl
+
+    def _lock(f) -> bool:
+        try:
+            fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return True
+        except OSError:
+            return False
+
+    def _unlock(f) -> None:
+        fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+
+
+def limit() -> int:
+    try:
+        return max(0, int(os.environ.get(ENV_N) or 0))
+    except ValueError:
+        return 0
+
+
+def folder() -> Path:
+    return Path(os.environ.get(ENV_DIR) or Path(tempfile.gettempdir()) / "bt-call-slots")
+
+
+@contextmanager
+def slot(n: int | None = None, where: Path | None = None, poll: float = 0.5):
+    """Hold one of n slots (BT_CALL_SLOTS) while the block runs; yields its number, or None with no limit."""
+    n = limit() if n is None else n
+    if n <= 0:
+        yield None
+        return
+    where = Path(where or folder())
+    where.mkdir(parents=True, exist_ok=True)
+    while True:
+        for i in range(n):
+            f = open(where / f"slot-{i}", "a+b")
+            if _lock(f):
+                try:
+                    yield i
+                finally:
+                    _unlock(f)
+                    f.close()
+                return
+            f.close()
+        time.sleep(poll)
+
+
+def limited(p: subprocess.CompletedProcess) -> bool:
+    """Did the service refuse the call for a rate limit or an overload? Only an error answer is read: a good
+    answer may well hold "429" (a size)."""
+    try:
+        o = json.loads(p.stdout)
+    except (json.JSONDecodeError, TypeError):
+        return bool(_LIMITED.search(f"{p.stdout or ''}\n{p.stderr or ''}"))
+    if not isinstance(o, dict) or not o.get("is_error"):
+        return False
+    return bool(_LIMITED.search(f"{o.get('result') or ''} {o.get('subtype') or ''}\n{p.stderr or ''}"))
+
+
+def run(cmd: list[str], prompt: str, timeout: float, cwd: Path | None = None,
+        backoff: tuple[float, ...] = BACKOFF, sleep=time.sleep) -> subprocess.CompletedProcess:
+    """subprocess.run for one headless call: in a slot, asked again after a rate limit. Raises TimeoutExpired as
+    subprocess.run does."""
+    for k in range(len(backoff) + 1):
+        with slot():
+            p = subprocess.run(cmd, cwd=cwd, input=prompt, capture_output=True, text=True, encoding="utf-8",
+                               timeout=timeout)
+        if k == len(backoff) or not limited(p):
+            return p
+        print(f"rate limited: asking again in {backoff[k]:.0f} s", file=sys.stderr)
+        sleep(backoff[k])
+    return p
