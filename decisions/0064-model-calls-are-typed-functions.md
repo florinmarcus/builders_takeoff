@@ -21,7 +21,8 @@ end as an empty answer the stage reads past. Tests fake the model by matching pr
 4. **Fixes in the same session:** an answer that fails the function's checks is sent back in the same session
    (`claude -p --resume <id>`) with the list of errors; the model fixes its own answer. At most 2 fixes.
 5. **Errors bubble up:** after 2 fixes, or on a timeout, a usage limit or no answer, the function raises
-   `ModelAnswerError` (task, errors, last answer). The run stops. No empty answer, no silent fallback.
+   `ModelAnswerError` (task, errors, last answer). That job's stage fails with the error shown; nothing that
+   depends on it runs. Other jobs carry on (the rung runner, `extract/rung.py`). No empty answer, no silent fallback.
 6. **Replay and cache cover the fixes:** the whole exchange (first answer, each error list, each fixed answer) is
    stored under the first prompt's hash. Replay and `--cache` give back the same exchange, so tech golden replays
    with no model and a fixed call replays the same way. The cache stays opt-in and never spans a rung's two drafts.
@@ -34,7 +35,7 @@ end as an empty answer the stage reads past. Tests fake the model by matching pr
 flowchart LR
     s["stage code"] -- "pages, groups, buildings" --> f["list_items(...)"]
     f -- "list[Entry]" --> s
-    f -- "ModelAnswerError" --> stop["run stops,<br/>error shown"]
+    f -- "ModelAnswerError" --> stop["this job's stage fails,<br/>error shown; other jobs go on"]
     subgraph inside["inside the function: one task, one session"]
         r["render prompt vN"] --> c["new session:<br/>claude -p"] --> k{"parse, check"}
         k -- "errors, fix 1 or 2" --> fx["same session:<br/>--resume, errors sent"] --> k
