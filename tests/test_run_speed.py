@@ -121,3 +121,145 @@ def test_keep_same_asks_no_model_for_a_kept_page(tmp_path, monkeypatch, capsys):
     assert T.main([str(tmp_path), "--keep-same"]) == 0
     assert "P001: kept" in capsys.readouterr().out
     assert (tmp_path / T.FOLDER / "P001.md").read_bytes() == before
+
+
+# ---- one limit for every model call of a run (extract.slots), and a wait on a rate limit
+
+import subprocess  # noqa: E402
+import sys  # noqa: E402
+
+from extract import slots  # noqa: E402
+
+HOLD = """import sys, time
+sys.path.insert(0, sys.argv[1])
+from pathlib import Path
+from extract import slots
+with slots.slot(2, Path(sys.argv[2])):
+    print("in", flush=True)
+    time.sleep(1.5)
+"""
+
+
+def test_a_slot_is_held_across_processes(tmp_path):
+    root = str(__import__("pathlib").Path(__file__).resolve().parents[1])
+    ps = [subprocess.Popen([sys.executable, "-c", HOLD, root, str(tmp_path)], stdout=subprocess.PIPE, text=True)
+          for _ in range(2)]
+    for p in ps:
+        assert p.stdout.readline().strip() == "in"           # both slots taken by the two children
+    t0 = time.monotonic()
+    with slots.slot(2, tmp_path, poll=0.05):
+        waited = time.monotonic() - t0
+    for p in ps:
+        p.wait()
+    assert waited > 0.5                                       # a third waited for a slot to come free
+
+
+def test_slots_limit_threads_too_and_none_means_no_limit(tmp_path, monkeypatch):
+    monkeypatch.delenv(slots.ENV_N, raising=False)
+    with slots.slot() as s:
+        assert s is None
+    live, peak, lock = [0], [0], threading.Lock()
+
+    def work(_):
+        with slots.slot(3, tmp_path, poll=0.01):
+            with lock:
+                live[0] += 1
+                peak[0] = max(peak[0], live[0])
+            time.sleep(0.05)
+            with lock:
+                live[0] -= 1
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(10) as ex:
+        list(ex.map(work, range(20)))
+    assert peak[0] == 3
+
+
+def _done(stdout="", stderr="", code=0):
+    return subprocess.CompletedProcess([], code, stdout, stderr)
+
+
+def test_only_an_error_answer_is_read_for_a_rate_limit():
+    assert slots.limited(_done(json.dumps({"is_error": True, "result": "API Error: 429 rate_limit_error"})))
+    assert slots.limited(_done(json.dumps({"is_error": True, "result": "Overloaded"})))
+    assert slots.limited(_done("", "Error: 529 overloaded", 1))
+    assert not slots.limited(_done(json.dumps({"is_error": False, "result": "wall 429 mm, rate limit sign"})))
+    assert not slots.limited(_done(json.dumps({"is_error": True, "result": "budget exceeded"})))
+
+
+def test_a_rate_limited_call_is_asked_again_after_a_wait(monkeypatch):
+    answers = [_done(json.dumps({"is_error": True, "result": "429 rate limit"})), _done(json.dumps({"result": "ok"}))]
+    monkeypatch.setattr(slots.subprocess, "run", lambda *a, **k: answers.pop(0))
+    waits = []
+    p = slots.run(["claude"], "q", 10, sleep=waits.append)
+    assert json.loads(p.stdout)["result"] == "ok" and waits == [30]
+    monkeypatch.setattr(slots.subprocess, "run", lambda *a, **k: _done(json.dumps({"is_error": True, "result": "429"})))
+    waits.clear()
+    assert json.loads(slots.run(["claude"], "q", 10, backoff=(1, 2), sleep=waits.append).stdout)["is_error"]
+    assert waits == [1, 2]                                      # gives up after the last wait, answer as it came
+
+
+# ---- the rung runner (extract.rung)
+
+from extract import rung  # noqa: E402
+
+
+def _t(i, needs=(), lock=None, phases=((1.0,),)):
+    return {"id": i, "cmd": [], "needs": list(needs), "lock": lock, "mock": {"phases": [list(p) for p in phases]}}
+
+
+def test_rung_starts_each_step_when_its_needs_are_done(tmp_path):
+    plan = [_t("house:A:d1", phases=((2.0,),)), _t("house:A:d2", phases=((4.0,),)),
+            _t("draft:A:d1", ["house:A:d1"]), _t("draft:A:d2", ["house:A:d2"]),
+            _t("judge:A:d1", ["draft:A:d1"], lock="memo:A", phases=((3.0,),)),
+            _t("judge:A:d2", ["draft:A:d2"], lock="memo:A", phases=((3.0,),))]
+    rep = rung.run(plan, tmp_path, limit=8, mock=True, scale=0.1)
+    t = rep["tasks"]
+    assert t["house:A:d2"]["start"] < t["house:A:d1"]["end"]          # both houses at once
+    assert t["judge:A:d1"]["start"] < t["house:A:d2"]["end"]          # judge d1 overlaps house d2
+    assert t["judge:A:d2"]["start"] >= t["judge:A:d1"]["end"] - 0.5   # one memo: d1 then d2
+    assert t["judge:A:d2"]["start"] >= t["draft:A:d2"]["end"] - 0.5
+    assert json.loads((tmp_path / "rung-log.json").read_text())["wall"] == rep["wall"]
+
+
+def _peak(monkeypatch):
+    live, peak, lock, real = [0], [0], threading.Lock(), slots.slot
+
+    @__import__("contextlib").contextmanager
+    def counted(*a, **k):
+        with real(*a, **k) as s:
+            with lock:
+                live[0] += 1
+                peak[0] = max(peak[0], live[0])
+            try:
+                yield s
+            finally:
+                with lock:
+                    live[0] -= 1
+    monkeypatch.setattr(slots, "slot", counted)
+    return peak
+
+
+def test_rung_holds_the_whole_rung_to_its_call_limit(tmp_path, monkeypatch):
+    plan = [_t(f"house:{j}", phases=((1.0, 1.0, 1.0),)) for j in "ABCD"]      # 12 calls
+    peak = _peak(monkeypatch)
+    rung.run(plan, tmp_path / "a", limit=3, mock=True, scale=0.1)
+    assert peak[0] == 3
+    peak[0] = 0
+    rung.run(plan, tmp_path / "b", limit=12, mock=True, scale=0.5)
+    assert peak[0] > 3
+
+
+def test_rung_skips_what_needs_a_failed_step_and_runs_real_commands(tmp_path):
+    ok = [sys.executable, "-c", "import os; print(os.environ['BT_CALL_SLOTS'])"]
+    plan = [{"id": "a", "cmd": ok, "log": str(tmp_path / "a.log")},
+            {"id": "b", "cmd": [sys.executable, "-c", "raise SystemExit(3)"]},
+            {"id": "c", "cmd": ok, "needs": ["b"]}, {"id": "d", "cmd": ok, "needs": ["a"]}]
+    rep = rung.run(plan, tmp_path / "out", limit=5)
+    assert [rep["tasks"][i].get("exit") for i in "abd"] == [0, 3, 0]
+    assert rep["tasks"]["c"] == {"exit": None, "state": "skipped"}
+    assert (tmp_path / "a.log").read_text().strip() == "5"
+
+
+def test_rung_plan_needs_come_first():
+    assert rung.check([_t("b", ["a"]), _t("a")]) == ["b: needs a, which is not before it"]
+    assert rung.check([_t("a"), _t("a")]) == ["a: twice"]

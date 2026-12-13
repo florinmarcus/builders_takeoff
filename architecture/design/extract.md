@@ -106,3 +106,41 @@ flowchart LR
   its 3 votes are the same prompt on purpose; it keeps its own memo by shortlist (flow-memo.json).
 - **Plain code a score run reads:** `extract.measures._load` reads `qty-map.v5.json` once per version of the file
   (it was read again for every line: 6,872 times in one ledger run) and still parses a new dict per call.
+
+### The rung runner and one call limit (W1.34)
+
+`python -m extract.rung PLAN.json --out DIR [--limit 24]` runs a rung's plan: every job and run at once, each
+step as soon as the steps it needs are done. The plan lists tasks (`id`, `cmd`, `needs`, `lock`, `log`); a job's
+two judges share a lock (one memo, d1 then d2, as before). `rung-log.json` keeps each task's start, end and exit, so
+the next rung is measured, not read off file times. `extract.route` now writes each step's start and seconds to
+`route.log` too.
+
+```mermaid
+flowchart LR
+    subgraph before["rung 4 as run: 112 min"]
+        h1["house d1"] --> h2["house d2"] --> dd["both drafts"] --> j1["judge d1"] --> j2["judge d2"]
+    end
+    subgraph after["extract.rung: 86 min (mock)"]
+        a1["house d1"] --> b1["draft d1"] --> k1["judge d1"]
+        a2["house d2"] --> b2["draft d2"] --> k2["judge d2"]
+        k1 -. "one memo" .-> k2
+    end
+```
+
+- **One limit for the whole rung.** Every `claude -p` call (`extract.llm`, `extract.transcribe`, `evals.judge`)
+  goes through `extract.slots.run`: with `BT_CALL_SLOTS=N` (the runner sets it for its children) a call holds one
+  of N slot files, locked by the operating system, so N holds across processes. A call refused for a rate limit
+  or an overload is asked again after 30, 60, 120, 240 s. Unset: no limit, as before.
+- **Dry run, 6 jobs x 2 runs (rung 4's recorded call times, `--mock`):**
+
+| Order | Limit | Wall |
+|---|---|---|
+| rung 4 as it ran (real) | none | 112.5 min |
+| rung 4's order, replayed | none | 110.4 min (the replay is 2% off) |
+| `extract.rung`: houses d1 and d2 at once, each step when its own needs are done | 36 | 86.3 min |
+| the same | 24 (default) | 86.5 min |
+| the same | 12 | 151.9 min (too tight: a judge holds 4) |
+| the same, a job's two judges at once (no memo order) | 24 | 79.3 min (not done: P153) |
+
+- **The judge is the long pole now:** 11 to 52 min a run in rung 4 (F-009 d1 52 min, F-011 d1 37 min), one after
+  the other per job. Houses are 7 to 25 min.

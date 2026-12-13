@@ -11,6 +11,8 @@ import sys
 import time
 from pathlib import Path
 
+from extract import slots
+
 def answer_key(model: str, prompt: str) -> str:
     """The input hash an answer is kept under: the model and the prompt, word for word."""
     return hashlib.sha256(f"{model}\n{prompt}".encode("utf-8")).hexdigest()
@@ -57,7 +59,7 @@ def claude_call(model: str, budget: float, timeout: float, cache: str | Path | N
     def call(prompt: str) -> tuple[str, float, float]:
         t0 = time.monotonic()
         try:
-            p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding="utf-8", timeout=timeout)
+            p = slots.run(cmd, prompt, timeout)
         except subprocess.TimeoutExpired:
             return "", 0.0, time.monotonic() - t0
         try:
