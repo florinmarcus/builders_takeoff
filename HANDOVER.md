@@ -59,7 +59,8 @@ Branch claude/final-merge-1213 = main 4f1f2e7 + this handover + rung 6 WIP (36ac
 (claude/typed-model-calls 0769834: where fix, ADR 0062 accepted, API pieces rule, ADR 0064 typed functions).
 Merged on Florin's order ("merge everything, no matter how bad"); the full suite was NOT run on it.
 Open, in order:
-1. **2 failing tests:** `tests/test_tech_golden_l2.py::test_l2_house_refuses_a_number_off_a_sheet_with_no_scale[small|mm]`
+1. **3 failing tests** (full suite on 4ff2f5f: 1557 passed, 3 failed). `tests/test_split_calls.py::test_the_first_round_calls_run_at_the_same_time`
+   (the key set's first round now runs inside typed tasks; the timing fake likely no longer sees the parallel calls), and `tests/test_tech_golden_l2.py::test_l2_house_refuses_a_number_off_a_sheet_with_no_scale[small|mm]`
    raise `ModelAnswerError` (extract/tasks.py:189) after the ADR 0064 refactor: the P138 refusal (number off a blind
    sheet) now goes through the fix loop and raises instead of refusing. Fix so the refusal still happens, then run
    the full suite (`uv sync --group extract`; `uv run pytest -q --ignore=tests/test_gates.py`, gate tests apart).
