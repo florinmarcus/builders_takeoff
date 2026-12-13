@@ -53,3 +53,21 @@ Read first: AGENTS.md; on the laptop, the running log `~/bt-ideal/handover/night
 - Plan docs in sync: diagram, facts and steps tables updated with every log row.
 - Tags name the library: `takeoff-house-api-vX.Y.Z`.
 - Archive sessions as soon as their work is merged.
+
+## Final merge (13 Dec, late): what landed and what is open
+Branch claude/final-merge-1213 = main 4f1f2e7 + this handover + rung 6 WIP (36ac6bf, E91) + typed model calls
+(claude/typed-model-calls 0769834: where fix, ADR 0062 accepted, API pieces rule, ADR 0064 typed functions).
+Merged on Florin's order ("merge everything, no matter how bad"); the full suite was NOT run on it.
+Open, in order:
+1. **2 failing tests:** `tests/test_tech_golden_l2.py::test_l2_house_refuses_a_number_off_a_sheet_with_no_scale[small|mm]`
+   raise `ModelAnswerError` (extract/tasks.py:189) after the ADR 0064 refactor: the P138 refusal (number off a blind
+   sheet) now goes through the fix loop and raises instead of refusing. Fix so the refusal still happens, then run
+   the full suite (`uv sync --group extract`; `uv run pytest -q --ignore=tests/test_gates.py`, gate tests apart).
+2. **Rung 6 is unfinished:** runs still going on the laptop, ~/bt-eval-runs/rung6 (PLAN.json, rung.log, runs/rung6-d1|d2,
+   allow-lost.jsonl). Score with research/rung6/score.sh, then compare (drawings-only) vs sm and rung 5, ledger rows,
+   scores page upload, deep dive on the 2 worst jobs.
+3. **The "lost groups" are not lost:** 4 of 8 houses (F-007 d1 2.7, d2 8.7, F-012 d1 and d2 8.2) answered every
+   entry of a group as a question ("not dimensioned"). The draft guard groups_missing (LOST_GROUP_MIN = 3) counts an
+   all-question group as lost and refuses; rung 6 used --allow-lost. Decide: change the guard to count only entries
+   with no result (rules register row first), and look at why house v15 asks instead of measuring those groups.
+4. Groups 9, 9.x and 13 match no CALLS_V15 part and default to svc (nothing dropped); make the routing explicit.
