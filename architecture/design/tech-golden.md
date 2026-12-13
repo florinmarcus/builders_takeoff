@@ -104,7 +104,7 @@ flowchart TD
 
 | Id | Where | What |
 |---|---|---|
-| P138 | `extract/house.py` `check`, `house8.build` | a quantity read off a sheet with no scale and no figure is kept: only figures of 3 or more digits are grounded, and ungrounded or uncited figures are listed in `_meta`, never a problem |
+| P138 (fixed) | `extract/house8.py` | a quantity read off a sheet with no scale and no figure was kept (only figures of 3 or more digits are grounded, and ungrounded figures sit in `_meta`). Now `house8.blind_problems`: a measured quantity whose every source is such a sheet fails the call (one retry); 0 of about 5,000 real v13 quantities hit it (rules register) |
 | P139 | `extract/keyset_rules.py` `cite_views` | a sheet checks an entry when the node's words are on it, type values included ("room", "none"): the garden room sketch checks the room doors; "Timber stair" checks the timber floor |
 | P140 | `evals/drawing_tags.py` `sheet_words` | test 2 shows a finish schedule's groups but never reads its words, so a finish named only there is "not named" |
 

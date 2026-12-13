@@ -208,6 +208,14 @@ traced to the drawing on F-008, F-012, F-011.
 | Partitions, linings, skirting against the code wall runs | a storey's partitions under 0.6 x internal run x height, its largest lining layer under 0.6 x lining face x height, or its skirting outside 0.8 to 1.2 x the net skirting (`extract/wallruns.py`, WR-): question (`WALL_RUN_BANDS`) | F-008 v13 rung 2: partitions, linings and skirting unmeasured or a third of the firm's (deep dive v13); house v12 measures them from the runs | guess (the bands: doors and openings, runs that count a face twice) | a storey of open plan or glass partitions |
 | Board under tiles | a storey's tiled wall area above its board: question (`BOARD_LAYERS`) | F-012 wall plaster dropped wet walls (board under tiles) | seen | - |
 
+### House v8 hard check: no quantity off a blind sheet (P138, tech golden L2)
+
+Unlike the questions above, this one fails the call: one retry, then the house is `house.failed.json`.
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| A measured quantity whose sources are all blind sheets | unit m, m2 or m3, and every ref a sheet with no scale, no dimension, no chain and no figure in its rooms: a problem (`house8.blind_problems`). Counts (nr, item) and any quantity citing an assumption, spec, frame figure or ground beside the sheet pass | AGENTS.md rule 4. Tech golden T-L2: a number read off the garden room sketch (4.2 x 3.6, or 4200 x 3600) was kept. Before the change: 0 of about 5,000 quantities in the 16 v13 houses on the laptop (v13e d1/d2, v13f d1/d2) would fail, so no ledger run moves. A wider rule (every figure grounded, mm to m allowed) would have failed 5 to 25% of real quantities (derived and trig figures): not taken | proven by construction (L2); no real case seen | a sheet whose scale the transcript misses but which prints figures in its notes |
+
 ## Draft v13 checks (stage 4, `extract/keyed.py`; ADR 0057)
 
 Code, not the model. Evidence: the v13 deep dive on F-008 (13 Dec, laptop note).

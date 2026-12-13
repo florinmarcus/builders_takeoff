@@ -173,14 +173,13 @@ def test_l2_house_no_scale_sheet_gives_a_question_never_a_number(job):
     assert [(q["id"], q["value"], q["refs"]) for q in h["quantities"]] == [("e8.q1", 16.2, ["P001:d3"])]
 
 
-@pytest.mark.xfail(strict=True, reason="P138: house v13 accepts a quantity read off a sheet that prints no scale and "
-                                       "no figure. extract.house.check grounds only figures of 3 or more digits "
-                                       "(4.2 * 3.6 passes unseen) and lists ungrounded or uncited figures in _meta "
-                                       "without making them a problem, so the house keeps the guess")
 @pytest.mark.parametrize("guess", ["small", "mm"])
 def test_l2_house_refuses_a_number_off_a_sheet_with_no_scale(job, guess):
-    h = _house(job, guess)
-    assert h["_meta"]["problems"], "a guessed quantity on P007 must be a problem, not a kept number"
+    h = _house(job, guess)                          # P138: house8.blind_problems, one retry, then a failed house
+    assert h["_meta"]["problems"] == ["e13.q1: measured off P007, which print no scale and no figure: ask a "
+                                      "question, or cite an assumption"]
+    assert h["_meta"]["call_problems"]["int"] == h["_meta"]["problems"]
+    assert [c["attempt"] for c in h["_meta"]["calls"] if c["call"] == "int"] == [0, 1]
 
 
 @pytest.mark.xfail(strict=True, reason="P139: cite_views cites a sheet on an entry when the node's words are on the "
