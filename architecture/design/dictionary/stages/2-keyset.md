@@ -261,6 +261,10 @@ sum where NRM 1 counts).
 
 The E66 row is same unit; covered: 33.3, 63.3, 27.3, 55.2, 83.1, 78.8. Test 1 "legend no node" 0 on every job.
 
+| sheet passes (E67 to E70) | title skips (survey reports, existing, proposal images); `finishplans`; `openingsheets`; `citeservices`, `citesections`, `citeviews`: a sheet that shows an entry's item is cited on it (`cited`), traceability only | 33.3 | 63.3 | 27.3 | 51.7 | 75.8 | 63.8 |
+
+After E70 test 1 misses: F-002 6, F-007 4, F-008 3, F-009 0, F-011 2, F-012 0; sheets no entry cites 66 to 3.
+
 Dictionary 2.4 is live again from E65. Firm lines in a non-NRM unit (known gap): 13, 1, 0, 18, 84, 19.
 
 Sanitary room sets (11 F-011 lines) are not added: the firm prices a room's appliances as one sum, NRM 1 counts each

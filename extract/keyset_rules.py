@@ -18,7 +18,7 @@ import math
 import re
 from collections import Counter
 
-from extract import keyset as K
+from extract import keyset as K, sheetmap as M
 
 # ---------- shared ----------
 
@@ -120,14 +120,14 @@ def _name(nid: str) -> set[str]:
     return set(_words(nid.split(".", 1)[1].replace("_", " "))) | _AKA.get(nid, set())
 
 
-def _corpus(dic: dict, groups: re.Pattern, unit: str = "nr") -> dict[str, list[str]]:
+def _corpus(dic: dict, groups: re.Pattern, unit: str | None = "nr") -> dict[str, list[str]]:
     out = {}
     for g in dic["groups"]:
         for e in g["elements"]:
             if not groups.match(e["nrm"]):
                 continue
             for n in e["nodes"]:
-                if (n["unit"] in (unit, "item") or n.get("aka")) and not K.is_general(n):
+                if (unit is None or n["unit"] in (unit, "item") or n.get("aka")) and not K.is_general(n):
                     out[n["id"]] = _words(n["id"].split(".", 1)[1].replace("_", " ") + " "
                                           + " ".join(map(str, (n.get("type") or {}).values())) + " " + n["what"]
                                           + " " + " ".join(n.get("aka") or []))
@@ -745,3 +745,127 @@ def legend_again(ks: dict, dic: dict, inp: dict) -> list[str]:
     done += legend_lumps(ks, dic, inp)
     K.fill_counts(ks, inp["rows"])
     return list(dict.fromkeys(done))
+
+
+# ---------- finish plans: wall, floor and ceiling finish codes and notes (E68) ----------
+
+FINISH_PLAN = [(r"reflected ceiling|ceiling (plan|layout)", r"^3\.3"), (r"wall finish", r"^3\.1"),
+               (r"floor finish", r"^3\.2")]
+CODE_LINE = re.compile(r"^\W*([A-Z]{1,2}\d{1,2}[A-Z]?)\b\s*[-:]?\s*(.+)$")
+
+
+def cite(e: dict, page: str) -> None:
+    """Another sheet that shows the entry's work, for traceability (`cited`, read as a source)."""
+    if page and page not in {(e.get("type") or {}).get("page"), (e.get("locator") or {}).get("page"), e.get("page")}:
+        e["cited"] = sorted(set(e.get("cited") or []) | {page})
+
+
+def finish_plans(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """A finish plan (its title says wall finishes, floor finishes or reflected ceiling) yields its group: each
+    code legend line ("W4 porcelain tile finish full height") or note line names a node of the group by its words.
+    A node the building lacks: a new entry citing the plan (confirmed when the words are printed and the match is
+    sure, else to confirm). A node held: the code joins the entry's codes and the plan is cited."""
+    nodes = K.dict_nodes(dic)
+    b = _main_building(ks)
+    changed = []
+    for p in inp["pages"]:
+        title = str(p.get("title") or "").lower()
+        grp = next((g for rx, g in FINISH_PLAN if re.search(rx, title)), None)
+        if not grp or not b:
+            continue
+        corpus = _corpus(dic, re.compile(grp), unit=None)
+        for line in str(p.get("notes") or "").splitlines():
+            line = line.strip().strip('-*" ').strip()
+            m = CODE_LINE.match(line)
+            code, text = (m.group(1), m.group(2)) if m else (None, line)
+            if len(text) < 4 or NOT_ITEM.search(text):
+                continue
+            nid, score = pick_node(text, corpus)
+            if not nid or (not code and score < SURE_SCORE):   # a note line must name its item surely
+                continue
+            t = _taken(ks, nid, b[0])
+            if t and t.get("outcome") == "listed":
+                if code:
+                    tt = t.setdefault("type", {})
+                    tt["codes"] = sorted(set(tt.get("codes") or []) | {code})
+                cite(t, p["ref"])
+                changed.append(t["id"])
+                continue
+            if t:
+                continue
+            label = text[:60]
+            ok = score >= SURE_SCORE and K._label_check("x", p["ref"], label, inp["texts"]) is None
+            e = _entry(ks, nodes, nid, b, ["all"], "plan_label", p["ref"] if ok else None, label if ok else None,
+                       status="confirmed" if ok else "to_confirm",
+                       locator={"page": p["ref"], "what": "plan_label", "label": label} if ok else None)
+            if not ok:
+                _ask(ks, e["id"], nid, "type", f"which {nodes[nid]['what']}? On {p['ref']}: {label}", p["ref"])
+                _ask(ks, e["id"], nid, "locator", "which rooms, on the finish plan?", p["ref"])
+            e["page"] = p["ref"]
+            if code:
+                e["type"]["codes"] = [code]
+            changed.append(e["id"])
+    K.fill_counts(ks, inp["rows"])
+    return list(dict.fromkeys(changed))
+
+
+# ---------- opening sheets: window and door schedules, door elevations and heights (E69) ----------
+
+OPENING_SHEET = re.compile(r"\b(window|door)s?\b.*\b(schedule|elevations?|heights?|types?)\b|"
+                           r"\b(schedule|elevations?|heights?|types?)\b.*\b(window|door)s?\b", re.I)
+
+
+def opening_sheets(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """A sheet whose title names window or door schedules, elevations, heights or types shows the openings the
+    key set already holds: it is cited on every counted window or door entry it names (external, internal, or
+    both when the title says only "door"). Traceability only: no entry, count or type changes."""
+    changed = []
+    for p in inp["pages"]:
+        t = str(p.get("title") or "").lower()
+        if M.title_skip(p) or not OPENING_SHEET.search(t):
+            continue
+        heads = (("ext_window.",) if "window" in t else ()) + (
+            ("ext_door.",) if "external door" in t else ("int_door.",) if "internal door" in t
+            else ("ext_door.", "int_door.") if "door" in t else ())
+        for e in ks["entries"]:
+            if (e.get("outcome") == "listed" and str(e.get("node", "")).startswith(heads)
+                    and (e.get("rows") or (e.get("quantities") or {}).get("nr"))):
+                before = list(e.get("cited") or [])
+                cite(e, p["ref"])
+                if e.get("cited") != before:
+                    changed.append(e["id"])
+    return list(dict.fromkeys(changed))
+
+
+# ---------- views: every sheet that shows an entry's item is cited on it (E70) ----------
+
+VIEW_KINDS = {"services": ("services_plan", "drainage_plan"), "sections": ("section", "detail"),
+              "views": ("floor_plan", "elevation", "roof_plan", "foundation_plan", "site_plan")}
+
+
+def cite_views(ks: dict, dic: dict, inp: dict, kinds: tuple[str, ...]) -> list[str]:
+    """A drawn sheet of these kinds is cited on each listed entry it shows: the sheet's kind yields the entry's
+    group and all of the entry node's own words are printed on it (a section printing a wall's build-up layers,
+    a UFH zoning plan its pipe loops, a second plan of the same floor). Traceability only: no entry, count or
+    type changes; a sheet title says it holds no work: skipped."""
+    from evals.drawing_tags import node_words
+    nodes = K.dict_nodes(dic)
+    changed = []
+    for p in inp["pages"]:
+        kind = M.sheet_kind(p)
+        if kind not in kinds:
+            continue
+        t = inp["texts"].get(p["ref"], {})
+        ws = _page_words(f"{t.get('text', '')} {t.get('notes', '')} {p.get('title') or ''}")
+        ys = M.yields(kind)
+        for e in ks["entries"]:
+            if e.get("outcome") != "listed":
+                continue
+            n = nodes.get(e.get("node")) or {}
+            own, g = node_words(n), f"{e.get('group') or n.get('group') or ''}."
+            if own and own <= ws and any(g.startswith(y if y.endswith(".") else y + ".") for y in ys):
+                before = list(e.get("cited") or [])
+                cite(e, p["ref"])
+                if e.get("cited") != before:
+                    changed.append(e["id"])
+    return list(dict.fromkeys(changed))

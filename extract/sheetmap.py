@@ -69,9 +69,26 @@ SKIP = [
 SPEC_DOC = r"spec|work sections|scope of works|employer'?s requirem|preliminar"
 
 
+TITLE_SKIP = [  # a transcribed sheet whose title says it holds no work to measure (E67)
+    (r"cctv|wincan|drainage survey|section profile|section summary|project summary|defect summary",
+     "drainage survey report: what exists below ground, no measured work"),
+    (r"^\W*existing\b|\bexisting (ground |first |second )?(floor )?(plans?|elevations?|sections?)\b",
+     "existing: what is there now; the work is drawn on the proposed sheets"),
+    (r"\bthe proposal\b|street scene", "planning image: the proposal for approval, not to scale"),
+]
+
+
+def title_skip(page: dict) -> str | None:
+    """Why a transcribed sheet yields nothing, by its title, or None."""
+    t = str(page.get("title") or "").lower()
+    return next((why for rx, why in TITLE_SKIP if re.search(rx, t)), None)
+
+
 def sheet_kind(page: dict) -> str:
     """A transcribed page's sheet kind: its transcript kind, refined by its title (a plan of the electrics is a
-    services plan)."""
+    services plan). A sheet whose title says it holds no work is `not_ours` (E67)."""
+    if title_skip(page):
+        return "not_ours"
     k = page.get("kind") or "other"
     title = f"{page.get('title') or ''} {page.get('file') or ''}".lower()
     for kind in ORDER:

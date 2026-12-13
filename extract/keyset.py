@@ -817,6 +817,23 @@ def _legend25(ks: dict, dic: dict, inp: dict) -> list[str]:
     return legend_again(ks, dic, inp)
 
 
+def _finishplans(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import finish_plans
+    return finish_plans(ks, dic, inp)
+
+
+def _openingsheets(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import opening_sheets
+    return opening_sheets(ks, dic, inp)
+
+
+def _views(which: str):
+    def run(ks: dict, dic: dict, inp: dict) -> list[str]:
+        from extract.keyset_rules import VIEW_KINDS, cite_views
+        return cite_views(ks, dic, inp, VIEW_KINDS[which])
+    return run
+
+
 REBUILDS = {
     "general": (lambda ks, dic: general_to_confirm(ks, dic),
                 "general nodes written to_confirm on their element, with a type question (N1; coordinator for "
@@ -849,6 +866,13 @@ REBUILDS = {
                    "the element's unspecified finish to confirm; a key or setting-out row is not ours (E64)"),
     "openings": (_openings, "windows and doors: count from the schedule rows or the drawn tags, area from the "
                  "schedule sizes; a typed entry takes the rows of an unstated one of its element (E65)"),
+    "finishplans": (_finishplans, "finish plans (wall, floor, reflected ceiling): each code or sure note line names "
+                    "a node; the plan is cited, a node the building lacks is a new entry (E68)"),
+    "openingsheets": (_openingsheets, "window and door schedule, elevation and height sheets cited on the window and "
+                      "door entries they show; traceability only (E69)"),
+    "citeservices": (_views("services"), "services and drainage plans cited on the entries they show (E70)"),
+    "citesections": (_views("sections"), "sections and details cited on the entries whose build-up they print (E70)"),
+    "citeviews": (_views("views"), "plans and elevations cited on every entry they show, traceability (E70)"),
     "legend25": (_legend25, "dictionary 2.5: services legend items matched again (aka words, a head noun that names "
                  "the item), then symbols counted once (E66)"),
 }

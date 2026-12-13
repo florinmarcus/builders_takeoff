@@ -229,3 +229,17 @@ def test_legend_match_reads_aka_words_and_skips_generic_head_nouns():
     assert R.pick_node("Directional recessed light fitting", corpus)[0] == "lighting.downlight_nr"
     assert R.pick_node("LED BATTEN LIGHT", corpus)[0] == "lighting.batten_nr"
     assert R.NOT_ITEM.search("RED - HEATING (FLOW AND RETURN)")
+
+
+def test_title_skip_and_opening_sheets_and_views_cite_without_new_entries():
+    from extract import sheetmap as M
+    assert M.title_skip({"title": "CCTV Drainage Survey"})
+    assert M.title_skip({"title": "EXISTING ELEVATIONS"})
+    assert not M.title_skip({"title": "PROPOSED ELEVATIONS"})
+    assert M.sheet_kind({"title": "Project Summary", "kind": "schedule"}) == "not_ours"
+    ks = {"entries": [{"id": "e1", "node": "int_door.room_fd30", "outcome": "listed", "rows": ["r1"], "page": "P1"},
+                      {"id": "e2", "node": "ext_window.timber_m2", "outcome": "listed", "rows": ["r2"]}]}
+    inp = {"pages": [{"ref": "P9", "title": "Internal Door Elevations", "kind": "elevation"}], "texts": {}}
+    assert R.opening_sheets(ks, DIC, inp) == ["e1"]
+    assert ks["entries"][0]["cited"] == ["P9"] and "cited" not in ks["entries"][1]
+    assert len(ks["entries"]) == 2

@@ -40,7 +40,7 @@ def _sources(e: dict, row_page: dict | None = None) -> set[str]:
     """The sheets an entry cites: its type and locator pages, its schedule rows' pages, its legend rows' pages."""
     row_page = row_page or {}
     out = {(e.get("type") or {}).get("page"), (e.get("locator") or {}).get("page"), e.get("page")}
-    out |= {row_page.get(r) for r in e.get("rows") or []}
+    out |= {row_page.get(r) for r in e.get("rows") or []} | set(e.get("cited") or [])
     out |= {x.get("page") or row_page.get(x.get("row")) for x in e.get("legend") or [] if isinstance(x, dict)}
     return {p for p in out if p}
 
@@ -89,7 +89,9 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
     sheets = Counter()
     for p in all_pages:
         ref = p["ref"]
-        if ref in read:
+        if ref in read and M.title_skip(read[ref]):
+            sheets[f"skipped: {M.title_skip(read[ref])}"] += 1
+        elif ref in read:
             sheets[f"read: {M.sheet_kind(read[ref] | {'file': p.get('file')})}"] += 1
         elif ref in spec_pages:
             sheets["read: spec"] += 1
