@@ -344,6 +344,39 @@ def _label_check(where: str, page: str | None, label: str | None, texts: dict) -
     return f"{where}: label {label!r} is not on {page}"
 
 
+NAME_UNITS = {"nr", "m", "m2", "m3", "item", "week"}
+NAME_SPLIT = re.compile(r"\n|\|")
+
+
+def _sing(w: str) -> str:
+    return w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w
+
+
+def named_on(n: dict, texts: dict, rows: dict | None = None) -> str | None:
+    """A page where one line (a transcript or notes line, a key or legend row) names the node's item: its head noun
+    (the last word of its id) and one of its qualifiers (the other words of its id, or the words before the head
+    noun in its `what`). None for catch-all nodes (E74: a usual item is one nothing on the sheets names)."""
+    if not n or is_general(n) or str(n.get("id", "")).endswith(".other"):
+        return None
+    ws = [_sing(w) for w in re.findall(r"[a-z]+", str(n["id"]).split(".", 1)[-1].replace("_", " "))
+          if w not in NAME_UNITS]
+    if not ws:
+        return None
+    head = ws[-1]
+    what = [_sing(w) for w in re.findall(r"[a-z]+", str(n.get("what") or "").lower())]
+    more = {w for w in ws[:-1] + (what[:what.index(head)] if head in what else []) if len(w) >= 4} - {head}
+    if not more:
+        return None
+    lines = [(p, ln) for p, t in sorted((texts or {}).items())
+             for ln in NAME_SPLIT.split(f"{t.get('text', '')}\n{t.get('notes', '')}")]
+    lines += [(r.get("page"), " ".join(map(str, (r.get("cells") or {}).values()))) for r in (rows or {}).get("rows", [])]
+    for p, ln in lines:
+        lw = {_sing(w) for w in re.findall(r"[a-z]+", ln.lower())}
+        if p and head in lw and lw & more:
+            return p
+    return None
+
+
 def check_axes(ks: dict, rows: dict, dic: dict) -> list[str]:
     """Rows that differ on an axis never share an entry (N3, N10). Location is a class Claude gives per entry, so
     its printed text may differ; fire and material must read the same on every row of one entry."""
@@ -442,6 +475,9 @@ def check_keyset(ks: dict, dic: dict, rows: dict, texts: dict) -> list[str]:
             if not (rung == "usual" and e.get("outcome") == "question"):
                 out.append(f"{i}: usual items are outcome question only, and outcome question is for usual items "
                            "or a double count (counted_in)")
+            p = named_on(n, texts, rows)
+            if p:                                          # E74: a sheet names it, so it is no usual item
+                out.append(f"{i}: usual, but a line on {p} names {n['id']}: listed, citing that page")
         elif e.get("outcome") == "not_on_job":
             if not (e.get("page") or t.get("page")):
                 out.append(f"{i}: not_on_job needs the page that says omitted or by others")
@@ -476,11 +512,13 @@ def check_keyset(ks: dict, dic: dict, rows: dict, texts: dict) -> list[str]:
             out.append(f"{i}: storeys {e.get('storeys')}")
         if not set(e.get("flags") or []) <= set(en["entry_flags"]):
             out.append(f"{i}: flags {e.get('flags')}")
-        if n["element"]:
+        if n["element"]:                                 # E74: one node twice only as distinct opening types
+            mk = t.get("mark") or None
             for b in bs:
-                if b in node_b.setdefault(n["id"], set()):
+                had = node_b.setdefault(n["id"], set())
+                if (b, mk) in had or (mk is None and any(x[0] == b for x in had)) or (b, None) in had:
                     out.append(f"{i}: node {n['id']} twice in building {b}")
-                node_b[n["id"]].add(b)
+                had.add((b, mk))
         for r in e.get("rows") or []:
             if r not in row_by:
                 out.append(f"{i}: row {r!r} is not a row code built")
@@ -850,6 +888,21 @@ def _reports(ks: dict, dic: dict, inp: dict) -> list[str]:
     return report_pages(ks, dic, inp)
 
 
+def _named(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import named_again
+    return named_again(ks, dic, inp)
+
+
+def _legendnr(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import legend_nr
+    return legend_nr(ks, dic, inp)
+
+
+def _pertype(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import per_type
+    return per_type(ks, dic, inp)
+
+
 def _existing(ks: dict, dic: dict, inp: dict) -> list[str]:
     from extract.keyset_rules import existing_works
     return existing_works(ks, dic, inp)
@@ -900,6 +953,12 @@ REBUILDS = {
                 "entries they show (E72)"),
     "existing": (_existing, "existing sheets source strip-out and alteration: note lines name 0.2 or 7.1 nodes; with "
                  "none, rooms changed old against new give one strip-out entry to confirm (E73)"),
+    "named": (_named, "a usual item is one no transcript, key or legend line names; a named one is listed again, "
+              "citing that page, its type to confirm (E74)"),
+    "legendnr": (_legendnr, "a legend row is a count of symbols: its entry sits on an nr node; an outlet row on the "
+                 "outlet node, not the equipment it serves (E74)"),
+    "pertype": (_pertype, "windows and doors: one entry per type, the schedule's type column or else its mark (the "
+                "printed tag), each with its own rows, count and area (E74)"),
     "legend25": (_legend25, "dictionary 2.5: services legend items matched again (aka words, a head noun that names "
                  "the item), then symbols counted once (E66)"),
 }

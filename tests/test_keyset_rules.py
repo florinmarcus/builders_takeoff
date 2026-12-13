@@ -279,3 +279,39 @@ def test_existing_plans_with_changed_rooms_give_one_strip_out_entry_to_confirm()
     (e,) = ks["entries"]
     assert e["node"] == "alter.strip_out_item" and e["type"]["status"] == "to_confirm" and e["page"] == "P1"
     assert e["checks"] == [{"page": "P2", "what": "quantity"}]
+
+
+def test_a_usual_item_a_key_line_names_is_listed_again_and_the_check_catches_it():
+    e = _held("e1", "local_vent.fan_nr", [], outcome="question", locator=None)
+    e["type"].update(status="to_confirm", rung="usual", page=None, label=None)
+    ks = _ks([e], [])
+    R._ask(ks, "e1", e["node"], "other", "usual item")
+    texts = {"P2": {"text": "KEY\nextract fan to wet rooms", "notes": ""}}
+    assert K.named_on(NODES["local_vent.fan_nr"], texts) == "P2"
+    assert K.named_on(NODES["local_vent.fan_nr"], {"P2": {"text": "cooker hood\nfan coil", "notes": ""}}) is None
+    R.named_again(ks, DIC, {"texts": texts, "rows": {"rows": []}, "pages": []})
+    assert e["outcome"] == "listed" and e["page"] == "P2" and e["type"]["status"] == "to_confirm"
+    assert {q["kind"] for q in ks["questions"]} == {"type", "locator"}
+
+
+def test_legend_rows_go_to_nr_nodes_and_outlets_to_the_outlet():
+    assert R.pick_legend("TV aerial outlet", DIC)[0] == "comms.tv_outlet_nr"
+    assert R.pick_legend("Strip light", DIC)[0] == "lighting.batten_nr"
+    assert NODES[R.pick_legend("Underfloor heating system by others", DIC)[0]]["unit"] != "nr"
+
+
+def test_openings_one_entry_per_type_rows_alike_but_mark_and_room_are_one_type():
+    node = "int_door.room_none"
+    cells = lambda m, w, room: {"REF": m, "STRUCTURAL OPENING WIDTH": w, "STRUCTURAL OPENING HEIGHT": "2100",
+                                "ROOM": room}
+    rows = {"rows": [{"id": f"s1.r{i}", "schedule": "s1", "page": "P2", "tag": m, "count": 1, "cells": cells(m, w, r)}
+                     for i, (m, w, r) in enumerate([("D1", "900", "Bed 1"), ("D2", "900", "Bed 2"),
+                                                    ("D3", "800", "WC")])]}
+    for r in rows["rows"]:
+        r["axes"] = {}
+    e = _held("e1", node, ["s1.r0", "s1.r1", "s1.r2"])
+    ks = _ks([e], [{"id": "s1", "kind": "door"}])
+    R.per_type(ks, DIC, {"rows": rows, "texts": {}, "pages": []})
+    got = sorted((x["type"]["mark"], x["type"]["codes"], x["quantities"]["nr"]) for x in ks["entries"])
+    assert got == [("D1", ["D1", "D2"], 2), ("D3", ["D3"], 1)]
+    assert not [p for p in K.check_keyset(ks, DIC, {"schedules": [{"id": "s1"}], **rows}, {}) if "twice" in p]
