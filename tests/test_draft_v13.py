@@ -251,3 +251,27 @@ def test_a_lost_group_can_be_allowed_by_name_and_is_recorded(tmp_path, monkeypat
                  "--dictionary", str(tmp_path / "dictionary.json"), "--allow-lost", "2.5,3.1"])
     d = json.loads((out / "draft13" / "draft.json").read_text(encoding="utf-8"))
     assert rc == 0 and d["key_check"]["ok"] and d["lost_groups_allowed"] == [{"group": "2.5", "entries": 4}]
+
+
+def test_an_uncited_inline_assumption_marker_in_a_frame_row_needs_the_flag():
+    """Rung 2 deep dive: a frame row wrote '(a1)' in its basis without citing the id; the check read cited ids only."""
+    h = json.loads(json.dumps(HOUSE))
+    h["assumptions"] = [{"id": "frame_a1", "what": "dormer wall height (m)", "value": 2.0, "why": "not printed"}]
+    h["frame"] = [{"id": "FR1", "kind": "face", "expr": "2*1", "value": 2.0, "refs": ["P003"],
+                   "basis": "Dormer roof: width x cheek length (a1 / tan 39 deg)."}]
+    for q in h["quantities"]:
+        if q["id"] == "e1.q1":
+            q["refs"] = ["FR1"]                                        # cites the frame row, never the assumption
+        if q["id"] == "e2.q3":
+            q["basis"] = "room area, height a7 from the section"       # a marker naming no known assumption
+    lines, _ = KD.v13_lines(KSET, h, nodes())
+    KD.v13_words(lines, [])
+    by = {ln["line_id"]: ln for ln in lines}
+    wall = by["k:e1/B1/whole"]
+    assert "assumed" in wall["flags"] and "dormer wall height (m) = 2.0" in wall["description"]
+    assert "assumed" in by["k:e2/B1/ff/finish"]["flags"]
+    assert "assumed" not in by["k:e2/B1/gf/finish"]["flags"]
+    assert KD.check_v13(lines, KSET, h, nodes())["ok"]
+    wall["flags"], wall["type_status"] = [], "confirmed"
+    kc = KD.check_v13(lines, KSET, h, nodes())
+    assert kc["assumed_unflagged"] == ["k:e1/B1/whole"] and not kc["ok"]

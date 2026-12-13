@@ -60,8 +60,9 @@ flowchart LR
     ass --> flag["flag assumed, status assumed,<br/>'[assumed: what = value]'"] --> check["key check: assumed_unflagged,<br/>groups_missing"]
 ```
 
-- `keyed.house_assumed`: a house quantity rests on an assumption when its refs cite one (an `assumptions` id),
-  directly or through cited frame figures at any depth, or when its basis (or a cited frame figure's basis) says
+- `keyed.house_assumed`: a house quantity rests on an assumption when, anywhere in its chain (the quantity and the
+  frame figures it cites, any depth), a ref cites an `assumptions` id, the text carries an assumption marker cited
+  or not (`(a1)`, `a1 / tan 39`, `env_a8`; one naming no listed assumption still counts), or the text says
   assumed, typical or taken as. Its line gets the flag `assumed`, the assumptions in `assumptions`, and words
   `[assumed: what = value]`. Type status `confirmed` becomes `assumed`; `to_confirm` stays. A joined line takes
   every part's flags. The key check fails on `assumed_unflagged`.
