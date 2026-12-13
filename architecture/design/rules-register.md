@@ -128,3 +128,12 @@ traced to the drawing on F-008, F-012, F-011.
 | Facing entry against its faces | 0.6 to 1.05 of faces x storey height (`FACING_RANGE`) | net of openings is below gross; flats with many windows reach about 0.7 | guess | a glazed facade under 0.6 |
 | Roof covering against roof parts of its kind | under 0.9 x parts (slope for pitched, plan for flat): question | F-008 pitched roof given flat-roof areas; F-011 crown flat outside the flat roof node | guess | - |
 | Board under tiles | a storey's tiled wall area above its board: question (`BOARD_LAYERS`) | F-012 wall plaster dropped wet walls (board under tiles) | seen | - |
+
+## Draft v13 checks (stage 4, `extract/keyed.py`; ADR 0057)
+
+Code, not the model. Evidence: the v13 deep dive on F-008 (13 Dec, laptop note).
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Assumed basis flagged (rule 4) | a line whose house quantity cites an assumption (directly or through frame figures), or whose basis says assumed, typical or taken as, carries the `assumed` flag and the assumption in words; type status `assumed`, never `confirmed`. Otherwise the key check fails | F-008 d2: 47 of 91 measured lines rested on an assumption, none flagged, 40 said confirmed (trench 600 x 1000, strip 300) | seen | none: rule 4 |
+| Lost group refuses the draft | an NRM group with 3 or more listed measured entries and no house quantity: draft exits 3 before any writer call (`LOST_GROUP_MIN`) | F-008 house 1: no quantity in 1.1 (21 entries), 2.1, 2.7, 3.1. House 2: only 5.3, 8.3, 8.6 unmeasured, 1 or 2 entries each, all asked | guess | a real job whose 3-entry group is rightly all questions |

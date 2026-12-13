@@ -49,3 +49,23 @@ question; usual questions and `not_on_job` make no line). The writer (draft.v13.
 (`keyed.v13_words`). No review pass. `takeoff.csv` keeps the v12 columns and adds entry, building, storey, room,
 type status, flags; `measures` holds the house quantity ids (`h:<id>=value`).
 
+
+Rule 4 and lost groups (after the v13 deep dive):
+
+```mermaid
+flowchart LR
+    house[("house.json")] --> lost{"group with 3+ measured<br/>entries, no quantity?"}
+    lost -- yes --> refuse["exit 3, no draft,<br/>no writer call"]
+    lost -- no --> lines["code lines"] --> ass["refs cite an assumption<br/>(direct or via frame),<br/>or basis says assumed"]
+    ass --> flag["flag assumed, status assumed,<br/>'[assumed: what = value]'"] --> check["key check: assumed_unflagged,<br/>groups_missing"]
+```
+
+- `keyed.house_assumed`: a house quantity rests on an assumption when its refs cite one (an `assumptions` id),
+  directly or through cited frame figures at any depth, or when its basis (or a cited frame figure's basis) says
+  assumed, typical or taken as. Its line gets the flag `assumed`, the assumptions in `assumptions`, and words
+  `[assumed: what = value]`. Type status `confirmed` becomes `assumed`; `to_confirm` stays. A joined line takes
+  every part's flags. The key check fails on `assumed_unflagged`.
+- `keyed.groups_missing`: an NRM group listing `LOST_GROUP_MIN` (3) or more measured entries with no house quantity
+  is a lost group. `build_v13` raises `HouseIncomplete` before any writer call, and the CLI exits 3. Smaller groups
+  stay questions on their lines. Thresholds: rules register, "Draft v13 checks".
+- The prompt does not change: code writes these words, not the writer.

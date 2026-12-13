@@ -222,6 +222,14 @@ def _code_group(code: str, prefixes: tuple[str, ...]) -> bool:
     return any(code == p or (code + ".").startswith(p) for p in prefixes) if code else False
 
 
+class HouseIncomplete(Exception):
+    """The house gave no quantity in whole NRM groups the key set lists measured work in."""
+    def __init__(self, missing: list[dict]):
+        self.missing = missing
+        super().__init__("house misses whole groups: " + ", ".join(f"{m['group']} ({m['entries']} entries)"
+                                                                     for m in missing))
+
+
 def build_v13(out: Path, call, ks_path: Path, house_path: Path, dic_path: Path, jobs: int = 4,
               prompt: Path | None = None) -> dict:
     """Draft v13 (ADR 0057, dictionary/stages/4-draft.md): code writes one line per key set entry at its node's
@@ -233,6 +241,9 @@ def build_v13(out: Path, call, ks_path: Path, house_path: Path, dic_path: Path, 
     house = json.loads(house_path.read_text(encoding="utf-8"))
     dic = json.loads(dic_path.read_text(encoding="utf-8"))
     nodes = KS.dict_nodes(dic)
+    missing = KD.groups_missing(ks, house, nodes)
+    if missing:                   # a whole group lost is a broken house, not a draft: refuse before any writer call
+        raise HouseIncomplete(missing)
     lines, kq = KD.v13_lines(ks, house, nodes)
     sp = out / "specs.json"
     specs = json.loads(sp.read_text(encoding="utf-8"))["items"] if sp.exists() else []
@@ -467,7 +478,11 @@ def main_v13(a, call) -> int:
         raise SystemExit("draft v13 needs --keyset and --house")
     if a.review or a.review_only:
         raise SystemExit("draft v13 has no review pass: the key set lists the work, the writer adds no lines")
-    d = build_v13(a.out, call, a.keyset, a.house, a.dictionary or KS.DICTIONARY, prompt=a.prompt)
+    try:
+        d = build_v13(a.out, call, a.keyset, a.house, a.dictionary or KS.DICTIONARY, prompt=a.prompt)
+    except HouseIncomplete as x:
+        print(f"draft refused: {x}. Re-run the house; no draft written.", file=sys.stderr)
+        return 3
     folder = a.out / "draft13"
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "draft.json").write_text(json.dumps(d, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -480,9 +495,10 @@ def main_v13(a, call) -> int:
     kc = d["key_check"]
     print(f"key check {'ok' if kc['ok'] else 'FAILED'}: {kc['lines']} lines (+{kc['total_rows']} total rows), "
           f"{kc['with_quantity']} with a quantity ({kc['keyed']} keyed, {kc['with_sources']} with sources), "
-          f"{kc['item_lines']} item, {kc['no_quantity']} no quantity, {kc['to_confirm']} type to confirm; on a node "
+          f"{kc['assumed']} assumed, {kc['item_lines']} item, {kc['no_quantity']} no quantity, {kc['to_confirm']} type to confirm; on a node "
           f"{kc['lines_on_node']}; unused {len(kc['unused'])}, twice {len(kc['twice'])}, wrong level "
-          f"{len(kc['wrong_level'])}, query disagrees {len(kc['query_disagrees'])}; {len(d['questions'])} questions; "
+          f"{len(kc['wrong_level'])}, query disagrees {len(kc['query_disagrees'])}, assumed unflagged "
+          f"{len(kc['assumed_unflagged'])}, groups missing {len(kc['groups_missing'])}; {len(d['questions'])} questions; "
           f"writer problems {len(d['problems'])}, ${d['cost_usd']:.2f}")
     return 0 if kc["ok"] else 2
 

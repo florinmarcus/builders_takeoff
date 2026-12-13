@@ -171,3 +171,67 @@ def test_checks_fail_on_a_lost_quantity_a_wrong_sum_a_wrong_level_and_an_item_wi
     assert kc["item_entries_wrong"] == ["e5"]
     off = lines + [dict(lines[0], line_id="x", node="no_such_node", cells={})]
     assert KD.check_v13(off, KSET, HOUSE, nodes())["off_node"] == ["x"]
+
+
+def test_query_check_allows_the_rounding_of_the_house_total():
+    """query rounds its total to 4 places; a sum of unrounded parts must still agree (found on F-008)."""
+    house = json.loads(json.dumps(HOUSE))
+    for q, v in zip([q for q in house["quantities"] if q["entry"] == "e1"], (2.94805, 2.94805)):
+        q["value"] = v
+    lines, _ = KD.v13_lines(KSET, house, nodes())
+    kc = KD.check_v13(lines, KSET, house, nodes())
+    assert kc["query_disagrees"] == [] and kc["ok"]
+
+
+def assumed_house():
+    h = json.loads(json.dumps(HOUSE))
+    h["assumptions"] = [{"id": "env_a1", "what": "trench width (m)", "value": 0.6, "why": "no section"}]
+    h["frame"] = [{"id": "FR1", "kind": "girth", "expr": "40", "value": 40.0, "refs": ["env_a1"], "basis": "girth"}]
+    for q in h["quantities"]:
+        if q["id"] == "e1.q2":
+            q["refs"] = ["FR1", "P003"]                   # through a frame figure that rests on an assumption
+        if q["id"] == "e4.q1":
+            q["basis"] = "one per room, typical"           # assumed in its own words
+    return h
+
+
+def test_a_line_on_an_assumption_is_flagged_assumed_with_its_words():
+    h = assumed_house()
+    lines, _ = KD.v13_lines(KSET, h, nodes())
+    KD.v13_words(lines, [])
+    by = {ln["line_id"]: ln for ln in lines}
+    wall = by["k:e1/B1/whole"]
+    assert "assumed" in wall["flags"] and wall["type_status"] == "assumed"
+    assert "[assumed: trench width (m) = 0.6]" in wall["description"]
+    door = by["k:e4/B1/whole"]
+    assert "assumed" in door["flags"] and door["type_status"] == "to_confirm"    # to confirm stays to confirm
+    assert "assumed" not in by["k:e2/B1/gf/finish"]["flags"] and by["k:e2/B1/gf/finish"]["type_status"] == "confirmed"
+    kc = KD.check_v13(lines, KSET, h, nodes())
+    assert kc["ok"] and kc["assumed"] == 2 and kc["assumed_unflagged"] == []
+
+
+def test_the_check_fails_when_an_assumed_line_lost_its_flag():
+    h = assumed_house()
+    lines, _ = KD.v13_lines(KSET, h, nodes())
+    wall = next(ln for ln in lines if ln["line_id"] == "k:e1/B1/whole")
+    wall["flags"], wall["type_status"] = [], "confirmed"
+    kc = KD.check_v13(lines, KSET, h, nodes())
+    assert kc["assumed_unflagged"] == ["k:e1/B1/whole"] and not kc["ok"]
+
+
+def test_a_house_that_lost_a_whole_group_is_refused(tmp_path, monkeypatch):
+    ks = json.loads(json.dumps(KSET))
+    ks["entries"] += [entry(f"w{i}", "ext_wall.brick", "m2", ["gf"]) for i in (1, 2)]      # 2.5: e1, e8, w1, w2
+    h = json.loads(json.dumps(HOUSE))
+    h["quantities"] = [q for q in h["quantities"] if q["entry"] != "e1"]
+    assert KD.groups_missing(ks, h, nodes()) == [{"group": "2.5", "entries": 4}]
+    assert KD.groups_missing(KSET, h, nodes()) == []        # 2 entries unmeasured: questions, not a lost group
+    out = make_job(tmp_path)
+    (tmp_path / "keyset.json").write_text(json.dumps(ks), encoding="utf-8")
+    (tmp_path / "house.json").write_text(json.dumps(h), encoding="utf-8")
+    called = []
+    monkeypatch.setattr(D, "claude_call", lambda *a, **k: (lambda prompt: called.append(1) or ("{}", 0.0, None)))
+    rc = D.main([str(out), "--run", str(tmp_path / "run"), "--job", "F-900", "--prompt", "extract/prompts/draft.v13.md",
+                 "--keyset", str(tmp_path / "keyset.json"), "--house", str(tmp_path / "house.json"),
+                 "--dictionary", str(tmp_path / "dictionary.json")])
+    assert rc == 3 and not called and not (tmp_path / "run").exists()
