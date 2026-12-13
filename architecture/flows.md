@@ -23,7 +23,7 @@ flowchart LR
   house, draft, judge) to the stage contracts under `architecture/design/dictionary/stages/`. `extract/` and
   `evals/` code is covered by the rows below; the stage contracts get their own rows when their branches merge.
 - Running model calls (rung runner, call limit, answer cache): [extract.md](design/extract.md#running-model-calls-w134);
-  the house API: [review-file.md](design/review-file.md#the-house-quantities-api-w134-adr-0060).
+  the house API: [review-file.md](design/review-file.md#the-house-quantities-api-w134-adr-0062).
 - Before editing any path here, run `python tools/where.py <topic>`: the edit hook blocks until you have (W1.34).
 
 | Code path | Flow doc |

@@ -1,4 +1,4 @@
-# 0060. A public house-quantities API, versioned by api-v tags
+# 0062. A public house-quantities API, versioned by api-v tags
 
 Date: 2026-12-13. Status: **proposed** (W1.34; Florin accepted the ask in chat, the coordinator's brief; this record
 waits for his yes on the tag scheme). Builds on ADR 0013 (the take-off core as a library), ADR 0057 (key set before

@@ -6,7 +6,7 @@ change to what `floor_area` or `summary` return, even within 0.x.
 
 ## Unreleased
 
-- `takeoff.quantities` (W1.34, ADR 0060): the public house-quantities API, its own version `API_VERSION` 1.0.0,
+- `takeoff.quantities` (W1.34, ADR 0062): the public house-quantities API, its own version `API_VERSION` 1.0.0,
   tagged `api-v1.0.0`. `load` a frozen key set and its house as one checked pair; `list_entries`, `storeys`, `rows`,
   `query`. `takeoff.api` is unchanged.
 

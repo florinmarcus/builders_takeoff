@@ -9,7 +9,7 @@ draft lines on the node (optional)                    ─┘         (rooms to s
 ```
 
 The key set never holds `measured`: the house's own file does, and this joins the two (M1).
-The function lives in the public house-quantities API, `takeoff.quantities.query` (W1.34, ADR 0060); this module
+The function lives in the public house-quantities API, `takeoff.quantities.query` (W1.34, ADR 0062); this module
 keeps the name and the command line for our own tools.
 
     python -m extract.query KEYSET HOUSE NODE [--building B1] [--storey gf] [--room R] [--layer L]
@@ -21,7 +21,7 @@ import json
 import sys
 from pathlib import Path
 
-from takeoff.quantities import query  # noqa: F401  the one implementation; the public API (ADR 0060) owns it
+from takeoff.quantities import query  # noqa: F401  the one implementation; the public API (ADR 0062) owns it
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -1054,7 +1054,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
 
 
 def stamp_results(house: dict, ks: dict, nodes: dict[str, dict]) -> None:
-    """Written by code on each result, for readers of the house file (the public API, ADR 0060): the entry's
+    """Written by code on each result, for readers of the house file (the public API, ADR 0062): the entry's
     `measured_at` (its node's, from the dictionary) and `building_total` {building: {layer: total}} of its
     quantities. Measuring is unchanged: nothing here moves a quantity."""
     from takeoff.quantities import building_totals

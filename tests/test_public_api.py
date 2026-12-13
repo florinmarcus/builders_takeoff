@@ -250,7 +250,7 @@ def test_old_file_helper_imports_still_work():
         review.no_such_name  # noqa: B018
 
 
-# ================================================================ the house-quantities API (W1.34, ADR 0060)
+# ================================================================ the house-quantities API (W1.34, ADR 0062)
 # takeoff.quantities: its own surface and version (API_VERSION, tags api-vX.Y.Z). Synthetic pair only: no firm file.
 
 import takeoff.quantities as hq  # noqa: E402
@@ -356,7 +356,7 @@ def test_house_api_names_signatures_and_constants_are_pinned():
 
 
 def test_house_api_version_is_in_the_adr_and_the_doc():
-    """A new API_VERSION is written down where the client reads it (ADR 0060's tag scheme)."""
+    """A new API_VERSION is written down where the client reads it (ADR 0062's tag scheme)."""
     doc = (ROOT / "architecture" / "design" / "review-file.md").read_text(encoding="utf-8")
     assert f"api-v{hq.API_VERSION}" in doc
 

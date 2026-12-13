@@ -62,10 +62,10 @@ for _t, _f in (("short circuit", "stages/6-score.md"), ("test 2", "stages/6-scor
     TOPICS[_t].append(DIC + _f)
 for _t in ("map", "architecture", "docs"):
     TOPICS[_t] = [MAP, "architecture/ARCHITECTURE.md"]
-# The public APIs other repos import (ADR 0013, ADR 0060): their contract, then the modules and their pin test.
+# The public APIs other repos import (ADR 0013, ADR 0062): their contract, then the modules and their pin test.
 for _t in ("public api", "api", "quantities"):          # "house api": the words "house" and "api" join
     TOPICS[_t] = ["architecture/design/review-file.md", "takeoff/api.py", "takeoff/quantities.py",
-                  "tests/test_public_api.py", "decisions/0060-public-house-quantities-api.md"]
+                  "tests/test_public_api.py", "decisions/0062-public-house-quantities-api.md"]
 # Running model calls (W1.34): the rung runner, the call limit, the answer cache.
 for _t in ("runner", "cache", "answer cache", "call limit", "rate limit", "slots"):
     TOPICS[_t] = ["architecture/design/extract.md", "extract/rung.py", "extract/slots.py", "extract/llm.py"]

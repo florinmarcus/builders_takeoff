@@ -1,4 +1,4 @@
-"""The public house-quantities API (W1.34, ADR 0060): a frozen key set and its house, read as one checked object.
+"""The public house-quantities API (W1.34, ADR 0062): a frozen key set and its house, read as one checked object.
 
 Other code (builders_estimate) imports only the names in `__all__`, pinned by tests/test_public_api.py under
 `API_VERSION`. Standard library only; no model, no network. Design: architecture/design/review-file.md, "The house
@@ -30,7 +30,7 @@ from typing import Any
 __all__ = ["API_VERSION", "HOUSE_READS", "KEYSET_READS", "KINDS", "STOREYS", "WHOLE_BUILDING", "House", "HouseError",
            "load", "query"]
 
-API_VERSION = "1.0.0"                     # tags api-v<API_VERSION> (ADR 0060)
+API_VERSION = "1.0.0"                     # tags api-v<API_VERSION> (ADR 0062)
 HOUSE_READS = ("house-results.v1",)       # house schemas this release reads; any other is refused
 KEYSET_READS = ("keyset.v2",)             # key set schemas this release reads
 # The storey ids of dictionary.v2 (levels.md), in order; 'all' = the whole building (the API gives it as None).

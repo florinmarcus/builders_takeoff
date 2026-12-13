@@ -3,7 +3,7 @@
 > Where am I: [map](../../README.md) → [method](../method.md) → [dictionary contract](README.md) → **this page**.
 
 Part of the [data dictionary contract](README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026.
-Code: `takeoff.quantities.query` (public, ADR 0060), also named `extract.query.query`.
+Code: `takeoff.quantities.query` (public, ADR 0062), also named `extract.query.query`.
 Read with: [model.md](model.md), [levels.md](levels.md) (rooms add up to the storey), [life.md](life.md) (two outcomes).
 
 ```mermaid
@@ -39,8 +39,8 @@ sequenceDiagram
 the deep dive, M1): the key set never holds `measured`. It reads only finished files, so the same call gives the
 same answer at every stage.
 
-## Public: the house-quantities API (W1.34, ADR 0060)
+## Public: the house-quantities API (W1.34, ADR 0062)
 
 `query` lives in `takeoff/quantities.py`; builders_estimate reads it through `load(keyset, house)`. Contract and
-diagrams: [review-file.md](../review-file.md#the-house-quantities-api-w134-adr-0060).
+diagrams: [review-file.md](../review-file.md#the-house-quantities-api-w134-adr-0062).
 

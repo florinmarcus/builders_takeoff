@@ -28,7 +28,7 @@ adding up to the girth (bars: [rules register](../../rules-register.md)).
 
 | Reads from the key set | Writes (its own files; never the key set) |
 |---|---|
-| every listed entry (not `other`), type `confirmed` or `to_confirm`; schedule rows and plan tags | a result per listed entry, `measured` or `question`, stamped by code with the node's `measured_at` and its `building_total` {building: {layer: total}} (`stamp_results`, W1.34, for the public API, ADR 0060; measuring unchanged); house quantities per entry (building, storey, room, layer) at the node's `measured_at`, each with sources; counts of plan tags with no schedule row; anything outside the list to the change log |
+| every listed entry (not `other`), type `confirmed` or `to_confirm`; schedule rows and plan tags | a result per listed entry, `measured` or `question`, stamped by code with the node's `measured_at` and its `building_total` {building: {layer: total}} (`stamp_results`, W1.34, for the public API, ADR 0062; measuring unchanged); house quantities per entry (building, storey, room, layer) at the node's `measured_at`, each with sources; counts of plan tags with no schedule row; anything outside the list to the change log |
 
 Counts: a house count that differs from the schedule is a **question**, not a fail (changed 12 Dec after the deep
 dive, M3; was open question 5). Plan-tag counts come from the image, not the transcript (transcripts miss tags), and
