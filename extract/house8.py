@@ -34,7 +34,8 @@ from pathlib import Path
 from extract import house as H
 from extract import keyset as KS
 
-PROMPT = Path(__file__).with_name("prompts") / "house.v13.md"
+PROMPT = Path(__file__).with_name("prompts") / "house.v14.md"
+CHECK_TOL = 0.10              # a check sheet's figure more than 10% off the measured total is a question (v14)
 SCHEMA = "house-results.v1"
 STAGE = "house"
 WHOLE_PLAN_MIN = 0.9          # a whole-plan entry under 0.9 x the storey outline is a question (house-depth fix 2)
@@ -82,13 +83,56 @@ def to_measure(ks: dict, nodes: dict[str, dict]) -> list[dict]:
             and (nodes.get(e.get("node")) or {}).get("element")]
 
 
-def entry_view(e: dict, n: dict) -> dict:
+def entry_view(e: dict, n: dict, checks: bool = False) -> dict:
+    """The entry as the model sees it. `checks` (house v14 on): the other sheets that show the entry's work (the key
+    set's `cited`, E70), to measure it again from."""
     t = e.get("type") or {}
-    return {"entry": e["id"], "node": e["node"], "what": n.get("what"), "unit": e.get("unit") or n.get("unit"),
-            "layer": n.get("layer", "whole"), "faces": n.get("faces"), "measured_at": n.get("measured_at"),
-            "type": {k: t.get(k) for k in ("status", "codes", "axes", "label")},
-            "buildings": e.get("buildings"), "storeys": e.get("storeys"), "rooms": e.get("rooms") or [],
-            "expect_count": e.get("expect_count"), "locator": e.get("locator")}
+    v = {"entry": e["id"], "node": e["node"], "what": n.get("what"), "unit": e.get("unit") or n.get("unit"),
+         "layer": n.get("layer", "whole"), "faces": n.get("faces"), "measured_at": n.get("measured_at"),
+         "type": {k: t.get(k) for k in ("status", "codes", "axes", "label")},
+         "buildings": e.get("buildings"), "storeys": e.get("storeys"), "rooms": e.get("rooms") or [],
+         "expect_count": e.get("expect_count"), "locator": e.get("locator")}
+    if checks and e.get("cited"):
+        v["checks"] = [c for c in e["cited"] if c != e.get("page")]
+    return v
+
+
+def prompt_version(prompt: Path) -> int:
+    m = re.search(r"\.v(\d+)\.md$", Path(prompt).name)
+    return int(m.group(1)) if m else 0
+
+
+def split_checks(quants: list[dict]) -> tuple[list[dict], list[dict]]:
+    """(measured quantities, check quantities): a check measures the entry again from another sheet; it never adds."""
+    return [q for q in quants if not q.get("check")], [q for q in quants if q.get("check")]
+
+
+def compare_checks(measured: list[dict], checks: list[dict], tol: float = CHECK_TOL) -> list[dict]:
+    """A code question per entry, building and storey whose check figure is more than `tol` off the measured total
+    there (or has no measured figure at all). Numbers only: the estimator decides which is right."""
+    tot = defaultdict(float)
+    for q in measured:
+        if isinstance(q.get("value"), (int, float)):
+            tot[(q["entry"], q.get("building"), q.get("storey"))] += q["value"]
+    chk, refs = defaultdict(float), defaultdict(list)
+    for q in checks:
+        if isinstance(q.get("value"), (int, float)):
+            k = (q["entry"], q.get("building"), q.get("storey"))
+            chk[k] += q["value"]
+            refs[k] += [r for r in q.get("refs") or [] if r not in refs[k]]
+    out = []
+    for k, c in sorted(chk.items(), key=lambda kv: [str(x) for x in kv[0]]):
+        m = tot.get(k)
+        if m is None and k[2] == "all":                 # a whole-entry check against every storey's total
+            m = sum(v for kk, v in tot.items() if kk[0] == k[0] and kk[1] == k[1]) or None
+        if m is not None and abs(c - m) <= tol * max(abs(m), 1e-9):
+            continue
+        where = f"{k[1] or ''} {k[2] or ''}".strip()
+        out.append({"entry": k[0], "kind": "check", "by": "code", "refs": refs[k],
+                    "text": (f"measured {m:.2f}, the check sheet ({', '.join(refs[k][:3])}) gives {c:.2f} ({where}): "
+                             "which is right?") if m is not None else
+                            f"the check sheet ({', '.join(refs[k][:3])}) gives {c:.2f} ({where}); nothing measured there"})
+    return out
 
 
 def call_of(group: str) -> str | None:
@@ -218,6 +262,16 @@ def wall_runs(out: Path, ks_path: Path | None = None) -> dict[str, dict]:
                 continue
             det = d / "wallruns" / f"{ref}.json"
             rooms = json.loads(det.read_text(encoding="utf-8")).get("rooms") or [] if det.exists() else []
+            if sh.get("basis") == "picture":          # no CAD layers: runs from the plan picture (extract/wallpic)
+                res[f"WR-{ref}"] = {
+                    "basis": "picture", "storey": sh.get("storey"), "plan_title": sh.get("plan_title"),
+                    "internal_runs_m_by_class": {r["class"]: r["length_m"] for r in sh.get("wall_runs") or []
+                                                 if r.get("side") == "internal"},
+                    "internal_runs_m_by_key": {f"{b['kind']}: {' / '.join(b['key_rows']) or 'no key row'}": b["length_m"]
+                                               for b in sh.get("by_kind") or [] if b.get("side") == "internal"},
+                    "internal_wall_run_m": sh.get("internal_wall_m"), "external_wall_run_m": sh.get("external_wall_m"),
+                    "doubt": sh.get("doubt"), "note": sh.get("note")}
+                continue
             res[f"WR-{ref}"] = {
                 "basis": "vector", "storey": sh.get("storey"),
                 "internal_runs_m_by_class": {r["class"]: r["length_m"] for r in sh.get("wall_runs") or []
@@ -807,12 +861,12 @@ def take_entries(ans: dict, call: str, nodes: dict, entries: dict, fvals: dict) 
                 continue
             expr = substitute(q.get("expr", ""), fvals)
             refs = list(dict.fromkeys(list(q.get("refs") or []) + FR_TOKEN.findall(str(q.get("expr")))))
-            quants.append({"id": f"{i}.q{j + 1}", "entry": i, "node": e.get("node"),
+            quants.append({"id": f"{i}.{'c' if q.get('check') is True else 'q'}{j + 1}", "entry": i, "node": e.get("node"),
                            "building": q.get("building"), "storey": q.get("storey"), "room": q.get("room"),
                            "layer": q.get("layer") or n.get("layer", "whole"),
                            "unit": e.get("unit") or n.get("unit"), "expr_in": q.get("expr"), "expr": expr,
                            "value": H.evaluate(expr) if expr is not None else None, "refs": refs,
-                           "basis": q.get("basis")})
+                           "basis": q.get("basis")} | ({"check": True} if q.get("check") is True else {}))
     tags = [t for t in ans.get("tags") or [] if isinstance(t, dict)]
     cl = [{"stage": STAGE} | {k: c.get(k) for k in ("page", "what", "node")} for c in ans.get("changelog") or []
           if isinstance(c, dict)]
@@ -830,7 +884,8 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     nodes = KS.dict_nodes(dic)
     enums = dic["enums"]
     ents = to_measure(ks, nodes)
-    views = {e["id"]: entry_view(e, nodes[e["node"]]) for e in ents}
+    v14 = prompt_version(prompt) >= 14
+    views = {e["id"]: entry_view(e, nodes[e["node"]], checks=v14) for e in ents}
     entries = {e["id"]: e for e in ks.get("entries") or []}
     head, fpart, epart = prompt_parts(prompt)
     fs, context, grounds = sheet_context(out, ks_path)
@@ -876,6 +931,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
 
         def chk(ans):
             res, qs, tg, cl, _ = take_entries(ans, name, nodes, entries, fvals)
+            qs, _ = split_checks(qs)
             sub = {"entries": [entries[i] for i in mine] + [e for e in ks.get("entries") or [] if e["id"] not in mine
                                                             and e.get("outcome") != "listed"]}
             h = {"results": res, "quantities": qs, "tags": tg, "changelog": cl,
@@ -894,15 +950,17 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
              "roof_plans": {k: v for k, v in grounds.items() if str(k).startswith("RP-")},
              "wall_runs": {k: v for k, v in grounds.items() if re.fullmatch(r"WR-[^/]+", str(k))},
              "keyset": {"path": str(ks_path), "version": ks.get("version"), "output": ks["hashes"].get("output")},
-             "frame": frame, "results": [], "quantities": [], "tags": [], "changelog": [], "questions": [],
+             "frame": frame, "results": [], "quantities": [], "checks": [], "tags": [], "changelog": [], "questions": [],
              "assumptions": list(fans.get("assumptions") or [])}
     house["questions"] += [{"entry": None, "kind": "frame", "text": q.get("q"), "refs": q.get("refs"), "by": "frame"}
                            for q in fans.get("questions") or [] if isinstance(q, dict)]
     for name, (ans, _) in sorted(answers.items()):
         ans = prefix_assumptions(ans, name)
         res, qs, tg, cl, qq = take_entries(ans, name, nodes, entries, fvals)
+        qs, cks = split_checks(qs)
         house["results"] += res
         house["quantities"] += qs
+        house["checks"] += cks
         house["tags"] += tg
         house["changelog"] += cl
         house["questions"] += qq
@@ -912,6 +970,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     resolved = resolve_refs(house)
     carried = carry_assumptions(house)
     settle(ks, nodes, house)
+    house["questions"] += compare_checks(house["quantities"], house["checks"])
     g = ground(house, fs, grounds)
     problems = check_house(ks, nodes, house, enums) + g["problems"]
     if not KS.verify(ks_path):
@@ -928,6 +987,7 @@ def resettle(house: dict, ks: dict, dic: dict) -> dict:
     nodes = KS.dict_nodes(dic)
     house["questions"] = [q for q in house.get("questions") or [] if q.get("by") != "code"]
     settle(ks, nodes, house)
+    house["questions"] += compare_checks(house.get("quantities") or [], house.get("checks") or [])
     house["_meta"]["problems"] = check_house(ks, nodes, house, dic["enums"])
     return house
 
@@ -968,6 +1028,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", default="opus")
     ap.add_argument("--budget", type=float, default=15.0)
     ap.add_argument("--to", type=Path, help="output folder (default OUT/house8/<key set run>-house.v8)")
+    ap.add_argument("--prompt", type=Path, default=PROMPT, help="the house prompt version file (default: the latest)")
     ap.add_argument("--resettle", type=Path, help="a saved house.json: rerun the code questions and checks only")
     a = ap.parse_args(argv)
     if a.resettle:
@@ -980,8 +1041,8 @@ def main(argv: list[str] | None = None) -> int:
     from extract.llm import claude_call
     dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
     t0 = time.monotonic()
-    house = build(a.out, a.keyset, dic, claude_call(a.model, a.budget, 3600))
-    folder = a.to or run_folder(a.out, a.keyset)
+    house = build(a.out, a.keyset, dic, claude_call(a.model, a.budget, 3600), prompt=a.prompt)
+    folder = a.to or run_folder(a.out, a.keyset, a.prompt)
     folder.mkdir(parents=True, exist_ok=True)
     # a run that fails its checks (a call cut short, a missing result) is never written as house.json: the draft
     # picks up house.json only

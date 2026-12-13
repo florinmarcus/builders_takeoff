@@ -477,3 +477,30 @@ def test_ground_report_pages_by_title_only():
     assert not H8.GROUND_TITLE.search("Q28 Topsoil and soil ameliorants")
     from pathlib import Path
     assert H8.ground_report(Path("no-such-folder")) == {}
+
+
+# ---------- house v14: check sheets (W1.34) ----------
+
+def test_v14_shows_the_entrys_check_sheets_and_v13_does_not():
+    from extract import house8 as H8
+    e = {"id": "e1", "node": "n", "page": "P1", "cited": ["P1", "P5", "P7"]}
+    assert H8.entry_view(e, {}, checks=True)["checks"] == ["P5", "P7"]
+    assert "checks" not in H8.entry_view(e, {})
+    assert H8.prompt_version(H8.PROMPT) >= 14
+    assert H8.prompt_version(H8.PROMPT.with_name("house.v13.md")) == 13
+
+
+def test_check_quantities_never_add_to_the_entry_and_a_difference_is_a_question():
+    from extract import house8 as H8
+    qs = [{"entry": "e1", "building": "B1", "storey": "gf", "value": 40.0},
+          {"entry": "e1", "building": "B1", "storey": "gf", "value": 10.0},
+          {"entry": "e1", "building": "B1", "storey": "gf", "value": 62.0, "check": True, "refs": ["P5:d2"]},
+          {"entry": "e2", "building": "B1", "storey": "gf", "value": 20.0},
+          {"entry": "e2", "building": "B1", "storey": "gf", "value": 21.0, "check": True, "refs": ["P6:d1"]},
+          {"entry": "e3", "building": "B1", "storey": "ff", "value": 5.0, "check": True, "refs": ["P7:d1"]}]
+    measured, checks = H8.split_checks(qs)
+    assert len(measured) == 3 and len(checks) == 3
+    asked = H8.compare_checks(measured, checks)
+    assert [q["entry"] for q in asked] == ["e1", "e3"]            # e2 is within 10%
+    assert "measured 50.00" in asked[0]["text"] and "62.00" in asked[0]["text"] and asked[0]["by"] == "code"
+    assert "nothing measured" in asked[1]["text"]

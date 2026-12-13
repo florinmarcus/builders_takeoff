@@ -30,7 +30,7 @@ import json
 import math
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 from extract import outline as OL
@@ -438,6 +438,9 @@ def run(out: Path, refs: list[str] | None = None, looks: Path | None = None) -> 
             res["question"] = "services sheet: walls not measured from it (the GA plan of the storey is)"
         else:
             res |= sheet(job_dir_of(out) / p["file"], p["page"], looks / f"{ref}.png" if looks else None)
+        if str(res.get("question", "")).startswith("no CAD layers"):
+            pic_sheets(summary, d, res, job_dir_of(out) / p["file"], p["page"])
+            continue
         if "rooms" in res:
             dw = door_widths(rows, storey)
             res["skirting"] = {"room_perimeter_m": res["room_perimeter_m"], **dw,
@@ -452,6 +455,37 @@ def run(out: Path, refs: list[str] | None = None, looks: Path | None = None) -> 
 
 
 GA = re.compile(r"\bGA\b|general arrangement", re.I)
+PIC_KEYS = ("title", "storey", "scale", "internal_wall_m", "external_wall_m", "wall_runs", "by_kind", "plan_title",
+            "doubt", "question")
+
+
+def pic_sheets(summary: dict, d: Path, res: dict, pdf: Path, page: int) -> None:
+    """A sheet with no CAD layers: wall runs from its picture (extract/wallpic.py), one summary entry per plan on it,
+    keyed <ref>:<storey>. Basis 'picture'; no rooms, so no skirting and not in pick_per_storey's choice."""
+    from extract import wallpic
+    ref = res["sheet"]
+    try:
+        pic = wallpic.sheet(pdf, page)
+    except Exception as ex:                       # a picture the code cannot read stays a question, as before
+        pic = {"question": f"plan picture not read: {type(ex).__name__}"}
+    if pic.get("question"):
+        res["picture"] = pic["question"]
+        (d / f"{ref}.json").write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
+        summary["sheets"][ref] = {k: res.get(k) for k in ("title", "storey", "question")}
+        return
+    (d / f"{ref}.json").write_text(json.dumps(res | pic, indent=1) + "\n", encoding="utf-8")
+    seen = Counter()
+    for pl in pic["plans"]:
+        if not pl["storey"] and len(pic["plans"]) == 1:      # one plan on the sheet: the sheet title's storey
+            pl["storey"] = res.get("storey")
+        st = pl["storey"] or "plan"
+        seen[st] += 1
+        key = f"{ref}:{st}" + (f"{seen[st]}" if seen[st] > 1 else "")
+        summary["sheets"][key] = {"title": res["title"], "basis": "picture", "scale": pic["scale"],
+                                  "key_rows": pic["key_rows"], "note": pic["note"],
+                                  **{k: pl.get(k) for k in PIC_KEYS if k in pl}}
+        if not pl["storey"]:                       # walls with no plan title near them: a detail, a key, a part
+            summary["sheets"][key]["question"] = "no plan title near these walls: storey unknown, not used"
 
 
 def pick_per_storey(sheets: dict[str, dict]) -> None:
@@ -460,7 +494,7 @@ def pick_per_storey(sheets: dict[str, dict]) -> None:
     with no storey or no rooms found is a question."""
     by = defaultdict(list)
     for ref, s in sheets.items():
-        if s.get("question"):
+        if s.get("question") or s.get("basis") == "picture":
             continue
         if not s.get("storey") or not s.get("room_perimeter_m"):
             s["question"] = "no storey in the title or no rooms found: not used"
@@ -472,6 +506,18 @@ def pick_per_storey(sheets: dict[str, dict]) -> None:
         for r in refs:
             if r != best:
                 sheets[r]["question"] = f"another plan of storey {storey}: {best} is used"
+    pics = defaultdict(list)                       # picture runs (no CAD layers): only for a storey with no CAD runs
+    for ref, s in sheets.items():
+        if s.get("basis") == "picture" and not s.get("question"):
+            if s.get("storey") in by:
+                s["question"] = f"storey {s['storey']} has CAD wall runs: {', '.join(by[s['storey']])} used"
+            else:
+                pics[s.get("storey")].append(ref)
+    for storey, refs in pics.items():
+        best = max(refs, key=lambda r: (sheets[r]["internal_wall_m"] or 0, r))
+        for r in refs:
+            if r != best:
+                sheets[r]["question"] = f"another plan picture of storey {storey}: {best} is used"
 
 
 def for_house(out: Path) -> dict[str, dict]:
