@@ -504,3 +504,43 @@ def test_check_quantities_never_add_to_the_entry_and_a_difference_is_a_question(
     assert [q["entry"] for q in asked] == ["e1", "e3"]            # e2 is within 10%
     assert "measured 50.00" in asked[0]["text"] and "62.00" in asked[0]["text"] and asked[0]["by"] == "code"
     assert "nothing measured" in asked[1]["text"]
+
+
+# ---------- house v14: below-DPC and trench guesses only from printed figures (W1.34) ----------
+
+def _depth_house():
+    return {"assumptions": [{"id": "e_a1", "what": "foundation depth", "value": 1.0, "guess": True, "why": "usual"},
+                            {"id": "e_a2", "what": "GL to DPC plus trench-fill top", "value": 0.45, "guess": True,
+                             "why": "printed", "refs": ["P004:d12", "P005:d3"]}],
+            "quantities": [
+                {"id": "e4.q1", "entry": "e4", "node": "fnd_wall.block_m2", "unit": "m2", "value": 47.0,
+                 "refs": ["FR3", "e_a1"]},
+                {"id": "e5.q1", "entry": "e5", "node": "fnd_wall.brick_m2", "unit": "m2", "value": 21.6,
+                 "refs": ["FR3", "e_a2"]},
+                {"id": "e1.q1", "entry": "e1", "node": "fnd.excavate_trench_m3", "unit": "m3", "value": 28.2,
+                 "refs": ["FR3", "e_a1"]},
+                {"id": "e3.q1", "entry": "e3", "node": "fnd.concrete_m", "unit": "m", "value": 46.9,
+                 "refs": ["FR3", "e_a1"]}],
+            "results": [{"entry": e, "outcome": "measured"} for e in ("e1", "e3", "e4", "e5")]}
+
+
+def test_v14_withdraws_below_dpc_and_trench_volume_on_a_default_depth():
+    h = _depth_house()
+    qs = H8.unprinted_depth_guesses(h)
+    assert {q["id"] for q in h["quantities"]} == {"e5.q1", "e3.q1"}   # printed-figure guess and the run (m) stay
+    assert {q["id"] for q in h["withdrawn"]} == {"e4.q1", "e1.q1"}
+    assert {q["entry"] for q in qs} == {"e1", "e4"} and all(q["by"] == "code" for q in qs)
+    out = {r["entry"]: r["outcome"] for r in h["results"]}
+    assert out == {"e1": "question", "e3": "measured", "e4": "question", "e5": "measured"}
+
+
+def test_v14_keeps_a_trench_volume_built_from_printed_width_and_depth():
+    h = _depth_house()
+    h["quantities"] = [dict(q, refs=["FR3", "e_a2"]) for q in h["quantities"]]
+    assert H8.unprinted_depth_guesses(h) == [] and len(h["quantities"]) == 4 and "withdrawn" not in h
+
+
+def test_v14_prompt_asks_rather_than_default_depth():
+    text = (H8.PROMPT.parent / "house.v14.md").read_text(encoding="utf-8")
+    assert "1.0 m below ground" not in text and "600 mm as a guess" not in text
+    assert "never a default" in text and "trench width and depth are printed" in text
