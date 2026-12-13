@@ -25,7 +25,9 @@ THIS CALL: the frame. The whole-plan figures every entry is measured from, per b
 whole-plan element is ever built from a sum of rooms. Every entry is measured from these figures, so give every
 one of them for every storey, derived where it is not printed; a figure left out leaves every entry on it
 unmeasured. A building drawn in parts (blocks at split levels, a wing): give each part's figures apart, with
-`part` (a short name), on the storey whose plan sheet shows it. Give, for every building and every storey it has:
+`part` (a short name), on the storey whose plan sheet shows it: outline_gross, outline_inside and girth for each
+part whose floor or roof build-up differs, as well as for the whole building. Give, for every building and every
+storey it has:
 
 1. `outline_gross` (m2): the plan area inside the outer face of the external walls, measured from the plan outline
    (overall dimensions, grids, the code outline OL-...; else the chains along each side, or the rooms along a line
@@ -77,7 +79,9 @@ How to measure:
 - Whole-plan elements (lowest floor slab, upper floor structure and deck, screed, roof structure): measure them from
   the frame's `outline_inside` (floors) or roof parts, per storey and building, less real voids (stair wells, lift
   shafts, open double-height spaces) that you name. Never a sum of rooms. Every floor build-up that has a screed
-  gives the screed entry a quantity on that storey (a screed on an upper floor plank too).
+  gives the screed entry a quantity on that storey (a screed on an upper floor plank too). Cite the frame outline
+  each whole-plan quantity is measured from (the part's, or the whole building's): code checks the quantity against
+  the outline it cites.
 - External wall facings: from the frame's faces of that entry, length times the storey height, less the window
   and door openings in those faces (from the schedules), per storey.
 - Wall board and linings: all walls, dry and wet, gross less openings. Tiling is a layer on top: the board under

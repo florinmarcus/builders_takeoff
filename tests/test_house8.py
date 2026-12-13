@@ -314,3 +314,19 @@ def test_assumptions_keep_their_refs_when_made_unique_per_call(job):
     assert h["_meta"]["problems"] == []
     q = next(q for q in h["quantities"] if q["entry"] == "e1")
     assert "env_a1" in q["refs"] and any(a["id"] == "env_a1" for a in h["assumptions"])
+
+
+def test_parts_whole_plan_against_the_outline_cited_and_unread_faces(job):
+    out, ksp = job
+    fr = copy.deepcopy(FRAME)
+    fr["frame"] += [
+        {"id": "FR20", "kind": "outline_inside", "building": "B1", "part": "east", "storey": "ff",
+         "expr": "4000*7400/1000000", "refs": ["P002:d2"], "basis": "east part"},
+        {"id": "FR21", "kind": "face", "building": "B1", "storey": "ff", "face": "rear", "entry": None,
+         "expr": "10000/1000", "refs": ["P003:d1"], "basis": "not read"}]
+    ans = copy.deepcopy(GOOD)
+    ans["e3"]["quantities"][1] = _q("B1", "ff", "{FR20}", ["FR20"])            # screed on one part only
+    h = H8.build(out, ksp, DIC, fake(answers=ans, frame=fr))
+    code = [(q["entry"], q["kind"]) for q in h["questions"] if q.get("by") == "code"]
+    assert ("e3", "whole_plan") not in code                                    # 29.6 against its part's 29.6
+    assert (None, "facing") in code                                            # FR21 has no facing entry

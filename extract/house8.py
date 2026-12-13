@@ -354,8 +354,16 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
     def ask(entry, kind, text):
         added.append({"entry": entry, "kind": kind, "text": text, "by": "code"})
 
-    inside = _frame_by(frame, "outline_inside")
-    girth = _frame_by(frame, "girth")
+    inside = _frame_by(frame, "outline_inside")            # every part and the whole, added (fallback only)
+    inside_by_id = {f["id"]: f for f in frame if f.get("kind") == "outline_inside"
+                    and isinstance(f.get("value"), (int, float))}
+    whole_inside = {(f.get("building"), f.get("storey")): f["value"] for f in inside_by_id.values()
+                    if not f.get("part")}
+    parts_of = defaultdict(int)
+    for f in inside_by_id.values():
+        if f.get("part"):
+            parts_of[(f.get("building"), f.get("storey"))] += 1
+    girth = _frame_by([f for f in frame if not f.get("part")], "girth") or _frame_by(frame, "girth")
     heights = {(f.get("building"), f.get("part"), f.get("storey")): f["value"] for f in frame
                if f.get("kind") == "height" and isinstance(f.get("value"), (int, float))}
 
@@ -375,6 +383,10 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
         if g and abs(s - g) > FACE_GIRTH_TOL * g:
             ask(None, "frame", f"wall faces of {k[0]} {k[1]} add up to {s:.1f} m, the outline girth is {g:.1f} m")
     for f in frame:
+        if f.get("kind") == "face" and not f.get("entry") and isinstance(f.get("value"), (int, float)):
+            ask(None, "facing", f"wall face {f.get('id')} of {f.get('building')} {f.get('storey')} "
+                                f"({f.get('face')}, {f.get('value'):.1f} m) has no facing entry: not measured")
+    for f in frame:
         if f.get("kind") == "roof_part" and f.get("roof") == "pitched" and "slope" not in f:
             ask(None, "frame", f"roof part {f.get('id')} of {f.get('building')} is pitched with no pitch read")
     # per entry
@@ -388,15 +400,21 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
         if e.get("expect_count") is not None and abs(tot - e["expect_count"]) > 1e-6:
             ask(i, "count", f"house counts {tot:g}, the schedule {e['expect_count']} ({e['node']})")
         if is_whole_plan(n):
-            per = defaultdict(float)
+            per, cited = defaultdict(float), defaultdict(set)
             for q in qs:
-                per[(q.get("building"), q.get("storey"))] += q.get("value") or 0
+                k = (q.get("building"), q.get("storey"))
+                per[k] += q.get("value") or 0
+                cited[k] |= {r for r in q.get("refs") or [] if r in inside_by_id}
             for (b, s), v in sorted(per.items(), key=str):
-                if s == "all":
-                    ref = sum(x for (bb, ss), x in inside.items() if bb == b)
+                if cited[(b, s)]:                         # the outline(s) it says it is measured from: a part's
+                    ref = sum(inside_by_id[r]["value"] for r in cited[(b, s)])
+                    where = f"{b} {s} ({'+'.join(sorted(cited[(b, s)]))})"
+                elif s == "all":
+                    ref = sum(x for (bb, ss), x in inside.items() if bb == b and not parts_of.get((bb, ss)))
+                    ref = ref or sum(x for (bb, ss), x in inside.items() if bb == b)
                     where = f"{b} (all storeys)"
                 else:
-                    ref, where = inside.get((b, s)), f"{b} {s}"
+                    ref, where = whole_inside.get((b, s)) or inside.get((b, s)), f"{b} {s}"
                 if not ref:
                     ask(i, "whole_plan", f"{e['node']}: no frame outline for {where} to check against")
                 elif v < WHOLE_PLAN_MIN * ref:
