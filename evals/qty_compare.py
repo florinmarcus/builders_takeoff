@@ -24,9 +24,10 @@ from evals import qty_groups as Q
 from evals import run as R
 
 
-def rescore(golden: Path, jd: Path, once: bool = False, bykey: bool = False, key_ours=None) -> dict:
+def rescore(golden: Path, jd: Path, once: bool = False, bykey: bool = False, key_ours=None, join: bool = False) -> dict:
     """Groups and quantity right from the saved matches of one job; writes them back into judge-flow.json.
-    bykey (needs once): the judge's groups mended by key first (judge_flow.key_regroup, E38). key_ours: a function
+    bykey (needs once): the judge's groups mended by key first (judge_flow.key_regroup, E38). join: our unpaired
+    storey lines of one total join their sibling's group (judge_flow.storey_join, E41). key_ours: a function
     that keys our lines in place before scoring (the keyed wrong-job control only; never a scorer default)."""
     if bykey and not once:
         raise ValueError("bykey needs once: firm keys come from the area tags")
@@ -42,9 +43,13 @@ def rescore(golden: Path, jd: Path, once: bool = False, bykey: bool = False, key
     moves = []
     if bykey:
         groups, moves = F.key_regroup(firm, ours, groups)
+    joins = []
+    if join:
+        groups, joins = F.storey_join(ours, groups, firm)
     q = F.qty_right(firm, ours, groups, kinds, once)
     data["qty_groups"] = q.pop("qty_groups")
-    data["score"] = data["score"] | q | F.mode_stamp(golden, jd.name, once, bykey) | {"key_moves": len(moves)}
+    data["score"] = (data["score"] | q | F.mode_stamp(golden, jd.name, once, bykey, join)
+                     | {"key_moves": len(moves), "storey_joins": len(joins)})
     p.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     return data["score"]
 
@@ -169,14 +174,15 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--runs", required=True, nargs="+", type=Path)
     r.add_argument("--once", action="store_true", help="the one counting rule, with firm area tags (E25, ADR 0052; off by default)")
     r.add_argument("--bykey", action="store_true", help="with --once: mend the judge's groups by key (E38; off by default)")
+    r.add_argument("--join", action="store_true", help="join our unpaired storey lines of one total to their sibling's group (E41)")
     c = sub.add_parser("compare")
     c.add_argument("--golden", required=True, type=Path)
     c.add_argument("--a", required=True, nargs="+", type=Path)
     c.add_argument("--b", required=True, nargs="+", type=Path)
     c.add_argument("--by", choices=("cluster", "line"), default="cluster",
                    help="McNemar unit: firm lines sharing a group (default) or each firm line")
-    c.add_argument("--mode-a", choices=("plain", "once"), help="refuse side A files of another count mode")
-    c.add_argument("--mode-b", choices=("plain", "once"), help="refuse side B files of another count mode")
+    c.add_argument("--mode-a", choices=("plain", "once", "plain+join", "once+join"), help="refuse side A files of another count mode")
+    c.add_argument("--mode-b", choices=("plain", "once", "plain+join", "once+join"), help="refuse side B files of another count mode")
     c.add_argument("--weights", type=Path, help="laptop folder of <job>.json money shares: McNemar on priced lines too")
     a = ap.parse_args(argv)
     pct = lambda x: "-" if x is None else f"{x:.0%}"
@@ -185,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
         print("|---|---|---|---|")
         for run in a.runs:
             for jd in sorted(p for p in run.iterdir() if p.is_dir() and (p / "plain" / F.OUT_FILE).exists()):
-                s = rescore(a.golden, jd, a.once, a.bykey)
+                s = rescore(a.golden, jd, a.once, a.bykey, join=a.join)
                 print(f"| {run.name} | {jd.name} | {pct(s['headline_qty'])} | {s['qty_right']}/{s['qty_lines']} |")
         return 0
     res = compare(a.golden, a.a, a.b, a.by, a.weights, a.mode_a, a.mode_b)

@@ -10,7 +10,7 @@ the counting mode (plain or once) and the hashes of the counting and tag rules. 
 matches (judge-flow.json, stamped with its mode; no model) and have no coverage columns.
 
     python -m evals.ledger [--label TEXT] [--set work|holdout]       # the table: per label, per job, mean of runs
-    python -m evals.ledger add-qty --golden IDEAL --weights DIR --runs RUN [RUN ...] --label TEXT [--once]
+    python -m evals.ledger add-qty --golden IDEAL --weights DIR --runs RUN [RUN ...] --label TEXT [--once] [--join]
 """
 from __future__ import annotations
 
@@ -72,7 +72,7 @@ def is_qty(r: dict) -> bool:
 
 
 def qty_rows(golden: Path, wdir: Path, runs: list[Path], label: str, commit: str, when: str, once: bool = False,
-             st: str = "work") -> list[dict]:
+             st: str = "work", join: bool = False) -> list[dict]:
     """One ledger row per job per draft: quantity right and money right from the saved judge matches, under the
     count mode asked for (once: groups rebuilt by count_once; plain: the saved groups, refused if not plain)."""
     import hashlib
@@ -84,8 +84,8 @@ def qty_rows(golden: Path, wdir: Path, runs: list[Path], label: str, commit: str
         for jd in sorted(p for p in run.iterdir() if (p / "plain" / F.OUT_FILE).exists() and R.JOB_RE.match(p.name)):
             if jd.name in HOLDOUT and st == "work":
                 raise SystemExit(f"{jd.name} is holdout: use --set holdout")
-            groups, s = M.regroup(golden, jd, once)
-            m = M.job_money(golden, wdir, jd, once)
+            groups, s = M.regroup(golden, jd, once, join=join)
+            m = M.job_money(golden, wdir, jd, once, join=join)
             ideal = golden / jd.name / "takeoff.csv"
             out.append({"when": when, "label": label, "commit": commit, "set": st, "job": jd.name, "run": run.name,
                         "golden_sha": hashlib.sha256(ideal.read_bytes()).hexdigest()[:12] if ideal.exists() else "",
@@ -181,10 +181,11 @@ def main(argv: list[str] | None = None) -> int:
         ap.add_argument("--label", required=True)
         ap.add_argument("--once", action="store_true", help="count mode once (ADR 0052); default plain")
         ap.add_argument("--set", default="work", choices=("work", "holdout"))
+        ap.add_argument("--join", action="store_true", help="our storey lines of one total join their sibling's group (E41)")
         a = ap.parse_args(argv[1:])
         commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
         when = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
-        rows = qty_rows(a.golden, a.weights, a.runs, a.label, commit, when, a.once, a.set)
+        rows = qty_rows(a.golden, a.weights, a.runs, a.label, commit, when, a.once, a.set, a.join)
         append(rows)
         print(qty_table(rows))
         return 0
