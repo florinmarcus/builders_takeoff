@@ -2,8 +2,8 @@
 
 > Where am I: [map](../README.md) → [method](method.md) → **this page**.
 
-Status: **L1 and L2 built** (13 Dec 2026, W1.34): `tests/test_tech_golden_l1.py`, `tests/test_tech_golden_l2.py`,
-data under `tests/tech_golden/`. L3 is design only. Each level is built and reviewed on its own.
+Status: **L1, L2 and L3 built** (13 Dec 2026, W1.34): `tests/test_tech_golden_l1.py`, `tests/test_tech_golden_l2.py`,
+data under `tests/tech_golden/`; L3: `tests/tech_golden/l3/`, `tests/test_tech_golden_l3.py`. Each level is built and reviewed on its own.
 
 The business golden set (the firm's jobs, on the laptop) tells us whether we are **good**. It cannot tell us whether
 our code is **right**: its answers are a person's take-off, with habits, double counts and work not on the
@@ -152,6 +152,34 @@ script from the same numbers, so drawing and answer cannot drift:
 | floor area inside the walls | 9.4 x 7.4 = 69.56 m2 |
 | roof (flat, to the outside face) | 10 x 8 = 80 m2 |
 
+**As built (13 Dec, W1.34).** `tests/tech_golden/l3/draw.py` draws the four sheets with PyMuPDF (plan with
+outside and inside dimensions and notes, four elevations, section A-A with the build-up notes, the door and window
+schedule) and computes `KNOWN` from the same numbers. `python -m tests.tech_golden.l3.run OUT --runs 2` runs each
+run's whole route in its own folder: `extract.pages --render`, `extract.transcribe` (opus), `extract.keyset`,
+`extract.house8`, `extract.draft` (v13), then compares in plain code: every node the house measures an item on must
+hold the known value within 5% (m, m2) or exactly (nr), node by node, since a layered element carries the area on
+every layer. `--rejudge` scores saved runs again. Tests: `tests/test_tech_golden_l3.py` (marker `tech_l3` and
+`extract`; the route test also `live`). The roof is drawn over the walls to their outside face, no parapet: the
+pilot drawing said "behind a 150 mm upstand", the house read a parapet and gave the inside area, so the drawing was
+made to say what the known answer means.
+
+**First result (13 Dec, two runs, same drawing):** both 7 of 7 known items right, every step exit 0, no house
+problem, no ungrounded figure, no quantity assumed. About 10 minutes each (in parallel).
+
+| Item | Known | Run 1 (node: value) | Run 2 |
+|---|---|---|---|
+| foundation, centre line | 34.8 m | strip 34.8 | general 34.8 |
+| external wall, net | 73.98 m2 | brick 76.86 (outer face), cavity insulation 73.96, block 72.06 (inner face) | general 76.86 |
+| windows | 5.76 m2, 4 nr | pvcu 5.76; 4 rows | pvcu 5.76; 4 rows |
+| doors | 2 nr | external 2 | external 2 |
+| floor | 69.56 m2 | slab, DPM, insulation, screed 69.56 each | build-up 69.56 |
+| roof | 80 m2 | single ply 80, insulation 80 | unspecified 80 |
+
+**What it shows: the key set varies on the same drawing.** Run 1 listed 18 entries, each layer on its typed node.
+Run 2 listed 9, five on generic nodes (`general`, `unspecified`, type to confirm) though every type is printed (the
+pilot run did the same). The quantities are right either way; the headline judge scores a generic node as not right
+(E49), so the same house can score very differently. A key set fix, measured on L3 first: re-run L3 twice after it.
+
 What L3 proves that L1 and L2 cannot: the real prompts and the real model read a real drawing. It is the only level
 that costs a model run, so it runs once per rung candidate, not on every push.
 
@@ -192,7 +220,7 @@ flowchart LR
 1. L1: the 8 cases, the `tech_l1` marker, a runner that loads each case into the real scorer. Plain code. **Built.**
 2. L2: the mocked job `T-L2` and the canned answers; `tech_l2` marker. **Built.**
 3. L3: `draw.py` (vector PDF, standard library or the extract group's PyMuPDF), the known take-off, a `live`
-   `tech_l3` test that runs the route headless on the laptop.
+   `tech_l3` test that runs the route headless on the laptop. **Built.**
 
-Markers in `pyproject.toml`: `techgolden` (both levels), `tech_l1`, `tech_l2` (default run). `tech_l3` (opt-in with
-`live`) is added with L3.
+Markers in `pyproject.toml`: `techgolden` (L1 and L2), `tech_l1`, `tech_l2` (default run), `tech_l3` (with
+`extract`, laptop; the route test also `live`).

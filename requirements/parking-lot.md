@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P142. IDs are never reused. Remove a row when it is done.
+Shortcuts and open gaps. Next free: P143. IDs are never reused. Remove a row when it is done.
 
 | ID | Area | Shortcut or gap | Plan |
 |---|---|---|---|
@@ -126,3 +126,4 @@ Shortcuts and open gaps. Next free: P142. IDs are never reused. Remove a row whe
 | P136 | review file | The job key set (ADR 0057) is not shown to the estimator: it should be the first sheet of the review file, one row per entry (node, type code, building, storeys, rooms, outcome), for the estimator to tick before the quantities. | After the key set stage is built and scored (Florin: later, not now). |
 | P137 | evals | Stage 5 (judge) reports its wrong-job control and judge noise by hand (E78): the ledger has no column for either, and no gate refuses a ledger row that has no control beside it (5-judge.md, last three rows). | Before the next scored rung on dictionary v2: a ledger column for control and noise, and `evals.ledger` refusing a node-judge row without them |
 | P139 | key set | `keyset_rules.cite_views` cites a sheet on an entry when the node's own words are on the page, and those words include type values ("room", "none"; tech golden L2, strict xfail): a garden room sketch checks the room door entries, "Timber stair" checks the timber floor. Traceability only, but it can give a sheet a check role it has not earned. | Not a small fix (13 Dec, measured on the frozen F-007 v15 and F-011 v19 key sets): dropping type values like none from the words still lets "room" match the garden sketch; adding the node's head word drops 43 of 84 F-007 and 349 of 1,012 F-011 citations, adding it only to one-word nodes still drops 9 and 213 (head words like power, comms). Next: match the node's words as a phrase on one line, measured on the work jobs before it lands. |
+| P142 | key set | The key set call varies on one drawing (tech golden L3, 13 Dec, two runs on the code-drawn box house): one run listed 18 typed layer entries (brick, block, cavity insulation, slab, DPM, screed, single ply), the other 9 with five on generic nodes (general, unspecified, type to confirm) though every type is printed. Quantities right both times; the headline judge scores a generic node as not right (E49). | A key set rule or prompt step that moves a generic entry to the typed node its sheet words name (a section's build-up notes, a plan note); measure on L3 (two runs, both typed) before the work jobs. |
