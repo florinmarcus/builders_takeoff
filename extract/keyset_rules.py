@@ -89,7 +89,7 @@ def _main_building(ks: dict) -> list[str]:
 
 def _outside(h: dict | None) -> bool:
     """Is a row's holder outside work (on building `site`, or in a site group)? A schedule the key set calls
-    `finish` may be an external one (paving, hard landscape: P161); its rows stay with that holder, as no floor
+    `finish` may be an external one (paving, hard landscape: E90, F-011); its rows stay with that holder, as no floor
     finish sits on `site`."""
     return bool(h) and ("site" in (h.get("buildings") or []) or bool(K.SITE_GROUPS.match(str(h.get("group") or ""))))
 

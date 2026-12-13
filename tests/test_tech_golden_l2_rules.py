@@ -177,7 +177,7 @@ def test_l2_typewords_a_label_confirms_the_type(tmp_path):
 
 
 def test_l2_finish_rules_leave_an_outside_row_on_site(tmp_path):
-    """Rules `rung5` and `finishrows` (P161): the key set may call a schedule with outside rows `finish` (F-011's
+    """Rules `rung5` and `finishrows` (E90, F-011): the key set may call a schedule with outside rows `finish` (F-011's
     split key set did). A paving row held by the site catch-all (8.2.other) stays there: no floor finish entry on
     `site`, so check_keyset passes and both rules apply."""
     def pre(out):
