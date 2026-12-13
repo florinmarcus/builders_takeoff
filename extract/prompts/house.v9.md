@@ -56,7 +56,9 @@ storey it has:
    or worked out from printed eaves and ridge levels and the span (rise over half span, say how), or as a last
    resort an assumption and a question. Always give the plan area. Code works out the slope area from the plan and the pitch. A crown or a
    flat top within a pitched roof is a flat part. A dormer roof is its own part. The parts of one building cover its
-   whole roof plan, overhangs included.
+   whole roof plan, overhangs included: where ROOF PLANS gives a code roof plan (RP-...), the parts add up to it
+   (code checks), and a part not dimensioned is the roof plan less the parts that are (cite the RP- and those
+   parts), never a share of a floor plan or an assumed split.
 
 Answer:
 {"frame": [{"id": "FR1", "kind": "outline_gross", "building": "B1", "part": null, "storey": "gf", "expr": "12.15*9.85",
@@ -98,7 +100,8 @@ How to measure:
   tiles stays in the board entry; the tile entry is the tiled area only.
 - Roofs: flat entries from the flat roof parts (plan area); pitched coverings, underlay and battens from the pitched
   parts on the slope (the frame gives the slope); roof structure by the node's words (plan area unless it says
-  slope). Cite the roof parts used.
+  slope). Cite the roof parts used. Loft and ceiling-level insulation under a pitched roof follows the pitched parts'
+  plan inside the external walls (the roof part less the overhang and wall band), not a share of a floor.
 - Counts (unit nr): count the tags or symbols on the plans per storey. An entry with `expect_count` (from the
   schedule) still gets your own count; when they differ, code raises the question.
 - `item` entries: one quantity, expr "1", cited to where the thing is drawn or specified.

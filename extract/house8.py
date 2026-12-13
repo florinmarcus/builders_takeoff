@@ -40,6 +40,7 @@ STAGE = "house"
 WHOLE_PLAN_MIN = 0.9          # a whole-plan entry under 0.9 x the storey outline is a question (house-depth fix 2)
 FACE_GIRTH_TOL = 0.05         # wall faces of a storey add up to its girth within 5%
 FACING_RANGE = (0.6, 1.05)    # a facing entry against its faces' gross area: net of openings, never above gross
+ROOF_PLAN_TOL = (0.85, 1.05)  # roof parts' plan areas against the code roof plan (parapet walls and gutters between)
 STOREY_FACING_MIN = 0.7       # all facings of a storey against girth x height: openings rarely take more than 30%
 FRAME_KINDS = ("outline_gross", "outline_inside", "girth", "height", "face", "roof_part")
 BOARD_LAYERS = ("board", "finish", "plaster", "skim")
@@ -126,8 +127,13 @@ def sheet_context(out: Path) -> tuple[dict, str, dict]:
         text += ("\n\nOUTLINES (each floor plan's building outline measured by code from its CAD wall layers: "
                  "footprint_m2_gross inside the outer face, girth_m_gross the outer face length; cite as OL-P003):\n"
                  + json.dumps(ol, separators=(",", ":")))
+    from extract.roofplan import for_house as roof_plans         # no PDF library: reads the step's json
+    rp = roof_plans(out)
+    if rp:
+        text += ("\n\nROOF PLANS (each roof plan's outer edge measured by code from its CAD roof layers: roof_plan_m2 "
+                 "is the plan area, overhangs included; cite as RP-P021):\n" + json.dumps(rp, separators=(",", ":")))
     grounds = (grounds | sym | rs | {r["id"]: r for v in rs.values() for r in v.get("rooms") or []}
-               | {v["sum"]["id"]: v["sum"] for v in rs.values() if "sum" in v} | ol)
+               | {v["sum"]["id"]: v["sum"] for v in rs.values() if "sum" in v} | ol | rp)
     return fs, text, grounds
 
 
@@ -393,6 +399,16 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
             ask(f["entry"], "facing", f"{where}: material not read, taken as {f['entry']}: confirm the facing")
         if f.get("retained"):
             ask(f.get("entry"), "facing", f"{where} is a kept wall: is it refaced (counted in {f.get('entry')})?")
+    # the roof parts against the code roof plan (one building on the job: its roof plan is the job's)
+    rp = [v.get("roof_plan_m2") for v in (house.get("roof_plans") or {}).values() if v.get("roof_plan_m2")]
+    parts = [f for f in frame if f.get("kind") == "roof_part" and isinstance(f.get("value"), (int, float))]
+    blds = {f.get("building") for f in parts}
+    real = [b for b in ks.get("buildings") or [] if (b.get("id") if isinstance(b, dict) else b) != "site"]
+    if rp and parts and len(blds) == 1 and len(real) <= 1:
+        tot, ref = sum(f["value"] for f in parts), max(rp)
+        if not ROOF_PLAN_TOL[0] * ref <= tot <= ROOF_PLAN_TOL[1] * ref:
+            ask(None, "roof", f"roof parts of {next(iter(blds))} add up to {tot:.1f} m2 plan, the code roof plan is "
+                              f"{ref:.1f} m2: a part left out or taken as a share?")
     for f in frame:
         if f.get("kind") == "roof_part" and f.get("roof") == "pitched" and "slope" not in f:
             ask(None, "frame", f"roof part {f.get('id')} of {f.get('building')} is pitched with no pitch read")
@@ -651,6 +667,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
             answers[name] = (ans, probs)
 
     house = {"schema": SCHEMA, "job": ks.get("job"),
+             "roof_plans": {k: v for k, v in grounds.items() if str(k).startswith("RP-")},
              "keyset": {"path": str(ks_path), "version": ks.get("version"), "output": ks["hashes"].get("output")},
              "frame": frame, "results": [], "quantities": [], "tags": [], "changelog": [], "questions": [],
              "assumptions": list(fans.get("assumptions") or [])}

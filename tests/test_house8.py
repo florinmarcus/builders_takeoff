@@ -357,3 +357,15 @@ def test_every_face_counts_unread_and_kept_faces_asked_storey_facings_checked(jo
     texts = [q["text"] for q in h["questions"] if q.get("by") == "code"]
     assert any("material not read" in t for t in texts) and any("kept wall" in t for t in texts)
     assert any("facings of B1 gf" in t and "faces left out" in t for t in texts)
+
+
+def test_roof_plan_layers_and_roof_parts_checked_against_it(job, tmp_path):
+    from extract import roofplan as RP
+    assert RP.roof_layers(["P Roof", "Roof lights", "Walls", "ROOF-COVERING", "roof text"]) == ["P Roof", "ROOF-COVERING"]
+    out, ksp = job
+    (out / "roofplans").mkdir()
+    (out / "roofplans" / "P001.json").write_text(json.dumps({"sheet": "P001", "area_m2": 200.0, "girth_m": 60}))
+    assert RP.for_house(out)["RP-P001"]["roof_plan_m2"] == 200.0
+    h = H8.build(out, ksp, DIC, fake())                            # one roof part of 91.2 m2 against 200
+    assert any(q.get("kind") == "roof" and "code roof plan" in q["text"] for q in h["questions"])
+    assert h["roof_plans"]["RP-P001"]["roof_plan_m2"] == 200.0
