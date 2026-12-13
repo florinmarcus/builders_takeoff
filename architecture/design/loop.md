@@ -286,7 +286,16 @@ flowchart LR
   when any indexed file changed: docs and headings, ADRs and status, modules with functions and line ranges,
   skills, tests and the names they use, the flow map. Same files, same bytes.
   A contract topic (`TOPICS` in `where.py`: dictionary, keyset, scan, house, draft, judge, score, freeze, query,
-  node) lists its files of the [data dictionary contract](dictionary/README.md) first, under "Start here".
+  node, public api) lists its files of the [data dictionary contract](dictionary/README.md) first, under "Start here".
+- **Speed (W1.34, 13 Dec).** Every session runs where.py before its first edit, so it must be quick:
+  - fast path: one `git status` call gives a tree key (the commit, plus each changed file's size and time). The
+    key stored in `index.json` is the same: no file is read, no rebuild;
+  - key moved: the content fingerprint decides, as before. A rebuild parses again only the files whose hash changed
+    (`files` in the index); the rest keep their entries. The result is the same as a full build (tested);
+  - the module's flow docs are stored at build time, so a query does not import `tools/gates.py`; the log reads
+    the branch from the same git status and the shared git dir from `.git`.
+  - Laptop, 13 Dec: a warm query 3.6 s → 1.8 s; after an edit 9-17 s → 4 s; under load (other sessions running)
+    up to 120 s for three queries before. What is left is mostly Python start-up. Answers unchanged on 26 topics.
 - **Pictures, no renderer**: each picture in `architecture/img/` has `<name>.src.sha256`, one line of
   `sha256sum <diagram source>` output. The gate compares hashes only. Change `workspace.dsl`: render the views again
   and update the hash files. A picture with no hash file, a stale hash, or a hash with no picture blocks.
