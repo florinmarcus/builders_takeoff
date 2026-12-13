@@ -407,7 +407,9 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
                 cited[k] |= {r for r in q.get("refs") or [] if r in inside_by_id}
             for (b, s), v in sorted(per.items(), key=str):
                 if cited[(b, s)]:                         # the outline(s) it says it is measured from: a part's
-                    ref = sum(inside_by_id[r]["value"] for r in cited[(b, s)])
+                    whole = [r for r in cited[(b, s)] if not inside_by_id[r].get("part")]
+                    ref = (max(inside_by_id[r]["value"] for r in whole) if whole      # the whole wins over its parts
+                           else sum(inside_by_id[r]["value"] for r in cited[(b, s)]))
                     where = f"{b} {s} ({'+'.join(sorted(cited[(b, s)]))})"
                 elif s == "all":
                     ref = sum(x for (bb, ss), x in inside.items() if bb == b and not parts_of.get((bb, ss)))
@@ -655,6 +657,15 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     return house
 
 
+def resettle(house: dict, ks: dict, dic: dict) -> dict:
+    """Code questions again on a saved house (no model): the old code questions dropped, settle and check rerun."""
+    nodes = KS.dict_nodes(dic)
+    house["questions"] = [q for q in house.get("questions") or [] if q.get("by") != "code"]
+    settle(ks, nodes, house)
+    house["_meta"]["problems"] = check_house(ks, nodes, house, dic["enums"])
+    return house
+
+
 def summary(ks: dict, nodes: dict, house: dict) -> dict:
     want = {e["id"] for e in to_measure(ks, nodes)}
     res = {r["entry"]: r["outcome"] for r in house.get("results") or [] if r.get("entry") in want}
@@ -677,7 +688,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", default="opus")
     ap.add_argument("--budget", type=float, default=15.0)
     ap.add_argument("--to", type=Path, help="output folder (default OUT/house8/<key set run>-house.v8)")
+    ap.add_argument("--resettle", type=Path, help="a saved house.json: rerun the code questions and checks only")
     a = ap.parse_args(argv)
+    if a.resettle:
+        dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
+        ks = load_keyset(a.keyset)
+        house = resettle(json.loads(a.resettle.read_text(encoding="utf-8")), ks, dic)
+        a.resettle.write_text(json.dumps(house, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(summary(ks, KS.dict_nodes(dic), house))
+        return 0 if not house["_meta"]["problems"] else 2
     from extract.llm import claude_call
     dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
     t0 = time.monotonic()

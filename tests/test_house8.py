@@ -330,3 +330,12 @@ def test_parts_whole_plan_against_the_outline_cited_and_unread_faces(job):
     code = [(q["entry"], q["kind"]) for q in h["questions"] if q.get("by") == "code"]
     assert ("e3", "whole_plan") not in code                                    # 29.6 against its part's 29.6
     assert (None, "facing") in code                                            # FR21 has no facing entry
+
+
+def test_resettle_reruns_code_questions_without_a_model(job):
+    out, ksp = job
+    h = H8.build(out, ksp, DIC, fake())
+    n = sum(q.get("by") == "code" for q in h["questions"])
+    ks = json.loads(ksp.read_text(encoding="utf-8"))
+    h2 = H8.resettle(copy.deepcopy(h), ks, DIC)
+    assert sum(q.get("by") == "code" for q in h2["questions"]) == n and h2["_meta"]["problems"] == []
