@@ -703,7 +703,10 @@ def main(argv: list[str] | None = None) -> int:
     house = build(a.out, a.keyset, dic, claude_call(a.model, a.budget, 3600))
     folder = a.to or run_folder(a.out, a.keyset)
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / "house.json").write_text(json.dumps(house, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    # a run that fails its checks (a call cut short, a missing result) is never written as house.json: the draft
+    # picks up house.json only
+    name = "house.json" if not house["_meta"]["problems"] else "house.failed.json"
+    (folder / name).write_text(json.dumps(house, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     (folder / "changelog.json").write_text(json.dumps(house["changelog"], indent=1, ensure_ascii=False) + "\n",
                                            encoding="utf-8")
     ks = json.loads(a.keyset.read_text(encoding="utf-8"))

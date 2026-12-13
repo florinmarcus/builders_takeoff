@@ -15,8 +15,11 @@ Rules for every number:
 - Where a figure is not printed, derive it from the printed ones: dimension chains, grids, room dimensions plus
   the wall thicknesses between them, levels, scaled room sizes (RS-), proportions of the same view at its printed
   scale. Say how in `basis`. A sheet marked "do not scale" still gives figures derived from its printed dimensions.
-  Only when a figure cannot be derived: an assumption (listed, the basis says "assumed") and a question. Only when
-  even an assumption has nothing to stand on is the answer a question alone.
+  Only when a figure cannot be derived: an assumption (listed, the basis says "assumed") and a question. An
+  assumption may only fill a figure needed to derive from printed ones (a wall thickness, a storey height, a
+  build-up depth), never the entry's own main size: where the documents leave that size to an engineer or a
+  specialist, or do not give it (a foundation's width and depth, steel sizes, a run never drawn), the entry is a
+  question with no quantity.
 - Storeys are the plan sheets: lg, gf, ff, sf, tf, 4f, roof; `all` means not split by storey. Buildings are the key
   set's ids (B1, B2 ...; their aliases are the names on the sheets).
 
