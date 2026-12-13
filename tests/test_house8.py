@@ -459,3 +459,21 @@ def test_a_call_naming_its_own_assumptions_env_a4_cites_them_renamed_only():
     assert f["refs"] == ["P026:d2", "frame_env_a4"]
     q = {"basis": "as the frame (frame_a2) and env_a9 elsewhere", "expr": "1"}
     assert H8.named_ids(q, {"a1": "env_a1"}) == ["frame_a2"]
+
+
+def test_an_assumption_ref_owned_under_another_id_is_resolved_or_asked_never_a_lost_run():
+    house = {"assumptions": [{"id": "frame_env_a4"}, {"id": "env_a1"}],
+             "frame": [{"id": "FR1", "refs": ["P026:d2", "env_a4"]}],
+             "quantities": [{"id": "e1.q1", "entry": "e1", "refs": ["FR1", "int_a9", "env_a1"]}], "questions": []}
+    assert H8.resolve_refs(house) == 2
+    assert house["frame"][0]["refs"] == ["P026:d2", "frame_env_a4"]
+    assert house["quantities"][0]["refs"] == ["FR1", "env_a1"]
+    assert [q["entry"] for q in house["questions"] if q["kind"] == "ref"] == ["e1"]
+
+
+def test_ground_report_pages_by_title_only():
+    assert H8.GROUND_TITLE.search("Ground Investigation Report: Introduction")
+    assert H8.GROUND_TITLE.search("Comments on the Ground Conditions in Relation to Foundation Design")
+    assert not H8.GROUND_TITLE.search("Q28 Topsoil and soil ameliorants")
+    from pathlib import Path
+    assert H8.ground_report(Path("no-such-folder")) == {}

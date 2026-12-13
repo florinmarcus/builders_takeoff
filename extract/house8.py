@@ -34,7 +34,7 @@ from pathlib import Path
 from extract import house as H
 from extract import keyset as KS
 
-PROMPT = Path(__file__).with_name("prompts") / "house.v12.md"
+PROMPT = Path(__file__).with_name("prompts") / "house.v13.md"
 SCHEMA = "house-results.v1"
 STAGE = "house"
 WHOLE_PLAN_MIN = 0.9          # a whole-plan entry under 0.9 x the storey outline is a question (house-depth fix 2)
@@ -138,13 +138,18 @@ def sheet_context(out: Path, ks_path: Path | None = None) -> tuple[dict, str, di
     if rp:
         text += ("\n\nROOF PLANS (each roof plan's outer edge measured by code from its CAD roof layers: roof_plan_m2 "
                  "is the plan area, overhangs included; cite as RP-P021):\n" + json.dumps(rp, separators=(",", ":")))
+    gr = ground_report(out)
+    if gr:
+        text += ("\n\nGROUND REPORT (text of the job's ground investigation pages; cite as GR-P309 for a depth, a "
+                 "stratum or a bearing level):\n" + json.dumps(gr, ensure_ascii=False, separators=(",", ":")))
     wr = wall_runs(out, ks_path)
     if wr:
         text += ("\n\nWALL RUNS (measured by code from each floor plan's CAD lines, scaled: per storey the internal "
                  "wall runs by thickness class, the lining face length and the net skirting; per room its perimeter "
                  "and area, with the words inside it to tell which room it is; cite WR-P019, or WR-P019/r3 for a room):\n"
                  + json.dumps(wr, separators=(",", ":")))
-    grounds = (grounds | sym | rs | {r["id"]: r for v in rs.values() for r in v.get("rooms") or []}
+    grounds = (grounds | {k: {"page": k[3:]} for k in gr} |
+               sym | rs | {r["id"]: r for v in rs.values() for r in v.get("rooms") or []}
                | {v["sum"]["id"]: v["sum"] for v in rs.values() if "sum" in v} | ol | rp | wall_grounds(wr))
     return fs, text, grounds
 
@@ -160,6 +165,41 @@ def outlines(out: Path) -> dict[str, dict]:
             res[f"OL-{o['sheet']}"] = {"basis": "vector", "sheet_title": o.get("title"),
                                         "footprint_m2_gross": o["area_m2"], "girth_m_gross": o["girth_m"],
                                         "note": o.get("note")}
+    return res
+
+
+GROUND_TITLE = re.compile(r"ground (investigation|conditions)|site investigation|geotechnic|soil (investigation|report|"
+                          r"survey)|borehole|trial pit|window sample|foundation design", re.I)
+GROUND_PAGES, GROUND_CHARS = 8, 4000
+
+
+def ground_report(out: Path) -> dict[str, str]:
+    """The ground investigation pages' text (report or document pages whose title names the ground or the
+    foundation design, take-off yes or maybe), keyed GR-<ref>, for the foundation depth. Needs the PDF library;
+    without it, or with no such page, empty."""
+    try:
+        import pymupdf
+        from extract.roomsize import job_dir_of
+    except ImportError:
+        return {}
+    sb = Path(out) / "scrapbook.json"
+    if not sb.exists():
+        return {}
+    pages = {p["ref"]: p for p in json.loads((Path(out) / "pages.json").read_text(encoding="utf-8"))["pages"]}
+    res = {}
+    for e in json.loads(sb.read_text(encoding="utf-8"))["entries"]:
+        if (e.get("kind") in ("report", "specification", "document") and GROUND_TITLE.search(e.get("title") or "")
+                and str(e.get("takeoff")).lower() in ("yes", "maybe") and e.get("ref") in pages):
+            p = pages[e["ref"]]
+            try:
+                with pymupdf.open(job_dir_of(out) / p["file"]) as doc:
+                    t = " ".join(doc[p["page"] - 1].get_text().split())
+            except Exception:                                   # a page that will not open is left out
+                continue
+            if t:
+                res[f"GR-{e['ref']}"] = t[:GROUND_CHARS]
+        if len(res) >= GROUND_PAGES:
+            break
     return res
 
 
@@ -689,6 +729,35 @@ def named_ids(item: dict, amap: dict) -> list[str]:
     return out
 
 
+ASSUMPTION_REF = re.compile(r"(?:\w+_)?a\d+")
+
+
+def resolve_refs(house: dict) -> int:
+    """After every call: an assumption ref no call owns under that id is matched to the one it names (env_a4 ->
+    frame_env_a4, a single match), else dropped with a code question on its row. A bad ref never loses the run."""
+    known = {a.get("id") for a in house.get("assumptions") or [] if isinstance(a, dict) and a.get("id")}
+    by_q = {q.get("id"): q for q in house.get("quantities") or []}
+    n = 0
+    for row in list(house.get("frame") or []) + list(house.get("quantities") or []):
+        for key in ("refs", "pitch_refs"):
+            refs, out = row.get(key) or [], []
+            for r in refs:
+                if not isinstance(r, str) or not ASSUMPTION_REF.fullmatch(r) or r in known:
+                    out.append(r)
+                    continue
+                hit = [k for k in known if k.endswith("_" + r)]
+                if len(hit) == 1:
+                    out.append(hit[0])
+                else:
+                    house.setdefault("questions", []).append(
+                        {"entry": row.get("entry") if row.get("id") in by_q else None, "kind": "ref", "by": "code",
+                         "text": f"{row.get('id')} cites {r}, which no listed assumption is: what does it rest on?"})
+                n += 1
+            if key in row:
+                row[key] = out
+    return n
+
+
 def carry_assumptions(house: dict) -> int:
     """Each quantity cites, in its refs, the assumptions under the frame figures it cites (through FR to FR), so a
     line resting on an assumed frame figure is flagged downstream. Returns how many refs were added."""
@@ -840,13 +909,14 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
         house["assumptions"] += [a for a in ans.get("assumptions") or [] if isinstance(a, dict)]
     for i, q in enumerate(house["questions"]):
         q.setdefault("id", f"hq{i + 1}")
+    resolved = resolve_refs(house)
     carried = carry_assumptions(house)
     settle(ks, nodes, house)
     g = ground(house, fs, grounds)
     problems = check_house(ks, nodes, house, enums) + g["problems"]
     if not KS.verify(ks_path):
         problems.append("the frozen key set changed during the house run")
-    house["_meta"] = {"prompt": prompt.name, "scan_matches_keyset": KS.scan_hash(out) == ks["hashes"].get("scan"), "prompt_sha256": sha(prompt.read_bytes()), "code": _git_head(), "refs_carried": carried, "calls": calls_log,
+    house["_meta"] = {"prompt": prompt.name, "scan_matches_keyset": KS.scan_hash(out) == ks["hashes"].get("scan"), "prompt_sha256": sha(prompt.read_bytes()), "code": _git_head(), "refs_carried": carried, "refs_resolved": resolved, "calls": calls_log,
                       "cost_usd": round(sum(c["cost_usd"] for c in calls_log), 4),
                       "frame_problems": fprobs, "call_problems": {n: p for n, (_, p) in answers.items()},
                       "problems": problems, "ungrounded": g["ungrounded"], "uncited": g["uncited"]}

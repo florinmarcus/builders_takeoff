@@ -63,3 +63,8 @@ carries each frame figure's assumptions down to the quantities that cite it (rul
 flat roof behind a parapet is measured inside the parapet; a roof plan read from its external wall line is an eaves
 outline with no overhang added.
 
+**Added 13 Dec (house v13, deep dive v13d, before acceptance).** Refs are resolved after every call: an assumption
+ref owned under another id is matched, else dropped with a code question; a bad ref never loses a run. The house
+reads the ground investigation pages (GR-): a foundation's depth is to the bearing stratum the report names, an
+assumption with a question; the printed minimum only with no report. Wall linings run floor to ceiling.
+
