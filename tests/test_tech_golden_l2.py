@@ -129,7 +129,7 @@ def _test2(out, f):
     inp = KS.keyset_inputs(out)
     lines = T.read("firm-placements.json")["lines"]
     tags = DT.tag_lines(lines, ks, T.DIC, DT.groups_shown(inp["pages"], ks),
-                        DT.sheet_words(inp["pages"], inp["texts"]))
+                        DT.sheet_words(inp["pages"], inp["texts"], ks, inp["rows"]))
     return DT.counts(tags), {t["key"]: t for t in tags}
 
 
@@ -137,25 +137,24 @@ def test_l2_test_2_short_circuit_named_exact_and_same_unit(job):
     c1, t1 = _test2(*job["v1"])
     c4, t4 = _test2(*job["v4"])
     assert (c1["lines"], c1["counted"], c1["named"], c1["named_exact"], c1["named_same_unit"], c1["unit_gap"]) == \
-           (12, 10, 7, 5, 4, 1)
+           (12, 10, 9, 7, 6, 1)                                     # P140: k06, k07 named on the schedule
     assert (c4["lines"], c4["counted"], c4["named"], c4["named_exact"], c4["named_same_unit"], c4["unit_gap"]) == \
-           (12, 10, 7, 7, 6, 1)
+           (12, 10, 9, 9, 8, 1)
     assert t1["k03"]["bucket"] == "off" and t4["k03"]["bucket"] == "on_list"     # cupboard doors: the door rule
     assert t1["k04"]["bucket"] == "off" and t4["k04"]["bucket"] == "on_list"     # fused spur: the legend rule
     assert not t4["k09"]["unit_ok"] and t4["k09"]["bucket"] == "on_list"         # windows in nr: the unit gap
     assert t4["k10"]["bucket"] == "off" and not t4["k10"]["named"]               # ironmongery: named nowhere
     assert not t4["k11"]["counted"] and not t4["k12"]["counted"]                 # running item, provisional sum
-    assert t4["k06"]["shown"] and not t4["k06"]["named"]                         # named only on a schedule (P140)
+    assert t4["k06"]["shown"] and t4["k06"]["named"]                             # named only on a schedule (P140)
 
 
-@pytest.mark.xfail(strict=True, reason="P140: test 2 counts a finish schedule in the groups shown "
-                                       "(drawing_tags.groups_shown, SCHEDULE_GROUPS) but not in the words named "
-                                       "(sheet_words reads only sheets whose kind yields the group; a schedule yields "
-                                       "none), so a finish named only on the finish schedule is 'not named' and leaves "
-                                       "the named columns")
 def test_l2_test_2_a_finish_named_on_the_finish_schedule_is_named(job):
     _, t4 = _test2(*job["v4"])
-    assert t4["k06"]["named"] and t4["k07"]["named"]                             # ceramic floor tiles, emulsion
+    assert t4["k06"]["named"] and t4["k07"]["named"]          # ceramic floor tiles, emulsion: P140, schedule words
+    old = DT.tag_lines(T.read("firm-placements.json")["lines"], _ks(job["v4"][1]), T.DIC,
+                       DT.groups_shown(KS.keyset_inputs(job["v4"][0])["pages"], _ks(job["v4"][1])),
+                       DT.sheet_words(KS.keyset_inputs(job["v4"][0])["pages"], KS.keyset_inputs(job["v4"][0])["texts"]))
+    assert not {t["key"]: t for t in old}["k06"]["named"]     # without the key set and rows: the old reading
 
 
 def _house(job, guess=None):

@@ -98,7 +98,7 @@ flowchart TD
 | a garden room sketch with no scale and no figures | the house answers a question for the entry it sources, no quantity; a number read off it must be refused (xfail, P138) |
 | a repeat view of the ground floor (furniture layout) | its role is check (stair, partitions), never a source |
 | a canned key set that cites a label only found in a page's notes | `check_keyset` fails it, by name, and freeze refuses it |
-| test 2 on 12 invented firm lines | v1 named 7, exact 5, same unit 4; after the rules exact 7, same unit 6; one unit gap (windows in nr) |
+| test 2 on 12 invented firm lines | v1 named 9, exact 7, same unit 6; after the rules exact 9, same unit 8; one unit gap (windows in nr); the floor tiles and emulsion are named on the finish schedule (P140) |
 
 ### Bugs L2 found (strict xfail, parking lot)
 
@@ -106,7 +106,7 @@ flowchart TD
 |---|---|---|
 | P138 (fixed) | `extract/house8.py` | a quantity read off a sheet with no scale and no figure was kept (only figures of 3 or more digits are grounded, and ungrounded figures sit in `_meta`). Now `house8.blind_problems`: a measured quantity whose every source is such a sheet fails the call (one retry); 0 of about 5,000 real v13 quantities hit it (rules register) |
 | P139 | `extract/keyset_rules.py` `cite_views` | a sheet checks an entry when the node's words are on it, type values included ("room", "none"): the garden room sketch checks the room doors; "Timber stair" checks the timber floor |
-| P140 | `evals/drawing_tags.py` `sheet_words` | test 2 shows a finish schedule's groups but never reads its words, so a finish named only there is "not named" |
+| P140 (fixed) | `evals/drawing_tags.py` `sheet_words` | test 2 showed a finish schedule's groups but never read its words, so a finish named only there was "not named". Now each key set schedule's pages count for the groups its kind shows |
 
 L1 found no scorer bug.
 

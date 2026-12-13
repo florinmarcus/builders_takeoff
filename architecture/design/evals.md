@@ -317,6 +317,12 @@ flowchart LR
   on the key set, so a key-set target on it is met by definition; the key-set target (test 2) is the exact-node
   share on `shown` lines, with all lines beside it. Group level is generous: a group a sheet shows may hold layers
   no sheet names (F-002's finishes).
+- **Named** = shown, and the node's own words are printed on a sheet that yields its group, or (P140) on the
+  pages of a key set schedule whose kind shows it (`SCHEDULE_GROUPS`: a finish schedule names finishes, a door
+  schedule doors). `sheet_words(pages, texts, ks, rows)`: the key set gives each schedule's kind, code's rows its
+  pages. Before P140 a finish named only on its schedule was shown but never named. Measured 13 Dec on the 6 work
+  jobs: F-012 named 61 to 71 and named exact 48 to 50, F-011 named 334 to 335, the rest unchanged; drawing and
+  counted exact unchanged on every job, so `drawing-tags.json` and the judge v2 columns do not move.
 
 ## The question loop, measured (ADR 0038)
 
