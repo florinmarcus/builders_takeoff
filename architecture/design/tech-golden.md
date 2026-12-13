@@ -30,10 +30,11 @@ flowchart LR
 |---|---|---|---|---|---|
 | L1 | the scorer counts right: count once, units, storeys, tolerance, wrong-job control, McNemar | invented firm lines, our lines, and the judge's verdicts given (no model) | `pytest -m tech_l1`, in every pytest run and the push gate | about 4 s | every case gives its exact planted score |
 | L2 | the key set and house code: schedule rows, legend, finishes per storey, questions instead of guesses | mocked transcripts, canned model answers | `pytest -m tech_l2`, in every pytest run and the push gate | about 8 s | entries, counts and questions exactly as planted |
-| L3 | the whole route end to end: scan, key set, house, draft, judge | a tiny PDF drawn by code into a temp folder | `pytest -m "live and tech_l3"`, opt-in, on the laptop | minutes | every quantity within its tolerance, no line missing, no guess unflagged |
+| L3 | the whole route end to end: scan, key set, house, draft, judge | a tiny PDF drawn by code; stored runs (transcripts and the model's answers) | replay: `pytest -m tech_l3`, in every pytest run; live: `pytest -m "live and tech_l3"`, opt-in, on the laptop | replay under 1 s a run; live about 7 min | every quantity within its tolerance, no line missing, no guess unflagged |
 
 Nothing of a firm's is in this set: the line text is our own generic words, the jobs are numbered `T-xxx` (never
-`F-0xx`), and the L3 PDF is never committed (the gate blocks `.pdf`): code draws it each run. Both levels together:
+`F-0xx`), and the L3 PDF is never committed (the gate blocks `.pdf`): code draws it the same bytes each time, and its hash is
+stored. Both levels together:
 `pytest -m techgolden`. The scorer's readers find jobs by `evals.run.JOB_RE` (`F-` and three digits), so an L1 case
 is written to a temp folder named `F-9xx` (an invented range, never a firm's id); its id in git stays `T-L1-xx`.
 
@@ -154,31 +155,59 @@ script from the same numbers, so drawing and answer cannot drift:
 
 **As built (13 Dec, W1.34).** `tests/tech_golden/l3/draw.py` draws the four sheets with PyMuPDF (plan with
 outside and inside dimensions and notes, four elevations, section A-A with the build-up notes, the door and window
-schedule) and computes `KNOWN` from the same numbers. `python -m tests.tech_golden.l3.run OUT --runs 2` runs each
-run's whole route in its own folder: `extract.pages --render`, `extract.transcribe` (opus), `extract.keyset`,
-`extract.house8`, `extract.draft` (v13), then compares in plain code: every node the house measures an item on must
-hold the known value within 5% (m, m2) or exactly (nr), node by node, since a layered element carries the area on
-every layer. `--rejudge` scores saved runs again. Tests: `tests/test_tech_golden_l3.py` (marker `tech_l3` and
-`extract`; the route test also `live`). The roof is drawn over the walls to their outside face, no parapet: the
-pilot drawing said "behind a 150 mm upstand", the house read a parapet and gave the inside area, so the drawing was
-made to say what the known answer means.
+schedule) and computes `KNOWN` from the same numbers. It draws the same bytes every time (no dates, no random file
+id), so a stored hash checks it.
 
-**First result (13 Dec, two runs, same drawing):** both 7 of 7 known items right, every step exit 0, no house
-problem, no ungrounded figure, no quantity assumed. About 10 minutes each (in parallel).
+```mermaid
+flowchart LR
+    draw["draw.py"] -- "hash" --> h[("pdf.sha256")]
+    draw --> live["live: pages, transcribe,<br/>key set, house, draft<br/>(Claude, records answers)"]
+    live -- "--store" --> fx[("tests/fixtures/tech-golden/l3/run-N<br/>transcripts, pages.json, answers.json")]
+    fx --> replay["replay: key set, house, draft<br/>today's code, answers by prompt hash"]
+    replay --> cmp["compare with KNOWN<br/>node by node"]
+```
 
-| Item | Known | Run 1 (node: value) | Run 2 |
+- **Replay** (default, markers `techgolden` and `tech_l3`): each stored run's transcripts and the model's answers,
+  keyed by the sha256 of each prompt, go through today's key set, house and draft code. No model, under a second a
+  run. A prompt that changed is not in the record: the test fails "prompt changed: record again".
+- **Drawing** (marker `extract`, needs PyMuPDF): the generator's PDF hash must equal `pdf.sha256`, else
+  "regenerate". The PDF itself is not in git: the generator and its hash are.
+- **Live** (markers `live`, `extract`): `python -m tests.tech_golden.l3.run OUT --runs 2` runs each run's whole route
+  in its own process and records; `--store` copies the record into the fixtures; `--replay` replays them.
+- **Compare**: every node the house measures an item on must hold the known value within 5% (m, m2) or exactly (nr),
+  node by node, since a layered element carries the area on every layer.
+
+The roof is drawn over the walls to their outside face, no parapet: the pilot drawing said "behind a 150 mm
+upstand", the house read a parapet and gave the inside area, so the drawing was made to say what the known answer
+means.
+
+**Results (13 Dec).** Four live runs on the same drawing, every one 7 of 7 known items right, every step exit 0, no
+house problem.
+
+| Item | Known | Recorded run 1 (node: value) | Recorded run 2 | First pair, run 2 |
+|---|---|---|---|---|
+| foundation, centre line | 34.8 m | concrete strip 34.8 | strip 34.8 | general 34.8 |
+| external wall, net | 73.98 m2 | brick 76.86 (outer face), cavity insulation 73.96, block 72.06 (inner face) | the same | general 76.86 |
+| windows | 5.76 m2, 4 nr | pvcu 5.76; 4 rows | the same | the same |
+| doors | 2 nr | external 2 | external 2 | external 2 |
+| floor | 69.56 m2 | slab, DPM, insulation, screed 69.56 each | the same | build-up 69.56 |
+| roof | 80 m2 | single ply 80, insulation 80 | the same | unspecified 80 |
+
+Misses, each classed (Florin: software with a few model layers):
+
+| Miss | Stage | Class | What the model got, what it should have returned |
 |---|---|---|---|
-| foundation, centre line | 34.8 m | strip 34.8 | general 34.8 |
-| external wall, net | 73.98 m2 | brick 76.86 (outer face), cavity insulation 73.96, block 72.06 (inner face) | general 76.86 |
-| windows | 5.76 m2, 4 nr | pvcu 5.76; 4 rows | pvcu 5.76; 4 rows |
-| doors | 2 nr | external 2 | external 2 |
-| floor | 69.56 m2 | slab, DPM, insulation, screed 69.56 each | build-up 69.56 |
-| roof | 80 m2 | single ply 80, insulation 80 | unspecified 80 |
+| first pair run 2: 6 of 9 entries on general nodes though every type is printed (P142) | key set | model layer, now caught by code | the section's build-up notes; it should have listed brick, block, slab... It returned general nodes. Fixed by rule `typewords`: code types what a short printed line names, so the same sheets give the same nodes |
+| recorded run 2: block leaf centre line "250" not printed (P143) | house | model layer, caught by the grounding check | the 300 cavity wall and 100 block figures; it should have written 300 - 100/2. The quantity is right |
+| external wall measured on each leaf's face, the design's answer on the centre line (3.9%) | house | none: within tolerance, each leaf on its own face is right | |
+| live 7 min against a 5 min target (P144) | loop | the key set call (140,000 characters, 98 s) and the house frame call (84 s) | |
 
-**What it shows: the key set varies on the same drawing.** Run 1 listed 18 entries, each layer on its typed node.
-Run 2 listed 9, five on generic nodes (`general`, `unspecified`, type to confirm) though every type is printed (the
-pilot run did the same). The quantities are right either way; the headline judge scores a generic node as not right
-(E49), so the same house can score very differently. A key set fix, measured on L3 first: re-run L3 twice after it.
+Times: replay under a second a run (L1, L2 and L3 files together 19 s); live 429 s wall for two runs in parallel
+(pages 29 s, transcribe 92 s, key set 100 s, house 140 s, draft 50 s; the stages wait on each other).
+
+**P142 case:** `test_l3_p142_...` keeps the first pair's run 2 key set and transcripts
+(`tests/fixtures/tech-golden/l3/p142/`): `typewords` on them leaves only the ceiling general (no finish is printed),
+and a second pass changes nothing.
 
 What L3 proves that L1 and L2 cannot: the real prompts and the real model read a real drawing. It is the only level
 that costs a model run, so it runs once per rung candidate, not on every push.
@@ -222,5 +251,5 @@ flowchart LR
 3. L3: `draw.py` (vector PDF, standard library or the extract group's PyMuPDF), the known take-off, a `live`
    `tech_l3` test that runs the route headless on the laptop. **Built.**
 
-Markers in `pyproject.toml`: `techgolden` (L1 and L2), `tech_l1`, `tech_l2` (default run), `tech_l3` (with
-`extract`, laptop; the route test also `live`).
+Markers in `pyproject.toml`: `techgolden` (L1, L2, L3 replay), `tech_l1`, `tech_l2`, `tech_l3` (default run); the
+L3 drawing test also `extract`, the live route also `live`.

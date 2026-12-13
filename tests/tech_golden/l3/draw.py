@@ -10,6 +10,7 @@ The PDF is written to a folder the caller names (a temp folder), never into git 
 from __future__ import annotations
 
 import sys
+import hashlib
 from pathlib import Path
 
 L, W = 10.0, 8.0                 # outside, m
@@ -190,9 +191,15 @@ def draw(folder: Path) -> Path:
     doc = pymupdf.open()
     for sheet in (plan, elevations, section, schedule):
         sheet(doc)
+    doc.set_metadata({"title": "T-L3 box house", "producer": "tests/tech_golden/l3/draw.py", "creationDate": "",
+                      "modDate": ""})
     path = folder / "T-L3 drawings.pdf"
-    doc.save(str(path))
+    doc.save(str(path), no_new_id=True, garbage=0)      # the same bytes every time: the stored hash checks it
     return path
+
+
+def pdf_hash(folder: Path) -> str:
+    return hashlib.sha256(draw(folder).read_bytes()).hexdigest()
 
 
 if __name__ == "__main__":

@@ -34,7 +34,7 @@ markers = [
     "techgolden: technical golden set, synthetic jobs with known answers (tech-golden.md); L1 and L2 run in every pytest",
     "tech_l1: technical golden set level 1, judge and score (plain code, seconds)",
     "tech_l2: technical golden set level 2, key set and house logic on mocked transcripts (plain code, seconds)",
-    "tech_l3: technical golden set level 3, the box house drawn by code through the full route (needs extract; the route test is also live)",
+    "tech_l3: technical golden set level 3, the box house drawn by code: replay of stored runs (default), drawing (extract), live route (live)",
     "gate_suite: tests of the gate itself (tools/gates.py, sync); the push gate runs them only when a gate file changes, CI always",
 ]
 addopts = "-m 'not live and not public_data and not golden and not extract'"

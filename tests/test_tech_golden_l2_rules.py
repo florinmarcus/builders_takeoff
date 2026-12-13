@@ -128,3 +128,46 @@ def test_l2_check_refuses_a_usual_item_a_line_names(tmp_path):
     assert probs == ["e21: usual, but a line on P002 names heating.ufh_manifold_nr: listed, citing that page"]
     with pytest.raises(ValueError):
         KS.freeze(KS.run_folder(out, T.DIC), ks, probs)
+
+
+def test_l2_typewords_a_general_entry_takes_the_type_a_line_prints(tmp_path):
+    """P142 (rule `typewords`): the model put the external wall and the roof covering on general nodes. A notes line
+    names the wall and both leaves. The brick leaf already has its entry, so the general entry moves to the
+    block node only. A note is no rung (N4), so the type stays to confirm, its question quoting the note. Nothing
+    prints the roof covering: it stays general, with its type question."""
+    def edit(a):
+        a["entries"] += [T.entry(["e30", "ext_wall.general_m2", ["gf"], "plan_label", "P002", "First floor plan", []]),
+                         T.entry(["e31", "roof_cover.unspecified_m2", ["roof"], "plan_label", "P002",
+                                  "First floor plan", []])]
+
+    def note(out):
+        p = out / "transcripts" / "P002.md"
+        p.write_text(p.read_text(encoding="utf-8").replace(
+            "## Notes\nnone", "## Notes\n- External walls: cavity wall, facing brick outer leaf, block inner leaf."),
+            encoding="utf-8")
+    ks = _run(tmp_path, ("typewords",), edit, note)
+    mine = [e for e in ks["entries"] if e["node"].startswith(("ext_wall.", "roof_cover."))]
+    assert sorted((e["node"], e["type"]["status"]) for e in mine) == [
+        ("ext_wall.block", "to_confirm"), ("ext_wall.brick", "confirmed"), ("roof_cover.clay_tile", "confirmed"),
+        ("roof_cover.unspecified_m2", "to_confirm")]
+    asked = {q["node"]: q["text"] for q in ks["questions"] if q.get("kind") == "type"
+             and q["node"].startswith(("ext_wall.", "roof_cover."))}
+    assert sorted(asked) == ["ext_wall.block", "roof_cover.unspecified_m2"]
+    assert "facing brick outer leaf, block inner leaf" in asked["ext_wall.block"]
+    assert "The documents do not say" in asked["roof_cover.unspecified_m2"]
+
+
+def test_l2_typewords_a_label_confirms_the_type(tmp_path):
+    """P142: the same words as a printed label (## Tags and labels) are a rung: the type is confirmed, plan_label."""
+    def edit(a):
+        a["entries"].append(T.entry(["e30", "ext_wall.general_m2", ["gf"], "plan_label", "P002",
+                                     "First floor plan", []]))
+
+    def label(out):
+        p = out / "transcripts" / "P002.md"
+        p.write_text(p.read_text(encoding="utf-8").replace(
+            "- Stud partition", "- Stud partition\n- External wall: block inner leaf"), encoding="utf-8")
+    ks = _run(tmp_path, ("typewords",), edit, label)
+    assert [(e["node"], e["type"]["status"], e["type"]["rung"], e["type"]["label"]) for e in ks["entries"]
+            if e["node"] == "ext_wall.block"] == [("ext_wall.block", "confirmed", "plan_label",
+                                                   "External wall: block inner leaf")]
