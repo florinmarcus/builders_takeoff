@@ -100,6 +100,21 @@ flowchart TD
 | a canned key set that cites a label only found in a page's notes | `check_keyset` fails it, by name, and freeze refuses it |
 | test 2 on 12 invented firm lines | v1 named 9, exact 7, same unit 6; after the rules exact 9, same unit 8; one unit gap (windows in nr); the floor tiles and emulsion are named on the finish schedule (P140) |
 
+### L2 rule cases (`tests/test_tech_golden_l2_rules.py`)
+
+One case per key set rebuild rule, through `keyset.rebuild` (the change log path), on T-L2 with one planted edit.
+
+| Rule | Planted | Expected (asserted) |
+|---|---|---|
+| `pertype` | the door schedule's marks headed "Door Ref" | 4 door entries by size and rating, marks 1D07 and D01, codes per type (P141) |
+| `named` | two usual items frozen; a notes line then names the manifold | the manifold listed on that page, type to confirm, type and locator questions; the fire seal stays usual |
+| check (E80) | a usual item a notes line already names | the build fails it by name; never frozen |
+| `legendnr` | the downlight legend row on an item node (strip lighting) | moved to `lighting.downlight_nr`; the item entry retired into it |
+| `finishrows` | a setting-out datum row on the finish schedule, on the catch-all | `rows_not_ours` with its reason; the catch-all a question |
+| `also` | none (the canned key set) | brick and partitions also in m, windows and clay tiles also in nr; doors and WC none |
+
+Not yet a case: the drawn flag (drawings-only headline, ADR 0060): its code (`evals/drawn.py`) is not merged.
+
 ### Bugs L2 found (strict xfail, parking lot)
 
 | Id | Where | What |

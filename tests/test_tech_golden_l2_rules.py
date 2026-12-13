@@ -38,3 +38,93 @@ def test_l2_pertype_one_entry_per_door_type_named_by_its_mark(tmp_path):
         ("int_door.room_fd30", ["sch1.r3", "sch1.r7"], None, ["D02", "D06"], 2),
         ("int_door.room_none", ["sch1.r1"], "1D07", ["1D07"], 1),
         ("int_door.room_none", ["sch1.r2", "sch1.r5"], "D01", ["D01", "D04"], 2)]
+
+
+def _usual(a, i, node):
+    e = T.entry([i, node, ["gf"], "usual", None, None, [], None])
+    e["outcome"] = "question"
+    a["entries"].append(e)
+    a["questions"].append({"id": f"q{i}", "entry": i, "node": node, "kind": "other", "q": "a usual item?",
+                           "text": "a usual item?"})
+
+
+def test_l2_named_a_usual_item_is_one_nothing_names(tmp_path):
+    """Rule `named` (E80): two usual items frozen; a notes line then names the manifold (head noun and a qualifier).
+    It is listed again, citing that page, type to confirm, with type and locator questions; the fire seal, named
+    nowhere, stays a usual question."""
+    def edit(a):
+        _usual(a, "e21", "heating.ufh_manifold_nr")
+        _usual(a, "e22", "int_door.fire_seal_m")
+
+    def note(out):
+        p = out / "transcripts" / "P002.md"
+        p.write_text(p.read_text(encoding="utf-8").replace(
+            "## Notes\nnone", "## Notes\n- Underfloor heating manifold in the utility cupboard"), encoding="utf-8")
+    ks = _run(tmp_path, ("named",), edit, note)
+    e = {x["id"]: x for x in ks["entries"]}
+    assert (e["e21"]["outcome"], e["e21"]["page"], e["e21"]["type"]["rung"], e["e21"]["type"]["status"]) == \
+           ("listed", "P002", "plan_label", "to_confirm")
+    assert (e["e22"]["outcome"], e["e22"]["type"]["rung"]) == ("question", "usual")
+    assert sorted((q["entry"], q["kind"]) for q in ks["questions"] if q["entry"] in ("e21", "e22")) == \
+           [("e21", "locator"), ("e21", "type"), ("e22", "other")]
+
+
+def test_l2_legendnr_a_legend_row_counts_symbols_on_an_nr_node(tmp_path):
+    """Rule `legendnr` (E80): the downlight legend row planted on an item node (strip lighting, one sum). It moves
+    to the downlight nr node; the item entry is retired into it (a question, counted_in)."""
+    def edit(a):
+        e = next(x for x in a["entries"] if x["id"] == "e6")
+        e.update({"node": "lighting.strip_item", "unit": "item",
+                  "legend": [{"row": "sch2.r4", "item": 1, "symbol": "", "text": "Downlight"}]})
+        e["type"].update({"rung": "legend", "axes": dict(T.NODES["lighting.strip_item"]["type"])})
+    ks = _run(tmp_path, ("legendnr",), edit)
+    e = {x["id"]: x for x in ks["entries"]}
+    assert (e["e6"]["outcome"], e["e6"]["counted_in"], e["e6"].get("legend")) == ("question", "e21", None)
+    assert (e["e21"]["node"], e["e21"]["outcome"], [x["row"] for x in e["e21"]["legend"]]) == \
+           ("lighting.downlight_nr", "listed", ["sch2.r4"])
+
+
+def test_l2_finishrows_a_setting_out_row_is_not_ours(tmp_path):
+    """Rule `finishrows` (E64): a finish schedule row that is no work (a setting-out datum) held by the catch-all
+    goes to rows_not_ours with its reason; the catch-all, left with no rows, becomes a question. check_keyset
+    still passes (the row is used once, as not ours)."""
+    def pre(out):
+        p = out / "transcripts" / "P006.md"
+        p.write_text(p.read_text(encoding="utf-8").replace(
+            '"Plasterboard and skim"]]', '"Plasterboard and skim"], ["Datum", "Ground", "Setting out datum, see '
+                                         'drawing", "", ""]]'), encoding="utf-8")
+
+    def edit(a):
+        a["entries"].append(T.entry(["e21", "3.2.other", ["gf"], "schedule_column", "P006", "Datum", ["sch3.r5"]]))
+    out = T.scan(tmp_path)
+    pre(out)
+    ks, probs, _ = KS.build(out, "T-L2", T.canned(T.keyset_answer(edit)), T.DIC, "canned", retries=0)
+    f = KS.freeze(KS.run_folder(out, T.DIC), ks, probs)
+    assert KS.rebuild(out, f.parent, T.DIC, "finishrows") == 0
+    ks = json.loads(f.read_text(encoding="utf-8"))
+    assert ks["rows_not_ours"] == [{"row": "sch3.r5", "reason": "no work: a key or a setting-out mark on the "
+                                                                "finishes schedule"}]
+    assert [(e["outcome"], e["rows"]) for e in ks["entries"] if e["id"] == "e21"] == [("question", [])]
+
+
+def test_l2_also_a_second_unit_where_the_drawings_give_it(tmp_path):
+    """Rule `also` (E62): an entry on a node with also_units takes a second quantity where the drawings give it:
+    windows (m2) counted too, drawn on the elevation; walls and partitions measured in m too, drawn to scale. A
+    node with no also_units (doors, WC) takes none."""
+    ks = _run(tmp_path, ("also",))
+    got = {e["node"]: [(x["unit"], x["count"]) for x in e["also"]] for e in ks["entries"] if e.get("also")}
+    assert got == {"ext_wall.brick": [("m", None)], "roof_cover.clay_tile": [("nr", None)],
+                   "ext_window.pvcu_m2": [("nr", None)], "int_wall.stud_partition": [("m", None)]}
+
+
+def test_l2_check_refuses_a_usual_item_a_line_names(tmp_path):
+    """check_keyset (E80): a usual question on a node a notes line names fails the build, by name; never frozen."""
+    out = T.scan(tmp_path)
+    p = out / "transcripts" / "P002.md"
+    p.write_text(p.read_text(encoding="utf-8").replace(
+        "## Notes\nnone", "## Notes\n- Underfloor heating manifold in the utility cupboard"), encoding="utf-8")
+    ks, probs, _ = KS.build(out, "T-L2", T.canned(T.keyset_answer(lambda a: _usual(a, "e21", "heating.ufh_manifold_nr"))),
+                            T.DIC, "canned", retries=0)
+    assert probs == ["e21: usual, but a line on P002 names heating.ufh_manifold_nr: listed, citing that page"]
+    with pytest.raises(ValueError):
+        KS.freeze(KS.run_folder(out, T.DIC), ks, probs)
