@@ -481,6 +481,8 @@ def qty_right(firm: list[dict], ours: list[dict], groups: list[dict], kinds: dic
                 if u not in native:
                     os_[u] += v
         ok ={u for u in fs if fs[u] and u in os_ and abs(os_[u] / fs[u] - 1) <= 0.25 + 1e-9}
+        if grp.get("generic"):                      # node judge: a generic node cannot prove a match (E79)
+            ok = set()
         mine = {r for r in grp["firm"] if r in fr and fr[r].get("unit") in ok}
         right |= mine
         out_groups.append(grp | {"right": sorted(mine)})
