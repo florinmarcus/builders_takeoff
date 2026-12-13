@@ -58,7 +58,7 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
 | SessionStart | Prints the brief for the branch's item ID, the branch and a rules digest. Saves the start HEAD in `.git/bt-session-<id>`. Installs the git commit hooks. |
 | PreToolUse: Bash | Finds `git` anywhere a command can start (`bash -c`, `$( )`, quotes, `/usr/bin/git`, `--no-pager`, aliases). Commit gate, push gate (never while on `main`), no `git notes` writes, no plumbing that writes commits, no `gh api` writes to contents, refs or merges, except the one gated merge of a green PR into `main`. |
 | PreToolUse: PowerShell | The gate reads bash only, so PowerShell gets an allowlist of reads (`Get-ChildItem`, `Get-Content`, `Select-String`, `git log/status/diff/show`...) and nothing else, on every branch: no `Set-Location` (PowerShell keeps its folder between calls), no `>`, no `&` or `.`. Use the Bash tool. |
-| PreToolUse: Edit, Write | Gate files (`.claude/settings*.json`, `tools/gates.py`, `tools/gates_boot.py`, `tools/review.py`, `tools/review/`) change only on `claude/gates-*`. `reviews/` is written only by the push gate. |
+| PreToolUse: Edit, Write | Gate files (`.claude/settings*.json`, `tools/gates.py`, `tools/gates_boot.py`, `tools/review.py`, `tools/review/`) change only on `claude/gates-*`. `reviews/` is written only by the push gate. **Where first** (W1.34): no Edit or Write to a file in the repo until this session has asked `tools/where.py` once (below). |
 | Stop | Your own commits unpushed or unreviewed: the turn goes on, at most twice. `BLOCKED: <reason>` ends it, and so do a second try in a row (`stop_hook_active`) and any crash ("left unreviewed"), so it never loops. Logged in `.git/bt-loop.log`. |
 
 - **Commit message**: first line starts with an item ID (`W1.2: ...`, `P3: ...`), or `Merge`, `Revert`,
@@ -219,6 +219,43 @@ flowchart LR
   on as an artifact. `release` (`contents: write`) has no checkout and no uv: it downloads the wheel and runs
   `gh release create`, which makes the tag at the pushed `main` commit. No session pushes tags. A change to this
   workflow changes `.github/`, so Florin merges it (ADR 0012).
+
+## Where first: where.py, logged and enforced (W1.34)
+
+Every investigation and every brief starts with `python tools/where.py <topic>`. Florin's ask, 13 Dec: a cold
+session must find today's method without digging, and must not edit before it has looked.
+
+```mermaid
+flowchart LR
+    s(["session starts"]) --> q["python tools/where.py topic<br/>(Bash tool)"]
+    q --> log[(".git/bt-where.log<br/>time, session, branch,<br/>topic, hits per section")]
+    q --> ans["flow doc, doc sections,<br/>code lines, tests, ADRs"]
+    e["first Edit or Write<br/>to a file in the repo"] --> g{"hook: a where.py<br/>query in this session?"}
+    log --> g
+    g -- no --> x["blocked: run where.py first"]
+    g -- yes --> ok["edit goes through"]
+```
+
+- **Log**: `tools/where.py` appends one JSON line per query to `bt-where.log` in the git common dir (outside git,
+  one log for every worktree; `BT_WHERE_LOG` overrides). The session is `CLAUDE_CODE_SESSION_ID`. A failed write
+  warns and never costs the answer.
+- **Gate** (`where_problem` in `tools/gates.py`): the first Edit, Write, MultiEdit or NotebookEdit of a file in the
+  repo is blocked until the session has a line in the log, or the hook has seen a Bash call to `where.py` in this
+  session (saved as `where` in `.git/bt-session-<id>`). Files outside the repo (memory, scratch, notes) are not
+  checked; nor is hook input with no `session_id` (a caller other than Claude Code). Each block is logged in
+  `.git/bt-loop.log` as `where-first`.
+- **The message**: "edit <path>: this session has not run tools/where.py yet. Run `python tools/where.py <topic>`
+  first (Bash tool), e.g. `python tools/where.py judge`. It names the flow doc, doc sections, code lines, tests and
+  ADRs for the topic: read those, then edit. ..."
+- **Topics resolve through headings.** where.py matches doc headings, so a decision gets a heading with its words
+  (the method doc's headings: key set, cheap tests, rungs, drawings only, sheet roles, NRM unit, deep dive, pair
+  judge). `tests/test_where_topics.py` checks today's topics resolve.
+
+## Rungs and deep dives (the evals loop)
+
+The work loop above builds code; the evals loop decides whether a change to the take-off is better. It lives in
+[the method](method.md): cheap tests on the key set first, then a rung (one change, two drafts, McNemar), then a deep
+dive by stage, whose findings brief the next fix. Never edit a prompt in place: each change is a new `*.vN.md`.
 
 ## Specs and the sync gate (W1.12)
 

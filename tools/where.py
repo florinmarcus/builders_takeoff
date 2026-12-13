@@ -4,11 +4,19 @@
   python tools/where.py "sync gate"    # every word must match
 
 Reads index.json and rebuilds it first when any indexed file changed (tools/index.py). Plain code, no model.
+
+Every query is logged, one JSON line (time, session, branch, topic, hits per section), to bt-where.log in the git
+common dir (outside git, shared by all worktrees; BT_WHERE_LOG overrides). The session is CLAUDE_CODE_SESSION_ID.
+The edit gate (tools/gates.py, where_problem) reads this log: a session edits nothing in the repo until it has
+asked where.py once (W1.34).
 """
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -88,6 +96,29 @@ def render(found: dict[str, list[str]], cap: int = CAP) -> str:
     return "\n".join(lines) if lines else "nothing found: try a shorter or different word"
 
 
+def log_path(root: Path = index.ROOT) -> Path:
+    """bt-where.log in the git common dir, so every worktree writes the one log; BT_WHERE_LOG overrides."""
+    if os.environ.get("BT_WHERE_LOG"):
+        return Path(os.environ["BT_WHERE_LOG"])
+    d = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=root, capture_output=True, text=True,
+                       timeout=30).stdout.strip()
+    return (root / (d or ".git")).resolve() / "bt-where.log"
+
+
+def log_query(topic: str, found: dict[str, list[str]], root: Path = index.ROOT) -> None:
+    """One line per query. A failed write warns and never stops the answer."""
+    try:
+        branch = subprocess.run(["git", "rev-parse", "--abbrev-ref", "HEAD"], cwd=root, capture_output=True,
+                                text=True, timeout=30).stdout.strip()
+        row = {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+               "session": os.environ.get("CLAUDE_CODE_SESSION_ID") or "unknown", "branch": branch,
+               "topic": topic, "hits": {k: len(v) for k, v in found.items() if v}}
+        with open(log_path(root), "a", encoding="utf-8") as f:
+            f.write(json.dumps(row) + "\n")
+    except Exception as e:                      # noqa: BLE001: the log must never cost the answer
+        print(f"(where.py: query not logged: {type(e).__name__}: {e})", file=sys.stderr)
+
+
 def main(argv: list[str]) -> int:
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
@@ -95,7 +126,10 @@ def main(argv: list[str]) -> int:
     idx, rebuilt = load()
     if rebuilt:
         print("(index.json rebuilt)")
-    print(render(find(idx, " ".join(argv))))
+    topic = " ".join(argv)
+    found = find(idx, topic)
+    log_query(topic, found)
+    print(render(found))
     return 0
 
 

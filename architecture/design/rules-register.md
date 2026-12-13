@@ -94,6 +94,8 @@ One at a time, each tested on all the tuning jobs and recorded here before the n
 
 Every rule in this table applies only with the `once` flag (off by default; `--once` on `evals.qty_compare`,
 `evals.compare`, `evals.totals`). Without it each scorer keeps its old rule, so no existing score changes.
+In practice every rung since 12 Dec is scored with `once` on (E36 kept it); flipping the default waits for the
+coordinator's yes (ADR 0052).
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
@@ -104,4 +106,17 @@ Every rule in this table applies only with the `once` flag (off by default; `--o
 | Un-keyed equal areas | m2 within 0.5% count once; runs, counts, volumes, weights never | E25 (m2 only); E33: extending it to m merged DPC and cavity trays along one run | seen | - |
 | Wall once, not per leaf | inner and outer leaf lines each summed, the larger | E25 | seen | - |
 | Firm storey from text | the last storey named, with floor, level or storey after the ordinal; attic, loft, roof space = sf | "first fix" was read as a storey; heading paths name the previous heading first | guess | tags shown to Florin |
+
+## Key set, cheap tests and judge (W1.34; [method](method.md))
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Short circuit bar (test 2) | named exact >= 90% on each of the 6 work jobs before houses run | Florin, 13 Dec 07:16; ceiling: a house cannot measure an entry the key set lacks (rungs 2 and 4 lost on key set misses) | guess | the first job that passes, scored by a full rung |
+| Named exact (test 2) | a firm line counts only if its NRM group is yielded by the job's sheet kinds and its node words are on such a sheet | the first drawing-sourced tag was circular, 100% by definition (13 Dec 08:53) | seen | the drawings-only tag replacing it |
+| Same-unit gate | a dictionary merge must keep test 2's same-unit score at or above the pre-merge exact score on every job | dictionary 2.4 failed on F-011 (-8, windows nr vs m2), rolled back (E62); passed on all 6 after the openings rule (E65) | seen (6 jobs) | - |
+| NRM unit wins | a node carries NRM 1's unit; the firm's other unit goes to `also` or the unit gap | Florin, 13 Dec 09:22; 57 of 185 test 1 misses were unit twins | seen | - |
+| Full rung only when flat | a full rung runs only when one-fix loops no longer move test 1 or test 2 | rungs 1 to 4 ran before the key set was ready: worse or level (night 12-13 Dec) | seen | - |
+| Wrong-job control bar | a judge that scores another job's draft above 10% is a view, not a headline | node judge 14% (E48), 10.0% after the generic-node rule (E49) | seen | - |
+| Generic node never proves a match | a match on a generic ("unspecified") node counts as no match | 16 of 58 wrong-job matches came from one generic wall-finish node (E49) | seen | - |
+| Storey join | firm line with no storey may join our storey lines; a view only | +2 lines over rungs 2 and 3, not significant (E50, E51); ADR 0059 proposed | seen | Florin accepts ADR 0059 |
 

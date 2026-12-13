@@ -1354,3 +1354,57 @@ def test_record_commit_signed_like_git_commit(repo, tmp_path, signing):
     raw = g(repo, "cat-file", "-p", new)
     assert ("gpgsig " in raw) is signing
     assert "committer t <t@example.com>" in raw                      # the committer comes from git config
+
+
+# ---------- where first (W1.34) ----------
+
+@pytest.fixture
+def where_env(tmp_path, monkeypatch):
+    log = tmp_path / "bt-where.log"
+    monkeypatch.setenv("BT_WHERE_LOG", str(log))
+    monkeypatch.setattr(gates, "_session_file", lambda sid: tmp_path / f"bt-session-{sid}")
+    monkeypatch.setattr(gates, "_log", lambda msg: None)
+    return log
+
+
+def _edit_as(sid, path):
+    return gates.hook(json.dumps({"session_id": sid, "tool_name": "Write", "tool_input": {"file_path": path}}))
+
+
+def test_where_first_blocks_the_first_edit_until_a_query_is_logged(where_env, capsys):
+    p = str(ROOT / "architecture" / "flows.md")
+    assert _edit_as("s-new", p) == 2
+    err = capsys.readouterr().err
+    assert "python tools/where.py <topic>" in err and "bt-where.log" in err
+    where_env.write_text(json.dumps({"session": "s-other", "topic": "judge"}) + "\n")
+    assert _edit_as("s-new", p) == 2                                  # another session's query does not count
+    with open(where_env, "a") as f:
+        f.write("not json s-new\n" + json.dumps({"session": "s-new", "topic": "judge", "hits": {}}) + "\n")
+    assert _edit_as("s-new", p) == 0
+
+
+def test_where_first_a_bash_call_to_where_opens_edits(where_env):
+    p = str(ROOT / "evals" / "x.py")
+    assert _edit_as("s-bash", p) == 2
+    assert gates.hook(json.dumps({"session_id": "s-bash", "tool_name": "Bash",
+                                  "tool_input": {"command": "python tools/where.py judge"}})) == 0
+    assert _edit_as("s-bash", p) == 0
+
+
+def test_where_first_skips_files_outside_the_repo_and_hooks_without_a_session(where_env, tmp_path):
+    assert _edit_as("s-out", str(tmp_path / "notes.md")) == 0
+    assert gates.hook(json.dumps({"tool_name": "Edit", "tool_input": {"file_path": str(ROOT / "README.md")}})) == 0
+
+
+def test_where_py_logs_every_query(tmp_path, monkeypatch):
+    sys.path.insert(0, str(ROOT / "tools"))
+    import where
+    log = tmp_path / "w.log"
+    monkeypatch.setenv("BT_WHERE_LOG", str(log))
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "s-log")
+    where.log_query("key set", {"Doc sections": ["a", "b"], "Code": []})
+    row = json.loads(log.read_text().splitlines()[-1])
+    assert row["session"] == "s-log" and row["topic"] == "key set" and row["hits"] == {"Doc sections": 2}
+    assert row["time"] and "branch" in row
+    monkeypatch.setenv("BT_WHERE_LOG", str(tmp_path / "no" / "such" / "dir" / "w.log"))
+    where.log_query("x", {})                                          # a failed write never raises

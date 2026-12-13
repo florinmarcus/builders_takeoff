@@ -10,7 +10,9 @@ for any small firm, not one client. Public repo, open source under MIT ([ADR 003
 
 [Context](context/README.md), [architecture](architecture/ARCHITECTURE.md), [loop engineering](architecture/design/loop.md).
 Then the [work plan](requirements/workplan.md) item you were given. **Before reading code, run
-`python tools/where.py <topic>`**: it names the flow doc, doc sections, code lines, tests and ADRs for a topic. Search the [parking lot](requirements/parking-lot.md)
+`python tools/where.py <topic>`**: it names the flow doc, doc sections, code lines, tests and ADRs for a topic.
+A hook blocks your first edit in the repo until you have (every query is logged; [loop engineering](architecture/design/loop.md), "Where first").
+The route, cheap tests, rungs and scores: [the method](architecture/design/method.md). Search the [parking lot](requirements/parking-lot.md)
 for your area. Next free number: `python tools/next_id.py adr|p|w`.
 
 | To... | Read |
@@ -21,8 +23,9 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 | Change a hook or check | [loop engineering](architecture/design/loop.md), `tools/gates.py` |
 | Change code that has a flow doc | its doc in the same push ([flow map](architecture/flows.md)), or say `Docs: no change, because <reason>` in the commit |
 | Change the evals (scorer, matcher, source check, runner) | [evals design](architecture/design/evals.md), `evals/` |
-| Change the house route (pages, transcribe, house, draft) | ADR 0028, ADR 0030, `extract/`, parking lot P109 |
+| Change the house route (key set, house, draft) | [the method](architecture/design/method.md), ADR 0057, `architecture/design/dictionary/` (on worker branches until merged), `extract/` |
 | Score a change, read a baseline | "Measuring and scoring" below, [evals design](architecture/design/evals.md) |
+| Work on the route (dictionary, key set, house, draft, judge), cheap tests, rungs | [the method](architecture/design/method.md) first |
 | See what was tried before (experiments, results, decisions) | [experiment log](requirements/overnight-results.md); evidence on the laptop under `~/bt-eval-runs/` |
 | Make a decision | `decisions/` (add an ADR; check the next free number) |
 | Change, loosen or judge a threshold or gate | [rules register](architecture/design/rules-register.md): its evidence first; update the row in the same commit |
@@ -75,29 +78,44 @@ Hooks enforce 1, 4 and 5, and every push also gets a headless review, verdict `s
 6. A skill or prompt changed: a new version file (`*.vN.md`), never edit a released one. Until "released" is defined
    (parking lot P12), edit `SKILL.md` and say what changed in the commit.
 
-## Measuring and scoring (ADR 0030)
+## Measuring and scoring (ADR 0030; the method, 13 Dec)
+
+**Read [the method](architecture/design/method.md) before any work on the house route or the evals.** It holds
+today's route, the cheap tests, rungs, the headline score and the judge, with diagrams and links to every contract.
 
 ```mermaid
 flowchart LR
-    nrm["NRM 1 rule cards<br/>(the procedure)"] --> draft["draft v5"] & judge["judge v2"]
-    ideal[("ideal sets, laptop<br/>8 work jobs")] --> judge
-    draft --> judge --> ledger[("evals/scores.csv")] --> page["private page<br/>Take-off scores"]
+    dict[("dictionary v2")] --> ks["job key set"] --> t{"test 1: complete vs drawings<br/>test 2: short circuit vs firm"}
+    t -- "flat" --> house["house"] --> draft["draft v13"] --> judge["pair judge<br/>(node judge: a view)"]
+    t -- "a fix moves it" --> ks
+    judge --> ledger[("evals/scores.csv")] --> page["private page<br/>Take-off scores"]
+    judge --> dd["deep dive by stage"] --> ks
 ```
 
 1. **NRM 1 is the procedure.** Every take-off is measured to the NRM 1 rule cards. The golden take-offs are one firm,
    written by hand by several people, so their line style is a person's habit. Never fit a person's style.
-2. **Golden set** (laptop, outside git): 16 cases. 8 work jobs (F-002, F-005, F-007, F-008, F-009, F-011, F-012,
-   F-013), 3 holdout (F-003, F-006, F-010), 5 left out (no measured reference). The split is fixed (seed 20261203)
-   and never redrawn; new jobs are added beside it. Never tune on the holdout; score it at milestones only.
-3. **Ideal sets** are the firm's take-offs cleaned by fixed, logged rules: notes, zero lines, and items NRM 1 counts
+   NRM 1's unit wins over the firm's unit; a second quantity goes in `also`.
+2. **Drawings only.** We draft what the drawings show. No usual items: the estimator adds them at review.
+3. **Key set before house.** The job key set must pass the two cheap tests (plain-code completeness, then the short
+   circuit) before houses run. A full rung only when the cheap tests are flat.
+4. **Golden set** (laptop, outside git): 16 cases. 8 work jobs (F-002, F-005, F-007, F-008, F-009, F-011, F-012,
+   F-013), 3 holdout (F-003, F-006, F-010), 5 left out (no measured reference). Rungs run on 6 work jobs (F-002,
+   F-007, F-008, F-009, F-011, F-012). The split is fixed (seed 20261203) and never redrawn; new jobs are added beside
+   it. Never tune on the holdout; score it at milestones only.
+5. **Ideal sets** are the firm's take-offs cleaned by fixed, logged rules: notes, zero lines, and items NRM 1 counts
    inside an element's rate (fixings boxes, mortar ingredients). Wording, splits and quantities stay as written.
    Every removal is logged on the laptop and shown to Florin before it counts.
-4. **Scores:** coverage (same + covers in one NRM 1 group) is the headline, target 95%. Guards: same, quantities
-   within tolerance, our lines unmatched, cost. Means across jobs; the judge votes 3 times per new line and remembers (ADR 0032); work set and holdout apart.
-5. **One change at a time.** Change one thing (a prompt, a rule, an ideal set), re-run the work set **twice**, compare with
-   `python -m evals.compare` (ADR 0033, ADR 0036: two drafts a side, a line covered only when both drafts cover it, a job worse only beyond its own measured noise): keep it only if McNemar on the firm lines says better (pooled p < 0.05,
-   no job significantly worse), or it fixes a named failure and harms nothing. Every run goes into the ledger.
-6. **Florin sees scores without the laptop.** After every ledger run, upload the new `scores.csv` to the private
+6. **Scores:** target 60% quantity right and 60% money right across the work jobs (Florin, 12 Dec). The headline is
+   **drawings only**: firm lines tagged drawn (blind tagger, finder recheck, unsure counts as drawn); the full score
+   is second. The pair judge, count once, gives the headline; the node judge is a view. Means across jobs; the judge
+   votes 3 times per new line and remembers (ADR 0032); work set and holdout apart.
+7. **One change at a time (a rung).** Change one thing (a key set, a house, a prompt, a rule, an ideal set), re-run
+   the jobs **twice**, compare with `python -m evals.compare` (ADR 0033, ADR 0036: two drafts a side, a line covered
+   only when both drafts cover it, a job worse only beyond its own measured noise): keep it only if McNemar on the
+   firm lines says better (pooled p < 0.05, no job significantly worse), or it fixes a named failure and harms
+   nothing. Never edit a prompt in place: a new `*.vN.md`. Say "not yet better", not "dropped".
+8. **Deep dive after every rung**, by stage: key set, house, measured wrong, draft, judge, not on drawings.
+9. **Florin sees scores without the laptop.** After every ledger run, upload the new `scores.csv` to the private
    page "Take-off scores" (Data artifact) so it is current in chat and on the web.
 
 ## Branches
@@ -118,8 +136,13 @@ python tools/next_id.py adr|p|w [N]    # next free number
 python tools/night.py [--until HH:MM]  # night run on the laptop until a STOP file: manager decides alone (ADR 0039, 0040)
 claude plugin validate ./plugin        # plugin check
 python -m evals.run --golden FOLDER --dry-run   # evals on a golden folder outside the repo (W1.16)
-python -m extract.draft OUT --run RUN --job F-0xx --review    # draft v5 to NRM 1 from a built house (ADR 0030)
-python -m evals.judge_nrm --golden IDEAL --runs RUN [RUN ...] --label TEXT   # judge v2, remembered verdicts (ADR 0032), rows to the ledger
+python -m extract.keyset OUT --job F-0xx          # job key set, checked and frozen (ADR 0057; worker branches until merged)
+python -m extract.fillcheck OUT --job F-0xx        # test 1: key set complete vs the drawings (plain code)
+python -m evals.drawing_tags --golden IDEAL --build DICT_RUN --keysets KS_ROOT --jobs ...   # test 2: short circuit, named exact, same unit
+python -m evals.judge_flow ...                     # pair judge, count once: the headline (method.md)
+python -m evals.judge_node --golden IDEAL --runs RUN [RUN ...]   # node judge: a view (ADR 0056)
+python -m extract.draft OUT --run RUN --job F-0xx --review    # older: draft v5 from a built house (ADR 0030)
+python -m evals.judge_nrm --golden IDEAL --runs RUN [RUN ...] --label TEXT   # older: judge v2 (ADR 0032), the coverage series
 python -m evals.ledger [--label TEXT] [--set work|holdout]   # the score table
 python -m evals.compare --golden IDEAL --a RUN [RUN ...] --b RUN [RUN ...]   # before vs after: McNemar, split-aware quantities
 python -m evals.totals --golden IDEAL --runs RUN [RUN ...] [--label TEXT]   # final sums by job, NRM group, element; no model
