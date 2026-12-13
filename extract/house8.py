@@ -912,6 +912,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     resolved = resolve_refs(house)
     carried = carry_assumptions(house)
     settle(ks, nodes, house)
+    stamp_results(house, ks, nodes)
     g = ground(house, fs, grounds)
     problems = check_house(ks, nodes, house, enums) + g["problems"]
     if not KS.verify(ks_path):
@@ -921,6 +922,18 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
                       "frame_problems": fprobs, "call_problems": {n: p for n, (_, p) in answers.items()},
                       "problems": problems, "ungrounded": g["ungrounded"], "uncited": g["uncited"]}
     return house
+
+
+def stamp_results(house: dict, ks: dict, nodes: dict[str, dict]) -> None:
+    """Written by code on each result, for readers of the house file (the public API, ADR 0060): the entry's
+    `measured_at` (its node's, from the dictionary) and `building_total` {building: {layer: total}} of its
+    quantities. Measuring is unchanged: nothing here moves a quantity."""
+    from takeoff.quantities import building_totals
+    node_of = {e.get("id"): e.get("node") for e in ks.get("entries") or []}
+    totals = building_totals(house.get("quantities") or [])
+    for r in house.get("results") or []:
+        r["measured_at"] = (nodes.get(node_of.get(r.get("entry"))) or {}).get("measured_at")
+        r["building_total"] = totals.get(r.get("entry"), {})
 
 
 def resettle(house: dict, ks: dict, dic: dict) -> dict:

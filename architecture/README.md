@@ -15,6 +15,8 @@ flowchart TD
     map --> plug["plugin side"]
     map --> flows["flows.md<br/>code path to flow doc"]
     map --> adr[("decisions/<br/>ADRs")]
+    map --> api["public APIs (review-file.md)<br/>takeoff.api, takeoff.quantities"]
+    api -.-> rf
 
     method --> dict["design/dictionary/README.md<br/>dictionary and key set contract"]
     method --> evals["design/evals.md<br/>runner, judge, ledger"]
@@ -58,6 +60,7 @@ flowchart TD
 | [discovery](design/discovery.md) | reading a firm's Dropbox |
 | [draft-takeoff](design/draft-takeoff.md), [review-takeoff](design/review-takeoff.md), [planning-takeoff](design/planning-takeoff.md) | the plugin's skills on the firm's laptop |
 | [review-file](design/review-file.md), [takeoff-loop](design/takeoff-loop.md) | the review file and the drafter-reviewer loop |
+| [public APIs](design/review-file.md#the-public-api-w124-adr-0013) | other repos read us: `takeoff.api` (review file, ADR 0013) and `takeoff.quantities` (house quantities, tags `api-vX.Y.Z`, ADR 0060) |
 | [live-view](design/live-view.md), [demo-pack](design/demo-pack.md) | the live page; the customer demo |
 | [flows](flows.md) | which doc you must update with a code change (the sync gate) |
 | [decisions/](../decisions/) | why something is so; add an ADR for a new decision |
