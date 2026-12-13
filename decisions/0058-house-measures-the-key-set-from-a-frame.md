@@ -50,3 +50,9 @@ flowchart LR
 - The 0.9, 5% and 0.6 to 1.05 bars are guesses until measured; they raise questions, never fail a house. Rules
   register rows added.
 - House v7, the vocabulary and map v5 stay as released; the draft (stage 4) is not changed here.
+
+**Added 13 Dec (house v12, before acceptance).** Internal walls, linings and skirting come from the code wall runs
+(`extract/wallruns.py`, cited WR-<sheet> and WR-<sheet>/<room>): partitions are the internal runs of their thickness
+class times the storey height less doors; linings and skirting are per room from the room perimeters. External
+walls stay on the code outline's girth and faces. Scaled figures say so; code asks the estimator to confirm them.
+

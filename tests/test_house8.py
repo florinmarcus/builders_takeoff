@@ -386,3 +386,52 @@ def test_communal_areas_left_out_of_floor_finishes_asked():
     h = house([30, 30, 25])                                        # the corridor too
     H8.settle(ks, nodes, h)
     assert not any(q["kind"] == "communal" for q in h["questions"])
+
+
+def _wallruns(d):
+    (d / "wallruns").mkdir(parents=True, exist_ok=True)
+    (d / "wallruns.json").write_text(json.dumps({"schema": "wallruns.v1", "sheets": {
+        "P001": {"storey": "gf", "internal_wall_m": 40.0, "lining_face_m": 60.0, "room_perimeter_m": 70.0,
+                 "wall_runs": [{"side": "internal", "class": "up to 110", "length_m": 30.0},
+                               {"side": "external", "class": "over 250", "length_m": 36.0}],
+                 "skirting": {"net_m": 64.0}},
+        "P002": {"storey": "ff", "question": "no layers"}}}))
+    (d / "wallruns" / "P001.json").write_text(json.dumps({"rooms": [
+        {"id": "r1", "area_m2": 12.0, "perimeter_m": 14.0, "open_air": False, "words": ["Bed", "D-01"]},
+        {"id": "r2", "area_m2": 3.0, "perimeter_m": 7.0, "open_air": True, "words": []}]}))
+
+
+def test_wall_runs_read_from_out_or_beside_the_key_set(job, tmp_path):
+    out, ksp = job
+    assert H8.wall_runs(out, ksp) == {}
+    _wallruns(ksp.resolve().parents[2])                            # where the key set step ran it
+    wr = H8.wall_runs(out, ksp)
+    assert list(wr) == ["WR-P001"] and wr["WR-P001"]["internal_runs_m_by_class"] == {"up to 110": 30.0}
+    assert [r["id"] for r in wr["WR-P001"]["rooms"]] == ["WR-P001/r1"]     # open air left out
+    g = H8.wall_grounds(wr)
+    assert "WR-P001/r1" in g and "rooms" not in g["WR-P001"]
+    h = H8.build(out, ksp, DIC, fake())
+    assert h["wall_runs"]["WR-P001"]["skirting_net_m"] == 64.0
+
+
+def test_partitions_linings_and_skirting_checked_against_wall_runs():
+    ks = {"entries": [{"id": "p", "node": "iw.stud", "outcome": "listed"}, {"id": "l", "node": "wf.board", "outcome": "listed"},
+                      {"id": "s", "node": "ff.skirt", "outcome": "listed"}], "buildings": [{"id": "B1"}]}
+    nodes = {"iw.stud": {"group": "2.7", "unit": "m2", "layer": "whole", "faces": "int_wall"},
+             "wf.board": {"group": "3.1", "unit": "m2", "layer": "board", "faces": "wall_lining"},
+             "ff.skirt": {"group": "3.2", "unit": "m", "layer": "finish", "faces": "skirting"}}
+    frame = [{"id": "FR1", "kind": "height", "building": "B1", "storey": "gf", "value": 2.5}]
+    wr = {"WR-P001": {"storey": "gf", "internal_wall_run_m": 40.0, "lining_face_m": 60.0, "skirting_net_m": 64.0}}
+
+    def house(p, l, s):
+        return {"frame": frame, "wall_runs": wr, "questions": [],
+                "results": [{"entry": i, "outcome": "measured"} for i in "pls"],
+                "quantities": [{"entry": "p", "building": "B1", "storey": "gf", "value": p},
+                               {"entry": "l", "building": "B1", "storey": "gf", "room": "r1", "value": l},
+                               {"entry": "s", "building": "B1", "storey": "gf", "room": "r1", "value": s}]}
+    h = house(90, 140, 60)                                          # all in their bands
+    H8.settle(ks, nodes, h)
+    assert not [q for q in h["questions"] if q["kind"] == "wall_runs"]
+    h = house(20, 40, 30)                                           # each well short
+    H8.settle(ks, nodes, h)
+    assert len([q for q in h["questions"] if q["kind"] == "wall_runs"]) == 3
