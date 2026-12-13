@@ -36,6 +36,7 @@ markers = [
     "tech_l2: technical golden set level 2, key set and house logic on mocked transcripts (plain code, seconds)",
     "tech_l3: technical golden set level 3, the box house drawn by code: replay of stored runs (default), drawing (extract), live route (live)",
     "gate_suite: tests of the gate itself (tools/gates.py, sync); the push gate runs them only when a gate file changes, CI always",
+    "tech_l2: tech golden L2, invented cases with known answers (architecture/design/tech-golden.md); default run",
 ]
 addopts = "-m 'not live and not public_data and not golden and not extract'"
 

@@ -68,3 +68,11 @@ ref owned under another id is matched, else dropped with a code question; a bad 
 reads the ground investigation pages (GR-): a foundation's depth is to the bearing stratum the report names, an
 assumption with a question; the printed minimum only with no report. Wall linings run floor to ceiling.
 
+**Added 13 Dec (house v14, why-F-007-rung5, before acceptance).** A plan with no CAD layers gets wall runs from its
+picture (`extract/wallpic.py`, basis `picture`): wall faces paired and read by what is drawn between them against
+the plan's key, so trench, block and stud partitions have a length where only a picture exists; used only for a
+storey with no CAD runs. A figure the documents do not give is measured at a listed assumption marked as a guess,
+with the question, instead of only asked (depth below DPC, gable apex and stack faces, borders, foundation width);
+never a member size, a count not drawn or a run never drawn. Rule 4 holds: the draft flags every line resting on
+it as assumed. The key set's cited sheets are shown to the house as `checks`: it measures again from them, the
+check never adds, and code asks the estimator about a storey more than 10% apart. House v13 stays as released. Two masonry leaves side by side inside the outline (an integral garage, a party wall) are one cavity wall, given to the house as `separating`, not as two partitions; the trench runs under it.
