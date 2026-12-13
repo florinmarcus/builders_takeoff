@@ -255,3 +255,23 @@ when,label,commit,set,job,run,golden_sha,judge_sha,tag_sha,draft_sha,review_sha,
 2026-12-13T08:00Z,W1.34 v13 rung 4,9f63c3b,work,F-009,v13e-d2,629c3e387368,,,,,,,,,,,,,,,50,4,0.119,once,ce0fa9819bc3,0cffa1b46ac6
 2026-12-13T08:00Z,W1.34 v13 rung 4,9f63c3b,work,F-011,v13e-d2,49e1ac6b6f79,,,,,,,,,,,,,,,420,118,0.4391,once,ce0fa9819bc3,0cffa1b46ac6
 2026-12-13T08:00Z,W1.34 v13 rung 4,9f63c3b,work,F-012,v13e-d2,0f7b05c7139c,,,,,,,,,,,,,,,110,23,0.333,once,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:45Z,"judge: storey join, wrong-job control",595cff4,work,F-011,sm-r1-g3,49e1ac6b6f79,,,,,,,,,,,,,,,420,39,0.0735,once,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:45Z,"judge: storey join, wrong-job control",595cff4,work,F-012,sm-r1-g3,0f7b05c7139c,,,,,,,,,,,,,,,110,6,0.0331,once,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:45Z,"judge: storey join, wrong-job control",595cff4,work,F-011,sm-r2-g3,49e1ac6b6f79,,,,,,,,,,,,,,,420,29,0.0634,once,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:45Z,"judge: storey join, wrong-job control",595cff4,work,F-012,sm-r2-g3,0f7b05c7139c,,,,,,,,,,,,,,,110,7,0.0707,once,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:45Z,"judge: storey join, wrong-job control",595cff4,work,F-012,v13d-d1,0f7b05c7139c,,,,,,,,,,,,,,,110,6,0.1029,once,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:45Z,"judge: storey join, wrong-job control",595cff4,work,F-012,v13d-d2,0f7b05c7139c,,,,,,,,,,,,,,,110,2,0.0493,once,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:45Z,"judge: storey join, wrong-job control",595cff4,work,F-011,v13e-d1,49e1ac6b6f79,,,,,,,,,,,,,,,420,9,0.0732,once,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:45Z,"judge: storey join, wrong-job control",595cff4,work,F-012,v13e-d1,0f7b05c7139c,,,,,,,,,,,,,,,110,4,0.0656,once,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:45Z,"judge: storey join, wrong-job control",595cff4,work,F-011,v13e-d2,49e1ac6b6f79,,,,,,,,,,,,,,,420,12,0.0783,once,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:45Z,"judge: storey join, wrong-job control",595cff4,work,F-012,v13e-d2,0f7b05c7139c,,,,,,,,,,,,,,,110,5,0.0674,once,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:46Z,"judge: storey join, wrong-job control",595cff4,work,F-011,sm-r1-g3,49e1ac6b6f79,,,,,,,,,,,,,,,420,39,0.0735,once+join,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:46Z,"judge: storey join, wrong-job control",595cff4,work,F-012,sm-r1-g3,0f7b05c7139c,,,,,,,,,,,,,,,110,6,0.0331,once+join,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:46Z,"judge: storey join, wrong-job control",595cff4,work,F-011,sm-r2-g3,49e1ac6b6f79,,,,,,,,,,,,,,,420,29,0.0634,once+join,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:46Z,"judge: storey join, wrong-job control",595cff4,work,F-012,sm-r2-g3,0f7b05c7139c,,,,,,,,,,,,,,,110,7,0.0707,once+join,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:46Z,"judge: storey join, wrong-job control",595cff4,work,F-012,v13d-d1,0f7b05c7139c,,,,,,,,,,,,,,,110,6,0.1029,once+join,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:46Z,"judge: storey join, wrong-job control",595cff4,work,F-012,v13d-d2,0f7b05c7139c,,,,,,,,,,,,,,,110,2,0.0493,once+join,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:46Z,"judge: storey join, wrong-job control",595cff4,work,F-011,v13e-d1,49e1ac6b6f79,,,,,,,,,,,,,,,420,9,0.0732,once+join,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:46Z,"judge: storey join, wrong-job control",595cff4,work,F-012,v13e-d1,0f7b05c7139c,,,,,,,,,,,,,,,110,4,0.0656,once+join,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:46Z,"judge: storey join, wrong-job control",595cff4,work,F-011,v13e-d2,49e1ac6b6f79,,,,,,,,,,,,,,,420,12,0.0783,once+join,ce0fa9819bc3,0cffa1b46ac6
+2026-12-13T09:46Z,"judge: storey join, wrong-job control",595cff4,work,F-012,v13e-d2,0f7b05c7139c,,,,,,,,,,,,,,,110,5,0.0674,once+join,ce0fa9819bc3,0cffa1b46ac6

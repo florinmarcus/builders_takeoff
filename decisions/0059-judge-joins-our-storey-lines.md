@@ -60,19 +60,39 @@ flowchart LR
 - Rung 2, sm against v13 with both views joined: lost 100, won 63, p 0.005. Rung 2 stays worse; the join does not
   hide a worse draft.
 
+### Wrong-job control (13 Dec)
+
+F-007's drafts scored as F-011, F-008's as F-012, same judge, count once, with and without the join. A copy of the
+ideal set keeps the real verdict memo clean. v13d has no F-007 drafts, so F-011 has sm and v13e only.
+
+| Run | As F-011 (420 lines), right | As F-012 (110 lines), right | Joins (F-011 / F-012) |
+|---|---|---|---|
+| sm-r1-g3 | 39 (9.3%) | 6 (5.5%) | 0 / 0 |
+| sm-r2-g3 | 29 (6.9%) | 7 (6.4%) | 0 / 0 |
+| v13d-d1 | not run | 6 (5.5%) | - / 3 |
+| v13d-d2 | not run | 2 (1.8%) | - / 4 |
+| v13e-d1 | 9 (2.1%) | 4 (3.6%) | 0 / 3 |
+| v13e-d2 | 12 (2.9%) | 5 (4.5%) | 0 / 3 |
+
+- The join made 3 or 4 joins per v13 draft on the wrong job and raised no line from wrong to right: 0 lines on every
+  run. The bar (at most 10% of firm lines right on a wrong job) holds with and without the join.
+- On F-011 no v13e line joined: the wrong-job firm lines that are open (no storey) found no sibling set to sum.
+- Nearest the bar: sm-r1-g3 as F-011, 9.3%, the same with and without the join. That is the old route's plain
+  match, not this rule.
+
 ## Risk
 
 - **The sum can overshoot.** When the firm's line covers only one storey but carries no storey words, the join adds
   our other storeys and the group goes over 25%. Seen on F-012 R98 (rung 3) and three F-011 lines (rung 2 d2).
 - These losses roughly cancel the gains: across both rungs the net is +2 lines, not significant. So the rule mends
   a named failure (R5, R31) at the cost of a new one.
-- Watch: a wrong-job v13 draft that gains from the join would show it favours a habit, not the work. That control
-  has not been run.
+- Watch: a wrong-job v13 draft that gains from the join would show it favours a habit, not the work. The control
+  ran on 13 Dec (above): no gain on any run. Two jobs only; rerun it when a new route or rung changes the line ids.
 
 ## Consequences
 
 - `qty_compare rescore --join`, `money_right` and `ledger add-qty --join` carry the view. The count mode
   `once+join` is recorded, and readers refuse to mix it with `once` (ADR 0053).
 - Rules register row "Storey join scope (E49)".
-- To accept it: Florin's yes, after a wrong-job control. The headline then moves to `once+join`, and every baseline is
+- To accept it: Florin's yes. The wrong-job control is done and passes (0 lines gained). The headline then moves to `once+join`, and every baseline is
   rescored before it is compared.
