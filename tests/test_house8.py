@@ -339,3 +339,21 @@ def test_resettle_reruns_code_questions_without_a_model(job):
     ks = json.loads(ksp.read_text(encoding="utf-8"))
     h2 = H8.resettle(copy.deepcopy(h), ks, DIC)
     assert sum(q.get("by") == "code" for q in h2["questions"]) == n and h2["_meta"]["problems"] == []
+
+
+def test_every_face_counts_unread_and_kept_faces_asked_storey_facings_checked(job):
+    out, ksp = job
+    h = H8.build(out, ksp, DIC, fake())
+    assert not [q for q in h["questions"] if q.get("by") == "code" and "faces left out" in q["text"]]
+    fr = copy.deepcopy(FRAME)
+    for f in fr["frame"]:
+        if f["id"] == "FR9":
+            f["material_read"] = False
+        if f["id"] == "FR10":
+            f["retained"] = True
+    ans = copy.deepcopy(GOOD)
+    ans["e6"]["quantities"][0]["expr"] = "1"                      # the render faces dropped: 1 m2
+    h = H8.build(out, ksp, DIC, fake(answers=ans, frame=fr))
+    texts = [q["text"] for q in h["questions"] if q.get("by") == "code"]
+    assert any("material not read" in t for t in texts) and any("kept wall" in t for t in texts)
+    assert any("facings of B1 gf" in t and "faces left out" in t for t in texts)

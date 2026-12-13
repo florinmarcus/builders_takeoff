@@ -34,12 +34,13 @@ from pathlib import Path
 from extract import house as H
 from extract import keyset as KS
 
-PROMPT = Path(__file__).with_name("prompts") / "house.v8.md"
+PROMPT = Path(__file__).with_name("prompts") / "house.v9.md"
 SCHEMA = "house-results.v1"
 STAGE = "house"
 WHOLE_PLAN_MIN = 0.9          # a whole-plan entry under 0.9 x the storey outline is a question (house-depth fix 2)
 FACE_GIRTH_TOL = 0.05         # wall faces of a storey add up to its girth within 5%
 FACING_RANGE = (0.6, 1.05)    # a facing entry against its faces' gross area: net of openings, never above gross
+STOREY_FACING_MIN = 0.7       # all facings of a storey against girth x height: openings rarely take more than 30%
 FRAME_KINDS = ("outline_gross", "outline_inside", "girth", "height", "face", "roof_part")
 BOARD_LAYERS = ("board", "finish", "plaster", "skim")
 # which entries call measures which group (the frame call needs no entries)
@@ -383,9 +384,15 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
         if g and abs(s - g) > FACE_GIRTH_TOL * g:
             ask(None, "frame", f"wall faces of {k[0]} {k[1]} add up to {s:.1f} m, the outline girth is {g:.1f} m")
     for f in frame:
-        if f.get("kind") == "face" and not f.get("entry") and isinstance(f.get("value"), (int, float)):
-            ask(None, "facing", f"wall face {f.get('id')} of {f.get('building')} {f.get('storey')} "
-                                f"({f.get('face')}, {f.get('value'):.1f} m) has no facing entry: not measured")
+        if f.get("kind") != "face" or not isinstance(f.get("value"), (int, float)):
+            continue
+        where = f"wall face {f.get('id')} of {f.get('building')} {f.get('storey')} ({f.get('face')}, {f['value']:.1f} m)"
+        if not f.get("entry"):
+            ask(None, "facing", f"{where} has no facing entry: not measured")
+        elif f.get("material_read") is False:
+            ask(f["entry"], "facing", f"{where}: material not read, taken as {f['entry']}: confirm the facing")
+        if f.get("retained"):
+            ask(f.get("entry"), "facing", f"{where} is a kept wall: is it refaced (counted in {f.get('entry')})?")
     for f in frame:
         if f.get("kind") == "roof_part" and f.get("roof") == "pitched" and "slope" not in f:
             ask(None, "frame", f"roof part {f.get('id')} of {f.get('building')} is pitched with no pitch read")
@@ -450,6 +457,21 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
             ask(i, "facing", f"{e['node']}: its faces have no storey height in the frame")
         elif not FACING_RANGE[0] * g <= v <= FACING_RANGE[1] * g:
             ask(i, "facing", f"{e['node']} is {v:.1f} m2, its faces give {g:.1f} m2 gross (length x storey height)")
+    # every storey's facings against its girth x height (faces dropped show here)
+    fac_ids = {f.get("entry") for f in frame if f.get("kind") == "face" and f.get("entry")}
+    got = defaultdict(float)
+    for q in house.get("quantities") or []:
+        if q.get("entry") in fac_ids and q.get("storey") not in (None, "all"):
+            got[(q.get("building"), q.get("storey"))] += q.get("value") or 0
+    whole_b = {q.get("building") for q in house.get("quantities") or []
+               if q.get("entry") in fac_ids and q.get("storey") in (None, "all")}
+    for (b, s), g in sorted(girth.items(), key=str):
+        h = height_of({"building": b, "part": None, "storey": s})
+        if not h or s == "roof" or b in whole_b or not fac_ids:
+            continue
+        if got.get((b, s), 0) < STOREY_FACING_MIN * g * h:
+            ask(None, "facing", f"facings of {b} {s} come to {got.get((b, s), 0):.1f} m2, girth x height is "
+                                f"{g * h:.1f} m2 (openings rarely over {1 - STOREY_FACING_MIN:.0%}): faces left out?")
     # board under tiles: the board entries of a storey cover at least its tiled area
     tile, board = defaultdict(float), defaultdict(float)
     for q in house.get("quantities") or []:
@@ -650,7 +672,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     problems = check_house(ks, nodes, house, enums) + g["problems"]
     if not KS.verify(ks_path):
         problems.append("the frozen key set changed during the house run")
-    house["_meta"] = {"prompt": prompt.name, "scan_matches_keyset": KS.scan_hash(out) == ks["hashes"].get("scan"), "prompt_sha256": sha(prompt.read_bytes()), "calls": calls_log,
+    house["_meta"] = {"prompt": prompt.name, "scan_matches_keyset": KS.scan_hash(out) == ks["hashes"].get("scan"), "prompt_sha256": sha(prompt.read_bytes()), "code": _git_head(), "calls": calls_log,
                       "cost_usd": round(sum(c["cost_usd"] for c in calls_log), 4),
                       "frame_problems": fprobs, "call_problems": {n: p for n, (_, p) in answers.items()},
                       "problems": problems, "ungrounded": g["ungrounded"], "uncited": g["uncited"]}
@@ -664,6 +686,20 @@ def resettle(house: dict, ks: dict, dic: dict) -> dict:
     settle(ks, nodes, house)
     house["_meta"]["problems"] = check_house(ks, nodes, house, dic["enums"])
     return house
+
+
+def _git_head() -> str | None:
+    """The commit the house code ran at (with a + when the tree has changes): a run names its method."""
+    import subprocess
+    root = Path(__file__).resolve().parent.parent
+    try:
+        head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True, text=True,
+                              timeout=20).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", "extract"], cwd=root, capture_output=True,
+                               text=True, timeout=20).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return (head + ("+" if dirty else "")) or None
 
 
 def summary(ks: dict, nodes: dict, house: dict) -> dict:
