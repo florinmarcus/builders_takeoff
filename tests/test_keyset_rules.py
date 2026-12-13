@@ -168,12 +168,14 @@ def test_wall_parts_and_two_surfaces_on_one_line():
 
 def test_unit_twins_merge_into_one_node_and_entries_fold():
     from extract import dictmerge as D
-    assert DIC["version"] == "2.4" and DIC["merged"]
-    old, new = next(iter(DIC["merged"].items()))
-    assert D.canon(DIC, old) == new and old not in NODES and new in NODES
+    cards = {c["code"]: c["unit"] for c in json.loads(D.RULES.read_text(encoding="utf-8"))["cards"]}
+    d24, moved, _ = D.merge(DIC, cards)                  # dictionary 2.4 rolled back (E62): built in memory
+    nodes24 = K.dict_nodes(d24)
+    old, new = next(iter(moved.items()))
+    assert D.canon(d24, old) == new and old not in nodes24 and new in nodes24 and nodes24[new]["also_units"]
     a, b = _held("e1", new, ["r1"]), _held("e2", new, ["r2"])
     a["node"] = old
     ks = _ks([a, b], [])
-    D.remap_keyset(ks, DIC)
+    D.remap_keyset(ks, d24)
     assert [e["id"] for e in ks["entries"]] == ["e1"] and ks["entries"][0]["rows"] == ["r1", "r2"]
     assert ks["entries"][0]["node"] == new

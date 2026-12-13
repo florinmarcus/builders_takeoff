@@ -62,7 +62,7 @@ def keep_unit(element: str, nodes: list[dict], card: dict) -> str | None:
 def merge(dic: dict, cards: dict) -> tuple[dict, dict[str, str], int]:
     """(dictionary 2.4, old id -> kept id, twin groups left apart)."""
     out = json.loads(json.dumps(dic))
-    moved, apart = {}, 0
+    moved, apart, also = {}, 0, defaultdict(set)
     for (el, _, typ, _), ns in twins(dic).items():
         if set(json.loads(typ).values()) <= {"unspecified"}:
             continue                                   # the element's general nodes, one per unit and item (v2.1)
@@ -74,14 +74,18 @@ def merge(dic: dict, cards: dict) -> tuple[dict, dict[str, str], int]:
         for n in ns:
             if n["id"] != kept["id"]:
                 moved[n["id"]] = kept["id"]
+                also[kept["id"]].add(n["unit"])
     for gr in out["groups"]:
         for e in gr["elements"]:
             e["nodes"] = [n for n in e["nodes"] if n["id"] not in moved]
+            for n in e["nodes"]:
+                if also.get(n["id"]):
+                    n["also_units"] = sorted(also[n["id"]])  # the twins' units: a second quantity may use them
     out["merged"] = dict(sorted((dic.get("merged") or {}).items())) | moved
     out["version"] = "2.4"
     out["about"] += (" v2.4: one item, one node: unit twins (same element, type, layer and id stem) merged into the "
                      "node in NRM 1's unit (rule card, else length for linear parts, count for discrete parts); "
-                     "`merged` maps each old id to the kept one (E61).")
+                     "`merged` maps each old id to the kept one; `also_units` keeps the twins' units for a second quantity (E61).")
     return out, moved, apart
 
 

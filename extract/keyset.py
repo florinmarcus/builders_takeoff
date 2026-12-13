@@ -786,6 +786,11 @@ def _merge(ks: dict, dic: dict, inp: dict) -> list[str]:
     return remap_keyset(ks, dic, inp)
 
 
+def _also(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import also_measured
+    return also_measured(ks, dic, inp)
+
+
 REBUILDS = {
     "general": (lambda ks, dic: general_to_confirm(ks, dic),
                 "general nodes written to_confirm on their element, with a type question (N1; coordinator for "
@@ -809,6 +814,8 @@ REBUILDS = {
               "line names are entries; a line naming two surfaces gives a layer for each (E60)"),
     "merge": (_merge, "dictionary 2.4: entries on a merged unit twin move to the kept node; a second entry of one "
               "building on it is counted in the first (E61)"),
+    "also": (_also, "dictionary 2.4 guard: where the drawings give an item in a merged twin's unit too, the entry "
+             "carries a second quantity, also measured as, same source (E62)"),
 }
 
 

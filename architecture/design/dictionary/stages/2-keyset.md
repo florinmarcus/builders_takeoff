@@ -250,6 +250,13 @@ than NRM 1's stays a known gap: the procedure is NRM 1, not the firm's habit (co
 firm lines in a non-NRM unit: F-002 13, F-007 1, F-008 0, F-009 19, F-011 111, F-012 27 (171; 68 of them a lump
 sum where NRM 1 counts).
 
+E62, the guard's other half: where the drawings give an item in a twin's unit too, the entry carries a second
+quantity, `also` (rule `also`, `extract/keyset_rules.py`). Gate: same unit must reach the pre-merge exact score on
+every job. It did not: same unit F-009 51.7 (equal), F-011 72.5 against 74.5 (windows: the firm counts them, NRM
+measures area, and our window entry cites a spec item, not a sheet; the rest are lump sums), F-012 62.5 against
+58.8. **Dictionary 2.4 rolled back**: 2.3 and the pre-merge key sets are live again. The merge code, rule `also`
+and the same-unit column stay for a later try.
+
 `sources` dropped F-007 by one line: an entry the model listed with no sheet behind it matched a firm line. It is
 kept: rule 4 comes before the score (coordinator, 13 Dec 2026).
 

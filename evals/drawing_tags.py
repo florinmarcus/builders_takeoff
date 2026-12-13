@@ -95,10 +95,11 @@ def is_shown(group: str | None, shown: set[str]) -> bool:
     return any(g.startswith(y if y.endswith(".") else y + ".") for y in shown)
 
 
-def unit_ok(ln: dict, node: dict) -> bool:
-    """The firm line's unit is its node's (dictionary 2.4: NRM 1's). A node with no unit (other) passes."""
+def unit_ok(ln: dict, node: dict, also: set[str] | None = None) -> bool:
+    """The firm line's unit is its node's (dictionary 2.4: NRM 1's), or one the key set's entry also measures it in
+    (E62). A node with no unit (other) passes."""
     u = str(ln.get("unit") or "").lower()
-    return not node.get("unit") or u == node["unit"]
+    return not node.get("unit") or u == node["unit"] or u in (also or set())
 
 
 def tag_lines(lines: list[dict], ks: dict, dic: dict, shown: set[str] | None = None,
@@ -114,6 +115,10 @@ def tag_lines(lines: list[dict], ks: dict, dic: dict, shown: set[str] | None = N
             s = entry_source(e)
             if s and (src.get(e["node"]) != "drawing"):
                 src[e["node"]] = s
+    also: dict[str, set[str]] = {}
+    for e in ks.get("entries") or []:
+        if e.get("outcome") == "listed":
+            also.setdefault(e["node"], set()).update(x["unit"] for x in e.get("also") or [])
     out = []
     for ln in lines:
         b = SC.bucket(ln["node"], ks, el)
@@ -122,7 +127,7 @@ def tag_lines(lines: list[dict], ks: dict, dic: dict, shown: set[str] | None = N
         sh = bool(SC.counted(ln) and is_shown(grp, shown))
         out.append({"key": ln["key"], "drawing": bool(SC.counted(ln) and b == "on_list" and s), "shown": sh,
                     "named": bool(sh and words is not None and is_named(nodes.get(ln["node"]) or {}, grp, words)),
-                    "bucket": b, "unit_ok": unit_ok(ln, nodes.get(ln["node"]) or {}),
+                    "bucket": b, "unit_ok": unit_ok(ln, nodes.get(ln["node"]) or {}, also.get(ln["node"])),
                     "counted": SC.counted(ln), "source": s, "uid": ln["uid"]})
     return out
 

@@ -532,3 +532,44 @@ def entry_sources(ks: dict, dic: dict, inp: dict) -> list[str]:
                                                   "for the estimator, not measured unless you say so")
         changed.append(e["id"])
     return changed
+
+
+# ---------- also measured as: a second quantity where the drawings give both (E62) ----------
+
+SIZE_COL = re.compile(r"width|size|length|w ?x ?h|opening|leaf|depth|height|area|dimension", re.I)
+COUNT_WHAT = {"tag", "legend", "symbol", "code", "mark"}
+DRAWN = {"floor_plan", "elevation", "section", "detail", "roof_plan", "foundation_plan", "site_plan", "services_plan",
+         "drainage_plan"}
+
+
+def also_measured(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """Dictionary 2.4 keeps one node per item in NRM 1's unit. Where the drawings give the item in a twin's unit
+    as well, the entry carries a second quantity, `also`, from the same source; NRM's unit stays first.
+    - nr: a count on the drawings: schedule rows, legend items, tags or symbols, or the item drawn on a sheet;
+    - m, m2, m3: a size on the drawings: a schedule size column with a number, or the item drawn on a sheet to scale;
+    - item: only a sanitary set (5.1) that is also counted. A lump sum with no count stays a known gap."""
+    from extract import sheetmap as M
+    nodes = K.dict_nodes(dic)
+    rows = {r["id"]: r for r in inp["rows"]["rows"]}
+    kind = {p["ref"]: M.sheet_kind(p) for p in inp["pages"]}
+    changed = []
+    for e in ks["entries"]:
+        n = nodes.get(e.get("node")) or {}
+        if e.get("outcome") != "listed" or not n.get("also_units"):
+            continue
+        rs = [rows[r] for r in e.get("rows") or [] if r in rows]
+        loc = e.get("locator") or {}
+        drawn = any(kind.get(p) in DRAWN for p in (loc.get("page"), e.get("page"), (e.get("type") or {}).get("page")))
+        count = bool(rs or e.get("legend") or str(loc.get("what") or "").lower() in COUNT_WHAT or drawn)
+        size = any(SIZE_COL.search(c) and re.search(r"\d", str(v)) for r in rs for c, v in r["cells"].items()) \
+            or drawn
+        got = []
+        for u in n["also_units"]:
+            if (u == "nr" and count) or (u in ("m", "m2", "m3") and size) or \
+                    (u == "item" and count and str(n.get("group", "")).startswith("5.1")):
+                got.append({"unit": u, "as": "also measured as", "source": "same as the entry",
+                            "count": sum(r["count"] for r in rs) if u == "nr" and rs else None})
+        if got and got != e.get("also"):
+            e["also"] = got
+            changed.append(e["id"])
+    return changed
