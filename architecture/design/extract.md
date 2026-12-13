@@ -73,3 +73,36 @@ against the job's ideal set; each run lands in `evals/scores.csv`.
 python -m extract.route JOB_PDF_DIR --out OUT --run RUN --job F-0xx     # the whole route for one job
 python -m extract.draft OUT --run RUN --job F-0xx --review              # redraft from a built house
 ```
+
+## Run speed (W1.34, 13 Dec)
+
+Where a job's time goes: rung 5, F-007, run d1 (key set v15, house v13, draft v13), read from the run's logs and
+file times. No new model calls.
+
+```mermaid
+flowchart LR
+    tr["transcribe<br/>7 sheets, 3 at once<br/>~350 s"] --> ks["key set<br/>build 374 s, then patch 169 s<br/>543 s"] --> fr["house: frame<br/>351 s + retry 78 s"]
+    fr --> parts["house: svc, int, env at once<br/>env 286 s + retry 88 s"] --> gap["waiting to start<br/>~12 min"] --> dr["draft<br/>92 s"] --> j["judge<br/>~4 min"]
+```
+
+| Stage | Wall time | Model calls | Plain code | Already side by side | Added (W1.34) |
+|---|---|---|---|---|---|
+| transcribe | ~350 s | 7 sheets, 958 s in all, longest 282 s | none logged | 3 sheets at once (`--jobs`) | `--keep-same`: a sheet read from the same page, tiles, prompt and model is not read again |
+| key set | 544 s | 2, one after the other (build, patch) | ~1 s | no: the patch needs the build's checks | `--cache DIR` |
+| house | 806 s | 6, 1,182 s in all: frame, then svc, int, env at once | ~4 s | yes (3 at once) | `--cache DIR` |
+| draft | 92 s | 1 | small | n/a | `--cache DIR` |
+| judge | ~4 min a run | pieces, matches (3 votes each), groups | not logged | 4 chunks at once, votes one after another | each (chunk, vote) its own call under the same limit of 4 |
+
+- **Model time is about 99% of every logged stage.** Plain code is seconds. The rung's own run (house to judge) took
+  34 min. 12 of them were a wait: the house was done at 11:19 and the draft began at 11:32, when the chains were
+  started. Starting the draft chain with the house saves more than any code change here.
+- **Calls that wait for each other** set the floor: the house's frame comes before its three parts, and the key
+  set's patch reads the build's checks. Two retries (78 s and 88 s) sit on that path.
+- **Transcribe:** with `--jobs 7` the 7 sheets take as long as the longest (282 s, not ~350 s).
+- **The answer cache** (`extract.llm.cached`, `--cache DIR` on `extract.keyset`, `extract.house8`, `extract.draft`)
+  keeps each answer under sha256(model, prompt). A rerun with the same prompts asks no model and writes the same
+  bytes (the stored cost and seconds too). It is opt-in, never an environment variable, and never for a rung's two
+  runs: one folder would make d2 a copy of d1 and hide the model's noise (ADR 0036). The judge has no answer cache:
+  its 3 votes are the same prompt on purpose; it keeps its own memo by shortlist (flow-memo.json).
+- **Plain code a score run reads:** `extract.measures._load` reads `qty-map.v5.json` once per version of the file
+  (it was read again for every line: 6,872 times in one ledger run) and still parses a new dict per call.

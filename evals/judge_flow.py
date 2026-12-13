@@ -39,6 +39,7 @@ PIECES_PROMPT = Path(__file__).with_name("prompts") / "package_parts.v1.md"
 MATCH_PROMPT = Path(__file__).with_name("prompts") / "part_match.v1.md"
 PIECES_FILE, MEMO_FILE, OUT_FILE = "pieces.json", "flow-memo.json", "judge-flow.json"
 CHUNK = 40
+WORKERS = 4                     # model calls at once: each (chunk, vote) is one (W1.34)
 
 
 class ModeError(ValueError):
@@ -259,34 +260,40 @@ def match(firm: list[dict], ours: list[dict], piece_map: dict, call, memo: dict 
         for s in range(0, len(todo), CHUNK):
             jobs.append((todo[s:s + CHUNK], short))
 
-    def run(job):
-        todo, short = job
+    nv = max(1, votes)
+
+    def ask(jv):
+        """One vote on one chunk: every (chunk, vote) is its own call, run side by side under the worker limit."""
+        (todo, short), _ = jv
         items = [(f"P{k + 1}", p) for k, (_, _, p, _) in enumerate(todo)]
-        votes_got, mores, c = [], [], 0.0
-        for _ in range(max(1, votes)):
-            m = {}
-            got, cc = ask_match(items, short, call, m)
-            votes_got.append(got)
-            mores.append(m)
-            c += cc
-        return todo, short, items, votes_got, mores, c
-    with ThreadPoolExecutor(max_workers=4) as ex:
-        for todo, short, items, votes_got, mores, c in ex.map(run, jobs):
-            cost += c
-            calls += len(votes_got)
-            for (i, n, _, mk), (pid, _) in zip(todo, items):
-                answered, top = vote([v.get(pid, "missing") for v in votes_got])
-                if not answered:
-                    continue                                # asked again next run
-                o = ours.index(short[top]) if top is not None else None
-                result[i][n] = o
-                memo[mk] = {"ours": okeys[o] if o is not None else None}
-                named = [m.get(pid, []) + ([v[pid]] if v.get(pid) is not None else []) for v, m in zip(votes_got, mores)
-                         if pid in v]
-                extra = [ours.index(short[x]) for x in more_vote(top, named, len(named))]
-                if extra:
-                    more[i][n] = extra
-                    memo[mk]["more"] = [okeys[x] for x in extra]
+        m = {}
+        got, cc = ask_match(items, short, call, m)
+        return got, m, cc
+
+    def chunks():
+        """The votes back per chunk, in vote order: the same lists the one-after-another loop made."""
+        with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+            answers = list(ex.map(ask, [(job, v) for job in jobs for v in range(nv)]))
+        for k, (todo, short) in enumerate(jobs):
+            mine = answers[k * nv:(k + 1) * nv]
+            items = [(f"P{x + 1}", p) for x, (_, _, p, _) in enumerate(todo)]
+            yield todo, short, items, [a[0] for a in mine], [a[1] for a in mine], sum(a[2] for a in mine)
+    for todo, short, items, votes_got, mores, c in chunks():
+        cost += c
+        calls += len(votes_got)
+        for (i, n, _, mk), (pid, _) in zip(todo, items):
+            answered, top = vote([v.get(pid, "missing") for v in votes_got])
+            if not answered:
+                continue                                # asked again next run
+            o = ours.index(short[top]) if top is not None else None
+            result[i][n] = o
+            memo[mk] = {"ours": okeys[o] if o is not None else None}
+            named = [m.get(pid, []) + ([v[pid]] if v.get(pid) is not None else []) for v, m in zip(votes_got, mores)
+                     if pid in v]
+            extra = [ours.index(short[x]) for x in more_vote(top, named, len(named))]
+            if extra:
+                more[i][n] = extra
+                memo[mk]["more"] = [okeys[x] for x in extra]
     return {"pieces": result, "more": {i: dict(v) for i, v in more.items() if v}, "memo": memo,
             "cost_usd": round(cost, 4), "calls": calls}
 

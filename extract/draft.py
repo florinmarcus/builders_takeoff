@@ -434,6 +434,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--job", default="F-012")
     ap.add_argument("--model", default="opus")
     ap.add_argument("--budget", type=float, default=10.0)
+    ap.add_argument("--cache", type=Path, help="answer cache folder: a rerun with the same prompts asks no model "
+                    "(never for a rung's repeat runs)")
     ap.add_argument("--review", action="store_true", help="then one pass that adds lines for work nothing covers")
     ap.add_argument("--review-only", action="store_true", help="review the saved draft.json, do not redraft")
     ap.add_argument("--prompt", type=Path, help="another draft prompt version to try (default: v5, or v7 when the "
@@ -444,7 +446,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--allow-lost", action="append", default=[], metavar="GROUP",
                     help="draft v13: draft anyway when the house measured nothing in this NRM group (recorded)")
     a = ap.parse_args(argv)
-    call = claude_call(a.model, a.budget, 3600)
+    call = claude_call(a.model, a.budget, 3600, a.cache)
     if a.prompt and a.prompt.name == PROMPT_V13:
         return main_v13(a, call)
     d = (json.loads((a.out / "draft.json").read_text(encoding="utf-8")) if a.review_only

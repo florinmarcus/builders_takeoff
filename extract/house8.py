@@ -980,6 +980,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dictionary", type=Path, default=KS.DICTIONARY)
     ap.add_argument("--model", default="opus")
     ap.add_argument("--budget", type=float, default=15.0)
+    ap.add_argument("--cache", type=Path, help="answer cache folder: a rerun with the same prompts asks no model "
+                    "(never for a rung's repeat runs)")
     ap.add_argument("--to", type=Path, help="output folder (default OUT/house8/<key set run>-house.v8)")
     ap.add_argument("--resettle", type=Path, help="a saved house.json: rerun the code questions and checks only")
     a = ap.parse_args(argv)
@@ -993,7 +995,7 @@ def main(argv: list[str] | None = None) -> int:
     from extract.llm import claude_call
     dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
     t0 = time.monotonic()
-    house = build(a.out, a.keyset, dic, claude_call(a.model, a.budget, 3600))
+    house = build(a.out, a.keyset, dic, claude_call(a.model, a.budget, 3600, a.cache))
     folder = a.to or run_folder(a.out, a.keyset)
     folder.mkdir(parents=True, exist_ok=True)
     # a run that fails its checks (a call cut short, a missing result) is never written as house.json: the draft

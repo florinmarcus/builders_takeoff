@@ -69,6 +69,21 @@ def transcribe_page(out: Path, page: dict, run, model: str | None) -> dict:
     return meta
 
 
+def kept(out: Path, page: dict, model: str | None) -> dict | None:
+    """The transcript already written for this page from the same input (page hash, tiles, prompt hash, model),
+    with no error: its meta; else None. `--keep-same` skips such a page: a rerun asks no model for it (W1.34).
+    Off by default: a fresh read of an unchanged page is how its noise is measured."""
+    p = out / FOLDER / f"{page['ref']}.md"
+    if not p.exists():
+        return None
+    from extract.validate import split
+    meta, _ = split(p.read_text(encoding="utf-8"))
+    same = (meta.get("sha256") == page["sha256"] and meta.get("prompt_sha256") == prompt_sha()
+            and meta.get("model") == (model or "default") and meta.get("tiles") == len(page.get("render", {}).get("tiles", []))
+            and meta.get("error") is False)
+    return meta if same else None
+
+
 def claude_runner(model: str | None, budget: float, timeout: float):
     exe = shutil.which("claude")
     if not exe:
@@ -99,7 +114,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model")
     ap.add_argument("--budget", type=float, default=3.0, help="dollar cap per page")
     ap.add_argument("--timeout", type=float, default=1200)
-    ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--jobs", type=int, default=3, help="pages read at once")
+    ap.add_argument("--keep-same", action="store_true",
+                    help="skip a page whose transcript was read from the same page, prompt and model, with no error")
     ap.add_argument("--prompt", type=Path, help="another transcribe prompt version (transcribe.v4.md: walls by key fill)")
     a = ap.parse_args(argv)
     if a.prompt:
@@ -108,7 +125,13 @@ def main(argv: list[str] | None = None) -> int:
     run = claude_runner(a.model, a.budget, a.timeout)
     ps = drawing_pages(a.out, a.refs)
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:
-        for m in ex.map(lambda p: transcribe_page(a.out, p, run, a.model), ps):
+        def one(p):
+            m = kept(a.out, p, a.model) if a.keep_same else None
+            return (m, True) if m else (transcribe_page(a.out, p, run, a.model), False)
+        for m, old in ex.map(one, ps):
+            if old:
+                print(f"{m['ref']}: kept (same page, prompt and model)")
+                continue
             print(f"{m['ref']}: ${m['cost_usd']:.2f}, {m['seconds']:.0f} s{', ERROR' if m['error'] else ''}")
     return 0
 

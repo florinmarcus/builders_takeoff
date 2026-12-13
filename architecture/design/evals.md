@@ -378,6 +378,10 @@ its own fix: the judge, a method rule grounded in NRM (ADR 0049), a question for
 Only "not shown" leaves the score. The customer's take-offs are end-of-job versions, so work from outside the
 drawings is not our miss; work the drawings show or imply is.
 
+**Votes side by side (W1.34).** Each (chunk, vote) is its own call, `judge_flow.WORKERS` (4) at once; before, a
+chunk's 3 votes ran one after another. The answers go back in vote order, so the same answers give the same
+judge-flow.json. It saves time only when fewer than 4 chunks are new (a rerun with most pieces remembered).
+
 **Headline: quantity right (E14).** "Found" is mostly generic: judged against another house's draft it still
 scores 51 to 86%. The headline is the share of the firm's measured lines (not "item") whose item group, from step 8,
 totals within 25% of the firm's. "Found and measured" counts only matches on our lines with a quantity, not on a
