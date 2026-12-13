@@ -87,3 +87,89 @@ def rung_layers(ks: dict, dic: dict, inp: dict) -> list[str]:
     done = layer_entries(ks, dic, inp)
     K.fill_counts(ks, inp["rows"])
     return done
+
+
+# ---------- fill fix 4 (E60): wall parts and ceiling layers the sheets name ----------
+
+PART_KINDS = ("section", "elevation", "detail", "notes", "floor_plan", "roof_plan", "foundation_plan")
+PARTS = [  # part words on a sheet line, nodes in order (the first the dictionary holds wins)
+    (r"\bpad ?stones?\b", ("ext_wall.padstone_nr",)),
+    (r"\bcopings?\b", ("ext_wall.coping_m", "ext_wall.coping_item")),
+    (r"\blintels?\b", ("ext_wall.lintel_nr", "ext_wall.lintel_item")),
+    (r"\bchimney", ("ext_wall.chimney_item", "ext_wall.chimney_nr")),
+    (r"\bcavity ?clos", ("ext_wall.cavity_closer_m",)),
+    (r"\bcavity ?tray", ("ext_wall.cavity_tray_m", "ext_wall.cavity_tray_nr")),
+    (r"\bd\.?p\.?c\b|\bdamp ?proof course", ("ext_wall.dpc_m",)),
+    (r"\bweep ?(vent|hole)", ("ext_wall.weep_vent_nr",)),
+    (r"\bwall ?ties\b", ("ext_wall.wall_ties",)),
+    (r"\bbed ?joint reinforce", ("ext_wall.bed_joint_reinforcement_m",)),
+    (r"\b(planted|green|living) wall", ("ext_wall.planted_wall",)),
+    (r"\bcavity barrier", ("ext_wall.cavity_barrier_m",)),
+    (r"\b(mf|metal ?frame|metal ?grid|suspended) ceiling", ("false_ceiling.metal_grid",)),
+]
+
+
+def named_parts(pages: list[dict], nodes: dict) -> list[tuple[str, str, str]]:
+    """(node, page, words as printed) for each wall part or ceiling system a sheet line names."""
+    out, seen = [], set()
+    for p in pages:
+        if M.sheet_kind(p) not in PART_KINDS:
+            continue
+        for line in "\n".join(str(p.get(k) or "") for k in ("notes", "tags", "what")).splitlines():
+            low = line.lower()
+            for rx, nids in PARTS:
+                m = re.search(rx, low)
+                nid = next((n for n in nids if n in nodes), None) if m else None
+                if nid and nid not in seen:
+                    seen.add(nid)
+                    out.append((nid, p["ref"], m.group(0).strip()))
+    return out
+
+
+def all_surface_layers(pages: list[dict], nodes: dict) -> list[tuple[str, str, str]]:
+    """As named_layers, but a line naming two surfaces ("plasterboard and skim to walls and ceilings") gives a
+    layer for each."""
+    out, seen = [], set()
+    for p in pages:
+        if M.sheet_kind(p) not in KINDS:
+            continue
+        for line in "\n".join(str(p.get(k) or "") for k in ("notes", "tags", "what")).splitlines():
+            low = line.lower()
+            pres = [pre for rx, pre in SURFACES if re.search(rx, low)]
+            if "false_ceiling." in pres and "ceiling." in pres:
+                pres.remove("ceiling.")                  # "suspended ceiling" is one surface
+            for pre in pres:
+                for rx, sufs in LAYERS:
+                    m = re.search(rx, low)
+                    nid = next((pre + s for s in sufs if pre + s in nodes), None) if m else None
+                    if nid and nid not in seen:
+                        seen.add(nid)
+                        out.append((nid, p["ref"], m.group(0).strip()))
+    return out
+
+
+def _add(ks: dict, nodes: dict, inp: dict, found: list[tuple[str, str, str]], what: str) -> list[str]:
+    b = R._main_building(ks)
+    changed = []
+    for nid, page, label in found:
+        if not b or R._taken(ks, nid, b[0]):
+            continue
+        kind = M.sheet_kind(next(p for p in inp["pages"] if p["ref"] == page))
+        ok = K._label_check("x", page, label, inp["texts"]) is None
+        e = R._entry(ks, nodes, nid, b, ["all"], RUNG.get(kind, "buildup_title"), page if ok else None,
+                     label if ok else None, status="confirmed" if ok else "to_confirm",
+                     locator={"page": page, "what": "note", "label": label} if ok else None)
+        if not ok:
+            R._ask(ks, e["id"], nid, "type", f"which {nodes[nid]['what']}? Named on {page}", page)
+            R._ask(ks, e["id"], nid, "locator", f"where is this {what} on the drawings?", page)
+        e["page"] = page
+        changed.append(e["id"])
+    return changed
+
+
+def rung_parts(ks: dict, dic: dict, inp: dict) -> list[str]:
+    nodes = K.dict_nodes(dic)
+    done = _add(ks, nodes, inp, named_parts(inp["pages"], nodes), "part")
+    done += _add(ks, nodes, inp, all_surface_layers(inp["pages"], nodes), "finish")
+    K.fill_counts(ks, inp["rows"])
+    return done

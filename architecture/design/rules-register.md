@@ -122,6 +122,8 @@ One at a time, each tested on all the tuning jobs and recorded here before the n
 | Shown | firm line's NRM group is one the job's sheet kinds must yield | the E51 tag depends on the key set: a key-set target on it is met by definition | seen | - |
 | Named | shown, and the node's own words (dictionary id and type, generic words dropped) are on a sheet that yields its group; an unspecified node needs only shown | F-002: its sheets name no finish layer, so its finish lines are the estimator's, not the key set's | guess | a named line the sheets do not show by eye |
 | Legend lumps (E56) | a lump is a catch-all or an entry whose items went to 2+ item entries; one item entry beside a services node defers to it | F-011: "5 amp single socket" matched by words, the key set held it as a lamp socket (right) | seen | - |
+| Entry source (E59) | all the node's own words (dictionary id and type) on one sheet whose kind yields its group, or on a spec item | rule 4; F-007: 26 listed entries cited no sheet | seen | a node whose words the sheets print differently |
+| Wall parts (fix 4, E60) | part words on a section, elevation, detail, notes or plan line | F-011, F-012: padstones, copings, trays named on sections, not listed | seen | a part named only in a general note that does not apply |
 | Finish layer (fix 1) | surface word and layer word on one sheet line; sheet kinds floor plan, section, detail, notes, schedule, roof, foundation | the biggest named miss: finish layers, 54 lines over 6 jobs | seen | a layer named for another surface on the same line |
 
 ## Wall runs and room perimeters (step 5d, `extract/wallruns.py`; deep dive v13 F-008, E49)

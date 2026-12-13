@@ -238,6 +238,12 @@ Test 2 target: exact node on `named` firm lines (evals design, drawing-only view
 | start (v5) | - | 33.3 | 55.1 | 22.7 | 48.3 | 67.7 | 57.5 |
 | 1 `layers` (E55) | floor plan, section, detail, notes, schedule: a finish layer named beside its surface is an entry | 33.3 | 63.3 | 27.3 | 51.7 | 70.7 | 57.5 |
 | `lumps` (E56) | services plan legend: each symbol counted once (a guard, not a score fix) | 33.3 | 63.3 | 27.3 | 51.7 | 70.7 | 57.5 |
+| 3 `specs` (E58) | spec documents: every page read, the key set's specs stage on the new items | 33.3 | 63.3 | 27.3 | 51.7 | 70.7 | 57.5 |
+| `sources` (E59) | every sheet kind, rule 4: a listed entry citing no sheet gets the page printing its node's words, else it is a usual-item question | 33.3 | 61.2 | 27.3 | 51.7 | 70.7 | 57.5 |
+| 4 `parts` (E60) | section, elevation, detail, notes: wall parts (padstone, coping, lintel, chimney, cavity tray and closer, DPC, weep vent, ties) and ceiling systems named on a line are entries; a line naming two surfaces gives a layer for each | 33.3 | 61.2 | 27.3 | 51.7 | 74.5 | 58.8 |
+
+`sources` dropped F-007 by one line: an entry the model listed with no sheet behind it matched a firm line. It is
+kept: rule 4 comes before the score (coordinator, 13 Dec 2026).
 
 Exact node, % of named lines (3, 49, 22, 29, 396, 80 lines). Fix 1, `extract/keyset_layers.py`: a sheet line with a
 surface word (wall, partition, lining; floor; ceiling, soffit; suspended or MF ceiling) and a layer word

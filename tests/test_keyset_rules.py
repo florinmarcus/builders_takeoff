@@ -138,3 +138,29 @@ def test_legend_symbols_counted_once():
     smoke = next(e for e in ks["entries"] if e["node"] == "comms.smoke_detector_nr")
     assert single["outcome"] == "listed"                         # the key set read r2 in context: it stays
     assert smoke["outcome"] == "question" and smoke["counted_in"] == "e2"
+
+
+def test_entry_with_no_source_gets_a_page_or_becomes_a_question():
+    shown = _held("e1", "heat_source.boiler_nr", [])
+    unseen = _held("e2", "cold_water.softener_nr", [])
+    for e in (shown, unseen):
+        e["type"] = {"status": "to_confirm", "rung": None, "page": None, "label": None, "axes": {}}
+        e["locator"] = None
+    ks = _ks([shown, unseen], [])
+    inp = {"rows": {"rows": []}, "specs": [],
+           "pages": [{"ref": "P7", "kind": "plan", "title": "Electrical and heating layout", "file": "x.pdf"}],
+           "texts": {"P7": {"text": "gas boiler in utility", "notes": ""}}}
+    R.entry_sources(ks, DIC, inp)
+    assert shown["outcome"] == "listed" and shown["page"] == "P7"
+    assert unseen["outcome"] == "question" and unseen["type"]["rung"] == "usual"
+
+
+def test_wall_parts_and_two_surfaces_on_one_line():
+    from extract import keyset_layers as L
+    nodes = K.dict_nodes(DIC)
+    pages = [{"ref": "P3", "kind": "section", "title": "Section A-A", "file": "x.pdf",
+              "notes": "Concrete padstone under beam\nPlasterboard to walls and ceilings", "tags": "", "what": ""}]
+    got = {n for n, _, _ in L.named_parts(pages, nodes)}
+    assert got == {"ext_wall.padstone_nr"}
+    layers = {n for n, _, _ in L.all_surface_layers(pages, nodes)}
+    assert {"ceiling.plasterboard_board", "wall_finish.plasterboard_board"} <= layers

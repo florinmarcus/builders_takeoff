@@ -766,6 +766,21 @@ def _lumps(ks: dict, dic: dict, inp: dict) -> list[str]:
     return legend_lumps(ks, dic, inp)
 
 
+def _specs(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_specs import merge_pass
+    return merge_pass(ks, dic, inp)
+
+
+def _sources(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import entry_sources
+    return entry_sources(ks, dic, inp)
+
+
+def _parts(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_layers import rung_parts
+    return rung_parts(ks, dic, inp)
+
+
 REBUILDS = {
     "general": (lambda ks, dic: general_to_confirm(ks, dic),
                 "general nodes written to_confirm on their element, with a type question (N1; coordinator for "
@@ -781,6 +796,12 @@ REBUILDS = {
                "an entry (sheet kinds floor plan, section, detail, notes, schedule; E55)"),
     "lumps": (_lumps, "fill loop: services legend symbols counted once; a lump entry beside the item entries is "
               "counted in them or lists them as except; a word-matched item entry defers to the key set's (E56)"),
+    "specs": (_specs, "fill loop fix 3: spec documents read whole; the key set's specs stage on the new spec items "
+              "(cached pass-specs.json) adds entries on nodes the building has none of (E58)"),
+    "sources": (_sources, "fill loop, rule 4: a listed entry citing no sheet gets the page printing its node's words, "
+                "else it is a usual-item question (E59)"),
+    "parts": (_parts, "fill fix 4: wall parts (2.5) and ceiling systems (3.3) a section, elevation, detail or notes "
+              "line names are entries; a line naming two surfaces gives a layer for each (E60)"),
 }
 
 
@@ -795,7 +816,7 @@ def rebuild(out: Path, folder: Path, dic: dict, rule: str) -> int:
     (folder / f"keyset.v{v}.json").write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
     new = json.loads(json.dumps(ks))
     fn, what = REBUILDS[rule]
-    inp = keyset_inputs(out)
+    inp = keyset_inputs(out) | {"out": Path(out), "folder": Path(folder)}
     changed = fn(new, dic, inp) if fn.__code__.co_argcount == 3 else fn(new, dic)
     log = json.loads((folder / "changelog.json").read_text(encoding="utf-8")) + [
         {"stage": "keyset", "version": v + 1, "what": what, "entries": changed}]

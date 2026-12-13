@@ -45,11 +45,26 @@ def _sources(e: dict, row_page: dict | None = None) -> set[str]:
     return {p for p in out if p}
 
 
+def digested(out: Path) -> list[str]:
+    """Pages the spec digest read: the scrapbook's text pages marked yes or maybe (or planning), and the pages added
+    later (specs.json `added`, E58)."""
+    out, res = Path(out), []
+    if (out / "scrapbook.json").exists():
+        for e in json.loads((out / "scrapbook.json").read_text(encoding="utf-8"))["entries"]:
+            if not e.get("drawing") and e.get("page") and (e.get("takeoff") in ("yes", "maybe")
+                                                            or e.get("kind") == "planning"):
+                res.append(e["ref"])
+    if (out / "specs.json").exists():
+        for a in json.loads((out / "specs.json").read_text(encoding="utf-8")).get("added") or []:
+            res += a.get("pages") or []
+    return res
+
+
 def load(out: Path, folder: Path | None = None) -> dict:
     out = Path(out)
     folder = folder or out / "keyset" / "keyset.v1-dictionary.v2"
     pg = json.loads((out / "pages.json").read_text(encoding="utf-8"))
-    return {"all_pages": pg["pages"] if isinstance(pg, dict) else pg, "inp": K.keyset_inputs(out),
+    return {"all_pages": pg["pages"] if isinstance(pg, dict) else pg, "inp": K.keyset_inputs(out) | {"digested": digested(out)},
             "ks": json.loads((folder / "keyset.json").read_text(encoding="utf-8")),
             "dic": json.loads(K.DICTIONARY.read_text(encoding="utf-8"))}
 
@@ -78,6 +93,8 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
             sheets[f"read: {M.sheet_kind(read[ref] | {'file': p.get('file')})}"] += 1
         elif ref in spec_pages:
             sheets["read: spec"] += 1
+        elif ref in set(inp.get("digested") or ()):        # the digest read it and found no work item on it
+            sheets["read: spec, no work items"] += 1
         elif M.skip_reason(p.get("file")):
             sheets[f"skipped: {M.skip_reason(p.get('file'))}"] += 1
         else:

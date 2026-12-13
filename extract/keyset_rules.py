@@ -491,3 +491,44 @@ def legend_lumps(ks: dict, dic: dict, inp: dict) -> list[str]:
                 _retire(ks, o, [e["id"]], "the key set holds this legend row on a services node already")
                 changed.append(o["id"])
     return changed
+
+
+# ---------- every listed entry has a source sheet (fill loop, E59) ----------
+
+def _page_words(text: str) -> set[str]:
+    return {w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w
+            for w in re.findall(r"[a-z]+", text.lower())}
+
+
+def entry_sources(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """Rule 4 (never invent a quantity): a listed entry that cites no sheet, no row and no legend row gets the page
+    where all of its node's own words are printed: a sheet whose kind yields its group, or a spec item's page. With
+    no such page it is a usual item: outcome question, for the estimator, never measured by itself."""
+    from evals.drawing_tags import node_words
+    from extract import fillcheck as F, sheetmap as M
+    nodes = K.dict_nodes(dic)
+    row_page = {r["id"]: r.get("page") for r in inp["rows"]["rows"]}
+    cands = []                                            # (ref, group prefixes, words)
+    for p in inp["pages"]:
+        t = inp["texts"].get(p["ref"], {})
+        cands.append((p["ref"], M.yields(M.sheet_kind(p)), _page_words(f"{t.get('text', '')} {t.get('notes', '')}")))
+    for s in inp.get("specs") or []:
+        cands.append((s.get("page"), ("",), _page_words(" ".join(str(s.get(k) or "") for k in
+                                                                    ("section", "item", "spec")))))
+    changed = []
+    for e in ks["entries"]:
+        if e.get("outcome") != "listed" or F._sources(e, row_page):
+            continue
+        n = nodes.get(e.get("node")) or {}
+        own, g = node_words(n), f"{e.get('group') or n.get('group') or ''}."
+        hit = next((ref for ref, ys, ws in cands if ref and own and own <= ws
+                    and any(g.startswith(y if y.endswith(".") or not y else y + ".") for y in ys)), None)
+        if hit:
+            e["page"] = hit
+        else:
+            e["outcome"] = "question"
+            e.setdefault("type", {})["rung"] = "usual"
+            _ask(ks, e["id"], e["node"], "other", "no sheet or spec item names this: is it on the job? A usual item "
+                                                  "for the estimator, not measured unless you say so")
+        changed.append(e["id"])
+    return changed
