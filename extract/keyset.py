@@ -783,6 +783,7 @@ def build(out: Path, job: str, call, dic: dict, model: str, dic_path: Path = DIC
     hashes = {"scan": scan_hash(out), "dictionary": dict_hash(dic), "prompt": sha(PROMPT.read_text(encoding="utf-8")),
               "model": model, "changelog": None, "output": None}
     ks = {"schema": SCHEMA, "job": job, "version": 1, "hashes": hashes} | body
+    _typed(ks, dic, inp)
     general_to_confirm(ks, dic)
     resolve_conflicts(ks, dic)
     fill_counts(ks, inp["rows"])
@@ -792,11 +793,17 @@ def build(out: Path, job: str, call, dic: dict, model: str, dic_path: Path = DIC
             break
         patch = _ask(call, patch_prompt(ks, problems, inp, dic, job), calls, attempt, model)
         ks = apply_patch(ks, patch)
+        _typed(ks, dic, inp)
         general_to_confirm(ks, dic)
         resolve_conflicts(ks, dic)
         fill_counts(ks, inp["rows"])
         problems = check_keyset(ks, dic, inp["rows"], inp["texts"])
     return ks, problems, calls
+
+
+def _typed(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import typed_from_sheets
+    return typed_from_sheets(ks, dic, inp)
 
 
 def _rung5(ks: dict, dic: dict, inp: dict) -> list[str]:
@@ -909,6 +916,9 @@ def _existing(ks: dict, dic: dict, inp: dict) -> list[str]:
 
 
 REBUILDS = {
+    "typewords": (lambda ks, dic, inp: _typed(ks, dic, inp),
+                  "a general entry takes the typed node a short printed line names with its element, layers as "
+                  "entries of their own (P142, tech golden L3, coordinator, 13 Dec 2026)"),
     "general": (lambda ks, dic: general_to_confirm(ks, dic),
                 "general nodes written to_confirm on their element, with a type question (N1; coordinator for "
                 "Florin, 13 Dec 2026, E48)"),

@@ -793,6 +793,9 @@ gates.LIVE_WORKTREES.add(wt)
 grand = ("import sys, time\\nfrom pathlib import Path\\nb = Path(sys.argv[1])\\nn = 0\\n"
          "while True:\\n    n += 1\\n    b.write_text(str(n))\\n    time.sleep(0.1)\\n")
 threading.Thread(target=gates.run_bounded, args=([sys.executable, "-c", grand, str(beat)], wt, 60), daemon=True).start()
+end = time.monotonic() + 30                  # the grandchild beats first: on a loaded laptop it took over 3 s to start
+while not beat.exists() and time.monotonic() < end:
+    time.sleep(0.05)
 gates_boot.watchdog(3)
 time.sleep(60)
 """
@@ -806,7 +809,7 @@ def test_hook_watchdog_kills_children_and_blocks(tmp_path):
     t0 = time.monotonic()
     r = subprocess.run([sys.executable, "-c", WATCHED, str(ROOT / "tools"), str(beat), str(wt)],
                        capture_output=True, text=True, timeout=60)
-    assert r.returncode == 2 and "did not finish" in r.stderr and time.monotonic() - t0 < 20, r.stderr
+    assert r.returncode == 2 and "did not finish" in r.stderr and time.monotonic() - t0 < 45, r.stderr
     assert beat.exists() and not wt.exists()
     n = beat.read_text()
     time.sleep(1.5)

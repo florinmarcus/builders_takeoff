@@ -688,6 +688,31 @@ def ground(house: dict, fs: dict, grounds: dict) -> dict:
     return H.check(pseudo, fs, grounds)
 
 
+MEASURED_UNITS = ("m", "m2", "m3")
+
+
+def blind_sheet(f: dict) -> bool:
+    """A sheet that cannot be measured: no scale, no dimension, no chain, no figure in its rooms (rule 4)."""
+    if f.get("dimensions") or f.get("chains") or str(f.get("scale") or "").strip():
+        return False
+    return not any(H.figures_on(r) for r in f.get("rooms") or [] if isinstance(r, dict))
+
+
+def blind_problems(quantities: list[dict], fs: dict) -> list[str]:
+    """A measured quantity (m, m2, m3) whose every source is a sheet with no scale and no figure is a guess: a
+    problem, so the call asks a question instead (AGENTS.md rule 4; P138). Counts need no scale; an assumption,
+    a spec, a frame figure or a ground cited beside the sheet makes it not blind."""
+    out = []
+    for q in quantities:
+        if not isinstance(q, dict) or str(q.get("unit")) not in MEASURED_UNITS:
+            continue
+        refs = [str(r).partition(":")[0] for r in q.get("refs") or []]
+        if refs and all(s in fs and blind_sheet(fs[s]) for s in refs):
+            out.append(f"{q.get('id')}: measured off {', '.join(sorted(set(refs)))}, which print no scale and no "
+                       f"figure: ask a question, or cite an assumption")
+    return out
+
+
 def prefix_assumptions(ans: dict, name: str) -> dict:
     """Assumption ids made unique per call (a1 -> env_a1), and every ref to them in that call's answer with them."""
     amap = {a["id"]: f"{name}_{a['id']}" for a in ans.get("assumptions") or [] if isinstance(a, dict) and a.get("id")}
@@ -882,7 +907,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
                  "questions": [{"entry": i, "kind": "count"} for i in mine]}       # count questions: code adds them
             p = check_house(sub, nodes, h, enums)
             g = ground({"quantities": qs, "assumptions": ans.get("assumptions")}, fs, grounds)
-            return p + g["problems"]
+            return p + g["problems"] + blind_problems(qs, fs)
         ans, probs = run(entries_prompt(head, epart, ks, vs, frame, tags, context), chk, name)
         return name, ans, probs
     answers = {}
@@ -913,7 +938,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     carried = carry_assumptions(house)
     settle(ks, nodes, house)
     g = ground(house, fs, grounds)
-    problems = check_house(ks, nodes, house, enums) + g["problems"]
+    problems = check_house(ks, nodes, house, enums) + g["problems"] + blind_problems(house["quantities"], fs)
     if not KS.verify(ks_path):
         problems.append("the frozen key set changed during the house run")
     house["_meta"] = {"prompt": prompt.name, "scan_matches_keyset": KS.scan_hash(out) == ks["hashes"].get("scan"), "prompt_sha256": sha(prompt.read_bytes()), "code": _git_head(), "refs_carried": carried, "refs_resolved": resolved, "calls": calls_log,

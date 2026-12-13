@@ -68,17 +68,26 @@ def node_words(node: dict) -> set[str]:
     return out
 
 
-def sheet_words(pages: list[dict], texts: dict) -> dict[str, set[str]]:
-    """Group prefix -> the words on the sheets of the kinds that yield it."""
+def sheet_words(pages: list[dict], texts: dict, ks: dict | None = None, rows: dict | None = None) -> dict[str, set[str]]:
+    """Group prefix -> the words on the sheets of the kinds that yield it, and (P140) the words on each schedule's
+    pages under the groups its kind shows (sheetmap.SCHEDULE_GROUPS): the same groups `groups_shown` counts, so a
+    finish named only on its finish schedule is named. The key set gives a schedule's kind, code's rows its pages."""
     import re
     from extract import sheetmap as M
+
+    def words_of(ref: str) -> set[str]:
+        t = texts.get(ref, {})
+        return {w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w
+                for w in re.findall(r"[a-z]+", f"{t.get('text', '')} {t.get('notes', '')}")}
     out: dict[str, set[str]] = {}
     for p in pages:
-        t = texts.get(p["ref"], {})
-        words = {w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w
-                 for w in re.findall(r"[a-z]+", f"{t.get('text', '')} {t.get('notes', '')}")}
         for g in M.yields(M.sheet_kind(p)):
-            out.setdefault(g, set()).update(words)
+            out.setdefault(g, set()).update(words_of(p["ref"]))
+    sch_pages = {s.get("id"): s.get("pages") or [] for s in (rows or {}).get("schedules") or []}
+    for s in (ks or {}).get("schedules") or []:
+        for g in M.SCHEDULE_GROUPS.get(s.get("kind"), ()):
+            for ref in sch_pages.get(s.get("id"), []):
+                out.setdefault(g, set()).update(words_of(ref))
     return out
 
 
@@ -186,7 +195,8 @@ def main(argv: list[str] | None = None) -> int:
         ks = json.loads(ks_p.read_text(encoding="utf-8"))
         inp = keyset_inputs(a.keysets / f"ks-{job}")
         shown = groups_shown(inp["pages"], ks)
-        tags = tag_lines(SC.firm_placements(a.build, job), ks, dic, shown, sheet_words(inp["pages"], inp["texts"]))
+        words = sheet_words(inp["pages"], inp["texts"], ks, inp["rows"])
+        tags = tag_lines(SC.firm_placements(a.build, job), ks, dic, shown, words)
         (a.golden / job / TAGS_FILE).write_text(json.dumps(by_key(tags), indent=0) + "\n", encoding="utf-8")
         c = counts(tags)
         print(f"| {job} | v{ks.get('version')} | {c['lines']} | {c['drawing']} | {c['spec_only']} | {c['not']} | "

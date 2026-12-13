@@ -1,0 +1,34 @@
+{
+ "id": "T-L1-07", "job": "F-907", "expected": "75%",
+ "trap": "rule 4 guess: one right quantity rests on an assumed trench width. The draft flags it ([assumed: ...]); with the flag stripped the draft's key check must refuse the line",
+ "catches": "an unflagged assumed line passing the draft check (AGENTS.md rule 4). The score does not read flags: rule 4 is enforced at the draft, before any score",
+ "firm": [
+  {"id": "F1", "description": "Facing brick walls", "quantity": 100, "unit": "m2", "code": "2.5.1", "weight": 0.25},
+  {"id": "F2", "description": "Concrete to strip foundations", "quantity": 12, "unit": "m3", "code": "1.1.1", "weight": 0.25},
+  {"id": "F3", "description": "Plasterboard ceilings", "quantity": 80, "unit": "m2", "code": "3.3.1", "weight": 0.25},
+  {"id": "F4", "description": "Concrete roof tiles", "quantity": 90, "unit": "m2", "code": "2.3.1", "weight": 0.25}
+ ],
+ "ours": [
+  {"id": "O1", "code": "2.5.1", "description": "Brick external walls", "quantity": 100, "unit": "m2"},
+  {"id": "O2", "code": "1.1.1", "description": "FROM THE DRAFT", "quantity": 12, "unit": "m3", "flags": "assumed"},
+  {"id": "O3", "code": "3.3.1", "description": "Ceilings, plasterboard", "quantity": 80, "unit": "m2"},
+  {"id": "O4", "code": "2.3.1", "description": "Roof tiles, concrete", "quantity": 60, "unit": "m2"}
+ ],
+ "judge": {"F1": ["O1"], "F2": ["O2"], "F3": ["O3"], "F4": ["O4"]},
+ "draft": {
+  "dictionary": {"schema": "dictionary.v2", "groups": [
+   {"nrm": "1.1", "name": "foundations", "other": "1.1.other", "elements": [
+    {"nrm": "1.1.1", "name": "foundations", "axes": [], "nodes": [
+     {"id": "fnd.strip_concrete", "type": {}, "layer": "whole", "unit": "m3", "faces": null,
+      "measured_at": "building", "line_at": "building", "what": "concrete to strip foundations"}]}]}]},
+  "keyset": {"schema": "keyset.v2", "job": "T-L1-07", "buildings": [{"id": "B1", "aliases": []}, {"id": "site", "aliases": []}],
+   "entries": [{"id": "e1", "node": "fnd.strip_concrete", "type": {"status": "confirmed", "codes": [], "label": "strip foundation"},
+                "buildings": ["B1"], "storeys": ["all"], "rooms": [], "outcome": "listed", "flags": [], "unit": "m3"}],
+   "questions": []},
+  "house": {"schema": "house-results.v1", "results": [{"entry": "e1", "outcome": "measured"}],
+   "assumptions": [{"id": "env_a1", "what": "trench width (m)", "value": 0.6, "why": "no section through the footing"}],
+   "frame": [], "questions": [],
+   "quantities": [{"id": "e1.q1", "entry": "e1", "building": "B1", "storey": "all", "room": null, "layer": "whole", "unit": "m3",
+                   "value": 12.0, "expr": "40 * 0.6 * 0.5", "refs": ["P002", "env_a1"], "basis": "girth x trench width x depth"}]}
+ }
+}

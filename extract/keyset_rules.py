@@ -842,7 +842,8 @@ def legend_nr(ks: dict, dic: dict, inp: dict) -> list[str]:
 TYPE_COL = re.compile(r"^\W*((door|window|opening) ?)?type\b", re.I)
 NOT_TYPE_COL = re.compile(r"room|location|level|floor|storey|comment|note|remark|qty|quantit|count|no\.? off",
                           re.I)                         # where a door is, not what it is
-MARK_COL = re.compile(r"^\W*(ref(erence)?|mark|tag|code|no\.?|number|id)\b", re.I)
+MARK_COL = re.compile(r"^\W*((door|window|opening)\s*)?(ref(erence)?|mark|tag|code|no\.?|number|id)\b",
+                      re.I)                         # "Door Ref", "Window Reference", "Door No." (P141)
 
 
 def per_type(ks: dict, dic: dict, inp: dict) -> list[str]:
@@ -1172,3 +1173,91 @@ def existing_works(ks: dict, dic: dict, inp: dict) -> list[str]:
                                             f"and the proposed plans: {', '.join(moved[:12])}; which parts go?",
          plans[0]["ref"])
     return changed + [e["id"]]
+
+
+# ---------- P142: a generic entry takes the type a sheet line prints (tech golden L3, 13 Dec) ----------
+
+TYPE_SKIP = {"general", "unspecified", "unstated", "not", "stated", "given", "extra", "over", "item", "type", "build",
+             "whole", "and", "the", "m", "nr"}
+LINE_MAX = 160
+EXISTING = re.compile(r"\b(existing|demoli|remove|strip out)", re.I)
+WHAT_UNSTATED = re.compile(r"not stated|not given|unstated", re.I)
+TYPE_FACE_WORDS = {"ext_wall": {"wall", "walls", "leaf"}, "foundation": {"foundation", "foundations", "footing"},
+              "slab": {"slab", "floor"}, "roof": {"roof"}, "ceiling": {"ceiling"}}
+
+
+def _tw_stem(w: str) -> str:
+    return w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w
+
+
+def _tw_words(text: str) -> set[str]:
+    return {_tw_stem(w) for w in re.findall(r"[a-z]+", str(text).lower())}
+
+
+def type_words(node_id: str) -> set[str]:
+    """The type a node names, from its id after the element prefix: `ext_wall.brick` -> {brick},
+    `low_floor.concrete_slab_m2` -> {concrete, slab}. Unit and generic words dropped."""
+    return {_tw_stem(w) for w in re.findall(r"[a-z]+", node_id.split(".", 1)[-1].replace("_", " "))
+            if w not in TYPE_SKIP}
+
+
+def sheet_lines(inp: dict) -> list[tuple[str, str, str, set[str]]]:
+    """(page, section, line, words) for every short printed line of the drawings' labels and notes, split at full
+    stops and semicolons. Spec items and long paragraphs are left out: a paragraph names many types at once
+    (measured on F-011: spec paragraphs and a demolition note typed six entries wrongly)."""
+    out = []
+    for p in inp.get("pages") or []:
+        for sec in ("tags", "notes"):                    # printed words only: "what is drawn" is the reader's
+            for ln in re.split(r"\n|(?<=[a-z0-9)])[.;]\s", str(p.get(sec) or "")):
+                ln = ln.strip(" -*\"'.")
+                ws = _tw_words(ln)
+                if len(ws) >= 2 and len(ln) <= LINE_MAX and not EXISTING.search(ln):
+                    out.append((p["ref"], sec, ln, ws))
+    return out
+
+
+def typed_from_sheets(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """P142: an entry the model put on a general node of an element, where one short printed line names both the
+    element (its face: wall, floor, roof...) and every word of a typed node's type (same element, unit and face),
+    moves to that typed node; a second typed node so named becomes an entry of its own (the layers of a build-up).
+    A label line confirms the type (rung plan_label); a notes line is no rung (N4), so the type stays to confirm with
+    a question that quotes it. Plain code: the same sheets give the same nodes. No such line: left to
+    `general_to_confirm`."""
+    nodes, lines, done = K.dict_nodes(dic), sheet_lines(inp), []
+    texts = inp.get("texts") or {}
+    for e in list(ks.get("entries") or []):
+        n = nodes.get(e.get("node"))
+        if not n or not n.get("element") or e.get("outcome") != "listed" or not K.is_general(n):
+            continue
+        face = TYPE_FACE_WORDS.get(n.get("faces"), _tw_words(str(n.get("faces") or "").replace("_", " ")))
+        hits = []
+        for nid, m in nodes.items():
+            if (m.get("element") != n["element"] or m.get("unit") != n.get("unit") or m.get("faces") != n.get("faces")
+                    or K.is_general(m) or WHAT_UNSTATED.search(str(m.get("what"))) or "extra_over" in nid
+                    or nid.endswith(".other")):
+                continue
+            tw = type_words(nid)
+            line = next(((pg, sec, ln) for pg, sec, ln, ws in lines if tw and tw <= ws and ws & face), None)
+            if line:
+                hits.append((nid, line))
+        if len(hits) > 1:                               # a node for any material yields to the material named
+            hits = [h for h in hits if (nodes[h[0]].get("type") or {}).get("material") != "any"]
+        bs = e.get("buildings") or []
+        hits = [(nid, ln) for nid, ln in hits if not any(_taken(ks, nid, b) for b in bs)]
+        for i, (nid, (pg, sec, ln)) in enumerate(sorted(hits)):
+            m = nodes[nid]
+            label = ln if sec == "tags" and K._flat(ln) in (texts.get(pg) or {}).get("text", "") else None
+            t = ({"status": "confirmed", "codes": [], "rung": "plan_label", "axes": dict(m.get("type") or {}),
+                  "page": pg, "label": ln} if label else
+                 {"status": "to_confirm", "codes": [], "rung": None, "axes": dict(m.get("type") or {}),
+                  "seen": {"page": pg, "label": ln}})
+            x = e if i == 0 else json.loads(json.dumps(e)) | {"id": _next_id(ks)}
+            x.update({"node": nid, "group": m["group"], "element": m["element"], "unit": m["unit"], "type": t})
+            if i:
+                ks["entries"].append(x)
+            done.append(x["id"])
+            ks["questions"] = [q for q in ks.get("questions") or [] if not (q.get("kind") == "type"
+                                                                             and q.get("entry") == x["id"])]
+            if not label:
+                _ask(ks, x["id"], nid, "type", f"{m['what']}: the note on {pg} says \"{ln}\"; is that the type?", pg)
+    return done

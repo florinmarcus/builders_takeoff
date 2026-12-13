@@ -1,0 +1,31 @@
+{
+ "id": "T-L1-08", "job": "F-908", "expected": "p 0.0391",
+ "trap": "McNemar: two drafts a side over 10 firm lines; side B wins 8 lines and loses 1; one line flips between side A's own drafts (noise 1, never counted)",
+ "catches": "a wrong exact two-sided p (2 x 10 / 512 = 0.0390625), a flipping line counted as a change, or the noise not measured on side A's two drafts",
+ "firm": [
+  {"id": "F1", "description": "Wall area 01", "quantity": 100, "unit": "m2", "code": "2.5.1"},
+  {"id": "F2", "description": "Wall area 02", "quantity": 100, "unit": "m2", "code": "2.5.1"},
+  {"id": "F3", "description": "Wall area 03", "quantity": 100, "unit": "m2", "code": "2.5.1"},
+  {"id": "F4", "description": "Wall area 04", "quantity": 100, "unit": "m2", "code": "2.5.1"},
+  {"id": "F5", "description": "Wall area 05", "quantity": 100, "unit": "m2", "code": "2.5.1"},
+  {"id": "F6", "description": "Wall area 06", "quantity": 100, "unit": "m2", "code": "2.5.1"},
+  {"id": "F7", "description": "Wall area 07", "quantity": 100, "unit": "m2", "code": "2.5.1"},
+  {"id": "F8", "description": "Wall area 08", "quantity": 100, "unit": "m2", "code": "2.5.1"},
+  {"id": "F9", "description": "Wall area 09", "quantity": 100, "unit": "m2", "code": "2.5.1"},
+  {"id": "F10", "description": "Wall area 10", "quantity": 100, "unit": "m2", "code": "2.5.1"}
+ ],
+ "ours_words": ["Our wall 01", "Our wall 02", "Our wall 03", "Our wall 04", "Our wall 05", "Our wall 06", "Our wall 07", "Our wall 08", "Our wall 09", "Our wall 10"],
+ "drafts": {
+  "a1": [100, 200, 200, 200, 200, 200, 200, 200, 200, 100],
+  "a2": [100, 200, 200, 200, 200, 200, 200, 200, 200, 200],
+  "b1": [200, 100, 100, 100, 100, 100, 100, 100, 100, 200],
+  "b2": [200, 100, 100, 100, 100, 100, 100, 100, 100, 200]
+ },
+ "covered": {
+  "a1": [1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+  "a2": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  "b1": [0, 1, 1, 1, 1, 1, 1, 1, 1, 0],
+  "b2": [0, 1, 1, 1, 1, 1, 1, 1, 1, 0]
+ },
+ "judge": {"F1": ["O1"], "F2": ["O2"], "F3": ["O3"], "F4": ["O4"], "F5": ["O5"], "F6": ["O6"], "F7": ["O7"], "F8": ["O8"], "F9": ["O9"], "F10": ["O10"]}
+}
