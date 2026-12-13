@@ -378,18 +378,17 @@ its own fix: the judge, a method rule grounded in NRM (ADR 0049), a question for
 Only "not shown" leaves the score. The customer's take-offs are end-of-job versions, so work from outside the
 drawings is not our miss; work the drawings show or imply is.
 
-**Votes side by side (W1.34).** Each (chunk, vote) is its own call, `judge_flow.WORKERS` (4) at once, inside the
-run's call limit (`extract.slots`, [extract.md](extract.md) "Running model calls"). The answers go back in vote
-order, so the same answers give the same judge-flow.json. No answer cache: the 3 votes are the same prompt on
-purpose; the memo (flow-memo.json) keeps a piece's answer while its shortlist is unchanged.
+**Votes side by side (W1.34).**
 
 ```mermaid
 flowchart LR
     m["memo: piece + shortlist hash"] -- "remembered" --> res["piece answer"]
-    m -- "new" --> ch["chunks of 40 pieces<br/>per NRM 1 group"] --> fan["chunk 1 vote 1, 2, 3<br/>chunk 2 vote 1, 2, 3 ...<br/>4 calls at once"]
-    fan --> v["votes back in order<br/>majority per piece"] --> res
+    m -- "new" --> ch["chunks of 40 pieces<br/>per NRM 1 group"] --> fan["every (chunk, vote) one call<br/>WORKERS = 4 at once,<br/>inside the run's call limit"]
+    fan --> v["votes back in vote order<br/>majority per piece"] --> res
     v --> m
 ```
+
+Same answers, same judge-flow.json. No answer cache: the 3 votes are the same prompt on purpose.
 
 **Headline: quantity right (E14).** "Found" is mostly generic: judged against another house's draft it still
 scores 51 to 86%. The headline is the share of the firm's measured lines (not "item") whose item group, from step 8,

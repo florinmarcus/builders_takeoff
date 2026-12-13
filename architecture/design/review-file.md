@@ -74,65 +74,47 @@ flowchart LR
 ## The house-quantities API (W1.34, ADR 0060)
 
 builders_estimate reads our house quantities through `takeoff.quantities` only, pinned to a tag `api-vX.Y.Z`
-(today `api-v1.0.0`). Standard library only, in the wheel. `tests/test_public_api.py` pins its names, signatures and
-fields under `API_VERSION`. The internal `extract.query` is the same `query` function.
+(today `api-v1.0.0`); `tests/test_public_api.py` pins it. `extract.query` is the same `query`.
 
 ```mermaid
 flowchart LR
     ks[("keyset.json<br/>frozen, keyset.v2")] & h[("house.json<br/>house-results.v1")] --> L["load(keyset, house,<br/>dictionary=, transcripts=)"]
-    L --> c{"schemas known? pair hash?<br/>key set unedited? numbers?<br/>storeys add up to the building?"}
-    c -- no --> e["HouseError(problems)"]
+    L --> c{"schemas in *_READS?<br/>key set hash = the one the house measured?<br/>key set unedited? every value a number?<br/>storeys add up to the building total?"}
+    c -- no --> e["HouseError(problems)<br/>each names its entry"]
     c -- yes --> H["House"]
-    H --> le["list_entries()<br/>node, unit, outcome, result, measured_at,<br/>building_total, type: codes, page,<br/>drawing_no, revision, title_block"]
-    H --> st["storeys()<br/>id, name (read or null), buildings"]
-    H --> ro["rows(node=, type_code=, storey=,<br/>building=, kind=, layer=)<br/>rows + questions"]
-    H --> q["query(node, ...)<br/>totals summed up"]
+    H --> le["list_entries()"] & st["storeys()"] & ro["rows(node=, type_code=, storey=,<br/>building=, kind=, layer=)<br/>rows + questions beside them"] & q["query(node, ...)<br/>totals"]
+```
+
+```mermaid
+flowchart LR
+    subgraph fields["how a field is filled"]
+        ma["measured_at"] --> m1["dictionary node"] -. "else" .-> m2["house result<br/>(house8 stamps it)"] -. "else" .-> m3["read off the quantities"]
+        dn["drawing_no, revision"] --> t1["the page's title block<br/>(transcripts=)"] -. "not read" .-> t2["None, title_block: not read<br/>never the page id"]
+        sy["storey"] --> s1["files say all"] --> s2["API says None<br/>select with storey=WHOLE_BUILDING"]
+        kd["kind"] --> k1{"row cites an assumption?"} -- yes --> ka["assumed"]
+        k1 -- no --> k2{"code question on its entry?"} -- yes --> kc["check"]
+        k2 -- no --> km["measured"]
+        kq["entry with no quantity"] --> kqq["question (value None)"]
+    end
 ```
 
 | Call | Gives |
 |---|---|
 | `load(keyset, house, dictionary=None, transcripts=None, strict=True)` | a `House`, or `HouseError` with every problem |
 | `House(keyset_dict, house_dict, dictionary=None, sheets=None, strict=True)` | the same from dicts |
-| `list_entries()` | per key set entry: `id, node, group, element, unit, outcome, result, measured_at, measured_at_from, buildings, storeys, rooms, building_total, type {codes, status, label, page, drawing_no, revision, title_block}` |
-| `storeys()` | the storeys the quantities use, in building order: `id, name, buildings` |
-| `rows(node=, type_code=, storey=, building=, kind=, layer=)` | `{"rows": [...], "questions": [...]}`; a row: `id, entry, node, group, element, type_codes, kind, unit, value, building, storey, room, layer, expr, basis, assumptions, checks, questions, sources [{ref, page, drawing_no, revision}]` |
-| `query(node, ..., strict=False)` | `extract.query`'s answer: outcome, total, `by_building`, `by_storey`, `by_room`, sources, questions |
+| `list_entries()` | `id, node, group, element, unit, outcome, result, measured_at, measured_at_from, buildings, storeys, rooms, building_total, type {codes, status, label, page, drawing_no, revision, title_block}` |
+| `storeys()` | `id, name` (as read, else None), `buildings`; the whole building is not a storey |
+| `rows(...)` | `{"rows", "questions"}`; a row: `id, entry, node, group, element, type_codes, kind, unit, value, building, storey, room, layer, expr, basis, assumptions, checks, questions, sources [{ref, page, drawing_no, revision}]` |
+| `query(node, ..., strict=False)` | outcome, total, `by_building`, `by_storey`, `by_room`, sources, questions; `strict=True` raises on a value that is not a number |
 | `API_VERSION`, `HOUSE_READS`, `KEYSET_READS`, `KINDS`, `STOREYS`, `WHOLE_BUILDING` | `1.0.0`; `("house-results.v1",)`; `("keyset.v2",)`; the four kinds; storey ids in order; `"all"` |
 
-- **The pair.** The house records the key set's output hash it measured (`house.keyset.output`). The loader
-  recomputes the key set's hash (a hand edit fails) and refuses a house that measured another key set. On the 35
-  real v13 houses (13 Dec) it refused 4: rung v13d's folders hold a key set version beside a house that measured
-  another (P151).
-- **Schemas.** A house schema not in `HOUSE_READS`, or a key set schema not in `KEYSET_READS`, is refused, as
-  `takeoff.api.validate` refuses a review schema not in `READS`.
-- **measured_at** (decision 1): from the dictionary node the entry is on (the `dictionary` file given, or the repo's
-  `dictionary.v2.json` when its hash is the key set's); else the one the house wrote on the result (house8
-  `stamp_results`, from 13 Dec); else read off the quantities. `measured_at_from` says which.
-- **Type codes** (decision 2): the codes as printed, the key set's `page` (our P-id), and `drawing_no` and
-  `revision` from that page's title block when the scan read them (`transcripts=`). Not read: both `None` and
-  `title_block: "not read"`, never the page id in place of a drawing number. The title block is free text today,
-  so about 77% of pages are read (P150).
-- **storeys()** (decision 3): ids as the quantities use them; `name` as the key set names it, `None` when not read.
-  The whole building is not a storey.
-- **Whole building** (decision 4): `storey` is `None` in every row and entry. The files say `all`; the loader maps
-  it. To select whole-building rows, pass `storey=WHOLE_BUILDING`. A line with no storey means the whole building
-  (ADR 0059): an entry with a whole-building quantity beside storey quantities is compared with their sum and
-  refused, equal (the same work twice) or not.
-- **Building total** (decision 5): computed per entry, building and layer (`building_total`); per-storey values must
-  add up to it, and it must equal the `building_total` house8 now stores on each result; otherwise `HouseError`.
-- **Numbers** (decision 6): `value` is the house's computed value; when missing, its `expr` worked out if it is a
-  plain sum (numbers, `+ - * /`, brackets). Otherwise the loader raises, naming the entry: never a silent drop.
-  `query(..., strict=True)` raises the same way; its default still leaves such a value out (0 of 10,993 quantities on
-  the 35 v13 houses, 13 Dec).
-- **kind** is the row's outcome: `measured`; `assumed` (it cites a house assumption: a guess, AGENTS rule 4);
-  `check` (a code question stands on its entry: the figure stays, an estimator checks it); `question` (no quantity:
-  one row per entry, `value` None, its question ids). On the 35 v13 houses: 7,929 measured, 416 assumed, 700
-  check, 1,174 question rows.
-- **layer** filters by the quantity's layer (`whole`, `finish`, `paint`, `board` ...).
-- **Questions come back beside the rows:** the key set's and the house's, on the entries the rows come from.
-- **Release tags** (ADR 0060): `api-vMAJOR.MINOR.PATCH` on the merge commit, set by the coordinator after merge.
-  Major: a name, signature or field removed or changed, or a schema dropped from `*_READS`. Minor: something
-  added. Patch: a fix. Apart from the wheel's `vX.Y.Z`.
+| Rule | |
+|---|---|
+| Whole building (ADR 0059) | a whole-building quantity beside storey quantities of the same entry is refused, equal (counted twice) or not |
+| Building total | per entry, building and layer; storeys add up to it; equal to the `building_total` house8 stores |
+| Numbers | `value`, else a plain sum in `expr` (`+ - * /`, brackets); else `HouseError` naming the entry |
+| Tags (ADR 0060) | `api-vMAJOR.MINOR.PATCH`, set by the coordinator after merge; major: a name, field or schema removed or changed; minor: added; patch: a fix. Apart from the wheel's `vX.Y.Z` |
+| Real files | checked on the 35 v13 houses: experiment E83; parking lot P150 (title blocks), P151 (mismatched pairs) |
 
 ## What is in the file
 

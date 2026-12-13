@@ -23,6 +23,8 @@ flowchart TD
     method --> tg["design/tech-golden.md<br/>synthetic jobs, known answers"]
     method --> rr["design/rules-register.md<br/>every threshold, its evidence"]
     method --> extract["design/extract.md<br/>house route, pages to house"]
+    extract --> calls["extract.md: running model calls<br/>rung runner, call limit, answer cache"]
+    evals --> votes["evals.md: judge votes side by side"]
     method --> measures["design/measures.md<br/>same house in, same quantities out"]
     dict --> stages["dictionary/stages/README.md<br/>stage flow"]
     stages --> s1["1-scan"] & s2["2-keyset, 2-keyset-schema,<br/>2-schedules"] & s3["3-house"] & s4["4-draft"] & s5["5-judge, 5-judge-compare"] & s6["6-score"]
@@ -60,7 +62,8 @@ flowchart TD
 | [discovery](design/discovery.md) | reading a firm's Dropbox |
 | [draft-takeoff](design/draft-takeoff.md), [review-takeoff](design/review-takeoff.md), [planning-takeoff](design/planning-takeoff.md) | the plugin's skills on the firm's laptop |
 | [review-file](design/review-file.md), [takeoff-loop](design/takeoff-loop.md) | the review file and the drafter-reviewer loop |
-| [public APIs](design/review-file.md#the-public-api-w124-adr-0013) | other repos read us: `takeoff.api` (review file, ADR 0013) and `takeoff.quantities` (house quantities, tags `api-vX.Y.Z`, ADR 0060) |
+| [public APIs](design/review-file.md#the-public-api-w124-adr-0013), [house API](design/review-file.md#the-house-quantities-api-w134-adr-0060) | other repos read us: `takeoff.api` (review file, ADR 0013) and `takeoff.quantities` (house quantities, tags `api-vX.Y.Z`, ADR 0060) |
+| [running model calls](design/extract.md#running-model-calls-w134), [judge votes](design/evals.md) | run a rung (`extract.rung`), the call limit and rate-limit waits (`extract.slots`), the answer cache; numbers in E83 |
 | [live-view](design/live-view.md), [demo-pack](design/demo-pack.md) | the live page; the customer demo |
 | [flows](flows.md) | which doc you must update with a code change (the sync gate) |
 | [decisions/](../decisions/) | why something is so; add an ADR for a new decision |

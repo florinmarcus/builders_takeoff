@@ -41,7 +41,6 @@ same answer at every stage.
 
 ## Public: the house-quantities API (W1.34, ADR 0060)
 
-`query` lives in `takeoff/quantities.py`, the public module builders_estimate reads. `load(keyset, house)` checks the
-pair first (schemas, the key set hash the house measured, storeys adding up to the building), then gives
-`list_entries()`, `storeys()`, `rows(...)` and `query(...)`. Contract: [review-file.md](../review-file.md), "The
-house-quantities API".
+`query` lives in `takeoff/quantities.py`; builders_estimate reads it through `load(keyset, house)`. Contract and
+diagrams: [review-file.md](../review-file.md#the-house-quantities-api-w134-adr-0060).
+

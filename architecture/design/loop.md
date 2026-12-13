@@ -287,22 +287,15 @@ flowchart LR
   skills, tests and the names they use, the flow map. Same files, same bytes.
   A contract topic (`TOPICS` in `where.py`: dictionary, keyset, scan, house, draft, judge, score, freeze, query,
   node, public api) lists its files of the [data dictionary contract](dictionary/README.md) first, under "Start here".
-- **Speed (W1.34, 13 Dec).** Every session runs where.py before its first edit, so it must be quick:
-  - fast path: one `git status` call gives a tree key (the commit, plus each changed file's size and time). The
-    key stored in `index.json` is the same: no file is read, no rebuild;
-  - key moved: the content fingerprint decides, as before. A rebuild parses again only the files whose hash changed
-    (`files` in the index); the rest keep their entries. The result is the same as a full build (tested);
-  - the module's flow docs are stored at build time, so a query does not import `tools/gates.py`; the log reads
-    the branch from the same git status and the shared git dir from `.git`.
-  - before and after timings: experiment E83 in the experiment log.
+- **Speed (W1.34).** Every session runs where.py first, so it must be quick (timings: experiment E83).
 
     ```mermaid
     flowchart LR
-        q["where.py query"] --> st["git status: tree key"] --> same{"key = index.json's?"}
-        same -- "yes" --> ans["answer from the index<br/>(no file read)"]
+        q["where.py query"] --> st["one git status:<br/>tree key"] --> same{"key = index.json's?"}
+        same -- "yes" --> ans["answer from the index<br/>no file read, no gates import"]
         same -- "no" --> fp{"content fingerprint<br/>unchanged?"}
         fp -- "yes" --> store["store the new key"] --> ans
-        fp -- "no" --> inc["rebuild only the files<br/>whose hash changed"] --> ans
+        fp -- "no" --> inc["rebuild only files<br/>whose hash changed"] --> ans
     ```
 - **Pictures, no renderer**: each picture in `architecture/img/` has `<name>.src.sha256`, one line of
   `sha256sum <diagram source>` output. The gate compares hashes only. Change `workspace.dsl`: render the views again

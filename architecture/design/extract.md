@@ -76,64 +76,47 @@ python -m extract.draft OUT --run RUN --job F-0xx --review              # redraf
 
 ## Running model calls (W1.34)
 
-Our model calls are headless `claude -p` processes. The principle (calls are small, stateless and run side by side)
-is the split-calls ADR, written by that work; this section is how the run plumbing follows it. Numbers: experiment
-E83 in the [experiment log](../../requirements/overnight-results.md).
+Calls are small, stateless and side by side: the split-calls ADR (that work's); this is the run plumbing. Numbers:
+experiment E83.
 
 ### The rung runner (`extract/rung.py`)
 
-`python -m extract.rung PLAN.json --out DIR [--limit 24] [--mock --scale S]` runs a rung's plan: every job and run
-at once, each step as soon as the steps it needs are done. A task is `id`, `cmd`, `needs`, `lock`, `log`.
-
 ```mermaid
 flowchart LR
-    plan[("PLAN.json<br/>tasks: cmd, needs, lock")] --> r["extract.rung<br/>start a task when its needs are done<br/>and its lock is free"]
+    plan[("PLAN.json<br/>tasks: cmd, needs, lock, log")] --> r["extract.rung<br/>a task starts when its needs are done<br/>and its lock is free; a failure skips what needs it"]
     r --> h1["house d1"] --> d1["draft d1"] --> j1["judge d1"]
     r --> h2["house d2"] --> d2["draft d2"] --> j2["judge d2"]
-    j1 -. "lock memo:job<br/>(one flow-memo.json)" .-> j2
-    r --> log[("rung-log.json<br/>start, end, exit per task")]
-    h1 & h2 & d1 & d2 & j1 & j2 -. "BT_CALL_SLOTS=N" .-> s["one call limit<br/>(extract.slots)"]
+    j1 -. "lock memo:job<br/>one flow-memo.json (P153)" .-> j2
+    r --> log[("rung-log.json<br/>start, end, exit")]
+    r -. "--mock: recorded call times<br/>played, nothing run" .-> dry["dry run"]
 ```
 
-- A job's two judges share a lock: one memo, d1 then d2, as before (P153 for running them at once).
-- A failed task skips the tasks that need it; the rest go on.
-- `--mock`: each task's recorded call times (`mock.phases`) are played instead of its command, scaled: a dry run of
-  the order and the limit, no model, no files touched.
-- `extract.route` writes each step's start and seconds to `route.log`, so a fresh job is measured too (P152).
+`python -m extract.rung PLAN.json --out DIR [--limit 24] [--mock --scale S]`. `extract.route` logs each step's
+seconds to `route.log` (P152).
 
 ### One call limit, and a wait on a rate limit (`extract/slots.py`)
 
 ```mermaid
 flowchart LR
-    c1["extract.llm<br/>(key set, house, draft ...)"] & c2["extract.transcribe"] & c3["evals.judge<br/>(judge calls)"] --> run["slots.run(cmd, prompt)"]
-    run --> slot{"a free slot of N?<br/>(slot files, OS lock)"}
-    slot -- "no" --> waitS["wait 0.5 s"] --> slot
-    slot -- "yes" --> call["claude -p"] --> lim{"refused: rate limit<br/>or overloaded?"}
-    lim -- "yes" --> back["let go of the slot<br/>wait 30, 60, 120, 240 s"] --> slot
+    c1["extract.llm"] & c2["extract.transcribe"] & c3["evals.judge"] --> run["slots.run(cmd, prompt)"]
+    run --> slot{"a free slot of N?<br/>slot files, OS lock,<br/>across processes"}
+    slot -- "no" --> slot
+    slot -- "yes" --> call["claude -p"] --> lim{"error answer says<br/>rate limit or overloaded?"}
+    lim -- "yes" --> back["let go of the slot,<br/>wait 30, 60, 120, 240 s"] --> slot
     lim -- "no" --> ans["the answer, as it came"]
 ```
 
-- `BT_CALL_SLOTS=N` (the runner sets it for its children, with its own `BT_CALL_SLOTS_DIR`) holds every process of a
-  run to N calls at once. A lock dies with its process. Unset: no limit, as before.
-- Only an error answer is read for a rate limit: a good answer may hold "429" (a size).
+`BT_CALL_SLOTS=N` (the runner sets it for its children) is the limit; unset, no limit, as before.
 
 ### The answer cache (`extract.llm.cached`), and kept transcripts
 
 ```mermaid
 flowchart LR
-    p["prompt + model"] --> k["sha256"] --> hit{"answer in the<br/>cache folder?"}
-    hit -- "yes" --> same["stored text, cost, seconds<br/>(same bytes out)"]
-    hit -- "no" --> ask["claude -p"] --> keep{"empty?"}
-    keep -- "no" --> store[("cache/ab/abcd....json")] --> same2["the answer"]
-    keep -- "yes" --> same2
+    p["model + prompt"] --> k["sha256"] --> hit{"in the cache folder?"}
+    hit -- "yes" --> same["stored text, cost, seconds<br/>same bytes out"]
+    hit -- "no" --> ask["claude -p"] --> keep{"empty?"} -- "no" --> store[("cache/ab/abcd....json")]
+    pg["transcribe --keep-same"] --> same2{"page hash, tiles, prompt hash,<br/>model unchanged, no error?"} -- "yes" --> kept["transcript kept"]
 ```
 
-- Opt-in only: `--cache DIR` on `extract.draft`, `claude_call(..., cache=)` for a step that wires it. Never an
-  environment variable: judge votes and dictionary runs ask the same prompt on purpose.
-- Never for a rung's two runs: one folder would make d2 a copy of d1 and hide the model's noise (ADR 0036). For a
-  rerun of the same inputs after a plain-code change.
-- `extract.transcribe --keep-same` skips a sheet whose transcript was read from the same page hash, tiles, prompt
-  hash and model, with no error.
-- Key set and house calls: no cache flag here; the split-calls work owns their call code.
-- `extract.measures._load` reads `qty-map.v5.json` once per version of the file (path, size, modification time)
-  and still parses a new dict per call.
+Opt-in (`--cache DIR` on `extract.draft`), never an environment variable, never for a rung's two runs (ADR 0036);
+the judge's votes and the dictionary runs repeat prompts on purpose.
