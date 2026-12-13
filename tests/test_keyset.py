@@ -212,38 +212,57 @@ def test_freeze_writes_once_only_when_checks_pass(tmp_path):
     assert not K.verify(f)
 
 
-def test_build_end_to_end_with_one_retry(job):
+def test_build_end_to_end_with_a_patch_retry(job):
     out, _ = job
     good = _good()
     bad = copy.deepcopy(good)
     bad["entries"][1]["rows"] = ["sch1.r2"]                          # leaves sch1.r3 unassigned
-    answers = iter([json.dumps(bad), "```json\n" + json.dumps(good) + "\n```"])
+    fix = {"entries": [good["entries"][1] | {"id": "e2"}]}
+    answers = iter([json.dumps(bad), "```json\n" + json.dumps(fix) + "\n```"])
     prompts = []
 
     def call(p):
         prompts.append(p)
         return next(answers), 0.1, 1.0
-    dic_path = out / "dic.json"
-    dic_path.write_text(json.dumps(DIC), encoding="utf-8")
-    ks, problems, calls = K.build(out, "F-900", call, DIC, "opus", dic_path)
+    ks, problems, calls = K.build(out, "F-900", call, DIC, "opus")
     assert problems == [] and len(calls) == 2
-    assert "assigned to no entry" in prompts[1] and "NOTES (not a type source)" in prompts[0]
+    assert "Mode: whole" in prompts[0] and "NOTES (not a type source)" in prompts[0]
+    assert "Mode: patch" in prompts[1] and "assigned to no entry" in prompts[1]
     assert ks["entries"][1]["expect_count"] == 2 and ks["hashes"]["scan"] == K.scan_hash(out)
+
+
+def test_resume_starts_from_a_failed_key_set(job):
+    out, _ = job
+    bad = _good()
+    bad["entries"][2]["type"] = {"status": "to_confirm", "codes": [], "rung": None}
+    fix = {"questions": [{"entry": "e3", "kind": "type", "page": "P002", "text": "which floor finish"}]}
+    ks, problems, calls = K.build(out, "F-900", lambda p: (json.dumps(fix), 0.1, 1.0), DIC, "opus", start=bad)
+    assert problems == [] and len(calls) == 1 and ks["questions"][0]["id"] == "q1"
+
+
+def test_apply_patch_replaces_adds_and_removes():
+    ks = {"entries": [{"id": "e1", "node": "a"}, {"id": "e2", "node": "b"}], "questions": [{"id": "q1", "entry": "e2"}],
+          "schedules": [{"id": "sch1", "kind": "door"}], "buildings": [{"id": "B1"}]}
+    out = K.apply_patch(ks, {"entries": [{"id": "e1", "node": "c"}, {"id": "e9", "node": "d"}], "remove": ["e2"],
+                             "schedules": [{"id": "sch1", "kind": "window"}]})
+    assert [(e["id"], e["node"]) for e in out["entries"]] == [("e1", "c"), ("e9", "d")]
+    assert out["questions"] == [] and out["schedules"][0]["kind"] == "window"
 
 
 def test_empty_model_answer_fails_loudly(job):
     out, _ = job
     with pytest.raises(RuntimeError):
-        K.build(out, "F-900", lambda p: ("", 0.0, 0.0), DIC, "opus", out / "transcripts" / "P001.md")
+        K.build(out, "F-900", lambda p: ("", 0.0, 0.0), DIC, "opus")
 
 
-def test_long_input_batches_spec_items_and_merges(job, monkeypatch):
-    _, inp = job
+def test_big_job_goes_in_stages_with_fixed_buildings(job, monkeypatch):
+    out, inp = job
     inp = dict(inp, specs=[{"id": f"S{i}", "section": f"X{i}", "item": "x" * 400} for i in range(6)])
-    monkeypatch.setattr(K, "MAX_CHARS", len(K.prompts(dict(inp, specs=[]), DIC, "F-900")[0]) + 1000)
+    monkeypatch.setattr(K, "MAX_CHARS", len(K._head(DIC, "F-900", "whole")) + 500)
     monkeypatch.setattr(K, "SPEC_BATCH", 1000)
     ps = K.prompts(inp, DIC, "F-900")
-    assert len(ps) > 1 and "Later batch" in ps[1] and "Later batch" not in ps[0]
+    assert "Mode: drawings" in ps[0] and "Mode: rows" in ps[1] and all("Mode: specs" in p for p in ps[2:])
+    assert len(ps) > 3 and all("BUILDINGS" in p for p in ps[1:]) and "Schedule rows" not in ps[0]
     a = {"entries": [{"id": "e1", "node": "floor.finish", "buildings": ["B1"], "outcome": "listed",
                       "type": {"codes": ["FL-01"]}}]}
     b = {"entries": [{"id": "e1", "node": "floor.finish", "buildings": ["B1"], "outcome": "listed",
@@ -252,3 +271,32 @@ def test_long_input_batches_spec_items_and_merges(job, monkeypatch):
     m = K.merge([a, b])
     assert len(m["entries"]) == 1 and m["entries"][0]["type"]["codes"] == ["FL-01", "FL-03"]
     assert m["questions"][0]["entry"] == "e1"
+
+
+def test_merge_takes_a_later_confirmed_type_and_drops_its_type_question():
+    a = {"entries": [{"id": "e1", "node": "door.room", "buildings": ["B1"], "outcome": "listed", "locator": None,
+                      "type": {"status": "to_confirm", "codes": []}}],
+         "questions": [{"id": "q1", "entry": "e1", "kind": "type", "text": "x"},
+                       {"id": "q2", "entry": "e1", "kind": "locator", "text": "y"}]}
+    b = {"entries": [{"id": "e4", "node": "door.room", "buildings": ["B1"], "outcome": "listed",
+                      "locator": {"page": "P1", "label": "D02"},
+                      "type": {"status": "confirmed", "codes": ["D02"], "rung": "schedule_column"}, "rows": ["sch1.r2"]}]}
+    m = K.merge([a, b])
+    e = m["entries"][0]
+    assert e["type"]["status"] == "confirmed" and e["rows"] == ["sch1.r2"] and e["locator"]["label"] == "D02"
+    assert m["questions"] == []
+
+
+def test_general_node_becomes_to_confirm_with_a_question(job):
+    _, inp = job
+    dic = copy.deepcopy(DIC)
+    dic["groups"][1]["elements"][0]["nodes"].append({"id": "floor.unspecified", "type": {"code": "unspecified"},
+                                                    "unit": "m2", "what": "floor finish, type not given"})
+    dic["groups"][1]["elements"][0]["types"].append({"code": "unspecified"})
+    ks = _good()
+    ks["entries"][2].update(node="floor.unspecified")
+    ks["entries"][2]["type"]["axes"] = {"code": "unspecified"}
+    assert K.general_to_confirm(ks, dic) == ["e3"]
+    assert ks["entries"][2]["type"]["status"] == "to_confirm" and ks["questions"][0]["kind"] == "type"
+    assert K.check_keyset(ks, dic, inp["rows"], inp["texts"]) == []
+    assert K.general_to_confirm(ks, dic) == []                       # once only

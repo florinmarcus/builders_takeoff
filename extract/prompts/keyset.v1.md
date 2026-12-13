@@ -48,9 +48,26 @@ Per NRM 1 group: its `other` id and its elements; per element its axes and its n
 8. **Buildings and storeys.** Groups 0, 8, 9 and over sit on building `site`, storey `all`. Every other entry
    names its building(s) and the storeys (plan sheets) it is on; `all` when it is not split by storey.
 
+## Modes
+
+The job below names its mode.
+
+- **whole**: everything is below. Give the whole answer.
+- **drawings** (a big job, first call): only the drawing pages (notes may be cut). Give the buildings and an entry
+  for every thing the drawings show; `schedules: []`, every entry `rows: []`. Later calls add the schedule rows and
+  the spec items, and code merges entries of one node and building.
+- **rows**: some schedules and their rows, and the fixed buildings. Give a kind for every schedule shown and put
+  every take-off row on an entry (an entry for the node and building, as in the drawings call, with its rows).
+- **specs**: some spec items and the fixed buildings. Give only the entries these items add or type (rows `[]`,
+  `schedules: []`).
+- **patch**: your key set failed code checks. Give only a patch:
+  `{"entries": [...], "remove": ["e12"], "schedules": [...], "buildings": [...], "questions": [...]}`. An entry
+  with an existing id replaces it whole; a new id adds one; `remove` drops entries (and their questions);
+  schedules and buildings replace by id; questions are added. Fix every problem listed.
+
 ## Answer
 
-Only one JSON object, no other text:
+Only one JSON object, no other text (in mode whole, drawings, rows and specs):
 
 ```json
 {"buildings": [{"id": "B1", "aliases": ["..."], "uses": [{"use": "flats", "page": "P0xx", "label": "..."}]},

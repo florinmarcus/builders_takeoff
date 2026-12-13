@@ -51,5 +51,7 @@ flowchart LR
 | `extract/nodes.py` | `architecture/design/dictionary/stages/2-keyset.md` |
 | `extract/keys.py` | `architecture/design/dictionary/levels.md` |
 | `plugin/skills/draft-takeoff/method/dictionary*.json` | `architecture/design/dictionary/build.md` |
+| `extract/dictbuild.py` | `architecture/design/dictionary/build.md` |
+| `extract/dictionary.py` | `architecture/design/dictionary/build.md` |
 | `evals/` | `architecture/design/evals.md` |
 | `evals/judge_node.py` | `architecture/design/dictionary/stages/5-judge.md` |
