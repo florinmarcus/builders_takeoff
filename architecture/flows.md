@@ -1,5 +1,7 @@
 # Flow map: code path to flow doc
 
+> Where am I: [CLAUDE.md](../CLAUDE.md) → [AGENTS.md](../AGENTS.md) → [map](README.md) → **this page**.
+
 Each code path has the flow doc that describes it (ADR 0005 s4). The push gate and CI read this table: a code path
 changed with its flow doc unchanged blocks the push, unless a commit that changes the path says
 `Docs: no change, because <reason>`. Code: `tools/gates.py` (`sync_problems`). Lookup: `python tools/where.py <topic>`.
@@ -52,4 +54,12 @@ flowchart LR
 | `plugin/skills/draft-takeoff/` | `architecture/design/draft-takeoff.md` |
 | `plugin/skills/planning-takeoff/` | `architecture/design/planning-takeoff.md` |
 | `extract/` | `architecture/design/extract.md` |
+| `extract/nodes.py` | `architecture/design/dictionary/stages/2-keyset.md` |
+| `extract/keys.py` | `architecture/design/dictionary/levels.md` |
+| `plugin/skills/draft-takeoff/method/dictionary*.json` | `architecture/design/dictionary/build.md` |
+| `extract/dictbuild.py` | `architecture/design/dictionary/build.md` |
+| `extract/dictionary.py` | `architecture/design/dictionary/build.md` |
+| `extract/dictcover.py` | `architecture/design/dictionary/build.md` |
+| `extract/dictgeneral.py` | `architecture/design/dictionary/build.md` |
 | `evals/` | `architecture/design/evals.md` |
+| `evals/judge_node.py` | `architecture/design/dictionary/stages/5-judge.md` |

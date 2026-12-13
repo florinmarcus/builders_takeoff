@@ -110,7 +110,7 @@ def run_job(jd: Path, extract: Path, call) -> tuple[int, int, int]:
                 if v is not None:
                     m["drawn"] = v
         mp.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
-    flow = json.loads((jd / "plain" / F.OUT_FILE).read_text(encoding="utf-8"))["pieces"]
+    flow = F.pieces_of(json.loads((jd / "plain" / F.OUT_FILE).read_text(encoding="utf-8")), jd)
     return drawable(flow, data["misses"])
 
 

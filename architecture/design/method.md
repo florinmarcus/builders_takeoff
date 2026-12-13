@@ -1,5 +1,7 @@
 # The method: route, cheap tests, rungs, scoring (13 Dec 2026)
 
+> Where am I: [map](../README.md) → **method**.
+
 How we make and measure a take-off now. Read this before any work on the house route or the evals. It is the hub:
 each part links the stage contract or ADR that holds the detail. Florin's decisions of 12 and 13 Dec.
 
@@ -14,9 +16,8 @@ flowchart LR
     judge --> dd["deep dive<br/>by stage"] --> ks
 ```
 
-E-numbers here are as the night log gives them; E48 to E51 mean different things on different branches, and the
-experiment log needs a renumber when they merge. Some links point at files that are still on worker branches (`claude/house-gaps-adef8d`, `claude/v13-rung1`,
-`claude/house-v8`, `claude/dict-v2-5efcc1`, `claude/draft-v13`) until the coordinator merges them (13 Dec).
+E-numbers here are as the night log gives them; E48 to E51 meant different things on different worker branches,
+so check the [experiment log](../../requirements/overnight-results.md) row before quoting one.
 
 ## The route: dictionary, key set, house, draft, judge
 
@@ -37,11 +38,11 @@ flowchart TD
 
 | Step | Owns | Code | Contract / ADR |
 |---|---|---|---|
-| Dictionary v2 | the nodes: one per item kind, by NRM 1 element, with a general node per element (v2.1) and the unit NRM 1 uses (v2.4). Built bottom-up from the work jobs' take-offs; v2.2 adds a second firm's 4 jobs | the dictionary build (laptop) | `architecture/design/dictionary/` (README, build, model, levels), ADR 0055, ADR 0057 |
-| Job key set | WHAT this job has: entries on nodes, with type, storeys, rooms, source sheet, expected count from schedule rows. Code checks it, one retry, then freezes it with hashes | `extract/keyset.py`, `extract/schedules.py`, `extract/sheetmap.py`, `extract/fillcheck.py` | `stages/2-keyset.md`, `2-schedules.md`, `freeze.md`, ADR 0057 |
-| House | HOW MUCH: quantities per listed entry from a frame of printed figures; every number cited; a whole-plan check against the outline it cites | `extract/house*.py` (house v8 to v13) | `stages/3-house.md`, ADR 0058 (proposed) |
-| Draft | one line per entry at its node's `line_at`, by code; rule 4: an assumed basis is flagged on its line; a house that lost a whole NRM group is refused unless `--allow-lost` names it | `extract/draft.py`, prompt `draft.v13.md` | `stages/4-draft.md`, ADR 0054 |
-| Judge | pairs our lines with the firm's and scores | `evals/judge_flow.py` (pair), `evals/judge_node.py` (node) | `stages/5-judge.md`, ADR 0056, ADR 0059 (proposed) |
+| Dictionary v2 | the nodes: one per item kind, by NRM 1 element, with a general node per element (v2.1) and the unit NRM 1 uses (v2.4). Built bottom-up from the work jobs' take-offs; v2.2 adds a second firm's 4 jobs | the dictionary build (laptop) | [dictionary](dictionary/README.md) ([build](dictionary/build.md), [model](dictionary/model.md), [levels](dictionary/levels.md)), ADR 0055, ADR 0057 |
+| Job key set | WHAT this job has: entries on nodes, with type, storeys, rooms, source sheet, expected count from schedule rows. Code checks it, one retry, then freezes it with hashes | `extract/keyset.py`, `extract/schedules.py`, `extract/sheetmap.py`, `extract/fillcheck.py` | [2-keyset.md](dictionary/stages/2-keyset.md), [2-schedules.md](dictionary/stages/2-schedules.md), [freeze.md](dictionary/freeze.md), ADR 0057 |
+| House | HOW MUCH: quantities per listed entry from a frame of printed figures; every number cited; a whole-plan check against the outline it cites | `extract/house*.py` (house v8 to v13) | [3-house.md](dictionary/stages/3-house.md), ADR 0058 (proposed) |
+| Draft | one line per entry at its node's `line_at`, by code; rule 4: an assumed basis is flagged on its line; a house that lost a whole NRM group is refused unless `--allow-lost` names it | `extract/draft.py`, prompt `draft.v13.md` | [4-draft.md](dictionary/stages/4-draft.md), ADR 0054 |
+| Judge | pairs our lines with the firm's and scores | `evals/judge_flow.py` (pair), `evals/judge_node.py` (node) | [5-judge.md](dictionary/stages/5-judge.md), ADR 0056, ADR 0059 (proposed) |
 
 Stage paths are under `architecture/design/dictionary/stages/`. Contract: [dictionary README](dictionary/README.md).
 
@@ -87,7 +88,7 @@ sheets is not built yet.
 ### Test 2: short circuit, named exact, same unit
 
 The share of the firm's lines whose placed node is a listed entry of the frozen key set (ADR 0057,
-`stages/6-score.md`). Golden jobs only: the firm's take-off tests a list, never builds one. First built as
+[6-score.md](dictionary/stages/6-score.md)). Golden jobs only: the firm's take-off tests a list, never builds one. First built as
 `evals/short_circuit.py`; now `python -m evals.drawing_tags --golden IDEAL --build DICT_RUN --keysets KS_ROOT --jobs ...`
 (`evals/drawing_tags.py`), which scores the named lines in two columns. The fill loop: one general fix (a rule, a
 prompt version or a node) naming the sheet kind and the rule, `python -m extract.keyset OUT --job F-0xx --rebuild RULE`,
@@ -215,21 +216,24 @@ until Florin accepts the ADR. Over rungs 2 and 3 it nets +2 lines, not significa
 
 ## The decisions behind this page
 
-All proposed. 0053 to 0059 are on worker branches until merged. Florin accepts or changes each.
+All proposed. Florin accepts or changes each.
 
 | ADR | Decision |
 |---|---|
-| 0052 | one key from draft to score; count once behind a flag (already in this branch) |
-| 0053 | the counting mode is recorded with every score |
-| 0054 | measured lines are written by code; the writer gives words |
-| 0055 | one data dictionary, and a job key set every stage reads |
-| 0056 | the node judge: the model places lines on nodes, code compares |
-| 0057 | dictionary built from take-offs; job key set before the house |
-| 0058 | the house measures the key set from a frame; whole-plan elements from the outline |
-| 0059 | the judge joins our storey lines for a firm line with no storey |
-| 0060 | drawings-only headline score (scorer session, being written, not in git yet) |
+| [0052](../../decisions/0052-one-key-from-draft-to-score.md) | one key from draft to score; count once behind a flag (already in this branch) |
+| [0053](../../decisions/0053-count-mode-recorded.md) | the counting mode is recorded with every score |
+| [0054](../../decisions/0054-measured-lines-written-by-code.md) | measured lines are written by code; the writer gives words |
+| [0055](../../decisions/0055-data-dictionary-and-job-key-set.md) | one data dictionary, and a job key set every stage reads |
+| [0056](../../decisions/0056-node-judge.md) | the node judge: the model places lines on nodes, code compares |
+| [0057](../../decisions/0057-data-dictionary-built-from-takeoffs-key-set-before-house.md) | dictionary built from take-offs; job key set before the house |
+| [0058](../../decisions/0058-house-measures-the-key-set-from-a-frame.md) | the house measures the key set from a frame; whole-plan elements from the outline |
+| [0059](../../decisions/0059-judge-joins-our-storey-lines.md) | the judge joins our storey lines for a firm line with no storey |
+| 0060 | drawings-only headline score (scorer session; not in git at 13 Dec, 14:00) |
 
 ## Where the rest lives
+
+- Before a rung on the work set: the [technical golden set](tech-golden.md) (design), synthetic jobs with
+  exact answers: L1 and L2 in every pytest, L3 (a code-drawn box house) through the full route.
 
 - Measures, targets and the ledger: [evals design](evals.md), "Scores and the ledger".
 - Thresholds and their evidence: [rules register](rules-register.md).

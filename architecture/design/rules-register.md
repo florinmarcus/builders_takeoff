@@ -1,5 +1,7 @@
 # Rules register
 
+> Where am I: [map](../README.md) → [method](method.md) → **this page**.
+
 Every threshold and gate the route uses, with the evidence behind it. Read this before changing a rule; update the
 row in the same commit as the change. One row per rule. "Sure" says how firmly the evidence holds:
 **proven** (frozen test on unseen cases, passed), **seen** (chosen after looking at the data, not yet tested
@@ -90,10 +92,76 @@ One at a time, each tested on all the tuning jobs and recorded here before the n
 3. Crop too small for big rooms.
 4. The bar itself.
 
+## Double counts in the key set (`extract/keyset.py` conflicts; rung-2 deep dive F-008, E50)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Same material, same place | two listed m2 entries, different elements, one material family named by type and id, same stacked face, building and storey | the deep dive's F-008 frame (2.1.5 in 2.5.1) and ceilings (3.3.1 under 3.3.2); a looser first rule (descriptions, nr items, all faces) gave 200+ false pairs | seen, one deep dive | a second deep dive's double counts |
+| Keep | the whole build-up over a part; of two wholes, the composite naming all the other's materials and more | a rendered frame holds its frame; batten and joist, or sleeper and foundation walls, are separate items | guess | - |
+| Faces | walls, linings, ceilings, floors, roofs only | foundations and openings hold items side by side | seen | - |
+| Two layers (E52) | two part layers, different elements, one naming only the other's materials; keep the lower NRM group | rung-3 deep dive: F-008 wall board 2,874 m2 under 2.7.1 and 3.1.1, the same 69 house quantities | seen, one deep dive | F-012: its house measured the wall finishes (918 m2) and left the partition board a question, so the rule there would drop the measured one |
+| Stairs apart | 2.4 left out of the two-layer rule | F-012: a stair soffit board paired with the room's acoustic ceiling board | seen | - |
+| House check | same storey, room and value for half the smaller entry's m2 quantities; different elements, same family | finds only F-008 e73 and e78 over 8 runs; one build-up's layers share areas by right | seen | - |
+
+## Rung 5 key set rules (`extract/keyset_rules.py`; coordinator for Florin, rung-5 deep dive, E53)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Legend match | word weights log(nodes / nodes with the word); node name words x3; head noun in the name first; item cut at a dash, bracket or preposition | F-007, F-011, F-012 legends read by eye: "socket in enclosure" is a socket, "radiator" not a valve | seen, 3 legends | a legend item placed on the wrong node at review |
+| Legend floor | under 12: no entry; 12 to 17: type to confirm; 17 and over: confirmed | below 12 the matches read wrong (a feature light on an air-con unit, an audio-visual hub on a cable) | guess | the house worker's counts per legend entry |
+| Door kind | from location, type and comment columns only; a room-only row keeps the kind the key set holds | handing reads "outward opening": every F-008 store door became an opening; F-011 attic doors the model read as cupboards | seen | - |
+| One mark, one entry | a door mark as printed (spaces and case aside) in two listed 2.8 entries fails | F-011 v2: 9 marks in two entries; the normalised tag reads D0-03 and D1-03 alike | seen | - |
+| Sanitary split | only from a lumped entry; two or more kinds split, else the lump stays | F-012: one kind (bath) beside listed basins and WCs; its lump may hold more | guess | - |
+| Finish keywords | specific first (microcement, resin, stone, vinyl) then general (tile, timber); stairs stay | F-011 finish schedules | seen, one job | a second job's finish schedule |
+
+## Fill loop: sheet kinds, test 1, test 2 (`extract/sheetmap.py`, `extract/fillcheck.py`, `evals/drawing_tags.py`; E54, E55)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Sheet kind | transcript kind, then title words (electrical, drainage, foundation, roof, site, location) | transcripts lump every plan as "plan"; 6 work jobs | seen | a sheet a title misreads |
+| Not ours | location plans, ground reports, surveys, CDM, planning, ecology, issue sheets, building control, concept issues | F-011 and F-012: 98 ground-report pages flagged as drawings; reports hold no measured work | seen | a report that holds measured work |
+| Spec files must be read | file named spec, work sections, scope of works, employer's requirements | F-012 CAWS work sections (61 pages) and scope of works unread; F-011 spec and mechanical spec unread | seen | - |
+| Shown | firm line's NRM group is one the job's sheet kinds must yield | the E51 tag depends on the key set: a key-set target on it is met by definition | seen | - |
+| Named | shown, and the node's own words (dictionary id and type, generic words dropped) are on a sheet that yields its group; an unspecified node needs only shown | F-002: its sheets name no finish layer, so its finish lines are the estimator's, not the key set's | guess | a named line the sheets do not show by eye |
+| Legend lumps (E56) | a lump is a catch-all or an entry whose items went to 2+ item entries; one item entry beside a services node defers to it | F-011: "5 amp single socket" matched by words, the key set held it as a lamp socket (right) | seen | - |
+| Entry source (E59) | all the node's own words (dictionary id and type) on one sheet whose kind yields its group, or on a spec item | rule 4; F-007: 26 listed entries cited no sheet | seen | a node whose words the sheets print differently |
+| Wall parts (fix 4, E60) | part words on a section, elevation, detail, notes or plan line | F-011, F-012: padstones, copings, trays named on sections, not listed | seen | a part named only in a general note that does not apply |
+| Unit twins (E61) | same element, type, layer, id stem; kept unit: rule card, else m for linear parts, nr for discrete parts, else not item | NRM 1 sets one unit per item; the build split items by the unit each line was written in (272 nodes) | seen | a twin pair that is two items |
+| Same unit (E61) | firm line unit equals the node's unit | coordinator: covered in another unit cannot score a quantity | seen | - |
+| Named items (E63) | item words on a plan, section, detail or notes sheet, or a spec item | F-007, F-008, F-011, F-012: loft quilt, boxing, partitions, access panels named, not listed | seen | an item named for another job phase |
+| Finish row not ours (E64) | setting out, refer to, see schedule, datum, north, grid line | F-011 finishes schedule: setting-out points and code keys sat on 3.2 other | seen | - |
+| Sheet not ours (E64) | copyright notice, invoice, planting palette | F-011: four sheets read as not read | seen | a palette that holds quantities |
+| Openings (E65) | count from schedule rows, else tags drawn on an elevation or plan; area width x height from the schedule; an unstated entry holding the rows gives them to the one typed entry of its element | F-011: 39 window rows on an unstated entry, the spec's timber windows on another with none | seen | two typed entries in one element |
+| Legend head noun (E66) | skip light, lighting, fitting, unit, point, system, outlet, fixture, mounted, installed, specialist, control as the head noun | F-007, F-012: "LED batten light" read as a light, matched nothing; the batten is the item | seen | a legend where the generic word is the item |
+| Legend routes (E66) | "flow and return", "circuit", a closing "supply": a route, not an item | F-011 pipe colour key, F-007 circuit line | seen | - |
+| Title kind (E71, was title skip E67) | a sheet titled as a drainage survey report, existing plans or elevations, or a planning proposal image is its own kind: survey sources or checks 8.6, existing sources 0.2 and 7.1 and checks the rest, planning image checks materials | Florin: no sheet is ignored | seen | - |
+| Ground report pages (E72) | a summary, recommendations, conclusions or "comments on" heading in a page's first 600 characters, or foundations with depth, groundwater or contamination on it | F-012: 3 of 29 pages (the comments on foundation design) | seen | a report with no such heading |
+| Room moved (E73) | a room's area moving more than 10% between existing and proposed plans, or a room gone or new, shows an alteration | rule; F-002 had its alteration entries already | seen | rooms renamed, not altered |
+| Duplicate view (E71) | same sheet kind, same title (tile marks, revision and sheet numbers removed), page words shared at least 0.85 | F-002 existing plans twice, F-011 survey and utility sheets twice | seen | two revisions that differ in one drawn change |
+| Finish plan note line (E68) | a note line with no code must match a node at the sure score; a code line may be weaker (to confirm) | F-011 reflected ceiling plan notes (hatch keys, curtains) matched wrong nodes | seen | - |
+| Cited view (E70) | a sheet is cited on an entry when its kind yields the entry's group and all the node's own words are printed on it | 66 sheets cited by no entry; 3 left | seen | a common node word printed everywhere |
+| Finish layer (fix 1) | surface word and layer word on one sheet line; sheet kinds floor plan, section, detail, notes, schedule, roof, foundation | the biggest named miss: finish layers, 54 lines over 6 jobs | seen | a layer named for another surface on the same line |
+
+## Wall runs and room perimeters (step 5d, `extract/wallruns.py`; deep dive v13 F-008, E49)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| A wall is a pair of parallel structure lines | 60 to 450 mm apart, overlapping at least 300 mm | stud 63 to cavity wall 440; shorter overlaps are jambs and nibs (F-008 P019 drawn and looked at) | guess, one job | a second CAD job (F-011, F-012) |
+| Pairs side by side are one wall | bands within 160 mm, lengths overlapping | a twin frame drawn as 4 lines counted 3 times before (F-008 P019: 285 m to 147 m internal) | seen | - |
+| External run | centre within 700 mm of the outside | the outside as the outline finds it | guess | - |
+| Door ways closed for rooms | up to 1.1 m; door layers left out | swing arcs drawn as lines cut halls into scraps (F-008: FF rooms 229 to 290 m2) | seen | wide double doors in a room |
+| Room | 1 m2 or more, wider than 400 mm | thinner spaces are cavities between faces | guess | - |
+| Open air | a balcony or terrace word and no indoor room word inside | a kitchen holding a balcony door label was dropped | seen | - |
+| Services sheets | titles with M&E, services, electrical, lighting, drainage ... not measured | F-012 "ME SF": walls partly drawn, rooms zoned | seen | - |
+| One sheet per storey | GA title first, then board lines, then the longer run | F-011 has a GA set and a planning set of the same storeys | seen | - |
+| Big room | over 60 m2 is a doubt | F-009: door ways over 1.1 m join rooms into 200 m2 | guess | - |
+| Skirting | room perimeters less door widths (schedule size, both sides; external one side) | the firm's 741.6 m on F-008 is the check, never the target | guess | - |
+
 ## Counting once in the scorer (`evals/count_once.py`, ADR 0052)
 
 Every rule in this table applies only with the `once` flag (off by default; `--once` on `evals.qty_compare`,
-`evals.compare`, `evals.totals`). Without it each scorer keeps its old rule, so no existing score changes.
+`evals.compare`, `evals.totals`, `evals.money_right`, `evals.scorecard`; the money views rebuild the groups by the
+same rule, E35). Without it each scorer keeps its old rule, so no existing score changes.
 In practice every rung since 12 Dec is scored with `once` on (E36 kept it); flipping the default waits for the
 coordinator's yes (ADR 0052).
 
@@ -105,18 +173,57 @@ coordinator's yes (ADR 0052).
 | Firm line of unknown storey | a part that adds (storey "unknown"), never the whole building; only our own storey "all" line may stand for the storeys | E34: as the whole building it let one wrong-house line match pooled F-011 wall groups (wrong 55 to 91); as a part, wrong 63, right drafts kept | seen (6 jobs, 5 controls) | a job whose untagged-storey lines repeat the whole house |
 | Un-keyed equal areas | m2 within 0.5% count once; runs, counts, volumes, weights never | E25 (m2 only); E33: extending it to m merged DPC and cavity trays along one run | seen | - |
 | Wall once, not per leaf | inner and outer leaf lines each summed, the larger | E25 | seen | - |
-| Firm storey from text | the last storey named, with floor, level or storey after the ordinal; attic, loft, roof space = sf | "first fix" was read as a storey; heading paths name the previous heading first | guess | tags shown to Florin |
+| Firm storey from text | the last storey named, with floor, level or storey after the ordinal; attic, loft, roof space = sf; a span "A to B" is A; GF, FF, SF, TF followed by a number are finish codes, not storeys | "first fix" was read as a storey; heading paths name the previous heading first; E37: F-011 "Ground floor to First floor" walls were tagged one storey high (28 lines) and "Type FF-07" floor finishes first floor (15 lines) | guess | tags shown to Florin (`area-tags.E37-changes.txt` beside the ideal set) |
+| Firm repeats | two firm lines of one faces, storey and layer within 0.5% under different headings count once; under one heading they add | principal review 12 Dec: F-011 R78 + R373 (one 154 m2 board layer filed under the roof and under the ceilings); E37: 2 such pairs on F-011, none on 7 other jobs; no score changed | guess | a job where equal rooms sit under different headings |
+| Storey lines joined (`judge_flow.storey_join`, own flag `--join`, not tied to `once`) | our lines that are storeys of one total (same words before the storey, measures without storey, layer, unit, NRM 1 code) and in no group join the group holding a sibling; firm lines never move | E40: the judge paired the firm's whole-building lines with our GF line only (F-008 v10: 16 and 8 such lines); E41: v10 F-008 6/8 -> 12/11 of 50, old route 12/13, 0 joins on older drafts | seen (one job) | a wrong-job v10 draft that gains from the join; a firm line per storey left in a group with all our storeys |
+| Storey join scope (E75) | siblings by v13 line id without storey, or by code + unit + layer + words without storey words; only into groups whose firm lines have no known storey | E75, ADR 0059 (proposed): rung 3 v13 7 / 4 joins per draft, lost 1 won 5 p 0.22; rung 2 (6 jobs) lost 4 won 2 (sum overshoots: F-012 R98, F-011); old route 0 joins on 6 jobs; wrong-job control (F-007 as F-011, F-008 as F-012): 3-4 joins per v13 draft, 0 lines gained, all runs under 10% | seen (two jobs) | a gain at p < 0.05 on both routes puts it in the headline; a wrong-job draft that gains from it drops it |
 
-## Key set, cheap tests and judge (W1.34; [method](method.md))
+## Data dictionary and job key set ([contract](dictionary/README.md), [short circuit](dictionary/stages/6-score.md), ADR 0057)
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
-| Short circuit bar (test 2) | named exact >= 90% on each of the 6 work jobs before houses run | Florin, 13 Dec 07:16; ceiling: a house cannot measure an entry the key set lacks (rungs 2 and 4 lost on key set misses) | guess | the first job that passes, scored by a full rung |
+| Short circuit before measuring | the share of firm lines whose every placed node (placed once per job against all dictionary nodes of the group) is a listed entry (type confirmed or to confirm) of the job's frozen key set must be at least 90%; usual questions are reported apart and never count; `other` placements are off the list; no usual list counts until built from more than the work set (deep dive 2, N5, N6); reported two ways: lines with a document source (mark set by code from the scan, `sources_map`), and all lines; below it, fix the list by one prompt or dictionary change run on all 8 jobs (never a hand edit) and run no house, draft or judge for that job (evals only; the firm's take-off tests a list, never builds one) | set by Florin, 12 Dec, as a start. E42: with the v1 dictionary most firm lines land on "other" (F-011 208 of 553 on a node, about 38%). Deep dive 12 Dec: from the documents alone F-008 can reach 42% to 48% (26 of 50 firm lines have no drawing source), F-012 at most 78% from drawings (38 of 174 need spec or scope). E48 (13 Dec, 6 work jobs, dictionary v2): exact node, counted lines pooled 52.6%; with a listed to_confirm entry covering its element (coordinator's rule for Florin, N1) 77.5%; lines with a document source 89.3%; no job reaches 90%. Both shares are always reported; the gate headline is the exact node (strict, 52.6% pooled), the element rule is the upper bound (coordinator for Florin, 13 Dec) | guess until the first key sets are measured | the first key sets built from dictionary v2 on the work jobs |
+| Wrong-job control bar (node judge) | a job's firm lines placed against another job's draft must cover at most 10% of them (F-011 against F-007's draft; pairs and bar in `evals/controls.json`) | E42, 12 Dec: 3% and 5% on the two controls run; deep dive 2 asked for the bar in writing. E78 (dictionary v2.2, 13 Dec): 9%, 9%, 4%, and 14% on sm-r1-g3 (rises); E79 with the generic-node rule: 9%, 9%, 4%, 10.0% (on the bar) | guess | the first controls on dictionary v2 ([open question 14](dictionary/open-questions.md)) |
+| Generic node never proves a match (node judge) | a group of nodes that holds an `other` or a node whose type is `unspecified` on every axis is never quantity right, whatever its totals (`judge_node.generic`, `judge_flow.qty_right` reads the group's `generic`) | E79, 13 Dec: in the sm-r1-g3 control 16 of 58 right lines came from one unspecified wall-finish group (16 firm lines against 3 of ours); the rule took the control from 14% to 10.0% and true jobs lost 1 line on 3 of 20 job scores. Principle (coordinator): two take-offs agree there by what they leave out | sure (principle) | a dictionary where general nodes carry a type the drawings give |
+| Dictionary build target (work set) | at least 95% of each work job's firm lines on a dictionary node (not `other`) when the dictionary is built; prelims, overheads and risks (groups 9 to 13), kinds `allowance` and `running`, and lines worded as options, provisional or prime cost sums, contingencies or allowances left out (`extract/dictbuild.py` `counted`) | set by the coordinator for the night run, 12 Dec. E44: v2 reaches 95.5% (F-009) to 100% per job | met on the work set it was built from; says nothing about a new job | the holdout check and the second firm |
+| Holdout dictionary coverage bar | at least 85% of the counted firm lines of F-003, F-006, F-010, pooled, on a dictionary v2 node (counted as in the build target row; placed with the build's rules, no new nodes); run once; the result goes to Florin with no change made to the dictionary | set by the coordinator for Florin, 13 Dec, before the check ran (open question 11); written after E44 showed 61% of v2's nodes held by one work job. E45 (run once): 62% pooled (F-003 75.5%, F-006 98.2%, F-010 44.8%), not met | guess | the second firm's jobs |
+
+## House v8 code questions (stage 3, `extract/house8.py`; ADR 0058)
+
+Each raises a question, never fails a house. Evidence: the house-depth deep dive (12 Dec, laptop note), 30 groups
+traced to the drawing on F-008, F-012, F-011.
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Whole-plan entry against its storey outline | under 0.9 x outline inside the external walls: question (`WHOLE_PLAN_MIN`) | F-008 screed took one storey (288 vs firm 462); F-008 timber floor took flat areas only (303 vs 530); F-011 SF floor 71 vs 169: each well under 0.9 of the outline | guess (the bar; the cause is seen) | a job with real voids over 10% of a storey (atria, double-height halls) |
+| Wall faces add up to the girth | within 5% (`FACE_GIRTH_TOL`) | F-008 render girth 42 m against a rendered-building perimeter of 48 to 58 m | guess | elevations that miss a face (courtyards, party walls) |
+| Facing entry against its faces | 0.6 to 1.05 of faces x storey height (`FACING_RANGE`) | net of openings is below gross; flats with many windows reach about 0.7 | guess | a glazed facade under 0.6 |
+| Roof covering against roof parts of its kind | under 0.9 x parts (slope for pitched, plan for flat): question | F-008 pitched roof given flat-roof areas; F-011 crown flat outside the flat roof node | guess | - |
+| Every face has a facing; a storey's facings against girth x height | a face with no entry, an unread material (`material_read: false`) or a kept wall: question; a storey's facings under 0.7 x girth x height: question (`STOREY_FACING_MIN`) | F-008 d2 dropped about 40% of the facings: remainder and south faces given no entry (deep dive v13, 13 Dec) | guess (the bar) | a storey glazed over 30% |
+| Roof parts against the code roof plan | one building: roof parts' plan under 0.85 or over 1.05 x the roof plan outline (RP-, `extract/roofplan.py`): question (`ROOF_PLAN_TOL`) | F-008 pitched roof taken as a 0.53 share of the floor (209.9 plan vs 185.8 read); the roof layer outline is 400.9 m2 | guess (the band: parapet walls and gutters between the parts) | a roof plan drawn without overhangs |
+| Floor finishes and ceilings against the storey outline | a storey's floor finishes (3.2 finish, tile) or ceiling boards (3.3 board, whole) under 0.75 x its inside outline: question (`FINISH_COVER_MIN`) | F-008 d2 gave flats and the industrial unit only: about 165 m2 of communal floor and ceiling over 3 storeys missed (deep dive v13) | guess (walls inside and stair wells take about 10 to 20%) | a storey mostly shell or plant |
+| Partitions, linings, skirting against the code wall runs | a storey's partitions under 0.6 x internal run x height, its largest lining layer under 0.6 x lining face x height, or its skirting outside 0.8 to 1.2 x the net skirting (`extract/wallruns.py`, WR-): question (`WALL_RUN_BANDS`) | F-008 v13 rung 2: partitions, linings and skirting unmeasured or a third of the firm's (deep dive v13); house v12 measures them from the runs | guess (the bands: doors and openings, runs that count a face twice) | a storey of open plan or glass partitions |
+| Board under tiles | a storey's tiled wall area above its board: question (`BOARD_LAYERS`) | F-012 wall plaster dropped wet walls (board under tiles) | seen | - |
+
+## Draft v13 checks (stage 4, `extract/keyed.py`; ADR 0057)
+
+Code, not the model. Evidence: the v13 deep dive on F-008 (13 Dec, laptop note).
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Assumed basis flagged (rule 4) | a line whose house quantity rests on an assumption anywhere in its chain (quantity and cited frame figures): a cited assumption id, an inline marker such as `(a1)` cited or not, or text saying assumed, typical or taken as, carries the `assumed` flag and the assumption in words; type status `assumed`, never `confirmed`. Otherwise the key check fails | F-008 d2: 47 of 91 measured lines rested on an assumption, none flagged, 40 said confirmed (trench 600 x 1000, strip 300). Rung 2: F-012 frame rows wrote "(a1)" uncited; the check saw 0 unflagged (house 1: 20 lines flagged, 45 after) | seen | none: rule 4 |
+| Lost group refuses the draft | an NRM group with 3 or more listed measured entries and no house quantity: draft exits 3 before any writer call (`LOST_GROUP_MIN`) | F-008 house 1: no quantity in 1.1 (21 entries), 2.1, 2.7, 3.1. House 2: only 5.3, 8.3, 8.6 unmeasured, 1 or 2 entries each, all asked | guess | a real job whose 3-entry group is rightly all questions. Seen once: F-012 house 1, 8.2 paving (8 entries), site plan not dimensioned. Override per group: `--allow-lost 8.2`, recorded in `lost_groups_allowed` |
+
+## Key set, cheap tests and judge (W1.34; [method](method.md))
+
+The short-circuit bar, the wrong-job control bar and the generic-node rule are in the key set and node judge
+table above. These rows add the rest of the 13 Dec method.
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
 | Named exact (test 2) | a firm line counts only if its NRM group is yielded by the job's sheet kinds and its node words are on such a sheet | the first drawing-sourced tag was circular, 100% by definition (13 Dec 08:53) | seen | the drawings-only tag replacing it |
 | Same-unit gate | a dictionary merge must keep test 2's same-unit score at or above the pre-merge exact score on every job | dictionary 2.4 failed on F-011 (-8, windows nr vs m2), rolled back (E62); passed on all 6 after the openings rule (E65) | seen (6 jobs) | - |
 | NRM unit wins | a node carries NRM 1's unit; the firm's other unit goes to `also` or the unit gap | Florin, 13 Dec 09:22; 57 of 185 test 1 misses were unit twins | seen | - |
 | Full rung only when flat | a full rung runs only when one-fix loops no longer move test 1 or test 2 | rungs 1 to 4 ran before the key set was ready: worse or level (night 12-13 Dec) | seen | - |
-| Wrong-job control bar | a judge that scores another job's draft above 10% is a view, not a headline | node judge 14% (E48), 10.0% after the generic-node rule (E49) | seen | - |
-| Generic node never proves a match | a match on a generic ("unspecified") node counts as no match | 16 of 58 wrong-job matches came from one generic wall-finish node (E49) | seen | - |
 | Storey join | firm line with no storey may join our storey lines; a view only | +2 lines over rungs 2 and 3, not significant (E50, E51); ADR 0059 proposed | seen | Florin accepts ADR 0059 |
 

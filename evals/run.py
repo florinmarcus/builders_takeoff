@@ -261,7 +261,7 @@ def plain_lines(csv_path: Path) -> list[dict]:
     if missing:
         raise importer.TakeoffImportError(f"takeoff.csv: no column called {missing[0]!r}")
     lines = importer.import_takeoff(csv_path, {"columns": cols})["lines"]
-    if {"line_id", "measures", "layer"} & set(header):       # the key from draft to score (ADR 0052)
+    if {"line_id", "measures", "layer", "node"} & set(header):   # the key from draft to score (ADR 0052, 0055)
         key = {f"R{n}": row for n, row in enumerate(rows[1:], start=2)}
         names = [h.strip().lower() for h in rows[0]]
         for ln in lines:
@@ -269,6 +269,7 @@ def plain_lines(csv_path: Path) -> list[dict]:
             ln["line_id"] = (row.get("line_id") or "").strip() or None
             ln["cells"] = parse_cells(row.get("measures") or "")
             ln["layer"] = (row.get("layer") or "").strip() or None
+            ln["node"] = (row.get("node") or "").strip() or None
     return lines
 
 

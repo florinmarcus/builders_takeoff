@@ -1,5 +1,7 @@
 # Discovery: the Dropbox map
 
+> Where am I: [map](../README.md) → [loop](loop.md) → **this page**.
+
 A read-only map of a firm's Dropbox, kept on the firm's machine (W2.5, [ADR 0015](../../decisions/0015-discovery-dropbox-map.md)).
 Code: [tools/dropbox_map.py](../../tools/dropbox_map.py). Steps for Florin: [docs/discovery-howto.md](../../docs/discovery-howto.md).
 

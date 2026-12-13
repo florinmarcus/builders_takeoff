@@ -1,5 +1,7 @@
 # Evals: the runner and scorer (W1.16)
 
+> Where am I: [map](../README.md) → [method](method.md) → **this page**.
+
 Built to [ADR 0017](../../decisions/0017-evals-run-on-florins-laptop.md) (proposed) on top of
 [ADR 0007](../../decisions/0007-evals-outer-loop.md), and runs the drafter and reviewer loop of
 [ADR 0018](../../decisions/0018-drafter-reviewer-loop.md). Plain code, standard library only. It runs on Florin's
@@ -27,6 +29,10 @@ flowchart LR
 ```
 
 ## The golden set at a glance
+
+Two golden sets. This page is about the **business** golden set below (the firm's jobs, laptop only): is our
+take-off good? The **technical** golden set ([tech-golden](tech-golden.md), design) is synthetic jobs with exact
+answers in git: is our code right? L1 and L2 run in every pytest; L3, a code-drawn box house, runs before a rung.
 
 ```mermaid
 flowchart TB
@@ -181,6 +187,12 @@ flowchart LR
   again; it is not counted as a vote. Same draft, same score; a draft change is re-judged only where it changed. A plain-code pairing was
   tried first and dropped: it found 15 of 892 pairs (firm lines are short, ours long).
 - Means are across jobs, not lines. Work set and holdout are never mixed; the holdout is scored at milestones only.
+- **Quantity rows (ADR 0053).** `python -m evals.ledger add-qty --golden IDEAL --weights DIR --runs RUN ... --label
+  TEXT [--once]` writes one row per job per draft with `qty_lines`, `qty_right`, `money_right` (the 60/60 target),
+  `count_mode` (plain or once) and the hashes of the counting rule and the firm tag rules. No coverage columns; the
+  table shows them apart, per mode. Every `judge-flow.json` score records its `count_mode` (judge_flow writes plain,
+  `qty_compare rescore` writes the mode it used); every reader of saved groups (`judge_flow.load_flow`) refuses a file
+  with no mode, another mode, or, in once mode, other rule hashes than today's.
 - A change is kept when mean coverage goes up on the work set and the guards do not get worse.
 - Florin sees the ledger without the laptop: a private claude.ai page (Data artifact "Take-off scores") reads a copy of
   `scores.csv`. Claude uploads the new copy after every ledger run. It holds the same ids and numbers as git.
@@ -278,6 +290,34 @@ door schedule, price checks). Where an ideal set was read from a summary whose p
 behind them, those measurements were read in as measured lines (golden v2: two work jobs), each checked against the
 cell it came from. The data dictionary per job is on the laptop beside the ideal sets.
 
+### Drawing-only view (E51, Florin 13 Dec 2026)
+
+Only what the documents show is drafted; usual items (sockets, carpet, radiators no document shows) are the
+estimator's to add at review. So beside the headline the scorer reports coverage on the firm lines a draft could
+have found from the documents. The ideal set and the headline do not change.
+
+```mermaid
+flowchart LR
+    sc["short circuit<br/>firm line -> node -> key set"] --> t["evals/drawing_tags.py<br/>plain code"]
+    ks[("frozen key set<br/>entry sources")] --> t
+    t --> f[("drawing-tags.json<br/>beside the ideal set, laptop")]
+    f --> j["judge_nrm summary:<br/>drawing_n, drawing_covered"] --> l[("ledger: drawing_lines,<br/>drawing_covered")] --> m["Drawing-only column<br/>next to Coverage"]
+```
+
+- **Drawing** = a counted line (no allowance, running item, option or provisional sum) whose placed node is a
+  listed entry of the job's frozen key set, and that entry has a document source: a drawing sheet (locator or
+  type page P..., or schedule rows) or a spec item (S...). The tag says which (`source`).
+- **Not** = usual items, `other`, off the list, or the element rule only (`on_list_tc`, the upper bound).
+- `python -m evals.drawing_tags --golden IDEAL --build DICT_RUN --keysets ~/bt-extract --jobs F-0xx ...`
+  A new key-set version: re-run it, so the tags follow the list.
+- **Covered, same unit** (E61): a named line on its exact node whose unit is the node's NRM 1 unit. Lines in
+  another unit are counted apart as a known gap.
+- **Shown** (E54) = a counted line whose node's NRM group is one the job's sheets must yield, by the sheet-kind map
+  (`extract/sheetmap.py`: transcribed sheet kinds and schedule kinds), read from the scan only. `drawing` depends
+  on the key set, so a key-set target on it is met by definition; the key-set target (test 2) is the exact-node
+  share on `shown` lines, with all lines beside it. Group level is generous: a group a sheet shows may hold layers
+  no sheet names (F-002's finishes).
+
 ## The question loop, measured (ADR 0038)
 
 ```mermaid
@@ -357,9 +397,49 @@ larger is the wall), and an area once across its layers (m2 lines within 0.5% of
 on the saved judge matches, 6 work jobs: right drafts 446 -> 454 lines, wrong-job draft 81 -> 85; McNemar per
 cluster no clear change. Off by default. Weak spot: two rooms or walls of the same size also count once.
 
+**Groups mended by key, and a keyed view (E38).** The judge groups lines by words; it never sees the key, so a
+keyed firm line can land in a group with none of our lines of its faces and storey. `qty_compare rescore --once
+--bykey` (count mode `once-key`) mends that in code after the match: such a firm line moves to the group holding our
+line of its faces, storey and unit (`judge_flow.key_regroup`). Beside the judge groups, `python -m evals.key_view
+--golden IDEAL --runs RUN ...` compares both sides by key alone, faces x storey (`count_once.query`), and with
+`--as-job F-0xx` scores keyed drafts against another job's firm lines: the keyed wrong-job control.
+Result (E38): mending by key **loses** (F-011 v7 drafts 21 lines, p < 0.001; with our lines keyed by the firm's
+word rules, right sm drafts on F-011 lose 33 and gain 10 while the wrong swap draft gains 19): moving part of a
+judge group strands the lines left behind and pools the moved ones with other layers. So `--bykey` stays off and
+is not recommended. The keyed view separates the right house from the wrong one (F-011 v7: 10 of 28 cells, 67
+keyed firm lines in both drafts; F-007 drafts as F-011: 4 of 28, 38 lines; McNemar 53 vs 24, p 0.001) but the
+wrong house still lands 31% of keyed lines, so it is a check beside the judge groups, not a score.
+
+**Storey lines joined (E41).** Draft v10 (map v6) writes a measured line over several storeys as a total row (no
+quantity, not scored) and one line per storey. The judge may pair a firm line for the whole building with our GF
+line only and leave FF and SF unpaired. `--join` (on `qty_compare rescore`, `money_right`, `ledger add-qty`; count
+mode `plain+join` or `once+join`) mends that in code after the match: our lines that are storeys of one total
+(`judge_flow.storey_stem`: same words before the storey, same measures without the storey, layer, unit and NRM 1
+code) and in no group join the group that holds a sibling. A sibling the judge grouped on its own stays; firm lines
+never move (unlike E38). Older drafts have no such lines: 0 joins on 16 run-jobs.
+E75 widens the siblings and narrows where they go. Siblings: draft v13 lines whose id `k:<entry>/<building>/<storey>/<part>`
+matches without the storey; un-keyed lines (the old route) whose NRM 1 code, unit, layer and words match once storey
+words (ground / first / second floor, GF / FF / SF / TF, level n; not finish codes such as FF-07) are removed. Groups:
+only a group whose firm lines have no known storey (area tags) takes a sibling. Rung 3 (F-008, F-012): v13 joins 7 and
+4 per draft, lost 1 won 5 (p 0.22); the old route names storeys on 36-45 lines per draft but has no two lines of the
+same words, so 0 joins. Reported as a view ("with storey join") beside the headline, which stays on the plain match.
+
+```mermaid
+flowchart LR
+    m["judge's match<br/>firm whole building = our GF"] --> j["storey_join<br/>+ our FF, SF (unpaired)"] --> q["qty_right<br/>sum of storeys vs firm"]
+```
+
+**McNemar on quantity right (`evals.qty_compare compare`, E36).** Two drafts a side; a unit is right on a side only
+when every draft has it right (ADR 0036). Unit: `--by cluster` (default; firm lines sharing a group in any draft are
+one unit) or `--by line` (each counted firm line). Each job's noise is side A's first two drafts against each other;
+a job is significantly worse only when it loses more than it wins, p < 0.05 and lost > noise. `--weights DIR` adds
+the same McNemar on the firm's priced lines and the money share lost and won (money right's weights, laptop only).
+
 **Counting once, by key (ADR 0052, E33).** One rule serves all three scorers (`evals/count_once.py`:
 `judge_flow.side_total`, `compare.group_closeness`, the `size` level of `evals.totals`), **only behind the `once`
-flag, off by default** (`--once` on `evals.qty_compare`, `evals.compare`, `evals.totals`). Without it every scorer
+flag, off by default** (`--once` on `evals.qty_compare`, `evals.compare`, `evals.totals`, and on the two money views
+`evals.money_right` and `evals.scorecard`, which then rebuild the item groups from the saved matches by the same rule
+(`money_right.regroup`), so money right and quantity right use one rule). Without it every scorer
 keeps its old rule (plain sums; equal firm quantities once in a matched group; equal quantities once at size level)
 and firm lines get no area tags, so no existing score changes. The flag turns on all of it together: `count_once`
 on both sides and `tag_firm` on the firm's lines. Evidence: E33, E34.
@@ -381,7 +461,9 @@ flowchart TB
   room where every line names one), then the total, with every line and cell it came from.
 - Firm tags: `python -m evals.area_tags --golden IDEAL` (laptop only; writes `area-tags.json` and a log beside the
   ideal set; refuses the holdout). Rules in the module docstring: faces from the NRM 1 code and unit, storey the
-  last one named in the heading path, layer from fixed words.
+  last one named in the heading path (a span "A to B" is A; GF/FF + number is a finish code, E37), layer from fixed
+  words. Changed tags are logged beside the ideal set (`area-tags.changes.txt`) for Florin. Equal firm lines of one
+  faces, storey and layer under different headings count once (`count_once.repeats`, E37).
 - Result (E33, saved matches, no model): with firm tags the right drafts gain on F-011 ceilings, but the wrong-job
   draft gains more lines (55 to 91), through judge groups that pool a storey's walls against one line. By key
   (faces x storey, no judge groups) the right house is within 25% on 8 of 27 cells, the wrong house on 2 to 3.
@@ -391,6 +473,11 @@ flowchart TB
   unknown storey is now a part that adds (`count_once.UNKNOWN`). Wrong draft on F-011 back to 63 (plain 55); right
   drafts 140 / 168 / 139 / 153 (plain 130 / 137 / 119 / 111), ceilings kept. Over 6 jobs and 5 wrong-job controls:
   right won 50 lines, lost 5 (p < 0.001); wrong 29 / 25 (p 0.68).
+- The true score (E35, flag on vs off, 6 work jobs, sm-r1/r2-g3): quantity right 30.1% -> 31.5%, money right
+  26.8% -> 28.5%; wrong drafts move only on F-011, where the gap to the right draft grows. Removing the firm's
+  unknown-storey tags changes no score. The judge's matching never sees the key: groups are made by meaning. On the
+  keyed drafts, 57-60 of F-011's 152 grouped keyed firm lines and 8 of F-007's 16 sit in a group with no line of ours
+  of the same faces and storey.
 
 **A second unit, only when sourced (`evals/alt_units.py`).** One thing is often measured in two units that NRM 1
 allows either way: windows counted or by area, a foundation by length or by volume. When the draft and house that
@@ -447,3 +534,19 @@ headline check (does every right draft beat every wrong one). The best of five s
 question with few lines on the wrong mean.
 Since E28 the flag is on the wrong mean, and the best wrong draft per job is checked only where the question has
 at least 20 of his lines in that job (below that, one line moves the score more than the 5-point margin).
+
+## The node judge (ADR 0056)
+
+```mermaid
+flowchart LR
+    firm["firm lines"] --> place["model places each line<br/>on a dictionary node or other<br/>3 votes, memo"]
+    ours["our lines: node column (v12)<br/>or placed the same way"] --> grp
+    place --> grp["code: node groups"] --> sc["code: quantity right, money right, count-once"]
+```
+
+`python -m evals.judge_node --golden IDEAL --runs RUN [RUN ...]` (count-once by default, `--plain` for plain,
+`--no-memo` to measure judge noise) writes `judge-flow.json` with `judge_mode: node` into a copy of the run (it
+never writes over the pair judge's file). Every firm placement is logged in `node-tags.json` beside the ideal set.
+`qty_compare rescore` and `money_right` rebuild node groups from the saved placements, with no model. McNemar
+refuses to compare a node-judged side with a pair-judged one; `miss_buckets` and `drawn_check` refuse node files.
+

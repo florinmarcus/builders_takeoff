@@ -29,6 +29,19 @@ def test_topic_resolves_to_the_method_doc(idx, topic):
     assert any(s.startswith(METHOD) for s in found["Doc sections"]), (topic, found["Doc sections"][:5])
 
 
+def test_start_here_for_the_map_and_the_tech_golden_set(idx):
+    assert where.find(idx, "map")["Start here"][0] == "architecture/README.md"
+    assert where.find(idx, "tech golden")["Start here"][0] == "architecture/design/tech-golden.md"
+
+
+def test_every_design_doc_says_where_it_is():
+    docs = sorted((ROOT / "architecture" / "design").rglob("*.md"))
+    assert docs
+    for d in docs:
+        assert "> Where am I:" in d.read_text(encoding="utf-8"), d
+
+
 def test_agents_md_links_the_method_doc():
     text = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
     assert "architecture/design/method.md" in text
+    assert "architecture/README.md" in text and "### where.py: run it first" in text

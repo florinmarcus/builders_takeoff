@@ -1,0 +1,1006 @@
+"""Stage 2 of the house route: the job key set (ADR 0057). Claude lists WHAT the job has; code checks and freezes.
+
+Contract: architecture/design/dictionary/stages/2-keyset.md, 2-keyset-schema.md, 2-schedules.md, freeze.md.
+
+```
+transcripts/ + specs.json ──► keyset_inputs (code: page facts, page texts, schedule rows)
+                                   │
+dictionary.v2.json ───────────► prompt keyset.v1.md ──► Claude (one call; spec items in batches when long)
+                                   │                      kind per schedule, entries, rows per entry, questions
+                                   ▼
+                              check_keyset (code) ── fail ──► one retry with the problems ──► still failing: no freeze
+                                   │ pass
+                                   ▼
+                OUT/keyset/<prompt>-<dictionary>/keyset.json  FROZEN (hashes: scan, dictionary, prompt, model, output)
+```
+
+Claude never writes a row, a count or a hash: code builds the rows (extract/schedules.py), sets each entry's
+`expect_count` from its rows, and writes the hashes. A label must be in the cited page's text, never only in its
+`## Notes`.
+
+    python -m extract.keyset OUT --job F-0xx [--model opus] [--dictionary PATH]
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+import time
+from pathlib import Path
+
+from extract import schedules as SC
+from extract.validate import facts, split
+
+SCHEMA = "keyset.v2"
+PROMPT = Path(__file__).with_name("prompts") / "keyset.v1.md"
+METHOD = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method"
+DICTIONARY = METHOD / "dictionary.v2.json"
+MAX_CHARS = 360_000           # one call's prompt; over it, the job goes in stages (the contract's 150,000 predates a
+SPEC_BATCH = 60_000           # dictionary of 1,000 nodes, which alone is about 137,000: E48)
+ROW_BATCH = 60_000
+SECTIONS = ("What is drawn where", "Tags and labels", "Notes")
+SITE_GROUPS = re.compile(r"^(0|8|9|1[0-9])(\.|$)")      # groups 0, 8, 9 and over sit on building `site`
+
+
+def sha(b: bytes | str) -> str:
+    return hashlib.sha256(b.encode("utf-8") if isinstance(b, str) else b).hexdigest()
+
+
+def _section(body: str, name: str) -> str:
+    m = re.search(rf"^## {re.escape(name)}\s*\n(.*?)(?=^## |^```json|\Z)", body, re.S | re.M)
+    return m.group(1).strip() if m else ""
+
+
+def _flat(s: str) -> str:
+    """Text for label matching: lower case, markdown stars and quotes dropped, spaces collapsed."""
+    return " ".join(re.sub(r"[*`\"“”‘’]", " ", str(s or "")).lower().split())
+
+
+# ---------- inputs: the scan only (transcripts/, specs.json, code's rows) ----------
+
+def keyset_inputs(out: Path) -> dict:
+    """Everything the key set may read, from the scan outputs only. Never the house, a draft or a take-off."""
+    out = Path(out)
+    pages, texts = [], {}
+    for path in sorted((out / SC.FOLDER).glob("*.md")):
+        meta, body = split(path.read_text(encoding="utf-8"))
+        ref = meta.get("ref") or path.stem
+        obj = facts(body) or {}
+        title = re.search(r"Drawing title:\s*\**(.+?)\**\s*$", _section(body, "Title block"), re.M)
+        pages.append({"ref": ref, "file": meta.get("file"), "kind": obj.get("kind"),
+                      "title": title.group(1).strip() if title else obj.get("title"),
+                      "what": _section(body, "What is drawn where"), "tags": _section(body, "Tags and labels"),
+                      "notes": _section(body, "Notes")})
+        notes = _section(body, "Notes")
+        visible = body.replace(notes, " ") if notes else body
+        visible = re.sub(r"```json.*?```", " ", visible, flags=re.S)
+        tables = " ".join(" ".join(t.get("columns") or []) + " " + " ".join(" ".join(map(str, r)) for r in t.get("rows") or [])
+                          for t in obj.get("tables") or [] if isinstance(t, dict))
+        texts[ref] = {"text": _flat(visible + " " + tables + " " + json.dumps(obj.get("tags") or [])
+                                    + " " + json.dumps(obj.get("rooms") or [])),
+                      "notes": _flat(notes)}
+    specs = []
+    sp = out / "specs.json"
+    if sp.exists():
+        for it in json.loads(sp.read_text(encoding="utf-8")).get("items") or []:
+            specs.append({k: it.get(k) for k in ("id", "page", "section", "item", "kind", "spec", "applies_to")})
+            texts[it["id"]] = {"text": _flat(" ".join(str(it.get(k) or "") for k in ("item", "spec", "applies_to",
+                                                                                      "basis"))), "notes": ""}
+    rep = out / "reports.json"                            # E72: survey and ground report pages, text layer
+    if rep.exists():
+        for p in json.loads(rep.read_text(encoding="utf-8")).get("pages") or []:
+            pages.append({"ref": p["ref"], "file": p.get("file"), "kind": p["kind"], "title": p["title"],
+                          "what": "", "tags": "", "notes": ""})
+            texts[p["ref"]] = {"text": _flat(p.get("text") or ""), "notes": ""}
+    rows = SC.schedule_rows(out)
+    return {"pages": pages, "specs": specs, "rows": rows, "texts": texts}
+
+
+def dict_hash(dic: dict) -> str:
+    """The dictionary's hash by content (sorted keys), so line endings or spacing of the file never change it."""
+    return sha(json.dumps(dic, sort_keys=True, ensure_ascii=False, separators=(",", ":")))
+
+
+def scan_hash(out: Path) -> str:
+    h = hashlib.sha256()
+    for p in sorted((Path(out) / SC.FOLDER).glob("*.md")) + [Path(out) / "specs.json", Path(out) / "reports.json"]:
+        if p.exists():
+            h.update(p.name.encode() + b"\0" + p.read_bytes())
+    return h.hexdigest()
+
+
+# ---------- the dictionary, as Claude sees it ----------
+
+def dict_nodes(dic: dict) -> dict[str, dict]:
+    """id -> node with group, element, element axes; plus each group's other."""
+    out = {}
+    for g in dic["groups"]:
+        out[g["other"]] = {"id": g["other"], "group": g["nrm"], "element": None, "axes": [], "type": {},
+                           "unit": None, "what": f"work of group {g['nrm']} that no node holds"}
+        for e in g["elements"]:
+            for n in e["nodes"]:
+                out[n["id"]] = n | {"group": g["nrm"], "element": e["nrm"], "axes": e.get("axes") or []}
+    return out
+
+
+def dict_view(dic: dict) -> list[dict]:
+    """Compact: per element, its axes and nodes as [id, type, unit, what]. Every group's other id."""
+    out = []
+    for g in dic["groups"]:
+        els = [{"element": e["nrm"], "name": e["name"], "axes": e.get("axes") or [],
+                "nodes": [[n["id"], n["type"], n["unit"], n["what"]] for n in e["nodes"]]}
+               for e in g["elements"]]
+        out.append({"group": g["nrm"], "name": g["name"], "other": g["other"], "elements": els})
+    return out
+
+
+# ---------- the prompt ----------
+
+def _rows_view(rows: dict) -> dict:
+    return {"schedules": [{"id": s["id"], "title": s["title"], "pages": s["pages"], "columns": s["columns"]}
+                          for s in rows["schedules"]],
+            "rows": [{"id": r["id"], "page": r["page"], "tag": r["tag"], "storey": r["storey"], "axes": r["axes"],
+                      "count": r["count"]} for r in rows["rows"]]}
+
+
+def _enums(dic: dict) -> dict:
+    return {k: dic["enums"][k] for k in ("storeys", "units", "keyset_outcomes", "type_status", "schedule_kinds",
+                                         "type_sources", "entry_flags", "question_kinds", "door_locations",
+                                         "fire_ratings") if k in dic["enums"]}
+
+
+def _j(x) -> str:
+    return json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+
+
+def _pages(inp: dict, notes_cap: int | None = None, refs: set | None = None, notes: bool = True) -> list[dict]:
+    out = []
+    for p in inp["pages"]:
+        if refs is not None and p["ref"] not in refs:
+            continue
+        d = {k: p[k] for k in ("ref", "file", "kind", "title", "what", "tags")}
+        if notes:
+            n = p["notes"] if notes_cap is None else p["notes"][:notes_cap]
+            d["NOTES (not a type source)"] = n + (" [cut]" if notes_cap is not None and len(p["notes"]) > notes_cap else "")
+        out.append(d)
+    return out
+
+
+def _head(dic: dict, job: str, mode: str) -> str:
+    return (f"{PROMPT.read_text(encoding='utf-8')}\n\n# Job {job}\n\n**Mode: {mode}**\n\n## Enums\n```json\n"
+            f"{json.dumps(_enums(dic))}\n```\n\n## Dictionary\n```json\n{_j(dict_view(dic))}\n```\n")
+
+
+def _chunks(items: list, key, size: int) -> list[list]:
+    """Items in order, grouped by key, cut into chunks of about `size` characters (a group is never split)."""
+    groups: dict = {}
+    for it in items:
+        groups.setdefault(key(it), []).append(it)
+    out, cur, n = [], [], 0
+    for g in groups.values():
+        m = len(_j(g))
+        if cur and n + m > size:
+            out.append(cur)
+            cur, n = [], 0
+        cur += g
+        n += m
+    if cur:
+        out.append(cur)
+    return out
+
+
+def prompts(inp: dict, dic: dict, job: str) -> list[str]:
+    """The first round. One `whole` call when it fits MAX_CHARS. Else stages: `drawings` (all pages, notes cut to
+    fit; buildings and what the drawings show), then `rows` batches by schedule and `specs` batches by work section,
+    each told the buildings with the placeholder BUILDINGS (filled from the drawings answer)."""
+    rows = _rows_view(inp["rows"])
+    whole = (_head(dic, job, "whole") + f"\n## Drawing pages\n```json\n{_j(_pages(inp))}\n```\n\n"
+             f"## Schedule rows (built by code)\n```json\n{_j(rows)}\n```\n\n## Spec items\n```json\n"
+             f"{_j(inp['specs'])}\n```\n")
+    if len(whole) <= MAX_CHARS:
+        return [whole]
+    head = _head(dic, job, "drawings")
+    bare = len(head) + len(_j(_pages(inp, notes=False))) + 200
+    cap = max(200, (MAX_CHARS - bare) // max(1, len(inp["pages"])))
+    out = [head + f"\n## Drawing pages\n```json\n{_j(_pages(inp, notes_cap=cap))}\n```\n"]
+    sch_rows = [(s, [r for r in rows["rows"] if r["id"].split(".")[0] == s["id"]]) for s in rows["schedules"]]
+    for chunk in _chunks(sch_rows, lambda x: x[0]["id"], ROW_BATCH):
+        refs = {p for s, _ in chunk for p in s["pages"]}
+        view = {"schedules": [s for s, _ in chunk], "rows": [r for _, rs in chunk for r in rs]}
+        out.append(_head(dic, job, "rows") + "\n## Buildings (fixed)\n```json\nBUILDINGS\n```\n\n"
+                   f"## The schedules' pages\n```json\n{_j(_pages(inp, refs=refs, notes=False))}\n```\n\n"
+                   f"## Schedule rows (built by code)\n```json\n{_j(view)}\n```\n")
+    for chunk in _chunks(inp["specs"], lambda s: s.get("section") or "", SPEC_BATCH):
+        out.append(_head(dic, job, "specs") + "\n## Buildings (fixed)\n```json\nBUILDINGS\n```\n\n"
+                   f"## Spec items\n```json\n{_j(chunk)}\n```\n")
+    return out
+
+
+def patch_prompt(ks: dict, problems: list[str], inp: dict, dic: dict, job: str) -> str:
+    """The retry: the failing entries whole, the rest as [id, node, buildings, outcome], the rows and pages the
+    problems name. The answer is a patch, never the whole key set."""
+    named = set(re.findall(r"\b(e\d+)\b", " ".join(problems)))
+    rows_named = set(re.findall(r"\b(sch\d+\.r\d+)\b", " ".join(problems)))
+    sch_named = set(re.findall(r"\bschedule (sch\d+)\b", " ".join(problems)))
+    ents = [e for e in ks["entries"] if e.get("id") in named]
+    for e in ents:
+        rows_named |= set(e.get("rows") or [])
+    rest = [[e.get("id"), e.get("node"), e.get("buildings"), e.get("outcome")] for e in ks["entries"]
+            if e.get("id") not in named]
+    rv = _rows_view(inp["rows"])
+    rows = [r for r in rv["rows"] if r["id"] in rows_named or r["id"].split(".")[0] in sch_named]
+    refs = {r["page"] for r in rows} | {(e.get("type") or {}).get("page") for e in ents} | \
+        {(e.get("locator") or {}).get("page") for e in ents}
+    specs = [s for s in inp["specs"] if s["id"] in refs]
+    return (_head(dic, job, "patch") + "\n## Your key set failed these code checks\n"
+            + "\n".join(f"- {p}" for p in problems[:300])
+            + f"\n\n## Buildings\n```json\n{_j(ks.get('buildings'))}\n```\n\n## Schedules and kinds\n```json\n"
+            f"{_j([{'id': s['id'], 'title': s['title'], 'kind': next((k.get('kind') for k in ks.get('schedules') or [] if k.get('id') == s['id']), None)} for s in rv['schedules']])}"
+            f"\n```\n\n## The failing entries\n```json\n{_j(ents)}\n```\n\n## Every other entry [id, node, "
+            f"buildings, outcome]\n```json\n{_j(rest)}\n```\n\n## Questions\n```json\n{_j(ks.get('questions'))}"
+            f"\n```\n\n## Rows the problems name\n```json\n{_j(rows)}\n```\n\n## Pages the problems name\n```json"
+            f"\n{_j(_pages(inp, refs=refs, notes=True))}\n```\n\n## Spec items cited\n```json\n{_j(specs)}\n```\n")
+
+
+def apply_patch(ks: dict, patch: dict) -> dict:
+    """Entries with an existing id are replaced, new ids added, `remove` ids dropped (with their questions);
+    schedules replaced by id; buildings replaced by id; questions added."""
+    ks = json.loads(json.dumps(ks))
+    gone = set(patch.get("remove") or [])
+    by = {e["id"]: i for i, e in enumerate(ks["entries"])}
+    for e in patch.get("entries") or []:
+        if e.get("id") in by:
+            ks["entries"][by[e["id"]]] = e
+        else:
+            if not e.get("id") or any(x["id"] == e["id"] for x in ks["entries"]):
+                e = dict(e, id=f"e{len(ks['entries']) + 1}")
+            ks["entries"].append(e)
+            by[e["id"]] = len(ks["entries"]) - 1
+    ks["entries"] = [e for e in ks["entries"] if e["id"] not in gone]
+    ks["questions"] = [q for q in ks.get("questions") or [] if q.get("entry") not in gone]
+    sch = {s["id"]: s for s in ks.get("schedules") or []}
+    for s in patch.get("schedules") or []:
+        sch[s.get("id")] = s
+    ks["schedules"] = list(sch.values())
+    bl = {b["id"]: b for b in ks.get("buildings") or []}
+    for b in patch.get("buildings") or []:
+        bl[b.get("id")] = b
+    ks["buildings"] = list(bl.values())
+    have = {q.get("id") for q in ks["questions"]}
+    for q in patch.get("questions") or []:
+        n = len(ks["questions"]) + 1
+        while f"q{n}" in have:
+            n += 1
+        ks["questions"].append(dict(q, id=f"q{n}"))
+        have.add(f"q{n}")
+    return ks
+
+
+def merge(answers: list[dict]) -> dict:
+    """Batches into one key set: entries merged by node and buildings (a later batch adds codes, never a second
+    entry); questions renumbered."""
+    ks = {"buildings": [], "schedules": [], "entries": [], "questions": []}
+    by_key, bmap, drop = {}, {}, set()
+    for a in answers:
+        for b in a.get("buildings") or []:
+            if b.get("id") not in bmap:
+                bmap[b["id"]] = b
+                ks["buildings"].append(b)
+        ks["schedules"] += a.get("schedules") or []
+        idmap = {}
+        for e in a.get("entries") or []:
+            k = (e.get("node"), tuple(sorted(e.get("buildings") or [])))
+            if k in by_key and e.get("outcome") == by_key[k].get("outcome"):
+                old = by_key[k]
+                t, nt = old.setdefault("type", {}), e.get("type") or {}
+                codes = sorted(set(t.get("codes") or []) | set(nt.get("codes") or []))
+                if t.get("status") != "confirmed" and nt.get("status") == "confirmed":
+                    old["type"] = t = dict(nt)                   # a later batch found the rung
+                    drop.add(old["id"])
+                t["codes"] = codes
+                if not old.get("locator") and e.get("locator"):
+                    old["locator"] = e["locator"]
+                old["rows"] = list(dict.fromkeys((old.get("rows") or []) + (e.get("rows") or [])))
+                old["storeys"] = sorted(set(old.get("storeys") or []) | set(e.get("storeys") or []))
+                idmap[e.get("id")] = old["id"]
+                continue
+            new = dict(e, id=f"e{len(ks['entries']) + 1}")
+            idmap[e.get("id")] = new["id"]
+            by_key[k] = new
+            ks["entries"].append(new)
+        for q in a.get("questions") or []:
+            ks["questions"].append(dict(q, id=f"q{len(ks['questions']) + 1}", entry=idmap.get(q.get("entry"), q.get("entry"))))
+    ks["questions"] = [q for q in ks["questions"] if not (q.get("entry") in drop and q.get("kind") == "type")]
+    has_loc = {e["id"] for e in ks["entries"] if e.get("locator")}
+    ks["questions"] = [q for q in ks["questions"] if not (q.get("entry") in has_loc and q.get("kind") == "locator")]
+    for n, q in enumerate(ks["questions"], 1):
+        q["id"] = f"q{n}"
+    return ks
+
+
+def fill_counts(ks: dict, rows: dict) -> None:
+    """Code sets expect_count: the sum of the entry's rows' counts (nr entries with rows only)."""
+    by = {r["id"]: r for r in rows["rows"]}
+    for e in ks.get("entries") or []:
+        rs = [by[r] for r in e.get("rows") or [] if r in by]
+        e["expect_count"] = sum(r["count"] for r in rs) if rs and e.get("unit") == "nr" else None
+
+
+# ---------- checks ----------
+
+def _label_check(where: str, page: str | None, label: str | None, texts: dict) -> str | None:
+    if not page or not label:
+        return f"{where}: page and exact label needed"
+    t = texts.get(page)
+    if t is None:
+        return f"{where}: page {page!r} is not a scan page or spec item"
+    lab = _flat(label)
+    if lab in t["text"]:
+        return None
+    if lab in t["notes"]:
+        return f"{where}: label {label!r} is only under ## Notes on {page} (no rung)"
+    return f"{where}: label {label!r} is not on {page}"
+
+
+def check_axes(ks: dict, rows: dict, dic: dict) -> list[str]:
+    """Rows that differ on an axis never share an entry (N3, N10). Location is a class Claude gives per entry, so
+    its printed text may differ; fire and material must read the same on every row of one entry."""
+    nodes, by = dict_nodes(dic), {r["id"]: r for r in rows["rows"]}
+    out = []
+    for e in ks.get("entries") or []:
+        axes = [a for a in (nodes.get(e.get("node")) or {}).get("axes", []) if a in ("fire", "material")]
+        for a in axes:
+            vals = {_flat(by[r]["axes"].get(a, "")) for r in e.get("rows") or [] if r in by}
+            if len(vals) > 1:
+                out.append(f"{e.get('id')}: rows differ on {a} ({sorted(vals)}) on one entry")
+    return out
+
+
+def check_keyset(ks: dict, dic: dict, rows: dict, texts: dict) -> list[str]:
+    """Every rule of stages/2-keyset.md that code can check. Empty = pass."""
+    en, nodes = dic["enums"], dict_nodes(dic)
+    out: list[str] = []
+    if ks.get("schema") != SCHEMA:
+        out.append(f"schema {ks.get('schema')!r}")
+    # buildings
+    bids = [b.get("id") for b in ks.get("buildings") or []]
+    if "site" not in bids or len(bids) < 2:
+        out.append("buildings: at least one building and `site` needed")
+    if len(set(bids)) != len(bids):
+        out.append("buildings: an id used twice")
+    alias = {}
+    for b in ks.get("buildings") or []:
+        for a in b.get("aliases") or []:
+            if _flat(a) in alias and alias[_flat(a)] != b.get("id"):
+                out.append(f"building alias {a!r} names two buildings")
+            alias[_flat(a)] = b.get("id")
+        for u in b.get("uses") or []:
+            p = _label_check(f"building {b.get('id')} use {u.get('use')!r}", u.get("page"), u.get("label"), texts)
+            if p:
+                out.append(p)
+    # schedules: every code schedule gets a kind; not_takeoff needs a reason
+    code_sch = {s["id"] for s in rows["schedules"]}
+    kinds = {}
+    for s in ks.get("schedules") or []:
+        if s.get("id") not in code_sch:
+            out.append(f"schedule {s.get('id')!r} is not a schedule code built")
+            continue
+        if s.get("kind") not in en["schedule_kinds"]:
+            out.append(f"schedule {s['id']}: kind {s.get('kind')!r}")
+        if s.get("kind") == "not_takeoff" and not s.get("reason"):
+            out.append(f"schedule {s['id']}: not_takeoff with no reason")
+        kinds[s["id"]] = s.get("kind")
+    out += [f"schedule {s}: no kind given" for s in sorted(code_sch - set(kinds), key=lambda x: int(x[3:]))]
+    # entries
+    eids = [e.get("id") for e in ks.get("entries") or []]
+    if len(set(eids)) != len(eids):
+        out.append("entries: an id used twice")
+    row_by = {r["id"]: r for r in rows["rows"]}
+    used: dict[str, str] = {}
+    node_b: dict[str, set] = {}
+    qs = ks.get("questions") or []
+    q_of = {}
+    for q in qs:
+        q_of.setdefault((q.get("entry"), q.get("kind")), q)
+        if q.get("kind") not in en["question_kinds"]:
+            out.append(f"question {q.get('id')}: kind {q.get('kind')!r}")
+        if q.get("entry") is not None and q.get("entry") not in eids:
+            out.append(f"question {q.get('id')}: entry {q.get('entry')!r} is no entry")
+        if not q.get("text"):
+            out.append(f"question {q.get('id')}: no text")
+    by_id = {e.get("id"): e for e in ks.get("entries") or []}
+    for e in ks.get("entries") or []:
+        i = e.get("id")
+        n = nodes.get(e.get("node"))
+        if n is None:
+            out.append(f"{i}: node {e.get('node')!r} is not in the dictionary")
+            continue
+        if e.get("group") != n["group"] or (n["element"] and e.get("element") != n["element"]):
+            out.append(f"{i}: group/element {e.get('group')}/{e.get('element')} not the node's {n['group']}/{n['element']}")
+        if e.get("outcome") not in en["keyset_outcomes"]:
+            out.append(f"{i}: outcome {e.get('outcome')!r}")
+        if "quantity" in e or "qty" in e:
+            out.append(f"{i}: a key set entry carries no quantity")
+        unit = e.get("unit")
+        if unit not in en["units"] or (n["unit"] and unit != n["unit"]):
+            out.append(f"{i}: unit {unit!r} (node {n['unit']})")
+        if n["element"] is None and unit not in ("item", "week"):
+            out.append(f"{i}: an other entry has unit item or week")
+        t = e.get("type") or {}
+        rung = t.get("rung")
+        if t.get("status") not in en["type_status"]:
+            out.append(f"{i}: type status {t.get('status')!r}")
+        if e.get("counted_in"):                          # a double count found by code (conflicts)
+            k = by_id.get(e["counted_in"])
+            if e.get("outcome") != "question" or not k or k.get("outcome") != "listed":
+                out.append(f"{i}: counted_in {e['counted_in']!r} needs outcome question and a listed entry kept")
+            if (i, "other") not in q_of:
+                out.append(f"{i}: counted_in with no question")
+        elif rung == "usual" or e.get("outcome") == "question":
+            if not (rung == "usual" and e.get("outcome") == "question"):
+                out.append(f"{i}: usual items are outcome question only, and outcome question is for usual items "
+                           "or a double count (counted_in)")
+        elif e.get("outcome") == "not_on_job":
+            if not (e.get("page") or t.get("page")):
+                out.append(f"{i}: not_on_job needs the page that says omitted or by others")
+        if t.get("status") == "confirmed" and rung != "usual":
+            if rung not in en["type_sources"]:
+                out.append(f"{i}: rung {rung!r}")
+            p = _label_check(i, t.get("page"), t.get("label"), texts)
+            if p:
+                out.append(p)
+            if n["element"] and n["axes"]:
+                ax = t.get("axes") or {}
+                if {k: v for k, v in ax.items() if k in n["axes"]} != n["type"]:
+                    out.append(f"{i}: type axes {ax} are not node {n['id']}'s {n['type']}")
+        if t.get("status") == "to_confirm" and (i, "type") not in q_of:
+            out.append(f"{i}: to_confirm with no type question")
+        if e.get("outcome") == "listed":
+            loc = e.get("locator")
+            if loc:
+                p = _label_check(f"{i} locator", loc.get("page"), loc.get("label"), texts)
+                if p:
+                    out.append(p)
+            elif (i, "locator") not in q_of:
+                out.append(f"{i}: no locator and no locator question")
+        bs = e.get("buildings") or []
+        if not bs or any(b not in bids for b in bs):
+            out.append(f"{i}: buildings {bs} unknown")
+        if SITE_GROUPS.match(n["group"]) and bs != ["site"]:
+            out.append(f"{i}: group {n['group']} sits on building site")
+        if not SITE_GROUPS.match(n["group"]) and "site" in bs:
+            out.append(f"{i}: group {n['group']} is not a site group")
+        if any(s not in en["storeys"] for s in e.get("storeys") or []) or not e.get("storeys"):
+            out.append(f"{i}: storeys {e.get('storeys')}")
+        if not set(e.get("flags") or []) <= set(en["entry_flags"]):
+            out.append(f"{i}: flags {e.get('flags')}")
+        if n["element"]:
+            for b in bs:
+                if b in node_b.setdefault(n["id"], set()):
+                    out.append(f"{i}: node {n['id']} twice in building {b}")
+                node_b[n["id"]].add(b)
+        for r in e.get("rows") or []:
+            if r not in row_by:
+                out.append(f"{i}: row {r!r} is not a row code built")
+            elif r in used:
+                out.append(f"{i}: row {r} already used by {used[r]}")
+            else:
+                used[r] = i
+                if kinds.get(row_by[r]["schedule"]) == "not_takeoff":
+                    out.append(f"{i}: row {r} is in a not_takeoff schedule")
+        rs = [row_by[r] for r in e.get("rows") or [] if r in row_by]
+        if rs and unit == "nr" and e.get("expect_count") != sum(r["count"] for r in rs):
+            out.append(f"{i}: expect_count {e.get('expect_count')} is not its rows' {sum(r['count'] for r in rs)}")
+    for x in ks.get("rows_not_ours") or []:             # a row that is no work: a key, a setting-out mark (E64)
+        if x.get("row") in used:
+            out.append(f"row {x.get('row')} is not ours and used by {used[x['row']]}")
+        elif not x.get("reason"):
+            out.append(f"row {x.get('row')} is not ours with no reason")
+        used.setdefault(x.get("row"), "not ours")
+    for r in rows["rows"]:
+        k = kinds.get(r["schedule"])
+        if k and k != "not_takeoff" and r["id"] not in used:
+            out.append(f"row {r['id']} ({r['tag']}, {kinds[r['schedule']]}) is assigned to no entry")
+    out += check_axes(ks, rows, dic)
+    from extract.keyset_rules import door_marks_twice
+    out += door_marks_twice(ks, rows, kinds)
+    return out
+
+
+# ---------- general nodes: a type the documents do not give is a type to confirm (N1; coordinator, 13 Dec) ----------
+
+GENERAL = re.compile(r"(^|_)(unspecified|unstated|not_stated)$")
+
+
+def is_general(node: dict) -> bool:
+    """A node that says the type is not given (`unspecified`, `unstated`, `not_stated`), or flagged general."""
+    return bool(node.get("general")) or any(GENERAL.search(str(v)) for v in (node.get("type") or {}).values())
+
+
+def general_to_confirm(ks: dict, dic: dict) -> list[str]:
+    """Code, after the model: every listed entry on a general node is written `to_confirm` on its element, with a
+    type question if it has none. Returns the entry ids changed."""
+    nodes, changed = dict_nodes(dic), []
+    asked = {q.get("entry") for q in ks.get("questions") or [] if q.get("kind") == "type"}
+    for e in ks.get("entries") or []:
+        n = nodes.get(e.get("node"))
+        if not n or not n["element"] or e.get("outcome") != "listed" or not is_general(n):
+            continue
+        t = e.get("type") or {}
+        if t.get("status") != "to_confirm":
+            e["type"] = {"status": "to_confirm", "codes": t.get("codes") or [], "rung": None,
+                         "seen": {k: t.get(k) for k in ("rung", "page", "label") if t.get(k)}}
+            changed.append(e["id"])
+        if e["id"] not in asked:
+            ks.setdefault("questions", []).append({
+                "id": f"q{len(ks['questions']) + 1}", "entry": e["id"], "node": e["node"], "kind": "type",
+                "page": t.get("page"), "text": f"which type of {n['what']}? The documents do not say."})
+            asked.add(e["id"])
+            if e["id"] not in changed:
+                changed.append(e["id"])
+    return changed
+
+
+# ---------- double counts: one material at one place in two entries (coordinator, 13 Dec, rung-2 deep dive) ----------
+
+STACKED = {"ext_wall", "int_wall", "wall_lining", "ceiling", "floor", "roof"}   # faces where layers stack;
+# foundations and openings hold items side by side (a sleeper wall is not in the foundation wall)
+BESIDE = ("2.4.",)   # stairs: their soffits and finishes sit beside the rooms' ceilings and floors (two-layer rule, E52)
+FAMILIES = {"frame": r"frame|stud|softwood|joist|noggin",
+            "board": r"board|plasterboard|sheathing|osb|plywood",
+            "insulation": r"insulat|mineral wool|quilt",
+            "membrane": r"breath|wrap|^membrane|[^r]_membrane",
+            "vapour control": r"vapour|vcl",
+            "render": r"render", "brick": r"brick", "block": r"block", "screed": r"screed",
+            "plaster": r"plaster(?!board)|skim"}
+
+
+def _families(text: str) -> set[str]:
+    return {f for f, rx in FAMILIES.items() if re.search(rx, text, re.I)}
+
+
+def _place_faces(n: dict, nodes: dict) -> set[str]:
+    """Where a node's work sits: its faces; a node with none takes its element's (a frame member sits where the
+    frame's boards do)."""
+    f = {x for x in (n.get("faces") if isinstance(n.get("faces"), list) else [n.get("faces")]) if x and x != "none"}
+    if f or not n["element"]:
+        return f
+    return {x for m in nodes.values() if m["element"] == n["element"]
+            for x in (m.get("faces") if isinstance(m.get("faces"), list) else [m.get("faces")]) if x and x != "none"}
+
+
+def _overlap(a: list, b: list) -> bool:
+    return "all" in a or "all" in b or bool(set(a) & set(b))
+
+
+def _grp(element: str) -> tuple:
+    return tuple(int(x) for x in re.findall(r"\d+", element or "")[:2])
+
+
+def conflicts(ks: dict, dic: dict) -> list[dict]:
+    """Two listed area entries (m2) in different elements that name the same material at the same place (face,
+    building, storey) count it twice. The whole build-up entry is kept (it holds the layer); the part entry is the
+    double count. Two whole entries conflict only when one is a composite naming all the other's materials and more
+    (a rendered frame holds the frame); it is kept. Two layer entries (E52) conflict when one names only materials the
+    other names (a wall finish's plasterboard is the partition's board); the build-up's layer, the lower NRM group,
+    is kept. Only faces where layers stack (walls, linings, ceilings, floors,
+    roofs). An entry names its materials by its node's type and id, never by its description (which
+    names its neighbours: "over sheathing")."""
+    nodes, out = dict_nodes(dic), []
+    ents = [e for e in ks.get("entries") or [] if e.get("outcome") == "listed" and nodes.get(e.get("node"))
+            and nodes[e["node"]]["element"] and e.get("unit") == "m2"]
+    info = {}
+    for e in ents:
+        n = nodes[e["node"]]
+        words = " ".join(str(v) for v in (n.get("type") or {}).values()) + " " + n["id"].split(".", 1)[1]
+        info[e["id"]] = (n, n.get("layer") == "whole", _families(words), _place_faces(n, nodes))
+    for x, a in enumerate(ents):
+        na, wa, fa, pa = info[a["id"]]
+        for b in ents[x + 1:]:
+            nb, wb, fb, pb = info[b["id"]]
+            if na["element"] == nb["element"]:
+                continue
+            if wa and wb:                                 # two whole build-ups: only a composite holds another
+                small, big = (fa, fb) if len(fa) <= len(fb) else (fb, fa)
+                same = small if small and small < big else set()
+            elif wa or wb:
+                same = fa & fb
+            elif any(x["element"].startswith(BESIDE) for x in (na, nb)):
+                same = set()                              # a stair's soffit is not the room's ceiling
+            else:                                         # two layers (E52): one names only the other's materials
+                small, big = (fa, fb) if len(fa) <= len(fb) else (fb, fa)
+                same = small if small and small <= big else set()
+            face = pa & pb & STACKED
+            if not same or not face or not _overlap(a.get("storeys") or [], b.get("storeys") or []) \
+                    or not set(a.get("buildings") or []) & set(b.get("buildings") or []):
+                continue
+            if wa and wb:                                 # keep the composite (it names more)
+                keep, drop = (a, b) if len(fa) > len(fb) else (b, a)
+            elif wa or wb:
+                keep, drop = (a, b) if wa else (b, a)
+            else:                                         # keep the build-up's layer: the lower NRM group (a
+                ga, gb = _grp(na["element"]), _grp(nb["element"])   # partition's board over a wall finish), else
+                keep, drop = (a, b) if (ga, -len(fa)) <= (gb, -len(fb)) else (b, a)   # the one naming more
+            out.append({"keep": keep["id"], "drop": drop["id"], "material": sorted(same), "face": sorted(face)})
+    return out
+
+
+def shared_quantities(house: dict, dic: dict, min_share: float = 0.5) -> list[dict]:
+    """After a house run (E52): two entries of different elements, naming the same material family, whose m2
+    quantities are the same measurements (storey, room, value) for at least min_share of the smaller one, counted
+    one area twice. Layers of one build-up (board, skim, paint) share areas by right: same element, never flagged.
+    Plain code; reports, changes nothing."""
+    nodes = dict_nodes(dic)
+    by: dict[str, set] = {}
+    node_of: dict[str, str] = {}
+    for q in house.get("quantities") or []:
+        if q.get("unit") == "m2" and q.get("value") and nodes.get(q.get("node")):
+            by.setdefault(q["entry"], set()).add((q.get("storey"), q.get("room"), round(float(q["value"]), 1)))
+            node_of[q["entry"]] = q["node"]
+
+    def fam(e):
+        n = nodes[node_of[e]]
+        return _families(" ".join(str(v) for v in (n.get("type") or {}).values()) + " " + n["id"].split(".", 1)[1])
+    ids, out = sorted(by), []
+    for x, a in enumerate(ids):
+        for b in ids[x + 1:]:
+            if nodes[node_of[a]]["element"] == nodes[node_of[b]]["element"] or not fam(a) & fam(b):
+                continue
+            same = by[a] & by[b]
+            if same and len(same) >= min_share * min(len(by[a]), len(by[b])):
+                out.append({"entries": [a, b], "shared": len(same), "m2": round(sum(v for *_, v in same), 1),
+                            "material": sorted(fam(a) & fam(b))})
+    return out
+
+
+def resolve_conflicts(ks: dict, dic: dict) -> list[dict]:
+    """Code, after the model: each double count keeps one entry; the other becomes outcome question, counted_in the
+    kept one, with the question 'counted in X?'. An entry already dropped is not dropped again."""
+    found, done = conflicts(ks, dic), []
+    by = {e["id"]: e for e in ks.get("entries") or []}
+    for c in found:
+        k, d = by[c["keep"]], by[c["drop"]]
+        if d.get("outcome") != "listed" or k.get("outcome") != "listed":
+            continue
+        d["outcome"], d["counted_in"] = "question", k["id"]
+        ks.setdefault("questions", []).append({
+            "id": f"q{len(ks['questions']) + 1}", "entry": d["id"], "node": d["node"], "kind": "other",
+            "page": (d.get("type") or {}).get("page"),
+            "text": f"counted in {k['id']} ({k['node']})? Both name {', '.join(c['material'])} at the "
+                    f"{', '.join(c['face'])}, storeys {d.get('storeys')}; kept {k['id']}, this one is not measured "
+                    "unless you say it is apart"})
+        done.append(c)
+    return done
+
+
+# ---------- freeze ----------
+
+def output_hash(ks: dict) -> str:
+    k = json.loads(json.dumps(ks))
+    k.setdefault("hashes", {})["output"] = None
+    return sha(json.dumps(k, sort_keys=True, ensure_ascii=False))
+
+
+def run_folder(out: Path, dic: dict, prompt: Path = PROMPT) -> Path:
+    return Path(out) / "keyset" / f"{prompt.stem}-{dic['schema']}"
+
+
+def freeze(folder: Path, ks: dict, problems: list[str]) -> Path:
+    """Write keyset.json once, only when the checks pass; the output hash catches a hand edit. A logged rebuild
+    (version + 1, with the change log's hash; a rule by code ordered for every job) is the only other write."""
+    if problems:
+        raise ValueError(f"key set fails {len(problems)} checks: not frozen")
+    folder.mkdir(parents=True, exist_ok=True)
+    f = folder / "keyset.json"
+    if f.exists():
+        old = json.loads(f.read_text(encoding="utf-8"))
+        if not (ks.get("version") == old.get("version", 1) + 1 and ks["hashes"].get("changelog")):
+            raise ValueError(f"{f} is frozen: a rebuild is the next version, with the change log hash")
+    ks["hashes"]["output"] = output_hash(ks)
+    f.write_text(json.dumps(ks, indent=1, ensure_ascii=False), encoding="utf-8")
+    if not (folder / "changelog.json").exists():
+        (folder / "changelog.json").write_text("[]", encoding="utf-8")
+    return f
+
+
+def verify(path: Path) -> bool:
+    """Is a frozen key set unchanged since freeze?"""
+    ks = json.loads(Path(path).read_text(encoding="utf-8"))
+    return ks.get("hashes", {}).get("output") == output_hash(ks)
+
+
+# ---------- the run ----------
+
+def _ask(call, p: str, calls: list, attempt: int, model: str) -> dict:
+    from extract.llm import first_json
+    text, cost, secs = call(p)
+    calls.append({"attempt": attempt, "chars": len(p), "cost_usd": cost, "seconds": round(secs, 1), "model": model,
+                  "prompt_sha256": sha(PROMPT.read_text(encoding="utf-8"))})
+    if not text.strip():
+        raise RuntimeError("the model call returned nothing (an API error or a usage limit): no key set")
+    ans = first_json(text)
+    if not isinstance(ans, dict):
+        raise RuntimeError("the model answer holds no JSON object")
+    return ans
+
+
+def build(out: Path, job: str, call, dic: dict, model: str, dic_path: Path = DICTIONARY, retries: int = 2,
+          start: dict | None = None) -> tuple[dict, list[str], list[dict]]:
+    """(key set, problems, calls). Claude answers (one call, or stages); code merges, fills counts and hashes,
+    checks; up to `retries` patch calls. `start`: a failed key set to resume from (no first round)."""
+    inp = keyset_inputs(out)
+    calls: list[dict] = []
+    if start is None:
+        ps = prompts(inp, dic, job)
+        first = _ask(call, ps[0], calls, 0, model)
+        answers = [first]
+        blist = _j(first.get("buildings") or [])
+        for p in ps[1:]:
+            answers.append(_ask(call, p.replace("BUILDINGS", blist), calls, 0, model))
+        body = merge(answers)
+    else:
+        body = {k: start.get(k) or [] for k in ("buildings", "schedules", "entries", "questions")}
+    hashes = {"scan": scan_hash(out), "dictionary": dict_hash(dic), "prompt": sha(PROMPT.read_text(encoding="utf-8")),
+              "model": model, "changelog": None, "output": None}
+    ks = {"schema": SCHEMA, "job": job, "version": 1, "hashes": hashes} | body
+    general_to_confirm(ks, dic)
+    resolve_conflicts(ks, dic)
+    fill_counts(ks, inp["rows"])
+    problems = check_keyset(ks, dic, inp["rows"], inp["texts"])
+    for attempt in range(1, retries + 1):
+        if not problems:
+            break
+        patch = _ask(call, patch_prompt(ks, problems, inp, dic, job), calls, attempt, model)
+        ks = apply_patch(ks, patch)
+        general_to_confirm(ks, dic)
+        resolve_conflicts(ks, dic)
+        fill_counts(ks, inp["rows"])
+        problems = check_keyset(ks, dic, inp["rows"], inp["texts"])
+    return ks, problems, calls
+
+
+def _rung5(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import rung5
+    done = rung5(ks, dic, inp)
+    print("rung 5:", {k: len(v) for k, v in done.items()})
+    return sorted({i for v in done.values() for i in v}, key=lambda x: int(x[1:]))
+
+
+def _layers(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_layers import rung_layers
+    return rung_layers(ks, dic, inp)
+
+
+def _lumps(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import legend_lumps
+    return legend_lumps(ks, dic, inp)
+
+
+def _specs(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_specs import merge_pass
+    return merge_pass(ks, dic, inp)
+
+
+def _sources(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import entry_sources
+    return entry_sources(ks, dic, inp)
+
+
+def _parts(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_layers import rung_parts
+    return rung_parts(ks, dic, inp)
+
+
+def _merge(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.dictmerge import remap_keyset
+    return remap_keyset(ks, dic, inp)
+
+
+def _also(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import also_measured
+    return also_measured(ks, dic, inp)
+
+
+def _items(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_layers import rung_items
+    return rung_items(ks, dic, inp)
+
+
+def _finishrows(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import finish_rows
+    return finish_rows(ks, dic, inp)
+
+
+def _openings(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import openings
+    return openings(ks, dic, inp)
+
+
+def _legend25(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import legend_again
+    return legend_again(ks, dic, inp)
+
+
+def _finishplans(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import finish_plans
+    return finish_plans(ks, dic, inp)
+
+
+def _openingsheets(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import opening_sheets
+    return opening_sheets(ks, dic, inp)
+
+
+def _views(which: str):
+    def run(ks: dict, dic: dict, inp: dict) -> list[str]:
+        from extract.keyset_rules import VIEW_KINDS, cite_views
+        return cite_views(ks, dic, inp, VIEW_KINDS[which])
+    return run
+
+
+def _sheetroles(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import sheet_roles
+    return sheet_roles(ks, dic, inp)
+
+
+def _reports(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import report_pages
+    return report_pages(ks, dic, inp)
+
+
+def _existing(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import existing_works
+    return existing_works(ks, dic, inp)
+
+
+REBUILDS = {
+    "general": (lambda ks, dic: general_to_confirm(ks, dic),
+                "general nodes written to_confirm on their element, with a type question (N1; coordinator for "
+                "Florin, 13 Dec 2026, E48)"),
+    "conflicts": (lambda ks, dic: [c["drop"] for c in resolve_conflicts(ks, dic)],
+                  "double counts: one material at one place in two entries; the part kept as a question 'counted "
+                  "in X?' (coordinator for Florin, 13 Dec 2026, E50); two layers of different elements naming "
+                  "the same material, the build-up's kept (rung-3 deep dive, E52)"),
+    "rung5": (_rung5, "drawn items the first key sets lumped: an entry per services legend item, sanitary counts by "
+              "kind, each door mark in the entry of its fire rating and type (dictionary 2.3, FD20), an entry per "
+              "floor finish (coordinator for Florin, 13 Dec 2026, E53)"),
+    "layers": (_layers, "fill loop fix 1: a finish layer a sheet names beside its surface (wall, floor, ceiling) is "
+               "an entry (sheet kinds floor plan, section, detail, notes, schedule; E55)"),
+    "lumps": (_lumps, "fill loop: services legend symbols counted once; a lump entry beside the item entries is "
+              "counted in them or lists them as except; a word-matched item entry defers to the key set's (E56)"),
+    "specs": (_specs, "fill loop fix 3: spec documents read whole; the key set's specs stage on the new spec items "
+              "(cached pass-specs.json) adds entries on nodes the building has none of (E58)"),
+    "sources": (_sources, "fill loop, rule 4: a listed entry citing no sheet gets the page printing its node's words, "
+                "else it is a usual-item question (E59)"),
+    "parts": (_parts, "fill fix 4: wall parts (2.5) and ceiling systems (3.3) a section, elevation, detail or notes "
+              "line names are entries; a line naming two surfaces gives a layer for each (E60)"),
+    "merge": (_merge, "dictionary 2.4: entries on a merged unit twin move to the kept node; a second entry of one "
+              "building on it is counted in the first (E61)"),
+    "also": (_also, "dictionary 2.4 guard: where the drawings give an item in a merged twin's unit too, the entry "
+             "carries a second quantity, also measured as, same source (E62)"),
+    "items": (_items, "fill fix 5: items a plan, section, detail or notes sheet or a spec item names (duct panels, "
+              "wall-hung WCs, shower screens, stud partitions, boxing, loft quilt, timber balustrades, access "
+              "panels) are entries (E63)"),
+    "finishrows": (_finishrows, "fill: a finish schedule row on a catch-all goes to the node its words name, else "
+                   "the element's unspecified finish to confirm; a key or setting-out row is not ours (E64)"),
+    "openings": (_openings, "windows and doors: count from the schedule rows or the drawn tags, area from the "
+                 "schedule sizes; a typed entry takes the rows of an unstated one of its element (E65)"),
+    "finishplans": (_finishplans, "finish plans (wall, floor, reflected ceiling): each code or sure note line names "
+                    "a node; the plan is cited, a node the building lacks is a new entry (E68)"),
+    "openingsheets": (_openingsheets, "window and door schedule, elevation and height sheets cited on the window and "
+                      "door entries they show; traceability only (E69)"),
+    "citeservices": (_views("services"), "services and drainage plans cited on the entries they show (E70)"),
+    "citesections": (_views("sections"), "sections and details cited on the entries whose build-up they print (E70)"),
+    "citeviews": (_views("views"), "plans and elevations cited on every entry they show, traceability (E70)"),
+    "sheetroles": (_sheetroles, "every sheet a source or a check: cited sheets become checks, duplicate views "
+                   "dropped with a reason, survey, existing and planning sheets serve their entries (E71)"),
+    "reports": (_reports, "survey and ground report pages, read by their text layer, source or check the "
+                "entries they show (E72)"),
+    "existing": (_existing, "existing sheets source strip-out and alteration: note lines name 0.2 or 7.1 nodes; with "
+                 "none, rooms changed old against new give one strip-out entry to confirm (E73)"),
+    "legend25": (_legend25, "dictionary 2.5: services legend items matched again (aka words, a head noun that names "
+                 "the item), then symbols counted once (E66)"),
+}
+
+
+def rebuild(out: Path, folder: Path, dic: dict, rule: str) -> int:
+    """The next version of a frozen key set: one rule by code, through the change log (freeze.md)."""
+    f = folder / "keyset.json"
+    ks = json.loads(f.read_text(encoding="utf-8"))
+    v = ks.get("version", 1)
+    if not verify(f):
+        print(f"{f}: changed since freeze")
+        return 1
+    (folder / f"keyset.v{v}.json").write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+    new = json.loads(json.dumps(ks))
+    fn, what = REBUILDS[rule]
+    inp = keyset_inputs(out) | {"out": Path(out), "folder": Path(folder)}
+    changed = fn(new, dic, inp) if fn.__code__.co_argcount == 3 else fn(new, dic)
+    log = json.loads((folder / "changelog.json").read_text(encoding="utf-8")) + [
+        {"stage": "keyset", "version": v + 1, "what": what, "entries": changed}]
+    (folder / "changelog.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
+    new["version"] = v + 1
+    if new["hashes"].get("dictionary") != dict_hash(dic):          # a rebuild on a new dictionary version says so
+        log[-1]["dictionary"] = {"from": new["hashes"].get("dictionary"), "to": dict_hash(dic),
+                                 "version": dic.get("version")}
+        (folder / "changelog.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
+        new["hashes"]["dictionary"] = dict_hash(dic)
+    new["hashes"]["changelog"] = sha(json.dumps(log, sort_keys=True))
+    probs = check_keyset(new, dic, inp["rows"], inp["texts"])
+    if probs:
+        print(f"rebuild fails {len(probs)} checks: {probs[:5]}")
+        return 2
+    freeze(folder, new, probs)
+    print(f"version {v + 1} frozen {f}: {len(changed)} entries changed ({rule})")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("out", type=Path, help="scan folder: transcripts/ and specs.json")
+    ap.add_argument("--job", required=True)
+    ap.add_argument("--model", default="opus")
+    ap.add_argument("--budget", type=float, default=25.0)
+    ap.add_argument("--dictionary", type=Path, default=DICTIONARY)
+    ap.add_argument("--retries", type=int, default=2)
+    ap.add_argument("--resume", action="store_true", help="start from keyset.failed.json in the run folder")
+    ap.add_argument("--general-rebuild", action="store_true",
+                    help="rebuild: the general-node rule on the frozen key set, next version, logged")
+    ap.add_argument("--conflict-rebuild", action="store_true",
+                    help="rebuild: double counts to questions on the frozen key set, next version, logged")
+    ap.add_argument("--conflicts", action="store_true", help="list the double counts of the frozen key set")
+    ap.add_argument("--house", type=Path, help="with --conflicts: also list entries a house run measured twice")
+    ap.add_argument("--rebuild", choices=sorted(REBUILDS), help="rebuild by a named rule (the fill loop, E54)")
+    ap.add_argument("--rung5-rebuild", action="store_true",
+                    help="rebuild: legend items, sanitary by kind, doors by mark, finishes per finish (E53)")
+    a = ap.parse_args(argv)
+    from extract.llm import claude_call
+    dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
+    folder = run_folder(a.out, dic)
+    if a.conflicts:
+        ks = json.loads((folder / "keyset.json").read_text(encoding="utf-8"))
+        by = {e["id"]: e for e in ks["entries"]}
+        for c in conflicts(ks, dic):
+            print(f"{a.job} keep {c['keep']} {by[c['keep']]['node']} | drop {c['drop']} {by[c['drop']]['node']} | "
+                  f"{c['material']} at {c['face']}")
+        if a.house:
+            for c in shared_quantities(json.loads(a.house.read_text(encoding="utf-8")), dic):
+                x, y = c["entries"]
+                print(f"{a.job} house {a.house.parent.name}: {x} and {y} share {c['shared']} quantities, {c['m2']} m2 "
+                      f"({', '.join(c['material'])})")
+        return 0
+    if a.rebuild:
+        return rebuild(a.out, folder, dic, a.rebuild)
+    if a.general_rebuild or a.conflict_rebuild or a.rung5_rebuild:
+        return rebuild(a.out, folder, dic, "general" if a.general_rebuild else
+                       "conflicts" if a.conflict_rebuild else "rung5")
+    if (folder / "keyset.json").exists():
+        print(f"{folder / 'keyset.json'} is frozen: a new prompt or dictionary version writes a new folder")
+        return 1
+    t0 = time.monotonic()
+    start = json.loads((folder / "keyset.failed.json").read_text(encoding="utf-8")) if a.resume else None
+    old_calls = json.loads((folder / "calls.json").read_text(encoding="utf-8")) if a.resume else []
+    ks, problems, calls = build(a.out, a.job, claude_call(a.model, a.budget, 3600), dic, a.model, a.dictionary,
+                                a.retries, start)
+    calls = old_calls + calls
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "rows.json").write_text(json.dumps(keyset_inputs(a.out)["rows"], indent=1, ensure_ascii=False),
+                                      encoding="utf-8")
+    (folder / "calls.json").write_text(json.dumps(calls, indent=1), encoding="utf-8")
+    if problems:
+        (folder / "keyset.failed.json").write_text(json.dumps(ks, indent=1, ensure_ascii=False), encoding="utf-8")
+        (folder / "problems.json").write_text(json.dumps(problems, indent=1, ensure_ascii=False), encoding="utf-8")
+        print(f"FAILED {len(problems)} checks after {len(calls)} calls; not frozen. First: {problems[:5]}")
+        return 2
+    f = freeze(folder, ks, problems)
+    n = {o: sum(e["outcome"] == o for e in ks["entries"]) for o in ("listed", "question", "not_on_job")}
+    tc = sum((e.get("type") or {}).get("status") == "to_confirm" for e in ks["entries"])
+    print(f"frozen {f}: entries {len(ks['entries'])} {n}, to_confirm {tc}, questions {len(ks['questions'])}, "
+          f"calls {len(calls)}, {time.monotonic() - t0:.0f}s")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

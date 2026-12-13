@@ -1,5 +1,7 @@
 # Measures: same house in, same quantities out (W1.34)
 
+> Where am I: [map](../README.md) → [method](method.md) → **this page**.
+
 The draft writer took house quantities freely: each house named and split its quantities its own way, and each
 writer picked which ids to add. Robert's dot and dab came out 484 / 143 / 304 m2 in three drafts. The fix: fixed
 names in the house, and code (not the writer) adds them up into each take-off quantity.
@@ -99,6 +101,47 @@ flowchart LR
   quantity and say why; `extra: true` lines (paint over the same plaster) do not use a measure up; a measure
   neither used nor in the writer's `skip` gets its own line (`auto: true`).
 - A house without the vocabulary drafts as before (draft v5): nothing changes until house v5 is chosen.
+
+### Draft v11: code writes the measured lines (ADR 0054)
+
+```mermaid
+flowchart LR
+    meas["measures"] --> code["code lines (extract/keyed.py)<br/>one per measure, whole building"]
+    code --> w["writer v11<br/>words / extra / other work"]
+    w --> m["merge"] --> chk["key check + coverage.json"]
+```
+
+| Who | Writes |
+|---|---|
+| code | every measure's line: section, unit, quantity, cells, key (kind measure, faces, storeys, layer), line_id |
+| writer | `words` per line_id; `extra` items over a code line (layer from the fixed list; code copies the quantity); `lines` for other work, `qty` = house ids joined by + or - or null |
+| code | other work keyed as house cells (`q:<id>`, kind house, faces none); a number, * or /, an unknown id or an id inside a measure: no quantity, and why |
+| code | `key_check` in draft.json (keyed share of lines with a quantity, unkeyed lines, unused measures); `coverage.json` per NRM 1 card, and vocabulary gaps (sloped ceilings) |
+
+The fixed key values (kinds, faces, storeys, layers, units) live in `extract/keys.py`. Chosen with
+`python -m extract.draft OUT --run RUN --job F-0xx --review --prompt draft.v11.md`.
+
+### Draft v12: the data dictionary and the job key set (ADR 0055)
+
+```mermaid
+flowchart LR
+    dic[("dictionary.v1.json")] --> scan["nodes.keyset(house)"] --> ks[("keyset.json, frozen")]
+    ks --> code["code lines (keyed.ks_lines)<br/>one per measured instance"] --> w["writer v12<br/>words / joins / extra / other / questions"]
+    w --> m["merge_ks"] --> chk["check_ks"]
+```
+
+| Node source | Instance key | Example |
+|---|---|---|
+| map measure | `ceiling_dry` (cells `ceiling_dry.ff`) | walls, ceilings, floors, skirting |
+| house ids by pattern | `q:<house id>` | roofs, eaves, hips, foundations, sloped ceilings |
+| house elements by kind | `e:<element id>` (each element's count) | windows, external and internal doors, rooflights |
+
+Every node ends `measured`, `question` or `not_on_job` with a reason. `query(rows, node)` gives a node's quantity
+and sources from the key set, the draft lines or tagged firm lines. Chosen with
+`python -m extract.draft OUT --run RUN --job F-0xx --review --prompt draft.v12.md`.
+
+Next (ADR 0057, design only): the key set moves before the house, built from the scan texts; the
+[data dictionary contract](dictionary/README.md) is what workers build to.
 
 ## Scope and test
 

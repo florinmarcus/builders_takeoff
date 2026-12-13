@@ -1,5 +1,7 @@
 # Review the take-off with the builder, step 2 (W1.14)
 
+> Where am I: [map](../README.md) → plugin side → **this page**.
+
 Step 2 of [ADR 0004](../../decisions/0004-review-file-and-two-steps.md): Claude goes through the step 1 draft with
 the builder and saves their answers as the next version, beside the original values. Skill:
 [plugin/skills/review-takeoff/SKILL.md](../../plugin/skills/review-takeoff/SKILL.md).

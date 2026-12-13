@@ -2,6 +2,8 @@
 
   python tools/where.py review         # flow docs, doc sections, code lines, tests, ADRs, skills
   python tools/where.py "sync gate"    # every word must match
+  python tools/where.py keyset         # a contract topic (TOPICS) lists its files first, under "Start here"
+  python tools/where.py rung           # a method topic: architecture/design/method.md first
 
 Reads index.json and rebuilds it first when any indexed file changed (tools/index.py). Plain code, no model.
 
@@ -23,6 +25,45 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import index  # noqa: E402
 
 CAP = 12
+DIC = "architecture/design/dictionary/"
+# Topics with a contract file to read first (ADR 0057): any word of the topic that is a key here lists its files
+# under "Start here", before the search results.
+TOPICS = {
+    "dictionary": [DIC + "README.md", DIC + "model.md", DIC + "levels.md", DIC + "build.md"],
+    "keyset": [DIC + "stages/2-keyset.md", DIC + "stages/2-keyset-schema.md", DIC + "stages/2-schedules.md",
+                DIC + "freeze.md", DIC + "life.md"],
+    "scan": [DIC + "stages/1-scan.md"],
+    "transcribe": [DIC + "stages/1-scan.md"],
+    "house": [DIC + "stages/3-house.md"],
+    "draft": [DIC + "stages/4-draft.md"],
+    "judge": [DIC + "stages/5-judge.md", DIC + "stages/5-judge-compare.md"],
+    "score": [DIC + "stages/6-score.md"],
+    "freeze": [DIC + "freeze.md"],
+    "query": [DIC + "query.md"],
+    "node": [DIC + "model.md", DIC + "life.md"],
+    "stages": [DIC + "stages/README.md"],
+    "ladder": [DIC + "levels.md"],
+    "schedule": [DIC + "stages/2-schedules.md"],
+}
+TOPICS["key set"] = TOPICS["keyset"]
+# The method (13 Dec, W1.34): today's decisions, one hub page; the tech golden set; the map.
+METHOD, MAP, TECH = "architecture/design/method.md", "architecture/README.md", "architecture/design/tech-golden.md"
+for _t in ("method", "route", "rung", "rungs", "mcnemar", "cheap tests", "test 1", "test 2", "fillcheck",
+           "short circuit", "same unit", "sheet roles", "drawings only", "usual items", "headline", "deep dive",
+           "unit gap", "nrm unit", "also", "pair judge", "node judge", "wrong-job control", "generic node",
+           "storey join"):
+    TOPICS[_t] = [METHOD] + [f for f in TOPICS.get(_t, []) if f != METHOD]
+for _t, _f in (("short circuit", "stages/6-score.md"), ("test 2", "stages/6-score.md"), ("test 1", "stages/2-keyset.md"),
+               ("fillcheck", "stages/2-keyset.md"), ("sheet roles", "stages/2-keyset.md"),
+               ("node judge", "stages/5-judge.md"), ("node judge", "stages/5-judge-compare.md"),
+               ("pair judge", "stages/5-judge-compare.md"), ("pair judge", "stages/5-judge.md"),
+               ("node judge", "model.md"), ("node judge", "life.md"),
+               ("generic node", "model.md"), ("generic node", "life.md")):
+    TOPICS[_t].append(DIC + _f)
+for _t in ("map", "architecture", "docs"):
+    TOPICS[_t] = [MAP, "architecture/ARCHITECTURE.md"]
+for _t in ("tech golden", "golden", "synthetic"):
+    TOPICS[_t] = [TECH, "architecture/design/evals.md"]
 
 
 def load(root: Path = index.ROOT) -> tuple[dict, bool]:
@@ -44,8 +85,12 @@ def hit(words: list[str], *texts: str) -> bool:
 def find(idx: dict, topic: str) -> dict[str, list[str]]:
     import gates
     words = topic.lower().split()
-    out: dict[str, list[str]] = {k: [] for k in ("Flow docs", "Doc sections", "Code", "Tests", "ADRs", "Skills",
+    out: dict[str, list[str]] = {k: [] for k in ("Start here", "Flow docs", "Doc sections", "Code", "Tests", "ADRs", "Skills",
                                                     "Other files")}
+    start = list(TOPICS.get(topic.lower().strip(), []))
+    for w in words:
+        start += [f for f in TOPICS.get(w, []) if f not in start]
+    out["Start here"] = list(dict.fromkeys(start))
     code_hits = []
     for p, m in sorted(idx["modules"].items()):
         if hit(words, p):

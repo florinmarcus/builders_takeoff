@@ -1,5 +1,7 @@
 # Take-off loop: drafter, checks, reviewer, up to 3 rounds (W2.7)
 
+> Where am I: [map](../README.md) → plugin side → **this page**.
+
 > A second build of this loop came from the other branch on 2026-12-03: `takeoff/loop_w27.py`. Not used by the plugin or evals; to remove (P106).
 
 Built to [ADR 0018](../../decisions/0018-drafter-reviewer-loop.md). Code: `takeoff/loop.py`. Prompts:

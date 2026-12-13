@@ -25,9 +25,11 @@ What blocks (exit 2, reason on stderr):
               missing or no longer the sha256 of its diagram source; a code path in architecture/flows.md
               changed with its flow doc unchanged, unless a commit touching it says
               'Docs: no change, because <reason>' (logged);
-              `uv run --locked pytest -n auto` failing in a git worktree at HEAD (300 s, the whole process
+              `uv run --locked pytest -n auto` failing in a git worktree at HEAD (1200 s, the whole process
               tree killed at the limit; no uv blocks);
-              tools/review.py not giving "ship" (240 s).
+              tools/review.py not giving "ship" (240 s). The push has 1770 s in all (PUSH_DEADLINE): a suite
+              that uses most of its 1200 s leaves no time for a fresh review, so run `python tools/review.py`
+              by hand first and the push uses the cached verdict for the same tree.
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
               The cap does not apply on the integration branch or main.
               Exception: git push --force-with-lease=refs/heads/<b>:<sha> origin --delete <b> alone in its
@@ -36,7 +38,7 @@ What blocks (exit 2, reason on stderr):
   PowerShell  anything but a short allowlist of reads (Get-ChildItem, Get-Content, Select-String, git log/
               status/diff/show...): the gate reads bash only, so the rest goes through the Bash tool (P117).
               Set-Location too: PowerShell keeps its folder between calls. No >, no & or . call operators.
-  slow hook   gates_boot.py exits 2 at 585 s, before Claude Code's 600 s kill, which would let the command run;
+  slow hook   gates_boot.py exits 2 at 1785 s, before Claude Code's 1800 s kill, which would let the command run;
               first it kills the live pytest or review tree and drops the push worktree (cleanup).
   paths       gate files, reviews/ and .git/bt-* are compared in any letter case (Windows opens either).
   git options any start of --output, --open-files-in-pager, --ext-diff, --textconv (quotes stripped, any case),
@@ -103,9 +105,9 @@ SECRET_RES = [
     re.compile(r"xox[baprs]-[A-Za-z0-9-]{10,}"),                       # Slack token
     re.compile(r"(?i)\b(password|passwd|secret|api_key|apikey|token)\s*[:=]\s*['\"][^'\"\s]{8,}['\"]"),
 ]
-PYTEST_TIMEOUT = 300
+PYTEST_TIMEOUT = 1200                                    # full suite 364 s idle, 766 s in a fresh worktree under load, 12 Dec 2026
 REVIEW_TIMEOUT = 240
-PUSH_DEADLINE = 570                                      # under the hook's 600 s, so we decide, not the timeout
+PUSH_DEADLINE = 1770                                     # under the hook's 1800 s, so we decide, not the timeout
 PASS_VERDICTS = ("ship", "skipped", "unreviewed")
 
 
@@ -161,7 +163,7 @@ def message_ok(msg: str) -> str | None:
 
 def _git(*args: str, cwd: Path | None = None, check: bool = False, env: dict | None = None,
          inp: str | None = None) -> str:
-    r = subprocess.run(["git", *args], cwd=cwd or ROOT, capture_output=True, text=True, env=env, input=inp, timeout=60)
+    r = subprocess.run(["git", *args], cwd=cwd or ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env, input=inp, timeout=60)
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {r.stderr.strip()[:300]}")
     return r.stdout
@@ -170,7 +172,7 @@ def _git(*args: str, cwd: Path | None = None, check: bool = False, env: dict | N
 def _rc(*args: str) -> int:
     """The exit code of a git command (fail closed: a timeout counts as failure)."""
     try:
-        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, timeout=120).returncode
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120).returncode
     except subprocess.TimeoutExpired:
         return 1
 
@@ -803,7 +805,7 @@ def range_problems(commits: list[str], branch: str) -> list[str]:
 
 def record_for(tree: str, commit: str = "HEAD") -> dict | None:
     out = subprocess.run(["git", "show", f"{commit}:{RECORDS}{tree}.json"], cwd=ROOT, capture_output=True,
-                         text=True, timeout=60)
+                         text=True, encoding="utf-8", errors="replace", timeout=60)
     if out.returncode != 0:
         return None
     try:
@@ -838,11 +840,32 @@ def commit_record(rec: dict, branch: str) -> str:
 
 
 PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprovider", "-n", "auto"]   # ADR 0014; -n: xdist (P117)
+# The gate's own tests (marker gate_suite, ~120 tests at up to 70 s each) run at push only when the push changes a
+# gate file or those tests; CI runs everything on every push (12 Dec 2026: full suite 766 s in a fresh worktree).
+GATE_SUITE_FILES = ("tests/test_gates.py", "tests/test_sync.py", "pyproject.toml")
+NOT_GATE_SUITE = ["-m", "not live and not public_data and not golden and not extract and not gate_suite"]
+
+
+def touches_gate(paths: list[str]) -> bool:
+    return any(p.startswith(GATE_PATHS) or p in GATE_SUITE_FILES for p in paths)
+
+
+def wants_gate_suite(base: str) -> bool:
+    """Run the gate's own tests at push? Yes when base..HEAD touches a gate file, and fail closed: yes on no base,
+    a git error or timeout, or an empty file list."""
+    import review
+    if base == review.EMPTY_TREE:
+        return True
+    try:
+        changed = _git("diff", "--name-only", f"{base}..HEAD", check=True).split()
+    except (RuntimeError, OSError, subprocess.TimeoutExpired):
+        return True
+    return not changed or touches_gate(changed)
 
 
 LIVE_PIDS: set[int] = set()            # children of run_bounded still running: the boot watchdog kills them
 LIVE_WORKTREES: set[Path] = set()      # bt-push-* worktrees still registered: the boot watchdog removes them
-KILL_SECONDS = 5                       # kill_tree and the drain after it, each: well inside the 570-585 s gap
+KILL_SECONDS = 5                       # kill_tree and the drain after it, each: well inside the 1770-1785 s gap
 
 
 def cleanup(seconds: float = KILL_SECONDS) -> None:
@@ -895,12 +918,13 @@ def kill_tree(pid: int, seconds: float = KILL_SECONDS) -> None:
         pass
 
 
-def run_pytest(cwd: Path, timeout: float) -> str | None:
-    """`uv run --locked pytest` in the worktree (ADR 0014): uv.lock must match pyproject.toml. No uv: blocked."""
+def run_pytest(cwd: Path, timeout: float, gate_suite: bool = True) -> str | None:
+    """`uv run --locked pytest` in the worktree (ADR 0014): uv.lock must match pyproject.toml. No uv: blocked.
+    gate_suite False: the gate's own tests are left to CI (the push changes no gate file)."""
     if not shutil.which("uv"):
         return "uv is not installed, so the push gate cannot run the tests (ADR 0014): install uv, push again"
     try:
-        r = run_bounded(PYTEST_CMD, cwd, timeout)
+        r = run_bounded(PYTEST_CMD + ([] if gate_suite else NOT_GATE_SUITE), cwd, timeout)
     except subprocess.TimeoutExpired:
         return f"pytest took longer than {int(timeout)} s"
     if r.returncode not in (0, 5):                      # 5 = no tests collected
@@ -1149,7 +1173,7 @@ def push_gate(call: Call, t0: float) -> list[str]:
     try:
         _git("worktree", "add", "--detach", str(wt), "HEAD", check=True)
         left = PUSH_DEADLINE - (time.monotonic() - t0)
-        if (r := run_pytest(wt, min(PYTEST_TIMEOUT, left - 30))):
+        if (r := run_pytest(wt, min(PYTEST_TIMEOUT, left - 30), wants_gate_suite(base))):
             return [r]
         left = PUSH_DEADLINE - (time.monotonic() - t0)
         if cached is not None:
@@ -1264,7 +1288,7 @@ def origin_repo() -> str | None:
 def gh_get(path: str):
     """A gh api GET, parsed. Any failure raises Block."""
     try:
-        p = subprocess.run(["gh", "api", path], capture_output=True, text=True, timeout=GH_TIMEOUT)
+        p = subprocess.run(["gh", "api", path], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=GH_TIMEOUT)
     except (OSError, subprocess.SubprocessError) as e:
         raise Block(f"gh api {path}: {type(e).__name__}")
     if p.returncode != 0:

@@ -5,7 +5,9 @@ connectors. Its answer (markdown with fixed headings and one json block) is save
 `transcripts/<ref>.md`, behind a front matter that code writes: ref, file, page, sha256, prompt sha256, model, cost,
 seconds. The text layer is NOT given (v1): it is the answer key for the recall check.
 
-    python -m extract.transcribe OUT_DIR [--refs P334 P330] [--model opus] [--budget 3] [--jobs 3]
+    python -m extract.transcribe OUT_DIR [--refs P334 P330] [--model opus] [--budget 3] [--jobs 3] [--prompt transcribe.v4.md]
+
+The default prompt stays v3 (the route); --prompt tries another released version, e.g. v4 (walls by key fill).
 """
 from __future__ import annotations
 
@@ -98,7 +100,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--budget", type=float, default=3.0, help="dollar cap per page")
     ap.add_argument("--timeout", type=float, default=1200)
     ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--prompt", type=Path, help="another transcribe prompt version (transcribe.v4.md: walls by key fill)")
     a = ap.parse_args(argv)
+    if a.prompt:
+        global PROMPT
+        PROMPT = a.prompt if a.prompt.is_absolute() or a.prompt.exists() else PROMPT.with_name(a.prompt.name)
     run = claude_runner(a.model, a.budget, a.timeout)
     ps = drawing_pages(a.out, a.refs)
     with ThreadPoolExecutor(max_workers=a.jobs) as ex:

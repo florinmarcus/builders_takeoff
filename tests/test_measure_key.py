@@ -45,10 +45,11 @@ def test_csv_keeps_the_old_four_columns_first_and_reads_back_the_key(tmp_path):
     D.write_csv(lines, p)
     head = next(csv.reader(open(p, encoding="utf-8")))
     assert head[:4] == ["section", "description", "quantity", "unit"]
-    assert head[4:] == ["line_id", "measures", "layer"]
+    assert head[4:] == ["line_id", "measures", "layer", "node"]          # node: draft v12 (ADR 0055, 0056)
     got = R.plain_lines(p)
     assert got[0]["cells"] == {"ceiling_dry.gf": 95.0, "ceiling_dry.ff": 90.0} and got[0]["layer"] == "whole"
     assert got[1]["cells"] == {} and got[1]["layer"] is None and got[1]["line_id"].startswith("h:")
+    assert got[0]["node"] is None                                      # a draft before v12 writes no node
 
 
 def test_an_old_four_column_csv_still_reads(tmp_path):

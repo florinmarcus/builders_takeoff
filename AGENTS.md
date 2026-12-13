@@ -8,12 +8,50 @@ for any small firm, not one client. Public repo, open source under MIT ([ADR 003
 
 ## Read first
 
-[Context](context/README.md), [architecture](architecture/ARCHITECTURE.md), [loop engineering](architecture/design/loop.md).
-Then the [work plan](requirements/workplan.md) item you were given. **Before reading code, run
-`python tools/where.py <topic>`**: it names the flow doc, doc sections, code lines, tests and ADRs for a topic.
-A hook blocks your first edit in the repo until you have (every query is logged; [loop engineering](architecture/design/loop.md), "Where first").
-The route, cheap tests, rungs and scores: [the method](architecture/design/method.md). Search the [parking lot](requirements/parking-lot.md)
-for your area. Next free number: `python tools/next_id.py adr|p|w`.
+[Context](context/README.md), the [architecture map](architecture/README.md) (every design doc, and when to read
+it), [loop engineering](architecture/design/loop.md). Then the [work plan](requirements/workplan.md) item you were
+given. The route, cheap tests, rungs and scores: [the method](architecture/design/method.md). Search the
+[parking lot](requirements/parking-lot.md) for your area. Next free number: `python tools/next_id.py adr|p|w`.
+
+### where.py: run it first
+
+**When:** before you read code, before any investigation, and as the first line of every brief you write. A hook
+blocks your first edit in the repo until this session has run it once; every query is logged in
+`.git/bt-where.log` ([loop](architecture/design/loop.md), "Where first"). Use the Bash tool. Every word must match;
+fewer words find more.
+
+```
+python tools/where.py "key set"
+python tools/where.py "pair judge"
+python tools/where.py rung
+```
+
+Real output (13 Dec), cut short:
+
+```
+$ python tools/where.py "pair judge"
+## Start here
+architecture/design/method.md
+architecture/design/dictionary/stages/5-judge-compare.md
+architecture/design/dictionary/stages/5-judge.md
+## Flow docs
+architecture/design/evals.md  Evals: the runner and scorer (W1.16)  covers: evals/
+## Doc sections
+architecture/design/method.md:188  ## The judge: pair judge headline, node judge view
+## Code
+evals/judge_flow.py:52-54  def judge_mode  The judge that made a judge-flow.json: 'node' when it says so, else 'pair' ...
+evals/judge_flow.py:66-70  def pieces_of  The pair judge's matches; a node-judge file has none, and a reader that needs them refuses it.
+## ADRs
+decisions/0059-judge-joins-our-storey-lines.md  (proposed) 0059. Judge joins our storey lines for a firm line with no storey
+```
+
+**Then:**
+1. Read the **Start here** files first, in order: the contract for the topic.
+2. Read the **Flow docs** for the code you will touch: change that doc in the same commit as the code (the sync gate).
+3. Open **Doc sections** and **Code** at the `path:line` given; read only those lines, not whole files.
+4. Run the **Tests** named before and after your change. Check the **ADRs**: a new decision needs a new ADR.
+5. "nothing found" or "... and N more": try a shorter or different word, or two words (`"wall runs"`).
+6. In a brief, paste the command and the Start here and Flow docs lines, so the worker starts from the same place.
 
 | To... | Read |
 |---|---|
@@ -23,7 +61,7 @@ for your area. Next free number: `python tools/next_id.py adr|p|w`.
 | Change a hook or check | [loop engineering](architecture/design/loop.md), `tools/gates.py` |
 | Change code that has a flow doc | its doc in the same push ([flow map](architecture/flows.md)), or say `Docs: no change, because <reason>` in the commit |
 | Change the evals (scorer, matcher, source check, runner) | [evals design](architecture/design/evals.md), `evals/` |
-| Change the house route (key set, house, draft) | [the method](architecture/design/method.md), ADR 0057, `architecture/design/dictionary/` (on worker branches until merged), `extract/` |
+| Change the house route (key set, house, draft) | [the method](architecture/design/method.md), ADR 0057, [dictionary contract](architecture/design/dictionary/README.md), `extract/` |
 | Score a change, read a baseline | "Measuring and scoring" below, [evals design](architecture/design/evals.md) |
 | Work on the route (dictionary, key set, house, draft, judge), cheap tests, rungs | [the method](architecture/design/method.md) first |
 | See what was tried before (experiments, results, decisions) | [experiment log](requirements/overnight-results.md); evidence on the laptop under `~/bt-eval-runs/` |
@@ -136,7 +174,7 @@ python tools/next_id.py adr|p|w [N]    # next free number
 python tools/night.py [--until HH:MM]  # night run on the laptop until a STOP file: manager decides alone (ADR 0039, 0040)
 claude plugin validate ./plugin        # plugin check
 python -m evals.run --golden FOLDER --dry-run   # evals on a golden folder outside the repo (W1.16)
-python -m extract.keyset OUT --job F-0xx          # job key set, checked and frozen (ADR 0057; worker branches until merged)
+python -m extract.keyset OUT --job F-0xx          # job key set, checked and frozen (ADR 0057)
 python -m extract.fillcheck OUT --job F-0xx        # test 1: key set complete vs the drawings (plain code)
 python -m evals.drawing_tags --golden IDEAL --build DICT_RUN --keysets KS_ROOT --jobs ...   # test 2: short circuit, named exact, same unit
 python -m evals.judge_flow ...                     # pair judge, count once: the headline (method.md)

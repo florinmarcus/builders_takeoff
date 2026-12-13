@@ -116,3 +116,50 @@ def test_new_counting_in_compare_and_totals_only_with_once():
     lines = [dict(x, code="3.3.1") for x in fl.values()]
     assert T.sums(lines, "size")[("3.3.1", "m2")] == 200.0
     assert T.sums(lines, "size", once=True)[("3.3.1", "m2")] == 100.0
+
+
+def test_a_span_heading_takes_the_first_storey():
+    from evals import area_tags as A
+    assert A.storey("Masonry > Ground floor to First Floor > 100mm block") == "gf"
+    assert A.storey("Masonry > Ground floor to First Floor > First floor to Second Floor > block") == "ff"
+    assert A.storey("Masonry > Ground floor to First Floor > block", span=False) == "ff"
+    assert A.storey("Finishes > First floor > Ceilings") == "ff"
+    assert A.storey("Ground floor > Walls > First floor stud") == "ff"
+
+
+def test_equal_firm_lines_of_one_layer_under_different_headings_count_once():
+    a = firm("R1", 154.0, "ceiling", "sf", "board", description="Roof > Attic > board")
+    b = firm("R2", 154.0, "ceiling", "sf", "board", description="Finishes > Ceilings > Second floor > board")
+    assert CO.count_once([a, b])["m2"] == 154.0
+    c = firm("R3", 154.0, "ceiling", "sf", "board", description="Finishes > Ceilings > Second floor > board")
+    assert CO.count_once([b, c])["m2"] == 308.0                 # one heading: two rooms of one size
+    d = firm("R4", 154.0, "ceiling", "sf", "skim", description="Roof > Attic > skim")
+    assert CO.count_once([a, d])["m2"] == 154.0                 # other layer: the largest coat, as before
+
+
+def test_a_finish_code_is_not_a_storey():
+    from evals import area_tags as A
+    assert A.storey("Finishes > Floor finishes at ground floor > Type FF-01 oak") == "gf"
+    assert A.storey("Finishes > Type FF-07 mosaic") is None
+    assert A.storey("Finishes > FF ceilings") == "ff"
+
+
+def test_key_regroup_moves_a_keyed_firm_line_to_the_group_with_our_line_of_its_key():
+    from evals import judge_flow as F
+    f1 = firm("R1", 100.0, "ceiling", "ff", "board")
+    f2 = firm("R2", 100.0, "ceiling", "ff", "skim")
+    f3 = firm("R3", 50.0, "ceiling", None, "skim")                  # unknown storey: stays
+    o1 = ours("L1", {"ceiling_dry.ff": 98.0}, "whole")
+    groups = [{"firm": ["R1"], "ours": ["L1"]}, {"firm": ["R2"], "ours": []}, {"firm": ["R3"], "ours": []}]
+    got, moves = F.key_regroup([f1, f2, f3], [o1], groups)
+    assert got == [{"firm": ["R1", "R2"], "ours": ["L1"]}, {"firm": ["R3"], "ours": []}]
+    assert [m["ref"] for m in moves] == ["R2"]
+
+
+def test_key_view_scores_cells_and_a_draft_with_no_keys_scores_nothing():
+    from evals import key_view as V
+    fl = [firm("R1", 100.0, "ceiling", "ff", "board"), firm("R2", 100.0, "ceiling", "ff", "skim"),
+          firm("R3", 80.0, "ceiling", "gf", "board")]
+    v = V.view(fl, [ours("L1", {"ceiling_dry.ff": 98.0, "ceiling_dry.gf": 40.0}, "whole")])
+    assert (v["cells"], v["cells_right"], v["firm_lines_right"], v["keyed_firm_lines"]) == (3, 2, 2, 3)  # ff + total
+    assert V.view(fl, [{"ref": "L9", "unit": "m2", "quantity": 180.0}])["cells_right"] == 0

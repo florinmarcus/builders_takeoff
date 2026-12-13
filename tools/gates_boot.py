@@ -25,7 +25,7 @@ GATE_PATHS = (".claude/settings", "tools/gates.py", "tools/gates_boot.py", "tool
 def _branch() -> str:
     try:
         return subprocess.run(["git", "symbolic-ref", "--short", "HEAD"], cwd=ROOT, capture_output=True,
-                              text=True, timeout=30).stdout.strip()
+                              text=True, encoding="utf-8", errors="replace", timeout=30).stdout.strip()
     except Exception:
         return ""
 
@@ -68,8 +68,8 @@ def repair_allowed(stdin: str) -> bool:
     return bool(files) and all(not f.startswith("-") and _gate_file(f) for f in files)
 
 
-HOOK_DEADLINE = 585      # s; .claude/settings.json gives the hook 600
-CLEANUP_SECONDS = 10     # the watchdog's cleanup, at most: 585 + 10 < 600
+HOOK_DEADLINE = 1785     # s; .claude/settings.json gives the hook 1800
+CLEANUP_SECONDS = 10     # the watchdog's cleanup, at most: 1785 + 10 < 1800
 
 
 def watchdog(seconds: float) -> None:

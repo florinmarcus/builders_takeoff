@@ -1,5 +1,7 @@
 # Live view: a job run in the plugin (ADR 0045)
 
+> Where am I: [map](../README.md) → plugin side → **this page**.
+
 Status: design, not built. The customer watches a take-off form, is grilled one question at a time, and gets the
 take-off. The page is a view of the trace file; the data in the job folder is the record.
 

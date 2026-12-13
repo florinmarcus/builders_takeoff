@@ -1,5 +1,7 @@
 # Review file v0
 
+> Where am I: [map](../README.md) → plugin side → **this page**.
+
 The file a draft take-off lives in (W1.7, [ADR 0004](../../decisions/0004-review-file-and-two-steps.md)). JSON is the
 source of truth. Plain code checks it and makes the views. No model on any server.
 

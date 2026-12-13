@@ -12,7 +12,10 @@ How each tag is decided, in order:
   storey  the LAST storey named anywhere in the line's text (the firm's text is a heading path, the deepest heading
           wins), always with floor, level or storey after the ordinal (so "first fix" is no storey): basement /
           lower ground lg, ground gf, first ff, second sf, third tf; attic, loft and roof space sf (the storey
-          under the roof). None named: storey unknown, a part that adds (count_once.UNKNOWN, E34).
+          under the roof). The short forms (GF, FF, SF, TF) followed by a number are finish codes, not storeys
+          (E37). A span "A to B" (Ground floor to First floor) is storey A: the walls built from A up to B are
+          A's walls (E37); the old rule took B. None named: storey unknown, a part that adds
+          (count_once.UNKNOWN, E34).
   layer   from the last segment of the heading path (then the whole text): extra over (in the last two segments)
           extra_over; insulation; paint words; skim; screed; tile; board words; plaster or render; on walls, a
           facing (brick, stone, cladding) finish and a leaf, block or stud whole; on ceilings a frame or suspended
@@ -37,10 +40,11 @@ FACES = {("2.5", "m2"): "ext_wall", ("2.7", "m2"): "int_wall", ("3.1", "m2"): "w
          ("3.2", "m2"): "floor", ("3.2", "m"): "skirting", ("3.3", "m2"): "ceiling", ("3.3", "m"): "ceiling_trim"}
 GROUPS = ("2.5", "2.7", "3.1", "3.2", "3.3")
 FLOOR = r"[-\s]*(floor|level|storey)"
-STOREYS = (("lg", r"basement|lower ground"), ("gf", r"ground" + FLOOR + r"|\bgf\b|\bg/f\b"),
-           ("ff", r"(first|1st)" + FLOOR + r"|\bff\b|\bf/f\b"),
-           ("sf", r"(second|2nd)" + FLOOR + r"|\bsf\b|\bs/f\b|attic|loft|roof space"),
-           ("tf", r"(third|3rd)" + FLOOR + r"|\btf\b"))
+CODE = r"(?!\s*-?\s*\d)"                     # "FF-07" is a finish code, not the first floor (E37)
+STOREYS = (("lg", r"basement|lower ground"), ("gf", r"ground" + FLOOR + r"|\bgf\b" + CODE + r"|\bg/f\b"),
+           ("ff", r"(first|1st)" + FLOOR + r"|\bff\b" + CODE + r"|\bf/f\b"),
+           ("sf", r"(second|2nd)" + FLOOR + r"|\bsf\b" + CODE + r"|\bs/f\b|attic|loft|roof space"),
+           ("tf", r"(third|3rd)" + FLOOR + r"|\btf\b" + CODE))
 EXTRA_OVER = re.compile(r"\be\.?\s?/?o\.?(?=\s|$)|extra[- ]over", re.I)
 LAYERS = (("insulation", r"insulat"), ("paint", r"paint|emulsion|mist coat|primer|stain|varnish|sealer"),
           ("skim", r"skim"), ("screed", r"screed"), ("tile", r"til(e|ing)"),
@@ -56,14 +60,29 @@ def _segments(text: str) -> list[str]:
     return [s.strip() for s in re.split(r"\s*>\s*", " ".join(str(text or "").split())) if s.strip()]
 
 
-def storey(text: str) -> str | None:
-    """The last storey named in the text, or None."""
-    t, best = " ".join(str(text or "").lower().split()), (-1, None)
+SPAN = re.compile(r"\s*to\s*")                 # "Ground floor to First floor": the storey is the first named
+
+
+def _storeys(text: str) -> tuple[list[tuple[int, int, str]], str]:
+    """(start, end, storey) of every storey named, in order (a later, longer match at one start wins)."""
+    t, got = " ".join(str(text or "").lower().split()), {}
     for st, rx in STOREYS:
         for m in re.finditer(rx, t):
-            if m.start() > best[0]:
-                best = (m.start(), st)
-    return best[1]
+            if m.start() not in got or m.end() > got[m.start()][0]:
+                got[m.start()] = (m.end(), st)
+    return [(s, e, st) for s, (e, st) in sorted(got.items())], t
+
+
+def storey(text: str, span: bool = True) -> str | None:
+    """The last storey named in the text, or None. span (E37): when that storey ends a span "A to B", storey A."""
+    found, t = _storeys(text)
+    if not found:
+        return None
+    if span and len(found) > 1:
+        (s0, e0, a), (s1, _, _) = found[-2], found[-1]
+        if SPAN.fullmatch(t[e0:s1]):
+            return a
+    return found[-1][2]
 
 
 def layer(text: str, faces: str) -> str:
@@ -105,6 +124,13 @@ def tag_job(golden: Path, job: str) -> dict:
     out = {"schema": "area-tags.v1", "rules_sha256": hashlib.sha256(TAGS_RULES.encode()).hexdigest()[:12],
            "tags": tags, "untagged": untagged}
     (golden / job / FILE).write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")
+    with open(golden / job / "area-tags.changes.txt", "w", encoding="utf-8") as f:   # E37: for Florin's eye
+        f.write("ref\told storey (last named)\tnew storey (A of 'A to B')\tquantity\tunit\n")
+        for ln in firm:
+            t = tags.get(N._key(ln))
+            old = storey(ln.get("description"), span=False)
+            if t and t["storey"] != old:
+                f.write(f"{ln['ref']}\t{old}\t{t['storey']}\t{ln.get('quantity')}\t{ln.get('unit')}\n")
     with open(golden / job / "area-tags.log.txt", "w", encoding="utf-8") as f:     # laptop only, for Florin's eye
         for ref, code, unit, q, t in log:
             if t or ref in untagged:

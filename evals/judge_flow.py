@@ -41,6 +41,71 @@ PIECES_FILE, MEMO_FILE, OUT_FILE = "pieces.json", "flow-memo.json", "judge-flow.
 CHUNK = 40
 
 
+class ModeError(ValueError):
+    """A judge-flow.json scored under another counting mode (or none recorded), or by another judge, than the reader
+    asks for."""
+
+
+JUDGE_MODES = ("pair", "node")      # pair: this judge matches our lines to the firm's; node: evals/judge_node (ADR 0056)
+
+
+def judge_mode(data: dict) -> str:
+    """The judge that made a judge-flow.json: 'node' when it says so, else 'pair' (every file before ADR 0056)."""
+    return (data.get("score") or {}).get("judge_mode") or "pair"
+
+
+def groups_from(data: dict, firm: list[dict], ours: list[dict], kinds: dict) -> list[dict]:
+    """Item groups rebuilt from a judge-flow.json's saved answers, by its own judge: the pair judge's matches, or the
+    node judge's placements. No model."""
+    if judge_mode(data) == "node":
+        from evals import judge_node as JN
+        return JN.node_groups(firm, ours, data["nodes"])
+    return match_groups(firm, ours, data["pieces"], kinds, data.get("more"))
+
+
+def pieces_of(data: dict, where) -> dict:
+    """The pair judge's matches; a node-judge file has none, and a reader that needs them refuses it."""
+    if judge_mode(data) != "pair":
+        raise ModeError(f"{where}: judged by nodes; this reader needs the pair judge's matches")
+    return data["pieces"]
+
+
+def mode_stamp(golden: Path | None, job: str | None, once: bool, bykey: bool = False, join: bool = False) -> dict:
+    """What a score was counted with (ADR 0053): count_mode plain|once|once-key; with once, the hash of the counting
+    rule (count_once) and of the firm area-tag rules the job's tags were made with. Saved in judge-flow.json score.
+    once-key: once, with the judge's groups mended by key (key_regroup, E38). "+join": our storey lines of one total
+    joined into the group of their sibling (storey_join, E41)."""
+    tail = "+join" if join else ""
+    if not once:
+        return {"count_mode": "plain" + tail, "count_rules": None, "tags_rules": None}
+    p = golden / job / CO.TAGS if golden and job else None
+    tags = json.loads(p.read_text(encoding="utf-8")).get("rules_sha256") if p and p.exists() else None
+    return {"count_mode": ("once-key" if bykey else "once") + tail, "count_rules": CO.RULES_SHA, "tags_rules": tags}
+
+
+def load_flow(jd: Path, mode: str | None = None, golden: Path | None = None, judge: str | None = None) -> dict:
+    """judge-flow.json of one job, refused (ModeError) when it records no count mode, another mode than `mode`, or,
+    in once mode with golden given, other counting or tag rules than today's, or another judge than `judge`. Every
+    reader of saved groups uses it."""
+    p = jd / "plain" / OUT_FILE
+    data = json.loads(p.read_text(encoding="utf-8"))
+    if judge and judge_mode(data) != judge:
+        raise ModeError(f"{p}: judged by {judge_mode(data)}, asked for {judge}")
+    s = data.get("score") or {}
+    got = s.get("count_mode")
+    if got is None:
+        raise ModeError(f"{p}: no count mode recorded; stamp it with "
+                        f"python -m evals.qty_compare rescore --golden IDEAL --runs RUN [--once]")
+    if mode and got != mode:
+        raise ModeError(f"{p}: scored {got}, asked for {mode}")
+    if got.startswith("once") and golden is not None:
+        want = mode_stamp(golden, jd.name, True)
+        bad = [k for k in ("count_rules", "tags_rules") if s.get(k) != want[k]]
+        if bad:
+            raise ModeError(f"{p}: scored with other {', '.join(bad)} than today's; rescore it")
+    return data
+
+
 def _sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
@@ -282,6 +347,111 @@ def match_groups(firm: list[dict], ours: list[dict], pieces_by_ref: dict, kinds:
     return [{"firm": sorted(g["firm"]), "ours": sorted(g["ours"])} for g in groups.values() if g["firm"]]
 
 
+def _keys(line: dict) -> set[tuple[str, str, str]]:
+    """(faces, storey, unit) of a line's keyed cells; storey unknown or our whole-building line give no key."""
+    return {(c["faces"], c["storey"], c["unit"]) for c in CO.cells(line)
+            if c["storey"] not in (CO.UNKNOWN, CO.ALL)}
+
+
+def key_regroup(firm: list[dict], ours: list[dict], groups: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Mend the judge's groups by key (E38), in code, after the match: a keyed firm line (faces and a known storey)
+    whose group holds none of our lines of its faces, storey and unit moves to the group that holds our line of that
+    key (the group with the most of our lines of it; ties: the first). A firm line with no such line of ours stays.
+    Returns (groups, moves); a group left with no firm line is dropped, as match_groups drops one."""
+    fr, orr = {x["ref"]: x for x in firm}, {x["ref"]: x for x in ours}
+    gk = [set().union(*(_keys(orr[o]) for o in g["ours"] if o in orr)) if g["ours"] else set() for g in groups]
+    home: dict[tuple, int] = {}
+    for k in {k for ks in gk for k in ks}:
+        best = max(range(len(groups)), key=lambda i: (sum(1 for o in groups[i]["ours"] if o in orr and k in _keys(orr[o])),
+                                                       -i))
+        home[k] = best
+    out = [{"firm": list(g["firm"]), "ours": list(g["ours"])} for g in groups]
+    moves = []
+    for i, g in enumerate(groups):
+        for r in g["firm"]:
+            ks = _keys(fr[r]) if r in fr else set()
+            if len(ks) != 1:
+                continue
+            k = next(iter(ks))
+            if k in gk[i] or k not in home or home[k] == i:
+                continue
+            out[i]["firm"].remove(r)
+            out[home[k]]["firm"].append(r)
+            moves.append({"ref": r, "key": list(k), "from": i, "to": home[k]})
+    return [{"firm": sorted(g["firm"]), "ours": sorted(g["ours"])} for g in out if g["firm"]], moves
+
+
+KEY_ID = re.compile(r"^k:([^/]+)/([^/]+)/([^/]+)/(.+)$")    # draft v13 line id: k:<entry>/<building>/<storey>/<part>
+WHOLE_STOREY = {"all", "whole", ""}
+STOREY_WORDS = re.compile(r"\b(?:lower\s+)?(?:ground|first|second|third|fourth|top)\s+floors?\b"
+                          r"|\b(?:gf|ff|sf|tf)\b(?!\s*-?\s*\d)|\blevel\s*\d+\b", re.I)
+
+
+def text_stem(o: dict) -> tuple | None:
+    """Sibling key of an un-keyed line (E75, both routes alike): NRM 1 code, unit, layer and the description with its
+    storey words removed (ground / first / second / GF / FF / level n). None when the description names no storey."""
+    d = " ".join(str(o.get("description") or "").split())
+    if not STOREY_WORDS.search(d) or not o.get("code"):
+        return None
+    rest = re.sub(r"[\s,;:()\-]+", " ", STOREY_WORDS.sub(" ", d)).strip().lower()
+    return ("t", o.get("code"), o.get("unit"), o.get("layer"), rest)
+
+
+def storey_stem(o: dict) -> tuple | None:
+    """What one storey line of ours shares with its siblings under one total row (draft v10, map v6): its words
+    without the storey and place words code added, the measures it cites without their storey, its layer, unit and
+    NRM 1 code. None for a line that is not one storey of a measured line. Draft v13 (E75): the line id without its
+    storey segment (entry, building, part), with layer and unit."""
+    m = KEY_ID.match(str(o.get("line_id") or ""))
+    if m:
+        if m.group(3).lower() in WHOLE_STOREY:
+            return None
+        return ("k", m.group(1), m.group(2), m.group(4), o.get("layer"), o.get("unit"))
+    cs = o.get("cells") or {}
+    if not cs:
+        return text_stem(o)
+    sts = {k.partition(".")[2] for k in cs}
+    if len(sts) != 1 or not next(iter(sts)):
+        return None
+    st = next(iter(sts)).upper()
+    d = " ".join(str(o.get("description") or "").split())
+    m = re.search(rf", {re.escape(st)}(?: \(.*\))?$", d)
+    if not m:
+        return None
+    return (d[:m.start()], tuple(sorted({k.partition(".")[0] for k in cs})), o.get("layer"), o.get("unit"), o.get("code"))
+
+
+def storey_join(ours: list[dict], groups: list[dict], firm: list[dict] | None = None) -> tuple[list[dict], list[dict]]:
+    """Join our storey lines of one total into the judge's group (E41), in code, after the match. Draft v10 writes a
+    measured line over several storeys as a total row (not scored: no quantity) and one line per storey. The judge
+    may pair a firm line for the whole building with one storey line and leave the others unpaired; its group then
+    holds a part of our quantity. A sibling (same storey_stem, another storey) that is in no group joins the group
+    of the first sibling found there. A sibling the judge put in a group of its own stays there. Firm lines never
+    move. With firm given (E75): only into a group whose firm lines have no known storey (their area tag says none),
+    so a firm line for one storey is never compared with our other storeys. Returns (groups, joins)."""
+    fst = {f["ref"]: f.get("storey") for f in firm or []}
+    open_ = lambda g: firm is None or all(fst.get(r) in (None, "", CO.UNKNOWN) for r in g["firm"])
+    sib: dict[tuple, list[str]] = defaultdict(list)
+    for o in ours:
+        k = storey_stem(o)
+        if k:
+            sib[k].append(o["ref"])
+    orr = {o["ref"]: o for o in ours}
+    taken = {r for g in groups for r in g["ours"]}
+    out, joins = [], []
+    for i, g in enumerate(groups):
+        add = []
+        for r in (g["ours"] if open_(g) else []):
+            k = storey_stem(orr[r]) if r in orr else None
+            for s in sib.get(k, []) if k else []:
+                if s not in taken:
+                    taken.add(s)
+                    add.append(s)
+                    joins.append({"ref": s, "to": i, "with": r})
+        out.append({"firm": list(g["firm"]), "ours": sorted(g["ours"] + add)})
+    return out, joins
+
+
 def side_total(lines: list[dict], once: bool = False) -> dict:
     """Total per unit of one side of an item group. With once (E25, ADR 0052, both sides alike): the one counting
     rule, evals/count_once.py (each faces and storey once whatever its layers; un-keyed lines: equal areas within 0.5%
@@ -311,6 +481,8 @@ def qty_right(firm: list[dict], ours: list[dict], groups: list[dict], kinds: dic
                 if u not in native:
                     os_[u] += v
         ok ={u for u in fs if fs[u] and u in os_ and abs(os_[u] / fs[u] - 1) <= 0.25 + 1e-9}
+        if grp.get("generic"):                      # node judge: a generic node cannot prove a match (E79)
+            ok = set()
         mine = {r for r in grp["firm"] if r in fr and fr[r].get("unit") in ok}
         right |= mine
         out_groups.append(grp | {"right": sorted(mine)})
@@ -369,6 +541,9 @@ def score(firm: list[dict], kinds: dict, matched: dict, ours: list[dict], totals
 
 # the runner -------------------------------------------------------------------------------------------------------
 def judge_job(golden: Path, jd: Path, call, votes: int = 3, with_totals: bool = True) -> dict:
+    p = jd / "plain" / OUT_FILE
+    if p.exists() and judge_mode(json.loads(p.read_text(encoding="utf-8"))) != "pair":
+        raise ModeError(f"{p}: judged by nodes; the pair judge never writes over another judge")
     firm, ours = Q.job_lines(golden, jd)                                        # step 1 (ours carry their codes)
     gdir = golden / jd.name
     read = lambda p: json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
@@ -394,7 +569,7 @@ def judge_job(golden: Path, jd: Path, call, votes: int = 3, with_totals: bool = 
     by_ref = {firm[i]["ref"]: [ours[o]["ref"] if o is not None else None for o in v] for i, v in m["pieces"].items()}
     more = {firm[i]["ref"]: sorted({ours[o]["ref"] for x in v.values() for o in x}) for i, v in (m.get("more") or {}).items()}
     q = qty_right(firm, ours, match_groups(firm, ours, by_ref, kinds, more), kinds)    # headline: groups from the matches
-    s |= {k: v for k, v in q.items() if k != "qty_groups"}
+    s |= {k: v for k, v in q.items() if k != "qty_groups"} | mode_stamp(golden, jd.name, False) | {"judge_mode": "pair"}
     s["cost_usd"] = round(c2 + c3 + c4 + m["cost_usd"] + c8, 4)
     (jd / "plain" / OUT_FILE).write_text(json.dumps(                            # step 10
         {"score": s, "pieces": by_ref, "more": more, "match_prompt": MATCH_PROMPT.name,

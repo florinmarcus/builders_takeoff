@@ -1,5 +1,7 @@
 # Architecture
 
+> Where am I: [CLAUDE.md](../CLAUDE.md) → [AGENTS.md](../AGENTS.md) → [map](README.md) → **this page**.
+
 Two environments. Ours builds and tests the product. The firm's uses it. They share only the plugin and,
 later, a connector.
 
@@ -46,6 +48,7 @@ flowchart TB
 | Method | [method](design/method.md) | **Start here for the route and the scores.** Dictionary v2, job key set, house, draft, judge; the cheap tests before full runs; rungs; drawings-only headline; deep dive by stage. |
 | House route | `extract/`, [design](design/extract.md), [method](design/method.md) | Key set first (`extract/keyset.py`, ADR 0057), then the house measures only the listed entries, then draft v13 writes one line per entry in code (ADR 0028, ADR 0030, ADR 0054, ADR 0058). |
 | Evals | `evals/`, [design](design/evals.md) | Golden set on the laptop (8 work, 3 holdout, 5 left out), ideal sets, short circuit, pair judge (headline, drawings only) and node judge (view), score ledger `evals/scores.csv`, private scores page. |
+| Data dictionary | `method/dictionary.v*.json`, `extract/nodes.py`, [contract](design/dictionary/README.md) | What a take-off measures, as nodes; the job key set every stage reads, frozen before the house (ADR 0055, ADR 0057). |
 | Tests | `tests/` | Plain-code tests. Quality is measured by the evals, not the tests. |
 
 ## How a take-off is made and measured (the method)

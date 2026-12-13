@@ -21,6 +21,9 @@ How a faces is counted once (the rule):
   per storey and coat    add the distinct sources: our cells by key (one cell in several lines is one area, its
                          largest value), the firm's lines by ref (rooms of one storey add up);
   per storey             the largest coat (board, skim and paint of one ceiling are one ceiling);
+  firm repeats (E37)     two firm lines of one faces, storey and layer with equal quantities (within 0.5%) under
+                         different headings are one area written twice (a board layer filed under the roof and again
+                         under the ceilings): it counts once. Under one heading they stay two (two rooms of a size).
   in total               the storeys added; our line for the whole building (storey "all") may stand for them
                          all, so the total is the larger of the two. A firm line whose storey is not known is a part
                          of its own (storey "unknown") that adds, not the whole building: the firm writes such lines
@@ -44,6 +47,7 @@ LAYERED = ("m2",)                              # un-keyed: only areas are layere
                                                # along one wall), counts, volumes and weights are items and add up
 LEAF = re.compile(r"\b(inner|outer)\s+leaf\b", re.I)
 TAGS = "area-tags.json"                        # beside the ideal set's nrm-tags.json (laptop only)
+RULES_SHA = __import__("hashlib").sha256((__doc__ or "").encode("utf-8")).hexdigest()[:12]   # the rule as written
 
 
 def cells(line: dict, mapping: dict | None = None) -> list[dict]:
@@ -64,8 +68,27 @@ def cells(line: dict, mapping: dict | None = None) -> list[dict]:
         lay = line["layer"]
         return [{"faces": line["faces"], "storey": line.get("storey") or UNKNOWN, "layer": lay,
                  "coat": "surface" if lay in SURFACE else lay, "source": "line:" + str(line.get("ref")), "value": float(line["quantity"]), "unit": unit,
-                 "line": ref, "room": line.get("room")}]
+                 "line": ref, "room": line.get("room"), "heading": heading(line.get("description"))}]
     return []
+
+
+def heading(text) -> str:
+    """The heading path of a firm line: its text without the last segment (the firm writes "A > B > item")."""
+    segs = [s.strip().lower() for s in re.split(r"\s*>\s*", " ".join(str(text or "").split())) if s.strip()]
+    return " > ".join(segs[:-1])
+
+
+def repeats(cs: list[dict], same: float = SAME_AREA) -> list[dict]:
+    """The cells left when a firm line repeats another of the same faces, storey and layer (E37): equal value within
+    `same` and a different heading. Ours and lines under one heading are kept."""
+    kept: list[dict] = []
+    for c in sorted(cs, key=lambda c: (str(c["line"]), c["source"])):
+        if "heading" in c and any("heading" in k and k["faces"] == c["faces"] and k["storey"] == c["storey"]
+                                  and k["layer"] == c["layer"] and k["heading"] != c["heading"]
+                                  and abs(k["value"] - c["value"]) <= same * max(k["value"], c["value"]) for k in kept):
+            continue
+        kept.append(c)
+    return kept
 
 
 def _sums(cs: list[dict], by: str) -> dict[str, float]:
@@ -113,7 +136,7 @@ def query(rows: list[dict], job: str | None = None, faces: str | None = None, st
         raise ValueError(f"query mixes units {units}: name faces or unit")
     per: dict[str, dict] = {}
     for st in sorted({c["storey"] for c in got}, key=lambda s: (s == ALL, s)):
-        cs = [c for c in got if c["storey"] == st]
+        cs = repeats([c for c in got if c["storey"] == st])
         v, lays, rooms = _storey_value(cs, layer)
         per[st] = {"quantity": v, "layers": lays, **({"rooms": rooms} if rooms else {}),
                    "from": sorted(({k: c[k] for k in ("line", "source", "layer", "value")} for c in cs),

@@ -163,3 +163,16 @@ def test_memo_duplicate_lines_score_the_same_now_and_next_time():
     assert res["verdicts"][0] == res["verdicts"][1] == {"ours": 0, "kind": "same"}
     again = N.judge_memo(firm, OURS, _caller([])[0], res["memo"], votes=1)
     assert again["verdicts"] == res["verdicts"]
+
+
+def test_ledger_upgrades_old_header_and_keeps_qty_rows_apart(tmp_path):
+    from evals import ledger
+    p = tmp_path / "scores.csv"
+    p.write_text("when,label,job,firm_lines,covered\n2026-12-01,old,F-002,10,8\n", encoding="utf-8")
+    ledger.append([{"when": "2026-12-12", "label": "ts", "set": "work", "job": "F-002", "run": "sm-r1",
+                    "qty_lines": 22, "qty_right": 5, "money_right": 0.18, "count_mode": "once"}], p)
+    rows = ledger.read(p)
+    assert list(rows[0])[:3] == ["when", "label", "commit"] and rows[0]["covered"] == "8"
+    assert [ledger.is_qty(r) for r in rows] == [False, True]
+    t = ledger.qty_table([rows[1]])
+    assert "| ts | once | work | F-002 | 1 | 23% | 18% |" in t
