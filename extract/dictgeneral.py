@@ -66,7 +66,7 @@ def _prefix(e: dict, name: str) -> str:
     return out
 
 
-def add_general(dic: dict) -> tuple[dict, dict[str, int]]:
+def add_general(dic: dict, version: str = "2.1") -> tuple[dict, dict[str, int]]:
     """v2 -> v2.1: a general node per element and unit; returns the new dictionary and the count added per group."""
     dic = json.loads(json.dumps(dic))
     groups = {g["nrm"]: g for g in dic["groups"]}
@@ -105,7 +105,7 @@ def add_general(dic: dict) -> tuple[dict, dict[str, int]]:
     for g in groups.values():
         g["elements"].sort(key=lambda e: [int(x) for x in e["nrm"].split(".")])
     dic["groups"] = sorted(groups.values(), key=lambda g: [int(x) for x in g["nrm"].split(".")])
-    dic["version"] = "2.1"
+    dic["version"] = version
     dic["about"] = dic["about"].split(" v2.1:")[0] + (
         " v2.1: every NRM 1 element of the rule cards and the map has a general node (type 'unspecified', the card's "
         "unit, and 'item'), added by code from the cards, not from any job (extract/dictgeneral.py).")

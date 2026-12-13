@@ -1,6 +1,6 @@
 {
  "schema": "dictionary.v2",
- "about": "What a take-off measures, as one tree: NRM 1 group > element > node (element > type > layer, one unit). Built bottom-up from the lines of 8 work jobs, the firm's and ours, deduped by meaning: Claude proposed nodes and placements (extract/prompts/dict_build.v1.md), code checked every merge (extract/dictionary.py). Our own words; NRM 1 cited by section number only. Work no node holds sits on '<group>.other'. ADR 0057, architecture/design/dictionary/. v2.1: every NRM 1 element of the rule cards and the map has a general node (type 'unspecified', the card's unit, and 'item'), added by code from the cards, not from any job (extract/dictgeneral.py).",
+ "about": "What a take-off measures, as one tree: NRM 1 group > element > node (element > type > layer, one unit). Built bottom-up from the lines of 8 work jobs, the firm's and ours, deduped by meaning: Claude proposed nodes and placements (extract/prompts/dict_build.v1.md), code checked every merge (extract/dictionary.py). Our own words; NRM 1 cited by section number only. Work no node holds sits on '<group>.other'. ADR 0057, architecture/design/dictionary/. v2.1: every NRM 1 element of the rule cards and the map has a general node (type 'unspecified', the card's unit, and 'item'), added by code from the cards, not from any job (extract/dictgeneral.py). v2.2: a second pass from v2.1 on more lines (the second firm's jobs, ADR 0051): the same prompts and checks; earlier nodes kept as they were.",
  "enums": {
   "storeys": [
    "lg",
@@ -297,18 +297,6 @@
      ]
     }
    ]
-  },
-  {
-   "nrm": "0.4",
-   "name": "specialist ground works",
-   "other": "0.4.other",
-   "elements": []
-  },
-  {
-   "nrm": "0.5",
-   "name": "temporary diversions",
-   "other": "0.5.other",
-   "elements": []
   },
   {
    "nrm": "1.1",
@@ -1186,6 +1174,9 @@
       },
       {
        "material": "geotextile"
+      },
+      {
+       "material": "thermal_block"
       }
      ],
      "nodes": [
@@ -1752,6 +1743,18 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "ground floor build-up, levelling, insulation and screed, plan area"
+      },
+      {
+       "id": "low_floor.thermal_block_step_m2",
+       "type": {
+        "material": "thermal_block"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "slab",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "insulating blocks forming change of level in ground floor, face area"
       }
      ]
     }
@@ -2190,6 +2193,9 @@
       },
       {
        "material": "unspecified"
+      },
+      {
+       "material": "cement_particle_board"
       }
      ],
      "nodes": [
@@ -2516,6 +2522,18 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "upper floors, type not given, one sum"
+      },
+      {
+       "id": "upper_floor.cement_particle_board",
+       "type": {
+        "material": "cement_particle_board"
+       },
+       "layer": "board",
+       "unit": "m2",
+       "faces": "floor",
+       "measured_at": "storey",
+       "line_at": "storey",
+       "what": "cement-bonded particle board deck bonded to battens, joints sealed, gross area"
       }
      ]
     },
@@ -2662,6 +2680,9 @@
       },
       {
        "material": "unspecified"
+      },
+      {
+       "material": "composite_steel_deck"
       }
      ],
      "nodes": [
@@ -3024,6 +3045,18 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "roof structure, type not given, one sum"
+      },
+      {
+       "id": "roof_struct.composite_deck_m2",
+       "type": {
+        "material": "composite_steel_deck"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "roof",
+       "measured_at": "building",
+       "line_at": "building",
+       "what": "profiled steel sheet with concrete topping forming a level roof, plan area"
       }
      ]
     },
@@ -3126,6 +3159,18 @@
       },
       {
        "material": "unspecified"
+      },
+      {
+       "material": "levelling_compound"
+      },
+      {
+       "material": "drainage_membrane"
+      },
+      {
+       "material": "liquid_applied"
+      },
+      {
+       "material": "tapered_insulation"
       }
      ],
      "nodes": [
@@ -3740,6 +3785,54 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "roof coverings, type not given, one sum"
+      },
+      {
+       "id": "roof_cover.levelling_screed",
+       "type": {
+        "material": "levelling_compound"
+       },
+       "layer": "screed",
+       "unit": "m2",
+       "faces": "roof",
+       "measured_at": "building",
+       "line_at": "building",
+       "what": "thin levelling layer to deck before waterproofing, plan area"
+      },
+      {
+       "id": "roof_cover.drainage_layer",
+       "type": {
+        "material": "drainage_membrane"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "roof",
+       "measured_at": "building",
+       "line_at": "building",
+       "what": "studded drainage sheet laid over flat roof deck, plan area"
+      },
+      {
+       "id": "roof_cover.liquid_applied",
+       "type": {
+        "material": "liquid_applied"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "roof",
+       "measured_at": "building",
+       "line_at": "building",
+       "what": "liquid applied waterproofing with primer and reinforcement, plan area"
+      },
+      {
+       "id": "roof_cover.tapered_insulation",
+       "type": {
+        "material": "tapered_insulation"
+       },
+       "layer": "insulation",
+       "unit": "m2",
+       "faces": "roof",
+       "measured_at": "building",
+       "line_at": "building",
+       "what": "cut-to-falls insulation boards on flat roof, plan area"
       }
      ]
     },
@@ -4353,6 +4446,9 @@
       },
       {
        "material": "unspecified"
+      },
+      {
+       "material": "plaster"
       }
      ],
      "nodes": [
@@ -4463,6 +4559,18 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "stair finishes, type not given, counted"
+      },
+      {
+       "id": "stair_finish.plaster_plaster_m",
+       "type": {
+        "material": "plaster"
+       },
+       "layer": "plaster",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "plaster finish to stair strings, length along each string"
       }
      ]
     },
@@ -4748,6 +4856,9 @@
       },
       {
        "material": "planted"
+      },
+      {
+       "material": "reveal_insulation"
       }
      ],
      "nodes": [
@@ -5482,6 +5593,18 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "external walls above ground, type not given, area"
+      },
+      {
+       "id": "ext_wall.reveal_insulation_m",
+       "type": {
+        "material": "reveal_insulation"
+       },
+       "layer": "insulation",
+       "unit": "m",
+       "faces": "opening",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "insulation strip lining opening reveals against cold bridging, by length"
       }
      ]
     },
@@ -5795,6 +5918,18 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "subsidiary walls and balustrades, type not given, one sum"
+      },
+      {
+       "id": "balustrade.general_m2",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "subsidiary walls and balustrades, type not given, area"
       }
      ]
     }
@@ -6292,6 +6427,19 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "external windows, type not given, one sum"
+      },
+      {
+       "id": "ext_window.paint_nr",
+       "type": {
+        "material": "paint",
+        "fire": "any"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "opening",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "preparing and painting a kept window frame and sash, per window"
       }
      ]
     },
@@ -6580,6 +6728,12 @@
       },
       {
        "material": "unspecified"
+      },
+      {
+       "material": "shaft_wall"
+      },
+      {
+       "material": "shielded"
       }
      ],
      "nodes": [
@@ -6954,6 +7108,114 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "internal walls and partitions, type not given, one sum"
+      },
+      {
+       "id": "int_wall.metal_stud_partition_m",
+       "type": {
+        "material": "metal_stud_partition"
+       },
+       "layer": "whole",
+       "unit": "m",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "metal stud partition with tracks and boards, length along centre line"
+      },
+      {
+       "id": "int_wall.shaft_wall",
+       "type": {
+        "material": "shaft_wall"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "one-sided fire rated wall built from outside a shaft, area"
+      },
+      {
+       "id": "int_wall.shaft_wall_m",
+       "type": {
+        "material": "shaft_wall"
+       },
+       "layer": "whole",
+       "unit": "m",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "one-sided fire rated wall built from outside a shaft, length"
+      },
+      {
+       "id": "int_wall.partition_head_m",
+       "type": {
+        "material": "any"
+       },
+       "layer": "extra_over",
+       "unit": "m",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "deflection detail at framed partition head, length along top"
+      },
+      {
+       "id": "int_wall.seal_strip_m",
+       "type": {
+        "material": "any"
+       },
+       "layer": "extra_over",
+       "unit": "m",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "sealing strips along partition head or base, length per side"
+      },
+      {
+       "id": "int_wall.edge_bead_m",
+       "type": {
+        "material": "any"
+       },
+       "layer": "finish",
+       "unit": "m",
+       "faces": "wall_trim",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "trim bead at partition edges or junctions, length"
+      },
+      {
+       "id": "int_wall.curved_extra_over",
+       "type": {
+        "material": "any"
+       },
+       "layer": "extra_over",
+       "unit": "m2",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "extra cost of curved partition over straight, area"
+      },
+      {
+       "id": "int_wall.fair_end_nr",
+       "type": {
+        "material": "any"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "finished free end of a partition, per end"
+      },
+      {
+       "id": "int_wall.shielded_wall",
+       "type": {
+        "material": "shielded"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "specialist screened wall blocking radio signals, area"
       }
      ]
     },
@@ -7467,6 +7729,19 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "internal doors, type not given, one sum"
+      },
+      {
+       "id": "int_door.pocket_skim_m2",
+       "type": {
+        "location": "room",
+        "fire": "none"
+       },
+       "layer": "skim",
+       "unit": "m2",
+       "faces": "wall_lining",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "plaster skim over sliding door wall cavity frame, area"
       }
      ]
     }
@@ -7522,6 +7797,27 @@
       },
       {
        "material": "unspecified"
+      },
+      {
+       "material": "plywood"
+      },
+      {
+       "material": "battens"
+      },
+      {
+       "material": "insulation_board"
+      },
+      {
+       "material": "stud_lining"
+      },
+      {
+       "material": "wall_covering"
+      },
+      {
+       "material": "acoustic_lining"
+      },
+      {
+       "material": "lead_lining"
       }
      ],
      "nodes": [
@@ -7896,6 +8192,174 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "wall finishes, type not given, one sum"
+      },
+      {
+       "id": "wall_finish.plywood_board",
+       "type": {
+        "material": "plywood"
+       },
+       "layer": "board",
+       "unit": "m2",
+       "faces": "wall_lining",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "plywood sheet lining fixed to walls or studs, net area"
+      },
+      {
+       "id": "wall_finish.plywood_extra_over_nr",
+       "type": {
+        "material": "plywood"
+       },
+       "layer": "extra_over",
+       "unit": "nr",
+       "faces": "wall_lining",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "cut out in plywood lining for services, per piece"
+      },
+      {
+       "id": "wall_finish.plasterboard_extra_over_nr",
+       "type": {
+        "material": "plasterboard"
+       },
+       "layer": "extra_over",
+       "unit": "nr",
+       "faces": "wall_lining",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "cut out in board lining for services or studs, per piece"
+      },
+      {
+       "id": "wall_finish.battens",
+       "type": {
+        "material": "battens"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "wall_lining",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "battens, packers or channels fixed to walls as grounds, net area"
+      },
+      {
+       "id": "wall_finish.insulation_board_insulation",
+       "type": {
+        "material": "insulation_board"
+       },
+       "layer": "insulation",
+       "unit": "m2",
+       "faces": "wall_lining",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "rigid insulation boards fixed within wall lining, net area"
+      },
+      {
+       "id": "wall_finish.stud_lining_finish",
+       "type": {
+        "material": "stud_lining"
+       },
+       "layer": "finish",
+       "unit": "m2",
+       "faces": "wall_lining",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "framed wall lining with boards and fill as one build-up, net area"
+      },
+      {
+       "id": "wall_finish.stud_lining_finish_m",
+       "type": {
+        "material": "stud_lining"
+       },
+       "layer": "finish",
+       "unit": "m",
+       "faces": "wall_lining",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "framed wall lining with boards and fill as one build-up, length"
+      },
+      {
+       "id": "wall_finish.plaster_plaster_m",
+       "type": {
+        "material": "plaster"
+       },
+       "layer": "plaster",
+       "unit": "m",
+       "faces": "wall_lining",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "plaster coats applied direct to masonry walls, length of wall"
+      },
+      {
+       "id": "wall_finish.wall_covering_finish",
+       "type": {
+        "material": "wall_covering"
+       },
+       "layer": "finish",
+       "unit": "m2",
+       "faces": "wall_lining",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "paper or fabric sheet covering hung to walls, net area"
+      },
+      {
+       "id": "wall_finish.acoustic_lining_finish",
+       "type": {
+        "material": "acoustic_lining"
+       },
+       "layer": "finish",
+       "unit": "m2",
+       "faces": "wall_lining",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "sound absorbing panels or linings fixed to wall faces, area covered"
+      },
+      {
+       "id": "wall_finish.lead_lining_board",
+       "type": {
+        "material": "lead_lining"
+       },
+       "layer": "board",
+       "unit": "m2",
+       "faces": "wall_lining",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "lead faced board lining for radiation shielding, net area"
+      },
+      {
+       "id": "wall_finish.timber_panelling_finish_m",
+       "type": {
+        "material": "timber_panelling"
+       },
+       "layer": "finish",
+       "unit": "m",
+       "faces": "wall_trim",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "applied timber battens or mouldings to wall faces, length"
+      },
+      {
+       "id": "wall_finish.unspecified_finish_m",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "finish",
+       "unit": "m",
+       "faces": "wall_lining",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "wall lining or finish to a room, type not given, length"
+      },
+      {
+       "id": "wall_finish.unspecified_finish_nr",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "finish",
+       "unit": "nr",
+       "faces": "opening",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "lining and finish around a wall opening, type not given, per opening"
       }
      ]
     }
@@ -7984,6 +8448,9 @@
       },
       {
        "material": "plywood"
+      },
+      {
+       "material": "adhesive"
       }
      ],
      "nodes": [
@@ -8502,6 +8969,42 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "floor finishes, type not given, one sum"
+      },
+      {
+       "id": "floor_finish.adhesive_bed",
+       "type": {
+        "material": "adhesive"
+       },
+       "layer": "finish",
+       "unit": "m2",
+       "faces": "floor",
+       "measured_at": "room",
+       "line_at": "storey",
+       "what": "adhesive bed under floor finishes or membranes, net area"
+      },
+      {
+       "id": "floor_finish.adhesive_bed_m3",
+       "type": {
+        "material": "adhesive"
+       },
+       "layer": "finish",
+       "unit": "m3",
+       "faces": "floor",
+       "measured_at": "room",
+       "line_at": "storey",
+       "what": "adhesive bed under floor finishes, measured by volume"
+      },
+      {
+       "id": "floor_finish.plywood_step_board",
+       "type": {
+        "material": "plywood"
+       },
+       "layer": "board",
+       "unit": "m2",
+       "faces": "floor",
+       "measured_at": "room",
+       "line_at": "storey",
+       "what": "timber framed floor steps lined with plywood boarding, area"
       }
      ]
     }
@@ -8560,6 +9063,12 @@
       },
       {
        "material": "any"
+      },
+      {
+       "material": "existing"
+      },
+      {
+       "material": "plywood"
       }
      ],
      "nodes": [
@@ -8874,6 +9383,66 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "ceiling finishes, type not given, one sum"
+      },
+      {
+       "id": "ceiling.paint_extra_over_m",
+       "type": {
+        "material": "paint"
+       },
+       "layer": "extra_over",
+       "unit": "m",
+       "faces": "ceiling",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "extra over ceiling paint for bulkhead and upstand faces, along length"
+      },
+      {
+       "id": "ceiling.fire_plasterboard_board_m",
+       "type": {
+        "material": "fire_plasterboard"
+       },
+       "layer": "board",
+       "unit": "m",
+       "faces": "ceiling",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "fire-rated board casing to beams, infill where stated, along length"
+      },
+      {
+       "id": "ceiling.existing_finish",
+       "type": {
+        "material": "existing"
+       },
+       "layer": "finish",
+       "unit": "m2",
+       "faces": "ceiling",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "repair and make good retained ceiling ready for finish, net area"
+      },
+      {
+       "id": "ceiling.plywood_board",
+       "type": {
+        "material": "plywood"
+       },
+       "layer": "board",
+       "unit": "m2",
+       "faces": "ceiling",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "plywood sheet lining fixed to ceiling joists, net area"
+      },
+      {
+       "id": "ceiling.unspecified_insulation_m",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "insulation",
+       "unit": "m",
+       "faces": "ceiling",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "insulation between joists at bulkheads, type not given, along length"
       }
      ]
     },
@@ -8904,6 +9473,12 @@
       },
       {
        "material": "unspecified"
+      },
+      {
+       "material": "lay_in_tile"
+      },
+      {
+       "material": "paint"
       }
      ],
      "nodes": [
@@ -9050,6 +9625,66 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "false ceilings, type not given, one sum"
+      },
+      {
+       "id": "false_ceiling.plywood_pattress_m2",
+       "type": {
+        "material": "plywood"
+       },
+       "layer": "extra_over",
+       "unit": "m2",
+       "faces": "ceiling",
+       "measured_at": "room",
+       "line_at": "storey",
+       "what": "extra for sheet timber fixing layer within ceiling frame, net area"
+      },
+      {
+       "id": "false_ceiling.lay_in_tile",
+       "type": {
+        "material": "lay_in_tile"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "ceiling",
+       "measured_at": "room",
+       "line_at": "storey",
+       "what": "complete exposed grid ceiling with loose laid tiles, net area"
+      },
+      {
+       "id": "false_ceiling.cut_out_m",
+       "type": {
+        "material": "any"
+       },
+       "layer": "extra_over",
+       "unit": "m",
+       "faces": "ceiling",
+       "measured_at": "room",
+       "line_at": "storey",
+       "what": "extra for cutting and forming openings in ceiling, edge length"
+      },
+      {
+       "id": "false_ceiling.upstand_m",
+       "type": {
+        "material": "any"
+       },
+       "layer": "extra_over",
+       "unit": "m",
+       "faces": "ceiling_trim",
+       "measured_at": "room",
+       "line_at": "storey",
+       "what": "extra for vertical upstand or margin to ceiling edge, length run"
+      },
+      {
+       "id": "false_ceiling.paint_paint_m",
+       "type": {
+        "material": "paint"
+       },
+       "layer": "paint",
+       "unit": "m",
+       "faces": "ceiling_trim",
+       "measured_at": "room",
+       "line_at": "storey",
+       "what": "paint to ceiling recesses, troughs and trims, along length"
       }
      ]
     }
@@ -9385,6 +10020,9 @@
       },
       {
        "material": "unspecified"
+      },
+      {
+       "material": "bath_frame"
       }
      ],
      "nodes": [
@@ -9699,6 +10337,18 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "sanitary appliances, type not given, one sum"
+      },
+      {
+       "id": "sanitary.bath_frame_item",
+       "type": {
+        "material": "bath_frame"
+       },
+       "layer": "whole",
+       "unit": "item",
+       "faces": "none",
+       "measured_at": "job",
+       "line_at": "job",
+       "what": "timber support framing to baths and panels, as one sum"
       }
      ]
     },
@@ -9840,12 +10490,6 @@
      ]
     }
    ]
-  },
-  {
-   "nrm": "5.2",
-   "name": "services equipment",
-   "other": "5.2.other",
-   "elements": []
   },
   {
    "nrm": "5.3",
@@ -13289,12 +13933,6 @@
    ]
   },
   {
-   "nrm": "5.11",
-   "name": "fire and lightning protection",
-   "other": "5.11.other",
-   "elements": []
-  },
-  {
    "nrm": "5.12",
    "name": "communication and security",
    "other": "5.12.other",
@@ -14335,6 +14973,46 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "builder's work for a passenger lift: pit, openings, making good, one sum"
+      },
+      {
+       "id": "bwic.backing_board_m2",
+       "type": {},
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "timber sheet backing fixed in stud walls to carry services, per area"
+      },
+      {
+       "id": "bwic.outlet_cutout_nr",
+       "type": {},
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "cut out in wall lining for an electrical outlet box, per box"
+      },
+      {
+       "id": "bwic.framed_penetration_nr",
+       "type": {},
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "framed and lined opening for services through stud partition, per opening"
+      },
+      {
+       "id": "bwic.acoustic_seal_nr",
+       "type": {},
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "acoustic sealing around service penetration in separating wall, per penetration"
       }
      ]
     }
@@ -14599,6 +15277,56 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "minor demolition and alterations to an existing building, type not given, one sum"
+      },
+      {
+       "id": "alter.make_good_wall_m2",
+       "type": {},
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "wall_lining",
+       "measured_at": "room",
+       "line_at": "storey",
+       "what": "patch, fill and skim existing wall surfaces after alterations, area"
+      },
+      {
+       "id": "alter.make_good_ceiling_m2",
+       "type": {},
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "ceiling",
+       "measured_at": "room",
+       "line_at": "storey",
+       "what": "patch and fill existing ceiling or slab soffit after alterations, area"
+      },
+      {
+       "id": "alter.form_recess_nr",
+       "type": {},
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "form recess part way into existing wall, making good, per recess"
+      },
+      {
+       "id": "alter.repair_screed_m",
+       "type": {},
+       "layer": "whole",
+       "unit": "m",
+       "faces": "floor",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "make good existing floor screed in strips after alterations, length"
+      },
+      {
+       "id": "alter.make_good_junction_nr",
+       "type": {},
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "make good junction where new wall meets existing, per junction"
       }
      ]
     }
@@ -15114,6 +15842,12 @@
       },
       {
        "material": "unspecified"
+      },
+      {
+       "material": "mortar_bedding"
+      },
+      {
+       "material": "reused_units"
       }
      ],
      "nodes": [
@@ -15500,6 +16234,30 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "roads, paths and paving, type not given, one sum"
+      },
+      {
+       "id": "paving.mortar_bedding_m2",
+       "type": {
+        "material": "mortar_bedding"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "none",
+       "measured_at": "building",
+       "line_at": "building",
+       "what": "cement mortar bed under paving units, plan area"
+      },
+      {
+       "id": "paving.relay_existing_m2",
+       "type": {
+        "material": "reused_units"
+       },
+       "layer": "whole",
+       "unit": "m2",
+       "faces": "none",
+       "measured_at": "building",
+       "line_at": "building",
+       "what": "lift and relay existing paving units to falls, plan area"
       }
      ]
     }
@@ -17657,45 +18415,9 @@
    "elements": []
   },
   {
-   "nrm": "9.1",
-   "name": "employer's preliminaries",
-   "other": "9.1.other",
-   "elements": []
-  },
-  {
-   "nrm": "9.2",
-   "name": "main contractor's preliminaries",
-   "other": "9.2.other",
-   "elements": []
-  },
-  {
-   "nrm": "10",
-   "name": "overheads and profit",
-   "other": "10.other",
-   "elements": []
-  },
-  {
    "nrm": "13",
    "name": "risks",
    "other": "13.other",
-   "elements": []
-  },
-  {
-   "nrm": "13.1",
-   "name": "design risks",
-   "other": "13.1.other",
-   "elements": []
-  },
-  {
-   "nrm": "13.2",
-   "name": "construction risks",
-   "other": "13.2.other",
-   "elements": []
-  },
-  {
-   "nrm": "13.3",
-   "name": "employer change risks",
-   "other": "13.3.other",
    "elements": []
   }
  ],
@@ -17741,5 +18463,5 @@
    "not_takeoff": []
   }
  },
- "version": "2.1"
+ "version": "2.2"
 }
