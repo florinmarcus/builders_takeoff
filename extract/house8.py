@@ -120,10 +120,7 @@ def sheet_context(out: Path) -> tuple[dict, str, dict]:
     if rs:
         text += ("\n\nROOM SIZES (scaled off the plan by its checked scale bar; a printed figure always wins; cite as "
                  "RS-P003, the sheet's sum as RS-P003-SUM):\n" + json.dumps(rs, separators=(",", ":")))
-    ol = {}
-    if (Path(out) / "footprints").exists():
-        from extract.footprint import for_house as outlines_for_house
-        ol = outlines_for_house(out)
+    ol = outlines(out)
     if ol:
         text += ("\n\nOUTLINES (each floor plan's building outline measured by code from its CAD wall layers: "
                  "footprint_m2_gross inside the outer face, girth_m_gross the outer face length; cite as OL-P003):\n"
@@ -131,6 +128,20 @@ def sheet_context(out: Path) -> tuple[dict, str, dict]:
     grounds = (grounds | sym | rs | {r["id"]: r for v in rs.values() for r in v.get("rooms") or []}
                | {v["sum"]["id"]: v["sum"] for v in rs.values() if "sum" in v} | ol)
     return fs, text, grounds
+
+
+def outlines(out: Path) -> dict[str, dict]:
+    """Sound outlines per sheet, keyed OL-<ref>: `footprint.for_house`'s rule, read here so the house needs no PDF
+    library (footprint.py imports pymupdf through roomsize)."""
+    res = {}
+    d = Path(out) / "footprints"
+    for p in sorted(d.glob("*.json")) if d.exists() else []:
+        o = json.loads(p.read_text(encoding="utf-8"))
+        if o.get("area_m2") and not o.get("question"):
+            res[f"OL-{o['sheet']}"] = {"basis": "vector", "sheet_title": o.get("title"),
+                                        "footprint_m2_gross": o["area_m2"], "girth_m_gross": o["girth_m"],
+                                        "note": o.get("note")}
+    return res
 
 
 # ---------- computing ----------
