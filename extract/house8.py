@@ -34,7 +34,7 @@ from pathlib import Path
 from extract import house as H
 from extract import keyset as KS
 
-PROMPT = Path(__file__).with_name("prompts") / "house.v10.md"
+PROMPT = Path(__file__).with_name("prompts") / "house.v11.md"
 SCHEMA = "house-results.v1"
 STAGE = "house"
 WHOLE_PLAN_MIN = 0.9          # a whole-plan entry under 0.9 x the storey outline is a question (house-depth fix 2)
