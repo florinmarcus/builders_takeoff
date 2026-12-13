@@ -65,6 +65,7 @@ decisions/0059-judge-joins-our-storey-lines.md  (proposed) 0059. Judge joins our
 | Score a change, read a baseline | "Measuring and scoring" below, [evals design](architecture/design/evals.md) |
 | Work on the route (dictionary, key set, house, draft, judge), cheap tests, rungs | [the method](architecture/design/method.md) first |
 | See what was tried before (experiments, results, decisions) | [experiment log](requirements/overnight-results.md); evidence on the laptop under `~/bt-eval-runs/` |
+| Pick or change a model (IDs, prices, effort) | the `claude-api` skill, not memory (it does not cover `claude -p` flags) |
 | Make a decision | `decisions/` (add an ADR; check the next free number) |
 | Change, loosen or judge a threshold or gate | [rules register](architecture/design/rules-register.md): its evidence first; update the row in the same commit |
 
