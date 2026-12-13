@@ -24,7 +24,8 @@ FIRM = [  # ref, code, unit, quantity, words
 NODES = [{"id": i, "group": g, "unit": u, "what": i.replace("_", " ")} for i, g, u in (
     ("roof_pitched", "2.3", "m2"), ("roof_hip", "2.3", "m"), ("roof_fascia_soffit", "2.3", "m"),
     ("int_door", "2.8", "nr"), ("floor_living", "3.2", "m2"), ("floor_circulation", "3.2", "m2"),
-    ("ext_door", "2.6", "nr"))]
+    ("ext_door", "2.6", "nr"), ("wall_finish_general", "3.1", "m2"))]
+NODES[-1]["type"] = {"material": "unspecified"}
 WORDS = {"tiles on battens": "roof_pitched", "slates": "roof_pitched", "hip": "roof_hip", "fascia": "roof_fascia_soffit",
          "door": "int_door", "living": "floor_living", "hall": "floor_circulation", "oak floor": "floor_living"}
 
@@ -153,7 +154,7 @@ def test_firm_line_on_two_nodes_joins_them(job, tmp_path):
     ours = [{"ref": "O1"}, {"ref": "O2"}]
     gs = JN.node_groups(firm, ours, {"firm": {"F1": ["floor_circulation", "floor_living"]},
                                      "ours": {"O1": ["floor_living"], "O2": ["floor_circulation"]}})
-    assert gs == [{"node": "floor_circulation+floor_living", "firm": ["F1"], "ours": ["O1", "O2"]}]
+    assert gs == [{"node": "floor_circulation+floor_living", "firm": ["F1"], "ours": ["O1", "O2"], "generic": False}]
 
 
 def test_provisional_never_on_a_work_node():
@@ -188,7 +189,7 @@ def test_joined_line_joins_its_nodes_into_one_group():
     ours = [{"ref": "O1"}]
     gs = JN.node_groups(firm, ours, {"firm": {"R5": "floor_living", "R6": "floor_circulation"},
                                      "ours": {"O1": ["floor_circulation", "floor_living"]}})
-    assert gs == [{"node": "floor_circulation+floor_living", "firm": ["R5", "R6"], "ours": ["O1"]}]
+    assert gs == [{"node": "floor_circulation+floor_living", "firm": ["R5", "R6"], "ours": ["O1"], "generic": False}]
 
 
 def test_made_up_job_end_to_end(job):
@@ -273,3 +274,19 @@ def test_no_memo_asks_again_and_keeps_the_saved_answers(job):
     (jd / "plain" / F.OUT_FILE).unlink()
     JN.judge_job(golden, jd, m, votes=1, once=False, memo=False)
     assert m.calls > n and (golden / "F-000" / JN.MEMO_FILE).read_text() == saved
+
+
+def test_generic_node_never_proves_a_match(job):
+    """E49: an other or an all-'unspecified' node cannot prove a match, even when the totals agree."""
+    assert JN.generic("3.1.other") and JN.generic("wall_finish_general") and not JN.generic("floor_living")
+    firm = [{"ref": "W1", "code": "3.1.1", "unit": "m2", "quantity": 100.0, "description": "wall finish"},
+            {"ref": "W2", "code": "3.2.1", "unit": "m2", "quantity": 40.0, "description": "oak"}]
+    ours = [{"ref": "O1", "unit": "m2", "quantity": 101.0}, {"ref": "O2", "unit": "m2", "quantity": 40.0}]
+    kinds = {JN.N._key(f): "measured" for f in firm}
+    places = {"firm": {"W1": ["wall_finish_general"], "W2": ["floor_living"]},
+              "ours": {"O1": ["wall_finish_general"], "O2": ["floor_living"]}}
+    s, gs = JN.score(firm, ours, places, kinds, once=False)
+    assert s["qty_right"] == 1 and {g["node"]: g["right"] for g in gs} == {"wall_finish_general": [], "floor_living": ["W2"]}
+    joined = dict(places, ours={"O1": ["wall_finish_general", "floor_living"], "O2": ["floor_living"]})
+    s, _ = JN.score(firm, ours, joined, kinds, once=False)
+    assert s["qty_right"] == 0                       # a group that holds a generic node counts nothing

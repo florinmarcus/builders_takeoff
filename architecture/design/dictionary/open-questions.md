@@ -25,7 +25,10 @@ Do not guess these. A worker who meets one stops and asks.
     E42 gave 3% and 5%. Only one pair is named (F-011 lines against F-007's draft); the rest go in
     `evals/controls.json`. Confirm the bar and the pairs. E48 (v2.2 node judge): 9%, 9%, 4%, and 14% on sm-r1-g3,
     which passes the bar: a draft with many generic lines in big groups (F-011 walls, floors) can reach 25% of a
-    group's total by chance. Decide: raise the bar, or more pairs and a mean.
+    group's total by chance. Decide: raise the bar, or more pairs and a mean. E49: generic nodes no longer prove a
+    match; the control is 10.0%, on the bar. What is left is a **known limit**: two houses of similar size agree by
+    chance within 25% on real totals (blocks 78/81 m2, gutter 58/60 m, trims). Until this is decided the node judge
+    is a view beside the pair judge, never the headline.
 15. **Ladder order of spec items.** Deep dive 2 (N4) adds spec items as a type source; the contract puts `spec_item`
     as rung 3, above build-up titles, legends and plan labels ([levels.md](levels.md)). Confirm the order.
 

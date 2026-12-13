@@ -10,7 +10,9 @@ data dictionary (v2); code compares node with node.
                                        placed again on all nodes; an empty set is the group's other
     4 our lines' nodes                 code: the draft's node column when it names nodes of this dictionary; else
                                        the model, as in 3
-    5 groups                           code: nodes joined by any line on two or more (ours or the firm's) are one group
+    5 groups                           code: nodes joined by any line on two or more (ours or the firm's) are one group;
+                                       a group holding a generic node (other, or type all 'unspecified') is never
+                                       quantity right: such a node cannot prove a match (E49)
     6 quantity right, money right      code: the judge v3 rules (qty_right, count once, money_right)
     7 one report per job               judge-flow.json with judge_mode "node"; every firm placement logged in
                                        node-tags.json beside the ideal set (laptop) so Florin can read them
@@ -222,9 +224,19 @@ def _as_list(n) -> list[str]:
     return [n] if isinstance(n, str) else list(n)
 
 
-def node_groups(firm: list[dict], ours: list[dict], places: dict) -> list[dict]:
+def generic(node: str, nodes: list[dict] | None = None) -> bool:
+    """A node that cannot prove a match (E49): an other, or a node whose type is 'unspecified' on every axis (the
+    general nodes of v2.1 and the model-made 'unspecified' ones). Two take-offs agree there by what they leave out."""
+    if node == "other" or node.endswith(".other"):
+        return True
+    t = next((n.get("type") for n in (all_nodes() if nodes is None else nodes) if n["id"] == node), None) or {}
+    return bool(t) and all(v == "unspecified" for v in t.values())
+
+
+def node_groups(firm: list[dict], ours: list[dict], places: dict, nodes: list[dict] | None = None) -> list[dict]:
     """Groups of nodes: nodes that one line sits on together (a joined line of ours, a firm line on a set) are one
-    group. Each group with a firm line: {"node", "firm": refs, "ours": refs}.
+    group. Each group with a firm line: {"node", "firm": refs, "ours": refs, "generic"}; a group holding a generic
+    node is never quantity right (judge_flow.qty_right reads "generic").
     places = {"firm": {ref: node or [node, ...]}, "ours": {ref: [node, ...]}}."""
     parent: dict[str, str] = {}
 
@@ -251,8 +263,9 @@ def node_groups(firm: list[dict], ours: list[dict], places: dict) -> list[dict]:
             g = groups.setdefault(root, {"nodes": set(), "firm": [], "ours": []})
             g["nodes"] |= set(ns)
             g[side].append(ln["ref"])
-    return [{"node": "+".join(sorted(g["nodes"])), "firm": sorted(g["firm"]), "ours": sorted(g["ours"])}
-            for g in groups.values() if g["firm"]]
+    nodes = all_nodes() if nodes is None else nodes
+    return [{"node": "+".join(sorted(g["nodes"])), "firm": sorted(g["firm"]), "ours": sorted(g["ours"]),
+             "generic": any(generic(n, nodes) for n in g["nodes"])} for g in groups.values() if g["firm"]]
 
 
 def firm_placements(golden: Path, job: str, firm: list[dict], call, votes: int = 3, memo: bool = True,
