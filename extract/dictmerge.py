@@ -146,3 +146,43 @@ def remap_keyset(ks: dict, dic: dict, inp: dict | None = None) -> list[str]:
     if inp:
         K.fill_counts(ks, inp["rows"])
     return changed + [f"{a} into {b}" for a, b in gone.items()]
+
+
+# ---------- dictionary 2.5 (E66): legend items with no node ----------
+
+NEW_25 = {  # element -> nodes, our own words; NRM 1 cited by element number only
+    "5.12.1": [{"id": "comms.call_point_nr", "type": {"material": "call_point"}, "layer": "whole", "unit": "nr",
+                "faces": "none", "measured_at": "storey", "line_at": "building",
+                "what": "manual fire alarm call point, break glass, each"}],
+    "5.12.3": [{"id": "control.wireless_gateway_nr", "type": {}, "layer": "whole", "unit": "nr", "faces": "none",
+                "measured_at": "storey", "line_at": "building",
+                "what": "wireless hub or gateway linking a lighting or building control system, each"}],
+}
+AKA_25 = {  # node -> other words a drawing uses for the same item
+    "comms.data_outlet_nr": ["telecom", "telephone"],
+    "lighting.downlight_nr": ["recessed", "directional", "spotlight"],
+    "lighting.pendant_point_nr": ["bayonet", "lampholder"],
+    "lighting.door_switch_nr": ["microswitch"],
+    "aircon.indoor_unit_nr": ["air conditioning", "air conditioner"],
+    "heating.wet_ufh_m2": ["underfloor heating"],
+}
+
+
+def to_25(dic: dict) -> dict:
+    """2.4 -> 2.5: two nodes and `aka` words, for the services legend items that matched no node (E66)."""
+    out = json.loads(json.dumps(dic))
+    for g in out["groups"]:
+        for e in g["elements"]:
+            ids = {n["id"] for n in e["nodes"]}
+            for n in NEW_25.get(e["nrm"], []):
+                if n["id"] not in ids:
+                    e["nodes"].append(dict(n))
+                    if n["type"] and n["type"] not in (e.get("types") or []):
+                        e.setdefault("types", []).append(dict(n["type"]))
+            for n in e["nodes"]:
+                if n["id"] in AKA_25:
+                    n["aka"] = AKA_25[n["id"]]
+    out["version"] = "2.5"
+    out["about"] += (" v2.5: nodes for a manual call point and a control gateway; `aka`, other words a drawing uses "
+                     "for a node's item, read by the legend match (E66).")
+    return out

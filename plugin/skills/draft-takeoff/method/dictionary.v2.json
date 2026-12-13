@@ -1,6 +1,6 @@
 {
  "schema": "dictionary.v2",
- "about": "What a take-off measures, as one tree: NRM 1 group > element > node (element > type > layer, one unit). Built bottom-up from the lines of 8 work jobs, the firm's and ours, deduped by meaning: Claude proposed nodes and placements (extract/prompts/dict_build.v1.md), code checked every merge (extract/dictionary.py). Our own words; NRM 1 cited by section number only. Work no node holds sits on '<group>.other'. ADR 0057, architecture/design/dictionary/. v2.1: every NRM 1 element of the rule cards and the map has a general node (type 'unspecified', the card's unit, and 'item'), added by code from the cards, not from any job (extract/dictgeneral.py). v2.2: a second pass from v2.1 on more lines (the second firm's jobs, ADR 0051): the same prompts and checks; earlier nodes kept as they were. v2.3 (13 Dec 2026, coordinator for Florin, E53): twenty minute fire door nodes (int_door.room_fd20, int_door.cupboard_or_store_fd20), as door schedules print FD20; and restores groups 5.11, 9.1 and 9.2 (no elements, each with its other node): the v2.2 pass dropped them as empty, but the F-011 and F-012 key sets hold entries on 5.11.other and 9.1.other (E53). v2.4: one item, one node: unit twins (same element, type, layer and id stem) merged into the node in NRM 1's unit (rule card, else length for linear parts, count for discrete parts); `merged` maps each old id to the kept one; `also_units` keeps the twins' units for a second quantity (E61).",
+ "about": "What a take-off measures, as one tree: NRM 1 group > element > node (element > type > layer, one unit). Built bottom-up from the lines of 8 work jobs, the firm's and ours, deduped by meaning: Claude proposed nodes and placements (extract/prompts/dict_build.v1.md), code checked every merge (extract/dictionary.py). Our own words; NRM 1 cited by section number only. Work no node holds sits on '<group>.other'. ADR 0057, architecture/design/dictionary/. v2.1: every NRM 1 element of the rule cards and the map has a general node (type 'unspecified', the card's unit, and 'item'), added by code from the cards, not from any job (extract/dictgeneral.py). v2.2: a second pass from v2.1 on more lines (the second firm's jobs, ADR 0051): the same prompts and checks; earlier nodes kept as they were. v2.3 (13 Dec 2026, coordinator for Florin, E53): twenty minute fire door nodes (int_door.room_fd20, int_door.cupboard_or_store_fd20), as door schedules print FD20; and restores groups 5.11, 9.1 and 9.2 (no elements, each with its other node): the v2.2 pass dropped them as empty, but the F-011 and F-012 key sets hold entries on 5.11.other and 9.1.other (E53). v2.4: one item, one node: unit twins (same element, type, layer and id stem) merged into the node in NRM 1's unit (rule card, else length for linear parts, count for discrete parts); `merged` maps each old id to the kept one; `also_units` keeps the twins' units for a second quantity (E61). v2.5: nodes for a manual call point and a control gateway; `aka`, other words a drawing uses for a node's item, read by the legend match (E66).",
  "enums": {
   "storeys": [
    "lg",
@@ -9796,6 +9796,9 @@
        "what": "water underfloor heating pipe loops, measured over heated floor area",
        "also_units": [
         "item"
+       ],
+       "aka": [
+        "underfloor heating"
        ]
       },
       {
@@ -10127,6 +10130,10 @@
        "what": "indoor fan coil unit, any mounting, per unit, hung and connected",
        "also_units": [
         "item"
+       ],
+       "aka": [
+        "air conditioning",
+        "air conditioner"
        ]
       },
       {
@@ -11274,7 +11281,10 @@
        "faces": "opening",
        "measured_at": "storey",
        "line_at": "building",
-       "what": "door-operated light switch at a cupboard door, each"
+       "what": "door-operated light switch at a cupboard door, each",
+       "aka": [
+        "microswitch"
+       ]
       },
       {
        "id": "lighting.keypad_nr",
@@ -11310,7 +11320,11 @@
        "faces": "ceiling",
        "measured_at": "storey",
        "line_at": "building",
-       "what": "ceiling pendant point with rose and lampholder, each"
+       "what": "ceiling pendant point with rose and lampholder, each",
+       "aka": [
+        "bayonet",
+        "lampholder"
+       ]
       },
       {
        "id": "lighting.downlight_nr",
@@ -11322,7 +11336,12 @@
        "faces": "ceiling",
        "measured_at": "storey",
        "line_at": "building",
-       "what": "recessed or surface downlight or spot fitting, each"
+       "what": "recessed or surface downlight or spot fitting, each",
+       "aka": [
+        "recessed",
+        "directional",
+        "spotlight"
+       ]
       },
       {
        "id": "lighting.sealed_ceiling_nr",
@@ -11862,6 +11881,9 @@
       },
       {
        "material": "unspecified"
+      },
+      {
+       "material": "call_point"
       }
      ],
      "nodes": [
@@ -11923,7 +11945,11 @@
        "faces": "none",
        "measured_at": "storey",
        "line_at": "building",
-       "what": "data or telephone outlet with its cable run, per outlet"
+       "what": "data or telephone outlet with its cable run, per outlet",
+       "aka": [
+        "telecom",
+        "telephone"
+       ]
       },
       {
        "id": "comms.comms_cabinet_nr",
@@ -12188,6 +12214,18 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "communication, data, audio-visual and fire alarm systems, type not given, one sum"
+      },
+      {
+       "id": "comms.call_point_nr",
+       "type": {
+        "material": "call_point"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "manual fire alarm call point, break glass, each"
       }
      ]
     },
@@ -12535,6 +12573,16 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "building and home control systems, type not given, one sum"
+      },
+      {
+       "id": "control.wireless_gateway_nr",
+       "type": {},
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "wireless hub or gateway linking a lighting or building control system, each"
       }
      ]
     }
@@ -15948,7 +15996,7 @@
    "not_takeoff": []
   }
  },
- "version": "2.4",
+ "version": "2.5",
  "merged": {
   "fnd.backfill_item": "fnd.backfill_m3",
   "fnd.earthwork_support_m2": "fnd.earthwork_support_m",

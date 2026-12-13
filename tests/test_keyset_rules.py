@@ -221,3 +221,11 @@ def test_openings_take_the_schedule_rows_and_carry_count_and_area():
     R.openings(ks, DIC, {"rows": rows, "texts": {}, "pages": []})
     assert typed["rows"] == ["s1.r1", "s1.r2"] and loose["outcome"] == "question"
     assert typed["quantities"]["nr"] == 2 and typed["quantities"]["m2"] == 2.4
+
+
+def test_legend_match_reads_aka_words_and_skips_generic_head_nouns():
+    corpus = R._corpus(DIC, R.LEGEND_GROUPS)
+    assert R.pick_node("MANUAL CALL POINT", corpus)[0] == "comms.call_point_nr"
+    assert R.pick_node("Directional recessed light fitting", corpus)[0] == "lighting.downlight_nr"
+    assert R.pick_node("LED BATTEN LIGHT", corpus)[0] == "lighting.batten_nr"
+    assert R.NOT_ITEM.search("RED - HEATING (FLOW AND RETURN)")

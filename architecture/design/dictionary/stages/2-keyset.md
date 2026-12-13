@@ -257,6 +257,10 @@ sum where NRM 1 counts).
 | 2.4 again (E65) | `merge`, `also` after `openings`; covered | 33.3 | 61.2 | 27.3 | 55.2 | 83.1 | 78.8 |
 | same unit (E65) | gate: at least the E64 number on every job: passed | 33.3 | 61.2 | 27.3 | 51.7 | 75.8 | 63.8 |
 
+| `legend25` (E66) | services legend: dictionary 2.5 (call point, control gateway nodes; `aka` words), the match skips a generic head noun (light, fitting, unit, point, system, outlet), reads item-unit nodes, and drops pipe colours and circuits as routes | 33.3 | 63.3 | 27.3 | 51.7 | 75.8 | 63.8 |
+
+The E66 row is same unit; covered: 33.3, 63.3, 27.3, 55.2, 83.1, 78.8. Test 1 "legend no node" 0 on every job.
+
 Dictionary 2.4 is live again from E65. Firm lines in a non-NRM unit (known gap): 13, 1, 0, 18, 84, 19.
 
 Sanitary room sets (11 F-011 lines) are not added: the firm prices a room's appliances as one sum, NRM 1 counts each

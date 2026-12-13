@@ -79,3 +79,7 @@ another unit) merged into the node in NRM 1's unit: the element's rule card unit
 a linear part and count for a discrete part, else the twin that is not a lump sum. General nodes stay one per unit
 and item (v2.1). `merged` maps each old id to the kept one; key sets move by rebuild rule `merge`, placements by
 lookup. Rolled back in E62: the same-unit gate failed on F-011; dictionary 2.3 is live. Re-applied in E65, after the openings rule: the gate passed; 2.4 is live, with `also_units` on kept nodes.
+
+v2.5 (E66, `extract/dictmerge.py` to_25): nodes for a manual fire alarm call point (5.12.1) and a wireless control
+gateway (5.12.3); `aka` on six nodes: other words drawings use for the same item (telecom outlet, recessed
+downlight, bayonet pendant, microswitch, air conditioning unit, underfloor heating). Our own words.

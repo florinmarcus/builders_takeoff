@@ -130,6 +130,8 @@ One at a time, each tested on all the tuning jobs and recorded here before the n
 | Finish row not ours (E64) | setting out, refer to, see schedule, datum, north, grid line | F-011 finishes schedule: setting-out points and code keys sat on 3.2 other | seen | - |
 | Sheet not ours (E64) | copyright notice, invoice, planting palette | F-011: four sheets read as not read | seen | a palette that holds quantities |
 | Openings (E65) | count from schedule rows, else tags drawn on an elevation or plan; area width x height from the schedule; an unstated entry holding the rows gives them to the one typed entry of its element | F-011: 39 window rows on an unstated entry, the spec's timber windows on another with none | seen | two typed entries in one element |
+| Legend head noun (E66) | skip light, lighting, fitting, unit, point, system, outlet, fixture, mounted, installed, specialist, control as the head noun | F-007, F-012: "LED batten light" read as a light, matched nothing; the batten is the item | seen | a legend where the generic word is the item |
+| Legend routes (E66) | "flow and return", "circuit", a closing "supply": a route, not an item | F-011 pipe colour key, F-007 circuit line | seen | - |
 | Finish layer (fix 1) | surface word and layer word on one sheet line; sheet kinds floor plan, section, detail, notes, schedule, roof, foundation | the biggest named miss: finish layers, 54 lines over 6 jobs | seen | a layer named for another surface on the same line |
 
 ## Wall runs and room perimeters (step 5d, `extract/wallruns.py`; deep dive v13 F-008, E49)

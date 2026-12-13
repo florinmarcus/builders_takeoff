@@ -89,7 +89,7 @@ def _main_building(ks: dict) -> list[str]:
 # ---------- 1. services legends: one entry per legend item ----------
 
 LEGEND_GROUPS = re.compile(r"^5\.")
-NOT_ITEM = re.compile(r"\b(line|pipe|pipework|route|cable|duct|zone|boundary|refer|denote|indicate|section|"
+NOT_ITEM = re.compile(r"\b(flow and return|circuit|supply$)|\b(line|pipe|pipework|route|cable|duct|zone|boundary|refer|denote|indicate|section|"
                       r"setting out|hatch|tray|trunking|run)\b", re.I)
 
 
@@ -113,6 +113,13 @@ def legend_items(rows: dict, kinds: dict) -> list[dict]:
     return out
 
 
+_AKA: dict[str, set[str]] = {}
+
+
+def _name(nid: str) -> set[str]:
+    return set(_words(nid.split(".", 1)[1].replace("_", " "))) | _AKA.get(nid, set())
+
+
 def _corpus(dic: dict, groups: re.Pattern, unit: str = "nr") -> dict[str, list[str]]:
     out = {}
     for g in dic["groups"]:
@@ -120,12 +127,16 @@ def _corpus(dic: dict, groups: re.Pattern, unit: str = "nr") -> dict[str, list[s
             if not groups.match(e["nrm"]):
                 continue
             for n in e["nodes"]:
-                if n["unit"] == unit and not K.is_general(n):
+                if (n["unit"] in (unit, "item") or n.get("aka")) and not K.is_general(n):
                     out[n["id"]] = _words(n["id"].split(".", 1)[1].replace("_", " ") + " "
-                                          + " ".join(map(str, (n.get("type") or {}).values())) + " " + n["what"])
+                                          + " ".join(map(str, (n.get("type") or {}).values())) + " " + n["what"]
+                                          + " " + " ".join(n.get("aka") or []))
+                    _AKA[n["id"]] = set(_words(" ".join(n.get("aka") or [])))   # aka words count as the name
     return out
 
 
+GENERIC_HEAD = {"light", "lighting", "fitting", "fittings", "unit", "units", "point", "system", "outlet", "fixture",
+                "mounted", "installed", "specialist", "control"}     # E66: a head noun names the item, these do not
 WET = ("cold_water.", "hot_water.", "gas.", "foul_ag.")
 MIN_SCORE = 12.0         # below it, a legend item matches no node: no entry, reported (rules register, E53)
 SURE_SCORE = 17.0        # at or over it the type is confirmed; between, to confirm with a type question
@@ -141,20 +152,20 @@ def pick_node(text: str, corpus: dict[str, list[str]]) -> tuple[str | None, floa
     head = re.split(r"\s[-(/]|\(|,|:|\.\s|\s@|\s(with|in|for|to|over|above|below|or|c/w)\s", text or "",
                     flags=re.I)[0]
     hw = _words(head) or _words(text)
-    words, noun = set(hw), (hw[-1] if hw else None)
+    nouns = [w for w in hw if w not in GENERIC_HEAD]              # "led batten light": the batten, not the light
+    words, noun = set(hw), (nouns[-1] if nouns else hw[-1] if hw else None)
     best: list[tuple[float, int, int, str]] = []
     for nid, ws in corpus.items():
         if "electric" in words and nid.startswith(WET):
             continue
-        name = set(_words(nid.split(".", 1)[1].replace("_", " ")))
+        name = _name(nid)
         s = sum(math.log(N / df[w]) * (3 if w in name else 1) for w in words & set(ws))
         if noun in name and df[noun]:
             s += math.log(N / df[noun])
         if name and name <= words:                     # the node's whole name is in the item
             s += 3
         best.append((s, -len(name), -len(ws), nid))
-    named = [b for b in best if noun in set(_words(b[3].split(".", 1)[1].replace("_", " ")))
-             and b[0] > 0]
+    named = [b for b in best if noun in _name(b[3]) and b[0] > 0]
     best = named or best                                # a node named by the item's head noun first
     best.sort(reverse=True)
     if not best or best[0][0] < MIN_SCORE:
@@ -725,3 +736,12 @@ def openings(ks: dict, dic: dict, inp: dict) -> list[str]:
             changed.append(e["id"])
     K.fill_counts(ks, inp["rows"])
     return list(dict.fromkeys(changed))
+
+
+def legend_again(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """Rebuild rule `legend25` (E66): the legend rung again on dictionary 2.5 and the head-noun fix, then symbols
+    counted once."""
+    done = legend_entries(ks, dic, inp["rows"], inp["texts"])
+    done += legend_lumps(ks, dic, inp)
+    K.fill_counts(ks, inp["rows"])
+    return list(dict.fromkeys(done))
