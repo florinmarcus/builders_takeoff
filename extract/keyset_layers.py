@@ -11,6 +11,7 @@ transcript lines (notes, tags, what is drawn) ──► surface word + layer wor
 """
 from __future__ import annotations
 
+import json
 import re
 
 from extract import keyset as K
@@ -38,6 +39,13 @@ LAYERS = [  # layer words, node suffix; the first that the dictionary holds for 
     (r"\bscreed\b", ("sand_cement_screed",)),
     (r"\btanking\b", ("tanking_finish_item",)),
 ]
+def _pick(nids, nodes: dict) -> str | None:
+    """The first node of the list the dictionary holds, an id merged in dictionary 2.4 read as its kept node."""
+    from extract.dictmerge import canon
+    merged = {"merged": json.loads(K.DICTIONARY.read_text(encoding="utf-8")).get("merged") or {}}
+    return next((c for n in nids for c in [canon(merged, n)] if c in nodes), None)
+
+
 RUNG = {"floor_plan": "plan_label", "schedule": "schedule_column"}
 
 
@@ -119,7 +127,7 @@ def named_parts(pages: list[dict], nodes: dict) -> list[tuple[str, str, str]]:
             low = line.lower()
             for rx, nids in PARTS:
                 m = re.search(rx, low)
-                nid = next((n for n in nids if n in nodes), None) if m else None
+                nid = _pick(nids, nodes) if m else None
                 if nid and nid not in seen:
                     seen.add(nid)
                     out.append((nid, p["ref"], m.group(0).strip()))
@@ -203,7 +211,7 @@ def rung_items(ks: dict, dic: dict, inp: dict) -> list[str]:
             low = line.lower()
             for rx, nids in ITEMS:
                 m = re.search(rx, low)
-                nid = next((n for n in nids if n in nodes), None) if m else None
+                nid = _pick(nids, nodes) if m else None
                 if nid and nid not in seen:
                     seen.add(nid)
                     found.append((nid, p["ref"], m.group(0).strip()))
@@ -211,7 +219,7 @@ def rung_items(ks: dict, dic: dict, inp: dict) -> list[str]:
         low = " ".join(str(sp.get(k) or "") for k in ("section", "item", "spec")).lower()
         for rx, nids in ITEMS:
             m = re.search(rx, low)
-            nid = next((n for n in nids if n in nodes), None) if m else None
+            nid = _pick(nids, nodes) if m else None
             if nid and nid not in seen:
                 seen.add(nid)
                 found.append((nid, sp["id"], m.group(0).strip()))

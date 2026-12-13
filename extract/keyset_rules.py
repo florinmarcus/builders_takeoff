@@ -580,7 +580,7 @@ def also_measured(ks: dict, dic: dict, inp: dict) -> list[str]:
 NOT_WORK = re.compile(r"setting[ -]?out|\brefer to\b|\bsee (the )?(schedule|drawing)|\bdatum\b|\bnorth\b|"
                       r"\bgrid line|\bexisting to remain\b", re.I)
 FINISH_ROW = [  # finish schedule rows the floor finish words do not take: other elements, by the words
-    (r"\bstair\b.*\b(carpet|runner)|\b(carpet|runner)\b.*\bstair", ("stair_finish.carpet_finish_m2",)),
+    (r"\bstair\b.*\b(carpet|runner)|\b(carpet|runner)\b.*\bstair", ("stair_finish.carpet_finish_m2", "stair_finish.carpet_finish_nr")),
     (r"\bjoinery|\bbuilt[ -]?in|\bwardrobe|\bcupboard unit", ("fittings.timber_item",)),
 ]
 
@@ -609,8 +609,9 @@ def finish_rows(ks: dict, dic: dict, inp: dict) -> list[str]:
                                                                                    "mark on the finishes schedule"})
             continue
         nid = finish_node(text)
-        nid = nid if nid in nodes else next((n for rx, ns in FINISH_ROW if re.search(rx, text, re.I)
-                                             for n in ns if n in nodes), None)
+        from extract.keyset_layers import _pick
+        nid = nid if nid in nodes else next((x for rx, ns in FINISH_ROW if re.search(rx, text, re.I)
+                                             for x in [_pick(ns, nodes)] if x), None)
         status = "confirmed" if nid else "to_confirm"
         nid = nid or "floor_finish.unspecified_finish"
         bs = h.get("buildings") or _main_building(ks)
@@ -636,5 +637,91 @@ def finish_rows(ks: dict, dic: dict, inp: dict) -> list[str]:
             e.setdefault("type", {})["rung"] = "usual"
             _ask(ks, e["id"], e["node"], "other", "its finish schedule rows went to their own entries: anything "
                                                   "left here?")
+    K.fill_counts(ks, inp["rows"])
+    return list(dict.fromkeys(changed))
+
+
+# ---------- openings: count from the schedule rows or the elevation tags, area from the sizes (E65) ----------
+
+OPENING_GROUPS = ("2.6", "2.8")
+PART = re.compile(r"sill|\.eo_|board|sealant|trickle|vent|seal|guard|threshold|ironmongery|lintel|blind|restrictor|"
+                  r"porch|trim|frame_only|glass", re.I)
+UNSTATED = {"unstated", "unspecified", "not_stated", "any"}
+W_COL = re.compile(r"width|\bw\b", re.I)
+H_COL = re.compile(r"height|\bh\b", re.I)
+WXH = re.compile(r"(\d{3,4})\s*[x×]\s*(\d{3,4})")
+TAG = {"2.6.1": re.compile(r"\bW[\s-]?\d{1,3}[A-Z]?\b"), "2.6.2": re.compile(r"\bE?D[\s-]?\d{1,3}[A-Z]?\b"),
+       "2.8.1": re.compile(r"\bD[\s-]?\d{1,3}[A-Z]?\b")}
+
+
+def _size_mm(cells: dict) -> tuple[float, float] | None:
+    w = h = None
+    for k, v in cells.items():
+        m = WXH.search(str(v))
+        if m and re.search(r"size|w ?x ?h|opening|leaf", k, re.I):
+            return float(m.group(1)), float(m.group(2))
+        num = re.search(r"\d{3,4}", str(v))
+        if num and W_COL.search(k) and "leaf" not in k.lower() and w is None:
+            w = float(num.group(0))
+        elif num and H_COL.search(k) and "leaf" not in k.lower() and "cill" not in k.lower() and h is None:
+            h = float(num.group(0))
+    return (w, h) if w and h else None
+
+
+def _opening(n: dict) -> bool:
+    return str(n.get("group", "")).startswith(OPENING_GROUPS) and n.get("element") and not PART.search(n["id"])
+
+
+def openings(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """Every window and door entry (not its parts) cites where it is counted, and carries its count and area.
+    1. A typed opening entry with no rows, beside an unstated one of its element that holds the schedule rows: the
+       spec or label gave the type the schedule does not; the rows move to it, the unstated entry is counted in it.
+    2. With schedule rows: `quantities` {nr: the rows' count, m2: the sum of width x height where the rows give sizes}.
+    3. No rows and no schedule of its kind: the locator is an elevation (or plan) printing its tags, what "tag"."""
+    from extract import sheetmap as M
+    nodes = K.dict_nodes(dic)
+    rows = {r["id"]: r for r in inp["rows"]["rows"]}
+    listed = [e for e in ks["entries"] if e.get("outcome") == "listed" and _opening(nodes.get(e["node"]) or {})]
+    changed = []
+    by_el: dict[tuple, list] = {}
+    for e in listed:
+        by_el.setdefault((nodes[e["node"]]["element"], tuple(e.get("buildings") or [])), []).append(e)
+    for (el, _), es in by_el.items():
+        loose = [e for e in es if set((nodes[e["node"]].get("type") or {}).values()) & UNSTATED and e.get("rows")]
+        typed = [e for e in es if not set((nodes[e["node"]].get("type") or {}).values()) & UNSTATED
+                 and not e.get("rows") and (e.get("type") or {}).get("status") == "confirmed"]
+        if len(loose) == 1 and len(typed) == 1:
+            u, t = loose[0], typed[0]
+            t["rows"], u["rows"] = u["rows"], []
+            t["locator"] = t.get("locator") or u.get("locator")
+            ks["questions"] = [q for q in ks.get("questions") or [] if not (q.get("entry") == t["id"]
+                                                                            and q.get("kind") == "locator")]
+            _retire(ks, u, [t["id"]], "the schedule rows are the same openings; the type comes from "
+                                      f"{(t.get('type') or {}).get('rung')} {(t.get('type') or {}).get('page')}")
+            changed += [t["id"], u["id"]]
+    pages = [(p["ref"], M.sheet_kind(p), f"{inp['texts'].get(p['ref'], {}).get('text', '')} "
+              f"{p.get('tags') or ''}") for p in inp["pages"]]
+    for e in [e for e in ks["entries"] if e.get("outcome") == "listed" and _opening(nodes.get(e["node"]) or {})]:
+        rs = [rows[r] for r in e.get("rows") or [] if r in rows]
+        if rs:
+            sizes = [(_size_mm(r["cells"]), r["count"]) for r in rs]
+            area = sum(w * h / 1e6 * c for s, c in sizes if s for w, h in [s])
+            q = {"nr": sum(r["count"] for r in rs), "m2": round(area, 2) if any(s for s, _ in sizes) else None,
+                 "from": "schedule rows" + (", width x height" if any(s for s, _ in sizes) else "")}
+            if q != e.get("quantities"):
+                e["quantities"] = q
+                changed.append(e["id"])
+            continue
+        rx = TAG.get(nodes[e["node"]]["element"])
+        if not rx or (e.get("locator") or {}).get("what") == "tag":
+            continue
+        hit = next(((ref, m.group(0)) for kind in ("elevation", "floor_plan") for ref, k, t in pages if k == kind
+                    for m in [rx.search(t)] if m), None)
+        if hit and K._label_check("x", hit[0], hit[1], inp["texts"]) is None:
+            e["locator"] = {"page": hit[0], "what": "tag", "label": hit[1]}
+            e["quantities"] = {"nr": None, "m2": None, "from": f"tags drawn on {hit[0]}, counted by the house"}
+            ks["questions"] = [q for q in ks.get("questions") or [] if not (q.get("entry") == e["id"]
+                                                                            and q.get("kind") == "locator")]
+            changed.append(e["id"])
     K.fill_counts(ks, inp["rows"])
     return list(dict.fromkeys(changed))

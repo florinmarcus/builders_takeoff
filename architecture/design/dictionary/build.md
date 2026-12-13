@@ -78,4 +78,4 @@ v2.4 (E61, `extract/dictmerge.py`): one item, one node. 272 unit twins (same ele
 another unit) merged into the node in NRM 1's unit: the element's rule card unit when a twin has it, else length for
 a linear part and count for a discrete part, else the twin that is not a lump sum. General nodes stay one per unit
 and item (v2.1). `merged` maps each old id to the kept one; key sets move by rebuild rule `merge`, placements by
-lookup. Rolled back in E62: the same-unit gate failed on F-011; dictionary 2.3 is live.
+lookup. Rolled back in E62: the same-unit gate failed on F-011; dictionary 2.3 is live. Re-applied in E65, after the openings rule: the gate passed; 2.4 is live, with `also_units` on kept nodes.

@@ -253,6 +253,12 @@ sum where NRM 1 counts).
 | 5 `items` (E63) | plan, section, detail, notes, spec item: named items (duct panels, wall-hung WCs, shower screens, stud partitions, boxing, loft quilt, timber balustrades, access panels) | 33.3 | 61.2 | 27.3 | 51.7 | 74.7 | 60.0 |
 | `finishrows` (E64) | finishes schedule: a row on a catch-all goes to the node its words name, else the unspecified finish to confirm; a key or setting-out row is not ours. Sheets not ours: copyright notice, invoice, planting palette | 33.3 | 61.2 | 27.3 | 51.7 | 74.7 | 60.0 |
 
+| `openings` (E65) | schedules, elevations: every window and door entry cites its schedule rows or its drawn tags, with a count and an area (width x height); a typed entry takes the rows of an unstated one of its element | 33.3 | 61.2 | 27.3 | 51.7 | 74.7 | 60.0 |
+| 2.4 again (E65) | `merge`, `also` after `openings`; covered | 33.3 | 61.2 | 27.3 | 55.2 | 83.1 | 78.8 |
+| same unit (E65) | gate: at least the E64 number on every job: passed | 33.3 | 61.2 | 27.3 | 51.7 | 75.8 | 63.8 |
+
+Dictionary 2.4 is live again from E65. Firm lines in a non-NRM unit (known gap): 13, 1, 0, 18, 84, 19.
+
 Sanitary room sets (11 F-011 lines) are not added: the firm prices a room's appliances as one sum, NRM 1 counts each
 appliance, and the key set lists each. A room set beside them would count twice.
 

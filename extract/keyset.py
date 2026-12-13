@@ -807,6 +807,11 @@ def _finishrows(ks: dict, dic: dict, inp: dict) -> list[str]:
     return finish_rows(ks, dic, inp)
 
 
+def _openings(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import openings
+    return openings(ks, dic, inp)
+
+
 REBUILDS = {
     "general": (lambda ks, dic: general_to_confirm(ks, dic),
                 "general nodes written to_confirm on their element, with a type question (N1; coordinator for "
@@ -837,6 +842,8 @@ REBUILDS = {
               "panels) are entries (E63)"),
     "finishrows": (_finishrows, "fill: a finish schedule row on a catch-all goes to the node its words name, else "
                    "the element's unspecified finish to confirm; a key or setting-out row is not ours (E64)"),
+    "openings": (_openings, "windows and doors: count from the schedule rows or the drawn tags, area from the "
+                 "schedule sizes; a typed entry takes the rows of an unstated one of its element (E65)"),
 }
 
 

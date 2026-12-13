@@ -129,6 +129,7 @@ One at a time, each tested on all the tuning jobs and recorded here before the n
 | Named items (E63) | item words on a plan, section, detail or notes sheet, or a spec item | F-007, F-008, F-011, F-012: loft quilt, boxing, partitions, access panels named, not listed | seen | an item named for another job phase |
 | Finish row not ours (E64) | setting out, refer to, see schedule, datum, north, grid line | F-011 finishes schedule: setting-out points and code keys sat on 3.2 other | seen | - |
 | Sheet not ours (E64) | copyright notice, invoice, planting palette | F-011: four sheets read as not read | seen | a palette that holds quantities |
+| Openings (E65) | count from schedule rows, else tags drawn on an elevation or plan; area width x height from the schedule; an unstated entry holding the rows gives them to the one typed entry of its element | F-011: 39 window rows on an unstated entry, the spec's timber windows on another with none | seen | two typed entries in one element |
 | Finish layer (fix 1) | surface word and layer word on one sheet line; sheet kinds floor plan, section, detail, notes, schedule, roof, foundation | the biggest named miss: finish layers, 54 lines over 6 jobs | seen | a layer named for another surface on the same line |
 
 ## Wall runs and room perimeters (step 5d, `extract/wallruns.py`; deep dive v13 F-008, E49)

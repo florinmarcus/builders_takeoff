@@ -169,7 +169,7 @@ def test_wall_parts_and_two_surfaces_on_one_line():
 def test_unit_twins_merge_into_one_node_and_entries_fold():
     from extract import dictmerge as D
     cards = {c["code"]: c["unit"] for c in json.loads(D.RULES.read_text(encoding="utf-8"))["cards"]}
-    d24, moved, _ = D.merge(DIC, cards)                  # dictionary 2.4 rolled back (E62): built in memory
+    d24, moved, _ = (DIC, DIC["merged"], 0) if DIC.get("merged") else D.merge(DIC, cards)   # live 2.4, or built
     nodes24 = K.dict_nodes(d24)
     old, new = next(iter(moved.items()))
     assert D.canon(d24, old) == new and old not in nodes24 and new in nodes24 and nodes24[new]["also_units"]
@@ -195,7 +195,8 @@ def test_finish_rows_leave_the_catch_all():
     R.finish_rows(ks, DIC, {"rows": rows, "texts": texts})
     assert ks["rows_not_ours"] == [{"row": "s1.r1", "reason": ks["rows_not_ours"][0]["reason"]}]
     by = {e["node"]: e for e in ks["entries"]}
-    assert by["stair_finish.carpet_finish_m2"]["rows"] == ["s1.r2"]
+    from extract.dictmerge import canon
+    assert by[canon(DIC, "stair_finish.carpet_finish_m2")]["rows"] == ["s1.r2"]
     assert by["floor_finish.unspecified_finish"]["type"]["status"] == "to_confirm"
     assert lump["outcome"] == "question"
 
@@ -204,3 +205,19 @@ def test_not_ours_sheets_by_file():
     from extract import sheetmap as M
     assert M.skip_reason("Copyright Notice.pdf") and M.skip_reason("INV004512.PDF")
     assert M.skip_reason("Planting Palette.pdf") and not M.skip_reason("Planting Plan.pdf")
+
+
+def test_openings_take_the_schedule_rows_and_carry_count_and_area():
+    nodes = K.dict_nodes(DIC)
+    loose_id = next(k for k, n in nodes.items() if k.startswith("ext_window.unstated"))
+    typed_id = next(k for k, n in nodes.items() if k.startswith("ext_window.timber") and n["unit"] == nodes[loose_id]["unit"])
+    rows = {"rows": [{"id": f"s1.r{i}", "schedule": "s1", "page": "P2", "tag": f"W0{i}", "count": 1,
+                      "cells": {"REF": f"W0{i}", "STRUCTURAL OPENING WIDTH": "1200", "STRUCTURAL OPENING HEIGHT": "1000"}}
+                     for i in (1, 2)]}
+    loose = _held("e1", loose_id, ["s1.r1", "s1.r2"])
+    typed = _held("e2", typed_id, [])
+    typed["type"].update(status="confirmed", rung="spec_item", page="S9")
+    ks = _ks([loose, typed], [{"id": "s1", "kind": "window"}])
+    R.openings(ks, DIC, {"rows": rows, "texts": {}, "pages": []})
+    assert typed["rows"] == ["s1.r1", "s1.r2"] and loose["outcome"] == "question"
+    assert typed["quantities"]["nr"] == 2 and typed["quantities"]["m2"] == 2.4
