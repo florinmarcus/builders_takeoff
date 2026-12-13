@@ -60,7 +60,7 @@ Changed 12 Dec after deep dive 2 (N5, N6): the edge cases, exactly.
 | Must | report both shares (lines with a document source; all lines) | `evals/short_circuit.py` `short_circuit`; `test_short_circuit_reports_two_shares` | exists |
 | Must | count on the list only lines whose every placed node is a listed entry | `bucket`; `test_on_list_needs_a_listed_entry` (one placement per firm line today) | exists |
 | Never | count usual questions or `other` placements on the list | `test_usual_and_other_never_on_list` | exists |
-| Must | set the document-source mark by code from the scan, before any key set, logged | `source_marks`, `scan_marks` (`evals/sources_map.v1.json`); `test_source_marks_use_only_the_scan_schedules_with_rows`, `test_scan_marks_read_specs_and_take_off_sheets`; marks logged in `short-circuit.json` `marks` | exists |
+| Must | set the document-source mark by code from the scan, before any key set, logged | `source_marks`; `test_source_marks_use_only_the_scan_schedules_with_rows` (schedule kinds only; work sections and sheet kinds not mapped yet) | partly |
 | Never | fix one job's list by hand | `freeze` refuses a key set not made by the key-set stage (hashes); a fix is a prompt or dictionary version, run on all 8 jobs | to build |
 
 ## Definition of done
@@ -77,18 +77,3 @@ Changed 12 Dec after deep dive 2 (N5, N6): the edge cases, exactly.
   general) as `to_confirm` with a type question (`keyset.general_to_confirm`), in every build; a key set frozen
   before the rule is rebuilt once as version 2 through the change log (`--general-rebuild`).
 - First measure, 6 work jobs: counted share pooled 77.5% (exact node 52.6%); below 90% on every job.
-
-## As built: work sections and sheet kinds (13 Dec 2026, E48)
-
-- The document-source mark now also comes from **spec items** and **drawing sheets**, read from the scan folder:
-  - **Spec items** (`specs.json`, kinds work, option, provisional sum and prime cost) count by their CAWS work
-    section. A short code counts by its letter. Items numbered the firm's own way, or with no section, count by
-    the item's own words.
-  - **Drawing sheets** marked take-off yes or maybe (`scrapbook.json`) count by kind (plan, elevation, section,
-    detail, site) and by title (roof plan, foundation, electrical, heating, drainage ...).
-- **Where the map lives:** `evals/sources_map.v1.json`, our own mapping. It is not in dictionary.v2.json, so
-  frozen key sets keep their dictionary hash; it goes into dictionary v2.1.
-- **Logging:** `short-circuit.json` logs `marks`: element to the kinds of scan item that showed it.
-  `--schedules-only` gives the E45 mark.
-- **Result, 6 work jobs:** lines with a document source went from 234 to 780. Their share on the list is 82.4%
-  (58.1% exact node).
