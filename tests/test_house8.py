@@ -297,3 +297,20 @@ def test_query_joins_key_set_and_house(job):
     lines = [{"id": "L1", "node": "floor_finish.screed", "quantity": 69.56 + 40}, {"id": "L2", "node": "x"}]
     assert query(ks, h, "floor_finish.screed", lines=lines)["agrees"] is True
     assert json.loads(ksp.read_text(encoding="utf-8")) == ks                 # the key set is never written
+
+
+def test_assumptions_keep_their_refs_when_made_unique_per_call(job):
+    out, ksp = job
+    ans = copy.deepcopy(GOOD)
+    ans["e1"]["quantities"][0] = _q("B1", "gf", "{FR2} - 2.4", ["FR2", "a1"])
+
+    def call(p):
+        text, c, s = fake(answers=ans)(p)
+        o = json.loads(text)
+        if "results" in o:
+            o["assumptions"] = [{"id": "a1", "what": "a void", "value": 2.4, "why": "made-up"}]
+        return json.dumps(o), c, s
+    h = H8.build(out, ksp, DIC, call)
+    assert h["_meta"]["problems"] == []
+    q = next(q for q in h["quantities"] if q["entry"] == "e1")
+    assert "env_a1" in q["refs"] and any(a["id"] == "env_a1" for a in h["assumptions"])

@@ -344,7 +344,16 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
         added.append({"entry": entry, "kind": kind, "text": text, "by": "code"})
 
     inside = _frame_by(frame, "outline_inside")
-    girth, height = _frame_by(frame, "girth"), _frame_by(frame, "height")
+    girth = _frame_by(frame, "girth")
+    heights = {(f.get("building"), f.get("part"), f.get("storey")): f["value"] for f in frame
+               if f.get("kind") == "height" and isinstance(f.get("value"), (int, float))}
+
+    def height_of(f):
+        b, p, s = f.get("building"), f.get("part"), f.get("storey")
+        if (b, p, s) in heights:
+            return heights[(b, p, s)]
+        same = [v for (bb, _, ss), v in heights.items() if bb == b and ss == s]
+        return max(same) if same else 0
     # frame: faces add up to the girth; pitched parts have a pitch
     faces = defaultdict(float)
     for f in frame:
@@ -404,7 +413,7 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
         if not fs:
             ask(i, "facing", f"{e['node']}: no frame wall face carries this facing")
             continue
-        g = sum(f["value"] * (height.get((f.get("building"), f.get("storey"))) or 0) for f in fs)
+        g = sum(f["value"] * height_of(f) for f in fs)
         v = sum(q.get("value") or 0 for q in qs_by.get(i, []))
         if not g:
             ask(i, "facing", f"{e['node']}: its faces have no storey height in the frame")
@@ -445,7 +454,7 @@ def frame_prompt(head: str, part: str, ks: dict, ents: list[dict], context: str)
 def entries_prompt(head: str, part: str, ks: dict, ents: list[dict], frame: list[dict], tags: list[dict],
                    context: str) -> str:
     bl = [{k: b.get(k) for k in ("id", "aliases")} for b in ks.get("buildings") or []]
-    fr = [{k: f.get(k) for k in ("id", "kind", "building", "storey", "face", "material", "entry", "roof",
+    fr = [{k: f.get(k) for k in ("id", "kind", "building", "part", "storey", "face", "material", "entry", "roof",
                                  "pitch_deg", "value", "slope", "basis") if f.get(k) is not None} for f in frame]
     return (f"{head}\n\n{part}\n\nBUILDINGS:\n{json.dumps(bl, ensure_ascii=False)}\n\nFRAME (computed by code):\n"
             f"{json.dumps(fr, ensure_ascii=False)}\n\nENTRIES (measure every one):\n"
@@ -466,6 +475,28 @@ def ground(house: dict, fs: dict, grounds: dict) -> dict:
               + [{"id": f["id"], "expr": f.get("expr"), "refs": f.get("refs")} for f in house.get("frame") or []],
               "assumptions": house.get("assumptions") or []}
     return H.check(pseudo, fs, grounds)
+
+
+def prefix_assumptions(ans: dict, name: str) -> dict:
+    """Assumption ids made unique per call (a1 -> env_a1), and every ref to them in that call's answer with them."""
+    amap = {a["id"]: f"{name}_{a['id']}" for a in ans.get("assumptions") or [] if isinstance(a, dict) and a.get("id")}
+    if not amap:
+        return ans
+    ans = json.loads(json.dumps(ans))
+    for a in ans["assumptions"]:
+        if isinstance(a, dict) and a.get("id") in amap:
+            a["id"] = amap[a["id"]]
+
+    def fix(refs):
+        return [amap.get(r, r) if isinstance(r, str) else r for r in refs or []]
+    for f in ans.get("frame") or []:
+        if isinstance(f, dict):
+            f["refs"], f["pitch_refs"] = fix(f.get("refs")), fix(f.get("pitch_refs"))
+    for r in ans.get("results") or []:
+        for q in (r.get("quantities") or []) if isinstance(r, dict) else []:
+            if isinstance(q, dict):
+                q["refs"] = fix(q.get("refs"))
+    return ans
 
 
 def take_entries(ans: dict, call: str, nodes: dict, entries: dict, fvals: dict) -> tuple[list, list, list, list, list]:
@@ -535,6 +566,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
         p += [x for x in ground({"frame": fr, "assumptions": ans.get("assumptions")}, fs, grounds)["problems"]]
         return p
     fans, fprobs = run(frame_prompt(head, fpart, ks, list(views.values()), context), frame_check, "frame")
+    fans = prefix_assumptions(fans, "frame")
     frame = [f for f in fans.get("frame") or [] if isinstance(f, dict)]
     compute_frame(frame)
     fvals = frame_values(frame)
@@ -572,14 +604,14 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     house["questions"] += [{"entry": None, "kind": "frame", "text": q.get("q"), "refs": q.get("refs"), "by": "frame"}
                            for q in fans.get("questions") or [] if isinstance(q, dict)]
     for name, (ans, _) in sorted(answers.items()):
+        ans = prefix_assumptions(ans, name)
         res, qs, tg, cl, qq = take_entries(ans, name, nodes, entries, fvals)
         house["results"] += res
         house["quantities"] += qs
         house["tags"] += tg
         house["changelog"] += cl
         house["questions"] += qq
-        house["assumptions"] += [dict(a, id=f"{name}_{a.get('id')}") for a in ans.get("assumptions") or []
-                                 if isinstance(a, dict)]
+        house["assumptions"] += [a for a in ans.get("assumptions") or [] if isinstance(a, dict)]
     for i, q in enumerate(house["questions"]):
         q.setdefault("id", f"hq{i + 1}")
     settle(ks, nodes, house)

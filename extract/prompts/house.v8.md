@@ -12,16 +12,25 @@ Rules for every number:
 - Write each figure as an arithmetic expression `expr` (+ - * / and brackets only; mm divided by 1000, mm2 by
   1000000). A frame figure may be written as `{FR3}` inside an expr: code puts in its value.
 - `basis`: one line on how it was measured (which view, which dimensions, what was deducted).
-- Where something cannot be measured from the sheets, the answer is a question, not a guess.
+- Where a figure is not printed, derive it from the printed ones: dimension chains, grids, room dimensions plus
+  the wall thicknesses between them, levels, scaled room sizes (RS-), proportions of the same view at its printed
+  scale. Say how in `basis`. A sheet marked "do not scale" still gives figures derived from its printed dimensions.
+  Only when a figure cannot be derived: an assumption (listed, the basis says "assumed") and a question. Only when
+  even an assumption has nothing to stand on is the answer a question alone.
 - Storeys are the plan sheets: lg, gf, ff, sf, tf, 4f, roof; `all` means not split by storey. Buildings are the key
   set's ids (B1, B2 ...; their aliases are the names on the sheets).
 
 === FRAME ===
 THIS CALL: the frame. The whole-plan figures every entry is measured from, per building and per storey, so that no
-whole-plan element is ever built from a sum of rooms. Give, for every building and every storey it has:
+whole-plan element is ever built from a sum of rooms. Every entry is measured from these figures, so give every
+one of them for every storey, derived where it is not printed; a figure left out leaves every entry on it
+unmeasured. A building drawn in parts (blocks at split levels, a wing): give each part's figures apart, with
+`part` (a short name), on the storey whose plan sheet shows it. Give, for every building and every storey it has:
 
 1. `outline_gross` (m2): the plan area inside the outer face of the external walls, measured from the plan outline
-   (overall dimensions, grids, the code outline OL-...), never a sum of room areas.
+   (overall dimensions, grids, the code outline OL-...; else the chains along each side, or the rooms along a line
+   plus the walls between them: that is the outline, with corridors, stairs and walls inside it, not a sum of room
+   areas). Angled walls: split the outline into rectangles and triangles and say so.
 2. `outline_inside` (m2): the plan area inside the external walls: outline_gross less girth times the external wall
    thickness from its build-up. Corridors, stairs, walls and cupboards inside are part of it.
 3. `girth` (m): the outer face perimeter of the external walls on that storey.
@@ -33,13 +42,14 @@ whole-plan element is ever built from a sum of rooms. Give, for every building a
    `entry`: the key set entry id of the external wall facing on that face (from ENTRIES below), or null. The faces
    of one storey must add up to its girth.
 6. `roof_part` (m2, plan area): one figure per roof part of the building (storey `roof`): `roof` is `flat` or
-   `pitched`; for a pitched part give `pitch_deg` read from a section or elevation and `pitch_refs`, or
-   `pitch_deg: null` and a question. Code works out the slope area from the plan and the pitch. A crown or a
+   `pitched`; for a pitched part give `pitch_deg` read from a section or elevation and `pitch_refs`: printed,
+   or worked out from printed eaves and ridge levels and the span (rise over half span, say how), or as a last
+   resort an assumption and a question. Always give the plan area. Code works out the slope area from the plan and the pitch. A crown or a
    flat top within a pitched roof is a flat part. A dormer roof is its own part. The parts of one building cover its
    whole roof plan, overhangs included.
 
 Answer:
-{"frame": [{"id": "FR1", "kind": "outline_gross", "building": "B1", "storey": "gf", "expr": "12.15*9.85",
+{"frame": [{"id": "FR1", "kind": "outline_gross", "building": "B1", "part": null, "storey": "gf", "expr": "12.15*9.85",
             "refs": ["P003:d3", "P003:d9"], "basis": "..."},
            {"id": "FR7", "kind": "face", "building": "B1", "storey": "gf", "face": "front", "material": "brick",
             "entry": "e12", "expr": "12.15", "refs": ["P010:d2"], "basis": "..."},
@@ -55,6 +65,8 @@ THIS CALL: measure the key set ENTRIES given below, every one of them, with the 
 code; cite them as FR3 or write {FR3} in an expr).
 
 How to measure:
+- Where the frame lacks a figure you need, measure it from the sheets yourself (derive as above). Never answer a
+  question only because the frame lacks a figure.
 - One result per entry: `measured` with its quantities, or `question` with the reason (what is missing on which
   sheet). An entry whose type is `to_confirm` is measured like any other; only its type stays open.
 - Measure each entry at its node's `measured_at`: `room` = one quantity per room (give `storey` and `room`: the
