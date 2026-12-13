@@ -88,6 +88,12 @@ def keyset_inputs(out: Path) -> dict:
             specs.append({k: it.get(k) for k in ("id", "page", "section", "item", "kind", "spec", "applies_to")})
             texts[it["id"]] = {"text": _flat(" ".join(str(it.get(k) or "") for k in ("item", "spec", "applies_to",
                                                                                       "basis"))), "notes": ""}
+    rep = out / "reports.json"                            # E72: survey and ground report pages, text layer
+    if rep.exists():
+        for p in json.loads(rep.read_text(encoding="utf-8")).get("pages") or []:
+            pages.append({"ref": p["ref"], "file": p.get("file"), "kind": p["kind"], "title": p["title"],
+                          "what": "", "tags": "", "notes": ""})
+            texts[p["ref"]] = {"text": _flat(p.get("text") or ""), "notes": ""}
     rows = SC.schedule_rows(out)
     return {"pages": pages, "specs": specs, "rows": rows, "texts": texts}
 
@@ -99,7 +105,7 @@ def dict_hash(dic: dict) -> str:
 
 def scan_hash(out: Path) -> str:
     h = hashlib.sha256()
-    for p in sorted((Path(out) / SC.FOLDER).glob("*.md")) + [Path(out) / "specs.json"]:
+    for p in sorted((Path(out) / SC.FOLDER).glob("*.md")) + [Path(out) / "specs.json", Path(out) / "reports.json"]:
         if p.exists():
             h.update(p.name.encode() + b"\0" + p.read_bytes())
     return h.hexdigest()
@@ -839,6 +845,16 @@ def _sheetroles(ks: dict, dic: dict, inp: dict) -> list[str]:
     return sheet_roles(ks, dic, inp)
 
 
+def _reports(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import report_pages
+    return report_pages(ks, dic, inp)
+
+
+def _existing(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import existing_works
+    return existing_works(ks, dic, inp)
+
+
 REBUILDS = {
     "general": (lambda ks, dic: general_to_confirm(ks, dic),
                 "general nodes written to_confirm on their element, with a type question (N1; coordinator for "
@@ -880,6 +896,10 @@ REBUILDS = {
     "citeviews": (_views("views"), "plans and elevations cited on every entry they show, traceability (E70)"),
     "sheetroles": (_sheetroles, "every sheet a source or a check: cited sheets become checks, duplicate views "
                    "dropped with a reason, survey, existing and planning sheets serve their entries (E71)"),
+    "reports": (_reports, "survey and ground report pages, read by their text layer, source or check the "
+                "entries they show (E72)"),
+    "existing": (_existing, "existing sheets source strip-out and alteration: note lines name 0.2 or 7.1 nodes; with "
+                 "none, rooms changed old against new give one strip-out entry to confirm (E73)"),
     "legend25": (_legend25, "dictionary 2.5: services legend items matched again (aka words, a head noun that names "
                  "the item), then symbols counted once (E66)"),
 }

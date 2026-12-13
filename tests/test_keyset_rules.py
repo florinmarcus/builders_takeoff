@@ -257,3 +257,25 @@ def test_sheet_roles_drop_a_duplicate_view_and_turn_cited_into_checks():
     e = ks["entries"][0]
     assert "cited" not in e and e["checks"] == [{"page": "P2", "what": "quantity"}]
     assert ks["sheets_dropped"] == [{"page": "P3", "same_as": "P2", "reason": "same view as P2: a duplicate revision"}]
+
+
+def test_report_pages_picked_by_file_and_page_words():
+    from extract import reports as RP
+    assert RP.pick("Asbestos Survey.pdf", "anything") == ("asbestos_survey", "asbestos survey report")
+    assert RP.pick("CCTV Drainage Survey.pdf", "x") == ("drainage_survey", "drainage survey report")
+    assert RP.pick("Topographical Survey.pdf", "levels and trees") is None
+    assert RP.pick("Site Investigation Report.pdf", "page 9 comments on the ground conditions") == \
+        ("ground_report", "ground report summary")
+    assert RP.pick("Site Investigation Report.pdf", "laboratory testing of samples") is None
+
+
+def test_existing_plans_with_changed_rooms_give_one_strip_out_entry_to_confirm():
+    ks = {"buildings": [{"id": "b1"}], "entries": [], "questions": []}
+    inp = {"pages": [{"ref": "P1", "title": "Existing Floor Plans", "kind": "plan", "notes": ""},
+                     {"ref": "P2", "title": "Proposed Floor Plans", "kind": "plan", "notes": ""}],
+           "texts": {"P1": {"text": "KITCHEN 12 m2 DINING ROOM 14 m2"}, "P2": {"text": "KITCHEN / DINING 30 m2"}},
+           "rows": {"rows": []}}
+    R.existing_works(ks, DIC, inp)
+    (e,) = ks["entries"]
+    assert e["node"] == "alter.strip_out_item" and e["type"]["status"] == "to_confirm" and e["page"] == "P1"
+    assert e["checks"] == [{"page": "P2", "what": "quantity"}]

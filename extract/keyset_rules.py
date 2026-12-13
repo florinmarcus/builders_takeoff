@@ -845,7 +845,8 @@ def opening_sheets(ks: dict, dic: dict, inp: dict) -> list[str]:
 
 VIEW_KINDS = {"services": ("services_plan", "drainage_plan"), "sections": ("section", "detail"),
               "views": ("floor_plan", "elevation", "roof_plan", "foundation_plan", "site_plan"),
-              "exists": ("drainage_survey", "existing", "planning_image")}
+              "exists": ("drainage_survey", "existing", "planning_image"),
+              "reports": ("drainage_survey", "asbestos_survey", "ground_report")}
 DUP_SAME = 0.85          # page words shared (Jaccard) at or over it, with the same kind and title: the same view
 
 
@@ -933,3 +934,93 @@ def sheet_roles(ks: dict, dic: dict, inp: dict) -> list[str]:
                 e.pop("checks")
     changed += cite_views(ks, dic, inp, VIEW_KINDS["exists"])
     return list(dict.fromkeys(changed))
+
+
+def report_pages(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """Rebuild rule `reports` (E72): the survey and ground report pages read by their text layer (extract/reports.py)
+    serve the entries they show, by sheetmap role: a drainage survey sources or checks 8.6, an asbestos survey 0.2,
+    a ground report's summary checks the foundations. The scan hash now covers reports.json."""
+    if inp.get("out"):
+        ks.setdefault("hashes", {})["scan"] = K.scan_hash(inp["out"])
+    return cite_views(ks, dic, inp, VIEW_KINDS["reports"])
+
+
+
+# ---------- existing sheets: strip-out and alteration (E73) ----------
+
+ALTER_NOTE = re.compile(r"\b(remove[ds]?|demolish(ed)?|take[ns]? down|block(ed)? up|infill(ed)?|form(ed)? (new )?"
+                        r"opening|break(ing)? out|strip(ped)? out|existing .* to be (removed|demolished))\b", re.I)
+ROOM_AREA = re.compile(r"\b([A-Z][A-Z .\-/&]{1,30}?)[,:]?\s+(?:area:?\s*)?(\d{1,3}(?:\.\d)?)\s*m(?:²|2)\b")
+AREA_MOVE = 0.10        # a room whose area moves more than this between existing and proposed plans is altered
+
+
+def _rooms(text: str) -> dict[str, float]:
+    out: dict[str, float] = {}
+    for name, a in ROOM_AREA.findall(text or ""):
+        n = re.sub(r"\s+", " ", name).strip(" .-/&").lower()
+        if len(n) >= 2:
+            out[n] = out.get(n, 0.0) + float(a)
+    return out
+
+
+def existing_works(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """Rebuild rule `existing` (E73). An existing sheet sources strip-out and alteration (0.2, 7.1):
+    - each note line on it that says what goes (remove, take down, block up, form opening, break out) names a node
+      of 0.2 or 7.1 by its words: a new entry citing the existing sheet, confirmed when sure, else to confirm;
+    - with no such note, existing plans whose rooms differ from the proposed plans' (a room gone, new, or its area
+      moved more than AREA_MOVE) show an alteration: one strip-out entry, to confirm, citing the existing plan, the
+      proposed plan as its check, and the rooms that changed. Never a quantity from the room list: the extents are
+      the house's, measured old against new."""
+    nodes = K.dict_nodes(dic)
+    b = _main_building(ks)
+    corpus = _corpus(dic, re.compile(r"^(0\.2|7\.1)"), unit=None)
+    existing = [p for p in inp["pages"] if M.sheet_kind(p) == "existing"]
+    dropped = {d["page"] for d in ks.get("sheets_dropped") or []}
+    existing = [p for p in existing if p["ref"] not in dropped]
+    if not existing or not b:
+        return []
+    changed = []
+    for p in existing:
+        for line in str(p.get("notes") or "").splitlines():
+            line = line.strip().strip('-*" ').strip()
+            if not ALTER_NOTE.search(line) or NOT_ITEM.search(line):
+                continue
+            nid, score = pick_node(line, corpus)
+            if not nid or _taken(ks, nid, b[0]):
+                continue
+            label = line[:60]
+            ok = score >= SURE_SCORE
+            e = _entry(ks, nodes, nid, b, ["all"], "plan_label", p["ref"], label,
+                       status="confirmed" if ok else "to_confirm",
+                       locator={"page": p["ref"], "what": "plan_label", "label": label})
+            if not ok:
+                _ask(ks, e["id"], nid, "type", f"which {nodes[nid]['what']}? On {p['ref']}: {label}", p["ref"])
+            e["page"] = p["ref"]
+            changed.append(e["id"])
+    if changed or _taken(ks, "alter.strip_out_item", b[0]):
+        return changed
+    plans = [p for p in existing if "plan" in str(p.get("title") or "").lower()]
+    proposed = [p for p in inp["pages"] if M.sheet_kind(p) == "floor_plan" and p["ref"] not in dropped]
+    if not plans or not proposed:
+        return changed
+    old, new = {}, {}
+    for p in plans:
+        old.update(_rooms(inp["texts"].get(p["ref"], {}).get("text", "")))
+    for p in proposed:
+        for k, v in _rooms(inp["texts"].get(p["ref"], {}).get("text", "")).items():
+            new[k] = max(new.get(k, 0.0), v)
+    if not old or not new:
+        return changed
+    moved = sorted(k for k in set(old) | set(new)
+                   if k not in old or k not in new or abs(old[k] - new[k]) > AREA_MOVE * max(old[k], new[k]))
+    if not moved:
+        return changed
+    e = _entry(ks, nodes, "alter.strip_out_item", b, ["all"], "plan_label", plans[0]["ref"], None,
+               status="to_confirm", locator={"page": plans[0]["ref"], "what": "existing against proposed",
+                                             "label": ", ".join(moved[:12])})
+    e["page"] = plans[0]["ref"]
+    cite(e, proposed[0]["ref"])
+    _ask(ks, e["id"], e["node"], "locator", f"strip-out: rooms that change between the existing plan {plans[0]['ref']} "
+                                            f"and the proposed plans: {', '.join(moved[:12])}; which parts go?",
+         plans[0]["ref"])
+    return changed + [e["id"]]

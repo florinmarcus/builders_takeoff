@@ -46,6 +46,10 @@ MAP: dict[str, dict] = {
     "existing": {"from": (), "title": r"", "groups": ("0.2", "7.1"), "checks": ("2.", "3."),
                  "where": ("extents to strip out or demolish", "old against new")},
     "planning_image": {"from": (), "title": r"", "groups": (), "checks": ("2.3", "2.5"), "where": ("materials",)},
+    # E72: report pages read by their text layer (extract/reports.py)
+    "asbestos_survey": {"from": (), "title": r"", "groups": ("0.2",), "where": ("materials to remove",)},
+    "ground_report": {"from": (), "title": r"", "groups": (), "checks": ("1.",),
+                      "where": ("foundation depth", "water", "contamination")},
 }
 ORDER = ("location_plan", "services_plan", "drainage_plan", "foundation_plan", "roof_plan", "site_plan", "floor_plan",
          "section", "elevation", "detail", "schedule", "notes")

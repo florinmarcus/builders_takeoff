@@ -96,7 +96,7 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
         elif ref in set(inp.get("digested") or ()):        # the digest read it and found no work item on it
             sheets["read: spec, no work items"] += 1
         elif M.skip_reason(p.get("file")):
-            sheets[f"skipped: {M.skip_reason(p.get('file'))}"] += 1
+            sheets[f"skipped: {M.skip_reason(p.get('file'))} (no quantities, judged by title)"] += 1
         else:
             sheets["not read"] += 1
             misses.append(f"sheet {ref} ({p.get('file')}) not read")
@@ -198,18 +198,23 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
         if p["ref"] not in read and p["ref"] not in spec_pages and p["ref"] not in set(inp.get("digested") or ()) \
                 and M.skip_reason(p.get("file")):
             roles["not ours"] += 1
+    REPORTS = ("drainage_survey", "asbestos_survey", "ground_report")
+    served_docs = {p.get("file") for p in inp["pages"] if M.sheet_kind(p) in REPORTS and (src[p["ref"]] or chk[p["ref"]])}
     for p in inp["pages"]:
         kind = M.sheet_kind(p)
         kinds_seen[kind] += 1
         ref = p["ref"]
-        if src[ref]:
+        if kind in REPORTS and not src[ref] and not chk[ref] and p.get("file") in served_docs:
+            roles["check (same report)"] += 1      # a report serves as one document: its other pages check too
+        elif src[ref]:
             roles["source"] += 1
         elif chk[ref]:
             roles["check"] += 1
         elif ref in dropped:
             roles["duplicate"] += 1
         elif kind in ("floor_plan", "services_plan", "section", "elevation", "detail", "roof_plan", "foundation_plan",
-                      "drainage_plan", "schedule", "drainage_survey", "existing", "planning_image"):
+                      "drainage_plan", "schedule", "drainage_survey", "existing", "planning_image",
+                      "asbestos_survey", "ground_report"):
             roles["none"] += 1
             misses.append(f"{kind.replace('_', ' ')} {ref} ({(p.get('title') or '')[:40]}) is no entry's source or "
                           f"check")
