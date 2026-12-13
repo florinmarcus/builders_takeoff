@@ -91,13 +91,19 @@ def side_right(cl: list[set[str]], drafts: list[dict]) -> list[bool]:
 
 
 def compare_job(golden: Path, job: str, a: list[dict], b: list[dict], by: str = "cluster",
-                weights: dict[str, float] | None = None) -> dict:
+                weights: dict[str, float] | None = None, drawn: bool = False) -> dict:
     """McNemar of one job. by="cluster": firm lines sharing a group are one unit (default); by="line": each firm
     line is its own unit (ADR 0033 wording). Noise (ADR 0036): side A's first two drafts against each other; a job is
     significantly worse only when it loses more than it wins, p < 0.05 and lost > noise. weights: the firm's priced
     shares (money right, laptop only); adds the same McNemar on priced lines and the money share lost and won."""
     firm = Q.J.firm_lines(golden, job)
     base = base_lines(golden, job, firm)
+    if drawn:                                   # headline (ADR 0060): only the firm lines the documents show
+        from evals import drawn as T
+        keep = T.drawn_refs(golden, job)
+        if keep is None:
+            raise F.ModeError(f"{job}: no drawn-tags.json; run python -m evals.drawn first")
+        base &= keep
     cl = clusters(base, a + b) if by == "cluster" else [{r} for r in sorted(base)]
     ra, rb = side_right(cl, a), side_right(cl, b)
     lost = sum(1 for x, y in zip(ra, rb) if x and not y)
@@ -136,7 +142,8 @@ def _drafts(runs: list[Path], job: str, mode: str | None = None, golden: Path | 
 
 
 def compare(golden: Path, a_runs: list[Path], b_runs: list[Path], by: str = "cluster",
-            weights_dir: Path | None = None, mode_a: str | None = None, mode_b: str | None = None) -> dict:
+            weights_dir: Path | None = None, mode_a: str | None = None, mode_b: str | None = None,
+            drawn: bool = False) -> dict:
     jobs = sorted({p.name for run in a_runs + b_runs for p in run.iterdir() if p.is_dir() and R.JOB_RE.match(p.name)})
     res = {}
     for job in jobs:
@@ -149,7 +156,7 @@ def compare(golden: Path, a_runs: list[Path], b_runs: list[Path], by: str = "clu
             if weights_dir:
                 wp = weights_dir / f"{job}.json"
                 w = json.loads(wp.read_text(encoding="utf-8")).get("weights") if wp.exists() else None
-            res[job] = compare_job(golden, job, a, b, by, w) | {
+            res[job] = compare_job(golden, job, a, b, by, w, drawn) | {
                 f"{k}_{s}": d[0]["score"].get(k) for s, d in (("a", a), ("b", b))
                 for k in ("count_mode", "count_rules", "tags_rules")} | {"judge_mode": F.judge_mode(a[0])}
     lost, won = sum(r["lost"] for r in res.values()), sum(r["won"] for r in res.values())
@@ -157,7 +164,8 @@ def compare(golden: Path, a_runs: list[Path], b_runs: list[Path], by: str = "clu
     p = C.binom_p(lost, won)
     verdict = ("better" if p < C.ALPHA and won > lost and not worse else
                "worse" if (p < C.ALPHA and lost > won) or worse else "no clear change")
-    out = {"jobs": res, "lost": lost, "won": won, "p": round(p, 4), "worse_jobs": worse, "verdict": verdict, "by": by}
+    out = {"jobs": res, "lost": lost, "won": won, "p": round(p, 4), "worse_jobs": worse, "verdict": verdict, "by": by,
+           "lines": "drawn" if drawn else "all"}
     mj = {j: r["money"] for j, r in res.items() if r.get("money")}
     if mj:
         ml, mw = sum(m["lost"] for m in mj.values()), sum(m["won"] for m in mj.values())
@@ -184,6 +192,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--mode-a", choices=("plain", "once", "plain+join", "once+join"), help="refuse side A files of another count mode")
     c.add_argument("--mode-b", choices=("plain", "once", "plain+join", "once+join"), help="refuse side B files of another count mode")
     c.add_argument("--weights", type=Path, help="laptop folder of <job>.json money shares: McNemar on priced lines too")
+    c.add_argument("--drawn", action="store_true", help="headline: only the firm lines the documents show (ADR 0060)")
     a = ap.parse_args(argv)
     pct = lambda x: "-" if x is None else f"{x:.0%}"
     if a.cmd == "rescore":
@@ -194,7 +203,7 @@ def main(argv: list[str] | None = None) -> int:
                 s = rescore(a.golden, jd, a.once, a.bykey, join=a.join)
                 print(f"| {run.name} | {jd.name} | {pct(s['headline_qty'])} | {s['qty_right']}/{s['qty_lines']} |")
         return 0
-    res = compare(a.golden, a.a, a.b, a.by, a.weights, a.mode_a, a.mode_b)
+    res = compare(a.golden, a.a, a.b, a.by, a.weights, a.mode_a, a.mode_b, a.drawn)
     print(f"| Job | Units ({a.by}) | Right A | Right B | Lost | Won | Noise | p | Money lost / won (p) |")
     print("|---|---|---|---|---|---|---|---|---|")
     for j, x in res["jobs"].items():

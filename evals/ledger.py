@@ -25,7 +25,7 @@ HOLDOUT = ("F-003", "F-006", "F-010")             # AGENTS.md: fixed split, seed
 FIELDS = ["when", "label", "commit", "set", "job", "run", "golden_sha", "judge_sha", "tag_sha", "draft_sha",
           "review_sha", "firm_lines", "ours_lines", "covered", "same", "covers", "qty_comparable", "qty_ok",
           "unpaired_ours", "judge_usd", "draft_usd", "qty_lines", "qty_right", "money_right", "count_mode",
-          "count_rules", "tags_rules", "drawing_lines", "drawing_covered"]
+          "count_rules", "tags_rules", "drawing_lines", "drawing_covered", "drawn"]
 
 
 def _upgrade(path: Path) -> None:
@@ -72,7 +72,7 @@ def is_qty(r: dict) -> bool:
 
 
 def qty_rows(golden: Path, wdir: Path, runs: list[Path], label: str, commit: str, when: str, once: bool = False,
-             st: str = "work", join: bool = False) -> list[dict]:
+             st: str = "work", join: bool = False, drawn: bool = False) -> list[dict]:
     """One ledger row per job per draft: quantity right and money right from the saved judge matches, under the
     count mode asked for (once: groups rebuilt by count_once; plain: the saved groups, refused if not plain)."""
     import hashlib
@@ -85,7 +85,15 @@ def qty_rows(golden: Path, wdir: Path, runs: list[Path], label: str, commit: str
             if jd.name in HOLDOUT and st == "work":
                 raise SystemExit(f"{jd.name} is holdout: use --set holdout")
             groups, s = M.regroup(golden, jd, once, join=join)
-            m = M.job_money(golden, wdir, jd, once, join=join)
+            keep = None
+            if drawn:                           # headline (ADR 0060): the firm lines the documents show
+                from evals import drawn as T
+                keep = T.drawn_refs(golden, jd.name)
+                if keep is None:
+                    raise SystemExit(f"{jd.name}: no drawn-tags.json; run python -m evals.drawn first")
+            m = M.job_money(golden, wdir, jd, once, join=join, keep=keep)
+            if drawn:
+                s = s | {"qty_lines": m["qty_lines"], "qty_right": m["qty_right"]}
             ideal = golden / jd.name / "takeoff.csv"
             out.append({"when": when, "label": label, "commit": commit, "set": st, "job": jd.name, "run": run.name,
                         "golden_sha": hashlib.sha256(ideal.read_bytes()).hexdigest()[:12] if ideal.exists() else "",
@@ -94,7 +102,7 @@ def qty_rows(golden: Path, wdir: Path, runs: list[Path], label: str, commit: str
                         "count_mode": s["count_mode"] if (s.get("judge_mode") or "pair") == "pair"
                         else f"{s['judge_mode']}-{s['count_mode']}",          # node judge rows never mix (ADR 0056)
                         "count_rules": s.get("count_rules") or "",
-                        "tags_rules": s.get("tags_rules") or ""})
+                        "tags_rules": s.get("tags_rules") or "", "drawn": "yes" if drawn else ""})
     return out
 
 
@@ -102,7 +110,8 @@ def qty_table(rows: list[dict]) -> str:
     """Per (label, mode, set, job): quantity right and money right, mean of the drafts; then the mean across jobs."""
     g: dict[tuple, list[dict]] = {}
     for r in rows:
-        g.setdefault((r["label"], r["count_mode"], r["set"], r["job"]), []).append(r)
+        mode = r["count_mode"] + (", drawn lines" if r.get("drawn") == "yes" else "")   # never mixed (ADR 0060)
+        g.setdefault((r["label"], mode, r["set"], r["job"]), []).append(r)
     lines = ["| Label | Mode | Set | Job | Drafts | Quantity right | Money right |", "|---|---|---|---|---|---|---|"]
     by: dict[tuple, list[tuple]] = {}
     for (label, mode, st, job), rs in sorted(g.items()):
@@ -182,10 +191,11 @@ def main(argv: list[str] | None = None) -> int:
         ap.add_argument("--once", action="store_true", help="count mode once (ADR 0052); default plain")
         ap.add_argument("--set", default="work", choices=("work", "holdout"))
         ap.add_argument("--join", action="store_true", help="our storey lines of one total join their sibling's group (E41)")
+        ap.add_argument("--drawn", action="store_true", help="only the firm lines the documents show (ADR 0060 headline)")
         a = ap.parse_args(argv[1:])
         commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
         when = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
-        rows = qty_rows(a.golden, a.weights, a.runs, a.label, commit, when, a.once, a.set, a.join)
+        rows = qty_rows(a.golden, a.weights, a.runs, a.label, commit, when, a.once, a.set, a.join, a.drawn)
         append(rows)
         print(qty_table(rows))
         return 0

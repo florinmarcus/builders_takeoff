@@ -109,10 +109,15 @@ def regroup(golden: Path, jd: Path, once: bool = False, bykey: bool = False, joi
     return q.pop("qty_groups"), q | F.mode_stamp(golden, jd.name, once, bykey, join) | {"judge_mode": F.judge_mode(data)}
 
 
-def job_money(golden: Path, wdir: Path, jd: Path, once: bool = False, bykey: bool = False, join: bool = False) -> dict:
+def job_money(golden: Path, wdir: Path, jd: Path, once: bool = False, bykey: bool = False, join: bool = False,
+              keep: set[str] | None = None) -> dict:
+    """keep: only these firm refs (the drawn set, ADR 0060); quantity and money right over them alone."""
     firm, ours = Q.job_lines(golden, jd, once)
     kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
-    return money_right(firm, ours, regroup(golden, jd, once, bykey, join)[0], kinds, load_weights(wdir, jd.name))
+    w = load_weights(wdir, jd.name)
+    if keep is not None:
+        firm, w = [f for f in firm if f["ref"] in keep], {r: x for r, x in w.items() if r in keep}
+    return money_right(firm, ours, regroup(golden, jd, once, bykey, join)[0], kinds, w)
 
 
 def to_markdown(res: dict) -> str:

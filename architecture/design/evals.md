@@ -171,7 +171,7 @@ flowchart LR
 
 | Score | Meaning | Role |
 |---|---|---|
-| Drawings-only quantity right | firm lines tagged drawn whose total we get within tolerance (pair judge, count once) | headline since 13 Dec ([method](method.md)) |
+| Drawings-only quantity right | firm lines tagged drawn or unsure (`evals/drawn.py`, ADR 0060) whose total we get within tolerance (pair judge, count once); `qty_compare compare --drawn`, `ledger add-qty --drawn` (column `drawn` = yes) | headline since 13 Dec ([method](method.md)) |
 | Full quantity right, money right | the same over every firm line | second |
 | Coverage | ideal lines we price: same + covers in the same NRM 1 group | guard (headline until 12 Dec) |
 | Same | ideal lines with a one-to-one line | guard: covers cannot inflate |
