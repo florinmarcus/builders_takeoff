@@ -20,9 +20,10 @@ def test_l3_known_answers_are_the_designs():
                        "ext_wall_net_m2": 73.98, "windows_nr": 4, "doors_nr": 2, "floor_m2": 69.56, "roof_m2": 80.0}
 
 
-# A model-layer miss the code check reports (P143): run 2's house wrote the block leaf's centre line as 250 mm in from
-# the outer face, a figure worked out (300 less half of 100), not printed. The grounding check lists it.
-UNGROUNDED = {"run-1": [], "run-2": ["e12.q1:250", "e12.q1:250"]}
+# A model-layer miss the code check reports (P143): a run's house writes a figure it worked out, not one printed (the
+# first recording: 250 mm, 300 less half of 100; the re-recording of 13 Dec, house v14 prompt: 200 mm on e11). The
+# grounding check lists it; the quantity is still right.
+UNGROUNDED = {"run-1": [], "run-2": ["e11.q1:200", "e11.q1:200"]}
 
 
 @pytest.mark.parametrize("run", ["run-1", "run-2"])
