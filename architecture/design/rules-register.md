@@ -90,6 +90,21 @@ One at a time, each tested on all the tuning jobs and recorded here before the n
 3. Crop too small for big rooms.
 4. The bar itself.
 
+## Wall runs and room perimeters (step 5d, `extract/wallruns.py`; deep dive v13 F-008, E46)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| A wall is a pair of parallel structure lines | 60 to 450 mm apart, overlapping at least 300 mm | stud 63 to cavity wall 440; shorter overlaps are jambs and nibs (F-008 P019 drawn and looked at) | guess, one job | a second CAD job (F-011, F-012) |
+| Pairs side by side are one wall | bands within 160 mm, lengths overlapping | a twin frame drawn as 4 lines counted 3 times before (F-008 P019: 285 m to 147 m internal) | seen | - |
+| External run | centre within 700 mm of the outside | the outside as the outline finds it | guess | - |
+| Door ways closed for rooms | up to 1.1 m; door layers left out | swing arcs drawn as lines cut halls into scraps (F-008: FF rooms 229 to 290 m2) | seen | wide double doors in a room |
+| Room | 1 m2 or more, wider than 400 mm | thinner spaces are cavities between faces | guess | - |
+| Open air | a balcony or terrace word and no indoor room word inside | a kitchen holding a balcony door label was dropped | seen | - |
+| Services sheets | titles with M&E, services, electrical, lighting, drainage ... not measured | F-012 "ME SF": walls partly drawn, rooms zoned | seen | - |
+| One sheet per storey | GA title first, then board lines, then the longer run | F-011 has a GA set and a planning set of the same storeys | seen | - |
+| Big room | over 60 m2 is a doubt | F-009: door ways over 1.1 m join rooms into 200 m2 | guess | - |
+| Skirting | room perimeters less door widths (schedule size, both sides; external one side) | the firm's 741.6 m on F-008 is the check, never the target | guess | - |
+
 ## Counting once in the scorer (`evals/count_once.py`, ADR 0052)
 
 Every rule in this table applies only with the `once` flag (off by default; `--once` on `evals.qty_compare`,
