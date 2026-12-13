@@ -82,3 +82,207 @@ flowchart TD
   apart, as the build's coverage) and lines with a document source. The document-source mark uses
   `sources_map.schedule_kinds` with the key set's schedule kinds (code rows of a take-off schedule); work sections
   and sheet kinds have no map yet, so that share covers schedule-typed elements only.
+
+## As built: double counts (13 Dec 2026, E50)
+
+Coordinator's order for Florin, after the rung-2 deep dive on F-008:
+
+- `keyset.conflicts`: two listed area entries (m2) in different elements that name the same material at the same
+  place (face where layers stack, building, storey) count it twice. The material comes from the node's type and
+  id, never from its description, which names its neighbours ("wrap over sheathing").
+- **Keeping one:** a whole build-up is kept over a part layer. Two whole build-ups conflict only when one is a
+  composite that names all the other's materials and more (a rendered frame holds the frame); the composite is
+  kept.
+- `keyset.resolve_conflicts`, by code after the model: the other entry becomes outcome `question` with
+  `counted_in: <kept id>` and an `other` question, "counted in X?". This extends the contract: outcome `question`
+  was for usual items only. The check accepts `counted_in` only with a listed entry kept and its question asked.
+- **Rebuilds:** each one is the next version, through the change log (`--general-rebuild`, `--conflict-rebuild`).
+  `--conflicts` lists the double counts of a frozen key set.
+- **First run, 6 work jobs:** F-008 has 3: the softwood frame inside the rendered frame wall, and the acoustic and
+  plasterboard ceilings under the board ceiling on frame. F-008 is now version 3. F-011 has 2 (ceilings). F-012,
+  F-007, F-002 and F-009 have none.
+
+### Two layers, and the house check (13 Dec 2026, E52)
+
+Rung-3 deep dive, F-008: the same 2,874 m2 of wall board sat under the partition board (2.7.1) and the wall finish
+(3.1.1), from the same 69 house quantities.
+
+```mermaid
+flowchart LR
+    ks[("key set")] --> c["conflicts: two layers,<br/>different elements,<br/>one names only the other's materials"]
+    c --> r["keep the build-up's layer<br/>(lower NRM group);<br/>other: 'counted in X?'"]
+    h[("house.json")] --> s["shared_quantities:<br/>same storey, room, value;<br/>different elements, same material"]
+    s --> rep["report only (--conflicts --house)"]
+```
+
+- **Two layer entries** (neither a whole build-up) of different elements now conflict when one names only
+  materials the other names. The build-up's layer is kept: the lower NRM group (a partition's board, 2.7, over a
+  wall finish, 3.1), else the one naming more. Stairs (2.4) are left out: a stair soffit sits beside a room's
+  ceiling, never on it.
+- **House check**, `keyset.shared_quantities(house, dic)`: two entries of different elements, the same material
+  family, whose m2 quantities are the same measurements (storey, room, value) for half or more of the smaller.
+  Layers of one element (board, skim, paint) share areas by right and are never flagged. It reports; it changes
+  nothing. `python -m extract.keyset OUT --job F-0xx --conflicts --house RUN/house.json`.
+- **Run on 6 jobs:** F-008 e78 in e73 (now version 4). F-011 e277 in e270 and F-012 e108 and e201 in e99, plus
+  F-012 roof insulation e58 in e44: listed, not re-frozen (see the log, E52). The house check on the 8 rung-2 and
+  rung-3 runs finds only F-008 e73 and e78 (69 quantities, 2,753 and 2,874 m2).
+
+## As built: rung 5, drawn items the first key sets lumped (13 Dec 2026, E53)
+
+Coordinator for Florin, rung-5 deep dive: only drawn items. Code `extract/keyset_rules.py`, rebuild rule `rung5`
+(`python -m extract.keyset OUT --job F-0xx --rung5-rebuild`), tests `tests/test_keyset_rules.py`. Dictionary 2.3.
+
+```mermaid
+flowchart LR
+    rows[("rows.json<br/>(schedules)")] --> d["doors: each row to the node of<br/>its fire rating and kind"]
+    rows --> f["finishes: each row to the node<br/>of its finish (one per building)"]
+    rows --> l["services legends: an entry per<br/>item no entry holds (rung legend)"]
+    plans[("plan text")] --> s["sanitary: bath, basin, WC, tray<br/>from a lumped entry"]
+    d & f & l & s --> ks[("key set, next version")]
+    ks --> chk["check_keyset +<br/>one door mark, one entry"]
+```
+
+- **Doors.** The schedule's fire column sets the rating (FD20, FD30, FD60, else none). The kind (riser, cupboard or
+  store, flat entrance, communal, pair, pocket, an opening with no leaf) is read from the location, type and comment
+  columns only, never from handing or opening sizes. When the row names only a room, the kind the key set already
+  holds stays, at the schedule's rating. A row moves to the entry of its node (a new one if the building has none);
+  an entry left with no rows becomes a question, counted in the entry that took most of them. Each entry's codes are
+  its rows' marks. New check: a door mark (as printed, not the normalised tag) in two listed 2.8 entries.
+- **Floor finishes.** Each row of a finish schedule goes, by keywords, to its 3.2.1 node (vinyl, tiles, stone,
+  timber, carpet, microcement, resin, matting, screed, paint); stair runners and unknown words stay where they were.
+  The entry lists its finishes (`finishes`), one per distinct text, so a draft can write a line each.
+- **Services legends.** Each item of a services legend row (legends printed as column pairs give one item a pair)
+  is matched to a group-5 count node by its words: rare words weigh more, the node's own name three times, the
+  item's head noun must be in the node's name when any node has it. Detail after a dash, bracket or preposition is
+  left out. An entry is added only where no entry already holds that node in the building: rung `legend`, page and
+  label from the legend, `legend` lists the rows and items, no rows (a legend row counts nothing), and a locator
+  question: count the symbols per room on the plans. Scores 12 to 17: type to confirm. Under 12: no entry.
+- **Sanitary.** Where a lumped sanitary entry exists, a count entry per kind the plans show a room for (bath,
+  basin, WC, shower tray; no tray where a level shower or wet-room former is listed), type to confirm. Two or more
+  kinds split: the lump becomes a question, counted in the first.
+- **Rebuild** passes the scan inputs to a rule and records a new dictionary version in the change log and hash.
+
+| Job | Version | Doors | Finishes | Legend | Sanitary | Exact | Element rule |
+|---|---|---|---|---|---|---|---|
+| F-002 | 2 | 0 | 0 | 0 | 0 | 9.4 to 9.4 | 81.1 to 81.1 |
+| F-007 | 2 | 0 | 0 | 16 | 0 | 32.1 to 53.6 | 82.1 to 83.9 |
+| F-008 | 5 | 0 | 0 | 0 | 4 (+ lump) | 18.0 to 22.0 | 36.0 to 42.0 |
+| F-009 | 2 | 0 | 0 | 0 | 4 (+ lump) | 22.5 to 22.5 | 66.3 to 66.3 |
+| F-011 | 3 | 6 | 7 | 2 | 0 | 67.4 to 67.4 | 82.4 to 82.4 |
+| F-012 | 3 | 2 | 0 | 5 | 1 | 52.3 to 53.1 | 66.9 to 68.5 |
+
+Short circuit, counted firm lines (%), before and after. Entries changed are counted per rule. F-011 shows no
+gain: its firm lines were placed by the dictionary v2 build, before the FD20 nodes existed, so its FD20 door lines
+sit on the FD30 node; the short circuit cannot see the new entries until the firm lines are placed again.
+
+## Sheet kinds, and test 1: complete against the drawings (13 Dec 2026, E54)
+
+Florin, through the coordinator: the key set is filled sheet by sheet, and each kind of sheet says what it must
+give. Test 1 checks that in plain code on any job, golden or not, before the short circuit (test 2) and long
+before a house run. Code `extract/sheetmap.py` (the map), `extract/fillcheck.py` (the test), tests
+`tests/test_fillcheck.py`.
+
+```mermaid
+flowchart LR
+    pg[("pages.json<br/>every page")] --> k["sheet kind:<br/>transcript kind + title words"]
+    k --> map["the map: groups each kind<br/>must yield, and where"]
+    map --> t1["test 1: named misses"]
+    ks[("key set")] --> t1
+    t1 -->|passes| t2["test 2: short circuit<br/>exact node on shown lines"]
+    t2 -->|passes| house["house run"]
+```
+
+| Sheet kind | How it is known | Must yield (NRM 1 groups) | Where on the sheet |
+|---|---|---|---|
+| Floor plan | a plan with no other title | 2.4 stairs, 2.6 windows and external doors, 2.7 internal walls, 2.8 internal doors, 3.1 to 3.3 finishes, 5.1 sanitary | room labels, door and window tags, wall hatches |
+| Services plan | a plan titled electrical, lighting, power, M&E, heating, plumbing, ventilation, fire alarm, data | 5 services | legend rows, symbols per room |
+| Drainage plan | titled drainage or sewer | 5.3 disposal, 8.6 external drainage | manholes, runs, legend rows |
+| Foundation plan | titled foundation or substructure | 1 substructure | dimensions, notes, build-up notes |
+| Roof plan | titled roof | 2.3 roof, 2.5 where walls show | material and build-up notes |
+| Site plan | site, landscape, external works | 8 external works | hatch legend, labels, areas |
+| Section | transcript kind section | 1 substructure, 2.2 upper floors, 2.3 roof, 2.5 external walls | build-up notes |
+| Elevation | transcript kind elevation | 2.5 external walls, 2.6 windows and doors, 2.3 roof | material notes per face |
+| Detail | transcript kind detail | (the build-ups it details) | build-up notes |
+| Schedule | transcript kind schedule; rows by schedule kind: door 2.6 and 2.8, window 2.6, finish 3, build-up 2 and 3, sanitary 5.1, services legend 5 | per row | schedule rows |
+| Spec | specs.json items; a file named spec, work sections, scope of works, employer's requirements must be read | any group | spec items |
+| Not ours | location plans, ground and site investigation, surveys, asbestos survey, CDM papers, planning papers, ecology reports, issue sheets and drawing lists, building control notes, concept issues | nothing; the reason is recorded | - |
+
+Test 1 checks, each miss named (sheet, row, item, storey):
+
+1. Every page of `pages.json` is read (a transcript or a spec item) or is not ours with a reason.
+2. Every schedule row is in an entry, or its schedule is not a take-off schedule (its reason). A row held only by a
+   catch-all (`.other`, a general node) is a miss.
+3. Every services legend item is an entry, or not ours (a line, route or note); an item matching no node is a
+   named dictionary gap.
+4. Every storey of a building has floor (3.2), wall (3.1) and ceiling (3.3) finish entries. Storeys, not rooms:
+   rooms are the house's.
+5. Every facing an elevation names (brick, render, cladding, stone, flint, tile hanging, timber) has an external
+   wall entry (2.5) that carries it.
+6. Every sheet that must yield is the source of an entry, and each group its kind must yield has a listed entry.
+7. Every listed entry cites a source sheet.
+
+`python -m extract.fillcheck OUT --job F-0xx --json REPORT` (the report names sheets: laptop only).
+Build-up notes have no fixed title in transcripts, so they are checked at sheet level (6).
+
+### The fill loop (13 Dec 2026, E54 onwards)
+
+Florin, through the coordinator: the key set is the work; houses wait. Each loop: test 1 and test 2 on all 6
+work jobs, pick the biggest cause of misses, make one general fix (a rule by code, a prompt version or a dictionary
+node) naming the sheet kind and rule it changes, re-freeze, keep it only if no job drops. Rule:
+`python -m extract.keyset OUT --job F-0xx --rebuild RULE`.
+
+Test 2 target: exact node on `named` firm lines (evals design, drawing-only view), 90% on each job.
+
+| Fix | Sheet kind, rule | F-002 | F-007 | F-008 | F-009 | F-011 | F-012 |
+|---|---|---|---|---|---|---|---|
+| start (v5) | - | 33.3 | 55.1 | 22.7 | 48.3 | 67.7 | 57.5 |
+| 1 `layers` (E55) | floor plan, section, detail, notes, schedule: a finish layer named beside its surface is an entry | 33.3 | 63.3 | 27.3 | 51.7 | 70.7 | 57.5 |
+| `lumps` (E56) | services plan legend: each symbol counted once (a guard, not a score fix) | 33.3 | 63.3 | 27.3 | 51.7 | 70.7 | 57.5 |
+| 3 `specs` (E58) | spec documents: every page read, the key set's specs stage on the new items | 33.3 | 63.3 | 27.3 | 51.7 | 70.7 | 57.5 |
+| `sources` (E59) | every sheet kind, rule 4: a listed entry citing no sheet gets the page printing its node's words, else it is a usual-item question | 33.3 | 61.2 | 27.3 | 51.7 | 70.7 | 57.5 |
+| 4 `parts` (E60) | section, elevation, detail, notes: wall parts (padstone, coping, lintel, chimney, cavity tray and closer, DPC, weep vent, ties) and ceiling systems named on a line are entries; a line naming two surfaces gives a layer for each | 33.3 | 61.2 | 27.3 | 51.7 | 74.5 | 58.8 |
+
+| `merge` (E61) | dictionary 2.4: one item, one node (unit twins merged, NRM 1's unit kept) | 33.3 | 61.2 | 27.3 | 55.2 | 82.8 | 77.5 |
+| same unit after E61 | firm line's unit equals the node's NRM 1 unit | 33.3 | 61.2 | 27.3 | 48.3 | 68.9 | 56.2 |
+
+From E61, test 2 has two columns: covered (exact node) and covered in the same unit. A firm line in another unit
+than NRM 1's stays a known gap: the procedure is NRM 1, not the firm's habit (coordinator, 13 Dec 2026). Counted
+firm lines in a non-NRM unit: F-002 13, F-007 1, F-008 0, F-009 19, F-011 111, F-012 27 (171; 68 of them a lump
+sum where NRM 1 counts).
+
+| 5 `items` (E63) | plan, section, detail, notes, spec item: named items (duct panels, wall-hung WCs, shower screens, stud partitions, boxing, loft quilt, timber balustrades, access panels) | 33.3 | 61.2 | 27.3 | 51.7 | 74.7 | 60.0 |
+| `finishrows` (E64) | finishes schedule: a row on a catch-all goes to the node its words name, else the unspecified finish to confirm; a key or setting-out row is not ours. Sheets not ours: copyright notice, invoice, planting palette | 33.3 | 61.2 | 27.3 | 51.7 | 74.7 | 60.0 |
+
+| `openings` (E65) | schedules, elevations: every window and door entry cites its schedule rows or its drawn tags, with a count and an area (width x height); a typed entry takes the rows of an unstated one of its element | 33.3 | 61.2 | 27.3 | 51.7 | 74.7 | 60.0 |
+| 2.4 again (E65) | `merge`, `also` after `openings`; covered | 33.3 | 61.2 | 27.3 | 55.2 | 83.1 | 78.8 |
+| same unit (E65) | gate: at least the E64 number on every job: passed | 33.3 | 61.2 | 27.3 | 51.7 | 75.8 | 63.8 |
+
+| `legend25` (E66) | services legend: dictionary 2.5 (call point, control gateway nodes; `aka` words), the match skips a generic head noun (light, fitting, unit, point, system, outlet), reads item-unit nodes, and drops pipe colours and circuits as routes | 33.3 | 63.3 | 27.3 | 51.7 | 75.8 | 63.8 |
+
+The E66 row is same unit; covered: 33.3, 63.3, 27.3, 55.2, 83.1, 78.8. Test 1 "legend no node" 0 on every job.
+
+| sheet passes (E67 to E70) | title skips (survey reports, existing, proposal images); `finishplans`; `openingsheets`; `citeservices`, `citesections`, `citeviews`: a sheet that shows an entry's item is cited on it (`cited`), traceability only | 33.3 | 63.3 | 27.3 | 51.7 | 75.8 | 63.8 |
+
+After E70 test 1 misses: F-002 6, F-007 4, F-008 3, F-009 0, F-011 2, F-012 0; sheets no entry cites 66 to 3.
+
+Dictionary 2.4 is live again from E65. Firm lines in a non-NRM unit (known gap): 13, 1, 0, 18, 84, 19.
+
+Sanitary room sets (11 F-011 lines) are not added: the firm prices a room's appliances as one sum, NRM 1 counts each
+appliance, and the key set lists each. A room set beside them would count twice.
+
+E62, the guard's other half: where the drawings give an item in a twin's unit too, the entry carries a second
+quantity, `also` (rule `also`, `extract/keyset_rules.py`). Gate: same unit must reach the pre-merge exact score on
+every job. It did not: same unit F-009 51.7 (equal), F-011 72.5 against 74.5 (windows: the firm counts them, NRM
+measures area, and our window entry cites a spec item, not a sheet; the rest are lump sums), F-012 62.5 against
+58.8. **Dictionary 2.4 rolled back**: 2.3 and the pre-merge key sets are live again. The merge code, rule `also`
+and the same-unit column stay for a later try.
+
+`sources` dropped F-007 by one line: an entry the model listed with no sheet behind it matched a firm line. It is
+kept: rule 4 comes before the score (coordinator, 13 Dec 2026).
+
+Exact node, % of named lines (3, 49, 22, 29, 396, 80 lines). Fix 1, `extract/keyset_layers.py`: a sheet line with a
+surface word (wall, partition, lining; floor; ceiling, soffit; suspended or MF ceiling) and a layer word
+(plasterboard, moisture or fire board, skim, plaster, paint, tiles, carpet, vinyl, timber floor, screed, tanking)
+gives that layer's node, where the building has none; confirmed when the words are on the page as printed, else to
+confirm, citing the page.
+

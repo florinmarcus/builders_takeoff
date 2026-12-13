@@ -25,7 +25,7 @@ HOLDOUT = ("F-003", "F-006", "F-010")             # AGENTS.md: fixed split, seed
 FIELDS = ["when", "label", "commit", "set", "job", "run", "golden_sha", "judge_sha", "tag_sha", "draft_sha",
           "review_sha", "firm_lines", "ours_lines", "covered", "same", "covers", "qty_comparable", "qty_ok",
           "unpaired_ours", "judge_usd", "draft_usd", "qty_lines", "qty_right", "money_right", "count_mode",
-          "count_rules", "tags_rules"]
+          "count_rules", "tags_rules", "drawing_lines", "drawing_covered"]
 
 
 def _upgrade(path: Path) -> None:
@@ -136,6 +136,10 @@ def table(rows: list[dict]) -> list[dict]:
                                                                        for r in rs) else None,
                     "unpaired": statistics.mean(_share(r["unpaired_ours"], r["ours_lines"]) for r in rs),
                     "usd": statistics.mean(float(r["judge_usd"] or 0) for r in rs) + float(rs[0]["draft_usd"] or 0),
+                    # beside the headline: coverage on the firm lines tagged drawing-sourced (None: not tagged)
+                    "drawing": statistics.mean(d) if (d := [x for x in (
+                        _share(r.get("drawing_covered"), r.get("drawing_lines")) if r.get("drawing_lines") not in
+                        (None, "", "0") else None for r in rs) if x is not None]) else None,
                     "when": max(r["when"] for r in rs)})
     return out
 
@@ -146,20 +150,21 @@ def _pct(x) -> str:
 
 def to_markdown(rows: list[dict]) -> str:
     t = table(rows)
-    lines = ["| Label | Set | Job | Runs | Coverage | Spread | Same | Qty ok | Unpaired ours | $ |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+    lines = ["| Label | Set | Job | Runs | Coverage | Drawing-only | Spread | Same | Qty ok | Unpaired ours | $ |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
     by: dict[tuple, list[dict]] = {}
     for r in sorted(t, key=lambda r: (r["when"], r["label"], r["set"], r["job"])):
         lines.append(f"| {r['label']} | {r['set']} | {r['job']} | {r['runs']} | {_pct(r['coverage'])} | "
-                     f"{100 * r['spread']:.0f} pts | {_pct(r['same'])} | {_pct(r['qty_ok'])} | "
+                     f"{_pct(r['drawing'])} | {100 * r['spread']:.0f} pts | {_pct(r['same'])} | {_pct(r['qty_ok'])} | "
                      f"{_pct(r['unpaired'])} | {r['usd']:.2f} |")
         by.setdefault((r["label"], r["set"]), []).append(r)
-    lines += ["", "| Label | Set | Jobs | Mean coverage | Mean same | Mean qty ok | Mean unpaired |",
-              "|---|---|---|---|---|---|---|"]
+    lines += ["", "| Label | Set | Jobs | Mean coverage | Mean drawing-only | Mean same | Mean qty ok | Mean unpaired |",
+              "|---|---|---|---|---|---|---|---|"]
     for (label, st), rs in by.items():
         q = [r["qty_ok"] for r in rs if r["qty_ok"] is not None]
+        dr = [r["drawing"] for r in rs if r["drawing"] is not None]
         lines.append(f"| {label} | {st} | {len(rs)} | {_pct(statistics.mean(r['coverage'] for r in rs))} | "
-                     f"{_pct(statistics.mean(r['same'] for r in rs))} | {_pct(statistics.mean(q) if q else None)} | "
+                     f"{_pct(statistics.mean(dr) if dr else None)} | {_pct(statistics.mean(r['same'] for r in rs))} | {_pct(statistics.mean(q) if q else None)} | "
                      f"{_pct(statistics.mean(r['unpaired'] for r in rs))} |")
     return "\n".join(lines) + "\n"
 

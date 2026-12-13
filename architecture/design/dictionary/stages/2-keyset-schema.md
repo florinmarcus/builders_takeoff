@@ -40,6 +40,15 @@ Written 12 Dec after deep dive 2 (context check, stage 2), so the worker guesses
 - `locator`: where the thing is drawn (a tag, legend entry, hatch or label on a drawing page), or `null` with a
   question of kind `locator`.
 - `outcome`: `listed`, `question` (usual items only, `type.rung` `usual`) or `not_on_job`.
+- `legend` (rung `legend` entries, E53): the services legend rows and items the entry stands for, with their symbol and text;
+  `finishes` (floor finish entries, E53): the distinct finish texts of its rows.
+  Dictionary node `aka` (2.5, E66): other words for the node's item, read by the legend match as its name.
+  Entry `cited` (E67 to E70): other sheets that show the entry's item (finish plans, window and door sheets,
+  services plans, sections, plans and elevations); read by test 1 as sources; no quantity comes from them alone.
+  `rows_not_ours` (top level, E64): `[{row, reason}]`, schedule rows that are no work (a key to codes, a
+  setting-out mark); each counts as used.
+  `page` on a listed entry (E59): the sheet that names it, when nothing else cites one.
+  `legend_except` (E56): on an entry holding legend rows, the items another entry counts; the house leaves them out.
 - `hashes.output`: the hash of the checked file, set by `freeze` ([freeze.md](../freeze.md)).
 - Question kinds: `type`, `locator`, `count`, `usual`, `revision`, `other`.
 

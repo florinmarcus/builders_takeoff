@@ -2,7 +2,7 @@
 
 Part of the [data dictionary contract](README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026.
 
-Status: **v2 built from the 8 work jobs, 12-13 Dec 2026 (E44)**: `dictionary.v2.json`, 1,079 nodes in 80 elements, 39 groups with nodes (prelims, overheads, risks: `other` only); schema, merge and text-leak checks pass; firm lines on a node 95.5% to 100% per job (prelims, provisional sums and options left out). Code: `extract/dictbuild.py` (Claude proposes nodes and places lines, prompt `extract/prompts/dict_build.v1.md`), `extract/dictionary.py` (checks), common words `method/common-words.v1.json`. `extract/keys.py` reads its enums from v2; `extract/nodes.py` (v12 route) keeps v1 for its house `source` patterns until stage 2. Second firm and holdout coverage: not run.
+Status: **v2 built from the 8 work jobs, 12-13 Dec 2026 (E44)**: `dictionary.v2.json`, 1,079 nodes in 80 elements, 39 groups with nodes (prelims, overheads, risks: `other` only); schema, merge and text-leak checks pass; firm lines on a node 95.5% to 100% per job (prelims, provisional sums and options left out). Code: `extract/dictbuild.py` (Claude proposes nodes and places lines, prompt `extract/prompts/dict_build.v1.md`), `extract/dictionary.py` (checks), common words `method/common-words.v1.json`. `extract/keys.py` reads its enums from v2; `extract/nodes.py` (v12 route) keeps v1 for its house `source` patterns until stage 2. Holdout coverage (E45, run once, `extract/dictcover.py`): 62% pooled against the 85% bar (F-003 75.5%, F-006 98.2%, F-010 44.8%): **not met**; v2 left unchanged, result to Florin. **v2.1 (E46)**: every NRM 1 element of the rule cards and the map has a general node (type `unspecified`, the card's unit, and `item`), added by code from the cards (`extract/dictgeneral.py`): 1,215 nodes; work-set coverage did not drop. **v2.2 (E47)**: second pass on the second firm's 4 jobs (`--base`): before, on frozen v2.1, 75.4% of their counted lines on a node; after, 95.2%; 1,275 nodes, no earlier node changed. **v2.3 (E53)**: two FD20 door nodes (`int_door.room_fd20`, `int_door.cupboard_or_store_fd20`), fire rating `fd20`, and groups 5.11, 9.1 and 9.2 back (v2.2 dropped them as empty; F-011 and F-012 key sets hold entries on their `other`).
 Read with: [model.md](model.md), [levels.md](levels.md).
 
 ```mermaid
@@ -53,7 +53,9 @@ flowchart TB
 - Groups 9, 10, 11, 12, 13 have no nodes: their lines sit on `<group>.other` (prelims are group 9, NRM 1).
 - The 95% share counts firm lines that are not prelims, overheads or risks, not kind `allowance` or `running`
   (`kind-tags.json`), and not worded as an option, provisional or prime cost sum, contingency or allowance.
+- **Second pass** (`--base DICT`): the build starts from a dictionary's nodes, which stay as they are; new lines may add nodes; general nodes are added for any new element; the leak check reads every firm's lines (`--leak-union`).
 - Calls are remembered by prompt hash and run in a fixed order: a rerun from the memo writes the same file.
+- **General nodes (v2.1)**: after the build, code gives each NRM 1 element of the rule cards and the map a node of type `unspecified` in the card's unit and in `item`, so a line of a known element never needs `other`.
 - Axis value `any` (the same part whatever the type) and `unspecified` (a firm line that names no type) are allowed.
 
 ## Checks
@@ -71,3 +73,13 @@ flowchart TB
   node), no tuning on it, no change made because of it. The bar is written in the
   [rules register](../rules-register.md) **before** the check runs; the result goes to Florin, with no change.
 - The second firm is the second check.
+
+v2.4 (E61, `extract/dictmerge.py`): one item, one node. 272 unit twins (same element, type, layer and id stem, in
+another unit) merged into the node in NRM 1's unit: the element's rule card unit when a twin has it, else length for
+a linear part and count for a discrete part, else the twin that is not a lump sum. General nodes stay one per unit
+and item (v2.1). `merged` maps each old id to the kept one; key sets move by rebuild rule `merge`, placements by
+lookup. Rolled back in E62: the same-unit gate failed on F-011; dictionary 2.3 is live. Re-applied in E65, after the openings rule: the gate passed; 2.4 is live, with `also_units` on kept nodes.
+
+v2.5 (E66, `extract/dictmerge.py` to_25): nodes for a manual fire alarm call point (5.12.1) and a wireless control
+gateway (5.12.3); `aka` on six nodes: other words drawings use for the same item (telecom outlet, recessed
+downlight, bayonet pendant, microswitch, air conditioning unit, underfloor heating). Our own words.

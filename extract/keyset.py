@@ -38,7 +38,7 @@ PROMPT = Path(__file__).with_name("prompts") / "keyset.v1.md"
 METHOD = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method"
 DICTIONARY = METHOD / "dictionary.v2.json"
 MAX_CHARS = 360_000           # one call's prompt; over it, the job goes in stages (the contract's 150,000 predates a
-SPEC_BATCH = 60_000           # dictionary of 1,000 nodes, which alone is about 137,000: E45)
+SPEC_BATCH = 60_000           # dictionary of 1,000 nodes, which alone is about 137,000: E48)
 ROW_BATCH = 60_000
 SECTIONS = ("What is drawn where", "Tags and labels", "Notes")
 SITE_GROUPS = re.compile(r"^(0|8|9|1[0-9])(\.|$)")      # groups 0, 8, 9 and over sit on building `site`
@@ -404,6 +404,7 @@ def check_keyset(ks: dict, dic: dict, rows: dict, texts: dict) -> list[str]:
             out.append(f"question {q.get('id')}: entry {q.get('entry')!r} is no entry")
         if not q.get("text"):
             out.append(f"question {q.get('id')}: no text")
+    by_id = {e.get("id"): e for e in ks.get("entries") or []}
     for e in ks.get("entries") or []:
         i = e.get("id")
         n = nodes.get(e.get("node"))
@@ -425,9 +426,16 @@ def check_keyset(ks: dict, dic: dict, rows: dict, texts: dict) -> list[str]:
         rung = t.get("rung")
         if t.get("status") not in en["type_status"]:
             out.append(f"{i}: type status {t.get('status')!r}")
-        if rung == "usual" or e.get("outcome") == "question":
+        if e.get("counted_in"):                          # a double count found by code (conflicts)
+            k = by_id.get(e["counted_in"])
+            if e.get("outcome") != "question" or not k or k.get("outcome") != "listed":
+                out.append(f"{i}: counted_in {e['counted_in']!r} needs outcome question and a listed entry kept")
+            if (i, "other") not in q_of:
+                out.append(f"{i}: counted_in with no question")
+        elif rung == "usual" or e.get("outcome") == "question":
             if not (rung == "usual" and e.get("outcome") == "question"):
-                out.append(f"{i}: usual items are outcome question only, and outcome question is for usual items")
+                out.append(f"{i}: usual items are outcome question only, and outcome question is for usual items "
+                           "or a double count (counted_in)")
         elif e.get("outcome") == "not_on_job":
             if not (e.get("page") or t.get("page")):
                 out.append(f"{i}: not_on_job needs the page that says omitted or by others")
@@ -479,11 +487,19 @@ def check_keyset(ks: dict, dic: dict, rows: dict, texts: dict) -> list[str]:
         rs = [row_by[r] for r in e.get("rows") or [] if r in row_by]
         if rs and unit == "nr" and e.get("expect_count") != sum(r["count"] for r in rs):
             out.append(f"{i}: expect_count {e.get('expect_count')} is not its rows' {sum(r['count'] for r in rs)}")
+    for x in ks.get("rows_not_ours") or []:             # a row that is no work: a key, a setting-out mark (E64)
+        if x.get("row") in used:
+            out.append(f"row {x.get('row')} is not ours and used by {used[x['row']]}")
+        elif not x.get("reason"):
+            out.append(f"row {x.get('row')} is not ours with no reason")
+        used.setdefault(x.get("row"), "not ours")
     for r in rows["rows"]:
         k = kinds.get(r["schedule"])
         if k and k != "not_takeoff" and r["id"] not in used:
             out.append(f"row {r['id']} ({r['tag']}, {kinds[r['schedule']]}) is assigned to no entry")
     out += check_axes(ks, rows, dic)
+    from extract.keyset_rules import door_marks_twice
+    out += door_marks_twice(ks, rows, kinds)
     return out
 
 
@@ -521,6 +537,138 @@ def general_to_confirm(ks: dict, dic: dict) -> list[str]:
     return changed
 
 
+# ---------- double counts: one material at one place in two entries (coordinator, 13 Dec, rung-2 deep dive) ----------
+
+STACKED = {"ext_wall", "int_wall", "wall_lining", "ceiling", "floor", "roof"}   # faces where layers stack;
+# foundations and openings hold items side by side (a sleeper wall is not in the foundation wall)
+BESIDE = ("2.4.",)   # stairs: their soffits and finishes sit beside the rooms' ceilings and floors (two-layer rule, E52)
+FAMILIES = {"frame": r"frame|stud|softwood|joist|noggin",
+            "board": r"board|plasterboard|sheathing|osb|plywood",
+            "insulation": r"insulat|mineral wool|quilt",
+            "membrane": r"breath|wrap|^membrane|[^r]_membrane",
+            "vapour control": r"vapour|vcl",
+            "render": r"render", "brick": r"brick", "block": r"block", "screed": r"screed",
+            "plaster": r"plaster(?!board)|skim"}
+
+
+def _families(text: str) -> set[str]:
+    return {f for f, rx in FAMILIES.items() if re.search(rx, text, re.I)}
+
+
+def _place_faces(n: dict, nodes: dict) -> set[str]:
+    """Where a node's work sits: its faces; a node with none takes its element's (a frame member sits where the
+    frame's boards do)."""
+    f = {x for x in (n.get("faces") if isinstance(n.get("faces"), list) else [n.get("faces")]) if x and x != "none"}
+    if f or not n["element"]:
+        return f
+    return {x for m in nodes.values() if m["element"] == n["element"]
+            for x in (m.get("faces") if isinstance(m.get("faces"), list) else [m.get("faces")]) if x and x != "none"}
+
+
+def _overlap(a: list, b: list) -> bool:
+    return "all" in a or "all" in b or bool(set(a) & set(b))
+
+
+def _grp(element: str) -> tuple:
+    return tuple(int(x) for x in re.findall(r"\d+", element or "")[:2])
+
+
+def conflicts(ks: dict, dic: dict) -> list[dict]:
+    """Two listed area entries (m2) in different elements that name the same material at the same place (face,
+    building, storey) count it twice. The whole build-up entry is kept (it holds the layer); the part entry is the
+    double count. Two whole entries conflict only when one is a composite naming all the other's materials and more
+    (a rendered frame holds the frame); it is kept. Two layer entries (E52) conflict when one names only materials the
+    other names (a wall finish's plasterboard is the partition's board); the build-up's layer, the lower NRM group,
+    is kept. Only faces where layers stack (walls, linings, ceilings, floors,
+    roofs). An entry names its materials by its node's type and id, never by its description (which
+    names its neighbours: "over sheathing")."""
+    nodes, out = dict_nodes(dic), []
+    ents = [e for e in ks.get("entries") or [] if e.get("outcome") == "listed" and nodes.get(e.get("node"))
+            and nodes[e["node"]]["element"] and e.get("unit") == "m2"]
+    info = {}
+    for e in ents:
+        n = nodes[e["node"]]
+        words = " ".join(str(v) for v in (n.get("type") or {}).values()) + " " + n["id"].split(".", 1)[1]
+        info[e["id"]] = (n, n.get("layer") == "whole", _families(words), _place_faces(n, nodes))
+    for x, a in enumerate(ents):
+        na, wa, fa, pa = info[a["id"]]
+        for b in ents[x + 1:]:
+            nb, wb, fb, pb = info[b["id"]]
+            if na["element"] == nb["element"]:
+                continue
+            if wa and wb:                                 # two whole build-ups: only a composite holds another
+                small, big = (fa, fb) if len(fa) <= len(fb) else (fb, fa)
+                same = small if small and small < big else set()
+            elif wa or wb:
+                same = fa & fb
+            elif any(x["element"].startswith(BESIDE) for x in (na, nb)):
+                same = set()                              # a stair's soffit is not the room's ceiling
+            else:                                         # two layers (E52): one names only the other's materials
+                small, big = (fa, fb) if len(fa) <= len(fb) else (fb, fa)
+                same = small if small and small <= big else set()
+            face = pa & pb & STACKED
+            if not same or not face or not _overlap(a.get("storeys") or [], b.get("storeys") or []) \
+                    or not set(a.get("buildings") or []) & set(b.get("buildings") or []):
+                continue
+            if wa and wb:                                 # keep the composite (it names more)
+                keep, drop = (a, b) if len(fa) > len(fb) else (b, a)
+            elif wa or wb:
+                keep, drop = (a, b) if wa else (b, a)
+            else:                                         # keep the build-up's layer: the lower NRM group (a
+                ga, gb = _grp(na["element"]), _grp(nb["element"])   # partition's board over a wall finish), else
+                keep, drop = (a, b) if (ga, -len(fa)) <= (gb, -len(fb)) else (b, a)   # the one naming more
+            out.append({"keep": keep["id"], "drop": drop["id"], "material": sorted(same), "face": sorted(face)})
+    return out
+
+
+def shared_quantities(house: dict, dic: dict, min_share: float = 0.5) -> list[dict]:
+    """After a house run (E52): two entries of different elements, naming the same material family, whose m2
+    quantities are the same measurements (storey, room, value) for at least min_share of the smaller one, counted
+    one area twice. Layers of one build-up (board, skim, paint) share areas by right: same element, never flagged.
+    Plain code; reports, changes nothing."""
+    nodes = dict_nodes(dic)
+    by: dict[str, set] = {}
+    node_of: dict[str, str] = {}
+    for q in house.get("quantities") or []:
+        if q.get("unit") == "m2" and q.get("value") and nodes.get(q.get("node")):
+            by.setdefault(q["entry"], set()).add((q.get("storey"), q.get("room"), round(float(q["value"]), 1)))
+            node_of[q["entry"]] = q["node"]
+
+    def fam(e):
+        n = nodes[node_of[e]]
+        return _families(" ".join(str(v) for v in (n.get("type") or {}).values()) + " " + n["id"].split(".", 1)[1])
+    ids, out = sorted(by), []
+    for x, a in enumerate(ids):
+        for b in ids[x + 1:]:
+            if nodes[node_of[a]]["element"] == nodes[node_of[b]]["element"] or not fam(a) & fam(b):
+                continue
+            same = by[a] & by[b]
+            if same and len(same) >= min_share * min(len(by[a]), len(by[b])):
+                out.append({"entries": [a, b], "shared": len(same), "m2": round(sum(v for *_, v in same), 1),
+                            "material": sorted(fam(a) & fam(b))})
+    return out
+
+
+def resolve_conflicts(ks: dict, dic: dict) -> list[dict]:
+    """Code, after the model: each double count keeps one entry; the other becomes outcome question, counted_in the
+    kept one, with the question 'counted in X?'. An entry already dropped is not dropped again."""
+    found, done = conflicts(ks, dic), []
+    by = {e["id"]: e for e in ks.get("entries") or []}
+    for c in found:
+        k, d = by[c["keep"]], by[c["drop"]]
+        if d.get("outcome") != "listed" or k.get("outcome") != "listed":
+            continue
+        d["outcome"], d["counted_in"] = "question", k["id"]
+        ks.setdefault("questions", []).append({
+            "id": f"q{len(ks['questions']) + 1}", "entry": d["id"], "node": d["node"], "kind": "other",
+            "page": (d.get("type") or {}).get("page"),
+            "text": f"counted in {k['id']} ({k['node']})? Both name {', '.join(c['material'])} at the "
+                    f"{', '.join(c['face'])}, storeys {d.get('storeys')}; kept {k['id']}, this one is not measured "
+                    "unless you say it is apart"})
+        done.append(c)
+    return done
+
+
 # ---------- freeze ----------
 
 def output_hash(ks: dict) -> str:
@@ -534,16 +682,16 @@ def run_folder(out: Path, dic: dict, prompt: Path = PROMPT) -> Path:
 
 
 def freeze(folder: Path, ks: dict, problems: list[str]) -> Path:
-    """Write keyset.json once, only when the checks pass; the output hash catches a hand edit. One rebuild per
-    folder (version + 1, with the change log's hash) is the only other write."""
+    """Write keyset.json once, only when the checks pass; the output hash catches a hand edit. A logged rebuild
+    (version + 1, with the change log's hash; a rule by code ordered for every job) is the only other write."""
     if problems:
         raise ValueError(f"key set fails {len(problems)} checks: not frozen")
     folder.mkdir(parents=True, exist_ok=True)
     f = folder / "keyset.json"
     if f.exists():
         old = json.loads(f.read_text(encoding="utf-8"))
-        if not (ks.get("version") == old.get("version", 1) + 1 == 2 and ks["hashes"].get("changelog")):
-            raise ValueError(f"{f} is frozen: only one rebuild (version 2, with the change log hash) is allowed")
+        if not (ks.get("version") == old.get("version", 1) + 1 and ks["hashes"].get("changelog")):
+            raise ValueError(f"{f} is frozen: a rebuild is the next version, with the change log hash")
     ks["hashes"]["output"] = output_hash(ks)
     f.write_text(json.dumps(ks, indent=1, ensure_ascii=False), encoding="utf-8")
     if not (folder / "changelog.json").exists():
@@ -592,6 +740,7 @@ def build(out: Path, job: str, call, dic: dict, model: str, dic_path: Path = DIC
               "model": model, "changelog": None, "output": None}
     ks = {"schema": SCHEMA, "job": job, "version": 1, "hashes": hashes} | body
     general_to_confirm(ks, dic)
+    resolve_conflicts(ks, dic)
     fill_counts(ks, inp["rows"])
     problems = check_keyset(ks, dic, inp["rows"], inp["texts"])
     for attempt in range(1, retries + 1):
@@ -600,34 +749,164 @@ def build(out: Path, job: str, call, dic: dict, model: str, dic_path: Path = DIC
         patch = _ask(call, patch_prompt(ks, problems, inp, dic, job), calls, attempt, model)
         ks = apply_patch(ks, patch)
         general_to_confirm(ks, dic)
+        resolve_conflicts(ks, dic)
         fill_counts(ks, inp["rows"])
         problems = check_keyset(ks, dic, inp["rows"], inp["texts"])
     return ks, problems, calls
 
 
-def general_rebuild(out: Path, folder: Path, dic: dict) -> int:
-    """Version 2 of a frozen key set: the general-node rule by code, through the change log (freeze.md)."""
+def _rung5(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import rung5
+    done = rung5(ks, dic, inp)
+    print("rung 5:", {k: len(v) for k, v in done.items()})
+    return sorted({i for v in done.values() for i in v}, key=lambda x: int(x[1:]))
+
+
+def _layers(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_layers import rung_layers
+    return rung_layers(ks, dic, inp)
+
+
+def _lumps(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import legend_lumps
+    return legend_lumps(ks, dic, inp)
+
+
+def _specs(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_specs import merge_pass
+    return merge_pass(ks, dic, inp)
+
+
+def _sources(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import entry_sources
+    return entry_sources(ks, dic, inp)
+
+
+def _parts(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_layers import rung_parts
+    return rung_parts(ks, dic, inp)
+
+
+def _merge(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.dictmerge import remap_keyset
+    return remap_keyset(ks, dic, inp)
+
+
+def _also(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import also_measured
+    return also_measured(ks, dic, inp)
+
+
+def _items(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_layers import rung_items
+    return rung_items(ks, dic, inp)
+
+
+def _finishrows(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import finish_rows
+    return finish_rows(ks, dic, inp)
+
+
+def _openings(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import openings
+    return openings(ks, dic, inp)
+
+
+def _legend25(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import legend_again
+    return legend_again(ks, dic, inp)
+
+
+def _finishplans(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import finish_plans
+    return finish_plans(ks, dic, inp)
+
+
+def _openingsheets(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import opening_sheets
+    return opening_sheets(ks, dic, inp)
+
+
+def _views(which: str):
+    def run(ks: dict, dic: dict, inp: dict) -> list[str]:
+        from extract.keyset_rules import VIEW_KINDS, cite_views
+        return cite_views(ks, dic, inp, VIEW_KINDS[which])
+    return run
+
+
+REBUILDS = {
+    "general": (lambda ks, dic: general_to_confirm(ks, dic),
+                "general nodes written to_confirm on their element, with a type question (N1; coordinator for "
+                "Florin, 13 Dec 2026, E48)"),
+    "conflicts": (lambda ks, dic: [c["drop"] for c in resolve_conflicts(ks, dic)],
+                  "double counts: one material at one place in two entries; the part kept as a question 'counted "
+                  "in X?' (coordinator for Florin, 13 Dec 2026, E50); two layers of different elements naming "
+                  "the same material, the build-up's kept (rung-3 deep dive, E52)"),
+    "rung5": (_rung5, "drawn items the first key sets lumped: an entry per services legend item, sanitary counts by "
+              "kind, each door mark in the entry of its fire rating and type (dictionary 2.3, FD20), an entry per "
+              "floor finish (coordinator for Florin, 13 Dec 2026, E53)"),
+    "layers": (_layers, "fill loop fix 1: a finish layer a sheet names beside its surface (wall, floor, ceiling) is "
+               "an entry (sheet kinds floor plan, section, detail, notes, schedule; E55)"),
+    "lumps": (_lumps, "fill loop: services legend symbols counted once; a lump entry beside the item entries is "
+              "counted in them or lists them as except; a word-matched item entry defers to the key set's (E56)"),
+    "specs": (_specs, "fill loop fix 3: spec documents read whole; the key set's specs stage on the new spec items "
+              "(cached pass-specs.json) adds entries on nodes the building has none of (E58)"),
+    "sources": (_sources, "fill loop, rule 4: a listed entry citing no sheet gets the page printing its node's words, "
+                "else it is a usual-item question (E59)"),
+    "parts": (_parts, "fill fix 4: wall parts (2.5) and ceiling systems (3.3) a section, elevation, detail or notes "
+              "line names are entries; a line naming two surfaces gives a layer for each (E60)"),
+    "merge": (_merge, "dictionary 2.4: entries on a merged unit twin move to the kept node; a second entry of one "
+              "building on it is counted in the first (E61)"),
+    "also": (_also, "dictionary 2.4 guard: where the drawings give an item in a merged twin's unit too, the entry "
+             "carries a second quantity, also measured as, same source (E62)"),
+    "items": (_items, "fill fix 5: items a plan, section, detail or notes sheet or a spec item names (duct panels, "
+              "wall-hung WCs, shower screens, stud partitions, boxing, loft quilt, timber balustrades, access "
+              "panels) are entries (E63)"),
+    "finishrows": (_finishrows, "fill: a finish schedule row on a catch-all goes to the node its words name, else "
+                   "the element's unspecified finish to confirm; a key or setting-out row is not ours (E64)"),
+    "openings": (_openings, "windows and doors: count from the schedule rows or the drawn tags, area from the "
+                 "schedule sizes; a typed entry takes the rows of an unstated one of its element (E65)"),
+    "finishplans": (_finishplans, "finish plans (wall, floor, reflected ceiling): each code or sure note line names "
+                    "a node; the plan is cited, a node the building lacks is a new entry (E68)"),
+    "openingsheets": (_openingsheets, "window and door schedule, elevation and height sheets cited on the window and "
+                      "door entries they show; traceability only (E69)"),
+    "citeservices": (_views("services"), "services and drainage plans cited on the entries they show (E70)"),
+    "citesections": (_views("sections"), "sections and details cited on the entries whose build-up they print (E70)"),
+    "citeviews": (_views("views"), "plans and elevations cited on every entry they show, traceability (E70)"),
+    "legend25": (_legend25, "dictionary 2.5: services legend items matched again (aka words, a head noun that names "
+                 "the item), then symbols counted once (E66)"),
+}
+
+
+def rebuild(out: Path, folder: Path, dic: dict, rule: str) -> int:
+    """The next version of a frozen key set: one rule by code, through the change log (freeze.md)."""
     f = folder / "keyset.json"
     ks = json.loads(f.read_text(encoding="utf-8"))
-    if ks.get("version") != 1 or not verify(f):
-        print(f"{f}: not an unchanged version 1")
+    v = ks.get("version", 1)
+    if not verify(f):
+        print(f"{f}: changed since freeze")
         return 1
-    (folder / "keyset.v1.json").write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
+    (folder / f"keyset.v{v}.json").write_text(f.read_text(encoding="utf-8"), encoding="utf-8")
     new = json.loads(json.dumps(ks))
-    changed = general_to_confirm(new, dic)
+    fn, what = REBUILDS[rule]
+    inp = keyset_inputs(out) | {"out": Path(out), "folder": Path(folder)}
+    changed = fn(new, dic, inp) if fn.__code__.co_argcount == 3 else fn(new, dic)
     log = json.loads((folder / "changelog.json").read_text(encoding="utf-8")) + [
-        {"stage": "keyset", "what": "general nodes written to_confirm on their element, with a type question "
-         "(N1; coordinator for Florin, 13 Dec 2026, E45)", "entries": changed}]
+        {"stage": "keyset", "version": v + 1, "what": what, "entries": changed}]
     (folder / "changelog.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
-    inp = keyset_inputs(out)
-    new["version"] = 2
+    new["version"] = v + 1
+    if new["hashes"].get("dictionary") != dict_hash(dic):          # a rebuild on a new dictionary version says so
+        log[-1]["dictionary"] = {"from": new["hashes"].get("dictionary"), "to": dict_hash(dic),
+                                 "version": dic.get("version")}
+        (folder / "changelog.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
+        new["hashes"]["dictionary"] = dict_hash(dic)
     new["hashes"]["changelog"] = sha(json.dumps(log, sort_keys=True))
     probs = check_keyset(new, dic, inp["rows"], inp["texts"])
     if probs:
         print(f"rebuild fails {len(probs)} checks: {probs[:5]}")
         return 2
     freeze(folder, new, probs)
-    print(f"version 2 frozen {f}: {len(changed)} entries now to_confirm or asked")
+    print(f"version {v + 1} frozen {f}: {len(changed)} entries changed ({rule})")
     return 0
 
 
@@ -641,13 +920,35 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--retries", type=int, default=2)
     ap.add_argument("--resume", action="store_true", help="start from keyset.failed.json in the run folder")
     ap.add_argument("--general-rebuild", action="store_true",
-                    help="the one rebuild: apply the general-node rule to the frozen key set, version 2, logged")
+                    help="rebuild: the general-node rule on the frozen key set, next version, logged")
+    ap.add_argument("--conflict-rebuild", action="store_true",
+                    help="rebuild: double counts to questions on the frozen key set, next version, logged")
+    ap.add_argument("--conflicts", action="store_true", help="list the double counts of the frozen key set")
+    ap.add_argument("--house", type=Path, help="with --conflicts: also list entries a house run measured twice")
+    ap.add_argument("--rebuild", choices=sorted(REBUILDS), help="rebuild by a named rule (the fill loop, E54)")
+    ap.add_argument("--rung5-rebuild", action="store_true",
+                    help="rebuild: legend items, sanitary by kind, doors by mark, finishes per finish (E53)")
     a = ap.parse_args(argv)
     from extract.llm import claude_call
     dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
     folder = run_folder(a.out, dic)
-    if a.general_rebuild:
-        return general_rebuild(a.out, folder, dic)
+    if a.conflicts:
+        ks = json.loads((folder / "keyset.json").read_text(encoding="utf-8"))
+        by = {e["id"]: e for e in ks["entries"]}
+        for c in conflicts(ks, dic):
+            print(f"{a.job} keep {c['keep']} {by[c['keep']]['node']} | drop {c['drop']} {by[c['drop']]['node']} | "
+                  f"{c['material']} at {c['face']}")
+        if a.house:
+            for c in shared_quantities(json.loads(a.house.read_text(encoding="utf-8")), dic):
+                x, y = c["entries"]
+                print(f"{a.job} house {a.house.parent.name}: {x} and {y} share {c['shared']} quantities, {c['m2']} m2 "
+                      f"({', '.join(c['material'])})")
+        return 0
+    if a.rebuild:
+        return rebuild(a.out, folder, dic, a.rebuild)
+    if a.general_rebuild or a.conflict_rebuild or a.rung5_rebuild:
+        return rebuild(a.out, folder, dic, "general" if a.general_rebuild else
+                       "conflicts" if a.conflict_rebuild else "rung5")
     if (folder / "keyset.json").exists():
         print(f"{folder / 'keyset.json'} is frozen: a new prompt or dictionary version writes a new folder")
         return 1
