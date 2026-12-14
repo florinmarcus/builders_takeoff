@@ -1,0 +1,71 @@
+{
+  "tree": "4319fb05d8b56b4a8741bfcba5cd6d2f24fd7665",
+  "head": "2268a6d83d0c6bcb602b25b026bba45d77b1c5eb",
+  "base": "1be8b4352ed274983eb3f4387df550758a21f644",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T15:24:15Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/extract.md",
+      "problem": "The 'draft v13' row was rewritten, and that edit is out of scope for W1.42. It no longer says draft v13 'trusts house.json (only a valid house is written, W1.36)'. It now says draft v13 'refuses a house that gave a whole group no answer', with code at `extract/keyed.py`. `extract/keyed.py` only records `groups_asked` (line 618) and does not refuse at draft time. The domain model puts refusal at house write (W1.36). The new claim is unsupported and contradicts the earlier text.",
+      "fix": "Revert the draft v13 row to its original wording and keep only the new 'review file' row. If the draft row really needs changing, do it in its own change and cite the code that refuses."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/review_file.py",
+        "tests/test_review_file_from_draft.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.3,
+      "tokens": {
+        "input": 73962,
+        "output": 876
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/domain-model.md",
+        "architecture/design/extract.md",
+        "architecture/design/review-file.md",
+        "decisions/0070-review-file-from-house-route-draft.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/extract.md",
+          "problem": "The 'draft v13' row was rewritten, and that edit is out of scope for W1.42. It no longer says draft v13 'trusts house.json (only a valid house is written, W1.36)'. It now says draft v13 'refuses a house that gave a whole group no answer', with code at `extract/keyed.py`. `extract/keyed.py` only records `groups_asked` (line 618) and does not refuse at draft time. The domain model puts refusal at house write (W1.36). The new claim is unsupported and contradicts the earlier text.",
+          "fix": "Revert the draft v13 row to its original wording and keep only the new 'review file' row. If the draft row really needs changing, do it in its own change and cite the code that refuses."
+        }
+      ],
+      "seconds": 14.3,
+      "tokens": {
+        "input": 121529,
+        "output": 1781
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 21.6,
+  "tokens": {
+    "input": 195491,
+    "output": 2657
+  }
+}

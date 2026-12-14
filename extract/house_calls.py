@@ -7,7 +7,7 @@ HouseJob(key set, nodes, enums, entry views, prompt parts, sheet facts, grounds,
    ├─ frame(hj, part)                          -> FrameAnswer    part: plan | faces | roof (v15), None: whole (v14)
    │     checks: every figure computes (compute_frame), every source grounded (ground)
    └─ measure_entries(hj, part, views, frame)  -> EntriesAnswer  part: sub | env | int | svc (v15)
-         checks: check_house on its entries, grounding, blind sheets
+         checks: validate_results on its entries, grounding, blind sheets (extract/measurement/)
 ```
 """
 from __future__ import annotations
@@ -15,6 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import TypedDict
 
+from extract.measurement import validate as MV
 from extract.tasks import Reply, run_task
 
 
@@ -98,7 +99,7 @@ def frame(model, hj: HouseJob, part: str | None, text: str | None = None) -> Fra
     def check(ans: FrameAnswer) -> list[str]:
         fr = [f for f in ans.get("frame") or [] if isinstance(f, dict)]
         probs = H8.compute_frame(fr)
-        return probs + H8.ground({"frame": fr, "assumptions": ans.get("assumptions")}, hj.facts, hj.grounds)["problems"]
+        return probs + MV.ground({"frame": fr, "assumptions": ans.get("assumptions")}, hj.facts, hj.grounds)["problems"]
     name = "frame" if part is None else f"frame-{part}"
     return run_task(model, f"{hj.ks.get('job')} house: {name}", p, parse, check, log=hj.turn(name, len(p)))
 
@@ -120,6 +121,7 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
                                                           if e["id"] not in mine and e.get("outcome") != "listed"]}
         h = {"results": res, "quantities": qs, "tags": tg, "changelog": cl,
              "questions": [{"entry": i, "kind": "count"} for i in mine]}       # count questions: code adds them
-        g = H8.ground({"quantities": qs, "assumptions": ans.get("assumptions")}, hj.facts, hj.grounds)
-        return H8.check_house(sub, hj.nodes, h, hj.enums) + g["problems"] + H8.blind_problems(qs, hj.facts)
+        g = MV.ground({"quantities": qs, "assumptions": ans.get("assumptions")}, hj.facts, hj.grounds)
+        return (MV.validate_results(sub, h, hj.nodes, hj.enums) + g["problems"]
+                + MV.blind_sheets(qs, H8.blind_pages(hj.facts)))
     return run_task(model, f"{hj.ks.get('job')} house: {part}", p, parse, check, log=hj.turn(part, len(p)))

@@ -68,6 +68,12 @@ def main():
         code = 0                                             # a failed rule leaves the last frozen version
     elif step == "house":
         code = run(["extract.house8", scan, "--keyset", ks_path(scan), "--to", house])
+        if code == 2 and (house / "house.failed.json").exists():
+            # ADR 0068 (W1.36): a house with problems (a lost group among them) is refused at the house and kept as
+            # house.failed.json; a finding, counted in the report, not a draft
+            (ROOT / "refused.jsonl").open("a", encoding="utf-8").write(
+                json.dumps({"job": job, "draft": n, "house": str(house / "house.failed.json")}) + "\n")
+            print(f"HOUSE-REFUSED {job} d{n}", flush=True)
     elif step == "draft":
         args = ["extract.draft", scan, "--run", ROOT / "runs" / f"rung6-d{n}", "--job", job,
                 "--prompt", "extract/prompts/draft.v13.md", "--keyset", ks_path(scan),
@@ -76,16 +82,6 @@ def main():
         p = subprocess.run([PY, "-m", *map(str, args)], capture_output=True, text=True)
         print(p.stdout + p.stderr, flush=True)
         code = p.returncode
-        import re
-        m = re.search(r"house misses whole groups: (.*?)\. Re-run", p.stderr or "")
-        if code == 3 and m:
-            # house v14/v15 asks (never guesses) where nothing is printed; a whole group of questions is a
-            # finding, not a failure: draft anyway, the lost groups recorded (--allow-lost), counted in the report
-            groups = re.findall(r"(\d+\.\d+) \(", m.group(1))
-            (ROOT / "allow-lost.jsonl").open("a", encoding="utf-8").write(
-                json.dumps({"job": job, "draft": n, "groups": m.group(1)}) + "\n")
-            print(f"ALLOW-LOST {job} d{n}: {m.group(1)}", flush=True)
-            code = run(args + [x for g in groups for x in ("--allow-lost", g)])
     else:
         raise SystemExit(f"unknown step {step}")
     print(f"# {step} {job} d{n}: exit {code}, {time.monotonic() - t0:.0f} s", flush=True)

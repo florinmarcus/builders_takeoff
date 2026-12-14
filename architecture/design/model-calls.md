@@ -40,8 +40,14 @@ flowchart LR
     ks[("keyset.json")] --> p["frame: plan"] & f["frame: faces"] & r["frame: roof"]
     p & f & r --> j["join_frames<br/>FR ids, assumptions, refs"]
     j --> sub["sub 0-1"] & env["env 2.1-2.6"] & int["int 2.7-4"] & svc["svc 5-8,<br/>9 and 13 items"]
-    sub & env & int & svc --> st["whole_storey, check, settle"] --> h[("house.json")]
+    sub & env & int & svc --> st["whole_storey, settle"] --> v{"validate_house"}
+    v -- "passes" --> h[("house.json")]
+    v -- "fails" --> hf[("house.failed.json")]
 ```
+
+Each entry call's answer is checked in its task (`house_calls.measure_entries`): the house's rules on that call's
+results (`extract/measurement` `validate_results`), grounding and blind sheets; a failed answer is fixed in its own
+session, at most 2 (ADR 0064). The whole house then passes `validate_house` or is refused (W1.36, ADR 0068 step 1).
 
 Three frame calls together, then four entry calls together. Every NRM group has one named call (`house8.route_of`); 9 (preliminaries) and 13 (risks) hold only `other`
 items and go with svc. A group no call names raises, never a silent default.

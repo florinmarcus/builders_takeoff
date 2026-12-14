@@ -7,6 +7,7 @@ Live (markers live and tech_l3): real Claude calls; to record again, `python -m 
 then `--store`.
 """
 import json
+from pathlib import Path
 
 import pytest
 
@@ -119,6 +120,34 @@ def test_l3b_replay_measures_every_known_item_and_only_asks_on_the_sketch(tmp_pa
     # ADR 0066, rung 6's lost-group bug: groups_asked is a group of LOST_GROUP_MIN or more entries with no quantity,
     # exactly what the old guard (quantities only) refused; the draft must be written (codes above) with it recorded.
     assert r["groups_missing"] == [] and "8.4" in [g["group"] for g in r["groups_asked"]]
+
+
+def test_l3b_a_house_that_lost_the_sketch_group_is_refused_at_the_house(tmp_path):
+    """ADR 0066 / ADR 0068 step 1 (W1.36): the lost-group rule now refuses the house, not the draft. The replayed
+    L3B house with group 8.4's answers taken away (no quantity, no question: a broken call) fails `validate_house`,
+    is kept as house.failed.json and no house.json is written; the replayed house itself is valid."""
+    import copy
+    from extract import house8 as H8
+    from extract import keyset as K
+    from extract.measurement import groups_asked, validate_house
+    from tests.tech_golden.l3 import run as R
+    case = R.CASES["T-L3B"]
+    r = R.replay(case.fixtures / "run-1", tmp_path / "replay", case)
+    ks = json.loads(Path(r["keyset"]).read_text(encoding="utf-8"))
+    house = json.loads(Path(r["house"]).read_text(encoding="utf-8"))
+    dic = json.loads(K.DICTIONARY.read_text(encoding="utf-8"))
+    nodes = K.dict_nodes(dic)
+    assert validate_house(ks, house, nodes, dic["enums"]) == [] and "8.4" in [g["group"] for g in
+                                                                            groups_asked(ks, house, nodes)]
+    sketch = {e["id"] for e in ks["entries"] if (nodes.get(e["node"]) or {}).get("group") == "8.4"}
+    broken = copy.deepcopy(house)
+    for k in ("results", "quantities", "questions"):
+        broken[k] = [x for x in broken.get(k) or [] if x.get("entry") not in sketch]
+    broken["_meta"]["problems"] = validate_house(ks, broken, nodes, dic["enums"])
+    assert any(p.startswith("NRM group 8.4 lost:") for p in broken["_meta"]["problems"])
+    with pytest.raises(H8.HouseRefused):
+        H8.save(tmp_path / "broken", broken)
+    assert (tmp_path / "broken" / "house.failed.json").exists() and not (tmp_path / "broken" / "house.json").exists()
 
 
 @pytest.mark.extract

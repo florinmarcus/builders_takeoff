@@ -4,6 +4,8 @@ writer's words and joins only, and the draft checks. No model: the writer is a f
 import csv
 import json
 
+import pytest
+
 from extract import draft as D
 from extract import keyed as KD
 from extract import keyset as KS
@@ -227,54 +229,40 @@ def lost_house() -> dict:
     return h
 
 
-def test_a_group_answered_all_with_questions_is_not_lost_and_is_recorded():
-    """Rung 6 (F-007 2.7 and 8.7, F-012 8.2): every entry of a group asked 'not dimensioned'. Questions are answers
-    (rule 4): the draft goes on, and key_check names the group in groups_asked for the deep dive."""
+def test_the_draft_trusts_the_house_and_no_longer_judges_a_lost_group(tmp_path, monkeypatch):
+    """ADR 0068 step 1 (W1.36): the lost-group rule is the house's (tests/test_measurement.py); only a valid house is
+    written as house.json. The draft runs no lost-group check: given a house.json it drafts, `groups_missing` stays
+    empty in key_check (kept so draft.json keeps its fields), and `--allow-lost` is gone."""
     ks = json.loads(json.dumps(KSET))
     ks["entries"] += [entry(f"w{i}", "ext_wall.brick", "m2", ["gf"]) for i in (1, 2)]      # 2.5: e1, e8, w1, w2
+    assert not hasattr(D, "HouseIncomplete") and not hasattr(KD, "groups_missing")
+    out = make_job(tmp_path)
+    (tmp_path / "keyset.json").write_text(json.dumps(ks), encoding="utf-8")
+    (tmp_path / "house.json").write_text(json.dumps(lost_house()), encoding="utf-8")
+    called = []
+    monkeypatch.setattr(D, "claude_call", lambda *a, **k: (lambda prompt: called.append(1) or fake_writer(prompt)))
+    args = [str(out), "--run", str(tmp_path / "run"), "--job", "F-900", "--prompt", "extract/prompts/draft.v13.md",
+            "--keyset", str(tmp_path / "keyset.json"), "--house", str(tmp_path / "house.json"),
+            "--dictionary", str(tmp_path / "dictionary.json")]
+    D.main(args)
+    d = json.loads((out / "draft13" / "draft.json").read_text(encoding="utf-8"))
+    assert called and d["key_check"]["groups_missing"] == [] and d["lost_groups_allowed"] == []
+    with pytest.raises(SystemExit):
+        D.main(args + ["--allow-lost", "2.5"])
+
+
+def test_groups_asked_in_the_draft_is_the_houses_record():
+    """groups_asked stays in key_check (tech golden L3B reads it), taken from the house's own rule."""
+    from extract.measurement import groups_asked
+    ks = json.loads(json.dumps(KSET))
+    ks["entries"] += [entry(f"w{i}", "ext_wall.brick", "m2", ["gf"]) for i in (1, 2)]
     h = json.loads(json.dumps(HOUSE))
     h["quantities"] = [q for q in h["quantities"] if q["entry"] != "e1"]
     h["results"] = [r for r in h["results"] if r["entry"] != "e1"] + [
         {"entry": i, "outcome": "question", "question": "not dimensioned"} for i in ("e1", "w1", "w2")]
-    assert KD.groups_missing(ks, h, nodes()) == []
-    assert KD.groups_asked(ks, h, nodes()) == [{"group": "2.5", "entries": 4}]
-    one_lost = json.loads(json.dumps(h))
-    one_lost["results"] = [r for r in one_lost["results"] if r["entry"] != "w2"]           # 3 asked, 1 no answer
-    assert KD.groups_missing(ks, one_lost, nodes()) == [] and KD.groups_asked(ks, one_lost, nodes())
-    assert KD.groups_missing(ks, lost_house(), nodes()) == [{"group": "2.5", "entries": 4}]
-    assert KD.groups_asked(ks, lost_house(), nodes()) == []
-
-
-def test_a_house_that_lost_a_whole_group_is_refused(tmp_path, monkeypatch):
-    ks = json.loads(json.dumps(KSET))
-    ks["entries"] += [entry(f"w{i}", "ext_wall.brick", "m2", ["gf"]) for i in (1, 2)]      # 2.5: e1, e8, w1, w2
-    h = lost_house()
-    assert KD.groups_missing(ks, h, nodes()) == [{"group": "2.5", "entries": 4}]
-    assert KD.groups_missing(KSET, h, nodes()) == []        # 2 entries unmeasured: questions, not a lost group
-    out = make_job(tmp_path)
-    (tmp_path / "keyset.json").write_text(json.dumps(ks), encoding="utf-8")
-    (tmp_path / "house.json").write_text(json.dumps(h), encoding="utf-8")
-    called = []
-    monkeypatch.setattr(D, "claude_call", lambda *a, **k: (lambda prompt: called.append(1) or ("{}", 0.0, None)))
-    rc = D.main([str(out), "--run", str(tmp_path / "run"), "--job", "F-900", "--prompt", "extract/prompts/draft.v13.md",
-                 "--keyset", str(tmp_path / "keyset.json"), "--house", str(tmp_path / "house.json"),
-                 "--dictionary", str(tmp_path / "dictionary.json")])
-    assert rc == 3 and not called and not (tmp_path / "run").exists()
-
-
-def test_a_lost_group_can_be_allowed_by_name_and_is_recorded(tmp_path, monkeypatch):
-    ks = json.loads(json.dumps(KSET))
-    ks["entries"] += [entry(f"w{i}", "ext_wall.brick", "m2", ["gf"]) for i in (1, 2)]
-    h = lost_house()
-    out = make_job(tmp_path)
-    (tmp_path / "keyset.json").write_text(json.dumps(ks), encoding="utf-8")
-    (tmp_path / "house.json").write_text(json.dumps(h), encoding="utf-8")
-    monkeypatch.setattr(D, "claude_call", lambda *a, **k: fake_writer)
-    rc = D.main([str(out), "--run", str(tmp_path / "run"), "--job", "F-900", "--prompt", "extract/prompts/draft.v13.md",
-                 "--keyset", str(tmp_path / "keyset.json"), "--house", str(tmp_path / "house.json"),
-                 "--dictionary", str(tmp_path / "dictionary.json"), "--allow-lost", "2.5,3.1"])
-    d = json.loads((out / "draft13" / "draft.json").read_text(encoding="utf-8"))
-    assert rc == 0 and d["key_check"]["ok"] and d["lost_groups_allowed"] == [{"group": "2.5", "entries": 4}]
+    lines, _ = KD.v13_lines(ks, h, nodes())
+    kc = KD.check_v13(lines, ks, h, nodes())
+    assert kc["groups_asked"] == groups_asked(ks, h, nodes()) == [{"group": "2.5", "entries": 4}]
 
 
 def test_an_uncited_inline_assumption_marker_in_a_frame_row_needs_the_flag():

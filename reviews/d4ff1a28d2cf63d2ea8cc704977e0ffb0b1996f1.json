@@ -1,0 +1,79 @@
+{
+  "tree": "d4ff1a28d2cf63d2ea8cc704977e0ffb0b1996f1",
+  "head": "97c5d46f656e7ccdd6bca7294757569b26caf632",
+  "base": "e36e07b2bdaa3cfb9e39b0c4e69486ae50ad27d8",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T15:22:27Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/draft.py",
+        "extract/house8.py",
+        "extract/house_calls.py",
+        "extract/keyed.py",
+        "extract/keyset.py",
+        "extract/measurement/__init__.py",
+        "extract/measurement/assumptions.py",
+        "extract/measurement/groups.py",
+        "extract/measurement/validate.py",
+        "tests/test_draft_v13.py",
+        "tests/test_house8.py",
+        "tests/test_measurement.py",
+        "tests/test_tech_golden_l3.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.4,
+      "tokens": {
+        "input": 152329,
+        "output": 1287
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/README.md",
+        "architecture/design/code-guidelines.md",
+        "architecture/design/dictionary/life.md",
+        "architecture/design/dictionary/stages/3-house.md",
+        "architecture/design/dictionary/stages/4-draft.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/extract.md",
+        "architecture/design/method.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0068-domain-driven-design.md",
+        "research/rung6/step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.5,
+      "tokens": {
+        "input": 135993,
+        "output": 822
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 19.1,
+  "tokens": {
+    "input": 288322,
+    "output": 2109
+  }
+}

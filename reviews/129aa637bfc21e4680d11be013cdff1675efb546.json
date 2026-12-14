@@ -1,0 +1,59 @@
+{
+  "tree": "129aa637bfc21e4680d11be013cdff1675efb546",
+  "head": "2854a38813f33a8e2d4a9c6745375effb5b82f32",
+  "base": "1be8b4352ed274983eb3f4387df550758a21f644",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T15:25:19Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/review_file.py",
+        "tests/test_review_file_from_draft.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.7,
+      "tokens": {
+        "input": 73911,
+        "output": 1060
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/domain-model.md",
+        "architecture/design/extract.md",
+        "architecture/design/review-file.md",
+        "decisions/0070-review-file-from-house-route-draft.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.4,
+      "tokens": {
+        "input": 75014,
+        "output": 542
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 14.2,
+  "tokens": {
+    "input": 148925,
+    "output": 1602
+  }
+}
