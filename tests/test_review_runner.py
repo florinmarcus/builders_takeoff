@@ -92,7 +92,7 @@ def test_record_fields(repo):
     rec = review.run(repo, "claude/gates-w1.8", base="HEAD~1", runner=FakeRunner(answer()))
     for k in ("tree", "model", "rubric", "verdict", "findings", "seconds", "tokens", "head", "branch"):
         assert k in rec, k
-    assert rec["verdict"] == "ship" and rec["model"] == ["haiku"] and rec["rubric"] == ["code"]
+    assert rec["verdict"] == "ship" and rec["model"] == ["sonnet"] and rec["rubric"] == ["code"]
     assert rec["tokens"] == {"input": 100, "output": 50} and "cost_usd" not in rec
 
 
@@ -197,7 +197,8 @@ def test_time_limit(repo, monkeypatch):
 
 
 def test_model_by_task():
-    assert review.pick_model("code", ["tools/next_id.py"], 1000, None) == "haiku"
+    assert review.pick_model("code", ["tools/next_id.py"], 1000, None) == "sonnet"   # ADR 0065: every review
+    assert review.pick_model("code", ["tests/x.py"], 10, "haiku") == "haiku"          # by hand only
     assert review.pick_model("code", ["tools/gates.py"], 1000, None) == "sonnet"
     assert review.pick_model("code", ["takeoff/review.py"], 1000, None) == "sonnet"
     assert review.pick_model("code", ["tests/x.py"], review.SONNET_BYTES + 1, None) == "sonnet"

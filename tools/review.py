@@ -128,11 +128,8 @@ def plan(files: list[str]) -> dict[str, list[str]]:
 
 
 def pick_model(rubric: str, files: list[str], size: int, asked: str | None) -> str:
-    if asked:
-        return asked
-    if rubric == "context" or size > SONNET_BYTES or any(f.startswith(SONNET_PREFIXES) for f in files):
-        return "sonnet"
-    return "haiku"
+    """Sonnet for every review (ADR 0065: haiku spent its 6 turns reading and gave no verdict). --model by hand only."""
+    return asked or "sonnet"
 
 
 def split(per_file: list[tuple[str, str]], limit: int | None = None) -> list[list[tuple[str, str]]]:
