@@ -2,7 +2,7 @@
 
 > Where am I: [map](../README.md) → [method](method.md) → **this page**.
 
-Status: **L1, L2 and L3 built** (13 Dec 2026, W1.34): `tests/test_tech_golden_l1.py`, `tests/test_tech_golden_l2.py`,
+Status: **L1, L2, L3 and L3B built** (13 and 14 Dec 2026, W1.34): `tests/test_tech_golden_l1.py`, `tests/test_tech_golden_l2.py`,
 data under `tests/tech_golden/`; L3: `tests/tech_golden/l3/`, `tests/test_tech_golden_l3.py`. Each level is built and reviewed on its own.
 
 The business golden set (the firm's jobs, on the laptop) tells us whether we are **good**. It cannot tell us whether
@@ -226,6 +226,43 @@ and a second pass changes nothing.
 
 What L3 proves that L1 and L2 cannot: the real prompts and the real model read a real drawing. It is the only level
 that costs a model run, so it runs once per rung candidate, not on every push.
+
+## L3B: a bigger house, for the groups the box house never met (14 Dec, W1.34)
+
+Rung 6 refused 4 of 8 houses for a "lost group" that was a group answered all with questions (internal walls,
+paving, service mains: not dimensioned). The box house has one storey and no external works, so it could not catch
+that. `T-L3B` (`tests/tech_golden/l3/draw_big.py`, the same runner with `--job T-L3B`, fixtures in
+`tests/fixtures/tech-golden/l3b/`) adds those groups, and one group the drawings show but never dimension.
+
+```mermaid
+flowchart LR
+    d["draw_big.py: 7 sheets<br/>2 floor plans, elevations, section,<br/>schedule, site plan 1:100,<br/>landscape sketch NOT TO SCALE"] --> route["scan, key set,<br/>house, draft"]
+    route --> m["known items:<br/>within 5% / exact"]
+    route --> q["fence group:<br/>questions, no quantity"]
+    q --> dr["draft written<br/>(groups_asked, not refused)"]
+```
+
+| Group | Drawn | Known |
+|---|---|---|
+| 1, 2.5, 2.6 | 10 x 8 m, two storeys, cavity walls 5400 high, 8 windows, 2 doors, strip foundation | girth 34.8 m; net wall 172.62 m2; windows 11.52 m2, 8 nr; doors 2 nr |
+| 1.1, 2.2, 2.3 | ground slab, first floor softwood joists and chipboard, flat roof | 69.56 m2; 69.56 m2; 80 m2 |
+| 2.4 | one timber stair | 1 nr |
+| 2.7 | ground 100 block wall, first stud partition, each 7400 long, 2400 high, dimensioned | 17.76 m2 each |
+| 8.2 | stone slab patio on the site plan, 6000 x 3000 | 18 m2 |
+| 8.6, 8.7 | foul drain 12000 between 2 inspection chambers; water main 15000; lengths printed | 12 m, 2 nr; 15 m |
+| 8.4 | boundary fence on a sketch NOT TO SCALE, no figure | the whole group questions (`groups_asked`); the draft is still written |
+
+Pass: every known item within 5% (m, m2) or exact (nr) node by node, the fence entries all questions with
+no quantity, 8.4 in `groups_asked`, the draft exit 0.
+
+**Results (14 Dec, cloud).** Two live runs, about 190 s each: 15 of 15 known items right in both; the three fence
+entries questions with no quantity, 8.4 in `groups_asked`, `groups_missing` empty, the draft written (the old guard
+would have refused both). The first pair found two gaps in the drawing, not the route, fixed before the record:
+
+| Miss (first pair) | Class | Fix |
+|---|---|---|
+| foundation 42.2 m against 34.8: the house put the internal block wall on a strip of its own (34.8 + 7.4) | drawing silent | the section says the strip is under the external walls only, internal walls on the slab |
+| the gate counted, 1 nr, off the sketch's words "one timber gate": a printed count is allowed, but then 8.4 was not all questions | case design | the gate taken off the sketch, so the group is the rung 6 case |
 
 ## How it gates a change
 
