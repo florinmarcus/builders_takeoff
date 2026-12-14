@@ -32,7 +32,7 @@ flowchart LR
 flowchart LR
     b["Brief<br/>(item ID)"] --> d["1 diagram, doc"]
     d --> c["2 skill or code<br/>3 tests"]
-    c --> cm{"git commit gate:<br/>item ID, blocked files,<br/>secrets, gate files"}
+    c --> cm{"git commit gate:<br/>item ID, blocked files,<br/>secrets, gate files,<br/>parking-lot priority"}
     cm -- no --> x1["blocked, reason"]
     cm -- yes --> p{"git push gate:<br/>push alone in its call,<br/>HEAD only, cap,<br/>commit checks,<br/>sync: pictures, docs"}
     p -- no --> x2["blocked, reason"]
@@ -63,6 +63,8 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
 | PreToolUse: Edit, Write | Gate files (`.claude/settings*.json`, `tools/gates.py`, `tools/gates_boot.py`, `tools/review.py`, `tools/review/`) change only on `claude/gates-*`. `reviews/` is written only by the push gate. **Where first** (W1.34): no Edit or Write to a file in the repo until this session has asked `tools/where.py` once (below). |
 | Stop | Your own commits unpushed or unreviewed: the turn goes on, at most twice. `BLOCKED: <reason>` ends it, and so do a second try in a row (`stop_hook_active`) and any crash ("left unreviewed"), so it never loops. Logged in `.git/bt-loop.log`. |
 
+- **Parking lot** (ADR 0069, `parking_problem`): a commit, push or CI range that leaves an open row of
+  `requirements/parking-lot.md` without `ship`, `next` or `later`, or with more than 10 `ship` rows, is refused.
 - **Commit message**: first line starts with an item ID (`W1.2: ...`, `P3: ...`), or `Merge`, `Revert`,
   `Work plan:`. `Review:` is for review record commits only.
 - **Blocked files**: drawings and documents (`.pdf`, `.dwg`, `.dxf`, `.xlsx`, `.xls`, `.doc`, `.docx`, `.zip`);
@@ -259,6 +261,30 @@ flowchart LR
 - **Topics resolve through headings.** where.py matches doc headings, so a decision gets a heading with its words
   (the method doc's headings: key set, cheap tests, rungs, drawings only, sheet roles, NRM unit, deep dive, pair
   judge). `tests/test_where_topics.py` checks today's topics resolve.
+
+## Parking lot: priority, ship cap, weekly sweep (W1.37, ADR 0069)
+
+Florin, 14 Dec: the parking lot was a pile (135 open rows, none ranked). Now every row is ranked and a session knows
+what to pick up.
+
+```mermaid
+flowchart LR
+    s(["session starts"]) --> b["top open blocker<br/>production/README.md"]
+    b -- "none open or blocked" --> t["top ship row<br/>python tools/parking.py"]
+    r["new parking-lot row"] --> g{"commit gate:<br/>priority set?<br/>ship rows at most 10?"}
+    g -- no --> x["refused, reason"]
+    w["weekly: parking.py --stale<br/>later rows unchanged 4 weeks"] --> d["Dropped section,<br/>unless someone argues"]
+```
+
+- **Priorities**: `ship` (first customer), `next` (score work), `later` (no rush). Stale or superseded rows move to
+  the Dropped section with a reason and date; done rows are removed. IDs are never reused.
+- **Ship cap**: 10, in order, most important first. One in means one done or moved down. Florin approves the list.
+- **Every session**: the top open production blocker, then the top `ship` row.
+- **Weekly sweep**: `python tools/parking.py --stale [--weeks N]` reads git blame dates of each `later` row's line;
+  commits listed in `.git-blame-ignore-revs` (a whole-table reformat) are skipped so they do not reset the clock.
+- **Code**: `parking_rows` and `parking_problem` in `tools/gates.py` (commit hook, push gate and CI);
+  `tools/parking.py` (ship list, stale sweep). Tests: `tests/test_gates.py` (gate), `tests/test_parking.py` (tool,
+  and the real file passes, ship rows first).
 
 ## Rungs and deep dives (the evals loop)
 
