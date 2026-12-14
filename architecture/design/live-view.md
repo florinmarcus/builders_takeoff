@@ -61,6 +61,12 @@ and goes on. Nothing is answered in the chat.
 `{"t": time, "station": "rooms", "pct": 41, "say": "Found 9 rooms on the ground floor plan", "ref": "P003"}`.
 Plain words only, no firm text beyond drawing titles; the file stays in the job folder (rule 1, ADR 0041).
 
+A route that stops (W1.50, [extract](extract.md#the-route-end-to-end-w150)) writes one event at the stage's
+station with `"state": "stopped"` and `"questions"`: the test 1 misses not accepted, or a refused house's problems.
+The run does not wait; the person answers by a fixed scan or an accept file and runs again. The page shows the
+words, not yet the list (P174). The house route's stages: key set and test 1 at "building", before the house;
+review file at "draft take-off", after the draft.
+
 ## The bridge between page and run (W1.41, ADR 0071, built)
 
 ```mermaid

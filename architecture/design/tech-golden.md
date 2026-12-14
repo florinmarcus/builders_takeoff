@@ -271,6 +271,12 @@ would have refused both). The first pair found two gaps in the drawing, not the 
 | foundation 42.2 m against 34.8: the house put the internal block wall on a strip of its own (34.8 + 7.4) | drawing silent | the section says the strip is under the external walls only, internal walls on the slab |
 | the gate counted, 1 nr, off the sketch's words "one timber gate": a printed count is allowed, but then 8.4 was not all questions | case design | the gate taken off the sketch, so the group is the rung 6 case |
 
+**Through the route (W1.50).** `tests/test_route_end_to_end.py` runs the stored T-L3 and T-L3B run-1 through
+`extract.route` itself (key set, test 1, house, draft, review file; each stage's `main` in the test's process on the
+recorded answers): both reach a `review.v1.json` that passes its check, and a rerun runs no stage again. Two stops:
+T-L3B with no accept file stops at test 1 (exit 4, the 7 misses as questions, no house); T-L3B with group 8.4's
+answers taken from the house stops at the house (exit 2, `NRM group 8.4 lost` as a question, no draft).
+
 ## Golden bug register (ADR 0066)
 
 Every bug a golden-set run finds gets a case here that fails on the old code and passes on the new. A rung's deep
