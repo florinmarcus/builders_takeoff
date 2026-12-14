@@ -1,8 +1,8 @@
 # Domain model: contexts, words, aggregates (W1.34, 14 Dec 2026)
 
 > Where am I: [map](../README.md) → [code guidelines](code-guidelines.md) → **this page**. Decision:
-> [ADR 0068](../../decisions/0068-domain-driven-design.md) (proposed). Florin, 14 Dec: "I want a domain driven
-> design", small, not a cathedral. **Design only: no code moves until Florin has read this page.**
+> [ADR 0068](../../decisions/0068-domain-driven-design.md) (accepted 14 Dec, with Florin's answers below). Florin,
+> 14 Dec: "I want a domain driven design", small, not a cathedral. Code moves one context a step (section g).
 
 What this page gives: the parts of the problem (contexts), one word per thing, the rules each part owns, and the
 order to move code so each rule sits with its owner. It builds on the [code guidelines](code-guidelines.md)
@@ -35,7 +35,7 @@ flowchart LR
     ks -- "upstream: frozen key set<br/>(hash checked)" --> me
     me -- "upstream: house.json,<br/>published API<br/>takeoff.quantities" --> to
     ks -- "upstream" --> to
-    to -. "translation: none built<br/>(open question 1)" .-> rf
+    to -. "translation: none built<br/>(later: P164, W1.37)" .-> rf
     to -- "upstream: takeoff.csv" --> ev
     ks -- "upstream: test 2" --> ev
     mt -. "typed answers" .- dr & ks & me & to & ev
@@ -241,7 +241,7 @@ failure the house already sees.
 |---|---|
 | schema, then the rules (sections, lines, questions) | `takeoff/review.py`, `takeoff/schema.py` |
 | version N+1 from N and the builder's answers | `takeoff/step2.py`, `takeoff/review.py` (compare) |
-| made from a house-route draft | ✗ not built (open question 1) |
+| made from a house-route draft | ✗ not built (later: P164, W1.37; before the house route goes to a customer) |
 
 ### Evaluation: `Judgement` (one judged job; headline only, [evals](evals.md))
 
@@ -353,20 +353,21 @@ flowchart LR
 | 4 Dictionary | one `dictionary_hash`, one `keyset_output_hash` (in their owners); `takeoff/quantities.py` imports or keeps a tested copy (the plugin needs the standard library only). | The public API is pinned (ADR 0062): its output must not change. Guard: `tests/test_public_api.py`. |
 | 5 Drawings | `sheet_context`, `outlines`, `wall_runs`, `ground_report`, `schedule_tags`, `blind_sheet` from `house8.py`; `keyset_inputs`, `scan_hash` from `keyset.py`; into `extract/drawings/`. | Biggest move by lines. The house and key set prompts read these views: a byte-equal prompt is the guard (cached answers replay only when the prompt is the same). |
 | 6 Model tasks | prompt rendering out of `keyset.py`, `house8.py` into their task functions; the draft writer becomes a typed task (ADR 0064 says "later"). | A prompt that changes by one byte is a new method (method.md): rendering must be byte-equal. Guard: cache replay hits on every task. |
-| 7 Evaluation, Review file | not planned yet: waits on open questions 1 and 2. | none until planned |
+| 7 Evaluation, Review file | Evaluation: `evals/` split into two modules (firm lines; scoring), answer 2. Review file: the translator, P164 (W1.37). Not planned in detail yet. | none until planned |
 
 Steps 1 and 2 pay off at once: the lost-group rule has one owner, and the draft stops re-judging the house. Steps 3
 to 6 are worth doing only when that code is next changed (code guidelines: "no rewrite for its own sake").
 
-## Open questions for Florin
+## Open questions: Florin's answers (14 Dec)
 
 1. **Draft to review file.** The house route ends at `takeoff.csv`; the estimator's `review.v1.json` comes only
-   from the plugin loop. Should Take-off get a translator to the review file now, or later? (P136, the key set as the review file's first sheet, is near it.)
-2. **Evaluation as one context or two?** It holds the firm's lines (ideal sets, tags) and the scoring (judge,
-   ledger, compare). Keep one `evals/` package?
-3. **A house with problems:** today it is written and the problems recorded. Should the house refuse itself (exit 3
-   at the house, like the key set's "no freeze"), or keep writing it for the deep dive?
-4. **Package names:** `extract/measurement/` and `extract/draft/`, or `house/` and `draft/` at the top level? The
-   first keeps imports and the `extract` name; the second reads better but moves every import.
-5. **Older routes** (whole house, drafts v5 to v12, `measures.py`, `nodes.py` key set): keep in place as legacy, or
-   retire once no ledger row needs them?
+   from the plugin loop. **Answer: later, as its own shipping item, P164 (W1.37).** It must be built before the
+   house route goes to a customer. (P136, the key set as the review file's first sheet, is near it.)
+2. **Evaluation as one context or two?** **Answer: one package `evals/`, two modules inside:** firm lines (ideal
+   sets, drawn tags) and scoring (match and score).
+3. **A house with problems.** **Answer: refused, fail early.** The failed house is kept as `house.failed.json` for
+   the deep dive; no `house.json` is written. So in step 1 the draft trusts `house.json` at once.
+4. **Package names.** **Answer: `extract/measurement/`** (and `extract/draft/` for Take-off): imports and the
+   `extract` name stay.
+5. **Older routes** (whole house, drafts v5 to v12, `measures.py`, `nodes.py` key set). **Answer: move to a legacy
+   folder untouched; delete when no score row needs them.** Not part of step 1.

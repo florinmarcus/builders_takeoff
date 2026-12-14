@@ -63,7 +63,7 @@ flowchart LR
 - **No silent defaults:** a state the code does not know (a group with no route, an outcome off the list) raises.
   `x or "svc"` hides a gap; `route_of(x)` that raises shows it.
 
-## 4b. Domain model (DDD, ADR 0068 proposed)
+## 4b. Domain model (DDD, ADR 0068 accepted)
 
 The [domain model](domain-model.md) names the contexts (Drawings, NRM dictionary, key set, house, draft, review
 file, evaluation; model tasks as the wall to the model), the glossary and each aggregate's rules.
