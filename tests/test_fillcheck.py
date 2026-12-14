@@ -54,7 +54,7 @@ def test_fill_check_names_each_miss():
     assert not any("P3" in x for x in m)                                # a ground report is skipped, with a reason
     assert any("held only by catch-all e1" in x for x in m)            # a door row in 2.8.other
     assert "legend item 'Shaver socket' on P1 (s2.r1) not used (power.shaver_socket_nr)" in m
-    assert "B1 gf: no floor finish entry (3.2)" in m and "B1 gf: no ceiling finish entry (3.3)" in m
+    assert "storey gf: no floor finish" in m and "storey gf: no ceiling finish" in m
     assert any(x.startswith("elevation P2 names render") for x in m)   # brick has an entry, render has none
     assert not any(x.startswith("elevation P2 names brick") for x in m)
     assert not rep["passes"]
@@ -71,3 +71,70 @@ def test_shown_groups_come_from_the_sheets_not_the_key_set():
     shown = DT.groups_shown([{"kind": "plan", "title": "Electrical Layout"}], {"schedules": [{"kind": "door"}]})
     assert "5." in shown and "2.8" in shown and "3.1" not in shown
     assert DT.is_shown("5.6", shown) and DT.is_shown("2.8", shown) and not DT.is_shown("2.5", shown)
+
+
+# W1.46: storey finishes from the plans with rooms; services from the words the drawings print. Made-up job.
+def _plans(rooms_ff=("BED 1",), notes_ff="", title_ff="First Floor Plan"):
+    pages = [{"ref": "P1", "kind": "plan", "title": "Ground Floor Plan", "file": "plans.pdf", "tags": "", "notes": ""},
+             {"ref": "P5", "kind": "plan", "title": title_ff, "file": "plans.pdf", "tags": "", "notes": notes_ff}]
+    inp = {"pages": pages, "specs": [], "rows": {"rows": []}, "texts": {p["ref"]: {"text": "", "notes": ""}
+                                                                       for p in pages},
+           "rooms": {"P1": ["KITCHEN"], "P5": list(rooms_ff)}}
+    return pages, inp
+
+
+def _ks(entries):
+    return {"buildings": [{"id": "B1"}], "schedules": [], "entries": entries}
+
+
+GF_FINISHES = [_entry("f1", "floor_finish.sand_cement_screed"), _entry("f2", "wall_finish.unspecified_finish"),
+               _entry("f3", "ceiling.plasterboard_board")]
+
+
+def test_a_storey_drawn_with_rooms_needs_each_finish():
+    pages, inp = _plans()
+    m = F.fill_check(pages, inp, _ks(GF_FINISHES), DIC)["misses"]
+    assert [x for x in m if x.startswith("storey")] == ["storey ff: no floor finish", "storey ff: no wall finish",
+                                                         "storey ff: no ceiling finish"]
+
+
+def test_finishes_on_all_storeys_or_asked_are_no_miss():
+    pages, inp = _plans()
+    every = [e | {"storeys": ["all"]} for e in GF_FINISHES]
+    assert not [x for x in F.fill_check(pages, inp, _ks(every), DIC)["misses"] if x.startswith("storey")]
+    asked = GF_FINISHES + [e | {"id": e["id"] + "q", "storeys": ["ff"], "outcome": "question"} for e in GF_FINISHES]
+    assert not [x for x in F.fill_check(pages, inp, _ks(asked), DIC)["misses"] if x.startswith("storey")]
+
+
+def test_a_plan_with_no_rooms_or_of_what_exists_shows_no_storey():
+    for kw in ({"rooms_ff": ()}, {"title_ff": "Existing First Floor Plan"}):
+        pages, inp = _plans(**kw)
+        assert not [x for x in F.fill_check(pages, inp, _ks(GF_FINISHES), DIC)["misses"] if x.startswith("storey")]
+
+
+def test_services_printed_on_a_drawing_need_their_group():
+    pages, inp = _plans(notes_ff="3. Radiators with TRVs to all bedrooms.\nMains wired smoke alarms to landing.")
+    m = [x for x in F.fill_check(pages, inp, _ks(GF_FINISHES), DIC)["misses"] if x.startswith("services")]
+    assert m == ["services 5.6: 'radiators' on P5, no entry or question in group 5.6",
+                 "services 5.12: 'smoke alarms' on P5, no entry or question in group 5.12"]
+    held = GF_FINISHES + [_entry("s1", "heating.radiator_nr", page="P5"),
+                          _entry("s2", "comms.smoke_detector_nr", page="P5") | {"outcome": "question"}]
+    rep = F.fill_check(pages, inp, _ks(held), DIC)
+    assert not [x for x in rep["misses"] if x.startswith("services")]
+    assert rep["services"]["5.6"] == {"page": "P5", "word": "radiators", "held": True}
+
+
+def test_no_services_on_the_drawings_no_miss():
+    for notes in ("", "No heating works in this phase.", "Existing radiators: not shown"):
+        pages, inp = _plans(notes_ff=notes)
+        rep = F.fill_check(pages, inp, _ks(GF_FINISHES), DIC)
+        assert rep["services"] == {} and not [x for x in rep["misses"] if x.startswith("services")]
+
+
+def test_a_services_sheet_title_shows_its_group():
+    pages, inp = _plans()
+    pages.append({"ref": "P6", "kind": "plan", "title": "Ground Floor Electrical Layout", "file": "me.pdf",
+                  "tags": "", "notes": ""})
+    assert F.services_shown(inp) == {"5.8": ("P6", "electric")}
+    pages[1]["notes"] = "Boxing to soil stack, access panel to stopcock."
+    assert F.services_shown(inp) == {"5.4": ("P5", "stopcock"), "5.8": ("P6", "electric"), "5.14": ("P5", "boxing")}

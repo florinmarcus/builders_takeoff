@@ -54,6 +54,13 @@ flowchart LR
 House exit codes (`python -m extract.house8`): 0 house written; 2 house refused (`house.failed.json`, W1.36);
 3 a model answer still wrong after its fixes (ADR 0064); 4 key set refused by test 1 (`test1.refused.json`, W1.44).
 
+Test 1 (`extract/fillcheck.py`, [method](method.md#test-1-drawings-completeness-fillcheck-sheet-map-sheet-roles))
+reads the scan outputs only. W1.46 added two checks: each storey a proposed floor plan shows with rooms (storey from
+the plan's title, rooms from its transcript's `rooms`) needs a floor (3.2), wall (3.1) and ceiling (3.3) finish entry
+or question, miss `storey <s>: no <floor|wall|ceiling> finish`; each 5.x group whose words a proposed drawing prints
+(a title, a label, a note, a schedule row) needs an entry or question in that group, miss
+`services <g>: '<word>' on <page>, no entry or question in group <g>`.
+
 Tests that open drawings through pymupdf (the extract group) carry the marker `extract` and are deselected by
 default, like `golden` and `live`: run them on the laptop with `uv sync --group extract` and `pytest -m extract`.
 

@@ -622,7 +622,7 @@ def test_v14_prompt_asks_rather_than_default_depth():
 # W1.44, key set before house (method point 3): test 1 runs before any model call; a miss refuses the key set (exit 4)
 # unless an accept file names it. `FC.run_test1` is stubbed: the made-up job has no pages.json (a real test 1 on it
 # cannot run, and that refuses too).
-MISSES = ["B1 gf: no floor finish entry (3.2)", "floor plan present: no listed entry in group 2.7"]
+MISSES = ["storey gf: no floor finish", "floor plan present: no listed entry in group 2.7"]
 
 
 def _house_cli(out, ksp, tmp, folder, *more):

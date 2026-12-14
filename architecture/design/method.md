@@ -58,7 +58,7 @@ are flat**: the last fixes no longer move them.
 flowchart LR
     ks[("frozen key set")] --> t1["test 1: complete vs drawings<br/>python -m extract.fillcheck OUT --job F-0xx<br/>plain code, no firm data, any job"]
     ks --> t2["test 2: short circuit vs firm<br/>python -m evals.drawing_tags ...<br/>golden jobs only"]
-    t1 --> m1["named misses:<br/>sheet unread, schedule row,<br/>legend row, storey, facing"]
+    t1 --> m1["named misses:<br/>sheet unread, schedule row,<br/>legend row, storey, services, facing"]
     t2 --> m2["named exact % and<br/>same unit % per job"]
     m1 & m2 --> fix{"one general fix<br/>no job drops?"}
     fix -- yes --> keep["keep, re-freeze"]
@@ -69,8 +69,21 @@ flowchart LR
 
 `extract/fillcheck.py` (E54), plain code, no firm lines. It checks the key set against the drawings: every page
 read or skipped with a reason; every schedule row an entry or "not ours" with a reason; every legend item an entry
-or a line type; floor, wall and ceiling finishes on each storey; each facing named on an elevation; each sheet that
-must yield is the source of an entry. The sheet-kind map (`extract/sheetmap.py`) says what each kind of sheet must
+or a line type; floor, wall and ceiling finishes on each storey; services named on the drawings; each facing named
+on an elevation; each sheet that must yield is the source of an entry.
+
+Storey finishes and services (W1.46, cloud baseline 14 Dec: F-007 no floor finish entry at all, F-002 finishes on the
+ground floor only, 16 firm lines; F-008 passed test 1 with 0 misses yet the firm measured 12 lines in 5.6, 5.7, 5.8
+and 5.14, F-009 5.6 too):
+
+- **Storey finishes.** The storeys are those a proposed floor plan shows with rooms (storey from the plan title,
+  rooms from the transcript), and those an entry names. Each needs a floor (3.2), wall (3.1) and ceiling (3.3)
+  finish entry or question on that storey or on `all`. Miss: `storey ff: no wall finish`.
+- **Services.** A 5.x group's words printed on a proposed drawing (sheet title, tags and labels, notes, schedule
+  rows; never the transcriber's prose, never a line saying no, not, existing or by others) need an entry or a
+  question in that group. Miss: `services 5.6: 'radiators' on P005, no entry or question in group 5.6`. No words, no
+  miss: drawings only. Builder's work (5.14) only where printed (boxing, access panel, builder's work): on a job with
+  services it is usual, and the estimator adds it. The sheet-kind map (`extract/sheetmap.py`) says what each kind of sheet must
 give (a services plan yields group 5, a drainage plan 5.3 and 8.6, and so on) and where on the sheet.
 
 The house enforces it (W1.44): `extract.fillcheck.gate` runs in `python -m extract.house8` before any model call.
