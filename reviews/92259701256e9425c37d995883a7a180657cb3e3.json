@@ -1,0 +1,39 @@
+{
+  "tree": "92259701256e9425c37d995883a7a180657cb3e3",
+  "head": "8be17f0114b03dd1fac0eb3b3fb74d62fed7a731",
+  "base": "f6752a755ef8724b38b753f2257f1dfb55223237",
+  "branch": "claude/keyset-v3-storey-finishes",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T18:15:15Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.5,
+      "tokens": {
+        "input": 58715,
+        "output": 506
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 5.6,
+  "tokens": {
+    "input": 58715,
+    "output": 506
+  }
+}
