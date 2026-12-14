@@ -128,8 +128,25 @@ def _patched(model: Model):
     llm.claude_model = model.typed
 
 
-def stages(out: Path, drafts: Path, model: Model, times: dict, job: str = JOB) -> dict:
-    """Key set, house, draft: each stage's own main, in this process. Exit codes by stage."""
+ACCEPT = "test1-accepted.json"   # a run's test 1 misses, accepted by name (W1.44); a replay accepts only these
+RECORD_REASON = ("tech golden live record (W1.44): the box houses draw only what their known take-off needs, so the "
+                 "sheet map's yields (a floor plan: stair, partitions, doors, finishes, services) name misses the "
+                 "known answers do not need. Kept with the fixture; a replay accepts only these, any new miss "
+                 "refuses the house")
+
+
+def record_test1(out: Path, ks: Path) -> Path:
+    """Live only: test 1's misses on this run, accepted by name with RECORD_REASON, written as OUT/ACCEPT."""
+    from extract import fillcheck, keyset
+    rep = fillcheck.run_test1(out, ks, json.loads(keyset.DICTIONARY.read_text(encoding="utf-8")))
+    f = out / ACCEPT
+    f.write_text(json.dumps({"reason": RECORD_REASON, "misses": rep["misses"]}, indent=1) + "\n", encoding="utf-8")
+    return f
+
+
+def stages(out: Path, drafts: Path, model: Model, times: dict, job: str = JOB, accept: Path | None = None) -> dict:
+    """Key set, house, draft: each stage's own main, in this process. Exit codes by stage. `accept`: the run's
+    accepted test 1 misses (the house refuses a key set with any other, exit 4); "record" writes them first (live)."""
     from extract import draft, house8, keyset
     _patched(model)
     codes = {}
@@ -138,7 +155,10 @@ def stages(out: Path, drafts: Path, model: Model, times: dict, job: str = JOB) -
     times["keyset"] = round(time.time() - t, 1)
     ks = next((out / "keyset").glob("*/keyset.json"), None)
     t = time.time()
-    codes["house"] = house8.main([str(out), "--keyset", str(ks)]) if ks else None
+    if ks and accept == "record":
+        accept = record_test1(out, ks)
+    more = ["--accept-test1", str(accept)] if accept else []
+    codes["house"] = house8.main([str(out), "--keyset", str(ks), *more]) if ks else None
     times["house"] = round(time.time() - t, 1)
     house = next((out / "house8").glob("*/house.json"), None) if ks else None
     t = time.time()
@@ -166,11 +186,13 @@ def live(run: Path, case: Case = CASES[JOB]) -> dict:
                            "--jobs", str(len(refs))], cwd=ROOT).returncode
     times["transcribe"] = round(time.time() - t, 1)
     model = Model({}, live=True)
-    r = stages(out, run / "drafts", model, times, case.job)
+    r = stages(out, run / "drafts", model, times, case.job, accept="record")
     r["codes"] = {"transcribe": code} | r["codes"]
     fx = run / "fixture"
     shutil.copytree(out / "transcripts", fx / "transcripts", dirs_exist_ok=True)
     shutil.copy(out / "pages.json", fx / "pages.json")
+    if (out / ACCEPT).exists():
+        shutil.copy(out / ACCEPT, fx / ACCEPT)
     (fx / "answers.json").write_text(json.dumps(model.record, indent=1, sort_keys=True), encoding="utf-8")
     return r | {"run": str(run), "times": times, "calls": model.calls, "seconds": round(time.time() - t0)}
 
@@ -182,7 +204,8 @@ def replay(fixture: Path, work: Path, case: Case = CASES[JOB]) -> dict:
     shutil.copytree(fixture / "transcripts", out / "transcripts")
     shutil.copy(fixture / "pages.json", out / "pages.json")
     record = json.loads((fixture / "answers.json").read_text(encoding="utf-8"))
-    r = stages(out, work / "drafts", Model(record, live=False), times, case.job)
+    accept = fixture / ACCEPT if (fixture / ACCEPT).exists() else None
+    r = stages(out, work / "drafts", Model(record, live=False), times, case.job, accept)
     return r | {"run": str(work), "fixture": str(fixture), "times": times, "seconds": round(time.time() - t0, 1)}
 
 

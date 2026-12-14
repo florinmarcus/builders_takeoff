@@ -150,6 +150,56 @@ def test_l3b_a_house_that_lost_the_sketch_group_is_refused_at_the_house(tmp_path
     assert (tmp_path / "broken" / "house.failed.json").exists() and not (tmp_path / "broken" / "house.json").exists()
 
 
+def test_l3b_replay_house_records_the_accepted_test1_misses(tmp_path):
+    """W1.44: the stored runs' key sets have test 1 misses (work the box houses do not draw); the replay accepts
+    exactly those, by name, and the house keeps them in `_meta.test1`."""
+    from tests.tech_golden.l3 import run as R
+    case = R.CASES["T-L3B"]
+    r = R.replay(case.fixtures / "run-1", tmp_path, case)
+    accepted = json.loads((case.fixtures / "run-1" / R.ACCEPT).read_text(encoding="utf-8"))
+    t1 = json.loads(Path(r["house"]).read_text(encoding="utf-8"))["_meta"]["test1"]
+    assert t1["accepted"] == accepted["misses"] and t1["reason"] == accepted["reason"]
+
+
+def test_l3b_a_key_set_missing_a_group_the_drawings_show_is_refused_before_the_house(tmp_path, monkeypatch):
+    """ADR 0066 golden bug, W1.44 (F-007 cloud baseline, 14 Dec: test 1 named 8 misses, a whole NRM group among them,
+    and the house ran anyway; about 5 firm lines lost). T-L3B's frozen key set with its internal walls (2.7, drawn
+    on the floor plans) taken out: test 1 names the group, the accept file does not, so the house refuses it with
+    exit 4 before any model call. Old code: `main` went straight to `build` (shown with the gate stubbed out)."""
+    from extract import fillcheck as FC
+    from extract import house8 as H8
+    from extract import keyset as K
+    from tests.tech_golden.l3 import run as R
+    case = R.CASES["T-L3B"]
+    r = R.replay(case.fixtures / "run-1", tmp_path / "replay", case)
+    out = Path(r["keyset"]).parents[2]
+    ks = json.loads(Path(r["keyset"]).read_text(encoding="utf-8"))
+    walls = [e for e in ks["entries"] if str(e.get("group")).startswith("2.7")]
+    assert walls and r["codes"]["house"] == 0                               # the replay measures them
+    ks["entries"] = [e for e in ks["entries"] if e not in walls]
+    lost = K.freeze(out / "keyset" / "lost-2.7", ks, [])
+    accept = case.fixtures / "run-1" / R.ACCEPT
+    folder = tmp_path / "house"
+    monkeypatch.setattr(R.Model, "typed", lambda *a, **k: pytest.fail("no model call before test 1"))
+    R._patched(R.Model({}, live=False))
+    assert H8.main([str(out), "--keyset", str(lost), "--accept-test1", str(accept), "--to", str(folder)]) == FC.REFUSED
+    rep = json.loads((folder / FC.REFUSED_FILE).read_text(encoding="utf-8"))
+    assert "floor plan present: no listed entry in group 2.7" in rep["unaccepted"]
+    assert not (folder / "house.json").exists()
+    from extract import llm                                                 # the old path: no gate, the house runs
+
+    class Built(Exception):
+        pass
+
+    def build(*a, **k):
+        raise Built
+    monkeypatch.setattr(FC, "gate", lambda *a, **k: {"passes": True, "record": None})
+    monkeypatch.setattr(llm, "claude_model", lambda *a, **k: None)
+    monkeypatch.setattr(H8, "build", build)
+    with pytest.raises(Built):
+        H8.main([str(out), "--keyset", str(lost), "--to", str(tmp_path / "old")])
+
+
 @pytest.mark.extract
 def test_l3b_the_stored_pdf_hash_is_the_generators(tmp_path):
     from tests.tech_golden.l3 import draw_big as B

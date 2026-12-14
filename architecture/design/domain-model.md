@@ -195,7 +195,7 @@ classDiagram
 | a node twice in one building only with distinct marks; no double count | `extract/keyset.py:conflicts` ✗ (reads houses: `shared_quantities(house)`) |
 | outcome on the list; `not_on_job` cites a page | `extract/keyset.py:check_keyset` |
 | frozen: the output hash matches; a new version is a new folder | `extract/keyset.py:freeze`, `verify`; again in `takeoff/quantities.py:keyset_output_hash` ✗ (copy) |
-| complete against the drawings (test 1) | `extract/fillcheck.py` (a report, not a refusal) |
+| complete against the drawings (test 1) | `extract/fillcheck.py`: a report at the key set (the fill loop freezes with misses); a refusal at the house (`fillcheck.gate` in `house8.main`, exit 4, unless `--accept-test1` names each miss; W1.44) |
 | a second key set validator for the v12 route | `extract/nodes.py:check_keyset` ✗ (same name, other rules; called by the draft, `keyed.check_ks`) |
 
 ### Measurement: `House` (one `house.json` for one frozen key set)

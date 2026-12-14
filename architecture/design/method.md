@@ -23,7 +23,9 @@ so check the [experiment log](../../requirements/overnight-results.md) row befor
 
 Key set work comes **before** houses (Florin, 13 Dec 07:16: "tested too early"). A house only measures what the
 key set lists, so a missing entry is a loss no house can win back. Houses wait until the key set passes the cheap
-tests.
+tests. **Test 1 is enforced (W1.44, 14 Dec):** the house stage runs it first and refuses a key set with a miss
+(exit 4, `test1.refused.json`, no model call) unless an accept file names each miss with a reason
+(`--accept-test1`, kept in the house's `_meta.test1`). Test 2 needs the firm's lines, so it stays a report.
 
 ```mermaid
 flowchart TD
@@ -70,6 +72,19 @@ read or skipped with a reason; every schedule row an entry or "not ours" with a 
 or a line type; floor, wall and ceiling finishes on each storey; each facing named on an elevation; each sheet that
 must yield is the source of an entry. The sheet-kind map (`extract/sheetmap.py`) says what each kind of sheet must
 give (a services plan yields group 5, a drainage plan 5.3 and 8.6, and so on) and where on the sheet.
+
+The house enforces it (W1.44): `extract.fillcheck.gate` runs in `python -m extract.house8` before any model call.
+
+```mermaid
+flowchart LR
+    ks[("frozen key set")] --> g{"test 1 misses<br/>(or no result)?"}
+    g -- "none" --> house["house runs<br/>house.json as before"]
+    g -- "each named in<br/>--accept-test1 + reason" --> house2["house runs<br/>_meta.test1 = accepted misses"]
+    g -- "any miss not named" --> stop["refused, exit 4<br/>test1.refused.json<br/>no model call"]
+```
+
+Why: the F-007 cloud baseline (14 Dec) had 8 test 1 misses (no floor finish entry, a whole NRM group missing, 5
+door rows held only by a catch-all), the house ran anyway, and about 5 firm lines that test 1 had named were lost.
 
 ### Every sheet has a role: source, check, duplicate, not ours
 

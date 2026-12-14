@@ -237,6 +237,12 @@ Test 1 checks, each miss named (sheet, row, item, storey):
 `python -m extract.fillcheck OUT --job F-0xx --json REPORT` (the report names sheets: laptop only).
 Build-up notes have no fixed title in transcripts, so they are checked at sheet level (6).
 
+**Enforced at the house (W1.44, 14 Dec).** Test 1 is a report at the key set (the fill loop freezes key sets with
+misses on purpose) and a gate at the house: `python -m extract.house8` runs it before any model call and refuses
+a key set with a miss, or with no test 1 result, exit 4, `test1.refused.json` in the house folder. To go on (a
+research run), an accept file names every miss word for word with a reason: `--accept-test1 ACCEPT.json`
+(`{"reason": ..., "misses": [...]}`); the house keeps it in `_meta.test1`. See [extract](../../extract.md).
+
 ### The fill loop (13 Dec 2026, E54 onwards)
 
 Florin, through the coordinator: the key set is the work; houses wait. Each loop: test 1 and test 2 on all 6

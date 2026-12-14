@@ -252,6 +252,11 @@ flowchart LR
 | 8.6, 8.7 | foul drain 12000 between 2 inspection chambers; water main 15000; lengths printed | 12 m, 2 nr; 15 m |
 | 8.4 | boundary fence on a sketch NOT TO SCALE, no figure | the whole group questions (`groups_asked`); the draft is still written |
 
+Since W1.44 the house runs test 1 first. The box houses' key sets have test 1 misses (work their drawings do not
+have: a floor plan's stair, doors, finishes, services), so each stored run keeps `test1-accepted.json` beside its
+answers: those misses, word for word, with the reason. The replay passes it to the house (`--accept-test1`); any
+other miss refuses the house. A live record writes the file from that run's test 1, for review before `--store`.
+
 Pass: every known item within 5% (m, m2) or exact (nr) node by node, the fence entries all questions with
 no quantity, 8.4 in `groups_asked`, the draft exit 0. Since W1.36 (ADR 0068 step 1) the lost-group rule is the
 house's: the replayed house with 8.4's questions taken away fails `validate_house` and is kept as
@@ -274,6 +279,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
 | Lost group: a group answered all with questions refused the draft | F-007 d1 2.7, F-007 d2 8.7, F-012 d1 and d2 8.2; rung 6 (E91) | draft (the rule is the house's since W1.36) | T-L3B, the fence on a sketch NOT TO SCALE (8.4); the same house with 8.4's answers taken away is refused at the house | `tests/test_tech_golden_l3.py::test_l3b_replay_measures_every_known_item_and_only_asks_on_the_sketch`, `::test_l3b_a_house_that_lost_the_sketch_group_is_refused_at_the_house`, `tests/test_measurement.py::test_a_group_answered_all_with_questions_is_not_lost_and_is_recorded` |
+| W1.44: the house ran on a key set test 1 had failed (8 misses, a whole group among them; about 5 firm lines lost) | F-007 cloud baseline, 14 Dec | house (the gate), key set (test 1) | T-L3B run-1's frozen key set with its internal walls (2.7) taken out: test 1 names the group, the run's accept file does not, the house refuses it (exit 4) before any model call; old code went straight to `build` | `tests/test_tech_golden_l3.py::test_l3b_a_key_set_missing_a_group_the_drawings_show_is_refused_before_the_house`, `::test_l3b_replay_house_records_the_accepted_test1_misses`, `tests/test_house8.py::test_a_key_set_with_a_test1_miss_is_refused_before_the_house` |
 | P138: a quantity read off a sheet with no scale and no figure was kept | tech golden first; the rule's evidence: 0 of about 5,000 v13 quantities | house | T-L2, the garden room sketch | `tests/test_tech_golden_l2.py::test_l2_house_refuses_a_number_off_a_sheet_with_no_scale` |
 | P142: a key set put entries on general nodes though every type is printed | T-L3 first pair, run 2 | key set | T-L3, the stored p142 run | `tests/test_tech_golden_l3.py::test_l3_p142_a_key_set_on_general_nodes_takes_the_printed_types` |
 | P141: a mark column headed "Door Ref" missed, every door its own type | F-012 (29 doors in 29 types, true 18) | key set | T-L2 pertype case | `tests/test_tech_golden_l2_rules.py::test_l2_pertype_one_entry_per_door_type_named_by_its_mark` |

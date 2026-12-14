@@ -17,9 +17,12 @@ entry under 0.9 x the storey outline; facings against their faces; roof by type;
 against the girth); then validate_house (extract/measurement/: every house rule, the lost group too).
 save: OUT/house8/<key set run>/house.json and changelog.json; a house with problems is refused: house.failed.json,
 no house.json, HouseRefused (exit 2). Never the key set.
+before all of it (W1.44, key set before house): test 1 on the key set (extract.fillcheck.gate); a miss not named in
+--accept-test1, or no test 1 result, refuses the key set: test1.refused.json, no house.json, no model call, exit 4.
 ```
 
     python -m extract.house8 OUT --keyset OUT/keyset/<run>/keyset.json --dictionary PATH [--model opus]
+        [--accept-test1 ACCEPT.json]     # {"reason": ..., "misses": [test 1 misses, word for word]}
 """
 from __future__ import annotations
 
@@ -34,6 +37,7 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from extract import fillcheck as FC
 from extract import house as H
 from extract import keyset as KS
 from extract.measurement.validate import SheetFacts, ground, to_measure, validate_house
@@ -1081,6 +1085,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cache", type=Path, help="answer cache folder (opt-in; never across a rung's two runs, ADR 0036)")
     ap.add_argument("--resettle", type=Path, help="a saved house file: rerun the code questions and checks only; "
                     "written back to its folder as house.json, or house.failed.json if refused")
+    ap.add_argument("--accept-test1", type=Path, help="go on past test 1 misses: a JSON file {reason, misses}; every "
+                    "miss must be named word for word, the rest still refuse (exit 4); kept in _meta.test1")
     a = ap.parse_args(argv)
     if a.resettle:
         dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
@@ -1091,14 +1097,43 @@ def main(argv: list[str] | None = None) -> int:
         return _saved(a.resettle.parent, house)
     from extract import llm
     dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
+    folder = a.to or run_folder(a.out, a.keyset, a.prompt)
+    t1 = test1_gate(a.out, a.keyset, dic, a.accept_test1, folder)
+    if not t1["passes"]:
+        return FC.REFUSED
     t0 = time.monotonic()
     call = llm.claude_model(a.model, a.budget, 3600, a.cache)      # typed tasks: a session each, fixes resume it
     house = build(a.out, a.keyset, dic, call, prompt=a.prompt)
-    folder = a.to or run_folder(a.out, a.keyset, a.prompt)
+    if t1["record"]:
+        house["_meta"]["test1"] = t1["record"]
     ks = json.loads(a.keyset.read_text(encoding="utf-8"))
     s = summary(ks, KS.dict_nodes(dic), house)
     print(f"{folder}: {s}, ${house['_meta']['cost_usd']:.2f}, {time.monotonic() - t0:.0f}s")
     return _saved(folder, house)
+
+
+def test1_gate(out: Path, ks_path: Path, dic: dict, accept_file: Path | None, folder: Path) -> dict:
+    """Key set before house (W1.44, method point 3): test 1 runs before any model call. Refused: the report kept as
+    test1.refused.json in the house folder, any older house.json there removed (the draft never picks up a stale
+    one), the misses shown; the caller exits FC.REFUSED (4)."""
+    try:
+        accept = FC.load_accept(accept_file) if accept_file else None
+    except (OSError, ValueError) as x:
+        t1 = {"passes": False, "error": f"accept file: {x}", "misses": [], "unaccepted": [], "record": None}
+    else:
+        t1 = FC.gate(out, ks_path, dic, accept)
+    if t1["passes"]:
+        (folder / FC.REFUSED_FILE).unlink(missing_ok=True)       # an older refusal of this folder is no longer true
+        return t1
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / FC.REFUSED_FILE).write_text(json.dumps({"keyset": str(ks_path)} | {k: t1[k] for k in (
+        "error", "misses", "unaccepted")}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    (folder / "house.json").unlink(missing_ok=True)
+    why = t1["error"] or f"{len(t1['unaccepted'])} test 1 misses not accepted (of {len(t1['misses'])})"
+    print(f"key set refused by test 1, no house: {why}; kept as {folder / FC.REFUSED_FILE}", file=sys.stderr)
+    for m in t1["unaccepted"][:20]:
+        print("  " + m, file=sys.stderr)
+    return t1
 
 
 def _saved(folder: Path, house: dict) -> int:

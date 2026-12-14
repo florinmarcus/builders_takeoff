@@ -617,3 +617,100 @@ def test_v14_prompt_asks_rather_than_default_depth():
     text = (H8.PROMPT.parent / "house.v14.md").read_text(encoding="utf-8")
     assert "1.0 m below ground" not in text and "600 mm as a guess" not in text
     assert "never a default" in text and "trench width and depth are printed" in text
+
+
+# W1.44, key set before house (method point 3): test 1 runs before any model call; a miss refuses the key set (exit 4)
+# unless an accept file names it. `FC.run_test1` is stubbed: the made-up job has no pages.json (a real test 1 on it
+# cannot run, and that refuses too).
+MISSES = ["B1 gf: no floor finish entry (3.2)", "floor plan present: no listed entry in group 2.7"]
+
+
+def _house_cli(out, ksp, tmp, folder, *more):
+    dic = tmp / "dictionary.json"
+    dic.write_text(json.dumps(DIC), encoding="utf-8")
+    return H8.main([str(out), "--keyset", str(ksp), "--dictionary", str(dic), "--prompt", str(V14), "--to",
+                    str(folder), *more])
+
+
+@pytest.fixture
+def test1(monkeypatch):
+    """Stub test 1 with the given misses; the model call factory answers with `fake()` and counts its uses."""
+    from extract import fillcheck as FC
+    from extract import llm
+    state = {"misses": [], "models": 0}
+    monkeypatch.setattr(FC, "run_test1", lambda out, ks, dic: {"misses": list(state["misses"]),
+                                                               "passes": not state["misses"]})
+
+    def model(*a, **k):
+        state["models"] += 1
+        return fake()
+    monkeypatch.setattr(llm, "claude_model", model)
+    return state
+
+
+def _accept(tmp, misses, reason="research run: the misses are the rung's subject"):
+    f = tmp / "accept.json"
+    f.write_text(json.dumps({"reason": reason, "misses": misses}), encoding="utf-8")
+    return f
+
+
+def test_a_key_set_with_a_test1_miss_is_refused_before_the_house(job, tmp_path, test1):
+    out, ksp = job
+    folder = tmp_path / "h"
+    folder.mkdir()
+    (folder / "house.json").write_text("{}", encoding="utf-8")          # a stale house from an older run
+    test1["misses"] = MISSES
+    assert _house_cli(out, ksp, tmp_path, folder) == 4
+    rep = json.loads((folder / "test1.refused.json").read_text(encoding="utf-8"))
+    assert rep["unaccepted"] == MISSES and rep["error"] is None
+    assert not (folder / "house.json").exists() and test1["models"] == 0
+
+
+def test_an_accept_file_naming_every_miss_lets_the_house_run_and_is_recorded(job, tmp_path, test1):
+    out, ksp = job
+    folder = tmp_path / "h"
+    test1["misses"] = MISSES
+    f = _accept(tmp_path, MISSES)
+    assert _house_cli(out, ksp, tmp_path, folder, "--accept-test1", str(f)) == 0
+    t1 = json.loads((folder / "house.json").read_text(encoding="utf-8"))["_meta"]["test1"]
+    assert t1["accepted"] == MISSES and t1["reason"].startswith("research run") and t1["file"] == str(f)
+    assert t1["by_check"] == {"storey finish": 1, "group missing": 1} and len(t1["sha256"]) == 64
+    assert not (folder / "test1.refused.json").exists()
+
+
+def test_a_miss_the_accept_file_does_not_name_still_refuses(job, tmp_path, test1):
+    out, ksp = job
+    folder = tmp_path / "h"
+    test1["misses"] = MISSES
+    assert _house_cli(out, ksp, tmp_path, folder, "--accept-test1", str(_accept(tmp_path, MISSES[:1]))) == 4
+    assert json.loads((folder / "test1.refused.json").read_text(encoding="utf-8"))["unaccepted"] == MISSES[1:]
+    assert test1["models"] == 0
+
+
+def test_an_accept_file_with_no_reason_refuses(job, tmp_path, test1):
+    out, ksp = job
+    folder = tmp_path / "h"
+    test1["misses"] = MISSES
+    assert _house_cli(out, ksp, tmp_path, folder, "--accept-test1", str(_accept(tmp_path, MISSES, " "))) == 4
+    assert "needs a 'reason'" in json.loads((folder / "test1.refused.json").read_text(encoding="utf-8"))["error"]
+
+
+def test_no_test1_result_refuses(job, tmp_path, monkeypatch):
+    """The real test 1 on a folder with no pages.json cannot run: no result, no house."""
+    from extract import llm
+    monkeypatch.setattr(llm, "claude_model", lambda *a, **k: pytest.fail("no model call before test 1"))
+    out, ksp = job
+    folder = tmp_path / "h"
+    assert _house_cli(out, ksp, tmp_path, folder) == 4
+    assert "test 1 could not run" in json.loads((folder / "test1.refused.json").read_text(encoding="utf-8"))["error"]
+
+
+def test_a_clean_key_set_builds_the_same_house_byte_for_byte(job, tmp_path, test1):
+    out, ksp = job
+    folder = tmp_path / "h"
+    folder.mkdir()
+    (folder / "test1.refused.json").write_text("{}", encoding="utf-8")   # an older refusal, no longer true
+    assert _house_cli(out, ksp, tmp_path, folder) == 0
+    before = H8.save(tmp_path / "lib", H8.build(out, ksp, DIC, fake(), prompt=V14)).read_bytes()
+    assert (folder / "house.json").read_bytes() == before
+    assert "test1" not in json.loads(before)["_meta"] and not (folder / "test1.refused.json").exists()
