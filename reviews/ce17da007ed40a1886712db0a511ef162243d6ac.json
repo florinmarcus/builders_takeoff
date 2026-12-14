@@ -1,0 +1,62 @@
+{
+  "tree": "ce17da007ed40a1886712db0a511ef162243d6ac",
+  "head": "d8e80fd8a5e4f64f98e2eb5304d655bf52dc2370",
+  "base": "466e146e2449d3d2cf5e72067d43f1c77f209554",
+  "branch": "claude/test1-finishes-services",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T19:53:20Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_claude_review_workflow.py",
+        "tests/test_gates.py",
+        "tests/test_review_runner.py",
+        "tools/gates.py",
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.2,
+      "tokens": {
+        "input": 77082,
+        "output": 704
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/claude-review.yml",
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md",
+        "decisions/0072-reviews-run-in-the-push-gate-only.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.1,
+      "tokens": {
+        "input": 58644,
+        "output": 616
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 11.4,
+  "tokens": {
+    "input": 135726,
+    "output": 1320
+  }
+}

@@ -207,3 +207,30 @@ def test_l3b_the_stored_pdf_hash_is_the_generators(tmp_path):
     stored = (R.CASES["T-L3B"].fixtures / "pdf.sha256").read_text(encoding="utf-8").strip()
     assert B.pdf_hash(tmp_path) == stored, "draw_big.py changed: regenerate (python -m tests.tech_golden.l3.run " \
                                            "OUT --job T-L3B --runs 2, then --store)"
+
+
+def test_l3b_finishes_on_the_ground_floor_only_are_a_miss_on_the_first(tmp_path):
+    """ADR 0066 golden bug, W1.46 (cloud baseline, 14 Dec: F-002 had floor, wall and ceiling finishes on the ground
+    floor only, none on the upper storeys; F-007 had no floor finish at all; 16 firm lines). T-L3B run-1's key set
+    with its ceiling on the ground floor only and its first floor entries on "all": the first floor plan has rooms,
+    so test 1 names each finish the first floor lacks. Old code took storeys from the entries only: none names ff,
+    so it named no first floor miss."""
+    from extract import fillcheck as FC
+    from extract import keyset as K
+    from tests.tech_golden.l3 import run as R
+    case = R.CASES["T-L3B"]
+    r = R.replay(case.fixtures / "run-1", tmp_path / "replay", case)
+    out = Path(r["keyset"]).parents[2]
+    ks = json.loads(Path(r["keyset"]).read_text(encoding="utf-8"))
+    for e in ks["entries"]:
+        if e["node"] == "ceiling.plasterboard_board":
+            e["storeys"] = ["gf"]
+        elif "ff" in (e.get("storeys") or []):
+            e["storeys"] = ["all"]
+    ff = FC.load(out, K.freeze(out / "keyset" / "gf-finishes-only", ks, []).parent)
+    rep = FC.fill_check(ff["all_pages"], ff["inp"], ff["ks"], ff["dic"])
+    assert rep["storeys"]["ff"]["plans"] == ["P002"]
+    assert {"storey ff: no floor finish", "storey ff: no wall finish", "storey ff: no ceiling finish"} <= \
+        set(rep["misses"])
+    old = {s for e in ks["entries"] if e.get("outcome") == "listed" for s in e.get("storeys") or []}
+    assert "ff" not in old                                  # the old rule's storeys: the first floor never checked

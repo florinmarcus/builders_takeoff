@@ -69,7 +69,8 @@ def test_l2_canned_key_set_passes_its_checks_and_test_1_names_the_planted_misses
                              "read: elevation": 1,
                              "skipped: CDM information (no quantities, judged by title)": 1}
     assert rep["rows"] == {"entry (door)": 7, "entry (finish)": 4}
-    assert rep["storeys"] == {"B1 gf": ["3.1", "3.2", "3.3"], "B1 ff": ["3.1", "3.2", "3.3"]}
+    assert rep["storeys"] == {"gf": {"have": ["3.1", "3.2", "3.3"], "plans": ["P001", "P008"]},
+                              "ff": {"have": ["3.1", "3.2", "3.3"], "plans": ["P002"]}}
 
 
 def test_l2_rules_split_the_doors_add_the_legend_item_and_give_every_sheet_a_role(job):
@@ -91,7 +92,8 @@ def test_l2_rules_split_the_doors_add_the_legend_item_and_give_every_sheet_a_rol
     assert rep["misses"] == [] and rep["passes"]
     assert rep["legend_items"] == {"entry (node already listed)": 4, "entry (legend)": 1}
     assert rep["sheet_roles"] == {"not ours": 1, "source": 7, "check": 2}
-    assert rep["storeys"] == {"B1 gf": ["3.1", "3.2", "3.3"], "B1 ff": ["3.1", "3.2", "3.3"]}
+    assert rep["storeys"] == {"gf": {"have": ["3.1", "3.2", "3.3"], "plans": ["P001", "P008"]},
+                              "ff": {"have": ["3.1", "3.2", "3.3"], "plans": ["P002"]}}
     # the repeat view: a check, never a source
     row_page = {r["id"]: r["page"] for r in S.schedule_rows(out)["rows"]}
     listed = [e for e in ks["entries"] if e["outcome"] == "listed"]
@@ -110,7 +112,7 @@ def test_l2_a_storey_with_no_ceiling_entry_is_a_miss(tmp_path):
     assert probs == []
     f = KS.freeze(KS.run_folder(out, T.DIC), ks, probs)
     m = _fill(out, f)["misses"]
-    assert "B1 gf: no ceiling finish entry (3.3)" in m and "B1 ff: no ceiling finish entry (3.3)" in m
+    assert "storey gf: no ceiling finish" in m and "storey ff: no ceiling finish" in m
 
 
 def test_l2_a_label_only_in_the_notes_fails_the_key_set_check(tmp_path):

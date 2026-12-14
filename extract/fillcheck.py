@@ -29,7 +29,9 @@ import hashlib
 
 from extract import keyset as K
 from extract import keyset_rules as R
+from extract import schedules as SC
 from extract import sheetmap as M
+from extract.validate import facts, split
 
 FACINGS = {  # word on an elevation -> words one of the 2.5 entries must carry
     "brick": r"brick", "render": r"render", "cladding": r"cladding|boarding|board", "weatherboard": r"board",
@@ -66,6 +68,98 @@ def digested(out: Path) -> list[str]:
     return res
 
 
+FINISHES = {"3.2": "floor", "3.1": "wall", "3.3": "ceiling"}
+_ORDER = ("lg", "gf", "ff", "sf", "tf", "4f")
+NOT_NEW = ("existing", "drainage_survey", "asbestos_survey", "ground_report", "planning_image")
+
+
+def _storey_order(s: str) -> tuple:
+    return (_ORDER.index(s) if s in _ORDER else len(_ORDER), s)
+
+
+def drawn_storeys(inp: dict) -> dict[str, list[str]]:
+    """Storeys a proposed floor plan shows with rooms: {storey: [page refs]}. The storey from the plan's title
+    (ground, first...); the rooms from its transcript (`inp["rooms"]`, read by `load`). A plan of what exists, a
+    services plan or a plan with no rooms or no storey in its title shows none."""
+    rooms = inp.get("rooms") or {}
+    out: dict[str, list[str]] = {}
+    for p in inp["pages"]:
+        if M.sheet_kind(p) != "floor_plan" or not rooms.get(p["ref"]):
+            continue
+        s = SC.storey_of(p.get("title"))
+        if s and s != "roof":
+            out.setdefault(s, []).append(p["ref"])
+    return out
+
+
+# 5.x group -> words that, printed on a proposed drawing, show that group's work (our own words; NRM 1 by number)
+SERVICES = {
+    "5.4": r"cold water|rising main|stop ?cock|outside tap|external tap|garden tap|bib tap|water softener",
+    "5.5": r"boiler|heat pump|\bashp\b|hot water cylinder|unvented cylinder",
+    "5.6": r"radiators?\b|underfloor heating|\bufh\b|towel rails?\b|room thermostat",
+    "5.7": r"extract(or)? fans?\b|\bmvhr\b|heat recovery|mechanical ventilation|mechanical extract",
+    "5.8": r"consumer unit|sockets?\b|light switch|downlights?\b|pendant|light fittings?\b|fused spur|\bfcu\b|"
+           r"electrical (layout|plan|installation)|lighting (layout|plan)|power (layout|plan)",
+    "5.9": r"gas (meter|supply|pipe|main)",
+    "5.12": r"smoke (alarm|detector)s?|heat (alarm|detector)s?|carbon monoxide|\bco (alarm|detector)|fire alarm|"
+            r"data (point|outlet)s?|tv (point|outlet)s?",
+    "5.14": r"builder'?s work|\bbwic\b|boxing|access panels?\b|service ducts?\b|fire stopping",
+}
+SERVICE_TITLES = {"5.8": r"electric|lighting|small power|\bpower\b", "5.6": r"heating", "5.4": r"plumbing",
+                  "5.7": r"ventilation", "5.12": r"fire alarm|\bdata\b|security"}
+_NEGATED = re.compile(r"\b(no|none|not|omit(ted)?|by others|existing|retain(ed)?)\b")   # absent, or no new work
+
+
+def _lines(p: dict, inp: dict) -> list[str]:
+    """What a drawing prints, line by line: its title, tags and labels, notes, and its schedule rows. The
+    transcriber's own prose ("what is drawn where") is left out: it says what is absent as often as what is there."""
+    out = [str(p.get("title") or "")]
+    for k in ("tags", "notes"):
+        out += str(p.get(k) or "").splitlines()
+    for r in (inp.get("rows") or {}).get("rows") or []:
+        if r.get("page") == p["ref"]:
+            out.append(" ".join(str(v) for v in (r.get("cells") or {}).values()) + f" {r.get('tag') or ''}")
+    return out
+
+
+def services_shown(inp: dict) -> dict[str, tuple[str, str]]:
+    """{5.x group: (first page, word)} for each services group a proposed drawing shows. Builder's work (5.14) only
+    where printed: on a job with services it is usual, and test 1 asks only for what the drawings show."""
+    found: dict[str, tuple[str, str]] = {}
+    for p in sorted(inp["pages"], key=lambda p: p["ref"]):
+        kind = M.sheet_kind(p)
+        if kind in NOT_NEW:
+            continue
+        if kind == "services_plan":
+            t = str(p.get("title") or "").lower()
+            for g, rx in SERVICE_TITLES.items():
+                m = re.search(rx, t)
+                if m and g not in found:
+                    found[g] = (p["ref"], m.group(0).strip())
+        for line in _lines(p, inp):
+            low = line.lower()
+            if _NEGATED.search(low):
+                continue
+            for g, rx in SERVICES.items():
+                m = re.search(rx, low)
+                if m and g not in found:
+                    found[g] = (p["ref"], m.group(0).strip())
+    return dict(sorted(found.items(), key=lambda kv: [int(x) for x in kv[0].split(".")]))
+
+
+def transcript_rooms(out: Path) -> dict[str, list[str]]:
+    """{page ref: room names} from each transcript's facts (`rooms`)."""
+    res = {}
+    for path in sorted((Path(out) / SC.FOLDER).glob("*.md")):
+        meta, body = split(path.read_text(encoding="utf-8"))
+        obj = facts(body) or {}
+        names = [str(r.get("name") if isinstance(r, dict) else r) for r in obj.get("rooms") or []
+                 if (r.get("name") if isinstance(r, dict) else isinstance(r, str) and r.strip())]
+        if names:
+            res[meta.get("ref") or path.stem] = names
+    return res
+
+
 def load(out: Path, folder: Path | None = None) -> dict:
     out = Path(out)
     if folder is None:                         # the v1 key set, else the one frozen key set (v2 writes its own folder)
@@ -74,7 +168,8 @@ def load(out: Path, folder: Path | None = None) -> dict:
         if not (folder / "keyset.json").exists() and len(have) == 1:
             folder = have[0].parent
     pg = json.loads((out / "pages.json").read_text(encoding="utf-8"))
-    return {"all_pages": pg["pages"] if isinstance(pg, dict) else pg, "inp": K.keyset_inputs(out) | {"digested": digested(out)},
+    inp = K.keyset_inputs(out) | {"digested": digested(out), "rooms": transcript_rooms(out)}
+    return {"all_pages": pg["pages"] if isinstance(pg, dict) else pg, "inp": inp,
             "ks": json.loads((folder / "keyset.json").read_text(encoding="utf-8")),
             "dic": json.loads(K.DICTIONARY.read_text(encoding="utf-8"))}
 
@@ -162,19 +257,31 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
                               f"catch-all {e['id']} ({e['node']})")
     report["legend_items"] = dict(leg)
 
-    # 4. storeys: floor (3.2), wall (3.1) and ceiling (3.3) finish entries on each storey a building has
+    # 4. storeys (W1.46): floor (3.2), wall (3.1) and ceiling (3.3) finishes, as an entry or a question, on every
+    # storey a plan with rooms shows, and on every storey an entry names (any building; "all" covers each storey)
+    held = [e for e in ks["entries"] if e.get("outcome") in ("listed", "question")]
+    drawn = drawn_storeys(inp)
+    named = {s for e in listed for s in e.get("storeys") or []} - {"all", "site", "roof"}
     st = {}
-    for b in [b["id"] for b in ks.get("buildings") or [] if b["id"] != "site"]:
-        mine = [e for e in listed if b in (e.get("buildings") or [])]
-        storeys = sorted({s for e in mine for s in e.get("storeys") or []} - {"all", "site", "roof"})
-        for s in storeys:
-            have = {g for e in mine if s in (e.get("storeys") or []) or "all" in (e.get("storeys") or [])
-                    for g in ("3.1", "3.2", "3.3") if str(e.get("group")) == g}
-            for g, what in (("3.2", "floor"), ("3.1", "wall"), ("3.3", "ceiling")):
-                if g not in have:
-                    misses.append(f"{b} {s}: no {what} finish entry ({g})")
-            st[f"{b} {s}"] = sorted(have)
+    for s in sorted(set(drawn) | named, key=_storey_order):
+        have = {g for e in held if s in (e.get("storeys") or []) or "all" in (e.get("storeys") or [])
+                for g in FINISHES if str(e.get("group")) == g}
+        for g, what in FINISHES.items():
+            if g not in have:
+                misses.append(f"storey {s}: no {what} finish")
+        st[s] = {"have": sorted(have), "plans": drawn.get(s, [])}
     report["storeys"] = st
+
+    # 4b. services (W1.46): a services word printed on a drawing (a label, a note, a tag, a schedule row) or a
+    # services sheet title needs an entry or a question in its 5.x group; no evidence, no miss (drawings only)
+    sv = {}
+    have5 = {str(e.get("group")) for e in held}
+    for g, (page, word) in services_shown(inp).items():
+        ok = g in have5
+        sv[g] = {"page": page, "word": word, "held": ok}
+        if not ok:
+            misses.append(f"services {g}: '{word}' on {page}, no entry or question in group {g}")
+    report["services"] = sv
 
     # 5. elevations: each facing word named has a 2.5 entry that carries it
     walls = [e for e in listed if str(e.get("group")) == "2.5"]
@@ -253,7 +360,8 @@ def by_check(misses: list[str]) -> Counter:
     def kind(m: str) -> str:
         for k, rx in (("sheet not read", r"^sheet "), ("legend no node", r"matches no node"),
                       ("legend catch-all", r"^legend .*catch-all"), ("legend unused", r"^legend .*not used"), ("row catch-all", r"row .*catch-all"),
-                      ("row unused", r"row .*not used"), ("storey finish", r"finish entry"),
+                      ("row unused", r"row .*not used"), ("storey finish", r"^storey .*: no \w+ finish$"),
+                      ("services", r"^services 5\."),
                       ("elevation facing", r"^elevation .* names"), ("sheet no source", r"no entry's source"),
                       ("group missing", r"present: no listed"), ("entry no source", r"no source sheet")):
             if re.search(rx, m):
