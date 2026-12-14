@@ -30,7 +30,7 @@ tests. **Test 1 is enforced (W1.44, 14 Dec):** the house stage runs it first and
 ```mermaid
 flowchart TD
     d[("dictionary.v2.json<br/>built from take-offs,<br/>a general node per element")] --> k["2 key set (extract.keyset)<br/>Claude lists entries;<br/>code checks, then FREEZES"]
-    s[("scan: transcripts,<br/>specs.json, schedule rows")] --> k
+    s[("scan: transcripts,<br/>specs.json (spec documents read whole, W1.45),<br/>schedule rows")] --> k
     k --> f[("keyset.json, frozen<br/>listed / question / not_on_job")]
     f --> h["3 house (house v13)<br/>measures only listed entries"]
     h --> r["4 draft (draft v13)<br/>code writes one line per entry;<br/>Claude writes words only"]

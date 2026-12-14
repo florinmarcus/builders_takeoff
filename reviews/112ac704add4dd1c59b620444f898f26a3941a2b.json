@@ -1,0 +1,59 @@
+{
+  "tree": "112ac704add4dd1c59b620444f898f26a3941a2b",
+  "head": "8ff1171d081a6fe14c1298459b02475517214a6e",
+  "base": "bd694e943b3c6bead231c31574c27dee7ad4a217",
+  "branch": "claude/keyset-v3-storey-finishes",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T18:12:23Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/keyset.py",
+        "extract/prompts/keyset.v3.md",
+        "tests/test_keyset_v3.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.3,
+      "tokens": {
+        "input": 82130,
+        "output": 806
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/extract.md",
+        "architecture/design/model-calls.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.0,
+      "tokens": {
+        "input": 50185,
+        "output": 583
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 12.4,
+  "tokens": {
+    "input": 132315,
+    "output": 1389
+  }
+}
