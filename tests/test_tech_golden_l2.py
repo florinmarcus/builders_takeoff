@@ -15,6 +15,7 @@ from extract import fillcheck as FC
 from extract import house8 as H8
 from extract import keyset as KS
 from extract import schedules as S
+from extract.tasks import FIX_STATELESS, MAX_FIXES, ModelAnswerError
 from tests.tech_golden import l2 as T
 
 pytestmark = [pytest.mark.techgolden, pytest.mark.tech_l2]
@@ -174,11 +175,20 @@ def test_l2_house_no_scale_sheet_gives_a_question_never_a_number(job):
 
 @pytest.mark.parametrize("guess", ["small", "mm"])
 def test_l2_house_refuses_a_number_off_a_sheet_with_no_scale(job, guess):
-    h = _house(job, guess)                          # P138: house8.blind_problems, one retry, then a failed house
-    assert h["_meta"]["problems"] == ["e13.q1: measured off P007, which print no scale and no figure: ask a "
-                                      "question, or cite an assumption"]
-    assert h["_meta"]["call_problems"]["int"] == h["_meta"]["problems"]
-    assert [c["attempt"] for c in h["_meta"]["calls"] if c["call"] == "int"] == [0, 1]
+    # P138: house8.blind_problems. ADR 0064: the int task is sent back twice in its own session with the error, then
+    # raises ModelAnswerError: this job's house stage fails, the error shown; no number off the blind sheet survives.
+    out, f = job["v4"]
+    canned, prompts = T.house_call(T.house_answers(guess)), []
+
+    def call(prompt):
+        prompts.append(prompt)
+        return canned(prompt)
+    with pytest.raises(ModelAnswerError) as e:
+        H8.build(out, f, T.DIC, call, jobs=1)
+    blind = "e13.q1: measured off P007, which print no scale and no figure: ask a question, or cite an assumption"
+    assert e.value.task == "T-L2 house: int" and e.value.errors == [blind]
+    fixes = [p for p in prompts if FIX_STATELESS in p]
+    assert len(fixes) == MAX_FIXES and all(blind in p for p in fixes)
 
 
 @pytest.mark.xfail(strict=True, reason="P139: cite_views cites a sheet on an entry when the node's words are on the "

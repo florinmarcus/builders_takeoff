@@ -219,7 +219,7 @@ traced to the drawing on F-008, F-012, F-011.
 
 ### House v8 hard check: no quantity off a blind sheet (P138, tech golden L2)
 
-Unlike the questions above, this one fails the call: one retry, then the house is `house.failed.json`.
+Unlike the questions above, this one fails the call: sent back with the error at most twice in the task's own session, then `ModelAnswerError` and that job's house stage fails (ADR 0064; before it: one retry, then `house.failed.json`).
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
