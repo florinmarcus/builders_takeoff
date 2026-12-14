@@ -36,3 +36,7 @@ flowchart LR
 
 Each review costs more than a haiku one; a push is still one or a few calls. The one-week haiku vs sonnet
 comparison of ADR 0005 is closed: sonnet.
+
+The same branch (`claude/gates-guidelines`, W1.34) also makes the code-guidelines check of
+[ADR 0067](0067-code-guidelines-and-early-validation.md) live: rule 7 of the code rubric, with `extract/` and
+`evals/` reviewed as code.
