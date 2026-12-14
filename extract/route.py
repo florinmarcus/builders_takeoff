@@ -1,9 +1,11 @@
 """The house route for one job, every step in order, with fixed page choices (ADR 0028, ADR 0030).
 
-pages -> scrapbook -> transcribe -> specs -> symbols -> room sizes -> house -> draft (+ review). Each step is skipped when its
+pages -> scrapbook -> transcribe -> specs (+ spec documents read whole, W1.45) -> symbols -> room sizes -> house -> draft (+ review). Each step is skipped when its
 output is already there, so a stopped run picks up where it stopped. Page choices are rules, not hand-picked, so a
 baseline is the same for every job:
 - transcribe: drawing pages the scrapbook marks take-off "yes" or "maybe";
+- specs: the text pages marked "yes" or "maybe", then every other page of a spec document (E58, extract.keyset_specs
+  --digest-only): no model call when there is none, so a key set built on this scan reads every spec page;
 - symbols: up to 6 of those whose title or contents name electrical, lighting, power or small power;
 - room sizes: those of kind plan (ADR 0044: scaled sizes of walled rooms, used only where nothing is printed).
 
@@ -36,6 +38,11 @@ def symbol_refs(entries: list[dict], limit: int = 6) -> list[str]:
     keep = set(transcribe_refs(entries))
     return [e["ref"] for e in entries if e["ref"] in keep
             and SERVICES.search(f"{e.get('title') or ''} {e.get('shows') or ''}")][:limit]
+
+
+def spec_pages_unsent(out: Path) -> bool:
+    from extract.keyset_specs import unsent_pages
+    return bool(unsent_pages(out))
 
 
 def _step(name: str, args: list[str], log: Path, out: Path, job: str, total: int | None = None) -> None:
@@ -89,6 +96,8 @@ def main(argv: list[str] | None = None) -> int:
         _step("specs", ["extract.specs", o, j], log, a.out, a.job)
     else:
         progress.update(a.out, a.job, "specs", "done")
+    if spec_pages_unsent(a.out):          # W1.45: spec documents read whole, before any key set (E58)
+        _step("specs", ["extract.keyset_specs", o, j, "--job", a.job, "--digest-only"], log, a.out, a.job)
     sym = [r for r in symbol_refs(entries) if not (a.out / "symbols" / f"{r}.json").exists()]
     if sym:
         _step("symbols", ["extract.symbols", o, "--job-dir", j, "--refs", *sym], log, a.out, a.job)

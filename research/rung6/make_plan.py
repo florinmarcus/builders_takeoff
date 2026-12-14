@@ -1,5 +1,5 @@
-"""Rung 6 plan (W1.34): per job and draft, its own scan copy -> key set v2 -> E90 rule chain -> house v15 -> draft v13
--> pair judge (one memo lock per job). Run: python -m extract.rung ~/bt-eval-runs/rung6/PLAN.json --out ~/bt-eval-runs/rung6
+"""Rung 6 plan (W1.34): per job and draft, its own scan copy -> spec documents read whole (W1.45) -> key set v2
+-> E90 rule chain -> house v15 -> draft v13 -> pair judge (one memo lock per job). Run: python -m extract.rung ~/bt-eval-runs/rung6/PLAN.json --out ~/bt-eval-runs/rung6
 Scan copies: ~/bt-extract/ks-F-0xx without keyset/, to ~/bt-eval-runs/rung6/scan/F-0xx-dN."""
 import json
 import sys

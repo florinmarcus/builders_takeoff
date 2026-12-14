@@ -27,6 +27,12 @@ flowchart TD
 |---|---|
 | the dictionary; `transcripts/`, `specs.json`, code's schedule rows; on a rebuild only, the change log | `keyset.json` as in [2-keyset-schema.md](2-keyset-schema.md); then frozen |
 
+Route order (W1.45): the scan's specs step reads spec documents whole (E58: `extract.keyset_specs --digest-only`,
+right after `extract.specs`), so `specs.json` holds every spec page's items **before** the key set is built and the
+key set's own specs calls read them. The `specs` rebuild rule (a pass on new items, merged into a frozen key set)
+is for a key set frozen before the digest. Before W1.45 the route skipped the digest: F-012's cloud key set had 47
+test 1 "sheet not read" misses, all spec pages; the laptop, which ran it by hand, had 0.
+
 ## Changed 12 Dec after deep dive 2
 
 - **N1: an unclear type never blocks measuring.** A thing the documents show, with no rung for its type, is
