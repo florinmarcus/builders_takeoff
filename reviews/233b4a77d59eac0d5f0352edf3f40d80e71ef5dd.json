@@ -1,0 +1,53 @@
+{
+  "tree": "233b4a77d59eac0d5f0352edf3f40d80e71ef5dd",
+  "head": "242644abda00c25b82a2f5fb77e4a1e8852e49fb",
+  "base": "0f7a8123db88aed53358fa7aae328f2d6fc3ce7b",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T13:42:49Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/code-guidelines.md",
+      "problem": "Section 5 says \"The push review checks new and changed code against this page (code rubric)\". That is false today. tools/review/code.md does not mention these guidelines, and it says naming is \"not a reason for fix first\". The ADR 0067 consequences section repeats the claim (\"Reviews can send code back for a version in a name...\"). A session would trust a gate that does not exist. The ADR itself admits the gate change is still to come, on a claude/gates-* branch.",
+      "fix": "Reword it in code-guidelines.md section 5 and in ADR 0067 Consequences so it is not a present-tense fact. For example: \"The push review will check this once the gate change lands (claude/gates-*). Until then, the manager checks it by hand.\" Or put the tools/review/code.md update in this same change."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/README.md",
+        "architecture/design/code-guidelines.md",
+        "decisions/0067-code-guidelines-and-early-validation.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/code-guidelines.md",
+          "problem": "Section 5 says \"The push review checks new and changed code against this page (code rubric)\". That is false today. tools/review/code.md does not mention these guidelines, and it says naming is \"not a reason for fix first\". The ADR 0067 consequences section repeats the claim (\"Reviews can send code back for a version in a name...\"). A session would trust a gate that does not exist. The ADR itself admits the gate change is still to come, on a claude/gates-* branch.",
+          "fix": "Reword it in code-guidelines.md section 5 and in ADR 0067 Consequences so it is not a present-tense fact. For example: \"The push review will check this once the gate change lands (claude/gates-*). Until then, the manager checks it by hand.\" Or put the tools/review/code.md update in this same change."
+        }
+      ],
+      "seconds": 8.8,
+      "tokens": {
+        "input": 67929,
+        "output": 1027
+      }
+    }
+  ],
+  "seconds": 8.8,
+  "tokens": {
+    "input": 67929,
+    "output": 1027
+  }
+}
