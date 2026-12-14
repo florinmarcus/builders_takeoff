@@ -35,7 +35,7 @@ flowchart LR
     ks -- "upstream: frozen key set<br/>(hash checked)" --> me
     me -- "upstream: house.json,<br/>published API<br/>takeoff.quantities" --> to
     ks -- "upstream" --> to
-    to -. "translation: none built<br/>(open question 1)" .-> rf
+    to -- "translation: extract/review_file.py<br/>(ADR 0070)" --> rf
     to -- "upstream: takeoff.csv" --> ev
     ks -- "upstream: test 2" --> ev
     mt -. "typed answers" .- dr & ks & me & to & ev
@@ -48,7 +48,7 @@ flowchart LR
 | frozen key set | Key set | Measurement, Take-off, Evaluation | **customer and supplier**, guarded by the output hash | `house8.load_keyset` + `keyset.verify` |
 | house | Measurement | Take-off; other repos | **published language**: `takeoff.quantities` (ADR 0062) for other repos; `house.json` read raw inside the repo | draft reads raw dicts; `keyed.groups_missing` re-judges the house (wrong owner) |
 | draft lines | Take-off | Evaluation | **conformist**: evals read `takeoff.csv` | `evals/judge_flow.py`, `evals/judge_node.py` |
-| draft lines | Take-off | Review file | **translation needed**: none built | the house route ends at `takeoff.csv`; `review.v1.json` comes only from the plugin loop (`takeoff/loop.py`) |
+| draft lines | Take-off | Review file | **anti-corruption layer**: `extract/review_file.py` (W1.42, ADR 0070) | `python -m extract.review_file OUT --job F-0xx` writes `review.v1.json`, checked by the review file's own validator; not wired into a route yet |
 | model answers | the model | every context | **anti-corruption layer**: one typed function per task (ADR 0064) | key set and house: `extract/keyset_calls.py`, `house_calls.py`; draft writer, judges, transcribe: still raw `call(prompt)` |
 
 ### Changes from the proposal, and why
@@ -61,7 +61,7 @@ flowchart LR
 3. **Dictionary is a shared kernel, not a stage.** Every context uses its ids and enums. It changes only by rebuild.
 4. **The public API `takeoff.quantities` belongs to Measurement**, though it lives in `takeoff/`. It is the house's
    published language, not the review file's.
-5. **Review file stays apart** (the firm's side, ADR 0001). The house route does not reach it yet.
+5. **Review file stays apart** (the firm's side, ADR 0001). The house route reaches it through one translator (W1.42).
 
 ## b. Ubiquitous language
 
@@ -241,7 +241,7 @@ failure the house already sees.
 |---|---|
 | schema, then the rules (sections, lines, questions) | `takeoff/review.py`, `takeoff/schema.py` |
 | version N+1 from N and the builder's answers | `takeoff/step2.py`, `takeoff/review.py` (compare) |
-| made from a house-route draft | ✗ not built (open question 1) |
+| made from a house-route draft | `extract/review_file.py:translate` (ADR 0070), checked by `takeoff/review.py:validate` |
 
 ### Evaluation: `Judgement` (one judged job; headline only, [evals](evals.md))
 
@@ -360,8 +360,8 @@ to 6 are worth doing only when that code is next changed (code guidelines: "no r
 
 ## Open questions for Florin
 
-1. **Draft to review file.** The house route ends at `takeoff.csv`; the estimator's `review.v1.json` comes only
-   from the plugin loop. Should Take-off get a translator to the review file now, or later? (P136, the key set as the review file's first sheet, is near it.)
+1. **Draft to review file.** Answered 14 Dec: now (P164 top of the ship list). Built in W1.42 (ADR 0070). P136, the
+   key set as the review file's first sheet, is near it.
 2. **Evaluation as one context or two?** It holds the firm's lines (ideal sets, tags) and the scoring (judge,
    ledger, compare). Keep one `evals/` package?
 3. **A house with problems:** today it is written and the problems recorded. Should the house refuse itself (exit 3

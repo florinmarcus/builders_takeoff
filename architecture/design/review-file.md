@@ -189,6 +189,50 @@ Step 2 writes the next version with `takeoff/step2.py` ([review-takeoff.md](revi
 The views use the latest version. Removed lines are struck out in Markdown and left out of the CSV and the workbook.
 review.md and review.csv hide the NRM 1 code (ADR 0004); the workbook shows it, for the estimator (ADR 0023).
 
+## From a house-route draft (W1.42, ADR 0070)
+
+`extract/review_file.py` turns draft v13 into `review.v1.json`: an anti-corruption layer from Take-off to Review
+file ([domain model](domain-model.md)). Plain code, no model, no schema change. Its one validator is this file's
+check: a file that fails it is never written; a draft whose key check failed is refused.
+
+```mermaid
+flowchart LR
+    d[("OUT/draft13/draft.json")] --> t["translate<br/>(pure)"]
+    p[("OUT/pages.json<br/>OUT/transcripts/ (title block cards)")] --> t
+    h[("house.json<br/>frame figures FRn")] -.-> t
+    t --> v{"takeoff.review.validate"}
+    v -- ok --> f[("OUT/review/review.v1.json")]
+    v -- fails --> x["refused, exit 2"]
+```
+
+```
+python -m extract.review_file OUT --job F-0xx [--to DIR] [--date YYYY-MM-DD]
+```
+
+| Draft | Review file |
+|---|---|
+| line with a quantity and a cited page | a line: `ref` = section number . k, `description`, `quantity`, `unit`, `nrm1_code` = the section's code |
+| line with no quantity (item, or not measured) | a question in its section: "No quantity for: ..." with why; its own questions beside it |
+| quantity whose sources cite no drawing page | a question: "Measured X for: ... No drawing page is cited (working) ..." (rule 4) |
+| total row | left out: its parts are the lines |
+| `section` (NRM 1 code) | section by `GROUP_SECTION` (every dictionary group; agrees with `nrm1-map.v1.json`); insulation layer of 1.1.3, 2.2.1, 2.3.2, 2.5.1, 2.7.1 -> Insulation; unknown code raises |
+| `sources[].refs` | main drawing = first cited page (the line's own refs before its frame figures'); other pages in `also` |
+| `sources[]` id, working, refs; `assumptions`; type status, codes, label; `line_id`; node | `how_measured`, as text (no field of its own) |
+| flag `assumed` | basis `assumed`, a question on the line (each assumption, else a general one); `[assumed: ...]` stays in the description |
+| ref RS-, OL-, WR-, RP- (measured by code off the sheet) | basis `scaled`; a question while the scale is not checked; `assumed` with a question on a no-scale sheet |
+| unit `nr`; else | basis `counted`; else `dimensioned` |
+| unit `kg` | `t`, divided by 1000, said in `how_measured`; any other unit off the list (week) refuses |
+| line questions | questions on that line |
+| draft questions | on `line_id`, else the entry's first line, else the writer node's section, else Provisional sums, exclusions and assumptions (job wide) |
+| pages | one header drawing per sheet: file, sha256, pages, and number, title, revision, scale from the transcript's title block card ("not read", "-", "none" when not printed) |
+| scale | `do_not_scale` / `no_scale` from the card; `checked` where room sizes (RS-) were made (the bar agrees); else `not_checked` |
+| no field | `confidence` per section by fixed rules: drawings (lines on a cited sheet), dimensions (lines with a quantity, guesses), specification (confirmed types), consistency (the key check passed) |
+| writer problems | printed by the command, not in the file |
+
+Not carried yet (parking lot P165): `spec_ref` from `specs.json`, the ruler's scale check, the job's title (the id
+is used). Not wired: nothing runs it after a draft yet. Tests: `tests/test_review_file_from_draft.py` (tech golden L3,
+L3B replay drafts; every quantity keeps its source, every question kept, a guess stays marked).
+
 ## The workbook (review.xlsx, ADR 0023)
 
 ```mermaid
