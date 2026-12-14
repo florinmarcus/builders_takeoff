@@ -1,0 +1,57 @@
+{
+  "tree": "c4736005d62dd088aefb560049eb48eea98b7ed9",
+  "head": "3291bbe00841f9f4e80a3939aa38928989f40acc",
+  "base": "99ec20d4be503b3738c9e655a6ffa07bd0eff17c",
+  "branch": "claude/draft-to-review-file",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T15:03:55Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/review_file.py",
+        "tests/test_review_file_from_draft.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.2,
+      "tokens": {
+        "input": 76194,
+        "output": 1716
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/domain-model.md",
+        "architecture/design/extract.md",
+        "architecture/design/review-file.md",
+        "decisions/0070-review-file-from-house-route-draft.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.6,
+      "tokens": {
+        "input": 75844,
+        "output": 761
+      }
+    }
+  ],
+  "seconds": 20.8,
+  "tokens": {
+    "input": 152038,
+    "output": 2477
+  }
+}
