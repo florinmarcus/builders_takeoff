@@ -147,10 +147,13 @@ def record_test1(out: Path, ks: Path) -> Path:
 def stages(out: Path, drafts: Path, model: Model, times: dict, job: str = JOB, accept: Path | None = None) -> dict:
     """Key set, house, draft: each stage's own main, in this process. Exit codes by stage. `accept`: the run's
     accepted test 1 misses (the house refuses a key set with any other, exit 4); "record" writes them first (live)."""
-    from extract import draft, house8, keyset
+    from extract import draft, house8, keyset, keyset_specs
     _patched(model)
     codes = {}
     t = time.time()
+    if keyset_specs.unsent_pages(out):    # the route's order (W1.45): spec documents read whole before the key set
+        keyset_specs.digest(out, Path(json.loads((out / "pages.json").read_text(encoding="utf-8"))["job_dir"]),
+                            model.factory("sonnet", 4.0, 1200))
     codes["keyset"] = keyset.main([str(out), "--job", job])
     times["keyset"] = round(time.time() - t, 1)
     ks = next((out / "keyset").glob("*/keyset.json"), None)

@@ -5,10 +5,12 @@ The scrapbook had marked some of its pages "no take-off", so the digest never sa
 
 ```
 scrapbook: pages of spec documents never sent ──► extract.specs digest (same prompt) ──► specs.json, new S ids
+  (W1.45: the route runs this digest in its scan, right after extract.specs, so a key set built later reads them)
 new spec items ──► key set prompt, mode specs (same prompt) ──► OUT/keyset/<folder>/pass-specs.json (cached)
 pass-specs.json ──► rebuild rule `specs`: entries on nodes the building has none of, each passing the checks
 ```
 
+    python -m extract.keyset_specs OUT JOB_DIR --job F-0xx --digest-only         # the scan step (route.py, W1.45)
     python -m extract.keyset_specs OUT JOB_DIR --job F-0xx [--model sonnet]     # digest + pass (model calls)
     python -m extract.keyset OUT --job F-0xx --rebuild specs                     # merge, freeze (plain code)
 """
@@ -30,23 +32,41 @@ PASS_FILE = "pass-specs.json"
 
 
 def unsent_pages(out: Path) -> list[dict]:
-    """Scrapbook pages of spec documents the digest never saw: not drawings, marked neither yes nor maybe."""
-    scrap = json.loads((Path(out) / "scrapbook.json").read_text(encoding="utf-8"))["entries"]
+    """Scrapbook pages of spec documents the digest never saw: not drawings, marked neither yes nor maybe, and not
+    added by an earlier digest (specs.json `added`). No scrapbook (a scan with none): none."""
+    out = Path(out)
+    if not (out / "scrapbook.json").exists():
+        return []
+    scrap = json.loads((out / "scrapbook.json").read_text(encoding="utf-8"))["entries"]
+    sp = out / "specs.json"
+    done = {r for a in (json.loads(sp.read_text(encoding="utf-8")).get("added") or [] if sp.exists() else [])
+            for r in a.get("pages") or []}
     return [e for e in scrap if not e.get("drawing") and e.get("page") and re.search(M.SPEC_DOC, e["file"].lower())
-            and e.get("takeoff") not in ("yes", "maybe") and e.get("kind") != "planning"]
+            and e.get("takeoff") not in ("yes", "maybe") and e.get("kind") != "planning" and e["ref"] not in done]
+
+
+def page_text(job: Path, file: str, page: int, docs: dict) -> str:
+    """The text layer of one page (1-based) of a job file; `docs` keeps each file open once."""
+    import pymupdf
+    d = docs.setdefault(file, pymupdf.open(str(Path(job) / file)))
+    return d[page - 1].get_text()
 
 
 def digest(out: Path, job: Path, call, jobs: int = 4) -> list[str]:
-    """Digest the unsent spec pages; append their items to specs.json (ids after the last); return the new ids."""
-    import pymupdf
+    """Digest the unsent spec pages; append their items to specs.json (ids after the last); return the new ids.
+    No unsent page with text: no model call and specs.json is left as it was."""
     out, job = Path(out), Path(job)
+    unsent = unsent_pages(out)
+    if not unsent:
+        return []
     sp = json.loads((out / "specs.json").read_text(encoding="utf-8"))
     pages, docs = [], {}
-    for e in unsent_pages(out):
-        d = docs.setdefault(e["file"], pymupdf.open(str(job / e["file"])))
-        t = " ".join(d[e["page"] - 1].get_text().split())
+    for e in unsent:
+        t = " ".join(page_text(job, e["file"], e["page"], docs).split())
         if t:
             pages.append((e["ref"], f"[{e['ref']} | {e['file']} p{e['page']}]\n{t}"))
+    if not pages:
+        return []
     head = SP.PROMPT.read_text(encoding="utf-8")
     bs = SP.batches(pages)
 
@@ -140,7 +160,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", default="sonnet")
     ap.add_argument("--budget", type=float, default=4.0)
     ap.add_argument("--pass-only", action="store_true", help="skip the digest: pass the items added last time")
+    ap.add_argument("--digest-only", action="store_true",
+                    help="the scan step (route.py, W1.45): digest the unsent spec pages, no key set pass")
     a = ap.parse_args(argv)
+    if a.digest_only:
+        ids = digest(a.out, a.job_dir, claude_call(a.model, a.budget, 1200)) if unsent_pages(a.out) else []
+        print(f"{a.job}: {len(ids)} new spec items from spec document pages the scrapbook had not sent")
+        return 0
     folder = a.out / "keyset" / "keyset.v1-dictionary.v2"
     dic = json.loads(K.DICTIONARY.read_text(encoding="utf-8"))
     if a.pass_only:

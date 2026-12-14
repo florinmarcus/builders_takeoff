@@ -50,7 +50,14 @@ def main():
     house = ROOT / "house" / f"{job}-d{n}"
     t0 = time.monotonic()
     if step == "keyset":
-        code = run(["extract.keyset", scan, "--job", job])
+        # W1.45: spec documents read whole before the key set, as the route does (a no-op when the scan copy has
+        # them already); the drawings folder is the one pages.json was made from
+        from extract.keyset_specs import unsent_pages
+        code = 0
+        if unsent_pages(scan):
+            job_dir = json.loads((scan / "pages.json").read_text(encoding="utf-8"))["job_dir"]
+            code = run(["extract.keyset_specs", scan, job_dir, "--job", job, "--digest-only"])
+        code = code or run(["extract.keyset", scan, "--job", job])
     elif step == "rules":
         res = []
         for rule in CHAINS[job]:
