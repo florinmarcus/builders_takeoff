@@ -1,7 +1,8 @@
 # 0068. Domain-driven design: contexts, one glossary, each rule with its aggregate
 
-Date: 2026-12-14. Status: **proposed** (Florin accepts). Florin, 14 Dec: "I want a domain driven design", kept
-small, not a cathedral; he reviews the page before any code moves. Page: [domain model](../architecture/design/domain-model.md).
+Date: 2026-12-14. Status: **accepted** (Florin, 14 Dec, with his answers to the page's five open questions, below).
+Florin, 14 Dec: "I want a domain driven design", kept small, not a cathedral; he reviewed the page before any code
+moved. Page: [domain model](../architecture/design/domain-model.md).
 Builds on [ADR 0067](0067-code-guidelines-and-early-validation.md) (layers, one validator per state) and
 [ADR 0064](0064-model-calls-are-typed-functions.md) (typed model tasks).
 
@@ -19,7 +20,7 @@ are copied. Big modules span contexts (`house8.py`, `keyset.py`, `keyed.py`, `no
 flowchart LR
     dr["Drawings"] --> ks["Job scope<br/>(key set)"] --> me["Measurement<br/>(house)"] --> to["Take-off<br/>(draft)"] --> ev["Evaluation"]
     dic[("NRM dictionary<br/>shared kernel")] -.-> ks & me & to & ev
-    to -. "not built" .-> rf["Review file"]
+    to -. "not built (P164)" .-> rf["Review file"]
     mt{{"Model tasks:<br/>anti-corruption layer"}} -.-> dr & ks & me & to & ev
 ```
 
@@ -35,6 +36,19 @@ flowchart LR
    draft trusts the house.
 5. **No big bang.** Steps after 2 run only when that code is next changed. Stored file fields keep their names.
 
+## Florin's answers (14 Dec)
+
+| Open question | Answer |
+|---|---|
+| 1. Draft to review file | **Later**, as its own shipping item: P164 (W1.37). It must be built before the house route goes to a customer. |
+| 2. Evaluation: one context or two | **One package `evals/`, two modules inside:** firm lines (ideal sets, drawn tags) and scoring (match and score). |
+| 3. A house with problems | **Refused, fail early.** The failed house is kept as `house.failed.json` for the deep dive; no `house.json` is written. |
+| 4. Package names | **`extract/measurement/`** (and so `extract/draft/` for Take-off): imports and the `extract` name stay. |
+| 5. Older routes (drafts v5 to v12, the `nodes.py` key set) | **Move to a legacy folder untouched; delete when no score row needs them.** Not part of step 1. |
+
+Answer 3 changes the page's migration step 1: the house refuses itself at build, so the draft trusts `house.json`
+at once (the lost-group check leaves the draft in step 1, not step 2).
+
 ## Options considered
 
 1. **Code guidelines only (ADR 0067), no contexts.** Rejected: it says who owns a state, but not where the borders
@@ -47,4 +61,4 @@ flowchart LR
 - Reviews can point at the page: a rule in the wrong context, or a name off the glossary, is "fix first" in new code.
 - The lost-group rule and the assumption chain move to the house; the draft stops re-judging it.
 - Two copies of hash and storey functions become one per owner; the public API (ADR 0062) output does not change.
-- Open questions for Florin are on the page (draft to review file; house refusal; package names; older routes).
+- Florin's answers (above) are on the page too; step 1 (Measurement) is W1.36.

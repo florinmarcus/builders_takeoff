@@ -1,0 +1,56 @@
+{
+  "tree": "655ce6ec0f8e394de25c47c98d9026688309d546",
+  "head": "37de02c589edc9e82b50e13b2a21fd161ab59c01",
+  "base": "87baf655f263c15c2cd25cf9cbe879ac11478588",
+  "branch": "claude/ddd-measurement",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T15:09:47Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_house8.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.7,
+      "tokens": {
+        "input": 68185,
+        "output": 1834
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/3-house.md",
+        "architecture/design/extract.md",
+        "extract/house8.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.2,
+      "tokens": {
+        "input": 73004,
+        "output": 917
+      }
+    }
+  ],
+  "seconds": 18.0,
+  "tokens": {
+    "input": 141189,
+    "output": 2751
+  }
+}

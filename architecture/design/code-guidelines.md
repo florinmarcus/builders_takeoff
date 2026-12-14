@@ -63,7 +63,7 @@ flowchart LR
 - **No silent defaults:** a state the code does not know (a group with no route, an outcome off the list) raises.
   `x or "svc"` hides a gap; `route_of(x)` that raises shows it.
 
-## 4b. Domain model (DDD, ADR 0068 proposed)
+## 4b. Domain model (DDD, ADR 0068 accepted)
 
 The [domain model](domain-model.md) names the contexts (Drawings, NRM dictionary, key set, house, draft, review
 file, evaluation; model tasks as the wall to the model), the glossary and each aggregate's rules.
@@ -91,6 +91,5 @@ and on `main` once merged.
 | Where | Breaks | When to fix |
 |---|---|---|
 | `extract/house8.py` (about 1,200 lines) | names a version; prompts, parsing, checks and settling in one module | split by job when house code is next changed |
-| `extract/keyed.py` `check_v13` | names a version; about 12 rules in one function | split into named rules with the lost-group move |
-| lost-group rule in the draft (`keyed.groups_missing`) | judges the house's state from the draft | move to the house's validator: the first step of ADR 0067 |
+| `extract/keyed.py` `check_v13` | names a version; about 12 rules in one function | split into named rules: ADR 0068 step 2 |
 | `keyset._rung5`, `rung_layers` | names a rung, not what the rule does | rename when touched |
