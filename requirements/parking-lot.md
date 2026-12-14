@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P165 (`python tools/next_id.py p`). IDs are never reused. Remove a row when it
+Shortcuts and open gaps. Next free: P167 (`python tools/next_id.py p`). IDs are never reused. Remove a row when it
 is done; move it to Dropped when it is stale, superseded or no longer wanted.
 
 Every open row has a priority ([ADR 0069](../decisions/0069-parking-lot-priority-and-cap.md); the commit gate checks):
@@ -119,6 +119,7 @@ Each session starts with the top open production blocker, then the top `ship` ro
 | P152 | later | route | Within one job, transcribe waits for all pages to render and for the whole-job scrapbook read. A sheet could start as soon as it is rendered and marked; that needs extract.pages, scrapbook and route to work page by page. No step times were logged until W1.34 (route.log now has them), so the gain is not measured; a rung starts from frozen key sets and does not see it (13 Dec). | Read route.log of the next fresh job; build it if pages plus scrapbook are more than a few minutes | speed not measured yet |
 | P153 | later | evals | A job's two judges run one after the other because they share flow-memo.json (d2 reuses d1's answers for a group whose shortlist is word for word the same). Run at once, the 6-job rung dry run drops from 86.5 to 79.3 min, but d2 would ask afresh where it now remembers: a change to the judge, not to speed only (13 Dec). | A judge change with its own rung (ADR 0036), if the 7 min matter | only 7 min a rung |
 | P154 | later | loop | The full suite takes 26.5 min with 4 workers on the loaded laptop (13 Dec, 1,479 tests). 28 of the slowest 30 are test_gates.py and test_sync.py (24 to 61 s each): each builds real git repos, pushes and review runs, and the setup of several is 30 to 52 s. test_hook_watchdog_kills_children_and_blocks fails under load (its child's beat file not written in time) and passes alone (55 s); a run of it in another worktree leaked two endless child processes (killed). | A gates-branch item: one shared bare repo per session (fixture scope), marks to run gate tests apart, and the watchdog test waiting on its beat instead of a fixed time | test suite speed; gates-branch item |
+| P166 | later | gates | W1.40's transition rule (`parking_judged`) skips a commit whose first parent has no parking-lot file at all, so a lot created from nothing is not judged at that commit (push review, 14 Dec). The tip and later commits are still judged. | Judge a commit whose parent has no lot as new format. | edge case: the lot always exists; the tip is judged |
 
 ## Dropped
 
