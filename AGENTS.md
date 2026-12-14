@@ -173,7 +173,7 @@ diff leaves the parking lot out, so it is named here).
 - Plan docs in sync: diagram, facts and steps tables updated with every log row.
 - Release tags name the library: `takeoff-house-api-vX.Y.Z`.
 - Archive sessions as soon as their work is merged.
-- Reviews use sonnet, never haiku (Florin, 14 Dec; ADR 0065 and the code change are on `claude/gates-review-sonnet`,
+- Reviews use sonnet, never haiku (Florin, 14 Dec; ADR 0065 and the code change are on `claude/gates-guidelines`,
   waiting for the merge to `main`).
 
 ## Cloud sessions and S3 (14 Dec)

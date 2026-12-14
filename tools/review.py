@@ -40,7 +40,7 @@ VERSION = "review.py v2"                                 # v2: briefs from commi
 INTEGRATION_BRANCH = "claude/modest-gates-qavxkg"
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
-CODE_PREFIXES = ("takeoff/", "tools/", "tests/")
+CODE_PREFIXES = ("takeoff/", "tools/", "tests/", "extract/", "evals/")
 SKIP_ONLY = ("requirements/workplan.md", "requirements/parking-lot.md")
 RECORD_DIR = "reviews/"                                  # committed records, never reviewed themselves
 GATE_FILES = (".claude/settings", "tools/gates.py", "tools/gates_boot.py", "tools/review.py", "tools/review/")

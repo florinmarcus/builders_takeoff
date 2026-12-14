@@ -1,4 +1,4 @@
-# Code rubric (takeoff/, tools/, tests/)
+# Code rubric (takeoff/, tools/, tests/, extract/, evals/)
 
 Give "fix first" only for these:
 1. Wrong: the code does not do what its docstring, its design doc or the brief says; an obvious bug; an edge case
@@ -9,5 +9,10 @@ Give "fix first" only for these:
    called from server code; a quantity made up with no source.
 5. Out of scope: changes the brief did not ask for, mixed into this change.
 6. Doc drift: the code changed in a way its design doc or diagram no longer describes.
+7. Breaks the code guidelines (architecture/design/code-guidelines.md, ADR 0067) in NEW or CHANGED code only: a
+   version or rung in a new module or function name; a new function or module with a second job; a stage that checks
+   another stage's state in its own code; a rule with no test; a silent default (`x or "default"`) where an unknown
+   value should raise; domain code that reads files or calls a model. Old code the change did not touch is never a
+   reason.
 
-Not reasons for "fix first": naming taste, formatting, comments, small refactors, ideas for later.
+Not reasons for "fix first": naming taste beyond rule 7, formatting, comments, small refactors, ideas for later.

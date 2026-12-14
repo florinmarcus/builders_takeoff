@@ -216,6 +216,12 @@ def test_plan_and_split():
     assert [[f for f, _ in c] for c in chunks] == [["a"], ["b", "c"]]
 
 
+def test_domain_code_is_reviewed_as_code():
+    assert review.rubric_for("extract/house8.py") == "code"
+    assert review.rubric_for("evals/compare.py") == "code"
+    assert review.rubric_for("architecture/design/method.md") == "context"
+
+
 def test_two_rubrics_two_calls(repo):
     (repo / "AGENTS.md").write_text("# rules\n")
     (repo / "tools" / "calc.py").write_text("def add(a, b):\n    return b + a\n")
