@@ -1,0 +1,84 @@
+{
+  "tree": "05e02da7f46af219a85608ef6f2ca4ecb48c9128",
+  "head": "209adf94aa7278909d7360532ff655f38b686f23",
+  "base": "d1ef1bac3a71ab45ba294e4e550bf20d70739d5e",
+  "branch": "claude/route-end-to-end",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T21:59:57Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_route_end_to_end.py",
+      "problem": "New stop paths in extract/route.py house_route and extract/route_stops.py have no test. These are the keyset stop (a failed step, or no keyset.json, exit 5 or 3, keyset_questions), the draft stop (exit 6, draft_questions, and draft_is_current rejecting a draft made from a different house sha256 or one whose key check failed), and the review stop (the 'review older than the draft' refusal and the failed review_file step, exit 7). Only the test1 and house stops are covered. If any of them fell through to exit 0, a failed stage would be treated as success, so the fail-early rule is not protected.",
+      "fix": "Add tests in tests/test_route_end_to_end.py. (1) Make the keyset step return a nonzero exit, or write no keyset.json. Assert exit 5 (or 3 for a model-answer failure), route.stopped.json stage 'keyset', and that no house8 folder is made. (2) Write a draft13/draft.json with a wrong house_sha256 or key_check.ok false. Assert draft_is_current is False. Assert the route stops with exit 6 and that the questions name the key_check lists. (3) Put a review.v1.json older than the draft in place. Assert exit 7 and that the file is not overwritten. Also add a failing review_file step case."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/live.py",
+        "extract/keyset.py",
+        "extract/progress.py",
+        "extract/prompts/keyset.v4.md",
+        "extract/route.py",
+        "extract/route_stops.py",
+        "extract/trace.py",
+        "tests/test_keyset_v4.py",
+        "tests/test_route_end_to_end.py",
+        "tests/test_tech_golden_l2_specs.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_route_end_to_end.py",
+          "problem": "New stop paths in extract/route.py house_route and extract/route_stops.py have no test. These are the keyset stop (a failed step, or no keyset.json, exit 5 or 3, keyset_questions), the draft stop (exit 6, draft_questions, and draft_is_current rejecting a draft made from a different house sha256 or one whose key check failed), and the review stop (the 'review older than the draft' refusal and the failed review_file step, exit 7). Only the test1 and house stops are covered. If any of them fell through to exit 0, a failed stage would be treated as success, so the fail-early rule is not protected.",
+          "fix": "Add tests in tests/test_route_end_to_end.py. (1) Make the keyset step return a nonzero exit, or write no keyset.json. Assert exit 5 (or 3 for a model-answer failure), route.stopped.json stage 'keyset', and that no house8 folder is made. (2) Write a draft13/draft.json with a wrong house_sha256 or key_check.ok false. Assert draft_is_current is False. Assert the route stops with exit 6 and that the questions name the key_check lists. (3) Put a review.v1.json older than the draft in place. Assert exit 7 and that the file is not overwritten. Also add a failing review_file step case."
+        }
+      ],
+      "seconds": 18.1,
+      "tokens": {
+        "input": 138844,
+        "output": 2091
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/evals.md",
+        "architecture/design/extract.md",
+        "architecture/design/live-view.md",
+        "architecture/design/method.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/review-file.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.6,
+      "tokens": {
+        "input": 187698,
+        "output": 1652
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 31.9,
+  "tokens": {
+    "input": 326542,
+    "output": 3743
+  }
+}
