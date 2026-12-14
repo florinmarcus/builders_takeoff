@@ -1,0 +1,71 @@
+{
+  "tree": "4ffbe90169ee6c1b408c54b07c4bd56008bd2c95",
+  "head": "f58b883e3dc87b9855da96a21b32d31960fa7697",
+  "base": "40f254a3e73ee8ecca28d199487f6913a1068fbe",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T14:50:16Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/fixtures/tech-golden/l3/p142/pages.json",
+        "tests/test_fixtures_no_home_paths.py",
+        "tests/test_gates.py",
+        "tests/test_parking.py",
+        "tests/test_review_runner.py",
+        "tools/gates.py",
+        "tools/parking.py",
+        "tools/review.py",
+        "tools/review/code.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.5,
+      "tokens": {
+        "input": 68405,
+        "output": 1075
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".git-blame-ignore-revs",
+        "AGENTS.md",
+        "architecture/README.md",
+        "architecture/design/code-guidelines.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "decisions/0065-push-review-always-sonnet.md",
+        "decisions/0068-domain-driven-design.md",
+        "decisions/0069-parking-lot-priority-and-cap.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.0,
+      "tokens": {
+        "input": 95836,
+        "output": 1142
+      }
+    }
+  ],
+  "seconds": 17.6,
+  "tokens": {
+    "input": 164241,
+    "output": 2217
+  }
+}
