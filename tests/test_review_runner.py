@@ -132,11 +132,24 @@ def test_command_line_matches_adr(repo, tmp_path, monkeypatch):
     review.call_claude(model="sonnet", system="s", prompt="p", timeout=10, cwd=repo)
     a = json.loads(log.read_text())
     for want in (["-p"], ["--settings", '{"disableAllHooks": true}'], ["--tools", "Read,Grep,Glob"],
-                 ["--max-turns", "6"], ["--model", "sonnet"], ["--output-format", "json"]):
+                 ["--max-turns", str(review.MAX_TURNS)], ["--model", "sonnet"], ["--output-format", "json"]):
         i = a.index(want[0])
         assert a[i:i + len(want)] == want
     assert "--max-budget-usd" not in a                                  # no cost cap (Florin, 2026-12-06)
     assert "--json-schema" in a and "--append-system-prompt" in a
+
+
+def test_turn_cap_has_headroom_and_the_prompt_names_it():
+    """W1.39: 20 sonnet reviews on 14 Dec used 3 to 10 turns; the old cap of 6 failed 7 of 20 (error_max_turns)."""
+    assert review.MAX_TURNS >= 16
+    p = review.user_prompt(".bt-review/diff-1.patch", ["tools/calc.py"])
+    assert f"at most {review.MAX_TURNS} turns" in p and f"by turn {review.MAX_TURNS - 2}" in p
+
+
+def test_record_keeps_turns_per_part(repo):
+    commit(repo, "tools/calc.py", "def add(a, b):\n    return b + a\n")
+    rec = review.run(repo, "claude/x", base="HEAD~1", runner=FakeRunner({**answer(), "num_turns": 9}))
+    assert rec["verdict"] == "ship" and rec["parts"][0]["turns"] == 9
 
 
 def test_skip_only_workplan(repo):

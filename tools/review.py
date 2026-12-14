@@ -53,7 +53,7 @@ SPLIT_BYTES = 80_000                                     # bigger: split by file
 HARD_BYTES = 400_000                                     # bigger: "split the change"
 CI_HARD_BYTES = 1_500_000                                # --ci only (ADR 0010): a pull request into main is bigger
 CI_TIME_LIMIT = 1200                                     # --ci only: seconds, enough for a 1.5 MB diff in parts
-MAX_TURNS = 6
+MAX_TURNS = 16                                           # W1.39: 20 sonnet reviews used 3 to 10 turns; 6 failed 7 of 20
 
 Runner = Callable[..., dict]
 
@@ -177,6 +177,8 @@ def user_prompt(diff_rel: str, files: list[str], briefs: list[str] | None = None
     if briefs:
         lines.append("The brief(s) for this work, one per item ID in the commits: " + ", ".join(briefs)
                      + ". Read them to judge scope; a commit is judged against the brief of its own item ID.")
+    lines.append(f"You have at most {MAX_TURNS} turns in all. Read only what you need, and give your verdict by turn "
+                 f"{MAX_TURNS - 2} at the latest: a review with no verdict blocks the push.")
     lines.append('Answer with the JSON: verdict "ship" or "fix first", and findings.')
     return "\n".join(lines)
 
@@ -349,7 +351,7 @@ def run(repo: Path, branch: str, base: str | None = None, model: str | None = No
                 v = check_verdict(out)
                 rec["parts"].append({"rubric": rubric, "model": m, "files": files, "verdict": v["verdict"],
                                      "findings": v["findings"], "seconds": round(time.monotonic() - t0, 1),
-                                     "tokens": tokens})
+                                     "tokens": tokens, "turns": out.get("num_turns")})
                 for key, val in (("rubric", rubric), ("model", m)):
                     if val not in rec[key]:
                         rec[key].append(val)
