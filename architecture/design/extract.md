@@ -39,18 +39,18 @@ flowchart LR
 | 5d wall runs | `extract/wallruns.py` | `wallruns/<ref>.json`, `wallruns.json` | W1.34, E49, no model: the same plans as 5b; layers grouped by fixed words (structure, board, opening; insulation, hatch, furniture ... skipped); walls as parallel line pairs (centre line, thickness class, internal or external), pairs side by side one wall; lining face run from the board layers (each face once); rooms by flood between walls, boards and windows with door ways closed, perimeter per room; skirting = perimeters less door widths from the schedule rows (`schedules.py`). Services copies (M&E titles) are not measured; one sheet per storey (GA first); a sheet with no CAD layers, no scale or no structure layer is a question; a room over 60 m2 is a doubt; `--look DIR` draws runs and rooms per sheet. `for_house` gives WR-<ref> (basis `vector`, scaled: confirm). A sheet with no CAD layers goes to `extract/wallpic.py` (house v14): wall faces paired on the plan picture, kept by what is drawn between them (crossed or one-way hatch, board lines), a pair over two walls left out, runs grouped per plan title, internal, external or separating (a cavity wall inside the outline), each kind with the plan key's rows; tech golden L2 case T-L2-W (`tests/tech_golden/l2/`) plants each trap; one WR-<ref>:<storey> per plan (basis `picture`), used only for a storey with no CAD runs. The house reads `wallruns.json` (WR-) |
 | 6 house | `extract/house.py` | `house.json` | 3 parallel calls (envelope and structure, interiors, services and external), each with every sheet's facts trimmed in code of what the house does not use (tile positions, empty fields, revision tables, notes and specs repeated across sheets; P120); `--split`: 4 calls, each with only its sheets (kind from the scrapbook, trade from the title), measured worse on the work set, not the default; code evaluates expressions; keeps the latest revision per drawing number; each sheet's facts carry its printed notes and labels (house v4: a change note such as "side extension" or "to be removed and infilled" is work); an assumption's value grounds the figures it holds |
 | 5' key set | `extract/keyset.py` | `keyset/<prompt>-<dictionary>/keyset.json` (frozen) | ADR 0057 stage 2 ([2-keyset](dictionary/stages/2-keyset.md)): prompt `keyset.v2.md` by default (split calls, ADR 0063); `keyset.v1.md` one call; `keyset.v3.md` (W1.47, opt-in by `--prompt extract/prompts/keyset.v3.md` until a rung says it is better): v2 plus finishes on every storey with rooms and internal walls by hatch per storey. Each prompt writes its own folder |
-| 6' house v8 | `extract/house8.py` | `house8/<key set run>-house.v8/house.json`, `changelog.json`; refused: `test1.refused.json` | ADR 0057 stage 3, ADR 0058: **first, key set before house (W1.44): test 1 (`extract.fillcheck.gate`) on the key set before any model call; a miss not named in `--accept-test1 ACCEPT.json` (`{reason, misses}`, each miss word for word), or no test 1 result (no `pages.json`), refuses the key set: exit 4, `test1.refused.json`, an older `house.json` removed; accepted misses kept in `_meta.test1`, a clean key set's house unchanged byte for byte. Only the CLI gates: `build()` is the library the tests call, and `--resettle` rechecks a house already built;** reads a frozen `keyset.json` (hash checked) and measures only its listed entries; a frame (v15: 3 calls at once, plan / faces / roof, joined by code; v14: one call) then 4 entry calls at once (v15; v14: 3), every NRM group routed to one named call (`route_of`: 9 and 13 items go with svc; an unknown group raises); every model call through `extract/llm.py` and `extract/slots.py` (ADR 0063); code checks (each call's answer: `extract/measurement` `validate_results`, grounding, blind sheets; a failed answer fixed in its own session, at most 2, then the stage fails: ADR 0064) and code questions; then the house's one validator, `extract/measurement` `validate_house` (every house rule, the lost group too; ADR 0068 step 1, W1.36): a house with problems is refused, kept as `house.failed.json`, no `house.json` (`house8.save`, `HouseRefused`, exit 2; `--resettle` reruns every rule, the sheet rules with the scan folder, and never promotes a refused house); `extract/query.py` joins key set and house (the function lives in the public `takeoff.quantities`, ADR 0062). Not in `route.py` yet |
+| 6' house v8 | `extract/house8.py` | `house8/<key set run>-house.v8/house.json`, `changelog.json`; refused: `test1.refused.json` | ADR 0057 stage 3, ADR 0058: **first, key set before house (W1.44): test 1 (`extract.fillcheck.gate`) on the key set before any model call; a miss not named in `--accept-test1 ACCEPT.json` (`{reason, misses}`, each miss word for word), or no test 1 result (no `pages.json`), refuses the key set: exit 4, `test1.refused.json`, an older `house.json` removed; accepted misses kept in `_meta.test1`, a clean key set's house unchanged byte for byte. Only the CLI gates: `build()` is the library the tests call, and `--resettle` rechecks a house already built;** reads a frozen `keyset.json` (hash checked) and measures only its listed entries; a frame (v15: 3 calls at once, plan / faces / roof, joined by code; v14: one call) then 4 entry calls at once (v15; v14: 3), every NRM group routed to one named call (`route_of`: 9 and 13 items go with svc; an unknown group raises); every model call through `extract/llm.py` and `extract/slots.py` (ADR 0063); code checks (each call's answer: `extract/measurement` `validate_results`, grounding, blind sheets; a failed answer fixed in its own session, at most 2, then the stage fails: ADR 0064) and code questions; then the house's one validator, `extract/measurement` `validate_house` (every house rule, the lost group too; ADR 0068 step 1, W1.36): a house with problems is refused, kept as `house.failed.json`, no `house.json` (`house8.save`, `HouseRefused`, exit 2; `--resettle` reruns every rule, the sheet rules with the scan folder, and never promotes a refused house); `extract/query.py` joins key set and house (the function lives in the public `takeoff.quantities`, ADR 0062). In `route.py` since W1.50 |
 | 5d roof plan | `extract/roofplan.py` | `roofplans/<ref>.json` | each roof plan's outline from its CAD roof layers (RP-), code only bar a cached layer read; the house's roof parts add up to it |
 | 7 draft | `extract/draft.py` | `draft.json`, `RUN/F-xxx/plain/takeoff.csv` | NRM 1 cards per writer; no firm style (ADR 0030). W1.34: when the house has the fixed vocabulary (house v6, `--prompt extract/prompts/house.v6.md`; v5 = vocabulary v1), finishes and internal walls are measured in code (`extract/measures.py`) and the writer (draft v9) cites measures; see [measures](measures.md). ADR 0052: `takeoff.csv` adds `line_id`, `measures` (cells with values), `layer` after the 4 old columns |
 | 8 review | `extract/draft.py --review` | lines marked `review: true` | only adds work nothing covers |
 | 7 draft v13 | `extract/draft.py --prompt extract/prompts/draft.v13.md --keyset --house` | `OUT/draft13/draft.json`, `RUN/F-xxx/plain/takeoff.csv` (+ entry, building, storey, room, type status, flags) | ADR 0057: one code line per key set entry at its node's `line_at` from house v8; writer words, joins, questions only; no review; trusts `house.json` (only a valid house is written, W1.36), records all-question groups in `key_check.groups_asked` (the house's rule, `extract/measurement/groups.py`) ([4-draft](dictionary/stages/4-draft.md)) |
-| 8 review file | `extract/review_file.py` | `OUT/review/review.v1.json` | W1.42, ADR 0070: draft v13 to the estimator's review file, plain code; passes the review file's check or is not written; no-quantity lines and quantities with no page are questions ([review file](review-file.md#from-a-house-route-draft-w142-adr-0070)). Not in `route.py` yet |
+| 8 review file | `extract/review_file.py` | `OUT/review/review.v1.json` | W1.42, ADR 0070: draft v13 to the estimator's review file, plain code; passes the review file's check or is not written; no-quantity lines and quantities with no page are questions ([review file](review-file.md#from-a-house-route-draft-w142-adr-0070)). In `route.py` since W1.50 |
 | probe | `extract/vectors.py` | prints json | P121: a sheet's CAD lines per layer to its printed scale; each board face counts once; no printed scale is a question; not in the route yet |
 | outline | `extract/outline.py` | prints json | P121 step 6: a storey's outer wall girth (gross) and footprint from its wall and opening lines; gaps up to 2.5 m closed; courtyards not in the girth |
 | meaning | `extract/layermeaning.py` | `layers.<sha12>.json`, `layers.png` | P121 step 5: each CAD layer of a sheet given one kind (board, wall, hatch, opening ...) by one model read of a list and a picture per layer; cached |
 | check | `extract/layercheck.py` | `layercheck.json`, `overlay.png` | P121 check B: board layer in red over wall layers in grey, one model look: full, partial or unsure; for a layer that check A (`vectors.gap`, vector and house over 20% apart) flags |
 | ruler | `extract/ruler.py` | prints json | ADR 0044, W1.34, being built test first: `scale_check` (stated scale against the printed bar, within 2%; no agreement is a question) and `wall_span` (span between the wall faces either side of a room from the sheet's wall-pen lines). Not in the route yet. Tests on real golden sheets, opt-in: `pytest -m golden` (`tests/fixtures/ruler/`, numbers only; drawings found by sha256 under `BT_DRAWINGS` or `~/bt-extract`) |
-| all | `extract/route.py` | `route.log`, `progress.json` | runs 1 to 8 in order, skips steps already done, fixed page choices; `progress.json` (`extract/progress.py`) says which step runs and how many sheets are done |
+| all | `extract/route.py`, `extract/route_stops.py` | `route.log`, `progress.json`, `review/review.v1.json`; stopped: `route.stopped.json` | the scan (1 to 5c), then the house route: 5' key set, test 1, 6' house v8, 7 draft v13, 8 review file (W1.50, [the route end to end](#the-route-end-to-end-w150)); skips steps already done, fixed page choices; `progress.json` (`extract/progress.py`) says which step runs and how many sheets are done; `--older`: the older tail (6 house, 7 draft v5, 8 review pass) for `evals.live` and the grill (P173) |
 
 House exit codes (`python -m extract.house8`): 0 house written; 2 house refused (`house.failed.json`, W1.36);
 3 a model answer still wrong after its fixes (ADR 0064); 4 key set refused by test 1 (`test1.refused.json`, W1.44).
@@ -64,6 +64,55 @@ or question, miss `storey <s>: no <floor|wall|ceiling> finish`; each 5.x group w
 
 Tests that open drawings through pymupdf (the extract group) carry the marker `extract` and are deselected by
 default, like `golden` and `live`: run them on the laptop with `uv sync --group extract` and `pytest -m extract`.
+
+## The route end to end (W1.50)
+
+`python -m extract.route JOB_PDF_DIR --out OUT --run RUN --job F-0xx [--keyset-prompt FILE] [--accept-test1 FILE]`
+runs the scan and then the house route, to the estimator's review file. Fail early (Florin): a stage that refuses
+stops the run there, and its reasons become questions; nothing is accepted silently.
+
+```mermaid
+flowchart LR
+    scan["scan<br/>pages ... outlines"] --> ks["key set<br/>extract.keyset"]
+    ks -- "not frozen" --> s5["stop 5<br/>its problems"]
+    ks --> t1{"test 1<br/>plain code"}
+    t1 -- "a miss not accepted" --> s4["stop 4<br/>each miss a question"]
+    t1 --> h["house v8<br/>extract.house8"]
+    h -- "refused" --> s2["stop 2<br/>each problem a question"]
+    h --> d["draft v13<br/>extract.draft"]
+    d -- "key check fails" --> s6["stop 6"]
+    d --> r["review file<br/>extract.review_file"]
+    r -- "refused" --> s7["stop 7"]
+    r --> f[("OUT/review/review.v1.json")]
+    s5 & s4 & s2 & s6 & s7 --> q[("OUT/route.stopped.json<br/>trace.jsonl: state stopped, questions")]
+```
+
+| Stage | Runs | Writes (in OUT) | Skipped when | Stops with |
+|---|---|---|---|---|
+| key set | `extract.keyset OUT --job J --prompt P` (P: `--keyset-prompt`, default `extract.keyset`'s own) | `keyset/<prompt>-<dictionary>/keyset.json` | that file is there (frozen) | 5, the key set's `problems.json` as questions; 3 on a model answer error |
+| test 1 | `house8.test1_gate` in the route's process, no model; `--accept-test1` passed on | `house8/<run>/test1.refused.json` when refused | never (plain code, cheap; a changed accept file counts) | 4, each unaccepted miss word for word as a question |
+| house v8 | `extract.house8 OUT --keyset KS [--accept-test1 F]` | `house8/<run>/house.json`; refused: `house.failed.json` | `house.json` is there | 2, each `_meta.problems` line as a question; 3 a model answer still wrong |
+| draft v13 | `extract.draft OUT --run RUN --job J --prompt draft.v13.md --keyset KS --house H` | `draft13/draft.json`, `RUN/J/plain/takeoff.csv` | the draft names this house's sha256 and its key check passed | 6, what the key check found |
+| review file | `extract.review_file OUT --job J` | `review/review.v1.json` | it is there and newer than the draft | 7: it failed its check, or an older one is in the way (never overwritten) |
+
+Exit codes of `extract.route`: 0 review file written; 1 a step failed (a scan step, or a crash); 2, 3, 4 as the house
+(below); 5 key set not frozen; 6 draft key check failed; 7 review file refused. A run that ends well removes an
+older `route.stopped.json`. Each stage runs as its own process, as the scan's steps do (`route._run`), so a crash in
+one leaves the files of the others; the tests run each stage's `main` in the test's process instead, on recorded
+answers (`tests/test_route_end_to_end.py`).
+
+What the customer sees (live page, ADR 0071): each stage's start and end in words ("Listing the work the drawings
+show", "Review file ready: N lines to check"); on a stop, one event `{"state": "stopped", "questions": [...]}` at
+the stage's station, and the same questions in `OUT/route.stopped.json`. The run does not wait for answers: the
+person fixes the scan or writes an accept file (each miss named, with a reason) and runs again; every stage already
+done is skipped. The page does not list the questions yet (P174).
+
+Design check (code guidelines): 1. entry point (`route.py`) and its stop record (`route_stops.py`); no stage
+changes. 2. New state `route.stopped.json` (`route.stopped.v1`), written only by `route_stops.stop`; each stage's
+state keeps its own validator (the key set's freeze, test 1, `validate_house`, the draft's key check, the review
+file's check), and the route trusts their exit codes and files. 3. Rules: fail early at each refusal; a draft is
+current only for the house it names by hash. 4. Names: `house_route`, `scan`, `older_tail`, `draft_is_current`,
+`test1_questions`, `house_questions`. 5. One job each: `route.py` orders steps, `route_stops.py` words a stop.
 
 ## Page choices are rules
 
@@ -82,7 +131,7 @@ See [evals: scores and the ledger](evals.md#scores-and-the-ledger-adr-0030-p109)
 against the job's ideal set; each run lands in `evals/scores.csv`.
 
 ```
-python -m extract.route JOB_PDF_DIR --out OUT --run RUN --job F-0xx     # the whole route for one job
+python -m extract.route JOB_PDF_DIR --out OUT --run RUN --job F-0xx     # the whole route for one job, to review.v1.json
 python -m extract.draft OUT --run RUN --job F-0xx --review              # redraft from a built house
 ```
 

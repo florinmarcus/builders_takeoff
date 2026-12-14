@@ -18,9 +18,11 @@ from pathlib import Path
 
 FILE, ANSWERS = "trace.jsonl", "answers.jsonl"
 STATION = {"pages": "read", "scrapbook": "read", "transcribe": "read", "specs": "rooms", "symbols": "rooms",
-           "roomsizes": "rooms", "footprints": "rooms", "house": "house", "draft": "draft"}
+           "roomsizes": "rooms", "footprints": "rooms", "keyset": "house", "test1": "house", "house": "house",
+           "draft": "draft", "review": "draft"}
 SPAN = {"pages": (0, 3), "scrapbook": (3, 5), "transcribe": (5, 30), "specs": (30, 34), "symbols": (34, 40),
-        "roomsizes": (40, 47), "footprints": (47, 52), "house": (52, 64), "draft": (64, 70)}
+        "roomsizes": (40, 47), "footprints": (47, 52), "keyset": (52, 56), "test1": (56, 57), "house": (57, 64),
+        "draft": (64, 68), "review": (68, 70)}
 QUESTIONS_AT = 70                      # the percent where the clarifying questions start
 
 
@@ -56,6 +58,15 @@ def event(trace: Path, station: str, pct: int, say: str, **kw) -> dict:
     return e
 
 
+def _newest(out: Path, *patterns: str) -> Path:
+    """The newest file matching any pattern under OUT (the older route writes OUT/house.json, the house route
+    OUT/house8/<run>/house.json)."""
+    files = [f for pat in patterns for f in Path(out).glob(pat)]
+    if not files:
+        raise OSError(f"none of {patterns} in {out}")
+    return max(files, key=lambda f: f.stat().st_mtime)
+
+
 def _said(out: Path, step: str) -> str:
     """Words for a finished step, from the files it wrote."""
     try:
@@ -78,15 +89,25 @@ def _said(out: Path, step: str) -> str:
             return f"Found {len(rooms)} rooms: " + ", ".join(rooms[:6]) + ("…" if len(rooms) > 6 else "")
         if step == "footprints":
             return "Measured the building outlines"
+        if step == "keyset":
+            ks = json.loads(_newest(out, "keyset/*/keyset.json").read_text(encoding="utf-8"))
+            n = sum(e.get("outcome") == "listed" for e in ks.get("entries") or [])
+            return f"Listed the work the drawings show: {n} items"
+        if step == "test1":
+            return "Checked the list of work against every drawing"
         if step == "house":
-            h = json.loads((out / "house.json").read_text(encoding="utf-8"))
+            h = json.loads(_newest(out, "house.json", "house8/*/house.json").read_text(encoding="utf-8"))
             q = {x["id"]: x for x in h.get("quantities") or []}
             gia = [f"{s} {round(q[i]['value'])} m2" for s, i in (("Ground floor", "gf_gia"), ("First floor", "ff_gia"),
                                                                   ("Second floor", "sf_gia")) if i in q]
             return "Building model done: " + (", ".join(gia) or f"{len(q)} figures")
         if step == "draft":
-            n = len(json.loads((out / "draft.json").read_text(encoding="utf-8"))["lines"])
+            n = len(json.loads(_newest(out, "draft.json", "draft13/draft.json").read_text(encoding="utf-8"))["lines"])
             return f"Draft take-off: {n} lines"
+        if step == "review":
+            r = json.loads((out / "review" / "review.v1.json").read_text(encoding="utf-8"))
+            n = sum(len(s.get("lines") or []) for s in r.get("sections") or [])
+            return f"Review file ready: {n} lines to check"
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return f"{step.title()} done"
@@ -178,6 +199,9 @@ def on_progress(out: Path, cur: dict, step: str | None = None) -> None:
                                             "symbols": "Counting the symbols on the drawings",
                                             "roomsizes": "Measuring each room on the plans",
                                             "footprints": "Measuring the building outlines",
+                                            "keyset": "Listing the work the drawings show",
+                                            "test1": "Checking the list of work against every drawing",
+                                            "review": "Writing the review file",
                                             "scrapbook": "Sorting the pages: plans, sections, elevations"}.get(step, ""), lo
     elif state == "done":
         key, say, pct = (step, "done"), _said(out, step), hi

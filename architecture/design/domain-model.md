@@ -48,7 +48,7 @@ flowchart LR
 | frozen key set | Key set | Measurement, Take-off, Evaluation | **customer and supplier**, guarded by the output hash | `house8.load_keyset` + `keyset.verify` |
 | house | Measurement | Take-off; other repos | **published language**: `takeoff.quantities` (ADR 0062) for other repos; `house.json` read raw inside the repo | draft reads raw dicts and trusts them: only a valid house is written (W1.36) |
 | draft lines | Take-off | Evaluation | **conformist**: evals read `takeoff.csv` | `evals/judge_flow.py`, `evals/judge_node.py` |
-| draft lines | Take-off | Review file | **anti-corruption layer**: `extract/review_file.py` (W1.42, ADR 0070) | `python -m extract.review_file OUT --job F-0xx` writes `review.v1.json`, checked by the review file's own validator; not wired into a route yet |
+| draft lines | Take-off | Review file | **anti-corruption layer**: `extract/review_file.py` (W1.42, ADR 0070) | `python -m extract.review_file OUT --job F-0xx` writes `review.v1.json`, checked by the review file's own validator; run by `extract.route` after draft v13 (W1.50) |
 | model answers | the model | every context | **anti-corruption layer**: one typed function per task (ADR 0064) | key set and house: `extract/keyset_calls.py`, `house_calls.py`; draft writer, judges, transcribe: still raw `call(prompt)` |
 
 ### Changes from the proposal, and why
@@ -372,8 +372,8 @@ to 6 are worth doing only when that code is next changed (code guidelines: "no r
 
 1. **Draft to review file.** The house route ends at `takeoff.csv`; the estimator's `review.v1.json` comes only
    from the plugin loop. **Answer: later, as its own shipping item, P164 (W1.37).** Then put
-   first on the ship list (14 Dec) and built in W1.42 (`extract/review_file.py`, ADR 0070); wiring it into a run is
-   left (P164). (P136, the key set as the review file's first sheet, is near it.)
+   first on the ship list (14 Dec) and built in W1.42 (`extract/review_file.py`, ADR 0070); wired into `extract.route`
+   in W1.50; the plugin running the route is left (P164). (P136, the key set as the review file's first sheet, is near it.)
 2. **Evaluation as one context or two?** **Answer: one package `evals/`, two modules inside:** firm lines (ideal
    sets, drawn tags) and scoring (match and score).
 3. **A house with problems.** **Answer: refused, fail early.** The failed house is kept as `house.failed.json` for

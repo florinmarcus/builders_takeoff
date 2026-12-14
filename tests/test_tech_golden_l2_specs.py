@@ -68,16 +68,14 @@ def _route(monkeypatch, out: Path, job: Path, with_step: bool = True) -> tuple[l
         ran.append(args)
         if args[0] == "extract.keyset_specs":
             assert SPECS.main(args[1:]) == 0
-        if args[0] == "extract.draft":
-            (out / "draft.json").write_text("{}", encoding="utf-8")
 
     monkeypatch.setattr(llm, "claude_call", model)
     monkeypatch.setattr(SPECS, "page_text", lambda j, file, page, docs: SPEC_TEXT[page - 1] if file == SPEC_FILE
                         else pytest.fail(f"read a page that is not the spec document's: {file}"))
     monkeypatch.setattr(route, "_step", step)
+    monkeypatch.setattr(route, "house_route", lambda a, log: ran.append(["house route"]) or 0)   # key set on (W1.50)
     if not with_step:                                   # the old route: no spec digest in the scan
         monkeypatch.setattr(route, "spec_pages_unsent", lambda o: False)
-    (out / "house.json").write_text("{}", encoding="utf-8")
     for d in ("symbols", "roomsizes", "footprints"):
         (out / d).mkdir(exist_ok=True)
     monkeypatch.setattr(route, "symbol_refs", lambda e, limit=6: [])
@@ -107,7 +105,7 @@ def test_l2_route_reads_spec_documents_whole_before_the_key_set(tmp_path, monkey
     out, job = _job(tmp_path, spec=True)
     ran, prompts = _route(monkeypatch, out, job)
     order = [a[0] for a in ran]
-    assert order.index("extract.keyset_specs") < order.index("extract.draft")
+    assert order.index("extract.keyset_specs") < order.index("house route")
     assert ran[order.index("extract.keyset_specs")][-1] == "--digest-only"
     assert len(prompts) == 1 and all(t in prompts[0] for t in ("Internal block walls", "vinyl matt emulsion"))
     sp = json.loads((out / "specs.json").read_text(encoding="utf-8"))

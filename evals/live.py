@@ -37,7 +37,7 @@ def main(argv: list[str] | None = None) -> int:
 
     from extract import route
     if not (run / a.name / "draft.json").exists():          # a run that stopped after its draft goes on from there
-        route.main([str(a.drawings), "--out", str(out), "--run", str(run), "--job", a.name])
+        route.main([str(a.drawings), "--out", str(out), "--run", str(run), "--job", a.name, "--older"])
 
     house = json.loads((out / "house.json").read_text(encoding="utf-8"))
     q = {x["id"]: x for x in house.get("quantities") or []}

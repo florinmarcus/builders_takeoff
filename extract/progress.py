@@ -19,7 +19,7 @@ from pathlib import Path
 from extract import trace
 
 FILE = "progress.json"
-STEPS = ("pages", "scrapbook", "transcribe", "specs", "symbols", "house", "draft")
+STEPS = ("pages", "scrapbook", "transcribe", "specs", "symbols", "keyset", "test1", "house", "draft", "review")
 FIELD = re.compile(r"^(cost_usd|seconds|error): (.+)$", re.M)
 
 
