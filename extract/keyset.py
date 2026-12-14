@@ -39,6 +39,7 @@ SCHEMA = "keyset.v2"
 PROMPT_V1 = Path(__file__).with_name("prompts") / "keyset.v1.md"      # one call (or stages in turn)
 PROMPT = Path(__file__).with_name("prompts") / "keyset.v2.md"         # split: buildings, then sheets/rows/specs at once
 PROMPT_V3 = PROMPT.with_name("keyset.v3.md")    # v2 + every storey's finishes, internal walls by hatch (W1.47): --prompt
+PROMPT_V4 = PROMPT.with_name("keyset.v4.md")    # v3 + finishes by type and layer, services by type (W1.49): --prompt
 METHOD = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method"
 DICTIONARY = METHOD / "dictionary.v2.json"
 MAX_CHARS = 360_000           # one call's prompt; over it, the job goes in stages (the contract's 150,000 predates a
@@ -1261,7 +1262,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--budget", type=float, default=25.0)
     ap.add_argument("--dictionary", type=Path, default=DICTIONARY)
     ap.add_argument("--retries", type=int, default=2)
-    ap.add_argument("--prompt", type=Path, default=PROMPT, help="key set prompt file (v2, the default: split calls; v1: one call; v3: v2 + storey finishes, W1.47)")
+    ap.add_argument("--prompt", type=Path, default=PROMPT, help="key set prompt file (v2, the default: split calls; v1: one call; v3: v2 + storey finishes, W1.47; v4: v3 + finishes by type and layer, services by type, W1.49)")
     ap.add_argument("--cache", type=Path, help="answer cache folder (opt-in; never across a rung's two runs, ADR 0036)")
     ap.add_argument("--resume", action="store_true", help="start from keyset.failed.json in the run folder")
     ap.add_argument("--general-rebuild", action="store_true",
