@@ -7,15 +7,18 @@ take-off. The page is a view of the trace file; the data in the job folder is th
 
 ```mermaid
 flowchart LR
-    cust(["Customer<br/>(Claude desktop app)"]) -- "draft a take-off<br/>from this folder" --> plug["Plugin skill"]
+    cust(["Customer"]) -- "draft a take-off<br/>from this folder (chat)" --> plug["Plugin skill"]
     plug --> route["Route steps<br/>(plain code + Claude reading)"]
-    route -- "events, as they happen" --> trace[("trace.jsonl<br/>job folder")]
-    route --> data[("house.json, grill.json,<br/>takeoff.xlsx")]
-    trace --> page["Live page in Claude"]
-    data --> page
-    plug -- "one question at a time" --> cust
-    cust -- "yes / a figure" --> plug
+    route -- "events, questions, qN.png" --> folder[("~/Take-offs/JOB/<br/>trace.jsonl, takeoff.csv")]
+    folder -- "read every 2 s" --> page["Live page app"]
+    page -- "each question" --> cust
+    cust -- "Yes, typed or spoken" --> page
+    page -- "one line" --> ans[("answers.jsonl")]
+    ans -- "wait_answer" --> route
 ```
+
+Claude starts the job in the chat and says once that questions wait in the app. It relays nothing: questions and
+answers go between the run and the page through the job folder only (ADR 0071).
 
 ## The page
 
@@ -43,13 +46,15 @@ Stations (Florin, 10 Dec, Q14, Q15): six; the grill is shown to customers as "Cl
 
 ## The clarifying questions, from the customer's side
 
-ADR 0047: answered in the app (Yes button, text box, microphone), saved to `answers.jsonl`; Claude reads it and goes on.
+ADR 0047, 0071: answered in the app (Yes button, text box, microphone), saved to `answers.jsonl`; the run reads it
+and goes on. Nothing is answered in the chat.
 
-
-1. Intro, a few lines: what we understand; what the drawings make clear; how many questions are left.
-2. One question at a time in the chat, with a recommended answer ("yes" accepts it). The page opens the drawing piece.
-3. At the end: the changes listed, "Proceed with these changes?". On yes, code puts them into the take-off.
-4. Claude always waits for the customer between steps 1 and 3, and notifies them when the reading is done.
+1. Intro, a few lines on question 1's card: what we understand; what the drawings make clear; how many questions.
+2. One question at a time on the page, with a recommended answer ("Yes" accepts it) and its drawing piece.
+3. At the end: the changes listed on the page, "Proceed with these changes?", answered there like any question. On
+   yes, code puts them into the take-off.
+4. The run always waits for the customer between steps 1 and 3; the chat says once that questions are waiting
+   (an app notice is P169).
 
 ## Trace events (one JSON line each)
 
