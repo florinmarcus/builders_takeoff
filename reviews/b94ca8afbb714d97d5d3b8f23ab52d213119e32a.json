@@ -1,0 +1,70 @@
+{
+  "tree": "b94ca8afbb714d97d5d3b8f23ab52d213119e32a",
+  "head": "2daef336f475b2e3ad1c10805e7bd05a25a7f884",
+  "base": "f4853192e1b0e07c49c3e72e7c42c30f1aedd8f4",
+  "branch": "claude/house-needs-test1",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T17:10:36Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/fillcheck.py",
+        "extract/house8.py",
+        "tests/fixtures/tech-golden/l3/run-1/test1-accepted.json",
+        "tests/fixtures/tech-golden/l3/run-2/test1-accepted.json",
+        "tests/fixtures/tech-golden/l3b/run-1/test1-accepted.json",
+        "tests/fixtures/tech-golden/l3b/run-2/test1-accepted.json",
+        "tests/tech_golden/l3/run.py",
+        "tests/test_house8.py",
+        "tests/test_tech_golden_l3.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.4,
+      "tokens": {
+        "input": 40652,
+        "output": 425
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/extract.md",
+        "architecture/design/method.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "research/rung6/step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.4,
+      "tokens": {
+        "input": 62049,
+        "output": 601
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 9.9,
+  "tokens": {
+    "input": 102701,
+    "output": 1026
+  }
+}

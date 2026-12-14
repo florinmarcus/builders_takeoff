@@ -143,7 +143,8 @@ flowchart LR
    NRM 1's unit wins over the firm's unit; a second quantity goes in `also`.
 2. **Drawings only.** We draft what the drawings show. No usual items: the estimator adds them at review.
 3. **Key set before house.** The job key set must pass the two cheap tests (plain-code completeness, then the short
-   circuit) before houses run. A full rung only when the cheap tests are flat.
+   circuit) before houses run. The house refuses a key set with a test 1 miss (exit 4) unless `--accept-test1` names
+   each miss with a reason (W1.44). A full rung only when the cheap tests are flat.
 4. **Golden set** (laptop, outside git): 16 cases. 8 work jobs (F-002, F-005, F-007, F-008, F-009, F-011, F-012,
    F-013), 3 holdout (F-003, F-006, F-010), 5 left out (no measured reference). Rungs run on 6 work jobs (F-002,
    F-007, F-008, F-009, F-011, F-012). The split is fixed (seed 20261203) and never redrawn; new jobs are added beside

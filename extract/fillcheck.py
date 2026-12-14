@@ -12,6 +12,10 @@ key set ────┘                      ├─► elevations: each facing n
 ```
 
     python -m extract.fillcheck OUT --job F-0xx [--json REPORT]
+
+Key set before house (W1.44, ADR 0067 fail early): the house stage runs `gate` before any model call and refuses a
+key set whose test 1 has a miss, or whose test 1 cannot run, with exit REFUSED (4), unless an accept file names
+every miss with a reason (a research run goes on, logged in the house's `_meta.test1`).
 """
 from __future__ import annotations
 
@@ -20,6 +24,8 @@ import json
 import re
 from collections import Counter
 from pathlib import Path
+
+import hashlib
 
 from extract import keyset as K
 from extract import keyset_rules as R
@@ -254,6 +260,48 @@ def by_check(misses: list[str]) -> Counter:
                 return k
         return "other"
     return Counter(kind(m) for m in misses)
+
+
+REFUSED = 4                # house exit code: the key set fails test 1 (house refused is 2, a model answer error 3)
+REFUSED_FILE = "test1.refused.json"
+
+
+def run_test1(out: Path, ks_path: Path, dic: dict) -> dict:
+    """Test 1 on one frozen key set (its own folder, not the folder `load` guesses)."""
+    d = load(out, Path(ks_path).parent)
+    return fill_check(d["all_pages"], d["inp"], d["ks"], dic)
+
+
+def load_accept(path: Path) -> dict:
+    """An accept file: {"reason": "why these misses may go on to the house", "misses": ["<miss as test 1 names
+    it>", ...]}. A fill report from `--json` has the misses; the reason must be written by the person who accepts."""
+    raw = Path(path).read_bytes()
+    a = json.loads(raw)
+    if not isinstance(a, dict) or not str(a.get("reason") or "").strip():
+        raise ValueError(f"{path}: an accept file needs a 'reason'")
+    if not isinstance(a.get("misses"), list) or not all(isinstance(m, str) for m in a["misses"]):
+        raise ValueError(f"{path}: 'misses' must be a list of test 1 misses, word for word")
+    return {"file": str(path), "sha256": hashlib.sha256(raw).hexdigest(), "reason": a["reason"].strip(),
+            "misses": a["misses"]}
+
+
+def gate(out: Path, ks_path: Path, dic: dict, accept: dict | None = None) -> dict:
+    """Key set before house (W1.44). `passes` when test 1 has no miss, or every miss is named in `accept`
+    (`load_accept`). Test 1 that cannot run (no pages.json, a broken input) never passes: no result, no house.
+    `record` is what the house keeps in `_meta.test1`: None for a clean key set (the house file is unchanged)."""
+    try:
+        rep = run_test1(out, ks_path, dic)
+    except (OSError, ValueError, KeyError, TypeError) as x:
+        return {"passes": False, "error": f"test 1 could not run on {ks_path}: {type(x).__name__}: {x}",
+                "misses": [], "unaccepted": [], "record": None}
+    misses = rep["misses"]
+    named = set((accept or {}).get("misses") or ())
+    unaccepted = [m for m in misses if m not in named]
+    record = None
+    if misses and not unaccepted:
+        record = {"accepted": misses, "reason": accept["reason"], "file": accept["file"], "sha256": accept["sha256"],
+                  "by_check": dict(by_check(misses))}
+    return {"passes": not unaccepted, "error": None, "misses": misses, "unaccepted": unaccepted, "record": record}
 
 
 def main(argv: list[str] | None = None) -> int:

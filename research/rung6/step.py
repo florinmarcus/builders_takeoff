@@ -67,7 +67,15 @@ def main():
         print("rules:", res, flush=True)
         code = 0                                             # a failed rule leaves the last frozen version
     elif step == "house":
-        code = run(["extract.house8", scan, "--keyset", ks_path(scan), "--to", house])
+        # W1.44: test 1 gates the house. A miss refuses the key set (exit 4, test1.refused.json) unless a person
+        # accepted each miss by name in scan/test1-accepted.json ({reason, misses}); never written by this script
+        accept = scan / "test1-accepted.json"
+        code = run(["extract.house8", scan, "--keyset", ks_path(scan), "--to", house]
+                   + (["--accept-test1", accept] if accept.exists() else []))
+        if code == 4:
+            (ROOT / "refused.jsonl").open("a", encoding="utf-8").write(
+                json.dumps({"job": job, "draft": n, "test1": str(house / "test1.refused.json")}) + "\n")
+            print(f"KEYSET-REFUSED-BY-TEST1 {job} d{n}", flush=True)
         if code == 2 and (house / "house.failed.json").exists():
             # ADR 0068 (W1.36): a house with problems (a lost group among them) is refused at the house and kept as
             # house.failed.json; a finding, counted in the report, not a draft

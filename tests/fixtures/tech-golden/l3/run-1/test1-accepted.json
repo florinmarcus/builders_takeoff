@@ -1,0 +1,12 @@
+{
+ "reason": "W1.44, reviewed 14 Dec: the box house is one storey with no stair, partitions, internal doors, wall finish or services drawn, and its section shows a ground slab only; the floor plan's and section's yields (2.2, 2.4, 2.7, 2.8, 3.1, 5.1) and the gf wall finish name work the drawing does not have. Any other miss refuses the house.",
+ "misses": [
+  "B1 gf: no wall finish entry (3.1)",
+  "floor plan present: no listed entry in group 2.4",
+  "floor plan present: no listed entry in group 2.7",
+  "floor plan present: no listed entry in group 2.8",
+  "floor plan present: no listed entry in group 3.1",
+  "floor plan present: no listed entry in group 5.1",
+  "section present: no listed entry in group 2.2"
+ ]
+}
