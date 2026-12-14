@@ -267,8 +267,7 @@ would have refused both). The first pair found two gaps in the drawing, not the 
 ## Golden bug register (ADR 0066)
 
 Every bug a golden-set run finds gets a case here that fails on the old code and passes on the new. A rung's deep
-dive is done when its bugs have rows. Seeded 14 Dec with the cases known then; the audit of older golden bugs adds
-its rows next.
+dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden bugs (14 Dec) added its rows and the backlog below.
 
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
@@ -276,6 +275,33 @@ its rows next.
 | P138: a quantity read off a sheet with no scale and no figure was kept | tech golden first; the rule's evidence: 0 of about 5,000 v13 quantities | house | T-L2, the garden room sketch | `tests/test_tech_golden_l2.py::test_l2_house_refuses_a_number_off_a_sheet_with_no_scale` |
 | P142: a key set put entries on general nodes though every type is printed | T-L3 first pair, run 2 | key set | T-L3, the stored p142 run | `tests/test_tech_golden_l3.py::test_l3_p142_a_key_set_on_general_nodes_takes_the_printed_types` |
 | P141: a mark column headed "Door Ref" missed, every door its own type | F-012 (29 doors in 29 types, true 18) | key set | T-L2 pertype case | `tests/test_tech_golden_l2_rules.py::test_l2_pertype_one_entry_per_door_type_named_by_its_mark` |
+| E90 finishrows: an outside schedule row became a floor finish on `site` | F-011, split run (E90) | key set | T-L2 finish rules | `tests/test_tech_golden_l2_rules.py::test_l2_finish_rules_leave_an_outside_row_on_site` |
+| E80 named: a stud partition and extract fans named on a line demoted to usual items | F-007, v15 (E80) | key set | T-L2 named rules | `tests/test_tech_golden_l2_rules.py::test_l2_named_a_usual_item_is_one_nothing_names`, `::test_l2_check_refuses_a_usual_item_a_line_names` |
+| E80 legend: legend rows on the wrong node (strip light, TV outlet, air vent) | F-007, F-011 (E80) | key set | T-L2 legendnr, downlight only (the outlet case is a unit test) | `tests/test_tech_golden_l2_rules.py::test_l2_legendnr_a_legend_row_counts_symbols_on_an_nr_node` |
+| Rule 4: assumed lines passed as confirmed | F-008 d2 (47 of 91 unflagged), F-012 "(a1)" | draft | T-L1-07 | `tests/test_tech_golden_l1.py::test_l1_07_rule_4_guess_flagged_in_the_draft_and_scored` |
+| E78/E79: an unspecified node group scored right, the wrong-job control rose to 14% | F-011 vs F-007 control (E79) | judge | T-L1-06 | `tests/test_tech_golden_l1.py::test_l1_06_generic_node_never_proves_a_match` |
+| wallpic: dimension ticks read as hatch; a "stud" spanning two walls and a radiator | F-007 P002 (house v14) | scan | T-L2-W | `tests/tech_golden/l2/test_tech_l2_wallpic.py::test_nothing_but_the_drawn_walls_is_read_inside`, `::test_two_stud_walls_with_a_radiator_between_are_two_walls` |
+
+### Golden bugs with no case yet (audit, 14 Dec): the backlog, most likely to come back first
+
+Found by an audit of the parking lot, the experiment log and the rules register: 31 golden bugs, 10 with a tech
+golden case (above), 12 with a unit test only, 9 with no test. Each gets its case one at a time (ADR 0066).
+
+| # | Bug | Found on | Stage | Status | Test today |
+|---|---|---|---|---|---|
+| 1 | P145: wall picture reader pairs trench lines as walls, a divider short, two walls read twice | F-007 P001, FF | scan | open | none |
+| 2 | P151: a run folder holds another key set than the one its house measured | F-008, F-012 rung v13d (E83) | runner | open | unit: the house API refuses the pair, not the runner |
+| 3 | P135: `1 item` written where the house holds an area | F-002, F-009, F-008 (E2, E74) | draft | open | none |
+| 4 | P120: a house input too big (561k tokens) refused, 0 quantities | F-003 holdout | house | open | none |
+| 5 | E83: money right depends on Python's hash seed | 4 priced jobs | judge | not sure | none |
+| 6 | House v8 code questions: part areas given as whole (one storey, flat area of a slope, faces dropped) | F-008, F-011, F-012 | house | fixed | unit only (`tests/test_house8.py`) |
+| 7 | E53: door kind from the handing column; one mark in two entries | F-008, F-011 | key set | fixed | unit only (`tests/test_keyset_rules.py`) |
+| 8 | E50/E52: one material under two elements; stair soffit as a ceiling | F-008, F-012 | key set | fixed | unit only (`tests/test_keyset.py`) |
+| 9 | E44: nrm1-map repeats codes under insulation | dictionary build | dictionary | fixed | none |
+| 10 | P85: the sums check reads "3.00 m plus 200 mm bearing each end" as 3.20 | not sure | draft | open | unit test asserts the misread |
+| 11 | E29, E34, E37, E49: storey and count-once misreads, a twin frame counted 3 times | F-008, F-011 | house, judge, scan | fixed | unit only, the exact cases |
+| 12 | E40 counts dropped; E56 lamp-socket entry retired; E15 symbol counts with fills; rooms counted 4 times | F-011, F-002 | draft, key set, scan | fixed or not sure | not sure |
+
 
 ## How it gates a change
 
