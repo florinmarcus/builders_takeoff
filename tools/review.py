@@ -1,7 +1,6 @@
 """Headless review runner (W1.8, ADR 0005 s3). Runs `claude -p` on a diff and returns one verdict.
 
   python tools/review.py [--repo DIR] [--base REV] [--branch NAME] [--model sonnet|opus] [--no-save]
-  python tools/review.py --ci --base SHA --branch NAME [--comment FILE]   # GitHub: summary, PR comment, exit 1 unless ship
 
 Run by hand, it caches a ship, skipped or fix first record in .git/bt-reviews/<tree>.json; the push gate then
 uses it for the same tree (it still runs pytest) instead of paying for the review again.
@@ -24,7 +23,6 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -51,8 +49,6 @@ MIN_CALL_SECONDS = 20                                    # less time than this l
 SONNET_BYTES = 40_000                                    # a diff bigger than this goes to sonnet
 SPLIT_BYTES = 80_000                                     # bigger: split by file
 HARD_BYTES = 400_000                                     # bigger: "split the change"
-CI_HARD_BYTES = 1_500_000                                # --ci only (ADR 0010): a pull request into main is bigger
-CI_TIME_LIMIT = 1200                                     # --ci only: seconds, enough for a 1.5 MB diff in parts
 MAX_TURNS = 16                                           # W1.39: 20 sonnet reviews used 3 to 10 turns; 6 failed 7 of 20
 
 Runner = Callable[..., dict]
@@ -183,18 +179,15 @@ def user_prompt(diff_rel: str, files: list[str], briefs: list[str] | None = None
     return "\n".join(lines)
 
 
-def call_claude(*, model: str, system: str, prompt: str, timeout: float, cwd: Path,
-                isolated: bool = False) -> dict:
-    """One headless call, the command line from ADR 0005 s3. Returns the CLI's JSON output. isolated (CI): cwd is
-    an untrusted pull-request checkout, so its project settings and MCP servers are not loaded."""
+def call_claude(*, model: str, system: str, prompt: str, timeout: float, cwd: Path) -> dict:
+    """One headless call, the command line from ADR 0005 s3. Returns the CLI's JSON output."""
     exe = shutil.which("claude")
     if not exe:
         raise ReviewerDown("claude CLI not found")
     cmd = [exe, "-p", "--settings", '{"disableAllHooks": true}', "--tools", "Read,Grep,Glob",
            "--max-turns", str(MAX_TURNS), "--model", model,
            "--append-system-prompt", system, "--json-schema", json.dumps(load_schema()),
-           "--output-format", "json", *(["--setting-sources", "user", "--strict-mcp-config"] if isolated else []),
-           prompt]
+           "--output-format", "json", prompt]
     try:
         r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout,
                            stdin=subprocess.DEVNULL)
@@ -294,7 +287,7 @@ def planned_models(repo: Path, base: str, model: str | None = None) -> list[str]
 
 def run(repo: Path, branch: str, base: str | None = None, model: str | None = None,
         runner: Runner = call_claude, time_limit: float = TIME_LIMIT,
-        hard_bytes: int | None = None, isolated: bool = False) -> dict:
+        hard_bytes: int | None = None) -> dict:
     start = time.monotonic()
     hard_bytes = HARD_BYTES if hard_bytes is None else hard_bytes
     head = git(repo, "rev-parse", "HEAD").strip()
@@ -343,8 +336,7 @@ def run(repo: Path, branch: str, base: str | None = None, model: str | None = No
                 (repo / rel).write_text(diff)
                 t0 = time.monotonic()
                 out = runner(model=m, system=system_prompt(rubric), prompt=user_prompt(rel, files, briefs, all_files),
-                             timeout=left_time, cwd=repo,
-                             **({"isolated": True} if isolated else {}))
+                             timeout=left_time, cwd=repo)
                 tokens = usage_of(out)
                 rec["tokens"]["input"] += tokens["input"]
                 rec["tokens"]["output"] += tokens["output"]
@@ -371,43 +363,6 @@ def save_cached(repo: Path, rec: dict) -> None:
     (d / f"{rec['tree']}.json").write_text(json.dumps(rec, indent=2) + "\n")
 
 
-CI_MARK = "<!-- bt-claude-review -->"
-CI_PASS = ("ship", "skipped")
-
-
-def ci_markdown(rec: dict) -> str:
-    """The check summary and the PR comment: the verdict first, then findings, then the record as JSON."""
-    v = rec.get("verdict")
-    head = {"ship": "ship", "skipped": "ship (skipped: nothing to review)", "fix first": "fix first"}.get(
-        v, f"fix first (reviewer {v}: {rec.get('reason', 'no reason given')})")
-    lines = [CI_MARK, f"## Claude review: {head}", "",
-             f"Models: {', '.join(rec.get('model') or []) or 'none'}. "
-             f"Time: {rec.get('seconds', 0)} s. Tree: `{str(rec.get('tree', ''))[:12]}`. "
-             f"Briefs: {', '.join(rec.get('briefs') or []) or 'none'}.", ""]
-    for f in rec.get("findings") or []:
-        lines.append(f"- `{f.get('file')}`: {f.get('problem')} Fix: {f.get('fix')}")
-    if v not in CI_PASS:
-        lines += ["", "Do not merge until this check is green."]
-    short = {k: rec.get(k) for k in ("verdict", "findings", "tree", "head", "base", "model", "reason")
-             if k in rec}
-    lines += ["", "<details><summary>Record (JSON)</summary>", "", "```json", json.dumps(short, indent=2), "```",
-              "", "</details>", ""]
-    return "\n".join(lines)
-
-
-def ci_report(rec: dict, summary: str | None, comment: str | None) -> int:
-    """Write the summary and the comment file. 0 only for ship or skipped: anything else fails the check."""
-    md = ci_markdown(rec)
-    for path in (summary, comment):
-        if path:
-            with open(path, "a" if path == summary else "w") as f:
-                f.write(md)
-    ok = rec.get("verdict") in CI_PASS
-    if not ok:
-        print(f"::error::Claude review: {rec.get('verdict')}", file=sys.stderr)
-    return 0 if ok else 1
-
-
 def current_branch(repo: Path) -> str:
     return git(repo, "rev-parse", "--abbrev-ref", "HEAD").strip()
 
@@ -418,23 +373,15 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--base")
     ap.add_argument("--branch")
     ap.add_argument("--model", choices=("sonnet", "opus"))
-    ap.add_argument("--time-limit", type=float, help=f"seconds (default {TIME_LIMIT}; --ci: {CI_TIME_LIMIT})")
+    ap.add_argument("--time-limit", type=float, help=f"seconds (default {TIME_LIMIT})")
     ap.add_argument("--no-save", dest="save", action="store_false",
                     help="do not cache the record in .git/bt-reviews/ (the push gate passes this)")
-    ap.add_argument("--ci", action="store_true",
-                    help="CI mode: no cache; write the check summary and PR comment; exit 1 unless ship or skipped")
-    ap.add_argument("--summary", default=os.environ.get("GITHUB_STEP_SUMMARY"), help="CI: append markdown here")
-    ap.add_argument("--comment", help="CI: write the PR comment markdown here")
     a = ap.parse_args(argv)
     repo = Path(a.repo).resolve()
-    caps = (dict(hard_bytes=CI_HARD_BYTES, time_limit=CI_TIME_LIMIT, isolated=True) if a.ci else
-            dict(hard_bytes=HARD_BYTES, time_limit=TIME_LIMIT))
+    caps = dict(hard_bytes=HARD_BYTES, time_limit=TIME_LIMIT)
     if a.time_limit is not None:
         caps["time_limit"] = a.time_limit
     rec = run(repo, a.branch or current_branch(repo), base=a.base, model=a.model, **caps)
-    if a.ci:
-        print(json.dumps(rec, indent=2))
-        return ci_report(rec, a.summary, a.comment)
     if a.save and rec["verdict"] in ("ship", "skipped", "fix first"):
         save_cached(repo, rec)
     print(json.dumps(rec, indent=2))

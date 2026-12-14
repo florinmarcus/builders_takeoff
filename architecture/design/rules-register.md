@@ -278,4 +278,6 @@ table above. These rows add the rest of the 13 Dec method.
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
+| Only review (W1.48, ADR 0072) | the push gate's review is the only Claude review; no GitHub review job | 14 Dec: the GitHub review's token (another account) ran out of weekly credit, so its check failed and every merge was refused; it repeated the push gate's rubrics and model | proven | a review no session can touch is needed again (P17 forgery seen) |
+| Merge record (W1.48, ADR 0072) | a PR merges only when its head holds `reviews/<review tree>.json` with verdict `ship` for that tree; `unreviewed` and `skipped` refused | the merge gate lost the `review` check; CI's `gates.py ci` lets `unreviewed` through on gates branches | proven | - |
 | Max turns (W1.39) | 16 turns per reviewer call (was 6); the prompt says so and asks for the verdict by turn 14; each record part logs `turns` | 14 Dec: W1.36 got "unavailable" (`error_max_turns`) on 4 of 6 push tries. 20 sonnet calls on 10 of this branch's past commit ranges (1 to 28 files, cap lifted): turns 3 to 10, median 5.5, 7 of 20 over 6. 16 is 1.6 times the most seen; each call took 3 to 15 s, so the 240 s time limit stays the cap | seen (20 calls, one day) | a record part with `turns` above 12, or an `error_max_turns` at 16 |

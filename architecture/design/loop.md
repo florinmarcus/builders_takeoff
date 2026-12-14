@@ -40,7 +40,7 @@ flowchart LR
     wt --> rv{"tools/review.py<br/>claude -p, 240 s<br/>ship?"}
     rv -- "fix first" --> x3["blocked, findings<br/>2 in a row: branch refused"]
     rv -- ship --> rec["commit reviews/&lt;tree&gt;.json"] --> ci["CI: gates.py ci<br/>same checks + record"]
-    ci --> r["manager review"] --> mg["merge"]
+    ci --> r["manager reads<br/>the diff"] --> mg["merge gate:<br/>test, actionlint green,<br/>head record ship"]
 ```
 
 ## The gates
@@ -92,7 +92,7 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   run is used by the push gate only for the same tree, the same base and the models the rule picks (pytest still
   runs). Tools cannot write `.git/bt-*`. Caps: 400 KB of diff, 240 s, 16 turns a call (W1.39: 20 sonnet
   reviews used 3 to 10; the old 6 failed 7 of 20; the prompt names the cap, each record part logs its turns,
-  [rules register](rules-register.md)); no cost cap (ADR 0035). In CI (`--ci`, ADR 0010) only: 1.5 MB of diff, 1200 s. Work plan
+  [rules register](rules-register.md)); no cost cap (ADR 0035). This is the only Claude review: no GitHub review (ADR 0072). Work plan
   or parking lot only: skipped.
 - **Briefs**: the reviewer gets every brief named by the item IDs of the commits in the push (newest first;
   review records skipped), so a follow-on item on the same branch is judged by its own brief. The branch
@@ -148,32 +148,12 @@ flowchart LR
   could take `main` in. A gate commit made on the branch itself, or a merge that rewrites a gate file: still refused.
   The push gate applies the same rule (one function, `range_problems`), so a reviewed merge can be pushed. Fetch
   the gates branch first (`git fetch origin claude/gates-<item>`). A pinned `actionlint` job checks the workflows.
-- **Claude review of pull requests into `main`** (`.github/workflows/claude-review.yml`,
-  [ADR 0010](../../decisions/0010-ci-review-with-the-cli.md)): the last gate, on GitHub, where no session can
-  touch it.
-
-```mermaid
-flowchart LR
-    pr["Pull request into main<br/>(opened, new commits)"] --> co["Two checkouts: main at the PR base<br/>(trusted code), PR head (data)"]
-    co --> bs{"main has<br/>tools/review.py?"}
-    bs -- no --> red
-    bs -- yes --> cli["Install from main's pyproject;<br/>Claude Code CLI, exact version"]
-    cli --> rv["main's review.py --ci --repo pr<br/>(diff PR base..PR head)"]
-    rv --> sum["Verdict JSON<br/>in the check summary"]
-    rv --> com["One PR comment,<br/>updated each run"]
-    rv -- "fix first, unavailable,<br/>too big, crash" --> red["check fails"]
-    red --> fl["Florin does not merge"]
-```
-
-  Same rubrics, system prompt, read-only tools and model rule as the push gate. **Trusted code on untrusted
-  data**: the step that holds the secret `CLAUDE_CODE_OAUTH_TOKEN` runs main's `tools/review.py`, with main's
-  prompts and rubrics, pointed at the PR head checkout; nothing from the PR head runs there, so a PR that edits
-  `review.py` cannot print `ship` or read the token. The CLI loads no project settings or MCP servers from the PR
-  (`--setting-sources user --strict-mcp-config`); the PR's files, `CLAUDE.md` included, are data the reviewer
-  reads. **Bootstrap**: main has no `tools/review.py` yet, so the check fails closed with "reviewer not on main
-  yet: first merge is Florin's manual review". A change to the reviewer takes effect on PRs only after it is on
-  main. Permissions `contents: read`, `pull-requests: write`. `main` has **no branch
-  protection** (no paid plan), so GitHub does not stop a merge: the merge gate below refuses a red check.
+- **No Claude review on GitHub** ([ADR 0072](../../decisions/0072-reviews-run-in-the-push-gate-only.md), W1.48,
+  supersedes ADR 0005 s3a and ADR 0010). The push gate's review is the only one; its record
+  (`reviews/<tree>.json`, verdict `ship`) is what CI and the merge gate check. **Forgery gap (P17)**: the session
+  being reviewed writes that record, so a session set on cheating could forge one. Mitigation: the manager reads
+  every diff before a merge. `main` has **no branch protection** (no paid plan), so GitHub does not stop a merge:
+  the merge gate below refuses a red check or a missing record.
 
 - **Andrei merges a green pull request into `main`** ([ADR 0011](../../decisions/0011-manager-merges-to-main.md),
   W1.22). One command, alone in its Bash call, and nothing else under `pulls/*/merge`:
@@ -186,16 +166,21 @@ flowchart LR
     pr -- no --> x
     pr -- yes --> fl{"gh api GET compare:<br/>under 300 files,<br/>nothing in .github/?"}
     fl -- no --> x
-    fl -- yes --> ck{"gh api GET check runs on the head sha:<br/>all completed, success or skipped;<br/>test, actionlint, review green"}
+    fl -- yes --> ck{"gh api GET check runs on the head sha:<br/>all completed, success or skipped;<br/>test, actionlint green"}
     ck -- no --> x
-    ck -- yes --> m["merge runs; logged in<br/>.git/bt-loop.log"]
+    ck -- yes --> rc{"gh api GET the head's tree and<br/>reviews/&lt;review tree&gt;.json:<br/>verdict ship for that tree?"}
+    rc -- no --> x
+    rc -- yes --> m["merge runs; logged in<br/>.git/bt-loop.log"]
     m --> cl["CI merged-pr-cleanup:<br/>merged-head check, then delete<br/>the head branch, lease on its tip"]
 ```
 
   The gate reads the PR, its files and its checks itself, with `gh api` GETs (30 s each), and fails closed: an API
   error, an odd answer, a pending, failed, cancelled or missing check, more than 100 check runs, or another merge
-  method blocks. `skipped` counts only for jobs that do not run on that event (the integration cleanup); the three
-  named checks must be `success`, from GitHub Actions. A PR that changes `.github/` changes the checks themselves:
+  method blocks. `skipped` counts only for jobs that do not run on that event (the integration cleanup); the two
+  named checks (`test`, `actionlint`) must be `success`, from GitHub Actions. Then the head's push-gate record
+  (ADR 0072): the gate reads the head's tree (`git/commits`, `git/trees`), makes its review tree (without
+  `reviews/`) with `git mktree --missing`, and reads `reviews/<review tree>.json` at the head (`contents`). Missing,
+  unreadable, another tree, or a verdict other than `ship` (`unreviewed` and `skipped` included): refused. A PR that changes `.github/` changes the checks themselves:
   the gate refuses it, and Florin merges it. `-f sha=<head>` makes GitHub refuse the merge if new commits land
   after the check. `gh pr merge` stays blocked. **No direct pushes to `main`**: the push gate refuses any push while
   on `main`, and a push from another branch goes only to that branch.

@@ -74,6 +74,7 @@ See architecture/design/loop.md.
 """
 from __future__ import annotations
 
+import base64
 import fnmatch
 import json
 import os
@@ -1320,7 +1321,7 @@ def gh_problem(args: list[str]) -> str | None:
 
 PULL_MERGE = re.compile(r"(^|/)pulls/[^/]+/merge(/|$)")
 MERGE_PATH = re.compile(r"^repos/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/pulls/([1-9][0-9]{0,6})/merge$")
-MERGE_CHECKS = ("test", "actionlint", "review")      # ci.yml's jobs and claude-review.yml's job
+MERGE_CHECKS = ("test", "actionlint")                # ci.yml's jobs; the review is the push gate's record (ADR 0072)
 MERGE_SHAPE = ("only `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge` (optionally "
                "`-f sha=<head sha>`), alone in its Bash call, can merge a pull request (ADR 0011)")
 MERGE_ALONE = "the merge must be its own Bash call: `gh api -X PUT ...` alone, nothing before, after or around it"
@@ -1355,9 +1356,46 @@ def merge_alone_problem(cmd: str) -> str | None:
     return None
 
 
+def mktree_missing(entries: list[str]) -> str:
+    """git mktree of these ls-tree lines (NUL-separated, objects need not be here). Any failure raises Block."""
+    try:
+        p = subprocess.run(["git", "mktree", "-z", "--missing"], cwd=ROOT, input="".join(e + "\0" for e in entries),
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise Block(f"git mktree: {type(e).__name__}")
+    if p.returncode != 0 or not re.match(r"^[0-9a-f]{40}$", p.stdout.strip()):
+        raise Block(f"git mktree failed (exit {p.returncode})")
+    return p.stdout.strip()
+
+
+def head_record_problem(repo: str, sha: str) -> str | None:
+    """ADR 0072: the PR head must hold the push gate's record for its own review tree (the head's tree without
+    reviews/, as review.review_tree makes it), verdict ship. Read with gh api GETs; fails closed."""
+    tree = gh_get(f"repos/{repo}/git/commits/{sha}")["tree"]["sha"]
+    listing = gh_get(f"repos/{repo}/git/trees/{tree}")
+    if listing.get("truncated"):
+        raise Block(f"the tree of {sha[:12]} came back truncated")
+    rtree = mktree_missing([f"{e['mode']} {e['type']} {e['sha']}\t{e['path']}" for e in listing["tree"]
+                            if e["path"] != "reviews"])
+    path = f"{RECORDS}{rtree}.json"
+    try:
+        f = gh_get(f"repos/{repo}/contents/{path}?ref={sha}")
+    except Block:
+        return f"merge refused: no push-gate review record {path} at {sha[:12]}: push the head through the push gate"
+    try:
+        rec = json.loads(base64.b64decode(f["content"]))
+    except ValueError:
+        return f"merge refused: {path} at {sha[:12]} is not readable JSON"
+    if not isinstance(rec, dict) or rec.get("verdict") != "ship" or rec.get("tree") != rtree:
+        v = rec.get("verdict") if isinstance(rec, dict) else None
+        return f"merge refused: {path} at {sha[:12]} says {v!r}, not 'ship' for this tree"
+    return None
+
+
 def merge_gate(args: list[str]) -> list[str]:
-    """Problems with merging this pull request (empty: allowed, and logged). Reads the PR, its changed files and
-    the check runs on its head sha with gh api GETs. Fails closed on any error or doubt."""
+    """Problems with merging this pull request (empty: allowed, and logged). Reads the PR, its changed files, the
+    check runs on its head sha and the head's push-gate review record with gh api GETs. Fails closed on any error or
+    doubt."""
     sha_pin = None
     if len(args) == 8 and args[6] == "-f" and re.match(r"^sha=[0-9a-f]{40}$", args[7]):
         sha_pin = args[7][4:]
@@ -1405,11 +1443,14 @@ def merge_gate(args: list[str]) -> list[str]:
                               and (r.get("app") or {}).get("slug") == "github-actions" for r in runs)]
         if missing:
             return [f"merge refused: no green {', '.join(missing)} check on {sha[:12]}"]
+        rec_problem = head_record_problem(repo, sha)
+        if rec_problem:
+            return [rec_problem]
     except Block as e:
         return [f"merge refused, the gate fails closed: {e}"]
     except (KeyError, TypeError, AttributeError) as e:
         return [f"merge refused, the gate fails closed: unexpected API answer ({type(e).__name__}: {e})"]
-    _log(f"merge PR #{n} {head['ref']} -> main at {sha} ({len(runs)} check runs green)")
+    _log(f"merge PR #{n} {head['ref']} -> main at {sha} ({len(runs)} check runs green, record ship)")
     return []
 
 

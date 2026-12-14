@@ -1,4 +1,5 @@
 """Gates (W1.1, W1.8): fail closed, commit gate bypass shapes, blocked files, gate files, push gate, Stop, CI."""
+import base64
 import json
 import os
 import shutil
@@ -209,18 +210,41 @@ def _run(name, status="completed", conclusion="success", slug="github-actions"):
     return {"name": name, "status": status, "conclusion": conclusion, "app": {"slug": slug}}
 
 
-GREEN = [_run("test"), _run("test"), _run("actionlint"), _run("review"), _run("cleanup", conclusion="skipped")]
+GREEN = [_run("test"), _run("test"), _run("actionlint"), _run("cleanup", conclusion="skipped")]
+HEAD_TREE = [{"path": "tools", "mode": "040000", "type": "tree", "sha": "1" * 40},
+             {"path": "README.md", "mode": "100644", "type": "blob", "sha": "2" * 40},
+             {"path": "reviews", "mode": "040000", "type": "tree", "sha": "3" * 40}]
+
+
+def _rtree():
+    """The review tree the merge gate must find for HEAD_TREE: without reviews/."""
+    return gates.mktree_missing([f"{e['mode']} {e['type']} {e['sha']}\t{e['path']}" for e in HEAD_TREE
+                                 if e["path"] != "reviews"])
+
+
+def _content(rec) -> dict:
+    return {"content": base64.b64encode(json.dumps(rec).encode()).decode()}
 
 
 @pytest.fixture
 def gh(monkeypatch, tmp_path):
     """Fake gh api GETs: state["pr"], state["files"], state["runs"]; state["fail"] names a path part that errors."""
-    state = {"pr": _pr(), "files": ["tools/x.py"], "runs": list(GREEN), "fail": None, "calls": []}
+    rtree = _rtree()
+    state = {"pr": _pr(), "files": ["tools/x.py"], "runs": list(GREEN), "fail": None, "calls": [],
+             "record": _content({"verdict": "ship", "tree": rtree}), "rtree": rtree, "truncated": False}
 
     def fake(path):
         state["calls"].append(path)
         if state["fail"] and state["fail"] in path:
             raise gates.Block(f"gh api {path} failed (exit 1): HTTP 502")
+        if path == f"repos/o/r/git/commits/{SHA}":
+            return {"tree": {"sha": "4" * 40}}
+        if path == f"repos/o/r/git/trees/{'4' * 40}":
+            return {"tree": HEAD_TREE, "truncated": state["truncated"]}
+        if "/contents/" in path:
+            if path != f"repos/o/r/contents/reviews/{rtree}.json?ref={SHA}" or state["record"] is None:
+                raise gates.Block(f"gh api {path} failed (exit 1): HTTP 404")
+            return state["record"]
         if "/check-runs" in path:
             return {"total_count": len(state["runs"]), "check_runs": state["runs"]}
         if "/compare/" in path:
@@ -235,27 +259,67 @@ def gh(monkeypatch, tmp_path):
 def test_green_pr_merges_and_is_logged(gh, tmp_path):
     assert hook(MERGE) == 0
     assert hook(MERGE + f" -f sha={SHA}") == 0
-    assert gh["calls"][:3] == ["repos/o/r/pulls/7", f"repos/o/r/compare/{'b' * 40}...{SHA}",
-                               f"repos/o/r/commits/{SHA}/check-runs?per_page=100"]
+    assert gh["calls"][:6] == ["repos/o/r/pulls/7", f"repos/o/r/compare/{'b' * 40}...{SHA}",
+                               f"repos/o/r/commits/{SHA}/check-runs?per_page=100", f"repos/o/r/git/commits/{SHA}",
+                               f"repos/o/r/git/trees/{'4' * 40}",
+                               f"repos/o/r/contents/reviews/{gh['rtree']}.json?ref={SHA}"]
     assert "merge PR #7 claude/modest-gates-qavxkg -> main" in (tmp_path / "bt-loop.log").read_text()
 
 
 @pytest.mark.parametrize("runs", [
-    [r for r in GREEN if r["name"] != "review"],                              # missing Claude review
+    [r for r in GREEN if r["name"] != "test"],                                # missing tests
     [r for r in GREEN if r["name"] != "actionlint"],                          # missing actionlint
-    GREEN + [_run("review", status="in_progress", conclusion=None)],          # pending
-    GREEN + [_run("review", status="queued", conclusion=None)],
+    GREEN + [_run("test", status="in_progress", conclusion=None)],            # pending
+    GREEN + [_run("actionlint", status="queued", conclusion=None)],
     GREEN + [_run("test", conclusion="failure")],                             # failed
     GREEN + [_run("lint", conclusion="cancelled")],
     GREEN + [_run("x", conclusion="neutral")],
-    [_run("test"), _run("actionlint"), _run("review", conclusion="skipped")],  # review skipped is not green
-    [_run("test"), _run("actionlint"), _run("review", slug="evil-app")],       # review from another app
+    [_run("test", conclusion="skipped"), _run("actionlint")],                 # test skipped is not green
+    [_run("test", slug="evil-app"), _run("actionlint")],                      # test from another app
     [],                                                                        # no checks at all
 ])
 def test_merge_refused_unless_every_check_green(gh, runs, tmp_path):
     gh["runs"] = runs
     assert hook(MERGE) == 2
     assert not (tmp_path / "bt-loop.log").exists()
+
+
+def test_merge_needs_no_review_check(gh):
+    """ADR 0072: no GitHub review job; test and actionlint green plus the head's ship record merge."""
+    gh["runs"] = [_run("test"), _run("actionlint")]
+    assert hook(MERGE) == 0
+
+
+@pytest.mark.parametrize("case,why", [
+    ("none", "no push-gate review record"),                 # no record for the head's review tree
+    ("fix first", "not 'ship'"),
+    ("unreviewed", "not 'ship'"),                           # allowed on a gates-branch push, never for a merge
+    ("skipped", "not 'ship'"),
+    ("other tree", "not 'ship'"),                           # ship, but for another tree
+    ("not json", "not readable JSON"),
+    ("a list", "not 'ship'"),
+])
+def test_merge_refused_without_ship_record(gh, case, why, tmp_path, capsys):
+    t = gh["rtree"]
+    gh["record"] = {"none": None, "fix first": _content({"verdict": "fix first", "tree": t}),
+                    "unreviewed": _content({"verdict": "unreviewed", "tree": t}),
+                    "skipped": _content({"verdict": "skipped", "tree": t}),
+                    "other tree": _content({"verdict": "ship", "tree": "5" * 40}),
+                    "not json": {"content": "%%%"}, "a list": _content(["ship"])}[case]
+    assert hook(MERGE) == 2
+    assert why in capsys.readouterr().err
+    assert not (tmp_path / "bt-loop.log").exists()
+
+
+def test_merge_refused_when_tests_red_even_with_ship_record(gh):
+    gh["runs"] = [_run("test", conclusion="failure"), _run("actionlint")]
+    assert hook(MERGE) == 2
+
+
+def test_merge_refused_when_head_tree_truncated(gh, capsys):
+    gh["truncated"] = True
+    assert hook(MERGE) == 2
+    assert "fails closed" in capsys.readouterr().err
 
 
 def test_merge_refused_when_check_list_is_cut(gh, monkeypatch):
@@ -279,13 +343,13 @@ def test_merge_refused_for_wrong_pr(gh, pr):
 
 
 def test_merge_refused_when_pr_changes_workflows_or_too_many_files(gh):
-    gh["files"] = ["tools/x.py", ".github/workflows/claude-review.yml"]
+    gh["files"] = ["tools/x.py", ".github/workflows/ci.yml"]
     assert hook(MERGE) == 2
     gh["files"] = [f"f{i}.md" for i in range(300)]
     assert hook(MERGE) == 2
 
 
-@pytest.mark.parametrize("part", ["pulls/7", "compare", "check-runs"])
+@pytest.mark.parametrize("part", ["pulls/7", "compare", "check-runs", "git/commits", "git/trees"])
 def test_merge_fails_closed_when_api_errors(gh, part, capsys):
     gh["fail"] = part
     assert hook(MERGE) == 2
