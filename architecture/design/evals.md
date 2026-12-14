@@ -336,6 +336,10 @@ flowchart LR
 assumptions (expert answers tagged "assumed by simulator"); answered questions leave the list. The draft then
 runs as usual. The firm arm reads the firm's take-off, so it is the ceiling, never a product path. From v2 each answered figure names the house figure it corrects ("replaces"); code swaps the value and recomputes the draft lines that use it (`--swap-run`, no model), so an answer cannot be ignored. Answers with no house figure are new work and still need the draft. The grill (`python -m evals.grill SRC DEST --arm firm|expert --job F-0xx --swap-run RUN`) asks one question at a time, top down (the story, the big figures, then the gaps biggest first), each question seeing the answers before it; at the end it lists the changes for the estimator to confirm, and code swaps them in. Firm answers: closeness 70% to 79% (experiment log E8).
 
+The live harness (`python -m evals.live`, [live view](live-view.md)) and the grill read the older route's
+`OUT/house.json` and `OUT/draft.json` (whole house, draft v5), so since W1.50 `evals.live` runs
+`extract.route --older`; `extract.route` alone now runs the house route to a review file (P173 moves the grill).
+
 ## Commands
 
 ```
