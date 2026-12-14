@@ -54,7 +54,7 @@ def test_the_typed_task_is_the_same_for_v3(tmp_path):
 # ---------- replay: test 1 flags a key set that leaves storeys without finishes (the cloud baseline, 14 Dec) ----------
 
 def _storeys(entries, s):
-    return [x for x in entries if x.startswith(f"B1 {s}:")]
+    return [x for x in entries if x.startswith(f"storey {s}:")]
 
 
 def test_test1_flags_finishes_on_the_ground_floor_only():
@@ -65,8 +65,8 @@ def test_test1_flags_finishes_on_the_ground_floor_only():
     m = F.fill_check(*_job(entries), FDIC)["misses"]
     assert _storeys(m, "gf") == []
     for s in ("ff", "sf"):
-        assert _storeys(m, s) == [f"B1 {s}: no floor finish entry (3.2)", f"B1 {s}: no wall finish entry (3.1)",
-                                  f"B1 {s}: no ceiling finish entry (3.3)"]
+        assert _storeys(m, s) == [f"storey {s}: no floor finish", f"storey {s}: no wall finish",
+                                  f"storey {s}: no ceiling finish"]
 
 
 def test_test1_flags_no_floor_finish_at_all():
@@ -74,8 +74,7 @@ def test_test1_flags_no_floor_finish_at_all():
     entries = [_entry("e1", "wall_finish.unspecified_finish", storeys=("gf", "ff")),
                _entry("e2", "ceiling.unspecified_finish", storeys=("gf", "ff"))]
     m = F.fill_check(*_job(entries), FDIC)["misses"]
-    assert [x for x in m if "finish entry" in x] == ["B1 ff: no floor finish entry (3.2)",
-                                                     "B1 gf: no floor finish entry (3.2)"]
+    assert [x for x in m if x.startswith("storey")] == ["storey gf: no floor finish", "storey ff: no floor finish"]
 
 
 def test_a_v3_answer_with_to_confirm_finishes_on_every_storey_passes_the_storey_check():
@@ -85,15 +84,22 @@ def test_a_v3_answer_with_to_confirm_finishes_on_every_storey_passes_the_storey_
                          "ceiling.unspecified_finish")]
     entries.append(_entry("e4", "int_wall.block", storeys=("gf", "ff", "sf")))
     rep = F.fill_check(*_job(entries), FDIC)
-    assert not [x for x in rep["misses"] if "finish entry" in x]
-    assert rep["storeys"] == {f"B1 {s}": ["3.1", "3.2", "3.3"] for s in ("ff", "gf", "sf")}
+    assert not [x for x in rep["misses"] if x.startswith("storey")]
+    assert {s: v["have"] for s, v in rep["storeys"].items()} == {s: ["3.1", "3.2", "3.3"] for s in ("gf", "ff", "sf")}
 
 
-def test_test1_does_not_see_a_storey_no_entry_names():
-    """The gap (parking lot P172): test 1 takes the storeys from the key set, not the plans, and has no check on
-    internal walls by hatch. A key set that names gf only passes the storey check however many floors are drawn."""
+def test_test1_sees_a_storey_only_a_plan_with_rooms_names():
+    """Parking lot P172, storey half closed by W1.46: test 1 takes storeys from the plans with rooms too, so a key
+    set that names gf only is flagged on a drawn ff. The other half is still open: no check on internal walls (2.7)
+    by hatch per storey."""
     entries = [_entry("e1", n) for n in ("wall_finish.unspecified_finish", "floor_finish.unspecified_finish",
                                          "ceiling.unspecified_finish", "int_wall.block")]
-    m = F.fill_check(*_job(entries), FDIC)["misses"]
-    assert not [x for x in m if "finish entry" in x]
+    pages, inp, ks = _job(entries)
+    assert not [x for x in F.fill_check(pages, inp, ks, FDIC)["misses"] if x.startswith("storey")]
+    inp["pages"].append({"ref": "P5", "kind": "plan", "title": "First Floor Plan", "file": "plans.pdf"})
+    inp["texts"]["P5"] = {"text": "", "notes": ""}
+    inp["rooms"] = {"P5": ["BEDROOM 1"]}
+    m = F.fill_check(pages, inp, ks, FDIC)["misses"]
+    assert _storeys(m, "ff") == ["storey ff: no floor finish", "storey ff: no wall finish",
+                                 "storey ff: no ceiling finish"]
     assert json.dumps(m).count("int_wall") == 0
