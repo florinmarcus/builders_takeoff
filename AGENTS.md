@@ -11,7 +11,12 @@ for any small firm, not one client. Public repo, open source under MIT ([ADR 003
 [Context](context/README.md), the [architecture map](architecture/README.md) (every design doc, and when to read
 it), [loop engineering](architecture/design/loop.md). Then the [work plan](requirements/workplan.md) item you were
 given. The route, cheap tests, rungs and scores: [the method](architecture/design/method.md). Search the
-[parking lot](requirements/parking-lot.md) for your area. Next free number: `python tools/next_id.py adr|p|w`.
+[parking lot](requirements/parking-lot.md) for your area.
+
+**Parking lot rules ([ADR 0069](decisions/0069-parking-lot-priority-and-cap.md)):** every session starts with the top
+open production blocker, then the top `ship` row (`python tools/parking.py`). Every new row needs a priority: `ship`,
+`next` or `later` (the commit gate checks). At most 10 `ship` rows: one in means one done or moved down; Florin
+approves the list. Weekly sweep: `python tools/parking.py --stale` rows move to Dropped unless someone argues for them. Next free number: `python tools/next_id.py adr|p|w`.
 
 ### where.py: run it first
 
@@ -199,6 +204,7 @@ python tools/review.py [--model sonnet]  # headless review of your unpushed chan
 pytest -m live                          # one real headless review on a planted bug (costs a cent; opt-in)
 python tools/where.py <topic>          # where a topic lives: flow doc, sections, code lines, tests, ADRs
 python tools/next_id.py adr|p|w [N]    # next free number
+python tools/parking.py [--stale]      # the ship list in order; --stale: later rows unchanged 4 weeks
 python tools/night.py [--until HH:MM]  # night run on the laptop until a STOP file: manager decides alone (ADR 0039, 0040)
 claude plugin validate ./plugin        # plugin check
 python -m evals.run --golden FOLDER --dry-run   # evals on a golden folder outside the repo (W1.16)

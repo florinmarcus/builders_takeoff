@@ -633,6 +633,36 @@ def test_ci_record_edits_fail(repo, monkeypatch, capsys):
     assert "push gate" in capsys.readouterr().err
 
 
+def _lot(*prios, dropped=""):
+    rows = "".join(f"| P{n} | {p} | area | gap | plan | why |\n" for n, p in enumerate(prios, 2))
+    return ("# Parking lot\n\n| ID | Priority | Area | Shortcut or gap | Plan | Why this priority |\n"
+            "|---|---|---|---|---|---|\n" + rows + "\n## Dropped\n\n| ID | Why dropped | Date |\n|---|---|---|\n" + dropped)
+
+
+def test_parking_priority_and_cap():                                  # W1.37, ADR 0069
+    assert gates.parking_problem(_lot("ship", "next", "later", dropped="| P40 | stale | 2026-12-14 |\n")) is None
+    assert gates.parking_rows(_lot("ship", "later")) == [("P2", "ship"), ("P3", "later")]
+    for bad in ["", "drop", "Ship", "soon"]:
+        r = gates.parking_problem(_lot("next", bad))
+        assert r and "P3" in r and "priority" in r, bad
+    assert gates.parking_problem(_lot(*["ship"] * 10)) is None
+    r = gates.parking_problem(_lot(*["ship"] * 11))
+    assert r and "11 ship rows, at most 10" in r
+
+
+def test_parking_checked_at_commit_and_push(repo, monkeypatch):
+    (repo / "requirements").mkdir()
+    (repo / gates.PARKING).write_text(_lot("ship", "maybe"))
+    assert any("P3 (maybe)" in p for p in gates.files_check(staged_only=False))
+    g(repo, "add", "-A")
+    g(repo, "commit", "-q", "-m", "W1.37: lot")
+    assert any("P3 (maybe)" in p for p in gates.commit_problems("HEAD", "claude/builder-w1.5"))
+    (repo / gates.PARKING).write_text(_lot("ship", "later"))
+    assert gates.files_check(staged_only=False) == []
+    change(repo, name=gates.PARKING, text=_lot("ship", "later"), msg="W1.37: fix")
+    assert gates.commit_problems("HEAD", "claude/builder-w1.5") == []
+
+
 def test_commit_gate_blocks_record_and_gate_edits(repo, monkeypatch):
     (repo / "reviews").mkdir()
     (repo / "reviews" / "x.json").write_text("{}")

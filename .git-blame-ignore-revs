@@ -1,0 +1,3 @@
+# Whole-table reformats: git blame (tools/parking.py --stale) skips these so they do not reset a row's age.
+# W1.37: parking lot priority column added to every row (14 Dec 2026)
+7490d129232b635792dfb0ec5adc9fde4c2d540d
