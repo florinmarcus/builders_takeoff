@@ -230,7 +230,8 @@ python -m extract.review_file OUT --job F-0xx [--to DIR] [--date YYYY-MM-DD]
 | writer problems | printed by the command, not in the file |
 
 Not carried yet (parking lot P167): `spec_ref` from `specs.json`, the ruler's scale check, the job's title (the id
-is used). Not wired: nothing runs it after a draft yet. Tests: `tests/test_review_file_from_draft.py` (tech golden L3,
+is used). Wired (W1.50): `extract.route` runs it after draft v13 and stops with exit 7 when it refuses
+([the route end to end](extract.md#the-route-end-to-end-w150)); the plugin does not run the route yet (P164). Tests: `tests/test_review_file_from_draft.py` (tech golden L3,
 L3B replay drafts; every quantity keeps its source, every question kept, a guess stays marked).
 
 ## The workbook (review.xlsx, ADR 0023)
