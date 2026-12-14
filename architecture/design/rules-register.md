@@ -258,14 +258,6 @@ table above. These rows add the rest of the 13 Dec method.
 | Headline: drawings-only (ADR 0060, `evals/drawn.py`) | quantity and money right over firm lines tagged drawn or unsure; full score second; tag by a model reading only the job's scan, 3 votes, no majority is unsure; a find check (second prompt, wider pages) turns any not-drawn it finds into unsure | Florin, 13 Dec 12:14. E81: F-007 deep dive's not-drawn list 12 of 13 agree; the check moved 17 of 196 not-drawn lines; 30 of 83 measured not-drawn lines are right in some draft (some are tag misses, P146) | seen (6 jobs, one firm) | a hand check of the not-drawn lines that drafts find (P146); the second firm |
 | Storey join | firm line with no storey may join our storey lines; a view only | +2 lines over rungs 2 and 3, not significant (E50, E51); ADR 0059 proposed | seen | Florin accepts ADR 0059 |
 
-## Parking lot priorities (`tools/gates.py` `parking_problem`, `tools/parking.py`; ADR 0069)
-
-| Rule | Value | Why (evidence) | Sure | What would change it |
-|---|---|---|---|---|
-| Priority per open row | `ship`, `next` or `later`; dropped rows move to the Dropped section | 135 open rows, none ranked, rows never picked up (Florin, 14 Dec) | seen | - |
-| Ship cap | at most 10 `ship` rows (`SHIP_CAP`); one in means one done or moved down | Florin's ask, 14 Dec 2026 | guess (no data on how many a session clears) | Florin raises or lowers it |
-| Stale sweep | `later` rows unchanged in git for 4 weeks are drop candidates, weekly | Florin's ask, 14 Dec 2026 | guess | sweeps that keep most candidates: a longer window |
-
 ## Push review (`tools/review.py`; [loop](loop.md))
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
