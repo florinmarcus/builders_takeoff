@@ -1,0 +1,113 @@
+{
+  "tree": "4e13898a08e661e1fcc6213871cad33075021125",
+  "head": "5cf114e61f182609a24bb699e335a85f109702ae",
+  "base": "c78982942c612435d2854a6b4a43f01742b5a2bd",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T12:50:28Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/fixtures/tech-golden/l3b/pdf.sha256",
+        "tests/fixtures/tech-golden/l3b/run-1/answers.json",
+        "tests/fixtures/tech-golden/l3b/run-1/pages.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.6,
+      "tokens": {
+        "input": 256022,
+        "output": 1059
+      }
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/fixtures/tech-golden/l3b/run-1/transcripts/P001.md",
+        "tests/fixtures/tech-golden/l3b/run-1/transcripts/P002.md",
+        "tests/fixtures/tech-golden/l3b/run-1/transcripts/P003.md",
+        "tests/fixtures/tech-golden/l3b/run-1/transcripts/P004.md",
+        "tests/fixtures/tech-golden/l3b/run-1/transcripts/P005.md",
+        "tests/fixtures/tech-golden/l3b/run-1/transcripts/P006.md",
+        "tests/fixtures/tech-golden/l3b/run-1/transcripts/P007.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.6,
+      "tokens": {
+        "input": 92038,
+        "output": 627
+      }
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/fixtures/tech-golden/l3b/run-2/answers.json",
+        "tests/fixtures/tech-golden/l3b/run-2/pages.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.6,
+      "tokens": {
+        "input": 157177,
+        "output": 584
+      }
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/fixtures/tech-golden/l3b/run-2/transcripts/P001.md",
+        "tests/fixtures/tech-golden/l3b/run-2/transcripts/P002.md",
+        "tests/fixtures/tech-golden/l3b/run-2/transcripts/P003.md",
+        "tests/fixtures/tech-golden/l3b/run-2/transcripts/P004.md",
+        "tests/fixtures/tech-golden/l3b/run-2/transcripts/P005.md",
+        "tests/fixtures/tech-golden/l3b/run-2/transcripts/P006.md",
+        "tests/fixtures/tech-golden/l3b/run-2/transcripts/P007.md",
+        "tests/tech_golden/l3/draw_big.py",
+        "tests/tech_golden/l3/run.py",
+        "tests/test_tech_golden_l3.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.8,
+      "tokens": {
+        "input": 110388,
+        "output": 856
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.1,
+      "tokens": {
+        "input": 52178,
+        "output": 422
+      }
+    }
+  ],
+  "seconds": 36.8,
+  "tokens": {
+    "input": 667803,
+    "output": 3548
+  }
+}
