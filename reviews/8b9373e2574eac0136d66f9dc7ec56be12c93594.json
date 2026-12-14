@@ -1,0 +1,62 @@
+{
+  "tree": "8b9373e2574eac0136d66f9dc7ec56be12c93594",
+  "head": "cbb673719e79f5f453a7575517f1a0cde9606ba3",
+  "base": "e68f06c4a1f4390cdbae8a313a8f8a9ab109c992",
+  "branch": "claude/gates-hooks-only-review",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T19:07:52Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_claude_review_workflow.py",
+        "tests/test_gates.py",
+        "tests/test_review_runner.py",
+        "tools/gates.py",
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.0,
+      "tokens": {
+        "input": 106353,
+        "output": 723
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/claude-review.yml",
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md",
+        "decisions/0072-reviews-run-in-the-push-gate-only.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.4,
+      "tokens": {
+        "input": 60833,
+        "output": 663
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 12.4,
+  "tokens": {
+    "input": 167186,
+    "output": 1386
+  }
+}
