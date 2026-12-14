@@ -1,0 +1,61 @@
+{
+  "tree": "c36662aad72c29a27714aaf3d8ff7dda787654f2",
+  "head": "a32e0b9e81c0e44a3ce1559c3120685f3e30c7af",
+  "base": "40f254a3e73ee8ecca28d199487f6913a1068fbe",
+  "branch": "claude/gates-parking-lot-priority",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T14:28:18Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tests/test_parking.py",
+        "tools/gates.py",
+        "tools/parking.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.6,
+      "tokens": {
+        "input": 56096,
+        "output": 617
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".git-blame-ignore-revs",
+        "AGENTS.md",
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "decisions/0069-parking-lot-priority-and-cap.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.7,
+      "tokens": {
+        "input": 53423,
+        "output": 846
+      }
+    }
+  ],
+  "seconds": 13.4,
+  "tokens": {
+    "input": 109519,
+    "output": 1463
+  }
+}
