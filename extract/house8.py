@@ -994,13 +994,25 @@ def stamp_results(house: dict, ks: dict, nodes: dict[str, dict]) -> None:
         r["building_total"] = totals.get(r.get("entry"), {})
 
 
-def resettle(house: dict, ks: dict, dic: dict) -> dict:
-    """Code questions again on a saved house (no model): the old code questions dropped, settle and check rerun."""
+def house_facts(out: Path, ks_path: Path, frame: list[dict]) -> SheetFacts:
+    """What the sheet rules read, as `build` gives them: the scan folder's sheets and grounds plus the frame's."""
+    fs, _, grounds = sheet_context(out, ks_path)
+    return SheetFacts(fs, grounds | frame_grounds(frame), blind_pages(fs))
+
+
+def resettle(house: dict, ks: dict, dic: dict, facts: SheetFacts | None = None) -> dict:
+    """Code questions again on a saved house (no model): the old code questions dropped, settle and every house rule
+    rerun. Without `facts` the sheet rules (grounding, blind sheets) cannot be rechecked, so the house fails closed:
+    its earlier problems stand beside the new ones (a refused house is never promoted by a recheck it skipped)."""
     nodes = KS.dict_nodes(dic)
+    earlier = list((house.get("_meta") or {}).get("problems") or [])
     house["questions"] = [q for q in house.get("questions") or [] if q.get("by") != "code"]
     settle(ks, nodes, house)
     house["questions"] += compare_checks(house.get("quantities") or [], house.get("checks") or [])
-    house["_meta"]["problems"] = validate_house(ks, house, nodes, dic["enums"])     # no scan folder: no sheet rules
+    problems = validate_house(ks, house, nodes, dic["enums"], facts)
+    if facts is None:
+        problems += [p for p in earlier if p not in problems]
+    house.setdefault("_meta", {})["problems"] = problems
     return house
 
 
@@ -1073,7 +1085,8 @@ def main(argv: list[str] | None = None) -> int:
     if a.resettle:
         dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
         ks = load_keyset(a.keyset)
-        house = resettle(json.loads(a.resettle.read_text(encoding="utf-8")), ks, dic)
+        house = json.loads(a.resettle.read_text(encoding="utf-8"))
+        house = resettle(house, ks, dic, house_facts(a.out, a.keyset, house.get("frame") or []))
         print(summary(ks, KS.dict_nodes(dic), house))
         return _saved(a.resettle.parent, house)
     from extract import llm

@@ -378,6 +378,42 @@ def test_resettle_reruns_code_questions_without_a_model(job):
     assert sum(q.get("by") == "code" for q in h2["questions"]) == n and h2["_meta"]["problems"] == []
 
 
+def _resettle_cli(out, ksp, tmp, house_file):
+    dic = tmp / "dictionary.json"
+    dic.write_text(json.dumps(DIC), encoding="utf-8")
+    return H8.main([str(out), "--keyset", str(ksp), "--dictionary", str(dic), "--resettle", str(house_file)])
+
+
+def test_resettle_of_a_valid_house_writes_it_back_byte_equal(job, tmp_path):
+    out, ksp = job
+    folder = tmp_path / "h"
+    path = H8.save(folder, H8.build(out, ksp, DIC, fake(), prompt=V14))
+    before = path.read_bytes()
+    assert _resettle_cli(out, ksp, tmp_path, path) == 0
+    assert path.read_bytes() == before and not (folder / "house.failed.json").exists()
+
+
+def test_resettle_never_promotes_a_house_refused_by_a_sheet_rule(job, tmp_path):
+    """W1.36 review: resettle checked no sheet rule, so a house refused for grounding came back as house.json. The
+    CLI rechecks with the scan folder; resettle() with no facts keeps the earlier problems (fails closed)."""
+    out, ksp = job
+    h = H8.build(out, ksp, DIC, fake(), prompt=V14)
+    q = next(q for q in h["quantities"] if q["entry"] == "e1")
+    q["refs"] = ["P999:d1"]                                    # a sheet the job does not have: not grounded
+    ks = json.loads(ksp.read_text(encoding="utf-8"))
+    facts = H8.house_facts(out, ksp, h["frame"])
+    h["_meta"]["problems"] = validate_house(ks, h, KS.dict_nodes(DIC), DIC["enums"], facts)
+    sheet_probs = [p for p in h["_meta"]["problems"] if "P999" in p]
+    assert sheet_probs and not validate_house(ks, h, KS.dict_nodes(DIC), DIC["enums"])   # entry rules alone pass
+    folder = tmp_path / "h"
+    with pytest.raises(H8.HouseRefused):
+        H8.save(folder, h)
+    assert _resettle_cli(out, ksp, tmp_path, folder / "house.failed.json") == 2
+    assert not (folder / "house.json").exists()
+    again = H8.resettle(copy.deepcopy(h), ks, DIC)                     # no facts: the earlier problems stand
+    assert all(p in again["_meta"]["problems"] for p in sheet_probs)
+
+
 def test_every_face_counts_unread_and_kept_faces_asked_storey_facings_checked(job):
     out, ksp = job
     h = H8.build(out, ksp, DIC, fake(), prompt=V14)
