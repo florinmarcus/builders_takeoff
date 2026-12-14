@@ -1,0 +1,57 @@
+{
+  "tree": "f525393125e2f26d62aa3d6f290d4679fd36c212",
+  "head": "cb7fc77f272913ea97b9715a5770e72e2727b4d4",
+  "base": "09047fe7db27449c13edbf3a47f68e850510662e",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T15:04:26Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.9,
+      "tokens": {
+        "input": 49231,
+        "output": 495
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.5,
+      "tokens": {
+        "input": 43980,
+        "output": 351
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 8.5,
+  "tokens": {
+    "input": 93211,
+    "output": 846
+  }
+}

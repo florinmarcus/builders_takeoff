@@ -41,7 +41,7 @@ flowchart TD
 | Dictionary v2 | the nodes: one per item kind, by NRM 1 element, with a general node per element (v2.1) and the unit NRM 1 uses (v2.4). Built bottom-up from the work jobs' take-offs; v2.2 adds a second firm's 4 jobs | the dictionary build (laptop) | [dictionary](dictionary/README.md) ([build](dictionary/build.md), [model](dictionary/model.md), [levels](dictionary/levels.md)), ADR 0055, ADR 0057 |
 | Job key set | WHAT this job has: entries on nodes, with type, storeys, rooms, source sheet, expected count from schedule rows. Code checks it, one retry, then freezes it with hashes | `extract/keyset.py`, `extract/schedules.py`, `extract/sheetmap.py`, `extract/fillcheck.py` | [2-keyset.md](dictionary/stages/2-keyset.md), [2-schedules.md](dictionary/stages/2-schedules.md), [freeze.md](dictionary/freeze.md), ADR 0057 |
 | House | HOW MUCH: quantities per listed entry from a frame of printed figures; every number cited; a whole-plan check against the outline it cites | `extract/house*.py` (house v8 to v13) | [3-house.md](dictionary/stages/3-house.md), ADR 0058 (proposed) |
-| Draft | one line per entry at its node's `line_at`, by code; rule 4: an assumed basis is flagged on its line; a house that lost a whole NRM group is refused unless `--allow-lost` names it | `extract/draft.py`, prompt `draft.v13.md` | [4-draft.md](dictionary/stages/4-draft.md), ADR 0054 |
+| Draft | one line per entry at its node's `line_at`, by code; rule 4: an assumed basis is flagged on its line; a house that gave a whole NRM group no answer (no quantity, no question) is refused unless `--allow-lost` names it | `extract/draft.py`, prompt `draft.v13.md` | [4-draft.md](dictionary/stages/4-draft.md), ADR 0054 |
 | Judge | pairs our lines with the firm's and scores | `evals/judge_flow.py` (pair), `evals/judge_node.py` (node) | [5-judge.md](dictionary/stages/5-judge.md), ADR 0056, ADR 0059 (proposed) |
 
 Stage paths are under `architecture/design/dictionary/stages/`. Contract: [dictionary README](dictionary/README.md).
@@ -186,6 +186,9 @@ flowchart LR
 - Example, rung 5 F-007 (13 Dec 12:07): key set 5, house asked not measured 4, judge 1.5, not on drawings 12.5, firm
   count differs 4, plus internal wall runs missing. Ceiling 40 of 56 lines on the drawings.
 - A steered dive (same reviewer, given a list) is a fix-check, and is labelled so.
+- A bug the dive finds (a wrong output code made or could catch, not a reading gap) is reproduced in the technical
+  golden set before or with its fix, and gets a row in its golden bug register ([ADR 0066](../../decisions/0066-every-golden-bug-gets-a-tech-golden-case.md)).
+  The dive is done when its bugs have rows.
 - Notes: `~/bt-ideal/handover/deep-dive-*.md` (laptop). Design: `deep-dive-design-2.md` there.
 
 ## The judge: pair judge headline, node judge view

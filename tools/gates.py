@@ -11,7 +11,9 @@ timeout exits 2 with a reason, and Claude Code blocks only on exit 2.
 
 What blocks (exit 2, reason on stderr):
   git commit  first line without an item ID; a blocked file; something that looks like a secret; a gate file
-              changed off a claude/gates-* branch; a hand-made change under reviews/; --no-verify.
+              changed off a claude/gates-* branch; a hand-made change under reviews/; --no-verify;
+              requirements/parking-lot.md with an open row whose priority is not ship, next or later, or
+              more than 10 ship rows (ADR 0069; also in the push gate and CI).
               git is found anywhere a command can start: after ; && || | ( $( and backticks, inside bash -c,
               eval, sh scripts, behind env/sudo/timeout/xargs, as /usr/bin/git, with --no-pager -C -c, and
               through git aliases. A -F message file is read; if it is not there yet, the git commit-msg hook
@@ -159,6 +161,39 @@ def message_ok(msg: str) -> str | None:
             f"(or Merge, Revert, 'Work plan:'). Got: {first[:80]!r}")
 
 
+PARKING = "requirements/parking-lot.md"
+PRIORITIES = ("ship", "next", "later")
+SHIP_CAP = 10                                            # Florin, 14 Dec 2026 (ADR 0069, rules register)
+DROPPED = "\n## Dropped"
+PARKING_ROW = re.compile(r"^\|\s*(P\d+)\s*\|([^|\n]*)\|", re.M)
+PARKING_HEAD = re.compile(r"^\|\s*ID\s*\|\s*Priority\s*\|", re.M)   # the open table's header since W1.37
+
+
+def parking_has_priorities(text: str) -> bool:
+    """The open table uses the priority format (W1.37). Older lots had no Priority column."""
+    return bool(PARKING_HEAD.search(text.split(DROPPED, 1)[0]))
+
+
+def parking_rows(text: str) -> list[tuple[str, str]]:
+    """(ID, priority) of every open parking-lot row, in order: the table rows above the Dropped section."""
+    return [(m.group(1), m.group(2).strip()) for m in PARKING_ROW.finditer(text.split(DROPPED, 1)[0])]
+
+
+def parking_problem(text: str) -> str | None:
+    """A parking-lot row without a valid priority, or more than SHIP_CAP ship rows (ADR 0069)."""
+    rows = parking_rows(text)
+    probs = []
+    bad = [f"{i} ({p or 'empty'})" for i, p in rows if p not in PRIORITIES]
+    if bad:
+        probs.append(f"rows need a priority (ship, next or later) in the second column; a dropped row moves to the "
+                     f"Dropped section: {', '.join(bad[:10])}{' ...' if len(bad) > 10 else ''}")
+    ships = [i for i, p in rows if p == "ship"]
+    if len(ships) > SHIP_CAP:
+        probs.append(f"{len(ships)} ship rows, at most {SHIP_CAP}: one in means one done or moved down to next "
+                     f"(ADR 0069)")
+    return f"{PARKING}: " + "; ".join(probs) if probs else None
+
+
 # ---------- git ----------
 
 def _git(*args: str, cwd: Path | None = None, check: bool = False, env: dict | None = None,
@@ -226,6 +261,8 @@ def files_check(staged_only: bool, branch: str | None = None) -> list[str]:
             except OSError:
                 continue
             if (r := secret_problem(f, text)):
+                problems.append(r)
+            if f == PARKING and (r := parking_problem(text)):
                 problems.append(r)
     return problems
 
@@ -775,7 +812,18 @@ def commit_problems(c: str, branch: str) -> list[str]:
         text = _git("show", f"{c}:{p}")
         if len(text) < 2_000_000 and (r := secret_problem(p, text)):
             probs.append(f"{short}: {r}")
+        if p == PARKING and parking_judged(text, parents) and (r := parking_problem(text)):
+            probs.append(f"{short}: {r}")
     return probs
+
+
+def parking_judged(text: str, parents: list[str]) -> bool:
+    """The transition rule (W1.40): a commit's parking lot is judged if it, or its first parent's, uses the priority
+    format. A commit made on a base older than W1.37, in the old format on both sides, was valid there and passes, so
+    an old branch can still be merged; the merge commit that brings it onto the new format is judged in full."""
+    if parking_has_priorities(text):
+        return True
+    return bool(parents) and parking_has_priorities(_git("show", f"{parents[0]}:{PARKING}"))
 
 
 def range_problems(commits: list[str], branch: str) -> list[str]:

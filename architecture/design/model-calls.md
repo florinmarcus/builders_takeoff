@@ -39,8 +39,9 @@ All calls start together. Pages over 250,000 characters go in shares, 4 calls a 
 flowchart LR
     ks[("keyset.json")] --> p["frame: plan"] & f["frame: faces"] & r["frame: roof"]
     p & f & r --> j["join_frames<br/>FR ids, assumptions, refs"]
-    j --> sub["sub 0-1"] & env["env 2.1-2.6"] & int["int 2.7-4"] & svc["svc 5-8"]
+    j --> sub["sub 0-1"] & env["env 2.1-2.6"] & int["int 2.7-4"] & svc["svc 5-8,<br/>9 and 13 items"]
     sub & env & int & svc --> st["whole_storey, check, settle"] --> h[("house.json")]
 ```
 
-Three frame calls together, then four entry calls together.
+Three frame calls together, then four entry calls together. Every NRM group has one named call (`house8.route_of`); 9 (preliminaries) and 13 (risks) hold only `other`
+items and go with svc. A group no call names raises, never a silent default.

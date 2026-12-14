@@ -56,10 +56,10 @@ Rule 4 and lost groups (after the v13 deep dive):
 
 ```mermaid
 flowchart LR
-    house[("house.json")] --> lost{"group with 3+ measured<br/>entries, no quantity?"}
+    house[("house.json")] --> lost{"group with 3+ measured<br/>entries, no quantity<br/>and no question?"}
     lost -- yes --> refuse["exit 3, no draft,<br/>no writer call"]
     lost -- no --> lines["code lines"] --> ass["refs cite an assumption<br/>(direct or via frame),<br/>or basis says assumed"]
-    ass --> flag["flag assumed, status assumed,<br/>'[assumed: what = value]'"] --> check["key check: assumed_unflagged,<br/>groups_missing"]
+    ass --> flag["flag assumed, status assumed,<br/>'[assumed: what = value]'"] --> check["key check: assumed_unflagged,<br/>groups_missing, groups_asked"]
 ```
 
 - `keyed.house_assumed`: a house quantity rests on an assumption when, anywhere in its chain (the quantity and the
@@ -68,8 +68,10 @@ flowchart LR
   assumed, typical or taken as. Its line gets the flag `assumed`, the assumptions in `assumptions`, and words
   `[assumed: what = value]`. Type status `confirmed` becomes `assumed`; `to_confirm` stays. A joined line takes
   every part's flags. The key check fails on `assumed_unflagged`.
-- `keyed.groups_missing`: an NRM group listing `LOST_GROUP_MIN` (3) or more measured entries with no house quantity
-  is a lost group. `build_v13` raises `HouseIncomplete` before any writer call, and the CLI exits 3. Smaller groups
+- `keyed.groups_missing`: an NRM group listing `LOST_GROUP_MIN` (3) or more measured entries with no house answer,
+  neither a quantity nor a question, is a lost group (14 Dec: a group answered all with questions is not lost; rung 6
+  refused 4 of 8 houses so, F-007 d1 2.7, F-007 d2 8.7, F-012 d1 and d2 8.2, "not dimensioned"). `build_v13` raises `HouseIncomplete` before any writer call, and the CLI exits 3. Smaller groups
   stay questions on their lines. `--allow-lost GROUP` drafts anyway for that group; draft.json records it in
-  `lost_groups_allowed`. Thresholds: rules register, "Draft v13 checks".
+  `lost_groups_allowed`. `keyed.groups_asked` names the groups with no quantity, only questions, in
+  `key_check.groups_asked`: no refusal, a pointer for the deep dive. Thresholds: rules register, "Draft v13 checks".
 - The prompt does not change: code writes these words, not the writer.

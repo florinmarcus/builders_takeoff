@@ -1,0 +1,20 @@
+{
+  "tree": "a46c6e71520b7f7ac09031f13e523c8c0d366e09",
+  "head": "047317501f48e8c529631db8a7d99b592cce2054",
+  "base": "f22cf81adfc7d69a63a80157fc9280c4156a37e7",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T14:52:13Z",
+  "verdict": "skipped",
+  "briefs": [],
+  "rubric": [],
+  "model": [],
+  "findings": [],
+  "parts": [],
+  "seconds": 0.0,
+  "tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "reason": "only the work plan, the parking lot or nothing changed"
+}

@@ -96,3 +96,35 @@ def test_l3_p142_a_key_set_on_general_nodes_takes_the_printed_types(tmp_path):
             "roof_cover.single_ply", "roof_struct.flat_joist_m2"])
     again = copy.deepcopy(after)                            # plain code: a second pass changes nothing
     assert KR.typed_from_sheets(again, dic, K.keyset_inputs(tmp_path)) == [] and again == after
+
+
+# T-L3B, the bigger house (tech-golden.md, L3B): two storeys, internal walls, patio, drain, water main, and a fence
+# on a sketch NOT TO SCALE that must be questions only, with the draft still written (the rung 6 lost-group bug).
+def test_l3b_known_answers_are_the_designs():
+    from tests.tech_golden.l3 import draw_big as B
+    assert B.KNOWN == {"wall_girth_m": 34.8, "ext_wall_net_m2": 172.62, "windows_m2": 11.52, "windows_nr": 8,
+                       "doors_nr": 2, "floor_m2": 69.56, "upper_floor_m2": 69.56, "roof_m2": 80.0,
+                       "int_block_m2": 17.76, "int_stud_m2": 17.76, "stair_nr": 1, "patio_m2": 18.0,
+                       "drain_m": 12.0, "chambers_nr": 2, "water_main_m": 15.0}
+
+
+@pytest.mark.parametrize("run", ["run-1", "run-2"])
+def test_l3b_replay_measures_every_known_item_and_only_asks_on_the_sketch(tmp_path, run):
+    from tests.tech_golden.l3 import run as R
+    case = R.CASES["T-L3B"]
+    r = R.judge(R.replay(case.fixtures / run, tmp_path, case), case)
+    assert r["codes"] == {"keyset": 0, "house": 0, "draft": 0}
+    assert [x["item"] for x in r["items"] if not x["ok"]] == []
+    assert r["asked"]["entries"] and r["asked"]["measured"] == [] and r["asked"]["not_asked"] == []
+    # ADR 0066, rung 6's lost-group bug: groups_asked is a group of LOST_GROUP_MIN or more entries with no quantity,
+    # exactly what the old guard (quantities only) refused; the draft must be written (codes above) with it recorded.
+    assert r["groups_missing"] == [] and "8.4" in [g["group"] for g in r["groups_asked"]]
+
+
+@pytest.mark.extract
+def test_l3b_the_stored_pdf_hash_is_the_generators(tmp_path):
+    from tests.tech_golden.l3 import draw_big as B
+    from tests.tech_golden.l3 import run as R
+    stored = (R.CASES["T-L3B"].fixtures / "pdf.sha256").read_text(encoding="utf-8").strip()
+    assert B.pdf_hash(tmp_path) == stored, "draw_big.py changed: regenerate (python -m tests.tech_golden.l3.run " \
+                                           "OUT --job T-L3B --runs 2, then --store)"

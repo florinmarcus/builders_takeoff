@@ -11,7 +11,12 @@ for any small firm, not one client. Public repo, open source under MIT ([ADR 003
 [Context](context/README.md), the [architecture map](architecture/README.md) (every design doc, and when to read
 it), [loop engineering](architecture/design/loop.md). Then the [work plan](requirements/workplan.md) item you were
 given. The route, cheap tests, rungs and scores: [the method](architecture/design/method.md). Search the
-[parking lot](requirements/parking-lot.md) for your area. Next free number: `python tools/next_id.py adr|p|w`.
+[parking lot](requirements/parking-lot.md) for your area.
+
+**Parking lot rules ([ADR 0069](decisions/0069-parking-lot-priority-and-cap.md)):** every session starts with the top
+open production blocker, then the top `ship` row (`python tools/parking.py`). Every new row needs a priority: `ship`,
+`next` or `later` (the commit gate checks). At most 10 `ship` rows: one in means one done or moved down; Florin
+approves the list. Weekly sweep: `python tools/parking.py --stale` rows move to Dropped unless someone argues for them. Next free number: `python tools/next_id.py adr|p|w`.
 
 ### where.py: run it first
 
@@ -67,6 +72,7 @@ decisions/0059-judge-joins-our-storey-lines.md  (proposed) 0059. Judge joins our
 | See what was tried before (experiments, results, decisions) | [experiment log](requirements/overnight-results.md); evidence on the laptop under `~/bt-eval-runs/` |
 | Pick or change a model (IDs, prices, effort) | the `claude-api` skill, not memory (it does not cover `claude -p` flags) |
 | Make a decision | `decisions/` (add an ADR; check the next free number) |
+| Name a thing, place a rule, or move code between stages | [domain model](architecture/design/domain-model.md) (contexts, glossary, aggregates; ADR 0068) |
 | Change, loosen or judge a threshold or gate | [rules register](architecture/design/rules-register.md): its evidence first; update the row in the same commit |
 
 ## Rules
@@ -99,7 +105,8 @@ decisions/0059-judge-joins-our-storey-lines.md  (proposed) 0059. Judge joins our
 
 ## How to do a work item
 
-1. Spec and diagram first: C4 where it fits, minimal and visual, few words.  2. Code or skill.  3. Tests.
+1. Spec and diagram first: C4 where it fits, minimal and visual, few words. The design answers the five questions of
+   the [code guidelines](architecture/design/code-guidelines.md) (layer, state and its validator, rules, names, one job).  2. Code or skill.  3. Tests.
 4. Checks: `uv run pytest -q`.
 5. Commit message starts with the item ID (`W1.2: ...`).  6. The manager reviews before it is merged. Every review
    ends in `ship` or `fix first`, nothing else.
@@ -154,8 +161,33 @@ flowchart LR
    firm lines says better (pooled p < 0.05, no job significantly worse), or it fixes a named failure and harms
    nothing. Never edit a prompt in place: a new `*.vN.md`. Say "not yet better", not "dropped".
 8. **Deep dive after every rung**, by stage: key set, house, measured wrong, draft, judge, not on drawings.
+   Every bug it finds is reproduced in the technical golden set before or with its fix: a case that fails on the
+   old code and passes on the new, no firm data, a row in the golden bug register
+   ([ADR 0066](decisions/0066-every-golden-bug-gets-a-tech-golden-case.md), [tech golden](architecture/design/tech-golden.md)).
 9. **Florin sees scores without the laptop.** After every ledger run, upload the new `scores.csv` to the private
    page "Take-off scores" (Data artifact) so it is current in chat and on the web.
+
+## Standing rules from Florin (moved from the 13 Dec handover)
+
+The handover's open work: the 3 failing tests, the lost-group guard and the routing of groups 9, 9.x and 13 are done
+(commits dae1832, e370e51, 00be6ac; tech golden L3B, 5cf114e). Finishing rung 6 is parking lot P163 (the review
+diff leaves the parking lot out, so it is named here).
+
+- The manager owns git, gates, ADR numbers and merges; never ask Florin about them. Florin pushes to `main`.
+- Never ask BOK for more; Florin runs the BOK session himself.
+- Deep-dive review (estimator-style) after each design and each rung: pass or rework.
+- Plan docs in sync: diagram, facts and steps tables updated with every log row.
+- Release tags name the library: `takeoff-house-api-vX.Y.Z`.
+- Archive sessions as soon as their work is merged.
+- Reviews use sonnet, never haiku (Florin, 14 Dec; ADR 0065 and the code change are on `claude/gates-guidelines`,
+  waiting for the merge to `main`).
+
+## Cloud sessions and S3 (14 Dec)
+
+Firm files for the evals live in `s3://builders-estimate-jobs-090536882862/takeoff/` (ADR 0041, 0042): `bt-ideal/`
+(the ideal sets), `drawings/`, `bt-eval-runs/`. The cloud copy is as of 8 and 9 Dec until the laptop syncs again.
+A cloud session logs in with `aws login --remote --region eu-west-2` (the person opens the link and pastes the code;
+12 hours); the cloud environment `builders_takeoff` allows the AWS sign-in hosts. Read only unless Florin says.
 
 ## Branches
 
@@ -172,6 +204,7 @@ python tools/review.py [--model sonnet]  # headless review of your unpushed chan
 pytest -m live                          # one real headless review on a planted bug (costs a cent; opt-in)
 python tools/where.py <topic>          # where a topic lives: flow doc, sections, code lines, tests, ADRs
 python tools/next_id.py adr|p|w [N]    # next free number
+python tools/parking.py [--stale]      # the ship list in order; --stale: later rows unchanged 4 weeks
 python tools/night.py [--until HH:MM]  # night run on the laptop until a STOP file: manager decides alone (ADR 0039, 0040)
 claude plugin validate ./plugin        # plugin check
 python -m evals.run --golden FOLDER --dry-run   # evals on a golden folder outside the repo (W1.16)

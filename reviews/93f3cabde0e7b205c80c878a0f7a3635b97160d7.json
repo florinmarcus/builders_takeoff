@@ -1,0 +1,40 @@
+{
+  "tree": "93f3cabde0e7b205c80c878a0f7a3635b97160d7",
+  "head": "5c8dd253c84f3e99892c40b48678382f0cdbfa43",
+  "base": "6703d0f26f0235df88531189d56580bed394d74e",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T12:53:56Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "CLAUDE.md",
+        "HANDOVER.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.9,
+      "tokens": {
+        "input": 85682,
+        "output": 913
+      }
+    }
+  ],
+  "seconds": 8.9,
+  "tokens": {
+    "input": 85682,
+    "output": 913
+  }
+}

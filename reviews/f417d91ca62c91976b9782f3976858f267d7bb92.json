@@ -1,0 +1,39 @@
+{
+  "tree": "f417d91ca62c91976b9782f3976858f267d7bb92",
+  "head": "b171ced360a6d4f0a8c7542e582966f93f583dd8",
+  "base": "44d9dc1cb716daffe138aa2feebb2f184de8e86a",
+  "branch": "claude/scrub-fixture-paths",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T14:31:30Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "haiku"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/fixtures/tech-golden/l3/p142/pages.json",
+        "tests/test_fixtures_no_home_paths.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.6,
+      "tokens": {
+        "input": 99268,
+        "output": 1899
+      }
+    }
+  ],
+  "seconds": 11.6,
+  "tokens": {
+    "input": 99268,
+    "output": 1899
+  }
+}

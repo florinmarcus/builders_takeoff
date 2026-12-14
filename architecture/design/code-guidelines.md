@@ -1,0 +1,96 @@
+# Code guidelines: layers, names, one job, early checks (14 Dec 2026)
+
+> Where am I: [map](../README.md) → **this page**. Read before you design or write code. Florin, 14 Dec: "some common
+> decent practices of layering an application", not a cathedral. [ADR 0067](../../decisions/0067-code-guidelines-and-early-validation.md).
+
+**Scope: new and changed code.** Old code keeps its names until a change touches it anyway; then the touched part
+follows this page. No mass renames, no rewrite for its own sake.
+
+## 1. Layers
+
+```mermaid
+flowchart TB
+    cli["Entry points<br/>CLI mains, runners (rung, night)<br/>parse args, read and write files, exit codes"]
+    stage["Stages<br/>scan, key set, house, draft, judge<br/>build one state from the one before"]
+    model["Model tasks<br/>one typed function per task (ADR 0064)<br/>prompt, parse, check, fix"]
+    domain["Domain<br/>dictionary, entries, quantities, lines, groups<br/>plain data and pure rules, no I/O"]
+    cli --> stage --> model
+    stage --> domain
+    model --> domain
+```
+
+- A layer calls only the layers below it. Domain code reads no file, calls no model, prints nothing.
+- File and model I/O sit at the edges: entry points read and write; model tasks ask.
+- A stage's output is a state (`keyset.json`, `house.json`, `draft.json`) with a version in its schema field.
+
+## 2. Names
+
+- **Domain words**: what the thing is to an estimator or in NRM terms (`entry`, `quantity`, `group`, `storey`,
+  `answered_groups`), not how it is coded (`data2`, `tmp_map`, `do_stuff`).
+- **Versions live in files, not names.** A prompt version is `house.v15.md`; a schema version is a field. Not
+  `house8.py`, not `check_v13()`, not `_rung5()`. A new version of a rule is a change to the function, or a new
+  function named for what it does differently.
+- Functions are verbs on domain nouns: `validate_house`, `route_of`, `groups_asked`. Booleans read as questions:
+  `is_item_entry`, `has_source`.
+- Modules are nouns, one per job: `house/validate.py`, not a 1,200-line `house8.py` holding prompts, parsing,
+  checks and settling.
+
+## 3. One job each (single responsibility)
+
+- A module or function has one reason to change. If the house rules change, only house code changes; the draft does
+  not.
+- A function that checks 12 different rules is 12 rules: write each as its own small function with its own test, and
+  a validator that lists them.
+- A stage builds its state; it does not judge another stage's state (the lost-group rule judged the house from inside
+  the draft: wrong owner).
+
+## 4. Validate early, one owner per state
+
+```mermaid
+flowchart LR
+    build["stage builds a state"] --> v{"its owner's validator<br/>(a list of named rules)"}
+    v -- "fails" --> stop["stop here, the error names<br/>the rule and the item"]
+    v -- "passes" --> next["next stage trusts it"]
+    test[("a test per rule<br/>with a known answer")] -.-> v
+```
+
+- **Where it is built:** each state has one validator, owned by the stage that builds it, run as soon as the data
+  the rule needs exists.
+- **Trust after that:** the next stage does not check the same state again in its own code. If it must, it calls
+  the owner's validator, never a copy.
+- **Every rule has a test** with a known right answer (a check can enforce a wrong rule on every job; only a test
+  catches that).
+- **No silent defaults:** a state the code does not know (a group with no route, an outcome off the list) raises.
+  `x or "svc"` hides a gap; `route_of(x)` that raises shows it.
+
+## 4b. Domain model (DDD, ADR 0068 proposed)
+
+The [domain model](domain-model.md) names the contexts (Drawings, NRM dictionary, key set, house, draft, review
+file, evaluation; model tasks as the wall to the model), the glossary and each aggregate's rules.
+
+- New code uses the glossary's name for a term; a word with two meanings gets two names (`type_source`, `rung`).
+- A rule lives with the aggregate whose state it judges; the page says which, and where today's code is wrong.
+- Code moves one context at a time, in the page's order, same output before and after.
+
+## 5. Before you design: the check
+
+Every design (a brief, a plan, a work item's step 1) answers, in a line each:
+
+1. Which layer does the change sit in?
+2. Which state does it build or change, and who owns that state's validator?
+3. Which rules does it add, and where do they run first?
+4. What are the new names, and are they domain words?
+5. Does any module or function now have two jobs?
+
+The push review checks new and changed code against this page (branch `claude/gates-guidelines`: rule 7 of the
+[code rubric](../../tools/review/code.md), and `extract/` and `evals/` reviewed as code). It is live on this branch
+and on `main` once merged.
+
+## Known debt (not to fix all at once)
+
+| Where | Breaks | When to fix |
+|---|---|---|
+| `extract/house8.py` (about 1,200 lines) | names a version; prompts, parsing, checks and settling in one module | split by job when house code is next changed |
+| `extract/keyed.py` `check_v13` | names a version; about 12 rules in one function | split into named rules with the lost-group move |
+| lost-group rule in the draft (`keyed.groups_missing`) | judges the house's state from the draft | move to the house's validator: the first step of ADR 0067 |
+| `keyset._rung5`, `rung_layers` | names a rung, not what the rule does | rename when touched |

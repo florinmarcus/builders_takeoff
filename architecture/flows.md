@@ -39,6 +39,7 @@ flowchart LR
 | `tools/index.py` | `architecture/design/loop.md` |
 | `tools/where.py` | `architecture/design/loop.md` |
 | `tools/release.py` | `architecture/design/loop.md` |
+| `tools/parking.py` | `architecture/design/loop.md` |
 | `.claude/settings.json` | `architecture/design/loop.md` |
 | `.github/workflows/` | `architecture/design/loop.md` |
 | `tools/dropbox_map.py` | `architecture/design/discovery.md` |

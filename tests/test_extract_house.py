@@ -280,3 +280,16 @@ def test_symbol_step_renders_sharp_tiles_once(tmp_path):
     f = S.sharp_folder(out, "P1", None)
     assert f.name == f"sym{S.SYMBOL_DPI}" and (f / "overview.png").exists() and list(f.glob("t_r*.png"))
     assert S.sharp_folder(out, "P1", None) == f
+
+
+def test_every_dictionary_group_has_an_explicit_house_call():
+    """Handover 13 Dec: groups 9, 9.x and 13 matched no call and fell to svc by default. Now named; unknown raises."""
+    import json
+    from extract import house8 as H8
+    from extract import keyset as KS
+    nodes = KS.dict_nodes(json.loads(KS.DICTIONARY.read_text(encoding="utf-8")))
+    for calls in (H8.CALLS, H8.CALLS_V15):
+        assert all(H8.call_of(str(n.get("group")), calls) for n in nodes.values())
+        assert H8.route_of("9.1", calls) == H8.route_of("13", calls) == "svc"
+        with pytest.raises(ValueError, match="matches no house call"):
+            H8.route_of("10", calls)

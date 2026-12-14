@@ -242,7 +242,7 @@ Code, not the model. Evidence: the v13 deep dive on F-008 (13 Dec, laptop note).
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
 | Assumed basis flagged (rule 4) | a line whose house quantity rests on an assumption anywhere in its chain (quantity and cited frame figures): a cited assumption id, an inline marker such as `(a1)` cited or not, or text saying assumed, typical or taken as, carries the `assumed` flag and the assumption in words; type status `assumed`, never `confirmed`. Otherwise the key check fails | F-008 d2: 47 of 91 measured lines rested on an assumption, none flagged, 40 said confirmed (trench 600 x 1000, strip 300). Rung 2: F-012 frame rows wrote "(a1)" uncited; the check saw 0 unflagged (house 1: 20 lines flagged, 45 after) | seen | none: rule 4 |
-| Lost group refuses the draft | an NRM group with 3 or more listed measured entries and no house quantity: draft exits 3 before any writer call (`LOST_GROUP_MIN`) | F-008 house 1: no quantity in 1.1 (21 entries), 2.1, 2.7, 3.1. House 2: only 5.3, 8.3, 8.6 unmeasured, 1 or 2 entries each, all asked | guess | a real job whose 3-entry group is rightly all questions. Seen once: F-012 house 1, 8.2 paving (8 entries), site plan not dimensioned. Override per group: `--allow-lost 8.2`, recorded in `lost_groups_allowed` |
+| Lost group refuses the draft | an NRM group with 3 or more listed measured entries and no house answer, neither a quantity nor a question: draft exits 3 before any writer call (`LOST_GROUP_MIN`). A group answered all with questions is not lost: drafted, named in `key_check.groups_asked` | F-008 house 1: no quantity in 1.1 (21 entries), 2.1, 2.7, 3.1. House 2: only 5.3, 8.3, 8.6 unmeasured, 1 or 2 entries each, all asked. Rung 6 (E91, 13 Dec): 4 of 8 houses refused for groups answered all with questions, "not dimensioned" (F-007 d1 2.7, d2 8.7, F-012 d1 and d2 8.2); questions are answers (rule 4), so 14 Dec the guard counts only entries with no answer | guess | a broken call that answers a whole group with the same empty question; then compare the questions with the drawings in the deep dive. Override per group: `--allow-lost 8.2`, recorded in `lost_groups_allowed` |
 
 ## Key set, cheap tests and judge (W1.34; [method](method.md))
 
@@ -257,6 +257,15 @@ table above. These rows add the rest of the 13 Dec method.
 | Full rung only when flat | a full rung runs only when one-fix loops no longer move test 1 or test 2 | rungs 1 to 4 ran before the key set was ready: worse or level (night 12-13 Dec) | seen | - |
 | Headline: drawings-only (ADR 0060, `evals/drawn.py`) | quantity and money right over firm lines tagged drawn or unsure; full score second; tag by a model reading only the job's scan, 3 votes, no majority is unsure; a find check (second prompt, wider pages) turns any not-drawn it finds into unsure | Florin, 13 Dec 12:14. E81: F-007 deep dive's not-drawn list 12 of 13 agree; the check moved 17 of 196 not-drawn lines; 30 of 83 measured not-drawn lines are right in some draft (some are tag misses, P146) | seen (6 jobs, one firm) | a hand check of the not-drawn lines that drafts find (P146); the second firm |
 | Storey join | firm line with no storey may join our storey lines; a view only | +2 lines over rungs 2 and 3, not significant (E50, E51); ADR 0059 proposed | seen | Florin accepts ADR 0059 |
+
+## Parking lot priorities (`tools/gates.py` `parking_problem`, `tools/parking.py`; ADR 0069)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Priority per open row | `ship`, `next` or `later`; dropped rows move to the Dropped section | 135 open rows, none ranked, rows never picked up (Florin, 14 Dec) | seen | - |
+| Ship cap | at most 10 `ship` rows (`SHIP_CAP`); one in means one done or moved down | Florin's ask, 14 Dec 2026 | guess (no data on how many a session clears) | Florin raises or lowers it |
+| Transition | a commit's lot is judged only if it or its first parent's has the Priority column (`parking_judged`) | ca06b7b (claude/ddd-measurement, older than W1.37) added an old-format row; its merge was refused for ever (W1.40) | seen | - |
+| Stale sweep | `later` rows unchanged in git for 4 weeks are drop candidates, weekly | Florin's ask, 14 Dec 2026 | guess | sweeps that keep most candidates: a longer window |
 
 ## Push review (`tools/review.py`; [loop](loop.md))
 

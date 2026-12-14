@@ -1,0 +1,62 @@
+{
+  "tree": "bb39e6c30bc87b27d137af55b9482d9e4cd3791f",
+  "head": "4d5a3d5966c4ea7ca3d4e8e706502c48080fa8fd",
+  "base": "6703d0f26f0235df88531189d56580bed394d74e",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T12:51:49Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "AGENTS.md",
+      "problem": "Line 168 says \"Reviews use sonnet, never haiku (ADR 0065)\". No ADR 0065 exists; decisions/ stops at 0064. A fresh session cannot find the rule's source. The rule also appears nowhere else in the repo.",
+      "fix": "Create ADR 0065 for the review-model rule (check the number with `python tools/next_id.py adr`). Or drop the citation and cite an ADR that exists, such as ADR 0005. Do not cite a missing ADR."
+    },
+    {
+      "file": "HANDOVER.md",
+      "problem": "The deletion drops the open work and the repo records it nowhere else. It lists 3 failing tests (tests/test_split_calls.py::test_the_first_round_calls_run_at_the_same_time and two tests/test_tech_golden_l2.py refusal cases). It also lists the unfinished rung 6 and the decision on the lost-groups guard (LOST_GROUP_MIN). It adds that groups 9, 9.x and 13 route to svc by default. A grep of requirements/ and production/ finds none of these items. This breaks the shortcuts-go-to-the-parking-lot rule and the full suite is known to be red. The change also only moves some of the standing rules.",
+      "fix": "Before deleting the file, add parking-lot rows with new IDs (`python tools/next_id.py p`) for: the 3 failing tests, the lost-groups guard decision (rules register row first), and the explicit routing for groups 9, 9.x and 13. Add a row or note for finishing rung 6. Then delete HANDOVER.md."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "CLAUDE.md",
+        "HANDOVER.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "AGENTS.md",
+          "problem": "Line 168 says \"Reviews use sonnet, never haiku (ADR 0065)\". No ADR 0065 exists; decisions/ stops at 0064. A fresh session cannot find the rule's source. The rule also appears nowhere else in the repo.",
+          "fix": "Create ADR 0065 for the review-model rule (check the number with `python tools/next_id.py adr`). Or drop the citation and cite an ADR that exists, such as ADR 0005. Do not cite a missing ADR."
+        },
+        {
+          "file": "HANDOVER.md",
+          "problem": "The deletion drops the open work and the repo records it nowhere else. It lists 3 failing tests (tests/test_split_calls.py::test_the_first_round_calls_run_at_the_same_time and two tests/test_tech_golden_l2.py refusal cases). It also lists the unfinished rung 6 and the decision on the lost-groups guard (LOST_GROUP_MIN). It adds that groups 9, 9.x and 13 route to svc by default. A grep of requirements/ and production/ finds none of these items. This breaks the shortcuts-go-to-the-parking-lot rule and the full suite is known to be red. The change also only moves some of the standing rules.",
+          "fix": "Before deleting the file, add parking-lot rows with new IDs (`python tools/next_id.py p`) for: the 3 failing tests, the lost-groups guard decision (rules register row first), and the explicit routing for groups 9, 9.x and 13. Add a row or note for finishing rung 6. Then delete HANDOVER.md."
+        }
+      ],
+      "seconds": 13.3,
+      "tokens": {
+        "input": 83950,
+        "output": 1670
+      }
+    }
+  ],
+  "seconds": 13.3,
+  "tokens": {
+    "input": 83950,
+    "output": 1670
+  }
+}

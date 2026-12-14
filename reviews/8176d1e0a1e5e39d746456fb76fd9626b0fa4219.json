@@ -1,0 +1,41 @@
+{
+  "tree": "8176d1e0a1e5e39d746456fb76fd9626b0fa4219",
+  "head": "10578ec752d99fec866c870c1bba99b1c2d5d2ac",
+  "base": "0f7a8123db88aed53358fa7aae328f2d6fc3ce7b",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T13:43:29Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/README.md",
+        "architecture/design/code-guidelines.md",
+        "decisions/0067-code-guidelines-and-early-validation.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.0,
+      "tokens": {
+        "input": 49626,
+        "output": 329
+      }
+    }
+  ],
+  "seconds": 4.0,
+  "tokens": {
+    "input": 49626,
+    "output": 329
+  }
+}

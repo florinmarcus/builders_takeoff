@@ -2,7 +2,7 @@
 
 > Where am I: [map](../README.md) → [method](method.md) → **this page**.
 
-Status: **L1, L2 and L3 built** (13 Dec 2026, W1.34): `tests/test_tech_golden_l1.py`, `tests/test_tech_golden_l2.py`,
+Status: **L1, L2, L3 and L3B built** (13 and 14 Dec 2026, W1.34): `tests/test_tech_golden_l1.py`, `tests/test_tech_golden_l2.py`,
 data under `tests/tech_golden/`; L3: `tests/tech_golden/l3/`, `tests/test_tech_golden_l3.py`. Each level is built and reviewed on its own.
 
 The business golden set (the firm's jobs, on the laptop) tells us whether we are **good**. It cannot tell us whether
@@ -226,6 +226,82 @@ and a second pass changes nothing.
 
 What L3 proves that L1 and L2 cannot: the real prompts and the real model read a real drawing. It is the only level
 that costs a model run, so it runs once per rung candidate, not on every push.
+
+## L3B: a bigger house, for the groups the box house never met (14 Dec, W1.34)
+
+Rung 6 refused 4 of 8 houses for a "lost group" that was a group answered all with questions (internal walls,
+paving, service mains: not dimensioned). The box house has one storey and no external works, so it could not catch
+that. `T-L3B` (`tests/tech_golden/l3/draw_big.py`, the same runner with `--job T-L3B`, fixtures in
+`tests/fixtures/tech-golden/l3b/`) adds those groups, and one group the drawings show but never dimension.
+
+```mermaid
+flowchart LR
+    d["draw_big.py: 7 sheets<br/>2 floor plans, elevations, section,<br/>schedule, site plan 1:100,<br/>landscape sketch NOT TO SCALE"] --> route["scan, key set,<br/>house, draft"]
+    route --> m["known items:<br/>within 5% / exact"]
+    route --> q["fence group:<br/>questions, no quantity"]
+    q --> dr["draft written<br/>(groups_asked, not refused)"]
+```
+
+| Group | Drawn | Known |
+|---|---|---|
+| 1, 2.5, 2.6 | 10 x 8 m, two storeys, cavity walls 5400 high, 8 windows, 2 doors, strip foundation | girth 34.8 m; net wall 172.62 m2; windows 11.52 m2, 8 nr; doors 2 nr |
+| 1.1, 2.2, 2.3 | ground slab, first floor softwood joists and chipboard, flat roof | 69.56 m2; 69.56 m2; 80 m2 |
+| 2.4 | one timber stair | 1 nr |
+| 2.7 | ground 100 block wall, first stud partition, each 7400 long, 2400 high, dimensioned | 17.76 m2 each |
+| 8.2 | stone slab patio on the site plan, 6000 x 3000 | 18 m2 |
+| 8.6, 8.7 | foul drain 12000 between 2 inspection chambers; water main 15000; lengths printed | 12 m, 2 nr; 15 m |
+| 8.4 | boundary fence on a sketch NOT TO SCALE, no figure | the whole group questions (`groups_asked`); the draft is still written |
+
+Pass: every known item within 5% (m, m2) or exact (nr) node by node, the fence entries all questions with
+no quantity, 8.4 in `groups_asked`, the draft exit 0.
+
+**Results (14 Dec, cloud).** Two live runs, about 190 s each: 15 of 15 known items right in both; the three fence
+entries questions with no quantity, 8.4 in `groups_asked`, `groups_missing` empty, the draft written (the old guard
+would have refused both). The first pair found two gaps in the drawing, not the route, fixed before the record:
+
+| Miss (first pair) | Class | Fix |
+|---|---|---|
+| foundation 42.2 m against 34.8: the house put the internal block wall on a strip of its own (34.8 + 7.4) | drawing silent | the section says the strip is under the external walls only, internal walls on the slab |
+| the gate counted, 1 nr, off the sketch's words "one timber gate": a printed count is allowed, but then 8.4 was not all questions | case design | the gate taken off the sketch, so the group is the rung 6 case |
+
+## Golden bug register (ADR 0066)
+
+Every bug a golden-set run finds gets a case here that fails on the old code and passes on the new. A rung's deep
+dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden bugs (14 Dec) added its rows and the backlog below.
+
+| Bug | Found on (job, rung) | Stage | Case | Test |
+|---|---|---|---|---|
+| Lost group: a group answered all with questions refused the draft | F-007 d1 2.7, F-007 d2 8.7, F-012 d1 and d2 8.2; rung 6 (E91) | draft | T-L3B, the fence on a sketch NOT TO SCALE (8.4) | `tests/test_tech_golden_l3.py::test_l3b_replay_measures_every_known_item_and_only_asks_on_the_sketch`, `tests/test_draft_v13.py::test_a_group_answered_all_with_questions_is_not_lost_and_is_recorded` |
+| P138: a quantity read off a sheet with no scale and no figure was kept | tech golden first; the rule's evidence: 0 of about 5,000 v13 quantities | house | T-L2, the garden room sketch | `tests/test_tech_golden_l2.py::test_l2_house_refuses_a_number_off_a_sheet_with_no_scale` |
+| P142: a key set put entries on general nodes though every type is printed | T-L3 first pair, run 2 | key set | T-L3, the stored p142 run | `tests/test_tech_golden_l3.py::test_l3_p142_a_key_set_on_general_nodes_takes_the_printed_types` |
+| P141: a mark column headed "Door Ref" missed, every door its own type | F-012 (29 doors in 29 types, true 18) | key set | T-L2 pertype case | `tests/test_tech_golden_l2_rules.py::test_l2_pertype_one_entry_per_door_type_named_by_its_mark` |
+| E90 finishrows: an outside schedule row became a floor finish on `site` | F-011, split run (E90) | key set | T-L2 finish rules | `tests/test_tech_golden_l2_rules.py::test_l2_finish_rules_leave_an_outside_row_on_site` |
+| E80 named: a stud partition and extract fans named on a line demoted to usual items | F-007, v15 (E80) | key set | T-L2 named rules | `tests/test_tech_golden_l2_rules.py::test_l2_named_a_usual_item_is_one_nothing_names`, `::test_l2_check_refuses_a_usual_item_a_line_names` |
+| E80 legend: legend rows on the wrong node (strip light, TV outlet, air vent) | F-007, F-011 (E80) | key set | T-L2 legendnr, downlight only (the outlet case is a unit test) | `tests/test_tech_golden_l2_rules.py::test_l2_legendnr_a_legend_row_counts_symbols_on_an_nr_node` |
+| Rule 4: assumed lines passed as confirmed | F-008 d2 (47 of 91 unflagged), F-012 "(a1)" | draft | T-L1-07 | `tests/test_tech_golden_l1.py::test_l1_07_rule_4_guess_flagged_in_the_draft_and_scored` |
+| E78/E79: an unspecified node group scored right, the wrong-job control rose to 14% | F-011 vs F-007 control (E79) | judge | T-L1-06 | `tests/test_tech_golden_l1.py::test_l1_06_generic_node_never_proves_a_match` |
+| wallpic: dimension ticks read as hatch; a "stud" spanning two walls and a radiator | F-007 P002 (house v14) | scan | T-L2-W | `tests/tech_golden/l2/test_tech_l2_wallpic.py::test_nothing_but_the_drawn_walls_is_read_inside`, `::test_two_stud_walls_with_a_radiator_between_are_two_walls` |
+
+### Golden bugs with no case yet (audit, 14 Dec): the backlog, most likely to come back first
+
+Found by an audit of the parking lot, the experiment log and the rules register: 31 golden bugs, 10 with a tech
+golden case (above), 12 with a unit test only, 9 with no test. Each gets its case one at a time (ADR 0066).
+
+| # | Bug | Found on | Stage | Status | Test today |
+|---|---|---|---|---|---|
+| 1 | P145: wall picture reader pairs trench lines as walls, a divider short, two walls read twice | F-007 P001, FF | scan | open | none |
+| 2 | P151: a run folder holds another key set than the one its house measured | F-008, F-012 rung v13d (E83) | runner | open | unit: the house API refuses the pair, not the runner |
+| 3 | P135: `1 item` written where the house holds an area | F-002, F-009, F-008 (E2, E74) | draft | open | none |
+| 4 | P120: a house input too big (561k tokens) refused, 0 quantities | F-003 holdout | house | open | none |
+| 5 | E83: money right depends on Python's hash seed | 4 priced jobs | judge | not sure | none |
+| 6 | House v8 code questions: part areas given as whole (one storey, flat area of a slope, faces dropped) | F-008, F-011, F-012 | house | fixed | unit only (`tests/test_house8.py`) |
+| 7 | E53: door kind from the handing column; one mark in two entries | F-008, F-011 | key set | fixed | unit only (`tests/test_keyset_rules.py`) |
+| 8 | E50/E52: one material under two elements; stair soffit as a ceiling | F-008, F-012 | key set | fixed | unit only (`tests/test_keyset.py`) |
+| 9 | E44: nrm1-map repeats codes under insulation | dictionary build | dictionary | fixed | none |
+| 10 | P85: the sums check reads "3.00 m plus 200 mm bearing each end" as 3.20 | not sure | draft | open | unit test asserts the misread |
+| 11 | E29, E34, E37, E49: storey and count-once misreads, a twin frame counted 3 times | F-008, F-011 | house, judge, scan | fixed | unit only, the exact cases |
+| 12 | E40 counts dropped; E56 lamp-socket entry retired; E15 symbol counts with fills; rooms counted 4 times | F-011, F-002 | draft, key set, scan | fixed or not sure | not sure |
+
 
 ## How it gates a change
 

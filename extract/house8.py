@@ -55,10 +55,12 @@ STOREY_FACING_MIN = 0.7       # all facings of a storey against girth x height: 
 FRAME_KINDS = ("outline_gross", "outline_inside", "girth", "height", "face", "roof_part")
 BOARD_LAYERS = ("board", "finish", "plaster", "skim")
 # which entries call measures which group (the frame call needs no entries)
+# 9 (preliminaries) and 13 (risks) hold only `other` item nodes in dictionary v2: no measure, they ride with svc.
+# Every group must match one call: an unknown group raises (route_of), never a silent default.
 CALLS = {"env": re.compile(r"^(0|1|2\.[1-6])(\.|$)"), "int": re.compile(r"^(2\.[7-9]|3|4)(\.|$)"),
-         "svc": re.compile(r"^(5|6|7|8)(\.|$)")}
+         "svc": re.compile(r"^(5|6|7|8|9|13)(\.|$)")}
 CALLS_V15 = {"sub": re.compile(r"^(0|1)(\.|$)"), "env": re.compile(r"^2\.[1-6](\.|$)"),
-             "int": re.compile(r"^(2\.[7-9]|3|4)(\.|$)"), "svc": re.compile(r"^(5|6|7|8)(\.|$)")}
+             "int": re.compile(r"^(2\.[7-9]|3|4)(\.|$)"), "svc": re.compile(r"^(5|6|7|8|9|13)(\.|$)")}
                               # v15 (P144): substructure apart from the envelope, four entries calls at once
 
 
@@ -238,6 +240,14 @@ def call_of(group: str, calls: dict | None = None) -> str | None:
         if rx.match(str(group)):
             return name
     return None
+
+
+def route_of(group: str, calls: dict | None = None) -> str:
+    """The entries call a group goes to; a group no call names is an error (a new dictionary group needs a route)."""
+    name = call_of(group, calls)
+    if name is None:
+        raise ValueError(f"NRM group {group!r} matches no house call: add it to CALLS / CALLS_V15")
+    return name
 
 
 def schedule_tags(ks_folder: Path) -> list[dict]:
@@ -1052,7 +1062,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     # 2 the entries, one task per part of the building
     parts = defaultdict(list)
     for i, v in views.items():
-        parts[call_of(nodes[v["node"]]["group"], CALLS_V15 if split is not None else CALLS) or "svc"].append(v)
+        parts[route_of(nodes[v["node"]]["group"], CALLS_V15 if split is not None else CALLS)].append(v)
     answers = {}
     with ThreadPoolExecutor(max_workers=max(jobs, len(parts))) as ex:
         got = ex.map(lambda item: (item[0], HC.measure_entries(call, hj, item[0], item[1], frame, fvals)),

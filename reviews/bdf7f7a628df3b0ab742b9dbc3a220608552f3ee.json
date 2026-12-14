@@ -1,0 +1,68 @@
+{
+  "tree": "bdf7f7a628df3b0ab742b9dbc3a220608552f3ee",
+  "head": "924a01184bc299174143d07d7df3387d1fab33d6",
+  "base": "b3b132bb68380e537cd6608b3103469aed9ed017",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T12:55:44Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0066-every-golden-bug-gets-a-tech-golden-case.md",
+      "problem": "The ADR, AGENTS.md rule 8 and method.md all say each bug gets a row in 'tech-golden.md's golden bug register'. architecture/design/tech-golden.md has no such register: there is no table and no heading, and a search of the repo finds no other mention. A fresh session cannot follow the rule, and 'the dive is done when its bugs have rows' cannot be met. The ADR also says the lost-group bug was fixed with T-L3B but gives it no row.",
+      "fix": "Add a 'Golden bug register' section to architecture/design/tech-golden.md in this change. Give it a table with columns bug id, job and rung where found, stage, case, test. Seed it with the rung 6 lost-group bug, linked to T-L3B and tests/test_tech_golden_l3.py. Alternatively, change the ADR, AGENTS.md and method.md so they do not point to a register that does not exist."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_tech_golden_l3.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.7,
+      "tokens": {
+        "input": 46270,
+        "output": 789
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/method.md",
+        "decisions/0066-every-golden-bug-gets-a-tech-golden-case.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0066-every-golden-bug-gets-a-tech-golden-case.md",
+          "problem": "The ADR, AGENTS.md rule 8 and method.md all say each bug gets a row in 'tech-golden.md's golden bug register'. architecture/design/tech-golden.md has no such register: there is no table and no heading, and a search of the repo finds no other mention. A fresh session cannot follow the rule, and 'the dive is done when its bugs have rows' cannot be met. The ADR also says the lost-group bug was fixed with T-L3B but gives it no row.",
+          "fix": "Add a 'Golden bug register' section to architecture/design/tech-golden.md in this change. Give it a table with columns bug id, job and rung where found, stage, case, test. Seed it with the rung 6 lost-group bug, linked to T-L3B and tests/test_tech_golden_l3.py. Alternatively, change the ADR, AGENTS.md and method.md so they do not point to a register that does not exist."
+        }
+      ],
+      "seconds": 8.4,
+      "tokens": {
+        "input": 62194,
+        "output": 974
+      }
+    }
+  ],
+  "seconds": 14.2,
+  "tokens": {
+    "input": 108464,
+    "output": 1763
+  }
+}
