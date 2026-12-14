@@ -1,0 +1,42 @@
+{
+  "tree": "c8d7fa3be32f532f3e6ba82aad93a791be346181",
+  "head": "a4cf284138c5836e04c37375caef96aa8a94f3d8",
+  "base": "40f254a3e73ee8ecca28d199487f6913a1068fbe",
+  "branch": "claude/domain-model",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T13:55:39Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/README.md",
+        "architecture/design/code-guidelines.md",
+        "architecture/design/domain-model.md",
+        "decisions/0068-domain-driven-design.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.3,
+      "tokens": {
+        "input": 184040,
+        "output": 1498
+      }
+    }
+  ],
+  "seconds": 20.3,
+  "tokens": {
+    "input": 184040,
+    "output": 1498
+  }
+}
