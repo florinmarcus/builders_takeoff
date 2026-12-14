@@ -265,20 +265,20 @@ Small values, equal by value, checked when made (today they are plain dicts and 
 
 | Value | Valid when | Checked today in |
 |---|---|---|
-| `Quantity` (value, unit) | value a finite number; unit on the dictionary's list; never a number the model wrote in the draft | `house8.check_house`, `keyed.house_line` |
+| `Quantity` (value, unit) | value a finite number; unit on the dictionary's list; never a number the model wrote in the draft | `measurement.validate` (`quantity_computes`, `unit_is_the_entry`), `keyed.house_line` |
 | `Unit` | one of `enums.units` | `extract/keys.py:UNITS` |
 | `NrmCode` | `2`, `2.8` or `2.8.1`; its group is its first two parts | `extract/dictionary.py:group_of` |
 | `NodeId` | in the dictionary, or `<group>.other` | `keyed.check_ks`, `check_v13` |
 | `Storey` | one of `enums.storeys` (`lg`, `gf`, `ff` ... `all`) | `extract/keys.py:STOREYS`, `takeoff/quantities.py:STOREYS` (copy) |
-| `Level` (`measured_at`, `line_at`) | room, storey, building or job | `house8.level_problem`, `check_v13` |
+| `Level` (`measured_at`, `line_at`) | room, storey, building or job | `measurement.validate.level_problem`, `check_v13` |
 | `PageRef` | `P\d+` or `P\d+:pN` | `takeoff/quantities.py:_PAGE` |
-| `Source` (refs, basis) | at least one ref (a page or a frame, wall run, outline or spec id) and a basis | `house8.check_house`, `house8.ground` |
+| `Source` (refs, basis) | at least one ref (a page or a frame, wall run, outline or spec id) and a basis | `measurement.validate` (`quantity_has_sources`, `numbers_grounded`, `ground`) |
 | `Assumption` (id, what, value) | an id the house lists; cited by the quantities that rest on it | `house8.prefix_assumptions`, `keyed.house_assumed` |
 | `TypeRef` (status, codes, type source, page, label) | status `confirmed`, `to_confirm` or `assumed`; source on the ladder; label on the page | `keyset.check_keyset`, `_label_check` |
 | `Tag` | text with the floor prefix stripped (N8) | `extract/schedules.py` |
 | `Flag` | `assumed`, `option`, `provisional` | `check_v13` (in part) |
 | `Hash` | a sha256 hex | `keyset.output_hash`, `quantities.keyset_output_hash` (copy) |
-| `Question` (raised by, kind, entry or node, page, text) | text not empty; kind on the list; never a number | `house8.check_house` (in part) |
+| `Question` (raised by, kind, entry or node, page, text) | text not empty; kind on the list; never a number | `measurement.validate.question_has_text` (in part) |
 | `Verdict` | same, covers, ... from the judge's list | `evals/judge_flow.py` |
 
 ## e. Repositories and edges
@@ -347,7 +347,7 @@ flowchart LR
 | Step | What moves | Risk, and the guard |
 |---|---|---|
 | 1 Measurement (**done**, W1.36; this row is the plan, "as built" below the table) | `extract/measurement/validate.py`: `validate_house(ks, house, nodes, enums) -> list[Problem]`, a list of named rules: today's `check_house` rows, `blind_problems`, **`groups_missing` (the lost group) and `groups_asked` from `extract/keyed.py`**, and `house_assumed` (a house fact). `check_house` stays as a thin alias; `house8.build` records the same problems as today (the lost-group rule is run by the draft, through the house's validator, until step 2), so `house.json` is byte-equal. The storey-sum rule stays in `takeoff/quantities.py` this step (adding it to the house would change `_meta.problems`). | The draft today refuses by exit 3; it must keep doing so in this step (it calls the house validator's lost-group rule instead of its own). Guard: tech golden L3 (`tests/test_tech_golden_l3.py`), `tests/test_house8.py`, `tests/test_draft_v13.py` unchanged. |
-| 2 Take-off | `check_v13` split into named rules (`validate_draft`); `build_v13` asks the house validator once and refuses a house it fails, instead of re-judging; `--allow-lost` becomes "allow this house rule for this group". Older drafts (v5, v11, v12) move to their own module, not touched. | Exit codes (2 and 3) and `key_check` field names are read by `extract/rung.py` and evals: kept. Guard: replay byte-equal `draft.json`. |
+| 2 Take-off | `check_v13` split into named rules (`validate_draft`). The draft already trusts the house (step 1 as built: `HouseIncomplete`, exit 3 and `--allow-lost` gone). Drop `key_check.groups_missing` and `lost_groups_allowed`, always empty since step 1, with their readers (P165). Older drafts (v5, v11, v12) move to a legacy folder untouched (Florin's answer 5). | Exit code 2 and the other `key_check` field names are read by `extract/rung.py` and evals: kept. Guard: replay byte-equal `draft.json` but the two dropped fields. |
 | 3 Key set | one `validate_key_set` (today `keyset.check_keyset`, `check_axes`); `nodes.check_keyset` (v12) renamed for what it does; `conflicts` gets shared quantities passed in, not a house. | Two validators with one name today: a caller may get the wrong one. Guard: `tests/test_keyset.py`, tech golden L2. |
 | 4 Dictionary | one `dictionary_hash`, one `keyset_output_hash` (in their owners); `takeoff/quantities.py` imports or keeps a tested copy (the plugin needs the standard library only). | The public API is pinned (ADR 0062): its output must not change. Guard: `tests/test_public_api.py`. |
 | 5 Drawings | `sheet_context`, `outlines`, `wall_runs`, `ground_report`, `schedule_tags`, `blind_sheet` from `house8.py`; `keyset_inputs`, `scan_hash` from `keyset.py`; into `extract/drawings/`. | Biggest move by lines. The house and key set prompts read these views: a byte-equal prompt is the guard (cached answers replay only when the prompt is the same). |

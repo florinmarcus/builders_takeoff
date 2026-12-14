@@ -33,7 +33,7 @@ stateDiagram-v2
 | Move | Stage | Check that fails |
 |---|---|---|
 | to listed, question or not on job | 2 key set | `check_keyset` (to build): every entry has a dictionary node or `<group>.other`, every take-off schedule row is used once, counts equal the schedule, `not_on_job` has a reason |
-| listed to measured or question | 3 house | `check_house` (to build): every listed entry (not `other`) has a house result, `measured` (each quantity with sources) or `question` |
+| listed to measured or question | 3 house | `measurement.validate_house` (`every_listed_entry_has_a_result`; W1.36): every listed entry (not `other`) has a house result, `measured` (each quantity with sources) or `question` |
 | none (reads only) | 4 draft | `keyed.check_ks` (exists) and `check_draft` (to build): every measured entry is in exactly one code line; every `other` entry is one item line; every line is on a node or `<group>.other` |
 
 A node of the dictionary that the key set does not list is simply not on this job; it is not an entry.
