@@ -1,0 +1,72 @@
+{
+  "tree": "44b5a3ef1f48f38c02c295f3486e7c2f4adeda25",
+  "head": "3f3486e182c4ce999e5e1d802d9c4264e9a30acb",
+  "base": "d1ef1bac3a71ab45ba294e4e550bf20d70739d5e",
+  "branch": "claude/route-end-to-end",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T22:01:23Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/live.py",
+        "extract/keyset.py",
+        "extract/progress.py",
+        "extract/prompts/keyset.v4.md",
+        "extract/route.py",
+        "extract/route_stops.py",
+        "extract/trace.py",
+        "tests/test_keyset_v4.py",
+        "tests/test_route_end_to_end.py",
+        "tests/test_tech_golden_l2_specs.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.0,
+      "tokens": {
+        "input": 181629,
+        "output": 979
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/evals.md",
+        "architecture/design/extract.md",
+        "architecture/design/live-view.md",
+        "architecture/design/method.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/review-file.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.1,
+      "tokens": {
+        "input": 41407,
+        "output": 325
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 14.2,
+  "tokens": {
+    "input": 223036,
+    "output": 1304
+  }
+}
