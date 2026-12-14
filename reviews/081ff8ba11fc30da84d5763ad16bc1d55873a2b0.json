@@ -1,0 +1,73 @@
+{
+  "tree": "081ff8ba11fc30da84d5763ad16bc1d55873a2b0",
+  "head": "d4e809af4bb302b76e753817637d68baabc2b84a",
+  "base": "1ca8602ea2e909c14888f2355e6680aba20a1db4",
+  "branch": "claude/live-page-no-hands-2",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T15:46:31Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/trace.py",
+        "tests/test_gates.py",
+        "tests/test_live_page.py",
+        "tests/test_trace.py",
+        "tests/ui/roundtrip.js",
+        "tests/ui/suite.js",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.1,
+      "tokens": {
+        "input": 64911,
+        "output": 612
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft-takeoff.md",
+        "architecture/design/live-view.md",
+        "architecture/design/loop.md",
+        "architecture/design/review-file.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "decisions/0071-the-live-page-reads-the-job-folder-itself.md",
+        "plugin/README.md",
+        "plugin/live-view/index.html",
+        "plugin/skills/draft-takeoff/SKILL.md",
+        "plugin/skills/draft-takeoff/live-page.md",
+        "production/README.md",
+        "pyproject.toml"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.8,
+      "tokens": {
+        "input": 78687,
+        "output": 993
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 15.0,
+  "tokens": {
+    "input": 143598,
+    "output": 1605
+  }
+}
