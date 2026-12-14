@@ -157,6 +157,23 @@ flowchart LR
 9. **Florin sees scores without the laptop.** After every ledger run, upload the new `scores.csv` to the private
    page "Take-off scores" (Data artifact) so it is current in chat and on the web.
 
+## Standing rules from Florin (moved from the 13 Dec handover)
+
+- The manager owns git, gates, ADR numbers and merges; never ask Florin about them. Florin pushes to `main`.
+- Never ask BOK for more; Florin runs the BOK session himself.
+- Deep-dive review (estimator-style) after each design and each rung: pass or rework.
+- Plan docs in sync: diagram, facts and steps tables updated with every log row.
+- Release tags name the library: `takeoff-house-api-vX.Y.Z`.
+- Archive sessions as soon as their work is merged.
+- Reviews use sonnet, never haiku (ADR 0065).
+
+## Cloud sessions and S3 (14 Dec)
+
+Firm files for the evals live in `s3://builders-estimate-jobs-090536882862/takeoff/` (ADR 0041, 0042): `bt-ideal/`
+(the ideal sets), `drawings/`, `bt-eval-runs/`. The cloud copy is as of 8 and 9 Dec until the laptop syncs again.
+A cloud session logs in with `aws login --remote --region eu-west-2` (the person opens the link and pastes the code;
+12 hours); the cloud environment `builders_takeoff` allows the AWS sign-in hosts. Read only unless Florin says.
+
 ## Branches
 
 Work on a branch. Fetch and merge the remote branch before every push. Florin merges into `main` until W1.22 lands; then Andrei merges a green pull request ([ADR 0011](decisions/0011-manager-merges-to-main.md)).

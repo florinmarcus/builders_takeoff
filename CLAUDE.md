@@ -1,2 +1,1 @@
-@HANDOVER.md
 @AGENTS.md
