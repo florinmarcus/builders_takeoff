@@ -71,6 +71,11 @@ def _flat(s: str) -> str:
 
 # ---------- inputs: the scan only (transcripts/, specs.json, code's rows) ----------
 
+def is_item_entry(e: dict) -> bool:
+    """An `other` entry or one flagged provisional or option: an item line, never measured by the house."""
+    return str(e.get("node") or "").endswith(".other") or bool(set(e.get("flags") or []) & {"provisional", "option"})
+
+
 def keyset_inputs(out: Path) -> dict:
     """Everything the key set may read, from the scan outputs only. Never the house, a draft or a take-off."""
     out = Path(out)

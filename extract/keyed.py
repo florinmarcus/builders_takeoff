@@ -22,6 +22,9 @@ from pathlib import Path
 
 from extract import keys as KY
 from extract import measures as M
+from extract.keyset import is_item_entry
+from extract.measurement.assumptions import house_assumed
+from extract.measurement.groups import groups_asked
 
 CARDS = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "nrm1-rules.v1.json"
 QTY_RX = re.compile(r"^\s*[+-]?\s*q:[A-Za-z0-9_]+(\s*[+-]\s*q:[A-Za-z0-9_]+)*\s*$")
@@ -375,116 +378,10 @@ def _place_words(key: tuple, at: str, many_buildings: bool) -> str:
     return out + (f" ({r})" if at == "room" and r else "")
 
 
-def is_item_entry(e: dict) -> bool:
-    """An `other` entry or one flagged provisional or option: an item line, never measured by the house."""
-    return str(e.get("node") or "").endswith(".other") or bool(set(e.get("flags") or []) & {"provisional", "option"})
-
-
 def section_of(e: dict, nodes: dict[str, dict]) -> str:
     n = nodes.get(e.get("node")) or {}
     code = e.get("element") or n.get("element") or e.get("group") or n.get("group") or ""
     return f"{code} {element(code)}".strip() if code else ""
-
-
-ASSUMED_WORDS = re.compile(r"\b(assum\w*|typical\w*|taken as|presum\w*|guess\w*)\b", re.I)
-
-
-INLINE_ASSUMPTION = re.compile(r"(?<![\w-])((?:[a-z]+_)?a\d{1,3})(?![\w-])")   # "(a1)", "a1 / tan", "env_a8"
-TEXT_FIELDS = ("basis", "what", "note", "notes", "why", "text")
-
-
-def house_assumed(house: dict | None) -> dict[str, list[dict]]:
-    """Rule 4: per house quantity id, the assumptions it rests on. Anywhere in the chain (the quantity and the frame
-    figures it cites, any depth): a cited assumption id; an assumption marker written in the text, cited or not
-    ("(a1)", "a1 / tan 39", "env_a8"); or text saying assumed, typical or taken as. Read from the documents: not
-    in the map. A marker that names no known assumption still counts (the text says it was assumed)."""
-    h = house or {}
-    amap = {a["id"]: a for a in h.get("assumptions") or [] if isinstance(a, dict) and a.get("id")}
-    frame = {f["id"]: f for f in h.get("frame") or [] if isinstance(f, dict) and f.get("id")}
-
-    def one(aid, where):
-        a = amap.get(aid)
-        if a is None:
-            near = [k for k in amap if k.endswith("_" + aid)]
-            pick = [k for k in near if k.startswith(where + "_")] or near
-            a = amap.get(pick[0]) if len(pick) == 1 else None
-        if a is not None:
-            return {"id": a["id"], "what": a.get("what"), "value": a.get("value"), "why": a.get("why")}
-        return {"id": aid, "what": f"assumption {aid} (not in the list)", "value": None, "why": None}
-
-    def text_of(row):
-        return " ".join(str(row.get(k)) for k in TEXT_FIELDS if isinstance(row.get(k), str))
-
-    def from_text(row, rid, where):
-        t = text_of(row)
-        got = [one(m, where) for m in dict.fromkeys(INLINE_ASSUMPTION.findall(t))]
-        if not got and ASSUMED_WORDS.search(t):
-            got.append({"id": rid, "what": "basis", "value": None, "why": row.get("basis") or t})
-        return got
-
-    def walk(refs, seen):
-        got = []
-        for r in refs or []:
-            if not isinstance(r, str):
-                continue
-            if r in amap:
-                got.append(one(r, ""))
-            elif r in frame and r not in seen:
-                seen.add(r)
-                f = frame[r]
-                got += from_text(f, r, "frame")
-                got += walk((f.get("refs") or []) + (f.get("pitch_refs") or []), seen)
-        return got
-    out = {}
-    for q in h.get("quantities") or []:
-        got = walk(q.get("refs"), set()) + from_text(q, q["id"], "")
-        if got:
-            out[q["id"]] = list({g["id"]: g for g in got}.values())
-    return out
-
-
-LOST_GROUP_MIN = 3    # a group of 1 or 2 entries with no answer is left to its lines; 3 or more with none is a lost group
-
-
-def _measured_groups(ks: dict, nodes: dict[str, dict]) -> dict[str, list[str]]:
-    """NRM group -> the ids of its listed measured entries (items left out)."""
-    by: dict[str, list[str]] = {}
-    for e in ks.get("entries") or []:
-        if e.get("outcome") != "listed" or is_item_entry(e):
-            continue
-        n = nodes.get(e.get("node")) or {}
-        by.setdefault(n.get("group") or str(e.get("node")).split(".")[0], []).append(e["id"])
-    return by
-
-
-def _with_quantity(house: dict | None) -> set:
-    return {q.get("entry") for q in (house or {}).get("quantities") or [] if isinstance(q.get("value"), (int, float))}
-
-
-def _asked(house: dict | None) -> set:
-    """Entries the house answered with a question (a result 'question', or a question on the entry): an answer."""
-    h = house or {}
-    return ({r.get("entry") for r in h.get("results") or [] if r.get("outcome") == "question"}
-            | {q.get("entry") for q in h.get("questions") or [] if q.get("entry")})
-
-
-def groups_missing(ks: dict, house: dict | None, nodes: dict[str, dict]) -> list[dict]:
-    """NRM groups the key set lists measured work in (listed entries, not items) where the house gave no answer at
-    all, neither a quantity nor a question: a whole group lost (a broken frame or call). The draft refuses such a
-    house. A group the house answered all with questions is not lost: its lines carry the questions (rule 4), and
-    `groups_asked` names it. Groups of fewer than LOST_GROUP_MIN measured entries are left to their lines.
-    """
-    answered = _with_quantity(house) | _asked(house)
-    return [{"group": g, "entries": len(ids)} for g, ids in sorted(_measured_groups(ks, nodes).items())
-            if len(ids) >= LOST_GROUP_MIN and not any(i in answered for i in ids)]
-
-
-def groups_asked(ks: dict, house: dict | None, nodes: dict[str, dict]) -> list[dict]:
-    """Groups of LOST_GROUP_MIN or more measured entries where the house gave no quantity, only questions: not a
-    refusal, a record for the deep dive (rung 6: F-007 2.7 and 8.7, F-012 8.2, 'not dimensioned')."""
-    got, lost = _with_quantity(house), {m["group"] for m in groups_missing(ks, house, nodes)}
-    return [{"group": g, "entries": len(ids)} for g, ids in sorted(_measured_groups(ks, nodes).items())
-            if len(ids) >= LOST_GROUP_MIN and g not in lost and not any(i in got for i in ids)]
 
 
 def v13_lines(ks: dict, house: dict | None, nodes: dict[str, dict]) -> tuple[list[dict], list[dict]]:
@@ -653,12 +550,14 @@ def v13_words(lines: list[dict], words: list) -> list[str]:
     return probs
 
 
-def check_v13(lines: list[dict], ks: dict, house: dict | None, nodes: dict[str, dict],
-              allow_lost: tuple[str, ...] = ()) -> dict:
+def check_v13(lines: list[dict], ks: dict, house: dict | None, nodes: dict[str, dict]) -> dict:
     """The draft checks of the contract (stages/4-draft.md): every line on a node or <group>.other; every measured
     house quantity of a listed entry in exactly one line; a line's quantity is the sum of its cells; each line (each
     part of a joined line) at its node's line_at; every other entry one item line with no quantity; every line with a
-    quantity keyed (node, entry, unit, layer, cells); per node the draft total equals query's house total."""
+    quantity keyed (node, entry, unit, layer, cells); per node the draft total equals query's house total.
+    The house is not judged here (ADR 0068 step 1): only a valid house is written as house.json. `groups_missing`
+    stays in the report, always empty, so draft.json keeps its fields; `groups_asked` is the house's record
+    (extract.measurement.groups), reported for the deep dive."""
     from extract import query as Q
     real = [ln for ln in lines if not ln.get("total")]
     off = [ln["line_id"] for ln in real
@@ -699,7 +598,6 @@ def check_v13(lines: list[dict], ks: dict, house: dict | None, nodes: dict[str, 
     assumed = house_assumed(house)
     unflagged = [ln["line_id"] for ln in real if any(c[2:] in assumed for c in ln.get("cells") or {})
                  and ("assumed" not in (ln.get("flags") or []) or ln.get("type_status") == "confirmed")]
-    missing = [m for m in groups_missing(ks, house, nodes) if m["group"] not in allow_lost]
     disagree = []
     for node in sorted({ln["node"] for ln in real if ln.get("quantity") is not None and not ln.get("nodes")} |
                        {x for ln in real if ln.get("nodes") for x in ln["nodes"]}):
@@ -716,9 +614,9 @@ def check_v13(lines: list[dict], ks: dict, house: dict | None, nodes: dict[str, 
             "lines_on_node": len(real) - len(off), "keyed": len(with_q) - len(unkeyed),
             "with_sources": sum(1 for ln in with_q if ln.get("sources")),
             "assumed": sum(1 for ln in with_q if "assumed" in (ln.get("flags") or [])),
-            "assumed_unflagged": unflagged, "groups_missing": missing,
+            "assumed_unflagged": unflagged, "groups_missing": [],
             "groups_asked": groups_asked(ks, house, nodes),
             "off_node": off, "unused": unused, "twice": twice, "stray": stray, "sum_wrong": sums,
             "wrong_level": level, "item_entries_wrong": bad_items, "unkeyed": unkeyed, "query_disagrees": disagree,
             "ok": not (off or unused or twice or stray or sums or level or bad_items or unkeyed or disagree
-                       or unflagged or missing)}
+                       or unflagged)}

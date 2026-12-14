@@ -11,10 +11,12 @@ transcripts/ specs roomsizes outlines ┼─► FRAME (v15: 3 calls at once, pla
                                       └─► 3 ENTRIES calls (envelope, interiors, services): every listed entry
                                             measured at its node's measured_at, from the frame, with sources,
                                             or a question.  Plan tags with no schedule row.  Change-log rows.
-code: compute each expr ({FR3} = a frame figure), ground it, check_house (hard rules; a failed answer fixed in its session, at most 2, ADR 0064), then
-settle: questions raised by code (count differs from the schedule; whole-plan entry under 0.9 x the storey outline;
-facings against their faces; roof by type; board under tiles; frame faces against the girth).
-writes OUT/house8/<key set run>/house.json and changelog.json; never the key set.
+code: compute each expr ({FR3} = a frame figure), ground it, check each call's answer (a failed answer fixed in its
+session, at most 2, ADR 0064), then settle: questions raised by code (count differs from the schedule; whole-plan
+entry under 0.9 x the storey outline; facings against their faces; roof by type; board under tiles; frame faces
+against the girth); then validate_house (extract/measurement/: every house rule, the lost group too).
+save: OUT/house8/<key set run>/house.json and changelog.json; a house with problems is refused: house.failed.json,
+no house.json, HouseRefused (exit 2). Never the key set.
 ```
 
     python -m extract.house8 OUT --keyset OUT/keyset/<run>/keyset.json --dictionary PATH [--model opus]
@@ -34,6 +36,7 @@ from pathlib import Path
 
 from extract import house as H
 from extract import keyset as KS
+from extract.measurement.validate import SheetFacts, ground, to_measure, validate_house
 
 PROMPT = Path(__file__).with_name("prompts") / "house.v15.md"
 FRAME_SPLIT = {"plan": ("outline_gross", "outline_inside", "girth", "height"), "faces": ("face",),
@@ -136,12 +139,6 @@ def load_keyset(path: Path) -> dict:
     if not KS.verify(path):
         raise ValueError(f"{path}: the key set's output hash does not match: not a frozen key set")
     return json.loads(Path(path).read_text(encoding="utf-8"))
-
-
-def to_measure(ks: dict, nodes: dict[str, dict]) -> list[dict]:
-    """Every listed entry on a real node (to_confirm ones included); never an `other` entry."""
-    return [e for e in ks.get("entries") or [] if e.get("outcome") == "listed"
-            and (nodes.get(e.get("node")) or {}).get("element")]
 
 
 def entry_view(e: dict, n: dict, checks: bool = False) -> dict:
@@ -471,108 +468,6 @@ def frame_grounds(frame: list[dict]) -> dict[str, dict]:
 
 # ---------- the hard checks (stages/3-house.md) ----------
 
-def level_problem(q: dict, e: dict, n: dict, storeys: list[str]) -> str | None:
-    at, s, room = n.get("measured_at"), q.get("storey"), q.get("room")
-    if q.get("building") not in (e.get("buildings") or []):
-        return f"building {q.get('building')!r} is not one of the entry's {e.get('buildings')}"
-    if s not in storeys:
-        return f"storey {s!r} is not a storey of the enums"
-    if q.get("layer", n.get("layer", "whole")) != n.get("layer", "whole"):
-        return f"layer {q.get('layer')!r} is not the node's {n.get('layer')!r}"
-    if at == "room":
-        if not room or s == "all":
-            return "a room-level entry needs storey and room on every quantity (code adds the storey total)"
-    elif at == "storey":
-        if room or s == "all":
-            return "a storey-level entry gives one quantity per storey, no room"
-    elif at in ("building", "job"):
-        if room or s != "all":
-            return f"a {at}-level entry gives storey 'all' and no room"
-    ks_storeys = e.get("storeys") or []
-    if at in ("room", "storey") and ks_storeys and "all" not in ks_storeys and s not in ks_storeys:
-        return f"storey {s!r} is not one of the entry's {ks_storeys} (send it to the change log)"
-    return None
-
-
-def check_change_log(rows: list[dict]) -> list[str]:
-    """Each row has stage, page, what, proposed node."""
-    out = []
-    for i, r in enumerate(rows):
-        miss = [k for k in ("stage", "page", "what", "node") if not (r or {}).get(k)]
-        if miss:
-            out.append(f"change log row {i + 1}: no {', '.join(miss)}")
-    return out
-
-
-def check_house(ks: dict, nodes: dict[str, dict], house: dict, enums: dict) -> list[str]:
-    """Every rule of stages/3-house.md that code checks. Empty = pass."""
-    out: list[str] = []
-    entries = {e["id"]: e for e in ks.get("entries") or []}
-    want = {e["id"] for e in to_measure(ks, nodes)}
-    storeys = enums["storeys"]
-    res = {}
-    for r in house.get("results") or []:
-        i = r.get("entry")
-        if i not in want:
-            why = "is not a listed entry" if i in entries else "is no entry"
-            out.append(f"result for {i!r}: {why} (a quantity on no entry)")
-            continue
-        if i in res:
-            out.append(f"{i}: two results")
-        res[i] = r
-        if r.get("outcome") not in enums["house_outcomes"]:
-            out.append(f"{i}: outcome {r.get('outcome')!r}")
-        if r.get("outcome") == "question" and not r.get("question"):
-            out.append(f"{i}: question with no text")
-    out += [f"{i}: listed entry with no result (measured or question)" for i in sorted(want - set(res),
-                                                                                        key=_eid)]
-    qs_by = defaultdict(list)
-    for q in house.get("quantities") or []:
-        qs_by[q.get("entry")].append(q)
-    seen = set()
-    for q in house.get("quantities") or []:
-        i = q.get("entry")
-        if i not in want:
-            out.append(f"{q.get('id')}: on {i!r}, not a listed entry")
-            continue
-        e, n = entries[i], nodes[entries[i]["node"]]
-        if (res.get(i) or {}).get("outcome") != "measured":
-            out.append(f"{q.get('id')}: entry {i} is not measured but has a quantity")
-        if not q.get("refs") or not q.get("basis"):
-            out.append(f"{q.get('id')} ({i}): a quantity needs sources (refs) and how it was measured (basis)")
-        if not isinstance(q.get("value"), (int, float)):
-            out.append(f"{q.get('id')} ({i}): expression does not compute: {q.get('expr')}")
-        if q.get("unit") != (e.get("unit") or n.get("unit")):
-            out.append(f"{q.get('id')} ({i}): unit {q.get('unit')!r} not the entry's {e.get('unit')!r}")
-        p = level_problem(q, e, n, storeys)
-        if p:
-            out.append(f"{q.get('id')} ({i}): {p}")
-        k = (i, q.get("building"), q.get("storey"), q.get("room"), q.get("layer"))
-        if k in seen:
-            out.append(f"{q.get('id')} ({i}): two quantities on one key {k[1:]}")
-        seen.add(k)
-    for i, r in res.items():
-        if r.get("outcome") == "measured" and not qs_by.get(i):
-            out.append(f"{i}: measured with no quantity")
-    qe = {(q.get("entry"), q.get("kind")) for q in house.get("questions") or []}
-    for i in want:
-        e = entries[i]
-        if e.get("expect_count") is not None and (res.get(i) or {}).get("outcome") == "measured":
-            got = sum(q.get("value") or 0 for q in qs_by.get(i, []))
-            if abs(got - e["expect_count"]) > 1e-6 and (i, "count") not in qe:
-                out.append(f"{i}: count {got:g} is not the schedule's {e['expect_count']} and no count question")
-    for t in house.get("tags") or []:
-        if not t.get("tag") or not (isinstance(t.get("count"), (int, float)) or t.get("question")):
-            out.append(f"plan tag {t.get('tag')!r}: needs a count or a question")
-    out += check_change_log(house.get("changelog") or [])
-    return out
-
-
-def _eid(i) -> tuple:
-    m = re.fullmatch(r"e(\d+)", str(i))
-    return (0, int(m.group(1))) if m else (1, str(i))
-
-
 # ---------- settle: questions raised by code ----------
 
 def _frame_by(frame: list[dict], kind: str) -> dict[tuple, float]:
@@ -839,18 +734,6 @@ def entries_prompt(head: str, part: str, ks: dict, ents: list[dict], frame: list
             f"{json.dumps(tags, ensure_ascii=False)}\n\nSHEETS:\n\n{context}")
 
 
-def ground(house: dict, fs: dict, grounds: dict) -> dict:
-    """The old house's checks on these quantities: cited sheets and dimension ids exist; numbers grounded."""
-    pseudo = {"quantities": [{"id": q["id"], "expr": q.get("expr") or "", "refs": q.get("refs")}
-                             for q in house.get("quantities") or []]
-              + [{"id": f["id"], "expr": f.get("expr"), "refs": f.get("refs")} for f in house.get("frame") or []],
-              "assumptions": house.get("assumptions") or []}
-    return H.check(pseudo, fs, grounds)
-
-
-MEASURED_UNITS = ("m", "m2", "m3")
-
-
 def blind_sheet(f: dict) -> bool:
     """A sheet that cannot be measured: no scale, no dimension, no chain, no figure in its rooms (rule 4)."""
     if f.get("dimensions") or f.get("chains") or str(f.get("scale") or "").strip():
@@ -858,19 +741,9 @@ def blind_sheet(f: dict) -> bool:
     return not any(H.figures_on(r) for r in f.get("rooms") or [] if isinstance(r, dict))
 
 
-def blind_problems(quantities: list[dict], fs: dict) -> list[str]:
-    """A measured quantity (m, m2, m3) whose every source is a sheet with no scale and no figure is a guess: a
-    problem, so the call asks a question instead (AGENTS.md rule 4; P138). Counts need no scale; an assumption,
-    a spec, a frame figure or a ground cited beside the sheet makes it not blind."""
-    out = []
-    for q in quantities:
-        if not isinstance(q, dict) or str(q.get("unit")) not in MEASURED_UNITS:
-            continue
-        refs = [str(r).partition(":")[0] for r in q.get("refs") or []]
-        if refs and all(s in fs and blind_sheet(fs[s]) for s in refs):
-            out.append(f"{q.get('id')}: measured off {', '.join(sorted(set(refs)))}, which print no scale and no "
-                       f"figure: ask a question, or cite an assumption")
-    return out
+def blind_pages(fs: dict) -> frozenset:
+    """The page refs of the sheets that cannot be measured (blind_sheet)."""
+    return frozenset(ref for ref, f in fs.items() if blind_sheet(f))
 
 
 def prefix_assumptions(ans: dict, name: str) -> dict:
@@ -1099,7 +972,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     house["questions"] += compare_checks(house["quantities"], house["checks"])
     stamp_results(house, ks, nodes)
     g = ground(house, fs, grounds)
-    problems = check_house(ks, nodes, house, enums) + g["problems"] + blind_problems(house["quantities"], fs)
+    problems = validate_house(ks, house, nodes, enums, SheetFacts(fs, grounds, blind_pages(fs)))
     if not KS.verify(ks_path):
         problems.append("the frozen key set changed during the house run")
     house["_meta"] = {"prompt": prompt.name, "scan_matches_keyset": KS.scan_hash(out) == ks["hashes"].get("scan"), "prompt_sha256": sha(prompt.read_bytes()), "code": _git_head(), "refs_carried": carried, "refs_resolved": resolved, "calls": calls_log,
@@ -1127,7 +1000,7 @@ def resettle(house: dict, ks: dict, dic: dict) -> dict:
     house["questions"] = [q for q in house.get("questions") or [] if q.get("by") != "code"]
     settle(ks, nodes, house)
     house["questions"] += compare_checks(house.get("quantities") or [], house.get("checks") or [])
-    house["_meta"]["problems"] = check_house(ks, nodes, house, dic["enums"])
+    house["_meta"]["problems"] = validate_house(ks, house, nodes, dic["enums"])     # no scan folder: no sheet rules
     return house
 
 
@@ -1155,6 +1028,31 @@ def summary(ks: dict, nodes: dict, house: dict) -> dict:
             "changelog": len(house.get("changelog") or []), "problems": len(house["_meta"]["problems"])}
 
 
+class HouseRefused(Exception):
+    """A house that fails `validate_house` (ADR 0068, Florin's answer 3: refused, fail early). It is kept as
+    house.failed.json for the deep dive; no house.json is written."""
+    def __init__(self, path: Path, problems: list[str]):
+        self.path, self.problems = path, problems
+        more = f" (+{len(problems) - 3} more)" if len(problems) > 3 else ""
+        super().__init__(f"house refused, {len(problems)} problems, kept as {path}: " + "; ".join(problems[:3]) + more)
+
+
+def save(folder: Path, house: dict) -> Path:
+    """Write a built house: house.json when `_meta.problems` is empty (set by `validate_house` in `build`); else
+    house.failed.json, any older house.json in the folder removed (the draft must never pick up a stale one), and
+    raise HouseRefused. changelog.json is written either way."""
+    folder.mkdir(parents=True, exist_ok=True)
+    problems = house["_meta"]["problems"]
+    path = folder / ("house.failed.json" if problems else "house.json")
+    path.write_text(json.dumps(house, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    (folder / "changelog.json").write_text(json.dumps(house.get("changelog") or [], indent=1, ensure_ascii=False)
+                                           + "\n", encoding="utf-8")
+    if problems:
+        (folder / "house.json").unlink(missing_ok=True)
+        raise HouseRefused(path, problems)
+    return path
+
+
 def run_folder(out: Path, ks_path: Path, prompt: Path = PROMPT) -> Path:
     return Path(out) / "house8" / f"{Path(ks_path).parent.name}-{prompt.stem}"
 
@@ -1169,34 +1067,37 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--to", type=Path, help="output folder (default OUT/house8/<key set run>-house.v8)")
     ap.add_argument("--prompt", type=Path, default=PROMPT, help="the house prompt version file (default: the latest)")
     ap.add_argument("--cache", type=Path, help="answer cache folder (opt-in; never across a rung's two runs, ADR 0036)")
-    ap.add_argument("--resettle", type=Path, help="a saved house.json: rerun the code questions and checks only")
+    ap.add_argument("--resettle", type=Path, help="a saved house file: rerun the code questions and checks only; "
+                    "written back to its folder as house.json, or house.failed.json if refused")
     a = ap.parse_args(argv)
     if a.resettle:
         dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
         ks = load_keyset(a.keyset)
         house = resettle(json.loads(a.resettle.read_text(encoding="utf-8")), ks, dic)
-        a.resettle.write_text(json.dumps(house, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         print(summary(ks, KS.dict_nodes(dic), house))
-        return 0 if not house["_meta"]["problems"] else 2
+        return _saved(a.resettle.parent, house)
     from extract import llm
     dic = json.loads(a.dictionary.read_text(encoding="utf-8"))
     t0 = time.monotonic()
     call = llm.claude_model(a.model, a.budget, 3600, a.cache)      # typed tasks: a session each, fixes resume it
     house = build(a.out, a.keyset, dic, call, prompt=a.prompt)
     folder = a.to or run_folder(a.out, a.keyset, a.prompt)
-    folder.mkdir(parents=True, exist_ok=True)
-    # a run that fails its checks (a call cut short, a missing result) is never written as house.json: the draft
-    # picks up house.json only
-    name = "house.json" if not house["_meta"]["problems"] else "house.failed.json"
-    (folder / name).write_text(json.dumps(house, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    (folder / "changelog.json").write_text(json.dumps(house["changelog"], indent=1, ensure_ascii=False) + "\n",
-                                           encoding="utf-8")
     ks = json.loads(a.keyset.read_text(encoding="utf-8"))
     s = summary(ks, KS.dict_nodes(dic), house)
     print(f"{folder}: {s}, ${house['_meta']['cost_usd']:.2f}, {time.monotonic() - t0:.0f}s")
-    for p in house["_meta"]["problems"][:20]:
-        print("  " + p)
-    return 0 if not house["_meta"]["problems"] else 2
+    return _saved(folder, house)
+
+
+def _saved(folder: Path, house: dict) -> int:
+    """Save; a refused house (a call cut short, a missing result, a lost group) exits 2 with its problems shown."""
+    try:
+        save(folder, house)
+    except HouseRefused as x:
+        print(f"house refused: {len(x.problems)} problems, kept as {x.path}; no house.json", file=sys.stderr)
+        for p in x.problems[:20]:
+            print("  " + p, file=sys.stderr)
+        return 2
+    return 0
 
 
 if __name__ == "__main__":

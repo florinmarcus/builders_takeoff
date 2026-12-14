@@ -1,0 +1,16 @@
+"""Measurement (ADR 0068): the house, one measurement of one frozen key set. Its one validator and its rules.
+
+Glossary and rules: architecture/design/domain-model.md (Measurement: `House`). Contract:
+architecture/design/dictionary/stages/3-house.md. The house is built in extract/house8.py (stage and entry point);
+other repos read it through `takeoff.quantities` (ADR 0062).
+
+    validate.py     validate_house: every house rule, one named function each; validate_results per call
+    groups.py       lost groups (a rule) and groups asked (a record) by NRM group
+    assumptions.py  house_assumed: which quantities rest on an assumption (the chain), for the draft's flags
+"""
+from extract.measurement.assumptions import house_assumed
+from extract.measurement.groups import LOST_GROUP_MIN, groups_asked, lost_groups
+from extract.measurement.validate import SheetFacts, validate_house, validate_results
+
+__all__ = ["LOST_GROUP_MIN", "SheetFacts", "groups_asked", "house_assumed", "lost_groups", "validate_house",
+           "validate_results"]

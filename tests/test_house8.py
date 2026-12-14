@@ -8,6 +8,7 @@ import pytest
 
 from extract import house8 as H8
 from extract import keyset as KS
+from extract.measurement import validate_house
 from extract.query import query
 
 
@@ -235,7 +236,7 @@ def test_roof_by_type_flags_plan_area_given_for_a_slope(job):
     assert ("e4", "roof") in {(q["entry"], q["kind"]) for q in h["questions"] if q.get("by") == "code"}
 
 
-def test_check_house_fails_off_list_levels_sources_and_missing(job):
+def test_validate_house_fails_off_list_levels_sources_and_missing(job):
     out, ksp = job
     h = H8.build(out, ksp, DIC, fake(), prompt=V14)
     ks = json.loads(ksp.read_text(encoding="utf-8"))
@@ -250,13 +251,13 @@ def test_check_house_fails_off_list_levels_sources_and_missing(job):
     slab["refs"] = []                                                           # no sources
     bad["tags"].append({"tag": "D10", "storey": "gf"})                         # no count, no question
     bad["changelog"].append({"stage": "house", "page": "P001"})                 # no what, no node
-    p = " | ".join(H8.check_house(ks, nodes, bad, DIC["enums"]))
+    p = " | ".join(validate_house(ks, bad, nodes, DIC["enums"]))
     for want in ("e2: listed entry with no result", "'e10': is not a listed entry", "e8.q1 (e8): a room-level",
                  "e1.q1 (e1): a quantity needs sources", "plan tag 'D10'", "change log row 3: no what, node"):
         assert want in p
     bad = copy.deepcopy(h)
     bad["questions"] = [q for q in bad["questions"] if q.get("kind") != "count"]
-    assert any("not the schedule's 2" in x for x in H8.check_house(ks, nodes, bad, DIC["enums"]))
+    assert any("not the schedule's 2" in x for x in validate_house(ks, bad, nodes, DIC["enums"]))
 
 
 def test_a_bad_answer_gets_one_retry_with_the_problems(job):

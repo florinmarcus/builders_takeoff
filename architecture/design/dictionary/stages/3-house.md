@@ -11,7 +11,8 @@ Depends on: [model.md](../model.md), [levels.md](../levels.md) (measured_at, roo
 ```mermaid
 flowchart LR
     frz[("keyset.json<br/>FROZEN, hash checked")] --> frame["frame, 3 calls at once (v15)<br/>plan: outlines, girth, height<br/>faces: by facing<br/>roof: roof parts<br/>code joins (join_frames)"]
-    frame --> house["3 house: 4 entry calls at once (v15:<br/>sub, env, int, svc)<br/>measures ONLY the listed entries<br/>at each node's measured_at"] --> chk{"check_house<br/>one retry"} --> settle["code questions"] --> res[("house8/…/house.json<br/>results measured / question<br/>quantities with sources")]
+    frame --> house["3 house: 4 entry calls at once (v15:<br/>sub, env, int, svc)<br/>measures ONLY the listed entries<br/>at each node's measured_at"] --> chk{"each call checked<br/>at most 2 fixes"} --> settle["code questions"] --> v{"validate_house<br/>(extract/measurement)"} -- "passes" --> res[("house8/…/house.json<br/>results measured / question<br/>quantities with sources")]
+    v -- "fails" --> bad[("house.failed.json<br/>no house.json")]
     res --> draft["4 draft"]
     house -. "a node not in the list" .-> cl[("house8/…/changelog.json")]
 ```
@@ -45,17 +46,19 @@ question (N1, AGENTS rule 4).
 
 | | Rule | Check | State |
 |---|---|---|---|
-| Must | measure only the key set's listed entries, `to_confirm` ones included | `house8.check_house`: a quantity on no entry fails; a listed entry with type `to_confirm` and no result fails | exists (`test_house_measures_every_listed_entry_and_nothing_else`) |
-| Never | measure a node the key set does not hold, or an `other` entry | same check | exists (`test_check_house_fails_off_list_levels_sources_and_missing`) |
-| Must | give every quantity its sources (page, how measured) | `house8.check_house`: a quantity with no refs or basis fails | exists (same test) |
-| Must | measure each node at its `measured_at` (room, storey, building or job), with building, storey, room and layer where they apply | `house8.check_house` (`level_problem`): a quantity at another level, a storey not from the enums, a building not the entry's, or a layer not the node's fails | exists (same test; `test_a_bad_answer_gets_one_retry_with_the_problems`) |
-| Never | store a storey total apart from its rooms, for a node measured at room | `house8.check_house`: a quantity with no room on a room-level entry fails; `query` adds rooms to the storey | exists (same test; `test_query_joins_key_set_and_house`) |
-| Never | measure a length, area or volume off a sheet with no scale and no figure (rule 4) | `house8.blind_problems`: a quantity in m, m2 or m3 whose every ref is such a sheet fails (one retry), so the call asks a question or cites an assumption | exists (`test_l2_house_refuses_a_number_off_a_sheet_with_no_scale`, P138) |
-| Must | count plan tags with no schedule row | `house8.check_house`: a plan tag with no count and no question fails (counts from the transcripts; the image count is a gap, ADR 0058) | exists (same test) |
-| Must | a count different from the schedule becomes a question | `house8.check_house`; `house8.settle` raises the count question | exists (`test_code_questions_count_whole_plan_board_under_tiles`) |
-| Must | give every listed entry a result, `measured` or `question` | `house8.check_house`: a listed entry with no result fails | exists (same test as the first row) |
+| Must | measure only the key set's listed entries, `to_confirm` ones included | `measurement.validate_house`: a quantity on no entry fails; a listed entry with type `to_confirm` and no result fails | exists (`test_house_measures_every_listed_entry_and_nothing_else`) |
+| Never | measure a node the key set does not hold, or an `other` entry | same check | exists (`test_validate_house_fails_off_list_levels_sources_and_missing`) |
+| Must | give every quantity its sources (page, how measured) | `measurement.validate_house`: a quantity with no refs or basis fails | exists (same test) |
+| Must | measure each node at its `measured_at` (room, storey, building or job), with building, storey, room and layer where they apply | `measurement.validate_house` (`level_problem`): a quantity at another level, a storey not from the enums, a building not the entry's, or a layer not the node's fails | exists (same test; `test_a_bad_answer_gets_one_retry_with_the_problems`) |
+| Never | store a storey total apart from its rooms, for a node measured at room | `measurement.validate_house`: a quantity with no room on a room-level entry fails; `query` adds rooms to the storey | exists (same test; `test_query_joins_key_set_and_house`) |
+| Never | measure a length, area or volume off a sheet with no scale and no figure (rule 4) | `measurement.validate` `blind_sheets`: a quantity in m, m2 or m3 whose every ref is such a sheet fails (one retry), so the call asks a question or cites an assumption | exists (`test_l2_house_refuses_a_number_off_a_sheet_with_no_scale`, P138) |
+| Must | count plan tags with no schedule row | `measurement.validate_house`: a plan tag with no count and no question fails (counts from the transcripts; the image count is a gap, ADR 0058) | exists (same test) |
+| Must | a count different from the schedule becomes a question | `measurement.validate_house`; `house8.settle` raises the count question | exists (`test_code_questions_count_whole_plan_board_under_tiles`) |
+| Must | give every listed entry a result, `measured` or `question` | `measurement.validate_house`: a listed entry with no result fails | exists (same test as the first row) |
 | Never | write into the frozen key set, or add a node itself | `house8.load_keyset` refuses a key set whose output hash differs, and the run checks it again at the end; the house writes only its own folder | exists (`test_refuses_an_edited_key_set`) |
-| Must | send a thing found outside the list to the change log | `house8.check_change_log`: each row has stage, page, what, proposed node | exists (same test as row 2) |
+| Never | lose a whole NRM group: 3 or more measured entries with no answer at all (no quantity, no question) | `measurement.groups` `lost_groups`, run by `validate_house`: the house is refused, `house.failed.json`, no `house.json` (W1.36; it was the draft's check) | exists (`tests/test_measurement.py`, `test_l3b_a_house_that_lost_the_sketch_group_is_refused_at_the_house`) |
+| Must | a house with any problem is refused, never written as `house.json` | `house8.save`: `house.failed.json` (problems in `_meta.problems`), an older `house.json` removed, `HouseRefused`, exit 2 (ADR 0068, Florin's answer 3) | exists (`test_a_house_with_a_lost_group_is_refused_kept_as_house_failed_and_no_house_json`) |
+| Must | send a thing found outside the list to the change log | `measurement.validate` `change_log_rows_complete`: each row has stage, page, what, proposed node | exists (same test as row 2) |
 
 ## Definition of done
 
