@@ -258,3 +258,16 @@ table above. These rows add the rest of the 13 Dec method.
 | Headline: drawings-only (ADR 0060, `evals/drawn.py`) | quantity and money right over firm lines tagged drawn or unsure; full score second; tag by a model reading only the job's scan, 3 votes, no majority is unsure; a find check (second prompt, wider pages) turns any not-drawn it finds into unsure | Florin, 13 Dec 12:14. E81: F-007 deep dive's not-drawn list 12 of 13 agree; the check moved 17 of 196 not-drawn lines; 30 of 83 measured not-drawn lines are right in some draft (some are tag misses, P146) | seen (6 jobs, one firm) | a hand check of the not-drawn lines that drafts find (P146); the second firm |
 | Storey join | firm line with no storey may join our storey lines; a view only | +2 lines over rungs 2 and 3, not significant (E50, E51); ADR 0059 proposed | seen | Florin accepts ADR 0059 |
 
+## Parking lot priorities (`tools/gates.py` `parking_problem`, `tools/parking.py`; ADR 0069)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Priority per open row | `ship`, `next` or `later`; dropped rows move to the Dropped section | 135 open rows, none ranked, rows never picked up (Florin, 14 Dec) | seen | - |
+| Ship cap | at most 10 `ship` rows (`SHIP_CAP`); one in means one done or moved down | Florin's ask, 14 Dec 2026 | guess (no data on how many a session clears) | Florin raises or lowers it |
+| Stale sweep | `later` rows unchanged in git for 4 weeks are drop candidates, weekly | Florin's ask, 14 Dec 2026 | guess | sweeps that keep most candidates: a longer window |
+
+## Push review (`tools/review.py`; [loop](loop.md))
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Max turns (W1.39) | 16 turns per reviewer call (was 6); the prompt says so and asks for the verdict by turn 14; each record part logs `turns` | 14 Dec: W1.36 got "unavailable" (`error_max_turns`) on 4 of 6 push tries. 20 sonnet calls on 10 of this branch's past commit ranges (1 to 28 files, cap lifted): turns 3 to 10, median 5.5, 7 of 20 over 6. 16 is 1.6 times the most seen; each call took 3 to 15 s, so the 240 s time limit stays the cap | seen (20 calls, one day) | a record part with `turns` above 12, or an `error_max_turns` at 16 |
