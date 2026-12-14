@@ -332,56 +332,21 @@ def test_each_chunk_gets_every_changed_file(repo, monkeypatch):
     assert "tools/b.py" not in run.calls[0]["diff_text"]
 
 
-# ---------- CI mode (W1.13): summary, PR comment, fail closed ----------
-
-@pytest.mark.parametrize("verdict,code", [("ship", 0), ("skipped", 0), ("fix first", 1), ("unavailable", 1),
-                                          ("too big", 1), (None, 1)])
-def test_ci_mode_exit_and_files(repo, tmp_path, monkeypatch, verdict, code):
-    rec = {"verdict": verdict, "tree": "a" * 40, "model": ["sonnet"], "seconds": 3.0,
-           "briefs": ["requirements/briefs/W1.13-W1.12.md"], "findings": []}
-    if verdict == "fix first":
-        rec["findings"] = [{"file": "tools/calc.py", "problem": "add subtracts.", "fix": "return a + b"}]
-    if verdict == "unavailable":
-        rec["reason"] = "claude CLI not found"
-    monkeypatch.setattr(review, "run", lambda *a, **k: rec)
-    summary, comment = tmp_path / "summary.md", tmp_path / "comment.md"
-    summary.write_text("earlier step\n")
-    assert review.main(["--repo", str(repo), "--ci", "--branch", "b", "--base", "HEAD",
-                        "--summary", str(summary), "--comment", str(comment)]) == code
-    s, c = summary.read_text(), comment.read_text()
-    assert s.startswith("earlier step\n") and s.endswith(c)          # summary is appended to, comment is written
-    assert c.startswith(review.CI_MARK)
-    assert ("## Claude review: ship" in c) is (code == 0)
-    if verdict == "fix first":
-        assert "`tools/calc.py`: add subtracts. Fix: return a + b" in c
-    if verdict == "unavailable":
-        assert "claude CLI not found" in c
-    assert '"verdict"' in c                                          # the record as JSON
-
-
-def test_ci_mode_does_not_cache(repo, monkeypatch, tmp_path):
-    monkeypatch.setattr(review, "run", lambda *a, **k: {"verdict": "ship", "tree": "b" * 40, "findings": []})
-    review.main(["--repo", str(repo), "--ci", "--base", "HEAD", "--summary", str(tmp_path / "s")])
-    assert not (repo / ".git" / "bt-reviews").exists()
-
-
-def test_ci_mode_caps(repo, monkeypatch, tmp_path):
-    """ADR 0010: in CI only, 1.5 MB of diff; the push gate keeps 400 KB. No cost cap in either (2026-12-06)."""
+def test_push_review_caps(repo, monkeypatch):
+    """The push gate's caps: 400 KB of diff, TIME_LIMIT seconds, --time-limit overrides; no cost cap (2026-12-06)."""
     seen = []
     monkeypatch.setattr(review, "run", lambda *a, **k: seen.append(k) or {"verdict": "ship", "findings": []})
-    review.main(["--repo", str(repo), "--ci", "--base", "HEAD", "--summary", str(tmp_path / "s")])
     review.main(["--repo", str(repo), "--base", "HEAD", "--no-save"])
-    review.main(["--repo", str(repo), "--ci", "--base", "HEAD", "--time-limit", "60", "--summary", str(tmp_path / "s")])
-    assert (seen[0]["hard_bytes"], seen[0]["time_limit"]) == (1_500_000, review.CI_TIME_LIMIT)
-    assert (seen[1]["hard_bytes"], seen[1]["time_limit"]) == (400_000, review.TIME_LIMIT)
+    review.main(["--repo", str(repo), "--base", "HEAD", "--no-save", "--time-limit", "60"])
+    assert (seen[0]["hard_bytes"], seen[0]["time_limit"]) == (400_000, review.TIME_LIMIT)
     assert not any("cost_cap" in k for k in seen)
-    assert seen[2]["time_limit"] == 60
+    assert seen[1]["time_limit"] == 60
 
 
-def test_500_kb_diff_is_reviewed_in_ci_but_too_big_for_a_push(repo):
+def test_500_kb_diff_is_too_big_for_a_push_but_split_under_a_higher_cap(repo):
     commit(repo, "tools/big.py", "".join(f"x{i} = {i}\n" for i in range(50_000)))   # about 600 KB of diff
     assert review.run(repo, "b", base="HEAD~1", runner=FakeRunner())["verdict"] == "too big"
     run = FakeRunner(*[answer() for _ in range(20)])
     rec = review.run(repo, "b", base="HEAD~1", runner=run,
-                     hard_bytes=review.CI_HARD_BYTES, time_limit=review.CI_TIME_LIMIT)
+                     hard_bytes=1_500_000, time_limit=1200)
     assert rec["verdict"] == "ship" and run.calls
