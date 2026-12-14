@@ -264,6 +264,19 @@ would have refused both). The first pair found two gaps in the drawing, not the 
 | foundation 42.2 m against 34.8: the house put the internal block wall on a strip of its own (34.8 + 7.4) | drawing silent | the section says the strip is under the external walls only, internal walls on the slab |
 | the gate counted, 1 nr, off the sketch's words "one timber gate": a printed count is allowed, but then 8.4 was not all questions | case design | the gate taken off the sketch, so the group is the rung 6 case |
 
+## Golden bug register (ADR 0066)
+
+Every bug a golden-set run finds gets a case here that fails on the old code and passes on the new. A rung's deep
+dive is done when its bugs have rows. Seeded 14 Dec with the cases known then; the audit of older golden bugs adds
+its rows next.
+
+| Bug | Found on (job, rung) | Stage | Case | Test |
+|---|---|---|---|---|
+| Lost group: a group answered all with questions refused the draft | F-007 d1 2.7, F-007 d2 8.7, F-012 d1 and d2 8.2; rung 6 (E91) | draft | T-L3B, the fence on a sketch NOT TO SCALE (8.4) | `tests/test_tech_golden_l3.py::test_l3b_replay_measures_every_known_item_and_only_asks_on_the_sketch`, `tests/test_draft_v13.py::test_a_group_answered_all_with_questions_is_not_lost_and_is_recorded` |
+| P138: a quantity read off a sheet with no scale and no figure was kept | tech golden first; the rule's evidence: 0 of about 5,000 v13 quantities | house | T-L2, the garden room sketch | `tests/test_tech_golden_l2.py::test_l2_house_refuses_a_number_off_a_sheet_with_no_scale` |
+| P142: a key set put entries on general nodes though every type is printed | T-L3 first pair, run 2 | key set | T-L3, the stored p142 run | `tests/test_tech_golden_l3.py::test_l3_p142_a_key_set_on_general_nodes_takes_the_printed_types` |
+| P141: a mark column headed "Door Ref" missed, every door its own type | F-012 (29 doors in 29 types, true 18) | key set | T-L2 pertype case | `tests/test_tech_golden_l2_rules.py::test_l2_pertype_one_entry_per_door_type_named_by_its_mark` |
+
 ## How it gates a change
 
 ```mermaid
