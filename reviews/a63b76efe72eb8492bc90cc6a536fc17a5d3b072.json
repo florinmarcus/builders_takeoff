@@ -1,0 +1,60 @@
+{
+  "tree": "a63b76efe72eb8492bc90cc6a536fc17a5d3b072",
+  "head": "655a543c93824a3dcafb0f763b863b0f28ce43cb",
+  "base": "d1ef1bac3a71ab45ba294e4e550bf20d70739d5e",
+  "branch": "claude/keyset-v4-finish-types",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T21:54:33Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/keyset.py",
+        "extract/prompts/keyset.v4.md",
+        "tests/test_keyset_v4.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.5,
+      "tokens": {
+        "input": 65146,
+        "output": 653
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/extract.md",
+        "architecture/design/method.md",
+        "architecture/design/model-calls.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.2,
+      "tokens": {
+        "input": 54138,
+        "output": 360
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 11.7,
+  "tokens": {
+    "input": 119284,
+    "output": 1013
+  }
+}
