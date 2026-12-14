@@ -1,0 +1,84 @@
+{
+  "tree": "34f7b75ed0eaf5c76df4c1a332da63ebf1e2614e",
+  "head": "36c8f1dba06ef4721babb4aa7f17dfd691099c66",
+  "base": "e68f06c4a1f4390cdbae8a313a8f8a9ab109c992",
+  "branch": "claude/gates-hooks-only-review",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T19:05:21Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/gates.py",
+      "problem": "Doc drift: the module docstring (lines 55-60) still says the merge needs test, actionlint and review check runs, each present and green. The code now needs only test and actionlint, plus a head 'ship' review record in reviews/ (ADR 0072). The documented gate rule no longer matches the code.",
+      "fix": "Rewrite the gh api paragraph in the docstring: the merge needs green test and actionlint checks on the head sha, and the head's push-gate review record (reviews/<review tree>.json) with verdict 'ship'. Remove 'review' from the check list."
+    },
+    {
+      "file": "tools/gates.py",
+      "problem": "head_record_problem refuses a 'skipped' record, but the push gate treats 'skipped' as a pass. review.run produces it when only the work plan or parking lot changed, or nothing changed (tools/review.py:309). The old review job also passed 'skipped'. A PR like that can never be merged, and neither the code nor the ADR says this is intended.",
+      "fix": "Either accept verdict in ('ship','skipped') in head_record_problem and update the 'not ship' test cases, or state in ADR 0072 and the gate docstring that a skipped head is refused. The second option needs a test showing the push-gate workflow for such a PR."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_claude_review_workflow.py",
+        "tests/test_gates.py",
+        "tests/test_review_runner.py",
+        "tools/gates.py",
+        "tools/review.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "problem": "Doc drift: the module docstring (lines 55-60) still says the merge needs test, actionlint and review check runs, each present and green. The code now needs only test and actionlint, plus a head 'ship' review record in reviews/ (ADR 0072). The documented gate rule no longer matches the code.",
+          "fix": "Rewrite the gh api paragraph in the docstring: the merge needs green test and actionlint checks on the head sha, and the head's push-gate review record (reviews/<review tree>.json) with verdict 'ship'. Remove 'review' from the check list."
+        },
+        {
+          "file": "tools/gates.py",
+          "problem": "head_record_problem refuses a 'skipped' record, but the push gate treats 'skipped' as a pass. review.run produces it when only the work plan or parking lot changed, or nothing changed (tools/review.py:309). The old review job also passed 'skipped'. A PR like that can never be merged, and neither the code nor the ADR says this is intended.",
+          "fix": "Either accept verdict in ('ship','skipped') in head_record_problem and update the 'not ship' test cases, or state in ADR 0072 and the gate docstring that a skipped head is refused. The second option needs a test showing the push-gate workflow for such a PR."
+        }
+      ],
+      "seconds": 15.9,
+      "tokens": {
+        "input": 213536,
+        "output": 2076
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/claude-review.yml",
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md",
+        "decisions/0072-reviews-run-in-the-push-gate-only.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.9,
+      "tokens": {
+        "input": 83037,
+        "output": 682
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 21.8,
+  "tokens": {
+    "input": 296573,
+    "output": 2758
+  }
+}
