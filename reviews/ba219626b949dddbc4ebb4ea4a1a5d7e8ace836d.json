@@ -1,0 +1,59 @@
+{
+  "tree": "ba219626b949dddbc4ebb4ea4a1a5d7e8ace836d",
+  "head": "7e6d1aa35e1fddb3996518984055fd229cc31955",
+  "base": "40f254a3e73ee8ecca28d199487f6913a1068fbe",
+  "branch": "claude/gates-guidelines",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T13:50:33Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_review_runner.py",
+        "tools/review.py",
+        "tools/review/code.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.7,
+      "tokens": {
+        "input": 51009,
+        "output": 556
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/code-guidelines.md",
+        "architecture/design/loop.md",
+        "decisions/0065-push-review-always-sonnet.md",
+        "decisions/0067-code-guidelines-and-early-validation.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.1,
+      "tokens": {
+        "input": 47173,
+        "output": 711
+      }
+    }
+  ],
+  "seconds": 11.9,
+  "tokens": {
+    "input": 98182,
+    "output": 1267
+  }
+}
