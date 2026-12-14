@@ -1,0 +1,63 @@
+{
+  "tree": "807fc070cc88c7af6d8114d7cc8a96fde3d7418f",
+  "head": "8ba920d073e40c5177e9f8c996f7fd533345c6ae",
+  "base": "40cfc74e0daad571321cdb1a0703478aff3a8226",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T12:22:20Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_draft_v13.py",
+        "tests/test_extract_house.py",
+        "tests/test_split_calls.py",
+        "tests/test_tech_golden_l2.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.4,
+      "tokens": {
+        "input": 77022,
+        "output": 708
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/4-draft.md",
+        "architecture/design/extract.md",
+        "architecture/design/method.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "extract/house8.py",
+        "extract/keyed.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.2,
+      "tokens": {
+        "input": 100672,
+        "output": 1807
+      }
+    }
+  ],
+  "seconds": 24.6,
+  "tokens": {
+    "input": 177694,
+    "output": 2515
+  }
+}
