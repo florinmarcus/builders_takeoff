@@ -115,8 +115,11 @@ flowchart LR
   only, so an outcome `question` would still be a miss.
 - **Opt-in** until a rung says v3 is better (method point 7): `python -m extract.keyset OUT --job F-0xx --prompt
   extract/prompts/keyset.v3.md` writes `OUT/keyset/keyset.v3-<dictionary>/`, beside the v2 folder. Default stays v2.
-- Test 1's storey check flags the F-002 and F-007 shapes already, but takes the storeys from the key set: a storey no
-  entry names, and internal walls by hatch, are not checked (parking lot P172). Tests `tests/test_keyset_v3.py`.
+- Test 1's storey check (`fillcheck.fill_check`, step 4) flags the F-002 and F-007 shapes already. Known gap: it
+  takes each building's storeys from the key set's own entries, not from the floor plans, so a storey that no entry
+  names gets no finish miss; and no check compares internal wall (2.7) entries with the plan hatches per storey. The
+  fix, storeys from the plan sheets and a 2.7 check per storey, is open (parking lot P172). Tests
+  `tests/test_keyset_v3.py` (`test_test1_does_not_see_a_storey_no_entry_names` pins the gap).
 
 ## As built: double counts (13 Dec 2026, E50)
 
