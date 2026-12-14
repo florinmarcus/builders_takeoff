@@ -20,7 +20,9 @@ flowchart LR
 
 ## Decision
 
-1. `tools/review.py` `pick_model` returns sonnet for every review. `--model haiku` stays for a by-hand run only.
+1. `tools/review.py` `pick_model` returns sonnet for every review. Never haiku, not even by hand (Florin, 14 Dec:
+   "haiku does ordinary work, nothing to do with reviewing"); `--model opus` by hand for a stronger read, and any
+   other model raises.
 2. Nothing else changes: same rubric, same 6 turns, same time limit, same verdicts.
 
 ## Options considered

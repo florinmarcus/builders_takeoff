@@ -112,7 +112,7 @@ def test_bad_reviewer_output_is_unavailable(repo, out):
 def test_timed_out_reviewer(repo, tmp_path, monkeypatch):
     fake_claude(monkeypatch, tmp_path / "claude", "import time\ntime.sleep(30)\n")
     with pytest.raises(review.ReviewerDown, match="timed out"):
-        review.call_claude(model="haiku", system="s", prompt="p", timeout=1, cwd=repo)
+        review.call_claude(model="sonnet", system="s", prompt="p", timeout=1, cwd=repo)
     monkeypatch.setattr(review.shutil, "which", lambda name: None)
     commit(repo, "tools/calc.py", "def add(a, b):\n    return b + a\n")
     assert review.run(repo, "claude/x", base="HEAD~1")["verdict"] == "unavailable"
@@ -121,7 +121,7 @@ def test_timed_out_reviewer(repo, tmp_path, monkeypatch):
 def test_claude_garbage_output(repo, tmp_path, monkeypatch):
     fake_claude(monkeypatch, tmp_path / "claude", "print('reviewer: no blockers')\n")
     with pytest.raises(review.ReviewerDown, match="no JSON"):
-        review.call_claude(model="haiku", system="s", prompt="p", timeout=10, cwd=repo)
+        review.call_claude(model="sonnet", system="s", prompt="p", timeout=10, cwd=repo)
 
 
 def test_command_line_matches_adr(repo, tmp_path, monkeypatch):
@@ -129,10 +129,10 @@ def test_command_line_matches_adr(repo, tmp_path, monkeypatch):
     fake_claude(monkeypatch, tmp_path / "claude",
                 f"import json, sys\njson.dump(sys.argv[1:], open({str(log)!r}, 'w'))\n"
                 "print(json.dumps({'subtype': 'success', 'structured_output': {'verdict': 'ship', 'findings': []}}))\n")
-    review.call_claude(model="haiku", system="s", prompt="p", timeout=10, cwd=repo)
+    review.call_claude(model="sonnet", system="s", prompt="p", timeout=10, cwd=repo)
     a = json.loads(log.read_text())
     for want in (["-p"], ["--settings", '{"disableAllHooks": true}'], ["--tools", "Read,Grep,Glob"],
-                 ["--max-turns", "6"], ["--model", "haiku"], ["--output-format", "json"]):
+                 ["--max-turns", "6"], ["--model", "sonnet"], ["--output-format", "json"]):
         i = a.index(want[0])
         assert a[i:i + len(want)] == want
     assert "--max-budget-usd" not in a                                  # no cost cap (Florin, 2026-12-06)
@@ -198,7 +198,9 @@ def test_time_limit(repo, monkeypatch):
 
 def test_model_by_task():
     assert review.pick_model("code", ["tools/next_id.py"], 1000, None) == "sonnet"   # ADR 0065: every review
-    assert review.pick_model("code", ["tests/x.py"], 10, "haiku") == "haiku"          # by hand only
+    assert review.pick_model("code", ["tests/x.py"], 10, "opus") == "opus"            # by hand, stronger
+    with pytest.raises(ValueError, match="sonnet or opus only"):
+        review.pick_model("code", ["tests/x.py"], 10, "haiku")                        # never haiku
     assert review.pick_model("code", ["tools/gates.py"], 1000, None) == "sonnet"
     assert review.pick_model("code", ["takeoff/review.py"], 1000, None) == "sonnet"
     assert review.pick_model("code", ["tests/x.py"], review.SONNET_BYTES + 1, None) == "sonnet"
@@ -316,7 +318,7 @@ def test_each_chunk_gets_every_changed_file(repo, monkeypatch):
 @pytest.mark.parametrize("verdict,code", [("ship", 0), ("skipped", 0), ("fix first", 1), ("unavailable", 1),
                                           ("too big", 1), (None, 1)])
 def test_ci_mode_exit_and_files(repo, tmp_path, monkeypatch, verdict, code):
-    rec = {"verdict": verdict, "tree": "a" * 40, "model": ["haiku"], "seconds": 3.0,
+    rec = {"verdict": verdict, "tree": "a" * 40, "model": ["sonnet"], "seconds": 3.0,
            "briefs": ["requirements/briefs/W1.13-W1.12.md"], "findings": []}
     if verdict == "fix first":
         rec["findings"] = [{"file": "tools/calc.py", "problem": "add subtracts.", "fix": "return a + b"}]

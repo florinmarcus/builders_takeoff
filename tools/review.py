@@ -1,6 +1,6 @@
 """Headless review runner (W1.8, ADR 0005 s3). Runs `claude -p` on a diff and returns one verdict.
 
-  python tools/review.py [--repo DIR] [--base REV] [--branch NAME] [--model haiku|sonnet] [--no-save]
+  python tools/review.py [--repo DIR] [--base REV] [--branch NAME] [--model sonnet|opus] [--no-save]
   python tools/review.py --ci --base SHA --branch NAME [--comment FILE]   # GitHub: summary, PR comment, exit 1 unless ship
 
 Run by hand, it caches a ship, skipped or fix first record in .git/bt-reviews/<tree>.json; the push gate then
@@ -128,7 +128,10 @@ def plan(files: list[str]) -> dict[str, list[str]]:
 
 
 def pick_model(rubric: str, files: list[str], size: int, asked: str | None) -> str:
-    """Sonnet for every review (ADR 0065: haiku spent its 6 turns reading and gave no verdict). --model by hand only."""
+    """Sonnet for every review (ADR 0065). Never haiku: it spent its 6 turns reading and gave no verdict, and it is
+    not strong enough to review. --model opus by hand for a stronger read."""
+    if asked not in (None, "sonnet", "opus"):
+        raise ValueError(f"review model {asked!r}: sonnet or opus only (ADR 0065)")
     return asked or "sonnet"
 
 
@@ -412,7 +415,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--repo", default=str(ROOT))
     ap.add_argument("--base")
     ap.add_argument("--branch")
-    ap.add_argument("--model", choices=("haiku", "sonnet"))
+    ap.add_argument("--model", choices=("sonnet", "opus"))
     ap.add_argument("--time-limit", type=float, help=f"seconds (default {TIME_LIMIT}; --ci: {CI_TIME_LIMIT})")
     ap.add_argument("--no-save", dest="save", action="store_false",
                     help="do not cache the record in .git/bt-reviews/ (the push gate passes this)")
