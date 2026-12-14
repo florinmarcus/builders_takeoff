@@ -1,0 +1,64 @@
+{
+  "tree": "f5290c514d9206a6a5e1af3f969f11e5ddf84833",
+  "head": "72c25fd3bc2c452277e17b4965edd944f8201ff3",
+  "base": "bd694e943b3c6bead231c31574c27dee7ad4a217",
+  "branch": "claude/route-keyset-specs",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T18:12:58Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/keyset_specs.py",
+        "extract/route.py",
+        "tests/tech_golden/l2/T-L2/specs-digest-answer.json",
+        "tests/tech_golden/l3/run.py",
+        "tests/test_tech_golden_l2_specs.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.9,
+      "tokens": {
+        "input": 60254,
+        "output": 493
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/extract.md",
+        "architecture/design/method.md",
+        "architecture/design/tech-golden.md",
+        "research/rung6/make_plan.py",
+        "research/rung6/step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.5,
+      "tokens": {
+        "input": 52428,
+        "output": 364
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 8.4,
+  "tokens": {
+    "input": 112682,
+    "output": 857
+  }
+}
