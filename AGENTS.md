@@ -159,6 +159,10 @@ flowchart LR
 
 ## Standing rules from Florin (moved from the 13 Dec handover)
 
+The handover's open work: the 3 failing tests, the lost-group guard and the routing of groups 9, 9.x and 13 are done
+(commits dae1832, e370e51, 00be6ac; tech golden L3B, 5cf114e). Finishing rung 6 is parking lot P163 (the review
+diff leaves the parking lot out, so it is named here).
+
 - The manager owns git, gates, ADR numbers and merges; never ask Florin about them. Florin pushes to `main`.
 - Never ask BOK for more; Florin runs the BOK session himself.
 - Deep-dive review (estimator-style) after each design and each rung: pass or rework.
