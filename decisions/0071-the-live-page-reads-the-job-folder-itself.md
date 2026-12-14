@@ -1,4 +1,4 @@
-# 0070. The live page talks to the run with no one copying: which bridge
+# 0071. The live page talks to the run with no one copying: which bridge
 
 Date: 2026-12-14. Status: **proposed**, waiting for Florin's pick (W1.41). Builds on ADR 0045, 0046, 0047.
 Production blocker 2.

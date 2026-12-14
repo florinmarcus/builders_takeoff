@@ -56,10 +56,10 @@ ADR 0047: answered in the app (Yes button, text box, microphone), saved to `answ
 `{"t": time, "station": "rooms", "pct": 41, "say": "Found 9 rooms on the ground floor plan", "ref": "P003"}`.
 Plain words only, no firm text beyond drawing titles; the file stays in the job folder (rule 1, ADR 0041).
 
-## The bridge between page and run (W1.41, proposed: ADR 0070)
+## The bridge between page and run (W1.41, proposed: ADR 0071)
 
 Today the page reads only its artifact db and the run only the job folder; Claude copied events and answers across
-by hand. ADR 0070 sets out two bridges (A: the installed page reads the folder itself; B: Claude ferries in a loop)
+by hand. ADR 0071 sets out two bridges (A: the installed page reads the folder itself; B: Claude ferries in a loop)
 and waits for Florin's pick. Design answers for A, the recommended one:
 
 1. Layer: the edge only (the page, an entry point). No Python stage changes.
