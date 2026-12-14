@@ -1,0 +1,72 @@
+{
+  "tree": "e9a473281eddab1209ad66683c8bdd409496d265",
+  "head": "937e4ea53ea36eeebb101102e82c10d8d19f93c2",
+  "base": "40cfc74e0daad571321cdb1a0703478aff3a8226",
+  "branch": "claude/gates-review-turns-main",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T15:10:59Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/rules-register.md",
+      "problem": "The new section 'Parking lot priorities' documents rules that do not exist in the repo. `SHIP_CAP`, `parking_problem` and `tools/parking.py` are not in the code, and ADR 0069 does not exist. The section is also out of scope for this change, which is about reviewer turns, the fix loop and P138. A fresh session would read it as live rules.",
+      "fix": "Remove the 'Parking lot priorities' section from this change. Add it in the change that adds the code, `tools/parking.py` and ADR 0069."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_review_runner.py",
+        "tests/test_split_calls.py",
+        "tests/test_tech_golden_l2.py",
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.3,
+      "tokens": {
+        "input": 53477,
+        "output": 382
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/rules-register.md",
+          "problem": "The new section 'Parking lot priorities' documents rules that do not exist in the repo. `SHIP_CAP`, `parking_problem` and `tools/parking.py` are not in the code, and ADR 0069 does not exist. The section is also out of scope for this change, which is about reviewer turns, the fix loop and P138. A fresh session would read it as live rules.",
+          "fix": "Remove the 'Parking lot priorities' section from this change. Add it in the change that adds the code, `tools/parking.py` and ADR 0069."
+        }
+      ],
+      "seconds": 5.3,
+      "tokens": {
+        "input": 52032,
+        "output": 580
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 9.6,
+  "tokens": {
+    "input": 105509,
+    "output": 962
+  }
+}

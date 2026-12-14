@@ -1,0 +1,60 @@
+{
+  "tree": "9c344b70e39869d0ca9b7acc524294cf3910a3a2",
+  "head": "c4cae8d1b039efcf2d1c63ac6ea087c969bd9ecc",
+  "base": "40cfc74e0daad571321cdb1a0703478aff3a8226",
+  "branch": "claude/gates-review-turns-main",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T15:12:01Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_review_runner.py",
+        "tests/test_split_calls.py",
+        "tests/test_tech_golden_l2.py",
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.8,
+      "tokens": {
+        "input": 54426,
+        "output": 644
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.8,
+      "tokens": {
+        "input": 33174,
+        "output": 390
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 9.6,
+  "tokens": {
+    "input": 87600,
+    "output": 1034
+  }
+}
