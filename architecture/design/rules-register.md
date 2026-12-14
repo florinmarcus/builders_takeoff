@@ -267,6 +267,12 @@ table above. These rows add the rest of the 13 Dec method.
 | Transition | a commit's lot is judged only if it or its first parent's has the Priority column (`parking_judged`) | ca06b7b (claude/ddd-measurement, older than W1.37) added an old-format row; its merge was refused for ever (W1.40) | seen | - |
 | Stale sweep | `later` rows unchanged in git for 4 weeks are drop candidates, weekly | Florin's ask, 14 Dec 2026 | guess | sweeps that keep most candidates: a longer window |
 
+## Push and CI range (`tools/gates.py` `not_on_main`, `main_merge`; [loop](loop.md), ADR 0011)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Main has passed (W1.43) | the push gate and CI judge only commits not on `origin/main` (off `main`); a branch's merge of `main` passes when each gate file it changes equals that file in a parent on `origin/main` | 14 Dec 2026: 808c399 and 762e979, on `main` through gated PRs #11 and #12, refused every branch that merged `main` (gate file off a gates branch) | seen | a way to write `main` other than the gated PR merge |
+
 ## Push review (`tools/review.py`; [loop](loop.md))
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
