@@ -443,23 +443,48 @@ def house_assumed(house: dict | None) -> dict[str, list[dict]]:
     return out
 
 
-LOST_GROUP_MIN = 3    # a group of 1 or 2 entries unmeasured is a question on its lines; 3 or more with none is a lost group
+LOST_GROUP_MIN = 3    # a group of 1 or 2 entries with no answer is left to its lines; 3 or more with none is a lost group
 
 
-def groups_missing(ks: dict, house: dict | None, nodes: dict[str, dict]) -> list[dict]:
-    """NRM groups the key set lists measured work in (listed entries, not items) where the house gave no quantity at
-    all: a whole group lost (a broken frame), not a few questions. The draft refuses such a house. Groups of fewer
-    than LOST_GROUP_MIN measured entries are left to their questions.
-    """
-    got = {q.get("entry") for q in (house or {}).get("quantities") or [] if isinstance(q.get("value"), (int, float))}
+def _measured_groups(ks: dict, nodes: dict[str, dict]) -> dict[str, list[str]]:
+    """NRM group -> the ids of its listed measured entries (items left out)."""
     by: dict[str, list[str]] = {}
     for e in ks.get("entries") or []:
         if e.get("outcome") != "listed" or is_item_entry(e):
             continue
         n = nodes.get(e.get("node")) or {}
         by.setdefault(n.get("group") or str(e.get("node")).split(".")[0], []).append(e["id"])
-    return [{"group": g, "entries": len(ids)} for g, ids in sorted(by.items())
-            if len(ids) >= LOST_GROUP_MIN and not any(i in got for i in ids)]
+    return by
+
+
+def _with_quantity(house: dict | None) -> set:
+    return {q.get("entry") for q in (house or {}).get("quantities") or [] if isinstance(q.get("value"), (int, float))}
+
+
+def _asked(house: dict | None) -> set:
+    """Entries the house answered with a question (a result 'question', or a question on the entry): an answer."""
+    h = house or {}
+    return ({r.get("entry") for r in h.get("results") or [] if r.get("outcome") == "question"}
+            | {q.get("entry") for q in h.get("questions") or [] if q.get("entry")})
+
+
+def groups_missing(ks: dict, house: dict | None, nodes: dict[str, dict]) -> list[dict]:
+    """NRM groups the key set lists measured work in (listed entries, not items) where the house gave no answer at
+    all, neither a quantity nor a question: a whole group lost (a broken frame or call). The draft refuses such a
+    house. A group the house answered all with questions is not lost: its lines carry the questions (rule 4), and
+    `groups_asked` names it. Groups of fewer than LOST_GROUP_MIN measured entries are left to their lines.
+    """
+    answered = _with_quantity(house) | _asked(house)
+    return [{"group": g, "entries": len(ids)} for g, ids in sorted(_measured_groups(ks, nodes).items())
+            if len(ids) >= LOST_GROUP_MIN and not any(i in answered for i in ids)]
+
+
+def groups_asked(ks: dict, house: dict | None, nodes: dict[str, dict]) -> list[dict]:
+    """Groups of LOST_GROUP_MIN or more measured entries where the house gave no quantity, only questions: not a
+    refusal, a record for the deep dive (rung 6: F-007 2.7 and 8.7, F-012 8.2, 'not dimensioned')."""
+    got, lost = _with_quantity(house), {m["group"] for m in groups_missing(ks, house, nodes)}
+    return [{"group": g, "entries": len(ids)} for g, ids in sorted(_measured_groups(ks, nodes).items())
+            if len(ids) >= LOST_GROUP_MIN and g not in lost and not any(i in got for i in ids)]
 
 
 def v13_lines(ks: dict, house: dict | None, nodes: dict[str, dict]) -> tuple[list[dict], list[dict]]:
@@ -692,6 +717,7 @@ def check_v13(lines: list[dict], ks: dict, house: dict | None, nodes: dict[str, 
             "with_sources": sum(1 for ln in with_q if ln.get("sources")),
             "assumed": sum(1 for ln in with_q if "assumed" in (ln.get("flags") or [])),
             "assumed_unflagged": unflagged, "groups_missing": missing,
+            "groups_asked": groups_asked(ks, house, nodes),
             "off_node": off, "unused": unused, "twice": twice, "stray": stray, "sum_wrong": sums,
             "wrong_level": level, "item_entries_wrong": bad_items, "unkeyed": unkeyed, "query_disagrees": disagree,
             "ok": not (off or unused or twice or stray or sums or level or bad_items or unkeyed or disagree

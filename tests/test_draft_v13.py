@@ -219,11 +219,36 @@ def test_the_check_fails_when_an_assumed_line_lost_its_flag():
     assert kc["assumed_unflagged"] == ["k:e1/B1/whole"] and not kc["ok"]
 
 
-def test_a_house_that_lost_a_whole_group_is_refused(tmp_path, monkeypatch):
+def lost_house() -> dict:
+    """HOUSE with group 2.5 given no answer at all: e1's quantities and e8's question gone."""
+    h = json.loads(json.dumps(HOUSE))
+    h["quantities"] = [q for q in h["quantities"] if q["entry"] != "e1"]
+    h["results"] = [r for r in h["results"] if r["entry"] not in ("e1", "e8")]
+    return h
+
+
+def test_a_group_answered_all_with_questions_is_not_lost_and_is_recorded():
+    """Rung 6 (F-007 2.7 and 8.7, F-012 8.2): every entry of a group asked 'not dimensioned'. Questions are answers
+    (rule 4): the draft goes on, and key_check names the group in groups_asked for the deep dive."""
     ks = json.loads(json.dumps(KSET))
     ks["entries"] += [entry(f"w{i}", "ext_wall.brick", "m2", ["gf"]) for i in (1, 2)]      # 2.5: e1, e8, w1, w2
     h = json.loads(json.dumps(HOUSE))
     h["quantities"] = [q for q in h["quantities"] if q["entry"] != "e1"]
+    h["results"] = [r for r in h["results"] if r["entry"] != "e1"] + [
+        {"entry": i, "outcome": "question", "question": "not dimensioned"} for i in ("e1", "w1", "w2")]
+    assert KD.groups_missing(ks, h, nodes()) == []
+    assert KD.groups_asked(ks, h, nodes()) == [{"group": "2.5", "entries": 4}]
+    one_lost = json.loads(json.dumps(h))
+    one_lost["results"] = [r for r in one_lost["results"] if r["entry"] != "w2"]           # 3 asked, 1 no answer
+    assert KD.groups_missing(ks, one_lost, nodes()) == [] and KD.groups_asked(ks, one_lost, nodes())
+    assert KD.groups_missing(ks, lost_house(), nodes()) == [{"group": "2.5", "entries": 4}]
+    assert KD.groups_asked(ks, lost_house(), nodes()) == []
+
+
+def test_a_house_that_lost_a_whole_group_is_refused(tmp_path, monkeypatch):
+    ks = json.loads(json.dumps(KSET))
+    ks["entries"] += [entry(f"w{i}", "ext_wall.brick", "m2", ["gf"]) for i in (1, 2)]      # 2.5: e1, e8, w1, w2
+    h = lost_house()
     assert KD.groups_missing(ks, h, nodes()) == [{"group": "2.5", "entries": 4}]
     assert KD.groups_missing(KSET, h, nodes()) == []        # 2 entries unmeasured: questions, not a lost group
     out = make_job(tmp_path)
@@ -240,8 +265,7 @@ def test_a_house_that_lost_a_whole_group_is_refused(tmp_path, monkeypatch):
 def test_a_lost_group_can_be_allowed_by_name_and_is_recorded(tmp_path, monkeypatch):
     ks = json.loads(json.dumps(KSET))
     ks["entries"] += [entry(f"w{i}", "ext_wall.brick", "m2", ["gf"]) for i in (1, 2)]
-    h = json.loads(json.dumps(HOUSE))
-    h["quantities"] = [q for q in h["quantities"] if q["entry"] != "e1"]
+    h = lost_house()
     out = make_job(tmp_path)
     (tmp_path / "keyset.json").write_text(json.dumps(ks), encoding="utf-8")
     (tmp_path / "house.json").write_text(json.dumps(h), encoding="utf-8")
