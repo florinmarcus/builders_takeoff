@@ -1,0 +1,57 @@
+{
+  "tree": "b0c8e1558fa1819181fb35fd895c8f9bebfd2e73",
+  "head": "31d7b97229eb2d79d28dfcd8bfb98f89497e8627",
+  "base": "b3b132bb68380e537cd6608b3103469aed9ed017",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T12:56:31Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_tech_golden_l3.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.5,
+      "tokens": {
+        "input": 45358,
+        "output": 667
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/method.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0066-every-golden-bug-gets-a-tech-golden-case.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.3,
+      "tokens": {
+        "input": 48072,
+        "output": 597
+      }
+    }
+  ],
+  "seconds": 11.8,
+  "tokens": {
+    "input": 93430,
+    "output": 1264
+  }
+}
