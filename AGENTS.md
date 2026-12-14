@@ -99,7 +99,8 @@ decisions/0059-judge-joins-our-storey-lines.md  (proposed) 0059. Judge joins our
 
 ## How to do a work item
 
-1. Spec and diagram first: C4 where it fits, minimal and visual, few words.  2. Code or skill.  3. Tests.
+1. Spec and diagram first: C4 where it fits, minimal and visual, few words. The design answers the five questions of
+   the [code guidelines](architecture/design/code-guidelines.md) (layer, state and its validator, rules, names, one job).  2. Code or skill.  3. Tests.
 4. Checks: `uv run pytest -q`.
 5. Commit message starts with the item ID (`W1.2: ...`).  6. The manager reviews before it is merged. Every review
    ends in `ship` or `fix first`, nothing else.
