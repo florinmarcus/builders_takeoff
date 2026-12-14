@@ -63,6 +63,8 @@ flowchart LR
 | `plugin/skills/planning-takeoff/` | `architecture/design/planning-takeoff.md` |
 | `extract/` | `architecture/design/extract.md` |
 | `extract/rung.py` | `architecture/design/extract.md` |
+| `extract/trace.py` | `architecture/design/live-view.md` |
+| `plugin/live-view/` | `architecture/design/live-view.md` |
 | `extract/slots.py` | `architecture/design/extract.md` |
 | `extract/llm.py` | `architecture/design/extract.md` |
 | `extract/nodes.py` | `architecture/design/dictionary/stages/2-keyset.md` |

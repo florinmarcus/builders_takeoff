@@ -1,6 +1,6 @@
-# 0071. The live page talks to the run with no one copying: which bridge
+# 0071. The live page reads the job folder itself; the firm's Claude publishes its own copy
 
-Date: 2026-12-14. Status: **proposed**, waiting for Florin's pick (W1.41). Builds on ADR 0045, 0046, 0047.
+Date: 2026-12-14. Status: **accepted** 2026-12-14 by Florin (option A), relayed by the manager (W1.41). Builds on ADR 0045, 0046, 0047.
 Production blocker 2.
 
 ## Context: the hand steps today
@@ -37,11 +37,18 @@ once; each customer installs it" cannot give the page the job folder.
 
 ## Decision
 
-Open. Florin picks A or B. The run's side is the same for both: `trace.jsonl` out, `answers.jsonl` in
-(`{"t", "q", "text"}`), unchanged.
+**Option A.**
+
+1. The page (`plugin/live-view/index.html`, shipped in the plugin) is installed as a desktop app with full-access.
+   It reads `~/Take-offs/*/trace.jsonl`, `job.json`, `qN.png` and the final `takeoff.csv` every 2 seconds, and appends
+   each answer to `~/Take-offs/<job>/answers.jsonl`. It has no database and no comments: no model between page and run.
+2. The firm's own Claude publishes the page once, on the first job, and keeps its url in `~/Take-offs/live-page.json`
+   (`plugin/skills/draft-takeoff/live-page.md`). Changes ADR 0046 point 1: not one copy published by us.
+3. One answer line is `{"t": time, "q": whole number from 1, "text": not empty}`. Its reader,
+   `extract.trace.wait_answer`, fails closed: a finished line that breaks the rule stops the run with its line number.
+4. Phone answers are not in scope (option B, later if asked).
 
 ## Consequences
 
-- A: ADR 0046 point 1 changes (the firm publishes its own copy). Phone answers need B later.
-- B: ADR 0047's "the run waits on answers.jsonl, not on a chat message" holds, but a chat must stay alive.
+- ADR 0046 point 1 changes (the firm publishes its own copy). Phone answers would need B.
 - Either way, a person must try it once in Claude Desktop (P100): install, allow, answer one question.

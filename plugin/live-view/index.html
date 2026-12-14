@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Take-off live</title>
 <meta name="claude:search" content="A live board for quantity take-offs being drafted from building drawings. Each job shows a train line of stations (read drawings, rooms, building, draft take-off, clarifying questions, final take-off), an overall percent with time left, and what is happening right now; when a job waits for the estimator it shows the question with the piece of drawing it is about, and takes the answer by a Yes button, typing or voice. Navy and amber, like a site board; a job tracker, build monitor or progress dashboard.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;800&display=swap">
 <style>
 /* VOICE work: a site board a builder glances at between calls
@@ -172,7 +173,7 @@ async function drawJob(){
  let h=`<div class="head"><h2>${esc(j.name)}</h2><div><div class="big">${+e.pct||0}%</div><div class="left">${wait?"waiting for you":done?"done":esc(mins(e.eta_s))}</div></div></div>
  <div class="bar${wait?" wait":""}"><i style="width:${+e.pct||0}%"></i></div>
  <div class="train"><span class="run" style="width:${run}%"></span>${ST.map((s,k)=>`<div class="stn ${done||k<i?"past":k===i?"now":""}"><div class="dot">${done||k<i?"✓":k+1}</div><span class="lbl">${s[1]}</span></div>`).join("")}</div><p class="stepnow">${done?"All 6 steps done":`Step ${i+1} of 6: <b>${ST[i][1]}</b>`}</p>`;
- if(wait&&q)h+=`<div class="ask"><div><div class="k">Question ${+q.n}${q.total&&q.total>q.n?`, up to ${+q.total}`:""}</div>${(q.intro||j.intro)&&q.n==1?`<p>${esc(q.intro||j.intro)}</p>`:""}${Array.isArray(q.facts)&&q.facts.length?`<dl class="facts">${q.facts.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join("")}</dl><p class="q">${esc(q.ask||"Is that right?")}</p>`:qparts(q.text)}<p class="rec">Recommended: ${esc(q.rec)}</p>${sentFor(j,q)?`<p class="sent">Sent: “${esc(sentText(j,q))}”. Claude is on it: the next question follows.</p>`:`<div class="reply"><div class="row"><button class="yes" id="yes">Yes</button><span class="hint">accept: ${esc(q.rec)}</span></div><textarea id="txt" placeholder="Or say what is right, in your own words."></textarea><div class="row"><button class="send" id="send">Send answer</button><button class="mic" id="mic" aria-pressed="false" hidden>Speak</button><span class="hint" id="hint">Or answer in the chat.</span></div></div>`}</div><div><div class="piece" id="piece">${q.img?"Loading the drawing…":esc(q.drawing||"Drawing")}</div></div></div>`;
+ if(wait&&q)h+=`<div class="ask"><div><div class="k">Question ${+q.n}${q.total&&q.total>q.n?`, up to ${+q.total}`:""}</div>${(q.intro||j.intro)&&q.n==1?`<p>${esc(q.intro||j.intro)}</p>`:""}${Array.isArray(q.facts)&&q.facts.length?`<dl class="facts">${q.facts.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join("")}</dl><p class="q">${esc(q.ask||"Is that right?")}</p>`:qparts(q.text)}<p class="rec">Recommended: ${esc(q.rec)}</p>${sentFor(j,q)?`<p class="sent">Sent: “${esc(sentText(j,q))}”. Claude is on it: the next question follows.</p>`:`<div class="reply"><div class="row"><button class="yes" id="yes">Yes</button><span class="hint">accept: ${esc(q.rec)}</span></div><textarea id="txt" placeholder="Or say what is right, in your own words."></textarea><div class="row"><button class="send" id="send">Send answer</button><button class="mic" id="mic" aria-pressed="false" hidden>Speak</button><span class="hint" id="hint">Claude gets your words as typed.</span></div></div>`}</div><div><div class="piece" id="piece">${q.img?"Loading the drawing…":esc(q.drawing||"Drawing")}</div></div></div>`;
  const nowE=[...j.ev].reverse().find(x=>x.img&&!x.q);
  if(!wait&&!done&&nowE&&/^(\/_blob\/|https:\/\/|data:image\/)/.test(nowE.img))h+=`<div class="nowcard"><img src="${esc(nowE.img)}" alt="${esc(nowE.name||"Drawing")}" id="nowimg"><div><div class="k">${esc(nowE.kicker||"Now reading")}</div><p class="q">${esc(nowE.name||"")}</p>${nowE.found?`<p class="rec">${esc(nowE.found)}</p>`:""}<p class="zoomhint">Click the drawing to open it large.</p></div></div>`;
  if(j.reads?.length)h+=`<div class="strip">${j.reads.map(r=>`<img src="${esc(r.img)}" alt="${esc(r.name)}" title="${esc(r.name)}" class="${r.done?"done":""}">`).join("")}</div>`;
@@ -187,21 +188,58 @@ async function drawJob(){
  if(wait&&q&&q.img&&/^(\/_blob\/|https:\/\/|data:image\/)/.test(q.img)){const el=document.getElementById("piece");if(el){el.textContent="";const im=new Image();im.alt=q.drawing||"Drawing";im.src=q.img;el.appendChild(im);im.onclick=()=>openPop(im.src,im.alt);const h=document.createElement("div");h.className="zoomhint";h.textContent="Click the drawing to open it large and zoom.";el.after(h)}}
 }
 const sent={};
-let answers={},dbh=null,linesCache={};
+let answers={},linesCache={};
 function sentFor(j,q){return !!(sent[j.id+"#"+q.n]||answers[j.id+"-q"+q.n])}
 function sentText(j,q){return (answers[j.id+"-q"+q.n]||{}).text||sent[j.id+"#"+q.n]||""}
-let cm=null;
+// The job folder is the bridge (ADR 0071): the run writes ROOT/<job>/trace.jsonl and qN.png, the page reads them and
+// appends the answer to ROOT/<job>/answers.jsonl, which the run waits on (extract/trace.py wait_answer). No model between.
+const ROOT="~/Take-offs";
+let fsx=null,imgs={},seen="",busy=false;
+const okId=s=>typeof s==="string"&&/^[^\/\\.][^\/\\]*$/.test(s);
+const jsonl=s=>String(s||"").split("\n").map(l=>{try{return JSON.parse(l)}catch{return null}}).filter(x=>x&&typeof x==="object"&&!Array.isArray(x));
+const goodAnswer=a=>Number.isInteger(a.q)&&a.q>=1&&typeof a.text==="string"&&a.text.trim()!==""&&typeof a.t==="string"&&a.t!=="";
+async function readText(p){try{return await fsx.readFile(p,"utf8")}catch(e){if(/^ENOENT/.test(e?.message))return null;throw e}}
+async function picture(dir,name){
+ if(typeof name!=="string"||!/^q\d+\.png$/.test(name))return null;
+ const k=dir+"/"+name;
+ if(!imgs[k]){try{imgs[k]="data:image/png;base64,"+await fsx.readFile(k,"base64")}catch{return null}}
+ return imgs[k];
+}
+async function readJobs(){
+ let ents=[];
+ try{ents=await fsx.readdir(ROOT)}catch(e){if(!/^ENOENT/.test(e?.message))throw e}
+ const js=[],ans={};
+ for(const e of ents.filter(e=>e.isDirectory&&okId(e.name)).sort((a,b)=>a.name<b.name?-1:1)){
+  const dir=ROOT+"/"+e.name,tr=await readText(dir+"/trace.jsonl");
+  if(tr==null)continue;
+  const ev=jsonl(tr).filter(x=>typeof x.say==="string");
+  for(const x of ev)if(x.q&&typeof x.q==="object")x.q={...x.q,img:await picture(dir,x.q.img)};
+  let meta={};try{meta=JSON.parse(await readText(dir+"/job.json")||"{}")||{}}catch{}
+  for(const a of jsonl(await readText(dir+"/answers.jsonl")))if(goodAnswer(a))ans[e.name+"-q"+a.q]=a;
+  const j={id:e.name,name:typeof meta.name==="string"&&meta.name?meta.name:e.name,intro:typeof meta.intro==="string"?meta.intro:undefined,ev};
+  if(ev.length&&ev[ev.length-1].state==="done"){const csv=await readText(dir+"/takeoff.csv");if(csv)j.lines=csvRows(csv).slice(1).filter(r=>r.length>=4).map(r=>r.slice(0,5))}
+  js.push(j);
+ }
+ return {js,ans};
+}
+async function appendAnswer(id,n,text){
+ if(!okId(id)||!Number.isInteger(n)||n<1||!String(text).trim())throw new Error("not a valid answer");
+ await fsx.appendFile(ROOT+"/"+id+"/answers.jsonl",JSON.stringify({t:new Date().toISOString(),q:n,text:String(text)})+"\n","utf8");
+}
+async function refresh(){
+ if(busy||!fsx)return;busy=true;
+ try{
+  const {js,ans}=await readJobs(),key=JSON.stringify([js.map(j=>[j.id,j.ev.length,j.lines?.length||0]),Object.keys(ans).sort()]);
+  document.getElementById("where").textContent="Live";
+  if(key!==seen){seen=key;jobs=js;answers=ans;if(!jobs.find(x=>x.id===open))open=(jobs.find(j=>last(j).state!=="done")||jobs[0])?.id;
+   document.getElementById("note").textContent=jobs.length?`${jobs.length} job${jobs.length==1?"":"s"} in Take-offs. Updates every 2 seconds.`:"No jobs yet. A job appears here when Claude starts a take-off in the chat.";draw()}
+ }catch(e){document.getElementById("note").textContent="Could not read the Take-offs folder: "+(e?.message||e)}
+ finally{busy=false}
+}
 async function sendAnswer(j,q,text){
- text=String(text||"").trim();if(!text||!dbh)return;
- const card=document.querySelector(".ask");
- sent[j.id+"#"+q.n]=text;
- // wake Claude at once: a comment sent to Claude, from this click (before anything else is awaited)
- let woke=null;
- if(cm&&card){woke=cm.anchorFor(card).then(anchor=>cm.sendToClaude({anchor,text:`Answer to ${j.id} question ${q.n}: ${text}`})).then(()=>true).catch(()=>false)}
- drawJob();
- try{await dbh.doc(`answers/${j.id}-q${q.n}`).set({job:j.id,q:q.n,text,t:new Date().toISOString()})}
- catch(err){delete sent[j.id+"#"+q.n];alert2("Could not send the answer: "+err.message);drawJob();return}
- if(woke&&!(await woke))alert2("Saved. Claude will pick it up within a minute.");
+ text=String(text||"").trim();const n=+q.n;if(!text||!fsx)return;
+ sent[j.id+"#"+n]=text;drawJob();
+ try{await appendAnswer(j.id,n,text)}catch(err){delete sent[j.id+"#"+n];alert2("Could not save the answer: "+(err?.message||err));drawJob()}
 }
 let dict=null,listening=false;
 function wireReply(j,q){
@@ -238,23 +276,34 @@ function qparts(s){s=String(s||"").trim();const m=s.match(/^([\s\S]*[.!:])\s+([^
 function alert2(t){document.getElementById("note").textContent=t}
 function draw(){drawList();const el=document.getElementById("txt");if(el&&(document.activeElement===el||el.value))return;drawJob()}
 document.getElementById("list").addEventListener("click",ev=>{const b=ev.target.closest(".job");if(b){open=b.dataset.id;draw()}});
+function icon(){const c=document.createElement("canvas");c.width=c.height=256;const x=c.getContext("2d");x.fillStyle="#1f2a44";x.fillRect(0,0,256,256);x.fillStyle="#e8a33d";x.fillRect(40,170,176,22);x.beginPath();x.arc(128,110,38,0,7);x.fill();return c.toDataURL("image/png")}
+function button(label,onclick){const b=document.getElementById("act");b.textContent=label;b.hidden=false;b.onclick=onclick}
+function begin(fs){fsx=fs;document.getElementById("act").hidden=true;refresh();setInterval(refresh,2000)}
 async function start(){
  draw();
- const db=await window.claude?.use?.("db");
- if(!db)return;
- const note=document.getElementById("note");
- const tm=setTimeout(()=>{note.textContent="Still loading the jobs…"},10000);
- dbh=db;
- window.claude?.use?.("comments").then(c=>{cm=c||null}).catch(()=>{});
- db.collection("answers").onSnapshot(s=>{answers={};s.docs.forEach(d=>answers[d.id]=d.data());drawJob()},()=>{});
+ const note=document.getElementById("note"),where=document.getElementById("where");
+ const desktop=await window.claude?.use?.("desktop").catch?.(()=>null);
  window.claude?.use?.("dictation").then(d=>{dict=d||null;if(dict)drawJob()}).catch(()=>{});
- db.collection("jobs").onSnapshot(s=>{clearTimeout(tm);
-  const got=s.docs.map(d=>({id:d.id,...d.data()})).filter(j=>Array.isArray(j.ev));
-  if(!got.length&&s.metadata?.fromCache)return;
-  jobs=got;if(!jobs.find(x=>x.id===open))open=(jobs.find(j=>last(j).state!=="done")||jobs[0])?.id;
-  document.getElementById("where").textContent="Live";
-  note.textContent=jobs.length?`${jobs.length} job${jobs.length==1?"":"s"}. Updates as each step finishes.`:"No jobs yet. A job appears here when Claude starts a take-off in the chat.";
-  draw()},err=>{clearTimeout(tm);note.textContent="Could not load the jobs: "+err.message});
+ if(!desktop?.fs){
+  where.textContent="Not connected";
+  const st=await desktop?.install?.state?.().catch(()=>"unavailable");
+  if(st==="available"){note.textContent="Install this page as an app: it then reads your Take-offs folder and saves your answers there.";button("Install as app",()=>desktop.install.request().then(r=>{if(r==="installed")note.textContent="Installed. Open it from your apps."}).catch(e=>note.textContent=e.message))}
+  else if(st==="installed"&&desktop.install.open){note.textContent="This page runs in its app.";button("Open app",()=>desktop.install.open().catch(e=>note.textContent=e.message))}
+  else note.textContent="This page works only as a desktop app: open it in the Claude desktop app and install it.";
+  return;
+ }
+ desktop.app?.dock?.setIcon?.(icon()).catch(()=>{});
+ const ask=()=>desktop.permissions.request(["full-access"]).then(m=>m["full-access"]==="granted"?begin(desktop.fs):check()).catch(e=>note.textContent=e.message);
+ let tries=0;
+ async function check(){
+  const st=await desktop.permissions.state("full-access").catch(()=>"unavailable");
+  if(st==="granted")return begin(desktop.fs);
+  where.textContent="Not connected";
+  if(st==="prompt"){note.textContent="To follow your jobs, this app reads the Take-offs folder in your home folder and saves your answers there.";button("Allow access to Take-offs",ask)}
+  else if(st==="denied"){note.textContent="Access to Take-offs is off. Turn it on to follow your jobs.";button("Open permissions",()=>desktop.permissions.manage().then(check).catch(()=>{}))}
+  else{note.textContent="This app cannot read your Take-offs folder yet. It must be published from your own Claude account (the plugin does this on the first job).";if(++tries<6)setTimeout(check,5000)}
+ }
+ check();
 }
 window.tlTest={show(js,ans){jobs=js;answers=ans||{};open=js[0]?.id;draw()},openPop};   // for tests/ui/live_view.html
 start();

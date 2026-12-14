@@ -2,7 +2,7 @@
 
 > Where am I: [map](../README.md) → plugin side → **this page**.
 
-Status: design, not built. The customer watches a take-off form, is grilled one question at a time, and gets the
+Status: built; the page reads the job folder (ADR 0071). A person still has to try it installed (P100). The customer watches a take-off form, is grilled one question at a time, and gets the
 take-off. The page is a view of the trace file; the data in the job folder is the record.
 
 ```mermaid
@@ -56,17 +56,29 @@ ADR 0047: answered in the app (Yes button, text box, microphone), saved to `answ
 `{"t": time, "station": "rooms", "pct": 41, "say": "Found 9 rooms on the ground floor plan", "ref": "P003"}`.
 Plain words only, no firm text beyond drawing titles; the file stays in the job folder (rule 1, ADR 0041).
 
-## The bridge between page and run (W1.41, proposed: ADR 0071)
+## The bridge between page and run (W1.41, ADR 0071, built)
 
-Today the page reads only its artifact db and the run only the job folder; Claude copied events and answers across
-by hand. ADR 0071 sets out two bridges (A: the installed page reads the folder itself; B: Claude ferries in a loop)
-and waits for Florin's pick. Design answers for A, the recommended one:
+```mermaid
+flowchart LR
+    run["the run<br/>evals/live.py, grill human"] -- "trace.jsonl, job.json,<br/>qN.png, takeoff.csv" --> f[("~/Take-offs/JOB/")]
+    f -- "read every 2 s<br/>(desktop.fs, full-access)" --> page["live page app<br/>plugin/live-view"]
+    page -- "append {t, q, text}" --> a[("answers.jsonl")]
+    a -- "wait_answer: fails closed<br/>on a bad finished line" --> run
+```
 
-1. Layer: the edge only (the page, an entry point). No Python stage changes.
-2. State: `answers.jsonl` in the job folder; its reader `extract.trace.wait_answer` stays its one check.
-3. Rules: one answer line is `{"t", "q": int, "text": non-empty}`; the page writes only that, checked by a test.
-4. Names: none new; `trace.jsonl`, `answers.jsonl`, `qN.png` as now.
-5. Two jobs: no; the page gets a file source in place of the db, not beside it.
+The page reads the folder itself; nothing passes through Claude. The firm's Claude publishes the page once (the
+platform gives file access only to an artifact of the viewer's own organization), as `live-page.md` in the
+draft-takeoff skill says. Without full-access the page shows one button (install, allow, or open permissions) and
+nothing else.
+
+1. Layer: the edge (the page) and the run's reader. No stage changes.
+2. State: `answers.jsonl`; its rule `extract.trace.answer_problems`, run first by its reader `wait_answer`.
+3. Rule: one line is `{"t": time, "q": whole number from 1, "text": not empty}`; the page writes only that.
+4. Names: `answer_problems`, `live-page.json`; files as before.
+5. Two jobs: no; the db source is gone, the folder source replaces it.
+
+Tests: `pytest -m ui` (node and playwright) runs the page's UI checks and a question round trip on a fake
+`~/Take-offs`: the run asks, the page shows it, a scripted customer answers Yes then types, the run reads both.
 
 ## Open
 

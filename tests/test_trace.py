@@ -47,7 +47,7 @@ def test_the_customer_answers_each_question_in_the_page_word_for_word(tmp_path):
             while not any(e.get("q", {}).get("n") == n for e in trace.events(t)):
                 time.sleep(0.05)
             with open(t / trace.ANSWERS, "a", encoding="utf-8") as f:
-                f.write(json.dumps({"q": n, "text": text}) + "\n")
+                f.write(json.dumps({"t": "2026-12-14T10:00:00Z", "q": n, "text": text}) + "\n")
 
     th = threading.Thread(target=page)
     th.start()
@@ -59,3 +59,44 @@ def test_the_customer_answers_each_question_in_the_page_word_for_word(tmp_path):
     assert asked[0]["q"]["img"] == "q1.png" and (t / "q1.png").exists()
     assert "Proceed with these 1 changes" in asked[1]["q"]["text"]
     assert res["changes"][0]["value"] == 120
+
+
+def test_an_answer_line_has_a_time_a_whole_question_number_and_words():
+    assert trace.answer_problems({"t": "2026-12-14T10:00:00Z", "q": 1, "text": "Yes"}) == []
+    assert trace.answer_problems({"t": "x", "q": "1", "text": "Yes"})            # "1" as text never matched before
+    assert trace.answer_problems({"t": "x", "q": 0, "text": "Yes"})
+    assert trace.answer_problems({"t": "x", "q": True, "text": "Yes"})
+    assert trace.answer_problems({"t": "x", "q": 1, "text": "  "})
+    assert trace.answer_problems({"q": 1, "text": "Yes"})
+    assert trace.answer_problems(["Yes"])
+
+
+def test_wait_answer_fails_closed_on_a_bad_finished_line(tmp_path):
+    (tmp_path / trace.ANSWERS).write_text('{"t": "x", "q": "1", "text": "Yes"}\n', encoding="utf-8")
+    try:
+        trace.wait_answer(tmp_path, 1, poll=0.01, timeout=0.1)
+    except ValueError as e:
+        assert "line 1" in str(e) and "whole number" in str(e)
+    else:
+        raise AssertionError("a bad line was skipped")
+    (tmp_path / trace.ANSWERS).write_text("not json\n", encoding="utf-8")
+    try:
+        trace.wait_answer(tmp_path, 1, poll=0.01, timeout=0.1)
+    except ValueError as e:
+        assert "not JSON" in str(e)
+    else:
+        raise AssertionError("a broken line was skipped")
+
+
+def test_wait_answer_waits_for_a_line_still_being_written(tmp_path):
+    f = tmp_path / trace.ANSWERS
+    f.write_text('{"t": "x", "q": 1, "te', encoding="utf-8")           # half a line, no newline yet
+
+    def finish():
+        time.sleep(0.05)
+        f.write_text('{"t": "x", "q": 1, "text": " Yes "}\n', encoding="utf-8")
+
+    th = threading.Thread(target=finish)
+    th.start()
+    assert trace.wait_answer(tmp_path, 1, poll=0.01, timeout=2) == "Yes"
+    th.join()
