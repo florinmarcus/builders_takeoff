@@ -56,6 +56,18 @@ ADR 0047: answered in the app (Yes button, text box, microphone), saved to `answ
 `{"t": time, "station": "rooms", "pct": 41, "say": "Found 9 rooms on the ground floor plan", "ref": "P003"}`.
 Plain words only, no firm text beyond drawing titles; the file stays in the job folder (rule 1, ADR 0041).
 
+## The bridge between page and run (W1.41, proposed: ADR 0070)
+
+Today the page reads only its artifact db and the run only the job folder; Claude copied events and answers across
+by hand. ADR 0070 sets out two bridges (A: the installed page reads the folder itself; B: Claude ferries in a loop)
+and waits for Florin's pick. Design answers for A, the recommended one:
+
+1. Layer: the edge only (the page, an entry point). No Python stage changes.
+2. State: `answers.jsonl` in the job folder; its reader `extract.trace.wait_answer` stays its one check.
+3. Rules: one answer line is `{"t", "q": int, "text": non-empty}`; the page writes only that, checked by a test.
+4. Names: none new; `trace.jsonl`, `answers.jsonl`, `qN.png` as now.
+5. Two jobs: no; the page gets a file source in place of the db, not beside it.
+
 ## Open
 
 - Settled by ADR 0046: the page is one Claude artifact installed as a desktop app; it watches `Take-offs/`, lists every job (station, percent, time left, 'waiting for you'), and opens a job's live view; one chat per job.
