@@ -1,0 +1,90 @@
+{
+  "tree": "4a2c8ad4abbcc318f330b745d8c36a2d51c23ca6",
+  "head": "89cd60503e923b9c15a21129590c46b2e5f7eea8",
+  "base": "9564af6fab1637846f17241169eff4671f44e883",
+  "branch": "claude/ddd-measurement",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T14:44:57Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "haiku",
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "haiku",
+      "files": [
+        "tests/test_draft_v13.py",
+        "tests/test_house8.py",
+        "tests/test_measurement.py",
+        "tests/test_tech_golden_l3.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.8,
+      "tokens": {
+        "input": 154864,
+        "output": 2247
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/README.md",
+        "architecture/design/code-guidelines.md",
+        "architecture/design/dictionary/life.md",
+        "architecture/design/dictionary/stages/3-house.md",
+        "architecture/design/dictionary/stages/4-draft.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/extract.md",
+        "architecture/design/method.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0068-domain-driven-design.md",
+        "extract/draft.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.8,
+      "tokens": {
+        "input": 186787,
+        "output": 1112
+      }
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "extract/house8.py",
+        "extract/house_calls.py",
+        "extract/keyed.py",
+        "extract/keyset.py",
+        "extract/measurement/__init__.py",
+        "extract/measurement/assumptions.py",
+        "extract/measurement/groups.py",
+        "extract/measurement/validate.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.1,
+      "tokens": {
+        "input": 128165,
+        "output": 1393
+      }
+    }
+  ],
+  "seconds": 33.8,
+  "tokens": {
+    "input": 469816,
+    "output": 4752
+  }
+}
