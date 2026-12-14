@@ -13,6 +13,7 @@ flowchart TD
     map --> method["design/method.md<br/>route, cheap tests, rungs, scores"]
     map --> loop["design/loop.md<br/>gates, where first, night run"]
     map --> cg["design/code-guidelines.md<br/>layers, names, one job, early checks"]
+    cg --> ddd["design/domain-model.md<br/>contexts, glossary, aggregates"]
     map --> plug["plugin side"]
     map --> flows["flows.md<br/>code path to flow doc"]
     map --> adr[("decisions/<br/>ADRs")]
@@ -58,6 +59,7 @@ flowchart TD
 | [build](design/dictionary/build.md), [model](design/dictionary/model.md), [levels](design/dictionary/levels.md), [freeze](design/dictionary/freeze.md), [life](design/dictionary/life.md), [query](design/dictionary/query.md), [migration](design/dictionary/migration.md), [open questions](design/dictionary/open-questions.md), [reviews](design/dictionary/reviews.md) | the dictionary's own detail: how it is built, its data model, key levels, freezing, an entry's life, queries, what moved, what is undecided, deep dive findings |
 | [evals](design/evals.md) | you run or change the scorer, judge, ledger or compare |
 | [code guidelines](design/code-guidelines.md) | before you design or write code: layers, domain names, one job each, one validator per state, early (ADR 0067) |
+| [domain model](design/domain-model.md) | before you name a thing or place a rule: the contexts, the glossary (one name per term), each aggregate's rules, the migration order (ADR 0068, proposed) |
 | [tech golden set](design/tech-golden.md) | you change scoring or route logic: synthetic jobs with known answers gate it first |
 | [rules register](design/rules-register.md) | before you change, loosen or judge any threshold |
 | [extract](design/extract.md) | pages, transcripts, the older house route |

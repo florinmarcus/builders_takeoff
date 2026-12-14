@@ -63,6 +63,15 @@ flowchart LR
 - **No silent defaults:** a state the code does not know (a group with no route, an outcome off the list) raises.
   `x or "svc"` hides a gap; `route_of(x)` that raises shows it.
 
+## 4b. Domain model (DDD, ADR 0068 proposed)
+
+The [domain model](domain-model.md) names the contexts (Drawings, NRM dictionary, key set, house, draft, review
+file, evaluation; model tasks as the wall to the model), the glossary and each aggregate's rules.
+
+- New code uses the glossary's name for a term; a word with two meanings gets two names (`type_source`, `rung`).
+- A rule lives with the aggregate whose state it judges; the page says which, and where today's code is wrong.
+- Code moves one context at a time, in the page's order, same output before and after.
+
 ## 5. Before you design: the check
 
 Every design (a brief, a plan, a work item's step 1) answers, in a line each:
