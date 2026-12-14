@@ -1,0 +1,38 @@
+{
+  "tree": "ad627e6bf1a710c6783d9b17a04aaa4507906f52",
+  "head": "2dacca8f13d9af6a1dfeb70b8ca8c592c540b0cc",
+  "base": "0f432e7ed37ef9f3d6cb54225f0dd27294c9825e",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T12:57:56Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.3,
+      "tokens": {
+        "input": 45854,
+        "output": 918
+      }
+    }
+  ],
+  "seconds": 7.3,
+  "tokens": {
+    "input": 45854,
+    "output": 918
+  }
+}
