@@ -845,7 +845,7 @@ def range_problems(commits: list[str], branch: str) -> list[str]:
             # claude/gates-* branch that is on the remote and holds c, or a head already merged into the integration
             # branch by an earlier Principal-Review merge (the cleanup deletes the branch after the merge, ADR 0008).
             if not (any(is_ancestor(c, h) and reviewed_gates_commit(c, h, branch, commits) for h in reviewed)
-                    or clean_reviewed_merge(c, reviewed) or checked_merge(c)):
+                    or clean_reviewed_merge(c, reviewed) or checked_merge(c) or main_merge(c)):
                 problems += [p + " (needs a merge commit with 'Principal-Review: ship <sha>', <sha> its second "
                              "parent, the reviewed claude/gates-* head that holds this commit)" for p in probs]
     return problems
@@ -1201,7 +1201,8 @@ def push_gate(call: Call, t0: float) -> list[str]:
     if (r := cap_problem(branch)):
         return [r]
     base = review.default_base(ROOT, branch)
-    commits = _git("rev-list", "--reverse", "HEAD" if base == review.EMPTY_TREE else f"{base}..HEAD").split()
+    commits = _git("rev-list", "--reverse", "HEAD" if base == review.EMPTY_TREE else f"{base}..HEAD",
+                   *not_on_main(branch)).split()
     probs = range_problems(commits, branch) + sync_problems(base, "HEAD", commits)
     if probs:
         return probs
@@ -1864,6 +1865,33 @@ def checked_merge(c: str) -> bool:
                for f in changed)
 
 
+def not_on_main(branch: str) -> list[str]:
+    """rev-list arguments that leave out commits already on origin/main (W1.43). Only the gated pull request merge
+    writes main (ADR 0011), so what is on main has passed; a branch that merges main is judged on its own commits.
+    On main itself nothing is left out: CI there judges its whole range."""
+    mref = "refs/remotes/origin/main"
+    if branch == "main" or not _git("rev-parse", "--verify", "-q", mref).strip():
+        return []
+    return ["--not", mref]
+
+
+def main_merge(c: str) -> bool:
+    """A merge that brings origin/main in and adds no gate change of its own (W1.43): each gate file it changes
+    (against its first parent) is byte for byte the one in a parent that is on origin/main. A gate file the merge
+    resolves to anything else, or no origin/main: not counted. A merge already on main is not judged here (its
+    parents are on main because it is): not_on_main leaves it out of a branch's range, and CI on main judges it."""
+    parents = _git("log", "-1", "--format=%P", c).split()
+    mref = "refs/remotes/origin/main"
+    if len(parents) < 2 or not _git("rev-parse", "--verify", "-q", mref).strip() or is_ancestor(c, mref):
+        return False
+    on_main = [p for p in parents[1:] if is_ancestor(p, mref)]
+    if not on_main:
+        return False
+    changed = [p for p in _git("diff", "--name-only", "--no-renames", parents[0], c).splitlines() if is_gate_path(p)]
+    return all(any(_git("rev-parse", f"{c}:{f}") == _git("rev-parse", f"{q}:{f}") for q in on_main)
+               for f in changed)
+
+
 def gates_record_branch(head: str) -> str | None:
     """The claude/gates-* branch named by the push-gate record that `head` adds, else None. `head` must be a
     record commit: one parent, it only adds reviews/<tree>.json, and <tree> is its parent's reviewed tree."""
@@ -1937,7 +1965,7 @@ def ci(rng: str, branch: str) -> int:
             if review.rev(ROOT, cand) and branch not in (review.INTEGRATION_BRANCH, "main"):
                 base = _git("merge-base", head, cand).strip() or None
                 break
-    commits = _git("rev-list", "--reverse", f"{base}..{head}").split() if base else [head]
+    commits = _git("rev-list", "--reverse", f"{base}..{head}", *not_on_main(branch)).split() if base else [head]
     problems = range_problems(commits, branch)
     first = _git("log", "-1", "--format=%P", commits[0]).split() if commits else []
     problems += sync_problems(base or (first[0] if first else EMPTY_TREE), head, commits)
