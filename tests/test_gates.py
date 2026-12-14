@@ -1531,3 +1531,68 @@ def test_push_runs_gate_suite_only_for_gate_changes_and_fails_closed(repo, monke
     monkeypatch.setattr(gates, "_git", lambda *a, **k: "" if a[:2] == ("diff", "--name-only") else real(*a, **k))
     assert gates.wants_gate_suite(base) is True                               # empty list: run them
     assert gates.wants_gate_suite(review.EMPTY_TREE) is True
+
+
+# ---------- W1.43: what is on origin/main has passed (ADR 0011) ----------
+
+def _branch_merges_main_with_gate_change(repo, monkeypatch):
+    """A worker branch already pushed once, then main gains a gate-file commit (a gated PR merge), then the branch
+    merges main. Returns the commit sha of the gate change on main."""
+    monkeypatch.setattr(gates, "run_review", fake_review(["ship", "ship"]))
+    branch = "claude/builder-w1.5"
+    change(repo, msg="W1.5: work")
+    g(repo, "update-ref", f"refs/remotes/origin/{branch}", "HEAD")         # pushed before main moved
+    g(repo, "checkout", "-q", "main")
+    (repo / "tools").mkdir()
+    change(repo, name="tools/gates.py", text="# reviewed on a gates branch\n", msg="W1.40: gate change")
+    gate_sha = g(repo, "rev-parse", "HEAD")
+    g(repo, "merge", "-q", "--no-ff", "-m", "Merge pull request #11", "HEAD~1")   # a merge commit on main too
+    g(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    g(repo, "checkout", "-q", branch)
+    g(repo, "merge", "-q", "--no-edit", "main")
+    return gate_sha
+
+
+def test_push_merging_main_with_gate_change_passes(repo, monkeypatch):
+    _branch_merges_main_with_gate_change(repo, monkeypatch)
+    assert push(repo) == []
+
+
+def test_ci_push_range_merging_main_with_gate_change_passes(repo, monkeypatch, capsys):
+    _branch_merges_main_with_gate_change(repo, monkeypatch)
+    before = g(repo, "rev-parse", "refs/remotes/origin/claude/builder-w1.5")
+    assert push(repo) == []
+    assert gates.ci(f"{before}..HEAD", "claude/builder-w1.5") == 0, capsys.readouterr().err
+
+
+def test_gate_change_on_branch_after_merging_main_still_refused(repo, monkeypatch, capsys):
+    _branch_merges_main_with_gate_change(repo, monkeypatch)
+    before = g(repo, "rev-parse", "refs/remotes/origin/claude/builder-w1.5")
+    change(repo, name="tools/gates.py", text="# sneak on the branch\n", msg="W1.5: sneak")
+    sneak = g(repo, "rev-parse", "HEAD")[:9]
+    probs = push(repo)
+    assert len([p for p in probs if "gate file" in p]) == 1 and sneak in " ".join(probs)
+    rec = {"tree": review.review_tree(repo), "branch": "claude/builder-w1.5", "verdict": "ship", "findings": []}
+    gates.commit_record(rec, "claude/builder-w1.5")
+    assert gates.ci(f"{before}..HEAD", "claude/builder-w1.5") == 1
+    assert "gate file" in capsys.readouterr().err
+
+
+def test_ci_on_main_still_judges_its_own_range(repo, monkeypatch, capsys):
+    base = g(repo, "rev-parse", "HEAD")
+    g(repo, "checkout", "-q", "main")
+    (repo / "tools").mkdir()
+    change(repo, name="tools/gates.py", text="# direct\n", msg="W1.5: direct to main")
+    g(repo, "update-ref", "refs/remotes/origin/main", "HEAD")              # CI on main: origin/main is the head
+    assert gates.ci(f"{base}..HEAD", "main") == 1
+    assert "gate file" in capsys.readouterr().err
+
+
+def test_merge_of_main_that_rewrites_a_gate_file_refused(repo, monkeypatch):
+    _branch_merges_main_with_gate_change(repo, monkeypatch)
+    (repo / "tools" / "gates.py").write_text("# changed inside the merge\n")
+    g(repo, "add", "-A")
+    g(repo, "commit", "-q", "--amend", "--no-edit")                        # an evil merge: still two parents
+    merge = g(repo, "rev-parse", "HEAD")
+    assert not gates.main_merge(merge)
+    assert any(merge[:9] in p and "gate file" in p for p in push(repo))

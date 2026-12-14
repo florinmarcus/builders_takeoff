@@ -81,7 +81,8 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   run `python tools/review.py` by hand first, and the push uses that cached verdict for the same tree.
 - **Push base** (what the remote already has; commit checks, drift and the review cover base..HEAD): the
   merge-base with `origin/<branch>`; for a new branch, the nearest merge-base with any branch on origin (fewest
-  commits to HEAD); else the empty tree. 12 Dec 2026: a new gates branch cut from a pushed shared branch was
+  commits to HEAD); else the empty tree. The commit checks leave out commits already on `origin/main` (W1.43,
+  below). 12 Dec 2026: a new gates branch cut from a pushed shared branch was
   reviewed against the old integration branch, 904 KB of diff, over the 400 KB cap. Fetch first, so the base is
   current. The gate reads git and gh output as UTF-8 (Windows cp1252 crashed it on a commit message).
 - **Review**: rubric by files (code: `takeoff/`, `tools/`, `tests/`, `extract/`, `evals/`, with rule 7, the
@@ -138,6 +139,13 @@ flowchart LR
   `origin/main` or `origin/<integration>`, and each gate file it changes (against its first parent) is byte for
   byte the one in a parent already on `origin/<integration>`, where it passed the gates. A gate file the merge
   edits itself, a parent on neither branch, or no integration ref: refused.
+  **What is on `main` has passed** (W1.43, `not_on_main`, `main_merge`): only the gated pull request merge writes
+  `main` (ADR 0011), so the push gate and CI leave out every commit already on `origin/main` (off `main` only; CI on
+  `main` judges its whole range). A branch's own merge of `main` passes when each gate file it changes (against its
+  first parent) is byte for byte the one in a parent on `origin/main`; a merge already on `main` is not judged by
+  this rule. 14 Dec 2026: every branch that merged `main` after PR #11 and #12 was refused on 808c399 and
+  762e979 (gate commits that reached `main` by cherry-pick, no `Principal-Review` merge names them), so no branch
+  could take `main` in. A gate commit made on the branch itself, or a merge that rewrites a gate file: still refused.
   The push gate applies the same rule (one function, `range_problems`), so a reviewed merge can be pushed. Fetch
   the gates branch first (`git fetch origin claude/gates-<item>`). A pinned `actionlint` job checks the workflows.
 - **Claude review of pull requests into `main`** (`.github/workflows/claude-review.yml`,
