@@ -166,6 +166,12 @@ PRIORITIES = ("ship", "next", "later")
 SHIP_CAP = 10                                            # Florin, 14 Dec 2026 (ADR 0069, rules register)
 DROPPED = "\n## Dropped"
 PARKING_ROW = re.compile(r"^\|\s*(P\d+)\s*\|([^|\n]*)\|", re.M)
+PARKING_HEAD = re.compile(r"^\|\s*ID\s*\|\s*Priority\s*\|", re.M)   # the open table's header since W1.37
+
+
+def parking_has_priorities(text: str) -> bool:
+    """The open table uses the priority format (W1.37). Older lots had no Priority column."""
+    return bool(PARKING_HEAD.search(text.split(DROPPED, 1)[0]))
 
 
 def parking_rows(text: str) -> list[tuple[str, str]]:
@@ -806,9 +812,18 @@ def commit_problems(c: str, branch: str) -> list[str]:
         text = _git("show", f"{c}:{p}")
         if len(text) < 2_000_000 and (r := secret_problem(p, text)):
             probs.append(f"{short}: {r}")
-        if p == PARKING and (r := parking_problem(text)):
+        if p == PARKING and parking_judged(text, parents) and (r := parking_problem(text)):
             probs.append(f"{short}: {r}")
     return probs
+
+
+def parking_judged(text: str, parents: list[str]) -> bool:
+    """The transition rule (W1.40): a commit's parking lot is judged if it, or its first parent's, uses the priority
+    format. A commit made on a base older than W1.37, in the old format on both sides, was valid there and passes, so
+    an old branch can still be merged; the merge commit that brings it onto the new format is judged in full."""
+    if parking_has_priorities(text):
+        return True
+    return bool(parents) and parking_has_priorities(_git("show", f"{parents[0]}:{PARKING}"))
 
 
 def range_problems(commits: list[str], branch: str) -> list[str]:
