@@ -22,7 +22,7 @@ MAINS = {"extract.keyset": keyset.main, "extract.house8": house8.main, "extract.
 
 
 def _route(tmp_path, monkeypatch, job: str, run: str = "run-1", accept: bool = True,
-           trace_to: Path | None = None) -> tuple[int, Path, list[str]]:
+           trace_to: Path | None = None, mains: dict | None = None) -> tuple[int, Path, list[str]]:
     """route.main on a stored tech golden run: the scan's outputs are the stored ones (the scan steps are
     tests/test_tech_golden_l2_specs.py's); every
     house route stage's main runs in this process on the recorded answers. Returns (exit, OUT, the stages run)."""
@@ -37,12 +37,12 @@ def _route(tmp_path, monkeypatch, job: str, run: str = "run-1", accept: bool = T
     monkeypatch.setattr(llm, "claude_call", model.factory)
     monkeypatch.setattr(draft, "claude_call", model.factory)
     monkeypatch.setattr(llm, "claude_model", model.typed)
-    ran = []
+    ran, use = [], MAINS | (mains or {})
 
     def run_here(name, args, log, o, j, total=None):
         progress.update(o, j, name, "running", total)
         ran.append(args[0])
-        code = MAINS[args[0]](args[1:]) if args[0] in MAINS else 0      # a scan step: its output is there
+        code = use[args[0]](args[1:]) if args[0] in use else 0      # a scan step: its output is there
         progress.update(o, j, name, "failed" if code else "done")
         return code
     monkeypatch.setattr(route, "_run", run_here)
@@ -164,3 +164,90 @@ def test_test1_questions_name_each_miss_and_a_test1_that_could_not_run():
     assert route_stops.test1_questions({"unaccepted": ["storey ff: no floor finish"]})[0].startswith(
         "Test 1: storey ff: no floor finish. Is this work on the job?")
     assert "could not run" in route_stops.test1_questions({"error": "no pages.json", "unaccepted": []})[0]
+
+
+def _stopped(out: Path) -> dict:
+    return json.loads((out / route_stops.FILE).read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("exit_code,want", [(2, route_stops.KEYSET_FAILED), (3, route_stops.MODEL_ANSWER)])
+def test_route_stops_when_the_key_set_is_not_frozen(tmp_path, monkeypatch, exit_code, want):
+    """The key set's checks failed (exit 2, problems.json) or a model answer stayed wrong (3): no keyset.json, the
+    route stops with 5 or 3 before test 1, the problems as questions, no house folder."""
+    def failed(argv):
+        folder = keyset.run_folder(Path(argv[0]), json.loads(keyset.DICTIONARY.read_text(encoding="utf-8")),
+                                   Path(argv[argv.index("--prompt") + 1]))
+        folder.mkdir(parents=True)
+        (folder / "problems.json").write_text('["e3: node not in the dictionary"]', encoding="utf-8")
+        return exit_code
+    code, out, ran = _route(tmp_path, monkeypatch, "T-L3", mains={"extract.keyset": failed})
+    assert code == want
+    st = _stopped(out)
+    assert st["stage"] == "keyset" and st["exit"] == want
+    assert st["questions"] == ["The list of work failed a check: e3: node not in the dictionary."]
+    assert [m for m in ran if m in MAINS] == ["extract.keyset"] and not (out / "house8").exists()
+
+
+def test_route_stops_when_the_key_set_step_writes_no_key_set(tmp_path, monkeypatch):
+    """Exit 0 but no keyset.json is still a stop, never a pass."""
+    code, out, _ = _route(tmp_path, monkeypatch, "T-L3", mains={"extract.keyset": lambda argv: 0})
+    assert code == route_stops.KEYSET_FAILED and _stopped(out)["stage"] == "keyset"
+    assert "wrote no problems.json" in _stopped(out)["questions"][0]
+
+
+def test_route_stops_when_the_draft_fails_its_key_check(tmp_path, monkeypatch):
+    """A draft whose key check failed (draft exit 2, draft.json still written) stops with 6; the questions name the
+    key check's lists; no review file."""
+    def bad_draft(argv):
+        assert draft.main(argv) == 0
+        f = Path(argv[0]) / "draft13" / "draft.json"
+        d = json.loads(f.read_text(encoding="utf-8"))
+        d["key_check"] |= {"ok": False, "twice": ["e4"]}
+        f.write_text(json.dumps(d), encoding="utf-8")
+        return 2
+    code, out, ran = _route(tmp_path, monkeypatch, "T-L3", mains={"extract.draft": bad_draft})
+    assert code == route_stops.DRAFT_FAILED == 6
+    st = _stopped(out)
+    assert st["stage"] == "draft" and st["questions"] == ["The draft's key check: twice ['e4']."]
+    assert "extract.review_file" not in ran and not (out / "review").exists()
+
+
+def test_a_draft_is_current_only_for_its_own_house_with_its_key_check_passed(tmp_path):
+    house = tmp_path / "house.json"
+    house.write_text('{"a": 1}', encoding="utf-8")
+    d = tmp_path / "draft.json"
+    good = {"inputs": {"house_sha256": route._sha(house)}, "key_check": {"ok": True}}
+    assert not route.draft_is_current(d, house)                                       # no draft
+    d.write_text(json.dumps(good), encoding="utf-8")
+    assert route.draft_is_current(d, house)
+    d.write_text(json.dumps(good | {"key_check": {"ok": False}}), encoding="utf-8")
+    assert not route.draft_is_current(d, house)                                       # its key check failed
+    d.write_text(json.dumps(good | {"inputs": {"house_sha256": "0" * 64}}), encoding="utf-8")
+    assert not route.draft_is_current(d, house)                                       # made from another house
+
+
+def test_route_redrafts_when_the_house_changed(tmp_path, monkeypatch):
+    """A draft made from an older house is drafted again; the review file then is older than the draft, and is
+    never overwritten: stop 7."""
+    code, out, _ = _route(tmp_path, monkeypatch, "T-L3")
+    assert code == 0
+    review = out / "review" / "review.v1.json"
+    before = review.read_bytes()
+    f = out / "draft13" / "draft.json"
+    d = json.loads(f.read_text(encoding="utf-8"))
+    d["inputs"]["house_sha256"] = "0" * 64
+    f.write_text(json.dumps(d), encoding="utf-8")
+    import os
+    os.utime(review, (1, 1))
+    code2, _, ran2 = _route_again(tmp_path, monkeypatch, out, "T-L3")
+    assert ran2 == ["extract.draft"] and code2 == route_stops.REVIEW_FAILED == 7
+    st = _stopped(out)
+    assert st["stage"] == "review" and "never overwritten" in st["questions"][0]
+    assert review.read_bytes() == before
+
+
+def test_route_stops_when_the_review_file_is_refused(tmp_path, monkeypatch):
+    code, out, ran = _route(tmp_path, monkeypatch, "T-L3", mains={"extract.review_file": lambda argv: 2})
+    assert code == route_stops.REVIEW_FAILED and ran[-1] == "extract.review_file"
+    st = _stopped(out)
+    assert st["stage"] == "review" and "failed its check" in st["questions"][0]
