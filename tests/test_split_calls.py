@@ -4,7 +4,6 @@ import copy
 import json
 import re
 import threading
-import time
 
 from extract import house8 as H8
 from extract import keyset as K
@@ -246,7 +245,7 @@ def _house_job(tmp_path):
 
 def test_the_first_round_calls_run_at_the_same_time(tmp_path):
     out = _scan(tmp_path)
-    now, peak, lock = [0], [0], threading.Lock()
+    now, peak, lock, all_in = [0], [0], threading.Lock(), threading.Event()
     answers = {"buildings": {"buildings": _good()["buildings"]}, ("sheets", ("P001", "P002")): {"entries": []},
                "rows": {"entries": []}, "specs": {"entries": []}}
     inner = _by_mode(answers, [])
@@ -255,7 +254,9 @@ def test_the_first_round_calls_run_at_the_same_time(tmp_path):
         with lock:
             now[0] += 1
             peak[0] = max(peak[0], now[0])
-        time.sleep(0.05)
+            if now[0] == 7:
+                all_in.set()
+        all_in.wait(5)                                   # each call waits for the others: no timing luck on a busy machine
         with lock:
             now[0] -= 1
         return inner(prompt)
