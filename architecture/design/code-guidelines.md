@@ -73,7 +73,9 @@ Every design (a brief, a plan, a work item's step 1) answers, in a line each:
 4. What are the new names, and are they domain words?
 5. Does any module or function now have two jobs?
 
-The push review checks new and changed code against this page ([code rubric](../../tools/review/code.md)).
+The push review will check new and changed code against this page once the gate change lands (branch
+`claude/gates-review-sonnet`: the [code rubric](../../tools/review/code.md) line, `extract/` and `evals/` as code).
+Until then the manager checks it by hand.
 
 ## Known debt (not to fix all at once)
 

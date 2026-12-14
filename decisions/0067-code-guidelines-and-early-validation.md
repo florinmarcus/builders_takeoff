@@ -43,5 +43,6 @@ flowchart LR
 
 ## Consequences
 
-Reviews can send code back for a version in a name, a second job, a check in the wrong owner or a silent default.
+Once the gate change is merged, reviews can send code back for a version in a name, a second job, a check in the
+wrong owner or a silent default; until then the manager checks it by hand.
 The debt list shrinks as code is touched.
