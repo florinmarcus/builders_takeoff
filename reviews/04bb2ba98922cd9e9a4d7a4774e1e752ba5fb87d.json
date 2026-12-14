@@ -1,0 +1,85 @@
+{
+  "tree": "04bb2ba98922cd9e9a4d7a4774e1e752ba5fb87d",
+  "head": "5715576460827c9295bc700564f5a812a2cd9fae",
+  "base": "1ca8602ea2e909c14888f2355e6680aba20a1db4",
+  "branch": "claude/live-page-no-hands-2",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T15:45:06Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/live-view.md",
+      "problem": "Doc drift. The top diagram (lines 10-17) and the customer-side section (lines 46-52) still say Claude relays the questions and answers in the chat: 'plug -- one question at a time --> cust', 'cust -- yes / a figure --> plug', 'Claude reads it and goes on', 'One question at a time in the chat'. The new bridge section, ADR 0071 and live-page.md say nothing passes through Claude, the customer answers on the page, and Claude must never answer or relay. A fresh session reading the top of the page would still relay answers by hand.",
+      "fix": "Redraw the top diagram so the questions go from the folder to the page and the answers go from the page to answers.jsonl and the run. Rewrite 'The clarifying questions' steps 2-3 so the customer answers on the page (Yes, text, voice). Keep the chat only for the 'questions are waiting' notice. Also check the 'Proceed with these changes?' step: say where it is answered."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/trace.py",
+        "tests/test_gates.py",
+        "tests/test_live_page.py",
+        "tests/test_trace.py",
+        "tests/ui/roundtrip.js",
+        "tests/ui/suite.js",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.8,
+      "tokens": {
+        "input": 90950,
+        "output": 993
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/draft-takeoff.md",
+        "architecture/design/live-view.md",
+        "architecture/design/loop.md",
+        "architecture/design/review-file.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "decisions/0071-the-live-page-reads-the-job-folder-itself.md",
+        "plugin/README.md",
+        "plugin/live-view/index.html",
+        "plugin/skills/draft-takeoff/SKILL.md",
+        "plugin/skills/draft-takeoff/live-page.md",
+        "production/README.md",
+        "pyproject.toml"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/live-view.md",
+          "problem": "Doc drift. The top diagram (lines 10-17) and the customer-side section (lines 46-52) still say Claude relays the questions and answers in the chat: 'plug -- one question at a time --> cust', 'cust -- yes / a figure --> plug', 'Claude reads it and goes on', 'One question at a time in the chat'. The new bridge section, ADR 0071 and live-page.md say nothing passes through Claude, the customer answers on the page, and Claude must never answer or relay. A fresh session reading the top of the page would still relay answers by hand.",
+          "fix": "Redraw the top diagram so the questions go from the folder to the page and the answers go from the page to answers.jsonl and the run. Rewrite 'The clarifying questions' steps 2-3 so the customer answers on the page (Yes, text, voice). Keep the chat only for the 'questions are waiting' notice. Also check the 'Proceed with these changes?' step: say where it is answered."
+        }
+      ],
+      "seconds": 11.6,
+      "tokens": {
+        "input": 109169,
+        "output": 1452
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 21.5,
+  "tokens": {
+    "input": 200119,
+    "output": 2445
+  }
+}

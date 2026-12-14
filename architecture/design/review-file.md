@@ -223,7 +223,7 @@ python -m extract.review_file OUT --job F-0xx [--to DIR] [--date YYYY-MM-DD]
 | unit `nr`; else | basis `counted`; else `dimensioned` |
 | unit `kg` | `t`, divided by 1000, said in `how_measured`; any other unit off the list (week) refuses |
 | line questions | questions on that line |
-| draft questions | on `line_id`, else the entry's first line, else the writer node's section, else Provisional sums, exclusions and assumptions (job wide) |
+| draft questions | on `line_id`, else the entry's first line, else the writer node's section, else Provisional sums, exclusions and assumptions (job wide; Florin, 14 Dec: they stay there for now, P167) |
 | pages | one header drawing per sheet: file, sha256, pages, and number, title, revision, scale from the transcript's title block card ("not read", "-", "none" when not printed) |
 | scale | `do_not_scale` / `no_scale` from the card; `checked` where room sizes (RS-) were made (the bar agrees); else `not_checked` |
 | no field | `confidence` per section by fixed rules: drawings (lines on a cited sheet), dimensions (lines with a quantity, guesses), specification (confirmed types), consistency (the key check passed) |

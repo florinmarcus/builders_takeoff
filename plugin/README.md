@@ -24,6 +24,7 @@ flowchart LR
 | `skills/review-takeoff/` | v0 (W1.14): step 2, goes through the draft with the builder, `save_answers.py` saves `review.vN+1.json` and the views |
 | `skills/planning-takeoff/` | v0 (W1.27): "Start a draft take-off for <council> <reference>" from the jobs card; planning connector in, Google Drive out; rough costs on request (design: `architecture/design/planning-takeoff.md` in the repo) |
 | `skills/review-check/` | runtime kit (W1.5a): runs the review check (`--views` writes `review.xlsx`, `review.md` and `review.csv`); steps in `TRY-IT.md` |
+| `live-view/index.html` | the live page (ADR 0071): the firm's Claude publishes it once (`skills/draft-takeoff/live-page.md`); installed as an app it reads `~/Take-offs/` and saves answers there. Not in the zip route yet (zips hold one skill folder) |
 | `agents/takeoff-reviewer.md` | the independent reviewer (rubric v3, ADR 0018), a subagent: tools Read, Glob, Grep, Bash for `python`/`pdftotext`; no write, no web. Called by the draft-takeoff skill with file paths only (ADR 0026) |
 | Connectors | none bundled yet (P3) |
 

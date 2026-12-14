@@ -191,19 +191,44 @@ def on_progress(out: Path, cur: dict, step: str | None = None) -> None:
     event(trace, STATION[step], pct, say, **({"state": "failed"} if state == "failed" else {}))
 
 
+def answer_problems(a) -> list[str]:
+    """The rule for one answers.jsonl line, as the live page writes it (ADR 0071): {"t": time, "q": question number,
+    a whole number from 1, "text": the customer's words, not empty}. Empty list: the line is good."""
+    if not isinstance(a, dict):
+        return ["not a JSON object"]
+    out = []
+    if not isinstance(a.get("q"), int) or isinstance(a.get("q"), bool) or a["q"] < 1:
+        out.append(f"q is not a whole number from 1: {a.get('q')!r}")
+    if not isinstance(a.get("text"), str) or not a["text"].strip():
+        out.append("text is empty or not words")
+    if not isinstance(a.get("t"), str) or not a["t"]:
+        out.append("t (the time) is missing")
+    return out
+
+
 def wait_answer(trace: Path, n: int, poll: float = 2.0, timeout: float | None = None) -> str:
-    """Wait until the live page writes an answer for question n; return its text."""
+    """Wait until the live page writes an answer for question n; return its text. Fails closed: a finished line
+    (ending in a newline) that breaks answer_problems stops the run with ValueError, never a silent skip; a last
+    line still being written (no newline yet) is read again at the next poll."""
     start = time.time()
     while True:
         f = trace / ANSWERS
         if f.exists():
-            for line in f.read_text(encoding="utf-8").splitlines():
+            raw = f.read_text(encoding="utf-8")
+            lines = raw.split("\n")
+            done = lines[:-1]                          # the part after the last newline is still being written
+            for k, line in enumerate(done, 1):
+                if not line.strip():
+                    continue
                 try:
                     a = json.loads(line)
                 except json.JSONDecodeError:
-                    continue
-                if a.get("q") == n and str(a.get("text") or "").strip():
-                    return str(a["text"]).strip()
+                    raise ValueError(f"{f} line {k}: not JSON") from None
+                bad = answer_problems(a)
+                if bad:
+                    raise ValueError(f"{f} line {k}: " + "; ".join(bad))
+                if a["q"] == n:
+                    return a["text"].strip()
         if timeout is not None and time.time() - start > timeout:
             raise TimeoutError(f"no answer to question {n}")
         time.sleep(poll)

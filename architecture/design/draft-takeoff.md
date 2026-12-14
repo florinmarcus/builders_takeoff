@@ -94,6 +94,12 @@ flowchart TB
 - `run_check.py FOLDER --views` writes `review.xlsx` (one tab per section, ADR 0023), `review.md` and `review.csv`
   only when the check passes.
 
+## The live page (ADR 0071)
+
+A job with clarifying questions runs in `~/Take-offs/<job>/`. On the first job the skill publishes the firm's own
+copy of `plugin/live-view/index.html` (`live-page.md`); installed as an app, the page reads the job folder and writes
+the answers there. The skill copies nothing to the page and never writes an answer. Design: [live view](live-view.md).
+
 ## Basis, and what it allows
 
 | Basis | Meaning | Needs |

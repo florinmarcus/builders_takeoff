@@ -19,6 +19,7 @@ builder checks it later (step 2).
 6. Output folder has `progress.json`? First read `progress.md`; post progress at every step (counts only).
 7. The job's specification comes first. Read `specs.md` and follow it at every step.
 8. Python: run `python3`; if it is not found, `python`. Neither? Tell the builder to install Python 3.
+9. A job in `~/Take-offs/` with questions: read `live-page.md`.
 
 ## Steps
 
