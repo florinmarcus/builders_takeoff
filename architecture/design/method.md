@@ -186,6 +186,9 @@ flowchart LR
 - Example, rung 5 F-007 (13 Dec 12:07): key set 5, house asked not measured 4, judge 1.5, not on drawings 12.5, firm
   count differs 4, plus internal wall runs missing. Ceiling 40 of 56 lines on the drawings.
 - A steered dive (same reviewer, given a list) is a fix-check, and is labelled so.
+- A bug the dive finds (a wrong output code made or could catch, not a reading gap) is reproduced in the technical
+  golden set before or with its fix, and gets a row in its golden bug register ([ADR 0066](../../decisions/0066-every-golden-bug-gets-a-tech-golden-case.md)).
+  The dive is done when its bugs have rows.
 - Notes: `~/bt-ideal/handover/deep-dive-*.md` (laptop). Design: `deep-dive-design-2.md` there.
 
 ## The judge: pair judge headline, node judge view

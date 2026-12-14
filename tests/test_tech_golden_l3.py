@@ -116,7 +116,9 @@ def test_l3b_replay_measures_every_known_item_and_only_asks_on_the_sketch(tmp_pa
     assert r["codes"] == {"keyset": 0, "house": 0, "draft": 0}
     assert [x["item"] for x in r["items"] if not x["ok"]] == []
     assert r["asked"]["entries"] and r["asked"]["measured"] == [] and r["asked"]["not_asked"] == []
-    assert r["groups_missing"] == [] and "8.4" in [g["group"] for g in r["groups_asked"]]   # rung 6: drafted, not refused
+    # ADR 0066, rung 6's lost-group bug: groups_asked is a group of LOST_GROUP_MIN or more entries with no quantity,
+    # exactly what the old guard (quantities only) refused; the draft must be written (codes above) with it recorded.
+    assert r["groups_missing"] == [] and "8.4" in [g["group"] for g in r["groups_asked"]]
 
 
 @pytest.mark.extract

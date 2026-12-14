@@ -154,6 +154,9 @@ flowchart LR
    firm lines says better (pooled p < 0.05, no job significantly worse), or it fixes a named failure and harms
    nothing. Never edit a prompt in place: a new `*.vN.md`. Say "not yet better", not "dropped".
 8. **Deep dive after every rung**, by stage: key set, house, measured wrong, draft, judge, not on drawings.
+   Every bug it finds is reproduced in the technical golden set before or with its fix: a case that fails on the
+   old code and passes on the new, no firm data, a row in the golden bug register
+   ([ADR 0066](decisions/0066-every-golden-bug-gets-a-tech-golden-case.md), [tech golden](architecture/design/tech-golden.md)).
 9. **Florin sees scores without the laptop.** After every ledger run, upload the new `scores.csv` to the private
    page "Take-off scores" (Data artifact) so it is current in chat and on the web.
 
