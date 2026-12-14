@@ -282,6 +282,9 @@ flowchart LR
 - **Every session**: the top open production blocker, then the top `ship` row.
 - **Weekly sweep**: `python tools/parking.py --stale [--weeks N]` reads git blame dates of each `later` row's line;
   commits listed in `.git-blame-ignore-revs` (a whole-table reformat) are skipped so they do not reset the clock.
+- **Transition (W1.40)**: the push gate and CI judge a commit's parking lot only if it, or its first parent's, has
+  the Priority column (`parking_judged`). A commit on a base older than W1.37, old format on both sides, passes, so an
+  old branch can still merge; the merge commit that brings it onto the new format is judged in full.
 - **Code**: `parking_rows` and `parking_problem` in `tools/gates.py` (commit hook, push gate and CI);
   `tools/parking.py` (ship list, stale sweep). Tests: `tests/test_gates.py` (gate), `tests/test_parking.py` (tool,
   and the real file passes, ship rows first).

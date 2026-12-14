@@ -663,6 +663,41 @@ def test_parking_checked_at_commit_and_push(repo, monkeypatch):
     assert gates.commit_problems("HEAD", "claude/builder-w1.5") == []
 
 
+def _old_lot(*areas):                                                  # the lot before W1.37: no Priority column
+    rows = "".join(f"| P{n} | {a} | gap | plan |\n" for n, a in enumerate(areas, 2))
+    return "# Parking lot\n\n| ID | Area | Shortcut or gap | Plan |\n|---|---|---|---|\n" + rows
+
+
+def test_parking_transition_old_base_passes_tip_judged(repo, monkeypatch):   # W1.40
+    (repo / "requirements").mkdir()
+    change(repo, name=gates.PARKING, text=_old_lot("gates"), msg="W0.2: old lot")
+    old_base = g(repo, "rev-parse", "HEAD")
+    change(repo, name=gates.PARKING, text=_lot("ship"), msg="W1.37: priorities")
+    # A branch started before W1.37 adds a row in the old format: valid on its own base, so it passes.
+    g(repo, "checkout", "-q", "-b", "claude/old", old_base)
+    change(repo, name=gates.PARKING, text=_old_lot("gates", "draft"), msg="W1.36: row")
+    assert gates.commit_problems("HEAD", "claude/old") == []
+    old_head = g(repo, "rev-parse", "HEAD")
+    # The merge onto the new format is judged in full: a row left without a priority is refused ...
+    g(repo, "checkout", "-q", "claude/builder-w1.5")
+    g(repo, "merge", "-q", "-s", "ours", "--no-edit", old_head)
+    change(repo, name=gates.PARKING, text=_lot("ship", "draft"), msg="W1.36: merge row")
+    assert any("P3 (draft)" in p for p in gates.commit_problems("HEAD", "claude/builder-w1.5"))
+    # ... and once fixed, the range with the old commit in it passes.
+    g(repo, "reset", "-q", "--hard", "HEAD~1")
+    change(repo, name=gates.PARKING, text=_lot("ship", "next"), msg="W1.36: priority")
+    commits = g(repo, "rev-list", "--reverse", f"{old_base}..HEAD").split()
+    assert old_head in commits
+    assert not [p for p in gates.range_problems(commits, "claude/builder-w1.5") if gates.PARKING in p]
+    # After the switch, dropping the Priority column, a row without one, or an 11th ship row is still refused.
+    change(repo, name=gates.PARKING, text=_old_lot("gates", "draft"), msg="W1.5: back to old")
+    assert any("priority" in p for p in gates.commit_problems("HEAD", "claude/builder-w1.5"))
+    change(repo, name=gates.PARKING, text=_lot("ship", ""), msg="W1.5: empty")
+    assert any("P3 (empty)" in p for p in gates.commit_problems("HEAD", "claude/builder-w1.5"))
+    change(repo, name=gates.PARKING, text=_lot(*["ship"] * 11), msg="W1.5: cap")
+    assert any("11 ship rows" in p for p in gates.commit_problems("HEAD", "claude/builder-w1.5"))
+
+
 def test_commit_gate_blocks_record_and_gate_edits(repo, monkeypatch):
     (repo / "reviews").mkdir()
     (repo / "reviews" / "x.json").write_text("{}")

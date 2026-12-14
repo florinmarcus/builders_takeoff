@@ -265,4 +265,5 @@ table above. These rows add the rest of the 13 Dec method.
 |---|---|---|---|---|
 | Priority per open row | `ship`, `next` or `later`; dropped rows move to the Dropped section | 135 open rows, none ranked, rows never picked up (Florin, 14 Dec) | seen | - |
 | Ship cap | at most 10 `ship` rows (`SHIP_CAP`); one in means one done or moved down | Florin's ask, 14 Dec 2026 | guess (no data on how many a session clears) | Florin raises or lowers it |
+| Transition | a commit's lot is judged only if it or its first parent's has the Priority column (`parking_judged`) | ca06b7b (claude/ddd-measurement, older than W1.37) added an old-format row; its merge was refused for ever (W1.40) | seen | - |
 | Stale sweep | `later` rows unchanged in git for 4 weeks are drop candidates, weekly | Florin's ask, 14 Dec 2026 | guess | sweeps that keep most candidates: a longer window |
