@@ -127,6 +127,28 @@ flowchart LR
   fix, storeys from the plan sheets and a 2.7 check per storey, is open (parking lot P172). Tests
   `tests/test_keyset_v3.py` (`test_test1_does_not_see_a_storey_no_entry_names` pins the gap).
 
+## Prompt v4: finishes by type and layer, services by type (14 Dec 2026, W1.49)
+
+Paid test of v3 on F-007: 48% to 55% quantity right. Left: about 9 lines lost to one generic finish per storey
+(the firm splits by finish type and layer: screed, floor finish, skirting, wall tiling), and 5 services lines not
+listed (sanitary appliances, heating, electrical fittings).
+
+```mermaid
+flowchart LR
+    v3["keyset.v3.md"] --> v4["keyset.v4.md = v3 + 2 rules,<br/>rule 9's last sentence narrowed"]
+    v4 --> r11["11: one entry per finish type and layer<br/>(3.1, 3.2, 3.3): screed, finish, skirting m,<br/>board, skim, paint, tiling m2"]
+    v4 --> r12["12: one entry per services type, nr<br/>(5.1, 5.5, 5.6, 5.8; legend symbols<br/>of 5.7, 5.12 the same)"]
+    v4 --> r9["9: unspecified finish node only when<br/>no page names a finish: to_confirm + type question"]
+```
+
+- Same split calls, merge, typed answer and output schema as v2 and v3; no parser change. The dictionary already
+  has a node per type for every finish and services type the rules name (`tests/test_keyset_v4.py` pins them).
+- Code already backs rule 9: `drop_general_twins` drops an unspecified entry beside a typed one of its element.
+- **Opt-in:** `python -m extract.keyset OUT --job F-0xx --prompt extract/prompts/keyset.v4.md` writes
+  `OUT/keyset/keyset.v4-<dictionary>/`. Default stays v2 until a rung says v4 is better (method point 7).
+- Tests `tests/test_keyset_v4.py`: the file loads by the same path as v3; a hand-made v4 key set (per type finishes
+  and services, real dictionary) passes `check_keyset`, `conflicts`, `drop_general_twins` and test 1's storey check.
+
 ## As built: double counts (13 Dec 2026, E50)
 
 Coordinator's order for Florin, after the rung-2 deep dive on F-008:
