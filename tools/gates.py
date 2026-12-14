@@ -55,9 +55,10 @@ What blocks (exit 2, reason on stderr):
   gh api      writes to contents, git/refs, merges or pulls/*/merge; gh pr merge. One exception (ADR 0011):
               gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge [-f sha=<head sha>]
               alone in its Bash call, for this repo only, when the gate's own gh api reads show: the PR open,
-              base main, head a claude/* branch of this repo, nothing under .github/ changed, and every check
-              run on the head sha completed (success or skipped), with test, actionlint and review each present
-              and green. Any error, pending, failed or missing check: refused. Logged.
+              base main, head a claude/* branch of this repo, nothing under .github/ changed, every check
+              run on the head sha completed (success or skipped), with test and actionlint each present and
+              green, and the head's push-gate record reviews/<review tree>.json saying ship or skipped for that
+              tree (ADR 0072). Any error, pending, failed or missing check, or no such record: refused. Logged.
   main        no git push while on main: only the gated merge above writes it.
   where first Edit, Write, MultiEdit or NotebookEdit of a file in the repo, until this session has asked
               tools/where.py once (its line in .git/bt-where.log, or a Bash call to where.py seen here). W1.34.
@@ -1322,6 +1323,7 @@ def gh_problem(args: list[str]) -> str | None:
 PULL_MERGE = re.compile(r"(^|/)pulls/[^/]+/merge(/|$)")
 MERGE_PATH = re.compile(r"^repos/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/pulls/([1-9][0-9]{0,6})/merge$")
 MERGE_CHECKS = ("test", "actionlint")                # ci.yml's jobs; the review is the push gate's record (ADR 0072)
+MERGE_VERDICTS = ("ship", "skipped")                 # the head's record; the same as gates.py ci off a gates branch
 MERGE_SHAPE = ("only `gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge` (optionally "
                "`-f sha=<head sha>`), alone in its Bash call, can merge a pull request (ADR 0011)")
 MERGE_ALONE = "the merge must be its own Bash call: `gh api -X PUT ...` alone, nothing before, after or around it"
@@ -1370,7 +1372,8 @@ def mktree_missing(entries: list[str]) -> str:
 
 def head_record_problem(repo: str, sha: str) -> str | None:
     """ADR 0072: the PR head must hold the push gate's record for its own review tree (the head's tree without
-    reviews/, as review.review_tree makes it), verdict ship. Read with gh api GETs; fails closed."""
+    reviews/, as review.review_tree makes it), verdict ship, or skipped (only the work plan or parking lot changed,
+    as CI's gates.py ci accepts). Read with gh api GETs; fails closed."""
     tree = gh_get(f"repos/{repo}/git/commits/{sha}")["tree"]["sha"]
     listing = gh_get(f"repos/{repo}/git/trees/{tree}")
     if listing.get("truncated"):
@@ -1386,9 +1389,9 @@ def head_record_problem(repo: str, sha: str) -> str | None:
         rec = json.loads(base64.b64decode(f["content"]))
     except ValueError:
         return f"merge refused: {path} at {sha[:12]} is not readable JSON"
-    if not isinstance(rec, dict) or rec.get("verdict") != "ship" or rec.get("tree") != rtree:
+    if not isinstance(rec, dict) or rec.get("verdict") not in MERGE_VERDICTS or rec.get("tree") != rtree:
         v = rec.get("verdict") if isinstance(rec, dict) else None
-        return f"merge refused: {path} at {sha[:12]} says {v!r}, not 'ship' for this tree"
+        return f"merge refused: {path} at {sha[:12]} says {v!r}, not 'ship' (or 'skipped') for this tree"
     return None
 
 

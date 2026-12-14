@@ -17,7 +17,7 @@ model rule, so the second one mostly repeats the first.
 flowchart LR
     push["git push"] --> pg["push gate: pytest +<br/>tools/review.py (sonnet)"] --> rec[("reviews/&lt;tree&gt;.json<br/>verdict ship")]
     rec --> ci["CI ci.yml: test<br/>(pytest + gates.py ci:<br/>record for the pushed tree)"]
-    ci --> mg{"merge gate:<br/>test, actionlint green;<br/>head's record = ship"}
+    ci --> mg{"merge gate:<br/>test, actionlint green;<br/>head's record = ship<br/>(or skipped)"}
     mg -- yes --> main["main"]
     gh["GitHub claude-review.yml<br/>(removed)"] -. "no longer" .-> mg
 ```
@@ -30,9 +30,10 @@ flowchart LR
 2. The only Claude review is the push gate's, as today: sonnet, 400 KB, 240 s, verdict `ship` or `fix first`.
 3. The merge gate (`tools/gates.py` `merge_gate`) needs, on the PR head sha: every check run completed and green, the
    `test` and `actionlint` checks `success` from GitHub Actions, and the head's own push-gate review record
-   (`reviews/<review tree>.json`, the head's tree without `reviews/`) with verdict `ship` for that tree. It reads
-   the record with `gh api` GETs and fails closed. `unreviewed` (reviewer down on a gates branch) and `skipped` do
-   not merge. Every other merge rule stays (ADR 0011, 0012), including: a PR that changes `.github/` is merged by
+   (`reviews/<review tree>.json`, the head's tree without `reviews/`) with verdict `ship` for that tree, or
+   `skipped` (only the work plan or parking lot changed: no model run; CI's `gates.py ci` accepts it the same way).
+   It reads the record with `gh api` GETs and fails closed. `unreviewed` (reviewer down on a gates branch) does not
+   merge. Every other merge rule stays (ADR 0011, 0012), including: a PR that changes `.github/` is merged by
    Florin, never by the gate.
 
 ## Consequences
@@ -51,4 +52,4 @@ flowchart LR
 1. **Keep the GitHub review on a new token.** Rejected by Florin: a second account to keep in credit for a review
    that repeats the push gate's.
 2. **Drop the `review` check but not check the record at merge.** Rejected: CI's `gates.py ci` already needs a
-   record for the pushed tree, but lets `unreviewed` through on gates branches; the merge gate asks for `ship`.
+   record for the pushed tree, but lets `unreviewed` through on gates branches; the merge gate does not.

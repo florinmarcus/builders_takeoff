@@ -40,7 +40,7 @@ flowchart LR
     wt --> rv{"tools/review.py<br/>claude -p, 240 s<br/>ship?"}
     rv -- "fix first" --> x3["blocked, findings<br/>2 in a row: branch refused"]
     rv -- ship --> rec["commit reviews/&lt;tree&gt;.json"] --> ci["CI: gates.py ci<br/>same checks + record"]
-    ci --> r["manager reads<br/>the diff"] --> mg["merge gate:<br/>test, actionlint green,<br/>head record ship"]
+    ci --> r["manager reads<br/>the diff"] --> mg["merge gate:<br/>test, actionlint green,<br/>head record ship<br/>(or skipped)"]
 ```
 
 ## The gates
@@ -168,7 +168,7 @@ flowchart LR
     fl -- no --> x
     fl -- yes --> ck{"gh api GET check runs on the head sha:<br/>all completed, success or skipped;<br/>test, actionlint green"}
     ck -- no --> x
-    ck -- yes --> rc{"gh api GET the head's tree and<br/>reviews/&lt;review tree&gt;.json:<br/>verdict ship for that tree?"}
+    ck -- yes --> rc{"gh api GET the head's tree and<br/>reviews/&lt;review tree&gt;.json:<br/>verdict ship or skipped<br/>for that tree?"}
     rc -- no --> x
     rc -- yes --> m["merge runs; logged in<br/>.git/bt-loop.log"]
     m --> cl["CI merged-pr-cleanup:<br/>merged-head check, then delete<br/>the head branch, lease on its tip"]
@@ -180,7 +180,7 @@ flowchart LR
   named checks (`test`, `actionlint`) must be `success`, from GitHub Actions. Then the head's push-gate record
   (ADR 0072): the gate reads the head's tree (`git/commits`, `git/trees`), makes its review tree (without
   `reviews/`) with `git mktree --missing`, and reads `reviews/<review tree>.json` at the head (`contents`). Missing,
-  unreadable, another tree, or a verdict other than `ship` (`unreviewed` and `skipped` included): refused. A PR that changes `.github/` changes the checks themselves:
+  unreadable, another tree, or a verdict other than `ship` or `skipped` (`unreviewed` included): refused. A PR that changes `.github/` changes the checks themselves:
   the gate refuses it, and Florin merges it. `-f sha=<head>` makes GitHub refuse the merge if new commits land
   after the check. `gh pr merge` stays blocked. **No direct pushes to `main`**: the push gate refuses any push while
   on `main`, and a push from another branch goes only to that branch.

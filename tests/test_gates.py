@@ -284,6 +284,12 @@ def test_merge_refused_unless_every_check_green(gh, runs, tmp_path):
     assert not (tmp_path / "bt-loop.log").exists()
 
 
+def test_merge_takes_a_skipped_record(gh):
+    """review.run says skipped when only the work plan or parking lot changed; CI's gates.py ci passes it too."""
+    gh["record"] = _content({"verdict": "skipped", "tree": gh["rtree"]})
+    assert hook(MERGE) == 0
+
+
 def test_merge_needs_no_review_check(gh):
     """ADR 0072: no GitHub review job; test and actionlint green plus the head's ship record merge."""
     gh["runs"] = [_run("test"), _run("actionlint")]
@@ -294,7 +300,6 @@ def test_merge_needs_no_review_check(gh):
     ("none", "no push-gate review record"),                 # no record for the head's review tree
     ("fix first", "not 'ship'"),
     ("unreviewed", "not 'ship'"),                           # allowed on a gates-branch push, never for a merge
-    ("skipped", "not 'ship'"),
     ("other tree", "not 'ship'"),                           # ship, but for another tree
     ("not json", "not readable JSON"),
     ("a list", "not 'ship'"),
@@ -303,7 +308,6 @@ def test_merge_refused_without_ship_record(gh, case, why, tmp_path, capsys):
     t = gh["rtree"]
     gh["record"] = {"none": None, "fix first": _content({"verdict": "fix first", "tree": t}),
                     "unreviewed": _content({"verdict": "unreviewed", "tree": t}),
-                    "skipped": _content({"verdict": "skipped", "tree": t}),
                     "other tree": _content({"verdict": "ship", "tree": "5" * 40}),
                     "not json": {"content": "%%%"}, "a list": _content(["ship"])}[case]
     assert hook(MERGE) == 2
