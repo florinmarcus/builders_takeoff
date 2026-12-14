@@ -102,6 +102,31 @@ flowchart LR
 
 Prompt `keyset.v2.md` (v1 stays). Tests `tests/test_split_calls.py`.
 
+## Prompt v3: every storey's finishes (14 Dec 2026, W1.47)
+
+Cloud baseline, 14 Dec: key sets left storeys without finishes (F-007: no floor finish entry at all; F-002: floor,
+wall and ceiling finishes on the ground floor only), internal block walls not listed by hatch, ceilings on one
+storey only.
+
+```mermaid
+flowchart LR
+    v2["keyset.v2.md"] --> v3["keyset.v3.md = v2 + 2 rules"]
+    v3 --> r9["9: each storey with rooms:<br/>3.1, 3.2, 3.3 entries,<br/>unstated: unspecified node,<br/>to_confirm + type question"]
+    v3 --> r10["10: internal walls (2.7)<br/>by hatch, on every storey<br/>whose plan shows it"]
+    r9 & r10 --> t1["test 1 storey check<br/>(unchanged)"]
+```
+
+- Same split calls, merge and typed answer as v2; only the prompt's words change. A finish not stated is a `listed`
+  entry on the element's unspecified finish node, `to_confirm`, with a type question: test 1 counts listed entries
+  only, so an outcome `question` would still be a miss.
+- **Opt-in** until a rung says v3 is better (method point 7): `python -m extract.keyset OUT --job F-0xx --prompt
+  extract/prompts/keyset.v3.md` writes `OUT/keyset/keyset.v3-<dictionary>/`, beside the v2 folder. Default stays v2.
+- Test 1's storey check (`fillcheck.fill_check`, step 4) flags the F-002 and F-007 shapes already. Known gap: it
+  takes each building's storeys from the key set's own entries, not from the floor plans, so a storey that no entry
+  names gets no finish miss; and no check compares internal wall (2.7) entries with the plan hatches per storey. The
+  fix, storeys from the plan sheets and a 2.7 check per storey, is open (parking lot P172). Tests
+  `tests/test_keyset_v3.py` (`test_test1_does_not_see_a_storey_no_entry_names` pins the gap).
+
 ## As built: double counts (13 Dec 2026, E50)
 
 Coordinator's order for Florin, after the rung-2 deep dive on F-008:

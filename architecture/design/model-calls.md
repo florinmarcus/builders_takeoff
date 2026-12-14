@@ -33,6 +33,8 @@ flowchart LR
 
 All calls start together. Pages over 250,000 characters go in shares, 4 calls a share.
 
+`keyset.v3.md` (W1.47) runs the same calls and the same typed answer (`KeySetAnswer`); only the prompt's rules change. Opt-in: `--prompt extract/prompts/keyset.v3.md`.
+
 ## House (`extract/house8.py`, `house.v15.md`)
 
 ```mermaid
