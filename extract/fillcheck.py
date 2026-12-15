@@ -4,13 +4,15 @@
 pages.json ─┐                      ┌─► sheets: every page read, or skipped with a reason
 transcripts ├─► sheetmap kinds ────┼─► rows: every schedule row an entry, or "not ours" with a reason
 specs.json  │                      ├─► legend items: each an entry, or "not ours" (a line type, no node)
+            │                      ├─► keys by shape: one typed not_takeoff whose items map to nodes is a miss
 rows.json   │                      ├─► storeys (title, or the views on a sheet of several):
                                    │   floor, wall and ceiling finish entries on each
 key set ────┘                      ├─► elevations: each facing named has an entry
                                    ├─► sheets that imply an element: foundation plan -> a run (m), lean-to or
                                    │   glazed roof -> flashing, a printed joint of new walls to an old one -> junction (m)
                                    ├─► printed items by unit: dpc, flashing, toothing, screed -> an entry in m or m2
-                                   ├─► skirtings on each storey with rooms, and their decoration
+                                   ├─► skirtings in m on each storey with rooms (or a plan with rooms, no storey
+                                   │   in its title), and their decoration
                                    ├─► sheets that must yield: each the source of an entry; its groups listed
                                    └─► entries with no source sheet
    = named misses + a fill report per job
@@ -147,6 +149,40 @@ def drawn_storeys(inp: dict) -> dict[str, list[str]]:
 def rooms_on(inp: dict, storey: str) -> list[str]:
     """The rooms the proposed plans draw on one storey, sheet by sheet (`storey_rooms`)."""
     return [r for rs in storey_rooms(inp)[0].get(storey, {}).values() for r in rs]
+
+
+_SYMBOL_COL = re.compile(r"(symbol|abbrev|code|key|hatch)", re.I)
+_ITEM_COL = re.compile(r"(description|meaning|item)", re.I)
+
+
+def legend_shaped(rows: list[dict]) -> bool:
+    """A key by its shape: every row has a symbol column and an item column (plain code, not the inventory's type)."""
+    return bool(rows) and all(any(_SYMBOL_COL.match(c) for c in r.get("cells") or {})
+                              and any(_ITEM_COL.match(c) for c in r.get("cells") or {}) for r in rows)
+
+
+def hidden_keys(rows: dict, kinds: dict, dic: dict) -> dict[str, int]:
+    """W1.81 (K25): {schedule: items} for each schedule typed not_takeoff that is shaped as a key and whose items
+    (not a line, route or note) map to a dictionary node. Test 1 checked legend items only on schedules typed as
+    services legends, so a key typed not_takeoff lost its items with no miss."""
+    out = {}
+    for sid, k in kinds.items():
+        if k != "not_takeoff" or not legend_shaped([r for r in rows["rows"] if r["schedule"] == sid]):
+            continue
+        items = R.legend_items(rows, {sid: "me_legend"})
+        n = sum(1 for it in items if not R.NOT_ITEM.search(it["text"]) and R.pick_legend(it["text"], dic)[0])
+        if n:
+            out[sid] = n
+    return out
+
+
+def rooms_no_storey(inp: dict) -> list[str]:
+    """W1.81: proposed floor plans with rooms whose title and views name no storey ("Proposed Plan" of a one-storey
+    job): `storey_rooms` gives them no storey (W1.80), yet they draw rooms."""
+    rooms = inp.get("rooms") or {}
+    placed = {ref for by in storey_rooms(inp)[0].values() for ref in by}
+    return sorted(p["ref"] for p in inp["pages"] if M.sheet_kind(p) == "floor_plan" and rooms.get(p["ref"])
+                  and SC.storey_of(p.get("title")) != "roof" and p["ref"] not in placed)
 
 
 RUN_NODES = {"fnd.strip_m", "fnd.concrete_m", "fnd.general_m", "fnd_wall.cavity_m", "fnd.earthwork_support_m"}
@@ -430,6 +466,15 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
                               f"catch-all {e['id']} ({e['node']})")
     report["legend_items"] = dict(leg)
 
+    # 3b. W1.81 (K25): a key typed not_takeoff is checked by its shape, not its type: rows with a symbol and an item
+    # column whose items map to dictionary nodes are take-off items, and a not_takeoff type hides them
+    keys = {}
+    for sid, n in hidden_keys(inp["rows"], kinds, dic).items():
+        page = next((r.get("page") for r in inp["rows"]["rows"] if r["schedule"] == sid), None)
+        keys[sid] = n
+        misses.append(f"key {sid} on {page} typed not_takeoff but holds {n} take-off items")
+    report["hidden_keys"] = keys
+
     # 4. storeys (W1.46): floor (3.2), wall (3.1) and ceiling (3.3) finishes, as an entry or a question, on every
     # storey a plan with rooms shows, and on every storey an entry names (any building; "all" covers each storey)
     held = [e for e in ks["entries"] if e.get("outcome") in ("listed", "question")]
@@ -453,11 +498,18 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
         if (q["page"], q["text"]) not in asked:
             misses.append(f"storeys: {q['text']}; no question")
     report["storey_questions"] = [q["text"] for q in sq]
+    # W1.81 (K26): the skirting itself, in m: a decoration entry (m2) alone no longer holds a storey; a plan with
+    # rooms and no storey in its title or views ("Proposed Plan") needs one too
     skirt, sk = [e for e in held if e["node"] in SKIRTING_NODES], {}
+    run_m = [e for e in skirt if e["node"] not in SKIRTING_DECORATION]
     for s in sorted(drawn, key=_storey_order):
         sk[s] = sorted({e["node"] for e in skirt if s in (e.get("storeys") or []) or "all" in (e.get("storeys") or [])})
-        if not sk[s]:
+        if not any(s in (e.get("storeys") or []) or "all" in (e.get("storeys") or []) for e in run_m):
             misses.append(f"skirting: storey {s} drawn with rooms, no skirting entry or question (3.2.1 m)")
+    loose = rooms_no_storey(inp)
+    if loose and not drawn and not run_m:
+        misses.append(f"skirting: plan {loose[0]} drawn with rooms, no skirting entry or question (3.2.1 m)")
+    report["skirting_no_storey"] = loose
     if any(e["node"] in PAINTED_SKIRTING for e in skirt) and not any(e["node"] in SKIRTING_DECORATION for e in skirt):
         misses.append("skirting: a painted kind listed, no skirting decoration entry or question (3.2.1 m2)")
     report["skirting"] = sk
@@ -603,6 +655,7 @@ def by_check(misses: list[str]) -> Counter:
                       ("sheet implies", r"present: no 1\.1\.1|abuts a wall|meets a wall|meet an existing"),
                       ("skirting", r"^skirting: "), ("printed unit", r"^printed \d"),
                       ("legend kind shared", r"for another kind, not stated shared"),
+                      ("key typed not_takeoff", r"^key .* typed not_takeoff"),
                       ("elevation facing", r"^elevation .* names"), ("sheet no source", r"no entry's source"),
                       ("group missing", r"present: no listed"), ("entry no source", r"no source sheet")):
             if re.search(rx, m):

@@ -37,5 +37,7 @@ run; not ours. Money: not scored (no rates in the cloud ideal set).
 | K22 | Stairs listed as questions only (group 2.4 empty) | GENERIC | any job with stairs | inventory (test 1) | G082 | 1 | F-002 | test 1 group rule | open (test 1 detects it) | - |
 | K23 | Door row held only by the catch-all node | GENERIC | any legend door | inventory (test 1) | G083 | 1 | F-007 | none | not ours (drawn, no firm line) | - |
 | K24 | Storey read from the page title only; a sheet that draws several storeys gives none, so `roomfinish` and the storey finish checks of test 1 do nothing | GENERIC | any job with two storeys on one sheet | inventory | (behind G035, G037, G038, G039, G052, G078, G079 via K1a, K1b, K5b) | 0 | F-007 | W1.80 (`fillcheck.storey_rooms`: storeys from the view titles, rooms by their view; a room in no storey view a question naming the sheet) | fixed: synthetic only, W1.80 | - |
+| K25 | Services key typed not_takeoff: test 1 checked legend items only on schedules typed as services legends, so the key's items had no node and no miss | GENERIC | any job whose key the inventory types not_takeoff | inventory (test 1) | - | 4 | F-007 | W1.81 | fixed: synthetic only, W1.81 (test 1 checks keys by shape; F-007 not rerun) | - |
+| K26 | No skirting entry in m, test 1 quiet: a decoration entry (m2) held the storey, a plan titled with no storey was never checked | GENERIC | every job with rooms | inventory (test 1) | - | 1 | F-007 | W1.81 | fixed: synthetic only, W1.81 (F-007 not rerun) | - |
 
-Rows in gaps.md: 86. Causes: 29 (K16 merged into K5e, no gaps left).
+Rows in gaps.md: 86. Causes: 31 (K16 merged into K5e, no gaps left).

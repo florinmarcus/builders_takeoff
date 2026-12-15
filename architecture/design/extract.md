@@ -85,6 +85,13 @@ when a proposed sheet prints the joint (`junction_shown`); a text-only page the 
 (`document_page`) is skipped, not "not read" (`tests/test_tech_golden_w167.py`). Draft (`keyed.room_kinds`):
 an unnamed finish entry whose house quantities name wet and dry rooms is two lines and a total row.
 
+W1.81 (real F-007 inventories, causes K25, K26, cases in `tests/test_tech_golden_w181.py`): test 1 checks a key by
+its shape, not by the inventory's type. A schedule typed `not_takeoff` whose rows each have a symbol and an item
+column, with items that map to services nodes (`hidden_keys`; lines, routes and notes left out), is a miss
+`key <s> on <page> typed not_takeoff but holds N take-off items` (NRM 5.8). The skirting check needs the skirting in m
+(3.2.1): a decoration entry (m2) alone no longer holds a storey, and a plan with rooms and no storey in its title
+("Proposed Plan") needs one too (`skirting: plan <ref> drawn with rooms, ...`).
+
 Tests that open drawings through pymupdf (the extract group) carry the marker `extract` and are deselected by
 default, like `golden` and `live`: run them on the laptop with `uv sync --group extract` and `pytest -m extract`.
 
