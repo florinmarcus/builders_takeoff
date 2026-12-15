@@ -1,0 +1,64 @@
+{
+  "tree": "69788f831fd39a7d511dfe492f36ef2230eb541c",
+  "head": "0b0db8ca1e8c02cb10d180e3139575f36527d605",
+  "base": "964846571c280093f37c115f4fe5d98b006518e3",
+  "branch": "claude/legend-kinds-own-node",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T22:25:31Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/house_calls.py",
+        "extract/keyset_rules.py",
+        "extract/measurement/services.py",
+        "extract/measurement/validate.py",
+        "tests/test_tech_golden_w1100.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.3,
+      "tokens": {
+        "input": 70024,
+        "output": 597
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/extract.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.3,
+      "tokens": {
+        "input": 64877,
+        "output": 547
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 11.7,
+  "tokens": {
+    "input": 134901,
+    "output": 1144
+  }
+}
