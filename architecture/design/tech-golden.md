@@ -309,6 +309,14 @@ e2 USB socket, listed, no legend. SYM-P001: low level 1, above worktop 11, USB 3
 USB node for the USB item; e1 counting 47 (USB folded in) is sent back naming e2, still there, refused; e1 12 and
 e2 35: quiet.
 
+## T-W1102: a counted room set's fittings (15 Dec, W1.102, ADR 0079)
+
+`tests/test_tech_golden_w1102.py`, written inline: two storeys; GF hall, WC, kitchen; FF bedrooms 1 and 2, en-suites
+1 and 2 (room sizes RS-P001, RS-P002). Key set: WC pan, basin, basin tap, shower valve, room set. The svc answer,
+written by hand, counts a room set in each en-suite and a WC pan in the GF WC only, and asks per room for the rest.
+Known: each en-suite 1 WC pan, 1 basin, 1 basin tap, 1 shower valve. Expected: a doubt per kind naming both
+en-suites (never the GF WC), sent back; a fix counting them per room is quiet; still left, a count question by code.
+
 ## Golden bug register (ADR 0066)
 
 Every bug a golden-set run finds gets a case here that fails on the old code and passes on the new. A rung's deep
@@ -316,6 +324,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
+| W1.102 (K37): the house counted a sanitary room set in each of 4 FF en-suites, then no WC pan, basin, basin tap or shower in them, and asked per room (WC 6 -> 2, shower valve 6 -> 2, basin and basin tap 6 -> a question); the question settled the wet room check | W1.94b splice, F-012, 15 Dec (4 lines: R103, R106, R108, R109) | house | T-W1102 | `tests/test_tech_golden_w1102.py` (6 cases; the 3 bug cases fail on main 9648465, the 3 controls pass on both) |
 | W1.100 (K35): the legend rule cut an item at "with" and put "socket outlets with integral USB charger socket" on the twin socket entry, a USB socket entry listed; W1.92 then made the house count it there: twin sockets 1 to 47 (expected 10), the USB symbols counted twice | F-007 W1.94b splice (runs-w194b), 15 Dec (1 line: R49) | inventory, house | T-W1100: 3 socket items on the twin socket entry, a USB socket entry beside it; the answer folds USB in (47); control: 12 and 35 | `tests/test_tech_golden_w1100.py` (6 cases; fails on main 8568a1f: no `held_elsewhere`, and the pick gives the twin socket) |
 | W1.98 (K34, F-012 cause G): the two-layer rule (E52) made the wall finish board a question counted in the stud partition board, though it lined block walls (dry-lining); the lining was never listed | F-012 inventory v29, W1.96 causes, 15 Dec (3 lines: R67, R71, R72) | inventory | a stud partition and its board (code WT-1) beside a cavity wall (brick, block) on detail D1 and internal block walls; a finish citing D1 and a spec finish naming no wall: both listed; a finish naming dry-lining: listed; controls: no masonry (F-008's shape), a finish sharing the code, the place, or naming partitions: joined; block walls on other storeys or buildings: joined; an inventory frozen under the old rule: the conflicts rebuild lists the finish again, with a locator question | `tests/test_tech_golden_w198.py` (9 cases; the 3 bug cases, release included, fail on main 0dc62f7) |
 | W1.101 (K36): grounding split refs at ':' so a storey-keyed picture wall run (WR-P002:ff) was "cites unknown sheet WR-P002"; the int call took 2 fix turns and dropped its wall run cites | F-007 house, W1.94 and W1.94b, 15 Dec (call `_meta`: int attempts 0 to 2) | house | T-W1101: one sheet with no CAD layers, plans gf and ff (WR-T02:gf 12 m, WR-T02:ff 9 m stud); right keys pass with no fix turn; a bare WR-T02 resolves by the quantity's storey; a storey with no key, or a wrong key, is sent back naming both keys and the fix stands; controls: vector WR-<ref>, rooms, SYM- and page refs as before | `tests/test_tech_golden_w1101.py` (7 cases; all fail on main 8568a1f) |

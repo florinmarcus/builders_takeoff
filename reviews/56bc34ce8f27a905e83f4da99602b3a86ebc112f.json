@@ -1,0 +1,59 @@
+{
+  "tree": "56bc34ce8f27a905e83f4da99602b3a86ebc112f",
+  "head": "0774541e5e937c80b32f81eec1e02ecd2e68b94e",
+  "base": "964846571c280093f37c115f4fe5d98b006518e3",
+  "branch": "claude/sanitary-per-room",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T22:24:50Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/measurement/services.py",
+        "tests/test_tech_golden_w1102.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.8,
+      "tokens": {
+        "input": 63261,
+        "output": 509
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.3,
+      "tokens": {
+        "input": 62539,
+        "output": 589
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 12.1,
+  "tokens": {
+    "input": 125800,
+    "output": 1098
+  }
+}
