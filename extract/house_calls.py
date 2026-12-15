@@ -9,7 +9,8 @@ HouseJob(key set, nodes, enums, entry views, prompt parts, sheet facts, grounds,
    └─ measure_entries(hj, part, views, frame)  -> EntriesAnswer  part: sub | env | int | svc (v15)
          checks: validate_results on its entries, grounding, blind sheets (extract/measurement/)
          doubts (soft, W1.55): wet rooms and symbol counts against the scan (measurement/services.py): fix turns,
-                never a failure; what is left becomes a count question (house8.services_questions)
+                never a failure; what is left becomes a count question (house8.services_questions); a legend
+                item no count names (W1.92) is left to validate_house, which refuses the house
          W1.93: internal walls short of the wall runs of every thickness class, an external wall on a wall run
                 (measurement/walls.py): sent back once as doubts; still there, a house problem (validate_house)
 ```

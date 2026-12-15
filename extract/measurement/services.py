@@ -11,11 +11,16 @@ services_findings(key_set, house, nodes, grounds) -> [Finding(entry, text)]
   │                       the symbols of every legend kind mapped to it there (two kinds, one node: both counted)
   └─ room_sets_differ     per building (W1.60 C3): a room a WC pan or shower count names and no basin count names
                           (where basins are counted by room), and no question asks about
+
+legend_items_uncounted(key_set, house, grounds) -> [Finding(entry, text)]       (W1.92: no less than, per item)
+     an entry that counts from a symbols sheet (SYM-): every legend item it holds is named by a SYM- count of it
+     (basis or ref: the item's words, its symbol or its sheet kind) or by a question; the items left are a finding
 ```
 
-A finding is never a refusal and never a number: it goes back to the house call as a fix turn
-(`house_calls.measure_entries`, soft), and one still there after the fixes becomes a count question by code
-(`house8.services_questions`). Rule 4: the check never adds a count itself.
+A finding is never a number: it goes back to the house call as a fix turn (`house_calls.measure_entries`, soft).
+One of `services_findings` still there after the fixes becomes a count question by code
+(`house8.services_questions`); one of `legend_items_uncounted` becomes a house problem (`validate_house`, the house
+is refused: a legend item dropped is never silent). Rule 4: the check never adds a count itself.
 """
 from __future__ import annotations
 
@@ -225,5 +230,90 @@ def services_findings(key_set: dict, house: dict, nodes: dict, grounds: dict) ->
 
 
 def services_problems(key_set: dict, house: dict, nodes: dict, grounds: dict) -> list[str]:
-    """The findings as fix-turn text."""
-    return [f.text for f in services_findings(key_set, house, nodes, grounds)]
+    """The findings as fix-turn text, the legend items not counted among them (W1.92)."""
+    return [f.text for f in services_findings(key_set, house, nodes, grounds)
+            + legend_items_uncounted(key_set, house, grounds)]
+
+
+# W1.92: no less than, per legend item. An entry may hold several legend items (twin socket, twin socket above
+# worktop, USB socket); the house counted one and dropped the rest, and the per-kind checks above could not see it
+# when the items' words differ from the sheet's legend (no kind matched, nothing compared).
+STOP = frozenset({"and", "the", "with", "for", "from", "per", "each", "symbol", "symbols", "nr", "no"})
+
+
+def _stem(t: str) -> str:
+    """norm, each word's plural s taken off: 'twin sockets' says 'twin socket'."""
+    return " ".join(w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in norm(t).split())
+
+
+def _item_names(item: dict, sheets: list[dict]) -> list[str]:
+    """The phrases that name one legend item: its words, its printed symbol, and the key and meaning of each sheet
+    kind it matches (as `_own_kinds` matches them)."""
+    names = {_stem(item.get("text")), _stem(item.get("symbol"))}
+    for sym in sheets:
+        for k, m in _sheet_kinds(sym):
+            if k in _own_kinds({"legend": [item]}, sym):
+                names |= {_stem(k), _stem(m)}
+    names.discard("")
+    return sorted(names, key=len, reverse=True)
+
+
+def _own_words(item: dict, items: list[dict]) -> set[str]:
+    """The words of an item no other item of the entry has ('worktop' of 'socket above worktop' beside 'socket at
+    low level'); none when its words are all in a sibling ('twin socket' beside 'twin socket above worktop')."""
+    words = set(_stem(item.get("text")).split())
+    others = set().union(*(set(_stem(x.get("text")).split()) for x in items if x is not item))
+    return {w for w in words - others if len(w) >= 3 and w not in STOP and not w.isdigit()}
+
+
+def _named(texts: list[str], items: list[dict], sheets: list[dict]) -> set[int]:
+    """Which items (by index) the texts name. Per text, the longest phrase first, taken out once found, so 'twin
+    socket above worktop' never also names 'twin socket'; then an item's own words name it."""
+    names = sorted(((nm, i) for i, it in enumerate(items) for nm in _item_names(it, sheets)),
+                   key=lambda x: len(x[0]), reverse=True)
+    own = [_own_words(it, items) for it in items]
+    out: set[int] = set()
+    for t in texts:
+        t = f" {_stem(t)} "
+        for nm, i in names:
+            if f" {nm} " in t:
+                out.add(i)
+                t = t.replace(f" {nm} ", "  ")
+        words = set(t.split())
+        out |= {i for i, w in enumerate(own) if w & words}
+    return out
+
+
+def legend_items_uncounted(key_set: dict, house: dict, grounds: dict) -> list[Finding]:
+    """An entry with legend items whose counts cite a symbols sheet (SYM-<ref>): each item it holds is named by
+    one of those counts (its basis or refs) or by a question (not one written by code). An entry with one item, or with
+    no SYM- count, is left alone (nothing to tell apart, or nothing counted from the scan: other rules ask)."""
+    asked = [str(x.get("text") or x.get("question") or x.get("q") or "") for x in house.get("questions") or []
+             if not str(x.get("by") or "").startswith("code")]
+    asked += [str(r.get("question") or "") for r in house.get("results") or [] if r.get("question")]
+    out = []
+    for e in key_set.get("entries") or []:
+        items = [x for x in e.get("legend") or [] if isinstance(x, dict) and (x.get("text") or x.get("symbol"))]
+        if len(items) < 2:
+            continue                                     # one item: any SYM- count of the entry counts it
+        qs = [q for q in house.get("quantities") or [] if q.get("entry") == e.get("id")
+              and isinstance(q.get("value"), (int, float))
+              and any(str(r).startswith("SYM-") and str(r).partition(":")[0] in grounds for r in q.get("refs") or [])]
+        if not qs:
+            continue
+        sheets = sorted({str(r).partition(":")[0] for q in qs for r in q.get("refs") or []
+                         if str(r).partition(":")[0] in grounds and str(r).startswith("SYM-")})
+        syms = [grounds[s] for s in sheets if isinstance(grounds[s], dict)]
+        texts = [" ".join([str(q.get("basis") or "")] + [str(r).partition(":")[2] for r in q.get("refs") or []])
+                 for q in qs]
+        left = set(range(len(items))) - _named(texts, items, syms) - _named(asked, items, syms)
+        if not left:
+            continue
+        got = [items[i].get("text") or items[i].get("symbol") for i in range(len(items)) if i not in left]
+        miss = [items[i].get("text") or items[i].get("symbol") for i in sorted(left)]
+        out.append(Finding(e["id"], f"{e['id']} ({e.get('node')}): legend items not counted: {miss}; counted "
+                                    f"from {', '.join(sheets)}: {got}: count every legend item this entry holds: "
+                                    f"add each item's symbols into the count, naming each item in the basis "
+                                    f"('<item> 4 + <item> 11'), or ask naming the item; never a count the drawings "
+                                    f"do not show"))
+    return out

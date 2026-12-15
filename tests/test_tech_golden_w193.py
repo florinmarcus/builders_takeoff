@@ -191,13 +191,17 @@ def test_w193_the_spine_wall_on_an_external_wall_entry_is_sent_back_and_a_proble
 
 
 # ---------------------------------------------------------------- 2. wall runs against the room perimeters
-def test_w193_wall_runs_that_missed_walls_are_a_problem_naming_the_storey():
-    """The gf runs read 30 m (the 215 and spine walls missed); the rooms give 46 m: a problem naming gf."""
+def test_w193_wall_runs_that_missed_walls_are_a_question_naming_the_storey_never_a_refusal():
+    """The gf runs read 30 m (the 215 and spine walls missed); the rooms give 46 m: a code question naming gf. The
+    model cannot mend the wall runs, so the house is not refused for it (manager, 15 Dec: F-012 must rerun)."""
     short = copy.deepcopy(WR)
     short["WR-P001"]["internal_wall_run_m"] = 30.0
     short["WR-P001"]["internal_runs_m_by_class"] = {"up to 110": 20.0, "110 to 160": 10.0}
-    p = problems(ALL, short)
-    assert len(p) == 1 and "wall runs on gf (WR-P001) find 30.0 m" in p[0] and "give 46.0 m" in p[0]
+    assert problems(ALL, short) == []
+    h = house_of(ALL, short)
+    H8.settle(KS, NODES, h)
+    qs = [x["text"] for x in h["questions"] if x["kind"] == "wall_runs" and x["by"] == "code"]
+    assert len(qs) == 1 and "wall runs on gf (WR-P001) find 30.0 m" in qs[0] and "give 46.0 m" in qs[0]
 
 
 def test_w193_control_wall_runs_that_agree_with_the_rooms_are_quiet():

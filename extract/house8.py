@@ -691,6 +691,10 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
             if has["skirting"] and sk and not lo * sk <= skirt[st] <= hi * sk:
                 ask(None, "wall_runs", f"skirting on {st} comes to {skirt[st]:.1f} m, the code net skirting is "
                                        f"{sk:.1f} m")
+    # W1.93 rule 2: the wall runs against the room perimeters, a question naming the storey
+    from extract.measurement.walls import wall_questions
+    for t in wall_questions(house):
+        ask(None, "wall_runs", t)
     # board under tiles: the board entries of a storey cover at least its tiled area
     tile, board = defaultdict(float), defaultdict(float)
     for q in house.get("quantities") or []:

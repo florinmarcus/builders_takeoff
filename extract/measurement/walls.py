@@ -11,7 +11,7 @@ wall runs (WR-<ref>, one sheet per storey)            house quantities (int_wall
                        short: the int call is sent back once, naming each class left out (class, metres, storey);
                        still short: a house problem (refused)
   room perimeters, frame girth ── 2. cross-check: run >= (1 - CROSS_GAP) x (perimeters - inside girth) / 2
-                                     short: a house problem naming the storey (wall runs missed walls)
+                                     short: a code question naming the storey (wall runs missed walls; the model cannot fix them)
   external wall entries (m2) ──── 3. never on WR-: a run wall runs mark internal is never measured as external
 ```
 
@@ -167,9 +167,14 @@ def wall_doubts(ks: dict, nodes: dict, quantities: list[dict], results: list[dic
 
 
 def wall_problems(ks: dict, house: dict, nodes: dict) -> list[str]:
-    """Every wall rule on a whole house; each a problem (the house is refused, ADR 0068)."""
+    """Rules 1 and 3 on a whole house; each a problem (the house is refused, ADR 0068)."""
     wr = house.get("wall_runs") or {}
     q, frame = house.get("quantities") or [], house.get("frame") or []
     return ([f"W1.93 {p}" for p in cover_findings(ks, nodes, q, house.get("results") or [], frame, wr)]
-            + [f"W1.93 {p}" for p in external_findings(ks, nodes, q)]
-            + [f"W1.93 {p}" for p in cross_findings(frame, wr)])
+            + [f"W1.93 {p}" for p in external_findings(ks, nodes, q)])
+
+
+def wall_questions(house: dict) -> list[str]:
+    """Rule 2 on a whole house: a code question per storey (never a refusal: the wall runs are code's reading, the
+    house cannot mend them, and the job must still run)."""
+    return cross_findings(house.get("frame") or [], house.get("wall_runs") or {})
