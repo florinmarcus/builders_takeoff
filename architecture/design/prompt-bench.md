@@ -33,7 +33,7 @@ flowchart LR
 | Truth | each house's known frame figures, by key, computed from the same numbers that write its sheets |
 | Score | per truth figure: its band (`evals.judge_flow.band_of`): within 10 / 25 / 50%, over 50%, unit mismatch, not found. Plus **invented** (a row on a key no truth has), **asks** (a figure the drawings cannot give: a question or a flagged guess is right; a bare number is invented) and **flags** (a face whose material is not drawn must say `material_read: false`) |
 
-Bands by number only (ADR 0074), never a word label. Target: 85% of figures within 10% (ADR 0075).
+Bands by number only (ADR 0074), never a word label. Target: 100% of figures within 10% (ADR 0083).
 
 ### How a figure is matched
 

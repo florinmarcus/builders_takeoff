@@ -1,0 +1,16 @@
+{
+ "id": "T-L1-13", "job": "F-913", "expected": "with --pull: within 10% 1/3, within 25% 2/3 (the build-up and the timber frame kit paired), the strip foundation not found; old code (W1.65, stem words only): within 25% 0/3, all three not found",
+ "trap": "the firm names a composite item by its layers or parts, never by our node's stem word: the ground floor as slab, hardcore, membrane, insulation and screed (no 'build'); a supplier timber frame as wall panels (no 'kit'). Our DPC on fnd.dpc_m stays beside the strip foundation",
+ "catches": "a word check that knows only the stem word of a composite node (F-002: our floor build-up 32.4 m2 against the firm 37.0 m2, 1.1.3, lost by W1.65); an alias so wide it brings back the DPC as the strip foundation",
+ "firm": [
+  {"id": "F1", "description": "Concrete strip foundation", "quantity": 77.45, "unit": "m", "code": "1.1.1", "weight": 0.4},
+  {"id": "F2", "description": "Ground bearing slab on hardcore and blinding, DPM, insulation and sand cement screed", "quantity": 37.0, "unit": "m2", "code": "1.1.3", "weight": 0.4},
+  {"id": "F3", "description": "Timber frame external wall panels, supplied and erected", "quantity": 120.0, "unit": "m2", "code": "2.1.5", "weight": 0.2}
+ ],
+ "ours": [
+  {"id": "DPC", "code": "1.1.1", "description": "Damp proof course to wall leaves", "quantity": 104.45, "unit": "m", "node": "fnd.dpc_m"},
+  {"id": "B1", "code": "1.1.3", "description": "Lowest floor, plan area", "quantity": 32.4, "unit": "m2", "node": "low_floor.build_up_m2"},
+  {"id": "TF", "code": "2.1.5", "description": "Supplier designed wall structure, gross area", "quantity": 115.0, "unit": "m2", "node": "timber_frame.kit_m2"}
+ ],
+ "judge": {"F1": [], "F2": [], "F3": []}
+}

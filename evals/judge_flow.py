@@ -34,6 +34,7 @@ from evals import judge_nrm as N
 from evals import kinds as K
 from evals import qty_groups as Q
 from evals import run as R
+from extract import dictionary as DI
 
 PIECES_PROMPT = Path(__file__).with_name("prompts") / "package_parts.v1.md"
 MATCH_PROMPT = Path(__file__).with_name("prompts") / "part_match.v1.md"
@@ -490,6 +491,69 @@ def family(node: str | None) -> str | None:
     return FAMILY_ALIAS.get(stem, stem)
 
 
+_NODE_ELEMENT: dict[str, str] = {}
+
+
+def node_element(node: str | None) -> str | None:
+    """The NRM 1 element (x.y) the data dictionary places a node in: 'ext_wall.dpc_m' -> '2.5', 'fnd.dpc_m' -> '1.1'.
+    A merged id follows its merge. None for no node, a group's `other`, or an id the dictionary does not hold."""
+    if not _NODE_ELEMENT:
+        dic = DI.load()
+        _NODE_ELEMENT.update({n["id"]: element_code(n["element"]) for n in DI.nodes(dic)})
+        _NODE_ELEMENT.update({a: _NODE_ELEMENT[t] for a, t in (dic.get("merged") or {}).items() if t in _NODE_ELEMENT})
+    return _NODE_ELEMENT.get(str(node or "").strip())
+
+
+# Item words (W1.65): another word a firm line may use for one word of a node's item. Small; a new row needs a case.
+WORD_ALIAS = {"dpc": {"damp"}}
+WORD_MIN = 3                    # shorter stem words ("up" of build_up) prove nothing
+# Composite nodes (W1.66): a node whose stem names a set of layers or parts ("build_up", "system", "kit", "package",
+# "room_set") is also named by the parts its dictionary row (`what`) lists, in a UK estimator's plain words. Keyed by
+# node, not by word: "system" names gutters on rwg.system_item and drains on drain.system_item. Our own words, no
+# firm text. The pair still needs the node's element, the firm sub-code and unit, and one candidate (pairs_item).
+COMPOSITE_WORDS = {
+    "low_floor.build_up_m2": {"slab", "screed", "hardcore", "blinding", "membrane", "dpm", "insulation", "concrete",
+                              "floor", "levelling"},
+    "timber_frame.kit_m2": {"frame", "panel"},
+    "roof_struct.package_item": {"roof", "framing", "covering"},
+    "rwg.system_item": {"gutter", "guttering", "rainwater", "downpipe"},
+    "drain.system_item": {"drain", "drainage"},
+    "heating.wet_radiator_system_m2": {"heating", "pipework"},
+    "comms.av_system_item": {"audio", "visual"},
+    "control.system_item": {"control", "bms"},
+    "sanitary.room_set_item": {"suite", "sanitaryware", "appliance"},
+}
+
+
+def item_words(node: str | None) -> set[str]:
+    """The words of a node's item: its stem and its family, split on '_', WORD_MIN letters or more
+    ('low_floor.build_up_m2' -> {'build'}, 'local_heat.towel_warmer_nr' -> {'towel', 'warmer', 'rail'})."""
+    stem = UNIT_TAIL.sub("", str(node or "").strip().rsplit(".", 1)[-1])
+    return {w for w in f"{stem}_{family(node) or ''}".split("_") if len(w) >= WORD_MIN}
+
+
+def names_item(node: str | None, text: str | None) -> bool:
+    """Does this firm text name the node's item? One item word (or its WORD_ALIAS) is a word of the text, a plural
+    's' aside: 'Ground floor build-up' names low_floor.build_up_m2; 'Concrete strip foundation' does not name
+    fnd.dpc_m. A composite node is also named by its parts (COMPOSITE_WORDS, W1.66): 'Ground bearing slab, DPM and
+    screed' names low_floor.build_up_m2. Plain word match, no model."""
+    toks = set(re.findall(r"[a-z0-9]+", str(text or "").lower()))
+    toks |= {t[:-1] for t in toks if len(t) > WORD_MIN and t.endswith("s")}
+    return (any(({w} | WORD_ALIAS.get(w, set())) & toks for w in item_words(node))
+            or bool(COMPOSITE_WORDS.get(str(node or "").strip(), set()) & toks))
+
+
+def pairs_item(o: dict, element: str | None, texts: list[str] | None = None) -> bool:
+    """May this line of ours be the one candidate of a firm group of NRM 1 element `element` (ADR 0081, W1.63, W1.65)?
+    Its node must be of an item family (family), sit in that element in the dictionary, and the item must be named in
+    one of the firm lines' texts (names_item). The line's sub-code alone is the section it was written under, not the
+    item; the element is not the item either: fnd.dpc_m sits in 1.1.1 beside fnd.strip_m, and a DPC is no strip
+    foundation. A floor build-up (low_floor.build_up_m2, 1.1) is the firm's 1.1.3 'Ground floor build-up'."""
+    node = o.get("node")
+    return (bool(element) and family(node) is not None and node_element(node) == element
+            and any(names_item(node, t) for t in texts or []))
+
+
 def code_pull(firm: list[dict], ours: list[dict], groups: list[dict]) -> tuple[list[dict], dict]:
     """Mend the judge's groups in code, after the match and the storey join (ADR 0081, replacing ADR 0076's rule).
     1. Family pull. A line of ours the judge left in no group joins a group when all hold:
@@ -500,7 +564,8 @@ def code_pull(firm: list[dict], ours: list[dict], groups: list[dict]) -> tuple[l
       - the group holds a firm line in its unit.
     2. One-candidate pair. A group of firm lines with no line of ours takes the one line of ours, still in no group,
        with a quantity and the sub-code (x.y.z) and unit of its firm lines (and their room, when both sides name
-       one). Two candidates, or one line wanted by two groups: nothing moves (logged).
+       one), whose node is of the firm lines' NRM 1 element (W1.63) and whose item a firm line's text names (W1.65;
+       pairs_item): code and unit alone, then element alone, joined a DPC to a strip foundation. Two candidates, or one line wanted by two groups: nothing moves (logged).
     Exactly one group must qualify for a pull: two or more, and the line stays out (logged). A line in a group never
     moves; firm lines never move. Returns (groups, log): log {"pulled": [{ref, group, why}], "paired": [{ref, group,
     why}], "left_out": [{ref, groups, why}]}."""
@@ -534,6 +599,7 @@ def code_pull(firm: list[dict], ours: list[dict], groups: list[dict]) -> tuple[l
         rooms = {room(f) for f in fl} - {None}
         cand = [o for o in ours if o["ref"] not in taken and o.get("quantity") is not None
                 and (sub_code(o.get("code")), o.get("unit")) in keys
+                and pairs_item(o, element_code(next(iter(keys))[0]), [f.get("description") for f in fl])
                 and not (rooms and room(o) and room(o) not in rooms)]
         if len(cand) == 1:
             want[cand[0]["ref"]].append(i)

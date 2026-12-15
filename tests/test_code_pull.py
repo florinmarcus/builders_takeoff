@@ -89,7 +89,7 @@ def test_c5_a_firm_group_with_no_line_of_ours_takes_the_one_candidate():
 
 
 def test_c5_never_two_candidates_another_room_or_a_line_two_groups_want():
-    f = [firm("D", "1.1.3", "m2", 20.0, room="Room X")]
+    f = [firm("D", "1.1.3", "m2", 20.0, room="Room X", description="floor build-up")]
     two = [ours("B1", "1.1.3", "m2", 18.5, node="low_floor.build_up_m2"),
            ours("B2", "1.1.3", "m2", 9.0, node="low_floor.build_up_m2")]
     got, log = F.code_pull(f, two, [{"firm": ["D"], "ours": []}])
@@ -97,7 +97,7 @@ def test_c5_never_two_candidates_another_room_or_a_line_two_groups_want():
     assert log["left_out"] == [{"ref": None, "groups": [0], "why": "no line of ours; 2 candidates of 1.1.3/m2: B1, B2"}]
     other_room = [ours("B1", "1.1.3", "m2", 18.5, node="low_floor.build_up_m2", room="Room Y")]
     assert F.code_pull(f, other_room, [{"firm": ["D"], "ours": []}])[0] == [{"firm": ["D"], "ours": []}]
-    both = [firm("D"), firm("E")]
+    both = [firm("D", description="twin socket"), firm("E", description="twin sockets")]
     got, log = F.code_pull(both, [ours("L1")], [{"firm": ["D"], "ours": []}, {"firm": ["E"], "ours": []}])
     assert [g["ours"] for g in got] == [[], []] and log["left_out"][0]["groups"] == [0, 1]
 
@@ -119,13 +119,42 @@ def test_c5_remote_panel_pair_is_left_to_the_judge_and_code_forces_nothing():
 
 def test_a_group_the_judge_found_nothing_for_stays_not_found_unless_one_candidate():
     g = [{"firm": ["R1"], "ours": []}]
-    got, log = F.code_pull([firm("R1"), firm("R2")], [ours("L1", node="power.usb_socket_nr"), ours("L2")],
-                           g + [{"firm": ["R2"], "ours": ["L2"]}])
+    got, log = F.code_pull([firm("R1", description="USB socket"), firm("R2")],
+                           [ours("L1", node="power.usb_socket_nr"), ours("L2")], g + [{"firm": ["R2"], "ours": ["L2"]}])
     assert got[0] == {"firm": ["R1"], "ours": ["L1"]} and log["paired"][0]["ref"] == "L1"
-    got, log = F.code_pull([firm("R1")], [ours("L1"), ours("L2")], g)
+    got, log = F.code_pull([firm("R1", description="socket")], [ours("L1"), ours("L2")], g)
     assert got == g and log["paired"] == []
 
 
 def test_mode_stamp_records_the_pull():
     assert F.mode_stamp(None, None, False, pull=True)["count_mode"] == "plain+pull"
     assert F.mode_stamp(None, None, False, join=True, pull=True)["count_mode"] == "plain+join+pull"
+
+
+def test_w163_one_candidate_needs_a_node_of_the_firm_element():
+    """W1.63: code and unit alone joined our DPC (ext_wall.dpc_m, 2.5, written under 1.1.1) to a strip foundation."""
+    f = [firm("R3", "1.1.1", "m", 77.45, description="strip foundation")]
+    dpc = [ours("DPC", "1.1.1", "m", 104.45, node="ext_wall.dpc_m")]
+    got, log = F.code_pull(f, dpc, [{"firm": ["R3"], "ours": []}])
+    assert got == [{"firm": ["R3"], "ours": []}] and log == {"pulled": [], "paired": [], "left_out": []}
+    for node in (None, "1.1.other", "fnd.general_m", "fnd.invented_m"):       # no node of an item: no pair either
+        assert F.code_pull(f, [ours("X", "1.1.1", "m", 77.0, node=node)], [{"firm": ["R3"], "ours": []}])[1]["paired"] == []
+    strip = [ours("S", "1.1.1", "m", 77.0, node="fnd.strip_m")]
+    assert F.code_pull(f, strip, [{"firm": ["R3"], "ours": []}])[0] == [{"firm": ["R3"], "ours": ["S"]}]
+
+
+def test_w165_one_candidate_needs_its_item_named_in_the_firm_text():
+    """W1.65: F-007 v3 put our DPC on fnd.dpc_m, in 1.1.1 beside the strip foundation. Element and sub-code agree;
+    the firm text must name the item (judge_flow.names_item, plain word match)."""
+    f = [firm("R3", "1.1.1", "m", 77.45, description="Concrete strip foundation")]
+    got, log = F.code_pull(f, [ours("DPC", "1.1.1", "m", 104.45, node="fnd.dpc_m")], [{"firm": ["R3"], "ours": []}])
+    assert got == [{"firm": ["R3"], "ours": []}] and log == {"pulled": [], "paired": [], "left_out": []}
+    named = [firm("R4", "1.1.1", "m", 100.0, description="Damp proof course to inner leaf")]
+    got, _ = F.code_pull(named, [ours("DPC", "1.1.1", "m", 104.45, node="fnd.dpc_m")], [{"firm": ["R4"], "ours": []}])
+    assert got == [{"firm": ["R4"], "ours": ["DPC"]}]
+    assert F.names_item("fnd.dpc_m", "DPC to walls") and not F.names_item("fnd.dpc_m", "strip foundation")
+    assert F.names_item("low_floor.build_up_m2", "Ground floor build-up")
+    assert not F.names_item("low_floor.build_up_m2", "Make up levels")                  # "up" alone proves nothing
+    assert F.names_item("upper_floor.mineral_wool_insulation", "Upper floor insulation between joists")
+    assert F.names_item("local_heat.towel_warmer_nr", "Heated towel rails")             # family word, plural
+    assert not F.names_item("fnd.dpc_m", None) and not F.names_item(None, "DPC")

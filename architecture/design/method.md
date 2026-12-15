@@ -95,6 +95,15 @@ and 5.14, F-009 5.6 too):
 - **Storey finishes.** The storeys are those a proposed floor plan shows with rooms (storey from the plan title,
   rooms from the transcript), and those an entry names. Each needs a floor (3.2), wall (3.1) and ceiling (3.3)
   finish entry or question on that storey or on `all`. Miss: `storey ff: no wall finish`.
+- **Skirting (W1.64, ADR 0082).** Each storey a plan draws with rooms needs a skirting entry or question (3.2.1 m);
+  a timber or unnamed skirting its decoration (3.2.1 m2).
+- **Printed by unit (W1.64).** An item a drawing prints and NRM 1 measures by length or area needs an entry in that
+  unit: dpc, tray, closer, coping (2.5.1 m); flashing (2.3.2 m); toothing, chase, tie into existing (7.1.1 m); screed
+  (3.2.1 m2). An entry of the element in another unit does not hold it. Implied: a glazed roof with walls needs its
+  abutment flashing; new walls on an altered building need their junction (7.1.1 or 2.5.1 m), only where a proposed
+  sheet prints the joint (toothing, tie into existing; W1.67).
+- **Document pages (W1.67).** A page the scan classed as no drawing (under A3, few lines) with a text layer is a
+  document page, skipped with that reason, not "not read". A drawing sheet not read is still a miss.
 - **Services.** A 5.x group's words printed on a proposed drawing (sheet title, tags and labels, notes, schedule
   rows; never the transcriber's prose, never a line saying no, not, existing or by others) need an entry or a
   question in that group. Miss: `services 5.6: 'radiators' on P005, no entry or question in group 5.6`. No words, no
@@ -173,7 +182,7 @@ flowchart LR
 
 **Scores are bands, by number only** (ADR 0074): within 10%, within 25%, within 50% of the firm's group total, and
 the counts >50%, unit mismatch, not found; money the same. Never "right", "close" or "wrong": say "within 25%: 29/46
-= 63%". **Target: 85% of lines and of money within 10%, aim 100%** (Florin, 15 Dec; ADR 0075); the compare
+= 63%". **Target: 100% of lines and of money within 10%** (Florin, 15 Dec; ADR 0083); the compare
 verdict is on within 10%. The results below were measured before the bands; their one number is within 25%.
 
 Results so far, against the old route `sm` (mean within 25% 31% on 6 jobs):
@@ -286,7 +295,8 @@ until Florin accepts the ADR. Over rungs 2 and 3 it nets +2 lines, not significa
 Our line the judge left in no group joins the one group holding a line of ours of its item family (node stem or a
 small alias table, one NRM 1 element), never a different item that only shares the sub-code (F-007: by sub-code,
 radiators joined the towel rails; within 10% 20 -> 19 of 46). A firm group with no line of ours takes the one
-candidate of its sub-code and unit. A view ("+pull") beside the headline until the wrong-job control with it stays
+candidate of its sub-code and unit whose node sits in the firm lines' NRM 1 element (W1.63) and whose item a firm
+line's text names, by plain word match (W1.65: `fnd.dpc_m` sits in 1.1.1 too; never a DPC for a strip foundation). A view ("+pull") beside the headline until the wrong-job control with it stays
 under 10% and a rung says better.
 
 ## The decisions behind this page

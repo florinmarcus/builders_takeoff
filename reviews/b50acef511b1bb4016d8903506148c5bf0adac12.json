@@ -1,0 +1,62 @@
+{
+  "tree": "b50acef511b1bb4016d8903506148c5bf0adac12",
+  "head": "5f268903f587f7ba537c6686362a4739efa2e5bd",
+  "base": "67b109609a33090d0b574f83905e2ea58c16c06c",
+  "branch": "claude/test1-false-misses",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T12:39:59Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/fillcheck.py",
+        "tests/test_tech_golden_w164.py",
+        "tests/test_tech_golden_w167.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.6,
+      "tokens": {
+        "input": 55870,
+        "output": 578
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/extract.md",
+        "architecture/design/method.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0082-test1-asks-for-the-unit-and-the-draft-keeps-wet-rooms-apart.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.5,
+      "tokens": {
+        "input": 58805,
+        "output": 593
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 12.1,
+  "tokens": {
+    "input": 114675,
+    "output": 1171
+  }
+}

@@ -1,9 +1,11 @@
 {
- "reason": "W1.44, reviewed 14 Dec: the bigger house draws no internal doors, wall or first floor finishes and no services, so the floor plan's yields (2.8, 3.1, 5.1) and the storey finish checks name work the drawing does not have; on run-1 one entry cites no sheet (the house still measures every known item). Any other miss refuses the house. W1.46 (14 Dec): the storey finish misses renamed to 'storey <s>: no <floor|wall|ceiling> finish'; the same gaps, none added.",
+ "reason": "W1.44, reviewed 14 Dec: the bigger house draws no internal doors, wall or first floor finishes and no services, so the floor plan's yields (2.8, 3.1, 5.1) and the storey finish checks name work the drawing does not have; on run-1 one entry cites no sheet (the house still measures every known item). Any other miss refuses the house. W1.46 (14 Dec): the storey finish misses renamed to 'storey <s>: no <floor|wall|ceiling> finish'; the same gaps, none added. W1.64 (15 Dec): skirtings on each storey drawn with rooms; the box houses draw none and name no skirting, the same kind of gap as the wall finish.",
  "misses": [
   "storey gf: no wall finish",
   "storey ff: no floor finish",
   "storey ff: no wall finish",
+  "skirting: storey gf drawn with rooms, no skirting entry or question (3.2.1 m)",
+  "skirting: storey ff drawn with rooms, no skirting entry or question (3.2.1 m)",
   "floor plan present: no listed entry in group 2.8",
   "floor plan present: no listed entry in group 3.1",
   "floor plan present: no listed entry in group 5.1"

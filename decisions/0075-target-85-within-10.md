@@ -1,6 +1,6 @@
 # 0075. Target: 85% of lines and money within 10%
 
-Date: 2026-12-15. Status: **accepted** (Florin decided, 15 Dec: "within 10%, we should be 100%. To be fair.").
+Date: 2026-12-15. Status: **superseded** by [ADR 0083](0083-target-100-within-10.md) (target 100% within 10%, Florin 15 Dec); was accepted (Florin decided, 15 Dec: "within 10%, we should be 100%. To be fair.").
 Supersedes the target sentence of ADR 0074 (decision point 5, and the verdict band in point 4). The bands themselves
 (ADR 0074) and the drawings-only set (ADR 0073) stay. Item W1.53.
 

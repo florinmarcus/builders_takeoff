@@ -1,0 +1,16 @@
+{
+ "id": "T-L1-12", "job": "F-912", "expected": "with --pull: within 10% 0/3, within 25% 2/3 (the build-up and the floor insulation paired), the strip foundation not found; old code (W1.63, node in the firm element): within 50% 3/3, the DPC paired to the strip foundation",
+ "trap": "T-L1-11 in the real F-007 shape: our DPC sits on node fnd.dpc_m, which the dictionary places in 1.1.1, the strip foundation's own sub-code and element. Node, element, sub-code and unit all agree; only the item differs",
+ "catches": "a one-candidate pair on the same element (even the same sub-code) but another item (F-007 v3: our DPC 104.45 m on fnd.dpc_m paired to the firm strip foundation 77.45 m); a word check so tight that same-item pairs are lost",
+ "firm": [
+  {"id": "F1", "description": "Concrete strip foundation", "quantity": 77.45, "unit": "m", "code": "1.1.1", "weight": 0.4},
+  {"id": "F2", "description": "Ground floor build-up", "quantity": 37.0, "unit": "m2", "code": "1.1.3", "weight": 0.3},
+  {"id": "F3", "description": "Upper floor insulation between joists", "quantity": 60.0, "unit": "m2", "code": "2.2.1", "weight": 0.3}
+ ],
+ "ours": [
+  {"id": "DPC", "code": "1.1.1", "description": "Damp proof course to wall leaves", "quantity": 104.45, "unit": "m", "node": "fnd.dpc_m"},
+  {"id": "B1", "code": "1.1.3", "description": "Floor build-up, ground floor", "quantity": 32.4, "unit": "m2", "node": "low_floor.build_up_m2"},
+  {"id": "INS", "code": "2.2.1", "description": "Mineral wool between first floor joists", "quantity": 48.0, "unit": "m2", "node": "upper_floor.mineral_wool_insulation"}
+ ],
+ "judge": {"F1": [], "F2": [], "F3": []}
+}

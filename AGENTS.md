@@ -168,8 +168,8 @@ flowchart LR
    ([ADR 0074](decisions/0074-scores-are-bands.md)): per firm line, |ours / firm - 1| on the count-once group
    totals: within 10%, within 25%, within 50% (cumulative), and the counts >50%, unit mismatch, not found. Never a
    word label ("right", "close", "wrong"): always the band with numbers, e.g. "within 25%: 29/46 = 63%". Money the
-   same (his money within 10, 25, 50%). Target: 85% of lines and of money within 10%, across the work jobs; aim 100%
-   (Florin, 15 Dec; [ADR 0075](decisions/0075-target-85-within-10.md)). The compare verdict is on within 10%. The pair judge, count once, gives the score; the node judge is a view. Means across jobs;
+   same (his money within 10, 25, 50%). Target: 100% of lines and of money within 10%, across the work jobs
+   (Florin, 15 Dec; [ADR 0083](decisions/0083-target-100-within-10.md)). The compare verdict is on within 10%. The pair judge, count once, gives the score; the node judge is a view. Means across jobs;
    the judge votes 3 times per new line and remembers (ADR 0032); work set and holdout apart.
 7. **One change at a time (a rung).** Change one thing (an inventory, a house, a prompt, a rule, an ideal set), re-run
    the jobs **twice**, compare with `python -m evals.compare` (ADR 0033, ADR 0036: two drafts a side, a line covered

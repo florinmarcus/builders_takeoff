@@ -171,6 +171,16 @@ Coordinator's order for Florin, after the rung-2 deep dive on F-008:
   plasterboard ceilings under the board ceiling on frame. F-008 is now version 3. F-011 has 2 (ceilings). F-012,
   F-007, F-002 and F-009 have none.
 
+### One item on twin nodes (15 Dec 2026, W1.63)
+
+F-007: one drawn consumer unit sat on `power.consumer_unit_nr` (5.8.2) and `mains_dist.consumer_unit_nr` (5.8.1);
+ours counted 2, the drawings 1. The dictionary holds the item in two elements. `keyset.twins` (called by
+`conflicts`, so `resolve_conflicts` drops it the same way, any unit) finds two listed entries on a pair of
+`TWIN_NODES` in one building with storeys overlapping; the first node's entry (the element NRM 1 places the item in)
+is kept, the other is "counted in X?". `check_keyset` refuses an inventory that still lists both, so freeze never
+takes one. The table is short on purpose: nodes that only share a stem are often two items (power and lighting
+cable). A new pair needs a tech golden case (`tests/test_tech_golden_w163.py`).
+
 ### Two layers, and the house check (13 Dec 2026, E52)
 
 Rung-3 deep dive, F-008: the same 2,874 m2 of wall board sat under the partition board (2.7.1) and the wall finish
@@ -321,6 +331,22 @@ flowchart LR
 | C6 a type question never measured | house: `to_measure` takes an entry kept as a question for its type only; a catch-all with key rows is a code question | - | 5.6, 5.8 |
 
 The inventory prompt does not yet ask for the C7 elements (parking lot P191, prompt bench).
+
+### W1.64: the unit an item is measured in (F-002 deep dive, 15 Dec 2026, ADR 0082)
+
+| Cause | Rule (code) | Test 1 miss | NRM |
+|---|---|---|---|
+| R20 walls in m2 and nr only | test 1, printed dpc, tray, closer, coping, cavity barrier | `printed 2.5.1 m: '<word>' on <page>, no entry or question on a 2.5.1 node in m` | 2.5.1 |
+| R6 alterations in nr, item, m2 only | test 1, printed toothing, chase, tie into existing; implied: new walls on an altered building | `printed 7.1.1 m: ...`; `new external walls meet an existing building: no junction entry (7.1.1 or 2.5.1 m)` | 7.1.1, 2.5.1 |
+| R32 glazed roof, no flashing | test 1, a glazed roof with walls listed; printed flashing | `glazed roof meets a wall: no abutment flashing entry (2.3.2 m)` | 2.3.2 |
+| R41, R42 one unnamed floor | `floorsplit` (C13) per storey; test 1, printed screed | `printed 3.2.1 m2: 'screed' ...` | 3.2.1 |
+| R46 no skirting | test 1, each storey drawn with rooms; a painted skirting needs decoration | `skirting: storey <s> drawn with rooms, no skirting entry or question (3.2.1 m)` | 3.2.1 |
+| R50 one wall finish line | draft (`keyed.room_kinds`): wet rooms and the rest apart | - | 3.1.1 |
+
+The inventory prompt does not yet ask for these (P194, prompt bench).
+
+W1.67 (ADR 0082): the junction miss needs a proposed sheet printing the joint (`junction_shown`), not 2.5 and 7.1
+entries alone (F-008 false miss); a text-only page the scan classed as no drawing is skipped, not "not read" (F-012).
 
 ### The fill loop (13 Dec 2026, E54 onwards)
 

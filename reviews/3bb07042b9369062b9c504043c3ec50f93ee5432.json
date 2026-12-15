@@ -1,0 +1,62 @@
+{
+  "tree": "3bb07042b9369062b9c504043c3ec50f93ee5432",
+  "head": "57a04f07efd58e7dc9f848d30cceb93140b3bf28",
+  "base": "67b109609a33090d0b574f83905e2ea58c16c06c",
+  "branch": "claude/target-100-within-10",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T12:40:23Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/ledger.py",
+        "tests/test_bands.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.1,
+      "tokens": {
+        "input": 30522,
+        "output": 156
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "architecture/design/method.md",
+        "architecture/design/prompt-bench.md",
+        "architecture/design/rules-register.md",
+        "decisions/0075-target-85-within-10.md",
+        "decisions/0083-target-100-within-10.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.7,
+      "tokens": {
+        "input": 56313,
+        "output": 404
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 7.9,
+  "tokens": {
+    "input": 86835,
+    "output": 560
+  }
+}

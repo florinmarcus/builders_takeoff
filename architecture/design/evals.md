@@ -184,8 +184,8 @@ the saved matches; `qty_right` keeps `{ref: band}` per group, and within 25% is 
 word label: always the band with numbers ("within 25%: 29/46 = 63%"). Money the same: his counted money within 10,
 25, 50% (`money_right.money_within`; within 25% is the old "money right").
 
-**Target (Florin, 15 Dec 2026; ADR 0075): 85% of lines and 85% of money within 10%** (means over the work set); his
-aim is 100% within 10%. The ledger prints "85% within 10%". It replaces the 60% target of 12 Dec. Coverage stays a guard.
+**Target (Florin, 15 Dec 2026; ADR 0083): 100% of lines and 100% of money within 10%** (means over the work set).
+The ledger prints "100% within 10%". It replaces 85% (ADR 0075) and the 60% target of 12 Dec. Coverage stays a guard.
 
 ```mermaid
 flowchart LR
@@ -485,7 +485,12 @@ rescore`, `money_right`, `ledger add-qty`, `scorecard`; count mode `+pull`) mend
 storey join (`judge_flow.code_pull`): (1) a line of ours the judge left in no group joins the one group holding a line
 of ours of its item family (`judge_flow.family`: node stem or `FAMILY_ALIAS`) in the same NRM 1 element and a firm
 line in its unit; (2) a firm group with no line of ours takes the one line of ours in no group of its sub-code and
-unit. Two groups or two candidates: nothing moves. Logged in `judge-flow.json` `code_pulls` (`pulled`, `paired`,
+unit whose node sits in the firm lines' NRM 1 element in the dictionary (`judge_flow.pairs_item`, `node_element`;
+W1.63: code and unit alone paired our DPC, `ext_wall.dpc_m` written under 1.1.1, to the firm strip foundation;
+T-L1-11; W1.65: element alone paired it again on `fnd.dpc_m`, 1.1.1, so a firm line's text must also name the
+node's item, `judge_flow.names_item`, a plain word match on the node's stem and family words, `WORD_ALIAS`;
+T-L1-12; W1.66: a composite node, a build-up or a system, is also named by its parts, `COMPOSITE_WORDS` keyed by
+node: F-002 lost its floor build-up to W1.65, the firm text listing the layers only; T-L1-13). Two groups or two candidates: nothing moves. Logged in `judge-flow.json` `code_pulls` (`pulled`, `paired`,
 `left_out`); the score holds `code_pulls` and `code_pairs`. Pair judge only. Why not by sub-code: on F-007 ADR 0076's
 rule pulled radiators, thermostats and a programmer into the towel rail group (within 10% 20 -> 19 of 46). It can
 still lift the wrong-job control (T-L1-09: one family split), so it stays off the headline until the control, run with
