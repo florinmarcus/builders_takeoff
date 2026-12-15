@@ -133,3 +133,41 @@ def test_basins_named_by_no_room_or_another_building_check_nothing():
     assert S.room_sets_differ(KS_SAN, flat, SAN) == []
     two = {"quantities": [q("w", 1, room="WC") | {"building": "B2"}, q("b", 1, room="WC") | {"building": "B1"}]}
     assert len(S.room_sets_differ(KS_SAN, two, SAN)) == 1
+
+
+# W1.92: no less than, per legend item (golden bug: 3 socket items in one entry, the house counted 1). Invented.
+ITEMS = [{"text": "Twin socket"}, {"text": "Twin socket above worktop"}, {"text": "USB socket", "symbol": "U"}]
+KS_ITEMS = {"entries": [{"id": "e1", "node": "power.twin_socket_nr", "legend": ITEMS}]}
+SYM_ANY = {"SYM-P1": {"legend": [], "totals": {}}}
+
+
+def test_a_longer_item_named_never_also_names_the_shorter_one_inside_it():
+    f = S.legend_items_uncounted(KS_ITEMS, {"quantities": [q("e1", 11, refs=["SYM-P1"],
+                                                             basis="twin sockets above worktop 11, U 2")]}, SYM_ANY)
+    assert len(f) == 1 and "not counted: ['Twin socket']" in f[0].text
+
+
+def test_items_are_named_by_words_plurals_symbol_ref_or_own_word():
+    house = {"quantities": [q("e1", 16, refs=["SYM-P1:U"], basis="twin sockets 4 + worktop 11")]}
+    assert S.legend_items_uncounted(KS_ITEMS, house, SYM_ANY) == []
+
+
+def test_an_item_named_by_a_sheet_kind_it_matches_is_counted():
+    sym = {"SYM-P1": {"legend": [{"symbol": "DU", "meaning": "USB socket"}], "totals": {"DU": 3}}}
+    house = {"quantities": [q("e1", 18, refs=["SYM-P1"], basis="twin socket 4, twin socket above worktop 11, DU 3")]}
+    assert S.legend_items_uncounted(KS_ITEMS, house, sym) == []
+
+
+def test_a_question_naming_the_item_settles_it_but_a_code_question_does_not():
+    base = [q("e1", 15, refs=["SYM-P1"], basis="twin socket 4 + twin socket above worktop 11")]
+    asked = {"quantities": base, "questions": [{"entry": None, "text": "USB socket: none found", "by": "svc"}]}
+    assert S.legend_items_uncounted(KS_ITEMS, asked, SYM_ANY) == []
+    code = {"quantities": base, "questions": [{"entry": "e1", "text": "USB socket short", "by": "code-services"}]}
+    assert len(S.legend_items_uncounted(KS_ITEMS, code, SYM_ANY)) == 1
+
+
+def test_one_item_or_no_symbols_sheet_cited_checks_nothing():
+    one = {"entries": [{"id": "e1", "node": "power.twin_socket_nr", "legend": ITEMS[:1]}]}
+    assert S.legend_items_uncounted(one, {"quantities": [q("e1", 1, refs=["SYM-P1"])]}, SYM_ANY) == []
+    assert S.legend_items_uncounted(KS_ITEMS, {"quantities": [q("e1", 1, refs=["P1"])]}, SYM_ANY) == []
+    assert S.legend_items_uncounted(KS_ITEMS, {"quantities": [q("e1", 1, refs=["SYM-P9"])]}, SYM_ANY) == []
