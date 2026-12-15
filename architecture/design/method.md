@@ -95,6 +95,12 @@ and 5.14, F-009 5.6 too):
 - **Storey finishes.** The storeys are those a proposed floor plan shows with rooms (storey from the plan title,
   rooms from the transcript), and those an entry names. Each needs a floor (3.2), wall (3.1) and ceiling (3.3)
   finish entry or question on that storey or on `all`. Miss: `storey ff: no wall finish`.
+- **Skirting (W1.64, ADR 0082).** Each storey a plan draws with rooms needs a skirting entry or question (3.2.1 m);
+  a timber or unnamed skirting its decoration (3.2.1 m2).
+- **Printed by unit (W1.64).** An item a drawing prints and NRM 1 measures by length or area needs an entry in that
+  unit: dpc, tray, closer, coping (2.5.1 m); flashing (2.3.2 m); toothing, chase, tie into existing (7.1.1 m); screed
+  (3.2.1 m2). An entry of the element in another unit does not hold it. Implied: a glazed roof with walls needs its
+  abutment flashing; new walls on an altered building need their junction (7.1.1 or 2.5.1 m).
 - **Services.** A 5.x group's words printed on a proposed drawing (sheet title, tags and labels, notes, schedule
   rows; never the transcriber's prose, never a line saying no, not, existing or by others) need an entry or a
   question in that group. Miss: `services 5.6: 'radiators' on P005, no entry or question in group 5.6`. No words, no

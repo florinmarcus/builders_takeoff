@@ -71,6 +71,14 @@ and the rest (C13). The house measures an entry kept as a question for its type 
 (`measurement.validate.to_measure`); a catch-all holding key rows is a code question and counts in `summary()`
 `no_result` (C6).
 
+W1.64 (F-002 deep dive, ADR 0082, cases in `tests/test_tech_golden_w164.py`): test 1 asks for the unit an item is
+measured in. Printed by unit (`PRINTED`): dpc, cavity tray, closer, coping (2.5.1 m), flashing, apron, soaker
+(2.3.2 m), toothing, chase, tie into existing (7.1.1 m), screed (3.2.1 m2) need an entry or question on a node of that
+element and unit, miss `printed <el> <unit>: '<word>' on <page>, ...`. Implied: a glazed roof with walls listed needs
+an abutment flashing; new external walls on an altered building need a junction entry; each storey drawn with rooms a
+skirting (`skirting: storey <s> drawn with rooms, ...`); a painted skirting its decoration. Draft (`keyed.room_kinds`):
+an unnamed finish entry whose house quantities name wet and dry rooms is two lines and a total row.
+
 Tests that open drawings through pymupdf (the extract group) carry the marker `extract` and are deselected by
 default, like `golden` and `live`: run them on the laptop with `uv sync --group extract` and `pytest -m extract`.
 

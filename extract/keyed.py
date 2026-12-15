@@ -384,6 +384,24 @@ def section_of(e: dict, nodes: dict[str, dict]) -> str:
     return f"{code} {element(code)}".strip() if code else ""
 
 
+UNNAMED_FINISH = {"wall_finish.unspecified_finish", "floor_finish.unspecified_finish", "ceiling.unspecified_finish"}
+KIND_WORDS = {"wet": "wet rooms", "dry": "other rooms"}
+
+
+def room_kinds(e: dict, qs: list[dict]) -> dict[str, str]:
+    """W1.64 (F-002 deep dive): {house quantity id: 'wet' or 'dry'} for an entry on an unnamed finish node (3.1, 3.2,
+    3.3) whose house quantities name rooms of both kinds; else {} (the lines as before). The house measured each
+    room; one line for the whole building hides the wet rooms the estimator prices apart (tiles, tanking), as the
+    floor split does at the inventory (W1.59 C13). An entry the inventory already split (a mark) is left as it is.
+    A quantity with no room is with the rest. Plain code: no quantity changes, the cells only regroup."""
+    from extract.keyset_rules import room_kind
+    if e.get("node") not in UNNAMED_FINISH or (e.get("type") or {}).get("mark"):
+        return {}
+    kinds = {q["id"]: room_kind(str(q.get("room") or "")) if q.get("room") else "dry" for q in qs if q.get("id")}
+    named = {room_kind(str(q.get("room"))) for q in qs if q.get("room")}
+    return kinds if named == {"wet", "dry"} else {}
+
+
 def v13_lines(ks: dict, house: dict | None, nodes: dict[str, dict]) -> tuple[list[dict], list[dict]]:
     """Code lines of draft v13 and the questions they carry. Per listed entry: its house quantities grouped at the
     node's line_at (each group one line; a total row on top when the entry splits into more than one); an entry the
@@ -432,18 +450,21 @@ def v13_lines(ks: dict, house: dict | None, nodes: dict[str, dict]) -> tuple[lis
                                "layer": n.get("layer") or "whole", "level": at, "key": {}, "cells": {},
                                "basis": f"not measured: {why}", "questions": typeq + [why]})
             continue
+        kinds = room_kinds(e, mine)
         groups: dict[tuple, list[dict]] = {}
         for q in mine:
-            groups.setdefault(_level_key(q, at) + (q.get("layer") or "whole",), []).append(q)
+            groups.setdefault(_level_key(q, at) + (q.get("layer") or "whole", kinds.get(q.get("id"))), []).append(q)
         parts = []
         for gk, gq in groups.items():
-            key, layer = gk[:-1], gk[-1]
+            key, layer, kind = gk[:-2], gk[-2], gk[-1]
             cells = {f"h:{q['id']}": float(q["value"]) for q in gq}
             parts.append(base | {
-                "line_id": "k:" + "/".join([e["id"]] + [str(x) for x in key] + [layer]),
+                "line_id": "k:" + "/".join([e["id"]] + [str(x) for x in key] + [layer] + ([kind] if kind else [])),
                 "unit": gq[0].get("unit") or e.get("unit") or n.get("unit"), "layer": layer, "level": at,
-                "quantity": round(sum(cells.values()), M.ROUND), "cells": cells, "place": _place_words(key, at, many),
-                "key": dict(zip(("building", "storey", "room"), key)) | {"layer": layer},
+                "quantity": round(sum(cells.values()), M.ROUND), "cells": cells,
+                "place": _place_words(key, at, many) + (f" ({KIND_WORDS[kind]})" if kind else ""),
+                "key": dict(zip(("building", "storey", "room"), key)) | {"layer": layer}
+                | ({"rooms": kind} if kind else {}),
                 "sources": [{"id": q["id"], "refs": q.get("refs"), "basis": q.get("basis")} for q in gq],
                 "basis": "; ".join(dict.fromkeys(str(q.get("basis")) for q in gq if q.get("basis"))) or "from the house"})
             ass = list({a["id"]: a for q in gq for a in assumed.get(q["id"], [])}.values())

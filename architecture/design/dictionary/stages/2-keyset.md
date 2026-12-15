@@ -322,6 +322,19 @@ flowchart LR
 
 The inventory prompt does not yet ask for the C7 elements (parking lot P191, prompt bench).
 
+### W1.64: the unit an item is measured in (F-002 deep dive, 15 Dec 2026, ADR 0082)
+
+| Cause | Rule (code) | Test 1 miss | NRM |
+|---|---|---|---|
+| R20 walls in m2 and nr only | test 1, printed dpc, tray, closer, coping, cavity barrier | `printed 2.5.1 m: '<word>' on <page>, no entry or question on a 2.5.1 node in m` | 2.5.1 |
+| R6 alterations in nr, item, m2 only | test 1, printed toothing, chase, tie into existing; implied: new walls on an altered building | `printed 7.1.1 m: ...`; `new external walls meet an existing building: no junction entry (7.1.1 or 2.5.1 m)` | 7.1.1, 2.5.1 |
+| R32 glazed roof, no flashing | test 1, a glazed roof with walls listed; printed flashing | `glazed roof meets a wall: no abutment flashing entry (2.3.2 m)` | 2.3.2 |
+| R41, R42 one unnamed floor | `floorsplit` (C13) per storey; test 1, printed screed | `printed 3.2.1 m2: 'screed' ...` | 3.2.1 |
+| R46 no skirting | test 1, each storey drawn with rooms; a painted skirting needs decoration | `skirting: storey <s> drawn with rooms, no skirting entry or question (3.2.1 m)` | 3.2.1 |
+| R50 one wall finish line | draft (`keyed.room_kinds`): wet rooms and the rest apart | - | 3.1.1 |
+
+The inventory prompt does not yet ask for these (P192, prompt bench).
+
 ### The fill loop (13 Dec 2026, E54 onwards)
 
 Florin, through the coordinator: the inventory is the work; houses wait. Each loop: test 1 and test 2 on all 6

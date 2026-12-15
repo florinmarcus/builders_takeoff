@@ -1,7 +1,8 @@
 {
- "reason": "W1.44, reviewed 14 Dec: the box house is one storey with no stair, partitions, internal doors, wall finish or services drawn, and its section shows a ground slab only; the floor plan's and section's yields (2.2, 2.4, 2.7, 2.8, 3.1, 5.1) and the gf wall finish name work the drawing does not have. Any other miss refuses the house. W1.46 (14 Dec): the storey finish misses renamed to 'storey <s>: no <floor|wall|ceiling> finish'; the same gaps, none added.",
+ "reason": "W1.44, reviewed 14 Dec: the box house is one storey with no stair, partitions, internal doors, wall finish or services drawn, and its section shows a ground slab only; the floor plan's and section's yields (2.2, 2.4, 2.7, 2.8, 3.1, 5.1) and the gf wall finish name work the drawing does not have. Any other miss refuses the house. W1.46 (14 Dec): the storey finish misses renamed to 'storey <s>: no <floor|wall|ceiling> finish'; the same gaps, none added. W1.64 (15 Dec): skirtings on each storey drawn with rooms; the box houses draw none and name no skirting, the same kind of gap as the wall finish.",
  "misses": [
   "storey gf: no wall finish",
+  "skirting: storey gf drawn with rooms, no skirting entry or question (3.2.1 m)",
   "floor plan present: no listed entry in group 2.4",
   "floor plan present: no listed entry in group 2.7",
   "floor plan present: no listed entry in group 2.8",
