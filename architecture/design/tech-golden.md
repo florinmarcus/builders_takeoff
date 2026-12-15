@@ -317,6 +317,18 @@ written by hand, counts a room set in each en-suite and a WC pan in the GF WC on
 Known: each en-suite 1 WC pan, 1 basin, 1 basin tap, 1 shower valve. Expected: a doubt per kind naming both
 en-suites (never the GF WC), sent back; a fix counting them per room is quiet; still left, a count question by code.
 
+## T-W1107: wall finishes and ceilings against code geometry (15 Dec, W1.107, K44)
+
+`tests/test_tech_golden_w1107.py`, written inline: gf and ff, ff a room in a pitched roof (slope / plan 1.25). Wall
+runs gf lining face 60 m x 2.5, ff 40 m x 2.4; printed rooms gf 50 m2, ff 40 m2; code rooms WR-P001/r1 lounge
+(perimeter 18), RS-P002-R01 bedroom 1 (perimeter 14.2). The int answer, written by hand: the right run measures room
+by room (finishes gf 133, ff 120.5; ceilings 50 and 46, paint the same); the wrong run (F-012 r1's shape) takes the
+inner face of the external walls (gf 60, ff 50.4), the ff ceiling as its outline (70), and bedroom 1 on an assumed
+perimeter. Known: the wrong run sent back once naming A (base and paint, gf and ff), B (ff board and paint: 36 to
+57.5 m2) and F (bedroom 1: RS-P002-R01, 14.20 m); still wrong, code questions, never a refusal; paint 40 against board
+46: sent back alone; the right run quiet, and the communal check on the roof storey no longer asks against the
+outline; two buildings: B silent.
+
 ## Golden bug register (ADR 0066)
 
 Every bug a golden-set run finds gets a case here that fails on the old code and passes on the new. A rung's deep
@@ -324,6 +336,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
+| W1.107 (K44): the same inputs gave plasterboard finish 228 against 720 m2 (answer 758: one run took the inner face of the external walls only) and ceiling paint 565 against 429 (answer 422: the roof storey as its outline); the lining check only asked after the house, ceilings had no check against the rooms, and the communal check asked the right roof storey answer toward the outline | W1.103 noise run, W1.106 diagnosis, F-012, 15 Dec (5 lines: R67, R71, R72, R100, R101) | house | T-W1107: gf and ff, ff in a pitched roof; the wrong run (outer faces, outline ceiling, an assumed perimeter where code sized the room) against the right run | `tests/test_tech_golden_w1107.py` (11 cases; on main 69350b1, 7 fail by behaviour (the right-run control too: main's communal check asks it toward the outline), 2 on the new module's import; the bench numbers and the two-building control pass on both) |
 | W1.105 (K40, K41, K42, K43; W1.104 gap list): the inventory's twins were its own one-pair list, not the dictionary's `twin_of` marks (a lift per lift and as one sum, a distribution board beside the consumer unit, both listed); a boarded wet room got no moisture-resistant ceiling or wall board; a shower tray no screen; a bath frame no bath; a door row saying "french door" one leaf | F-012 v33 and F-007 v31 inventories (plain rebuild on main 68a4fac), W1.104, 15 Dec (F-012: R68 R75 R80 R81 R91 R92 R105 R107 R146 R147) | inventory | T-W1105: a lift on both nodes and two boards on one storey (and in another building, another storey: apart); a shower room with boarded walls and ceilings (controls: WC and basin only, nothing boarded, the board already held); a shower tray and a bath frame (control: a bath already counted); door rows: french door, French doors, double doors, pair of doors (controls: single leaf, a store, no rating) | `tests/test_tech_golden_w1105.py` (14 cases; 10 fail on main a4964cb, the 4 controls pass) |
 | W1.102 (K37): the house counted a sanitary room set in each of 4 FF en-suites, then no WC pan, basin, basin tap or shower in them, and asked per room (WC 6 -> 2, shower valve 6 -> 2, basin and basin tap 6 -> a question); the question settled the wet room check | W1.94b splice, F-012, 15 Dec (4 lines: R103, R106, R108, R109) | house | T-W1102 | `tests/test_tech_golden_w1102.py` (6 cases; the 3 bug cases fail on main 9648465, the 3 controls pass on both) |
 | W1.100 (K35): the legend rule cut an item at "with" and put "socket outlets with integral USB charger socket" on the twin socket entry, a USB socket entry listed; W1.92 then made the house count it there: twin sockets 1 to 47 (expected 10), the USB symbols counted twice | F-007 W1.94b splice (runs-w194b), 15 Dec (1 line: R49) | inventory, house | T-W1100: 3 socket items on the twin socket entry, a USB socket entry beside it; the answer folds USB in (47); control: 12 and 35 | `tests/test_tech_golden_w1100.py` (6 cases; fails on main 8568a1f: no `held_elsewhere`, and the pick gives the twin socket) |
