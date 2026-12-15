@@ -1,8 +1,8 @@
 """Quantity bands: rescore saved judge v3 verdicts, and compare before and after a change (E15; bands ADR 0074).
 
 Scores are bands, by number only: within 10%, within 25%, within 50% (cumulative) and the exclusive counts
-(<=10%, 10-25%, 25-50%, >50%, unit mismatch, not found). McNemar runs per cumulative band; the verdict stays on
-within 25% until Florin names the target band. "Right" in the code means "inside the band".
+(<=10%, 10-25%, 25-50%, >50%, unit mismatch, not found). McNemar runs per cumulative band; the verdict is on
+within 10%, the target band (ADR 0075), with 25% and 50% printed beside it. "Right" in the code means "inside the band".
 
     rescore   rebuild the item groups from the judge's saved matches (plain code, no model) and write the score
     compare   McNemar on quantity right, counted per cluster, not per line: firm lines that share a group in any
@@ -84,7 +84,8 @@ def clusters(base: set[str], drafts: list[dict]) -> list[set[str]]:
     return list(out.values())
 
 
-COMPARE_BANDS = ("le10", "le25", "le50")         # McNemar per cumulative band (ADR 0074); le25 is the verdict's band
+COMPARE_BANDS = ("le10", "le25", "le50")         # McNemar per cumulative band (ADR 0074)
+VERDICT_BAND = "le10"                            # the target band, Florin 15 Dec (ADR 0075)
 
 
 def right_set(d: dict, band: str = "le25") -> set[str] | None:
@@ -143,10 +144,10 @@ def compare_job(golden: Path, job: str, a: list[dict], b: list[dict], by: str = 
             noise = sum(1 for x, y in zip(n1, n2) if x != y)
         per[band] = {"right_a": sum(ra), "right_b": sum(rb), "lost": lost, "won": won,
                      "p": round(C.binom_p(lost, won), 4), "noise": noise}
-    ra, rb = side_right(cl, a), side_right(cl, b)
-    out = {"clusters": len(cl)} | per["le25"] | {"bands": per,
-                                                 "counts_a": band_counts(base, a), "counts_b": band_counts(base, b)}
-    if weights:
+    ra, rb = side_right(cl, a, VERDICT_BAND), side_right(cl, b, VERDICT_BAND)
+    out = {"clusters": len(cl)} | (per[VERDICT_BAND] or {}) | {"bands": per, "counts_a": band_counts(base, a),
+                                                               "counts_b": band_counts(base, b)}
+    if weights and ra is not None and rb is not None:
         priced = [i for i, c in enumerate(cl) if any(r in weights for r in c)]
         w = [sum(weights.get(r, 0.0) for r in cl[i]) for i in range(len(cl))]
         tot = sum(w[i] for i in priced) or 1.0
@@ -208,13 +209,12 @@ def compare(golden: Path, a_runs: list[Path], b_runs: list[Path], by: str = "clu
             res[job] = compare_job(golden, job, a, b, by, w) | {
                 f"{k}_{s}": d[0]["score"].get(k) for s, d in (("a", a), ("b", b))
                 for k in ("count_mode", "count_rules", "tags_rules")} | {"judge_mode": F.judge_mode(a[0])}
-    lost, won = sum(r["lost"] for r in res.values()), sum(r["won"] for r in res.values())
-    worse = [j for j, r in res.items() if r["lost"] > r["won"] and r["p"] < C.ALPHA and r["lost"] > (r["noise"] or 0)]
-    p = C.binom_p(lost, won)
-    verdict = ("better" if p < C.ALPHA and won > lost and not worse else
-               "worse" if (p < C.ALPHA and lost > won) or worse else "no clear change")
-    out = {"jobs": res, "lost": lost, "won": won, "p": round(p, 4), "worse_jobs": worse, "verdict": verdict, "by": by,
-           "lines": "drawings-only set", "verdict_band": "le25", "bands": pooled_bands(res)}
+    bands = pooled_bands(res)
+    vb = bands[VERDICT_BAND] or {"lost": None, "won": None, "p": None, "worse_jobs": [],
+                                 "verdict": "no saved bands on every job: rescore"}
+    out = {"jobs": res, "lost": vb["lost"], "won": vb["won"], "p": vb["p"], "worse_jobs": vb["worse_jobs"],
+           "verdict": vb["verdict"], "by": by, "lines": "drawings-only set", "verdict_band": VERDICT_BAND,
+           "bands": bands}
     mj = {j: r["money"] for j, r in res.items() if r.get("money")}
     if mj:
         ml, mw = sum(m["lost"] for m in mj.values()), sum(m["won"] for m in mj.values())
@@ -277,15 +277,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"\nPooled {F.CUM_WORDS[band]}: " + ("no saved bands on every job: rescore" if v is None else
               f"lost {v['lost']}, won {v['won']}, p {v['p']}; worse jobs {v['worse_jobs'] or 'none'}. "
               f"Verdict: **{v['verdict']}**"))
-    print(f"\nVerdict band: within 25% (target band pending Florin). Verdict: **{res['verdict']}**")
+    print(f"\nVerdict band: {F.CUM_WORDS[VERDICT_BAND]} (the target band, ADR 0075). Verdict: **{res['verdict']}**")
     for j, x in res["jobs"].items():
         m = x.get("money")
         if m:
-            print(f"- {j} money within 25% (priced lines): lost {m['lost']} ({m['lost_share']:.1%}) / won {m['won']} "
+            print(f"- {j} money {F.CUM_WORDS[VERDICT_BAND]} (priced lines): lost {m['lost']} ({m['lost_share']:.1%}) / won {m['won']} "
                   f"({m['won_share']:.1%}), p {m['p']}")
     if res.get("money"):
         m = res["money"]
-        print(f"Money within 25% (priced lines): lost {m['lost']}, won {m['won']}, p {m['p']}; worse jobs {m['worse_jobs'] or 'none'}")
+        print(f"Money {F.CUM_WORDS[VERDICT_BAND]} (priced lines): lost {m['lost']}, won {m['won']}, p {m['p']}; worse jobs {m['worse_jobs'] or 'none'}")
     return 0
 
 

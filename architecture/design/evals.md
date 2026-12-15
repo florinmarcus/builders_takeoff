@@ -177,8 +177,8 @@ the saved matches; `qty_right` keeps `{ref: band}` per group, and within 25% is 
 word label: always the band with numbers ("within 25%: 29/46 = 63%"). Money the same: his counted money within 10,
 25, 50% (`money_right.money_within`; within 25% is the old "money right").
 
-**Target (Florin, 12 Dec 2026): 60% of lines and 60% of money, across all jobs** (means over the work set); the band
-for his 85% aim is pending Florin, and the ledger prints "60%, band pending Florin". Coverage stays a guard.
+**Target (Florin, 15 Dec 2026; ADR 0075): 85% of lines and 85% of money within 10%** (means over the work set); his
+aim is 100% within 10%. The ledger prints "85% within 10%". It replaces the 60% target of 12 Dec. Coverage stays a guard.
 
 ```mermaid
 flowchart LR
@@ -215,7 +215,7 @@ flowchart LR
   tried first and dropped: it found 15 of 892 pairs (firm lines are short, ours long).
 - Means are across jobs, not lines. Work set and holdout are never mixed; the holdout is scored at milestones only.
 - **Quantity rows (ADR 0053).** `python -m evals.ledger add-qty --golden IDEAL --weights DIR --runs RUN ... --label
-  TEXT [--once]` writes one row per job per draft with `qty_lines`, `qty_right`, `money_right` (the 60/60 target),
+  TEXT [--once]` writes one row per job per draft with `qty_lines`, `qty_right`, `money_right` (within 25%; the target is within 10%, ADR 0075),
   `count_mode` (plain or once) and the hashes of the counting rule and the firm tag rules. No coverage columns; the
   table shows them apart, per mode. Every `judge-flow.json` score records its `count_mode` (judge_flow writes plain,
   `qty_compare rescore` writes the mode it used); every reader of saved groups (`judge_flow.load_flow`) refuses a file
@@ -479,7 +479,7 @@ flowchart LR
 ```
 
 **McNemar per band (`evals.qty_compare compare`, E36; per band ADR 0074: within 10, 25 and 50%, all bands and the
-exclusive counts per draft printed; the verdict is on within 25% until Florin names the band).** Two drafts a side; a unit is right on a side only
+exclusive counts per draft printed; the verdict is on within 10%, the target band, ADR 0075; 25% and 50% printed beside it).** Two drafts a side; a unit is right on a side only
 when every draft has it right (ADR 0036). Unit: `--by cluster` (default; firm lines sharing a group in any draft are
 one unit) or `--by line` (each counted firm line). Each job's noise is side A's first two drafts against each other;
 a job is significantly worse only when it loses more than it wins, p < 0.05 and lost > noise. `--weights DIR` adds
