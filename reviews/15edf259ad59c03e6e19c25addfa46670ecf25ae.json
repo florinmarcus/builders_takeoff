@@ -1,0 +1,65 @@
+{
+  "tree": "15edf259ad59c03e6e19c25addfa46670ecf25ae",
+  "head": "df678262e2fe25409967a4e4e57d38fc4e725a3c",
+  "base": "bc75e4d352f85a7007ec056bb420df4c7cd35b52",
+  "branch": "claude/judge-pair-guard",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T12:20:52Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/judge_flow.py",
+        "extract/keyset.py",
+        "tests/tech_golden/l1/T-L1-11.json",
+        "tests/test_code_pull.py",
+        "tests/test_tech_golden_l1.py",
+        "tests/test_tech_golden_w163.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.2,
+      "tokens": {
+        "input": 61932,
+        "output": 668
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/evals.md",
+        "architecture/design/method.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0081-code-pull-by-item-family.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.2,
+      "tokens": {
+        "input": 64401,
+        "output": 897
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 15.5,
+  "tokens": {
+    "input": 126333,
+    "output": 1565
+  }
+}
