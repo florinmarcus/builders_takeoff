@@ -1,0 +1,39 @@
+{
+  "tree": "7f39059015e61dcc7b73e54000bd3a6cf6493884",
+  "head": "bafa2f2bd7f3da2eb3e57b8c62a7f811d4c369d6",
+  "base": "f251276753be628b8a53b5daf2cbf03d202f88d8",
+  "branch": "claude/inventory-finish-type-2",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T22:18:00Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.3,
+      "tokens": {
+        "input": 48432,
+        "output": 417
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 5.4,
+  "tokens": {
+    "input": 48432,
+    "output": 417
+  }
+}

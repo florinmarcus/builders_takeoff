@@ -189,7 +189,25 @@ def pick_node(text: str, corpus: dict[str, list[str]]) -> tuple[str | None, floa
     best.sort(reverse=True)
     if not best or best[0][0] < MIN_SCORE:
         return None, 0.0
-    return best[0][3], best[0][0]
+    return _detail_node(text, words, noun, corpus, best[0][3], best[0][0])
+
+
+def _detail_node(text: str, words: set[str], noun: str | None, corpus: dict[str, list[str]], nid: str,
+                 score: float) -> tuple[str, float]:
+    """W1.100 (K35): the detail after the head ('double socket outlets with integral USB charger socket') names a
+    node of the head noun whose whole name the head pick lacks: that node, the more specific kind, never folded into
+    the plain one. Only a node's own name words count (its id), all in the item, one of them only in the detail."""
+    full = set(_words(text))
+
+    def own(n: str) -> set[str]:
+        return set(_words(n.split(".", 1)[1].replace("_", " ")))
+    if not noun or own(nid) <= full:
+        return nid, score
+    spec = [n for n in corpus if n != nid and noun in own(n) and own(n) <= full and own(n) - words
+            and n.split(".")[0] == nid.split(".")[0]]
+    if not spec:
+        return nid, score
+    return max(spec, key=lambda n: (len(own(n)), n)), score
 
 
 def pick_legend(text: str, dic: dict) -> tuple[str | None, float]:
@@ -1492,4 +1510,274 @@ def room_finishes(ks: dict, dic: dict, inp: dict) -> list[str]:
         _ask(ks, n["id"], SKIRTING_PAINT, "type", f"skirting decoration on {s}: which paint system? The drawings "
                                                   f"name none; the area is the skirting's", page)
         changed.append(n["id"])
-    return changed
+    return changed + [c for c in room_types(ks, dic, inp) if c not in changed]   # W1.95: a type a page names
+
+
+# ---------- W1.95: the type a page names for a room or a storey (cause K33) ----------
+# The plain judge matches exact nodes; an unnamed entry where a schedule, room tag, note or section names the type
+# is a lost line. Drawings first, never a guess: no line naming the type, the unnamed entry and its question stay.
+
+SURFACE_WORD = {"floor": re.compile(r"\bfloor(s|ing)?\b", re.I), "wall": re.compile(r"\bwalls?\b", re.I),
+                "ceiling": re.compile(r"\bceilings?\b", re.I), "skirting": re.compile(r"\bskirtings?\b", re.I)}
+SURFACE_COL = {"floor": re.compile(r"floor", re.I), "wall": re.compile(r"wall", re.I),
+               "ceiling": re.compile(r"ceiling", re.I), "skirting": re.compile(r"skirting", re.I)}
+ROOM_COL = re.compile(r"\b(room|location|space|area)\b", re.I)
+TILE = r"\b(tiles?|tiled|tiling|porcelain|ceramic)\b"
+ROOM_TYPES = {  # per surface, first match wins: the specific before the general; a node the dictionary lacks is skipped
+    "wall": [(TILE, "wall_finish.tiles_tile"), (r"\bpanelling\b", "wall_finish.timber_panelling_finish"),
+             (r"\bmicro ?cement\b", "wall_finish.microcement_finish"),
+             (r"\b(plaster ?board|dry ?lin\w*)\b.*\bskim|\bskim\b.*\bplaster ?board", "wall_finish.plasterboard_finish"),
+             (r"\bplaster ?board\b", "wall_finish.plasterboard_board"), (r"\bplaster(ed)?\b", "wall_finish.plaster_plaster")],
+    "ceiling": [(r"\b(moisture|mr)\b.*\bboard", "ceiling.moisture_plasterboard_board"),
+                (r"\bfire\w*\b.*\bboard|\bfireline\b", "ceiling.fire_plasterboard_board"),
+                (r"\b(acoustic|soundbloc)\b", "ceiling.acoustic_plasterboard_board"),
+                (r"\binsulated plaster ?board\b", "ceiling.insulated_plasterboard_board"),
+                (r"\bplaster ?board\b", "ceiling.plasterboard_board")],
+    "skirting": [(r"\b(vinyl|coved)\b", "floor_finish.vinyl_skirting_m"), (TILE, "floor_finish.tile_skirting_m"),
+                 (r"\b(timber|softwood|hardwood|oak|mdf|pine|ogee|torus|bullnose)\b", "floor_finish.timber_skirting_m")],
+}
+UPPER_UNNAMED = {"whole": ("upper_floor.not_stated", "upper_floor.general_m2"), "board": ("upper_floor.not_stated_board",)}
+UPPER_TYPES = {
+    "whole": [(r"\b(i[ -]?joists?|jji|engineered joists?)\b", "upper_floor.i_joist"),
+              (r"\b(posi[ -]?joists?|metal web|open web)\b", "upper_floor.metal_web_joist"),
+              (r"\b(s\.? ?w\.?|softwood|timber|c16|c24)\b.*\bjoists?\b|\bjoists?\b.*\b(softwood|c16|c24)\b",
+               "upper_floor.softwood_joist")],
+    "board": [(r"\bchipboard\b", "upper_floor.chipboard_board"), (r"\bosb\b", "upper_floor.osb_board"),
+              (r"\b(plywood|ply)\b", "upper_floor.plywood_board")],
+}
+UPPER_WORD = {"whole": re.compile(r"\bjoists?\b", re.I), "board": re.compile(r"\b(floor(ing)?|deck(ing)?)\b", re.I)}
+NOT_UPPER = re.compile(r"\b(ceiling|roof|rafters?|garage)\b", re.I)
+ALL_ROOMS = re.compile(r"\b(throughout|all rooms|generally)\b", re.I)
+ROOM_WORD = re.compile(r"\b(bath(room)?s?|en[ -]?suites?|shower( room)?s?|wcs?|toilets?|cloak(room)?s?|wet (rooms?|areas?)|"
+                       r"bed(room)?s?|kitchens?|living|lounges?|dining|halls?|landings?|utility|utilities|garages?|"
+                       r"study|studies|snugs?|stores?|offices?|porch(es)?|conservator(y|ies)|corridors?|stairs?)\b", re.I)
+WET_WORDS = re.compile(r"\bwet (rooms|areas)\b", re.I)
+
+
+def room_type_node(surface: str, text: str, nodes: dict) -> list[str]:
+    """Every typed node one text names for a surface (floor by the FINISHES words, a room's finish only: a screed
+    or membrane is not, `covers`). Two or more: the text is ambiguous and names none (never a guess)."""
+    if surface == "floor":
+        hits = [nid for rx, nid in FINISHES if nid and re.search(rx, text, re.I)]
+        hits = [h for h in hits if covers(nodes.get(h) or {}, "floor")]
+    else:
+        hits = [nid for rx, nid in ROOM_TYPES[surface] if re.search(rx, text, re.I)]
+        hits = [h for h in hits if h in nodes]
+    return list(dict.fromkeys(hits))[:1] if surface != "floor" else list(dict.fromkeys(hits))
+
+
+def _room_words(name: str) -> set[str]:
+    return _tw_words(re.sub(r"en[ -]suite", "ensuite", str(name), flags=re.I)) - {"room"}
+
+
+def line_rooms(line: str, rooms: list[str]) -> list[str] | None:
+    """The rooms one printed line names: each room whose words it holds ('bedrooms' names Bedroom 1 and 2), the wet
+    rooms for 'wet rooms' or 'wet areas'; None when it names no room (a storey-wide statement)."""
+    ws = _room_words(line)
+    hit = [r for r in rooms if _room_words(r) and _room_words(r) <= ws]
+    if WET_WORDS.search(line):
+        hit += [r for r in rooms if room_kind(r) == "wet" and r not in hit]
+    if hit:
+        return hit
+    if ROOM_WORD.search(line) and not ALL_ROOMS.search(line):
+        return []                                      # names a room the plans do not draw (or spell otherwise): none
+    return None
+
+
+def type_statements(inp: dict, nodes: dict) -> list[dict]:
+    """What the drawings name, one statement per (source, surface): {surface, node, page, text, room (a schedule's
+    room cell, else None), line (a printed line, rooms read from it), sure}. Schedule rows with a room column and a
+    surface column (a room finishes schedule) are sure; a label is sure; a notes line is no rung (N4): the type is
+    held, to confirm with a question that quotes it."""
+    out = []
+    sch = {s["id"]: s for s in (inp.get("rows") or {}).get("schedules") or []}
+    for r in (inp.get("rows") or {}).get("rows") or []:
+        cells = r.get("cells") or {}
+        s = sch.get(r.get("schedule")) or {}
+        rc = (s.get("roles") or {}).get("location") or next((c for c in cells if ROOM_COL.search(c)), None)
+        if not rc or not cells.get(rc):
+            continue
+        for col, v in cells.items():
+            surf = next((k for k, rx in SURFACE_COL.items() if rx.search(col)), None)
+            if surf is None and re.search(r"finish", col, re.I):
+                surf = "floor"
+            if surf and v and col != rc:
+                got = room_type_node(surf, str(v), nodes)
+                if len(got) == 1:
+                    out.append({"surface": surf, "node": got[0], "page": r.get("page"), "text": f"{cells[rc]}: {v}",
+                                "cell": str(v), "room": str(cells[rc]), "line": None, "sure": True,
+                                "row": r.get("id")})
+    for pg, sec, ln, _ws in sheet_lines(inp):
+        for surf, rx in SURFACE_WORD.items():
+            if not rx.search(ln):
+                continue
+            got = room_type_node(surf, ln, nodes)
+            if len(got) == 1:
+                out.append({"surface": surf, "node": got[0], "page": pg, "text": ln, "room": None, "line": ln,
+                            "sure": sec == "tags"})
+        if NOT_UPPER.search(ln):
+            continue
+        for part, rx in UPPER_WORD.items():
+            if not rx.search(ln):
+                continue
+            got = list(dict.fromkeys(nid for r_, nid in UPPER_TYPES[part] if re.search(r_, ln, re.I) and nid in nodes))
+            if len(got) == 1:
+                out.append({"surface": "upper_" + part, "node": got[0], "page": pg, "text": ln, "room": None,
+                            "line": ln, "sure": sec == "tags"})
+    return out
+
+
+def _flatname(x: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", str(x).lower()).strip()
+
+
+def _typed_by(stmts: list[dict], surface: str, room: str, rooms: list[str]) -> list[dict]:
+    """The one statement typing a room's surface: a schedule row naming the room, else a line naming it, else a
+    storey-wide line (no room named, or 'throughout'). Two different nodes at the same level: none."""
+    lv = {0: [], 1: [], 2: []}
+    for s in stmts:
+        if s["surface"] != surface:
+            continue
+        if s["room"] is not None:
+            if _flatname(s["room"]) == _flatname(room):
+                lv[0].append(s)
+            continue
+        named = line_rooms(s["line"], rooms)
+        if named is not None and room in named:
+            lv[1].append(s)
+        elif named is None or ALL_ROOMS.search(s["line"]):
+            lv[2].append(s)
+    for k in (0, 1, 2):
+        if lv[k]:
+            return lv[k] if len({s["node"] for s in lv[k]}) == 1 else []
+    return []
+
+
+def _typed_entry(ks: dict, nodes: dict, st: dict, bs: list, storeys: list, mark: str | None, rooms: list,
+                 locator: dict | None) -> dict:
+    """An entry on the typed node a statement names. A schedule row or a label confirms the type (its cell or line
+    is the label); a notes line holds the type to confirm, with a question quoting it. The locator is the unnamed
+    entry's (its room on the plan)."""
+    label = (st.get("cell") or st["text"])[:120]
+    n = _entry(ks, nodes, st["node"], bs, storeys, "plan_label" if st["sure"] else None,
+               st["page"] if st["sure"] else None, label if st["sure"] else None,
+               status="confirmed" if st["sure"] else "to_confirm", locator=locator)
+    if mark:
+        n["type"]["mark"] = mark
+    n["rooms"] = rooms
+    if st.get("rows") or st.get("row"):
+        n["type"]["rows"] = st.get("rows") or [st["row"]]   # the rows that type it (held once: `_hold_rows`)
+    if not st["sure"]:
+        n["type"]["seen"] = {"page": st["page"], "label": st["text"][:160]}
+        _ask(ks, n["id"], st["node"], "type", f"{nodes[st['node']]['what']}: the note on {st['page']} says "
+                                              f"\"{st['text'][:160]}\"; is that the type?", st["page"])
+    return n
+
+
+def room_types(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """Rebuild rule `roomtype` (W1.95, cause K33). Where a page names the type of a room's floor, wall, ceiling or
+    skirting (a room finishes schedule row, a room tag, a note or spec line naming the room or room kind, or a
+    storey-wide line such as 'Ceilings: 12.5mm plasterboard and skim'), the room goes from the unnamed entry
+    (`roomfinish`, `floorsplit`) to an entry on the typed node, one per type and storey room kind; the unnamed entry
+    keeps only the rooms no page types, with its question, and is retired when none is left. An unnamed upper floor
+    (structure or deck) takes the joist or board a section or note line names. Plain code; never a guess: a line
+    naming two types for one surface types nothing."""
+    from extract import fillcheck as F
+    nodes = K.dict_nodes(dic)
+    stmts = type_statements(inp, nodes)
+    if not stmts:
+        return []
+    if inp.get("rooms") is None:
+        inp = inp | {"rooms": F.transcript_rooms(inp["out"]) if inp.get("out") else {}}
+    if inp.get("room_views") is None:
+        inp = inp | {"room_views": F.transcript_room_views(inp["out"]) if inp.get("out") else {}}
+    bs = _main_building(ks)
+    allrooms = list(dict.fromkeys(r for s in F.drawn_storeys(inp) for r in F.rooms_on(inp, s)))
+    changed: list[str] = []
+    for surface in SURFACES:
+        for e in [x for x in ks["entries"] if x.get("node") in UNNAMED[surface] and x.get("outcome") == "listed"
+                  and not x.get("rows") and not x.get("counted_in")]:
+            storeys = [s for s in e.get("storeys") or [] if s != "all"]
+            rooms = list(e.get("rooms") or [])
+            if not rooms:                              # a storey-level entry: typed only by a storey-wide line
+                st = [s for s in stmts if s["surface"] == surface and s["room"] is None
+                      and (line_rooms(s["line"], allrooms) is None or ALL_ROOMS.search(s["line"]))]
+                if len({s["node"] for s in st}) != 1:
+                    continue
+                n = _typed_entry(ks, nodes, st[0], e.get("buildings") or bs, e.get("storeys") or ["all"],
+                                 (e.get("type") or {}).get("mark"), [], e.get("locator"))
+                _retire(ks, e, [n["id"]], f"the type is printed on {st[0]['page']}")
+                changed += [e["id"], n["id"]]
+                continue
+            by: dict[str, tuple[dict, list[str]]] = {}
+            for r in rooms:
+                sts = _typed_by(stmts, surface, r, allrooms)
+                if sts:
+                    st, rs = by.setdefault(sts[0]["node"], (dict(sts[0]), []))
+                    rs.append(r)
+                    st["rows"] = list(dict.fromkeys((st.get("rows") or []) + [x["row"] for x in sts if x.get("row")]))
+            if not by:
+                continue
+            mark = (e.get("type") or {}).get("mark")
+            loc = e.get("locator") or {}
+            made = [_typed_entry(ks, nodes, st, e.get("buildings") or bs, storeys or ["all"], mark, sorted(rs),
+                                 {"page": loc.get("page"), "what": "room", "label": sorted(rs)[0]}
+                                 if loc.get("page") else loc or None)["id"]
+                    for _nid, (st, rs) in sorted(by.items())]
+            left = [r for r in rooms if not any(r in v[1] for v in by.values())]
+            if left:
+                ks["questions"] = [q for q in ks.get("questions") or [] if not (q.get("entry") == e["id"]
+                                                                                 and q.get("kind") == "type")]
+                e["rooms"] = left
+                if loc.get("what") == "room":
+                    e["locator"] = loc | {"label": left[0]}
+                _ask(ks, e["id"], e["node"], "type", f"which {SURFACE_WORDS[surface]} in {', '.join(left)[:200]}"
+                                                     f"{' (' + ', '.join(storeys) + ')' if storeys else ''}? "
+                                                     f"No page names it; the quantity is measured from the drawn rooms",
+                     (e.get("type") or {}).get("page"))
+            else:
+                _retire(ks, e, made, "every room's type is printed: the rooms are now typed entries")
+            changed += [e["id"]] + made
+    for part, unnamed in UPPER_UNNAMED.items():          # upper floors: the joist and the deck a page names
+        st = [s for s in stmts if s["surface"] == "upper_" + part]
+        if len({s["node"] for s in st}) != 1:
+            continue
+        st, m = st[0], nodes[st[0]["node"]]
+        ents = [x for x in ks["entries"] if x.get("node") in unnamed and x.get("outcome") == "listed"]
+        if not ents and part == "board":                # a deck named, no deck entry: beside the floor structure
+            holder = next((x for x in ks["entries"] if x.get("outcome") == "listed" and str(x.get("node")).startswith(
+                "upper_floor.") and (nodes.get(x["node"]) or {}).get("layer") == "whole"), None)
+            if holder and not _taken(ks, st["node"], (holder.get("buildings") or bs)[0]):
+                changed.append(_typed_entry(ks, nodes, st, holder.get("buildings") or bs,
+                                            holder.get("storeys") or ["all"], None, [], holder.get("locator"))["id"])
+            continue
+        for e in ents:
+            if any(_taken(ks, st["node"], b) for b in e.get("buildings") or bs):
+                continue
+            t = {"status": "confirmed" if st["sure"] else "to_confirm", "codes": [],
+                 "rung": "plan_label" if st["sure"] else None, "axes": dict(m.get("type") or {}),
+                 "page": st["page"] if st["sure"] else None, "label": st["text"][:120] if st["sure"] else None}
+            if not st["sure"]:
+                t["seen"] = {"page": st["page"], "label": st["text"][:160]}
+            e.update({"node": st["node"], "group": m["group"], "element": m["element"], "unit": m["unit"], "type": t})
+            ks["questions"] = [q for q in ks.get("questions") or [] if not (q.get("kind") == "type"
+                                                                             and q.get("entry") == e["id"])]
+            if not st["sure"]:
+                _ask(ks, e["id"], st["node"], "type", f"{m['what']}: the note on {st['page']} says "
+                                                      f"\"{st['text'][:160]}\"; is that the type?", st["page"])
+            changed.append(e["id"])
+    _hold_rows(ks, changed)
+    return list(dict.fromkeys(changed))
+
+
+def _hold_rows(ks: dict, changed: list[str]) -> None:
+    """A schedule row is held by one entry (check_keyset): a row no entry holds goes to the first typed entry it
+    types (floor before wall, ceiling and skirting); the others cite it in `type.rows`."""
+    held = {r for e in ks["entries"] for r in e.get("rows") or []}
+    for e in ks["entries"]:
+        if e["id"] not in changed or e.get("outcome") != "listed":
+            continue
+        for r in (e.get("type") or {}).get("rows") or []:
+            if r not in held:
+                e.setdefault("rows", []).append(r)
+                held.add(r)

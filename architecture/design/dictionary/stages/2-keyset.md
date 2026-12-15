@@ -219,6 +219,39 @@ flowchart LR
   F-012 roof insulation e58 in e44: listed, not re-frozen (see the log, E52). The house check on the 8 rung-2 and
   rung-3 runs finds only F-008 e73 and e78 (69 quantities, 2,753 and 2,874 m2).
 
+### Two layers narrowed: a lining on other walls stays listed (15 Dec 2026, W1.98)
+
+F-012 cause G: the wall finish board (3.1.1) became a question "counted in" the stud partition board (2.7.1), though
+it was a lining on block walls (dry-lining). The lining was never listed: 3 firm lines lost.
+
+```mermaid
+flowchart TD
+    p["two layers on a wall face<br/>(E52 pair)"] --> m{"drop's own words<br/>name masonry?"}
+    m -- yes --> apart["both listed"]
+    m -- no --> c{"shares a type code<br/>with the kept?"}
+    c -- yes --> join["joined: 'counted in X?'"]
+    c -- no --> s{"cites a masonry wall's<br/>page and label?"}
+    s -- yes --> apart
+    s -- no --> k{"cites the kept's place,<br/>or names stud / partition?"}
+    k -- yes --> join
+    k -- no --> b{"internal masonry walls<br/>in its building, its storeys?"}
+    b -- yes --> apart
+    b -- no --> join
+```
+
+- `keyset.on_other_walls(keep, drop, nodes, masonry)`: the test above, for two-layer pairs on a wall face only.
+  Masonry walls: listed entries on whole `int_wall` or `ext_wall` nodes whose type or id names brick, block or
+  masonry. Words: the node's type and id, the type's codes and label, never the description.
+- `keyset.release_conflicts`: the `conflicts` rebuild first lists again an entry a double count made a question
+  that the rule no longer pairs; its question goes, the questions are numbered anew, and one with no locator gets
+  a locator question (which walls). Inventories frozen under the old rule are put right by the rebuild.
+- F-008's pair (no internal masonry) stays joined. Tests: `tests/test_tech_golden_w198.py` (3 bug cases fail on
+  main 0dc62f7, the release case one of them; 6 controls).
+- Plain rebuild (reset to v1, the 28-rule chain): F-012 e99 and e267 listed again, nothing else changed; expected
+  set v2 inventory 73/99 to 75/99 rows, firm lines R67, R71, R72 found. F-007 (runs-r7 old-v3): 34/51 kept; the
+  old rule applied there would drop e136 (R18, R19). Risk: F-012 e267 (spec board) and e99 sit on one element; the
+  house may measure both on the same walls (`shared_quantities` does not flag one element).
+
 ## As built: rung 5, drawn items the first inventories lumped (13 Dec 2026, E53)
 
 Coordinator for Florin, rung-5 deep dive: only drawn items. Code `extract/keyset_rules.py`, rebuild rule `rung5`
@@ -246,7 +279,8 @@ flowchart LR
 - **Services legends.** Each item of a services legend row (legends printed as column pairs give one item a pair)
   is matched to a group-5 count node by its words: rare words weigh more, the node's own name three times, the
   item's head noun must be in the node's name when any node has it. Detail after a dash, bracket or preposition is
-  left out. An entry is added only where no entry already holds that node in the building: rung `legend`, page and
+  left out, except (W1.100, K35) where it carries the whole name of a node of the head noun in the same family
+  that the pick's name lacks: "socket outlets with integral USB charger socket" is a USB socket, not a twin socket. An entry is added only where no entry already holds that node in the building: rung `legend`, page and
   label from the legend, `legend` lists the rows and items, no rows (a legend row counts nothing), and a locator
   question: count the symbols per room on the plans. Scores 12 to 17: type to confirm. Under 12: no entry.
 - **Sanitary.** Where a lumped sanitary entry exists, a count entry per kind the plans show a room for (bath,
@@ -412,6 +446,67 @@ W1.46). Cases: `tests/test_tech_golden_w180.py`.
 
 W1.67 (ADR 0082): the junction miss needs a proposed sheet printing the joint (`junction_shown`), not 2.5 and 7.1
 entries alone (F-008 false miss); a text-only page the scan classed as no drawing is skipped, not "not read" (F-012).
+
+### W1.95: the type a page names for a room or a storey (cause K33, 15 Dec 2026)
+
+The plain judge (ADR 0085) matches exact nodes, so an unnamed entry (floor, wall or ceiling finish, skirting, upper
+floor structure or deck) loses the firm's typed line even where a page names the type. Rebuild rule `roomtype`, plain
+code (the types are words in transcript tables and lines, so no prompt is needed; `roomfinish` ends with it):
+
+```mermaid
+flowchart LR
+    src["room finishes schedule row<br/>(room column + floor, wall,<br/>ceiling, skirting column)"] --> st["statements:<br/>surface, typed node, page"]
+    ln["tag, note, spec or section line<br/>(surface word + one type word)"] --> st
+    st --> r{"per room of an unnamed<br/>entry: row naming it, else<br/>line naming it, else a line<br/>naming no room"}
+    r -->|"one node"| t["typed entry per type and<br/>storey room kind, rooms listed<br/>(row or tag: confirmed; note:<br/>to confirm, question quotes it)"]
+    r -->|"none, or two types"| u["room stays on the unnamed<br/>entry with its question;<br/>none left: retired"]
+    up["section line: joist or deck<br/>(not ceiling, roof, garage)"] --> uf["upper_floor.not_stated(_board)<br/>takes the named node"]
+```
+
+| Cause | Rule (code) | NRM |
+|---|---|---|
+| K33 unnamed node where a page names the type | `roomtype`: a schedule row's room cell, else a line naming the room (`bedrooms` names each bedroom, `wet rooms` the wet rooms), else a line naming no room types the room's surface; a line naming a room the plans do not draw types nothing; two types for one surface type nothing | 3.1.1, 3.2.1, 3.3.1, 2.3 (upper floors) |
+
+Never a guess: no type printed, the unnamed entry and its question stay. A schedule row is held once (the floor's
+entry); the others cite it in `type.rows`. Cases: `tests/test_tech_golden_w195.py`. F-007 (w194 inventory, 15 Dec):
+0 entries changed, inventory 35/55 firm lines found before and after: no transcript names carpet, floor tiles,
+timber floor, chipboard, a joist type, wall tiling or a ceiling board; the only candidate, "Internal walls to
+bathrooms ... ply ... plasterboard", names a room the plan spells "Bathoom", so it types nothing (P206).
+
+### W1.97: implied companions (cause K32, ADR 0079 IMPLIED, 15 Dec 2026)
+
+The model lists what pages name, not what they imply: a site wall with no footing, a buried pipe with no trench
+(W1.96 cause A: F-012 10 firm lines, F-007 6). Rule `implies`, plain code after the model, reads a small table beside
+the dictionary (`plugin/skills/draft-takeoff/method/implies.v1.json`; a file of its own, so the dictionary hash and
+every frozen inventory stay as they are).
+
+```mermaid
+flowchart LR
+    p["listed parent<br/>(site wall eN)"] --> t{"implies.v1 row"}
+    t --> h{"building holds the companion<br/>or an unless node?"}
+    h -->|"yes"| n["nothing"]
+    h -->|"no"| c["companion listed<br/>type to confirm<br/>question: implied by eN (node)<br/>no quantity"]
+    c --> house["house measures it,<br/>or asks (rule 4)"]
+```
+
+| Parent | Companion | NRM |
+|---|---|---|
+| masonry site wall | dig, concrete footing, spoil away | 8.4.2 |
+| buried water pipe | its trench | 8.7.1 |
+| wet UFH, on the storeys with a joisted floor | grooved UFH board | 2.2.1 |
+| ground floor external walls, no foundation base held | strip foundation (type a question) | 1.1.1 |
+| ground floor structure, no insulation, topping or screed held | floor build-up | 1.1.3 |
+| reduced level dig | spoil away (or kept: the question) | 1.1.3 |
+| window | window board | 2.6.1 |
+| water fitting | cold water point | 5.4.2 |
+| gas supply | gas point | 5.9.2 |
+| wall hung WC | duct panel, unless a boxing is held | 5.1.1 |
+
+One companion entry per row and building, citing every parent; site groups go on `site`, the rest in the parent's
+building (the main one for a parent on site). Table rows, reasons and evidence: rules register, "Implied
+companions". Run: `python -m extract.keyset OUT --job F-0xx --rebuild implies`. Cases:
+`tests/test_tech_golden_w197.py`. Proof (no model): F-012 inventory found 73 to 81 of 99 rows, F-007 34 to 37 of 51,
+ours only unchanged.
 
 ### The fill loop (13 Dec 2026, E54 onwards)
 
