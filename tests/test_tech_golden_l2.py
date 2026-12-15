@@ -63,6 +63,8 @@ def test_l2_canned_key_set_passes_its_checks_and_test_1_names_the_planted_misses
     rep = _fill(out, f)
     assert rep["misses"] == [
         "legend item 'Fused spur' on P005 (sch2.r5) held only by catch-all e20 (5.8.other)",   # the planted slip
+        "skirting: storey gf drawn with rooms, no skirting entry or question (3.2.1 m)",      # W1.64: no skirting
+        "skirting: storey ff drawn with rooms, no skirting entry or question (3.2.1 m)",      # named, none listed
         "floor plan P002 (First floor plan) is no entry's source or check",                     # nothing cites it yet
         "floor plan P008 (Ground floor furniture layout) is no entry's source or check"]
     assert rep["sheets"] == {"read: floor_plan": 4, "read: schedule": 3, "read: services_plan": 1,
@@ -89,7 +91,9 @@ def test_l2_rules_split_the_doors_add_the_legend_item_and_give_every_sheet_a_rol
                                 "page": "P005", "text": "count each symbol of this legend item per room on the "
                                                         "plans (legend P005: Fused spur)"}]
     rep = _fill(out, f)
-    assert rep["misses"] == [] and rep["passes"]
+    assert rep["misses"] == ["skirting: storey gf drawn with rooms, no skirting entry or question (3.2.1 m)",
+                             "skirting: storey ff drawn with rooms, no skirting entry or question (3.2.1 m)"]
+    assert rep["skirting"] == {"gf": [], "ff": []}            # W1.64: the rules list no skirting; asked, not guessed
     assert rep["legend_items"] == {"entry (node already listed)": 4, "entry (legend)": 1}
     assert rep["sheet_roles"] == {"not ours": 1, "source": 7, "check": 2}
     assert rep["storeys"] == {"gf": {"have": ["3.1", "3.2", "3.3"], "plans": ["P001", "P008"]},

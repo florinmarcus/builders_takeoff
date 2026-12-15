@@ -6,7 +6,10 @@ transcripts ├─► sheetmap kinds ────┼─► rows: every schedule 
 specs.json  │                      ├─► legend items: each an entry, or "not ours" (a line type, no node)
 rows.json   │                      ├─► storeys: floor, wall and ceiling finish entries on each
 key set ────┘                      ├─► elevations: each facing named has an entry
-                                   ├─► sheets that imply an element: foundation plan -> a run (m), lean-to -> flashing
+                                   ├─► sheets that imply an element: foundation plan -> a run (m), lean-to or
+                                   │   glazed roof -> flashing, new walls on an altered building -> junction (m)
+                                   ├─► printed items by unit: dpc, flashing, toothing, screed -> an entry in m or m2
+                                   ├─► skirtings on each storey with rooms, and their decoration
                                    ├─► sheets that must yield: each the source of an entry; its groups listed
                                    └─► entries with no source sheet
    = named misses + a fill report per job
@@ -139,6 +142,50 @@ def _lines(p: dict, inp: dict) -> list[str]:
         if r.get("page") == p["ref"]:
             out.append(" ".join(str(v) for v in (r.get("cells") or {}).values()) + f" {r.get('tag') or ''}")
     return out
+
+
+GLAZED_ROOF = {"rooflight.glazed_roof"}
+JUNCTION_NODES = {"alter.tooth_bond_m", "alter.wall_starter_m", "ext_wall.tie_in_m", "alter.make_good_junction_nr"}
+SKIRTING_NODES = {"floor_finish.timber_skirting_m", "floor_finish.unspecified_skirting_m",
+                  "floor_finish.tile_skirting_m", "floor_finish.vinyl_skirting_m", "floor_finish.skirting_paint_m2"}
+PAINTED_SKIRTING = {"floor_finish.timber_skirting_m", "floor_finish.unspecified_skirting_m"}   # needs decoration
+SKIRTING_DECORATION = {"floor_finish.skirting_paint_m2"}
+
+
+def _nodes_of(nodes: dict, element: str, unit: str) -> set[str]:
+    return {k for k, n in nodes.items() if str(n.get("element")) == element and n.get("unit") == unit}
+
+
+# W1.64: an item a proposed drawing prints by name and NRM 1 measures by length or area needs an entry (or a
+# question) in that unit: (element, unit, words, the nodes that hold it, words that say no new work). Nodes None:
+# any node of that element and unit; a set: those only (a flashing is not held by a ridge, a screed not by the
+# unnamed finish). Our own words; NRM 1 by section number. A chase or a tie into an existing wall is new work:
+# "existing" is no negation there.
+NOT_WORK = re.compile(r"\b(no|none|not|omit(ted)?|by others|retain(ed)?)\b")
+PRINTED = (
+    ("2.5.1", "m", r"\bd\.?p\.?c\b|damp[- ]?proof course|cavity trays?|cavity closers?|copings?\b|"
+                   r"bed joint reinforcement|cavity barriers?", None, _NEGATED),
+    ("2.3.2", "m", r"flashings?\b|\baprons?\b|soakers?\b", {"roof_cover.flashing_m"}, NOT_WORK),
+    ("7.1.1", "m", r"tooth(ed|ing)?\b|wall starters?|starter (kit|ties)|\bchased?\b|"
+                   r"(tied?|bond(ed)?|keyed?) in(to)? (the )?existing", None, NOT_WORK),
+    ("3.2.1", "m2", r"\bscreed\b", {"floor_finish.sand_cement_screed", "low_floor.build_up_m2"}, _NEGATED),
+)
+EXTRA = {"7.1.1": {"ext_wall.tie_in_m"}}          # a tie-in to an old wall is held in 2.5.1 too
+
+
+def printed_items(inp: dict) -> dict[tuple[str, str], tuple[str, str]]:
+    """{(element, unit): (first page, word)} for each PRINTED row a proposed drawing prints (`_lines`)."""
+    found: dict[tuple[str, str], tuple[str, str]] = {}
+    for p in sorted(inp["pages"], key=lambda p: p["ref"]):
+        if M.sheet_kind(p) in NOT_NEW:
+            continue
+        for line in _lines(p, inp):
+            low = line.lower()
+            for el, unit, rx, _, neg in PRINTED:
+                m = re.search(rx, low)
+                if m and (el, unit) not in found and not neg.search(low):
+                    found[(el, unit)] = (p["ref"], m.group(0).strip())
+    return found
 
 
 def services_shown(inp: dict) -> dict[str, tuple[str, str]]:
@@ -294,7 +341,17 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
             if g not in have:
                 misses.append(f"storey {s}: no {what} finish")
         st[s] = {"have": sorted(have), "plans": drawn.get(s, [])}
+    # W1.64: a storey a plan draws with rooms has skirtings (3.2.1 m), an entry or a question; a painted kind needs
+    # its decoration (3.2.1 m2)
     report["storeys"] = st
+    skirt, sk = [e for e in held if e["node"] in SKIRTING_NODES], {}
+    for s in sorted(drawn, key=_storey_order):
+        sk[s] = sorted({e["node"] for e in skirt if s in (e.get("storeys") or []) or "all" in (e.get("storeys") or [])})
+        if not sk[s]:
+            misses.append(f"skirting: storey {s} drawn with rooms, no skirting entry or question (3.2.1 m)")
+    if any(e["node"] in PAINTED_SKIRTING for e in skirt) and not any(e["node"] in SKIRTING_DECORATION for e in skirt):
+        misses.append("skirting: a painted kind listed, no skirting decoration entry or question (3.2.1 m2)")
+    report["skirting"] = sk
 
     # 4a. sheet kinds and roof parts (W1.59 C7): what a sheet implies that the inventory must hold
     held_nodes = {e["node"] for e in held}
@@ -311,7 +368,36 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
         implied["abutment_flashing"] = {"pages": lean, "held": ok}
         if not ok:
             misses.append("lean-to roof part abuts a wall: no abutment flashing entry (2.3.2 m)")
+    # W1.64: a glazed roof (2.3.5) on a job with walls meets a wall: its abutment flashing (2.3.2 m), as for a lean-to
+    walled = [e for e in listed if str(e.get("group")) in ("2.5", "7.1")]
+    glazed = [e for e in held if e["node"] in GLAZED_ROOF]
+    if glazed and walled:
+        ok = bool(held_nodes & FLASHING_NODES)
+        pages = sorted({p for e in glazed for p in _sources(e, row_page)})
+        implied["glazed_roof_abutment"] = {"pages": pages, "held": ok}
+        if not ok and not lean:
+            misses.append("glazed roof meets a wall: no abutment flashing entry (2.3.2 m)")
+    # W1.64: new external walls (2.5) on a job that alters an existing building (7.1) meet the old walls: the joint
+    # by length (7.1.1 or 2.5.1 m: toothing, wall starters, tie-in) or a junction count
+    if any(str(e.get("group")) == "2.5" for e in listed) and any(str(e.get("group")) == "7.1" for e in listed):
+        ok = bool(held_nodes & JUNCTION_NODES)
+        implied["existing_wall_junction"] = {"held": ok}
+        if not ok:
+            misses.append("new external walls meet an existing building: no junction entry (7.1.1 or 2.5.1 m)")
     report["implied"] = implied
+
+    # 4c. printed items by unit (W1.64): a drawing prints an item NRM 1 measures in m or m2; an entry or a question
+    # on a node of that element and unit (an entry of the element in another unit does not hold it)
+    pr, shown = {}, printed_items(inp)
+    for el, unit, _, only, _ in PRINTED:
+        hit = shown.get((el, unit))
+        if not hit:
+            continue
+        ok = bool(held_nodes & (only if only is not None else _nodes_of(nodes, el, unit) | EXTRA.get(el, set())))
+        pr[f"{el} {unit}"] = {"page": hit[0], "word": hit[1], "held": ok}
+        if not ok:
+            misses.append(f"printed {el} {unit}: '{hit[1]}' on {hit[0]}, no entry or question on a {el} node in {unit}")
+    report["printed"] = pr
 
     # 4b. services (W1.46): a services word printed on a drawing (a label, a note, a tag, a schedule row) or a
     # services sheet title needs an entry or a question in its 5.x group; no evidence, no miss (drawings only)
@@ -402,7 +488,9 @@ def by_check(misses: list[str]) -> Counter:
         for k, rx in (("sheet not read", r"^sheet "), ("legend no node", r"matches no node"),
                       ("legend catch-all", r"^legend .*catch-all"), ("legend unused", r"^legend .*not used"), ("row catch-all", r"row .*catch-all"),
                       ("row unused", r"row .*not used"), ("storey finish", r"^storey .*: no \w+ finish$"),
-                      ("services", r"^services 5\."), ("sheet implies", r"present: no 1\.1\.1|abuts a wall"),
+                      ("services", r"^services 5\."),
+                      ("sheet implies", r"present: no 1\.1\.1|abuts a wall|meets a wall|meet an existing"),
+                      ("skirting", r"^skirting: "), ("printed unit", r"^printed \d"),
                       ("legend kind shared", r"for another kind, not stated shared"),
                       ("elevation facing", r"^elevation .* names"), ("sheet no source", r"no entry's source"),
                       ("group missing", r"present: no listed"), ("entry no source", r"no source sheet")):
