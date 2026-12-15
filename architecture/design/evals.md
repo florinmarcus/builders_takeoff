@@ -170,8 +170,22 @@ flowchart TB
 > (`extract.fillcheck`) and test 2 (`evals.short_circuit`). Coverage and judge v2 below are the older series, kept
 > for the ledger's history. Route, cheap tests, rungs and the judge: [the method](method.md).
 
-**Target (Florin, 12 Dec 2026): 60% quantity right and 60% money right, across all jobs** (means over the work
-set; quantity right as in judge v3 step 8, money right as in E18). Coverage stays a guard, not the target.
+**Scores are bands, by number only (ADR 0074, Florin 15 Dec).** Per firm line, |ours / firm - 1| on its item group's
+count-once totals: within 10%, within 25%, within 50% (cumulative), and the exclusive counts <=10%, 10-25%, 25-50%,
+>50%, unit mismatch, not found (an edge falls in the lower band). One function gives them: `judge_flow.bands`, from
+the saved matches; `qty_right` keeps `{ref: band}` per group, and within 25% is the old "quantity right". Never a
+word label: always the band with numbers ("within 25%: 29/46 = 63%"). Money the same: his counted money within 10,
+25, 50% (`money_right.money_within`; within 25% is the old "money right").
+
+**Target (Florin, 12 Dec 2026): 60% of lines and 60% of money, across all jobs** (means over the work set); the band
+for his 85% aim is pending Florin, and the ledger prints "60%, band pending Florin". Coverage stays a guard.
+
+```mermaid
+flowchart LR
+    g["item groups<br/>(saved matches, count once)"] --> b["judge_flow.bands"]
+    b --> l[("scores.csv: b10 b25 b50 over50<br/>unit_mismatch not_found<br/>qty_le10/25/50 money_le10/25/50")]
+    b --> c["qty_compare: McNemar<br/>within 10, 25, 50%"]
+```
 
 ```mermaid
 flowchart LR
@@ -185,7 +199,7 @@ flowchart LR
 
 | Score | Meaning | Role |
 |---|---|---|
-| Quantity right, money right | firm lines of the drawings-only set (ADR 0073: tagged drawn or unsure, `evals/drawn.py`, ADR 0060) whose total we get within tolerance (pair judge, count once); `qty_compare compare`, `ledger add-qty` (column `drawn` = `set`) | the score since 15 Dec ([method](method.md)); no full-set score exists. Old ledger rows on the full set (`drawn` empty or `yes`) are history, shown only with `--history`, labelled old |
+| Line bands, money bands (within 10, 25, 50%; ADR 0074) | firm lines of the drawings-only set (ADR 0073: tagged drawn or unsure, `evals/drawn.py`, ADR 0060) per band of their group total (pair judge, count once); `qty_compare compare`, `ledger add-qty` (column `drawn` = `set`) | the score since 15 Dec ([method](method.md)); no full-set score exists. Old ledger rows on the full set (`drawn` empty or `yes`) are history, shown only with `--history`, labelled old |
 | Coverage | ideal lines we price: same + covers in the same NRM 1 group | guard (headline until 12 Dec) |
 | Same | ideal lines with a one-to-one line | guard: covers cannot inflate |
 | Qty ok | same pairs within tolerance (5% m, m2; 10% m3, t; exact nr, item) | guard |
@@ -464,7 +478,8 @@ flowchart LR
     m["judge's match<br/>firm whole building = our GF"] --> j["storey_join<br/>+ our FF, SF (unpaired)"] --> q["qty_right<br/>sum of storeys vs firm"]
 ```
 
-**McNemar on quantity right (`evals.qty_compare compare`, E36).** Two drafts a side; a unit is right on a side only
+**McNemar per band (`evals.qty_compare compare`, E36; per band ADR 0074: within 10, 25 and 50%, all bands and the
+exclusive counts per draft printed; the verdict is on within 25% until Florin names the band).** Two drafts a side; a unit is right on a side only
 when every draft has it right (ADR 0036). Unit: `--by cluster` (default; firm lines sharing a group in any draft are
 one unit) or `--by line` (each counted firm line). Each job's noise is side A's first two drafts against each other;
 a job is significantly worse only when it loses more than it wins, p < 0.05 and lost > noise. `--weights DIR` adds

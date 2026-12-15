@@ -1,6 +1,7 @@
-"""Money right: a second view next to quantity right (Florin, 11 Dec). Plain code, no model.
+"""Money by band: a second view next to the line bands (Florin, 11 Dec; bands ADR 0074). Plain code, no model.
 
-Quantity right counts every measured line the same. Here each of the firm's lines is weighted by its share of the
+Scores are bands, by number only (within 10%, within 25%, within 50%; >50%, unit mismatch, not found), never a
+word label. "Money right" is the old name of money within 25%. The line bands count every measured line the same. Here each of the firm's lines is weighted by its share of the
 firm's own priced total, so a miss on the roof or blockwork weighs more than a miss on paint. Never the headline:
 one firm's rates, provisional sums and prelims can mislead, and a cheap line still counts in quantity right.
 
@@ -8,8 +9,8 @@ Weights live on the laptop only, outside git (the firm's prices never enter the 
 {"weights": {firm ref: share of his priced total}, ...}, shares only, no money. They are built by a laptop script
 that joins the firm's workbook line totals to the golden line refs.
 
-    money right   share of his priced money in the counted lines (the quantity-right base: measured, with a unit)
-                  that sits in lines whose item group is quantity right
+    money bands   share of his priced money in the counted lines (measured, with a unit) whose item group total
+                  is within 10, 25 and 50% of his (cumulative), and per exclusive band; money_right = within 25%
     by cause      the same money split: right, wrong amount (ours in his unit, off by more than 25%), different
                   unit (ours in the group, none in his unit), not found (nothing of ours in the group)
     outside       his money in lines quantity right does not count (item, package, allowance, running)
@@ -65,9 +66,12 @@ def base_refs(firm: list[dict], kinds: dict) -> set[str]:
 
 
 def money_right(firm: list[dict], ours: list[dict], groups: list[dict], kinds: dict, weights: dict[str, float],
-                top: int = 10) -> dict:
-    """Shares only. None where the job has no priced lines (the firm's workbook carries quantities only)."""
+                top: int = 10, once: bool = False) -> dict:
+    """Shares only. None where the job has no priced lines (the firm's workbook carries quantities only).
+    Bands (ADR 0074): the counted lines per band (judge_flow.bands) and his counted money per band, both the
+    exclusive bands and the cumulative within 10, 25 and 50%. Money within 25% is money right."""
     base = base_refs(firm, kinds)
+    b = F.bands(firm, ours, groups, kinds, once)
     cause = causes(firm, ours, groups, base)
     priced = {r for r in base if r in weights}
     total = sum(weights.values())
@@ -81,6 +85,11 @@ def money_right(firm: list[dict], ours: list[dict], groups: list[dict], kinds: d
             "priced_lines": len(priced), "priced_share_of_counted_lines": round(len(priced) / len(base), 4) if base else None,
             "counted_share_of_money": share(counted),
             "money_right": round(by["right"] / counted, 4) if counted else None,
+            "bands": b["counts"], "bands_within": b["cum"],
+            "money_bands": {k: round(sum(weights[r] for r in priced if b["refs"][r] == k) / counted, 4)
+                            if counted else None for k in F.BANDS},
+            "money_within": {k: round(sum(weights[r] for r in priced if b["refs"][r] in F.CUM_OF[k]) / counted, 4)
+                             if counted else None for k, _ in F.CUM},
             "money_by_cause": {c: round(by[c] / counted, 4) if counted else None for c in CAUSES},
             "top_misses": [{"ref": r, "code": fr[r].get("code"), "unit": fr[r].get("unit"),
                             "share_of_total": share(weights[r]), "cause": cause[r]} for r in misses]}
@@ -117,19 +126,20 @@ def job_money(golden: Path, wdir: Path, jd: Path, once: bool = False, bykey: boo
     w = load_weights(wdir, jd.name)
     refs = {f["ref"] for f in firm}
     w = {r: x for r, x in w.items() if r in refs}
-    return money_right(firm, ours, regroup(golden, jd, once, bykey, join)[0], kinds, w)
+    return money_right(firm, ours, regroup(golden, jd, once, bykey, join)[0], kinds, w, once=once)
 
 
 def to_markdown(res: dict) -> str:
     pct = lambda x: "-" if x is None else f"{x:.0%}"
-    rows = ["| Run | Job | Quantity right | Money right | Money: wrong amount | different unit | not found | "
-            "Counted lines' share of money |", "|---|---|---|---|---|---|---|---|"]
+    rows = ["| Run | Job | Lines within 10% | within 25% | within 50% | Money within 10% | within 25% | within 50% | "
+            "Money: unit mismatch | not found | Counted lines' share of money |",
+            "|---|---|---|---|---|---|---|---|---|---|---|"]
     for run, jobs in res.items():
         for job, s in jobs.items():
-            c = s["money_by_cause"]
-            rows.append(f"| {run} | {job} | {pct(s['headline_qty'])} | {pct(s['money_right'])} | "
-                        f"{pct(c['wrong_amount'])} | {pct(c['different_unit'])} | {pct(c['not_found'])} | "
-                        f"{pct(s['counted_share_of_money'])} |")
+            n, w, mw, mb = s["qty_lines"], s["bands_within"], s["money_within"], s["money_bands"]
+            rows.append(f"| {run} | {job} | " + " | ".join(F.band_text(w[k], n) for k, _ in F.CUM) + " | "
+                        + " | ".join(pct(mw[k]) for k, _ in F.CUM) + f" | {pct(mb['unit_mismatch'])} | "
+                        f"{pct(mb['not_found'])} | {pct(s['counted_share_of_money'])} |")
     rows += ["", "Top costliest misses (NRM code, unit, share of his total, cause):", ""]
     for run, jobs in res.items():
         for job, s in jobs.items():

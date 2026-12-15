@@ -157,8 +157,12 @@ flowchart LR
    by Florin. Every scorer refuses any other golden folder.
 6. **Scores: on the drawings-only set only** (Florin, 15 Dec). A firm line no drawing shows is not our miss.
    **Never quote, compare or report a full-set number**: it is not our score (the firm's take-offs were written at
-   the end of delivery, not at the time of selling). Target 60% quantity right and 60% money right across the work
-   jobs (Florin, 12 Dec). The pair judge, count once, gives the score; the node judge is a view. Means across jobs;
+   the end of delivery, not at the time of selling). **Scores are bands, by number only**
+   ([ADR 0074](decisions/0074-scores-are-bands.md)): per firm line, |ours / firm - 1| on the count-once group
+   totals: within 10%, within 25%, within 50% (cumulative), and the counts >50%, unit mismatch, not found. Never a
+   word label ("right", "close", "wrong"): always the band with numbers, e.g. "within 25%: 29/46 = 63%". Money the
+   same (his money within 10, 25, 50%). Target 60% of lines and of money across the work jobs (Florin, 12 Dec); the
+   band for his 85% aim is pending Florin. The pair judge, count once, gives the score; the node judge is a view. Means across jobs;
    the judge votes 3 times per new line and remembers (ADR 0032); work set and holdout apart.
 7. **One change at a time (a rung).** Change one thing (a key set, a house, a prompt, a rule, an ideal set), re-run
    the jobs **twice**, compare with `python -m evals.compare` (ADR 0033, ADR 0036: two drafts a side, a line covered

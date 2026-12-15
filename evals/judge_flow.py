@@ -472,32 +472,104 @@ def side_total(lines: list[dict], once: bool = False) -> dict:
     return tot
 
 
+# Bands (W1.52, ADR 0074): quantities are never exact, so a score is a spread over bands, by number only, never a word
+# label. Per firm line: |ours / firm - 1| on its item group's totals in his unit (count once when asked).
+BANDS = ("b10", "b25", "b50", "over50", "unit_mismatch", "not_found")        # exclusive, every counted line in one
+BAND_WORDS = {"b10": "<=10%", "b25": "10-25%", "b50": "25-50%", "over50": ">50%",
+              "unit_mismatch": "unit mismatch", "not_found": "not found"}
+CUM = (("le10", 0.10), ("le25", 0.25), ("le50", 0.50))                       # cumulative: within 10, 25, 50%
+CUM_WORDS = {"le10": "within 10%", "le25": "within 25%", "le50": "within 50%"}
+CUM_OF = {"le10": {"b10"}, "le25": {"b10", "b25"}, "le50": {"b10", "b25", "b50"}}
+EPS = 1e-9
+
+
+def band_of(ours_total: float, firm_total: float) -> str:
+    """The exclusive band of one total against the firm's: an edge (exactly 10, 25 or 50%) falls in the lower band."""
+    if not firm_total:
+        return "over50"
+    d = abs(ours_total / firm_total - 1)
+    for (key, tol), band in zip(CUM, BANDS):
+        if d <= tol + EPS:
+            return band
+    return "over50"
+
+
+def group_bands(grp: dict, fr: dict, orr: dict, once: bool = False) -> dict[str, str]:
+    """{firm ref: band} for the firm lines of one item group. Ours in his unit: the band of the totals. Ours there,
+    none in his unit: unit mismatch. Nothing of ours, or a node judge's generic node (it cannot prove a match, E79):
+    not found."""
+    fs = side_total([fr[r] for r in grp["firm"] if r in fr], once)
+    os_ = side_total([orr[r] for r in grp["ours"] if r in orr], once)
+    native = set(os_)
+    for r in grp["ours"]:                       # a sourced second unit (alt_units), only where we have none native
+        for u, v in ((orr.get(r) or {}).get("also") or {}).items():
+            if u not in native:
+                os_[u] += v
+    out = {}
+    for r in grp["firm"]:
+        if r not in fr:
+            continue
+        u = fr[r].get("unit")
+        if grp.get("generic") or not [o for o in grp["ours"] if o in orr]:
+            out[r] = "not_found"
+        elif u in os_:
+            out[r] = band_of(os_[u], fs.get(u, 0.0))
+        else:
+            out[r] = "unit_mismatch"
+    return out
+
+
+def base_of(firm: list[dict], kinds: dict) -> list[dict]:
+    """The counted firm lines: measured, with a quantity and a unit other than item."""
+    return [f for f in firm if kinds.get(N._key(f)) == "measured" and f.get("unit") not in (None, "", "item")
+            and f.get("quantity") is not None]
+
+
+def ref_bands(firm: list[dict], ours: list[dict], groups: list[dict], once: bool = False) -> dict[str, str]:
+    """{firm ref: band} over every grouped firm line; a line in no group is not found (callers default it)."""
+    fr, orr = {x["ref"]: x for x in firm}, {x["ref"]: x for x in ours}
+    out = {}
+    for grp in groups:
+        out |= group_bands(grp, fr, orr, once)
+    return out
+
+
+def bands(firm: list[dict], ours: list[dict], groups: list[dict], kinds: dict, once: bool = False) -> dict:
+    """The bands of one job and draft, from its item groups (the saved matches; no new matching): the count in each
+    exclusive band and the cumulative shares within 10, 25 and 50%. "le25" is the old quantity right."""
+    rb = ref_bands(firm, ours, groups, once)
+    base = base_of(firm, kinds)
+    of = {f["ref"]: rb.get(f["ref"], "not_found") for f in base}
+    counts = {b: sum(1 for v in of.values() if v == b) for b in BANDS}
+    n = len(base)
+    cum = {k: sum(counts[b] for b in CUM_OF[k]) for k, _ in CUM}
+    return {"lines": n, "counts": counts, "cum": cum,
+            "shares": {k: round(v / n, 4) if n else None for k, v in cum.items()}, "refs": of}
+
+
+def band_text(n: int, total: int) -> str:
+    """The one way a band is printed: 'n/N = p%'."""
+    return f"{n}/{total} = {100 * n / total:.0f}%" if total else "-"
+
+
 def qty_right(firm: list[dict], ours: list[dict], groups: list[dict], kinds: dict, once: bool = False) -> dict:
     """Headline (E14, E15): of the firm's measured lines with a quantity (not "item"), the share whose item group
     totals within 25% of the firm's total, per unit. A line whose group has nothing of ours in its unit is not right.
     "Found" alone is not enough: a take-off of another house names most of the same kinds of work.
-    once: the one counting rule (evals/count_once.py), both sides alike (E25, ADR 0052)."""
+    once: the one counting rule (evals/count_once.py), both sides alike (E25, ADR 0052).
+    Bands (ADR 0074): each group also keeps {firm ref: band}; "right" is the within 25% band, kept for old readers."""
     fr, orr = {x["ref"]: x for x in firm}, {x["ref"]: x for x in ours}
     right, out_groups = set(), []
     for grp in groups:
-        fs = side_total([fr[r] for r in grp["firm"] if r in fr], once)
-        os_ = side_total([orr[r] for r in grp["ours"] if r in orr], once)
-        native = set(os_)
-        for r in grp["ours"]:                       # a sourced second unit (alt_units), only where we have none native
-            for u, v in ((orr.get(r) or {}).get("also") or {}).items():
-                if u not in native:
-                    os_[u] += v
-        ok ={u for u in fs if fs[u] and u in os_ and abs(os_[u] / fs[u] - 1) <= 0.25 + 1e-9}
-        if grp.get("generic"):                      # node judge: a generic node cannot prove a match (E79)
-            ok = set()
-        mine = {r for r in grp["firm"] if r in fr and fr[r].get("unit") in ok}
+        gb = group_bands(grp, fr, orr, once)
+        mine = {r for r, b in gb.items() if b in CUM_OF["le25"]}
         right |= mine
-        out_groups.append(grp | {"right": sorted(mine)})
-    base = [f for f in firm if kinds.get(N._key(f)) == "measured" and f.get("unit") not in (None, "", "item")
-            and f.get("quantity") is not None]
+        out_groups.append(grp | {"right": sorted(mine), "bands": gb})
+    base = base_of(firm, kinds)
     n = sum(1 for f in base if f["ref"] in right)
+    b = bands(firm, ours, groups, kinds, once)
     return {"qty_lines": len(base), "qty_right": n, "headline_qty": round(n / len(base), 4) if base else None,
-            "qty_groups": out_groups}
+            "bands": b["counts"], "bands_within": b["cum"], "qty_groups": out_groups}
 
 
 # step 9 -----------------------------------------------------------------------------------------------------------
