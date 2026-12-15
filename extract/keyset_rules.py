@@ -189,7 +189,25 @@ def pick_node(text: str, corpus: dict[str, list[str]]) -> tuple[str | None, floa
     best.sort(reverse=True)
     if not best or best[0][0] < MIN_SCORE:
         return None, 0.0
-    return best[0][3], best[0][0]
+    return _detail_node(text, words, noun, corpus, best[0][3], best[0][0])
+
+
+def _detail_node(text: str, words: set[str], noun: str | None, corpus: dict[str, list[str]], nid: str,
+                 score: float) -> tuple[str, float]:
+    """W1.100 (K35): the detail after the head ('double socket outlets with integral USB charger socket') names a
+    node of the head noun whose whole name the head pick lacks: that node, the more specific kind, never folded into
+    the plain one. Only a node's own name words count (its id), all in the item, one of them only in the detail."""
+    full = set(_words(text))
+
+    def own(n: str) -> set[str]:
+        return set(_words(n.split(".", 1)[1].replace("_", " ")))
+    if not noun or own(nid) <= full:
+        return nid, score
+    spec = [n for n in corpus if n != nid and noun in own(n) and own(n) <= full and own(n) - words
+            and n.split(".")[0] == nid.split(".")[0]]
+    if not spec:
+        return nid, score
+    return max(spec, key=lambda n: (len(own(n)), n)), score
 
 
 def pick_legend(text: str, dic: dict) -> tuple[str | None, float]:
