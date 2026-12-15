@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "frame-plan",
+ "house": "T-PB02",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "ac4823e6466df15d2000c54981729f62e3315dd7cdadc157e52067b44c200604",
+ "model": "opus",
+ "answer": "```json\n{\"frame\": [\n  {\"id\": \"FR1\", \"kind\": \"outline_gross\", \"building\": \"B1\", \"part\": null, \"storey\": \"gf\",\n   \"expr\": \"10000/1000*8000/1000\", \"refs\": [\"P001:d1\", \"P001:d3\"],\n   \"basis\": \"Ground floor plan, overall external width x overall external depth. Rectangle, no angled walls.\"},\n  {\"id\": \"FR2\", \"kind\": \"outline_inside\", \"building\": \"B1\", \"part\": null, \"storey\": \"gf\",\n   \"expr\": \"9400/1000*7400/1000\", \"refs\": [\"P001:d2\", \"P001:d4\", \"P001:p1\"],\n   \"basis\": \"Ground floor plan, printed internal width x internal depth. This is the gross outline less the 300 wall band all round: 10.0-2*0.3 by 8.0-2*0.3. Girth x 0.3 would double-count the four corners (80-10.8=69.2), so the printed internal figures are used.\"},\n  {\"id\": \"FR3\", \"kind\": \"girth\", \"building\": \"B1\", \"part\": null, \"storey\": \"gf\",\n   \"expr\": \"2*(10000/1000+8000/1000)\", \"refs\": [\"P001:d1\", \"P001:d3\"],\n   \"basis\": \"Ground floor plan, outer face perimeter of the rectangle: 2 x (10.0 + 8.0).\"},\n  {\"id\": \"FR4\", \"kind\": \"height\", \"building\": \"B1\", \"part\": null, \"storey\": \"gf\",\n   \"expr\": \"2.700-0.000\", \"refs\": [\"P007:level/Ground floor FFL 0.000\", \"P007:level/First floor FFL +2.700\"],\n   \"basis\": \"Section A-A levels: first floor FFL less ground floor FFL.\"},\n  {\"id\": \"FR5\", \"kind\": \"outline_gross\", \"building\": \"B1\", \"part\": null, \"storey\": \"ff\",\n   \"expr\": \"10000/1000*8000/1000\", \"refs\": [\"P002:d1\", \"P002:d3\"],\n   \"basis\": \"First floor plan, overall external width x overall external depth. Same outline as ground floor.\"},\n  {\"id\": \"FR6\", \"kind\": \"outline_inside\", \"building\": \"B1\", \"part\": null, \"storey\": \"ff\",\n   \"expr\": \"9400/1000*7400/1000\", \"refs\": [\"P002:d2\", \"P002:d4\", \"P001:p1\"],\n   \"basis\": \"First floor plan, printed internal width x internal depth. Wall 300 thick (P001:p1; P002 specs same as P001).\"},\n  {\"id\": \"FR7\", \"kind\": \"girth\", \"building\": \"B1\", \"part\": null, \"storey\": \"ff\",\n   \"expr\": \"2*(10000/1000+8000/1000)\", \"refs\": [\"P002:d1\", \"P002:d3\"],\n   \"basis\": \"First floor plan, outer face perimeter: 2 x (10.0 + 8.0).\"},\n  {\"id\": \"FR8\", \"kind\": \"height\", \"building\": \"B1\", \"part\": null, \"storey\": \"ff\",\n   \"expr\": \"5.400-2.700\", \"refs\": [\"P007:level/First floor FFL +2.700\", \"P007:level/Top of wall / roof deck +5.400\"],\n   \"basis\": \"Section A-A levels: top of wall / roof deck less first floor FFL. Top storey, so measured to the wall top (no parapet).\"},\n  {\"id\": \"FR9\", \"kind\": \"outline_gross\", \"building\": \"B1\", \"part\": null, \"storey\": \"roof\",\n   \"expr\": \"10000/1000*8000/1000\", \"refs\": [\"P002:d1\", \"P002:d3\", \"P007:p1\"],\n   \"basis\": \"Roof storey plan area: the flat roof deck runs over the walls to their outside face, no overhang, no parapet (P007 note). So it equals the first floor outer outline. There is no roof plan sheet.\"},\n  {\"id\": \"FR10\", \"kind\": \"girth\", \"building\": \"B1\", \"part\": null, \"storey\": \"roof\",\n   \"expr\": \"2*(10000/1000+8000/1000)\", \"refs\": [\"P002:d1\", \"P002:d3\", \"P007:p1\"],\n   \"basis\": \"Roof edge perimeter: the deck finishes flush with the outer wall face (P007 note), so it equals the first floor outer girth.\"}\n ],\n \"questions\": [],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1500638,
+   "seconds": 18.7
+  }
+ ],
+ "cost_usd": 0.1501,
+ "seconds": 18.7,
+ "run": 1
+}

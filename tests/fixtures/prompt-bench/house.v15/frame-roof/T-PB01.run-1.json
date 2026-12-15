@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "frame-roof",
+ "house": "T-PB01",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "365dacac83903467ed7f1851ad93163f8b553d1260b2d6ba3bdc3166750da788",
+ "model": "opus",
+ "answer": "```json\n{\"frame\": [{\"id\": \"FR1\", \"kind\": \"roof_part\", \"building\": \"B1\", \"storey\": \"roof\", \"roof\": \"flat\",\n            \"expr\": \"10000/1000*8000/1000\", \"refs\": [\"P001:d1\", \"P001:d3\", \"P006:p1\"],\n            \"basis\": \"Flat roof over the whole house, one part. Plan area is the ground floor gross outline: overall external width 10000 by overall external depth 8000 (P001 c1, c3). Section A-A note says the deck runs over the walls to their outside face, with no parapet and no overhang, so nothing is added or deducted.\"}],\n \"questions\": [],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1116078,
+   "seconds": 4.2
+  }
+ ],
+ "cost_usd": 0.1116,
+ "seconds": 4.2,
+ "run": 1
+}

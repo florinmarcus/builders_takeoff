@@ -1,0 +1,25 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "frame-roof",
+ "house": "T-PB07",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "206f8381b741b9ae33f8890e7eb9d7bec14a027d45cd3cfdefe5e194fc547a77",
+ "model": "opus",
+ "answer": "```json\n{\"frame\": [\n  {\"id\": \"FR1\", \"kind\": \"roof_part\", \"building\": \"B1\", \"storey\": \"roof\", \"part\": \"first floor\", \"roof\": \"pitched\",\n   \"pitch_deg\": 35, \"pitch_refs\": [\"P007:p1\"],\n   \"expr\": \"(9400/1000)*(6400/1000)\",\n   \"refs\": [\"P001:d2\", \"P001:d4\", \"P001:p1\", \"P002\", \"P007:p1\", \"a1\", \"a2\"],\n   \"basis\": \"Pitched roof over the first floor only (P007 note, P007:p1). P002 is a sketch, not to scale, with no first-floor sizes ('to follow from the engineer'). Assumed: the first floor is set back one ground-floor wall thickness (300 mm, P001:p1) on every side, so its outline is the ground floor internal line 9.4 x 6.4 (P001:d2, P001:d4). Assumed eaves at the wall line with no overhang. Plan area only; code works out the slope at 35 degrees.\"},\n  {\"id\": \"FR2\", \"kind\": \"roof_part\", \"building\": \"B1\", \"storey\": \"roof\", \"part\": \"ground floor surround\", \"roof\": \"flat\",\n   \"expr\": \"(10000/1000)*(7000/1000)-(9400/1000)*(6400/1000)\",\n   \"refs\": [\"P001:d1\", \"P001:d3\", \"P001:d2\", \"P001:d4\", \"P001:p1\", \"P007\", \"a1\", \"a2\"],\n   \"basis\": \"Flat roof over the ground floor around the first floor (P007 note): the ground floor external outline 10.0 x 7.0 (P001:d1, P001:d3) less the first-floor pitched part, taken at the assumed outline 9.4 x 6.4 (P001:d2, P001:d4, a1). No parapet drawn. Assumed edge at the external wall line with no overhang (a2).\"}\n ],\n \"questions\": [\n  {\"q\": \"What are the first floor's outside sizes, or its set-back from the ground floor walls on each side? P002 is not to scale and says sizes follow from the engineer. The pitched and flat roof areas are measured at an assumed 300 mm set-back on every side (a1).\", \"refs\": [\"P002\", \"a1\"]},\n  {\"q\": \"Do the pitched roof eaves or the flat roof edge overhang the walls? If so, by how much? No roof plan or eaves detail is given. Measured at no overhang (a2).\", \"refs\": [\"P003\", \"P007\", \"a2\"]}\n ],\n \"assumptions\": [\n  {\"id\": \"a1\", \"what\": \"First floor set-back from the ground floor external wall line, on every side\", \"value\": 0.3,\n   \"why\": \"P002 says the first floor is set back on every side but gives no size; it is not to scale. No figure on the documents. Took the smallest set-back the drawings support: one ground-floor wall thickness (300 mm, P001:p1), so the first-floor outline matches the ground floor internal line (P001:d2, P001:d4).\",\n   \"guess\": true, \"refs\": [\"P001:p1\", \"P001:d2\", \"P001:d4\", \"P002\"]},\n  {\"id\": \"a2\", \"what\": \"Roof overhang beyond the external wall line (pitched eaves and flat roof edge)\", \"value\": 0,\n   \"why\": \"No roof plan, eaves detail or overhang dimension is printed. The elevations dimension only the walls (P003:d1, P005:d1). Measured to the wall line.\",\n   \"guess\": true, \"refs\": [\"P003:d1\", \"P005:d1\", \"P007\"]}\n ]}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1548958,
+   "seconds": 23.5
+  },
+  {
+   "attempt": 1,
+   "cost_usd": 0.2038936,
+   "seconds": 10.0
+  }
+ ],
+ "cost_usd": 0.3588,
+ "seconds": 33.5,
+ "run": 1
+}

@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "frame-roof",
+ "house": "T-PB06",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "602ceb6b24612058c18c29209487ee587ec65c7f83e07e29efea4722410cf8d9",
+ "model": "opus",
+ "answer": "{\"frame\": [{\"id\": \"FR1\", \"kind\": \"roof_part\", \"building\": \"B1\", \"storey\": \"roof\", \"roof\": \"pitched\", \"pitch_deg\": 30, \"pitch_refs\": [\"P006:p1\"], \"expr\": \"9000/1000*6800/1000\", \"refs\": [\"P007:d1\", \"P007:d2\"], \"basis\": \"Roof plan P007 at 1:100: length along the ridge 9000 (verges flush with the gables) times eaves to eaves 6800, which includes the 400 overhang front and rear (P007 note), so no overhang is added. One duo-pitch part, both slopes at the 30 degree pitch printed on section P006:p1. The plan area agrees with the ground floor outline 9000 x 6000 (P001:d1, P001:d3) plus 2 x 400 eaves.\"}],\n \"questions\": [],\n \"assumptions\": []}",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.11615980000000001,
+   "seconds": 5.9
+  }
+ ],
+ "cost_usd": 0.1162,
+ "seconds": 5.9,
+ "run": 1
+}
