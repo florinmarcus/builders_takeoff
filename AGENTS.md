@@ -141,7 +141,11 @@ flowchart LR
 1. **NRM 1 is the procedure.** Every take-off is measured to the NRM 1 rule cards. The golden take-offs are one firm,
    written by hand by several people, so their line style is a person's habit. Never fit a person's style.
    NRM 1's unit wins over the firm's unit; a second quantity goes in `also`.
-2. **Drawings only.** We draft what the drawings show. No usual items: the estimator adds them at review.
+2. **Drawings only.** We draft what the drawings show, and what they plainly imply. No usual items: the estimator
+   adds them at review. **Line check, three classes** ([ADR 0079](decisions/0079-line-check-drawn-implied-not-shown.md),
+   Florin 15 Dec): DRAWN (a page names or draws it: a dimensioned wall), IMPLIED (a page shows something that plainly
+   needs it, by common sense: an identical upstairs room's walls; a drawn room's floor finish; making good after a
+   drawn opening), NOT SHOWN (nothing on any page points to it: an extra garage). Drawings can be incomplete.
 3. **Inventory before house.** The inventory (Scan -> Inventory -> House -> Draft -> Review file; code name `keyset`,
    [ADR 0078](decisions/0078-the-stage-is-named-inventory.md)): across all pages, per building, every item of work the
    drawings show, before anything is measured. It must pass the two cheap tests (plain-code completeness, then the short
@@ -155,9 +159,10 @@ flowchart LR
    inside an element's rate (fixings boxes, mortar ingredients). Wording, splits and quantities stay as written.
    Every removal is logged on the laptop and shown to Florin before it counts. **The set we score against is the
    drawings-only set** built from the ideal set ([ADR 0073](decisions/0073-score-on-the-drawings-only-golden-set.md),
-   `python -m evals.drawn_set`): only the firm lines tagged drawn or unsure; the rest removed, logged, and approved
+   `python -m evals.drawn_set`): only the firm lines of class drawn or implied; the rest removed, logged, and approved
    by Florin. Every scorer refuses any other golden folder.
-6. **Scores: on the drawings-only set only** (Florin, 15 Dec). A firm line no drawing shows is not our miss.
+6. **Scores: on the drawings-only set only** (Florin, 15 Dec). Scored set = drawn + implied lines; a NOT SHOWN
+   firm line is not our miss. In doubt between implied and not shown: implied (ADR 0079).
    **Never quote, compare or report a full-set number**: it is not our score (the firm's take-offs were written at
    the end of delivery, not at the time of selling). **Scores are bands, by number only**
    ([ADR 0074](decisions/0074-scores-are-bands.md)): per firm line, |ours / firm - 1| on the count-once group

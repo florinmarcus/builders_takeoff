@@ -1,0 +1,68 @@
+{
+  "tree": "61e0688f996432bb29e76c501562317ee2fbf23e",
+  "head": "8dd0dc65090fb2d883ba0dad0e170da5879c3bfe",
+  "base": "17a344c3b502e2621be4c6b5abac978aa6bf3c91",
+  "branch": "claude/line-check-implied",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T11:42:53Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/bench/drawn_bench.v1.json",
+        "evals/drawn.py",
+        "evals/drawn_bench.py",
+        "evals/drawn_set.py",
+        "evals/prompts/drawn_tag.v2.md",
+        "tests/fixtures/drawn-bench/v1.json",
+        "tests/fixtures/drawn-bench/v2.json",
+        "tests/test_drawn.py",
+        "tests/test_drawn_bench.py",
+        "tests/test_drawn_set.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.9,
+      "tokens": {
+        "input": 101187,
+        "output": 868
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "architecture/design/method.md",
+        "architecture/design/rules-register.md",
+        "decisions/0079-line-check-drawn-implied-not-shown.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.6,
+      "tokens": {
+        "input": 38966,
+        "output": 598
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 14.6,
+  "tokens": {
+    "input": 140153,
+    "output": 1466
+  }
+}
