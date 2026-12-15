@@ -1,0 +1,55 @@
+{
+  "tree": "e4e6e013e5b961632d96201fb9eeb28ea72cd40f",
+  "head": "781bdfc8a8696aaa57b88b3a96705bdaa2d95c99",
+  "base": "7ee9f25575a982fe65595a50b6ee5b001c70c60a",
+  "branch": "claude/narrow-e52",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T22:13:33Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.4,
+      "tokens": {
+        "input": 48033,
+        "output": 546
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.0,
+      "tokens": {
+        "input": 49572,
+        "output": 609
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 12.4,
+  "tokens": {
+    "input": 97605,
+    "output": 1155
+  }
+}
