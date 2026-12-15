@@ -6,29 +6,34 @@ inventory, the house and the saved pair-judge matches; it never re-judges and ad
 ```
 golden (drawings-only set, ADR 0073)  ─► firm lines: measured, a unit other than item, a quantity (judge_flow.base_of)
 RUN/F-0xx/plain/keyset.json   ─► inventory  per firm line: covered | another_unit | missing | no_code
-                                            (a listed entry on the same NRM item, x.y.z, or x.y when one side has no
-                                            z; in the firm unit or one of the entry's `also` units)
+                                            (a listed entry of the line's NRM element, x.y, whose item the firm text
+                                            names (item_named, W1.79); in the firm unit or one of its `also` units)
 RUN/F-0xx/plain/house.json    ─► house      per NRM element (x.y), firm unit and node family: our house total vs
-                                            the firm total of its lines, in the ADR 0074 bands; no line pairing
-RUN/F-0xx/plain/judge-flow.json ─► draft    the pair judge, count once: per firm line its band (judge_flow.bands)
+                                            the firm total of its lines, in the ADR 0074 bands; no line pairing;
+                                            a layer never summed with its whole (W1.79)
+RUN/F-0xx/plain/judge-flow.json ─► draft    the pair judge, count once: per firm line its band (judge_flow.bands);
+                                            --pull: with the judge's code pull (Florin decides the frozen ruler)
    ─► stage-score.json + stage-score.md (default: in RUN)
 --a RUN --b RUN ─► every firm line and element row that moved, stage by stage, better or worse
 ```
 
 House family (the "type" of an element row): our quantities are split by their node's item family
 (judge_flow.family). A firm line goes to the one family of ours in its element and unit whose item its text names
-(judge_flow.names_item); a line naming none or two, and a family no firm line names, go to the element's rest row
-("*"). So every firm line and every quantity of ours sits in exactly one row, and the rows add up to the element.
-Totals are plain sums on both sides alike (no count once: house quantities carry no faces tags).
+(item_named); when it names a whole and a layer of it, the whole. A line naming none or two wholes, and a whole family
+no firm line names, go to the element's rest row ("*"). A layer (layer_of: the dictionary's `layer` ranks below the
+cell's best, or its stem is a part of another node's stem there) keeps its own row, never the rest row. So every firm
+line and every quantity of ours sits in exactly one row. Totals are plain sums on both sides alike (no count once:
+house quantities carry no faces tags).
 
-    python -m evals.stage_score --golden DRAWN_SET --run RUN --job F-007 [--job F-012] [--out DIR]
-    python -m evals.stage_score --golden DRAWN_SET --a RUN --b RUN --job F-007 [--job F-012] [--out DIR]
+    python -m evals.stage_score --golden DRAWN_SET --run RUN --job F-007 [--job F-012] [--out DIR] [--pull]
+    python -m evals.stage_score --golden DRAWN_SET --a RUN --b RUN --job F-007 [--job F-012] [--out DIR] [--pull]
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -67,9 +72,11 @@ def _round(x: float) -> float:
 
 # ---------------------------------------------------------------------------------------------------------- inputs
 def node_table(dic: dict | None = None) -> dict[str, dict]:
-    """{node id: node with its element (x.y.z)} from the data dictionary; merged ids follow their merge."""
+    """{node id: node with its element (x.y.z) and the element's name} from the data dictionary; merged ids follow
+    their merge."""
     dic = dic or DI.load()
-    out = {n["id"]: n for n in DI.nodes(dic)}
+    names = {e["nrm"]: e.get("name") or "" for g in dic["groups"] for e in g["elements"]}
+    out = {n["id"]: n | {"element_name": names.get(n["element"], "")} for n in DI.nodes(dic)}
     out |= {a: out[t] for a, t in (dic.get("merged") or {}).items() if t in out}
     return out
 
@@ -96,27 +103,72 @@ def _item(code: str | None) -> list[str]:
     return m.group(1).split(".")[:3] if m else []
 
 
-def same_item(a: str | None, b: str | None) -> bool:
-    """The same NRM 1 item: x.y.z on both sides, or x.y when one side has no z. Fewer than two levels: never."""
-    pa, pb = _item(a), _item(b)
-    n = min(len(pa), len(pb))
-    return n >= 2 and pa[:n] == pb[:n]
+# ------------------------------------------------------------------------------------------------------- item test
+# The judge's item test (judge_flow.names_item: item words, WORD_ALIAS, COMPOSITE_WORDS), read on word parts (W1.79).
+# Our own words, no firm text; a new row needs a tech golden case (tests/test_tech_golden_w179.py).
+COMPOUND_TAILS = ("works", "work")             # 'brickwork' is brick, 'blockwork' block; never 'bathroom', 'plasterboard'
+ITEM_ALIAS = {"basin": {"whb", "washbasin", "handbasin"}}       # a firm's shortening for an item word
+ROOM_PHRASE = re.compile(r"\b[a-z]+[\s-]+rooms?\b")              # 'bath room', 'plant room': a room, not an item
+UNKNOWN = ("general", "unspecified", "not_stated", "unstated")  # a node whose item is its element's, kind not known
+STOP = {"and", "the", "to", "of", "for", "with", "above", "below", "ground", "standard"}
+
+
+def _tokens(text: str | None) -> set[str]:
+    t = ROOM_PHRASE.sub(" ", str(text or "").lower())
+    toks = set(re.findall(r"[a-z0-9]+", t))
+    toks |= {x[:-1] for x in toks if len(x) > F.WORD_MIN and x.endswith("s")}
+    toks |= {x[:-len(tail)] for x in toks for tail in COMPOUND_TAILS
+             if x.endswith(tail) and len(x) - len(tail) >= F.WORD_MIN}
+    return toks
+
+
+def unknown_item(node: str | None) -> bool:
+    """A general or unspecified node: it holds its element's item, of a kind the drawings did not state."""
+    stem = str(node or "").rsplit(".", 1)[-1]
+    return any(stem.startswith(u) or f"_{u}" in stem for u in UNKNOWN)
+
+
+def item_named(node: str | None, text: str | None, nodes: dict[str, dict]) -> bool:
+    """Does this firm text name the node's item (W1.79)? judge_flow's item test on word parts: an item word (or its
+    WORD_ALIAS or ITEM_ALIAS) is a word of the text or the head of a compound ('Facing brickwork' names
+    ext_wall.brick), a composite node by its parts; a room phrase ('bath room') names no item. A general or
+    unspecified node is also named by its element's own words ('Ceilings' names ceiling.unspecified_finish). No
+    node: never. Plain word match, no model; in doubt, not named."""
+    if not node:
+        return False
+    toks = _tokens(text)
+    if any(({w} | F.WORD_ALIAS.get(w, set()) | ITEM_ALIAS.get(w, set())) & toks for w in F.item_words(node)):
+        return True
+    if F.COMPOSITE_WORDS.get(str(node).strip(), set()) & toks:
+        return True
+    if unknown_item(node):
+        n = nodes.get(node) or {}
+        words = _tokens(n.get("element_name")) - STOP
+        return bool({w for w in words if len(w) >= F.WORD_MIN} & toks)
+    return False
 
 
 # ------------------------------------------------------------------------------------------------------- inventory
 def inventory(firm: list[dict], ks: dict, nodes: dict[str, dict]) -> dict:
-    """Per firm line: covered (a listed entry of the same NRM item in the firm unit, or an `also` unit), another_unit
-    (the item is listed, not in the firm unit), missing (not listed), no_code (the line has no NRM code)."""
+    """Per firm line: covered (a listed entry of the same item in the firm unit, or an `also` unit), another_unit
+    (the item is listed, not in the firm unit), missing (not listed), no_code (the line has no NRM code).
+    The same item (W1.79): the entry's node sits in the line's NRM element (x.y) and the firm text names its item
+    (item_named). Code and unit alone joined a DPC to a strip foundation. A third level that differs (firm 3.3.2,
+    ours 3.3.1) alone is not another item: the firm's x.y.z is the judge's tag, ours the dictionary's placement, and
+    the judge's own pull reads one item across sub-codes of one element (judge_flow.code_pull)."""
     entries = []
     for e in ks.get("entries") or []:
         if e.get("outcome", "listed") != "listed":
             continue
         n = nodes.get(e.get("node")) or {}
         units = {e.get("unit") or n.get("unit")} | {x.get("unit") for x in e.get("also") or [] if isinstance(x, dict)}
-        entries.append({"id": e.get("id"), "item": n.get("element") or e.get("element"), "units": units - {None}})
+        entries.append({"id": e.get("id"), "node": e.get("node"), "item": n.get("element") or e.get("element"),
+                        "units": units - {None}})
     lines = {}
     for f in firm:
-        hit = [e for e in entries if same_item(e["item"], f.get("code"))]
+        el = F.element_code(f.get("code"))
+        hit = [e for e in entries if el and F.element_code(e["item"]) == el
+               and item_named(e["node"], f.get("description"), nodes)]
         unit = f.get("unit")
         if not _item(f.get("code")):
             st, ids = "no_code", []
@@ -134,8 +186,13 @@ def inventory(firm: list[dict], ks: dict, nodes: dict[str, dict]) -> dict:
 
 
 # ----------------------------------------------------------------------------------------------------------- house
+LAYER_RANK = {"whole": 0, "finish": 1, "board": 2, "tile": 2, "screed": 2, "plaster": 3, "skim": 3, "insulation": 4,
+              "paint": 5, "extra_over": 6}        # the dictionary's `layer`: the lowest rank in a cell is its whole
+
+
 def house_quantities(house: dict, ks: dict, nodes: dict[str, dict]) -> list[dict]:
-    """Our measured house figures (check figures left out), each with its node, element (x.y), unit and family."""
+    """Our measured house figures (check figures left out), each with its node, element (x.y), unit, family and the
+    dictionary's layer rank."""
     entries = {e.get("id"): e for e in ks.get("entries") or []}
     out = []
     for q in house.get("quantities") or []:
@@ -148,11 +205,25 @@ def house_quantities(house: dict, ks: dict, nodes: dict[str, dict]) -> list[dict
         unit = q.get("unit") or e.get("unit") or n.get("unit")
         if el and unit:
             out.append({"id": q.get("id"), "node": node, "element": el, "unit": unit, "family": F.family(node),
-                        "value": float(q["value"])})
+                        "rank": LAYER_RANK.get(n.get("layer") or "whole", 0), "value": float(q["value"])})
     return out
 
 
-def house(firm: list[dict], qs: list[dict]) -> dict:
+def _stem(node: str | None) -> str:
+    return F.UNIT_TAIL.sub("", str(node or "").strip().rsplit(".", 1)[-1])
+
+
+def layer_of(q: dict, cell: list[dict]) -> bool:
+    """Is this quantity a layer of the cell's whole (W1.79)? Its dictionary layer ranks below the cell's best (a
+    stud partition's insulation, a floor's board, a wall's render), or its stem is a part of another node's stem
+    there ('stud_partition_insulation' of 'stud_partition'). A layer is never summed with the whole."""
+    best = min(x.get("rank", 0) for x in cell)
+    st = _stem(q["node"])
+    return q.get("rank", 0) > best or any(st.startswith(_stem(x["node"]) + "_") for x in cell
+                                          if x["node"] and x["node"] != q["node"])
+
+
+def house(firm: list[dict], qs: list[dict], nodes: dict[str, dict] | None = None) -> dict:
     """Per (element x.y, firm unit, family) row: our total vs the firm total, banded (ADR 0074). A row whose element
     we have only in other units: unit_mismatch; nothing of ours there: not_found. Rows of ours with no firm line in
     that element and unit are listed under ours_only, not scored."""
@@ -170,22 +241,32 @@ def house(firm: list[dict], qs: list[dict]) -> dict:
     def row(el, unit, fam):
         return rows.setdefault((el, unit, fam), {"element": el, "unit": unit, "family": fam, "firm_refs": [],
                                                  "firm": 0.0, "ours": 0.0, "ours_ids": []})
+    nodes = nodes if nodes is not None else node_table()
     for cell in sorted(set(cell_f) | set(cell_q), key=str):
         fl, ql = cell_f.get(cell, []), cell_q.get(cell, [])
         fams: dict[str, list[str]] = defaultdict(list)
+        whole: set[str] = set()
+        layer = {id(q): layer_of(q, ql) for q in ql}
         for q in ql:
-            if q["family"]:
-                fams[q["family"]].append(q["node"])
+            fam = q["family"] or (_stem(q["node"]) if layer[id(q)] else None)
+            if fam:
+                fams[fam].append(q["node"])
+                if not layer[id(q)]:
+                    whole.add(fam)
         named = set()
         for f in fl:
-            hit = sorted(fam for fam, ns in fams.items() if any(F.names_item(n, f.get("description")) for n in ns))
+            hit = sorted(fam for fam, ns in fams.items() if any(item_named(n, f.get("description"), nodes) for n in ns))
+            hit = [h for h in hit if h in whole] or hit             # a whole and its layer named: the whole
             fam = hit[0] if len(hit) == 1 else REST
             named.add(fam)
             r = row(*cell, fam)
             r["firm_refs"].append(f["ref"])
             r["firm"] += float(f["quantity"])
         for q in ql:
-            fam = q["family"] if q["family"] in named else REST
+            if layer[id(q)]:
+                fam = q["family"] or _stem(q["node"])               # a layer keeps its own row, never the rest
+            else:
+                fam = q["family"] if q["family"] in named else REST
             r = row(*cell, fam)
             r["ours"] += q["value"]
             r["ours_ids"].append(q["id"])
@@ -219,13 +300,14 @@ def row_key(r: dict) -> str:
 
 
 # ----------------------------------------------------------------------------------------------------------- draft
-def draft(golden: Path, jd: Path, firm: list[dict]) -> dict | None:
+def draft(golden: Path, jd: Path, firm: list[dict], pull: bool = False) -> dict | None:
     """The pair judge, count once, from the saved matches (money_right.regroup; no model, no new rule). None when the
-    run holds no judged draft for the job."""
+    run holds no judged draft for the job. pull: with the judge's code pull (W1.79 leaves it a flag, off by default;
+    Florin decides which way the ruler is frozen)."""
     if not (jd / "plain" / F.OUT_FILE).exists():
         return None
     from evals import money_right as M
-    groups, s = M.regroup(golden, jd, once=True)
+    groups, s = M.regroup(golden, jd, once=True, pull=pull)
     rb: dict[str, str] = {}
     for g in groups:
         rb |= g.get("bands") or {}
@@ -234,11 +316,11 @@ def draft(golden: Path, jd: Path, firm: list[dict]) -> dict | None:
     n = len(refs)
     cum = {k: sum(counts[b] for b in F.CUM_OF[k]) for k, _ in F.CUM}
     return {"lines": n, "counts": counts, "cum": cum, "shares": {k: round(v / n, 4) if n else None for k, v in cum.items()},
-            "count_mode": s.get("count_mode"), "judge_mode": s.get("judge_mode"), "refs": refs}
+            "count_mode": s.get("count_mode"), "judge_mode": s.get("judge_mode"), "pull": pull, "refs": refs}
 
 
 # ------------------------------------------------------------------------------------------------------------- job
-def score_job(golden: Path, run: Path, job: str, nodes: dict[str, dict] | None = None) -> dict:
+def score_job(golden: Path, run: Path, job: str, nodes: dict[str, dict] | None = None, pull: bool = False) -> dict:
     nodes = nodes if nodes is not None else node_table()
     firm = firm_base(golden, job)
     jd = run / job
@@ -248,14 +330,15 @@ def score_job(golden: Path, run: Path, job: str, nodes: dict[str, dict] | None =
            "inputs": {"keyset": _sha(plain / "keyset.json"), "house": _sha(plain / "house.json"),
                       "judge_flow": _sha(plain / F.OUT_FILE)}}
     out["inventory"] = inventory(firm, ks, nodes) if ks is not None else None
-    out["house"] = house(firm, house_quantities(hs, ks or {}, nodes)) if hs is not None else None
-    out["draft"] = draft(golden, jd, firm)
+    out["house"] = house(firm, house_quantities(hs, ks or {}, nodes), nodes) if hs is not None else None
+    out["draft"] = draft(golden, jd, firm, pull)
     return out
 
 
-def score(golden: Path, run: Path, jobs: list[str]) -> dict:
+def score(golden: Path, run: Path, jobs: list[str], pull: bool = False) -> dict:
     nodes = node_table()
-    return {"schema": SCHEMA, "run": run.name, "jobs": {j: score_job(golden, run, j, nodes) for j in sorted(jobs)}}
+    return {"schema": SCHEMA, "run": run.name, "pull": pull,
+            "jobs": {j: score_job(golden, run, j, nodes, pull) for j in sorted(jobs)}}
 
 
 # --------------------------------------------------------------------------------------------------------- compare
@@ -361,18 +444,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--b", type=Path, help="compare: the run after")
     ap.add_argument("--job", action="append", required=True, help="F-0xx; give it again for more jobs")
     ap.add_argument("--out", type=Path, help="folder for stage-score.json and .md (default: the run, or --b)")
+    ap.add_argument("--pull", action="store_true", help="draft: with the judge's code pull (default off; Florin "
+                    "decides which way the ruler is frozen)")
     a = ap.parse_args(argv)
     from evals import run as R
     try:
         if a.run and not (a.a or a.b):
             R.check_out(a.run, a.golden)
-            res = score(a.golden, a.run, a.job)
+            res = score(a.golden, a.run, a.job, a.pull)
             text, md, out = dumps(res), to_markdown(res), a.out or a.run
             name_json, name_md = OUT_JSON, OUT_MD
         elif a.a and a.b and not a.run:
             for r in (a.a, a.b):
                 R.check_out(r, a.golden)
-            res = compare(score(a.golden, a.a, a.job), score(a.golden, a.b, a.job))
+            res = compare(score(a.golden, a.a, a.job, a.pull), score(a.golden, a.b, a.job, a.pull))
             text, md, out = dumps(res), compare_markdown(res), a.out or a.b
             name_json, name_md = "stage-compare.json", "stage-compare.md"
         else:
