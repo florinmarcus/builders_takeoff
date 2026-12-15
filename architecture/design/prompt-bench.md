@@ -293,6 +293,14 @@ lacks it, and it is not summed into the wall board node. The diff with the plain
 false dispute. T-EX01 6 / 7 both runs, the make-up concrete `no_node` in both (v1: slab in run 1, build-up in run 2):
 not scored either way, as it prints no thickness. $0.67 for the four runs. The v1 records stay, replayed with v1.
 
-    python -m evals.bench_expected                    # replay both jobs
+**Measure (W1.87 rule 7, `expected_measure.v1.md`)** on T-EX03: three invented lines placed by hand, in another
+unit than their node, no dimension printed: a foundation cavity wall in m2 (node in m; the height 750 on the section
+page only, the line check cited the plan), a slab in m3 (node in m2; 150mm on the section), hardcore in m3 (node in
+m2; no page gives its depth). Scored per line: the factor within 1%, or none.
+
+**Result, live 15 Dec, opus, 2 runs** (`tests/fixtures/prompt-bench/expected_measure.v1/`): 3 / 3 both runs, page
+P005 cited; the sum: wall 42.0 m, slab 40.0 m2, hardcore `unit_differs` (not on drawings). $0.18 for both runs.
+
+    python -m evals.bench_expected                    # replay all three jobs
     python -m evals.bench_expected --live --runs 2    # record again (a prompt or node change)
 

@@ -4,16 +4,18 @@ drawings-only set.
 
 ```
 DRAWN/F-0xx (approved, ADR 0073) + dictionary nodes + the job's buildings (a frozen keyset.json)
-  ─► rewrite --run 1   model, expected_rewrite.v1: per firm line node + building + storey [+ dimension] | no_node
+  ─► rewrite --run 1   model, expected_rewrite.v2: per firm line node + building + storey [+ dimension] | no_node
   ─► rewrite --run 2   the same, independently (the prompt says "Run 2": no answer cache is shared)
   ─► diff              plain code, per firm line: agreed | disputed                         EXP/F-0xx/diff.json
                        + two plain checks on agreed lines (W1.87): one item on a general and a specific node of
                        one family; one node fed by 2+ firm sub-elements (x.y.z): disputed, `why`, sent to verify
-  ─► verify            model, expected_verify.v1: disputed lines, both answers, the pages the line check cited
+  ─► verify            model, expected_verify.v2: disputed lines, both answers, the pages the line check cited
                        (scan transcripts): run1 | run2 | other, page and what it saw; firm_vs_drawing flags
+  ─► measure --run 1, 2 model, expected_measure.v1, twice, independently: a line whose unit differs and whose text
+                       prints no converting dimension: the dimension from the pages (page, values) | none
   ─► sum               plain code: alternatives (keep the first, flag the other), parts of one item (supply /
                        install: the quantity once; split_differs), unit check (one or two printed dimensions
-                       convert, else unit_differs), sum per node + building + storey ─► expected.json + expected.md
+                       convert; else the measured one, both runs within 5%; else measured_differs | unit_differs), sum per node + building + storey ─► expected.json + expected.md
   ─► approve           Florin reads expected.md: approver, date, file hash in EXP/expected-set.json
 scorers: require(EXP, DRAWN, job) refuses an unapproved, changed or stale expected set
 ```
@@ -22,6 +24,8 @@ scorers: require(EXP, DRAWN, job) refuses an unapproved, changed or stale expect
     python -m evals.expected_set rewrite --golden DRAWN --keyset KS.json --out EXP --job F-007 --run 2
     python -m evals.expected_set diff    --golden DRAWN --out EXP --job F-007
     python -m evals.expected_set verify  --golden DRAWN --extract EXTRACT_ROOT --out EXP --job F-007
+    python -m evals.expected_set measure --golden DRAWN --extract EXTRACT_ROOT --out EXP --job F-007 --run 1
+    python -m evals.expected_set measure --golden DRAWN --extract EXTRACT_ROOT --out EXP --job F-007 --run 2
     python -m evals.expected_set sum     --golden DRAWN --out EXP --job F-007
     python -m evals.expected_set approve --out EXP --job F-007 --by "Florin 16 Dec"
 
@@ -42,6 +46,7 @@ from evals import drawn_set as DS
 
 PROMPTS = Path(__file__).with_name("prompts")
 REWRITE, VERIFY = PROMPTS / "expected_rewrite.v2.md", PROMPTS / "expected_verify.v2.md"      # W1.87 (ADR 0086)
+MEASURE = PROMPTS / "expected_measure.v1.md"     # W1.87 (ADR 0086 rule 7): the missing dimension, from the drawings
 MARKER, EXPECTED, TABLE, DIFF, VERIFIED = "expected-set.json", "expected.json", "expected.md", "diff.json", "verify.json"
 SCHEMA, ADR = "expected.v2", "0086"        # v2 (W1.87): part_of, alternative_of, two dimensions, plain checks
 PER_STOREY = ("storey", "room")                 # node levels measured per storey (dictionary measured_at)
@@ -61,6 +66,12 @@ SPLIT_WORDS = {"supply", "supplied", "supplying", "fix", "fixed", "fixing", "ins
 STOP = {"to", "the", "of", "in", "a", "an", "with", "for", "on", "at", "inc", "incl", "including", "all", "as", "per",
         "&", "x", "nr", "no"}
 WHY = ("general_vs_specific", "mixed_sub_elements")
+# Measuring a dimension the line does not print (Florin, 15 Dec): twice, independently; the two runs' factors
+# (product of the values) within MEASURE_TOL of each other, else measured_differs. Pages: the line check's, plus
+# section, elevation and detail pages, at most PAGES_PER_MEASURE.
+MEASURE_TOL, MEASURE_BATCH, PAGES_PER_MEASURE = 0.05, 10, 6
+MEASURE_KINDS = ("section", "elevation", "detail")
+MEASURED = "measure-{run}.json"
 
 
 class NotExpectedSet(Exception):
@@ -436,6 +447,134 @@ def verify(model, d: dict, lines: dict[str, dict], nodes: dict[str, dict], build
             "prompt_sha256": _sha_text(prompt.read_text(encoding="utf-8")), "verdicts": out}
 
 
+# ------------------------------------------------------------------------------------------------------- measure
+def dims_needed(firm_unit: str | None, node_unit: str | None) -> int:
+    """How many dimensions convert the firm unit to the node's: 1 (CONVERT), 2 (CONVERT2), else 0 (cannot)."""
+    k = (unit(firm_unit), unit(node_unit))
+    return 1 if k in CONVERT else 2 if k in CONVERT2 else 0
+
+
+def final_placements(lines: list[dict], d: dict, ver: dict | None) -> dict[str, tuple[dict, str]]:
+    """{ref: (placement, 'agreed' | 'verified')}: the agreed answer, or the verifier's."""
+    verdicts = (ver or {}).get("verdicts") or {}
+    out = {}
+    for f in lines:
+        r = f["ref"]
+        if r in d["agreed"]:
+            out[r] = (d["agreed"][r], "agreed")
+        elif r in verdicts:
+            out[r] = (verdicts[r]["final"], "verified")
+    return out
+
+
+def to_measure(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str, dict]) -> dict[str, dict]:
+    """The lines whose unit differs from their node's, that a dimension could convert, and whose text prints none
+    (or not the one given): {ref: {node, firm_unit, node_unit, need}}. These are measured from the drawings."""
+    by_ref = {f["ref"]: f for f in lines}
+    out = {}
+    for r, (a, _) in final_placements(lines, d, ver).items():
+        if a.get("outcome") != "node" or a.get("node") not in nodes:
+            continue
+        n = nodes[a["node"]]
+        need = dims_needed(by_ref[r].get("unit"), n.get("unit"))
+        if need and quantity_of(by_ref[r], a, n)[1] == "unit_differs":
+            out[r] = {"node": a["node"], "firm_unit": unit(by_ref[r].get("unit")), "node_unit": unit(n.get("unit")),
+                      "need": need}
+    return out
+
+
+def measure_pages(tag: dict | None, index: dict[str, str]) -> list[str]:
+    """The pages the line check cited, then the job's section, elevation and detail pages (index: ref -> 'kind |
+    title | shows'), at most PAGES_PER_MEASURE."""
+    kinds = [r for r, k in index.items() if str(k).split("|", 1)[0].strip().lower() in MEASURE_KINDS]
+    return list(dict.fromkeys(cited_pages(tag) + kinds))[:PAGES_PER_MEASURE]
+
+
+def render_measure(items: dict[str, dict], lines: dict[str, dict], nodes: dict[str, dict], pages: dict[str, str],
+                   job: str, run: int, prompt: Path = MEASURE) -> str:
+    j = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+    view = [line_view(lines[r]) | {"node": it["node"], "node_what": nodes[it["node"]].get("what"),
+                                   "node_unit": it["node_unit"], "need": it["need"]} for r, it in items.items()]
+    pg = "\n\n".join(f"### Page {ref}\n{text}" for ref, text in pages.items()) or "(no page readings)"
+    return (f"{prompt.read_text(encoding='utf-8')}\n\n# Job {job}, run {run}\n\n## Lines to measure\n```json\n"
+            f"{j(view)}\n```\n\n## Pages\n\n{pg}\n")
+
+
+def _positive(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0
+
+
+def check_measure(answers: list[dict], items: dict[str, dict], shown: set[str]) -> list[str]:
+    errs, seen = [], set()
+    for a in answers:
+        r = a.get("ref")
+        if r not in items:
+            errs.append(f"{r}: not a line of this batch")
+            continue
+        if r in seen:
+            errs.append(f"{r}: answered twice; give one answer")
+        seen.add(r)
+        if not str(a.get("saw") or "").strip():
+            errs.append(f"{r}: say in `saw` what you measured, or what the pages show instead")
+        if a.get("none") is True:
+            continue
+        vals, need = a.get("values"), items[r]["need"]
+        if not isinstance(vals, list) or len(vals) != need or not all(_positive(v) for v in vals):
+            errs.append(f"{r}: `values` must be {need} positive number(s) in metres, or `none`: true")
+        if a.get("page") not in shown:
+            errs.append(f"{r}: page {a.get('page')!r} is not one of the pages given ({sorted(shown)})")
+    errs += [f"{r}: no answer" for r in items if r not in seen]
+    return errs
+
+
+def measure(model, lines: list[dict], d: dict, ver: dict | None, nodes: dict[str, dict], tags: dict,
+            index: dict[str, str], read, job: str, run: int, prompt: Path = MEASURE,
+            batch: int = MEASURE_BATCH) -> dict:
+    """One measuring run (run 1 or 2, independent: the prompt names the run). {ref: {values | None, page, saw}}."""
+    from extract.tasks import run_task
+    items = to_measure(lines, d, ver, nodes)
+    by_ref = {f["ref"]: f for f in lines}
+    refs = sorted(items)
+    out = {}
+    for i in range(0, len(refs), batch):
+        part = {r: items[r] for r in refs[i:i + batch]}
+        pages = {}
+        for pr in dict.fromkeys(p for r in part for p in measure_pages(tags.get(r), index)):
+            try:
+                pages[pr] = read(pr)[:PAGE_CHARS]
+            except FileNotFoundError:
+                continue
+        p = render_measure(part, by_ref, nodes, pages, job, run, prompt)
+        got = run_task(model, f"{job} expected set: measure run {run}", p, _answers,
+                       lambda v, it=part, sh=set(pages): check_measure(v, it, sh))
+        for a in got:
+            none = a.get("none") is True
+            out[a["ref"]] = {"values": None if none else [float(x) for x in a["values"]],
+                             "page": None if none else a.get("page"), "saw": a.get("saw")}
+    return {"schema": SCHEMA, "job": job, "run": run, "prompt": prompt.name,
+            "prompt_sha256": _sha_text(prompt.read_text(encoding="utf-8")), "items": items, "answers": out}
+
+
+def measured(ref: str, m1: dict | None, m2: dict | None) -> dict:
+    """The two measuring runs of one line: status measured (factors within MEASURE_TOL: their mean is used),
+    measured_differs (apart, or one run found none: unscored until Florin picks) or not_on_drawings (neither found
+    the dimension: unit_differs, flagged)."""
+    def factor(m):
+        if not m or not m.get("values"):
+            return None
+        v = 1.0
+        for x in m["values"]:
+            v *= x
+        return v
+    f1, f2 = factor(m1), factor(m2)
+    row = {"ref": ref, "run1": m1, "run2": m2, "factor": None}
+    if f1 is None and f2 is None:
+        return row | {"status": "not_on_drawings"}
+    if f1 is None or f2 is None or abs(f1 / f2 - 1) > MEASURE_TOL:
+        return row | {"status": "measured_differs"}
+    return row | {"status": "measured", "factor": (f1 + f2) / 2}
+
+
 # ----------------------------------------------------------------------------------------------------------- sum
 def dimension_m(text: str | None) -> float | None:
     """'150mm' -> 0.15, '2.4 m' -> 2.4, '30 cm' -> 0.3; anything else None."""
@@ -505,17 +644,34 @@ def _pairs(entries: dict[str, dict], key: str, order: dict[str, int]) -> list[tu
     return sorted(set(out), key=lambda p: (order[p[0]], order[p[1]]))
 
 
-def build_expected(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str, dict], job: str) -> dict:
+def build_expected(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str, dict], job: str,
+                   meas: tuple[dict, dict] | None = None) -> dict:
     """Every firm line's final placement (agreed, or the verifier's), summed per node + building + storey.
 
     W1.87: two options for one area (alternative_of): the first line kept, the other not scored, flagged
     `alternative`. Lines of one item (part_of; or one placement whose words differ only by supply / fix / install /
     labour / material): the quantity once, of the first line; another quantity in a later part is flagged
-    `split_differs`, never added."""
+    `split_differs`, never added. A unit no printed dimension converts: the two measuring runs (`meas`, rule 7)
+    convert it when they agree within 5% (`measured`); else not scored, flagged `measured_differs` or, when neither
+    run found the dimension on the drawings, `unit_differs`."""
     verdicts = (ver or {}).get("verdicts") or {}
     miss = sorted(set(d["disputed"]) - set(verdicts))
     if miss:
         raise NotExpectedSet(f"{job}: {len(miss)} disputed lines not verified yet ({miss[:5]}); run verify")
+    need = to_measure(lines, d, ver, nodes)
+    if need:
+        if meas is None:
+            raise NotExpectedSet(f"{job}: {len(need)} lines need a dimension measured from the drawings "
+                                 f"({sorted(need)[:5]}); run measure --run 1 and --run 2")
+        for k, m in enumerate(meas, 1):
+            if (m or {}).get("items") != need:
+                raise NotExpectedSet(f"{job}: measure run {k} was made for other lines or nodes than the placements "
+                                     f"now need; measure again")
+            gap = sorted(set(need) - set((m or {}).get("answers") or {}))
+            if gap:
+                raise NotExpectedSet(f"{job}: measure run {k} has no answer for {len(gap)} lines ({gap[:5]}); "
+                                     f"measure again")
+    mrows = {r: measured(r, meas[0]["answers"][r], meas[1]["answers"][r]) for r in sorted(need)} if need else {}
     by_ref = {f["ref"]: f for f in lines}
     order = {f["ref"]: i for i, f in enumerate(lines)}
     if set(by_ref) != set(d["agreed"]) | set(d["disputed"]):
@@ -569,6 +725,18 @@ def build_expected(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str
             review.append({"ref": ref, "flag": "alternative", "with": dropped[ref]})
             continue
         qty, why, conv = quantity_of(f, a, n)
+        mr = mrows.get(ref)
+        if why == "unit_differs" and mr:
+            if mr["status"] == "measured":
+                op = (CONVERT if need[ref]["need"] == 1 else CONVERT2)[(need[ref]["firm_unit"], need[ref]["node_unit"])]
+                qty = float(f["quantity"]) * mr["factor"] if op == "*" else float(f["quantity"]) / mr["factor"]
+                why = None
+                conv = (f"measured {need[ref]['firm_unit']} {op} {round(mr['factor'], 4)} m "
+                        f"({mr['run1']['page']}: {mr['run1']['values']}; {mr['run2']['page']}: {mr['run2']['values']}) "
+                        f"= {need[ref]['node_unit']}")
+            else:
+                why = "measured_differs" if mr["status"] == "measured_differs" else "unit_differs"
+                review.append({"ref": ref, "flag": mr["status"], "with": "-"})
         if why:
             not_scored.append({"ref": ref, "why": why, "node": a["node"], "firm_unit": f.get("unit"),
                                "node_unit": n.get("unit"), "how": how})
@@ -613,10 +781,11 @@ def build_expected(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str
         out.append(g | {"id": f"X{i}", "quantity": round(g["quantity"], 3)})
     not_scored.sort(key=lambda x: order.get(x["ref"], 0))
     return {"schema": SCHEMA, "adr": ADR, "job": job, "lines": out, "not_scored": not_scored,
-            "firm_vs_drawing": flags, "review": review,
+            "firm_vs_drawing": flags, "review": review, "measured": list(mrows.values()),
             "counts": {"firm_lines": len(by_ref), "expected_lines": len(out), "not_scored": len(not_scored),
                        "agreed": len(d["agreed"]), "disputed": len(d["disputed"]),
-                       "alternatives": len(dropped), "parts": sum(1 for r in entries if root(r) != r)}}
+                       "alternatives": len(dropped), "parts": sum(1 for r in entries if root(r) != r),
+                       "measured": sum(1 for x in mrows.values() if x["status"] == "measured")}}
 
 
 def table(exp: dict) -> str:
@@ -638,6 +807,14 @@ def table(exp: dict) -> str:
     rows += ["", "## For Florin: alternatives, split quantities (W1.87)", "", "| Ref | Flag | With |", "|---|---|---|"]
     for x in exp.get("review") or []:
         rows.append(f"| {x['ref']} | {x['flag']} | {x['with']} |")
+    rows += ["", "## Measured from the drawings (W1.87 rule 7: twice, within 5%)", "",
+             "| Ref | Status | Run 1 page | Run 1 values (m) | Run 2 page | Run 2 values (m) | Factor used | Saw (run 1) |",
+             "|---|---|---|---|---|---|---|---|"]
+    for x in exp.get("measured") or []:
+        m1, m2 = x.get("run1") or {}, x.get("run2") or {}
+        rows.append(f"| {x['ref']} | {x['status']} | {m1.get('page') or '-'} | {m1.get('values') or 'none'} | "
+                    f"{m2.get('page') or '-'} | {m2.get('values') or 'none'} | "
+                    f"{round(x['factor'], 4) if x.get('factor') else '-'} | {m1.get('saw') or '-'} |")
     rows += ["", "## Firm vs drawing (flags for Florin; the firm quantity is kept)", "",
              "| Ref | Firm qty | Firm unit | Drawing value | Unit | Page | Saw |", "|---|---|---|---|---|---|---|"]
     for x in exp["firm_vs_drawing"]:
@@ -709,20 +886,21 @@ def _model(a):
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m evals.expected_set", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("rewrite", "diff", "verify", "sum", "approve"):
+    for name in ("rewrite", "diff", "verify", "measure", "sum", "approve"):
         p = sub.add_parser(name)
         p.add_argument("--out", required=True, type=Path, help="the expected set folder (outside the repo)")
         p.add_argument("--job", required=True)
-        if name in ("rewrite", "diff", "verify", "sum"):
+        if name in ("rewrite", "diff", "verify", "measure", "sum"):
             p.add_argument("--golden", required=True, type=Path, help="the approved drawings-only set")
-        if name in ("rewrite", "verify"):
+        if name in ("rewrite", "verify", "measure"):
             p.add_argument("--model", default="opus")
             p.add_argument("--budget", type=float, default=5.0)
             p.add_argument("--cache", type=Path, help="answer cache folder (opt-in)")
         if name == "rewrite":
             p.add_argument("--keyset", required=True, type=Path, help="a frozen keyset.json: the job's buildings")
+        if name in ("rewrite", "measure"):
             p.add_argument("--run", required=True, type=int, choices=(1, 2))
-        if name == "verify":
+        if name in ("verify", "measure"):
             p.add_argument("--extract", required=True, type=Path, help="folder holding ks-F-0xx scan outputs")
         if name == "approve":
             p.add_argument("--by", required=True, help="who read expected.md, and when")
@@ -771,11 +949,22 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{a.job}: verified {len(v['verdicts'])} disputed lines")
             return 0
         ver = _read(jd / VERIFIED)
-        exp = build_expected(lines, d, ver, nodes, a.job)
+        if a.cmd == "measure":
+            from evals import drawn_check as D
+            tags = _read(a.golden / a.job / DS.TAGS_FILE) or {}
+            scan = a.extract / f"ks-{a.job}"
+            m = measure(_model(a), lines, d, ver, nodes, tags, D.page_index(scan), lambda r: D.reading(scan, r),
+                        a.job, a.run)
+            _write(jd / MEASURED.format(run=a.run), m)
+            print(f"{a.job}: measure run {a.run}: {len(m['answers'])} lines")
+            return 0
+        m1, m2 = _read(jd / MEASURED.format(run=1)), _read(jd / MEASURED.format(run=2))
+        exp = build_expected(lines, d, ver, nodes, a.job, (m1, m2) if m1 and m2 else None)
         exp["buildings"] = [b["id"] for b in blds]
         inputs = {k: (_sha(jd / f) if (jd / f).exists() else None)
                   for k, f in (("rewrite_1", "rewrite-1.json"), ("rewrite_2", "rewrite-2.json"), ("diff", DIFF),
-                               ("verify", VERIFIED))}
+                               ("verify", VERIFIED), ("measure_1", MEASURED.format(run=1)),
+                               ("measure_2", MEASURED.format(run=2)))}
         save_expected(a.out, a.golden, a.job, exp, inputs)
         print(table(exp))
         print(f"Not counted until Florin reads it: python -m evals.expected_set approve --out {a.out} "

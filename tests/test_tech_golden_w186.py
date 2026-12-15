@@ -31,7 +31,8 @@ def _run(over: dict | None = None) -> dict:
 
 def _expected(over=None, ver=None):
     d = E.diff(_run(), _run(over))
-    return d, E.build_expected(B.LINES, d, ver, NODES, B.JOB)
+    # W1.87 rule 7: R9 (m3, no thickness) is measured; here no page gives it, so it stays unit_differs
+    return d, E.build_expected(B.LINES, d, ver, NODES, B.JOB, B.found_none(B.LINES, d, ver, NODES))
 
 
 # ----------------------------------------------------------------------------------------------------- the sum
@@ -90,7 +91,7 @@ def test_the_verifier_picks_with_a_page_and_flags_firm_vs_drawing_never_changing
                  lambda r: f"reading of {r}", B.JOB)
     assert "### Page P002" in prompts[0] and "### Page P001" in prompts[0]
     assert v["verdicts"]["R6"]["final"]["node"] == "lighting.batten_nr"
-    exp = E.build_expected(B.LINES, d, v, NODES, B.JOB)
+    exp = E.build_expected(B.LINES, d, v, NODES, B.JOB, B.found_none(B.LINES, d, v, NODES))
     light = next(x for x in exp["lines"] if x["node"] == "lighting.batten_nr")
     assert light["quantity"] == 2 and light["how"] == "verified" and "R6: firm_vs_drawing" in light["flags"]
     assert exp["firm_vs_drawing"][0] | {} == {"ref": "R6", "firm_qty": 2, "firm_unit": "nr", "value": 3, "unit": "nr",

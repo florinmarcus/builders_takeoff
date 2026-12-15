@@ -42,7 +42,7 @@ def _place(over: dict | None = None) -> dict:
 
 def _expected(r1: dict, r2: dict | None = None):
     d = E.diff(r1, r2 or r1)
-    return E.build_expected(LINES, d, None, NODES, B.JOB2)
+    return E.build_expected(LINES, d, None, NODES, B.JOB2, B.found_none(LINES, d, None, NODES))
 
 
 def _line(exp: dict, node: str) -> dict:
@@ -181,3 +181,77 @@ def test_a_drawings_only_set_without_nrm_codes_refuses_to_build_rather_than_skip
     tags[N._key(BY["R16"])] = "2.7.1"
     (tmp_path / B.JOB2 / "nrm-tags.json").write_text(json.dumps(tags))
     assert [f["code"] for f in E.firm(tmp_path, B.JOB2)] == [f["code"] for f in LINES]
+
+
+# -------------------------------------------------- 7. measure the dimension a line does not print (Florin 15 Dec)
+N3 = B.nodes(B.JOB3)
+
+
+def _m(values: dict) -> dict:
+    """One measuring run on T-EX03: {ref: [metres] | None}, page P005 when a value."""
+    items = E.to_measure(B.LINES3, B.diff3(), None, N3)
+    return {"items": items, "answers": {r: {"values": v, "page": "P005" if v else None, "saw": "section A-A"}
+                                        for r, v in values.items()}}
+
+
+def _exp3(run1: dict, run2: dict) -> dict:
+    return E.build_expected(B.LINES3, B.diff3(), None, N3, B.JOB3, (_m(run1), _m(run2)))
+
+
+def test_a_foundation_wall_in_m2_on_an_m_node_is_converted_by_the_height_measured_twice_on_the_section():
+    exp = _exp3({"R2": [0.75], "R3": [0.15], "R4": None}, {"R2": [0.75], "R3": [0.15], "R4": None})
+    wall = _line(exp, "fnd_wall.cavity_m")
+    assert wall["quantity"] == 42.0 and wall["unit"] == "m"                  # 31.5 m2 / 0.75 m
+    assert wall["flags"] == ["R2: measured m2 / 0.75 m (P005: [0.75]; P005: [0.75]) = m"]
+    assert _line(exp, "low_floor.concrete_slab_m2")["quantity"] == 40.0     # 6 m3 / 0.15 m
+    row = {x["ref"]: x for x in exp["measured"]}
+    assert row["R2"]["status"] == "measured" and row["R4"]["status"] == "not_on_drawings"
+    ns = {x["ref"]: x["why"] for x in exp["not_scored"]}
+    assert ns == {"R4": "unit_differs"} and {"ref": "R4", "flag": "not_on_drawings", "with": "-"} in exp["review"]
+    assert "| R2 | measured | P005 | [0.75] | P005 | [0.75] | 0.75 | section A-A |" in E.table(exp)
+
+
+def test_two_measures_within_5_percent_use_their_mean_and_further_apart_stay_unscored_for_florin():
+    exp = _exp3({"R2": [0.75], "R3": [0.15], "R4": None}, {"R2": [0.77], "R3": [0.18], "R4": [0.1]})
+    assert _line(exp, "fnd_wall.cavity_m")["quantity"] == round(31.5 / 0.76, 3)      # 2.7% apart: mean 0.76
+    ns = {x["ref"]: x["why"] for x in exp["not_scored"]}
+    assert ns == {"R3": "measured_differs", "R4": "measured_differs"}                # 20% apart; one found none
+    assert {"ref": "R3", "flag": "measured_differs", "with": "-"} in exp["review"]
+
+
+def test_the_sum_refuses_without_two_measuring_runs_or_with_runs_made_for_other_lines():
+    with pytest.raises(E.NotExpectedSet, match="run measure --run 1 and --run 2"):
+        E.build_expected(B.LINES3, B.diff3(), None, N3, B.JOB3)
+    stale = _m({"R2": [0.75], "R3": [0.15], "R4": None})
+    stale["items"] = {"R2": stale["items"]["R2"]}
+    with pytest.raises(E.NotExpectedSet, match="measure run 1 was made for other lines"):
+        E.build_expected(B.LINES3, B.diff3(), None, N3, B.JOB3, (stale, _m({"R2": [0.75], "R3": [0.15], "R4": None})))
+
+
+def test_the_measurer_sees_the_section_page_and_must_answer_from_a_page_it_was_given():
+    prompts = []
+
+    def call(p):
+        prompts.append(p)
+        return json.dumps({"answers": [{"ref": "R2", "values": [0.75], "page": "P005", "saw": "750 to DPC"},
+                                       {"ref": "R3", "values": [0.15], "page": "P005", "saw": "150mm slab"},
+                                       {"ref": "R4", "none": True, "saw": "hardcore thickness not given"}]}), 0.0, 0.0
+    m = B.measure3(CallModel(call), 1)
+    assert "### Page P005" in prompts[0] and "### Page P002" in prompts[0] and "# Job T-EX03, run 1" in prompts[0]
+    assert m["answers"]["R2"] == {"values": [0.75], "page": "P005", "saw": "750 to DPC"}
+    assert m["answers"]["R4"]["values"] is None
+    items = E.to_measure(B.LINES3, B.diff3(), None, N3)
+    errs = E.check_measure([{"ref": "R2", "values": [0.75, 0.3], "page": "P009", "saw": "x"},
+                            {"ref": "R3", "values": [150], "page": "P005", "saw": ""}], items, {"P002", "P005"})
+    assert errs == ["R2: `values` must be 1 positive number(s) in metres, or `none`: true",
+                    "R2: page 'P009' is not one of the pages given (['P002', 'P005'])",
+                    "R3: say in `saw` what you measured, or what the pages show instead", "R4: no answer"]
+
+
+def test_a_unit_no_dimension_can_convert_is_not_measured():
+    lines = [dict(B.LINES3[0], unit="nr")]                                   # nr vs m: no dimension converts it
+    run = {"answers": {"R2": E.clean(B.PLACED3["R2"] | {"ref": "R2"}, N3)}}
+    d = E.diff(run, run)
+    assert E.to_measure(lines, d, None, N3) == {}
+    exp = E.build_expected(lines, d, None, N3, B.JOB3)
+    assert exp["not_scored"][0]["why"] == "unit_differs" and exp["measured"] == []

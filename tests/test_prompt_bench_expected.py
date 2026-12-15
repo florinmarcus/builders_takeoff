@@ -58,3 +58,21 @@ def test_bench_v2_expected_set_takes_supply_and_install_once_keeps_one_option_an
     assert q["paving.resin_bound_gravel_m2"] == 350.0 and "paving.asphalt_surface_m2" not in q   # one option
     assert q["fnd.concrete_m"] == 70.0                                                            # 9.45 / 0.6 / 0.225
     assert "wall_finish.plasterboard_board" in q and q["wall_finish.plasterboard_board"] == 120.0  # board alone
+
+
+# ---------------------------------------------------------------------- measure (W1.87 rule 7, T-EX03)
+def _measure(run: int) -> dict:
+    rec = json.loads(B.record_path(run, E.MEASURE, B.JOB3).read_text(encoding="utf-8"))
+    return B.measure3(B.Replay(rec), run)
+
+
+@pytest.mark.parametrize("run", [1, 2])
+def test_bench_measure_reads_the_wall_height_and_slab_thickness_from_the_section_and_finds_no_hardcore_depth(run):
+    assert all(B.score3(_measure(run)).values())
+
+
+def test_bench_measure_two_runs_convert_the_foundation_wall_to_metres():
+    exp = E.build_expected(B.LINES3, B.diff3(), None, B.nodes(B.JOB3), B.JOB3, (_measure(1), _measure(2)))
+    q = {x["node"]: x["quantity"] for x in exp["lines"]}
+    assert q == {"fnd_wall.cavity_m": 42.0, "low_floor.concrete_slab_m2": 40.0}
+    assert [(x["ref"], x["why"]) for x in exp["not_scored"]] == [("R4", "unit_differs")]
