@@ -125,6 +125,7 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
     def check(ans: EntriesAnswer) -> list[str]:
         res, qs, tg, cl, _ = H8.take_entries(ans, part, hj.nodes, hj.entries, frame_values)
         qs, _ = H8.split_checks(qs)
+        H8.storey_wall_refs(qs, hj.grounds)               # W1.101: WR-P002 -> WR-P002:ff by the quantity's storey
         sub = {"entries": [hj.entries[i] for i in mine] + [e for e in hj.ks.get("entries") or []
                                                           if e["id"] not in mine and e.get("outcome") != "listed"
                                                           and e["id"] not in measured],

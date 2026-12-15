@@ -300,7 +300,8 @@ def sheet_context(out: Path, ks_path: Path | None = None) -> tuple[dict, str, di
     if wr:
         text += ("\n\nWALL RUNS (measured by code from each floor plan's CAD lines, scaled: per storey the internal "
                  "wall runs by thickness class, the lining face length and the net skirting; per room its perimeter "
-                 "and area, with the words inside it to tell which room it is; cite WR-P019, or WR-P019/r3 for a room):\n"
+                 "and area, with the words inside it to tell which room it is; cite each key exactly as written "
+                 "below: WR-P019, WR-P019/r3 for a room, WR-P002:gf for a plan picture's storey):\n"
                  + json.dumps(wr, separators=(",", ":")))
     grounds = (grounds | {k: {"page": k[3:]} for k in gr} |
                sym | rs | {r["id"]: r for v in rs.values() for r in v.get("rooms") or []}
@@ -888,6 +889,24 @@ def whole_storey(quants: list[dict], nodes: dict) -> int:
     return n
 
 
+def storey_wall_refs(quants: list[dict], grounds: dict) -> int:
+    """A bare WR-<ref> whose wall runs are keyed by storey (WR-P002:ff, WR-P002:gf) becomes the key of the
+    quantity's storey when exactly one key has it; else it stays, and grounding sends it back naming the keys
+    (W1.101, K36). Returns how many refs were rewritten."""
+    n = 0
+    for q in quants:
+        refs = list(q.get("refs") or [])
+        for i, r in enumerate(refs):
+            key = f"{r}:{q.get('storey')}"
+            if (isinstance(r, str) and r.startswith("WR-") and r not in grounds and ":" not in r and "/" not in r
+                    and key in grounds):
+                refs[i] = key
+                n += 1
+        if refs != list(q.get("refs") or []):
+            q["refs"] = list(dict.fromkeys(refs))
+    return n
+
+
 def take_entries(ans: dict, call: str, nodes: dict, entries: dict, fvals: dict) -> tuple[list, list, list, list, list]:
     """(results, quantities, tags, changelog, questions) of one entries answer; quantity ids and values by code."""
     results, quants = [], []
@@ -987,6 +1006,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     for i, q in enumerate(house["questions"]):
         q.setdefault("id", f"hq{i + 1}")
     resolved = resolve_refs(house)
+    storey_wall_refs(house["quantities"] + house["checks"], grounds)
     carried = carry_assumptions(house)
     if v14:
         house["questions"] += unprinted_depth_guesses(house)
