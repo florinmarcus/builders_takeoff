@@ -1,0 +1,65 @@
+{
+  "tree": "01f6584444b946433440ff9a7c4174e34409052b",
+  "head": "30602fa606b3921752b1f106d2e0357a15375101",
+  "base": "1eb2af71550a0f0ea31d875ce3330e5e8b3326f0",
+  "branch": "claude/int-walls-all-classes",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T19:54:10Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/house8.py",
+        "extract/house_calls.py",
+        "extract/measurement/__init__.py",
+        "extract/measurement/validate.py",
+        "extract/measurement/walls.py",
+        "tests/test_house8.py",
+        "tests/test_tech_golden_w193.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.6,
+      "tokens": {
+        "input": 78048,
+        "output": 808
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.1,
+      "tokens": {
+        "input": 63243,
+        "output": 629
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 14.8,
+  "tokens": {
+    "input": 141291,
+    "output": 1437
+  }
+}

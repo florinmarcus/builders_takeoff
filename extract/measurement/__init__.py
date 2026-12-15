@@ -8,6 +8,7 @@ other repos read it through `takeoff.quantities` (ADR 0062).
     groups.py       lost groups (a rule) and groups asked (a record) by NRM group
     services.py     services_findings: wet rooms and symbol counts against the scan (W1.55): doubts, then questions;
                     legend_items_uncounted (W1.92): every legend item counted or asked, else refused
+    walls.py        wall_problems: internal walls against the code wall runs, every thickness class (W1.93)
     assumptions.py  house_assumed: which quantities rest on an assumption (the chain), for the draft's flags
 """
 from extract.measurement.assumptions import house_assumed

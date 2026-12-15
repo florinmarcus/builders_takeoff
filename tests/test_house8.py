@@ -507,7 +507,10 @@ def test_partitions_linings_and_skirting_checked_against_wall_runs():
     assert not [q for q in h["questions"] if q["kind"] == "wall_runs"]
     h = house(20, 40, 30)                                           # each well short
     H8.settle(ks, nodes, h)
-    assert len([q for q in h["questions"] if q["kind"] == "wall_runs"]) == 3
+    assert len([q for q in h["questions"] if q["kind"] == "wall_runs"]) == 2       # linings and skirting
+    from extract.measurement.walls import wall_problems                 # W1.93: partitions short are a problem
+    assert [p for p in wall_problems(ks, h, nodes) if "internal walls on gf" in p]
+    assert not wall_problems(ks, house(90, 140, 60), nodes)
 
 
 def test_assumptions_named_in_text_are_cited_and_carried_down_from_the_frame():
