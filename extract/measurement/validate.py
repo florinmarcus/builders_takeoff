@@ -6,6 +6,8 @@ validate_house(key_set, house, nodes, enums, facts) -> problems ([] = a valid ho
   ├─ validate_results   per result, per quantity, per tag, per change-log row (stages/3-house.md)
   ├─ numbers_grounded   every figure traced to a sheet, a frame figure or an assumption   (facts given)
   ├─ blind_sheets       no m, m2, m3 off a sheet with no scale and no figure (P138)       (facts given)
+  ├─ legend_items       every legend item of an entry counted from a SYM- sheet is counted or asked (W1.92,
+  │                     services.legend_items_uncounted; the fix turn named them first)       (facts given)
   └─ lost_groups        no NRM group of 3+ measured entries with no answer at all (groups.py)
 ```
 
@@ -19,6 +21,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 from extract.measurement.groups import lost_groups
+from extract.measurement.services import legend_items_uncounted
 
 
 @dataclass(frozen=True)
@@ -283,4 +286,5 @@ def validate_house(key_set: dict, house: dict, nodes: dict[str, dict], enums: di
     if facts is not None:
         out += numbers_grounded(house, facts)
         out += blind_sheets(house.get("quantities") or [], facts.blind_pages)
+        out += [f"legend items dropped: {f.text}" for f in legend_items_uncounted(key_set, house, facts.grounds)]
     return out + lost_group_problems(key_set, house, nodes)
