@@ -1,0 +1,60 @@
+{
+  "tree": "ce8d79afc86eee3befcb29d26dc14b14e5cdec0a",
+  "head": "4ff7b1827f5c7d964a73192848441a371d1513db",
+  "base": "e66463ceecf19828ea758b465c1408227dc1ea8d",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T13:18:57Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/keyset.py",
+        "extract/keyset_rules.py",
+        "extract/keyset_specs.py",
+        "tests/test_tech_golden_w169.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.6,
+      "tokens": {
+        "input": 52414,
+        "output": 365
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/extract.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 2.9,
+      "tokens": {
+        "input": 34975,
+        "output": 161
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 7.6,
+  "tokens": {
+    "input": 87389,
+    "output": 526
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "tree": "e0906c8b67b23a5223dd8811a850fe61b2c7dcd8",
+  "head": "e68f06c4a1f4390cdbae8a313a8f8a9ab109c992",
+  "base": "bd694e943b3c6bead231c31574c27dee7ad4a217",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-14T18:18:34Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/keyset.py",
+        "extract/keyset_specs.py",
+        "extract/prompts/keyset.v3.md",
+        "extract/route.py",
+        "tests/tech_golden/l2/T-L2/specs-digest-answer.json",
+        "tests/tech_golden/l3/run.py",
+        "tests/test_keyset_v3.py",
+        "tests/test_tech_golden_l2_specs.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.9,
+      "tokens": {
+        "input": 103846,
+        "output": 846
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/extract.md",
+        "architecture/design/method.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/tech-golden.md",
+        "research/rung6/make_plan.py",
+        "research/rung6/step.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.9,
+      "tokens": {
+        "input": 81454,
+        "output": 502
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 13.0,
+  "tokens": {
+    "input": 185300,
+    "output": 1348
+  }
+}

@@ -516,7 +516,11 @@ def legend_lumps(ks: dict, dic: dict, inp: dict) -> list[str]:
     for it in legend_items(rows, kinds):
         items.setdefault(it["row"], []).append(it)
     by = {e["id"]: e for e in ks["entries"]}
-    owner = {(x["row"], x.get("item")): e["id"] for e in ks["entries"] if e.get("outcome") == "listed"
+    listed = {e["id"] for e in ks["entries"] if e.get("outcome") == "listed"}
+    # an item entry counted in its twin (resolve_conflicts: a power consumer unit in the mains_dist one, W1.69)
+    # still owns its legend row, through the entry it is counted in
+    owner = {(x["row"], x.get("item")): e["id"] if e["id"] in listed else e["counted_in"] for e in ks["entries"]
+             if e["id"] in listed or e.get("outcome") == "question" and e.get("counted_in") in listed
              for x in e.get("legend") or []}
     changed = []
     for e in list(ks["entries"]):

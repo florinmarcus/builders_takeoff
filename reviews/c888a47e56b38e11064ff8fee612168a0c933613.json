@@ -1,0 +1,85 @@
+{
+  "tree": "c888a47e56b38e11064ff8fee612168a0c933613",
+  "head": "d2799d43707c468378fb33350b3e4fc876deb23f",
+  "base": "dcc2e7ff614a57ce36b81336089e372033808c03",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T12:45:43Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/judge_flow.py",
+        "evals/ledger.py",
+        "extract/fillcheck.py",
+        "extract/keyed.py",
+        "extract/keyset.py",
+        "tests/fixtures/tech-golden/l3/run-1/test1-accepted.json",
+        "tests/fixtures/tech-golden/l3/run-2/test1-accepted.json",
+        "tests/fixtures/tech-golden/l3b/run-1/test1-accepted.json",
+        "tests/fixtures/tech-golden/l3b/run-2/test1-accepted.json",
+        "tests/tech_golden/l1/T-L1-11.json",
+        "tests/tech_golden/l1/T-L1-12.json",
+        "tests/tech_golden/l1/T-L1-13.json",
+        "tests/test_bands.py",
+        "tests/test_code_pull.py",
+        "tests/test_tech_golden_l1.py",
+        "tests/test_tech_golden_l2.py",
+        "tests/test_tech_golden_w163.py",
+        "tests/test_tech_golden_w164.py",
+        "tests/test_tech_golden_w167.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.0,
+      "tokens": {
+        "input": 113362,
+        "output": 1059
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/dictionary/stages/4-draft.md",
+        "architecture/design/evals.md",
+        "architecture/design/extract.md",
+        "architecture/design/method.md",
+        "architecture/design/prompt-bench.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0075-target-85-within-10.md",
+        "decisions/0081-code-pull-by-item-family.md",
+        "decisions/0082-test1-asks-for-the-unit-and-the-draft-keeps-wet-rooms-apart.md",
+        "decisions/0083-target-100-within-10.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.3,
+      "tokens": {
+        "input": 59299,
+        "output": 646
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 16.4,
+  "tokens": {
+    "input": 172661,
+    "output": 1705
+  }
+}
