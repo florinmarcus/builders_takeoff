@@ -328,6 +328,12 @@ golden case (above), 12 with a unit test only, 9 with no test. Each gets its cas
 | 12 | E40 counts dropped; E56 lamp-socket entry retired; E15 symbol counts with fills; rooms counted 4 times | F-011, F-002 | draft, key set, scan | fixed or not sure | not sure |
 
 
+## Beside it: the prompt bench (W1.58)
+
+One model call with one prompt version, alone, on 8 synthetic houses with perfect inputs:
+[prompt-bench.md](prompt-bench.md) (ADR 0080). The tech golden set checks the route end to end; the bench measures
+one call's own error, by band, before a prompt goes to a rung.
+
 ## How it gates a change
 
 ```mermaid

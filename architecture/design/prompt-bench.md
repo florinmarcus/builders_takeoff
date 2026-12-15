@@ -115,7 +115,29 @@ flowchart LR
 
 ## Baseline: house.v15 frame calls (live, 15 Dec)
 
-BASELINE_TABLE
+One live run, opus, 8 houses, 24 calls, $3.59, 4 to 39 s a call; replayed by `tests/test_prompt_bench.py`
+against `tests/fixtures/prompt-bench/house.v15/baseline.json`.
+
+| Call | Figures | within 10% | within 25% | within 50% | >50% | unit mismatch | not found | Invented | Asks right | Flags right | Calls failed |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| frame-plan | 47 | 47/47 = 100% | 47/47 = 100% | 47/47 = 100% | 0 | 0 | 0 | 5 | 3/3 | 0/0 | 0/8 |
+| frame-faces | 48 | 48/48 = 100% | 48/48 = 100% | 48/48 = 100% | 0 | 0 | 0 | 0 | 4/4 | 1/1 | 0/8 |
+| frame-roof | 11 | 11/11 = 100% | 11/11 = 100% | 11/11 = 100% | 0 | 0 | 0 | 0 | 2/2 (both flagged guesses) | 0/0 | 0/8 |
+
+What it says:
+
+- **On perfect inputs the three frame calls are not where accuracy is lost.** Every known figure within 10%,
+  the parapet height, the pitch from levels (38.66°), the implied first floor and the height from levels included.
+  The loss on real jobs is upstream (the scan's figures) or in the entry calls: the next cases (P185) and harder
+  frame houses (a hip, a dormer, an angled wall) are where the bench earns its keep.
+- **5 invented plan rows**: T-PB02 and T-PB08 gave outlines and girth on a storey `roof`. The key set's storey list
+  holds `roof` (the roof entries' storey) and the plan part asks figures "for every storey". The first prompt
+  change to try (house.v16, not this item): the plan part names the plan storeys only.
+- **The undimensioned storey (T-PB07)** was asked in the plan and faces calls (no number). The roof call gave
+  flagged guesses with a question, after one fix turn (2 turns, $0.36): rule 4 holds, but it is a guess, not a
+  question; reported apart (`flagged_guesses`).
+- One faces figure first scored 25-50% was a scorer bug ("right (rear wing side)" read as rear), fixed and tested
+  before the baseline was written.
 
 ## Commands
 
