@@ -9,7 +9,7 @@ case only. NRM 1 sections: 5.8.2 (power outlets), 5.8.3 (lighting points).
 - House-short survey (cloud, 15 Dec; numbers only): 5 of 8 work jobs print a services key with 2 or more socket or
   light kinds. On one (F-007) an inventory entry held 3 socket legend items; the house counted 1 and dropped the
   others (twin sockets 1 vs the firm's 10, the "above worktop" item's 11 symbols left out). Cause F of
-  `bt-cloud/house-short/causes.md`; row K29 of `evals/findings/causes.md`.
+  `bt-cloud/house-short/causes.md`; row K30 of `evals/findings/causes.md`.
 - The checks of ADR 0077 and W1.60 compare counts with the sheet's legend kinds: "no more than" per entry, "no
   fewer than" per node. Both match an entry's legend item to a sheet kind word for word; when the words differ, no
   kind matches and both stay quiet. No check asked "is each item the entry holds counted at all".
