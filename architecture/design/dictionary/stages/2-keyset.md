@@ -353,6 +353,41 @@ The inventory prompt does not yet ask for the C7 elements (parking lot P191, pro
 
 The inventory prompt does not yet ask for these (P194, prompt bench).
 
+### W1.73: finishes and skirting from the drawn rooms (causes K1a, K1b, K5b, 15 Dec 2026)
+
+Why `floorsplit` changed 0 entries on the r7 F-007 inventory: it left any building holding a listed entry on a
+`FINISHES` node, and that list holds `floor_finish.sand_cement_screed` (and floor paint). W1.64 makes a printed screed
+an entry, so a new build with a screed never split. Now a finish is named per storey and only by a node that is a
+room's finish (`covers`: faces, unit, layer and material from the dictionary; a screed, membrane, backer board or
+adhesive is a layer under the finish).
+
+```mermaid
+flowchart LR
+    plans["proposed plans<br/>storey + rooms"] --> rf{"roomfinish<br/>per storey, per surface"}
+    rf -->|"typed finish<br/>on the storey"| keep["left as it is"]
+    rf -->|"none, or unnamed"| wd["wet rooms / the rest<br/>floor 3.2.1 m2, wall 3.1.1 m2,<br/>ceiling 3.3.1 m2, skirting 3.2.1 m"]
+    wd --> q["type to confirm,<br/>a type question"]
+    wd --> house["house: per room<br/>area; perimeter x height<br/>less openings; perimeter<br/>less door widths"]
+    sk["painted skirting<br/>(timber, not named)"] --> deco["decoration 3.2.1 m2<br/>per storey"]
+```
+
+| Cause | Rule (code) | NRM |
+|---|---|---|
+| K1a a storey with rooms, no finish entry | rebuild `roomfinish`: per storey a proposed plan draws with rooms, floor, wall, ceiling and skirting entries on the unspecified nodes, marks `<s> wet rooms`, `<s> dry rooms`, the rooms listed | 3.1.1, 3.2.1, 3.3.1 |
+| K1b one unnamed floor for all storeys | `floorsplit` and `roomfinish`: a screed no longer counts as a finish named; the unnamed entry gives up each storey split (retired, counted in the first new entry, when none is left) | 3.2.1 |
+| K5b no skirting in m, no decoration | `roomfinish`: skirting per storey and room kind; a timber or unnamed skirting gets `floor_finish.skirting_paint_m2` per storey | 3.2.1 |
+
+No finish type printed: the type is a question, the quantity still the drawn rooms' (rule 4). The house prompt already
+measures room-level finish entries from WALL RUNS rooms (v15); no prompt change. The rule runs by
+`python -m extract.keyset OUT --job F-0xx --rebuild roomfinish` (after `floorsplit` when both run). Cases:
+`tests/test_tech_golden_w173.py`.
+
+Room source (limit): the rooms are the names the plan prints, from the transcript's `rooms`, so a sheet with no CAD
+layers still gives its entries. Their sizes are the house's: WALL RUNS rooms (CAD only), scaled room sizes (a text
+layer), else the printed dimension chains and areas. On F-007 the plan has no CAD layers (the scan read 5 of 60 room
+outlines), so its sizes rest on the chains; a room the house cannot size is a code question naming it and its sheet
+(`house8.settle`, kind `room_size`), never a guess.
+
 W1.67 (ADR 0082): the junction miss needs a proposed sheet printing the joint (`junction_shown`), not 2.5 and 7.1
 entries alone (F-008 false miss); a text-only page the scan classed as no drawing is skipped, not "not read" (F-012).
 

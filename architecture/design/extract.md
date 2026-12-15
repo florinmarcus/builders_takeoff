@@ -67,7 +67,9 @@ test 1 names a legend kind on a node a legend entry holds for another kind, not 
 states the share by joining the item to that entry's legend); a foundation plan with no 1.1.1 run entry (m) and a
 lean-to with no abutment flashing (2.3.2 m) (C7). The legend match keeps an item's kind noun (light, socket, switch)
 on its family's nodes (C1). The rebuild rule `floorsplit` splits an unnamed floor finish per storey into wet rooms
-and the rest (C13). The house measures an entry kept as a question for its type only, type to confirm
+and the rest (C13); W1.73: a screed no longer stops it, and the rule `roomfinish` gives every storey drawn with
+rooms its floor, wall and ceiling finish and skirting, wet rooms and the rest, type to confirm, plus a painted
+skirting's decoration (`tests/test_tech_golden_w173.py`). The house measures an entry kept as a question for its type only, type to confirm
 (`measurement.validate.to_measure`); a catch-all holding key rows is a code question and counts in `summary()`
 `no_result` (C6).
 

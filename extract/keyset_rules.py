@@ -1308,8 +1308,9 @@ def room_kind(name: str) -> str:
 
 
 def floor_split(ks: dict, dic: dict, inp: dict) -> list[str]:
-    """Rebuild rule `floorsplit`. A listed floor finish entry on the unnamed finish node, holding no schedule rows (no
-    finish named anywhere), over storeys a proposed plan draws with rooms: per storey with both wet and dry rooms,
+    """Rebuild rule `floorsplit`. A listed floor finish entry on the unnamed finish node, holding no schedule rows,
+    over storeys a proposed plan draws with rooms and no typed floor finish names (`covers`: a screed or membrane is
+    a layer under the finish, not one; W1.73, F-007 r7): per storey with both wet and dry rooms,
     one entry for the wet-room floor and one for the rest, each on the unnamed node with its storey, its rooms and a
     mark (one node twice in a building only by mark), type to confirm with a type question. The firm prices a
     wet-room floor apart (tiles, tanking). The old entry keeps the storeys not split, else it is counted in the new
@@ -1319,19 +1320,20 @@ def floor_split(ks: dict, dic: dict, inp: dict) -> list[str]:
     if inp.get("rooms") is None:
         inp = inp | {"rooms": F.transcript_rooms(inp["out"]) if inp.get("out") else {}}
     drawn = F.drawn_storeys(inp)
-    named = {b for x in ks["entries"] if x.get("outcome") == "listed" and x.get("node") in {n for _, n in FINISHES}
-             for b in x.get("buildings") or []}
     changed = []
     for e in list(ks["entries"]):
         if e.get("node") not in UNNAMED_FLOOR or e.get("outcome") != "listed" or e.get("rows") \
-                or set(e.get("buildings") or []) & named or (e.get("type") or {}).get("mark"):
-            continue                                    # a finish named in the building: its rooms are not ours
+                or (e.get("type") or {}).get("mark"):
+            continue
         node = "floor_finish.unspecified_finish"
         have = e.get("storeys") or []
+        bs = e.get("buildings") or _main_building(ks)
         made, split = [], []
         for s in sorted(drawn, key=F._storey_order):
             if "all" not in have and s not in have:
                 continue
+            if _covered(ks, nodes, "floor", bs, s):     # a finish named on this storey: its rooms are not ours
+                continue                                # (W1.73: a screed or membrane names no finish)
             rooms = {r: room_kind(r) for p in drawn[s] for r in inp["rooms"].get(p) or []}
             wet = sorted(r for r, k in rooms.items() if k == "wet")
             dry = sorted(r for r, k in rooms.items() if k == "dry")
@@ -1339,7 +1341,7 @@ def floor_split(ks: dict, dic: dict, inp: dict) -> list[str]:
                 continue
             page = drawn[s][0]
             for kind, names in (("wet", wet), ("dry", dry)):
-                n = _entry(ks, nodes, node, e.get("buildings") or _main_building(ks), [s], "plan_label", page,
+                n = _entry(ks, nodes, node, bs, [s], "plan_label", page,
                            None, status="to_confirm", locator={"page": page, "what": "room", "label": names[0]})
                 n["type"]["mark"] = f"{s} {kind} rooms"
                 n["rooms"] = names
@@ -1359,4 +1361,125 @@ def floor_split(ks: dict, dic: dict, inp: dict) -> list[str]:
             e["type"]["mark"] = "split by room kind"
             _retire(ks, e, made, "the floor is split by room kind per storey (wet rooms and the rest)")
         changed += [e["id"]] + made
+    return changed
+
+
+# ---------- W1.73: finishes and skirting from the drawn rooms of every storey (K1a, K1b, K5b) ----------
+
+SURFACES = ("floor", "wall", "ceiling", "skirting")
+ROOM_NODE = {"floor": "floor_finish.unspecified_finish", "wall": "wall_finish.unspecified_finish",
+             "ceiling": "ceiling.unspecified_finish", "skirting": "floor_finish.unspecified_skirting_m"}
+UNNAMED = {"floor": set(UNNAMED_FLOOR), "wall": {"wall_finish.unspecified_finish", "wall_finish.general_item"},
+           "ceiling": {"ceiling.unspecified_finish", "ceiling.general_item"},
+           "skirting": {"floor_finish.unspecified_skirting_m"}}
+SURFACE_WORDS = {"floor": "floor finish", "wall": "wall finish", "ceiling": "ceiling finish", "skirting": "skirting"}
+COVER_LAYERS = {"floor": ("finish", "tile", "paint"), "wall": ("board", "finish", "skim", "plaster", "tile", "paint"),
+                "ceiling": ("board", "skim", "paint", "finish")}
+NOT_A_COVER = {"unspecified", "existing", "adhesive", "membrane", "tanking_membrane", "composite_decking",
+               "entrance_matting", "tanking", "tile_backer_board"}
+PAINTED_SKIRTING = ("floor_finish.timber_skirting_m", "floor_finish.unspecified_skirting_m")
+SKIRTING_PAINT = "floor_finish.skirting_paint_m2"
+ROOM_MARK = re.compile(r" (wet|dry) rooms$")
+
+
+def covers(n: dict, surface: str) -> bool:
+    """Does a typed node name the finish a room's surface gets? Read from the dictionary (faces, unit, layer,
+    material): a screed, a membrane, a backer board or an adhesive is a layer under the finish, not the finish
+    (W1.73: a printed screed made `floorsplit` leave the whole building, F-007 r7)."""
+    if (n.get("type") or {}).get("material") in NOT_A_COVER:
+        return False
+    if surface == "skirting":
+        return n.get("faces") == "skirting" and n.get("unit") == "m"
+    face = {"floor": "floor", "wall": "wall_lining", "ceiling": "ceiling"}[surface]
+    return n.get("faces") == face and n.get("unit") == "m2" and n.get("layer") in COVER_LAYERS[surface]
+
+
+def _on(e: dict, buildings: list, storey: str) -> bool:
+    st = e.get("storeys") or []
+    return e.get("outcome") in ("listed", "question") and not e.get("counted_in") \
+        and bool(set(e.get("buildings") or buildings) & set(buildings)) and (storey in st or "all" in st)
+
+
+def _covered(ks: dict, nodes: dict, surface: str, buildings: list, storey: str) -> bool:
+    """A typed finish of this surface on this storey, or an entry the room split already made for it."""
+    for e in ks["entries"]:
+        if not _on(e, buildings, storey):
+            continue
+        if covers(nodes.get(e.get("node")) or {}, surface):
+            return True
+        if e.get("node") in UNNAMED[surface] and ROOM_MARK.search(str((e.get("type") or {}).get("mark") or "")):
+            return True
+    return False
+
+
+def room_finishes(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """Rebuild rule `roomfinish` (W1.73). Every storey a proposed plan draws with rooms has a floor (3.2.1 m2), wall
+    (3.1.1 m2) and ceiling (3.3.1 m2) finish and a skirting (3.2.1 m), each split into the wet rooms and the rest
+    (marks `<s> wet rooms`, `<s> dry rooms`, the rooms listed), unless a typed finish of that surface is on the
+    storey. The house measures them room by room from the drawn rooms (areas; perimeters times height less the
+    openings; perimeters less the door widths). No finish named: the type is to confirm with a question, the
+    quantity is still the drawn rooms' (rule 4: the area is drawn, the type is the question). An unnamed entry of
+    the surface (unspecified or one sum, no schedule rows) gives up the storeys split, retired when none is left.
+    A painted kind of skirting (timber or not named) gets its decoration (3.2.1 m2) per storey. Plain code."""
+    from extract import fillcheck as F
+    nodes = K.dict_nodes(dic)
+    if inp.get("rooms") is None:
+        inp = inp | {"rooms": F.transcript_rooms(inp["out"]) if inp.get("out") else {}}
+    drawn = F.drawn_storeys(inp)
+    bs = _main_building(ks)
+    if not bs or not drawn:
+        return []
+    order = sorted(drawn, key=F._storey_order)
+    changed: list[str] = []
+    gave: dict[str, tuple[str, list[str]]] = {}       # unnamed entry id -> (its surface, the storeys it gave up)
+    for surface in SURFACES:
+        for s in order:
+            if _covered(ks, nodes, surface, bs, s):
+                continue
+            rooms = {r: room_kind(r) for p in drawn[s] for r in inp["rooms"].get(p) or []}
+            page = drawn[s][0]
+            old = [e for e in ks["entries"] if e.get("node") in UNNAMED[surface] and e.get("outcome") == "listed"
+                   and not e.get("rows") and _on(e, bs, s)]
+            for kind in ("wet", "dry"):
+                names = sorted(r for r, k in rooms.items() if k == kind)
+                if not names:
+                    continue
+                node = ROOM_NODE[surface]
+                n = _entry(ks, nodes, node, bs, [s], "plan_label", page, None, status="to_confirm",
+                           locator={"page": page, "what": "room", "label": names[0]})
+                n["type"]["mark"] = f"{s} {kind} rooms"
+                n["rooms"] = names
+                _ask(ks, n["id"], node, "type", f"which {SURFACE_WORDS[surface]} in the {kind} rooms of {s} "
+                                                f"({', '.join(names)[:200]})? The drawings name none; the quantity "
+                                                f"is measured from the drawn rooms", page)
+                changed.append(n["id"])
+            for e in old:
+                gave.setdefault(e["id"], (surface, []))[1].append(s)
+    by = {e["id"]: e for e in ks["entries"]}
+    for eid, (surface, split) in gave.items():
+        e = by[eid]
+        have = e.get("storeys") or []
+        rest = [s for s in (order if "all" in have else have) if s not in split and s != "all"]
+        made = [c for c in changed if by[c]["node"] == ROOM_NODE[surface] and by[c]["storeys"][0] in split]
+        e["type"] = dict(e.get("type") or {})
+        if rest:
+            e["storeys"] = sorted(rest, key=F._storey_order)
+            e["type"]["mark"] = "storeys not split"
+        else:
+            e["type"]["mark"] = "split by room kind"
+            _retire(ks, e, made, "the storey's rooms are now entries of their own, wet rooms and the rest")
+        changed.append(eid)
+    for s in order:                                   # a painted skirting needs its decoration
+        if not any(_on(e, bs, s) and e.get("node") in PAINTED_SKIRTING for e in ks["entries"]) or \
+                any(_on(e, bs, s) and e.get("node") == SKIRTING_PAINT for e in ks["entries"]):
+            continue
+        page = drawn[s][0]
+        names = sorted({r for p in drawn[s] for r in inp["rooms"].get(p) or []})
+        n = _entry(ks, nodes, SKIRTING_PAINT, bs, [s], "plan_label", page, None, status="to_confirm",
+                   locator={"page": page, "what": "room", "label": names[0] if names else None})
+        n["type"]["mark"] = f"{s} rooms"
+        n["rooms"] = names
+        _ask(ks, n["id"], SKIRTING_PAINT, "type", f"skirting decoration on {s}: which paint system? The drawings "
+                                                  f"name none; the area is the skirting's", page)
+        changed.append(n["id"])
     return changed
