@@ -196,6 +196,9 @@ Before, on an inventory frozen with the twin already counted in, `lumps` and `le
 "counted in" itself; the check (right as it is: a listed entry kept) refused both, exit 2. A `counted_in` never
 names its own entry (`tests/test_tech_golden_w183.py`).
 
+**W1.108 (15 Dec):** a new mark on the W1.105 rule. Dictionary 2.7 marks `roof_struct.fascia_soffit_m` a twin of `roof_cover.fascia_soffit_m` (NRM 1
+2.3.2): F-012 listed the fascia on both, and the house measured one or both (r2 66.2 m twice). Case: `tests/test_tech_golden_w1108.py`.
+
 ### Two layers, and the house check (13 Dec 2026, E52)
 
 Rung-3 deep dive, F-008: the same 2,874 m2 of wall board sat under the partition board (2.7.1) and the wall finish

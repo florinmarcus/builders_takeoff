@@ -2471,7 +2471,8 @@
        "what": "fascia, soffit and barge boards at roof edges, length",
        "also_units": [
         "item"
-       ]
+       ],
+       "twin_of": "roof_cover.fascia_soffit_m"
       },
       {
        "id": "roof_struct.general_m2",
@@ -16021,7 +16022,7 @@
    "not_takeoff": []
   }
  },
- "version": "2.6",
+ "version": "2.7",
  "merged": {
   "fnd.backfill_item": "fnd.backfill_m3",
   "fnd.earthwork_support_m2": "fnd.earthwork_support_m",

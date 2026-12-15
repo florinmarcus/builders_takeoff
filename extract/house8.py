@@ -50,6 +50,7 @@ CHECK_TOL = 0.10              # a check sheet's figure more than 10% off the mea
 SCHEMA = "house-results.v1"
 STAGE = "house"
 SERVICES_BY = "code-services"  # W1.55: questions of the services check (measurement/services.py)
+COVERAGE_BY = "code-coverage"  # W1.108: questions of the coverage check (measurement/coverage.py)
 WHOLE_PLAN_MIN = 0.9          # a whole-plan entry under 0.9 x the storey outline is a question (house-depth fix 2)
 FACE_GIRTH_TOL = 0.05         # wall faces of a storey add up to its girth within 5%
 FACING_RANGE = (0.6, 1.05)    # a facing entry against its faces' gross area: net of openings, never above gross
@@ -1020,6 +1021,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     settle(ks, nodes, house)
     house["questions"] += compare_checks(house["quantities"], house["checks"])
     house["questions"] += services_questions(ks, house, nodes, grounds)
+    house["questions"] += coverage_questions(ks, house, nodes, fs)
     house["questions"] += catch_all_questions(ks, nodes)
     stamp_results(house, ks, nodes)
     g = ground(house, fs, grounds)
@@ -1059,6 +1061,14 @@ def services_questions(ks: dict, house: dict, nodes: dict[str, dict], grounds: d
             for f in services_findings(ks, house, nodes, grounds)]
 
 
+def coverage_questions(ks: dict, house: dict, nodes: dict[str, dict], sheets: dict) -> list[dict]:
+    """W1.108: what the coverage check (RWP tags, masonry schedule rows, the printed floor build-up) still finds
+    after the calls' send-back, as code questions (never a number; not a refusal)."""
+    from extract.measurement.coverage import coverage_findings
+    return [{"entry": f.entry, "kind": "count" if "depth assumed" not in f.text else "depth", "text": f.text,
+             "by": COVERAGE_BY} for f in coverage_findings(ks, house, nodes, sheets)]
+
+
 def catch_all_questions(ks: dict, nodes: dict[str, dict]) -> list[dict]:
     """W1.59 C6: a catch-all entry holding key rows is never measured (no node); it shows as a code question naming
     its rows, so the estimator sees the work, never a silent gap."""
@@ -1078,12 +1088,13 @@ def resettle(house: dict, ks: dict, dic: dict, facts: SheetFacts | None = None) 
     nodes = KS.dict_nodes(dic)
     earlier = list((house.get("_meta") or {}).get("problems") or [])
     house["questions"] = [q for q in house.get("questions") or [] if q.get("by") != "code"
-                          and (facts is None or q.get("by") != SERVICES_BY)]
+                          and (facts is None or q.get("by") not in (SERVICES_BY, COVERAGE_BY))]
     settle(ks, nodes, house)
     house["questions"] += compare_checks(house.get("quantities") or [], house.get("checks") or [])
     house["questions"] += catch_all_questions(ks, nodes)
     if facts is not None:                      # the services questions need the scan; without it the old ones stand
         house["questions"] += services_questions(ks, house, nodes, facts.grounds)
+        house["questions"] += coverage_questions(ks, house, nodes, facts.sheets)
     problems = validate_house(ks, house, nodes, dic["enums"], facts)
     if facts is None:
         problems += [p for p in earlier if p not in problems]

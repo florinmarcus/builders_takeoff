@@ -1,0 +1,66 @@
+{
+  "tree": "10b4ae2012a68d3809ee43fb21a4127738fe5538",
+  "head": "511e533e605394a4b7845c5ee1bfeb73e9264324",
+  "base": "69350b1c5ed2bb40dfed81b557ec5bd09e812b37",
+  "branch": "claude/coverage-checks",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T23:06:51Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/house8.py",
+        "extract/house_calls.py",
+        "extract/measurement/coverage.py",
+        "tests/test_dictionary.py",
+        "tests/test_tech_golden_w1108.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.2,
+      "tokens": {
+        "input": 230049,
+        "output": 1475
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/build.md",
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/extract.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "plugin/skills/draft-takeoff/method/dictionary.v2.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.9,
+      "tokens": {
+        "input": 70969,
+        "output": 620
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 19.2,
+  "tokens": {
+    "input": 301018,
+    "output": 2095
+  }
+}

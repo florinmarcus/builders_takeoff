@@ -317,6 +317,17 @@ written by hand, counts a room set in each en-suite and a WC pan in the GF WC on
 Known: each en-suite 1 WC pan, 1 basin, 1 basin tap, 1 shower valve. Expected: a doubt per kind naming both
 en-suites (never the GF WC), sent back; a fix counting them per room is quiet; still left, a count question by code.
 
+## T-W1108: one item one entry; every tag, row and build-up cited (15 Dec, W1.108, K45)
+
+`tests/test_tech_golden_w1108.py`, written inline. C: a fascia listed on `roof_cover.fascia_soffit_m` and
+`roof_struct.fascia_soffit_m`, one building: the second becomes a question counted in the first; two buildings: both
+stay. D1, D2, E, sheets: P001 two plan pictures with 3 RWP tags each, P002 front and rear elevations with 3 and 2;
+P003 a door schedule (D01 300 mm, D02 140, D03 100, D04 125, D05 no wall) and specs (140 block, 100 block inner
+leaf, 100 timber studs, a ground floor build-up 65 + 100 + 150, floor infill blocks 440 x 215 x 100). The wrong
+answer, written by hand: downpipes from P001 (3), lintels over D01 and D02 (D03 asked "add if 100 block"), the
+floor disposal at 0.30 assumed. Known: P002 shows 5; D03 is in a 100 block wall; the printed build-up. Expected: one
+finding each, sent back once, then a code question; the right answer is quiet.
+
 ## T-W1107: wall finishes and ceilings against code geometry (15 Dec, W1.107, K44)
 
 `tests/test_tech_golden_w1107.py`, written inline: gf and ff, ff a room in a pitched roof (slope / plan 1.25). Wall
@@ -336,6 +347,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
+| W1.108 (K45, W1.106 checks C, D): one fascia on two nodes (r2 66.2 twice); downpipes from one sheet's RWP tags (5 of 11: 25.1 vs 43.5 m); lintels left out over the 100 mm block doors (9 vs 13); the floor disposal at an assumed depth where the sheets print the build-up (76 vs 172 m3) | F-012 W1.103 house r1 vs r2, W1.106 diagnosis, 15 Dec (4 lines: R51, R132, R43, R18) | inventory, house | T-W1108 | `tests/test_tech_golden_w1108.py` (17 cases; fail on main 69350b1: no `coverage` module, no fascia mark) |
 | W1.107 (K44): the same inputs gave plasterboard finish 228 against 720 m2 (answer 758: one run took the inner face of the external walls only) and ceiling paint 565 against 429 (answer 422: the roof storey as its outline); the lining check only asked after the house, ceilings had no check against the rooms, and the communal check asked the right roof storey answer toward the outline | W1.103 noise run, W1.106 diagnosis, F-012, 15 Dec (5 lines: R67, R71, R72, R100, R101) | house | T-W1107: gf and ff, ff in a pitched roof; the wrong run (outer faces, outline ceiling, an assumed perimeter where code sized the room) against the right run | `tests/test_tech_golden_w1107.py` (11 cases; on main 69350b1, 7 fail by behaviour (the right-run control too: main's communal check asks it toward the outline), 2 on the new module's import; the bench numbers and the two-building control pass on both) |
 | W1.105 (K40, K41, K42, K43; W1.104 gap list): the inventory's twins were its own one-pair list, not the dictionary's `twin_of` marks (a lift per lift and as one sum, a distribution board beside the consumer unit, both listed); a boarded wet room got no moisture-resistant ceiling or wall board; a shower tray no screen; a bath frame no bath; a door row saying "french door" one leaf | F-012 v33 and F-007 v31 inventories (plain rebuild on main 68a4fac), W1.104, 15 Dec (F-012: R68 R75 R80 R81 R91 R92 R105 R107 R146 R147) | inventory | T-W1105: a lift on both nodes and two boards on one storey (and in another building, another storey: apart); a shower room with boarded walls and ceilings (controls: WC and basin only, nothing boarded, the board already held); a shower tray and a bath frame (control: a bath already counted); door rows: french door, French doors, double doors, pair of doors (controls: single leaf, a store, no rating) | `tests/test_tech_golden_w1105.py` (14 cases; 10 fail on main a4964cb, the 4 controls pass) |
 | W1.102 (K37): the house counted a sanitary room set in each of 4 FF en-suites, then no WC pan, basin, basin tap or shower in them, and asked per room (WC 6 -> 2, shower valve 6 -> 2, basin and basin tap 6 -> a question); the question settled the wet room check | W1.94b splice, F-012, 15 Dec (4 lines: R103, R106, R108, R109) | house | T-W1102 | `tests/test_tech_golden_w1102.py` (6 cases; the 3 bug cases fail on main 9648465, the 3 controls pass on both) |

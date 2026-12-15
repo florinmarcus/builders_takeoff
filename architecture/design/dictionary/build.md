@@ -69,6 +69,7 @@ flowchart TB
 | Must | rows that differ on an axis never share an entry (first inventories) | `check_axes` | to build |
 | Must | the file's enums, axes, node fields; one `<group>.other` per group | `check_schema`; `test_real_dictionary_v2_passes_and_keys_reads_it` | built |
 | Must | v2.6 marks (W1.99, ADR 0088): a twin's `twin_of` names a kept node (not a twin); a point node's `split_kinds` are nodes of its element and unit, none a twin or a point node | `check_marks` (in `check_schema`); `tests/test_tech_golden_w199.py` | built |
+| Must | v2.7 (W1.108): `roof_struct.fascia_soffit_m` is a twin of `roof_cover.fascia_soffit_m` (one fascia, NRM 1 2.3.2); the inventory's conflicts rule reads every `twin_of` pair (`keyset.twin_pairs`, W1.105): both listed in one building, the twin becomes a question 'counted in' | `keyset.twins`; `tests/test_tech_golden_w1108.py` | built |
 
 ## Overfit guards
 
