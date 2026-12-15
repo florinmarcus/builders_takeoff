@@ -301,6 +301,18 @@ m2; no page gives its depth). Scored per line: the factor within 1%, or none.
 **Result, live 15 Dec, opus, 2 runs** (`tests/fixtures/prompt-bench/expected_measure.v1/`): 3 / 3 both runs, page
 P005 cited; the sum: wall 42.0 m, slab 40.0 m2, hardcore `unit_differs` (not on drawings). $0.18 for both runs.
 
-    python -m evals.bench_expected                    # replay all three jobs
+**v3 (W1.99, ADR 0088)**: the node rows carry the dictionary's marks (`twin of X`, `per point; kinds: [...]`).
+T-EX04 adds 4 invented lines: lighting points 10, power points 9, a consumer unit, a distribution board (a twin of
+the consumer unit node). Right: the point lines on their point nodes, both boards on `mains_dist.consumer_unit_nr`.
+**Result, live 15 Dec, opus, 2 runs per job** (`tests/fixtures/prompt-bench/expected_rewrite.v3/`): T-EX02 15 / 15,
+T-EX04 4 / 4, T-EX01 6 / 7 (the make-up concrete, as v2), both runs. v2 and v1 records stay, replayed with their
+prompts (their node rows carry no marks).
+
+**Count (W1.99, `expected_count.v1.md`)** on T-EX04: the two point lines, two invented electrical plans with a
+legend and room counts (6 pendants and 4 downlights; 5 double and 4 USB sockets; switches and smoke detectors to
+leave out). **Result, live 15 Dec, opus, 2 runs** (`tests/fixtures/prompt-bench/expected_count.v1/`): every kind
+right in both runs, page counts adding up; the sum splits into pendants 6, downlights 4, twin sockets 5, USB 4.
+
+    python -m evals.bench_expected                    # replay all four jobs
     python -m evals.bench_expected --live --runs 2    # record again (a prompt or node change)
 

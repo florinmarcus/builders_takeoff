@@ -68,6 +68,7 @@ flowchart TB
 | Never | a firm or product word in a node's `what` | `check_text_leak`: a word in the firm lines and not on the common-word list fails; `test_text_leak_blocks_a_product_word` | built (ids, type values, `what`, element names) |
 | Must | rows that differ on an axis never share an entry (first inventories) | `check_axes` | to build |
 | Must | the file's enums, axes, node fields; one `<group>.other` per group | `check_schema`; `test_real_dictionary_v2_passes_and_keys_reads_it` | built |
+| Must | v2.6 marks (W1.99, ADR 0088): a twin's `twin_of` names a kept node (not a twin); a point node's `split_kinds` are nodes of its element and unit, none a twin or a point node | `check_marks` (in `check_schema`); `tests/test_tech_golden_w199.py` | built |
 
 ## Overfit guards
 

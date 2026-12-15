@@ -1,6 +1,6 @@
 {
  "schema": "dictionary.v2",
- "about": "What a take-off measures, as one tree: NRM 1 group > element > node (element > type > layer, one unit). Built bottom-up from the lines of 8 work jobs, the firm's and ours, deduped by meaning: Claude proposed nodes and placements (extract/prompts/dict_build.v1.md), code checked every merge (extract/dictionary.py). Our own words; NRM 1 cited by section number only. Work no node holds sits on '<group>.other'. ADR 0057, architecture/design/dictionary/. v2.1: every NRM 1 element of the rule cards and the map has a general node (type 'unspecified', the card's unit, and 'item'), added by code from the cards, not from any job (extract/dictgeneral.py). v2.2: a second pass from v2.1 on more lines (the second firm's jobs, ADR 0051): the same prompts and checks; earlier nodes kept as they were. v2.3 (13 Dec 2026, coordinator for Florin, E53): twenty minute fire door nodes (int_door.room_fd20, int_door.cupboard_or_store_fd20), as door schedules print FD20; and restores groups 5.11, 9.1 and 9.2 (no elements, each with its other node): the v2.2 pass dropped them as empty, but the F-011 and F-012 key sets hold entries on 5.11.other and 9.1.other (E53). v2.4: one item, one node: unit twins (same element, type, layer and id stem) merged into the node in NRM 1's unit (rule card, else length for linear parts, count for discrete parts); `merged` maps each old id to the kept one; `also_units` keeps the twins' units for a second quantity (E61). v2.5: nodes for a manual call point and a control gateway; `aka`, other words a drawing uses for a node's item, read by the legend match (E66).",
+ "about": "What a take-off measures, as one tree: NRM 1 group > element > node (element > type > layer, one unit). Built bottom-up from the lines of 8 work jobs, the firm's and ours, deduped by meaning: Claude proposed nodes and placements (extract/prompts/dict_build.v1.md), code checked every merge (extract/dictionary.py). Our own words; NRM 1 cited by section number only. Work no node holds sits on '<group>.other'. ADR 0057, architecture/design/dictionary/. v2.1: every NRM 1 element of the rule cards and the map has a general node (type 'unspecified', the card's unit, and 'item'), added by code from the cards, not from any job (extract/dictgeneral.py). v2.2: a second pass from v2.1 on more lines (the second firm's jobs, ADR 0051): the same prompts and checks; earlier nodes kept as they were. v2.3 (13 Dec 2026, coordinator for Florin, E53): twenty minute fire door nodes (int_door.room_fd20, int_door.cupboard_or_store_fd20), as door schedules print FD20; and restores groups 5.11, 9.1 and 9.2 (no elements, each with its other node): the v2.2 pass dropped them as empty, but the F-011 and F-012 key sets hold entries on 5.11.other and 9.1.other (E53). v2.4: one item, one node: unit twins (same element, type, layer and id stem) merged into the node in NRM 1's unit (rule card, else length for linear parts, count for discrete parts); `merged` maps each old id to the kept one; `also_units` keeps the twins' units for a second quantity (E61). v2.5: nodes for a manual call point and a control gateway; `aka`, other words a drawing uses for a node's item, read by the legend match (E66). v2.6 (W1.99, ADR 0088): twin nodes marked `twin_of` the one node kept for the item; point nodes list their kinds in `split_kinds`.",
  "enums": {
   "storeys": [
    "lg",
@@ -10638,7 +10638,8 @@
        "faces": "none",
        "measured_at": "building",
        "line_at": "building",
-       "what": "distribution board with isolator and protective devices, per board"
+       "what": "distribution board with isolator and protective devices, per board",
+       "twin_of": "mains_dist.consumer_unit_nr"
       },
       {
        "id": "mains_dist.panelboard_nr",
@@ -10853,7 +10854,8 @@
        "faces": "none",
        "measured_at": "storey",
        "line_at": "building",
-       "what": "consumer unit or distribution board, counted per board"
+       "what": "consumer unit or distribution board, counted per board",
+       "twin_of": "mains_dist.consumer_unit_nr"
       },
       {
        "id": "power.twin_socket_nr",
@@ -11096,7 +11098,18 @@
        "faces": "none",
        "measured_at": "storey",
        "line_at": "building",
-       "what": "mixed power points of any kind, wired, one rate per point"
+       "what": "mixed power points of any kind, wired, one rate per point",
+       "split_kinds": [
+        "power.twin_socket_nr",
+        "power.single_socket_nr",
+        "power.usb_socket_nr",
+        "power.weatherproof_socket_nr",
+        "power.floor_box_nr",
+        "power.shaver_socket_nr",
+        "power.fused_spur_nr",
+        "power.cooker_switch_nr",
+        "power.flex_outlet_nr"
+       ]
       },
       {
        "id": "power.cable_fixing_nr",
@@ -11425,7 +11438,15 @@
        "faces": "none",
        "measured_at": "storey",
        "line_at": "building",
-       "what": "internal light point with its wiring, fitting type not stated, each"
+       "what": "internal light point with its wiring, fitting type not stated, each",
+       "split_kinds": [
+        "lighting.pendant_point_nr",
+        "lighting.downlight_nr",
+        "lighting.wall_light_nr",
+        "lighting.sealed_ceiling_nr",
+        "lighting.batten_nr",
+        "lighting.loft_point_nr"
+       ]
       },
       {
        "id": "lighting.ext_point_nr",
@@ -11437,7 +11458,10 @@
        "faces": "ext_wall",
        "measured_at": "storey",
        "line_at": "building",
-       "what": "external light point with its wiring, fitting type not stated, each"
+       "what": "external light point with its wiring, fitting type not stated, each",
+       "split_kinds": [
+        "lighting.ext_wall_light_nr"
+       ]
       },
       {
        "id": "lighting.spare_lamps_nr",
@@ -11788,7 +11812,8 @@
        "faces": "none",
        "measured_at": "job",
        "line_at": "job",
-       "what": "passenger or platform lift installed and certified, one sum"
+       "what": "passenger or platform lift installed and certified, one sum",
+       "twin_of": "lift.platform_nr"
       },
       {
        "id": "lift.general_item",
@@ -15996,7 +16021,7 @@
    "not_takeoff": []
   }
  },
- "version": "2.5",
+ "version": "2.6",
  "merged": {
   "fnd.backfill_item": "fnd.backfill_m3",
   "fnd.earthwork_support_m2": "fnd.earthwork_support_m",

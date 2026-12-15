@@ -89,7 +89,40 @@ def check_schema(dic: dict) -> list[str]:
                 types.add(json.dumps(t, sort_keys=True))
             if types != {json.dumps(t, sort_keys=True) for t in e.get("types") or []}:
                 out.append(f"element {e['nrm']}: types list is not the node types")
+    return out + check_marks(dic)
+
+
+def check_marks(dic: dict) -> list[str]:
+    """W1.99 (ADR 0088): `twin_of` names the one node kept for the item (a node, not itself a twin); `split_kinds`
+    lists the kinds of a point node: nodes of its element and unit, none of them a twin or a point node."""
+    by = {n["id"]: n for n in nodes(dic)}
+    out = []
+    for i, n in by.items():
+        t = n.get("twin_of")
+        if t is not None and (t not in by or t == i or by[t].get("twin_of")):
+            out.append(f"node {i}: twin_of {t!r} is not a kept node")
+        ks = n.get("split_kinds")
+        if ks is None:
+            continue
+        if t is not None or not isinstance(ks, list) or not ks:
+            out.append(f"node {i}: split_kinds must be a list of kinds, on a node that is no twin")
+            continue
+        for k in ks:
+            m = by.get(k)
+            if m is None or m.get("element") != n["element"] or m.get("unit") != n["unit"] \
+                    or m.get("twin_of") or m.get("split_kinds"):
+                out.append(f"node {i}: split kind {k!r} is not a node of its element and unit (nor a twin or point)")
     return out
+
+
+def twin_of(node: dict | None) -> str | None:
+    """The node kept for this node's item, when it is a twin (W1.99, ADR 0088)."""
+    return (node or {}).get("twin_of")
+
+
+def split_kinds(node: dict | None) -> list[str]:
+    """The kinds of a point node (lighting points: pendant, downlight ...); [] for any other node."""
+    return list((node or {}).get("split_kinds") or [])
 
 
 def check_merges(dic: dict, placed: dict[str, str], lines: dict[str, dict]) -> list[str]:
