@@ -182,6 +182,8 @@ Each is a send-back in the house call (once), then a code question (`house8.cove
 
 A listed parent adds its companion in its building, type to confirm with a question naming the parent ("implied by
 eN (node)"), no quantity, only when no listed or question entry there holds the companion or a node of `unless`.
+Its source sheets are its parents' (type, locator, page, schedule row and legend row pages, in that order; W1.110,
+K46: F-007 I6, I7, I15 had none when the parent cited its sheet by `page`); test 1 is not loosened.
 Evidence for every row: W1.96 diagnosis, cause A (F-012 10 lines, F-007 6), and the proof run below.
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
