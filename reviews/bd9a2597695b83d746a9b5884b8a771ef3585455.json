@@ -1,0 +1,134 @@
+{
+  "tree": "bd9a2597695b83d746a9b5884b8a771ef3585455",
+  "head": "f34ca78630baabded96986595accc955215c06e6",
+  "base": "7bd5771500f99bb8c3ebe85a7f433f497f6b0372",
+  "branch": "claude/line-check-implied",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T11:46:21Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_where_topics.py",
+        "tools/where.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.2,
+      "tokens": {
+        "input": 68975,
+        "output": 756
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/README.md",
+        "architecture/design/code-guidelines.md",
+        "architecture/design/dictionary/README.md",
+        "architecture/design/dictionary/build.md",
+        "architecture/design/dictionary/freeze.md",
+        "architecture/design/dictionary/levels.md",
+        "architecture/design/dictionary/life.md",
+        "architecture/design/dictionary/migration.md",
+        "architecture/design/dictionary/model.md",
+        "architecture/design/dictionary/open-questions.md",
+        "architecture/design/dictionary/query.md",
+        "architecture/design/dictionary/reviews.md",
+        "architecture/design/dictionary/stages/1-scan.md",
+        "architecture/design/dictionary/stages/2-keyset-schema.md",
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/dictionary/stages/2-schedules.md",
+        "architecture/design/dictionary/stages/3-house.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.5,
+      "tokens": {
+        "input": 114350,
+        "output": 423
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/4-draft.md",
+        "architecture/design/dictionary/stages/5-judge-compare.md",
+        "architecture/design/dictionary/stages/5-judge.md",
+        "architecture/design/dictionary/stages/6-score.md",
+        "architecture/design/dictionary/stages/README.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/evals.md",
+        "architecture/design/extract.md",
+        "architecture/design/live-view.md",
+        "architecture/design/loop.md",
+        "architecture/design/measures.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.0,
+      "tokens": {
+        "input": 160077,
+        "output": 721
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/method.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/review-file.md",
+        "architecture/design/rules-register.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.0,
+      "tokens": {
+        "input": 90828,
+        "output": 571
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/tech-golden.md",
+        "architecture/flows.md",
+        "decisions/0078-the-stage-is-named-inventory.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.4,
+      "tokens": {
+        "input": 45557,
+        "output": 348
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 32.1,
+  "tokens": {
+    "input": 479787,
+    "output": 2819
+  }
+}
