@@ -1,0 +1,39 @@
+{
+  "tree": "050ede4828d29ece5d25f8613f78c52261ed160b",
+  "head": "f3b352b6d236dd53d53b5dbf9105f0db389c4700",
+  "base": "02ccbce32f75baf8936d715f8c07cd7a7e01d869",
+  "branch": "claude/hopeful-hamilton-3er340",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T13:43:26Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/line-classes.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.1,
+      "tokens": {
+        "input": 30988,
+        "output": 356
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 5.1,
+  "tokens": {
+    "input": 30988,
+    "output": 356
+  }
+}
