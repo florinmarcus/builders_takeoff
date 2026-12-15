@@ -71,7 +71,10 @@ and the rest (C13); W1.73: a screed no longer stops it, and the rule `roomfinish
 rooms its floor, wall and ceiling finish and skirting, wet rooms and the rest, type to confirm, plus a painted
 skirting's decoration (`tests/test_tech_golden_w173.py`). W1.80 (K24): a sheet that draws several storeys gives each storey from its view titles, each
 room from the view it sits in (`fillcheck.storey_rooms`); a room in no storey view is a question naming the sheet
-(`tests/test_tech_golden_w180.py`). The house measures an entry kept as a question for its type only, type to confirm
+(`tests/test_tech_golden_w180.py`). W1.95 (K32): the rule `roomtype` (run at the end of `roomfinish`, or alone)
+moves a room from the unnamed entry to the typed node a room finishes schedule row, tag, note or section line names,
+and gives an unnamed upper floor the joist or deck a line names; no type printed, the unnamed entry stays
+(`tests/test_tech_golden_w195.py`). The house measures an entry kept as a question for its type only, type to confirm
 (`measurement.validate.to_measure`); a catch-all holding key rows is a code question and counts in `summary()`
 `no_result` (C6).
 

@@ -1145,6 +1145,11 @@ def _roomfinish(ks: dict, dic: dict, inp: dict) -> list[str]:
     return room_finishes(ks, dic, inp)
 
 
+def _roomtype(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import room_types
+    return room_types(ks, dic, inp)
+
+
 def _legend25(ks: dict, dic: dict, inp: dict) -> list[str]:
     from extract.keyset_rules import legend_again
     return legend_again(ks, dic, inp)
@@ -1255,7 +1260,10 @@ REBUILDS = {
                    "storey split by room kind, wet rooms and the rest, each type to confirm (W1.59 C13)"),
     "roomfinish": (_roomfinish, "every storey drawn with rooms: floor, wall and ceiling finish and skirting, wet "
                    "rooms and the rest, measured from the rooms, type to confirm; a painted skirting's "
-                   "decoration (W1.73)"),
+                   "decoration (W1.73); then each room's type where a page names it (`roomtype`, W1.95)"),
+    "roomtype": (_roomtype, "a room's floor, wall, ceiling or skirting type a schedule row, tag, note or spec line "
+                 "names: the room moves from the unnamed entry to the typed node's; an unnamed upper floor takes the "
+                 "joist or deck a line names; no type printed, the unnamed entry and its question stay (W1.95)"),
     "legend25": (_legend25, "dictionary 2.5: services legend items matched again (aka words, a head noun that names "
                  "the item), then symbols counted once (E66)"),
 }

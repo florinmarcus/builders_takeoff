@@ -413,6 +413,32 @@ W1.46). Cases: `tests/test_tech_golden_w180.py`.
 W1.67 (ADR 0082): the junction miss needs a proposed sheet printing the joint (`junction_shown`), not 2.5 and 7.1
 entries alone (F-008 false miss); a text-only page the scan classed as no drawing is skipped, not "not read" (F-012).
 
+### W1.95: the type a page names for a room or a storey (cause K32, 15 Dec 2026)
+
+The plain judge (ADR 0085) matches exact nodes, so an unnamed entry (floor, wall or ceiling finish, skirting, upper
+floor structure or deck) loses the firm's typed line even where a page names the type. Rebuild rule `roomtype`, plain
+code (the types are words in transcript tables and lines, so no prompt is needed; `roomfinish` ends with it):
+
+```mermaid
+flowchart LR
+    src["room finishes schedule row<br/>(room column + floor, wall,<br/>ceiling, skirting column)"] --> st["statements:<br/>surface, typed node, page"]
+    ln["tag, note, spec or section line<br/>(surface word + one type word)"] --> st
+    st --> r{"per room of an unnamed<br/>entry: row naming it, else<br/>line naming it, else a line<br/>naming no room"}
+    r -->|"one node"| t["typed entry per type and<br/>storey room kind, rooms listed<br/>(row or tag: confirmed; note:<br/>to confirm, question quotes it)"]
+    r -->|"none, or two types"| u["room stays on the unnamed<br/>entry with its question;<br/>none left: retired"]
+    up["section line: joist or deck<br/>(not ceiling, roof, garage)"] --> uf["upper_floor.not_stated(_board)<br/>takes the named node"]
+```
+
+| Cause | Rule (code) | NRM |
+|---|---|---|
+| K32 unnamed node where a page names the type | `roomtype`: a schedule row's room cell, else a line naming the room (`bedrooms` names each bedroom, `wet rooms` the wet rooms), else a line naming no room types the room's surface; a line naming a room the plans do not draw types nothing; two types for one surface type nothing | 3.1.1, 3.2.1, 3.3.1, 2.3 (upper floors) |
+
+Never a guess: no type printed, the unnamed entry and its question stay. A schedule row is held once (the floor's
+entry); the others cite it in `type.rows`. Cases: `tests/test_tech_golden_w195.py`. F-007 (w194 inventory, 15 Dec):
+0 entries changed, inventory 35/55 firm lines found before and after: no transcript names carpet, floor tiles,
+timber floor, chipboard, a joist type, wall tiling or a ceiling board; the only candidate, "Internal walls to
+bathrooms ... ply ... plasterboard", names a room the plan spells "Bathoom", so it types nothing (P206).
+
 ### The fill loop (13 Dec 2026, E54 onwards)
 
 Florin, through the coordinator: the inventory is the work; houses wait. Each loop: test 1 and test 2 on all 6
