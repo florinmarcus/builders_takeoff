@@ -53,7 +53,7 @@ flowchart LR
    call, **off the headline** until the wrong-job control run with `--pull` stays under its bar and McNemar on within
    10% says better on the work jobs; then Florin turns it on.
 6. A pair only the judge can see (firm "remote switched socket" against our single sockets whose basis says
-   "controlled by the remote panel") is not code's: it goes to the prompt bench (ADR 0080; parking lot P187).
+   "controlled by the remote panel") is not code's: it goes to the prompt bench (ADR 0080; parking lot P190).
 
 ## Evidence (synthetic; tech golden T-L1-10, `tests/test_code_pull.py`)
 
