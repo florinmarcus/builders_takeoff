@@ -1,0 +1,106 @@
+{
+  "tree": "bb08215bcd5bec6004208d61920114034dbe1086",
+  "head": "40ceaf608958a613c3a7a76732e56d43aefc7db0",
+  "base": "423010a1921bb076030828e3113fdb087d94011b",
+  "branch": "claude/inventory-fix-turn",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T14:06:50Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "extract/keyset_fix.py",
+      "problem": "Silent defaults where an unknown value should be refused (rule 7). `_storeys` falls back to `DEFAULT_STOREYS` or `[\"all\"]` when the model names an unknown storey. `_buildings` falls back to `ids[:1]` when the model names an unknown building. A made-up storey or building is quietly replaced by a guess, and the entry is still added and logged as clean. The route also uses `a.get(\"unit\") or nodes[node][\"unit\"]`. No test covers any of these.",
+      "fix": "If an answer gives `storeys` or `buildings` and any value is not in the enum or the inventory's building ids, mark the answer `refused` with a why. Use the default only when the key is absent. Add a test for each case. Apply the same check to the `unit` fallback: a missing unit may default to the node's unit, a wrong one is already refused."
+    },
+    {
+      "file": "extract/keyset_fix.py",
+      "problem": "The docstring says \"At most one turn per inventory ... a second run is a no-op\". `already_ran` only reads `changelog.json`, and a change log row is written only when an entry is added. If the turn adds nothing (all refused, `not_on_drawings`, or no answer), a second run calls the model again. The one-turn promise (also stated in the diagram and the route help) fails in exactly that case. Only the `already_ran` path is tested, and only after a successful add.",
+      "fix": "Make `already_ran` also true when `fix_turn.json` exists in the folder with `ran: true`. Or write a change log row on every run. Add a test that a refused-only turn followed by a second `fix_turn` makes no model call."
+    },
+    {
+      "file": "architecture/design/prompt-bench.md",
+      "problem": "The T-FX01 truth cell says \"4 entries\", but it then lists 3 entries: the foundation node, one flashing entry that covers both flashing misses, and the sill. The row has 4 planted misses and 3 entries. The T-FX02 row counts misses, not entries. A reader scoring the bench against this table would get the count wrong.",
+      "fix": "Change the T-FX01 truth cell to \"4 misses, 3 entries: `fnd.strip_m` or `fnd.concrete_m`; `roof_cover.flashing_m` (one entry holds both flashing misses); `ext_window.sill_m`\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/bench_keyset_fix.py",
+        "evals/findings/causes.md",
+        "extract/fillcheck.py",
+        "extract/keyset_fix.py",
+        "extract/prompts/keyset_fix.v1.md",
+        "extract/route.py",
+        "tests/fixtures/prompt-bench/keyset_fix.v1/fix/T-FX01.run-1.json",
+        "tests/fixtures/prompt-bench/keyset_fix.v1/fix/T-FX01.run-2.json",
+        "tests/fixtures/prompt-bench/keyset_fix.v1/fix/T-FX02.run-1.json",
+        "tests/fixtures/prompt-bench/keyset_fix.v1/fix/T-FX02.run-2.json",
+        "tests/test_prompt_bench_keyset_fix.py",
+        "tests/test_tech_golden_w175.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "extract/keyset_fix.py",
+          "problem": "Silent defaults where an unknown value should be refused (rule 7). `_storeys` falls back to `DEFAULT_STOREYS` or `[\"all\"]` when the model names an unknown storey. `_buildings` falls back to `ids[:1]` when the model names an unknown building. A made-up storey or building is quietly replaced by a guess, and the entry is still added and logged as clean. The route also uses `a.get(\"unit\") or nodes[node][\"unit\"]`. No test covers any of these.",
+          "fix": "If an answer gives `storeys` or `buildings` and any value is not in the enum or the inventory's building ids, mark the answer `refused` with a why. Use the default only when the key is absent. Add a test for each case. Apply the same check to the `unit` fallback: a missing unit may default to the node's unit, a wrong one is already refused."
+        },
+        {
+          "file": "extract/keyset_fix.py",
+          "problem": "The docstring says \"At most one turn per inventory ... a second run is a no-op\". `already_ran` only reads `changelog.json`, and a change log row is written only when an entry is added. If the turn adds nothing (all refused, `not_on_drawings`, or no answer), a second run calls the model again. The one-turn promise (also stated in the diagram and the route help) fails in exactly that case. Only the `already_ran` path is tested, and only after a successful add.",
+          "fix": "Make `already_ran` also true when `fix_turn.json` exists in the folder with `ran: true`. Or write a change log row on every run. Add a test that a refused-only turn followed by a second `fix_turn` makes no model call."
+        }
+      ],
+      "seconds": 18.0,
+      "tokens": {
+        "input": 64134,
+        "output": 1816
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/improvement-loop.md",
+        "architecture/design/method.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/prompt-bench.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "architecture/flows.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/prompt-bench.md",
+          "problem": "The T-FX01 truth cell says \"4 entries\", but it then lists 3 entries: the foundation node, one flashing entry that covers both flashing misses, and the sill. The row has 4 planted misses and 3 entries. The T-FX02 row counts misses, not entries. A reader scoring the bench against this table would get the count wrong.",
+          "fix": "Change the T-FX01 truth cell to \"4 misses, 3 entries: `fnd.strip_m` or `fnd.concrete_m`; `roof_cover.flashing_m` (one entry holds both flashing misses); `ext_window.sill_m`\"."
+        }
+      ],
+      "seconds": 7.6,
+      "tokens": {
+        "input": 40553,
+        "output": 816
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 25.6,
+  "tokens": {
+    "input": 104687,
+    "output": 2632
+  }
+}
