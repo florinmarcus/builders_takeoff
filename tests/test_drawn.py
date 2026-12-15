@@ -1,4 +1,4 @@
-"""Drawings-only tag (ADR 0060): votes, the find check, memo, and the headline set. A made-up job, no model."""
+"""Line check (ADR 0060, classes ADR 0079): votes, the find check, memo, and the scored set. A made-up job, no model."""
 import json
 import re
 
@@ -35,7 +35,7 @@ def fake(calls):
         if "prove them" in text:
             return json.dumps({"pieces": [{"piece": f"L{i}", "found": "lead" in t.lower(), "page": "P002",
                                            "what": "lead flashing"} for i, t in lines]}), 0.0
-        return json.dumps({"pieces": [{"piece": f"L{i}", "tag": "drawn" if "brick" in t.lower() else "not_drawn",
+        return json.dumps({"pieces": [{"piece": f"L{i}", "tag": "drawn" if "brick" in t.lower() else "not_shown",
                                        "page": "P001", "what": "facing brick"} for i, t in lines]}), 0.0
     return call
 
@@ -45,9 +45,9 @@ def test_tags_votes_find_and_memo(tmp_path):
     calls = []
     res = T.tag_job(g, out, "F-900", fake(calls))
     finals = sorted(v["final"] for v in res.values())
-    assert finals == ["drawn", "not_drawn", "unsure"]          # brick drawn; lead found by the check; skip not
+    assert finals == ["drawn", "implied", "not_shown"]         # brick drawn; lead found by the check; skip not
     assert all(len(v["votes"]) == 3 for v in res.values())
-    assert T.drawn_refs(g, "F-900") == {r for r, v in res.items() if v["final"] != "not_drawn"}
+    assert T.drawn_refs(g, "F-900") == {r for r, v in res.items() if v["final"] != "not_shown"}
     n = len(calls)
     T.tag_job(g, out, "F-900", fake(calls))                    # remembered: no new calls
     assert len(calls) == n
@@ -57,3 +57,12 @@ def test_holdout_refused(tmp_path):
     import pytest
     with pytest.raises(SystemExit):
         T.tag_job(tmp_path, tmp_path, "F-003", None)
+
+
+def test_classes_read_v1_tags_and_no_majority_stays_in():
+    assert [T.klass(t) for t in ("drawn", "implied", "not_shown", "unsure", "not_drawn", "x")] == [
+        "drawn", "implied", "not_shown", "implied", "not_shown", None]
+    assert T.vote_tag([{"tag": "drawn"}, {"tag": "not_shown"}, {"tag": "implied"}])["tag"] == "implied"
+    assert T.vote_tag([{"tag": "not_shown"}, {"tag": "not_drawn"}, {"tag": "implied"}])["tag"] == "not_shown"
+    assert T.vote_tag([])["tag"] == "implied"
+    assert T.TAG.name == "drawn_tag.v2.md"
