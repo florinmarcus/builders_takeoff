@@ -1,0 +1,62 @@
+{
+  "tree": "b91098803c67d0cf645b088ca03e14d4cda3609f",
+  "head": "92ad111e3e50c9e0b728b8ebdc08a55b792e6b6f",
+  "base": "1345d35f48b6e7e83e09cf9e2098f589e3b54bb9",
+  "branch": "claude/judge-pair-same-item",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T12:28:12Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/judge_flow.py",
+        "tests/tech_golden/l1/T-L1-12.json",
+        "tests/test_code_pull.py",
+        "tests/test_tech_golden_l1.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.2,
+      "tokens": {
+        "input": 58561,
+        "output": 499
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "architecture/design/method.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0081-code-pull-by-item-family.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.4,
+      "tokens": {
+        "input": 37587,
+        "output": 278
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 9.7,
+  "tokens": {
+    "input": 96148,
+    "output": 777
+  }
+}
