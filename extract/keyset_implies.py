@@ -1,0 +1,123 @@
+"""Implied companions (W1.97, cause K32, ADR 0079 IMPLIED): a listed item plainly needs another item the drawings
+never name (a site wall its footing, a buried pipe its trench). Plain code after the model, rebuild rule `implies`.
+
+```
+implies.v1.json row: parents -> companion (unless, storey, on, why)
+   listed parent in building B ──► companion held in B (itself or an `unless` node)? ── yes ─► nothing
+                                                                                   └─ no ──► entry: companion,
+                                       type to_confirm, a type question "implied by eN (<parent>)", no quantity
+```
+
+One companion entry per row and building, citing every parent entry that implies it. Nothing here measures: the
+house measures it, or asks (rule 4).
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from extract import keyset as K
+from extract.keyset_rules import _ask, _entry
+
+TABLE = K.METHOD / "implies.v1.json"
+ALL = "all"
+
+
+def load(path: Path = TABLE) -> list[dict]:
+    """The table's rows; each node it names must be in the dictionary (checked by `check_table`)."""
+    return json.loads(Path(path).read_text(encoding="utf-8"))["rows"]
+
+
+def check_table(rows: list[dict], dic: dict) -> list[str]:
+    """Problems with the table: a node not in the dictionary, a row with no reason, an id twice."""
+    nodes, out, seen = K.dict_nodes(dic), [], set()
+    for r in rows:
+        if r["id"] in seen:
+            out.append(f"{r['id']}: id twice")
+        seen.add(r["id"])
+        if not str(r.get("why") or "").strip():
+            out.append(f"{r['id']}: no reason")
+        for n in r["parents"] + [r["companion"]] + list(r.get("unless") or []) + list(r.get("on") or []):
+            if n not in nodes:
+                out.append(f"{r['id']}: node {n!r} is not in the dictionary")
+    return out
+
+
+def _live(e: dict) -> bool:
+    return e.get("outcome") in ("listed", "question") and bool(e.get("node"))
+
+
+def _home(parent: dict, companion_group: str, ks: dict) -> list[str]:
+    """The companion's building: `site` for a site group; else the parent's own buildings, or the main building when
+    the parent sits on site (a gas main implies a point inside the house)."""
+    if K.SITE_GROUPS.match(companion_group):
+        return ["site"]
+    bs = [b for b in parent.get("buildings") or [] if b != "site"]
+    if bs:
+        return bs
+    main = [b["id"] for b in ks.get("buildings") or [] if b["id"] != "site"]
+    return main[:1]
+
+
+def _storeys(row: dict, parent: dict, ks: dict, building: str) -> list[str]:
+    """The parent's storeys the companion takes: `storey` fixes one (the parent must sit on it or on all); `on`
+    keeps the storeys an entry on one of those nodes holds too. Empty: the row does not apply."""
+    st = [s for s in parent.get("storeys") or [ALL]]
+    if row.get("storey"):
+        return [row["storey"]] if (row["storey"] in st or ALL in st) else []
+    if row.get("on"):
+        held: set[str] = set()
+        for e in ks["entries"]:
+            if e.get("outcome") == "listed" and e.get("node") in row["on"] and building in (e.get("buildings") or []):
+                held |= set(e.get("storeys") or [ALL])
+        if ALL in held:
+            return st
+        if ALL in st:
+            return sorted(held)
+        return [s for s in st if s in held]
+    return st
+
+
+def implied_companions(ks: dict, dic: dict, inp: dict | None = None, rows: list[dict] | None = None) -> list[str]:
+    """Rebuild rule `implies`: the ids of the companion entries added. A companion is added in a building when a
+    listed entry there is on one of its row's parents and no listed or question entry there holds the companion or a
+    node of its `unless` list. Type to confirm with a question naming the parent; locator the parent's, else a
+    locator question. Plain code, no quantity."""
+    rows = load() if rows is None else rows
+    probs = check_table(rows, dic)
+    if probs:
+        raise ValueError(f"implies table: {probs}")
+    nodes = K.dict_nodes(dic)
+    order = [s for s in dic["enums"]["storeys"]]
+    added: list[str] = []
+    for row in rows:
+        comp = row["companion"]
+        cnode = nodes[comp]
+        blocked = {comp} | set(row.get("unless") or [])
+        want: dict[str, dict] = {}                 # building -> {"parents": [...], "storeys": set}
+        for p in ks["entries"]:
+            if p.get("outcome") != "listed" or p.get("node") not in row["parents"] or p.get("counted_in"):
+                continue
+            for b in _home(p, cnode["group"], ks):
+                st = _storeys(row, p, ks, b)
+                if not st:
+                    continue
+                w = want.setdefault(b, {"parents": [], "storeys": set()})
+                w["parents"].append(p)
+                w["storeys"] |= set(st)
+        for b, w in want.items():
+            if any(_live(e) and e["node"] in blocked and b in (e.get("buildings") or []) for e in ks["entries"]):
+                continue
+            st = [ALL] if ALL in w["storeys"] else sorted(w["storeys"], key=order.index)
+            first = w["parents"][0]
+            by = ", ".join(f"{p['id']} ({p['node']})" for p in w["parents"])
+            loc = dict(first["locator"]) if first.get("locator") else None
+            e = _entry(ks, nodes, comp, [b], st, "implied", (first.get("type") or {}).get("page"), None,
+                       status="to_confirm", locator=loc)
+            e["implied"] = {"rule": row["id"], "by": [p["id"] for p in w["parents"]], "reason": f"implied by {by}"}
+            _ask(ks, e["id"], comp, "type", f"{cnode['what']}: implied by {by}; {row['why']}. No page names it: "
+                                            f"confirm its type and that it is in the job", e["type"]["page"])
+            if not loc:
+                _ask(ks, e["id"], comp, "locator", f"where is it? It goes with {by}", e["type"]["page"])
+            added.append(e["id"])
+    return added
