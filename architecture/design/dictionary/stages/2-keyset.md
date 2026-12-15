@@ -388,6 +388,23 @@ layer), else the printed dimension chains and areas. On F-007 the plan has no CA
 outlines), so its sizes rest on the chains; a room the house cannot size is a code question naming it and its sheet
 (`house8.settle`, kind `room_size`), never a guess.
 
+W1.80 (cause K24, NRM 3.1.1, 3.2.1, 3.3.1 by number): on F-007 (main 16fce92) `roomfinish` changed 0 entries on all
+4 inventories. The sheet draws the ground and first floor plans together and its title names no storey, so
+`drawn_storeys` (title only) gave none. Now `fillcheck.storey_rooms` reads the views too:
+
+```mermaid
+flowchart LR
+    sheet["proposed floor plan<br/>with rooms"] --> v{"view titles name<br/>2+ storeys, or the<br/>title names none?"}
+    v -->|"no"| t["title's storey:<br/>all its rooms"]
+    v -->|"yes"| r["each room: its view's storey"]
+    r -->|"room in no storey view"| q["question naming the sheet<br/>(test 1 miss until asked)"]
+    t --> rf["test 1 storey checks,<br/>floorsplit, roomfinish"]
+    r --> rf
+```
+
+A view of what exists or is taken down is not ours. A sheet whose title and views name no storey still shows none (as
+W1.46). Cases: `tests/test_tech_golden_w180.py`.
+
 W1.67 (ADR 0082): the junction miss needs a proposed sheet printing the joint (`junction_shown`), not 2.5 and 7.1
 entries alone (F-008 false miss); a text-only page the scan classed as no drawing is skipped, not "not read" (F-012).
 

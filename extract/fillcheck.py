@@ -4,7 +4,8 @@
 pages.json ─┐                      ┌─► sheets: every page read, or skipped with a reason
 transcripts ├─► sheetmap kinds ────┼─► rows: every schedule row an entry, or "not ours" with a reason
 specs.json  │                      ├─► legend items: each an entry, or "not ours" (a line type, no node)
-rows.json   │                      ├─► storeys: floor, wall and ceiling finish entries on each
+rows.json   │                      ├─► storeys (title, or the views on a sheet of several):
+                                   │   floor, wall and ceiling finish entries on each
 key set ────┘                      ├─► elevations: each facing named has an entry
                                    ├─► sheets that imply an element: foundation plan -> a run (m), lean-to or
                                    │   glazed roof -> flashing, a printed joint of new walls to an old one -> junction (m)
@@ -81,19 +82,71 @@ def _storey_order(s: str) -> tuple:
     return (_ORDER.index(s) if s in _ORDER else len(_ORDER), s)
 
 
-def drawn_storeys(inp: dict) -> dict[str, list[str]]:
-    """Storeys a proposed floor plan shows with rooms: {storey: [page refs]}. The storey from the plan's title
-    (ground, first...); the rooms from its transcript (`inp["rooms"]`, read by `load`). A plan of what exists, a
-    services plan or a plan with no rooms or no storey in its title shows none."""
+# W1.80 (K24): a view on a sheet that is a proposed floor plan; its storey from our storey words (SC.storey_of).
+# A view of what exists or is taken down is not ours.
+PLAN_VIEW = re.compile(r"\bplan\b|\blayout\b")
+NOT_PROPOSED_VIEW = re.compile(r"\b(existing|demolition|demolished|as existing|removed|survey)\b")
+
+
+def _view_storey(what) -> str | None:
+    """The storey a view's title names, or None: not a plan view, a view of what exists, a roof plan, no storey."""
+    w = str(what or "").lower()
+    if not PLAN_VIEW.search(w) or NOT_PROPOSED_VIEW.search(w):
+        return None
+    s = SC.storey_of(w)
+    return s if s != "roof" else None
+
+
+def storey_rooms(inp: dict) -> tuple[dict[str, dict[str, list[str]]], list[dict]]:
+    """({storey: {page ref: room names}}, questions) for every proposed floor plan with rooms.
+
+    One storey per sheet (W1.46): the storey from the sheet's title, all its rooms on it. Several storeys on one sheet
+    (W1.80, K24): the view titles (`inp["room_views"]`: per sheet, each room with the title of the view it sits in)
+    name the storeys, and each room goes to its view's storey; they win over the title when they name two or more,
+    or when the title names none. A room on such a sheet in no view naming a storey is a question naming the sheet
+    and its rooms, never a guess. A room in a view of what exists is not ours. A sheet whose title and views name no
+    storey shows none (as W1.46)."""
     rooms = inp.get("rooms") or {}
-    out: dict[str, list[str]] = {}
+    views = inp.get("room_views") or {}
+    out: dict[str, dict[str, list[str]]] = {}
+    questions: list[dict] = []
     for p in inp["pages"]:
-        if M.sheet_kind(p) != "floor_plan" or not rooms.get(p["ref"]):
+        ref = p["ref"]
+        if M.sheet_kind(p) != "floor_plan" or not rooms.get(ref):
             continue
-        s = SC.storey_of(p.get("title"))
-        if s and s != "roof":
-            out.setdefault(s, []).append(p["ref"])
-    return out
+        title = SC.storey_of(p.get("title"))
+        if title == "roof":
+            continue
+        rv = views.get(ref) or []
+        named = {_view_storey(w) for _, w in rv} - {None}
+        if len(named) >= 2 or (title is None and named):
+            lost = []
+            for name, what in rv:
+                s = _view_storey(what)
+                if s:
+                    out.setdefault(s, {}).setdefault(ref, []).append(name)
+                elif not NOT_PROPOSED_VIEW.search(str(what or "").lower()):
+                    lost.append(name)
+            if lost:
+                questions.append({"page": ref, "rooms": lost, "text":
+                                  f"which storey: sheet {ref} draws {', '.join(lost)[:200]} in no view naming a "
+                                  f"storey ({', '.join(sorted(named, key=_storey_order))} named)"})
+        elif title:
+            out.setdefault(title, {})[ref] = list(rooms[ref])
+        # neither title nor views name a storey: none, as W1.46 (a one-storey outbuilding's plan; rules register)
+    return out, questions
+
+
+def drawn_storeys(inp: dict) -> dict[str, list[str]]:
+    """Storeys a proposed floor plan shows with rooms: {storey: [page refs]} (`storey_rooms`: from the sheet title,
+    or from the views on a sheet that draws several storeys, W1.80). A plan of what exists, a services plan or a plan
+    with no rooms shows none; a plan whose storey cannot be read is a question (`storey_rooms`), not a storey."""
+    return {s: list(by) for s, by in storey_rooms(inp)[0].items()}
+
+
+def rooms_on(inp: dict, storey: str) -> list[str]:
+    """The rooms the proposed plans draw on one storey, sheet by sheet (`storey_rooms`)."""
+    return [r for rs in storey_rooms(inp)[0].get(storey, {}).values() for r in rs]
 
 
 RUN_NODES = {"fnd.strip_m", "fnd.concrete_m", "fnd.general_m", "fnd_wall.cavity_m", "fnd.earthwork_support_m"}
@@ -257,6 +310,21 @@ def transcript_rooms(out: Path) -> dict[str, list[str]]:
     return res
 
 
+def transcript_room_views(out: Path) -> dict[str, list[tuple[str, str | None]]]:
+    """{page ref: [(room name, title of the view it sits in)]} from each transcript's facts (`rooms[].view` against
+    `views[].what`); a room with no view, or a view the sheet does not list, has None (W1.80)."""
+    res = {}
+    for path in sorted((Path(out) / SC.FOLDER).glob("*.md")):
+        meta, body = split(path.read_text(encoding="utf-8"))
+        obj = facts(body) or {}
+        what = {v.get("id"): v.get("what") for v in obj.get("views") or [] if isinstance(v, dict)}
+        pairs = [(str(r["name"]), what.get(r.get("view"))) for r in obj.get("rooms") or []
+                 if isinstance(r, dict) and r.get("name")]
+        if pairs:
+            res[meta.get("ref") or path.stem] = pairs
+    return res
+
+
 def load(out: Path, folder: Path | None = None) -> dict:
     out = Path(out)
     if folder is None:                         # the v1 key set, else the one frozen key set (v2 writes its own folder)
@@ -265,7 +333,8 @@ def load(out: Path, folder: Path | None = None) -> dict:
         if not (folder / "keyset.json").exists() and len(have) == 1:
             folder = have[0].parent
     pg = json.loads((out / "pages.json").read_text(encoding="utf-8"))
-    inp = K.keyset_inputs(out) | {"digested": digested(out), "rooms": transcript_rooms(out)}
+    inp = K.keyset_inputs(out) | {"digested": digested(out), "rooms": transcript_rooms(out),
+                                  "room_views": transcript_room_views(out)}
     return {"all_pages": pg["pages"] if isinstance(pg, dict) else pg, "inp": inp,
             "ks": json.loads((folder / "keyset.json").read_text(encoding="utf-8")),
             "dic": json.loads(K.DICTIONARY.read_text(encoding="utf-8"))}
@@ -377,6 +446,13 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
     # W1.64: a storey a plan draws with rooms has skirtings (3.2.1 m), an entry or a question; a painted kind needs
     # its decoration (3.2.1 m2)
     report["storeys"] = st
+    # W1.80 (K24): rooms on a sheet whose storey cannot be read are a question in the inventory, never a guess
+    asked = {(q.get("page"), q.get("text")) for q in ks.get("questions") or []}
+    sq = storey_rooms(inp)[1]
+    for q in sq:
+        if (q["page"], q["text"]) not in asked:
+            misses.append(f"storeys: {q['text']}; no question")
+    report["storey_questions"] = [q["text"] for q in sq]
     skirt, sk = [e for e in held if e["node"] in SKIRTING_NODES], {}
     for s in sorted(drawn, key=_storey_order):
         sk[s] = sorted({e["node"] for e in skirt if s in (e.get("storeys") or []) or "all" in (e.get("storeys") or [])})

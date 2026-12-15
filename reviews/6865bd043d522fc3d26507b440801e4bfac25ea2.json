@@ -1,0 +1,61 @@
+{
+  "tree": "6865bd043d522fc3d26507b440801e4bfac25ea2",
+  "head": "c299edfe648722361f78298ca019c19b14a44545",
+  "base": "16fce922fe0e7ead1b4113a44d5a64ca3b59d97f",
+  "branch": "claude/storeys-from-views",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T13:59:00Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/fillcheck.py",
+        "extract/keyset_rules.py",
+        "tests/test_tech_golden_w180.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.1,
+      "tokens": {
+        "input": 70849,
+        "output": 640
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.7,
+      "tokens": {
+        "input": 61171,
+        "output": 576
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 12.9,
+  "tokens": {
+    "input": 132020,
+    "output": 1216
+  }
+}
