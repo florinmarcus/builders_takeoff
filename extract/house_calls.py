@@ -16,6 +16,9 @@ HouseJob(key set, nodes, enums, entry views, prompt parts, sheet facts, grounds,
          W1.108: RWP tags, masonry schedule rows and the printed floor build-up a quantity leaves uncited
                 (measurement/coverage.py): sent back once as doubts; still there, a code question
                 (house8.coverage_questions)
+         W1.107: wall finishes against the lining faces, ceilings against the printed room areas, room perimeters
+                from code rooms (measurement/finishes.py): sent back once as doubts; still there, a code question
+                (house8.settle), never a refusal
 ```
 """
 from __future__ import annotations
@@ -26,6 +29,7 @@ from typing import TypedDict
 from extract.measurement import validate as MV
 from extract.measurement.coverage import coverage_problems
 from extract.measurement.services import services_problems
+from extract.measurement.finishes import finish_findings, printed_room_areas
 from extract.measurement.walls import wall_doubts
 from extract.tasks import Reply, run_task
 
@@ -142,6 +146,10 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
 
     walls_sent: list[bool] = []                           # W1.93: the wall runs send-back goes once
     cover_sent: list[bool] = []                           # W1.108: the coverage send-back goes once
+    finish_sent: list[bool] = []                          # W1.107: the finishes send-back goes once
+    wr = {k: v for k, v in hj.grounds.items() if str(k).startswith("WR-")}
+    rooms = printed_room_areas(hj.facts, wr)
+    one = len([b for b in hj.ks.get("buildings") or [] if (b.get("id") if isinstance(b, dict) else b) != "site"]) <= 1
 
     def doubts(ans: EntriesAnswer) -> list[str]:          # W1.55: counts against the scan; fixed or asked, never fail
         res, qs, _, _, qq = H8.take_entries(ans, part, hj.nodes, hj.entries, frame_values)
@@ -150,7 +158,7 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
                                 hj.ks.get("entries"))           # W1.100: an item of another call's entry too
         if not walls_sent:
             walls = wall_doubts({"entries": [hj.entries[i] for i in mine]}, hj.nodes, h["quantities"], res,
-                                frame_items, {k: v for k, v in hj.grounds.items() if str(k).startswith("WR-")})
+                                frame_items, wr)
             if walls:
                 walls_sent.append(True)
                 out += walls
@@ -161,6 +169,12 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
             if cover:
                 cover_sent.append(True)
                 out += cover
+        if not finish_sent:
+            fin = finish_findings({"entries": [hj.entries[i] for i in mine]}, hj.nodes, h["quantities"], frame_items,
+                                  hj.grounds, rooms, one)
+            if fin:
+                finish_sent.append(True)
+                out += [f"W1.107 {t}" for t in fin]
         return out
     return run_task(model, f"{hj.ks.get('job')} house: {part}", p, parse, check, log=hj.turn(part, len(p)),
                     soft=doubts)

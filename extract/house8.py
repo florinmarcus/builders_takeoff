@@ -40,6 +40,7 @@ from pathlib import Path
 from extract import fillcheck as FC
 from extract import house as H
 from extract import keyset as KS
+from extract.measurement import finishes as FN
 from extract.measurement.validate import SheetFacts, catch_alls, ground, to_measure, validate_house
 
 PROMPT = Path(__file__).with_name("prompts") / "house.v15.md"
@@ -58,8 +59,8 @@ FINISH_COVER_MIN = 0.75       # a storey's floor finishes (or ceiling boards) ag
                               # take about 10%, stair wells a little more
 FINISH_LAYERS = {"3.2": ("finish", "tile"), "3.3": ("board", "whole")}
 WALL_RUN_BANDS = {"lining": (0.6, None), "skirting": (0.8, 1.2)}   # partitions: measurement/walls.py (W1.93)
-                              # a storey's linings (largest layer / height) against the
-                              # code wall runs; skirting against the code net skirting
+                              # skirting against the code net skirting; linings: measurement/finishes.py
+                              # (W1.107, LINING_MIN, each coat family per storey, a send-back first)
 STOREY_FACING_MIN = 0.7       # all facings of a storey against girth x height: openings rarely take more than 30%
 FRAME_KINDS = ("outline_gross", "outline_inside", "girth", "height", "face", "roof_part")
 BOARD_LAYERS = ("board", "finish", "plaster", "skim")
@@ -655,11 +656,14 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
         g = str(n.get("group"))
         if n.get("unit") == "m2" and n.get("layer") in FINISH_LAYERS.get(g, ()) and q.get("storey") not in (None, "all"):
             cover[(g, q.get("building"), q.get("storey"))] += q.get("value") or 0
+    rooms, top = house.get("room_areas") or {}, FN.roof_storey(frame)
     for (g, b, s), v in sorted(cover.items(), key=str):
-        ref = whole_inside.get((b, s))
+        ref, of = whole_inside.get((b, s)), "the outline inside the walls"
+        if s == top and s in rooms:                 # W1.107: a room in the roof is not its outline (eaves voids)
+            ref, of = rooms[s]["area_m2"], f"the printed room areas on {rooms[s]['sheet']}"
         if ref and v < FINISH_COVER_MIN * ref:
             what = "floor finishes" if g == "3.2" else "ceilings"
-            ask(None, "communal", f"{what} of {b} {s} come to {v:.1f} m2, the outline inside the walls is {ref:.1f} m2: "
+            ask(None, "communal", f"{what} of {b} {s} come to {v:.1f} m2, {of} is {ref:.1f} m2: "
                                   f"corridors, stairs and landings (the outline less the flats) left out?")
     # partitions, linings and skirting of a storey against the code wall runs
     wr = {}
@@ -667,36 +671,36 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
         if v.get("storey"):
             wr.setdefault(v["storey"], v)
     if wr:
-        lin, skirt = defaultdict(float), defaultdict(float)
+        skirt = defaultdict(float)
         for q in house.get("quantities") or []:
             e = entries.get(q.get("entry"))
             n = nodes.get((e or {}).get("node")) or {}
             st, v = q.get("storey"), q.get("value") or 0
-            if st not in wr:
-                continue
-            if n.get("faces") == "wall_lining" and n.get("unit") == "m2":
-                lin[(st, n.get("layer"))] += v
-            elif n.get("faces") == "skirting" and n.get("unit") == "m":
+            if st in wr and n.get("faces") == "skirting" and n.get("unit") == "m":
                 skirt[st] += v
-        has = {x: any((nodes.get(e.get("node")) or {}).get("faces") == x for e in entries.values()
-                      if e.get("outcome", "listed") == "listed") for x in ("wall_lining", "skirting")}
+        has = any((nodes.get(e.get("node")) or {}).get("faces") == "skirting" for e in entries.values()
+                  if e.get("outcome", "listed") == "listed")
+        # partitions against the internal runs: W1.93, measurement/walls.py (a send-back, then a problem);
+        # wall finishes against the lining faces: W1.107 A, measurement/finishes.py (a send-back, then this question)
+        for t in FN.lining_findings(ks, nodes, house.get("quantities") or [], frame, house.get("wall_runs") or {}):
+            ask(None, "wall_runs", t)
         for st, w in sorted(wr.items()):
-            h = max([hv for (b, p, ss), hv in heights.items() if ss == st] or [0])
-            # partitions against the internal runs: W1.93, measurement/walls.py (a send-back, then a problem)
-            lmax = max([v for (ss, _), v in lin.items() if ss == st] or [0])
-            lo, _ = WALL_RUN_BANDS["lining"]
-            if has["wall_lining"] and h and w.get("lining_face_m") and lmax < lo * w["lining_face_m"] * h:
-                ask(None, "wall_runs", f"wall linings on {st} come to {lmax:.1f} m2 at most, the code lining faces "
-                                       f"give {w['lining_face_m'] * h:.1f} m2 (face x height): faces left out?")
             lo, hi = WALL_RUN_BANDS["skirting"]
             sk = w.get("skirting_net_m")
-            if has["skirting"] and sk and not lo * sk <= skirt[st] <= hi * sk:
+            if has and sk and not lo * sk <= skirt[st] <= hi * sk:
                 ask(None, "wall_runs", f"skirting on {st} comes to {skirt[st]:.1f} m, the code net skirting is "
                                        f"{sk:.1f} m")
     # W1.93 rule 2: the wall runs against the room perimeters, a question naming the storey
     from extract.measurement.walls import wall_questions
     for t in wall_questions(house):
         ask(None, "wall_runs", t)
+    # W1.107 B and F: ceilings against the printed room areas, room perimeters from code rooms (send-back, then this)
+    one = len([b for b in ks.get("buildings") or [] if (b.get("id") if isinstance(b, dict) else b) != "site"]) <= 1
+    for t in FN.ceiling_findings(ks, nodes, house.get("quantities") or [], frame, rooms, one):
+        ask(None, "finishes", t)
+    for t in FN.perimeter_findings(ks, nodes, house.get("quantities") or [], house.get("room_grounds") or {},
+                                   house.get("wall_runs") or {}):
+        ask(None, "finishes", t)
     # board under tiles: the board entries of a storey cover at least its tiled area
     tile, board = defaultdict(float), defaultdict(float)
     for q in house.get("quantities") or []:
@@ -988,6 +992,9 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     house = {"schema": SCHEMA, "job": ks.get("job"),
              "roof_plans": {k: v for k, v in grounds.items() if str(k).startswith("RP-")},
              "wall_runs": {k: v for k, v in grounds.items() if re.fullmatch(r"WR-[^/]+", str(k))},
+             "room_areas": FN.printed_room_areas(fs, grounds),        # W1.107 B: printed room areas per storey
+             "room_grounds": {k: v for k, v in grounds.items()       # W1.107 F: rooms code sized (RS-, WR- rooms)
+                              if FN.RS_ROOM.match(str(k)) or FN.WR_ROOM.match(str(k))},
              "keyset": {"path": str(ks_path), "version": ks.get("version"), "output": ks["hashes"].get("output")},
              "frame": frame, "results": [], "quantities": [], "checks": [], "tags": [], "changelog": [], "questions": [],
              "assumptions": list(fans.get("assumptions") or [])}

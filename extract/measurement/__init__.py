@@ -9,6 +9,8 @@ other repos read it through `takeoff.quantities` (ADR 0062).
     services.py     services_findings: wet rooms and symbol counts against the scan (W1.55): doubts, then questions;
                     legend_items_uncounted (W1.92): every legend item counted or asked, else refused
     walls.py        wall_problems: internal walls against the code wall runs, every thickness class (W1.93)
+    finishes.py     finish_findings: wall finishes vs lining faces, ceilings vs printed room areas, room perimeters
+                    from code rooms (W1.107): doubts in the int call, then code questions
     assumptions.py  house_assumed: which quantities rest on an assumption (the chain), for the draft's flags
 """
 from extract.measurement.assumptions import house_assumed

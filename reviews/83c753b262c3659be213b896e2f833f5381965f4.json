@@ -1,0 +1,76 @@
+{
+  "tree": "83c753b262c3659be213b896e2f833f5381965f4",
+  "head": "7037f947271142db9bef0a9316d936fba1bbbf9f",
+  "base": "69350b1c5ed2bb40dfed81b557ec5bd09e812b37",
+  "branch": "claude/finish-geometry-checks",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T23:04:34Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/rules-register.md",
+      "problem": "The edited \"Linings, skirting against the code wall runs\" row says the linings rule is in \"its own section below\". The new section \"Wall finishes and ceilings against code geometry (W1.107, K44)\" is at about line 228. The row is at about line 289, so the section is above it. A reader who looks below won't find the rule.",
+      "fix": "Change \"its own section below\" to \"its own section above\", or name the section: \"Wall finishes and ceilings against code geometry\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/house8.py",
+        "extract/house_calls.py",
+        "extract/measurement/__init__.py",
+        "extract/measurement/finishes.py",
+        "tests/test_tech_golden_w1107.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.6,
+      "tokens": {
+        "input": 120645,
+        "output": 1203
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0089-code-measures-room-finishes.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/rules-register.md",
+          "problem": "The edited \"Linings, skirting against the code wall runs\" row says the linings rule is in \"its own section below\". The new section \"Wall finishes and ceilings against code geometry (W1.107, K44)\" is at about line 228. The row is at about line 289, so the section is above it. A reader who looks below won't find the rule.",
+          "fix": "Change \"its own section below\" to \"its own section above\", or name the section: \"Wall finishes and ceilings against code geometry\"."
+        }
+      ],
+      "seconds": 8.2,
+      "tokens": {
+        "input": 74672,
+        "output": 739
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 22.8,
+  "tokens": {
+    "input": 195317,
+    "output": 1942
+  }
+}
