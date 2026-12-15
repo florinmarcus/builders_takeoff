@@ -507,6 +507,22 @@ def node_element(node: str | None) -> str | None:
 # Item words (W1.65): another word a firm line may use for one word of a node's item. Small; a new row needs a case.
 WORD_ALIAS = {"dpc": {"damp"}}
 WORD_MIN = 3                    # shorter stem words ("up" of build_up) prove nothing
+# Composite nodes (W1.66): a node whose stem names a set of layers or parts ("build_up", "system", "kit", "package",
+# "room_set") is also named by the parts its dictionary row (`what`) lists, in a UK estimator's plain words. Keyed by
+# node, not by word: "system" names gutters on rwg.system_item and drains on drain.system_item. Our own words, no
+# firm text. The pair still needs the node's element, the firm sub-code and unit, and one candidate (pairs_item).
+COMPOSITE_WORDS = {
+    "low_floor.build_up_m2": {"slab", "screed", "hardcore", "blinding", "membrane", "dpm", "insulation", "concrete",
+                              "floor", "levelling"},
+    "timber_frame.kit_m2": {"frame", "panel"},
+    "roof_struct.package_item": {"roof", "framing", "covering"},
+    "rwg.system_item": {"gutter", "guttering", "rainwater", "downpipe"},
+    "drain.system_item": {"drain", "drainage"},
+    "heating.wet_radiator_system_m2": {"heating", "pipework"},
+    "comms.av_system_item": {"audio", "visual"},
+    "control.system_item": {"control", "bms"},
+    "sanitary.room_set_item": {"suite", "sanitaryware", "appliance"},
+}
 
 
 def item_words(node: str | None) -> set[str]:
@@ -519,10 +535,12 @@ def item_words(node: str | None) -> set[str]:
 def names_item(node: str | None, text: str | None) -> bool:
     """Does this firm text name the node's item? One item word (or its WORD_ALIAS) is a word of the text, a plural
     's' aside: 'Ground floor build-up' names low_floor.build_up_m2; 'Concrete strip foundation' does not name
-    fnd.dpc_m. Plain word match, no model."""
+    fnd.dpc_m. A composite node is also named by its parts (COMPOSITE_WORDS, W1.66): 'Ground bearing slab, DPM and
+    screed' names low_floor.build_up_m2. Plain word match, no model."""
     toks = set(re.findall(r"[a-z0-9]+", str(text or "").lower()))
     toks |= {t[:-1] for t in toks if len(t) > WORD_MIN and t.endswith("s")}
-    return any(({w} | WORD_ALIAS.get(w, set())) & toks for w in item_words(node))
+    return (any(({w} | WORD_ALIAS.get(w, set())) & toks for w in item_words(node))
+            or bool(COMPOSITE_WORDS.get(str(node or "").strip(), set()) & toks))
 
 
 def pairs_item(o: dict, element: str | None, texts: list[str] | None = None) -> bool:

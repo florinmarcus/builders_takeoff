@@ -105,6 +105,39 @@ firm text naming our item in passing ("brickwork up to DPC" on a strip line) can
 the item in other words loses the pair (not found, as before the pull). The sentence above "A DPC on `fnd.dpc_m`
 (1.1) still pairs ... the judge, not code, tells it from a strip" no longer holds.
 
+### W1.66: a composite node is named by its parts (15 Dec, F-002)
+
+On the real F-002, W1.65 lost a pair that was right: our floor build-up (`low_floor.build_up_m2`, 32.4 m2) against
+the firm 1.1.3 m2 line (37.0 m2, within 25%) is now not found. The only item word of that node is "build"; the firm
+text lists the floor's layers and never says "build". This is the known limit named above: the item in other words.
+
+**Rule kept** (`judge_flow.COMPOSITE_WORDS`, read by `names_item`): a node whose stem names a set of layers or parts
+is also named by the parts its dictionary row (`what`) lists, in the plain words a UK estimator uses. Keyed by node,
+not by word: "system" means gutters on `rwg.system_item` and drains on `drain.system_item`, so a word table would join
+them. Our own words, from the dictionary; no firm text. Everything else in the pair stays: the node's element, the
+firm sub-code and unit, one candidate. Rows (the audit of every node whose stem is a set: `build_up`, `kit`,
+`package`, `system`, `room_set`):
+
+| Node | Words |
+|---|---|
+| `low_floor.build_up_m2` | slab, screed, hardcore, blinding, membrane, dpm, insulation, concrete, floor, levelling |
+| `timber_frame.kit_m2` | frame, panel |
+| `roof_struct.package_item` | roof, framing, covering |
+| `rwg.system_item` | gutter, guttering, rainwater, downpipe |
+| `drain.system_item` | drain, drainage |
+| `heating.wet_radiator_system_m2` | heating, pipework |
+| `comms.av_system_item` | audio, visual |
+| `control.system_item` | control, bms |
+| `sanitary.room_set_item` | suite, sanitaryware, appliance |
+
+Audited and left out, their stem already names the item: `roof_struct.composite_deck_m2` (deck),
+`soffit.composite_board_m2` (board), `paving.stone_setts_m2` (setts). Item-unit rows make no quantity group today
+(T-L1-13 tried the drainage sum: no group), so only the m2 rows can move a score now. No row reaches `fnd.dpc_m`
+or a 1.1.1 m line: the DPC stays out of the strip foundation (T-L1-12, T-L1-13). Tech golden T-L1-13: W1.65 code 0
+pairs, all three not found; new 2 pairs (build-up within 25%, timber frame kit within 10%), the strip not found.
+Known limit: a wide word ("floor", "concrete", "roof") can name a different item of the same sub-code and unit; the
+one-candidate rule is the guard (two candidates: nothing moves).
+
 ## Consequences
 
 - The F-007 losses named above cannot come back by this rule. The F-007 gain ADR 0076 was built for (sockets on
