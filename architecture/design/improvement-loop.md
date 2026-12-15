@@ -86,6 +86,8 @@ as a cause (stage: judge) and leaves the judge alone.
 2. Take the open GENERIC cause with the most gap rows, seen on 2 jobs. Then COMMON-SPECIFIC. ONE-OFF last.
 3. Never a cause seen only on F-002: a wrong-job draft scores the same there, so it tells nothing (ADR 0084 point 8).
 4. One cause per fix, one stage per fix.
+5. An inventory cause test 1 already names is not fixed by naming it again: it needs a repair (W1.75: the inventory
+   fix turn, `extract/keyset_fix.py`, for K5a, K5c, K5e) and then the stage score on 2 jobs.
 
 ## Targets
 
