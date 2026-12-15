@@ -31,6 +31,7 @@ flowchart LR
 | Never | put a line off a node | `check_ks`: a line not on a node or `<group>.other` fails | exists (`keyed.check_ks`, `test_merge_joins_words_others_and_fails_a_line_off_node`) |
 | Must | every measured quantity in exactly one line (an entry split at `line_at` makes several lines) | `check_ks`: unused instance fails | exists (`keyed.check_ks`) |
 | Never | use an entry twice | `check_ks`: an instance in two lines fails | exists (`keyed.check_ks`) |
+| Must | keep wet rooms apart on an unnamed finish (W1.64, ADR 0082): an entry on `wall_finish`, `floor_finish` or `ceiling.unspecified_finish`, no mark, whose house quantities name wet and dry rooms is two lines (`.../wet`, `.../dry`, key `rooms`) and a total row | `check_v13` as for any split (`unused`, `twice`, `wrong_level`) | exists (`keyed.room_kinds`, `tests/test_tech_golden_w164.py`) |
 | Must | split each line at its node's `line_at` | `check_v13` (`wrong_level`): a line, or a part of a joined line, at another level fails; `v13_join` refuses two parts of one entry | exists (draft v13) |
 | Must | write every `other` entry as one item line, with its flags | `check_v13` (`item_entries_wrong`): an `other`, provisional or option entry with no item line, two, or one with a quantity, fails | exists (draft v13) |
 
