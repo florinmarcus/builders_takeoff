@@ -1,0 +1,64 @@
+{
+  "tree": "9c7d18454ced7c19401f1481402263a4f42cfdfc",
+  "head": "4d8cc0a5a5c9eeeabe107a55a4746b33ef16a4bb",
+  "base": "69350b1c5ed2bb40dfed81b557ec5bd09e812b37",
+  "branch": "claude/finish-geometry-checks",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T23:05:47Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/house8.py",
+        "extract/house_calls.py",
+        "extract/measurement/__init__.py",
+        "extract/measurement/finishes.py",
+        "tests/test_tech_golden_w1107.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.3,
+      "tokens": {
+        "input": 84284,
+        "output": 488
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0089-code-measures-room-finishes.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.8,
+      "tokens": {
+        "input": 75286,
+        "output": 701
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 13.2,
+  "tokens": {
+    "input": 159570,
+    "output": 1189
+  }
+}
