@@ -712,9 +712,27 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
         if t > 0 and board.get(k, 0) < t:
             ask(None, "board_under_tiles", f"{k[0]} {k[1]}: tiles {t:.1f} m2 but wall board only "
                                            f"{board.get(k, 0):.1f} m2: the board under tiles stays in the board entry")
+    # W1.73: a room entry (the inventory's rooms of one storey and kind) measures each room it lists; a room with
+    # no quantity (no CAD rooms on a picture sheet, no printed size read) is a question naming it and its sheet,
+    # never a guess (rule 4). The rest of the entry stands.
+    for e in ks.get("entries") or []:
+        if e.get("outcome") != "listed" or not e.get("rooms") or (res.get(e["id"]) or {}).get("outcome") != "measured":
+            continue
+        got = [_room_key(q.get("room")) for q in qs_by.get(e["id"], [])]
+        miss = [r for r in e["rooms"] if not any(_room_key(r) and _room_key(r) in g for g in got)]
+        if miss:
+            page = (e.get("locator") or {}).get("page") or (e.get("type") or {}).get("page")
+            ask(e["id"], "room_size", f"{e['id']} ({e['node']}): no size measured for {', '.join(miss)} on {page}; "
+                                      f"measure it from the printed dimension chains or a printed area, else it "
+                                      f"stays out of this line")
     for j, q in enumerate(added):
         house.setdefault("questions", []).append({"id": f"cq{j + 1}"} | q)
     return added
+
+
+def _room_key(name) -> str:
+    """A room name as letters and digits only, lower case: 'BEDROOM 1' and 'ff.F2.bedroom1' share 'bedroom1'."""
+    return re.sub(r"[^a-z0-9]", "", str(name or "").lower())
 
 
 # ---------- the calls ----------

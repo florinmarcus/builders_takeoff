@@ -1140,6 +1140,11 @@ def _floorsplit(ks: dict, dic: dict, inp: dict) -> list[str]:
     return floor_split(ks, dic, inp)
 
 
+def _roomfinish(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import room_finishes
+    return room_finishes(ks, dic, inp)
+
+
 def _legend25(ks: dict, dic: dict, inp: dict) -> list[str]:
     from extract.keyset_rules import legend_again
     return legend_again(ks, dic, inp)
@@ -1248,6 +1253,9 @@ REBUILDS = {
                 "printed tag), each with its own rows, count and area (E80)"),
     "floorsplit": (_floorsplit, "no floor finish named: the floor of each "
                    "storey split by room kind, wet rooms and the rest, each type to confirm (W1.59 C13)"),
+    "roomfinish": (_roomfinish, "every storey drawn with rooms: floor, wall and ceiling finish and skirting, wet "
+                   "rooms and the rest, measured from the rooms, type to confirm; a painted skirting's "
+                   "decoration (W1.73)"),
     "legend25": (_legend25, "dictionary 2.5: services legend items matched again (aka words, a head noun that names "
                  "the item), then symbols counted once (E66)"),
 }
