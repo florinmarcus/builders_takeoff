@@ -19,6 +19,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 
 from extract.measurement.groups import lost_groups
+from extract.measurement.walls import wall_problems
 
 
 @dataclass(frozen=True)
@@ -278,9 +279,11 @@ def lost_group_problems(key_set: dict, house: dict, nodes: dict[str, dict]) -> l
 def validate_house(key_set: dict, house: dict, nodes: dict[str, dict], enums: dict,
                    facts: SheetFacts | None = None) -> list[str]:
     """Every house rule. Empty = a valid house. Without `facts` the sheet rules (grounding, blind sheets) are left
-    out: a saved house rechecked with no scan folder (`house8.resettle`)."""
+    out: a saved house rechecked with no scan folder (`house8.resettle`). W1.93: the internal walls against the code
+    wall runs (`walls.wall_problems`: every thickness class covered, wall runs against the room perimeters, no
+    internal run on an external wall entry)."""
     out = validate_results(key_set, house, nodes, enums)
     if facts is not None:
         out += numbers_grounded(house, facts)
         out += blind_sheets(house.get("quantities") or [], facts.blind_pages)
-    return out + lost_group_problems(key_set, house, nodes)
+    return out + lost_group_problems(key_set, house, nodes) + wall_problems(key_set, house, nodes)

@@ -56,8 +56,8 @@ ROOF_PLAN_TOL = (0.85, 1.05)  # roof parts' plan areas against the code roof pla
 FINISH_COVER_MIN = 0.75       # a storey's floor finishes (or ceiling boards) against its inside outline: walls inside
                               # take about 10%, stair wells a little more
 FINISH_LAYERS = {"3.2": ("finish", "tile"), "3.3": ("board", "whole")}
-WALL_RUN_BANDS = {"partition": (0.6, None), "lining": (0.6, None), "skirting": (0.8, 1.2)}
-                              # a storey's partitions (m2 / height) and linings (largest layer / height) against the
+WALL_RUN_BANDS = {"lining": (0.6, None), "skirting": (0.8, 1.2)}   # partitions: measurement/walls.py (W1.93)
+                              # a storey's linings (largest layer / height) against the
                               # code wall runs; skirting against the code net skirting
 STOREY_FACING_MIN = 0.7       # all facings of a storey against girth x height: openings rarely take more than 30%
 FRAME_KINDS = ("outline_gross", "outline_inside", "girth", "height", "face", "roof_part")
@@ -665,27 +665,22 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
         if v.get("storey"):
             wr.setdefault(v["storey"], v)
     if wr:
-        part, lin, skirt = defaultdict(float), defaultdict(float), defaultdict(float)
+        lin, skirt = defaultdict(float), defaultdict(float)
         for q in house.get("quantities") or []:
             e = entries.get(q.get("entry"))
             n = nodes.get((e or {}).get("node")) or {}
             st, v = q.get("storey"), q.get("value") or 0
             if st not in wr:
                 continue
-            if n.get("faces") == "int_wall" and n.get("unit") == "m2" and n.get("layer") == "whole":
-                part[st] += v
-            elif n.get("faces") == "wall_lining" and n.get("unit") == "m2":
+            if n.get("faces") == "wall_lining" and n.get("unit") == "m2":
                 lin[(st, n.get("layer"))] += v
             elif n.get("faces") == "skirting" and n.get("unit") == "m":
                 skirt[st] += v
         has = {x: any((nodes.get(e.get("node")) or {}).get("faces") == x for e in entries.values()
-                      if e.get("outcome", "listed") == "listed") for x in ("int_wall", "wall_lining", "skirting")}
+                      if e.get("outcome", "listed") == "listed") for x in ("wall_lining", "skirting")}
         for st, w in sorted(wr.items()):
             h = max([hv for (b, p, ss), hv in heights.items() if ss == st] or [0])
-            lo, _ = WALL_RUN_BANDS["partition"]
-            if has["int_wall"] and h and w.get("internal_wall_run_m") and part[st] < lo * w["internal_wall_run_m"] * h:
-                ask(None, "wall_runs", f"partitions on {st} come to {part[st]:.1f} m2, the code internal wall runs "
-                                       f"give {w['internal_wall_run_m'] * h:.1f} m2 (run x height): walls left out?")
+            # partitions against the internal runs: W1.93, measurement/walls.py (a send-back, then a problem)
             lmax = max([v for (ss, _), v in lin.items() if ss == st] or [0])
             lo, _ = WALL_RUN_BANDS["lining"]
             if has["wall_lining"] and h and w.get("lining_face_m") and lmax < lo * w["lining_face_m"] * h:
