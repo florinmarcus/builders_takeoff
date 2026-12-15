@@ -7,7 +7,7 @@ specs.json  │                      ├─► legend items: each an entry, or "
 rows.json   │                      ├─► storeys: floor, wall and ceiling finish entries on each
 key set ────┘                      ├─► elevations: each facing named has an entry
                                    ├─► sheets that imply an element: foundation plan -> a run (m), lean-to or
-                                   │   glazed roof -> flashing, new walls on an altered building -> junction (m)
+                                   │   glazed roof -> flashing, a printed joint of new walls to an old one -> junction (m)
                                    ├─► printed items by unit: dpc, flashing, toothing, screed -> an entry in m or m2
                                    ├─► skirtings on each storey with rooms, and their decoration
                                    ├─► sheets that must yield: each the source of an entry; its groups listed
@@ -188,6 +188,37 @@ def printed_items(inp: dict) -> dict[tuple[str, str], tuple[str, str]]:
     return found
 
 
+# W1.67: words a proposed sheet prints where new walls join an existing building (our own words; NRM 1 7.1.1,
+# 2.5.1 by number). "New opening in the existing wall" is an alteration, no joint: a joint needs a wall word.
+JUNCTION_SHOWN = re.compile(
+    r"tooth(ed|ing)?\b|wall starters?|starter (kit|ties)|"
+    r"(tied?|bond(ed)?|keyed?|join(ed|s)?|abut(s|ting)?|built) (in(to)?|to|up to|against|with) (the )?existing|"
+    r"junction (with|to) (the )?existing")
+JUNCTION_NEAR = re.compile(                       # both on one line, when no joint word is printed
+    r"new (external |cavity |extension )?walls?\b.*\bexisting (wall|house|building|dwelling|property)|"
+    r"existing (wall|house|building|dwelling|property)\b.*\bnew (external |cavity |extension )?walls?\b")
+
+
+def junction_shown(inp: dict) -> tuple[str, str] | None:
+    """(first page, words) where a proposed drawing prints new walls joining an existing building, or None."""
+    for p in sorted(inp["pages"], key=lambda p: p["ref"]):
+        if M.sheet_kind(p) in NOT_NEW:
+            continue
+        for line in _lines(p, inp):
+            low = line.lower()
+            m = JUNCTION_SHOWN.search(low) or JUNCTION_NEAR.search(low)
+            if m and not NOT_WORK.search(low):
+                return p["ref"], m.group(0).strip()[:60]
+    return None
+
+
+def document_page(p: dict) -> bool:
+    """W1.67: a page the scan classed as no drawing (`pages.py` `is_drawing`: under A3 and few vector lines) that
+    has a text layer: a specification, scope or appendix page. Not an unread drawing sheet. A page with no text
+    layer (a scanned drawing) or a page the scan did not class stays a drawing."""
+    return p.get("drawing") is False and (p.get("text_chars") or 0) > 0
+
+
 def services_shown(inp: dict) -> dict[str, tuple[str, str]]:
     """{5.x group: (first page, word)} for each services group a proposed drawing shows. Builder's work (5.14) only
     where printed: on a job with services it is usual, and test 1 asks only for what the drawings show."""
@@ -268,6 +299,8 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
             sheets["read: spec, no work items"] += 1
         elif M.skip_reason(p.get("file")):
             sheets[f"skipped: {M.skip_reason(p.get('file'))} (no quantities, judged by title)"] += 1
+        elif document_page(p):                             # W1.67: text only, small, few lines: no drawing sheet
+            sheets["skipped: document page, text only (not a drawing)"] += 1
         else:
             sheets["not read"] += 1
             misses.append(f"sheet {ref} ({p.get('file')}) not read")
@@ -379,9 +412,11 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
             misses.append("glazed roof meets a wall: no abutment flashing entry (2.3.2 m)")
     # W1.64: new external walls (2.5) on a job that alters an existing building (7.1) meet the old walls: the joint
     # by length (7.1.1 or 2.5.1 m: toothing, wall starters, tie-in) or a junction count
-    if any(str(e.get("group")) == "2.5" for e in listed) and any(str(e.get("group")) == "7.1" for e in listed):
+    # W1.67: only where a proposed sheet prints the joint (`junction_shown`); 2.5 and 7.1 entries alone are no evidence
+    joint = junction_shown(inp)
+    if joint and any(str(e.get("group")) == "2.5" for e in listed) and any(str(e.get("group")) == "7.1" for e in listed):
         ok = bool(held_nodes & JUNCTION_NODES)
-        implied["existing_wall_junction"] = {"held": ok}
+        implied["existing_wall_junction"] = {"page": joint[0], "word": joint[1], "held": ok}
         if not ok:
             misses.append("new external walls meet an existing building: no junction entry (7.1.1 or 2.5.1 m)")
     report["implied"] = implied
@@ -439,7 +474,7 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
     roles = Counter()
     for p in all_pages:
         if p["ref"] not in read and p["ref"] not in spec_pages and p["ref"] not in set(inp.get("digested") or ()) \
-                and M.skip_reason(p.get("file")):
+                and (M.skip_reason(p.get("file")) or document_page(p)):
             roles["not ours"] += 1
     REPORTS = ("drainage_survey", "asbestos_survey", "ground_report")
     served_docs = {p.get("file") for p in inp["pages"] if M.sheet_kind(p) in REPORTS and (src[p["ref"]] or chk[p["ref"]])}

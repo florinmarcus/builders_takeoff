@@ -66,7 +66,7 @@ def test_w164_old_inventory_by_unit_is_named_six_times():
     rep = F.fill_check(pages, inp, _ks(HELD), DIC)
     assert _gaps(rep["misses"]) == GAPS
     assert rep["implied"]["glazed_roof_abutment"] == {"pages": ["P003"], "held": False}
-    assert rep["implied"]["existing_wall_junction"] == {"held": False}
+    assert rep["implied"]["existing_wall_junction"] == {"page": "P001", "word": "toothed", "held": False}
     assert {k: v["held"] for k, v in rep["printed"].items()} == {"2.5.1 m": False, "7.1.1 m": False,
                                                                  "3.2.1 m2": False}
     assert rep["skirting"] == {"gf": []}
