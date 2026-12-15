@@ -1,0 +1,49 @@
+{
+  "tree": "616f360ef6cf8457e97163ba915f76414bb8e8b6",
+  "head": "d0b1df9e8c9957b8787e3de401f68c181420ee3f",
+  "base": "34ea7a29b32badf082caaf8f1bb9122db8766337",
+  "branch": "claude/prompt-bench-entries",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T12:50:15Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB01.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB02.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB03.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB04.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB05.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB06.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB07.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB08.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB09.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB10.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB11.run-2.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.9,
+      "tokens": {
+        "input": 50745,
+        "output": 350
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 5.9,
+  "tokens": {
+    "input": 50745,
+    "output": 350
+  }
+}
