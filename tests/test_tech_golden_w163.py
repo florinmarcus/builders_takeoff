@@ -35,16 +35,16 @@ def test_w163_one_consumer_unit_on_two_nodes_is_one_item_counted_twice():
         "counted in cu2 (mains_dist.consumer_unit_nr)? Both name consumer unit at the same building")
     listed = [e["node"] for e in ks["entries"] if e["outcome"] == "listed"]
     assert listed.count("mains_dist.consumer_unit_nr") + listed.count("power.consumer_unit_nr") == 1
-    assert K.twins(ks) == [] and K.resolve_conflicts(ks, DIC) == []                         # once only
+    assert K.twins(ks, DIC) == [] and K.resolve_conflicts(ks, DIC) == []                         # once only
 
 
 def test_w163_two_buildings_or_two_storeys_are_two_consumer_units():
     ks = _box()
     ks["entries"][1]["buildings"] = ["B2"]                       # a garage's own board
-    assert K.twins(ks) == []
+    assert K.twins(ks, DIC) == []
     ks = _box()
     ks["entries"][1]["storeys"] = ["ff"]
-    assert K.twins(ks) == []
+    assert K.twins(ks, DIC) == []
 
 
 def test_w163_check_refuses_an_inventory_with_both_listed(job):  # noqa: F811

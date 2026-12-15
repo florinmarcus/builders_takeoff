@@ -328,7 +328,8 @@ DOOR_TEXT = re.compile(r"^(location|room|door ?type|type|comments?|notes?|remark
 def door_node(row: dict) -> str:
     """The 2.8.1 node of a door schedule row: fire rating from its fire column (FD20, FD30, FD60, else none); kind
     from its location, type and comment columns only (not handing or opening sizes): riser, cupboard or store,
-    flat entrance, communal, pair, pocket, an opening with no leaf, else a room door."""
+    flat entrance, communal, pair (a pair, double doors, french doors: two leaves; W1.105), pocket, an opening with
+    no leaf, else a room door."""
     cells = " ".join(str(v) for k, v in (row.get("cells") or {}).items() if DOOR_TEXT.match(str(k)))
     fire = str((row.get("axes") or {}).get("fire") or "")
     f = "fd20" if re.search(r"20", fire) else "fd30" if re.search(r"30", fire) else \
@@ -342,7 +343,7 @@ def door_node(row: dict) -> str:
         return f"int_door.flat_entrance_{f}"
     if re.search(r"\b(communal|corridor|lobby)\b", t):
         return f"int_door.communal_{f}"
-    if re.search(r"\b(pair|double door)\b", t):
+    if re.search(r"\b(pairs?|double doors?|french doors?)\b", t):
         return f"int_door.room_pair_{f}"
     if re.search(r"\bpocket\b|\bsliding\b", t) and f == "none":
         return "int_door.room_pocket_none"
