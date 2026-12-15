@@ -59,6 +59,7 @@ Next free: see `python tools/next_id.py w`.
 | W1.76 | Internal wall type split: block vs stud. Stage: inventory, house. Cause K6. Done: stage score up on F-007 and F-012, none worse | extract | after W1.72 |
 | W1.77 | External walls gross per NRM 1 2.5.1 (openings not deducted), net in `also`. Stage: draft. Convention (ADR 0084 point 9). Done: stage score up on F-007 and F-012, none worse | extract | after W1.72 |
 | W1.78 | Recheck the legend-node fixes after W1.69. Stage: inventory. Causes K10, K11. Done: stage score up on F-007 and F-012, none worse, or the causes reopened | extract | after W1.72 |
+| W1.80 | Storeys from the views on a sheet: a sheet that draws several storeys gives each storey and its rooms (test 1 storey checks, `floorsplit`, `roomfinish`); a room in no storey view is a question. Stage: inventory. Cause K24 (W1.73 changed 0 entries on F-007). Done: synthetic case; F-007 rebuild adds the storey entries | extract | after W1.73 |
 | W2.2 | Plugin install guide for a firm's laptop | stream | later |
 | W2.3 | Estimator review session 1, before discovery ([questions](estimator-review.md)) | Florin, manager | Thursday |
 | W2.8 | Golden builder: read the firm's golden files into the laptop golden folder ([ADR 0031](../decisions/0019-read-golden-files-into-laptop-folder.md)) | take-off builder | in progress |
