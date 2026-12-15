@@ -1,0 +1,78 @@
+"""W1.55: the house's services counts against the scan (extract/measurement/services.py). Plain code, invented
+rooms and legends only: no firm data, no model."""
+from extract.measurement import services as S
+
+NODES = {"sanitary.basin_nr": {"group": "5.1", "unit": "nr"}, "heating.radiator_nr": {"group": "5.6", "unit": "nr"},
+         "lighting.switch_nr": {"group": "5.8", "unit": "nr"}, "int_wall.block": {"group": "2.7", "unit": "m2"}}
+KS = {"entries": [{"id": "e1", "node": "sanitary.basin_nr"}, {"id": "e2", "node": "heating.radiator_nr"},
+                  {"id": "e3", "node": "lighting.switch_nr",
+                   "legend": [{"row": "r1", "item": 1, "symbol": "S1", "text": "One gang switch"}]}]}
+RS = {"RS-P1": {"rooms": [{"id": "RS-P1/r1", "name": "Bathroom"}, {"id": "RS-P1/r2", "name": "Bedroom"},
+                          {"id": "RS-P1/r3", "name": "En-Suite 1"}],
+                "sum": {"id": "RS-P1-SUM", "not_sized": ["WC"]}}}
+
+
+def q(entry, value, unit="nr", room=None, refs=("RS-P1",), basis="drawn", storey="ff"):
+    return {"entry": entry, "value": value, "unit": unit, "room": room, "refs": list(refs), "basis": basis,
+            "storey": storey}
+
+
+def test_wet_rooms_come_from_the_room_list_sized_or_not():
+    assert S.wet_rooms(RS) == {"bathroom": 1, "en suite 1": 1, "wc": 1}
+
+
+def test_wet_rooms_fall_back_to_the_symbol_rooms_without_room_sizes():
+    sym = {"SYM-P5": {"rooms": [{"room": "KITCHEN"}, {"room": "external"}, {"room": "Shower Room"}]}}
+    assert S.wet_rooms(sym) == {"kitchen": 1, "shower room": 1}
+
+
+def test_a_wet_room_no_count_names_is_a_finding_naming_the_room():
+    house = {"quantities": [q("e1", 1, room="BATHROOM"), q("e2", 1, room="WC")]}
+    f = S.wet_rooms_unserved(KS, house, NODES, RS)
+    assert [x.entry for x in f] == [None] and "'en suite 1'" in f[0].text and "shows 1" in f[0].text
+
+
+def test_a_wet_room_named_in_a_basis_or_a_question_is_served():
+    house = {"quantities": [q("e1", 1, room="BATHROOM"), q("e2", 2, basis="radiators in the WC and en-suite 1")]}
+    assert S.wet_rooms_unserved(KS, house, NODES, RS) == []
+    house = {"quantities": [q("e1", 1, room="BATHROOM"), q("e2", 1, room="WC")],
+             "questions": [{"entry": "e1", "text": "En suite 1: is a basin drawn?"}]}
+    assert S.wet_rooms_unserved(KS, house, NODES, RS) == []
+
+
+def test_two_rooms_of_one_name_need_two_counts():
+    rs = {"RS-P1": {"rooms": [{"name": "WC"}]}, "RS-P2": {"rooms": [{"name": "WC"}]}}
+    one = {"quantities": [q("e1", 1, room="WC", storey="gf")]}
+    two = {"quantities": [q("e1", 1, room="WC", storey="gf"), q("e1", 1, room="WC", storey="ff")]}
+    assert len(S.wet_rooms_unserved(KS, one, NODES, rs)) == 1 and S.wet_rooms_unserved(KS, two, NODES, rs) == []
+
+
+def test_no_services_count_or_no_wet_room_checks_nothing():
+    assert S.wet_rooms_unserved(KS, {"quantities": [q("e1", 1, unit="item")]}, NODES, RS) == []
+    assert S.wet_rooms_unserved(KS, {"quantities": [q("e1", 1, room="X")]}, NODES,
+                                {"RS-P1": {"rooms": [{"name": "Lounge"}]}}) == []
+
+
+SYM = {"SYM-P3": {"legend": [{"symbol": "S1", "meaning": "One gang switch"}, {"symbol": "S2", "meaning": "Two gang"},
+                             {"symbol": "dimmer", "meaning": "Dimmer switch"}],
+                  "totals": {"S1": 10, "S2": 4, "dimmer": 2}}}
+
+
+def test_a_count_over_its_legend_kinds_symbols_is_a_finding_with_both_numbers():
+    house = {"quantities": [q("e3", 9, refs=["SYM-P3"], storey="gf"), q("e3", 5, refs=["SYM-P3"], storey="ff")]}
+    f = S.symbol_counts(KS, house, SYM)
+    assert [x.entry for x in f] == ["e3"] and "counts 14" in f[0].text and "finds 10" in f[0].text
+
+
+def test_a_basis_naming_another_legend_kind_is_a_merge():
+    house = {"quantities": [q("e3", 8, refs=["SYM-P3"], basis="S1 6 and dimmer 2")]}
+    f = S.symbol_counts(KS, house, SYM)
+    assert len(f) == 1 and "['dimmer']" in f[0].text and "one entry per legend kind" in f[0].text
+
+
+def test_own_kind_counts_pass_and_an_unmatched_legend_or_no_symbol_ref_is_left_alone():
+    assert S.symbol_counts(KS, {"quantities": [q("e3", 10, refs=["SYM-P3"], basis="one gang switch symbols")]},
+                           SYM) == []
+    assert S.symbol_counts(KS, {"quantities": [q("e3", 99, refs=["P3"])]}, SYM) == []
+    other = {"entries": [{"id": "e3", "node": "lighting.switch_nr", "legend": [{"text": "Fan isolator"}]}]}
+    assert S.symbol_counts(other, {"quantities": [q("e3", 99, refs=["SYM-P3"])]}, SYM) == []

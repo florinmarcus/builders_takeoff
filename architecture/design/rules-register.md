@@ -229,6 +229,17 @@ Unlike the questions above, this one fails the call: sent back with the error at
 |---|---|---|---|---|
 | A measured quantity whose sources are all blind sheets | unit m, m2 or m3, and every ref a sheet with no scale, no dimension, no chain and no figure in its rooms: a problem (`measurement.validate` `blind_sheets`). Counts (nr, item) and any quantity citing an assumption, spec, frame figure or ground beside the sheet pass | AGENTS.md rule 4. Tech golden T-L2: a number read off the garden room sketch (4.2 x 3.6, or 4200 x 3600) was kept. Before the change: 0 of about 5,000 quantities in the 16 v13 houses on the laptop (v13e d1/d2, v13f d1/d2) would fail, so no ledger run moves. A wider rule (every figure grounded, mm to m allowed) would have failed 5 to 25% of real quantities (derived and trig figures): not taken | proven by construction (L2); no real case seen | a sheet whose scale the transcript misses but which prints figures in its notes |
 
+### House services counts against the scan (W1.55, ADR 0077; `extract/measurement/services.py`)
+
+A doubt, not a failure: sent back in the svc call's fix turns (`run_task` `soft`), and one still there after the 2
+fixes becomes a count question by code (`house8.services_questions`, `by: code-services`). Never refuses the house,
+never adds a count (rule 4).
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Every wet room has its services counts | a room the room list names (room sizes `RS-` rooms and labels not sized; else the symbol counts' rooms, `external` left out) matching `WET_ROOM` (bath, shower, WC, toilet, lavatory, en suite, wet room, utility, kitchen) is named by a 5.1 or 5.6 count in nr (its room, or its basis) or by a question; two rooms of one name need two counts; checked only when the house counts (nr) in 5.1 or 5.6 | F-007 deep dive, 15 Dec: 4 wet rooms counted where the room list shows 5; firm 5.1.1, 5.1.2, 5.6.1 at 5 nr against our 4 (3 lines at 10 to 25%) | seen, one job (the words are a guess) | a kitchen or utility with no sanitary or heating drawn (asked, never counted); room names the words miss |
+| A legend entry's count against the symbols scan | an entry with legend items whose counts cite `SYM-<ref>`: total no more than the scan's totals of its own legend kinds on the cited sheets (matched by meaning, short name or printed symbol, word for word once normalised); its basis names no other legend kind of those sheets (`OTHER_KIND_MIN` 4 letters); an entry whose legend matches no kind is left alone | F-007 deep dive, 15 Dec: 5.8.3 switches 37 against the firm's 29 (other switch kinds counted in), 8 against 4, an `other` 2 against 1 | seen, one job | a scan that undercounts (E15: 9 of 20 exact at 150 dpi, 14 of 20 at 300): the doubt then asks, it never lowers a count |
+
 ## Model calls in small pieces (P144; `extract/keyset.py` v2, `extract/house8.py` v15; E90)
 
 | Rule | Value | Why (evidence) | Sure | What would change it |

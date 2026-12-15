@@ -14,7 +14,7 @@ transcripts/ specs roomsizes outlines ┼─► FRAME (v15: 3 calls at once, pla
 code: compute each expr ({FR3} = a frame figure), ground it, check each call's answer (a failed answer fixed in its
 session, at most 2, ADR 0064), then settle: questions raised by code (count differs from the schedule; whole-plan
 entry under 0.9 x the storey outline; facings against their faces; roof by type; board under tiles; frame faces
-against the girth); then validate_house (extract/measurement/: every house rule, the lost group too).
+against the girth; W1.55: wet rooms and symbol counts against the scan, left after the fix turns); then validate_house (extract/measurement/: every house rule, the lost group too).
 save: OUT/house8/<key set run>/house.json and changelog.json; a house with problems is refused: house.failed.json,
 no house.json, HouseRefused (exit 2). Never the key set.
 before all of it (W1.44, key set before house): test 1 on the key set (extract.fillcheck.gate); a miss not named in
@@ -48,6 +48,7 @@ FRAME_SPLIT = {"plan": ("outline_gross", "outline_inside", "girth", "height"), "
 CHECK_TOL = 0.10              # a check sheet's figure more than 10% off the measured total is a question (v14)
 SCHEMA = "house-results.v1"
 STAGE = "house"
+SERVICES_BY = "code-services"  # W1.55: questions of the services check (measurement/services.py)
 WHOLE_PLAN_MIN = 0.9          # a whole-plan entry under 0.9 x the storey outline is a question (house-depth fix 2)
 FACE_GIRTH_TOL = 0.05         # wall faces of a storey add up to its girth within 5%
 FACING_RANGE = (0.6, 1.05)    # a facing entry against its faces' gross area: net of openings, never above gross
@@ -974,6 +975,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
         house["questions"] += unprinted_depth_guesses(house)
     settle(ks, nodes, house)
     house["questions"] += compare_checks(house["quantities"], house["checks"])
+    house["questions"] += services_questions(ks, house, nodes, grounds)
     stamp_results(house, ks, nodes)
     g = ground(house, fs, grounds)
     problems = validate_house(ks, house, nodes, enums, SheetFacts(fs, grounds, blind_pages(fs)))
@@ -1004,15 +1006,26 @@ def house_facts(out: Path, ks_path: Path, frame: list[dict]) -> SheetFacts:
     return SheetFacts(fs, grounds | frame_grounds(frame), blind_pages(fs))
 
 
+def services_questions(ks: dict, house: dict, nodes: dict[str, dict], grounds: dict) -> list[dict]:
+    """W1.55: what the services check (wet rooms, symbol counts against the scan) still finds after the calls' fix
+    turns, as count questions by code (never a number; not a refusal: the rest of the house stands)."""
+    from extract.measurement.services import services_findings
+    return [{"entry": f.entry, "kind": "count", "text": f.text, "by": SERVICES_BY}
+            for f in services_findings(ks, house, nodes, grounds)]
+
+
 def resettle(house: dict, ks: dict, dic: dict, facts: SheetFacts | None = None) -> dict:
     """Code questions again on a saved house (no model): the old code questions dropped, settle and every house rule
     rerun. Without `facts` the sheet rules (grounding, blind sheets) cannot be rechecked, so the house fails closed:
     its earlier problems stand beside the new ones (a refused house is never promoted by a recheck it skipped)."""
     nodes = KS.dict_nodes(dic)
     earlier = list((house.get("_meta") or {}).get("problems") or [])
-    house["questions"] = [q for q in house.get("questions") or [] if q.get("by") != "code"]
+    house["questions"] = [q for q in house.get("questions") or [] if q.get("by") != "code"
+                          and (facts is None or q.get("by") != SERVICES_BY)]
     settle(ks, nodes, house)
     house["questions"] += compare_checks(house.get("quantities") or [], house.get("checks") or [])
+    if facts is not None:                      # the services questions need the scan; without it the old ones stand
+        house["questions"] += services_questions(ks, house, nodes, facts.grounds)
     problems = validate_house(ks, house, nodes, dic["enums"], facts)
     if facts is None:
         problems += [p for p in earlier if p not in problems]

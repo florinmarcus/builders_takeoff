@@ -15,6 +15,9 @@ typed inputs ─► render prompt vN ─► store hit? ── yes ─► final a
                  raise ModelAnswerError: that job's stage fails, the error shown
 ```
 
+Soft doubts (`soft`, W1.55) ride the fix turns with the errors; doubts alone never raise: after the last fix the
+answer is returned and the caller asks a question.
+
 The store (opt-in) keeps only the final, checked answer under the first prompt: the tech golden record (sha256 of
 the prompt) or `--cache DIR` (`llm.answer_key`). Fix turns are inside `run_task` and never stored. Stateless between
 tasks: every task starts a new session; a session is never used for a second task.
@@ -147,9 +150,11 @@ class ShaStore:
 
 def run_task(model, task: str, prompt: str, parse: Callable[[object], tuple[object, list[str]]],
              check: Callable[[object], list[str]] | None = None, log: Callable[[int, Reply], None] | None = None,
-             max_fixes: int = MAX_FIXES):
+             max_fixes: int = MAX_FIXES, soft: Callable[[object], list[str]] | None = None):
     """The typed answer of one task. `parse(json object) -> (value, shape errors)`; `check(value) -> errors`. Up to
-    `max_fixes` fixes in the task's own session, then ModelAnswerError. `log(attempt, reply)` sees every turn."""
+    `max_fixes` fixes in the task's own session, then ModelAnswerError. `log(attempt, reply)` sees every turn.
+    `soft(value) -> doubts` (W1.55): sent in the fix turns beside the errors, but never fail the task: after the
+    last fix, or on a stored answer, an answer with doubts only is returned (the caller turns them into questions)."""
     from extract.llm import first_json
     model = as_model(model)
     store = getattr(model, "store", None)
@@ -160,13 +165,14 @@ def run_task(model, task: str, prompt: str, parse: Callable[[object], tuple[obje
             return None, ["the answer holds no JSON object: give one JSON object, as the answer form shows"]
         value, errs = parse(obj)
         if errs:
-            return value, errs
-        return value, list(check(value) if check else [])
+            return value, errs, []
+        errs = list(check(value) if check else [])
+        return value, errs, ([] if errs or soft is None else list(soft(value)))
 
     if store is not None:
         hit = store.get(prompt)
         if hit is not None:
-            value, errs = judge(hit)
+            value, errs, _ = judge(hit)
             if not errs:
                 if log:
                     log(0, Reply(hit, 0.0, 0.0, None, prompt))
@@ -180,13 +186,13 @@ def run_task(model, task: str, prompt: str, parse: Callable[[object], tuple[obje
         if not reply.text.strip():
             raise ModelAnswerError(task, ["no answer came (an API error, a timeout or a usage limit), "
                                           f"after {time.monotonic() - t0:.0f} s"])
-        value, errs = judge(reply.text)
-        if not errs:
+        value, errs, doubts = judge(reply.text)
+        if not errs and (not doubts or attempt == max_fixes):
             if store is not None:
                 store.put(prompt, reply.text)
             return value
         if attempt == max_fixes:
             raise ModelAnswerError(task, errs, reply.text)
-        reply = model.fix(reply, fix_message(errs))
+        reply = model.fix(reply, fix_message(errs + doubts))
         reply.prompt = reply.prompt or prompt
     raise AssertionError("unreachable")

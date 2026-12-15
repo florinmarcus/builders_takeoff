@@ -8,6 +8,8 @@ HouseJob(key set, nodes, enums, entry views, prompt parts, sheet facts, grounds,
    │     checks: every figure computes (compute_frame), every source grounded (ground)
    └─ measure_entries(hj, part, views, frame)  -> EntriesAnswer  part: sub | env | int | svc (v15)
          checks: validate_results on its entries, grounding, blind sheets (extract/measurement/)
+         doubts (soft, W1.55): wet rooms and symbol counts against the scan (measurement/services.py): fix turns,
+                never a failure; what is left becomes a count question (house8.services_questions)
 ```
 """
 from __future__ import annotations
@@ -16,6 +18,7 @@ from dataclasses import dataclass, field
 from typing import TypedDict
 
 from extract.measurement import validate as MV
+from extract.measurement.services import services_problems
 from extract.tasks import Reply, run_task
 
 
@@ -124,4 +127,10 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
         g = MV.ground({"quantities": qs, "assumptions": ans.get("assumptions")}, hj.facts, hj.grounds)
         return (MV.validate_results(sub, h, hj.nodes, hj.enums) + g["problems"]
                 + MV.blind_sheets(qs, H8.blind_pages(hj.facts)))
-    return run_task(model, f"{hj.ks.get('job')} house: {part}", p, parse, check, log=hj.turn(part, len(p)))
+
+    def doubts(ans: EntriesAnswer) -> list[str]:          # W1.55: counts against the scan; fixed or asked, never fail
+        res, qs, _, _, qq = H8.take_entries(ans, part, hj.nodes, hj.entries, frame_values)
+        h = {"results": res, "quantities": H8.split_checks(qs)[0], "questions": qq}
+        return services_problems({"entries": [hj.entries[i] for i in mine]}, h, hj.nodes, hj.grounds)
+    return run_task(model, f"{hj.ks.get('job')} house: {part}", p, parse, check, log=hj.turn(part, len(p)),
+                    soft=doubts)

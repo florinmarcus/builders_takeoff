@@ -1,0 +1,95 @@
+{
+ "job": "T-L3S",
+ "buildings": [
+  {
+   "id": "B1"
+  }
+ ],
+ "entries": [
+  {
+   "id": "e1",
+   "node": "sanitary.basin_nr",
+   "group": "5.1.1",
+   "outcome": "listed",
+   "unit": "nr",
+   "buildings": [
+    "B1"
+   ],
+   "storeys": [
+    "gf",
+    "ff"
+   ]
+  },
+  {
+   "id": "e2",
+   "node": "sanitary.sink_nr",
+   "group": "5.1.1",
+   "outcome": "listed",
+   "unit": "nr",
+   "buildings": [
+    "B1"
+   ],
+   "storeys": [
+    "gf"
+   ]
+  },
+  {
+   "id": "e3",
+   "node": "heating.towel_rail_nr",
+   "group": "5.6.1",
+   "outcome": "listed",
+   "unit": "nr",
+   "buildings": [
+    "B1"
+   ],
+   "storeys": [
+    "gf",
+    "ff"
+   ]
+  },
+  {
+   "id": "e4",
+   "node": "lighting.switch_nr",
+   "group": "5.8.3",
+   "outcome": "listed",
+   "unit": "nr",
+   "buildings": [
+    "B1"
+   ],
+   "storeys": [
+    "gf",
+    "ff"
+   ],
+   "legend": [
+    {
+     "row": "r1",
+     "item": 1,
+     "symbol": "",
+     "text": "One gang one way switch"
+    }
+   ]
+  },
+  {
+   "id": "e5",
+   "node": "lighting.dimmer_nr",
+   "group": "5.8.3",
+   "outcome": "listed",
+   "unit": "nr",
+   "buildings": [
+    "B1"
+   ],
+   "storeys": [
+    "gf",
+    "ff"
+   ],
+   "legend": [
+    {
+     "row": "r1",
+     "item": 3,
+     "symbol": "",
+     "text": "Dimmer switch"
+    }
+   ]
+  }
+ ]
+}
