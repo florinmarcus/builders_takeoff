@@ -62,6 +62,15 @@ or question, miss `storey <s>: no <floor|wall|ceiling> finish`; each 5.x group w
 (a title, a label, a note, a schedule row) needs an entry or question in that group, miss
 `services <g>: '<word>' on <page>, no entry or question in group <g>`.
 
+W1.59 (four losses from the golden deep dive, each a tech golden case in `tests/test_tech_golden_w159.py`):
+test 1 names a legend kind on a node a legend entry holds for another kind, not stated shared (C1; the inventory
+states the share by joining the item to that entry's legend); a foundation plan with no 1.1.1 run entry (m) and a
+lean-to with no abutment flashing (2.3.2 m) (C7). The legend match keeps an item's kind noun (light, socket, switch)
+on its family's nodes (C1). The rebuild rule `floorsplit` splits an unnamed floor finish per storey into wet rooms
+and the rest (C13). The house measures an entry kept as a question for its type only, type to confirm
+(`measurement.validate.to_measure`); a catch-all holding key rows is a code question and counts in `summary()`
+`no_result` (C6).
+
 Tests that open drawings through pymupdf (the extract group) carry the marker `extract` and are deselected by
 default, like `golden` and `live`: run them on the laptop with `uv sync --group extract` and `pytest -m extract`.
 

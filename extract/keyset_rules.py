@@ -148,6 +148,8 @@ def _corpus(dic: dict, groups: re.Pattern, unit: str | None = "nr", items: bool 
 OUTLET = re.compile(r"\boutlets?\b\W*$", re.I)
 GENERIC_HEAD = {"light", "lighting", "fitting", "fittings", "unit", "units", "point", "system", "outlet", "fixture",
                 "mounted", "installed", "specialist", "control"}     # E66: a head noun names the item, these do not
+KIND_NOUNS = {"light": ("lighting.",), "socket": ("power.",), "switch": ("lighting.", "power.")}  # W1.59 C1: the
+# kind an item's head names; a node agrees when its family is the kind's or its words carry the kind
 WET = ("cold_water.", "hot_water.", "gas.", "foul_ag.")
 MIN_SCORE = 12.0         # below it, a legend item matches no node: no entry, reported (rules register, E53)
 SURE_SCORE = 17.0        # at or over it the type is confirmed; between, to confirm with a type question
@@ -176,6 +178,10 @@ def pick_node(text: str, corpus: dict[str, list[str]]) -> tuple[str | None, floa
         if name and name <= words:                     # the node's whole name is in the item
             s += 3
         best.append((s, -len(name), -len(ws), nid))
+    kinds = set(KIND_NOUNS) & words                     # W1.59 C1: a light is never an aircon unit
+    agree = [b for b in best if b[0] > 0 and all(b[3].startswith(KIND_NOUNS[k]) or k in corpus[b[3]]
+                                                  for k in kinds)] if kinds else []
+    best = agree or best
     named = [b for b in best if noun in _name(b[3]) and b[0] > 0]
     if OUTLET.search(head):                             # E80: the outlet is counted, not the equipment it serves
         named = [b for b in best if "outlet" in b[3] and b[0] > 0] or named
@@ -196,7 +202,9 @@ def pick_legend(text: str, dic: dict) -> tuple[str | None, float]:
 def legend_entries(ks: dict, dic: dict, rows: dict, texts: dict) -> list[str]:
     """One entry per services node a legend item names, where the key set has none in that building (rung legend).
     The legend row is the type's source; the symbols are counted per room on the plans (a locator question). Items
-    are not row-assigned: one legend row may print several items. Low scores give a type to confirm."""
+    are not row-assigned: one legend row may print several items. Low scores give a type to confirm.
+    W1.59 C1: an item whose node a legend entry of the building already holds joins that entry's legend (the share
+    is stated, so the house counts both kinds in it), with a locator question; an item another entry counts stays."""
     nodes, kinds = K.dict_nodes(dic), {s["id"]: s.get("kind") for s in ks.get("schedules") or []}
     holder = {r: e for e in ks["entries"] for r in e.get("rows") or []}
     picks: dict[tuple, list] = {}
@@ -212,7 +220,20 @@ def legend_entries(ks: dict, dic: dict, rows: dict, texts: dict) -> list[str]:
                 picks.setdefault((nid, b), []).append(it | {"score": score})
     added = []
     for (nid, b), its in sorted(picks.items()):
-        if _taken(ks, nid, b):
+        t = _taken(ks, nid, b)
+        if t and t.get("legend") and t.get("outcome") == "listed":
+            used = {(y.get("row"), y.get("item")) for e in ks["entries"] if e.get("outcome") == "listed"
+                    for y in e.get("legend") or []}
+            join = [x for x in its if (x["row"], x["item"]) not in used]
+            if join:                               # W1.59 C1: the share is stated, so the house sums both kinds
+                t["legend"] = t["legend"] + [{"row": x["row"], "item": x["item"], "symbol": x["symbol"],
+                                              "text": x["text"]} for x in join]
+                names = "; ".join(sorted({x["text"] for x in join}))[:300]
+                _ask(ks, t["id"], nid, "locator", f"count the symbols of these legend items too, in this entry "
+                                                  f"(they share its node): {names}", join[0]["page"])
+                added.append(t["id"])
+            continue
+        if t:
             continue
         top = max(its, key=lambda x: x["score"])
         sure = top["score"] >= SURE_SCORE and K._label_check("x", top["page"], top["text"], texts) is None
@@ -1268,3 +1289,70 @@ def typed_from_sheets(ks: dict, dic: dict, inp: dict) -> list[str]:
             if not label:
                 _ask(ks, x["id"], nid, "type", f"{m['what']}: the note on {pg} says \"{ln}\"; is that the type?", pg)
     return done
+
+
+# ---------- W1.59 C13: no floor finish named, so split the floor by room kind (wet / dry) per storey ----------
+
+WET_ROOM = re.compile(r"\b(bath(room)?|en-?suite|ens|shower( room)?|wc|w\.c\.|cloak(room)?|toilet|wet ?room)\b", re.I)
+UNNAMED_FLOOR = ("floor_finish.unspecified_finish", "floor_finish.general_item")
+
+
+def room_kind(name: str) -> str:
+    """'wet' (bathroom, en-suite, shower, WC, cloakroom) or 'dry' (rooms and circulation: the dictionary has no
+    circulation floor node, so a landing or hall floor is dry)."""
+    return "wet" if WET_ROOM.search(name or "") else "dry"
+
+
+def floor_split(ks: dict, dic: dict, inp: dict) -> list[str]:
+    """Rebuild rule `floorsplit`. A listed floor finish entry on the unnamed finish node, holding no schedule rows (no
+    finish named anywhere), over storeys a proposed plan draws with rooms: per storey with both wet and dry rooms,
+    one entry for the wet-room floor and one for the rest, each on the unnamed node with its storey, its rooms and a
+    mark (one node twice in a building only by mark), type to confirm with a type question. The firm prices a
+    wet-room floor apart (tiles, tanking). The old entry keeps the storeys not split, else it is counted in the new
+    ones. Drawn rooms only: every new entry cites the plan that names its rooms."""
+    from extract import fillcheck as F                  # test 1 reads the same plans with rooms
+    nodes = K.dict_nodes(dic)
+    if inp.get("rooms") is None:
+        inp = inp | {"rooms": F.transcript_rooms(inp["out"]) if inp.get("out") else {}}
+    drawn = F.drawn_storeys(inp)
+    named = {b for x in ks["entries"] if x.get("outcome") == "listed" and x.get("node") in {n for _, n in FINISHES}
+             for b in x.get("buildings") or []}
+    changed = []
+    for e in list(ks["entries"]):
+        if e.get("node") not in UNNAMED_FLOOR or e.get("outcome") != "listed" or e.get("rows") \
+                or set(e.get("buildings") or []) & named or (e.get("type") or {}).get("mark"):
+            continue                                    # a finish named in the building: its rooms are not ours
+        node = "floor_finish.unspecified_finish"
+        have = e.get("storeys") or []
+        made, split = [], []
+        for s in sorted(drawn, key=F._storey_order):
+            if "all" not in have and s not in have:
+                continue
+            rooms = {r: room_kind(r) for p in drawn[s] for r in inp["rooms"].get(p) or []}
+            wet = sorted(r for r, k in rooms.items() if k == "wet")
+            dry = sorted(r for r, k in rooms.items() if k == "dry")
+            if not wet or not dry:
+                continue
+            page = drawn[s][0]
+            for kind, names in (("wet", wet), ("dry", dry)):
+                n = _entry(ks, nodes, node, e.get("buildings") or _main_building(ks), [s], "plan_label", page,
+                           None, status="to_confirm", locator={"page": page, "what": "room", "label": names[0]})
+                n["type"]["mark"] = f"{s} {kind} rooms"
+                n["rooms"] = names
+                _ask(ks, n["id"], node, "type", f"which floor finish in the {kind} rooms of {s} "
+                                                f"({', '.join(names)[:200]})? The drawings name none", page)
+                made.append(n["id"])
+            split.append(s)
+        if not made:
+            continue
+        rest = [s for s in have if s != "all" and s not in split] if "all" not in have else \
+            [s for s in drawn if s not in split]
+        e["type"] = dict(e.get("type") or {})          # one node twice in a building only by mark (check_keyset)
+        if rest:
+            e["storeys"] = sorted(rest, key=F._storey_order)
+            e["type"]["mark"] = "storeys not split"
+        else:
+            e["type"]["mark"] = "split by room kind"
+            _retire(ks, e, made, "the floor is split by room kind per storey (wet rooms and the rest)")
+        changed += [e["id"]] + made
+    return changed
