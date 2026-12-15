@@ -17,4 +17,4 @@ def test_bench_fix_turn_replay_every_planted_miss_right(tmp_path, job, run):
     s = B.score(job, B.run_one(tmp_path, job, B.Replay(rec)))
     assert set(s["misses"]) == set(B.HOUSES[job]["truth"])
     for rule, m in s["misses"].items():
-        assert m["outcome_right"] and m["node_right"] and m["taken"] and m["gone"], (rule, m)
+        assert m["outcome_right"] and m["node_right"] and m["place_right"] and m["taken"] and m["gone"], (rule, m)

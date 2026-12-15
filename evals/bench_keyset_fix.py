@@ -13,6 +13,9 @@ TRUTH per miss (outcome, nodes) ─► score: outcome right, node right, code to
 
 T-FX01 SHOWN: the pages print each item: a strip foundation on the foundation plan, a lead flashing where the glazed
 lean-to meets the house wall, a stone sill under the windows. Truth: three entries.
+T-FX03 TWO BUILDINGS, TWO STOREYS: a house of two storeys and a detached garage; the foundation plan prints a strip
+foundation to the house only, the front elevation stone sills to the first floor windows. Truth: two entries, in B1,
+the sill on `ff`: code fills no building or storey here (W1.75 part 2), so the answer must name them.
 T-FX02 IMPLIED, NOT PRINTED: a foundation plan with no type or width ("design by engineer"), a glazed roof on a
 house with walls and no word for the abutment, a printed window board. Truth: two questions (the run, the flashing)
 and one entry (the board).
@@ -77,6 +80,32 @@ HOUSES = {
                   "glazed_roof_abutment": ("question", {"roof_cover.flashing_m"}),
                   "printed 2.6.1 m": ("entry", {"ext_window.board_m"})},
     },
+    "T-FX03": {
+        "buildings": [("B1", ["HOUSE"]), ("B2", ["GARAGE"])],
+        "pages": [
+            ("P001", "plan", "Proposed Ground Floor Plan",
+             "- Ground floor plan of the HOUSE (8 x 6 m) and the detached GARAGE (3 x 6 m) beside it.",
+             "- HOUSE\n- GARAGE\n- KITCHEN\n- LIVING\n- W1 to W4: uPVC windows\n- 100 mm facing brick outer leaf",
+             "", ["KITCHEN", "LIVING", "GARAGE"]),
+            ("P002", "plan", "Proposed First Floor Plan",
+             "- First floor plan of the HOUSE: two bedrooms and a bathroom.",
+             "- BEDROOM 1\n- BEDROOM 2\n- BATHROOM\n- W5 to W7: uPVC windows", "", ["BEDROOM 1", "BEDROOM 2",
+                                                                                   "BATHROOM"]),
+            ("P003", "plan", "Proposed Foundation Plan",
+             "- Foundation plan of the HOUSE only; the GARAGE stands on its existing slab.",
+             "- 600 x 225 C20 concrete strip foundation to the house\n- 8000\n- 6000", "", []),
+            ("P004", "elevation", "Proposed Front Elevation",
+             "- Front elevation of the HOUSE, two storeys, windows W1, W2, W5, W6.",
+             "- reconstituted stone sills to first floor windows\n- 100 mm facing brick outer leaf", "", []),
+        ],
+        "entries": [("ext_wall.brick", "P001", "100 mm facing brick outer leaf", ["B1"], ["gf", "ff"]),
+                    ("ext_window.pvcu_m2", "P001", "uPVC windows", ["B1"], ["gf", "ff"]),
+                    ("ext_wall.brick", "P001", "100 mm facing brick outer leaf", ["B2"], ["gf"])],
+        "storeys": ["gf", "ff"],
+        "truth": {"foundation_run": ("entry", {"fnd.strip_m", "fnd.concrete_m"}),
+                  "printed 2.6.1 m": ("entry", {"ext_window.sill_m"})},
+        "places": {"foundation_run": (["B1"], None), "printed 2.6.1 m": (["B1"], ["ff"])},
+    },
 }
 
 
@@ -105,16 +134,19 @@ def write(out: Path, job: str) -> Path:
 
 def inventory(out: Path, job: str) -> dict:
     """The planted inventory: walls, windows, the glazed roof and the finishes; no run, no flashing, no sill."""
+    h = HOUSES[job]
     ks = {"schema": K.SCHEMA, "job": job, "version": 1,
           "hashes": {"scan": K.scan_hash(out), "dictionary": K.dict_hash(DIC), "prompt": "bench", "model": "bench",
                      "changelog": None, "output": None},
-          "buildings": [{"id": "B1", "aliases": [], "uses": []}, {"id": "site", "aliases": [], "uses": []}],
+          "buildings": [{"id": b, "aliases": al, "uses": []} for b, al in h.get("buildings", [("B1", [])])]
+          + [{"id": "site", "aliases": [], "uses": []}],
           "schedules": [], "entries": [], "questions": []}
-    for node, page, label in HOUSES[job]["entries"]:
-        R._entry(ks, NODES, node, ["B1"], ["gf"], "plan_label", page, label, locator={"page": page, "label": label})
+    for node, page, label, *where in h["entries"]:
+        blds, storeys = where or (["B1"], ["gf"])
+        R._entry(ks, NODES, node, blds, storeys, "plan_label", page, label, locator={"page": page, "label": label})
     for node in ("floor_finish.unspecified_finish", "wall_finish.unspecified_finish", "ceiling.unspecified_finish",
                  "floor_finish.unspecified_skirting_m", "floor_finish.skirting_paint_m2"):
-        e = R._entry(ks, NODES, node, ["B1"], ["gf"], "usual", None, None)
+        e = R._entry(ks, NODES, node, ["B1"], h.get("storeys", ["gf"]), "usual", None, None)
         e["outcome"] = "question"
         R._ask(ks, e["id"], node, "usual", "not named on the drawings: which finish?")
     return ks
@@ -170,7 +202,11 @@ def score(job: str, rec: dict) -> dict:
         r = rows.get(m["rule"], {})
         a = raw.get(m["id"], {})
         got = {"entry": "entry", "question": "question", "not_on_drawings": "not_on_drawings"}.get(a.get("outcome"))
-        out[m["rule"]] = {"want": want, "got": got, "status": r.get("status"),
+        pw = (HOUSES[job].get("places") or {}).get(m["rule"])
+        e = next((x for x in rec.get("entries") or [] if x.get("id") == r.get("entry")), None)
+        place_right = pw is None or (e is not None and e["buildings"] == pw[0]
+                                     and (pw[1] is None or e["storeys"] == pw[1]))
+        out[m["rule"]] = {"want": want, "got": got, "status": r.get("status"), "place_right": place_right,
                           "outcome_right": got == want, "node_right": a.get("node") in nodes,
                           "taken": r.get("status") in ("added", "asked"),
                           "gone": m["miss"] not in rec.get("misses_after", [])}
@@ -184,11 +220,13 @@ def run_one(tmp: Path, job: str, model) -> dict:
 
 
 def table(scores: list[dict]) -> str:
-    lines = ["| house | run | miss | want | got | code | node right | gone from test 1 |", "|---|---|---|---|---|---|---|---|"]
+    lines = ["| house | run | miss | want | got | code | node right | place right | gone from test 1 |",
+             "|---|---|---|---|---|---|---|---|---|"]
     for s in scores:
         for rule, m in s["misses"].items():
             lines.append(f"| {s['job']} | {s.get('run')} | {rule} | {m['want']} | {m['got']} | {m['status']} | "
-                         f"{'yes' if m['node_right'] else 'no'} | {'yes' if m['gone'] else 'no'} |")
+                         f"{'yes' if m['node_right'] else 'no'} | {'yes' if m['place_right'] else 'no'} | "
+                         f"{'yes' if m['gone'] else 'no'} |")
     return "\n".join(lines)
 
 

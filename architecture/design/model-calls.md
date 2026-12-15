@@ -40,7 +40,7 @@ All calls start together. Pages over 250,000 characters go in shares, 4 calls a 
 One task after the freeze, opt-in (`route.py --fix-turn`): `keyset_fix.ask(model, misses, inp, ks, dic, job)` ->
 the list of answers, one per test 1 miss. `run_task` with `max_fixes=0`: ONE call, its shape only checked (an
 `answers` list); each answer is then judged by plain code (`apply_answers`: page evidence printed on the cited page and
-naming the item, node in the miss's list, no quantity), so a bad answer is refused, never fixed by a second turn. No
+naming the item, node in the miss's list, buildings and storeys named or the job's one choice (W1.75 part 2), no quantity), so a bad answer is refused, never fixed by a second turn. No
 JSON: `ModelAnswerError`, the stage fails (exit 3) and the route goes on to test 1 as before. Its input is only the
 misses, their nodes and the cited pages' transcripts.
 

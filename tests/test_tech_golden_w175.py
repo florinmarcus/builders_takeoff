@@ -179,6 +179,65 @@ def test_w175_no_storeys_or_buildings_given_takes_the_defaults(tmp_path):
     assert e["storeys"] == ["gf"] and e["buildings"] == ["B1"] and e["unit"] == "m"
 
 
+# ---------- part 2: a building or storey the job leaves open is never guessed ----------
+
+RUN3 = {"miss": "m1", "outcome": "entry", "node": "fnd.strip_m", "unit": "m", "pages": ["P003"],
+        "evidence": [{"page": "P003", "words": "600 x 225 C20 concrete strip foundation to the house"}]}
+SILL3 = {"miss": "m2", "outcome": "entry", "node": "ext_window.sill_m", "unit": "m", "pages": ["P004"],
+         "evidence": [{"page": "P004", "words": "reconstituted stone sills to first floor windows"}]}
+
+
+def test_w175_two_buildings_and_no_buildings_given_is_refused(tmp_path):
+    """Part 1 code put the run in B1 (the first building) on a guess; the garage is B2."""
+    _, ks, _, rec = _turn(tmp_path, [RUN3, SILL3 | {"buildings": ["B1"], "storeys": ["ff"]}], "T-FX03")
+    rows = {r["miss"]: r for r in rec["answers"]}
+    assert rows["m1"]["status"] == "refused" and "2 buildings" in rows["m1"]["why"]
+    assert rows["m2"]["status"] == "added"
+    assert RUN in rec["misses_after"]
+
+
+def test_w175_two_storeys_and_no_storeys_given_is_refused_for_a_sill(tmp_path):
+    """Part 1 code put the sill on `all`; the job has gf and ff."""
+    _, _, _, rec = _turn(tmp_path, [RUN3 | {"buildings": ["B1"]}, SILL3 | {"buildings": ["B1"]}], "T-FX03")
+    rows = {r["miss"]: r for r in rec["answers"]}
+    assert rows["m1"]["status"] == "added"                  # a run with no lower ground floor: gf, the one choice
+    assert rows["m2"]["status"] == "refused" and "storeys ['ff', 'gf']" in rows["m2"]["why"]
+
+
+def test_w175_named_buildings_and_storeys_on_a_two_building_job_are_taken(tmp_path):
+    _, ks, _, rec = _turn(tmp_path, [RUN3 | {"buildings": ["B1"]}, SILL3 | {"buildings": ["B1"], "storeys": ["ff"]}],
+                          "T-FX03")
+    assert [r["status"] for r in rec["answers"]] == ["added", "added"]
+    by = {e["node"]: e for e in json.loads(ks.read_text(encoding="utf-8"))["entries"] if e.get("fix_turn")}
+    assert by["fnd.strip_m"]["buildings"] == ["B1"] and by["fnd.strip_m"]["storeys"] == ["gf"]
+    assert by["ext_window.sill_m"]["storeys"] == ["ff"]
+
+
+def test_w175_a_question_on_a_two_building_job_names_its_building_too(tmp_path):
+    q = {"miss": "m1", "outcome": "question", "node": "fnd.general_m", "text": "What foundation?"}
+    _, _, _, rec = _turn(tmp_path, [q], "T-FX03")
+    assert rec["answers"][0]["status"] == "refused" and "buildings" in rec["answers"][0]["why"]
+    _, _, _, rec = _turn(tmp_path / "b", [q | {"buildings": ["B1"]}], "T-FX03")
+    assert rec["answers"][0]["status"] == "asked"
+
+
+def test_w175_a_foundation_with_a_lower_ground_floor_needs_its_storey(tmp_path):
+    out, ks = _house(tmp_path)
+    inv = json.loads(ks.read_text(encoding="utf-8"))
+    inv["entries"][0]["storeys"] = ["lg", "gf"]
+    from extract import keyset_fix as KF2
+    miss = {"element": "1.1.1"}
+    assert KF2.places({}, miss, inv, DIC["enums"]["storeys"])[2].startswith("no storeys given")
+    assert KF2.places({"storeys": ["lg"]}, miss, inv, DIC["enums"]["storeys"]) == (["B1"], ["lg"], None)
+    assert KF2.places({}, {"element": "2.3.2"}, inv, DIC["enums"]["storeys"]) == (["B1"], ["roof"], None)
+    assert KF2.places({"storeys": []}, miss, inv, DIC["enums"]["storeys"])[2].startswith("storeys []")
+
+
+def test_w175_the_prompt_shows_each_building_with_its_names(tmp_path):
+    _, _, m, _ = _turn(tmp_path, [], "T-FX03")
+    assert '{"id": "B1", "aliases": ["HOUSE"]}' in m.prompts[0] and '"GARAGE"' in m.prompts[0]
+
+
 def test_w175_a_turn_that_added_nothing_is_still_the_one_turn(tmp_path):
     out, ks, _, rec = _turn(tmp_path, [GOOD[0] | {"evidence": []}])
     assert rec["ran"] and all(r["status"] != "added" for r in rec["answers"])

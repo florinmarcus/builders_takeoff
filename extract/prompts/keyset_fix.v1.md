@@ -16,13 +16,15 @@ task. You measure nothing and give no quantity: no length, no area, no count.
 1. **`entry`**: a page below shows the item. Give the `node` (one of that miss's `nodes`), its `unit` (the node's
    unit), the `pages` that show it, and `evidence`: for each page, the exact words printed on it that show the item,
    copied character for character from the page below, never reworded (a label in "What is drawn where" or "Tags
-   and labels" is best; a quoted note in "Notes" counts, but leaves the type to confirm). Give `storeys` (from the
-   list below: `gf`, `ff` ..., `roof`, or `all`) where the pages say, and `buildings` (ids below) when there are
-   more than one.
+   and labels" is best; a quoted note in "Notes" counts, but leaves the type to confirm).
    - A foundation plan or section that prints a strip, trench fill or concrete foundation shows the run (1.1.1, m).
    - A printed flashing, apron or soaker, or a roof printed as a lean-to or as against or abutting a wall, shows the
      abutment flashing (2.3.2, m). A roof printed only as "glazed roof" or "rooflight" does not: that is a question.
    - A printed window sill, cill or window board shows that item along its length (2.6.1, m).
+   For an entry or a question, give `storeys` (from the list below: `gf`, `ff` ..., `roof`, or `all`) and
+   `buildings` (ids below). Code fills them only where the job leaves one choice (one building; a flashing at
+   `roof`; a foundation at `gf` with no lower ground floor; `all` on a one-storey job); left out anywhere else, the
+   answer is refused.
 2. **`question`**: the item is implied (test 1 saw why) but no page prints the item itself, so you cannot cite its
    words. Give `node` (one of the miss's `nodes`, the best fit, a general one when no type is printed) and `text`:
    one short question for the estimator, saying what is missing from the drawings (for example: "The foundation plan

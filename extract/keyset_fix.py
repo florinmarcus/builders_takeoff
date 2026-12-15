@@ -48,7 +48,6 @@ RECORD = "fix_turn.json"
 WHAT = "fix turn (W1.75): test 1 misses answered once by the model, each entry's page evidence checked by code"
 QUANTITY_KEYS = {"quantity", "qty", "length", "area", "count", "value", "volume"}
 MIN_WORDS = 3                                       # evidence shorter than this many characters is no evidence
-DEFAULT_STOREYS = {"1.1.1": ["gf"], "2.3.2": ["roof"]}
 # the words an entry's evidence must hold to name the item (our own words; NRM 1 by section number): a page that
 # prints only "glazed roof" shows the roof, not the flashing where it meets a wall (bench T-FX02, run 2)
 NAMES = {
@@ -81,9 +80,10 @@ def render(misses: list[dict], inp: dict, ks: dict, dic: dict, job: str, prompt:
     refs = set(shown_pages(misses))
     pages = [{k: p.get(k) for k in ("ref", "title", "kind", "what", "tags", "notes")}
              for p in inp["pages"] if p["ref"] in refs]
-    blds = [b.get("id") for b in ks.get("buildings") or [] if b.get("id") != "site"]
+    blds = [{"id": b.get("id"), "aliases": b.get("aliases") or []} for b in ks.get("buildings") or []
+            if b.get("id") != "site"]
     return (f"{prompt.read_text(encoding='utf-8')}\n\n# Job {job}\n\n## Storeys\n```json\n"
-            f"{json.dumps(dic['enums']['storeys'])}\n```\n\n## Buildings\n```json\n{json.dumps(blds)}\n```\n\n"
+            f"{json.dumps(dic['enums']['storeys'])}\n```\n\n## Buildings\n```json\n{json.dumps(blds, ensure_ascii=False)}\n```\n\n"
             f"## The misses\n```json\n{K._j(view)}\n```\n\n## The pages they cite\n```json\n{K._j(pages)}\n```\n")
 
 
@@ -141,32 +141,49 @@ def _evidence(a: dict, shown: set[str], texts: dict, element: str = "") -> tuple
     return out, None
 
 
-def _bad_places(a: dict, ks: dict, enum: list[str]) -> str | None:
-    """A storey or building the answer names that does not exist is refused, never replaced by a guess; the
-    defaults (`_storeys`, `_buildings`) stand only when the answer gives none."""
+def job_storeys(ks: dict) -> set[str]:
+    """The storeys the inventory's entries name (not `all`, `roof`, `site`)."""
+    return {x for e in ks.get("entries") or [] for x in e.get("storeys") or []} - {"all", "roof", "site"}
+
+
+def places(a: dict, miss: dict, ks: dict, enum: list[str]) -> tuple[list[str], list[str], str | None]:
+    """(buildings, storeys, why refused) for an entry or question answer. Nothing is guessed (code guidelines,
+    rule 7): a value the answer names must exist; a value it leaves out is filled only when the job leaves one
+    choice: the one non-site building; storey `roof` for an abutment flashing (2.3.2), `gf` for a foundation run
+    (1.1.1) on a job with no lower ground floor, `all` on a job of one storey. Else the answer is refused."""
     ids = [b["id"] for b in ks.get("buildings") or [] if b.get("id") != "site"]
+    got = {}
     for key, ok in (("storeys", enum), ("buildings", ids)):
-        if key in a and a[key] is not None:
-            v = a[key]
-            if not isinstance(v, list) or any(x not in ok for x in v):
-                return f"{key} {v!r}: each must be one of {ok}"
-    return None
+        v = a.get(key)
+        if v is None:
+            continue
+        if not isinstance(v, list) or not v or any(x not in ok for x in v):
+            return [], [], f"{key} {v!r}: a non-empty list, each one of {ok}"
+        got[key] = list(v)
+    blds = got.get("buildings")
+    if blds is None:
+        if len(ids) != 1:
+            return [], [], (f"no buildings given and the job has {len(ids)} buildings {ids}: name them"
+                            if ids else "the inventory has no building but site")
+        blds = ids
+    st = got.get("storeys")
+    if st is None:
+        have = job_storeys(ks)
+        if miss["element"] == "2.3.2":
+            st = ["roof"]
+        elif miss["element"] == "1.1.1" and "lg" not in have:
+            st = ["gf"]
+        elif len(have) <= 1 and miss["element"] != "1.1.1":
+            st = ["all"]
+        else:
+            return [], [], f"no storeys given and the job has storeys {sorted(have)}: name them"
+    return blds, st, None
 
 
-def _storeys(a: dict, miss: dict, enum: list[str]) -> list[str]:
-    return list(a.get("storeys") or []) or DEFAULT_STOREYS.get(miss["element"], ["all"])
-
-
-def _buildings(a: dict, ks: dict) -> list[str]:
-    ids = [b["id"] for b in ks.get("buildings") or [] if b.get("id") != "site"]
-    return list(a.get("buildings") or []) or ids[:1]
-
-
-def _add_entry(ks: dict, nodes: dict, a: dict, miss: dict, ev: list[dict], enum: list[str]) -> dict:
+def _add_entry(ks: dict, nodes: dict, a: dict, miss: dict, ev: list[dict], blds: list[str], storeys: list[str]) -> dict:
     """A listed entry built by code from the answer: a label on the page's text confirms the type (plan_label) and
     is the locator; a note only is no rung (N4): type to confirm and a locator question, each quoting the note."""
     node, first = a["node"], ev[0]
-    blds, storeys = _buildings(a, ks), _storeys(a, miss, enum)
     if first["where"] == "text":
         e = R._entry(ks, nodes, node, blds, storeys, "plan_label", first["page"], first["words"],
                      locator={"page": first["page"], "label": first["words"]})
@@ -182,13 +199,13 @@ def _add_entry(ks: dict, nodes: dict, a: dict, miss: dict, ev: list[dict], enum:
     return e
 
 
-def _add_question(ks: dict, nodes: dict, a: dict, miss: dict) -> dict:
+def _add_question(ks: dict, nodes: dict, a: dict, miss: dict, blds: list[str], storeys: list[str]) -> dict:
     """An implied item no page prints: a usual-item question entry (outcome question), never measured by itself."""
-    e = R._entry(ks, nodes, a["node"], _buildings(a, ks), DEFAULT_STOREYS.get(miss["element"], ["all"]), "usual",
-                 None, None)
+    e = R._entry(ks, nodes, a["node"], blds, storeys, "usual", None, None)
     e["outcome"] = "question"
     e["fix_turn"] = {"miss": miss["id"], "rule": miss["rule"]}
-    R._ask(ks, e["id"], a["node"], "usual", f"{str(a['text']).strip()} (test 1: {miss['miss']})", miss["pages"][0])
+    R._ask(ks, e["id"], a["node"], "usual", f"{str(a['text']).strip()} (test 1: {miss['miss']}; pages "
+                                            f"{', '.join(miss['pages'])})", miss["pages"][0])
     return e
 
 
@@ -216,11 +233,11 @@ def apply_answers(ks: dict, misses: list[dict], answers: list[dict], inp: dict, 
         log[mid] = row
         out = a.get("outcome")
         node = a.get("node")
-        places = _bad_places(a, new, enum) if out in ("entry", "question") else None
-        mine = None if places else next((e for b in _buildings(a, new) if (e := R._taken(new, node, b))
-                                         and e.get("fix_turn")), None)
-        if places:
-            row |= {"status": "refused", "why": places}
+        blds, storeys, where = places(a, miss, new, enum) if out in ("entry", "question") else ([], [], None)
+        mine = None if where else next((e for b in blds if (e := R._taken(new, node, b)) and e.get("fix_turn")),
+                                       None)
+        if where:
+            row |= {"status": "refused", "why": where}
         elif out in ("entry", "question") and node in miss["nodes"] and mine is not None and not _has_quantity(a):
             # two misses one item holds (a lean-to and a printed flashing): the entry this turn added holds both
             row |= {"status": "added" if mine["outcome"] == "listed" else "asked", "entry": mine["id"],
@@ -231,15 +248,15 @@ def apply_answers(ks: dict, misses: list[dict], answers: list[dict], inp: dict, 
             row |= {"status": "refused", "why": f"node {node!r} is not one of {miss['nodes']}"}
         elif out == "entry":
             ev, why = _evidence(a, shown, inp["texts"], miss["element"])
-            unit = a.get("unit") or nodes[node]["unit"]
+            unit = a.get("unit") or nodes[node]["unit"]      # a node has one unit: left out is no ambiguity
             if why is None and unit != nodes[node]["unit"]:
                 why = f"unit {unit!r} is not node {node}'s {nodes[node]['unit']!r}"
-            if why is None and any(R._taken(new, node, b) for b in _buildings(a, new)):
+            if why is None and any(R._taken(new, node, b) for b in blds):
                 why = f"node {node} is already held in that building"
             if why:
                 row |= {"status": "refused", "why": why}
             else:
-                row |= {"status": "added", "entry": _add_entry(new, nodes, a, miss, ev, enum)["id"]}
+                row |= {"status": "added", "entry": _add_entry(new, nodes, a, miss, ev, blds, storeys)["id"]}
         elif out == "question":
             named = K.named_on(nodes[node], inp["texts"], inp["rows"])
             if not str(a.get("text") or "").strip():
@@ -247,10 +264,10 @@ def apply_answers(ks: dict, misses: list[dict], answers: list[dict], inp: dict, 
             elif named:
                 row |= {"status": "refused", "why": f"a line on {named} names {node}: an entry citing it, not a "
                                                     "question"}
-            elif any(R._taken(new, node, b) for b in _buildings(a, new)):
+            elif any(R._taken(new, node, b) for b in blds):
                 row |= {"status": "refused", "why": f"node {node} is already held in that building"}
             else:
-                row |= {"status": "asked", "entry": _add_question(new, nodes, a, miss)["id"]}
+                row |= {"status": "asked", "entry": _add_question(new, nodes, a, miss, blds, storeys)["id"]}
         elif out == "not_on_drawings":
             reason = str(a.get("reason") or "").strip()
             row |= ({"status": "not_on_drawings", "reason": reason} if reason
@@ -335,6 +352,7 @@ def fix_turn(out: Path, ks_path: Path, dic: dict, model, job: str, prompt: Path 
     if any(r.get("entry") for r in rows):
         refreeze(folder, ks, new, dic, inp, rows)
         rec["version"] = new["version"]
+        rec["entries"] = [e for e in new["entries"] if e.get("fix_turn")]
     after = FC.run_test1(out, ks_path, dic)
     rec |= {"misses_after": after["misses"], "passes": after["passes"]}
     (folder / RECORD).write_text(json.dumps(rec, indent=1, ensure_ascii=False), encoding="utf-8")
