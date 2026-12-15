@@ -93,7 +93,7 @@ wall (7.1.1 m). A printed window sill, cill or window board now needs a 2.6.1 no
 "sill level" is no sill). ONE model call gets only those misses, their nodes and the cited pages' transcripts, and
 answers per miss: an entry (node, unit, pages, evidence words), a question, or not on the drawings. Plain code
 judges each: an entry's evidence words must be printed on the page it cites and name the item (`NAMES`, per
-element), its node must be in the miss's list, no quantity; else refused and the miss stays. A label on the page's
+element), its node must be in the miss's list, a storey or building it names must exist (never replaced by a guess), no quantity; else refused and the miss stays. A label on the page's
 text confirms the type (plan_label); a note only leaves type and place to confirm (N4). A question is a usual-item
 entry (outcome question). Then the key set's own rules (`general_to_confirm`, conflicts, counts, `check_keyset`),
 a refreeze as the next version (change log row `fix_turn`), test 1 again; `fix_turn.json` in the inventory folder

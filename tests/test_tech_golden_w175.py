@@ -159,6 +159,35 @@ def test_w175_a_bad_entry_is_refused_and_the_miss_stays(tmp_path, bad, why):
     assert not any(e.get("fix_turn") for e in json.loads(ks.read_text(encoding="utf-8"))["entries"])
 
 
+@pytest.mark.parametrize("bad,why", [
+    ({"storeys": ["mezzanine"]}, "storeys"), ({"storeys": "gf"}, "storeys"),
+    ({"buildings": ["B7"]}, "buildings"), ({"buildings": ["site"]}, "buildings"),
+    ({"unit": "m2"}, "unit 'm2'"),
+])
+def test_w175_an_unknown_storey_building_or_unit_is_refused_never_guessed(tmp_path, bad, why):
+    _, ks, _, rec = _turn(tmp_path, [GOOD[0] | bad])
+    r = rec["answers"][0]
+    assert r["status"] == "refused" and why in r["why"]
+    assert RUN in rec["misses_after"] and json.loads(ks.read_text(encoding="utf-8"))["version"] == 1
+
+
+def test_w175_no_storeys_or_buildings_given_takes_the_defaults(tmp_path):
+    ans = [{k: v for k, v in GOOD[0].items() if k not in ("storeys", "unit")}]
+    _, ks, _, rec = _turn(tmp_path, ans)
+    assert rec["answers"][0]["status"] == "added"
+    e = next(x for x in json.loads(ks.read_text(encoding="utf-8"))["entries"] if x.get("fix_turn"))
+    assert e["storeys"] == ["gf"] and e["buildings"] == ["B1"] and e["unit"] == "m"
+
+
+def test_w175_a_turn_that_added_nothing_is_still_the_one_turn(tmp_path):
+    out, ks, _, rec = _turn(tmp_path, [GOOD[0] | {"evidence": []}])
+    assert rec["ran"] and all(r["status"] != "added" for r in rec["answers"])
+    again = Stub(GOOD)
+    rec2 = KF.fix_turn(out, ks, DIC, again, "T-FX01")
+    assert rec2["ran"] is False and again.prompts == []
+    assert json.loads(ks.read_text(encoding="utf-8"))["version"] == 1
+
+
 def test_w175_a_glazed_roof_alone_is_no_flashing_evidence(tmp_path):
     """Bench T-FX02 run 2 (prompt before the NAMES guard): an entry on 'glazed roof' words; code refuses it."""
     ans = [{"miss": "m2", "outcome": "entry", "node": "roof_cover.flashing_m", "unit": "m", "pages": ["P003"],

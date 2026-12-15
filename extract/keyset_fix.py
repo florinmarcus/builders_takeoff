@@ -141,15 +141,25 @@ def _evidence(a: dict, shown: set[str], texts: dict, element: str = "") -> tuple
     return out, None
 
 
+def _bad_places(a: dict, ks: dict, enum: list[str]) -> str | None:
+    """A storey or building the answer names that does not exist is refused, never replaced by a guess; the
+    defaults (`_storeys`, `_buildings`) stand only when the answer gives none."""
+    ids = [b["id"] for b in ks.get("buildings") or [] if b.get("id") != "site"]
+    for key, ok in (("storeys", enum), ("buildings", ids)):
+        if key in a and a[key] is not None:
+            v = a[key]
+            if not isinstance(v, list) or any(x not in ok for x in v):
+                return f"{key} {v!r}: each must be one of {ok}"
+    return None
+
+
 def _storeys(a: dict, miss: dict, enum: list[str]) -> list[str]:
-    got = [s for s in a.get("storeys") or [] if s in enum] if isinstance(a.get("storeys"), list) else []
-    return got or DEFAULT_STOREYS.get(miss["element"], ["all"])
+    return list(a.get("storeys") or []) or DEFAULT_STOREYS.get(miss["element"], ["all"])
 
 
 def _buildings(a: dict, ks: dict) -> list[str]:
     ids = [b["id"] for b in ks.get("buildings") or [] if b.get("id") != "site"]
-    got = [b for b in a.get("buildings") or [] if b in ids] if isinstance(a.get("buildings"), list) else []
-    return got or ids[:1]
+    return list(a.get("buildings") or []) or ids[:1]
 
 
 def _add_entry(ks: dict, nodes: dict, a: dict, miss: dict, ev: list[dict], enum: list[str]) -> dict:
@@ -206,8 +216,12 @@ def apply_answers(ks: dict, misses: list[dict], answers: list[dict], inp: dict, 
         log[mid] = row
         out = a.get("outcome")
         node = a.get("node")
-        mine = next((e for b in _buildings(a, new) if (e := R._taken(new, node, b)) and e.get("fix_turn")), None)
-        if out in ("entry", "question") and node in miss["nodes"] and mine is not None and not _has_quantity(a):
+        places = _bad_places(a, new, enum) if out in ("entry", "question") else None
+        mine = None if places else next((e for b in _buildings(a, new) if (e := R._taken(new, node, b))
+                                         and e.get("fix_turn")), None)
+        if places:
+            row |= {"status": "refused", "why": places}
+        elif out in ("entry", "question") and node in miss["nodes"] and mine is not None and not _has_quantity(a):
             # two misses one item holds (a lean-to and a printed flashing): the entry this turn added holds both
             row |= {"status": "added" if mine["outcome"] == "listed" else "asked", "entry": mine["id"],
                     "held_by": mine["fix_turn"]["miss"]}
@@ -271,8 +285,12 @@ def apply_answers(ks: dict, misses: list[dict], answers: list[dict], inp: dict, 
 # ---------- the stage on a frozen inventory ----------
 
 def already_ran(folder: Path) -> bool:
-    f = Path(folder) / "changelog.json"
-    return f.exists() and any(r.get("fix_turn") for r in json.loads(f.read_text(encoding="utf-8")))
+    """One turn per inventory: a change log row (an entry was added) or a record of a turn that ran and added
+    nothing (all refused, not on the drawings, no answer)."""
+    f, r = Path(folder) / "changelog.json", Path(folder) / RECORD
+    if f.exists() and any(x.get("fix_turn") for x in json.loads(f.read_text(encoding="utf-8"))):
+        return True
+    return r.exists() and bool(json.loads(r.read_text(encoding="utf-8")).get("ran"))
 
 
 def refreeze(folder: Path, old: dict, new: dict, dic: dict, inp: dict, rows: list[dict]) -> Path:

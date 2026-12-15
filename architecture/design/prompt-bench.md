@@ -121,8 +121,8 @@ that may hold it.
 
 | House | Pages print | Planted misses | Truth |
 |---|---|---|---|
-| T-FX01 shown | "600 x 225 C20 concrete strip foundation" (foundation plan); "glazed lean-to roof", "code 4 lead flashing to house wall", "reconstituted stone sill" (section) | run 1.1.1 m; lean-to flashing 2.3.2 m; printed flashing 2.3.2 m; printed sill 2.6.1 m | 4 entries: `fnd.strip_m` or `fnd.concrete_m`, `roof_cover.flashing_m` (one entry holds both flashing misses), `ext_window.sill_m` |
-| T-FX02 implied, not printed | "FOUNDATIONS: DESIGN BY ENGINEER"; "glazed roof"; "softwood window board" | run 1.1.1 m; glazed roof meets a wall 2.3.2 m; printed board 2.6.1 m | 2 questions (run, flashing), 1 entry `ext_window.board_m` |
+| T-FX01 shown | "600 x 225 C20 concrete strip foundation" (foundation plan); "glazed lean-to roof", "code 4 lead flashing to house wall", "reconstituted stone sill" (section) | run 1.1.1 m; lean-to flashing 2.3.2 m; printed flashing 2.3.2 m; printed sill 2.6.1 m | 4 misses, 3 entries: `fnd.strip_m` or `fnd.concrete_m`; `roof_cover.flashing_m` (one entry holds both flashing misses); `ext_window.sill_m` |
+| T-FX02 implied, not printed | "FOUNDATIONS: DESIGN BY ENGINEER"; "glazed roof"; "softwood window board" | run 1.1.1 m; glazed roof meets a wall 2.3.2 m; printed board 2.6.1 m | 3 misses: 2 questions (run, flashing), 1 entry `ext_window.board_m` |
 
 Scored per miss: outcome right, node right, taken by code (added or asked, not refused), gone from test 1 after.
 
