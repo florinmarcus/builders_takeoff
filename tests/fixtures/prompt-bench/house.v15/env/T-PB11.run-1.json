@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "env",
+ "house": "T-PB11",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "cc2bd7436ce41947b31ce4f0c4b2bbc2da702d47af093497b449c9e7d6dc8904",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [\n  {\"entry\": \"e_brick\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                   \"expr\": \"({FR5} + {FR6} + {FR7} + {FR8}) * {FR4}\",\n                   \"refs\": [\"FR5\", \"FR6\", \"FR7\", \"FR8\", \"FR4\", \"P002:d1\", \"P003:d1\", \"P004:d1\", \"P005:d1\", \"P006:p1\"],\n                   \"basis\": \"four facing brick faces (front, rear, left, right = girth 36.0 m) times the wall height 2.7 m to the top of the wall; no openings deducted: no door or window schedule and no openings dimensioned on any sheet (see question)\"}]},\n  {\"entry\": \"e_block\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                   \"expr\": \"(2 * (9400 + 7400) / 1000 + 8 * 100 / 2 / 1000) * {FR4}\",\n                   \"refs\": [\"P001:d2\", \"P001:d4\", \"P001:p1\", \"FR4\"],\n                   \"basis\": \"100 block inner leaf on its centre line: inside perimeter 2 x (9.4 + 7.4) = 33.6 m plus 4 corners x 2 x 50 mm = 34.0 m, times wall height 2.7 m; no openings deducted (none scheduled or dimensioned)\"}]},\n  {\"entry\": \"e_ins\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"insulation\",\n                   \"expr\": \"(2 * (9400 + 7400) / 1000 + 8 * (100 + 97.5 / 2) / 1000) * {FR4}\",\n                   \"refs\": [\"P001:d2\", \"P001:d4\", \"P001:p1\", \"FR4\"],\n                   \"basis\": \"97.5 cavity insulation on the cavity centre line: inside perimeter 33.6 m plus 4 corners x 2 x 148.75 mm = 34.79 m, times wall height 2.7 m; no openings deducted (none scheduled or dimensioned)\"}]},\n  {\"entry\": \"e_roof\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"all\", \"room\": null, \"layer\": \"whole\",\n                   \"expr\": \"{FR9}\",\n                   \"refs\": [\"FR9\", \"P006:p1\", \"P001:d1\", \"P001:d3\"],\n                   \"basis\": \"flat roof plan area 10.0 x 8.0 = 80.0 m2: deck runs to the outside face of the walls, no parapet, no overhang (P006 note); no upstands or turn-downs added\"}]}\n ],\n \"tags\": [],\n \"changelog\": [\n  {\"page\": \"P006\", \"what\": \"ceilings: 12.5 plasterboard, skimmed (spec p2), no entry holds it\", \"node\": \"ceiling.other\"},\n  {\"page\": \"P006\", \"what\": \"flat roof insulation and plywood deck under the single ply (spec p1), no entry holds them\", \"node\": \"roof.other\"}\n ],\n \"questions\": [\n  {\"q\": \"No door or window schedule and no openings dimensioned on the elevations (P002 to P005) or the plan (P001). External wall areas are gross, no openings deducted. Please confirm the window and door sizes so they can be taken off.\", \"refs\": [\"P001\", \"P002\", \"P003\", \"P004\", \"P005\"]}\n ],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1777718,
+   "seconds": 18.2
+  }
+ ],
+ "cost_usd": 0.1778,
+ "seconds": 18.2,
+ "run": 1
+}

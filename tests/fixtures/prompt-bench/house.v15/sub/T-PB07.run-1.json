@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "sub",
+ "house": "T-PB07",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "0438029ae177e7a128174981f0c9c0c5daa1a6ee339b31d159ac52e4244bd083",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [{\"entry\": \"e_slab\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"{FR2}\", \"refs\": [\"FR2\", \"P001:d2\", \"P001:d4\"],\n                              \"basis\": \"ground floor outline inside the walls (9.4 x 6.4 internal, P001); no voids in the lowest slab (the stair rises from it)\"}]}],\n \"tags\": [],\n \"changelog\": [{\"page\": \"P007\", \"what\": \"flat roof over the ground floor around the set-back first floor\", \"node\": \"roof.other\"},\n               {\"page\": \"P007\", \"what\": \"pitched roof, clay plain tiles at 35 degrees, over the first floor only\", \"node\": \"roof.other\"},\n               {\"page\": \"P001\", \"what\": \"external cavity wall 300 mm: facing brick, insulated cavity, 100 block\", \"node\": \"ext_walls.other\"}],\n \"questions\": [{\"q\": \"P002 is a sketch, not to scale: the first floor is set back on every side with sizes to follow from the engineer. Send the first floor sizes so the first floor walls, the flat roof around it and the pitched roof can be measured.\", \"refs\": [\"P002\", \"P003\", \"P007\"]}],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1477278,
+   "seconds": 7.9
+  }
+ ],
+ "cost_usd": 0.1477,
+ "seconds": 7.9,
+ "run": 1
+}

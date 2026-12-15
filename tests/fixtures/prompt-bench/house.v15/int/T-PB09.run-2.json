@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "int",
+ "house": "T-PB09",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "27a31867090e6807a627501f3cd8115c4ffd79ff5ebebeae58ca45f836ac9909",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [{\"entry\": \"e_stud\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"ff\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"(4000 + 3000 + 5000)/1000 * (5.100 - 2.700)\",\n                              \"refs\": [\"P002:d5\", \"P002:d6\", \"P002:d7\", \"P002:p2\", \"P007:level/First floor FFL +2.700\", \"P007:level/First floor ceiling level (FCL) +5.100\"],\n                              \"basis\": \"first floor plan: three 75 x 50 stud partition runs (bed 1/bed 2 4.0 m, bed 2/bathroom 3.0 m, landing/bedrooms 5.0 m) = 12.0 m, times floor to ceiling 2.4 m (FFL +2.700 to FCL +5.100 on section A-A; P002 note: partitions full height, floor to ceiling). Not the frame height FR8 (2.2 m to the wall plate): the raised ceiling ties put the ceiling 200 above the plate. Gross: no door openings deducted, as the entry asks\"}]}],\n \"tags\": [],\n \"changelog\": [],\n \"questions\": [{\"q\": \"First floor stud partitions: no door schedule or door positions in the partitions on P002. Gross area given (28.8 m2); please confirm the doors to deduct if a net figure is wanted.\", \"refs\": [\"P002:d5\", \"P002:d6\", \"P002:d7\"]}],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.034260799999999994,
+   "seconds": 11.4
+  }
+ ],
+ "cost_usd": 0.0343,
+ "seconds": 11.4,
+ "run": 2
+}

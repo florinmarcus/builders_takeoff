@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "sub",
+ "house": "T-PB03",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "cde716b93c9945af37d6418c7db85291311bab66b0025157ec772e7ba1d1fe51",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [{\"entry\": \"e_slab\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"{FR2}\",\n                              \"refs\": [\"FR2\", \"FR1\", \"FR3\", \"P001:d1\", \"P001:d2\", \"P001:d3\", \"P001:d4\", \"P001:d5\", \"P001:d6\", \"P001:p1\"],\n                              \"basis\": \"plan area inside the external walls from the frame outline_inside; L-shaped outline from chain P001:c1 (12x6 main wing + 5x4 rear wing = 92 m2 gross, FR1) less the 300 wall band (girth 44 x 0.3 = 13.2) plus 4 net outer corners x 0.3 x 0.3 = 0.36, giving 79.16; single storey, no stair well or other void to deduct\"}]}],\n \"tags\": [],\n \"changelog\": [],\n \"questions\": [],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.0325466,
+   "seconds": 10.9
+  }
+ ],
+ "cost_usd": 0.0325,
+ "seconds": 10.9,
+ "run": 2
+}

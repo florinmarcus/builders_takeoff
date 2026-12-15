@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "sub",
+ "house": "T-PB10",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "e39b5cf2e55d0ba210ab9d8ac9ac9a93c9f5d4aeb501a7bf4f36929501b74920",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [{\"entry\": \"e_slab\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"{FR2}\", \"refs\": [\"FR2\", \"P001:d2\", \"P001:d4\"],\n                              \"basis\": \"ground floor plan area inside the external walls, 9400 x 7400 internal (FR2); no stair well, shaft or open void at ground floor to deduct; the WC wetroom floor laid to falls is a finish, not a void\"},\n                             {\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"9400/1000*7400/1000\", \"refs\": [\"P001:d2\", \"P001:d4\"],\n                              \"basis\": \"check from the printed internal width and depth on P001\", \"check\": true}]}],\n \"tags\": [{\"tag\": \"WC\", \"storey\": \"gf\", \"count\": 1, \"refs\": [\"P001:tag/WC\"]},\n          {\"tag\": \"WC\", \"storey\": \"ff\", \"count\": 2, \"refs\": [\"P002:tag/WC\"]},\n          {\"tag\": \"SINK\", \"storey\": \"ff\", \"count\": 2, \"refs\": [\"P002:tag/SINK\"]}],\n \"changelog\": [{\"page\": \"P001\", \"what\": \"cavity external walls, 102.5 facing brick, 97.5 insulated cavity, 100 block, gf and ff\", \"node\": \"walls.other\"},\n               {\"page\": \"P003\", \"what\": \"facing brick to all four elevations (faces FR9 to FR16 name e_brick, but no e_brick entry is in this call)\", \"node\": \"walls.other\"},\n               {\"page\": \"P007\", \"what\": \"flat roof: single ply membrane on insulation on plywood deck, 80 m2 (FR17)\", \"node\": \"roof.other\"},\n               {\"page\": \"P001\", \"what\": \"WC wetroom shower floor laid to falls to a floor gully\", \"node\": \"finishes.other\"},\n               {\"page\": \"P002\", \"what\": \"sanitary fittings: WC x2, sink x2 at first floor; WC at ground floor\", \"node\": \"services.other\"},\n               {\"page\": \"P002\", \"what\": \"first floor structure and deck, 69.56 m2 inside the walls (FR6)\", \"node\": \"upper_floor.other\"}],\n \"questions\": [{\"q\": \"Ground slab thickness and build-up (hardcore, membrane, insulation, screed) are not on any sheet; P007 gives levels only. Please confirm the slab specification.\", \"refs\": [\"P007\"]},\n               {\"q\": \"Does the WC wetroom floor need a slab set-down for the falls to the gully? No detail is drawn.\", \"refs\": [\"P001\"]}],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.036753400000000006,
+   "seconds": 10.9
+  }
+ ],
+ "cost_usd": 0.0368,
+ "seconds": 10.9,
+ "run": 2
+}
