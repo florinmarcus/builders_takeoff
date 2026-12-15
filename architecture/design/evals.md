@@ -184,8 +184,8 @@ the saved matches; `qty_right` keeps `{ref: band}` per group, and within 25% is 
 word label: always the band with numbers ("within 25%: 29/46 = 63%"). Money the same: his counted money within 10,
 25, 50% (`money_right.money_within`; within 25% is the old "money right").
 
-**Target (Florin, 15 Dec 2026; ADR 0075): 85% of lines and 85% of money within 10%** (means over the work set); his
-aim is 100% within 10%. The ledger prints "85% within 10%". It replaces the 60% target of 12 Dec. Coverage stays a guard.
+**Target (Florin, 15 Dec 2026; ADR 0083): 100% of lines and 100% of money within 10%** (means over the work set).
+The ledger prints "100% within 10%". It replaces 85% (ADR 0075) and the 60% target of 12 Dec. Coverage stays a guard.
 
 ```mermaid
 flowchart LR
