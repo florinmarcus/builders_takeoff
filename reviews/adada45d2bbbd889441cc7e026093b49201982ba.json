@@ -1,0 +1,65 @@
+{
+  "tree": "adada45d2bbbd889441cc7e026093b49201982ba",
+  "head": "b72acae5f2b75f800743eb55a955666bdc1bf207",
+  "base": "b5506b0608b7fabadfd09a1570d46f0f55b63190",
+  "branch": "claude/inventory-winnable-4",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T22:52:40Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/keyset.py",
+        "extract/keyset_rules.py",
+        "tests/test_tech_golden_w1105.py",
+        "tests/test_tech_golden_w163.py",
+        "tests/test_tech_golden_w169.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.6,
+      "tokens": {
+        "input": 67316,
+        "output": 443
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/draft-takeoff.md",
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "plugin/skills/draft-takeoff/method/implies.v1.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.9,
+      "tokens": {
+        "input": 65762,
+        "output": 590
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 12.5,
+  "tokens": {
+    "input": 133078,
+    "output": 1033
+  }
+}
