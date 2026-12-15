@@ -480,12 +480,16 @@ only a group whose firm lines have no known storey (area tags) takes a sibling. 
 4 per draft, lost 1 won 5 (p 0.22); the old route names storeys on 36-45 lines per draft but has no two lines of the
 same words, so 0 joins. Reported as a view ("with storey join") beside the headline, which stays on the plain match.
 
-**Code pull (ADR 0076, W1.54, proposed).** `--pull` (on `qty_compare rescore`, `money_right`, `ledger add-qty`,
-`scorecard`; count mode `+pull`) mends in code after the match and the storey join: a line of ours the judge left in
-no group joins the one group holding a firm line of its NRM 1 sub-code (`x.y.z`) and unit and a line of ours
-(`judge_flow.code_pull`). Two groups qualify: it stays out. Pulls and left-out lines are logged in `judge-flow.json`
-`code_pulls`. Pair judge only. It can lift the wrong-job control (T-L1-09), so it stays off the headline until the
-control, run with `--pull` on both sides (`scorecard --wrong ... --pull`), stays under its bar.
+**Code pull (ADR 0081, W1.61, proposed; replaces ADR 0076's sub-code rule, W1.54).** `--pull` (on `qty_compare
+rescore`, `money_right`, `ledger add-qty`, `scorecard`; count mode `+pull`) mends in code after the match and the
+storey join (`judge_flow.code_pull`): (1) a line of ours the judge left in no group joins the one group holding a line
+of ours of its item family (`judge_flow.family`: node stem or `FAMILY_ALIAS`) in the same NRM 1 element and a firm
+line in its unit; (2) a firm group with no line of ours takes the one line of ours in no group of its sub-code and
+unit. Two groups or two candidates: nothing moves. Logged in `judge-flow.json` `code_pulls` (`pulled`, `paired`,
+`left_out`); the score holds `code_pulls` and `code_pairs`. Pair judge only. Why not by sub-code: on F-007 ADR 0076's
+rule pulled radiators, thermostats and a programmer into the towel rail group (within 10% 20 -> 19 of 46). It can
+still lift the wrong-job control (T-L1-09: one family split), so it stays off the headline until the control, run with
+`--pull` on both sides (`scorecard --wrong ... --pull`), stays under its bar.
 
 ```mermaid
 flowchart LR

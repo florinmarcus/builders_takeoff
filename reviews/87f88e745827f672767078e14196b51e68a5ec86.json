@@ -1,0 +1,39 @@
+{
+  "tree": "87f88e745827f672767078e14196b51e68a5ec86",
+  "head": "fda949707be3085226aa8fe24476310a8ed67f1c",
+  "base": "0cde90986ff7669b4becb9aead8adb38b2fbd91d",
+  "branch": "claude/judge-family-pull",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T11:55:12Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0081-code-pull-by-item-family.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.4,
+      "tokens": {
+        "input": 77208,
+        "output": 849
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 7.5,
+  "tokens": {
+    "input": 77208,
+    "output": 849
+  }
+}
