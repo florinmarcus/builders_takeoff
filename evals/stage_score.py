@@ -105,16 +105,24 @@ def _item(code: str | None) -> list[str]:
 
 # ------------------------------------------------------------------------------------------------------- item test
 # The judge's item test (judge_flow.names_item: item words, WORD_ALIAS, COMPOSITE_WORDS), read on word parts (W1.79).
-# Our own words, no firm text; a new row needs a tech golden case (tests/test_tech_golden_w179.py).
+# Our own words, no firm text; a new row needs a tech golden case (tests/test_tech_golden_w179.py, _w182.py).
 COMPOUND_TAILS = ("works", "work")             # 'brickwork' is brick, 'blockwork' block; never 'bathroom', 'plasterboard'
-ITEM_ALIAS = {"basin": {"whb", "washbasin", "handbasin"}}       # a firm's shortening for an item word
+ITEM_ALIAS = {"basin": {"whb", "washbasin", "handbasin"},       # a firm's word for an item word; a phrase is matched
+              "batten": {"strip light", "fluorescent"},          # on the text (W1.82): a batten luminaire
+              "wc": {"toilet"}}                                  # (the element still has to match: roof battens are 2.3)
 ROOM_PHRASE = re.compile(r"\b[a-z]+[\s-]+rooms?\b")              # 'bath room', 'plant room': a room, not an item
 UNKNOWN = ("general", "unspecified", "not_stated", "unstated")  # a node whose item is its element's, kind not known
+GENERIC = {"general", "unspecified", "not", "stated", "unstated", "finish"}   # stem words of a general node (W1.82)
 STOP = {"and", "the", "to", "of", "for", "with", "above", "below", "ground", "standard"}
+SHORT_MIN = 2                                  # a node whose whole stem is this short is named by it ('wc', W1.82)
+DOTTED = re.compile(r"\b(?:[a-z]\.){1,3}[a-z]\b\.?")              # 'w.c.' is 'wc'
+# Place words (W1.82): what follows one of these says where the item is, not what it is ('flashing to glazed roof').
+PLACE = re.compile(r"\b(?:to|at|around|abutting|against|over|under|beneath|below|above|beside|adjacent|into|in|on)\b")
 
 
 def _tokens(text: str | None) -> set[str]:
-    t = ROOM_PHRASE.sub(" ", str(text or "").lower())
+    t = DOTTED.sub(lambda m: m.group(0).replace(".", ""), str(text or "").lower())
+    t = ROOM_PHRASE.sub(" ", t)
     toks = set(re.findall(r"[a-z0-9]+", t))
     toks |= {x[:-1] for x in toks if len(x) > F.WORD_MIN and x.endswith("s")}
     toks |= {x[:-len(tail)] for x in toks for tail in COMPOUND_TAILS
@@ -128,20 +136,78 @@ def unknown_item(node: str | None) -> bool:
     return any(stem.startswith(u) or f"_{u}" in stem for u in UNKNOWN)
 
 
-def item_named(node: str | None, text: str | None, nodes: dict[str, dict]) -> bool:
-    """Does this firm text name the node's item (W1.79)? judge_flow's item test on word parts: an item word (or its
-    WORD_ALIAS or ITEM_ALIAS) is a word of the text or the head of a compound ('Facing brickwork' names
-    ext_wall.brick), a composite node by its parts; a room phrase ('bath room') names no item. A general or
-    unspecified node is also named by its element's own words ('Ceilings' names ceiling.unspecified_finish). No
-    node: never. Plain word match, no model; in doubt, not named."""
+def general_node(node: str | None) -> bool:
+    """Is the node's item its element's whole item, of no stated kind (W1.82)? Its stem is only GENERIC words:
+    floor_finish.unspecified_finish, roof_struct.general_m2. Not roof_cover.insulation_unstated (insulation) nor
+    floor_finish.unspecified_skirting_m (skirting)."""
+    stem = _stem(node)
+    return bool(stem) and unknown_item(node) and not set(stem.split("_")) - GENERIC
+
+
+def _words(node: str | None) -> set[str]:
+    """The node's item words: judge_flow.item_words, and a whole stem of SHORT_MIN letters ('sanitary.wc_nr')."""
+    stem = _stem(node)
+    short = {stem} if SHORT_MIN <= len(stem) < F.WORD_MIN and stem.isalpha() else set()
+    return F.item_words(node) | short
+
+
+def _names(node: str | None, toks: set[str], text: str) -> bool:
+    """The node's item named directly: an item word, its alias (a word or a phrase of the text), a short word or its
+    plural, a composite part."""
+    for w in _words(node):
+        al = {w} | F.WORD_ALIAS.get(w, set()) | ITEM_ALIAS.get(w, set())
+        if {a for a in al if " " not in a} & toks or any(re.search(rf"\b{a}s?\b", text) for a in al if " " in a):
+            return True
+        if len(w) < F.WORD_MIN and f"{w}s" in toks:
+            return True
+    return bool(F.COMPOSITE_WORDS.get(str(node).strip(), set()) & toks)
+
+
+_BY_ELEMENT: dict[int, dict[str, list[tuple[str, str]]]] = {}
+
+
+def _element_nodes(nodes: dict[str, dict]) -> dict[str, list[tuple[str, str]]]:
+    """{x.y: [(node, x.y.z)]} of the dictionary, cached per node table."""
+    key = id(nodes)
+    if key not in _BY_ELEMENT:
+        out: dict[str, list[tuple[str, str]]] = defaultdict(list)
+        for nid, n in nodes.items():
+            el = F.element_code(n.get("element"))
+            if el:
+                out[el].append((nid, ".".join(str(n.get("element")).split(".")[:3])))
+        _BY_ELEMENT.clear()
+        _BY_ELEMENT[key] = dict(out)
+    return _BY_ELEMENT[key]
+
+
+def _sub(node: str | None, nodes: dict[str, dict]) -> str:
+    return ".".join(str((nodes.get(node) or {}).get("element") or "").split(".")[:3])
+
+
+def item_named(node: str | None, text: str | None, nodes: dict[str, dict], code: str | None = None) -> bool:
+    """Does this firm text name the node's item (W1.79, W1.82)? judge_flow's item test on word parts: an item word (or
+    its WORD_ALIAS or ITEM_ALIAS) is a word of the text or the head of a compound ('Facing brickwork' names
+    ext_wall.brick), a composite node by its parts, a two-letter stem by itself ('WC', 'W.C.'); a room phrase ('bath
+    room') names no item. A general or unspecified node is also named by its element's own words ('Ceilings' names
+    ceiling.unspecified_finish). The item word decides (W1.82): the words after a place word ('to', 'at', 'abutting')
+    name the node only when the words before it name no item of the line's element (x.y, from `code`) in the
+    dictionary, or one in the node's own sub-element (x.y.z). 'Flashing to glazed roof' names no rooflight and no
+    roof structure; 'Plasterboard and skim to ceilings' still names the ceiling finish. No node: never. Plain word
+    match, no model; in doubt, not named."""
     if not node:
         return False
-    toks = _tokens(text)
-    if any(({w} | F.WORD_ALIAS.get(w, set()) | ITEM_ALIAS.get(w, set())) & toks for w in F.item_words(node)):
+    low = str(text or "").lower()
+    m = PLACE.search(low)
+    el = F.element_code(code)
+    if m and el:
+        head_t = _tokens(low[:m.start()])
+        head = {s for nid, s in _element_nodes(nodes).get(el, []) if _names(nid, head_t, low[:m.start()])}
+        if head and _sub(node, nodes) not in head:
+            low = low[:m.start()]                            # the place says where, not what
+    toks = _tokens(low)
+    if _names(node, toks, low):
         return True
-    if F.COMPOSITE_WORDS.get(str(node).strip(), set()) & toks:
-        return True
-    if unknown_item(node):
+    if general_node(node):
         n = nodes.get(node) or {}
         words = _tokens(n.get("element_name")) - STOP
         return bool({w for w in words if len(w) >= F.WORD_MIN} & toks)
@@ -155,27 +221,37 @@ def inventory(firm: list[dict], ks: dict, nodes: dict[str, dict]) -> dict:
     The same item (W1.79): the entry's node sits in the line's NRM element (x.y) and the firm text names its item
     (item_named). Code and unit alone joined a DPC to a strip foundation. A third level that differs (firm 3.3.2,
     ours 3.3.1) alone is not another item: the firm's x.y.z is the judge's tag, ours the dictionary's placement, and
-    the judge's own pull reads one item across sub-codes of one element (judge_flow.code_pull)."""
+    the judge's own pull reads one item across sub-codes of one element (judge_flow.code_pull).
+    A general node (general_node, W1.82: floor_finish.unspecified_finish) holds every item of its sub-element whose
+    kind the drawings did not state: when no named entry covers the line, a listed general entry of the line's own
+    sub-element (x.y.z) in the firm unit covers it ('Carpet to bedrooms' by the unspecified floor finish). Not across
+    sub-elements: a roof structure (2.3.1) is no roof covering (2.3.2). A named entry wins."""
     entries = []
     for e in ks.get("entries") or []:
         if e.get("outcome", "listed") != "listed":
             continue
         n = nodes.get(e.get("node")) or {}
         units = {e.get("unit") or n.get("unit")} | {x.get("unit") for x in e.get("also") or [] if isinstance(x, dict)}
-        entries.append({"id": e.get("id"), "node": e.get("node"), "item": n.get("element") or e.get("element"),
+        item = n.get("element") or e.get("element")
+        entries.append({"id": e.get("id"), "node": e.get("node"), "item": item,
+                        "sub": ".".join(str(item or "").split(".")[:3]), "general": general_node(e.get("node")),
                         "units": units - {None}})
     lines = {}
     for f in firm:
         el = F.element_code(f.get("code"))
+        sub = ".".join(_item(f.get("code")))
         hit = [e for e in entries if el and F.element_code(e["item"]) == el
-               and item_named(e["node"], f.get("description"), nodes)]
+               and item_named(e["node"], f.get("description"), nodes, f.get("code"))]
         unit = f.get("unit")
+        gen = [e for e in entries if e["general"] and e["sub"] == sub and unit in e["units"]]
         if not _item(f.get("code")):
             st, ids = "no_code", []
         elif any(unit in e["units"] for e in hit):
             st, ids = "covered", sorted(e["id"] for e in hit if unit in e["units"])
         elif hit:
             st, ids = "another_unit", sorted(e["id"] for e in hit)
+        elif gen:
+            st, ids = "covered", sorted(e["id"] for e in gen)
         else:
             st, ids = "missing", []
         lines[f["ref"]] = {"status": st, "code": f.get("code"), "unit": unit, "entries": ids}
@@ -257,11 +333,15 @@ def house(firm: list[dict], qs: list[dict], nodes: dict[str, dict] | None = None
                 fams[fam].append(q["node"])
                 if not layer[id(q)]:
                     whole.add(fam)
+        gen = {fam for fam, ns in fams.items() if fam in whole and all(general_node(n) for n in ns)}
+        rest = next(iter(gen)) if len(gen) == 1 else REST            # a general whole is the rest row (W1.82)
         named = set()
         for f in fl:
-            hit = sorted(fam for fam, ns in fams.items() if any(item_named(n, f.get("description"), nodes) for n in ns))
+            hit = sorted(fam for fam, ns in fams.items()
+                         if any(item_named(n, f.get("description"), nodes, f.get("code")) for n in ns))
             hit = [h for h in hit if h in whole] or hit             # a whole and its layer named: the whole
-            fam = hit[0] if len(hit) == 1 else REST
+            hit = [h for h in hit if h not in gen] or hit           # a named item and the general one: the named
+            fam = hit[0] if len(hit) == 1 else rest
             named.add(fam)
             r = row(*cell, fam)
             r["firm_refs"].append(f["ref"])
@@ -270,7 +350,7 @@ def house(firm: list[dict], qs: list[dict], nodes: dict[str, dict] | None = None
             if layer[id(q)]:
                 fam = q["family"] or _stem(q["node"])               # a layer keeps its own row, never the rest
             else:
-                fam = q["family"] if q["family"] in named else REST
+                fam = q["family"] if q["family"] in named and q["family"] not in gen else rest
             r = row(*cell, fam)
             r["ours"] += q["value"]
             r["ours_ids"].append(q["id"])
