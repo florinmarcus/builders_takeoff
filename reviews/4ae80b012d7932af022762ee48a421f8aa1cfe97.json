@@ -1,0 +1,39 @@
+{
+  "tree": "4ae80b012d7932af022762ee48a421f8aa1cfe97",
+  "head": "e5e5c75c2114fb3836aadaf9472523f3f023e710",
+  "base": "07839f7cd2fad57bf555a0f2b767f8e774b5eee3",
+  "branch": "claude/inventory-fix-turn-2",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T14:21:31Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.2,
+      "tokens": {
+        "input": 32687,
+        "output": 186
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 3.2,
+  "tokens": {
+    "input": 32687,
+    "output": 186
+  }
+}

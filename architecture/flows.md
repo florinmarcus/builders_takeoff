@@ -31,9 +31,11 @@ flowchart LR
 | `evals/prompt_bench.py` | `architecture/design/prompt-bench.md` |
 | `evals/bench_houses.py` | `architecture/design/prompt-bench.md` |
 | `evals/bench_symbols.py` | `architecture/design/prompt-bench.md` |
+| `evals/bench_keyset_fix.py` | `architecture/design/prompt-bench.md` |
 | `extract/llm.py` | `architecture/design/model-calls.md` |
 | `extract/tasks.py` | `architecture/design/model-calls.md` |
 | `extract/keyset_calls.py` | `architecture/design/model-calls.md` |
+| `extract/keyset_fix.py` | `architecture/design/model-calls.md` |
 | `extract/house_calls.py` | `architecture/design/model-calls.md` |
 | `tools/gates.py` | `architecture/design/loop.md` |
 | `tools/gates_boot.py` | `architecture/design/loop.md` |
