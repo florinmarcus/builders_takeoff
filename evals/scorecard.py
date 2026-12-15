@@ -192,14 +192,16 @@ def job_score(c: dict) -> dict:
     return {"questions": len(c), "weighting": "equal", "plain": round(plain, 4), "weighted": round(plain, 4)}
 
 
-def cards(golden: Path, wdir: Path, runs: list[Path], tol: float | None = None, once: bool = False) -> dict:
-    """once (off by default, ADR 0052): groups rebuilt by the one counting rule (money_right.regroup)."""
+def cards(golden: Path, wdir: Path, runs: list[Path], tol: float | None = None, once: bool = False,
+          pull: bool = False) -> dict:
+    """once (off by default, ADR 0052): groups rebuilt by the one counting rule (money_right.regroup). pull: with the
+    code pull (ADR 0076)."""
     out = {}
     for run in runs:
         for jd in sorted(p for p in run.iterdir() if (p / "plain" / F.OUT_FILE).exists() and R.JOB_RE.match(p.name)):
             firm, ours = Q.job_lines(golden, jd, once)
             kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
-            groups = M.regroup(golden, jd, once)[0]
+            groups = M.regroup(golden, jd, once, pull=pull)[0]
             out.setdefault(run.name, {})[jd.name] = card(firm, ours, groups, kinds, M.load_weights(wdir, jd.name), tol,
                                                          once)
     return out
@@ -267,14 +269,15 @@ def spread(right: dict, wrong: dict, margin: float = MARGIN, min_lines: int = MI
 
 
 def headline(runs: list[Path], wrong: list[Path], golden: Path | None = None, wrong_golden: Path | None = None,
-             once: bool = False) -> dict[str, dict]:
+             once: bool = False, pull: bool = False) -> dict[str, dict]:
     """Per job: the saved headline quantity right (judge-flow.json) of each right draft and each wrong-job draft;
-    "separates" when every right draft beats every wrong one. once: rebuilt by the one counting rule (needs golden)."""
+    "separates" when every right draft beats every wrong one. once: rebuilt by the one counting rule (needs golden).
+    pull: both sides with our unmatched same sub-code lines pulled in (ADR 0076), so the control sees the rule too."""
     def scores(rs, g):
         out = defaultdict(list)
         for run in rs:
             for jd in sorted(p for p in run.iterdir() if (p / "plain" / F.OUT_FILE).exists() and R.JOB_RE.match(p.name)):
-                s = M.regroup(g, jd, once)[1].get("headline_qty")
+                s = M.regroup(g, jd, once, pull=pull)[1].get("headline_qty")
                 if s is not None:
                     out[jd.name].append(s)
         return out
@@ -327,10 +330,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--tol", type=float, help="rebuild quantity right at this tolerance (default: saved, 25%%)")
     ap.add_argument("--json", type=Path, help="also write every job's card here (laptop, outside git)")
     ap.add_argument("--once", action="store_true", help="groups by the one counting rule (ADR 0052; off by default)")
+    ap.add_argument("--pull", action="store_true", help="our unmatched lines join the one group of their NRM 1 sub-code and unit (ADR 0076)")
     a = ap.parse_args(argv)
-    right = cards(a.golden, a.weights, a.runs, a.tol, a.once)
-    wrong = cards(a.wrong_golden or a.golden, a.weights, a.wrong, a.tol, a.once) if a.wrong else None
-    head = headline(a.runs, a.wrong, a.golden, a.wrong_golden, a.once) if a.wrong else None
+    right = cards(a.golden, a.weights, a.runs, a.tol, a.once, a.pull)
+    wrong = cards(a.wrong_golden or a.golden, a.weights, a.wrong, a.tol, a.once, a.pull) if a.wrong else None
+    head = headline(a.runs, a.wrong, a.golden, a.wrong_golden, a.once, a.pull) if a.wrong else None
     if a.json:
         a.json.write_text(json.dumps({"right": right, "wrong": wrong, "spread": spread(right, wrong or {}),
                                       "headline": head}, indent=1) + "\n", encoding="utf-8")

@@ -28,10 +28,15 @@ from evals import qty_groups as Q
 from evals import run as R
 
 
-def rescore(golden: Path, jd: Path, once: bool = False, bykey: bool = False, key_ours=None, join: bool = False) -> dict:
+MODES = tuple(m + j + p for m in ("plain", "once") for j in ("", "+join") for p in ("", "+pull"))
+
+
+def rescore(golden: Path, jd: Path, once: bool = False, bykey: bool = False, key_ours=None, join: bool = False,
+            pull: bool = False) -> dict:
     """Groups and quantity right from the saved matches of one job; writes them back into judge-flow.json.
     bykey (needs once): the judge's groups mended by key first (judge_flow.key_regroup, E38). join: our unpaired
-    storey lines of one total join their sibling's group (judge_flow.storey_join, E41). key_ours: a function
+    storey lines of one total join their sibling's group (judge_flow.storey_join, E41). pull: our unmatched lines join
+    the one group of their NRM 1 sub-code and unit (judge_flow.code_pull, ADR 0076; logged in "code_pulls"). key_ours: a function
     that keys our lines in place before scoring (the keyed wrong-job control only; never a scorer default)."""
     if bykey and not once:
         raise ValueError("bykey needs once: firm keys come from the area tags")
@@ -50,10 +55,16 @@ def rescore(golden: Path, jd: Path, once: bool = False, bykey: bool = False, key
     joins = []
     if join:
         groups, joins = F.storey_join(ours, groups, firm)
+    pulls = {"pulled": [], "left_out": []}
+    if pull:
+        if F.judge_mode(data) != "pair":
+            raise F.ModeError(f"{p}: pull mends the pair judge's groups; a node-judge file has none to mend")
+        groups, pulls = F.code_pull(firm, ours, groups)
     q = F.qty_right(firm, ours, groups, kinds, once)
     data["qty_groups"] = q.pop("qty_groups")
-    data["score"] = (data["score"] | q | F.mode_stamp(golden, jd.name, once, bykey, join)
-                     | {"key_moves": len(moves), "storey_joins": len(joins)})
+    data["code_pulls"] = pulls
+    data["score"] = (data["score"] | q | F.mode_stamp(golden, jd.name, once, bykey, join, pull)
+                     | {"key_moves": len(moves), "storey_joins": len(joins), "code_pulls": len(pulls["pulled"])})
     p.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
     return data["score"]
 
@@ -232,14 +243,15 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--once", action="store_true", help="the one counting rule, with firm area tags (E25, ADR 0052; off by default)")
     r.add_argument("--bykey", action="store_true", help="with --once: mend the judge's groups by key (E38; off by default)")
     r.add_argument("--join", action="store_true", help="join our unpaired storey lines of one total to their sibling's group (E41)")
+    r.add_argument("--pull", action="store_true", help="pull our unmatched lines into the one group of their NRM 1 sub-code and unit (ADR 0076)")
     c = sub.add_parser("compare")
     c.add_argument("--golden", required=True, type=Path)
     c.add_argument("--a", required=True, nargs="+", type=Path)
     c.add_argument("--b", required=True, nargs="+", type=Path)
     c.add_argument("--by", choices=("cluster", "line"), default="cluster",
                    help="McNemar unit: firm lines sharing a group (default) or each firm line")
-    c.add_argument("--mode-a", choices=("plain", "once", "plain+join", "once+join"), help="refuse side A files of another count mode")
-    c.add_argument("--mode-b", choices=("plain", "once", "plain+join", "once+join"), help="refuse side B files of another count mode")
+    c.add_argument("--mode-a", choices=MODES, help="refuse side A files of another count mode")
+    c.add_argument("--mode-b", choices=MODES, help="refuse side B files of another count mode")
     c.add_argument("--weights", type=Path, help="laptop folder of <job>.json money shares: McNemar on priced lines too")
     a = ap.parse_args(argv)
     pct = lambda x: "-" if x is None else f"{x:.0%}"
@@ -249,7 +261,7 @@ def main(argv: list[str] | None = None) -> int:
         print("|---|---|" + "---|" * (len(F.CUM) + len(F.BANDS)))
         for run in a.runs:
             for jd in sorted(p for p in run.iterdir() if p.is_dir() and (p / "plain" / F.OUT_FILE).exists()):
-                s = rescore(a.golden, jd, a.once, a.bykey, join=a.join)
+                s = rescore(a.golden, jd, a.once, a.bykey, join=a.join, pull=a.pull)
                 print(f"| {run.name} | {jd.name} | "
                       + " | ".join(F.band_text(s["bands_within"][k], s["qty_lines"]) for k, _ in F.CUM) + " | "
                       + " | ".join(str(s["bands"][b]) for b in F.BANDS) + " |")
