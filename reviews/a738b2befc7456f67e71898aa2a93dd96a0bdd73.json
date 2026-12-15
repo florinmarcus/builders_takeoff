@@ -1,0 +1,198 @@
+{
+  "tree": "a738b2befc7456f67e71898aa2a93dd96a0bdd73",
+  "head": "492e469594d40e2f0b6949af819ca8e2bc68b8be",
+  "base": "612f2eb7deccd62c8f00a5f15d39d3c47712784f",
+  "branch": "claude/prompt-bench-entries",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T12:48:58Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/judge_flow.py",
+        "evals/ledger.py",
+        "evals/money_right.py",
+        "evals/qty_compare.py",
+        "evals/scorecard.py",
+        "extract/fillcheck.py",
+        "extract/house8.py",
+        "extract/house_calls.py",
+        "extract/keyed.py",
+        "extract/keyset.py",
+        "extract/keyset_rules.py",
+        "extract/measurement/services.py",
+        "extract/measurement/validate.py",
+        "extract/wallpic.py",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB01.run-1.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.1,
+      "tokens": {
+        "input": 181388,
+        "output": 1545
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB02.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB03.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB04.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB05.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB06.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB07.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB08.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB09.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB10.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/env/T-PB11.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/int/T-PB09.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/int/T-PB09.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/int/T-PB11.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/int/T-PB11.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB01.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB01.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB02.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB02.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB03.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB03.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB04.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB04.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB05.run-1.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.4,
+      "tokens": {
+        "input": 83816,
+        "output": 460
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB05.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB06.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB06.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB07.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB07.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB08.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB08.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB09.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB09.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB10.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB10.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB11.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/sub/T-PB11.run-2.json",
+        "tests/fixtures/prompt-bench/house.v15/svc/T-PB10.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/svc/T-PB10.run-2.json",
+        "tests/fixtures/tech-golden/l3/run-1/test1-accepted.json",
+        "tests/fixtures/tech-golden/l3/run-2/test1-accepted.json",
+        "tests/fixtures/tech-golden/l3b/run-1/test1-accepted.json",
+        "tests/fixtures/tech-golden/l3b/run-2/test1-accepted.json",
+        "tests/tech_golden/l1/T-L1-09.json",
+        "tests/tech_golden/l1/T-L1-10.json",
+        "tests/tech_golden/l1/T-L1-11.json",
+        "tests/tech_golden/l1/T-L1-12.json",
+        "tests/tech_golden/l1/T-L1-13.json",
+        "tests/test_bands.py",
+        "tests/test_code_pull.py",
+        "tests/test_measurement_services.py",
+        "tests/test_tech_golden_l1.py",
+        "tests/test_tech_golden_l2.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.8,
+      "tokens": {
+        "input": 216483,
+        "output": 781
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_tech_golden_l3s2.py",
+        "tests/test_tech_golden_w159.py",
+        "tests/test_tech_golden_w163.py",
+        "tests/test_tech_golden_w164.py",
+        "tests/test_wallpic.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.1,
+      "tokens": {
+        "input": 94967,
+        "output": 617
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/dictionary/stages/3-house.md",
+        "architecture/design/dictionary/stages/4-draft.md",
+        "architecture/design/dictionary/stages/5-judge-compare.md",
+        "architecture/design/evals.md",
+        "architecture/design/extract.md",
+        "architecture/design/method.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/prompt-bench.md",
+        "architecture/design/rules-register.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.8,
+      "tokens": {
+        "input": 109094,
+        "output": 477
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/tech-golden.md",
+        "decisions/0075-target-85-within-10.md",
+        "decisions/0076-judge-pulls-our-unmatched-same-code-lines.md",
+        "decisions/0081-code-pull-by-item-family.md",
+        "decisions/0082-test1-asks-for-the-unit-and-the-draft-keeps-wet-rooms-apart.md",
+        "decisions/0083-target-100-within-10.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.0,
+      "tokens": {
+        "input": 52072,
+        "output": 662
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 46.4,
+  "tokens": {
+    "input": 737820,
+    "output": 4542
+  }
+}
