@@ -115,5 +115,9 @@ the firm's text, its name, or our line text taken from its drawings.
 - The register: [gaps.md](../../evals/findings/gaps.md) (one row per lost line; a Markdown table, as the take-off-output
   gate blocks a CSV), [causes.md](../../evals/findings/causes.md) (K-ids, class, status),
   [old-vs-new.md](../../evals/findings/old-vs-new.md) (old route against new, F-007, per firm line).
+- A cause that lies in the ruler, not in our route, is fixed in the expected set, never in the judge (Florin, 15 Dec):
+  W1.99 ([ADR 0088](../../decisions/0088-expected-set-split-per-kind-and-one-node-per-item.md)) splits a firm line
+  priced per point into the kinds the drawings show (dictionary `split_kinds`, the count step) and keeps one node per
+  item (`twin_of`): the F-012 causes B and D of the W1.96 inventory deep dive.
 - [ADR 0084](../../decisions/0084-error-analysis-loop.md): the decision. Fix list: [work plan](../../requirements/workplan.md) W1.72 to W1.78.
 - [tech golden set](tech-golden.md): step 5. [evals](evals.md): judge, compare, ledger (step 9).
