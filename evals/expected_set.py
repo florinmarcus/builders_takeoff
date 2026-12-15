@@ -116,9 +116,17 @@ def firm(golden: Path, job: str) -> list[dict]:
     except DS.NotDrawnSet as e:
         raise NotExpectedSet(str(e)) from e
     lines = J.firm_lines(golden, job)
-    tags = _read(Path(golden) / job / "nrm-tags.json") or {}      # the judge's NRM 1 code per line (W1.87 check 4)
+    tp = Path(golden) / job / "nrm-tags.json"                      # the judge's NRM 1 code per line (W1.87 check 4)
+    tags = _read(tp)
+    if not tags:
+        raise NotExpectedSet(f"{job}: no {tp.name} beside the drawings-only take-off: the sub-element check needs "
+                             f"each line's NRM 1 code; tag it first (python -m evals.judge_nrm)")
     for ln in lines:
         ln["code"] = tags.get(N._key(ln))
+    untagged = [ln["ref"] for ln in lines if not ln["code"]]
+    if untagged:
+        raise NotExpectedSet(f"{job}: {len(untagged)} firm lines have no NRM 1 code in {tp.name} ({untagged[:5]}); "
+                             f"tag them first (python -m evals.judge_nrm)")
     return lines
 
 

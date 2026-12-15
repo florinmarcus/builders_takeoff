@@ -162,3 +162,22 @@ def test_m3_to_m_by_one_dimension_or_an_unprinted_one_stays_unit_differs():
     listed = _place({"R22": {"outcome": "node", "node": "fnd.concrete_m", "building": "B1",
                              "dimension": ["600", "225mm"]}})                # "600" alone prints no unit
     assert {x["ref"]: x["why"] for x in _expected(listed)["not_scored"]}["R22"] == "unit_differs"
+
+
+# ------------------------------------------------------------------- the check's input never fails open
+def test_a_drawings_only_set_without_nrm_codes_refuses_to_build_rather_than_skip_the_sub_element_check(
+        tmp_path, monkeypatch):
+    from evals import judge as J
+    from evals import judge_nrm as N
+    monkeypatch.setattr(E.DS, "require", lambda g, j: None)
+    monkeypatch.setattr(J, "firm_lines", lambda g, j: [dict(f) for f in LINES])
+    (tmp_path / B.JOB2).mkdir()
+    with pytest.raises(E.NotExpectedSet, match="no nrm-tags.json"):
+        E.firm(tmp_path, B.JOB2)
+    tags = {N._key(f): f["code"] for f in LINES if f["ref"] != "R16"}
+    (tmp_path / B.JOB2 / "nrm-tags.json").write_text(json.dumps(tags))
+    with pytest.raises(E.NotExpectedSet, match=r"1 firm lines have no NRM 1 code .*R16"):
+        E.firm(tmp_path, B.JOB2)
+    tags[N._key(BY["R16"])] = "2.7.1"
+    (tmp_path / B.JOB2 / "nrm-tags.json").write_text(json.dumps(tags))
+    assert [f["code"] for f in E.firm(tmp_path, B.JOB2)] == [f["code"] for f in LINES]
