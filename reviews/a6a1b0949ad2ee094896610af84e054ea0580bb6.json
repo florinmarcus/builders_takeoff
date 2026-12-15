@@ -1,0 +1,56 @@
+{
+  "tree": "a6a1b0949ad2ee094896610af84e054ea0580bb6",
+  "head": "180925335a2da92461c3662308e50a89b9079a21",
+  "base": "e9837b7090b4c53ab47204b56e75338e09bf9d5a",
+  "branch": "claude/test1-blind-spots",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T14:05:03Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/fillcheck.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.3,
+      "tokens": {
+        "input": 71429,
+        "output": 790
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.2,
+      "tokens": {
+        "input": 32731,
+        "output": 218
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 10.6,
+  "tokens": {
+    "input": 104160,
+    "output": 1008
+  }
+}

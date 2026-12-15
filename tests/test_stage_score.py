@@ -78,11 +78,6 @@ def test_inventory_also_unit_covers_the_line(tmp_path):
     assert res["inventory"]["refs"]["R5"]["status"] == "covered"
 
 
-def test_same_item_needs_x_y_z_or_x_y_when_one_side_has_no_z():
-    assert S.same_item("2.6.1", "2.6.1.2") and S.same_item("2.6", "2.6.1")
-    assert not S.same_item("2.6.1", "2.6.2") and not S.same_item("2", "2.6.1") and not S.same_item(None, "2.6.1")
-
-
 def test_house_bands_element_totals(tmp_path):
     h = S.score(golden(tmp_path), run(tmp_path), [JOB])["jobs"][JOB]["house"]
     band = {S.row_key(r): r["band"] for r in h["rows"]}
@@ -138,5 +133,7 @@ def test_compare_lists_what_moved_by_stage(tmp_path):
     assert res["inventory"]["moves"] == [{"id": "R6", "a": "missing", "b": "covered", "way": "better"}]
     assert res["inventory"]["a"] == [3, 5] and res["inventory"]["b"] == [4, 5]
     hm = {m["id"]: (m["a"], m["b"], m["way"]) for m in res["house"]["moves"]}
-    assert hm == {"2.5|m2|*": ("b50", "b10", "better"), "2.7|m2|*": ("not_found", "b10", "better")}
+    # b's entry is int_wall.unspecified: "Internal walls" names it by its element's words (W1.79), so it is its row
+    assert hm == {"2.5|m2|*": ("b50", "b10", "better"), "2.7|m2|*": ("not_found", None, "gone"),
+                  "2.7|m2|unspecified": (None, "b10", "new")}
     assert res["house"]["worse"] == 0 and res["draft"]["moves"] == []

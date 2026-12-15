@@ -1,0 +1,59 @@
+{
+  "tree": "35389f641141f5287f89415e3f9b62c699d06356",
+  "head": "98dc7ae543224bec196d2d4888dc307b916a558d",
+  "base": "16fce922fe0e7ead1b4113a44d5a64ca3b59d97f",
+  "branch": "claude/stage-score-fixes",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T14:00:08Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/stage_score.py",
+        "tests/test_stage_score.py",
+        "tests/test_tech_golden_w179.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 17.4,
+      "tokens": {
+        "input": 165533,
+        "output": 1373
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.3,
+      "tokens": {
+        "input": 58910,
+        "output": 566
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 23.8,
+  "tokens": {
+    "input": 224443,
+    "output": 1939
+  }
+}
