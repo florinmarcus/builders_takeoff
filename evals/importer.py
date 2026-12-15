@@ -92,6 +92,26 @@ def _col_index(ref: str) -> int:
     return n - 1
 
 
+def sheet_part(z: zipfile.ZipFile, name: str, sheet: str | None) -> str:
+    """The zip member holding the sheet's cells (the first sheet when None)."""
+    names = set(z.namelist())
+    wb = ET.fromstring(z.read("xl/workbook.xml"))
+    sheets = [(s.get("name"), s.get(_REL)) for s in wb.find("m:sheets", _NS)]
+    if not sheets:
+        raise TakeoffImportError(f"{name}: no sheets")
+    if sheet is not None and sheet not in [s for s, _ in sheets]:
+        raise TakeoffImportError(f"{name}: no sheet called {sheet!r}; sheets: {', '.join(s for s, _ in sheets)}")
+    rid = next(r for s, r in sheets if sheet is None or s == sheet)
+    target = None
+    if "xl/_rels/workbook.xml.rels" in names:
+        rels = ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))
+        for r in rels:
+            if r.get("Id") == rid:
+                target = r.get("Target").lstrip("/")
+                target = target if target.startswith("xl/") else "xl/" + target
+    return target or "xl/worksheets/sheet1.xml"
+
+
 def _xlsx_rows(path: Path, sheet: str | None) -> list[list[str]]:
     try:
         z = zipfile.ZipFile(path)
@@ -104,22 +124,7 @@ def _xlsx_rows(path: Path, sheet: str | None) -> list[list[str]]:
             root = ET.fromstring(z.read("xl/sharedStrings.xml"))
             for si in root.findall("m:si", _NS):
                 shared.append("".join(t.text or "" for t in si.iter(f"{{{_NS['m']}}}t")))
-        wb = ET.fromstring(z.read("xl/workbook.xml"))
-        sheets = [(s.get("name"), s.get(_REL)) for s in wb.find("m:sheets", _NS)]
-        if not sheets:
-            raise TakeoffImportError(f"{path.name}: no sheets")
-        if sheet is not None and sheet not in [s for s, _ in sheets]:
-            raise TakeoffImportError(f"{path.name}: no sheet called {sheet!r}; sheets: {', '.join(s for s, _ in sheets)}")
-        rid = next(r for s, r in sheets if sheet is None or s == sheet)
-        target = None
-        if "xl/_rels/workbook.xml.rels" in names:
-            rels = ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))
-            for r in rels:
-                if r.get("Id") == rid:
-                    target = r.get("Target").lstrip("/")
-                    target = target if target.startswith("xl/") else "xl/" + target
-        target = target or "xl/worksheets/sheet1.xml"
-        ws = ET.fromstring(z.read(target))
+        ws = ET.fromstring(z.read(sheet_part(z, path.name, sheet)))
     rows: list[list[str]] = []
     for row in ws.iter(f"{{{_NS['m']}}}row"):
         r = int(row.get("r", len(rows) + 1))

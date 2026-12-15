@@ -151,11 +151,15 @@ flowchart LR
    it. Never tune on the holdout; score it at milestones only.
 5. **Ideal sets** are the firm's take-offs cleaned by fixed, logged rules: notes, zero lines, and items NRM 1 counts
    inside an element's rate (fixings boxes, mortar ingredients). Wording, splits and quantities stay as written.
-   Every removal is logged on the laptop and shown to Florin before it counts.
-6. **Scores:** target 60% quantity right and 60% money right across the work jobs (Florin, 12 Dec). The headline is
-   **drawings only**: firm lines tagged drawn (blind tagger, finder recheck, unsure counts as drawn); the full score
-   is second. The pair judge, count once, gives the headline; the node judge is a view. Means across jobs; the judge
-   votes 3 times per new line and remembers (ADR 0032); work set and holdout apart.
+   Every removal is logged on the laptop and shown to Florin before it counts. **The set we score against is the
+   drawings-only set** built from the ideal set ([ADR 0073](decisions/0073-score-on-the-drawings-only-golden-set.md),
+   `python -m evals.drawn_set`): only the firm lines tagged drawn or unsure; the rest removed, logged, and approved
+   by Florin. Every scorer refuses any other golden folder.
+6. **Scores: on the drawings-only set only** (Florin, 15 Dec). A firm line no drawing shows is not our miss.
+   **Never quote, compare or report a full-set number**: it is not our score (the firm's take-offs were written at
+   the end of delivery, not at the time of selling). Target 60% quantity right and 60% money right across the work
+   jobs (Florin, 12 Dec). The pair judge, count once, gives the score; the node judge is a view. Means across jobs;
+   the judge votes 3 times per new line and remembers (ADR 0032); work set and holdout apart.
 7. **One change at a time (a rung).** Change one thing (a key set, a house, a prompt, a rule, an ideal set), re-run
    the jobs **twice**, compare with `python -m evals.compare` (ADR 0033, ADR 0036: two drafts a side, a line covered
    only when both drafts cover it, a job worse only beyond its own measured noise): keep it only if McNemar on the

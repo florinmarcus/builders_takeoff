@@ -21,6 +21,7 @@ from pathlib import Path
 from evals import judge_flow as F
 from evals import judge_nrm as N
 from evals import kinds as K
+from tests.drawn_mark import mark
 
 HERE = Path(__file__).parent / "l1"
 TAGS_RULES = "tech-golden-v1"          # area-tags.json rules hash: invented, fixed
@@ -70,6 +71,7 @@ def write_golden(golden: Path, job: str, c: dict, ours: list[dict]) -> dict:
     (g / "area-tags.json").write_text(json.dumps({"rules_sha256": TAGS_RULES, "tags": tags}), encoding="utf-8")
     (g / F.MEMO_FILE).write_text(json.dumps(memo(c, ours)), encoding="utf-8")
     refs = {f["id"]: _ref(i) for i, f in enumerate(firm)} | {o["id"]: _ref(i) for i, o in enumerate(ours)}
+    mark(golden, [job])                                      # a scorer reads only a drawings-only set (ADR 0073)
     return refs
 
 

@@ -109,14 +109,14 @@ def regroup(golden: Path, jd: Path, once: bool = False, bykey: bool = False, joi
     return q.pop("qty_groups"), q | F.mode_stamp(golden, jd.name, once, bykey, join) | {"judge_mode": F.judge_mode(data)}
 
 
-def job_money(golden: Path, wdir: Path, jd: Path, once: bool = False, bykey: bool = False, join: bool = False,
-              keep: set[str] | None = None) -> dict:
-    """keep: only these firm refs (the drawn set, ADR 0060); quantity and money right over them alone."""
+def job_money(golden: Path, wdir: Path, jd: Path, once: bool = False, bykey: bool = False, join: bool = False) -> dict:
+    """Quantity and money right over the drawings-only set's firm lines (ADR 0073). The firm's money shares are
+    kept for those lines only: a line no drawing shows is not in the set, so it is not our miss."""
     firm, ours = Q.job_lines(golden, jd, once)
     kinds = json.loads((golden / jd.name / K.FILE).read_text(encoding="utf-8"))
     w = load_weights(wdir, jd.name)
-    if keep is not None:
-        firm, w = [f for f in firm if f["ref"] in keep], {r: x for r, x in w.items() if r in keep}
+    refs = {f["ref"] for f in firm}
+    w = {r: x for r, x in w.items() if r in refs}
     return money_right(firm, ours, regroup(golden, jd, once, bykey, join)[0], kinds, w)
 
 
