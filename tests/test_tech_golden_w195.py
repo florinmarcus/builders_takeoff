@@ -190,3 +190,22 @@ def test_w195_a_line_naming_a_room_the_plans_do_not_draw_is_not_storey_wide():
                                  "plasterboard."})
     ks = _run(inp)
     assert set(_listed(ks, "wall_finish.")) == {WALL}
+
+
+def test_w195_a_skirting_line_types_the_rooms_it_names_and_the_rest_keep_the_unnamed_skirting():
+    """'Skirting to bedrooms: 100mm timber ogee' names the bedrooms: their skirting goes to the timber node (to
+    confirm, a note); the landing and bathroom upstairs, and every room downstairs, keep the unnamed skirting and its
+    question. Old: no rule read the line; every room stayed unnamed."""
+    pages, inp = _inp(notes={"P002": "Skirting to bedrooms: 100mm timber ogee."})
+    ks = _run(inp)
+    sk = _listed(ks, "floor_finish.")
+    assert sk["floor_finish.timber_skirting_m"] == {"ff": ["BEDROOM 1", "BEDROOM 2"]}
+    assert sk["floor_finish.unspecified_skirting_m"] == {"gf": ["KITCHEN", "LIVING", "WC"],
+                                                          "ff": ["BATHROOM", "LANDING"]}
+    t = next(e for e in ks["entries"] if e["node"] == "floor_finish.timber_skirting_m")
+    assert t["type"]["status"] == "to_confirm" and any(q["entry"] == t["id"] and "ogee" in q["text"]
+                                                       for q in ks["questions"])
+    left = next(e for e in ks["entries"] if e["node"] == "floor_finish.unspecified_skirting_m"
+                and e["outcome"] == "listed" and e["rooms"] == ["LANDING"])
+    assert any(q["entry"] == left["id"] and q["kind"] == "type" and "LANDING" in q["text"] for q in ks["questions"])
+    assert not [m for m in F.fill_check(pages, inp, ks, DIC)["misses"] if m.startswith(("storey ", "skirting"))]
