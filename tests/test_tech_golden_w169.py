@@ -48,7 +48,7 @@ def test_w169_a_rebuild_resolves_the_twin_it_adds_and_freezes(tmp_path, rules):
                         ("power.consumer_unit_nr", "question", "e21")]
     twin = next(e["id"] for e in ks["entries"] if e["node"] == "power.consumer_unit_nr")
     assert twin in json.loads((f.parent / "changelog.json").read_text(encoding="utf-8"))[-1]["entries"]
-    assert KS.twins(ks) == []
+    assert KS.twins(ks, T.DIC) == []
 
 
 @pytest.mark.parametrize("rules", [("rung5", "lumps"), ("rung5", "legend25"), ("legend25",)])
