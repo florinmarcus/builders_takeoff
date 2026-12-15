@@ -17,6 +17,10 @@ each part links the stage contract or ADR that holds the detail. Florin's decisi
 > - **NOT SHOWN**: nothing on any page points to it (an extra garage with no sign anywhere; a provisional sum).
 >
 > Scored set = drawn + implied. In doubt between implied and not shown: implied.
+>
+> **How we fix** (Florin, 15 Dec, [ADR 0084](../../decisions/0084-error-analysis-loop.md)): the judge and scorers are
+> frozen; a loss is a row in the findings register first; a fix counts when its stage score rises on 2 jobs; a full
+> rung once a week. The loop: [improvement loop](improvement-loop.md).
 
 ```mermaid
 flowchart LR
@@ -258,7 +262,9 @@ flowchart LR
 - A steered dive (same reviewer, given a list) is a fix-check, and is labelled so.
 - A bug the dive finds (a wrong output code made or could catch, not a reading gap) is reproduced in the technical
   golden set before or with its fix, and gets a row in its golden bug register ([ADR 0066](../../decisions/0066-every-golden-bug-gets-a-tech-golden-case.md)).
-  The dive is done when its bugs have rows.
+  The dive is done when its bugs have rows. **The synthetic case proves the code path only, not the fix**
+  (ADR 0084): a fix counts when its stage score rises on 2 jobs, none worse. See the
+  [improvement loop](improvement-loop.md).
 - Notes: `~/bt-ideal/handover/deep-dive-*.md` (laptop). Design: `deep-dive-design-2.md` there.
 
 ## The judge: pair judge headline, node judge view
@@ -322,6 +328,7 @@ All proposed. Florin accepts or changes each.
 - Before a rung on the work set: the [technical golden set](tech-golden.md) (design), synthetic jobs with
   exact answers: L1 and L2 in every pytest, L3 (a code-drawn box house) through the full route.
 
+- How a fix is picked, made and proved: the [improvement loop](improvement-loop.md) (ADR 0084).
 - Measures, targets and the ledger: [evals design](evals.md), "Scores and the ledger".
 - Thresholds and their evidence: [rules register](rules-register.md).
 - Experiments E1 onward: [experiment log](../../requirements/overnight-results.md).
