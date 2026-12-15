@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "frame-roof",
+ "house": "T-PB08",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "ac0320021774416fd1a0a6a6beb3aa1c7cd5ceb110226789ee3a42e76f61a6ec",
+ "model": "opus",
+ "answer": "```json\n{\"frame\": [{\"id\": \"FR1\", \"kind\": \"roof_part\", \"building\": \"B1\", \"storey\": \"roof\", \"roof\": \"flat\",\n            \"expr\": \"8000/1000*6000/1000\", \"refs\": [\"P001:d1\", \"P001:d3\", \"P005:p1\"],\n            \"basis\": \"One flat roof over the whole house. The section says the deck runs over the walls to their outside face, with no parapet and no overhang (P005 note). So the roof plan is the ground floor's outside outline: overall external width 8000 (P001:d1) times overall external depth 6000 (P001:d3). Plan area 48.00 m2. Flat, so no pitch.\"}],\n \"questions\": [],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1117638,
+   "seconds": 4.4
+  }
+ ],
+ "cost_usd": 0.1118,
+ "seconds": 4.4,
+ "run": 1
+}

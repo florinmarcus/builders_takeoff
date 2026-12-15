@@ -23,6 +23,7 @@ flowchart TD
     method --> dict["design/dictionary/README.md<br/>dictionary and inventory contract"]
     method --> evals["design/evals.md<br/>runner, judge, ledger"]
     method --> tg["design/tech-golden.md<br/>synthetic jobs, known answers"]
+    tg --> pb["design/prompt-bench.md<br/>one call, one prompt, known answers"]
     method --> rr["design/rules-register.md<br/>every threshold, its evidence"]
     method --> extract["design/extract.md<br/>house route, pages to house"]
     extract --> calls["extract.md: running model calls<br/>rung runner, call limit, answer cache"]
@@ -61,6 +62,7 @@ flowchart TD
 | [code guidelines](design/code-guidelines.md) | before you design or write code: layers, domain names, one job each, one validator per state, early (ADR 0067) |
 | [domain model](design/domain-model.md) | before you name a thing or place a rule: the contexts, the glossary (one name per term), each aggregate's rules, the migration order (ADR 0068, accepted) |
 | [tech golden set](design/tech-golden.md) | you change scoring or route logic: synthetic jobs with known answers gate it first |
+| [prompt bench](design/prompt-bench.md) | you change a house prompt: each call alone on synthetic houses, by band, before a rung (ADR 0080) |
 | [rules register](design/rules-register.md) | before you change, loosen or judge any threshold |
 | [extract](design/extract.md) | pages, transcripts, the older house route |
 | [measures](design/measures.md) | one key from house to draft to score |

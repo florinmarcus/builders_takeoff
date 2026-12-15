@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "frame-faces",
+ "house": "T-PB01",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "6c6a77e945c205743b9c3d24a12f534be27cd948f42444c4515e0a1c98b41318",
+ "model": "opus",
+ "answer": "```json\n{\"frame\": [\n  {\"id\": \"FR1\", \"kind\": \"face\", \"building\": \"B1\", \"storey\": \"gf\", \"face\": \"front\", \"material\": \"facing brick\",\n   \"entry\": \"e_brick\", \"expr\": \"10000/1000\", \"refs\": [\"P002:d1\", \"P002:p1\", \"P001:d1\"],\n   \"basis\": \"Front elevation P002, facing brick over the full printed length 10000; agrees with plan overall external width P001:d1.\"},\n  {\"id\": \"FR2\", \"kind\": \"face\", \"building\": \"B1\", \"storey\": \"gf\", \"face\": \"rear\", \"material\": \"facing brick\",\n   \"entry\": \"e_brick\", \"expr\": \"10000/1000\", \"refs\": [\"P003:d1\", \"P002:p1\", \"P001:d1\"],\n   \"basis\": \"Rear elevation P003, facing brick over the full printed length 10000 (specs same as P002); agrees with P001:d1.\"},\n  {\"id\": \"FR3\", \"kind\": \"face\", \"building\": \"B1\", \"storey\": \"gf\", \"face\": \"left\", \"material\": \"facing brick\",\n   \"entry\": \"e_brick\", \"expr\": \"8000/1000\", \"refs\": [\"P004:d1\", \"P002:p1\", \"P001:d3\"],\n   \"basis\": \"Left side elevation P004, facing brick over the full printed length 8000 (specs same as P002); agrees with plan overall external depth P001:d3.\"},\n  {\"id\": \"FR4\", \"kind\": \"face\", \"building\": \"B1\", \"storey\": \"gf\", \"face\": \"right\", \"material\": \"facing brick\",\n   \"entry\": \"e_brick\", \"expr\": \"8000/1000\", \"refs\": [\"P005:d1\", \"P002:p1\", \"P001:d3\"],\n   \"basis\": \"Right side elevation P005, facing brick over the full printed length 8000 (specs same as P002); agrees with P001:d3.\"}\n ],\n \"questions\": [],\n \"assumptions\": []}\n```\n\nThe four ground floor faces add up to 36.0 m. That matches the outer girth, 2 × (10.0 + 8.0) from P001:d1 and P001:d3.\n\nThe roof storey has no wall faces. P006 shows a flat roof deck laid to the outside face of the walls, with no parapet, so there is nothing to face above the walls.\n\nEach face takes the facing-brick entry e_brick. The block leaf (e_block) and the cavity insulation (e_ins) are measured on these same faces by later calls.",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1273078,
+   "seconds": 9.2
+  }
+ ],
+ "cost_usd": 0.1273,
+ "seconds": 9.2,
+ "run": 1
+}
