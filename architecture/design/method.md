@@ -5,6 +5,10 @@
 How we make and measure a take-off now. Read this before any work on the house route or the evals. It is the hub:
 each part links the stage contract or ADR that holds the detail. Florin's decisions of 12 and 13 Dec.
 
+> **We score only against the drawings-only golden set** (Florin, 15 Dec,
+> [ADR 0073](../../decisions/0073-score-on-the-drawings-only-golden-set.md)). A firm line no drawing shows is not
+> our miss. Never quote, compare or report a full-set number. Every scorer refuses any other golden folder.
+
 ```mermaid
 flowchart LR
     dict[("dictionary v2<br/>nodes per NRM 1 element")] --> ks["job key set<br/>WHAT the job has"]
@@ -170,12 +174,22 @@ Results so far, against the old route `sm` (mean quantity right 31% on 6 jobs):
 **We draft only what the drawings show.** No usual items: the estimator adds them at review (Florin, 13 Dec 05:07;
 usual items fit one firm's habit and come after quoting). A usual item we cannot see is not a loss of ours.
 
-**Headline score = drawings only** (Florin, 13 Dec 12:14): the firm lines tagged "drawn", by a tagger blind to our
-drafts, 3 votes, with a finder that rechecks every "not drawn" line; unsure counts as drawn. The full score (every
-firm line) is second, because a tag may be wrong. Both columns in the ledger. Code: `evals/drawn.py`, prompts
-`drawn_tag.v1.md` and `drawn_find.v1.md`; `qty_compare compare --drawn`, `ledger add-qty --drawn`. The earlier
-check is `evals/drawn_check.py` (E13, an upper bound). The decision is
-[ADR 0060](../../decisions/0060-headline-on-drawn-lines.md) (accepted); the first tags and baselines are E81.
+**The only score is on the drawings-only golden set** (Florin, 15 Dec, ADR 0073). The tag (Florin, 13 Dec 12:14,
+[ADR 0060](../../decisions/0060-headline-on-drawn-lines.md)): the firm lines tagged "drawn", by a tagger blind to
+our drafts, 3 votes, with a finder that rechecks every "not drawn" line; unsure counts as drawn. Code:
+`evals/drawn.py`, prompts `drawn_tag.v1.md` and `drawn_find.v1.md`; the first tags are E81. Then
+`python -m evals.drawn_set` writes a new golden folder with only the drawn and unsure lines (same format, same refs)
+and a removal log per job; Florin reads the logs and `approve` records it. Every scorer (judge, compare, ledger,
+money, totals) refuses a folder that is not such a set: no full score exists any more. The earlier check is
+`evals/drawn_check.py` (E13, an upper bound).
+
+```mermaid
+flowchart LR
+    ideal[("ideal set")] --> b["evals.drawn_set"]
+    tags[("drawn-tags.json")] --> b
+    b --> set[("drawings-only set")] & log[("removal log")]
+    log --> ok{"Florin approves"} --> set --> sc["every scorer"]
+```
 
 ## Units: NRM unit wins; `also` second quantity; the unit gap
 

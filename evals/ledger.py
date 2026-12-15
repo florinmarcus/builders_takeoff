@@ -5,11 +5,15 @@ our lines no firm line points to (unpaired), cost. Each row records what it was 
 judge, tag and draft prompt hashes, commit), so a change in any of them is a break in the series, not a jump.
 Work set and holdout are always apart. Means are across jobs, not lines.
 
+One score only (Florin, 15 Dec 2026, ADR 0073): every row is scored on the drawings-only golden set (column drawn =
+"set"). Rows from before, scored on the full firm set, stay in the CSV as history; the table hides them, and
+--history shows them labelled "old". Never quote, compare or report a full-set number.
+
 Quantity rows (ADR 0053): the 60/60 target metrics, quantity right and money right, one row per job per draft, with
 the counting mode (plain or once) and the hashes of the counting and tag rules. They come from the saved judge
 matches (judge-flow.json, stamped with its mode; no model) and have no coverage columns.
 
-    python -m evals.ledger [--label TEXT] [--set work|holdout]       # the table: per label, per job, mean of runs
+    python -m evals.ledger [--label TEXT] [--set work|holdout] [--history]   # the table: per label, per job, mean of runs
     python -m evals.ledger add-qty --golden IDEAL --weights DIR --runs RUN [RUN ...] --label TEXT [--once] [--join]
 """
 from __future__ import annotations
@@ -21,6 +25,8 @@ import sys
 from pathlib import Path
 
 LEDGER = Path(__file__).with_name("scores.csv")
+SET = "set"                                        # column drawn: scored on the drawings-only set (ADR 0073)
+OLD = {"": " (old: full firm set, not a score)", "yes": " (old: ADR 0060 tag on the full set)"}
 HOLDOUT = ("F-003", "F-006", "F-010")             # AGENTS.md: fixed split, seed 20261203
 FIELDS = ["when", "label", "commit", "set", "job", "run", "golden_sha", "judge_sha", "tag_sha", "draft_sha",
           "review_sha", "firm_lines", "ours_lines", "covered", "same", "covers", "qty_comparable", "qty_ok",
@@ -45,7 +51,9 @@ def _upgrade(path: Path) -> None:
 
 
 def append(rows: list[dict], path: Path = LEDGER) -> None:
+    """Every new row is scored on the drawings-only set (the scorers refuse any other golden folder, ADR 0073)."""
     _upgrade(path)
+    rows = [r | {"drawn": SET} for r in rows]
     new = not path.exists()
     with open(path, "a", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS, lineterminator="\n")
@@ -67,12 +75,18 @@ def _share(a, b) -> float | None:
     return a / b if b else None
 
 
+def headline(r: dict) -> bool:
+    """Scored on the drawings-only set (ADR 0073). Older rows (the full firm set, or ADR 0060's tag on it) stay in
+    the CSV as history and are never shown without --history."""
+    return r.get("drawn") == SET
+
+
 def is_qty(r: dict) -> bool:
     return bool(r.get("count_mode")) and not r.get("firm_lines")
 
 
 def qty_rows(golden: Path, wdir: Path, runs: list[Path], label: str, commit: str, when: str, once: bool = False,
-             st: str = "work", join: bool = False, drawn: bool = False) -> list[dict]:
+             st: str = "work", join: bool = False) -> list[dict]:
     """One ledger row per job per draft: quantity right and money right from the saved judge matches, under the
     count mode asked for (once: groups rebuilt by count_once; plain: the saved groups, refused if not plain)."""
     import hashlib
@@ -85,15 +99,8 @@ def qty_rows(golden: Path, wdir: Path, runs: list[Path], label: str, commit: str
             if jd.name in HOLDOUT and st == "work":
                 raise SystemExit(f"{jd.name} is holdout: use --set holdout")
             groups, s = M.regroup(golden, jd, once, join=join)
-            keep = None
-            if drawn:                           # headline (ADR 0060): the firm lines the documents show
-                from evals import drawn as T
-                keep = T.drawn_refs(golden, jd.name)
-                if keep is None:
-                    raise SystemExit(f"{jd.name}: no drawn-tags.json; run python -m evals.drawn first")
-            m = M.job_money(golden, wdir, jd, once, join=join, keep=keep)
-            if drawn:
-                s = s | {"qty_lines": m["qty_lines"], "qty_right": m["qty_right"]}
+            m = M.job_money(golden, wdir, jd, once, join=join)
+            s = s | {"qty_lines": m["qty_lines"], "qty_right": m["qty_right"]}
             ideal = golden / jd.name / "takeoff.csv"
             out.append({"when": when, "label": label, "commit": commit, "set": st, "job": jd.name, "run": run.name,
                         "golden_sha": hashlib.sha256(ideal.read_bytes()).hexdigest()[:12] if ideal.exists() else "",
@@ -102,7 +109,7 @@ def qty_rows(golden: Path, wdir: Path, runs: list[Path], label: str, commit: str
                         "count_mode": s["count_mode"] if (s.get("judge_mode") or "pair") == "pair"
                         else f"{s['judge_mode']}-{s['count_mode']}",          # node judge rows never mix (ADR 0056)
                         "count_rules": s.get("count_rules") or "",
-                        "tags_rules": s.get("tags_rules") or "", "drawn": "yes" if drawn else ""})
+                        "tags_rules": s.get("tags_rules") or "", "drawn": SET})
     return out
 
 
@@ -110,7 +117,7 @@ def qty_table(rows: list[dict]) -> str:
     """Per (label, mode, set, job): quantity right and money right, mean of the drafts; then the mean across jobs."""
     g: dict[tuple, list[dict]] = {}
     for r in rows:
-        mode = r["count_mode"] + (", drawn lines" if r.get("drawn") == "yes" else "")   # never mixed (ADR 0060)
+        mode = r["count_mode"] + OLD.get(r.get("drawn") or "", "")        # old rows only with --history
         g.setdefault((r["label"], mode, r["set"], r["job"]), []).append(r)
     lines = ["| Label | Mode | Set | Job | Drafts | Quantity right | Money right |", "|---|---|---|---|---|---|---|"]
     by: dict[tuple, list[tuple]] = {}
@@ -133,7 +140,8 @@ def table(rows: list[dict]) -> list[dict]:
     """Per (label, set, job): mean and spread of the runs; then per (label, set): the mean across jobs."""
     groups: dict[tuple, list[dict]] = {}
     for r in rows:
-        groups.setdefault((r["label"], r["set"], r["job"]), []).append(r)
+        label = r["label"] + ("" if headline(r) else OLD.get(r.get("drawn") or "", " (old)"))
+        groups.setdefault((label, r["set"], r["job"]), []).append(r)
     out = []
     for (label, st, job), rs in groups.items():
         cov = [_share(r["covered"], r["firm_lines"]) for r in rs]
@@ -191,19 +199,21 @@ def main(argv: list[str] | None = None) -> int:
         ap.add_argument("--once", action="store_true", help="count mode once (ADR 0052); default plain")
         ap.add_argument("--set", default="work", choices=("work", "holdout"))
         ap.add_argument("--join", action="store_true", help="our storey lines of one total join their sibling's group (E41)")
-        ap.add_argument("--drawn", action="store_true", help="only the firm lines the documents show (ADR 0060 headline)")
         a = ap.parse_args(argv[1:])
         commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
         when = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
-        rows = qty_rows(a.golden, a.weights, a.runs, a.label, commit, when, a.once, a.set, a.join, a.drawn)
+        rows = qty_rows(a.golden, a.weights, a.runs, a.label, commit, when, a.once, a.set, a.join)
         append(rows)
         print(qty_table(rows))
         return 0
     ap = argparse.ArgumentParser(prog="python -m evals.ledger", description=__doc__.split("\n")[0])
     ap.add_argument("--label")
     ap.add_argument("--set", choices=("work", "holdout"))
+    ap.add_argument("--history", action="store_true",
+                    help="also the old rows scored on the full firm set, labelled; never a headline (ADR 0073)")
     a = ap.parse_args(argv)
-    rows = [r for r in read() if (not a.label or r["label"] == a.label) and (not a.set or r["set"] == a.set)]
+    rows = [r for r in read() if (not a.label or r["label"] == a.label) and (not a.set or r["set"] == a.set)
+            and (a.history or headline(r))]
     cov, qty = [r for r in rows if not is_qty(r)], [r for r in rows if is_qty(r)]
     print((to_markdown(cov) if cov else "") + ("\n" + qty_table(qty) if qty else "") if rows else "no rows")
     return 0

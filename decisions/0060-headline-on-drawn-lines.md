@@ -1,6 +1,7 @@
 # 0060. Headline score on the firm lines the documents show
 
-Date: 2026-12-13. Status: **accepted** (Florin decided, 13 Dec 12:14: the drawings-only score is the headline).
+Date: 2026-12-13. Status: **accepted** (Florin decided, 13 Dec 12:14: the drawings-only score is the headline). Decisions 1 and 3 superseded in part by
+[ADR 0073](0073-score-on-the-drawings-only-golden-set.md) (15 Dec 2026): no full score at all.
 Builds on ADR 0030 (scores), ADR 0033 and 0036 (compare), ADR 0052 (count once). Experiment E81.
 
 ## Context

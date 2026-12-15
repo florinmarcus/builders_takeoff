@@ -141,7 +141,15 @@ def drawings_of(job_dir: Path) -> list[Path]:
     return sorted((sub if sub.is_dir() else job_dir).glob("*.pdf"))
 
 
-def firm_takeoff(golden: Path, job_dir: Path) -> tuple[Path, dict]:
+def firm_takeoff(golden: Path, job_dir: Path, ideal: bool = False) -> tuple[Path, dict]:
+    """The firm's take-off and its column map. Scorers get it only from an approved drawings-only set (ADR 0073);
+    ideal=True is for the two readers of the ideal set itself: the drawn tagger and the drawn-set builder."""
+    if not ideal:
+        from evals import drawn_set
+        try:
+            drawn_set.require(golden, job_dir.name)
+        except drawn_set.NotDrawnSet as e:
+            raise RunError(str(e)) from e
     files = [job_dir / n for n in TAKEOFF_NAMES if (job_dir / n).exists()]
     if not files:
         raise RunError(f"{job_dir.name}: no takeoff.csv or takeoff.xlsx")

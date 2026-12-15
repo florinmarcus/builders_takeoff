@@ -144,8 +144,10 @@ def lines_of(folder: Path, who: str) -> list[dict] | None:
         return None
 
 
-def firm_lines(golden: Path, job: str) -> list[dict]:
-    f, cm = R.firm_takeoff(golden, golden / job)
+def firm_lines(golden: Path, job: str, ideal: bool = False) -> list[dict]:
+    """The firm lines we score against: from an approved drawings-only set only (ADR 0073; ideal=True: the tagger
+    and the drawn-set builder, which read the ideal set itself)."""
+    f, cm = R.firm_takeoff(golden, golden / job, ideal)
     return importer.import_takeoff(f, cm)["lines"]
 
 

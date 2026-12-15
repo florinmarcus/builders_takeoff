@@ -57,21 +57,3 @@ def test_holdout_refused(tmp_path):
     import pytest
     with pytest.raises(SystemExit):
         T.tag_job(tmp_path, tmp_path, "F-003", None)
-
-
-def test_compare_on_drawn_lines_only(monkeypatch):
-    """The headline McNemar counts only firm lines tagged drawn or unsure; no tags is refused."""
-    import pytest
-    from evals import judge_flow as F
-    from evals import qty_compare as Q
-    monkeypatch.setattr(Q.Q.J, "firm_lines", lambda golden, job: [{"ref": r} for r in ("R1", "R2", "R3")])
-    monkeypatch.setattr(Q, "base_lines", lambda golden, job, firm: {"R1", "R2", "R3"})
-    a = {"qty_groups": [{"firm": [r], "ours": [], "right": []} for r in ("R1", "R2", "R3")]}
-    b = {"qty_groups": [{"firm": [r], "ours": [], "right": [r]} for r in ("R1", "R2", "R3")]}
-    monkeypatch.setattr(T, "drawn_refs", lambda golden, job: {"R1", "R3"})   # R2 not drawn
-    r = Q.compare_job(None, "F-000", [a], [b], by="line", drawn=True)
-    assert (r["clusters"], r["won"]) == (2, 2)
-    assert Q.compare_job(None, "F-000", [a], [b], by="line")["won"] == 3
-    monkeypatch.setattr(T, "drawn_refs", lambda golden, job: None)
-    with pytest.raises(F.ModeError):
-        Q.compare_job(None, "F-000", [a], [b], by="line", drawn=True)

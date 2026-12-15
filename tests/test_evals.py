@@ -16,6 +16,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.drawn_mark import mark as mark_drawn
+
 from evals import importer, match, run, score, source_check
 from evals.pdftext import Pdf, PdfError, page_text
 from takeoff.files import load
@@ -455,7 +457,7 @@ def golden_folder(base: Path, n_jobs: int = 5, *, xlsx_job: str | None = "F-002"
             doc = copy.deepcopy(v1)
             doc["header"]["job"]["id"] = jid
             (d / "review.v1.json").write_text(json.dumps(doc))
-    return g
+    return mark_drawn(g)                                     # a scorer reads only a drawings-only set (ADR 0073)
 
 
 def test_dry_run_on_a_made_up_golden_folder(tmp_path, capsys):
