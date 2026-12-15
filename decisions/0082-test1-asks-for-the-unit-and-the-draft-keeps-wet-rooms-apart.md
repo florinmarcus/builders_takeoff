@@ -41,7 +41,7 @@ flowchart LR
    whose house quantities name rooms of both kinds, is written as two lines (wet rooms, other rooms) and a total row.
    Quantities are not changed; the cells regroup. Room kinds by the floor split's words (bath, en-suite, shower, WC,
    cloak, toilet).
-4. No prompt changes. The inventory prompt asking for these items is a bench item (P192), opt-in until better.
+4. No prompt changes. The inventory prompt asking for these items is a bench item (P194), opt-in until better.
 
 ## Consequences
 

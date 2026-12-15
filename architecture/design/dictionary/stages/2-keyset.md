@@ -343,7 +343,7 @@ The inventory prompt does not yet ask for the C7 elements (parking lot P191, pro
 | R46 no skirting | test 1, each storey drawn with rooms; a painted skirting needs decoration | `skirting: storey <s> drawn with rooms, no skirting entry or question (3.2.1 m)` | 3.2.1 |
 | R50 one wall finish line | draft (`keyed.room_kinds`): wet rooms and the rest apart | - | 3.1.1 |
 
-The inventory prompt does not yet ask for these (P192, prompt bench).
+The inventory prompt does not yet ask for these (P194, prompt bench).
 
 ### The fill loop (13 Dec 2026, E54 onwards)
 
