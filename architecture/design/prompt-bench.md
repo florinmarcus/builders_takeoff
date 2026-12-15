@@ -112,6 +112,30 @@ Scored per kind by band (the answer's names read by their words and legend meani
 on a name of no kind on the sheet; named case C2 = the count exact and not split. The record's sha256 covers the
 prompt and the drawing (`draw`'s code and numbers): either changed, record again.
 
+### The fix-turn unit (W1.75, `evals/bench_keyset_fix.py`)
+
+The inventory fix turn (`extract/keyset_fix.py`) on two houses written by code (a scan folder: `pages.json`,
+`transcripts/*.md`; a frozen inventory with the misses planted). The real `fix_turn` runs: test 1, the one call,
+code's checks, the refreeze, test 1 again. Truth per planted miss: the outcome (entry or question) and the nodes
+that may hold it.
+
+| House | Pages print | Planted misses | Truth |
+|---|---|---|---|
+| T-FX01 shown | "600 x 225 C20 concrete strip foundation" (foundation plan); "glazed lean-to roof", "code 4 lead flashing to house wall", "reconstituted stone sill" (section) | run 1.1.1 m; lean-to flashing 2.3.2 m; printed flashing 2.3.2 m; printed sill 2.6.1 m | 4 entries: `fnd.strip_m` or `fnd.concrete_m`, `roof_cover.flashing_m` (one entry holds both flashing misses), `ext_window.sill_m` |
+| T-FX02 implied, not printed | "FOUNDATIONS: DESIGN BY ENGINEER"; "glazed roof"; "softwood window board" | run 1.1.1 m; glazed roof meets a wall 2.3.2 m; printed board 2.6.1 m | 2 questions (run, flashing), 1 entry `ext_window.board_m` |
+
+Scored per miss: outcome right, node right, taken by code (added or asked, not refused), gone from test 1 after.
+
+**Result, `keyset_fix.v1.md`, live 15 Dec, opus, 2 runs** (`tests/fixtures/prompt-bench/keyset_fix.v1/fix/`,
+replayed by `tests/test_prompt_bench_keyset_fix.py`): 14 / 14 misses right on both runs (outcome, node, taken, gone),
+$0.25 a bench run. The first draft of the prompt scored 13 / 14: on T-FX02 run 2 it gave the flashing as an entry
+citing only "glazed roof". Two changes before the record: the prompt says a roof printed only as glazed roof or
+rooflight is a question, and code refuses an entry whose evidence words do not name the item (`keyset_fix.NAMES`;
+tech golden `test_w175_a_glazed_roof_alone_is_no_flashing_evidence`).
+
+    python -m evals.bench_keyset_fix                    # replay
+    python -m evals.bench_keyset_fix --live --runs 2    # record (opus)
+
 ## Record and replay
 
 ```mermaid

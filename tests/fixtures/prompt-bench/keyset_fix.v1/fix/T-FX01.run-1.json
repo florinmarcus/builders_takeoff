@@ -1,0 +1,10 @@
+{
+ "job": "T-FX01",
+ "run": 1,
+ "prompt": "keyset_fix.v1.md",
+ "model": "opus",
+ "prompt_sha256": "8ee4a2aefecd342b10c5bf1ccabe34be92d77314f25c0309ca9439c5e3025ea4",
+ "text": "```json\n{\"answers\": [\n  {\"miss\": \"m1\", \"outcome\": \"entry\", \"node\": \"fnd.strip_m\", \"unit\": \"m\", \"pages\": [\"P002\"],\n   \"evidence\": [{\"page\": \"P002\", \"words\": \"600 x 225 C20 concrete strip foundation\"}], \"storeys\": [\"gf\"]},\n  {\"miss\": \"m2\", \"outcome\": \"entry\", \"node\": \"roof_cover.flashing_m\", \"unit\": \"m\", \"pages\": [\"P003\"],\n   \"evidence\": [{\"page\": \"P003\", \"words\": \"code 4 lead flashing to house wall\"}]},\n  {\"miss\": \"m3\", \"outcome\": \"entry\", \"node\": \"roof_cover.flashing_m\", \"unit\": \"m\", \"pages\": [\"P003\"],\n   \"evidence\": [{\"page\": \"P003\", \"words\": \"code 4 lead flashing to house wall\"}]},\n  {\"miss\": \"m4\", \"outcome\": \"entry\", \"node\": \"ext_window.sill_m\", \"unit\": \"m\", \"pages\": [\"P003\"],\n   \"evidence\": [{\"page\": \"P003\", \"words\": \"reconstituted stone sill\"}]}\n]}\n```",
+ "cost_usd": 0.1060478,
+ "seconds": 6.932499035999967
+}

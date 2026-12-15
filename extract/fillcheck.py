@@ -8,11 +8,13 @@ rows.json   │                      ├─► storeys: floor, wall and ceiling 
 key set ────┘                      ├─► elevations: each facing named has an entry
                                    ├─► sheets that imply an element: foundation plan -> a run (m), lean-to or
                                    │   glazed roof -> flashing, a printed joint of new walls to an old one -> junction (m)
-                                   ├─► printed items by unit: dpc, flashing, toothing, screed -> an entry in m or m2
+                                   ├─► printed items by unit: dpc, flashing, toothing, screed, window sill or board
+                                   │   (W1.75) -> an entry in m or m2
                                    ├─► skirtings on each storey with rooms, and their decoration
                                    ├─► sheets that must yield: each the source of an entry; its groups listed
                                    └─► entries with no source sheet
-   = named misses + a fill report per job
+   = named misses + a fill report per job; `fixable`: the misses the inventory fix turn may answer, each with
+     its NRM element, unit, allowed nodes and pages (W1.75, extract/keyset_fix.py)
 ```
 
     python -m extract.fillcheck OUT --job F-0xx [--json REPORT]
@@ -169,6 +171,9 @@ PRINTED = (
     ("7.1.1", "m", r"tooth(ed|ing)?\b|wall starters?|starter (kit|ties)|\bchased?\b|"
                    r"(tied?|bond(ed)?|keyed?) in(to)? (the )?existing", None, NOT_WORK),
     ("3.2.1", "m2", r"\bscreed\b", {"floor_finish.sand_cement_screed", "low_floor.build_up_m2"}, _NEGATED),
+    # W1.75 (K5e): a window's sill or board printed by name is measured along its length (2.6.1 m), beside the
+    # window's own count or area; a sill height or level is a setting-out figure, not the item
+    ("2.6.1", "m", r"\b(sills?|cills?)\b(?! (height|level|line))|window boards?", None, _NEGATED),
 )
 EXTRA = {"7.1.1": {"ext_wall.tie_in_m"}}          # a tie-in to an old wall is held in 2.5.1 too
 
@@ -275,6 +280,11 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
     nodes = K.dict_nodes(dic)
     misses: list[str] = []
     report: dict = {}
+    fixable: list[dict] = []           # W1.75: the misses a fix turn may answer, with their nodes and page evidence
+
+    def can_fix(miss: str, rule: str, element: str, unit: str, ok_nodes: set, pages: list, word: str = "") -> None:
+        fixable.append({"miss": miss, "rule": rule, "element": element, "unit": unit, "nodes": sorted(ok_nodes),
+                        "pages": sorted(set(pages)), "word": word})
     listed = [e for e in ks["entries"] if e.get("outcome") == "listed"]
     read = {p["ref"]: p for p in inp["pages"]}
     spec_pages = {str(s.get("page")) for s in inp["specs"]}
@@ -395,12 +405,14 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
         implied["foundation_run"] = {"pages": fnd, "held": ok}
         if not ok:
             misses.append("foundation plan present: no 1.1.1 run entry (m)")
+            can_fix(misses[-1], "foundation_run", "1.1.1", "m", RUN_NODES, fnd)
     lean = lean_to_pages(inp)
     if lean:
         ok = bool(held_nodes & FLASHING_NODES)
         implied["abutment_flashing"] = {"pages": lean, "held": ok}
         if not ok:
             misses.append("lean-to roof part abuts a wall: no abutment flashing entry (2.3.2 m)")
+            can_fix(misses[-1], "abutment_flashing", "2.3.2", "m", FLASHING_NODES, lean, "lean-to")
     # W1.64: a glazed roof (2.3.5) on a job with walls meets a wall: its abutment flashing (2.3.2 m), as for a lean-to
     walled = [e for e in listed if str(e.get("group")) in ("2.5", "7.1")]
     glazed = [e for e in held if e["node"] in GLAZED_ROOF]
@@ -410,6 +422,7 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
         implied["glazed_roof_abutment"] = {"pages": pages, "held": ok}
         if not ok and not lean:
             misses.append("glazed roof meets a wall: no abutment flashing entry (2.3.2 m)")
+            can_fix(misses[-1], "glazed_roof_abutment", "2.3.2", "m", FLASHING_NODES, pages, "glazed roof")
     # W1.64: new external walls (2.5) on a job that alters an existing building (7.1) meet the old walls: the joint
     # by length (7.1.1 or 2.5.1 m: toothing, wall starters, tie-in) or a junction count
     # W1.67: only where a proposed sheet prints the joint (`junction_shown`); 2.5 and 7.1 entries alone are no evidence
@@ -419,6 +432,7 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
         implied["existing_wall_junction"] = {"page": joint[0], "word": joint[1], "held": ok}
         if not ok:
             misses.append("new external walls meet an existing building: no junction entry (7.1.1 or 2.5.1 m)")
+            can_fix(misses[-1], "existing_wall_junction", "7.1.1", "m", JUNCTION_NODES, [joint[0]], joint[1])
     report["implied"] = implied
 
     # 4c. printed items by unit (W1.64): a drawing prints an item NRM 1 measures in m or m2; an entry or a question
@@ -428,10 +442,12 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
         hit = shown.get((el, unit))
         if not hit:
             continue
-        ok = bool(held_nodes & (only if only is not None else _nodes_of(nodes, el, unit) | EXTRA.get(el, set())))
+        may = only if only is not None else _nodes_of(nodes, el, unit) | EXTRA.get(el, set())
+        ok = bool(held_nodes & may)
         pr[f"{el} {unit}"] = {"page": hit[0], "word": hit[1], "held": ok}
         if not ok:
             misses.append(f"printed {el} {unit}: '{hit[1]}' on {hit[0]}, no entry or question on a {el} node in {unit}")
+            can_fix(misses[-1], f"printed {el} {unit}", el, unit, may, [hit[0]], hit[1])
     report["printed"] = pr
 
     # 4b. services (W1.46): a services word printed on a drawing (a label, a note, a tag, a schedule row) or a
@@ -514,6 +530,7 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
     report["entries"] = {"listed": len(listed), "question": sum(e.get("outcome") == "question" for e in ks["entries"]),
                          "not_on_job": sum(e.get("outcome") == "not_on_job" for e in ks["entries"])}
     report["misses"] = misses
+    report["fixable"] = fixable
     report["passes"] = not misses
     return report
 

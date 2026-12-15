@@ -35,6 +35,15 @@ All calls start together. Pages over 250,000 characters go in shares, 4 calls a 
 
 `keyset.v3.md` (W1.47) runs the same calls and the same typed answer (`KeySetAnswer`); only the prompt's rules change. Opt-in: `--prompt extract/prompts/keyset.v3.md`. `keyset.v4.md` (W1.49) likewise: same calls and answer, rules 11 (finishes by type and layer) and 12 (services by type) added.
 
+### The inventory fix turn (W1.75, `extract/keyset_fix.py`, `keyset_fix.v1.md`)
+
+One task after the freeze, opt-in (`route.py --fix-turn`): `keyset_fix.ask(model, misses, inp, ks, dic, job)` ->
+the list of answers, one per test 1 miss. `run_task` with `max_fixes=0`: ONE call, its shape only checked (an
+`answers` list); each answer is then judged by plain code (`apply_answers`: page evidence printed on the cited page and
+naming the item, node in the miss's list, no quantity), so a bad answer is refused, never fixed by a second turn. No
+JSON: `ModelAnswerError`, the stage fails (exit 3) and the route goes on to test 1 as before. Its input is only the
+misses, their nodes and the cited pages' transcripts.
+
 ## House (`extract/house8.py`, `house.v15.md`)
 
 ```mermaid
