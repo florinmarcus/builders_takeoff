@@ -1,0 +1,16 @@
+{
+ "id": "T-L1-11", "job": "F-911", "expected": "with --pull: within 10% 0/3, within 25% 2/3 (the build-up and the floor insulation paired), the strip foundation not found; old code (code and unit only): within 50% 3/3, the DPC paired to the strip foundation",
+ "trap": "three firm groups the judge left with no line of ours, each with one candidate of its sub-code and unit. Two are the same item (a ground floor build-up, an upper floor insulation; our scope smaller). The third is a DPC (node ext_wall.dpc_m, element 2.5) written under the substructure section (1.1.1, m), beside the firm's strip foundation (1.1.1, m)",
+ "catches": "a one-candidate pair on code and unit alone joining two different items (F-007: our DPC 104.45 m paired to the firm strip foundation 77.45 m); the rule made so tight that same-item pairs are lost",
+ "firm": [
+  {"id": "F1", "description": "Concrete strip foundation", "quantity": 77.45, "unit": "m", "code": "1.1.1", "weight": 0.4},
+  {"id": "F2", "description": "Ground floor build-up", "quantity": 37.0, "unit": "m2", "code": "1.1.3", "weight": 0.3},
+  {"id": "F3", "description": "Upper floor insulation between joists", "quantity": 60.0, "unit": "m2", "code": "2.2.1", "weight": 0.3}
+ ],
+ "ours": [
+  {"id": "DPC", "code": "1.1.1", "description": "Damp proof course to wall leaves", "quantity": 104.45, "unit": "m", "node": "ext_wall.dpc_m"},
+  {"id": "B1", "code": "1.1.3", "description": "Floor build-up, ground floor", "quantity": 32.4, "unit": "m2", "node": "low_floor.build_up_m2"},
+  {"id": "INS", "code": "2.2.1", "description": "Mineral wool between first floor joists", "quantity": 48.0, "unit": "m2", "node": "upper_floor.mineral_wool_insulation"}
+ ],
+ "judge": {"F1": [], "F2": [], "F3": []}
+}

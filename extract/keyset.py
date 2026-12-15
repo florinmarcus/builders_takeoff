@@ -647,6 +647,8 @@ def check_keyset(ks: dict, dic: dict, rows: dict, texts: dict) -> list[str]:
         if not q.get("text"):
             out.append(f"question {q.get('id')}: no text")
     by_id = {e.get("id"): e for e in ks.get("entries") or []}
+    out += [f"{c['drop']}: one {c['material'][0]} on two nodes, listed in {c['keep']} too: counted twice "
+            "(conflicts keeps one)" for c in twins(ks)]
     for e in ks.get("entries") or []:
         i = e.get("id")
         n = nodes.get(e.get("node"))
@@ -820,6 +822,28 @@ def _grp(element: str) -> tuple:
     return tuple(int(x) for x in re.findall(r"\d+", element or "")[:2])
 
 
+UNIT_TAIL = re.compile(r"_(nr|m|m2|m3|item|t|kg)$")
+# One drawn item held by two nodes of the dictionary (W1.63): (kept, dropped). The kept node is the element NRM 1
+# places the item in (a consumer unit: 5.8.1 mains and sub-mains distribution). Never nodes that only share a stem
+# (power and lighting cable, heating and hot water pumps are two items); a new pair needs a tech golden case.
+TWIN_NODES = (("mains_dist.consumer_unit_nr", "power.consumer_unit_nr"),)
+
+
+def twins(ks: dict) -> list[dict]:
+    """Two listed entries on twin nodes (TWIN_NODES) in one building, storeys overlapping: one drawn item counted
+    twice (F-007: a consumer unit on 5.8.1 and 5.8.2, ours 2, drawn 1). The first node's entry is kept."""
+    ents = [e for e in ks.get("entries") or [] if e.get("outcome") == "listed"]
+    out = []
+    for keep_n, drop_n in TWIN_NODES:
+        item = UNIT_TAIL.sub("", keep_n.rsplit(".", 1)[-1]).replace("_", " ")
+        for k in (e for e in ents if e.get("node") == keep_n):
+            for d in (e for e in ents if e.get("node") == drop_n):
+                if set(k.get("buildings") or []) & set(d.get("buildings") or []) \
+                        and _overlap(k.get("storeys") or [], d.get("storeys") or []):
+                    out.append({"keep": k["id"], "drop": d["id"], "material": [item], "face": ["same building"]})
+    return out
+
+
 def conflicts(ks: dict, dic: dict) -> list[dict]:
     """Two listed area entries (m2) in different elements that name the same material at the same place (face,
     building, storey) count it twice. The whole build-up entry is kept (it holds the layer); the part entry is the
@@ -828,7 +852,7 @@ def conflicts(ks: dict, dic: dict) -> list[dict]:
     other names (a wall finish's plasterboard is the partition's board); the build-up's layer, the lower NRM group,
     is kept. Only faces where layers stack (walls, linings, ceilings, floors,
     roofs). An entry names its materials by its node's type and id, never by its description (which
-    names its neighbours: "over sheathing")."""
+    names its neighbours: "over sheathing"). Then one drawn item on twin nodes (twins, W1.63), any unit."""
     nodes, out = dict_nodes(dic), []
     ents = [e for e in ks.get("entries") or [] if e.get("outcome") == "listed" and nodes.get(e.get("node"))
             and nodes[e["node"]]["element"] and e.get("unit") == "m2"]
@@ -865,7 +889,7 @@ def conflicts(ks: dict, dic: dict) -> list[dict]:
                 ga, gb = _grp(na["element"]), _grp(nb["element"])   # partition's board over a wall finish), else
                 keep, drop = (a, b) if (ga, -len(fa)) <= (gb, -len(fb)) else (b, a)   # the one naming more
             out.append({"keep": keep["id"], "drop": drop["id"], "material": sorted(same), "face": sorted(face)})
-    return out
+    return out + twins(ks)
 
 
 def shared_quantities(house: dict, dic: dict, min_share: float = 0.5) -> list[dict]:

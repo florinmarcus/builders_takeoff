@@ -34,6 +34,7 @@ from evals import judge_nrm as N
 from evals import kinds as K
 from evals import qty_groups as Q
 from evals import run as R
+from extract import dictionary as DI
 
 PIECES_PROMPT = Path(__file__).with_name("prompts") / "package_parts.v1.md"
 MATCH_PROMPT = Path(__file__).with_name("prompts") / "part_match.v1.md"
@@ -490,6 +491,27 @@ def family(node: str | None) -> str | None:
     return FAMILY_ALIAS.get(stem, stem)
 
 
+_NODE_ELEMENT: dict[str, str] = {}
+
+
+def node_element(node: str | None) -> str | None:
+    """The NRM 1 element (x.y) the data dictionary places a node in: 'ext_wall.dpc_m' -> '2.5', 'fnd.dpc_m' -> '1.1'.
+    A merged id follows its merge. None for no node, a group's `other`, or an id the dictionary does not hold."""
+    if not _NODE_ELEMENT:
+        dic = DI.load()
+        _NODE_ELEMENT.update({n["id"]: element_code(n["element"]) for n in DI.nodes(dic)})
+        _NODE_ELEMENT.update({a: _NODE_ELEMENT[t] for a, t in (dic.get("merged") or {}).items() if t in _NODE_ELEMENT})
+    return _NODE_ELEMENT.get(str(node or "").strip())
+
+
+def pairs_item(o: dict, element: str | None) -> bool:
+    """May this line of ours be the one candidate of a firm group of NRM 1 element `element` (ADR 0081, W1.63)?
+    Its node must be of an item family (family) and sit in that element in the dictionary. The line's sub-code alone
+    is the section it was written under, not the item: a DPC (ext_wall.dpc_m, 2.5) written under 1.1.1 is no strip
+    foundation; a floor build-up (low_floor.build_up_m2, 1.1) is the firm's 1.1.3 build-up."""
+    return bool(element) and family(o.get("node")) is not None and node_element(o.get("node")) == element
+
+
 def code_pull(firm: list[dict], ours: list[dict], groups: list[dict]) -> tuple[list[dict], dict]:
     """Mend the judge's groups in code, after the match and the storey join (ADR 0081, replacing ADR 0076's rule).
     1. Family pull. A line of ours the judge left in no group joins a group when all hold:
@@ -500,7 +522,8 @@ def code_pull(firm: list[dict], ours: list[dict], groups: list[dict]) -> tuple[l
       - the group holds a firm line in its unit.
     2. One-candidate pair. A group of firm lines with no line of ours takes the one line of ours, still in no group,
        with a quantity and the sub-code (x.y.z) and unit of its firm lines (and their room, when both sides name
-       one). Two candidates, or one line wanted by two groups: nothing moves (logged).
+       one), whose node is of the firm lines' NRM 1 element (pairs_item, W1.63): code and unit alone joined a DPC
+       to a strip foundation. Two candidates, or one line wanted by two groups: nothing moves (logged).
     Exactly one group must qualify for a pull: two or more, and the line stays out (logged). A line in a group never
     moves; firm lines never move. Returns (groups, log): log {"pulled": [{ref, group, why}], "paired": [{ref, group,
     why}], "left_out": [{ref, groups, why}]}."""
@@ -534,6 +557,7 @@ def code_pull(firm: list[dict], ours: list[dict], groups: list[dict]) -> tuple[l
         rooms = {room(f) for f in fl} - {None}
         cand = [o for o in ours if o["ref"] not in taken and o.get("quantity") is not None
                 and (sub_code(o.get("code")), o.get("unit")) in keys
+                and pairs_item(o, element_code(next(iter(keys))[0]))
                 and not (rooms and room(o) and room(o) not in rooms)]
         if len(cand) == 1:
             want[cand[0]["ref"]].append(i)
