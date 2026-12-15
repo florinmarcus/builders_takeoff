@@ -12,13 +12,13 @@ the spec.
 
 ```mermaid
 flowchart LR
-    pdf[("drawings, PDF")] --> tr["transcribe (unchanged)<br/>Claude reads each page,<br/>one text per page"] --> st[("transcripts/&lt;ref&gt;.md")] --> ks["2 job key set"]
+    pdf[("drawings, PDF")] --> tr["transcribe (unchanged)<br/>Claude reads each page,<br/>one text per page"] --> st[("transcripts/&lt;ref&gt;.md")] --> ks["2 job inventory"]
     docs[("spec, scope,<br/>written documents")] --> sp["spec digest (unchanged)<br/>extract/specs.py"] --> sj[("specs.json<br/>work items, page refs")] --> ks
 ```
 
 ## Inputs and outputs
 
-| Reads from the key set | Writes |
+| Reads from the inventory | Writes |
 |---|---|
 | nothing (it comes first) | one text per drawing page, as transcribe does today; `specs.json`, as the spec digest does today |
 

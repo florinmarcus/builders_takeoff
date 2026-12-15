@@ -166,7 +166,7 @@ flowchart TB
 
 > **13 Dec: the headline changed.** The headline is now the **drawings-only** score from the **pair judge** with
 > count once: firm lines tagged drawn (blind to our drafts, 3 votes, a finder recheck, unsure counts as drawn); the
-> full score is second. The node judge (ADR 0056) is a view. Before a full rung, the key set passes test 1
+> full score is second. The node judge (ADR 0056) is a view. Before a full rung, the inventory passes test 1
 > (`extract.fillcheck`) and test 2 (`evals.short_circuit`). Coverage and judge v2 below are the older series, kept
 > for the ledger's history. Route, cheap tests, rungs and the judge: [the method](method.md).
 
@@ -325,28 +325,28 @@ have found from the documents. The ideal set and the headline do not change.
 
 ```mermaid
 flowchart LR
-    sc["short circuit<br/>firm line -> node -> key set"] --> t["evals/drawing_tags.py<br/>plain code"]
-    ks[("frozen key set<br/>entry sources")] --> t
+    sc["short circuit<br/>firm line -> node -> inventory"] --> t["evals/drawing_tags.py<br/>plain code"]
+    ks[("frozen inventory<br/>entry sources")] --> t
     t --> f[("drawing-tags.json<br/>beside the ideal set, laptop")]
     f --> j["judge_nrm summary:<br/>drawing_n, drawing_covered"] --> l[("ledger: drawing_lines,<br/>drawing_covered")] --> m["Drawing-only column<br/>next to Coverage"]
 ```
 
 - **Drawing** = a counted line (no allowance, running item, option or provisional sum) whose placed node is a
-  listed entry of the job's frozen key set, and that entry has a document source: a drawing sheet (locator or
+  listed entry of the job's frozen inventory, and that entry has a document source: a drawing sheet (locator or
   type page P..., or schedule rows) or a spec item (S...). The tag says which (`source`).
 - **Not** = usual items, `other`, off the list, or the element rule only (`on_list_tc`, the upper bound).
 - `python -m evals.drawing_tags --golden IDEAL --build DICT_RUN --keysets ~/bt-extract --jobs F-0xx ...`
-  A new key-set version: re-run it, so the tags follow the list.
+  A new inventory version: re-run it, so the tags follow the list.
 - **Covered, same unit** (E61): a named line on its exact node whose unit is the node's NRM 1 unit. Lines in
   another unit are counted apart as a known gap.
 - **Shown** (E54) = a counted line whose node's NRM group is one the job's sheets must yield, by the sheet-kind map
   (`extract/sheetmap.py`: transcribed sheet kinds and schedule kinds), read from the scan only. `drawing` depends
-  on the key set, so a key-set target on it is met by definition; the key-set target (test 2) is the exact-node
+  on the inventory, so an inventory target on it is met by definition; the inventory target (test 2) is the exact-node
   share on `shown` lines, with all lines beside it. Group level is generous: a group a sheet shows may hold layers
   no sheet names (F-002's finishes).
 - **Named** = shown, and the node's own words are printed on a sheet that yields its group, or (P140) on the
-  pages of a key set schedule whose kind shows it (`SCHEDULE_GROUPS`: a finish schedule names finishes, a door
-  schedule doors). `sheet_words(pages, texts, ks, rows)`: the key set gives each schedule's kind, code's rows its
+  pages of an inventory schedule whose kind shows it (`SCHEDULE_GROUPS`: a finish schedule names finishes, a door
+  schedule doors). `sheet_words(pages, texts, ks, rows)`: the inventory gives each schedule's kind, code's rows its
   pages. Before P140 a finish named only on its schedule was shown but never named. Measured 13 Dec on the 6 work
   jobs: F-012 named 61 to 71 and named exact 48 to 50, F-011 named 334 to 335, the rest unchanged; drawing and
   counted exact unchanged on every job, so `drawing-tags.json` and the judge v2 columns do not move.

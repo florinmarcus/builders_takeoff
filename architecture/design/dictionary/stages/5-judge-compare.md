@@ -31,7 +31,7 @@ allowance (`judge_flow.NAMED_ONLY`); prelims when its section is A10 to A53. A f
 
 ## 3. Place
 
-- **Candidates**: every dictionary node of the line's NRM group, plus `other`. Never our key set.
+- **Candidates**: every dictionary node of the line's NRM group, plus `other`. Never our inventory.
 - The model may answer **"wrong group"**. That line, and a line with no group (tag `other`), is placed again against
   **all** dictionary nodes. So a set may cross groups (external and communal doors).
 - **Our lines**: the draft's node column is used when every id in it is a node of the dictionary in use. A draft's

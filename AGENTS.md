@@ -26,7 +26,7 @@ blocks your first edit in the repo until this session has run it once; every que
 fewer words find more.
 
 ```
-python tools/where.py "key set"
+python tools/where.py "inventory"
 python tools/where.py "pair judge"
 python tools/where.py rung
 ```
@@ -66,9 +66,9 @@ decisions/0059-judge-joins-our-storey-lines.md  (proposed) 0059. Judge joins our
 | Change a hook or check | [loop engineering](architecture/design/loop.md), `tools/gates.py` |
 | Change code that has a flow doc | its doc in the same push ([flow map](architecture/flows.md)), or say `Docs: no change, because <reason>` in the commit |
 | Change the evals (scorer, matcher, source check, runner) | [evals design](architecture/design/evals.md), `evals/` |
-| Change the house route (key set, house, draft) | [the method](architecture/design/method.md), ADR 0057, [dictionary contract](architecture/design/dictionary/README.md), `extract/` |
+| Change the house route (inventory, house, draft) | [the method](architecture/design/method.md), ADR 0057, [dictionary contract](architecture/design/dictionary/README.md), `extract/` |
 | Score a change, read a baseline | "Measuring and scoring" below, [evals design](architecture/design/evals.md) |
-| Work on the route (dictionary, key set, house, draft, judge), cheap tests, rungs | [the method](architecture/design/method.md) first |
+| Work on the route (dictionary, inventory, house, draft, judge), cheap tests, rungs | [the method](architecture/design/method.md) first |
 | See what was tried before (experiments, results, decisions) | [experiment log](requirements/overnight-results.md); evidence on the laptop under `~/bt-eval-runs/` |
 | Pick or change a model (IDs, prices, effort) | the `claude-api` skill, not memory (it does not cover `claude -p` flags) |
 | Make a decision | `decisions/` (add an ADR; check the next free number) |
@@ -131,7 +131,7 @@ today's route, the cheap tests, rungs, the headline score and the judge, with di
 
 ```mermaid
 flowchart LR
-    dict[("dictionary v2")] --> ks["job key set"] --> t{"test 1: complete vs drawings<br/>test 2: short circuit vs firm"}
+    dict[("dictionary v2")] --> ks["Inventory<br/>(code: keyset)"] --> t{"test 1: complete vs drawings<br/>test 2: short circuit vs firm"}
     t -- "flat" --> house["house"] --> draft["draft v13"] --> judge["pair judge<br/>(node judge: a view)"]
     t -- "a fix moves it" --> ks
     judge --> ledger[("evals/scores.csv")] --> page["private page<br/>Take-off scores"]
@@ -142,8 +142,10 @@ flowchart LR
    written by hand by several people, so their line style is a person's habit. Never fit a person's style.
    NRM 1's unit wins over the firm's unit; a second quantity goes in `also`.
 2. **Drawings only.** We draft what the drawings show. No usual items: the estimator adds them at review.
-3. **Key set before house.** The job key set must pass the two cheap tests (plain-code completeness, then the short
-   circuit) before houses run. The house refuses a key set with a test 1 miss (exit 4) unless `--accept-test1` names
+3. **Inventory before house.** The inventory (Scan -> Inventory -> House -> Draft -> Review file; code name `keyset`,
+   [ADR 0078](decisions/0078-the-stage-is-named-inventory.md)): across all pages, per building, every item of work the
+   drawings show, before anything is measured. It must pass the two cheap tests (plain-code completeness, then the short
+   circuit) before houses run. The house refuses an inventory with a test 1 miss (exit 4) unless `--accept-test1` names
    each miss with a reason (W1.44). A full rung only when the cheap tests are flat.
 4. **Golden set** (laptop, outside git): 16 cases. 8 work jobs (F-002, F-005, F-007, F-008, F-009, F-011, F-012,
    F-013), 3 holdout (F-003, F-006, F-010), 5 left out (no measured reference). Rungs run on 6 work jobs (F-002,
@@ -164,12 +166,12 @@ flowchart LR
    same (his money within 10, 25, 50%). Target: 85% of lines and of money within 10%, across the work jobs; aim 100%
    (Florin, 15 Dec; [ADR 0075](decisions/0075-target-85-within-10.md)). The compare verdict is on within 10%. The pair judge, count once, gives the score; the node judge is a view. Means across jobs;
    the judge votes 3 times per new line and remembers (ADR 0032); work set and holdout apart.
-7. **One change at a time (a rung).** Change one thing (a key set, a house, a prompt, a rule, an ideal set), re-run
+7. **One change at a time (a rung).** Change one thing (an inventory, a house, a prompt, a rule, an ideal set), re-run
    the jobs **twice**, compare with `python -m evals.compare` (ADR 0033, ADR 0036: two drafts a side, a line covered
    only when both drafts cover it, a job worse only beyond its own measured noise): keep it only if McNemar on the
    firm lines says better (pooled p < 0.05, no job significantly worse), or it fixes a named failure and harms
    nothing. Never edit a prompt in place: a new `*.vN.md`. Say "not yet better", not "dropped".
-8. **Deep dive after every rung**, by stage: key set, house, measured wrong, draft, judge, not on drawings.
+8. **Deep dive after every rung**, by stage: inventory, house, measured wrong, draft, judge, not on drawings.
    Every bug it finds is reproduced in the technical golden set before or with its fix: a case that fails on the
    old code and passes on the new, no firm data, a row in the golden bug register
    ([ADR 0066](decisions/0066-every-golden-bug-gets-a-tech-golden-case.md), [tech golden](architecture/design/tech-golden.md)).
@@ -217,8 +219,8 @@ python tools/parking.py [--stale]      # the ship list in order; --stale: later 
 python tools/night.py [--until HH:MM]  # night run on the laptop until a STOP file: manager decides alone (ADR 0039, 0040)
 claude plugin validate ./plugin        # plugin check
 python -m evals.run --golden FOLDER --dry-run   # evals on a golden folder outside the repo (W1.16)
-python -m extract.keyset OUT --job F-0xx          # job key set, checked and frozen (ADR 0057)
-python -m extract.fillcheck OUT --job F-0xx        # test 1: key set complete vs the drawings (plain code)
+python -m extract.keyset OUT --job F-0xx          # inventory (code name keyset), checked and frozen (ADR 0057, 0078)
+python -m extract.fillcheck OUT --job F-0xx        # test 1: inventory complete vs the drawings (plain code)
 python -m evals.drawing_tags --golden IDEAL --build DICT_RUN --keysets KS_ROOT --jobs ...   # test 2: short circuit, named exact, same unit
 python -m evals.judge_flow ...                     # pair judge, count once: the headline (method.md)
 python -m evals.judge_node --golden IDEAL --runs RUN [RUN ...]   # node judge: a view (ADR 0056)

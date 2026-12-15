@@ -11,7 +11,7 @@ follows this page. No mass renames, no rewrite for its own sake.
 ```mermaid
 flowchart TB
     cli["Entry points<br/>CLI mains, runners (rung, night)<br/>parse args, read and write files, exit codes"]
-    stage["Stages<br/>scan, key set, house, draft, judge<br/>build one state from the one before"]
+    stage["Stages<br/>scan, inventory, house, draft, judge<br/>build one state from the one before"]
     model["Model tasks<br/>one typed function per task (ADR 0064)<br/>prompt, parse, check, fix"]
     domain["Domain<br/>dictionary, entries, quantities, lines, groups<br/>plain data and pure rules, no I/O"]
     cli --> stage --> model
@@ -65,7 +65,7 @@ flowchart LR
 
 ## 4b. Domain model (DDD, ADR 0068 accepted)
 
-The [domain model](domain-model.md) names the contexts (Drawings, NRM dictionary, key set, house, draft, review
+The [domain model](domain-model.md) names the contexts (Drawings, NRM dictionary, inventory, house, draft, review
 file, evaluation; model tasks as the wall to the model), the glossary and each aggregate's rules.
 
 - New code uses the glossary's name for a term; a word with two meanings gets two names (`type_source`, `rung`).

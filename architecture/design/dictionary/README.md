@@ -1,4 +1,4 @@
-# Data dictionary and job key set: the contract (W1.34, ADR 0057)
+# Data dictionary and job inventory: the contract (W1.34, ADR 0057)
 
 > Where am I: [map](../../README.md) → [method](../method.md) → **dictionary contract**.
 
@@ -19,18 +19,18 @@ make every stage read that one list.
 |---|---|---|
 | [model.md](model.md) | the data model diagram; rules for pointing at a node | every worker |
 | [levels.md](levels.md) | key levels in order; fixed enums | every worker |
-| [life.md](life.md) | node life: listed (type confirmed or to confirm), question, not on job; measured | key set, house, draft workers |
+| [life.md](life.md) | node life: listed (type confirmed or to confirm), question, not on job; measured | inventory, house, draft workers |
 | [build.md](build.md) | the dictionary built bottom-up, dedupe, overfit guards | dictionary worker |
-| [freeze.md](freeze.md) | freeze rule, change log, rebuild | key set, house, draft workers |
+| [freeze.md](freeze.md) | freeze rule, change log, rebuild | inventory, house, draft workers |
 | [query.md](query.md) | `query(job, node)` at any stage | every stage, scorers |
 | [migration.md](migration.md) | what stays, changes or goes in today's code; gaps today | every worker before touching code |
 | [open-questions.md](open-questions.md) | questions not decided | Florin, coordinator; every worker |
 | [reviews.md](reviews.md) | deep dive 1: every finding, file, done | coordinator, reviewers |
 | [stages/README.md](stages/README.md) | the whole stage flow; what each stage reads and writes | every worker |
 | [stages/1-scan.md](stages/1-scan.md) | scan (transcribe + spec digest): flow, inputs and outputs, rules, done | scan worker |
-| [stages/2-keyset.md](stages/2-keyset.md) | job key set | key set worker |
-| [stages/2-keyset-schema.md](stages/2-keyset-schema.md) | the exact `keyset.json`, run folder, call, rules | key set worker |
-| [stages/2-schedules.md](stages/2-schedules.md) | schedule rows and tags, read by code | key set worker |
+| [stages/2-keyset.md](stages/2-keyset.md) | job inventory | inventory worker |
+| [stages/2-keyset-schema.md](stages/2-keyset-schema.md) | the exact `keyset.json`, run folder, call, rules | inventory worker |
+| [stages/2-schedules.md](stages/2-schedules.md) | schedule rows and tags, read by code | inventory worker |
 | [stages/3-house.md](stages/3-house.md) | house | house worker |
 | [stages/4-draft.md](stages/4-draft.md) | draft | draft worker |
 | [stages/5-judge.md](stages/5-judge.md) | judge, with judge detail, one placement per job, wrong-job control, noise check | judge worker |
@@ -46,16 +46,16 @@ Find a topic: `python tools/where.py keyset` (also scan, house, draft, judge, sc
 3. Room sits under storey; the storey total is the sum of its rooms, shown on top. [levels.md](levels.md); [query.md](query.md); [stages/3-house.md](stages/3-house.md).
 4. A building level; single-building jobs have one. [levels.md](levels.md); [model.md](model.md) (`JobKeySet.buildings`).
 5. Layer only for finishes and build-ups. [levels.md](levels.md); [model.md](model.md) (`Node.layer`).
-6. Stage order: scan, job key set, house, draft, judge, score. [stages/README.md](stages/README.md); each file in [stages/](stages/).
-7. The key set is written by Claude from the scan outputs only (`transcripts/` and `specs.json`, C1; schedule rows built by code, Claude only assigns them, N2), and checked by code (every entry a node, every schedule row used, counts match the schedule; unknown is a question). [stages/2-keyset.md](stages/2-keyset.md).
+6. Stage order: scan, job inventory, house, draft, judge, score. [stages/README.md](stages/README.md); each file in [stages/](stages/).
+7. The inventory is written by Claude from the scan outputs only (`transcripts/` and `specs.json`, C1; schedule rows built by code, Claude only assigns them, N2), and checked by code (every entry a node, every schedule row used, counts match the schedule; unknown is a question). [stages/2-keyset.md](stages/2-keyset.md).
 8. Freeze, and a rebuild through a change log. [freeze.md](freeze.md); [stages/2-keyset.md](stages/2-keyset.md), [stages/3-house.md](stages/3-house.md).
-9. The house measures only the key set's entries, with sources. [stages/3-house.md](stages/3-house.md); [life.md](life.md).
+9. The house measures only the inventory's entries, with sources. [stages/3-house.md](stages/3-house.md); [life.md](life.md).
 10. The draft: code writes one line per entry; Claude writes words and questions only. [stages/4-draft.md](stages/4-draft.md).
 11. The judge: the model places firm lines on a node or "other" (3 votes, memo); code compares; a wrong-job control and a noise check run beside it. [stages/5-judge.md](stages/5-judge.md).
 12. The dictionary is built bottom-up from the 8 work jobs (firm's and ours), then the second firm's 4 jobs, deduped by meaning (Claude proposes, code checks); our words, NRM section numbers only. [build.md](build.md).
 13. Holdout coverage checked once, coverage only, no tuning; the second firm is the second check. [build.md](build.md), "Overfit guards".
 14. Short circuit: below 90% of firm lines on the job's nodes, stop and fix the list; the firm's take-off only tests a list. **Changed 12 Dec after the deep dive (C3, C4):** both shares reported (lines with a document source; all lines); "fix the list" is one prompt or dictionary change run on all 8 jobs, never a hand edit; usual items enter only as questions; firm lines placed once per job against all dictionary nodes of their group; 90% stays a guess until measured. **Changed again after deep dive 2 (N5):** only firm lines whose every placed node is a listed entry (type confirmed or to confirm) count; usual questions are reported apart and never count; `other` placements are off the list; code sets the document-source mark from the scan. [stages/6-score.md](stages/6-score.md), [stages/5-judge.md](stages/5-judge.md); rules register row.
-15. Later, not now: the key set as the review file's first sheet, for the estimator to tick. Parking lot P136.
+15. Later, not now: the inventory as the review file's first sheet, for the estimator to tick. Parking lot P136.
 
 Taken 12 Dec after deep dive 2:
 
@@ -64,7 +64,7 @@ Taken 12 Dec after deep dive 2:
 18. N3: doors split by location AND fire rating (type axes). [levels.md](levels.md), [build.md](build.md).
 19. N4: spec items and plan labels are type sources. [levels.md](levels.md), [stages/2-keyset-schema.md](stages/2-keyset-schema.md).
 20. N6: usual lists stay a proposal; none counts toward any bar until built from more than the work set. [build.md](build.md), open question 12.
-21. N7: the key set's hash includes prompt and dictionary versions; a new version means a new key set; a run is one folder. [freeze.md](freeze.md).
+21. N7: the inventory's hash includes prompt and dictionary versions; a new version means a new inventory; a run is one folder. [freeze.md](freeze.md).
 22. N8: tags match within a storey, floor prefix stripped (`W-05` on a first-floor plan = `1W 05`). [stages/2-schedules.md](stages/2-schedules.md).
 23. N9: firm provisional sums and prelims are placed only on `9.other` (or a `9.x.other`), never on a measured node. [stages/5-judge-compare.md](stages/5-judge-compare.md).
 
@@ -84,7 +84,7 @@ Deep dive 1's table: [reviews.md](reviews.md). Partly-fixed items from deep dive
 | N8 floor prefix | match within a storey, prefix stripped | stages/2-schedules, stages/3-house | fixed |
 | N9 firm tagging, provisional | tag step named; provisional and prelims to their bucket; wrong or no group re-placed against all nodes; `other` group rule | stages/5-judge, stages/5-judge-compare, stages/2-keyset-schema | fixed |
 | N10 m1 vs merge check | axis rule, `check_axes` named | build, stages/2-keyset | fixed |
-| N11 files that disagree | "every measured quantity in one line"; Q10 closed (ADR says on hold); score reads the key set; noise = firm lines placed twice; control bar; storey `all` and `site`; `not_on_job` rule; unit `week`; faces and kinds listed; revision fallback | stages/4-draft, open-questions, stages/6-score, stages/5-judge, levels, stages/2-schedules | fixed |
+| N11 files that disagree | "every measured quantity in one line"; Q10 closed (ADR says on hold); score reads the inventory; noise = firm lines placed twice; control bar; storey `all` and `site`; `not_on_job` rule; unit `week`; faces and kinds listed; revision fallback | stages/4-draft, open-questions, stages/6-score, stages/5-judge, levels, stages/2-schedules | fixed |
 | C1 partly | spec items have page text and a rung | levels | fixed |
 | C2 partly | axes, spec and plan rungs, notes rule | levels | fixed |
 | C3 partly | N5, N6 | stages/6-score, build | fixed |
