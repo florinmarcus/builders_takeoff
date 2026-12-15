@@ -261,3 +261,22 @@ def test_l1_12_one_candidate_pair_needs_the_item_named_not_only_its_element(tmp_
     ref = {v: k for k, v in r["refs"].items() if k in {o["id"] for o in c["ours"]}}
     assert sorted(ref[p["ref"]] for p in data["code_pulls"]["paired"]) == ["B1", "INS"]    # never the DPC
     assert F.node_element("fnd.dpc_m") == "1.1" and F.sub_code("1.1.1") == "1.1.1"       # code and element agree
+
+
+def test_l1_13_a_composite_node_is_named_by_its_layers(tmp_path):
+    """W1.66 (ADR 0081): W1.65 lost the real F-002 floor build-up (ours 32.4, firm 37.0 m2, 1.1.3): the firm text names
+    the floor's layers, never 'build'. A composite node's item is also named by the parts its dictionary row lists
+    (judge_flow.COMPOSITE_WORDS, keyed by node); the DPC still never pairs the strip foundation."""
+    c = T.case("T-L1-13")
+    r = T.pair_job(tmp_path, c["job"], c)
+    new = QC.rescore(r["golden"], r["jd"], once=True, pull=True)
+    assert new["code_pairs"] == 2
+    assert (new["bands_within"]["le10"], new["bands_within"]["le25"], new["bands_within"]["le50"]) == (1, 2, 2)
+    assert new["bands"]["not_found"] == 1
+    data = json.loads((r["jd"] / "plain" / F.OUT_FILE).read_text(encoding="utf-8"))
+    ref = {v: k for k, v in r["refs"].items() if k in {o["id"] for o in c["ours"]}}
+    assert sorted(ref[p["ref"]] for p in data["code_pulls"]["paired"]) == ["B1", "TF"]     # never the DPC
+    assert not F.names_item("fnd.dpc_m", "Concrete strip foundation")
+    assert not F.names_item("low_floor.build_up_m2", "Make up levels")            # still: "up" proves nothing
+    assert F.names_item("drain.system_item", "Below ground drainage")
+    assert not F.names_item("rwg.system_item", "Below ground drainage")      # by node, not by the shared word 'system'

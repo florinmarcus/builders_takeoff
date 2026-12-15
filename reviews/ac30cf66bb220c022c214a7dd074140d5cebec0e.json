@@ -1,0 +1,68 @@
+{
+  "tree": "ac30cf66bb220c022c214a7dd074140d5cebec0e",
+  "head": "c4924ca2cf450690ba35ad5e52b4b629b38ab4ee",
+  "base": "f860f61cc329b7e1099a62bc7afe29ea607c4abe",
+  "branch": "claude/judge-buildup-aliases",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T12:38:08Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/fillcheck.py",
+        "extract/keyed.py",
+        "tests/fixtures/tech-golden/l3/run-1/test1-accepted.json",
+        "tests/fixtures/tech-golden/l3/run-2/test1-accepted.json",
+        "tests/fixtures/tech-golden/l3b/run-1/test1-accepted.json",
+        "tests/fixtures/tech-golden/l3b/run-2/test1-accepted.json",
+        "tests/test_tech_golden_l2.py",
+        "tests/test_tech_golden_w164.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.3,
+      "tokens": {
+        "input": 138456,
+        "output": 1326
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/dictionary/stages/4-draft.md",
+        "architecture/design/extract.md",
+        "architecture/design/method.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0082-test1-asks-for-the-unit-and-the-draft-keeps-wet-rooms-apart.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.1,
+      "tokens": {
+        "input": 67417,
+        "output": 506
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 17.4,
+  "tokens": {
+    "input": 205873,
+    "output": 1832
+  }
+}
