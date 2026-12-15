@@ -383,18 +383,24 @@ deterministic (the same files give byte-identical output). The ruler for every f
 ```mermaid
 flowchart LR
     g[("drawings-only set<br/>firm lines: measured, unit not item")] --> i & h & d
-    ks[("plain/keyset.json")] --> i["inventory, per firm line<br/>covered | another unit | missing | no code"]
-    hs[("plain/house.json")] --> h["house, per element x.y, firm unit, family<br/>our total vs firm total, ADR 0074 bands"]
-    jf[("plain/judge-flow.json")] --> d["draft, per firm line<br/>pair judge, count once (money_right.regroup)"]
+    ks[("plain/keyset.json")] --> i["inventory, per firm line<br/>covered | another unit | missing | no code<br/>same element x.y and the item named"]
+    hs[("plain/house.json")] --> h["house, per element x.y, firm unit, family<br/>our total vs firm total, ADR 0074 bands<br/>a layer never summed with its whole"]
+    jf[("plain/judge-flow.json")] --> d["draft, per firm line<br/>pair judge, count once (money_right.regroup)<br/>--pull: with the code pull (a flag)"]
     i & h & d --> o[("stage-score.json + .md")]
     o --> c["--a RUN --b RUN: every line or row that moved, better or worse"]
 ```
 
 | Stage | Unit of count | Rule |
 |---|---|---|
-| Inventory | firm line | covered: a listed entry whose node's dictionary item (x.y.z) is the line's NRM item (x.y.z, or x.y when one side has no z), in the firm unit or an `also` unit; another unit: the item listed, not in that unit; missing: not listed; no code: the judge's code cache has none |
-| House | element row | rows by NRM element (x.y), firm unit and node family (`judge_flow.family`). A firm line joins the one family of ours in its element and unit whose item its text names (`judge_flow.names_item`); a line naming none or two, and a family no line names, go to the element's rest row `*`. Plain sums both sides; check figures left out. Ours only in other units of the element: unit mismatch; nothing: not found. Ours with no firm line there: `ours_only`, not scored |
-| Draft | firm line | `judge_flow.bands` on the saved pair-judge groups, count once (`money_right.regroup(once=True)`): the headline's bands |
+| Inventory | firm line | covered: a listed entry whose node sits in the line's NRM element (x.y) and whose item the firm text names (`item_named`, W1.79), in the firm unit or an `also` unit; another unit: that item listed, not in that unit; missing: not listed (in doubt: missing); no code: the judge's code cache has none. A third level that differs alone (firm 3.3.2, ours 3.3.1) is the same item: the firm's x.y.z is the judge's tag, ours the dictionary's placement, and the judge's pull reads one item across one element's sub-codes |
+| House | element row | rows by NRM element (x.y), firm unit and node family (`judge_flow.family`). A firm line joins the one family of ours in its element and unit whose item its text names (`item_named`); a whole and its layer both named: the whole. A line naming none or two wholes, and a whole family no line names, go to the element's rest row `*`. A layer (`layer_of`: its dictionary `layer` ranks below the cell's best, whole < finish < board, tile, screed < plaster, skim < insulation < paint < extra over; or its stem is a part of another node's stem in the cell) keeps its own row and is never summed with the whole; a layer the ranks do not hold is refused. Plain sums both sides; check figures left out. Ours only in other units of the element: unit mismatch; nothing: not found. Ours with no firm line there: `ours_only`, not scored |
+| Draft | firm line | `judge_flow.bands` on the saved pair-judge groups, count once (`money_right.regroup(once=True)`): the headline's bands. `--pull` adds the judge's code pull (ADR 0081); off by default until Florin says which way the ruler is frozen |
+
+The item test (`item_named`, W1.79) is the judge's (`judge_flow.names_item`: item words, `WORD_ALIAS`,
+`COMPOSITE_WORDS`; its rules untouched), read on word parts: a compound's head names its item ("brickwork": brick;
+tails `work`, `works` only, never "bathroom" or "plasterboard"); `ITEM_ALIAS` (basin: whb, washbasin, handbasin); a
+room phrase ("bath room") names no item; a general or unspecified node is also named by its element's own words
+("ceilings": `ceiling.unspecified_finish`). Every row of these tables needs a case in `tests/test_tech_golden_w179.py`.
 
 Every stage counts the same firm lines: `judge_flow.base_of` (measured, a quantity, a unit other than item). It refuses
 a golden folder that is not an approved drawings-only set (`drawn_set.require`). A stage whose file is missing
@@ -406,7 +412,8 @@ a golden folder that is not an approved drawings-only set (`drawn_set.require`).
 A fix counts when its stage is up on F-007 and F-012 and no stage is worse on either (ADR 0084 point 3): the compare
 gives per job and stage the headline before and after (covered lines; rows or lines within 10%) and the count of
 moves better and worse. Tests: `tests/test_stage_score.py` (the tech golden L3 key set, synthetic firm lines and
-house; a planted inventory miss, a wrong unit, a house total 30% over; same bytes twice).
+house; a planted inventory miss, a wrong unit, a house total 30% over; same bytes twice);
+`tests/test_tech_golden_w179.py` (the four bugs of the first real stage score, W1.79).
 
 ## Commands
 

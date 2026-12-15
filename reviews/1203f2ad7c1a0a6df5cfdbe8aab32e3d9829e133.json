@@ -1,0 +1,71 @@
+{
+  "tree": "1203f2ad7c1a0a6df5cfdbe8aab32e3d9829e133",
+  "head": "1148fe668bd019ee9624a93da8a6e4374ae84832",
+  "base": "16fce922fe0e7ead1b4113a44d5a64ca3b59d97f",
+  "branch": "claude/stage-score-fixes",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T13:57:17Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/stage_score.py",
+      "problem": "house_quantities (new code) does `LAYER_RANK.get(n.get(\"layer\") or \"whole\", 0)`. A layer value that is not in LAYER_RANK, such as a new dictionary layer or a typo, silently ranks as a whole. The layer is then summed with its whole, which is the bug this change fixes. This breaks code-guidelines rule 7 (silent default where an unknown value should raise). It also fails open: the ruler quietly gives a wrong total instead of refusing.",
+      "fix": "Treat only a missing `layer` as `whole`. For a layer value not in LAYER_RANK, raise a ValueError that names the node and the layer, in the style of the module's other refusals. Add a test in tests/test_tech_golden_w179.py or tests/test_stage_score.py that an unknown layer raises."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/stage_score.py",
+        "tests/test_stage_score.py",
+        "tests/test_tech_golden_w179.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/stage_score.py",
+          "problem": "house_quantities (new code) does `LAYER_RANK.get(n.get(\"layer\") or \"whole\", 0)`. A layer value that is not in LAYER_RANK, such as a new dictionary layer or a typo, silently ranks as a whole. The layer is then summed with its whole, which is the bug this change fixes. This breaks code-guidelines rule 7 (silent default where an unknown value should raise). It also fails open: the ruler quietly gives a wrong total instead of refusing.",
+          "fix": "Treat only a missing `layer` as `whole`. For a layer value not in LAYER_RANK, raise a ValueError that names the node and the layer, in the style of the module's other refusals. Add a test in tests/test_tech_golden_w179.py or tests/test_stage_score.py that an unknown layer raises."
+        }
+      ],
+      "seconds": 9.9,
+      "tokens": {
+        "input": 72680,
+        "output": 1066
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.7,
+      "tokens": {
+        "input": 58977,
+        "output": 432
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 14.6,
+  "tokens": {
+    "input": 131657,
+    "output": 1498
+  }
+}
