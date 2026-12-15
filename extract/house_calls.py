@@ -13,6 +13,9 @@ HouseJob(key set, nodes, enums, entry views, prompt parts, sheet facts, grounds,
                 item no count names (W1.92) is left to validate_house, which refuses the house
          W1.93: internal walls short of the wall runs of every thickness class, an external wall on a wall run
                 (measurement/walls.py): sent back once as doubts; still there, a house problem (validate_house)
+         W1.108: RWP tags, masonry schedule rows and the printed floor build-up a quantity leaves uncited
+                (measurement/coverage.py): sent back once as doubts; still there, a code question
+                (house8.coverage_questions)
 ```
 """
 from __future__ import annotations
@@ -21,6 +24,7 @@ from dataclasses import dataclass, field
 from typing import TypedDict
 
 from extract.measurement import validate as MV
+from extract.measurement.coverage import coverage_problems
 from extract.measurement.services import services_problems
 from extract.measurement.walls import wall_doubts
 from extract.tasks import Reply, run_task
@@ -137,6 +141,7 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
                 + MV.blind_sheets(qs, H8.blind_pages(hj.facts)))
 
     walls_sent: list[bool] = []                           # W1.93: the wall runs send-back goes once
+    cover_sent: list[bool] = []                           # W1.108: the coverage send-back goes once
 
     def doubts(ans: EntriesAnswer) -> list[str]:          # W1.55: counts against the scan; fixed or asked, never fail
         res, qs, _, _, qq = H8.take_entries(ans, part, hj.nodes, hj.entries, frame_values)
@@ -149,6 +154,13 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
             if walls:
                 walls_sent.append(True)
                 out += walls
+        if not cover_sent:
+            cover = coverage_problems({"entries": [hj.entries[i] for i in mine]},
+                                      dict(h, assumptions=ans.get("assumptions") or []), hj.nodes, hj.facts,
+                                      hj.ks.get("entries"))
+            if cover:
+                cover_sent.append(True)
+                out += cover
         return out
     return run_task(model, f"{hj.ks.get('job')} house: {part}", p, parse, check, log=hj.turn(part, len(p)),
                     soft=doubts)

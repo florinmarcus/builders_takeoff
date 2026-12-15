@@ -317,6 +317,17 @@ written by hand, counts a room set in each en-suite and a WC pan in the GF WC on
 Known: each en-suite 1 WC pan, 1 basin, 1 basin tap, 1 shower valve. Expected: a doubt per kind naming both
 en-suites (never the GF WC), sent back; a fix counting them per room is quiet; still left, a count question by code.
 
+## T-W1108: one item one entry; every tag, row and build-up cited (15 Dec, W1.108, K45)
+
+`tests/test_tech_golden_w1108.py`, written inline. C: a fascia listed on `roof_cover.fascia_soffit_m` and
+`roof_struct.fascia_soffit_m`, one building: the second becomes a question counted in the first; two buildings: both
+stay. D1, D2, E, sheets: P001 two plan pictures with 3 RWP tags each, P002 front and rear elevations with 3 and 2;
+P003 a door schedule (D01 300 mm, D02 140, D03 100, D04 125, D05 no wall) and specs (140 block, 100 block inner
+leaf, 100 timber studs, a ground floor build-up 65 + 100 + 150, floor infill blocks 440 x 215 x 100). The wrong
+answer, written by hand: downpipes from P001 (3), lintels over D01 and D02 (D03 asked "add if 100 block"), the
+floor disposal at 0.30 assumed. Known: P002 shows 5; D03 is in a 100 block wall; the printed build-up. Expected: one
+finding each, sent back once, then a code question; the right answer is quiet.
+
 ## Golden bug register (ADR 0066)
 
 Every bug a golden-set run finds gets a case here that fails on the old code and passes on the new. A rung's deep
@@ -324,6 +335,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
+| W1.108 (K45, W1.106 checks C, D): one fascia on two nodes (r2 66.2 twice); downpipes from one sheet's RWP tags (5 of 11: 25.1 vs 43.5 m); lintels left out over the 100 mm block doors (9 vs 13); the floor disposal at an assumed depth where the sheets print the build-up (76 vs 172 m3) | F-012 W1.103 house r1 vs r2, W1.106 diagnosis, 15 Dec (4 lines: R51, R132, R43, R18) | inventory, house | T-W1108 | `tests/test_tech_golden_w1108.py` (17 cases; fail on main b5506b0: no `coverage` module, no `twin_pairs`, no fascia mark) |
 | W1.102 (K37): the house counted a sanitary room set in each of 4 FF en-suites, then no WC pan, basin, basin tap or shower in them, and asked per room (WC 6 -> 2, shower valve 6 -> 2, basin and basin tap 6 -> a question); the question settled the wet room check | W1.94b splice, F-012, 15 Dec (4 lines: R103, R106, R108, R109) | house | T-W1102 | `tests/test_tech_golden_w1102.py` (6 cases; the 3 bug cases fail on main 9648465, the 3 controls pass on both) |
 | W1.100 (K35): the legend rule cut an item at "with" and put "socket outlets with integral USB charger socket" on the twin socket entry, a USB socket entry listed; W1.92 then made the house count it there: twin sockets 1 to 47 (expected 10), the USB symbols counted twice | F-007 W1.94b splice (runs-w194b), 15 Dec (1 line: R49) | inventory, house | T-W1100: 3 socket items on the twin socket entry, a USB socket entry beside it; the answer folds USB in (47); control: 12 and 35 | `tests/test_tech_golden_w1100.py` (6 cases; fails on main 8568a1f: no `held_elsewhere`, and the pick gives the twin socket) |
 | W1.98 (K34, F-012 cause G): the two-layer rule (E52) made the wall finish board a question counted in the stud partition board, though it lined block walls (dry-lining); the lining was never listed | F-012 inventory v29, W1.96 causes, 15 Dec (3 lines: R67, R71, R72) | inventory | a stud partition and its board (code WT-1) beside a cavity wall (brick, block) on detail D1 and internal block walls; a finish citing D1 and a spec finish naming no wall: both listed; a finish naming dry-lining: listed; controls: no masonry (F-008's shape), a finish sharing the code, the place, or naming partitions: joined; block walls on other storeys or buildings: joined; an inventory frozen under the old rule: the conflicts rebuild lists the finish again, with a locator question | `tests/test_tech_golden_w198.py` (9 cases; the 3 bug cases, release included, fail on main 0dc62f7) |
