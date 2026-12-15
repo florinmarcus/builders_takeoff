@@ -281,10 +281,13 @@ node; the rule brought the node judge's control to 10.0%, at the bar.
 For a firm line with no storey, the judge may join our storey lines. A view ("once + join") beside the headline
 until Florin accepts the ADR. Over rungs 2 and 3 it nets +2 lines, not significant (E50, E51).
 
-### Code pull (ADR 0076, proposed)
+### Code pull (ADR 0081, proposed; replaces ADR 0076's rule)
 
-Our line the judge left in no group joins the one group of its NRM 1 sub-code and unit (F-007 sockets, 5.8.2 nr).
-A view ("+pull") beside the headline until the wrong-job control with it stays under 10% and a rung says better.
+Our line the judge left in no group joins the one group holding a line of ours of its item family (node stem or a
+small alias table, one NRM 1 element), never a different item that only shares the sub-code (F-007: by sub-code,
+radiators joined the towel rails; within 10% 20 -> 19 of 46). A firm group with no line of ours takes the one
+candidate of its sub-code and unit. A view ("+pull") beside the headline until the wrong-job control with it stays
+under 10% and a rung says better.
 
 ## The decisions behind this page
 
@@ -300,7 +303,8 @@ All proposed. Florin accepts or changes each.
 | [0057](../../decisions/0057-data-dictionary-built-from-takeoffs-key-set-before-house.md) | dictionary built from take-offs; job inventory before the house |
 | [0058](../../decisions/0058-house-measures-the-key-set-from-a-frame.md) | the house measures the inventory from a frame; whole-plan elements from the outline |
 | [0059](../../decisions/0059-judge-joins-our-storey-lines.md) | the judge joins our storey lines for a firm line with no storey |
-| [0076](../../decisions/0076-judge-pulls-our-unmatched-same-code-lines.md) | our unmatched lines of the group's NRM 1 sub-code and unit join it (code pull) |
+| [0076](../../decisions/0076-judge-pulls-our-unmatched-same-code-lines.md) | our unmatched lines of the group's NRM 1 sub-code and unit join it (code pull; rule superseded by 0081) |
+| [0081](../../decisions/0081-code-pull-by-item-family.md) | code pull by item family; a firm group with none of ours takes its one candidate |
 | [0060](../../decisions/0060-headline-on-drawn-lines.md) | drawings-only headline score (accepted, Florin 13 Dec) |
 
 ## Where the rest lives

@@ -77,7 +77,7 @@ def mode_stamp(golden: Path | None, job: str | None, once: bool, bykey: bool = F
     rule (count_once) and of the firm area-tag rules the job's tags were made with. Saved in judge-flow.json score.
     once-key: once, with the judge's groups mended by key (key_regroup, E38). "+join": our storey lines of one total
     joined into the group of their sibling (storey_join, E41). "+pull": our unmatched lines of a group's NRM 1
-    sub-code and unit pulled into it (code_pull, ADR 0076)."""
+    item family pulled into it, a firm group with none of ours paired with its one candidate (code_pull, ADR 0081)."""
     tail = ("+join" if join else "") + ("+pull" if pull else "")
     if not once:
         return {"count_mode": "plain" + tail, "count_rules": None, "tags_rules": None}
@@ -468,31 +468,86 @@ def sub_code(code: str | None) -> str | None:
     return ".".join(parts[:3]) if len(parts) >= 3 else None
 
 
+def element_code(code: str | None) -> str | None:
+    """The NRM 1 element, two levels ("5.6.1" -> "5.6"); None when the code has fewer levels or none."""
+    m = N.CODE_RE.match(code or "")
+    parts = m.group(1).split(".") if m else []
+    return ".".join(parts[:2]) if len(parts) >= 2 else None
+
+
+# One item family (ADR 0081): a dictionary node's stem, or this small alias table for one item drawn on two nodes.
+# Never a table of things that only share a sub-code (radiators are not towel rails; a screen is not a shower).
+FAMILY_ALIAS = {"towel_warmer": "towel_rail", "level_shower": "shower_tray"}
+UNIT_TAIL = re.compile(r"_(nr|m|m2|m3|item|t|kg)$")
+
+
+def family(node: str | None) -> str | None:
+    """The item family of a dictionary node: 'heating.towel_rail_nr' -> 'towel_rail', 'local_heat.towel_warmer_nr'
+    -> 'towel_rail' (FAMILY_ALIAS). None for no node, an 'other' node or a general one (it cannot prove an item)."""
+    stem = UNIT_TAIL.sub("", str(node or "").strip().rsplit(".", 1)[-1])
+    if not stem or stem == "other" or stem.startswith("general") or ".other" in str(node):
+        return None
+    return FAMILY_ALIAS.get(stem, stem)
+
+
 def code_pull(firm: list[dict], ours: list[dict], groups: list[dict]) -> tuple[list[dict], dict]:
-    """Pull our unmatched lines into the judge's group of their NRM 1 sub-code and unit (ADR 0076), in code, after the
-    match (and after storey_join). A line of ours the judge left in no group joins a group when all hold:
-      - it has a quantity, a unit and a three-level code (sub_code);
-      - the group holds a firm line of that sub-code and that unit;
-      - the group already holds a line of ours (the judge found the item; a group with none stays not found).
-    Exactly one group must qualify: two or more, and it stays out (logged). A line in a group never moves; firm lines
-    never move. Returns (groups, log): log {"pulled": [{ref, group, why}], "left_out": [{ref, groups, why}]}."""
+    """Mend the judge's groups in code, after the match and the storey join (ADR 0081, replacing ADR 0076's rule).
+    1. Family pull. A line of ours the judge left in no group joins a group when all hold:
+      - it has a quantity, a unit, a node of an item family (family) and a code of two levels or more;
+      - the group holds a line of ours of the same family and NRM 1 element (x.y): the same item, on another node or
+        another sub-code of one element (towel rail 5.6.1 and towel warmer 5.6.2), never a different item that only
+        shares the sub-code (radiators beside a towel rail);
+      - the group holds a firm line in its unit.
+    2. One-candidate pair. A group of firm lines with no line of ours takes the one line of ours, still in no group,
+       with a quantity and the sub-code (x.y.z) and unit of its firm lines (and their room, when both sides name
+       one). Two candidates, or one line wanted by two groups: nothing moves (logged).
+    Exactly one group must qualify for a pull: two or more, and the line stays out (logged). A line in a group never
+    moves; firm lines never move. Returns (groups, log): log {"pulled": [{ref, group, why}], "paired": [{ref, group,
+    why}], "left_out": [{ref, groups, why}]}."""
     fr = {f["ref"]: f for f in firm}
+    orr = {o["ref"]: o for o in ours}
     taken = {r for g in groups for r in g["ours"]}
-    want = [{(sub_code(fr[r].get("code")), fr[r].get("unit")) for r in g["firm"] if r in fr}
-            if any(o for o in g["ours"]) else set() for g in groups]
     out = [dict(g, ours=list(g["ours"])) for g in groups]
-    log = {"pulled": [], "left_out": []}
+    log = {"pulled": [], "paired": [], "left_out": []}
+    units = [{fr[r].get("unit") for r in g["firm"] if r in fr} for g in groups]
+    fams = [{(family(orr[r].get("node")), element_code(orr[r].get("code"))) for r in g["ours"] if r in orr}
+            for g in groups]
     for o in ours:
-        k = (sub_code(o.get("code")), o.get("unit"))
-        if o["ref"] in taken or None in k or o.get("quantity") is None:
+        k = (family(o.get("node")), element_code(o.get("code")))
+        if o["ref"] in taken or None in k or not o.get("unit") or o.get("quantity") is None:
             continue
-        hit = [i for i, w in enumerate(want) if k in w]
-        why = f"unmatched; firm line of {k[0]} in {k[1]}"
+        hit = [i for i in range(len(groups)) if k in fams[i] and o["unit"] in units[i]]
+        why = f"unmatched; family {k[0]} of {k[1]} in {o['unit']}"
         if len(hit) == 1:
             out[hit[0]]["ours"] = sorted(out[hit[0]]["ours"] + [o["ref"]])
+            taken.add(o["ref"])
             log["pulled"].append({"ref": o["ref"], "group": hit[0], "why": why})
         elif hit:
             log["left_out"].append({"ref": o["ref"], "groups": hit, "why": why + f" in {len(hit)} groups"})
+    room = lambda x: " ".join(str(x.get("room") or "").lower().split()) or None
+    want: dict[str, list[int]] = defaultdict(list)
+    for i, g in enumerate(out):
+        fl = [fr[r] for r in g["firm"] if r in fr]
+        keys = {(sub_code(f.get("code")), f.get("unit")) for f in fl}
+        if g["ours"] or len(keys) != 1 or None in next(iter(keys)):
+            continue
+        rooms = {room(f) for f in fl} - {None}
+        cand = [o for o in ours if o["ref"] not in taken and o.get("quantity") is not None
+                and (sub_code(o.get("code")), o.get("unit")) in keys
+                and not (rooms and room(o) and room(o) not in rooms)]
+        if len(cand) == 1:
+            want[cand[0]["ref"]].append(i)
+        elif cand:
+            log["left_out"].append({"ref": None, "groups": [i], "why": f"no line of ours; {len(cand)} candidates of "
+                                    f"{'/'.join(map(str, next(iter(keys))))}: {', '.join(o['ref'] for o in cand)}"})
+    for ref, gs in want.items():
+        k = (sub_code(orr[ref].get("code")), orr[ref].get("unit"))
+        why = f"no line of ours; the one candidate of {k[0]} in {k[1]}"
+        if len(gs) == 1:
+            out[gs[0]]["ours"] = [ref]
+            log["paired"].append({"ref": ref, "group": gs[0], "why": why})
+        else:
+            log["left_out"].append({"ref": ref, "groups": gs, "why": why + f" for {len(gs)} groups"})
     return out, log
 
 

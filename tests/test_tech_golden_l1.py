@@ -197,3 +197,33 @@ def test_l1_09_split_sockets_pulled_by_sub_code_and_the_control_catches_a_rise(t
     assert JN.control_rises(QC.rescore(rw["golden"], rw["jd"], once=True, pull=True), bar)
     h = SC.headline([r["run"]], [rw["run"]], r["golden"], rw["golden"], once=True, pull=True)[c["job"]]
     assert h["right"] == [1.0] and h["wrong"] == [0.5]
+
+
+def test_l1_10_pull_by_item_family_and_one_candidate_and_the_control_stays_down(tmp_path):
+    """ADR 0081 (W1.61): pull by item family, not by sub-code; a firm group with no line of ours takes its one
+    candidate. ADR 0076's sub-code rule pulled the radiators and the screen (F-007) and lifts this control to 33%."""
+    from evals import judge_node as JN
+    from evals import scorecard as SC
+    c = T.case("T-L1-10")
+    r = T.pair_job(tmp_path / "right", c["job"], c)
+    old = QC.rescore(r["golden"], r["jd"], once=True)
+    assert (old["qty_lines"], old["bands"]["b50"], old["bands"]["not_found"], old["headline_qty"]) == (3, 2, 1, 0.0)
+    new = QC.rescore(r["golden"], r["jd"], once=True, pull=True)
+    assert (new["bands"]["b10"], new["bands_within"]["le10"], new["headline_qty"]) == (3, 3, 1.0)
+    assert new["count_mode"] == "once+pull" and (new["code_pulls"], new["code_pairs"]) == (2, 1)
+    data = json.loads((r["jd"] / "plain" / F.OUT_FILE).read_text(encoding="utf-8"))
+    ref = {v: k for k, v in r["refs"].items() if k in {o["id"] for o in c["ours"]}}
+    assert sorted(ref[p["ref"]] for p in data["code_pulls"]["pulled"]) == ["S2", "T2"]    # not RAD, not SCR
+    assert [ref[p["ref"]] for p in data["code_pulls"]["paired"]] == ["B1"]
+    assert M.job_money(r["golden"], r["weights"], r["jd"], once=True, pull=True)["money_right"] == 1.0
+    # the wrong-job control (another box house): neither the family pull nor the one-candidate pair lifts it
+    w = dict(c, ours=c["control"]["ours"], judge=c["control"]["judge"])
+    rw = T.pair_job(tmp_path / "wrong", c["job"], w, run="WRONG")
+    bar = JN.controls()["bar"]
+    plain_w = QC.rescore(rw["golden"], rw["jd"], once=True)
+    pulled_w = QC.rescore(rw["golden"], rw["jd"], once=True, pull=True)
+    assert plain_w["headline_qty"] == pulled_w["headline_qty"] == 0.0
+    assert pulled_w["code_pulls"] == 0 and pulled_w["code_pairs"] == 1          # the 42 m2 build-up: over 50%
+    assert not JN.control_rises(plain_w, bar) and not JN.control_rises(pulled_w, bar)
+    h = SC.headline([r["run"]], [rw["run"]], r["golden"], rw["golden"], once=True, pull=True)[c["job"]]
+    assert h["right"] == [1.0] and h["wrong"] == [0.0]

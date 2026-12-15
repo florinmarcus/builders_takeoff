@@ -1,0 +1,77 @@
+# 0081. Code pull by item family, and one candidate for a firm group with none of ours
+
+Date: 2026-12-15. Status: **proposed** (manager's brief W1.61, Florin approved the item on 15 Dec: every loss found
+on the golden jobs becomes a synthetic test, then the fix; Florin accepts or changes the rule). **Supersedes the rule
+of ADR 0076** (pull by NRM 1 sub-code and unit); its flag, log and gates stay. Builds on ADR 0053 (count mode
+recorded), ADR 0066 (tech golden case), ADR 0074 (bands), ADR 0075 (target 85% within 10%), ADR 0080 (prompts tuned
+on the bench first). NRM 1 sections it scores: 5.1, 5.6, 5.8, 1.1.
+
+## Context
+
+- ADR 0076 pulled a line of ours the judge left in no group into the one group holding a firm line of its sub-code
+  (`x.y.z`) and unit, and a line of ours.
+- Free rescore of F-007 (numbers only): with that rule, within 10% went **20 -> 19 of 46**, within 25% **29 -> 26**.
+  It pulled different items that share the sub-code: radiators 6, thermostats 6 and a programmer 1 into the towel
+  rail group (17 against the firm's 5, over 50%); the flue into the boiler group; duct terminals into the fans group;
+  a shower screen (not the level shower) into the shower group (right total, by accident).
+- Same sub-code is not same item. The dictionary node is: `heating.towel_rail_nr` and `local_heat.towel_warmer_nr`
+  are one item on two nodes; `heating.radiator_nr` is another item.
+- The judge also leaves pairs: a firm group with no line of ours while one line of ours of its sub-code and unit sits
+  in no group (a floor build-up to one room).
+
+## Decision
+
+```mermaid
+flowchart LR
+    m["judge's groups<br/>(after storey join)"] --> u{"our line in<br/>no group?"}
+    u -- yes --> f{"groups holding a line of ours<br/>of its item family and element,<br/>and a firm line in its unit"}
+    f -- "exactly 1" --> p["pulled<br/>(logged)"]
+    f -- "2 or more" --> l["left out (logged)"]
+    m --> e{"firm group with<br/>no line of ours?"}
+    e -- yes --> c{"lines of ours in no group,<br/>its sub-code and unit (and room)"}
+    c -- "exactly 1" --> q["paired<br/>(logged)"]
+    c -- "2 or more" --> l
+    p --> s["qty_right, count once"]
+    q --> s
+```
+
+1. **Family pull** (`judge_flow.code_pull`, step 1). A line of ours in no group joins a group when all hold: it has a
+   quantity, a unit, a code of two levels or more and a node of an item family; the group holds a line of ours of
+   the same family and the same NRM 1 element (`x.y`); the group holds a firm line in its unit. Exactly one group.
+2. **Item family** (`judge_flow.family`): the node's stem (the id after the last dot, without its unit tail:
+   `heating.towel_rail_nr` -> `towel_rail`), or the small alias table `FAMILY_ALIAS` for one item drawn on two
+   nodes: `towel_warmer ~ towel_rail`, `level_shower ~ shower_tray`. An `other` or `general` node has no family
+   (it cannot prove an item, E79). A line with no node is never pulled. The table never joins items that only share
+   a sub-code; a new alias needs a golden case.
+3. **One candidate** (step 2, after the pulls). A firm group with no line of ours, whose firm lines are of one
+   sub-code and unit, takes the one line of ours still in no group of that sub-code and unit (and of its room when
+   both sides name one; today neither side carries a room, so the rule rests on sub-code, unit and one candidate).
+   Two candidates, or one line wanted by two such groups: nothing moves, logged.
+4. Grouped lines and firm lines never move. Count once still applies. Logged in `judge-flow.json` `code_pulls`:
+   `pulled`, `paired`, `left_out` (each with ref, group(s), why); the score holds `code_pulls` and `code_pairs`.
+5. Kept from ADR 0076: behind `--pull` (count mode `+pull`), pair judge only, rescores saved matches with no model
+   call, **off the headline** until the wrong-job control run with `--pull` stays under its bar and McNemar on within
+   10% says better on the work jobs; then Florin turns it on.
+6. A pair only the judge can see (firm "remote switched socket" against our single sockets whose basis says
+   "controlled by the remote panel") is not code's: it goes to the prompt bench (ADR 0080; parking lot P187).
+
+## Evidence (synthetic; tech golden T-L1-10, `tests/test_code_pull.py`)
+
+| | right job, within 10% | wrong-job control, within 10% |
+|---|---|---|
+| no pull | 0/3 = 0% | 0/3 = 0% |
+| ADR 0076 rule | 1/3 = 33% (towel rails 2 + radiators 6 = 8 against 3) | 1/3 = 33% (rises, bar 10%) |
+| this rule | 3/3 = 100% | 0/3 = 0% |
+
+T-L1-09 (split sockets, one node) holds under the family rule: 50% -> 100%, and its control still rises (0% -> 50%;
+`control_rises` flags it): a wrong job's sockets split over two lines of one node are one family.
+
+## Consequences
+
+- The F-007 losses named above cannot come back by this rule. The F-007 gain ADR 0076 was built for (sockets on
+  three nodes) is kept only where the unmatched line shares a node family with a grouped one; sockets on another
+  socket node are not pulled. A rescore of F-007 with `--pull` on the laptop shows which (to do, before any switch-on).
+- The one-candidate pair can lift a control by chance (a wrong house's one build-up line within 10%). The control
+  stays the gate; T-L1-10 asserts it stays down on its case.
+- Rule in the [rules register](../architecture/design/rules-register.md); cases T-L1-09 and T-L1-10 in the
+  [golden bug register](../architecture/design/tech-golden.md).
