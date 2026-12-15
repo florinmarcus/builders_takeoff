@@ -1,0 +1,72 @@
+{
+  "tree": "8f00adcaf71623cf1d175d812d4c9c9e65e1483c",
+  "head": "7321026e359506f3024e0c177644ec340098c649",
+  "base": "82a259e2e4dc65178d9cec9a2813b3834ca76919",
+  "branch": "claude/golden-drawings-only",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T07:24:16Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/drawn.py",
+        "evals/drawn_set.py",
+        "evals/importer.py",
+        "evals/judge.py",
+        "evals/ledger.py",
+        "evals/money_right.py",
+        "evals/qty_compare.py",
+        "evals/run.py",
+        "tests/drawn_mark.py",
+        "tests/tech_golden/l1.py",
+        "tests/test_drawn.py",
+        "tests/test_drawn_set.py",
+        "tests/test_evals.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.5,
+      "tokens": {
+        "input": 50674,
+        "output": 1279
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "architecture/design/method.md",
+        "architecture/design/rules-register.md",
+        "decisions/0060-headline-on-drawn-lines.md",
+        "decisions/0073-score-on-the-drawings-only-golden-set.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.4,
+      "tokens": {
+        "input": 35943,
+        "output": 540
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 18.0,
+  "tokens": {
+    "input": 86617,
+    "output": 1819
+  }
+}

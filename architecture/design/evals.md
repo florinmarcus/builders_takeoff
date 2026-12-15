@@ -7,6 +7,20 @@ Built to [ADR 0017](../../decisions/0017-evals-run-on-florins-laptop.md) (propos
 [ADR 0018](../../decisions/0018-drafter-reviewer-loop.md). Plain code, standard library only. It runs on Florin's
 laptop, against a golden folder that never comes into the repo.
 
+> **We score only against the drawings-only golden set** (Florin, 15 Dec,
+> [ADR 0073](../../decisions/0073-score-on-the-drawings-only-golden-set.md)). A firm line no drawing shows is not
+> our miss. Never quote, compare or report a full-set number. `evals.run.firm_takeoff` refuses any golden folder that
+> is not an approved drawings-only set (no `drawn-set.json`, a job it does not hold, or a take-off changed since it
+> was built); only the tagger (`evals/drawn.py`) and the builder (`evals/drawn_set.py`) read the ideal set.
+
+```mermaid
+flowchart LR
+    ideal[("IDEAL/F-0xx/takeoff.*<br/>+ drawn-tags.json")] --> b["python -m evals.drawn_set<br/>--golden IDEAL --out IDEAL_DRAWN --jobs ..."]
+    b -- "no tags, or tags that do not fit" --> no["refused, exit 2, nothing written"]
+    b --> set[("IDEAL_DRAWN/F-0xx/takeoff.*<br/>drawn + unsure rows; refs kept<br/>drawn-removed.json, drawn-set.json")]
+    set --> ap["approve --by Florin"] --> sc["firm_takeoff: every scorer"]
+```
+
 ```mermaid
 flowchart LR
     subgraph laptop["Florin's laptop"]
@@ -171,8 +185,7 @@ flowchart LR
 
 | Score | Meaning | Role |
 |---|---|---|
-| Drawings-only quantity right | firm lines tagged drawn or unsure (`evals/drawn.py`, ADR 0060) whose total we get within tolerance (pair judge, count once); `qty_compare compare --drawn`, `ledger add-qty --drawn` (column `drawn` = yes) | headline since 13 Dec ([method](method.md)) |
-| Full quantity right, money right | the same over every firm line | second |
+| Quantity right, money right | firm lines of the drawings-only set (ADR 0073: tagged drawn or unsure, `evals/drawn.py`, ADR 0060) whose total we get within tolerance (pair judge, count once); `qty_compare compare`, `ledger add-qty` (column `drawn` = `set`) | the score since 15 Dec ([method](method.md)); no full-set score exists. Old ledger rows on the full set (`drawn` empty or `yes`) are history, shown only with `--history`, labelled old |
 | Coverage | ideal lines we price: same + covers in the same NRM 1 group | guard (headline until 12 Dec) |
 | Same | ideal lines with a one-to-one line | guard: covers cannot inflate |
 | Qty ok | same pairs within tolerance (5% m, m2; 10% m3, t; exact nr, item) | guard |

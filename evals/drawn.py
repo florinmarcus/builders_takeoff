@@ -145,7 +145,7 @@ def run_votes(head: str, groups: list[tuple[list[dict], list[str], list[str]]], 
 def tag_job(golden: Path, out: Path, job: str, call, votes: int = 3) -> dict:
     if job in HOLDOUT:
         raise SystemExit(f"{job} is holdout: never tagged")
-    firm = J.firm_lines(golden, job)
+    firm = J.firm_lines(golden, job, ideal=True)
     mp = golden / job / MEMO_FILE
     memo = json.loads(mp.read_text(encoding="utf-8")) if mp.exists() else {}
     for k in ("picks", "tag", "find"):
