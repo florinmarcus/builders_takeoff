@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "env",
+ "house": "T-PB07",
+ "prompt": "house.v16.md",
+ "prompt_sha256": "aebd3af317123a3358e97c9ed343a3be14e0ee81f53ba9b347550fc0a5adb48f",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [\n  {\"entry\": \"e_brick\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n      \"expr\": \"({FR6} + {FR7} + {FR8} + {FR9}) * {FR4}\",\n      \"refs\": [\"FR6\", \"FR7\", \"FR8\", \"FR9\", \"FR4\", \"P003:d1\", \"P004:d1\", \"P005:d1\", \"P006:d1\", \"P003:p1\", \"P007\"],\n      \"basis\": \"front, rear, left and right gf faces (10 + 10 + 7 + 7 = 34 m, equal to the girth FR3) times the gf height FFL 0.000 to FFL +2.600 on P007; nothing deducted because no window or door schedule or opening size is given (asked)\"}]},\n  {\"entry\": \"e_block\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n      \"expr\": \"{FR3} * {FR4}\",\n      \"refs\": [\"FR3\", \"FR4\", \"P001:p1\", \"P007\"],\n      \"basis\": \"100 block inner leaf of the 300 cavity wall (P001:p1), measured on the frame girth times the gf height 2.6, as the facing leaf; nothing deducted because no opening sizes are given (asked)\"}]},\n  {\"entry\": \"e_ins\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"insulation\",\n      \"expr\": \"{FR3} * {FR4}\",\n      \"refs\": [\"FR3\", \"FR4\", \"P001:p1\", \"P007\"],\n      \"basis\": \"97.5 cavity insulation in the 300 cavity wall (P001:p1), on the frame girth times the gf height 2.6; nothing deducted because no opening sizes are given (asked)\"}]},\n  {\"entry\": \"e_roof\", \"outcome\": \"question\",\n   \"question\": \"The clay plain tile roof at 35 degrees covers the first floor only (P007:p1). The first floor plan P002 is a sketch, NOT TO SCALE, set back on every side by an undimensioned amount with sizes to follow from the engineer. There is no first floor outline and no roof part in the frame, so the plan area and slope cannot be derived. Please give the first floor outline or a roof plan.\"}\n],\n \"tags\": [],\n \"changelog\": [\n  {\"page\": \"P007\", \"what\": \"flat roof over the ground floor around the set-back first floor; no entry holds it and no covering is specified\", \"node\": \"roof_cover.other\"}\n ],\n \"questions\": [\n  {\"q\": \"First floor external walls (e_brick, e_block, e_ins, ff): P002 is not to scale and the first floor is set back on every side by an undimensioned amount, with sizes to follow from the engineer. P003 says the first floor is not dimensioned. There are no ff faces in the frame. Please give the first floor wall lengths, and confirm the ff walls are the same cavity wall with a facing brick outer leaf. Height FFL +2.600 to wall plate +5.000 = 2.4 m (P007, FR5) is known.\", \"refs\": [\"P002\", \"P003\", \"P007\", \"FR5\"]},\n  {\"q\": \"Windows and doors: no window or door schedule and no opening tags or sizes are on any sheet, so nothing is deducted from the gf facing brick, block or insulation (88.4 m2 each, gross). Please give the opening sizes per face, or confirm there are none.\", \"refs\": [\"P001\", \"P003\", \"P004\", \"P005\", \"P006\"]},\n  {\"q\": \"Ground floor walls under the flat roof: they are measured to FFL +2.600 (FR4). Is there a parapet or upstand above the flat roof level that adds facing brick height?\", \"refs\": [\"P007\", \"FR4\"]},\n  {\"q\": \"Flat roof over the ground floor around the first floor (P007 note): no covering, build-up or outline is given. Please give the specification and the first floor set-back so its area can be taken.\", \"refs\": [\"P007\", \"P002\"]}\n ],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.19527180000000002,
+   "seconds": 27.8
+  }
+ ],
+ "cost_usd": 0.1953,
+ "seconds": 27.8,
+ "run": 1
+}

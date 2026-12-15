@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "int",
+ "house": "T-PB11",
+ "prompt": "house.v16.md",
+ "prompt_sha256": "a0682ad37fe6f6393e321ae892aa67e645af5d97bef10d539ad53650c84d88f0",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [\n  {\"entry\": \"e_tile\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": \"KITCHEN\", \"layer\": \"tile\", \"expr\": \"14.0\",\n      \"refs\": [\"P001:room/KITCHEN\"], \"basis\": \"printed net room area inside the walls (P001 note: room areas are net)\"},\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": \"BATH\", \"layer\": \"tile\", \"expr\": \"5.5\",\n      \"refs\": [\"P001:room/BATH\"], \"basis\": \"printed net room area inside the walls (P001 note: room areas are net)\"}]},\n  {\"entry\": \"e_carpet\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": \"LIVING\", \"layer\": \"finish\", \"expr\": \"24.0\",\n      \"refs\": [\"P001:room/LIVING\"], \"basis\": \"printed net room area inside the walls\"},\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": \"BEDROOM\", \"layer\": \"finish\", \"expr\": \"12.5\",\n      \"refs\": [\"P001:room/BEDROOM\"], \"basis\": \"printed net room area inside the walls\"},\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": \"HALL\", \"layer\": \"finish\", \"expr\": \"8.0\",\n      \"refs\": [\"P001:room/HALL\"], \"basis\": \"printed net room area inside the walls; the hall is the only circulation space, so no communal remainder\"}]},\n  {\"entry\": \"e_ceil\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": \"LIVING\", \"layer\": \"board\", \"expr\": \"24.0\",\n      \"refs\": [\"P001:room/LIVING\", \"P006:p2\"], \"basis\": \"ceiling = printed net floor area; 12.5 plasterboard, skimmed per P006\"},\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": \"KITCHEN\", \"layer\": \"board\", \"expr\": \"14.0\",\n      \"refs\": [\"P001:room/KITCHEN\", \"P006:p2\"], \"basis\": \"ceiling = printed net floor area; 12.5 plasterboard, skimmed per P006\"},\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": \"BEDROOM\", \"layer\": \"board\", \"expr\": \"12.5\",\n      \"refs\": [\"P001:room/BEDROOM\", \"P006:p2\"], \"basis\": \"ceiling = printed net floor area; 12.5 plasterboard, skimmed per P006\"},\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": \"BATH\", \"layer\": \"board\", \"expr\": \"5.5\",\n      \"refs\": [\"P001:room/BATH\", \"P006:p2\"], \"basis\": \"ceiling = printed net floor area; 12.5 plasterboard, skimmed per P006\"},\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": \"HALL\", \"layer\": \"board\", \"expr\": \"8.0\",\n      \"refs\": [\"P001:room/HALL\", \"P006:p2\"], \"basis\": \"ceiling = printed net floor area; 12.5 plasterboard, skimmed per P006. Rooms total 64.0 against outline_inside FR2 69.56 (9.4 x 7.4, P001:d2, d4): the 5.56 left is the internal wall band, no space left out\"}]}],\n \"tags\": [],\n \"changelog\": [],\n \"questions\": [\n   {\"q\": \"Floor finish types are to confirm: tiles to KITCHEN and BATH, carpet to LIVING, BEDROOM and HALL. No finishes schedule or note on any sheet; please confirm which finish goes in each room.\", \"refs\": [\"P001:room/KITCHEN\", \"P001:room/BATH\", \"P001:room/LIVING\", \"P001:room/BEDROOM\", \"P001:room/HALL\"]}],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1735798,
+   "seconds": 14.6
+  }
+ ],
+ "cost_usd": 0.1736,
+ "seconds": 14.6,
+ "run": 1
+}

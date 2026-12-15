@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "env",
+ "house": "T-PB01",
+ "prompt": "house.v16.md",
+ "prompt_sha256": "a89732366557a2ab64766699ec254f7d43e704419d56125d5006176f269c2fa2",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [\n  {\"entry\": \"e_brick\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                   \"expr\": \"({FR5} + {FR6} + {FR7} + {FR8}) * {FR4}\",\n                   \"refs\": [\"FR5\", \"FR6\", \"FR7\", \"FR8\", \"FR4\", \"P002:d1\", \"P003:d1\", \"P004:d1\", \"P005:d1\", \"P006:v1\"],\n                   \"basis\": \"front, rear, left and right brick faces (10 + 10 + 8 + 8 = 36 m, equal to the girth FR3) times the storey height 2.4 m, FFL to top of wall (P006). Nothing deducted: no window or door openings are shown on any elevation or schedule (see question).\"}]},\n  {\"entry\": \"e_block\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                   \"expr\": \"2 * ((9400 + 100) / 1000 + (7400 + 100) / 1000) * {FR4}\",\n                   \"refs\": [\"P001:d2\", \"P001:d4\", \"P001:p1\", \"FR4\", \"P006:v1\"],\n                   \"basis\": \"100 block inner leaf on its centreline: internal width 9.4 m and depth 7.4 m plus one 100 mm leaf thickness each way (half a leaf at each end), girth 34.0 m, times 2.4 m FFL to top of wall. Nothing deducted: no openings shown (see question).\"}]},\n  {\"entry\": \"e_ins\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"insulation\",\n                   \"expr\": \"2 * ((9400 + 2*100 + 97.5) / 1000 + (7400 + 2*100 + 97.5) / 1000) * {FR4}\",\n                   \"refs\": [\"P001:d2\", \"P001:d4\", \"P001:p1\", \"FR4\", \"P006:v1\"],\n                   \"basis\": \"97.5 cavity insulation on the cavity centreline: internal sizes plus the two 100 block leaves plus the 97.5 cavity (9.6975 x 7.6975 m, girth 34.79 m; checks against outer 10.0 m less two 102.5 brick leaves and 97.5 cavity), times 2.4 m. Nothing deducted: no openings shown (see question).\"}]},\n  {\"entry\": \"e_roof\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"all\", \"room\": null, \"layer\": \"whole\",\n                   \"expr\": \"{FR9}\",\n                   \"refs\": [\"FR9\", \"P006:p1\", \"P006:v1\"],\n                   \"basis\": \"flat roof plan area from the roof part FR9 (80.0 m2 = 10.0 x 8.0 m outer face); P006 note says the deck runs over the walls to their outside face, no parapet, no overhang. No upturns or laps added.\"}]}\n ],\n \"tags\": [],\n \"changelog\": [\n  {\"page\": \"P006\", \"what\": \"flat roof insulation under the single ply membrane\", \"node\": \"roof_cover.other\"},\n  {\"page\": \"P006\", \"what\": \"plywood flat roof deck\", \"node\": \"roof_cover.other\"},\n  {\"page\": \"P006\", \"what\": \"flat roof structure supporting the deck (joists not drawn)\", \"node\": \"roof_cover.other\"}\n ],\n \"questions\": [\n  {\"q\": \"No window or door openings are shown on the plan P001, elevations P002 to P005 or any schedule, so the brick, block and cavity insulation are measured with no openings deducted. Please confirm the house has no openings, or provide a window and door schedule.\", \"refs\": [\"P001:v1\", \"P002:v1\", \"P003:v1\", \"P004:v1\", \"P005:v1\"]}\n ],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1863638,
+   "seconds": 23.2
+  }
+ ],
+ "cost_usd": 0.1864,
+ "seconds": 23.2,
+ "run": 1
+}

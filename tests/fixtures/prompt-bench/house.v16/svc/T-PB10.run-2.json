@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "svc",
+ "house": "T-PB10",
+ "prompt": "house.v16.md",
+ "prompt_sha256": "5d1e7fec063a11749a25b146b55eff20d8d08f16ab1907adbd53108e68da8a77",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [\n  {\"entry\": \"e_basin\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"ff\", \"room\": \"BATHROOM\", \"layer\": \"whole\", \"expr\": \"1\",\n      \"refs\": [\"P002:tag/SINK\", \"P002:room/BATHROOM\"],\n      \"basis\": \"count of SINK tags in the bathroom on the first floor plan (P002 note: one sink in the bathroom); a sink in a bathroom read as a wash basin\"},\n     {\"building\": \"B1\", \"storey\": \"ff\", \"room\": \"EN SUITE\", \"layer\": \"whole\", \"expr\": \"1\",\n      \"refs\": [\"P002:tag/SINK\", \"P002:room/EN SUITE\"],\n      \"basis\": \"count of SINK tags in the en suite on the first floor plan (P002 note: one of each in the en suite); read as a wash basin\"}]},\n  {\"entry\": \"e_wc\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": \"WC\", \"layer\": \"whole\", \"expr\": \"1\",\n      \"refs\": [\"P001:tag/WC\", \"P001:room/WC\"],\n      \"basis\": \"count of WC tags in the WC on the ground floor plan (P001 note: tag WC in the WC)\"},\n     {\"building\": \"B1\", \"storey\": \"ff\", \"room\": \"BATHROOM\", \"layer\": \"whole\", \"expr\": \"1\",\n      \"refs\": [\"P002:tag/WC\", \"P002:room/BATHROOM\"],\n      \"basis\": \"count of WC tags in the bathroom on the first floor plan (P002 note: one WC in the bathroom)\"},\n     {\"building\": \"B1\", \"storey\": \"ff\", \"room\": \"EN SUITE\", \"layer\": \"whole\", \"expr\": \"1\",\n      \"refs\": [\"P002:tag/WC\", \"P002:room/EN SUITE\"],\n      \"basis\": \"count of WC tags in the en suite on the first floor plan (P002 note: one of each in the en suite)\"}]},\n  {\"entry\": \"e_shower\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": \"WC\", \"layer\": \"whole\", \"expr\": \"1\",\n      \"refs\": [\"P001:room/WC\"],\n      \"basis\": \"one wetroom shower in the WC, per the P001 note (floor laid to falls to a floor gully); no symbol tag, counted from the note\"}]}],\n \"tags\": [\n   {\"tag\": \"WC\", \"storey\": \"gf\", \"count\": 1, \"refs\": [\"P001:tag/WC\"]},\n   {\"tag\": \"WC\", \"storey\": \"ff\", \"count\": 2, \"refs\": [\"P002:tag/WC\"]},\n   {\"tag\": \"SINK\", \"storey\": \"ff\", \"count\": 2, \"refs\": [\"P002:tag/SINK\"]}],\n \"changelog\": [],\n \"questions\": [\n   {\"q\": \"Ground floor WC (P001): no wash basin tag or symbol is drawn, and none is counted. Is a basin to be fitted in the WC / wetroom?\", \"refs\": [\"P001:room/WC\", \"P001:tag/WC\"]},\n   {\"q\": \"First floor (P002): the SINK tags in the bathroom and en suite are counted as wash basins. Please confirm they are wash basins, not another sink type.\", \"refs\": [\"P002:tag/SINK\"]},\n   {\"q\": \"No sanitary schedule on any sheet: WC, SINK and the wetroom shower have no schedule rows, so the type, make and size of each are not given. Please supply a sanitary schedule.\", \"refs\": [\"P001:tag/WC\", \"P002:tag/WC\", \"P002:tag/SINK\", \"P001:room/WC\"]}],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1842838,
+   "seconds": 16.8
+  }
+ ],
+ "cost_usd": 0.1843,
+ "seconds": 16.8,
+ "run": 2
+}
