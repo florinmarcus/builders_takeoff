@@ -67,6 +67,7 @@ decisions/0059-judge-joins-our-storey-lines.md  (proposed) 0059. Judge joins our
 | Change code that has a flow doc | its doc in the same push ([flow map](architecture/flows.md)), or say `Docs: no change, because <reason>` in the commit |
 | Change the evals (scorer, matcher, source check, runner) | [evals design](architecture/design/evals.md), `evals/` |
 | Change the house route (inventory, house, draft) | [the method](architecture/design/method.md), ADR 0057, [dictionary contract](architecture/design/dictionary/README.md), `extract/` |
+| Fix a lost firm line (pick, prove, close a cause) | [improvement loop](architecture/design/improvement-loop.md) (ADR 0084), `evals/findings/` |
 | Score a change, read a baseline | "Measuring and scoring" below, [evals design](architecture/design/evals.md) |
 | Work on the route (dictionary, inventory, house, draft, judge), cheap tests, rungs | [the method](architecture/design/method.md) first |
 | See what was tried before (experiments, results, decisions) | [experiment log](requirements/overnight-results.md); evidence on the laptop under `~/bt-eval-runs/` |

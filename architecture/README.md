@@ -25,6 +25,7 @@ flowchart TD
     method --> tg["design/tech-golden.md<br/>synthetic jobs, known answers"]
     tg --> pb["design/prompt-bench.md<br/>one call, one prompt, known answers"]
     method --> rr["design/rules-register.md<br/>every threshold, its evidence"]
+    method --> il["design/improvement-loop.md<br/>findings register, stage score, fixes"]
     method --> extract["design/extract.md<br/>house route, pages to house"]
     extract --> calls["extract.md: running model calls<br/>rung runner, call limit, answer cache"]
     evals --> votes["evals.md: judge votes side by side"]
@@ -64,6 +65,7 @@ flowchart TD
 | [tech golden set](design/tech-golden.md) | you change scoring or route logic: synthetic jobs with known answers gate it first |
 | [prompt bench](design/prompt-bench.md) | you change a house prompt: each call alone on synthetic houses, by band, before a rung (ADR 0080) |
 | [rules register](design/rules-register.md) | before you change, loosen or judge any threshold |
+| [improvement loop](design/improvement-loop.md) | before any fix for a lost firm line: the findings register, the stage score, the frozen ruler, the weekly rung (ADR 0084) |
 | [extract](design/extract.md) | pages, transcripts, the older house route |
 | [measures](design/measures.md) | one key from house to draft to score |
 | [loop](design/loop.md) | gates, hooks, where first, push, review, night run |

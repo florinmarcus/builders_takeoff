@@ -1,0 +1,41 @@
+{
+  "tree": "7f9afeedd31d1705a4b5f517a91d1dc47961b80f",
+  "head": "76dd165e0990a1dec810efc389f7be7d86a15da7",
+  "base": "4f0a1e46640f060f0edb1d7b4a367b3843572f2d",
+  "branch": "claude/design-error-analysis-loop",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T13:33:31Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/improvement-loop.md",
+        "architecture/flows.md",
+        "decisions/0084-error-analysis-loop.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.3,
+      "tokens": {
+        "input": 49658,
+        "output": 597
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 7.4,
+  "tokens": {
+    "input": 49658,
+    "output": 597
+  }
+}
