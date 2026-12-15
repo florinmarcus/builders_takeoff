@@ -1,0 +1,66 @@
+{
+  "tree": "4ce1872086ffa0fbe37997c31c062e8a64ad4261",
+  "head": "d3a84c75112393058a3019f7f6b3c8aa9667039a",
+  "base": "4eebd7475334e7bbde7dadee4b486ac3ae604c64",
+  "branch": "claude/expected-set-v2",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T18:27:00Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/bench_expected.py",
+        "evals/expected_set.py",
+        "evals/prompts/expected_measure.v1.md",
+        "tests/fixtures/prompt-bench/expected_measure.v1/T-EX03.run-1.json",
+        "tests/fixtures/prompt-bench/expected_measure.v1/T-EX03.run-2.json",
+        "tests/test_prompt_bench_expected.py",
+        "tests/test_tech_golden_w186.py",
+        "tests/test_tech_golden_w187.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.2,
+      "tokens": {
+        "input": 85111,
+        "output": 641
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "architecture/design/prompt-bench.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0086-expected-set-parts-alternatives-checks.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.9,
+      "tokens": {
+        "input": 41774,
+        "output": 427
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 12.1,
+  "tokens": {
+    "input": 126885,
+    "output": 1068
+  }
+}
