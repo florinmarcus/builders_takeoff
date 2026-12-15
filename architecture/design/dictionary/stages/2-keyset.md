@@ -299,6 +299,29 @@ an inventory with a miss, or with no test 1 result, exit 4, `test1.refused.json`
 research run), an accept file names every miss word for word with a reason: `--accept-test1 ACCEPT.json`
 (`{"reason": ..., "misses": [...]}`); the house keeps it in `_meta.test1`. See [extract](../../extract.md).
 
+### W1.59: four losses from the golden deep dive (15 Dec 2026, ADR 0066)
+
+```mermaid
+flowchart LR
+    leg["legend item"] -->|"kind noun agrees<br/>(light, socket, switch)"| node["node"]
+    node -->|"held by a legend entry<br/>for another kind"| join["join its legend<br/>(share stated)"]
+    sheets["sheet kinds"] -->|"foundation plan"| run["1.1.1 run (m)"]
+    sheets -->|"lean-to printed"| fl["abutment flashing<br/>2.3.2 (m)"]
+    floor["unnamed floor finish"] -->|"floorsplit"| wd["per storey:<br/>wet rooms / the rest"]
+    q["type-only question"] -->|"house"| m["measured,<br/>type to confirm"]
+```
+
+| Cause | Rule (code) | Test 1 miss | NRM |
+|---|---|---|---|
+| C1 a light on an aircon node | `pick_node`: a head naming light, socket or switch keeps to nodes of that family or carrying the word | - | 5.8 |
+| C1 two kinds on one node, unstated | `legend_entries` joins the item to the legend entry holding its node (a locator question); test 1 | `legend item '...' on P (row): its node N is held by eN for another kind, not stated shared` | 5.8 |
+| C7 run left out | test 1, sheet kinds | `foundation plan present: no 1.1.1 run entry (m)` | 1.1 |
+| C7 flashing left out | test 1, a lean-to printed on a roof plan, section, elevation, plan or detail | `lean-to roof part abuts a wall: no abutment flashing entry (2.3.2 m)` | 2.3 |
+| C13 one floor line | rebuild `floorsplit`: no finish named in the building, per storey wet and dry rooms (marks `<s> wet rooms`, `<s> dry rooms`), type to confirm | - | 3.2 |
+| C6 a type question never measured | house: `to_measure` takes an entry kept as a question for its type only; a catch-all with key rows is a code question | - | 5.6, 5.8 |
+
+The inventory prompt does not yet ask for the C7 elements (parking lot P191, prompt bench).
+
 ### The fill loop (13 Dec 2026, E54 onwards)
 
 Florin, through the coordinator: the inventory is the work; houses wait. Each loop: test 1 and test 2 on all 6

@@ -1111,6 +1111,11 @@ def _openings(ks: dict, dic: dict, inp: dict) -> list[str]:
     return openings(ks, dic, inp)
 
 
+def _floorsplit(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import floor_split
+    return floor_split(ks, dic, inp)
+
+
 def _legend25(ks: dict, dic: dict, inp: dict) -> list[str]:
     from extract.keyset_rules import legend_again
     return legend_again(ks, dic, inp)
@@ -1217,6 +1222,8 @@ REBUILDS = {
                  "outlet node, not the equipment it serves (E80)"),
     "pertype": (_pertype, "windows and doors: one entry per type, the schedule's type column or else its mark (the "
                 "printed tag), each with its own rows, count and area (E80)"),
+    "floorsplit": (_floorsplit, "no floor finish named: the floor of each "
+                   "storey split by room kind, wet rooms and the rest, each type to confirm (W1.59 C13)"),
     "legend25": (_legend25, "dictionary 2.5: services legend items matched again (aka words, a head noun that names "
                  "the item), then symbols counted once (E66)"),
 }

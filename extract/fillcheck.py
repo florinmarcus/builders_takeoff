@@ -6,6 +6,7 @@ transcripts ├─► sheetmap kinds ────┼─► rows: every schedule 
 specs.json  │                      ├─► legend items: each an entry, or "not ours" (a line type, no node)
 rows.json   │                      ├─► storeys: floor, wall and ceiling finish entries on each
 key set ────┘                      ├─► elevations: each facing named has an entry
+                                   ├─► sheets that imply an element: foundation plan -> a run (m), lean-to -> flashing
                                    ├─► sheets that must yield: each the source of an entry; its groups listed
                                    └─► entries with no source sheet
    = named misses + a fill report per job
@@ -90,6 +91,24 @@ def drawn_storeys(inp: dict) -> dict[str, list[str]]:
         if s and s != "roof":
             out.setdefault(s, []).append(p["ref"])
     return out
+
+
+RUN_NODES = {"fnd.strip_m", "fnd.concrete_m", "fnd.general_m", "fnd_wall.cavity_m", "fnd.earthwork_support_m"}
+FLASHING_NODES = {"roof_cover.flashing_m"}
+LEAN_TO = re.compile(r"\blean[- ]?to\b", re.I)
+ROOF_SHEETS = ("roof_plan", "section", "elevation", "floor_plan", "detail")
+
+
+def lean_to_pages(inp: dict) -> list[str]:
+    """W1.59 C7: proposed roof plans, sections, elevations, plans and details that print a lean-to roof part (one
+    roof slope against a wall: its top edge abuts the wall, a flashing measured in m)."""
+    out = []
+    for p in inp["pages"]:
+        if M.sheet_kind(p) not in ROOF_SHEETS:
+            continue
+        if any(LEAN_TO.search(x) and not _NEGATED.search(x.lower()) for x in _lines(p, inp)):
+            out.append(p["ref"])
+    return sorted(out)
 
 
 # 5.x group -> words that, printed on a proposed drawing, show that group's work (our own words; NRM 1 by number)
@@ -240,8 +259,13 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
             leg["not ours: a line, route or note"] += 1
         else:
             nid, _ = R.pick_legend(it["text"], dic)
-            held = {x["node"] for x in ks["entries"] if x.get("outcome") in ("listed", "question")}
-            if nid and nid in held:
+            holders = [x for x in ks["entries"] if x.get("outcome") in ("listed", "question") and x["node"] == nid]
+            other = [x for x in holders if x.get("legend")]            # W1.59 C1: held for another legend kind
+            if nid and other and not any(x is e for x in holders):
+                leg["node held by another kind"] += 1
+                misses.append(f"legend item '{it['text'][:60]}' on {it['page']} ({it['row']}): its node {nid} is "
+                              f"held by {other[0]['id']} for another kind, not stated shared")
+            elif nid and holders:
                 leg["entry (node already listed)"] += 1
             elif e is not None and not _catch_all(e["node"]):
                 leg[f"entry ({e['node']})"[:60]] += 1
@@ -271,6 +295,23 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
                 misses.append(f"storey {s}: no {what} finish")
         st[s] = {"have": sorted(have), "plans": drawn.get(s, [])}
     report["storeys"] = st
+
+    # 4a. sheet kinds and roof parts (W1.59 C7): what a sheet implies that the inventory must hold
+    held_nodes = {e["node"] for e in held}
+    implied = {}
+    fnd = sorted(p["ref"] for p in inp["pages"] if M.sheet_kind(p) == "foundation_plan")
+    if fnd:
+        ok = bool(held_nodes & RUN_NODES)
+        implied["foundation_run"] = {"pages": fnd, "held": ok}
+        if not ok:
+            misses.append("foundation plan present: no 1.1.1 run entry (m)")
+    lean = lean_to_pages(inp)
+    if lean:
+        ok = bool(held_nodes & FLASHING_NODES)
+        implied["abutment_flashing"] = {"pages": lean, "held": ok}
+        if not ok:
+            misses.append("lean-to roof part abuts a wall: no abutment flashing entry (2.3.2 m)")
+    report["implied"] = implied
 
     # 4b. services (W1.46): a services word printed on a drawing (a label, a note, a tag, a schedule row) or a
     # services sheet title needs an entry or a question in its 5.x group; no evidence, no miss (drawings only)
@@ -361,7 +402,8 @@ def by_check(misses: list[str]) -> Counter:
         for k, rx in (("sheet not read", r"^sheet "), ("legend no node", r"matches no node"),
                       ("legend catch-all", r"^legend .*catch-all"), ("legend unused", r"^legend .*not used"), ("row catch-all", r"row .*catch-all"),
                       ("row unused", r"row .*not used"), ("storey finish", r"^storey .*: no \w+ finish$"),
-                      ("services", r"^services 5\."),
+                      ("services", r"^services 5\."), ("sheet implies", r"present: no 1\.1\.1|abuts a wall"),
+                      ("legend kind shared", r"for another kind, not stated shared"),
                       ("elevation facing", r"^elevation .* names"), ("sheet no source", r"no entry's source"),
                       ("group missing", r"present: no listed"), ("entry no source", r"no source sheet")):
             if re.search(rx, m):

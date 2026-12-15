@@ -113,6 +113,7 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
     from extract import house8 as H8
     p = H8.entries_prompt(hj.head, hj.entries_text, hj.ks, views, frame_items, hj.tags, hj.context)
     mine = {v["entry"] for v in views}
+    measured = {e["id"] for e in MV.to_measure(hj.ks, hj.nodes)}     # other calls' entries are not this one's
 
     def parse(obj):
         return obj, _dict_lists(obj, ("results", "quantities", "tags", "changelog", "questions", "assumptions"))
@@ -121,7 +122,9 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
         res, qs, tg, cl, _ = H8.take_entries(ans, part, hj.nodes, hj.entries, frame_values)
         qs, _ = H8.split_checks(qs)
         sub = {"entries": [hj.entries[i] for i in mine] + [e for e in hj.ks.get("entries") or []
-                                                          if e["id"] not in mine and e.get("outcome") != "listed"]}
+                                                          if e["id"] not in mine and e.get("outcome") != "listed"
+                                                          and e["id"] not in measured],
+               "questions": hj.ks.get("questions") or []}     # W1.59 C6: a type-only question entry is measured
         h = {"results": res, "quantities": qs, "tags": tg, "changelog": cl,
              "questions": [{"entry": i, "kind": "count"} for i in mine]}       # count questions: code adds them
         g = MV.ground({"quantities": qs, "assumptions": ans.get("assumptions")}, hj.facts, hj.grounds)

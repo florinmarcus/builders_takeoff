@@ -40,7 +40,7 @@ from pathlib import Path
 from extract import fillcheck as FC
 from extract import house as H
 from extract import keyset as KS
-from extract.measurement.validate import SheetFacts, ground, to_measure, validate_house
+from extract.measurement.validate import SheetFacts, catch_alls, ground, to_measure, validate_house
 
 PROMPT = Path(__file__).with_name("prompts") / "house.v15.md"
 FRAME_SPLIT = {"plan": ("outline_gross", "outline_inside", "girth", "height"), "faces": ("face",),
@@ -976,6 +976,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     settle(ks, nodes, house)
     house["questions"] += compare_checks(house["quantities"], house["checks"])
     house["questions"] += services_questions(ks, house, nodes, grounds)
+    house["questions"] += catch_all_questions(ks, nodes)
     stamp_results(house, ks, nodes)
     g = ground(house, fs, grounds)
     problems = validate_house(ks, house, nodes, enums, SheetFacts(fs, grounds, blind_pages(fs)))
@@ -1014,6 +1015,18 @@ def services_questions(ks: dict, house: dict, nodes: dict[str, dict], grounds: d
             for f in services_findings(ks, house, nodes, grounds)]
 
 
+def catch_all_questions(ks: dict, nodes: dict[str, dict]) -> list[dict]:
+    """W1.59 C6: a catch-all entry holding key rows is never measured (no node); it shows as a code question naming
+    its rows, so the estimator sees the work, never a silent gap."""
+    out = []
+    for e in catch_alls(ks, nodes):
+        n = len(e.get("rows") or []) + len(e.get("legend") or [])
+        out.append({"entry": e["id"], "kind": "catch_all", "by": "code",
+                    "text": f"{e['id']} ({e['node']}) holds {n} key rows no dictionary node takes: not measured; "
+                            f"name the item of each row, or measure it by hand"})
+    return out
+
+
 def resettle(house: dict, ks: dict, dic: dict, facts: SheetFacts | None = None) -> dict:
     """Code questions again on a saved house (no model): the old code questions dropped, settle and every house rule
     rerun. Without `facts` the sheet rules (grounding, blind sheets) cannot be rechecked, so the house fails closed:
@@ -1024,6 +1037,7 @@ def resettle(house: dict, ks: dict, dic: dict, facts: SheetFacts | None = None) 
                           and (facts is None or q.get("by") != SERVICES_BY)]
     settle(ks, nodes, house)
     house["questions"] += compare_checks(house.get("quantities") or [], house.get("checks") or [])
+    house["questions"] += catch_all_questions(ks, nodes)
     if facts is not None:                      # the services questions need the scan; without it the old ones stand
         house["questions"] += services_questions(ks, house, nodes, facts.grounds)
     problems = validate_house(ks, house, nodes, dic["enums"], facts)
@@ -1048,10 +1062,14 @@ def _git_head() -> str | None:
 
 
 def summary(ks: dict, nodes: dict, house: dict) -> dict:
+    """Counts for the run log. `no_result`: entries to measure with no result, and catch-alls holding key rows
+    (never measured: each a code question, W1.59 C6)."""
     want = {e["id"] for e in to_measure(ks, nodes)}
     res = {r["entry"]: r["outcome"] for r in house.get("results") or [] if r.get("entry") in want}
+    caught = [e["id"] for e in catch_alls(ks, nodes)]
     return {"listed": len(want), "measured": sum(v == "measured" for v in res.values()),
-            "question": sum(v == "question" for v in res.values()), "no_result": len(want - set(res)),
+            "question": sum(v == "question" for v in res.values()), "no_result": len(want - set(res)) + len(caught),
+            "catch_alls": len(caught),
             "quantities": len(house.get("quantities") or []), "code_questions":
             sum(q.get("by") == "code" for q in house.get("questions") or []),
             "changelog": len(house.get("changelog") or []), "problems": len(house["_meta"]["problems"])}
