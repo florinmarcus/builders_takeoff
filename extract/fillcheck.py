@@ -165,15 +165,14 @@ def hidden_keys(rows: dict, kinds: dict, dic: dict, ks: dict | None = None) -> d
     """W1.81 (K25): {schedule: items} for each schedule typed not_takeoff that is shaped as a key and whose items
     (not a line, route or note) map to a dictionary node that no inventory entry holds. Test 1 checked legend items
     only on schedules typed as services legends, so a key typed not_takeoff lost its items with no miss.
-    W1.83 (K28): an item some entry (listed or a question) already holds is not lost: an entry on its node, on
-    another node of its NRM item (the node's element, x.y.z), or holding its row or legend line; never a
-    catch-all. An elevation's
-    material tags are such a key."""
-    nodes = K.dict_nodes(dic)
+    W1.83 (K28): an item some entry (listed or a question) already holds is not lost; never a catch-all. An
+    elevation's material tags are such a key. W1.84 (K28 tightened): held only by an entry on the item's own node
+    (a question counted in another entry included), or an entry citing its key row or legend line. Another node of
+    the same NRM item (x.y.z) holds nothing: a single socket does not hold a twin socket (5.8.2), a pendant point
+    does not hold a downlight (5.8.3)."""
     held = [e for e in (ks or {}).get("entries") or [] if e.get("outcome") in ("listed", "question")
             and not _catch_all(e.get("node") or "")]          # a catch-all holds nothing the house measures
     on_node = {e.get("node") for e in held}
-    on_item = {nodes[e["node"]]["element"] for e in held if (nodes.get(e.get("node")) or {}).get("element")}
     on_row = {r for e in held for r in e.get("rows") or []}
     on_line = {(x.get("row"), x.get("item")) for e in held for x in e.get("legend") or []}
 
@@ -181,8 +180,7 @@ def hidden_keys(rows: dict, kinds: dict, dic: dict, ks: dict | None = None) -> d
         nid = R.pick_legend(it["text"], dic)[0]
         if R.NOT_ITEM.search(it["text"]) or not nid:
             return False
-        return not (nid in on_node or nodes[nid]["element"] in on_item or it["row"] in on_row
-                    or (it["row"], it["item"]) in on_line)
+        return not (nid in on_node or it["row"] in on_row or (it["row"], it["item"]) in on_line)
     out = {}
     for sid, k in kinds.items():
         if k != "not_takeoff" or not legend_shaped([r for r in rows["rows"] if r["schedule"] == sid]):
