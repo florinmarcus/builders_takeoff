@@ -354,7 +354,8 @@ golden case (above), 12 with a unit test only, 9 with no test. Each gets its cas
 
 ## Beside it: the prompt bench (W1.58)
 
-One model call with one prompt version, alone, on 8 synthetic houses with perfect inputs:
+One model call with one prompt version, alone, on 11 synthetic houses with perfect inputs (W1.62: the entry calls
+on a perfect frame, and the scan's symbols call on a services sheet drawn by code as L2 and L3 draw pages):
 [prompt-bench.md](prompt-bench.md) (ADR 0080). The tech golden set checks the route end to end; the bench measures
 one call's own error, by band, before a prompt goes to a rung.
 

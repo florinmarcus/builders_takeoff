@@ -159,10 +159,10 @@ def run_task(model, task: str, prompt: str, parse: Callable[[object], tuple[obje
     model = as_model(model)
     store = getattr(model, "store", None)
 
-    def judge(text: str) -> tuple[object, list[str]]:
+    def judge(text: str) -> tuple[object, list[str], list[str]]:
         obj = first_json(text or "")
-        if not isinstance(obj, dict):
-            return None, ["the answer holds no JSON object: give one JSON object, as the answer form shows"]
+        if not isinstance(obj, dict):       # W1.62: was a 2-tuple, so a reply with no JSON crashed the task
+            return None, ["the answer holds no JSON object: give one JSON object, as the answer form shows"], []
         value, errs = parse(obj)
         if errs:
             return value, errs, []

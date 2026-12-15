@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "sub",
+ "house": "T-PB05",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "ece27841ba6a0f3d773882156139cba98c56610340379059e6d666c93e6ff110",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [{\"entry\": \"e_slab\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"{FR2}\", \"refs\": [\"FR2\", \"P001:d2\", \"P001:d4\"],\n                              \"basis\": \"ground floor inside outline, 10400 x 7900 inside the 300 cavity walls; no voids in the ground slab (no lift pit or open space drawn)\"}]}],\n \"tags\": [],\n \"changelog\": [{\"page\": \"P001\", \"what\": \"external cavity walls: 102.5 facing brick, 97.5 insulated cavity, 100 block, 300 overall, gf and ff\", \"node\": \"ext_walls.other\"},\n               {\"page\": \"P002\", \"what\": \"facing brick to all four elevations, two storeys (frame faces name e_brick, not in this call)\", \"node\": \"ext_walls.other\"},\n               {\"page\": \"P006\", \"what\": \"clay plain tile duo pitch roof at 40 degrees\", \"node\": \"roof.other\"},\n               {\"page\": \"P007\", \"what\": \"eaves and verge, 300 overhang all round\", \"node\": \"roof.other\"},\n               {\"page\": \"P001\", \"what\": \"foundations under the external walls (girth 39.0 m), no section or width printed\", \"node\": \"substructure.other\"}],\n \"questions\": [{\"q\": \"Ground slab build-up (thickness, hardcore, DPM, insulation) not given on any sheet; the area is measured, please give the build-up.\", \"refs\": [\"P001\", \"P006\"]}],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.028184400000000002,
+   "seconds": 8.6
+  }
+ ],
+ "cost_usd": 0.0282,
+ "seconds": 8.6,
+ "run": 2
+}

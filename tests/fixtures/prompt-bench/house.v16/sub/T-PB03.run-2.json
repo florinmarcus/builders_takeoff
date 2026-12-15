@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "sub",
+ "house": "T-PB03",
+ "prompt": "house.v16.md",
+ "prompt_sha256": "8d3831080f4f12928be99e0e912ba88166828b263e35a26c671dc67372cb8b93",
+ "model": "opus",
+ "answer": "{\"results\": [{\"entry\": \"e_slab\", \"outcome\": \"measured\",\n  \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n    \"expr\": \"{FR2}\",\n    \"refs\": [\"FR2\", \"P001:d1\", \"P001:d2\", \"P001:d3\", \"P001:d4\", \"P001:d5\", \"P001:d6\", \"P001:p1\"],\n    \"basis\": \"ground slab plan area inside the external walls from the frame outline_inside (FR2). The L-shaped outline is from P001 chain c1: 12.0 x 10.0 less the 7.0 x 4.0 rear notch, 92.0 gross (FR1). That outline is less a 300 mm cavity wall band (P001:p1): 92 - 44*0.3 + 0.09*(5-1) = 79.16. The building is single storey, with no stair well, lift shaft or other void on the ground floor plan, so nothing is deducted.\"}]}],\n \"tags\": [],\n \"changelog\": [],\n \"questions\": [],\n \"assumptions\": []}",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1581198,
+   "seconds": 12.6
+  }
+ ],
+ "cost_usd": 0.1581,
+ "seconds": 12.6,
+ "run": 2
+}

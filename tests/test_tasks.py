@@ -133,3 +133,11 @@ def test_a_stored_answer_with_doubts_only_is_a_hit():
     store.put("P", '{"n": 3}')
     m = FakeModel([], store=store)
     assert T.run_task(m, "t", "P", parse, check, soft=lambda v: ["odd"]) == {"n": 3} and m.turns == []
+
+
+def test_a_reply_with_no_json_is_fixed_not_a_crash():
+    """W1.62 (prompt bench, env call live): a reply with no JSON object made `judge` return two values where three
+    are unpacked: the task crashed with ValueError instead of asking for a fix."""
+    m = FakeModel(["I will measure the entries now.", '{"n": 2}'])
+    assert T.run_task(m, "t", "P", parse, check) == {"n": 2}
+    assert [k for k, _, _ in m.turns] == ["ask", "fix"] and "no JSON object" in m.turns[1][2]

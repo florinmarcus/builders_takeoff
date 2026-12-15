@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "sub",
+ "house": "T-PB09",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "eaf814f23987e619cb24489c5ac2a49721b14faeefc14f1826ea95a64bef9638",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [{\"entry\": \"e_slab\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"{FR2}\",\n                              \"refs\": [\"FR2\", \"P001:d2\", \"P001:d4\"],\n                              \"basis\": \"ground floor outline inside the walls (8.4 x 6.4 per the inner chains on P001); no voids deducted: the stair well opens in the first floor, not the ground slab\"}]}],\n \"tags\": [],\n \"changelog\": [],\n \"questions\": [],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.02382,
+   "seconds": 6.2
+  }
+ ],
+ "cost_usd": 0.0238,
+ "seconds": 6.2,
+ "run": 2
+}

@@ -24,7 +24,7 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from evals.bench_houses import HOUSES, House, Truth
+from evals.bench_houses import HOUSES, House, Truth, perfect_frame
 from evals.judge_flow import BAND_WORDS, BANDS, CUM, CUM_OF, CUM_WORDS, band_of, band_text
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -113,19 +113,36 @@ def sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def entry_call(hj, house: House, call: str) -> tuple[list[dict], list[dict], dict]:
+    """(the call's entry views, the perfect frame, its values) of one entries call (W1.62): the entries the real
+    route sends to that call (house8.CALLS_V15 by the node's group), the frame as perfect frame calls leave it."""
+    from extract import house8 as H8
+    frame = perfect_frame(house)
+    probs = H8.compute_frame(frame)
+    if probs:
+        raise ValueError(f"{house.job}: the perfect frame does not compute: {probs}")
+    hj.grounds = hj.grounds | H8.frame_grounds(frame)
+    views = [v for v in hj.views.values() if H8.route_of(hj.nodes[v["node"]]["group"], H8.CALLS_V15) == call]
+    return views, frame, H8.frame_values(frame)
+
+
 def run_one(call: str, house: House, prompt: Path, record: dict | None = None, live=None) -> dict:
     """One (call, house): replay a record, or (live = a Model) ask and return a new record. The record holds the
     final answer (None when the call failed after its fixes, with the error)."""
     from extract import house_calls as HC
     from extract.tasks import ModelAnswerError
-    part = FRAME_CALLS[call]
     store = RecordStore(record)
     model = ReplayModel(store) if live is None else LiveModel(live, store)
     with tempfile.TemporaryDirectory() as tmp:
         hj, split = house_job(house, prompt, Path(tmp))
         error = None
         try:
-            HC.frame(model, hj, part, split[part])
+            if call in FRAME_CALLS:
+                part = FRAME_CALLS[call]
+                HC.frame(model, hj, part, split[part])
+            else:
+                views, frame, fvals = entry_call(hj, house, call)
+                HC.measure_entries(model, hj, call, views, frame, fvals)
         except ModelAnswerError as e:
             error = "; ".join(e.errors)[:2000]
     if live is None:
@@ -213,11 +230,88 @@ def flagged(rows: list[dict], answer: dict) -> bool:
     return bool(rows) and all(set(map(str, f.get("refs") or [])) & guesses for f in rows)
 
 
+def entry_rows(answer: dict | None) -> list[dict]:
+    """An entries answer's measured quantities (checks out), each with its entry, storey and value as code reads them
+    (`house8.take_entries` with no frame: an `{FRn}` token is written as its value by the scorer, from the perfect
+    frame)."""
+    out = []
+    for r in (answer or {}).get("results") or []:
+        if not isinstance(r, dict):
+            continue
+        for q in r.get("quantities") or []:
+            if isinstance(q, dict) and q.get("check") is not True:
+                out.append({"entry": r.get("entry"), "storey": str(q.get("storey") or "").lower(), "room": q.get("room"),
+                            "expr": q.get("expr"), "refs": q.get("refs") or []})
+    return out
+
+
+def entry_values(house: House, rows: list[dict]) -> list[dict]:
+    from extract import house as H
+    from extract import house8 as H8
+    frame = perfect_frame(house)
+    H8.compute_frame(frame)
+    fv = H8.frame_values(frame)
+    for r in rows:
+        e = H8.substitute(str(r.get("expr") or ""), fv)
+        r["value"] = H.evaluate(e) if e is not None else None
+    return [r for r in rows if isinstance(r.get("value"), (int, float))]
+
+
+def asked(answer: dict | None, entry: str) -> bool:
+    """The call asked: a question on the entry's result, or one in its questions."""
+    a = answer or {}
+    return any(isinstance(r, dict) and r.get("entry") == entry and r.get("outcome") == "question"
+               for r in a.get("results") or []) or bool(a.get("questions"))
+
+
+OK_OUTCOMES = ("b10", "asked", "flagged_guess", "flag_ok")
+
+
+def case_of(t: Truth, ours, out: str) -> dict:
+    """A named case's check (W1.62): the outcome right, and a figure within the case's own tolerance."""
+    if not t.case:
+        return {}
+    ok = out in OK_OUTCOMES and (t.expect != "figure" or t.tol is None
+                                 or (ours is not None and abs(ours / t.value - 1) <= t.tol + 1e-9))
+    return {"case": t.case, "case_ok": ok}
+
+
+def score_entries(house: House, call: str, answer: dict | None, record: dict) -> dict:
+    """An entries call: each truth quantity (entry, storey; `all`: every storey) against the sum of the call's
+    quantities on it; invented = a quantity of a scored entry on a storey no truth has, or a bare number where the
+    truth asks."""
+    rows = entry_values(house, entry_rows(answer))
+    truths = house.truth.get(call) or []
+    used, items = set(), []
+    for t in truths:
+        eid, st = t.key
+        got = [r for r in rows if r["entry"] == eid and (st == "all" or r["storey"] == st)]
+        used |= {id(r) for r in got}
+        ours = round(sum(r["value"] for r in got), 4) if got else None
+        if t.expect == "figure":
+            out = "not_found" if ours is None else band(ours, t.value)
+            if ours is not None and t.alt is not None and BANDS.index(band(ours, t.alt)) < BANDS.index(out):
+                out = band(ours, t.alt)                     # the drawings leave the extent open: the nearer
+        else:
+            out = ("asked" if asked(answer, eid) else "silent") if not got else \
+                ("flagged_guess" if flagged(got, answer or {}) else "bare_number")
+        items.append({"key": list(t.key), "expect": t.expect, "truth": t.value, "ours": ours, "outcome": out}
+                     | case_of(t, ours, out))
+    scored = {t.key[0] for t in truths}
+    invented = [r for r in rows if id(r) not in used and r["entry"] in scored]
+    return {"house": house.job, "call": call, "failed": bool(record.get("error")) and not answer, "items": items,
+            "invented": [{k: r.get(k) for k in ("entry", "storey", "room", "expr", "value")} for r in invented],
+            "extra_rows": sum(1 for r in rows if r["entry"] not in scored),
+            "questions": len((answer or {}).get("questions") or [])}
+
+
 def score(house: House, call: str, record: dict) -> dict:
     """Each truth figure's outcome and the call's counts: bands (figures), invented, asks, flags."""
     from extract.llm import first_json
     answer = first_json(record.get("answer") or "") if record.get("answer") else None
     answer = answer if isinstance(answer, dict) else None
+    if call in ENTRY_CALLS:
+        return score_entries(house, call, answer, record)
     rows = rows_of(answer, call)
     truths = house.truth.get(call) or []
     used, items = set(), []
@@ -255,7 +349,21 @@ def summary(scores: list[dict]) -> dict:
             "asks": len(asks), "asks_ok": sum(1 for i in asks if i["outcome"] in ("asked", "flagged_guess")),
             "flagged_guesses": sum(1 for i in asks if i["outcome"] == "flagged_guess"),
             "flags": len(flags), "flags_ok": sum(1 for i in flags if i["outcome"] == "flag_ok"),
-            "failed_calls": sum(1 for s in scores if s["failed"]), "calls": len(scores)}
+            "failed_calls": sum(1 for s in scores if s["failed"]), "calls": len(scores)} | (
+        {"split": sum(len(s["split"]) for s in scores)} if any("split" in s for s in scores) else {}) | (
+        {"cases": cases(scores)} if any("case" in i for s in scores for i in s["items"]) else {})
+
+
+def cases(scores: list[dict]) -> dict[str, list[int]]:
+    """Per named case: [right, checked] over its items, houses and runs."""
+    out: dict[str, list[int]] = {}
+    for s in scores:
+        for i in s["items"]:
+            if "case" in i:
+                c = out.setdefault(i["case"], [0, 0])
+                c[0] += int(i["case_ok"])
+                c[1] += 1
+    return dict(sorted(out.items()))
 
 
 def table(by_call: dict[str, dict]) -> str:
@@ -269,6 +377,12 @@ def table(by_call: dict[str, dict]) -> str:
                    + " | ".join(str(s["counts"][b]) for b in BANDS[3:])
                    + f" | {s['invented']} | {s['asks_ok']}/{s['asks']} | {s['flags_ok']}/{s['flags']} | "
                      f"{s['failed_calls']}/{s['calls']} |")
+    named = {c: v for s in by_call.values() for c, v in (s.get("cases") or {}).items()}
+    if named:
+        out.append("\nNamed cases (right / checked): " + ", ".join(f"{c} {a}/{n}" for c, (a, n) in named.items()))
+    splits = {k: s["split"] for k, s in by_call.items() if s.get("split")}
+    if splits:
+        out.append("A kind counted under two names: " + ", ".join(f"{k} {v}" for k, v in splits.items()))
     return "\n".join(out)
 
 
@@ -286,6 +400,11 @@ def records(root: Path, prompt: Path, call: str, houses: list[str]) -> list[tupl
     return out
 
 
+def houses_of(call: str, houses: list[str]) -> list[str]:
+    """The houses that hold cases for the call (a frame house has frame truth; an entries call only some)."""
+    return [h for h in houses if HOUSES[h].truth.get(call)]
+
+
 def replay(call: str, prompt: Path, houses: list[str], root: Path = RECORD) -> list[dict]:
     """Every stored run of the call on these houses, through today's prompt, checks and scorer."""
     got = records(root, prompt, call, houses)
@@ -298,9 +417,9 @@ def replay(call: str, prompt: Path, houses: list[str], root: Path = RECORD) -> l
 
 
 def live(call: str, prompt: Path, houses: list[str], runs: int, root: Path, model_name: str, budget: float,
-         timeout: float) -> list[dict]:
+         timeout: float, first: int = 1) -> list[dict]:
     from extract import llm
-    jobs = [(h, n) for h in houses for n in range(1, runs + 1)]
+    jobs = [(h, n) for h in houses for n in range(first, first + runs)]
 
     def one(job):
         h, n = job
@@ -317,13 +436,42 @@ def live(call: str, prompt: Path, houses: list[str], runs: int, root: Path, mode
     return replay(call, prompt, houses, root)
 
 
+SYMBOLS_PROMPT = ROOT / "extract" / "prompts" / "symbols.v1.md"
+
+
+def symbols_runs(prompt: Path, root: Path = RECORD, live_runs: int = 0, model: str = "opus", budget: float = 4.0,
+                 timeout: float = 1800) -> list[dict]:
+    """The symbols unit (W1.62, evals/bench_symbols.py): live runs recorded first (if any), then every record
+    replayed: today's prompt and drawing must hash as recorded, else 'prompt changed: record again'."""
+    from evals import bench_symbols as BS
+    folder = Path(root) / Path(prompt).stem / "symbols"
+    for n in range(1, live_runs + 1):
+        rec = BS.run_live(prompt, model, budget, timeout) | {"run": n}
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{BS.JOB}.run-{n}.json").write_text(json.dumps(rec, indent=1, ensure_ascii=False) + "\n",
+                                                        encoding="utf-8")
+        print(f"symbols {BS.JOB} run {n}: ${rec['cost_usd']:.2f}, {rec['seconds']:.0f} s"
+              + (f", FAILED: {rec['error'][:200]}" if rec["error"] else ""), file=sys.stderr)
+    recs = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(folder.glob(f"{BS.JOB}.run-*.json"))]
+    if not recs:
+        raise SystemExit(f"no record for symbols with {Path(prompt).name} in {root}: run with --live first")
+    want = BS.prompt_sha(prompt)
+    out = []
+    for r in recs:
+        if r.get("prompt_sha256") != want:
+            raise PromptChanged(f"symbols {BS.JOB}: prompt changed: record again")
+        out.append(BS.score(r) | {"run": int(r.get("run") or 1)})
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m evals.prompt_bench", description=__doc__.splitlines()[0])
-    ap.add_argument("--call", required=True, choices=list(FRAME_CALLS) + list(ENTRY_CALLS) + ["all"])
+    ap.add_argument("--call", required=True, choices=list(FRAME_CALLS) + list(ENTRY_CALLS) + ["all", "symbols"])
     ap.add_argument("--prompt", type=Path, default=ROOT / "extract" / "prompts" / "house.v15.md")
     ap.add_argument("--live", action="store_true", help="ask the model and record (default: replay the records)")
     ap.add_argument("--runs", type=int, default=1, help="live runs per house (2 for the noise)")
-    ap.add_argument("--houses", nargs="+", default=sorted(HOUSES), help="default: every house")
+    ap.add_argument("--from-run", type=int, default=1, help="number the live runs from here (2: add a second run)")
+    ap.add_argument("--houses", nargs="+", default=sorted(HOUSES), help="default: every house with cases for the call")
     ap.add_argument("--record", type=Path, default=RECORD, help="records folder (default: the test fixtures)")
     ap.add_argument("--model", default="opus")
     ap.add_argument("--budget", type=float, default=5.0)
@@ -335,14 +483,21 @@ def main(argv: list[str] | None = None) -> int:
     unknown = [h for h in a.houses if h not in HOUSES]
     if unknown:
         ap.error(f"unknown houses {unknown}; known: {sorted(HOUSES)}")
-    calls = list(FRAME_CALLS) if a.call == "all" else [a.call]
-    if any(c in ENTRY_CALLS for c in calls):
-        print(f"{a.call}: no entry call cases yet (parking lot P185)", file=sys.stderr)
-        return 2
+    calls = list(FRAME_CALLS) + list(ENTRY_CALLS) if a.call == "all" else [a.call]
     by_call, every = {}, []
+    if a.call == "symbols":
+        if a.prompt.name.startswith("house."):
+            a.prompt = SYMBOLS_PROMPT
+        sc = symbols_runs(a.prompt, a.record, a.runs if a.live else 0, a.model, a.budget, a.timeout)
+        by_call["symbols"] = summary(sc)
+        every += sc
+        calls = []
     for c in calls:
-        sc = (live(c, a.prompt, a.houses, a.runs, a.record, a.model, a.budget, a.timeout) if a.live
-              else replay(c, a.prompt, a.houses, a.record))
+        hs = houses_of(c, a.houses)
+        if not hs:
+            continue
+        sc = (live(c, a.prompt, hs, a.runs, a.record, a.model, a.budget, a.timeout, a.from_run) if a.live
+              else replay(c, a.prompt, hs, a.record))
         by_call[c] = summary(sc)
         every += sc
     print(f"{a.prompt.name}, houses {', '.join(a.houses)}\n")

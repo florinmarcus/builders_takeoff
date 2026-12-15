@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "sub",
+ "house": "T-PB06",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "2449f93b54277a179851b6e44ba93a040a11078bb94e4481c64d9158a6c8533d",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [{\"entry\": \"e_slab\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"{FR2}\",\n                              \"refs\": [\"FR2\", \"P001:d2\", \"P001:d4\", \"P001:p1\"],\n                              \"basis\": \"ground slab plan area inside the external walls, from the frame inside outline (8400 x 5400 internal on P001, 300 cavity wall); no stair well or other void on the ground floor plan, nothing deducted\"}]}],\n \"tags\": [],\n \"changelog\": [],\n \"questions\": [],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1443198,
+   "seconds": 7.0
+  }
+ ],
+ "cost_usd": 0.1443,
+ "seconds": 7.0,
+ "run": 1
+}

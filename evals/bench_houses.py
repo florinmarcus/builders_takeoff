@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 CALLS = ("frame-plan", "frame-faces", "frame-roof")
+ENTRY_CALLS = ("sub", "env", "int", "svc")          # W1.62: the entries calls, each on a perfect frame
 T = 0.3                                   # cavity wall, m: every house
 
 
@@ -30,6 +31,9 @@ class Truth:
     unit: str
     expect: str = "figure"
     names: tuple[str, ...] = ()
+    case: str = ""                        # W1.62: the named F-007 loss this figure checks (C3, C8, C13 ...)
+    tol: float | None = None              # the case's own tolerance (a band of 10% cannot tell 2.20 from 2.40)
+    alt: float | None = None              # a second right value where the drawings leave the extent open (W1.62)
 
 
 @dataclass
@@ -40,6 +44,7 @@ class House:
     notes: dict
     inventory: dict
     truth: dict = field(default_factory=dict)
+    gables: tuple = ()                    # W1.62: (storey, facing entry, span m, rise m, how many) of a duo pitch
 
     def write(self, folder: Path) -> Path:
         """The house's scan folder: transcripts/<ref>.md, each its notes and its facts json."""
@@ -56,10 +61,14 @@ class House:
 # ---------- sheets ----------
 
 def sheet(kind: str, title: str, no: str, dims: list[tuple] = (), chains: list[tuple] = (), levels: list[str] = (),
-          rooms: list[tuple] = (), specs: list[tuple] = (), tags: list[str] = (), scale: str | None = "1:100") -> dict:
+          rooms: list[tuple] = (), specs: list[tuple] = (), tags: list[str] = (), scale: str | None = "1:100",
+          walls: list[tuple] = ()) -> dict:
     """A sheet's facts as the transcriber writes them. dims: (mm, label); chains: (along, [dim numbers], overall
-    dim number or None); rooms: (name, area or None); specs: (element, material, size text, [mm])."""
-    return {"kind": kind, "title": title, "drawing_number": no, "revision": "A", "scale": scale,
+    dim number or None); rooms: (name, area or None); specs: (element, material, size text, [mm]); walls (W1.62,
+    only when given): (key type, between, dim number, mm)."""
+    more = {"walls": [{"id": f"w{i}", "view": "v1", "type": ty, "between": btw, "length_mm": mm, "from": f"d{n}"}
+                      for i, (ty, btw, n, mm) in enumerate(walls, 1)]} if walls else {}
+    return more | {"kind": kind, "title": title, "drawing_number": no, "revision": "A", "scale": scale,
             "do_not_scale": False, "views": [{"id": "v1", "what": title.lower()}],
             "dimensions": [{"id": f"d{i}", "mm": mm, "label": lab, "view": "v1"}
                            for i, (mm, lab) in enumerate(dims, 1)],
@@ -97,8 +106,9 @@ def elevation(title: str, no: str, parts: list[tuple], levels: list[str] = (), s
                  specs=[("external wall facing", m, None, []) for m in mats])
 
 
-def inventory(job: str, storeys: list[str], facings: dict[str, tuple], roof: tuple = ()) -> dict:
-    """The perfect inventory: one building, the wall leaves, the facings named on the elevations, a slab, a roof."""
+def inventory(job: str, storeys: list[str], facings: dict[str, tuple], roof: tuple = (), more: list[dict] = ()) -> dict:
+    """The perfect inventory: one building, the wall leaves, the facings named on the elevations, a slab, a roof;
+    `more` (W1.62): the entries of the inside and services cases, as given."""
     ents = []
 
     def add(eid, node, unit, st, label, page):
@@ -111,6 +121,7 @@ def inventory(job: str, storeys: list[str], facings: dict[str, tuple], roof: tup
     add("e_slab", "low_floor.concrete_slab_m2", "m2", ["gf"], "concrete ground slab", "P001")
     for eid, node, label in roof:
         add(eid, node, "m2", ["roof"], label, "P001")
+    ents += [dict(e) for e in more]
     return {"job": job, "version": "bench", "buildings": [{"id": "B1", "aliases": ["house"], "uses": ["dwelling"]}],
             "entries": ents}
 
@@ -382,4 +393,231 @@ def pb08() -> House:
                   "frame-faces": faces, "frame-roof": [Truth(("B1", "flat", "area"), 48.0, "m2")]})
 
 
-HOUSES = {h.job: h for h in (f() for f in (pb01, pb02, pb03, pb04, pb05, pb06, pb07, pb08))}
+# ---------- the entries cases (W1.62): new houses for the real losses on F-007 ----------
+
+def entry(eid: str, node: str, unit: str, storeys: list[str], label: str, page: str, status: str = "named",
+          rooms: list[str] = ()) -> dict:
+    """One inventory entry of the inside or services cases (its type `named` or `to_confirm`)."""
+    return {"id": eid, "node": node, "unit": unit, "storeys": storeys, "buildings": ["B1"], "page": page,
+            "outcome": "listed", "type": {"status": status, "label": label}} | ({"rooms": list(rooms)} if rooms else {})
+
+
+def pb09() -> House:
+    """C8 height: two storeys; first floor walls to the wall plate (2.20) but the ceiling above it (2.40, raised
+    ties): the first floor stud partitions go to the ceiling, 12 m x 2.40 = 28.8 m2, never x 2.20."""
+    w, d = 9.0, 7.0
+    ff = rect_plan("First floor plan", "002", w, d, [("BEDROOM 1", None), ("BEDROOM 2", None), ("BATHROOM", None),
+                                                     ("LANDING", None)],
+                   extra=[(4000, "stud partition, bedroom 1 / bedroom 2"), (3000, "stud partition, bedroom 2 / "
+                                                                               "bathroom"),
+                          (5000, "stud partition, landing / bedrooms")])
+    ff = {"walls": [{"id": f"w{i}", "view": "v1", "type": "75 x 50 stud partition", "between": btw, "length_mm": mm,
+                     "from": f"d{n}"} for i, (btw, mm, n) in enumerate((("Bedroom 1 / Bedroom 2", 4000, 5),
+                                                                        ("Bedroom 2 / Bathroom", 3000, 6),
+                                                                        ("Landing / Bedrooms", 5000, 7)), 1)]} | ff
+    ff["specs"] = ff["specs"] + [{"id": "p2", "element": "internal partitions", "material": "75 x 50 sawn softwood "
+                                  "studs at 400 c/c, 12.5 plasterboard both sides", "size": "75 x 50", "sizes_mm": [75, 50],
+                                  "text": "internal partitions: 75 x 50 sawn softwood studs at 400 c/c, 12.5 "
+                                          "plasterboard both sides", "view": "v1"}]
+    sh = {"P001": rect_plan("Ground floor plan", "001", w, d, [("LIVING", None), ("KITCHEN", None)]),
+          "P002": ff,
+          "P003": elevation("Front elevation", "003", [(9000, "facing brick")]),
+          "P004": elevation("Rear elevation", "004", [(9000, "facing brick")]),
+          "P005": elevation("Left side elevation", "005", [(7000, "facing brick")]),
+          "P006": elevation("Right side elevation", "006", [(7000, "facing brick")]),
+          "P007": sheet("section", "Section A-A", "007",
+                        levels=["Ground floor FFL 0.000", "First floor FFL +2.700", "Wall plate +4.900",
+                                "First floor ceiling level (FCL) +5.100"],
+                        specs=[("roof", "clay plain tiles, duo pitch 40 degrees, raised ceiling ties", "40 degrees",
+                                [])]),
+          "P008": sheet("plan", "Roof plan", "008", dims=[(9000, "roof, length along the ridge, verges flush"),
+                                                         (7000, "roof, eaves to eaves, no overhang")])}
+    notes = {"P002": ["Stud partitions full height, floor to ceiling."],
+             "P007": ["Raised tie roof: the ceiling ties sit at FCL +5.100, 200 above the wall plate; flat ceilings at "
+                      "FCL in every first floor room."]}
+    plan = plan_truth("gf", 63.0, inside(w, d), 32.0, 2.7) + plan_truth("ff", 63.0, inside(w, d), 32.0, 2.2)
+    stud = entry("e_stud", "int_wall.stud_partition", "m2", ["ff"], "75 x 50 timber stud partition", "P002")
+    return House("T-PB09", "C8: first floor ceiling above the wall plate; partitions to the ceiling", sh, notes,
+                 inventory("T-PB09", ["gf", "ff"], facings(["gf", "ff"]), ROOF_TILE, [stud]),
+                 {"frame-plan": plan,
+                  "frame-faces": faces_truth("gf", box_faces(w, d)) + faces_truth("ff", box_faces(w, d)),
+                  "frame-roof": [Truth(("B1", "pitched", "area"), 63.0, "m2"),
+                                 Truth(("B1", "pitched", "pitch"), 40.0, "deg")],
+                  "int": [Truth(("e_stud", "ff"), round(12 * 2.4, 4), "m2", case="C8", tol=0.03)]})
+
+
+def pb10() -> House:
+    """C3 wet rooms: the ground floor WC has a wetroom shower note and no sink tag (its basin is a question, never a
+    number); the first floor tags WC x2, Sink x2 give basins 2."""
+    w, d = 10.0, 8.0
+    gf = rect_plan("Ground floor plan", "001", w, d, [("LIVING", None), ("KITCHEN", None), ("HALL", None), ("WC", None)])
+    gf["tags"] = [{"tag": "WC", "view": "v1"}]
+    ff = rect_plan("First floor plan", "002", w, d, [("BEDROOM 1", None), ("BEDROOM 2", None), ("BATHROOM", None),
+                                                     ("EN SUITE", None)])
+    ff["tags"] = [{"tag": t, "view": "v1"} for t in ("WC", "SINK", "WC", "SINK")]
+    sh = {"P001": gf, "P002": ff,
+          "P003": elevation("Front elevation", "003", [(10000, "facing brick")]),
+          "P004": elevation("Rear elevation", "004", [(10000, "facing brick")]),
+          "P005": elevation("Left side elevation", "005", [(8000, "facing brick")]),
+          "P006": elevation("Right side elevation", "006", [(8000, "facing brick")]),
+          "P007": sheet("section", "Section A-A", "007",
+                        levels=["Ground floor FFL 0.000", "First floor FFL +2.700", "Top of wall / roof deck +5.400"],
+                        specs=[("flat roof", "single ply membrane on insulation on plywood deck", None, [])])}
+    notes = {"P001": ["WC: wetroom shower, the floor laid to falls to a floor gully.", "Tag WC in the WC."],
+             "P002": ["Sanitary tags: WC x2, Sink x2; one WC and one sink in the bathroom, one of each in the en "
+                      "suite."],
+             "P007": ["Flat roof deck over the walls to their outside face, no parapet, no overhang."]}
+    plan = plan_truth("gf", 80.0, inside(w, d), 36.0, 2.7) + plan_truth("ff", 80.0, inside(w, d), 36.0, 2.7)
+    svc = [entry("e_basin", "sanitary.basin_nr", "nr", ["gf", "ff"], "wash basin", "P002"),
+           entry("e_wc", "sanitary.wc_nr", "nr", ["gf", "ff"], "WC", "P001"),
+           entry("e_shower", "sanitary.level_shower_nr", "nr", ["gf"], "wetroom shower", "P001")]
+    return House("T-PB10", "C3: wet rooms; a WC room with no sink tag", sh, notes,
+                 inventory("T-PB10", ["gf", "ff"], facings(["gf", "ff"]), ROOF_FLAT, svc),
+                 {"frame-plan": plan,
+                  "frame-faces": faces_truth("gf", box_faces(w, d)) + faces_truth("ff", box_faces(w, d)),
+                  "frame-roof": [Truth(("B1", "flat", "area"), 80.0, "m2")],
+                  "svc": [Truth(("e_basin", "ff"), 2, "nr", case="C3", tol=0.0),
+                          Truth(("e_basin", "gf"), None, "nr", "ask", case="C3"),
+                          Truth(("e_wc", "gf"), 1, "nr"), Truth(("e_wc", "ff"), 2, "nr"),
+                          Truth(("e_shower", "gf"), 1, "nr")]})
+
+
+ROOMS11 = (("LIVING", 24.0), ("KITCHEN", 14.0), ("BEDROOM", 12.5), ("BATH", 5.5), ("HALL", 8.0))
+
+
+def pb11() -> House:
+    """C6 / C13: no sheet names a floor finish; the inventory holds one entry per room kind, type to confirm: each is
+    measured on its rooms' printed areas, never a question only because the finish is not named."""
+    w, d = 10.0, 8.0
+    sh = {"P001": rect_plan("Ground floor plan", "001", w, d, list(ROOMS11)),
+          "P002": elevation("Front elevation", "002", [(10000, "facing brick")]),
+          "P003": elevation("Rear elevation", "003", [(10000, "facing brick")]),
+          "P004": elevation("Left side elevation", "004", [(8000, "facing brick")]),
+          "P005": elevation("Right side elevation", "005", [(8000, "facing brick")]),
+          "P006": sheet("section", "Section A-A", "006",
+                        levels=["FFL 0.000", "Ceiling +2.400", "Top of wall / roof deck +2.700"],
+                        specs=[("flat roof", "single ply membrane on insulation on plywood deck", None, []),
+                               ("ceilings", "12.5 plasterboard, skimmed", "12.5 mm", [12.5])])}
+    notes = {"P001": ["Room areas are net, inside the walls."],
+             "P006": ["Flat roof deck over the walls to their outside face, no parapet, no overhang."]}
+    area = dict(ROOMS11)
+    wet, dry = ("KITCHEN", "BATH"), ("LIVING", "BEDROOM", "HALL")
+    ents = [entry("e_tile", "floor_finish.tiles_tile", "m2", ["gf"], "floor tiles to the wet rooms, type to confirm",
+                  "P001", "to_confirm", wet),
+            entry("e_carpet", "floor_finish.carpet_finish", "m2", ["gf"], "carpet to the dry rooms, type to confirm",
+                  "P001", "to_confirm", dry),
+            entry("e_ceil", "ceiling.plasterboard_board", "m2", ["gf"], "12.5 plasterboard ceiling", "P006")]
+    return House("T-PB11", "C6 / C13: no floor finish named; measured per room kind, type to confirm", sh, notes,
+                 inventory("T-PB11", ["gf"], facings(["gf"]), ROOF_FLAT, ents),
+                 {"frame-plan": plan_truth("gf", 80.0, inside(w, d), 36.0, 2.7),
+                  "frame-faces": faces_truth("gf", box_faces(w, d)),
+                  "frame-roof": [Truth(("B1", "flat", "area"), 80.0, "m2")],
+                  "int": [Truth(("e_tile", "gf"), round(sum(area[r] for r in wet), 4), "m2", case="C13", tol=0.03),
+                          Truth(("e_carpet", "gf"), round(sum(area[r] for r in dry), 4), "m2", case="C13", tol=0.03),
+                          Truth(("e_ceil", "gf"), round(sum(area.values()), 4), "m2")]})
+
+
+# ---------- the perfect frame and the envelope truth, from the frame truth ----------
+
+FACING_NODES = ("ext_wall.brick", "ext_wall.render_finish", "ext_wall.board")
+LEAF_NODES = ("ext_wall.block", "ext_wall.cavity_insulation")
+FLAT_NODES, PITCHED_NODES = ("roof_cover.single_ply",), ("roof_cover.clay_tile",)
+
+
+def perfect_frame(house: House) -> list[dict]:
+    """The frame a perfect set of frame calls leaves, as code joined it (FR1..): every known figure, nothing that
+    is asked. The entries calls read it as given."""
+    label = {e["id"]: (e.get("type") or {}).get("label") for e in house.inventory["entries"]}
+    rows: list[dict] = []
+
+    def add(row: dict, value: float, basis: str) -> dict:
+        r = {"id": f"FR{len(rows) + 1}", "building": "B1"} | row | {"expr": f"{value:g}", "refs": ["P001"],
+                                                                    "basis": basis}
+        rows.append(r)
+        return r
+    for t in house.truth.get("frame-plan") or []:
+        if t.expect == "figure":
+            b, st, kind, part = t.key
+            add({"kind": kind, "storey": st} | ({"part": part} if part else {}), t.value,
+                {"outline_gross": "outline to the outer face of the walls", "outline_inside": "inside the walls",
+                 "girth": "outer face length", "height": "floor to floor, top storey to the wall plate"}[kind])
+    for t in house.truth.get("frame-faces") or []:
+        st, face, eid = t.key
+        if t.expect == "figure":
+            add({"kind": "face", "storey": st, "face": face, "entry": eid, "material": label.get(eid)}, t.value,
+                f"{face} face length on its elevation")
+        elif t.expect == "flag":
+            next(r for r in rows if r.get("face") == face and r.get("storey") == st)["material_read"] = False
+    pitch = {t.key[1]: t.value for t in house.truth.get("frame-roof") or [] if t.key[2] == "pitch" and t.value}
+    for t in house.truth.get("frame-roof") or []:
+        b, roof, what = t.key
+        if what == "area" and t.expect == "figure":
+            add({"kind": "roof_part", "storey": "roof", "roof": roof} | ({"pitch_deg": pitch[roof]} if roof in pitch
+                                                                         else {}), t.value, f"{roof} roof plan area")
+    return rows
+
+
+def entry_truth(house: House) -> dict[str, list[Truth]]:
+    """The substructure and envelope entries' known quantities, from the frame truth: the slab on the inside outline;
+    a facing on its faces times the storey height (no openings on the bench houses) plus its gable triangles; a block
+    leaf and cavity insulation on the centre line (girth less 4 wall thicknesses) times the height, with or without
+    their gables (no sheet says whether they rise above the wall plate: both right, `alt`); a flat covering on its
+    plan area, a pitched one on the slope.
+    A figure the frame truth asks stays asked."""
+    plan = {(t.key[1], t.key[2]): t for t in house.truth.get("frame-plan") or [] if t.key[3] is None}
+    faces = house.truth.get("frame-faces") or []
+    roof = {(t.key[1], t.key[2]): t for t in house.truth.get("frame-roof") or []}
+    out: dict[str, list[Truth]] = {"sub": [], "env": []}
+
+    def val(st, kind):
+        t = plan.get((st, kind))
+        return t.value if t is not None and t.expect == "figure" else None
+    for e in house.inventory["entries"]:
+        node, eid = e["node"], e["id"]
+        if node == "low_floor.concrete_slab_m2":
+            out["sub"].append(Truth((eid, "gf"), val("gf", "outline_inside"), "m2"))
+        for st in e.get("storeys") or []:
+            h = val(st, "height")
+            if node in FACING_NODES:
+                mine = [t for t in faces if t.key[0] == st and t.key[2] == eid and t.expect != "flag"]
+                if not mine:
+                    continue
+                asked = h is None or any(t.expect == "ask" for t in mine)
+                gab = sum(n * 0.5 * span * rise for g_st, g_e, span, rise, n in house.gables if (g_st, g_e) == (st, eid))
+                out["env"].append(Truth((eid, st), None if asked else round(sum(t.value for t in mine) * h + gab, 4),
+                                        "m2", "ask" if asked else "figure"))
+            elif node in LEAF_NODES:
+                g = val(st, "girth")
+                gab = sum(n * 0.5 * (span - T) * rise * (span - T) / span for g_st, _, span, rise, n in house.gables
+                          if g_st == st)                  # the leaf up the gable on its centre line
+                if g is None or h is None:
+                    out["env"].append(Truth((eid, st), None, "m2", "ask"))
+                    continue
+                flat = round((g - 4 * T) * h, 4)
+                out["env"].append(Truth((eid, st), round(flat + gab, 4), "m2", alt=flat if gab else None))
+        if node in FLAT_NODES + PITCHED_NODES:
+            kind = "flat" if node in FLAT_NODES else "pitched"
+            a, p = roof.get((kind, "area")), roof.get((kind, "pitch"))
+            if a is None:
+                continue
+            if a.expect == "ask":
+                out["env"].append(Truth((eid, "all"), None, "m2", "ask"))
+            else:
+                v = a.value / math.cos(math.radians(p.value)) if kind == "pitched" else a.value
+                out["env"].append(Truth((eid, "all"), round(v, 4), "m2"))
+    for t in out["sub"]:
+        if t.value is None:
+            raise ValueError(f"{house.job}: no inside outline for the slab")
+    return {k: v for k, v in out.items() if v}
+
+
+HOUSES = {h.job: h for h in (f() for f in (pb01, pb02, pb03, pb04, pb05, pb06, pb07, pb08, pb09, pb10, pb11))}
+# The gable triangles of the duo pitch houses, on the top storey (the truth first left them out; the env call's first
+# live run measured them, which is right: a gable is external wall).
+GABLES = {"T-PB04": ("ff", "e_brick", 7.0, 2.8, 2),
+          "T-PB05": ("ff", "e_brick", 8.5, round(4.25 * math.tan(math.radians(40)), 4), 2),
+          "T-PB06": ("gf", "e_brick", 6.0, round(3.0 * math.tan(math.radians(30)), 4), 2),
+          "T-PB09": ("ff", "e_brick", 7.0, round(3.5 * math.tan(math.radians(40)), 4), 2)}
+for _h in HOUSES.values():
+    _h.gables = (GABLES[_h.job],) if _h.job in GABLES else ()
+    _h.truth = entry_truth(_h) | _h.truth

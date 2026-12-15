@@ -1,0 +1,30 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "env",
+ "house": "T-PB04",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "8c729beeb858b0a9d8c545e1217bf02ac2cbb91a6c1e7cc0487823c308f8a494",
+ "model": "opus",
+ "answer": null,
+ "error": "no answer came (an API error, a timeout or a usage limit), after 122 s",
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.23217200000000002,
+   "seconds": 70.9
+  },
+  {
+   "attempt": 1,
+   "cost_usd": 0.4071826,
+   "seconds": 46.1
+  },
+  {
+   "attempt": 2,
+   "cost_usd": 0.4502276,
+   "seconds": 4.5
+  }
+ ],
+ "cost_usd": 1.0896,
+ "seconds": 121.5,
+ "run": 2
+}

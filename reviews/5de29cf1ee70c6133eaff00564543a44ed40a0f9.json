@@ -1,0 +1,88 @@
+{
+  "tree": "5de29cf1ee70c6133eaff00564543a44ed40a0f9",
+  "head": "0317ff456539b55f9fabb59247e8c416c16ae67a",
+  "base": "788031fbe02206aff4cdf9d1885e0f25f983e120",
+  "branch": "claude/prompt-bench-entries",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T12:53:45Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/bench_houses.py",
+        "evals/bench_symbols.py",
+        "evals/prompt_bench.py",
+        "extract/fillcheck.py",
+        "extract/prompts/house.v16.md",
+        "extract/tasks.py",
+        "tests/fixtures/prompt-bench/house.v15/baseline.json",
+        "tests/test_evals.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.1,
+      "tokens": {
+        "input": 119177,
+        "output": 789
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_prompt_bench.py",
+        "tests/test_tasks.py",
+        "tests/test_tech_golden_w164.py",
+        "tests/test_tech_golden_w167.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.8,
+      "tokens": {
+        "input": 37996,
+        "output": 287
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/extract.md",
+        "architecture/design/method.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/prompt-bench.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "architecture/flows.md",
+        "decisions/0082-test1-asks-for-the-unit-and-the-draft-keeps-wet-rooms-apart.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.5,
+      "tokens": {
+        "input": 73774,
+        "output": 439
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 17.6,
+  "tokens": {
+    "input": 230947,
+    "output": 1515
+  }
+}

@@ -1,0 +1,25 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "env",
+ "house": "T-PB06",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "6664b2f11e95de0e032afbd20f7ec7329c3c32a3c7a3cc22f6b8161de1eb319f",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [\n  {\"entry\": \"e_brick\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n      \"expr\": \"({FR5}+{FR6}+{FR7}+{FR8})*{FR4} + 2*(6000/1000/2)*(6000/1000/2*0.57735)\",\n      \"refs\": [\"FR5\", \"FR6\", \"FR7\", \"FR8\", \"FR4\", \"P002:d1\", \"P003:d1\", \"P004:d1\", \"P005:d1\", \"P006:p1\", \"P007:d1\", \"P007:note\", \"a1\"],\n      \"basis\": \"four facing brick faces (front 9.0, rear 9.0, left 6.0, right 6.0 = girth FR3 30.0) times FFL +0.150 to wall plate +2.700 (2.55) = 76.5; plus the two gable apexes above the wall plate, left and right (ridge along the 9000 length, verges flush): half span 3.0 times rise 3.0 x tan 30 (0.57735) = 5.196 each, 10.392; DPC assumed at FFL; no openings shown or scheduled, nothing deducted\"}]},\n  {\"entry\": \"e_block\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n      \"expr\": \"(2*(8400+5400)/1000 + 8*100/1000/2)*{FR4} + 2*((5400+100)/1000/2)*((5400+100)/1000/2*0.57735)\",\n      \"refs\": [\"P001:d2\", \"P001:d4\", \"P001:p1\", \"FR4\", \"P006:p1\", \"a1\"],\n      \"basis\": \"100 block inner leaf on its centreline: inside perimeter 2 x (8.4 + 5.4) = 27.6 plus 4 corners x 2 x 0.05 = 28.0, times FFL to wall plate 2.55 = 71.4; plus the two inner leaf gable apexes on the centreline span 5.5 (5.4 inside + 2 x 0.05): half span 2.75 times rise 2.75 x tan 30 = 4.366 each, 8.733; no openings shown, nothing deducted\"}]},\n  {\"entry\": \"e_ins\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"insulation\",\n      \"expr\": \"2*((9000-2*151.25)/1000 + (6000-2*151.25)/1000)*{FR4}\",\n      \"refs\": [\"P001:d1\", \"P001:d3\", \"P001:p1\", \"FR4\", \"a1\"],\n      \"basis\": \"cavity centreline 151.25 in from the outer face (102.5 brick + half of 97.5 cavity): 2 x (8.6975 + 5.6975) = 28.79 times 2.55; no openings shown, nothing deducted; gables not included (see question)\"}]},\n  {\"entry\": \"e_roof\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"all\", \"room\": null, \"layer\": \"whole\",\n      \"expr\": \"9000/1000*6800/1000/0.866025\",\n      \"refs\": [\"FR9\", \"P007:d1\", \"P007:d2\", \"P006:p1\"],\n      \"basis\": \"pitched roof plan 9.0 along ridge x 6.8 eaves to eaves (overhangs included, verges flush) = 61.2, on slope / cos 30 = 70.668\"}]}\n],\n \"tags\": [],\n \"changelog\": [\n  {\"page\": \"P006\", \"what\": \"facing brick below DPC, GL 0.000 to FFL +0.150, round the girth (about 30.0 x 0.15)\", \"node\": \"substructure.other\"},\n  {\"page\": \"P007\", \"what\": \"eaves 400 front and rear: fascia, soffit and gutter runs (2 x 9.0)\", \"node\": \"roof.other\"},\n  {\"page\": \"P006\", \"what\": \"ridge 9.0 and verges 2 x 6.8 on slope to the clay tile roof\", \"node\": \"roof_cover.other\"}],\n \"questions\": [\n  {\"q\": \"No door or window shown on any elevation or plan and no schedule. Are there openings in the external walls? Nothing deducted from brick, block or insulation.\", \"refs\": [\"P001\", \"P002\", \"P003\", \"P004\", \"P005\"]},\n  {\"q\": \"DPC level not printed. Facing brick measured from FFL +0.150 (assumed DPC) to wall plate. Confirm DPC level.\", \"refs\": [\"a1\", \"P006\"]},\n  {\"q\": \"Brick and block quantities on gf include the two gable apexes above the wall plate (brick 10.392, block 8.733), so they exceed girth x height. Confirm the gables are brick and block, not cladding.\", \"refs\": [\"P004:d1\", \"P005:d1\", \"P006:p1\"]},\n  {\"q\": \"Does cavity insulation run up the gables above the wall plate (warm roof), or stop at ceiling level (cold loft)? Gable cavity not measured.\", \"refs\": [\"P001:p1\", \"P006:p1\"]}],\n \"assumptions\": [\n  {\"id\": \"a1\", \"what\": \"DPC level, the base of the above-DPC wall height\", \"value\": 0.15, \"why\": \"not printed; taken at FFL +0.150, which is the usual 150 above GL\", \"guess\": true, \"refs\": [\"P006\"]}]}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.2328038,
+   "seconds": 45.2
+  },
+  {
+   "attempt": 1,
+   "cost_usd": 0.3158248,
+   "seconds": 14.7
+  }
+ ],
+ "cost_usd": 0.5486,
+ "seconds": 59.9,
+ "run": 1
+}

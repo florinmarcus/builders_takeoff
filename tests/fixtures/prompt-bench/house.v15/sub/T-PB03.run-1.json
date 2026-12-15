@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "sub",
+ "house": "T-PB03",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "cde716b93c9945af37d6418c7db85291311bab66b0025157ec772e7ba1d1fe51",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [{\"entry\": \"e_slab\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"{FR2}\",\n                              \"refs\": [\"FR2\", \"P001:d1\", \"P001:d2\", \"P001:d3\", \"P001:d4\", \"P001:d5\", \"P001:d6\", \"P001:p1\"],\n                              \"basis\": \"plan area inside the 300 cavity walls, from the frame outline_inside. The L-shaped outline is 12 x 6 main wing plus a 5 x 4 rear wing: gross 92.0 m2, girth 44.0 m. Less the 0.3 wall band on the girth, plus 0.3 x 0.3 at each of 5 outer corners, less one at the inner corner: 92 - 44*0.3 + 0.09*(5-1) = 79.16. Single storey, so no stair well or other void to deduct.\"}]}],\n \"tags\": [],\n \"changelog\": [],\n \"questions\": [],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1553558,
+   "seconds": 11.5
+  }
+ ],
+ "cost_usd": 0.1554,
+ "seconds": 11.5,
+ "run": 1
+}

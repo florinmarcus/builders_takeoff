@@ -1,0 +1,119 @@
+{
+  "tree": "08b557dfd9a1d6f7a03f4cc92e1615f9c27e274c",
+  "head": "fc4db191b0c948c40ac987e160874090204bafab",
+  "base": "3f520ce35117df1401c5e5c000551c76cc7123b6",
+  "branch": "claude/prompt-bench-entries",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T12:50:52Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/fixtures/prompt-bench/house.v16/baseline.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB01.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB01.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB02.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB02.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB03.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB03.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB04.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB04.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB05.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB05.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB06.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB06.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB07.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB07.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB08.run-1.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.2,
+      "tokens": {
+        "input": 90043,
+        "output": 457
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB08.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB09.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB09.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB10.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB10.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB11.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/env/T-PB11.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/int/T-PB09.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/int/T-PB09.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/int/T-PB11.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/int/T-PB11.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB01.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB01.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB02.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB02.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB03.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB03.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB04.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB04.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB05.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB05.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB06.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB06.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB07.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB07.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB08.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB08.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB09.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB09.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB10.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB10.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB11.run-1.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.5,
+      "tokens": {
+        "input": 81418,
+        "output": 547
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/fixtures/prompt-bench/house.v16/sub/T-PB11.run-2.json",
+        "tests/fixtures/prompt-bench/house.v16/svc/T-PB10.run-1.json",
+        "tests/fixtures/prompt-bench/house.v16/svc/T-PB10.run-2.json",
+        "tests/fixtures/prompt-bench/symbols.v1/baseline.json",
+        "tests/fixtures/prompt-bench/symbols.v1/symbols/T-PS01.run-1.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.8,
+      "tokens": {
+        "input": 40541,
+        "output": 250
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 15.7,
+  "tokens": {
+    "input": 212002,
+    "output": 1254
+  }
+}

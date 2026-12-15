@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "sub",
+ "house": "T-PB01",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "a62d44639de7c82f1f96bdc466a62517bf9d885d030d1d02471ce649a526d2ab",
+ "model": "opus",
+ "answer": "{\"results\": [{\"entry\": \"e_slab\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"{FR2}\", \"refs\": [\"FR2\", \"P001:d2\", \"P001:d4\"],\n                              \"basis\": \"plan area inside the external walls from the frame outline_inside (9.400 x 7.400 internal, P001:d2, P001:d4); one open plan room, no stair well or other void on the ground floor plan, nothing deducted\"},\n                             {\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"9400/1000*7400/1000\", \"refs\": [\"P001:d2\", \"P001:d4\"],\n                              \"basis\": \"internal width times internal depth as printed on the ground floor plan\", \"check\": true}]}],\n \"tags\": [],\n \"changelog\": [{\"page\": \"P001\", \"what\": \"300 mm cavity external wall: 100 block inner leaf, 97.5 insulated cavity, girth 36 m by 2.4 m high; no entry holds it\", \"node\": \"walls.other\"},\n               {\"page\": \"P002\", \"what\": \"facing brick outer leaf on all four elevations (P002 to P005); frame faces FR5 to FR8 name entry e_brick, which is not in this call's entries\", \"node\": \"walls.other\"},\n               {\"page\": \"P006\", \"what\": \"flat roof: single ply membrane on insulation on plywood deck, 80 m2 over the walls to their outside face (FR9); no entry holds it\", \"node\": \"roof.other\"},\n               {\"page\": \"P001\", \"what\": \"trench foundations under the 36 m external girth; no entry holds them, and no section gives width or depth\", \"node\": \"substructure.other\"}],\n \"questions\": [{\"q\": \"Ground slab: no slab build-up (concrete thickness, hardcore, DPM, insulation) is printed on P006 or any sheet. Please give the slab section so the concrete volume and the layers can be measured.\", \"refs\": [\"P006\", \"P001\"]}],\n \"assumptions\": []}",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.0296964,
+   "seconds": 8.9
+  }
+ ],
+ "cost_usd": 0.0297,
+ "seconds": 8.9,
+ "run": 2
+}

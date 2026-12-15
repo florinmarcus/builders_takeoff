@@ -1,0 +1,39 @@
+{
+  "tree": "343c122422b827b7d12247af0b834c5d402e5635",
+  "head": "3532bab4879e46e9034baac13f867cbc84368899",
+  "base": "004550ae1a6c9438b95f05893bf2a52bcdfabe2c",
+  "branch": "claude/prompt-bench-entries",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T12:58:43Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.5,
+      "tokens": {
+        "input": 70333,
+        "output": 707
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 6.5,
+  "tokens": {
+    "input": 70333,
+    "output": 707
+  }
+}

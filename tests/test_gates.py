@@ -1561,6 +1561,23 @@ def test_review_base_is_nearest_origin_branch(repo):
     assert review.default_base(repo, "claude/gates-new") == g(repo, "rev-parse", "HEAD~1").strip()  # own branch first
 
 
+def test_review_diff_leaves_out_merged_main(repo):
+    """W1.70: a long-lived branch merges a big main change, then adds a small one: the review diff holds only its
+    own change, not main's (the 441 KB block). Pushed branch work is left out too."""
+    change(repo, name="b.py", text="y = 1\n", msg="W1.5: own pushed work")
+    g(repo, "update-ref", "refs/remotes/origin/claude/builder-w1.5", "HEAD")      # the branch is on origin
+    g(repo, "checkout", "-q", "-b", "side", "refs/remotes/origin/main")
+    change(repo, name="big.md", text="main line\n" * 50_000, msg="W0.2: big main change")
+    g(repo, "update-ref", "refs/remotes/origin/main", "HEAD")                      # main moved on
+    g(repo, "checkout", "-q", "claude/builder-w1.5")
+    g(repo, "merge", "-q", "--no-edit", "refs/remotes/origin/main")
+    change(repo, name="c.py", text="z = 1\n", msg="W1.5: small own change")
+    base = review.default_base(repo, "claude/builder-w1.5")
+    assert review.changed_files(repo, base) == ["c.py"]                           # not big.md, not b.py
+    assert review.default_base(repo, "claude/builder-w1.5") == base               # the same base each time (cache)
+    assert len(g(repo, "diff", base, "HEAD")) < 1000                              # under any cap
+
+
 def test_touches_gate_names_gate_files_and_their_tests():
     for p in ("tools/gates.py", "tools/review/x.py", ".claude/settings.json", "tests/test_gates.py",
               "tests/test_sync.py", "pyproject.toml"):

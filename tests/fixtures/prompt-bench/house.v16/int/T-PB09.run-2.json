@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "int",
+ "house": "T-PB09",
+ "prompt": "house.v16.md",
+ "prompt_sha256": "d3142c4f6bc2e9c7a902df29eca556302d82c52cc30ce15895e4320c0151cbe7",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [{\"entry\": \"e_stud\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"ff\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"(4000 + 3000 + 5000)/1000 * (5.100 - 2.700)\",\n                              \"refs\": [\"P002:d5\", \"P002:d6\", \"P002:d7\", \"P002:p2\", \"P007:level/First floor FFL +2.700\", \"P007:level/First floor ceiling level (FCL) +5.100\"],\n                              \"basis\": \"centre line length of the three 75 x 50 stud partitions on the first floor plan (bed 1 / bed 2 4.0, bed 2 / bath 3.0, landing / bedrooms 5.0 = 12.0 m) times floor to ceiling 2.4 m (FFL +2.700 to FCL +5.100 on section A-A; partitions full height per the P002 note). Not the frame height FR8 (2.2, floor to wall plate): the raised tie ceiling sits 200 above the plate. Gross, as the entry says: no door openings deducted.\"}]}],\n \"tags\": [],\n \"changelog\": [],\n \"questions\": [{\"q\": \"No door schedule or door tags on the first floor plan P002: confirm the door openings in the stud partitions so the estimator can net them off if needed (entry measured gross).\", \"refs\": [\"P002\"]}],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1670078,
+   "seconds": 10.0
+  }
+ ],
+ "cost_usd": 0.167,
+ "seconds": 10.0,
+ "run": 2
+}

@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "env",
+ "house": "T-PB11",
+ "prompt": "house.v16.md",
+ "prompt_sha256": "d00a818fc8568cb8518cbe1772d5e24c055c3a81090909133519f1831ccad885",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [\n  {\"entry\": \"e_brick\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n      \"expr\": \"({FR5} + {FR6} + {FR7} + {FR8}) * {FR4}\",\n      \"refs\": [\"FR5\", \"FR6\", \"FR7\", \"FR8\", \"FR4\", \"P006:level/Top of wall / roof deck +2.700\", \"P001:p1\"],\n      \"basis\": \"front, rear, left and right brick faces (10 + 10 + 8 + 8 = 36 m, equal to the girth FR3) times the storey height of 2.7 m (FFL to the top of the wall on P006). Gross: no window or door schedule and no opening tags were given, so nothing is deducted (see question).\"},\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n      \"expr\": \"(10000/1000 + 10000/1000 + 8000/1000 + 8000/1000) * 2.7\",\n      \"refs\": [\"P002:d1\", \"P003:d1\", \"P004:d1\", \"P005:d1\", \"FR4\"],\n      \"basis\": \"check: the facing brick lengths printed on the four elevations times the storey height\", \"check\": true}]},\n  {\"entry\": \"e_block\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n      \"expr\": \"(2*(9400/1000 + 100/1000) + 2*(7400/1000 + 100/1000)) * {FR4}\",\n      \"refs\": [\"P001:d2\", \"P001:d4\", \"P001:p1\", \"FR4\"],\n      \"basis\": \"100 mm block inner leaf on its centre line: the internal width and depth (9.4 x 7.4 m) each plus the 100 mm leaf (half on each side), so the perimeter is 34.0 m. Times the storey height of 2.7 m. Gross: no openings are scheduled (see question).\"}]},\n  {\"entry\": \"e_ins\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"insulation\",\n      \"expr\": \"(2*(9400/1000 + 2*100/1000 + 97.5/1000) + 2*(7400/1000 + 2*100/1000 + 97.5/1000)) * {FR4}\",\n      \"refs\": [\"P001:d2\", \"P001:d4\", \"P001:p1\", \"FR4\"],\n      \"basis\": \"97.5 mm cavity on its centre line: the internal size plus the 100 mm block leaf and half the cavity on each side, so the perimeter is 34.79 m. Times the storey height of 2.7 m. Gross: no openings are scheduled (see question).\"}]},\n  {\"entry\": \"e_roof\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"all\", \"room\": null, \"layer\": \"whole\",\n      \"expr\": \"{FR9}\",\n      \"refs\": [\"FR9\", \"P006:p1\", \"P001:d1\", \"P001:d3\"],\n      \"basis\": \"flat roof plan area. The deck runs over the walls to their outside face, with no parapet and no overhang (P006 note), so the area is 10.0 x 8.0 m. No upstands or turn-downs are added.\"}]}],\n \"tags\": [],\n \"changelog\": [\n   {\"page\": \"P006\", \"what\": \"ceilings: 12.5 plasterboard, skimmed (P006:p2), not on any entry\", \"node\": \"ceiling.other\"},\n   {\"page\": \"P006\", \"what\": \"flat roof insulation and plywood deck under the single ply membrane (P006:p1), not on any entry\", \"node\": \"roof_cover.other\"}],\n \"questions\": [\n   {\"q\": \"No window or door schedule and no opening tags on P001 to P005. The brick, block and cavity insulation areas are therefore measured gross, with no openings deducted. Please confirm the opening sizes and counts, or confirm there are none.\", \"refs\": [\"P001\", \"P002\", \"P003\", \"P004\", \"P005\"]},\n   {\"q\": \"The external wall height is taken from FFL to the top of the wall (2.7 m on P006). Masonry below DPC and down to the foundation is not included. Please confirm the DPC and foundation levels if that work is wanted.\", \"refs\": [\"P006:level/FFL 0.000\", \"P006:level/Top of wall / roof deck +2.700\"]}],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.0631212,
+   "seconds": 22.7
+  }
+ ],
+ "cost_usd": 0.0631,
+ "seconds": 22.7,
+ "run": 2
+}

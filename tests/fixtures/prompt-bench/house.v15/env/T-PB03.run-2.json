@@ -1,0 +1,30 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "env",
+ "house": "T-PB03",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "f9e47c524e03a65145345c56bef304f26a448cf551c4850f9f4d3280cc79d17f",
+ "model": "opus",
+ "answer": null,
+ "error": "the answer holds no JSON object: give one JSON object, as the answer form shows",
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.13756000000000002,
+   "seconds": 43.5
+  },
+  {
+   "attempt": 1,
+   "cost_usd": 0.2069756,
+   "seconds": 15.3
+  },
+  {
+   "attempt": 2,
+   "cost_usd": 0.2732002,
+   "seconds": 14.2
+  }
+ ],
+ "cost_usd": 0.6177,
+ "seconds": 73.0,
+ "run": 2
+}
