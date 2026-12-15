@@ -1,0 +1,62 @@
+{
+  "tree": "d288048ec80754894acbf38b01bfb28f4db37669",
+  "head": "e9ec0eb297059cc3fb39d5e044d240fab1c38dde",
+  "base": "d7d446bf4f832b4b6063547548d9234392c342c2",
+  "branch": "claude/house-bugs-c1c-c3-c8",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T11:51:11Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/measurement/services.py",
+        "extract/wallpic.py",
+        "tests/test_measurement_services.py",
+        "tests/test_tech_golden_l3s2.py",
+        "tests/test_wallpic.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.6,
+      "tokens": {
+        "input": 82931,
+        "output": 866
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/3-house.md",
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.3,
+      "tokens": {
+        "input": 39822,
+        "output": 347
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 13.0,
+  "tokens": {
+    "input": 122753,
+    "output": 1213
+  }
+}
