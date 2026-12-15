@@ -1,4 +1,8 @@
-"""Quantity right: rescore saved judge v3 verdicts, and compare before and after a change (E15).
+"""Quantity bands: rescore saved judge v3 verdicts, and compare before and after a change (E15; bands ADR 0074).
+
+Scores are bands, by number only: within 10%, within 25%, within 50% (cumulative) and the exclusive counts
+(<=10%, 10-25%, 25-50%, >50%, unit mismatch, not found). McNemar runs per cumulative band; the verdict stays on
+within 25% until Florin names the target band. "Right" in the code means "inside the band".
 
     rescore   rebuild the item groups from the judge's saved matches (plain code, no model) and write the score
     compare   McNemar on quantity right, counted per cluster, not per line: firm lines that share a group in any
@@ -80,14 +84,39 @@ def clusters(base: set[str], drafts: list[dict]) -> list[set[str]]:
     return list(out.values())
 
 
-def right_set(d: dict) -> set[str]:
-    return {r for g in d.get("qty_groups") or [] for r in g.get("right", [])}
+COMPARE_BANDS = ("le10", "le25", "le50")         # McNemar per cumulative band (ADR 0074); le25 is the verdict's band
 
 
-def side_right(cl: list[set[str]], drafts: list[dict]) -> list[bool]:
-    """Per cluster: right in every draft of this side (all its lines right)."""
-    rs = [right_set(d) for d in drafts]
+def right_set(d: dict, band: str = "le25") -> set[str] | None:
+    """Firm refs inside the band (within 10, 25 or 50%) in one draft, from the bands saved per group
+    (judge_flow.qty_right). A file saved before the bands has only within 25% ("right"): other bands give None."""
+    groups = d.get("qty_groups") or []
+    if all("bands" in g for g in groups):
+        return {r for g in groups for r, b in g["bands"].items() if b in F.CUM_OF[band]}
+    if band == "le25":
+        return {r for g in groups for r in g.get("right", [])}
+    return None
+
+
+def side_right(cl: list[set[str]], drafts: list[dict], band: str = "le25") -> list[bool] | None:
+    """Per cluster: inside the band in every draft of this side (all its lines). None: a draft has no saved bands."""
+    rs = [right_set(d, band) for d in drafts]
+    if any(r is None for r in rs):
+        return None
     return [all(c <= r for r in rs) for c in cl]
+
+
+def band_counts(base: set[str], drafts: list[dict]) -> list[dict[str, int] | None]:
+    """Per draft: firm lines of the base in each exclusive band (a line in no group: not found). None: no bands."""
+    out = []
+    for d in drafts:
+        groups = d.get("qty_groups") or []
+        if not all("bands" in g for g in groups):
+            out.append(None)
+            continue
+        of = {r: b for g in groups for r, b in g["bands"].items()}
+        out.append({b: sum(1 for r in base if of.get(r, "not_found") == b) for b in F.BANDS})
+    return out
 
 
 def compare_job(golden: Path, job: str, a: list[dict], b: list[dict], by: str = "cluster",
@@ -100,15 +129,23 @@ def compare_job(golden: Path, job: str, a: list[dict], b: list[dict], by: str = 
     firm = Q.J.firm_lines(golden, job)
     base = base_lines(golden, job, firm)
     cl = clusters(base, a + b) if by == "cluster" else [{r} for r in sorted(base)]
+    per = {}
+    for band in COMPARE_BANDS:                     # McNemar per band; None where a side has no saved bands
+        ra, rb = side_right(cl, a, band), side_right(cl, b, band)
+        if ra is None or rb is None:
+            per[band] = None
+            continue
+        lost = sum(1 for x, y in zip(ra, rb) if x and not y)
+        won = sum(1 for x, y in zip(ra, rb) if not x and y)
+        noise = None
+        if len(a) > 1:
+            n1, n2 = side_right(cl, a[:1], band), side_right(cl, a[1:2], band)
+            noise = sum(1 for x, y in zip(n1, n2) if x != y)
+        per[band] = {"right_a": sum(ra), "right_b": sum(rb), "lost": lost, "won": won,
+                     "p": round(C.binom_p(lost, won), 4), "noise": noise}
     ra, rb = side_right(cl, a), side_right(cl, b)
-    lost = sum(1 for x, y in zip(ra, rb) if x and not y)
-    won = sum(1 for x, y in zip(ra, rb) if not x and y)
-    noise = None
-    if len(a) > 1:
-        n1, n2 = side_right(cl, a[:1]), side_right(cl, a[1:2])
-        noise = sum(1 for x, y in zip(n1, n2) if x != y)
-    out = {"clusters": len(cl), "right_a": sum(ra), "right_b": sum(rb), "lost": lost, "won": won,
-           "p": round(C.binom_p(lost, won), 4), "noise": noise}
+    out = {"clusters": len(cl)} | per["le25"] | {"bands": per,
+                                                 "counts_a": band_counts(base, a), "counts_b": band_counts(base, b)}
     if weights:
         priced = [i for i, c in enumerate(cl) if any(r in weights for r in c)]
         w = [sum(weights.get(r, 0.0) for r in cl[i]) for i in range(len(cl))]
@@ -136,6 +173,24 @@ def _drafts(runs: list[Path], job: str, mode: str | None = None, golden: Path | 
     return out
 
 
+def pooled_bands(res: dict) -> dict:
+    """Per band: lost and won pooled over the jobs, p, worse jobs and the verdict, as for within 25%. None where a
+    job lacks the band (a file saved before the bands: rescore it)."""
+    out = {}
+    for band in COMPARE_BANDS:
+        rs = {j: r["bands"][band] for j, r in res.items()}
+        if any(v is None for v in rs.values()):
+            out[band] = None
+            continue
+        lost, won = sum(v["lost"] for v in rs.values()), sum(v["won"] for v in rs.values())
+        worse = [j for j, v in rs.items() if v["lost"] > v["won"] and v["p"] < C.ALPHA and v["lost"] > (v["noise"] or 0)]
+        p = C.binom_p(lost, won)
+        out[band] = {"lost": lost, "won": won, "p": round(p, 4), "worse_jobs": worse,
+                     "verdict": ("better" if p < C.ALPHA and won > lost and not worse else
+                                 "worse" if (p < C.ALPHA and lost > won) or worse else "no clear change")}
+    return out
+
+
 def compare(golden: Path, a_runs: list[Path], b_runs: list[Path], by: str = "cluster",
             weights_dir: Path | None = None, mode_a: str | None = None, mode_b: str | None = None) -> dict:
     jobs = sorted({p.name for run in a_runs + b_runs for p in run.iterdir() if p.is_dir() and R.JOB_RE.match(p.name)})
@@ -159,7 +214,7 @@ def compare(golden: Path, a_runs: list[Path], b_runs: list[Path], by: str = "clu
     verdict = ("better" if p < C.ALPHA and won > lost and not worse else
                "worse" if (p < C.ALPHA and lost > won) or worse else "no clear change")
     out = {"jobs": res, "lost": lost, "won": won, "p": round(p, 4), "worse_jobs": worse, "verdict": verdict, "by": by,
-           "lines": "drawings-only set"}
+           "lines": "drawings-only set", "verdict_band": "le25", "bands": pooled_bands(res)}
     mj = {j: r["money"] for j, r in res.items() if r.get("money")}
     if mj:
         ml, mw = sum(m["lost"] for m in mj.values()), sum(m["won"] for m in mj.values())
@@ -189,25 +244,48 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     pct = lambda x: "-" if x is None else f"{x:.0%}"
     if a.cmd == "rescore":
-        print("| Run | Job | Quantity right | Lines right / measured lines |")
-        print("|---|---|---|---|")
+        print("| Run | Job | " + " | ".join(F.CUM_WORDS[k] for k, _ in F.CUM) + " | "
+              + " | ".join(F.BAND_WORDS[b] for b in F.BANDS) + " |")
+        print("|---|---|" + "---|" * (len(F.CUM) + len(F.BANDS)))
         for run in a.runs:
             for jd in sorted(p for p in run.iterdir() if p.is_dir() and (p / "plain" / F.OUT_FILE).exists()):
                 s = rescore(a.golden, jd, a.once, a.bykey, join=a.join)
-                print(f"| {run.name} | {jd.name} | {pct(s['headline_qty'])} | {s['qty_right']}/{s['qty_lines']} |")
+                print(f"| {run.name} | {jd.name} | "
+                      + " | ".join(F.band_text(s["bands_within"][k], s["qty_lines"]) for k, _ in F.CUM) + " | "
+                      + " | ".join(str(s["bands"][b]) for b in F.BANDS) + " |")
         return 0
     res = compare(a.golden, a.a, a.b, a.by, a.weights, a.mode_a, a.mode_b)
-    print(f"| Job | Units ({a.by}) | Right A | Right B | Lost | Won | Noise | p | Money lost / won (p) |")
+    print(f"| Job | Band | Units ({a.by}) | In band A | In band B | Lost | Won | Noise | p |")
     print("|---|---|---|---|---|---|---|---|---|")
     for j, x in res["jobs"].items():
+        for band in COMPARE_BANDS:
+            v = x["bands"][band]
+            if v is None:
+                print(f"| {j} | {F.CUM_WORDS[band]} | {x['clusters']} | no saved bands: rescore | | | | | |")
+                continue
+            print(f"| {j} | {F.CUM_WORDS[band]} | {x['clusters']} | {v['right_a']} | {v['right_b']} | {v['lost']} | "
+                  f"{v['won']} | {'-' if v['noise'] is None else v['noise']} | {v['p']} |")
+    print("\n| Job | Side | " + " | ".join(F.BAND_WORDS[b] for b in F.BANDS) + " |  (lines per draft)")
+    print("|---|---|" + "---|" * len(F.BANDS))
+    for j, x in res["jobs"].items():
+        for side in ("a", "b"):
+            for i, c in enumerate(x[f"counts_{side}"]):
+                cells = " | ".join("-" if c is None else str(c[b]) for b in F.BANDS)
+                print(f"| {j} | {side.upper()}{i + 1} | {cells} |")
+    for band in COMPARE_BANDS:
+        v = res["bands"][band]
+        print(f"\nPooled {F.CUM_WORDS[band]}: " + ("no saved bands on every job: rescore" if v is None else
+              f"lost {v['lost']}, won {v['won']}, p {v['p']}; worse jobs {v['worse_jobs'] or 'none'}. "
+              f"Verdict: **{v['verdict']}**"))
+    print(f"\nVerdict band: within 25% (target band pending Florin). Verdict: **{res['verdict']}**")
+    for j, x in res["jobs"].items():
         m = x.get("money")
-        ms = f"{m['lost']} ({m['lost_share']:.1%}) / {m['won']} ({m['won_share']:.1%}) ({m['p']})" if m else "-"
-        print(f"| {j} | {x['clusters']} | {x['right_a']} | {x['right_b']} | {x['lost']} | {x['won']} | "
-              f"{'-' if x['noise'] is None else x['noise']} | {x['p']} | {ms} |")
-    print(f"\nPooled: lost {res['lost']}, won {res['won']}, p {res['p']}. Verdict: **{res['verdict']}**")
+        if m:
+            print(f"- {j} money within 25% (priced lines): lost {m['lost']} ({m['lost_share']:.1%}) / won {m['won']} "
+                  f"({m['won_share']:.1%}), p {m['p']}")
     if res.get("money"):
         m = res["money"]
-        print(f"Money (priced lines): lost {m['lost']}, won {m['won']}, p {m['p']}; worse jobs {m['worse_jobs'] or 'none'}")
+        print(f"Money within 25% (priced lines): lost {m['lost']}, won {m['won']}, p {m['p']}; worse jobs {m['worse_jobs'] or 'none'}")
     return 0
 
 

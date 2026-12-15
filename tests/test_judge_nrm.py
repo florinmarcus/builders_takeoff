@@ -175,4 +175,5 @@ def test_ledger_upgrades_old_header_and_keeps_qty_rows_apart(tmp_path):
     assert list(rows[0])[:3] == ["when", "label", "commit"] and rows[0]["covered"] == "8"
     assert [ledger.is_qty(r) for r in rows] == [False, True]
     t = ledger.qty_table([rows[1]])
-    assert "| ts | once | work | F-002 | 1 | 23% | 18% |" in t
+    # an old row keeps its one number, shown as within 25%; the other bands are "-" (ADR 0074)
+    assert "| ts | once | work | F-002 | 1 | 22 | - | 23% | - | - | - | - | - | - | - | - | 18% | - |" in t

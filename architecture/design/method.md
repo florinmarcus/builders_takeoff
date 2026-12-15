@@ -159,7 +159,11 @@ flowchart LR
 - **Say "not yet better"**, not "dropped": nothing is thrown away, rungs build on each other (Florin, 13 Dec 06:22).
 - Every rung gets a ledger row and a deep dive. Upload `scores.csv` to the "Take-off scores" page after.
 
-Results so far, against the old route `sm` (mean quantity right 31% on 6 jobs):
+**Scores are bands, by number only** (ADR 0074): within 10%, within 25%, within 50% of the firm's group total, and
+the counts >50%, unit mismatch, not found; money the same. Never "right", "close" or "wrong": say "within 25%: 29/46
+= 63%". The results below were measured before the bands; their one number is within 25%.
+
+Results so far, against the old route `sm` (mean within 25% 31% on 6 jobs):
 
 | Rung | Change | Jobs | Result |
 |---|---|---|---|

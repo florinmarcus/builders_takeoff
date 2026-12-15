@@ -1,0 +1,64 @@
+{
+  "tree": "69ad8fff93fed6956d8375a055f9fab1df5683ca",
+  "head": "1773dcfc288208bffa1ec6ab7d49b3fd16c2a5dc",
+  "base": "2e3bad1d49d6409a466c225d997086df41c72b9c",
+  "branch": "claude/score-bands",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T08:34:14Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/judge_flow.py",
+        "evals/ledger.py",
+        "evals/money_right.py",
+        "evals/qty_compare.py",
+        "tests/test_bands.py",
+        "tests/test_judge_nrm.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.5,
+      "tokens": {
+        "input": 48449,
+        "output": 800
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "architecture/design/method.md",
+        "architecture/design/rules-register.md",
+        "decisions/0074-scores-are-bands.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.6,
+      "tokens": {
+        "input": 55089,
+        "output": 490
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 14.1,
+  "tokens": {
+    "input": 103538,
+    "output": 1290
+  }
+}

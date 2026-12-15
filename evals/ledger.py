@@ -9,9 +9,12 @@ One score only (Florin, 15 Dec 2026, ADR 0073): every row is scored on the drawi
 "set"). Rows from before, scored on the full firm set, stay in the CSV as history; the table hides them, and
 --history shows them labelled "old". Never quote, compare or report a full-set number.
 
-Quantity rows (ADR 0053): the 60/60 target metrics, quantity right and money right, one row per job per draft, with
-the counting mode (plain or once) and the hashes of the counting and tag rules. They come from the saved judge
-matches (judge-flow.json, stamped with its mode; no model) and have no coverage columns.
+Quantity rows (ADR 0053, bands ADR 0074): one row per job per draft, with the counting mode (plain or once) and the
+hashes of the counting and tag rules. Scores are bands, by number only, never a word label: the count of firm lines
+in each exclusive band (<=10%, 10-25%, 25-50%, >50%, unit mismatch, not found) and the cumulative shares within 10,
+25 and 50%, of lines and of his counted money. Rows from before the bands keep their one number (qty_right,
+money_right), shown as "within 25%". They come from the saved judge matches (judge-flow.json, stamped with its mode;
+no model) and have no coverage columns.
 
     python -m evals.ledger [--label TEXT] [--set work|holdout] [--history]   # the table: per label, per job, mean of runs
     python -m evals.ledger add-qty --golden IDEAL --weights DIR --runs RUN [RUN ...] --label TEXT [--once] [--join]
@@ -31,7 +34,16 @@ HOLDOUT = ("F-003", "F-006", "F-010")             # AGENTS.md: fixed split, seed
 FIELDS = ["when", "label", "commit", "set", "job", "run", "golden_sha", "judge_sha", "tag_sha", "draft_sha",
           "review_sha", "firm_lines", "ours_lines", "covered", "same", "covers", "qty_comparable", "qty_ok",
           "unpaired_ours", "judge_usd", "draft_usd", "qty_lines", "qty_right", "money_right", "count_mode",
-          "count_rules", "tags_rules", "drawing_lines", "drawing_covered", "drawn"]
+          "count_rules", "tags_rules", "drawing_lines", "drawing_covered", "drawn",
+          # bands (W1.52, ADR 0074): exclusive counts, then cumulative shares of lines and of his counted money
+          "b10", "b25", "b50", "over50", "unit_mismatch", "not_found", "qty_le10", "qty_le25", "qty_le50",
+          "money_le10", "money_le25", "money_le50"]
+BAND_FIELDS = ("b10", "b25", "b50", "over50", "unit_mismatch", "not_found")
+CUM_KEYS = ("le10", "le25", "le50")
+CUM_WORDS = {"le10": "within 10%", "le25": "within 25%", "le50": "within 50%"}
+EXCL_WORDS = {"b10": "<=10%", "b25": "10-25%", "b50": "25-50%", "over50": ">50%", "unit_mismatch": "unit mismatch",
+              "not_found": "not found"}
+TARGET = "60%, band pending Florin"               # Florin 12 Dec: 60%; the band for his 85% aim is his to name
 
 
 def _upgrade(path: Path) -> None:
@@ -101,6 +113,10 @@ def qty_rows(golden: Path, wdir: Path, runs: list[Path], label: str, commit: str
             groups, s = M.regroup(golden, jd, once, join=join)
             m = M.job_money(golden, wdir, jd, once, join=join)
             s = s | {"qty_lines": m["qty_lines"], "qty_right": m["qty_right"]}
+            n = m["qty_lines"]
+            bands = {b: m["bands"][b] for b in BAND_FIELDS}
+            bands |= {f"qty_{k}": round(m["bands_within"][k] / n, 4) if n else "" for k in CUM_KEYS}
+            bands |= {f"money_{k}": "" if m["money_within"][k] is None else m["money_within"][k] for k in CUM_KEYS}
             ideal = golden / jd.name / "takeoff.csv"
             out.append({"when": when, "label": label, "commit": commit, "set": st, "job": jd.name, "run": run.name,
                         "golden_sha": hashlib.sha256(ideal.read_bytes()).hexdigest()[:12] if ideal.exists() else "",
@@ -109,30 +125,61 @@ def qty_rows(golden: Path, wdir: Path, runs: list[Path], label: str, commit: str
                         "count_mode": s["count_mode"] if (s.get("judge_mode") or "pair") == "pair"
                         else f"{s['judge_mode']}-{s['count_mode']}",          # node judge rows never mix (ADR 0056)
                         "count_rules": s.get("count_rules") or "",
-                        "tags_rules": s.get("tags_rules") or "", "drawn": SET})
+                        "tags_rules": s.get("tags_rules") or "", "drawn": SET} | bands)
     return out
 
 
+def _f(x) -> float | None:
+    return None if x in (None, "") else float(x)
+
+
+def row_bands(r: dict) -> dict:
+    """One quantity row as bands: {"le10".."le50": line share, "money_le10"..: money share, band: count}. A row from
+    before the bands has only its within 25% value (qty_right, money_right); the other bands are None."""
+    n = float(r.get("qty_lines") or 0)
+    if r.get("qty_le25") not in (None, ""):
+        out = {k: _f(r.get(f"qty_{k}")) for k in CUM_KEYS} | {f"money_{k}": _f(r.get(f"money_{k}")) for k in CUM_KEYS}
+        return out | {b: _f(r.get(b)) for b in BAND_FIELDS}
+    out = {k: None for k in CUM_KEYS} | {f"money_{k}": None for k in CUM_KEYS} | {b: None for b in BAND_FIELDS}
+    return out | {"le25": float(r["qty_right"] or 0) / n if n else None, "money_le25": _f(r.get("money_right"))}
+
+
+def _mean(xs) -> float | None:
+    xs = [x for x in xs if x is not None]
+    return statistics.mean(xs) if xs else None
+
+
+def _num(x) -> str:
+    return "-" if x is None else f"{x:.1f}".rstrip("0").rstrip(".")
+
+
 def qty_table(rows: list[dict]) -> str:
-    """Per (label, mode, set, job): quantity right and money right, mean of the drafts; then the mean across jobs."""
+    """Per (label, mode, set, job): the bands, mean of the drafts; then the mean across jobs. Band words only: the
+    cumulative shares within 10, 25, 50% of lines and of money, and the mean count in each exclusive band."""
     g: dict[tuple, list[dict]] = {}
     for r in rows:
         mode = r["count_mode"] + OLD.get(r.get("drawn") or "", "")        # old rows only with --history
         g.setdefault((r["label"], mode, r["set"], r["job"]), []).append(r)
-    lines = ["| Label | Mode | Set | Job | Drafts | Quantity right | Money right |", "|---|---|---|---|---|---|---|"]
-    by: dict[tuple, list[tuple]] = {}
+    cum = " | ".join(CUM_WORDS[k] for k in CUM_KEYS)
+    lines = [f"| Label | Mode | Set | Job | Drafts | Lines | {cum} | "
+             + " | ".join(EXCL_WORDS[b] for b in BAND_FIELDS) + f" | Money {cum} |",
+             "|---|---|---|---|---|---|" + "---|" * (len(CUM_KEYS) * 2 + len(BAND_FIELDS))]
+    by: dict[tuple, list[dict]] = {}
     for (label, mode, st, job), rs in sorted(g.items()):
-        q = statistics.mean(_share(r["qty_right"], r["qty_lines"]) or 0 for r in rs)
-        ms = [float(r["money_right"]) for r in rs if r.get("money_right") not in (None, "")]
-        m = statistics.mean(ms) if ms else None
-        lines.append(f"| {label} | {mode} | {st} | {job} | {len(rs)} | {_pct(q)} | {_pct(m)} |")
-        by.setdefault((label, mode, st), []).append((q, m))
-    lines += ["", "| Label | Mode | Set | Jobs | Mean quantity right | Mean money right (priced jobs) |",
-              "|---|---|---|---|---|---|"]
+        bs = [row_bands(r) for r in rs]
+        m = {k: _mean(b[k] for b in bs) for k in bs[0]}
+        n = _mean(float(r["qty_lines"] or 0) for r in rs)
+        lines.append(f"| {label} | {mode} | {st} | {job} | {len(rs)} | {_num(n)} | "
+                     + " | ".join(_pct(m[k]) for k in CUM_KEYS) + " | "
+                     + " | ".join(_num(m[b]) for b in BAND_FIELDS) + " | "
+                     + " | ".join(_pct(m[f"money_{k}"]) for k in CUM_KEYS) + " |")
+        by.setdefault((label, mode, st), []).append(m)
+    lines += ["", f"| Label | Mode | Set | Jobs | Mean lines {cum} | Mean money {cum} (priced jobs) | Target |",
+              "|---|---|---|---|" + "---|" * (len(CUM_KEYS) * 2) + "---|"]
     for (label, mode, st), v in by.items():
-        ms = [m for _, m in v if m is not None]
-        lines.append(f"| {label} | {mode} | {st} | {len(v)} | {_pct(statistics.mean(q for q, _ in v))} | "
-                     f"{_pct(statistics.mean(ms) if ms else None)} |")
+        lines.append(f"| {label} | {mode} | {st} | {len(v)} | "
+                     + " | ".join(_pct(_mean(m[k] for m in v)) for k in CUM_KEYS) + " | "
+                     + " | ".join(_pct(_mean(m[f"money_{k}"] for m in v)) for k in CUM_KEYS) + f" | {TARGET} |")
     return "\n".join(lines) + "\n"
 
 
