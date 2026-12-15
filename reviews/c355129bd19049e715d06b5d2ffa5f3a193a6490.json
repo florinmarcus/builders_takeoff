@@ -1,0 +1,57 @@
+{
+  "tree": "c355129bd19049e715d06b5d2ffa5f3a193a6490",
+  "head": "d1c3c61e0feaf1781a1638bf02ac147490d2adc8",
+  "base": "ffb1eddff6e846f518dad77616b5dc6bafe1ad34",
+  "branch": "claude/coverage-checks",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T23:40:37Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/house8.py",
+        "tests/test_house8.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.6,
+      "tokens": {
+        "input": 47708,
+        "output": 357
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.8,
+      "tokens": {
+        "input": 58657,
+        "output": 360
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 9.4,
+  "tokens": {
+    "input": 106365,
+    "output": 717
+  }
+}

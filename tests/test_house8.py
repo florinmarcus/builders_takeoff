@@ -610,6 +610,19 @@ def test_v14_withdraws_below_dpc_and_trench_volume_on_a_default_depth():
     assert out == {"e1": "question", "e3": "measured", "e4": "question", "e5": "measured"}
 
 
+def test_w1109_an_entry_whose_every_quantity_is_withdrawn_is_a_question_with_text():
+    """Golden bug W1.109 (F-012 house r2, 15 Dec): the dig disposal's one quantity rested on a bare guess; it was
+    withdrawn and the result set to question with no text, so validate_house refused the whole house. Fails on
+    main 9bf5956."""
+    from extract.measurement import validate as MV
+    h = _depth_house()
+    H8.unprinted_depth_guesses(h)
+    for r in h["results"]:
+        assert MV.question_has_text(r) is None, r
+    e1 = next(r for r in h["results"] if r["entry"] == "e1")
+    assert "foundation depth" in e1["question"] and "e_a1" in e1["question"]
+
+
 def test_v14_keeps_a_trench_volume_built_from_printed_width_and_depth():
     h = _depth_house()
     h["quantities"] = [dict(q, refs=["FR3", "e_a2"]) for q in h["quantities"]]
