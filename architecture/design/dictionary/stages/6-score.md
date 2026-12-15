@@ -3,7 +3,7 @@
 > Where am I: [map](../../../README.md) → [method](../../method.md) → [dictionary contract](../README.md) → [stage flow](README.md) → **this stage**.
 
 Part of the [data dictionary contract](../README.md) (W1.34, ADR 0057). Design, agreed by Florin on 12 Dec 2026; no code yet.
-Depends on: [model.md](../model.md), [2-keyset.md](2-keyset.md) (the short circuit reads the frozen key set),
+Depends on: [model.md](../model.md), [2-keyset.md](2-keyset.md) (the short circuit reads the frozen inventory),
 [5-judge.md](5-judge.md), [5-judge-compare.md](5-judge-compare.md); AGENTS "Measuring and scoring".
 
 ```mermaid
@@ -18,11 +18,11 @@ flowchart TD
 
 | Reads | Writes |
 |---|---|
-| the frozen key set and the firm placements (short circuit); `transcripts/`, `specs.json` (document-source mark); judge verdicts (score) | `short-circuit.json`, ledger rows |
+| the frozen inventory and the firm placements (short circuit); `transcripts/`, `specs.json` (document-source mark); judge verdicts (score) | `short-circuit.json`, ledger rows |
 
 ## Short circuit before measuring (evals only)
 
-Per job, compare the frozen key set with the firm's take-off: the share of firm lines whose placed node
+Per job, compare the frozen inventory with the firm's take-off: the share of firm lines whose placed node
 ([5-judge.md](5-judge.md), placed once per job against all dictionary nodes) is on the job's list. Below the bar
 (start at **90%**, a [rules register](../../rules-register.md) row), stop and fix the list: run no house, draft or
 judge for that job. The firm's take-off is used only to **test** a list, never to build a job's list. On a firm's
@@ -32,17 +32,17 @@ Changed 12 Dec after the deep dive (C3; was open question 7):
 
 - **Two shares, both reported**: firm lines with a document source (a drawing, spec or scope page), and all firm
   lines. Every firm line counts in the second.
-- **Fix the list** means one change to the key-set prompt or to the dictionary (for example a usual list), run on
+- **Fix the list** means one change to the inventory prompt or to the dictionary (for example a usual list), run on
   all 8 work jobs. Never a hand edit of one job's list.
-- **90% stays a guess** until the first key sets are measured (the rules-register row says so).
+- **90% stays a guess** until the first inventories are measured (the rules-register row says so).
 
 Changed 12 Dec after deep dive 2 (N5, N6): the edge cases, exactly.
 
-- **On the list** = **every** node of the firm line's placement is a `listed` entry of the key set (type
+- **On the list** = **every** node of the firm line's placement is a `listed` entry of the inventory (type
   `confirmed` or `to_confirm`). Only these lines count toward the bar.
 - **Usual questions** are a separate share, reported, **never** counted on the list or toward any bar (N6).
 - A placement on `<group>.other` (provisional sums and prelims included) counts **off** the list.
-- **Has a document source** is set **by code, from the scan**, once per job, before any key set: a firm line has
+- **Has a document source** is set **by code, from the scan**, once per job, before any inventory: a firm line has
   one when its placed element has at least one scan item: a `specs.json` item whose work section maps to that
   element, a code-built schedule row of a kind that maps to it, or a transcript sheet of a kind that shows it
   (the maps live in dictionary v2, `sources_map`). Element level, so an upper bound. The marks are logged beside
@@ -62,13 +62,13 @@ Changed 12 Dec after deep dive 2 (N5, N6): the edge cases, exactly.
 | Must | report both shares (lines with a document source; all lines) | `evals/short_circuit.py` `short_circuit`; `test_short_circuit_reports_two_shares` | exists |
 | Must | count on the list only lines whose every placed node is a listed entry | `bucket`; `test_on_list_needs_a_listed_entry` (one placement per firm line today) | exists |
 | Never | count usual questions or `other` placements on the list | `test_usual_and_other_never_on_list` | exists |
-| Must | set the document-source mark by code from the scan, before any key set, logged | `source_marks`; `test_source_marks_use_only_the_scan_schedules_with_rows` (schedule kinds only; work sections and sheet kinds not mapped yet) | partly |
-| Never | fix one job's list by hand | `freeze` refuses a key set not made by the key-set stage (hashes); a fix is a prompt or dictionary version, run on all 8 jobs | to build |
+| Must | set the document-source mark by code from the scan, before any inventory, logged | `source_marks`; `test_source_marks_use_only_the_scan_schedules_with_rows` (schedule kinds only; work sections and sheet kinds not mapped yet) | partly |
+| Never | fix one job's list by hand | `freeze` refuses an inventory not made by the inventory stage (hashes); a fix is a prompt or dictionary version, run on all 8 jobs | to build |
 
 ## Definition of done
 
 - Every row above passes its check; each `to build` check is built with its test in the same change.
-- Every ledger row comes from two runs a side and one judge mode; no job below the bar was run past the key set.
+- Every ledger row comes from two runs a side and one judge mode; no job below the bar was run past the inventory.
 
 ## As built (13 Dec 2026, E48)
 
@@ -76,7 +76,7 @@ Changed 12 Dec after deep dive 2 (N5, N6): the edge cases, exactly.
   has no entry counts on the list when its element has a `listed` entry of type `to_confirm` (`on_list_tc`, shown
   apart; the exact-node share is printed beside it).
 - Code writes every listed entry on a general node (type `unspecified`, `unstated`, `not_stated`, or flagged
-  general) as `to_confirm` with a type question (`keyset.general_to_confirm`), in every build; a key set frozen
+  general) as `to_confirm` with a type question (`keyset.general_to_confirm`), in every build; an inventory frozen
   before the rule is rebuilt once as version 2 through the change log (`--general-rebuild`).
 - First measure, 6 work jobs: counted share pooled 77.5% (exact node 52.6%); below 90% on every job.
 

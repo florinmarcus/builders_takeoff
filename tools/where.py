@@ -2,7 +2,7 @@
 
   python tools/where.py review         # flow docs, doc sections, code lines, tests, ADRs, skills
   python tools/where.py "sync gate"    # every word must match
-  python tools/where.py keyset         # a contract topic (TOPICS) lists its files first, under "Start here"
+  python tools/where.py inventory      # a contract topic (TOPICS) lists its files first, under "Start here"
   python tools/where.py rung           # a method topic: architecture/design/method.md first
 
 Reads index.json and rebuilds it first when any indexed file changed (tools/index.py). Plain code, no model.
@@ -45,7 +45,7 @@ TOPICS = {
     "ladder": [DIC + "levels.md"],
     "schedule": [DIC + "stages/2-schedules.md"],
 }
-TOPICS["key set"] = TOPICS["keyset"]
+TOPICS["key set"] = TOPICS["inventory"] = TOPICS["keyset"]   # Inventory: the stage name (ADR 0078); keyset: its code name
 # The method (13 Dec, W1.34): today's decisions, one hub page; the tech golden set; the map.
 METHOD, MAP, TECH = "architecture/design/method.md", "architecture/README.md", "architecture/design/tech-golden.md"
 for _t in ("method", "route", "rung", "rungs", "mcnemar", "cheap tests", "test 1", "test 2", "fillcheck",

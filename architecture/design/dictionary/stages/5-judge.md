@@ -13,7 +13,7 @@ flowchart LR
 
 ## Inputs and outputs
 
-| Reads from the key set | Writes |
+| Reads from the inventory | Writes |
 |---|---|
 | the job's entries, only to check where a placed firm line fell (on our list or not) | node placements of firm lines, once per job (laptop), groups, verdicts |
 
@@ -25,7 +25,7 @@ flowchart TD
     tag --> prov["provisional / prelim lines<br/>to 9.other"]
     tag --> place["model places each line, once per job<br/>on one or more nodes of its group, or other<br/>wrong group or no group: all nodes<br/>3 votes, node in 2 of 3, memo"]
     dic[("dictionary nodes")] --> place
-    place --> onks{"code: placed node<br/>in our key set?"}
+    place --> onks{"code: placed node<br/>in our inventory?"}
     ks[("keyset.json")] --> onks
     onks --> sc["short circuit<br/>(6-score.md)"]
     ours["our lines<br/>(node column from the draft)"] --> grp
@@ -39,8 +39,8 @@ flowchart TD
 
 - The model **only places** a line on a node or on `other`. It never pairs our lines with the firm's (ADR 0056).
 - **Candidates are fixed** (changed 12 Dec after the deep dive, C4): every dictionary node of the line's group, never
-  our key set. Each firm line is placed **once per job**, so the memo stays stable across drafts and key sets.
-  Code then checks whether the placed node is in our key set; the short circuit uses the same placement.
+  our inventory. Each firm line is placed **once per job**, so the memo stays stable across drafts and inventories.
+  Code then checks whether the placed node is in our inventory; the short circuit uses the same placement.
 - **A set of nodes** (M4): a firm line that spans types, layers or elements is placed on each node it covers; code
   joins them into one group, as for our joined lines (`node_groups`).
 - **Provisional sums and prelims** (N9): placed only on `9.other` (or a `9.x.other`), never on a measured node.
@@ -57,12 +57,12 @@ flowchart TD
 | | Rule | Check | State |
 |---|---|---|---|
 | Must | the model places each firm line on a node or `other`, 3 votes, memo | `judge_node.vote` (tie is other), `test_vote_majority_tie_is_other`, `test_no_memo_asks_again_and_keeps_the_saved_answers` | exists |
-| Must | candidates are all dictionary nodes of the line's group, never our key set | `judge_node.candidates` (group nodes of dictionary v2); `test_candidates_ignore_the_key_set` | exists |
-| Must | each firm line placed once per job; the memo key holds no key set | `judge_node.firm_placements`; `test_one_placement_per_job_across_drafts` | exists |
+| Must | candidates are all dictionary nodes of the line's group, never our inventory | `judge_node.candidates` (group nodes of dictionary v2); `test_candidates_ignore_the_key_set` | exists |
+| Must | each firm line placed once per job; the memo key holds no inventory | `judge_node.firm_placements`; `test_one_placement_per_job_across_drafts` | exists |
 | Must | a firm line may sit on a set of nodes (a node kept when in 2 of 3 votes); code joins them into one group | `judge_node.vote`, `node_groups`; `test_firm_line_on_two_nodes_joins_them`, `test_set_vote_two_of_three` | exists |
 | Must | provisional and prelim firm lines go to `9.other` (or a `9.x.other`) only | `judge_node.provisional`; `test_provisional_never_on_a_work_node` | exists |
 | Must | a wrong-group or no-group line is placed again against all nodes | `judge_node.place` (second round); `test_no_group_line_placed_against_all_nodes` | exists |
-| Never | place a firm line by looking at our key set | same as the candidates test | exists |
+| Never | place a firm line by looking at our inventory | same as the candidates test | exists |
 | Never | let the model pair lines or judge quantities | `judge_flow.load_flow(judge=)` refuses another judge; `test_readers_refuse_mixing_judges` | exists |
 | Must | code compares node with node: quantity right, money right, count once | `test_joined_line_joins_its_nodes_into_one_group`, `test_made_up_job_end_to_end` | exists |
 | Must | run the wrong-job control beside each reported score, with its bar | `test_wrong_job_control_scores_low` (made-up job); `evals/controls.json` pairs and bar, `judge_node.control_run`, `control_rises` (`test_control_run_copies_the_paired_draft`); `--control` on a scoring | exists; a gate that refuses a ledger row without a control is to build (parking lot) |

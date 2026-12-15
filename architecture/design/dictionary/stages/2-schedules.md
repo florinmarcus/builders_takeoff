@@ -56,7 +56,7 @@ flowchart LR
 
 ## As built (12 Dec 2026, E44; `extract/schedules.py`, `tests/test_schedules.py`)
 
-Choices the contract left open, taken by the key set worker on the night run:
+Choices the contract left open, taken by the inventory worker on the night run:
 
 - **Band rows** (only the first cell filled, "First Floor") are no rows; the band sets the storey of the rows under it.
 - **Column match**: a name equal to an alias, or ending with one as a word, singular or plural ("Window Frame

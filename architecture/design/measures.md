@@ -121,7 +121,7 @@ flowchart LR
 The fixed key values (kinds, faces, storeys, layers, units) live in `extract/keys.py`. Chosen with
 `python -m extract.draft OUT --run RUN --job F-0xx --review --prompt draft.v11.md`.
 
-### Draft v12: the data dictionary and the job key set (ADR 0055)
+### Draft v12: the data dictionary and the job inventory (ADR 0055)
 
 ```mermaid
 flowchart LR
@@ -137,10 +137,10 @@ flowchart LR
 | house elements by kind | `e:<element id>` (each element's count) | windows, external and internal doors, rooflights |
 
 Every node ends `measured`, `question` or `not_on_job` with a reason. `query(rows, node)` gives a node's quantity
-and sources from the key set, the draft lines or tagged firm lines. Chosen with
+and sources from the inventory, the draft lines or tagged firm lines. Chosen with
 `python -m extract.draft OUT --run RUN --job F-0xx --review --prompt draft.v12.md`.
 
-Next (ADR 0057, design only): the key set moves before the house, built from the scan texts; the
+Next (ADR 0057, design only): the inventory moves before the house, built from the scan texts; the
 [data dictionary contract](dictionary/README.md) is what workers build to.
 
 ## Scope and test

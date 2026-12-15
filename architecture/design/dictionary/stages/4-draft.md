@@ -14,7 +14,7 @@ flowchart LR
 
 ## Inputs and outputs
 
-| Reads from the key set | Writes |
+| Reads from the inventory | Writes |
 |---|---|
 | every entry, its house result and quantities | one code line per measured entry, split at the node's `line_at` (room, storey, building or job: never per room unless the node says so, changed 12 Dec after the deep dive, m5); one item line per `other` entry (unit `item`, or `week` for prelims given in weeks, our words, flags `option` / `provisional` shown, M7); Claude adds words and questions only |
 

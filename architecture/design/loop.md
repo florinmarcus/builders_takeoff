@@ -254,7 +254,7 @@ flowchart LR
   first (Bash tool), e.g. `python tools/where.py judge`. It names the flow doc, doc sections, code lines, tests and
   ADRs for the topic: read those, then edit. ..."
 - **Topics resolve through headings.** where.py matches doc headings, so a decision gets a heading with its words
-  (the method doc's headings: key set, cheap tests, rungs, drawings only, sheet roles, NRM unit, deep dive, pair
+  (the method doc's headings: inventory, cheap tests, rungs, drawings only, sheet roles, NRM unit, deep dive, pair
   judge). `tests/test_where_topics.py` checks today's topics resolve.
 
 ## Parking lot: priority, ship cap, weekly sweep (W1.37, ADR 0069)
@@ -287,7 +287,7 @@ flowchart LR
 ## Rungs and deep dives (the evals loop)
 
 The work loop above builds code; the evals loop decides whether a change to the take-off is better. It lives in
-[the method](method.md): cheap tests on the key set first, then a rung (one change, two drafts, McNemar), then a deep
+[the method](method.md): cheap tests on the inventory first, then a rung (one change, two drafts, McNemar), then a deep
 dive by stage, whose findings brief the next fix. Never edit a prompt in place: each change is a new `*.vN.md`.
 
 ## Specs and the sync gate (W1.12)
