@@ -1,0 +1,63 @@
+{
+  "tree": "3864a0ad623b981cac1c7db235c1104ed182be19",
+  "head": "60a187defd158ac41b9ce5f411b50d478da55af6",
+  "base": "02ccbce32f75baf8936d715f8c07cd7a7e01d869",
+  "branch": "claude/finishes-from-rooms",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T13:45:49Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/house8.py",
+        "extract/keyset.py",
+        "extract/keyset_rules.py",
+        "tests/test_tech_golden_w173.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.0,
+      "tokens": {
+        "input": 76521,
+        "output": 669
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/dictionary/stages/3-house.md",
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.6,
+      "tokens": {
+        "input": 38656,
+        "output": 330
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 10.6,
+  "tokens": {
+    "input": 115177,
+    "output": 999
+  }
+}
