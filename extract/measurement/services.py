@@ -22,6 +22,8 @@ legend_items_uncounted(key_set, house, grounds) -> [Finding(entry, text)]       
      W1.100 (K35): an item whose words carry the whole name of another listed entry's node (and not its own entry's:
      'double socket outlets with integral USB charger socket' in the twin socket entry, a USB socket entry listed)
      is that entry's kind (`held_elsewhere`): never asked for here, and a count here naming it is a finding (folded)
+     W1.111 (K47): only a node name of 2+ words, in the item's own element family (x.y), carrying more of the
+     item's words than its own entry's node: a strip light is never the strip foundation's
 ```
 
 A finding is never a number: it goes back to the house call as a fix turn (`house_calls.measure_entries`, soft).
@@ -146,19 +148,33 @@ def _node_words(node) -> set[str]:
     return {_stem(w) for w in ws if w and w not in UNIT_WORDS}
 
 
+HELD_MIN_WORDS = 2       # W1.111: a node name of one word ('strip') never holds another entry's legend item
+
+
+def _family(x: dict) -> str:
+    """An entry's element family (x.y): its group, else its element's first two parts."""
+    return str(x.get("group") or ".".join(str(x.get("element") or "").split(".")[:2]))
+
+
 def held_elsewhere(item: dict, e: dict, entries: list[dict]) -> dict | None:
     """W1.100 (K35): the other listed entry whose legend kind this item is. Its words (text and symbol) carry the
     whole name of that entry's node and not the whole name of `e`'s node: 'double switched socket outlets with
     integral USB charger socket' is a USB socket, not a twin socket. Same building (or none given). The longest name
-    wins. None: the item is `e`'s own."""
+    wins. None: the item is `e`'s own.
+    W1.111 (K47): the other node's name has 2 words or more (HELD_MIN_WORDS), its entry is in `e`'s element family
+    (x.y), and its name carries more of the item's words than `e`'s own node name does. F-007: 'Strip light fitting'
+    is never the strip foundation's (one word, 1.1 not 5.8); 'Wall mounted external ... light fitting' stays on the
+    external wall light entry (ext_wall_light carries wall and light, as wall_light does)."""
     words = set(_stem(item.get("text")).split()) | set(_stem(item.get("symbol")).split())
     mine = _node_words(e.get("node"))
     if not mine or mine <= words:
         return None
-    bs = set(e.get("buildings") or [])
+    own = len(mine & words)
+    bs, fam = set(e.get("buildings") or []), _family(e)
     hits = [x for x in entries if x.get("id") != e.get("id") and x.get("node") != e.get("node")
-            and x.get("outcome", "listed") == "listed" and _node_words(x.get("node"))
-            and _node_words(x.get("node")) <= words
+            and x.get("outcome", "listed") == "listed"
+            and len(n := _node_words(x.get("node"))) >= HELD_MIN_WORDS and n <= words and len(n) > own
+            and (not fam or _family(x) == fam)
             and (not bs or not x.get("buildings") or bs & set(x.get("buildings") or []))]
     return max(hits, key=lambda x: (len(_node_words(x.get("node"))), str(x.get("id")))) if hits else None
 
