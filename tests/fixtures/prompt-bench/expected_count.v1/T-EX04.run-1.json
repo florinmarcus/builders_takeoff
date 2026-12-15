@@ -1,0 +1,10 @@
+{
+ "job": "T-EX04",
+ "run": 1,
+ "prompt": "expected_count.v1.md",
+ "model": "opus",
+ "prompt_sha256": "d9fe8318cb3e76cc6f62030192840db950c14e12196c2e6d084ac2e88b692933",
+ "text": "```json\n{\"answers\": [\n  {\"ref\": \"R2\", \"kinds\": [\n    {\"node\": \"lighting.pendant_point_nr\", \"count\": 6, \"pages\": [{\"page\": \"P002\", \"count\": 2}, {\"page\": \"P003\", \"count\": 4}],\n     \"saw\": \"legend 'circle with cross = ceiling pendant'; P002 lounge 1, hall 1; P003 bedroom 1, bedroom 2, bedroom 3, landing 1 each\"},\n    {\"node\": \"lighting.downlight_nr\", \"count\": 4, \"pages\": [{\"page\": \"P002\", \"count\": 4}],\n     \"saw\": \"legend 'small filled circle = recessed LED downlight'; P002 kitchen 4\"}]},\n  {\"ref\": \"R5\", \"kinds\": [\n    {\"node\": \"power.twin_socket_nr\", \"count\": 5, \"pages\": [{\"page\": \"P002\", \"count\": 4}, {\"page\": \"P003\", \"count\": 1}],\n     \"saw\": \"legend 'double rectangle = double switched socket'; P002 kitchen 2, lounge 2; P003 bedroom 1 1\"},\n    {\"node\": \"power.usb_socket_nr\", \"count\": 4, \"pages\": [{\"page\": \"P002\", \"count\": 2}, {\"page\": \"P003\", \"count\": 2}],\n     \"saw\": \"legend 'double rectangle U = double socket with USB'; P002 kitchen 2; P003 bedroom 1 1, bedroom 2 1\"}]}\n]}\n```",
+ "cost_usd": 0.1022878,
+ "seconds": 6.531751095999994
+}

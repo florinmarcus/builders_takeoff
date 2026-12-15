@@ -1,19 +1,23 @@
-"""The expected set (W1.86, ADR 0085; v2 W1.87, ADR 0086): the firm's drawings-only take-off rewritten ONCE in our
-terms. Laptop or cloud session only: the expected set lives outside the repo, in its own folder beside the
-drawings-only set.
+"""The expected set (W1.86, ADR 0085; v2 W1.87, ADR 0086; v3 W1.99, ADR 0088): the firm's drawings-only take-off
+rewritten ONCE in our terms. Laptop or cloud session only: the expected set lives outside the repo, in its own
+folder beside the drawings-only set.
 
 ```
 DRAWN/F-0xx (approved, ADR 0073) + dictionary nodes + the job's buildings (a frozen keyset.json)
-  ─► rewrite --run 1   model, expected_rewrite.v2: per firm line node + building + storey [+ dimension] | no_node
+  ─► rewrite --run 1   model, expected_rewrite.v3: per firm line node + building + storey [+ dimension] | no_node;
+                       never a twin node (the dictionary's twin_of); a line priced per point on its point node
   ─► rewrite --run 2   the same, independently (the prompt says "Run 2": no answer cache is shared)
   ─► diff              plain code, per firm line: agreed | disputed                         EXP/F-0xx/diff.json
                        + two plain checks on agreed lines (W1.87): one item on a general and a specific node of
                        one family; one node fed by 2+ firm sub-elements (x.y.z): disputed, `why`, sent to verify
-  ─► verify            model, expected_verify.v2: disputed lines, both answers, the pages the line check cited
+  ─► verify            model, expected_verify.v3: disputed lines, both answers, the pages the line check cited
                        (scan transcripts): run1 | run2 | other, page and what it saw; firm_vs_drawing flags
   ─► measure --run 1, 2 model, expected_measure.v1, twice, independently: a line whose unit differs and whose text
                        prints no converting dimension: the dimension from the pages (page, values) | none
-  ─► sum               plain code: alternatives (keep the first, flag the other), parts of one item (supply /
+  ─► count --run 1, 2  model, expected_count.v1, twice (W1.99): a line on a point node (split_kinds): each kind the
+                       drawings show, page + count, from the cited and the symbol pages | none
+  ─► sum               plain code: no twin node; split per kind (counts within 5%, sum within 10% of the firm's:
+                       split_from; else split_differs | count_differs); alternatives (keep the first, flag the other), parts of one item (supply /
                        install: the quantity once; split_differs), unit check (one or two printed dimensions
                        convert; else the measured one, both runs within 5%; else measured_differs | unit_differs), sum per node + building + storey ─► expected.json + expected.md
   ─► approve           Florin reads expected.md: approver, date, file hash in EXP/expected-set.json
@@ -26,6 +30,8 @@ scorers: require(EXP, DRAWN, job) refuses an unapproved, changed or stale expect
     python -m evals.expected_set verify  --golden DRAWN --extract EXTRACT_ROOT --out EXP --job F-007
     python -m evals.expected_set measure --golden DRAWN --extract EXTRACT_ROOT --out EXP --job F-007 --run 1
     python -m evals.expected_set measure --golden DRAWN --extract EXTRACT_ROOT --out EXP --job F-007 --run 2
+    python -m evals.expected_set count   --golden DRAWN --extract EXTRACT_ROOT --out EXP --job F-007 --run 1
+    python -m evals.expected_set count   --golden DRAWN --extract EXTRACT_ROOT --out EXP --job F-007 --run 2
     python -m evals.expected_set sum     --golden DRAWN --out EXP --job F-007
     python -m evals.expected_set approve --out EXP --job F-007 --by "Florin 16 Dec"
 
@@ -45,10 +51,14 @@ from pathlib import Path
 from evals import drawn_set as DS
 
 PROMPTS = Path(__file__).with_name("prompts")
-REWRITE, VERIFY = PROMPTS / "expected_rewrite.v2.md", PROMPTS / "expected_verify.v2.md"      # W1.87 (ADR 0086)
+REWRITE, VERIFY = PROMPTS / "expected_rewrite.v3.md", PROMPTS / "expected_verify.v3.md"      # W1.99 (ADR 0088)
 MEASURE = PROMPTS / "expected_measure.v1.md"     # W1.87 (ADR 0086 rule 7): the missing dimension, from the drawings
+COUNT = PROMPTS / "expected_count.v1.md"         # W1.99 (ADR 0088): the kinds of a line priced per point, counted
+# Prompts written before the dictionary marked twins and point nodes (W1.99): their node rows carry no mark, so their
+# bench records replay unchanged.
+UNMARKED = {"expected_rewrite.v1.md", "expected_rewrite.v2.md", "expected_verify.v1.md", "expected_verify.v2.md"}
 MARKER, EXPECTED, TABLE, DIFF, VERIFIED = "expected-set.json", "expected.json", "expected.md", "diff.json", "verify.json"
-SCHEMA, ADR = "expected.v2", "0086"        # v2 (W1.87): part_of, alternative_of, two dimensions, plain checks
+SCHEMA, ADR = "expected.v3", "0088"        # v3 (W1.99): twins refused, point lines split into counted kinds
 PER_STOREY = ("storey", "room")                 # node levels measured per storey (dictionary measured_at)
 OUTCOMES = ("node", "no_node")
 PICKS = ("run1", "run2", "other")
@@ -72,6 +82,10 @@ WHY = ("general_vs_specific", "mixed_sub_elements")
 MEASURE_TOL, MEASURE_BATCH, PAGES_PER_MEASURE = 0.05, 10, 6
 MEASURE_KINDS = ("section", "elevation", "detail")
 MEASURED = "measure-{run}.json"
+# A firm line priced per point (W1.99, ADR 0088): its kinds counted on the drawings, twice; each kind's two counts
+# within COUNT_TOL (as measure); the kinds' sum within SPLIT_TOL of the firm's total, else split_differs.
+COUNT_TOL, SPLIT_TOL, COUNT_BATCH, PAGES_PER_COUNT = 0.05, 0.10, 6, 6
+COUNTED = "count-{run}.json"
 
 
 class NotExpectedSet(Exception):
@@ -153,15 +167,33 @@ def line_view(f: dict) -> dict:
     return v | ({"code": f["code"]} if f.get("code") else {})
 
 
-def node_rows(nodes: dict[str, dict]) -> list[list]:
-    return [[k, n.get("unit"), n.get("measured_at"), n.get("what")] for k, n in sorted(nodes.items())]
+def mark(n: dict) -> str | None:
+    """A node's mark for the prompts (W1.99): `twin of X`, or `per point; kinds: [...]`."""
+    if n.get("twin_of"):
+        return f"twin of {n['twin_of']}"
+    if n.get("split_kinds"):
+        return f"per point; kinds: {n['split_kinds']}"
+    return None
+
+
+def node_rows(nodes: dict[str, dict], marks: bool = False) -> list[list]:
+    out = []
+    for k, n in sorted(nodes.items()):
+        row = [k, n.get("unit"), n.get("measured_at"), n.get("what")]
+        m = mark(n) if marks else None
+        out.append(row + [m] if m else row)
+    return out
+
+
+def _marks(prompt: Path) -> bool:
+    return prompt.name not in UNMARKED
 
 
 def render_rewrite(lines: list[dict], nodes: dict[str, dict], buildings: list[dict], storeys: list[str], job: str,
                    run: int, prompt: Path = REWRITE) -> str:
     j = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
     return (f"{prompt.read_text(encoding='utf-8')}\n\n# Job {job}, run {run}\n\n## Buildings\n```json\n{j(buildings)}"
-            f"\n```\n\n## Storeys\n```json\n{j(storeys)}\n```\n\n## Nodes\n```json\n{j(node_rows(nodes))}\n```\n\n"
+            f"\n```\n\n## Storeys\n```json\n{j(storeys)}\n```\n\n## Nodes\n```json\n{j(node_rows(nodes, _marks(prompt)))}\n```\n\n"
             f"## Firm lines\n```json\n{j([line_view(f) for f in lines])}\n```\n")
 
 
@@ -204,6 +236,8 @@ def check_placement(a: dict, nodes: dict[str, dict], bids: set[str], storeys: li
     n = nodes.get(a.get("node"))
     if n is None:
         errs.append(f"{r}: node {a.get('node')!r} is not in the node list")
+    elif n.get("twin_of"):
+        errs.append(f"{r}: node {a.get('node')} is a twin of {n['twin_of']}: place the line on {n['twin_of']}")
     if a.get("building") not in bids:
         errs.append(f"{r}: building {a.get('building')!r} is not one of {sorted(bids)}")
     if per_storey(n) and a.get("storey") not in storeys:
@@ -361,7 +395,7 @@ def cited_pages(tag: dict | None) -> list[str]:
     t = tag or {}
     out = [t.get("page"), (t.get("found") or {}).get("page")]
     s = t.get("searched")
-    out += s if isinstance(s, list) else []
+    out += s if isinstance(s, list) else [x.strip() for x in s.split(",")] if isinstance(s, str) else []
     return [p for p in dict.fromkeys(out) if isinstance(p, str) and p][:PAGES_PER_LINE]
 
 
@@ -369,7 +403,9 @@ def verify_nodes(disputed: dict, nodes: dict[str, dict]) -> dict[str, dict]:
     """The nodes the verifier sees: every node of the elements (x.y.z) either run named."""
     els = {nodes[d[k]["node"]]["element"] for d in disputed.values() for k in ("run1", "run2")
            if d[k].get("node") in nodes}
-    return {k: n for k, n in nodes.items() if n.get("element") in els}
+    out = {k: n for k, n in nodes.items() if n.get("element") in els}
+    kept = {n["twin_of"] for n in out.values() if n.get("twin_of")}           # a twin's kept node, in any element
+    return out | {k: nodes[k] for k in kept if k in nodes}
 
 
 def render_verify(disputed: dict, lines: dict[str, dict], nodes: dict[str, dict], buildings: list[dict],
@@ -379,7 +415,7 @@ def render_verify(disputed: dict, lines: dict[str, dict], nodes: dict[str, dict]
             | ({"why": d["why"], "with": d["with"]} if d.get("why") else {}) for r, d in disputed.items()]
     pg = "\n\n".join(f"### Page {ref}\n{text}" for ref, text in pages.items()) or "(no page readings)"
     return (f"{prompt.read_text(encoding='utf-8')}\n\n# Job {job}\n\n## Buildings\n```json\n{j(buildings)}\n```\n\n"
-            f"## Storeys\n```json\n{j(storeys)}\n```\n\n## Nodes\n```json\n{j(node_rows(nodes))}\n```\n\n"
+            f"## Storeys\n```json\n{j(storeys)}\n```\n\n## Nodes\n```json\n{j(node_rows(nodes, _marks(prompt)))}\n```\n\n"
             f"## Disputed lines\n```json\n{j(view)}\n```\n\n## Pages\n\n{pg}\n")
 
 
@@ -575,6 +611,143 @@ def measured(ref: str, m1: dict | None, m2: dict | None) -> dict:
     return row | {"status": "measured", "factor": (f1 + f2) / 2}
 
 
+# --------------------------------------------------------------------------------------------------------- count
+def to_count(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str, dict]) -> dict[str, dict]:
+    """The lines placed on a point node (the dictionary lists its `split_kinds`) in its own unit: {ref: {node, kinds,
+    building, storey, firm_qty}}. Their kinds are counted on the drawings (W1.99, ADR 0088)."""
+    by_ref = {f["ref"]: f for f in lines}
+    out = {}
+    for r, (a, _) in final_placements(lines, d, ver).items():
+        n = nodes.get(a.get("node")) if a.get("outcome") == "node" else None
+        kinds = [k for k in (n or {}).get("split_kinds") or [] if k in nodes]
+        if not kinds or unit(by_ref[r].get("unit")) != unit(n.get("unit")):
+            continue
+        out[r] = {"node": a["node"], "kinds": kinds, "building": a["building"], "storey": a.get("storey"),
+                  "firm_qty": by_ref[r].get("quantity")}
+    return out
+
+
+def count_pages(tag: dict | None, symbol_pages: list[str]) -> list[str]:
+    """The pages the line check cited, then the pages the scan counted symbols on, at most PAGES_PER_COUNT."""
+    return list(dict.fromkeys(cited_pages(tag) + list(symbol_pages)))[:PAGES_PER_COUNT]
+
+
+def render_count(items: dict[str, dict], lines: dict[str, dict], nodes: dict[str, dict], pages: dict[str, str],
+                 job: str, run: int, prompt: Path = COUNT) -> str:
+    j = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+    view = [line_view(lines[r]) | {"node": it["node"], "node_what": nodes[it["node"]].get("what"),
+                                   "building": it["building"],
+                                   "kinds": [[k, nodes[k].get("what")] for k in it["kinds"]]} for r, it in items.items()]
+    pg = "\n\n".join(f"### Page {ref}\n{text}" for ref, text in pages.items()) or "(no page readings)"
+    return (f"{prompt.read_text(encoding='utf-8')}\n\n# Job {job}, run {run}\n\n## Lines to count\n```json\n"
+            f"{j(view)}\n```\n\n## Pages\n\n{pg}\n")
+
+
+def _whole(x) -> bool:
+    return isinstance(x, int) and not isinstance(x, bool) and x >= 0
+
+
+def check_count(answers: list[dict], items: dict[str, dict], shown: set[str]) -> list[str]:
+    errs, seen = [], set()
+    for a in answers:
+        r = a.get("ref")
+        if r not in items:
+            errs.append(f"{r}: not a line of this batch")
+            continue
+        if r in seen:
+            errs.append(f"{r}: answered twice; give one answer")
+        seen.add(r)
+        if not str(a.get("saw") or "").strip() and a.get("none") is True:
+            errs.append(f"{r}: say in `saw` what the pages show instead")
+        if a.get("none") is True:
+            continue
+        ks = a.get("kinds")
+        if not isinstance(ks, list) or not ks or not all(isinstance(k, dict) for k in ks):
+            errs.append(f"{r}: give `kinds` (one per kind the drawings show), or `none`: true")
+            continue
+        named = [k.get("node") for k in ks]
+        if len(set(named)) != len(named):
+            errs.append(f"{r}: a kind is given twice; give each kind once")
+        for k in ks:
+            n = k.get("node")
+            if n not in items[r]["kinds"]:
+                errs.append(f"{r}: kind {n!r} is not one of the line's kinds {items[r]['kinds']}")
+                continue
+            if not _whole(k.get("count")):
+                errs.append(f"{r}: {n}: `count` must be a whole number")
+                continue
+            pgs = k.get("pages")
+            if not isinstance(pgs, list) or not pgs or not all(isinstance(x, dict) for x in pgs):
+                errs.append(f"{r}: {n}: give `pages`, a list of {{page, count}}")
+                continue
+            bad = [x.get("page") for x in pgs if x.get("page") not in shown]
+            if bad:
+                errs.append(f"{r}: {n}: pages {bad} are not among the pages given ({sorted(shown)})")
+            if not all(_whole(x.get("count")) for x in pgs) or sum(x.get("count") or 0 for x in pgs
+                                                                     if _whole(x.get("count"))) != k["count"]:
+                errs.append(f"{r}: {n}: the page counts must be whole numbers adding up to `count`")
+            if not str(k.get("saw") or "").strip():
+                errs.append(f"{r}: {n}: say in `saw` the legend symbol and where you counted it")
+    errs += [f"{r}: no answer" for r in items if r not in seen]
+    return errs
+
+
+def count(model, lines: list[dict], d: dict, ver: dict | None, nodes: dict[str, dict], tags: dict,
+          symbol_pages: list[str], read, job: str, run: int, prompt: Path = COUNT, batch: int = COUNT_BATCH) -> dict:
+    """One counting run (run 1 or 2, independent: the prompt names the run). {ref: {kinds: {node: {count, pages,
+    saw}} | None, saw}}."""
+    from extract.tasks import run_task
+    items = to_count(lines, d, ver, nodes)
+    by_ref = {f["ref"]: f for f in lines}
+    refs = sorted(items)
+    out = {}
+    for i in range(0, len(refs), batch):
+        part = {r: items[r] for r in refs[i:i + batch]}
+        pages = {}
+        for pr in dict.fromkeys(p for r in part for p in count_pages(tags.get(r), symbol_pages)):
+            try:
+                pages[pr] = read(pr)
+            except FileNotFoundError:
+                continue
+        p = render_count(part, by_ref, nodes, pages, job, run, prompt)
+        got = run_task(model, f"{job} expected set: count run {run}", p, _answers,
+                       lambda v, it=part, sh=set(pages): check_count(v, it, sh))
+        for a in got:
+            if a.get("none") is True:
+                out[a["ref"]] = {"kinds": None, "saw": a.get("saw")}
+                continue
+            out[a["ref"]] = {"kinds": {k["node"]: {"count": k["count"], "pages": k["pages"], "saw": k.get("saw")}
+                                       for k in a["kinds"]}, "saw": a.get("saw")}
+    return {"schema": SCHEMA, "job": job, "run": run, "prompt": prompt.name,
+            "prompt_sha256": _sha_text(prompt.read_text(encoding="utf-8")), "items": items, "answers": out}
+
+
+def counted(ref: str, item: dict, c1: dict | None, c2: dict | None) -> dict:
+    """The two counting runs of one line priced per point:
+    - no_kinds: neither run saw any kind on the drawings: the line stays on its point node, as the firm counts it;
+    - count_differs: a kind one run saw and the other did not, or two counts more than COUNT_TOL apart: not scored
+      until Florin picks;
+    - split: the kinds' sum (each the mean of its two counts) within SPLIT_TOL of the firm's total: one expected
+      line per kind, `split_from` the firm line, scored per kind;
+    - split_differs: the sum further from the firm's total: not scored, flagged for Florin."""
+    k1, k2 = (c1 or {}).get("kinds") or {}, (c2 or {}).get("kinds") or {}
+    row = {"ref": ref, "node": item["node"], "firm_qty": item["firm_qty"], "run1": c1, "run2": c2, "kinds": {},
+           "sum": None}
+    if not k1 and not k2:
+        return row | {"status": "no_kinds"}
+    kinds = {}
+    for k in sorted(set(k1) | set(k2)):
+        a, b = (k1.get(k) or {}).get("count"), (k2.get(k) or {}).get("count")
+        if a is None or b is None or (a or b) and abs(a - b) > COUNT_TOL * max(a, b) + 1e-9:
+            return row | {"status": "count_differs", "differs": k}
+        if a or b:
+            kinds[k] = (a + b) / 2
+    total = sum(kinds.values())
+    fq = item["firm_qty"]
+    ok = isinstance(fq, (int, float)) and not isinstance(fq, bool) and fq > 0 and abs(total / fq - 1) <= SPLIT_TOL + 1e-9
+    return row | {"kinds": kinds, "sum": total, "status": "split" if ok else "split_differs"}
+
+
 # ----------------------------------------------------------------------------------------------------------- sum
 def dimension_m(text: str | None) -> float | None:
     """'150mm' -> 0.15, '2.4 m' -> 2.4, '30 cm' -> 0.3; anything else None."""
@@ -645,7 +818,7 @@ def _pairs(entries: dict[str, dict], key: str, order: dict[str, int]) -> list[tu
 
 
 def build_expected(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str, dict], job: str,
-                   meas: tuple[dict, dict] | None = None) -> dict:
+                   meas: tuple[dict, dict] | None = None, counts: tuple[dict, dict] | None = None) -> dict:
     """Every firm line's final placement (agreed, or the verifier's), summed per node + building + storey.
 
     W1.87: two options for one area (alternative_of): the first line kept, the other not scored, flagged
@@ -653,11 +826,35 @@ def build_expected(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str
     labour / material): the quantity once, of the first line; another quantity in a later part is flagged
     `split_differs`, never added. A unit no printed dimension converts: the two measuring runs (`meas`, rule 7)
     convert it when they agree within 5% (`measured`); else not scored, flagged `measured_differs` or, when neither
-    run found the dimension on the drawings, `unit_differs`."""
+    run found the dimension on the drawings, `unit_differs`.
+
+    W1.99 (ADR 0088): no line on a twin node (the dictionary's `twin_of`): refused. A line priced per point (a node
+    with `split_kinds`) is split into the kinds the two counting runs (`counts`) saw on the drawings, when they agree
+    and their sum is within 10% of the firm's total; see `counted`."""
     verdicts = (ver or {}).get("verdicts") or {}
     miss = sorted(set(d["disputed"]) - set(verdicts))
     if miss:
         raise NotExpectedSet(f"{job}: {len(miss)} disputed lines not verified yet ({miss[:5]}); run verify")
+    twins = sorted(r for r, (a, _) in final_placements(lines, d, ver).items()
+                   if a.get("outcome") == "node" and (nodes.get(a.get("node")) or {}).get("twin_of"))
+    if twins:
+        raise NotExpectedSet(f"{job}: {len(twins)} lines sit on a twin node ({twins[:5]}); the dictionary keeps one "
+                             f"node per item (twin_of): rewrite or verify again")
+    cneed = to_count(lines, d, ver, nodes)
+    if cneed:
+        if counts is None:
+            raise NotExpectedSet(f"{job}: {len(cneed)} lines are priced per point ({sorted(cneed)[:5]}); their kinds "
+                                 f"are counted on the drawings: run count --run 1 and --run 2")
+        for k, c in enumerate(counts, 1):
+            if (c or {}).get("items") != cneed:
+                raise NotExpectedSet(f"{job}: count run {k} was made for other lines or nodes than the placements "
+                                     f"now need; count again")
+            gap = sorted(set(cneed) - set((c or {}).get("answers") or {}))
+            if gap:
+                raise NotExpectedSet(f"{job}: count run {k} has no answer for {len(gap)} lines ({gap[:5]}); "
+                                     f"count again")
+    crows = {r: counted(r, cneed[r], counts[0]["answers"][r], counts[1]["answers"][r]) for r in sorted(cneed)} \
+        if cneed else {}
     need = to_measure(lines, d, ver, nodes)
     if need:
         if meas is None:
@@ -741,6 +938,34 @@ def build_expected(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str
             not_scored.append({"ref": ref, "why": why, "node": a["node"], "firm_unit": f.get("unit"),
                                "node_unit": n.get("unit"), "how": how})
             continue
+        cr = crows.get(ref)
+        if cr:
+            alone = all(root(o) != root(ref) for o in entries if o != ref and o not in dropped)
+            also = sorted(o for o in live if o != ref and live[o]["a"]["node"] in cneed[ref]["kinds"]
+                          and live[o]["a"]["building"] == a["building"]) if cr["status"] == "split" else []
+            if cr["status"] == "split" and alone and not also:
+                for kn, kq in sorted(cr["kinds"].items()):
+                    kk = (kn, a["building"], a.get("storey") if per_storey(nodes[kn]) else None)
+                    g = groups.setdefault(kk, {"node": kn, "building": a["building"], "storey": kk[2],
+                                               "unit": unit(nodes[kn].get("unit")), "quantity": 0.0, "from": [],
+                                               "how": "agreed", "flags": []})
+                    g["quantity"] += kq
+                    g["from"].append(f"{ref}:{kn}")
+                    g.setdefault("split_from", []).append(ref)
+                    if how == "verified":
+                        g["how"] = "verified"
+                    g["flags"].append(f"{ref}: split from {a['node']} (firm {f.get('quantity')} per point; "
+                                      f"kinds counted {round(cr['sum'], 3)})")
+                e["in"] = True
+                continue
+            if cr["status"] in ("split_differs", "count_differs"):
+                not_scored.append({"ref": ref, "why": cr["status"], "node": a["node"], "firm_unit": f.get("unit"),
+                                   "node_unit": n.get("unit"), "how": how})
+                review.append({"ref": ref, "flag": cr["status"], "with": "-"})
+                continue
+            if cr["status"] == "split":                        # kinds agree, but the line cannot be split alone
+                cr["status"] = "kept_parts" if not alone else "kept_kind_also_priced"
+                review.append({"ref": ref, "flag": cr["status"], "with": ", ".join(also) or "-"})
         e["qty"] = qty
         h = root(ref)
         first = next((r for r in sorted(entries, key=order.get) if root(r) == h and entries[r].get("in")), None)
@@ -770,6 +995,8 @@ def build_expected(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str
             g["how"] = "verified"
         if conv:
             g["flags"].append(f"{ref}: {conv}")
+        if cr:
+            g["flags"].append(f"{ref}: per point, {cr['status']}")
         if v.get("firm_vs_drawing"):
             g["flags"].append(f"{ref}: firm_vs_drawing")
         for alt, kept in dropped.items():
@@ -782,10 +1009,12 @@ def build_expected(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str
     not_scored.sort(key=lambda x: order.get(x["ref"], 0))
     return {"schema": SCHEMA, "adr": ADR, "job": job, "lines": out, "not_scored": not_scored,
             "firm_vs_drawing": flags, "review": review, "measured": list(mrows.values()),
+            "counted": list(crows.values()),
             "counts": {"firm_lines": len(by_ref), "expected_lines": len(out), "not_scored": len(not_scored),
                        "agreed": len(d["agreed"]), "disputed": len(d["disputed"]),
                        "alternatives": len(dropped), "parts": sum(1 for r in entries if root(r) != r),
-                       "measured": sum(1 for x in mrows.values() if x["status"] == "measured")}}
+                       "measured": sum(1 for x in mrows.values() if x["status"] == "measured"),
+                       "split": sum(1 for x in crows.values() if x["status"] == "split")}}
 
 
 def table(exp: dict) -> str:
@@ -815,6 +1044,16 @@ def table(exp: dict) -> str:
         rows.append(f"| {x['ref']} | {x['status']} | {m1.get('page') or '-'} | {m1.get('values') or 'none'} | "
                     f"{m2.get('page') or '-'} | {m2.get('values') or 'none'} | "
                     f"{round(x['factor'], 4) if x.get('factor') else '-'} | {m1.get('saw') or '-'} |")
+    rows += ["", "## Priced per point, kinds counted on the drawings (W1.99: twice, within 5%; sum within 10%)", "",
+             "| Ref | Point node | Firm qty | Status | Kinds (mean of two counts) | Sum | Run 1 pages | Run 2 pages |",
+             "|---|---|---|---|---|---|---|---|"]
+    pages = lambda c: "; ".join(f"{k.split('.', 1)[-1]} " + ", ".join(f"{p['page']} {p['count']}" for p in v["pages"])
+                                for k, v in sorted(((c or {}).get("kinds") or {}).items())) or "none"
+    for x in exp.get("counted") or []:
+        ks = ", ".join(f"{k} {round(v, 3)}" for k, v in sorted(x["kinds"].items())) or "-"
+        rows.append(f"| {x['ref']} | {x['node']} | {x['firm_qty']} | {x['status']} | {ks} | "
+                    f"{round(x['sum'], 3) if x.get('sum') is not None else '-'} | {pages(x['run1'])} | "
+                    f"{pages(x['run2'])} |")
     rows += ["", "## Firm vs drawing (flags for Florin; the firm quantity is kept)", "",
              "| Ref | Firm qty | Firm unit | Drawing value | Unit | Page | Saw |", "|---|---|---|---|---|---|---|"]
     for x in exp["firm_vs_drawing"]:
@@ -878,6 +1117,25 @@ def require(out: Path, golden: Path, job: str) -> dict:
 
 
 # ----------------------------------------------------------------------------------------------------------- CLI
+def symbol_pages(scan: Path) -> list[str]:
+    """The pages the scan counted symbols on (ks-F-0xx/symbols/P0xx.json)."""
+    return sorted(p.stem for p in (Path(scan) / "symbols").glob("*.json"))
+
+
+def page_with_symbols(scan: Path, ref: str) -> str:
+    """A page's reading, then the scan's legend and symbol counts of that page when it has them (W1.99)."""
+    from evals import drawn_check as D
+    text = D.reading(scan, ref)[:PAGE_CHARS]
+    sp = Path(scan) / "symbols" / f"{ref}.json"
+    sym = _read(sp)
+    if sym:
+        j = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+        text += (f"\n\n#### Scan's symbol counts on {ref}\nLegend: {j(sym.get('legend') or [])}\n"
+                 f"Per room: {j(sym.get('rooms') or [])}\nTotals: {j(sym.get('totals') or {})}\n"
+                 f"Unsure: {j(sym.get('unsure') or [])}")
+    return text
+
+
 def _model(a):
     from extract import llm
     return llm.claude_model(a.model, a.budget, 1800, a.cache)
@@ -886,21 +1144,21 @@ def _model(a):
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m evals.expected_set", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("rewrite", "diff", "verify", "measure", "sum", "approve"):
+    for name in ("rewrite", "diff", "verify", "measure", "count", "sum", "approve"):
         p = sub.add_parser(name)
         p.add_argument("--out", required=True, type=Path, help="the expected set folder (outside the repo)")
         p.add_argument("--job", required=True)
-        if name in ("rewrite", "diff", "verify", "measure", "sum"):
+        if name in ("rewrite", "diff", "verify", "measure", "count", "sum"):
             p.add_argument("--golden", required=True, type=Path, help="the approved drawings-only set")
-        if name in ("rewrite", "verify", "measure"):
+        if name in ("rewrite", "verify", "measure", "count"):
             p.add_argument("--model", default="opus")
             p.add_argument("--budget", type=float, default=5.0)
             p.add_argument("--cache", type=Path, help="answer cache folder (opt-in)")
         if name == "rewrite":
             p.add_argument("--keyset", required=True, type=Path, help="a frozen keyset.json: the job's buildings")
-        if name in ("rewrite", "measure"):
+        if name in ("rewrite", "measure", "count"):
             p.add_argument("--run", required=True, type=int, choices=(1, 2))
-        if name in ("verify", "measure"):
+        if name in ("verify", "measure", "count"):
             p.add_argument("--extract", required=True, type=Path, help="folder holding ks-F-0xx scan outputs")
         if name == "approve":
             p.add_argument("--by", required=True, help="who read expected.md, and when")
@@ -958,13 +1216,25 @@ def main(argv: list[str] | None = None) -> int:
             _write(jd / MEASURED.format(run=a.run), m)
             print(f"{a.job}: measure run {a.run}: {len(m['answers'])} lines")
             return 0
+        if a.cmd == "count":
+            from evals import drawn_check as D
+            tags = _read(a.golden / a.job / DS.TAGS_FILE) or {}
+            scan = a.extract / f"ks-{a.job}"
+            c = count(_model(a), lines, d, ver, nodes, tags, symbol_pages(scan), lambda r: page_with_symbols(scan, r),
+                      a.job, a.run)
+            _write(jd / COUNTED.format(run=a.run), c)
+            print(f"{a.job}: count run {a.run}: {len(c['answers'])} lines")
+            return 0
         m1, m2 = _read(jd / MEASURED.format(run=1)), _read(jd / MEASURED.format(run=2))
-        exp = build_expected(lines, d, ver, nodes, a.job, (m1, m2) if m1 and m2 else None)
+        c1, c2 = _read(jd / COUNTED.format(run=1)), _read(jd / COUNTED.format(run=2))
+        exp = build_expected(lines, d, ver, nodes, a.job, (m1, m2) if m1 and m2 else None,
+                             (c1, c2) if c1 and c2 else None)
         exp["buildings"] = [b["id"] for b in blds]
         inputs = {k: (_sha(jd / f) if (jd / f).exists() else None)
                   for k, f in (("rewrite_1", "rewrite-1.json"), ("rewrite_2", "rewrite-2.json"), ("diff", DIFF),
                                ("verify", VERIFIED), ("measure_1", MEASURED.format(run=1)),
-                               ("measure_2", MEASURED.format(run=2)))}
+                               ("measure_2", MEASURED.format(run=2)), ("count_1", COUNTED.format(run=1)),
+                               ("count_2", COUNTED.format(run=2)))}
         save_expected(a.out, a.golden, a.job, exp, inputs)
         print(table(exp))
         print(f"Not counted until Florin reads it: python -m evals.expected_set approve --out {a.out} "

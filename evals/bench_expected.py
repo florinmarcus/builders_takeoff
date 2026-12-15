@@ -1,5 +1,5 @@
-"""The prompt bench's expected-set unit (W1.86, W1.87, ADR 0085): the rewriter (expected_rewrite.v2) on two small
-synthetic jobs. Invented lines in our own words: no firm data.
+"""The prompt bench's expected-set unit (W1.86, W1.87, W1.99; ADR 0085, 0086, 0088): the rewriter (expected_rewrite.v3;
+the v2 records kept) on small synthetic jobs. Invented lines in our own words: no firm data.
 
 ```
 T-EX01 (W1.86: split carpet lines, a strip light, a slab in m3 with and without a printed thickness, skirting,
@@ -12,6 +12,10 @@ TRUTH per line (nodes, storey, part_of, alternative_of) ─► score; then diff 
 T-EX03 (W1.87 rule 7): lines placed by hand, in another unit than their node, no dimension printed; invented page
         readings ─► measure run 1, run 2 (expected_measure.v1) ─► factor right, or none ─► sum
   record: tests/fixtures/prompt-bench/expected_measure.v1/T-EX03.run-{1,2}.json
+T-EX04 (W1.99, ADR 0088): lighting points and power points priced per point, a consumer unit and a distribution
+        board (twins: one kept node). Rewrite (v3) as above; the counting step on invented electrical plans
+        (expected_count.v1): the kinds drawn and their counts ─► split per kind
+  record: tests/fixtures/prompt-bench/expected_count.v1/T-EX04.run-{1,2}.json
 ```
 
     python -m evals.bench_expected                    # replay the records, print the score
@@ -110,7 +114,7 @@ TRUTH2 = {
     "R20": ({"ceiling.moisture_plasterboard_board"}, "ff", None, None),
     "R22": ({"fnd.concrete_m"}, None, None, None),
 }
-JOBS = {JOB: (LINES, ELEMENTS), JOB2: (LINES2, ELEMENTS2)}
+ELEMENTS4 = ("5.8.1", "5.8.2", "5.8.3")
 
 # T-EX03 (W1.87 rule 7, Florin 15 Dec): the measuring step. Lines in another unit than their node, no converting
 # dimension printed: a foundation wall in m2 on an m node (its height on the section page only), a slab in m3 on an
@@ -140,6 +144,60 @@ PAGES3 = {
 INDEX3 = {"P002": "plan | Ground floor plan | rooms, walls", "P005": "section | Section A-A | floor, wall, foundation"}
 TAGS3 = {r: {"page": "P002", "searched": ["P002"]} for r in PLACED3}       # the line check cited the plan only
 TRUTH3 = {"R2": 0.75, "R3": 0.15, "R4": None}
+
+# T-EX04 (W1.99, ADR 0088): lines priced per point. Lighting points and power points (point nodes), a consumer unit
+# (the kept node of its twins). Invented page readings: a ground floor and a first floor electrical plan with a legend
+# and symbol counts. Truth: the kinds the drawings show and their counts.
+JOB4 = "T-EX04"
+LINES4 = [
+    {"ref": "R2", "section": "Electrical", "description": "Lighting points, wired and switched, complete",
+     "unit": "nr", "quantity": 10, "code": "5.8.3"},
+    {"ref": "R4", "section": "Electrical", "description": "Consumer unit, 12 way, fixed and connected",
+     "unit": "nr", "quantity": 1, "code": "5.8.1"},
+    {"ref": "R5", "section": "Electrical", "description": "Power points, wired, complete with accessories",
+     "unit": "nr", "quantity": 9, "code": "5.8.2"},
+    {"ref": "R6", "section": "Electrical", "description": "Distribution board, 6 way, to garage, fixed and connected",
+     "unit": "nr", "quantity": 1, "code": "5.8.1"},
+]
+PLACED4 = {"R2": {"outcome": "node", "node": "lighting.point_nr", "building": "B1", "storey": "all"},
+           "R4": {"outcome": "node", "node": "mains_dist.consumer_unit_nr", "building": "B1"},
+           "R5": {"outcome": "node", "node": "power.power_point_nr", "building": "B1", "storey": "all"},
+           "R6": {"outcome": "node", "node": "mains_dist.consumer_unit_nr", "building": "B1"}}
+PAGES4 = {
+    "P002": "Ground floor electrical layout, 1:50. Legend: circle with cross = ceiling pendant; small filled circle = "
+            "recessed LED downlight; double rectangle = double switched socket; double rectangle U = double socket "
+            "with USB; S = one gang switch; SD = smoke detector. Kitchen: 4 downlights, 2 double sockets, 2 double "
+            "sockets with USB, 1 switch. Lounge: 1 pendant, 2 double sockets, 1 switch. Hall: 1 pendant, 1 smoke "
+            "detector, 1 switch.",
+    "P003": "First floor electrical layout, 1:50. Legend as ground floor. Bedroom 1: 1 pendant, 1 double socket, 1 "
+            "double socket with USB. Bedroom 2: 1 pendant, 1 double socket with USB. Bedroom 3: 1 pendant. Landing: "
+            "1 pendant, 1 smoke detector, 2 switches. Consumer unit in the landing cupboard.",
+}
+INDEX4 = {"P002": "plan | Ground floor electrical | lighting, sockets", "P003": "plan | First floor electrical | "
+          "lighting, sockets"}
+TAGS4 = {r: {"page": "P002", "searched": ["P002", "P003"]} for r in PLACED4}
+JOBS = {JOB: (LINES, ELEMENTS), JOB2: (LINES2, ELEMENTS2), JOB4: (LINES4, ELEMENTS4)}
+# T-EX04 rewrite truth (W1.99): point lines on the point node, never one kind; the distribution board on the node the
+# dictionary keeps (its twin is refused)
+TRUTH4R = {"R2": ({"lighting.point_nr"}, "all", None, None), "R4": ({"mains_dist.consumer_unit_nr"}, None, None, None),
+           "R5": ({"power.power_point_nr"}, "all", None, None), "R6": ({"mains_dist.consumer_unit_nr"}, None, None, None)}
+TRUTH4 = {"R2": {"lighting.pendant_point_nr": 6, "lighting.downlight_nr": 4},
+          "R5": {"power.twin_socket_nr": 5, "power.usb_socket_nr": 4}}
+
+
+def diff4() -> dict:
+    run = {"answers": {r: E.clean(a | {"ref": r}, nodes(JOB4)) for r, a in PLACED4.items()}}
+    return E.diff(run, run)
+
+
+def count4(model, run: int) -> dict:
+    return E.count(model, LINES4, diff4(), None, nodes(JOB4), TAGS4, [], PAGES4.__getitem__, JOB4, run)
+
+
+def score4(c: dict) -> dict:
+    """Per line: every kind right, none added."""
+    return {r: {k: v["count"] for k, v in ((c["answers"].get(r) or {}).get("kinds") or {}).items()} == want
+            for r, want in TRUTH4.items()}
 
 
 def diff3() -> dict:
@@ -227,6 +285,8 @@ def truth(job: str = JOB) -> dict[str, tuple]:
     """ref: (acceptable nodes, storey, part_of, alternative_of); T-EX01 has no part or alternative lines."""
     if job == JOB2:
         return TRUTH2
+    if job == JOB4:
+        return TRUTH4R
     return {r: ({n} if n else {None}, s, None, None) for r, (n, s) in TRUTH.items()}
 
 
@@ -293,6 +353,28 @@ def main(argv: list[str] | None = None) -> int:
     if len(meas) == 2:
         exp = E.build_expected(LINES3, diff3(), None, nodes(JOB3), JOB3, (meas[1], meas[2]))
         print("sum: " + ", ".join(f"{x['node']} {x['quantity']} {x['unit']}" for x in exp["lines"])
+              + "; not scored: " + ", ".join(f"{x['ref']} {x['why']}" for x in exp["not_scored"]))
+    cnt = {}
+    for run in range(1, a.runs + 1):                              # T-EX04: the counting step (W1.99)
+        p = record_path(run, E.COUNT, JOB4)
+        if a.live:
+            from extract import llm
+            m = Recorder(llm.claude_model(a.model, 5.0, 1800))
+            cnt[run] = count4(m, run)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(json.dumps({"job": JOB4, "run": run, "prompt": E.COUNT.name, "model": a.model} | m.seen,
+                                    indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        elif p.exists():
+            cnt[run] = count4(Replay(json.loads(p.read_text(encoding="utf-8"))), run)
+    print(f"\n{JOB4} (count)\n\n| run | line | right | kinds |\n|---|---|---|---|")
+    for run, c in cnt.items():
+        for r, ok in score4(c).items():
+            ks = (c["answers"].get(r) or {}).get("kinds") or {}
+            shown = ", ".join(f"{k} {v['count']}" for k, v in ks.items()) or "none"
+            print(f"| {run} | {r} | {yn(ok)} | {shown} |")
+    if len(cnt) == 2:
+        exp = E.build_expected(LINES4, diff4(), None, nodes(JOB4), JOB4, None, (cnt[1], cnt[2]))
+        print("sum: " + ", ".join(f"{x['node']} {x['quantity']}" for x in exp["lines"])
               + "; not scored: " + ", ".join(f"{x['ref']} {x['why']}" for x in exp["not_scored"]))
     return 0
 

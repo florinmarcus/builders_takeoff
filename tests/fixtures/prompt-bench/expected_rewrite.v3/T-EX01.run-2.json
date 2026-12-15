@@ -1,0 +1,10 @@
+{
+ "job": "T-EX01",
+ "run": 2,
+ "prompt": "expected_rewrite.v3.md",
+ "model": "opus",
+ "prompt_sha256": "d4a2860f7e12a3f95bb8e154c67cb5f5a8525aca0e55fa9a4273ceb579c746b9",
+ "text": "```json\n{\"answers\": [\n  {\"ref\": \"R2\", \"outcome\": \"node\", \"node\": \"floor_finish.carpet_finish\", \"building\": \"B1\", \"storey\": \"ff\"},\n  {\"ref\": \"R3\", \"outcome\": \"node\", \"node\": \"floor_finish.carpet_finish\", \"building\": \"B1\", \"storey\": \"ff\"},\n  {\"ref\": \"R4\", \"outcome\": \"node\", \"node\": \"floor_finish.timber_skirting_m\", \"building\": \"B1\", \"storey\": \"ff\"},\n  {\"ref\": \"R6\", \"outcome\": \"node\", \"node\": \"lighting.batten_nr\", \"building\": \"B1\", \"storey\": \"gf\"},\n  {\"ref\": \"R8\", \"outcome\": \"node\", \"node\": \"low_floor.concrete_slab_m2\", \"building\": \"B1\", \"storey\": \"gf\", \"dimension\": \"150mm\"},\n  {\"ref\": \"R9\", \"outcome\": \"no_node\", \"reason\": \"concrete fill to make up local levels; no node holds this item, and it is not the slab or a full floor build-up\"},\n  {\"ref\": \"R11\", \"outcome\": \"no_node\", \"reason\": \"a provisional sum for kitchen units, not an item of work\"}\n]}\n```",
+ "cost_usd": 0.1514638,
+ "seconds": 9.433136700999967
+}

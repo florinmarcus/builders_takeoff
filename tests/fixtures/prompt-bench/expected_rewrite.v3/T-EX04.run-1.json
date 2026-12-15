@@ -1,0 +1,10 @@
+{
+ "job": "T-EX04",
+ "run": 1,
+ "prompt": "expected_rewrite.v3.md",
+ "model": "opus",
+ "prompt_sha256": "87867fd777b1bbd0abf03972ef1db69be5a0de640998791d0cbd1c131948ce73",
+ "text": "```json\n{\"answers\": [\n  {\"ref\": \"R2\", \"outcome\": \"node\", \"node\": \"lighting.point_nr\", \"building\": \"B1\", \"storey\": \"all\"},\n  {\"ref\": \"R4\", \"outcome\": \"node\", \"node\": \"mains_dist.consumer_unit_nr\", \"building\": \"B1\"},\n  {\"ref\": \"R5\", \"outcome\": \"node\", \"node\": \"power.power_point_nr\", \"building\": \"B1\", \"storey\": \"all\"},\n  {\"ref\": \"R6\", \"outcome\": \"node\", \"node\": \"mains_dist.consumer_unit_nr\", \"building\": \"B1\"}\n]}\n```",
+ "cost_usd": 0.1203198,
+ "seconds": 4.455269061000081
+}
