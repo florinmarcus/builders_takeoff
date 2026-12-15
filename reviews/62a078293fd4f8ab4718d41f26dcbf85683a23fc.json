@@ -1,0 +1,60 @@
+{
+  "tree": "62a078293fd4f8ab4718d41f26dcbf85683a23fc",
+  "head": "38e1d91492e19d6d2fd20370f38f2b2118c56344",
+  "base": "9bf5956aaf4da3a4cdd35a6328d765072cf00f95",
+  "branch": "claude/implied-source-sheet",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T23:23:08Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/keyset_implies.py",
+        "tests/test_tech_golden_w1110.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.0,
+      "tokens": {
+        "input": 56363,
+        "output": 570
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.1,
+      "tokens": {
+        "input": 53420,
+        "output": 481
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 11.2,
+  "tokens": {
+    "input": 109783,
+    "output": 1051
+  }
+}

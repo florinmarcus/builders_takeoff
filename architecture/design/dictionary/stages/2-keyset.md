@@ -522,6 +522,17 @@ W1.105 (causes K41, K42): rows I13 to I16 (`tests/test_tech_golden_w1105.py`). P
 K43 R91 R92), ours only 291 kept; F-007 40 of 55 kept, ours only 99 to 101 (I15, I16 on its shower and bath: no firm
 line, IMPLIED by ADR 0079).
 
+W1.110 (cause K46): an implied entry cites its parents' sheets. On main it copied the first parent's type page only;
+a parent citing its sheet by `page` (a wall from a plan), a schedule row or a legend row left the companion with no
+sheet, and test 1 said "entry eN has no source sheet" (W1.109: F-007 I15 moisture ceiling board), so the house
+refused the inventory unless the miss was accepted by hand. Now the rebuild (`keyset_implies._parent_pages`, one place
+for every row) takes each parent's type, locator, page, row and legend pages, in that order, once each: the first is
+the companion's type page, all are kept in `implied.pages`; the reason still reads "implied by eN (node)". Test 1 is
+unchanged and stays strict for every other entry. Case: `tests/test_tech_golden_w1110.py` (all 16 rows, a parent by
+page and by schedule row). Replay (plain code, no model; the W1.105 inventories, implied entries stripped and rule
+`implies` rerun, test 1 on the W1.103 scan folders): F-007 test 1 misses 7 to 4 (no source 3 to 0: I6, I7, I15),
+F-012 3 to 3 (no source 0, before and after).
+
 ### The fill loop (13 Dec 2026, E54 onwards)
 
 Florin, through the coordinator: the inventory is the work; houses wait. Each loop: test 1 and test 2 on all 6

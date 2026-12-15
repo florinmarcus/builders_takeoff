@@ -5,7 +5,8 @@ never name (a site wall its footing, a buried pipe its trench). Plain code after
 implies.v1.json row: parents -> companion (unless, storey, on, why)
    listed parent in building B ──► companion held in B (itself or an `unless` node)? ── yes ─► nothing
                                                                                    └─ no ──► entry: companion,
-                                       type to_confirm, a type question "implied by eN (<parent>)", no quantity
+                                       type to_confirm, a type question "implied by eN (<parent>)", no quantity,
+                                       source: the parents' sheets (type, locator, page, rows, legend; W1.110)
 ```
 
 One companion entry per row and building, citing every parent entry that implies it. Nothing here measures: the
@@ -78,6 +79,20 @@ def _storeys(row: dict, parent: dict, ks: dict, building: str) -> list[str]:
     return st
 
 
+def _parent_pages(parents: list[dict], inp: dict | None) -> list[str]:
+    """W1.110 (K46): the sheets the companion cites are its parents' own: each parent's type page, locator page, page,
+    schedule rows' and legend rows' pages, in that order, once each. A parent can cite its sheet by any of these (a
+    wall listed from a plan carries only `page`), so the companion never takes the first parent's type page alone."""
+    row_page = {r["id"]: r.get("page") for r in ((inp or {}).get("rows") or {}).get("rows") or []}
+    out: list[str] = []
+    for p in parents:
+        got = [(p.get("type") or {}).get("page"), (p.get("locator") or {}).get("page"), p.get("page")]
+        got += [row_page.get(r) for r in p.get("rows") or []]
+        got += [x.get("page") or row_page.get(x.get("row")) for x in p.get("legend") or [] if isinstance(x, dict)]
+        out += [g for g in got if g and g not in out]
+    return out
+
+
 def implied_companions(ks: dict, dic: dict, inp: dict | None = None, rows: list[dict] | None = None) -> list[str]:
     """Rebuild rule `implies`: the ids of the companion entries added. A companion is added in a building when a
     listed entry there is on one of its row's parents and no listed or question entry there holds the companion or a
@@ -112,9 +127,11 @@ def implied_companions(ks: dict, dic: dict, inp: dict | None = None, rows: list[
             first = w["parents"][0]
             by = ", ".join(f"{p['id']} ({p['node']})" for p in w["parents"])
             loc = dict(first["locator"]) if first.get("locator") else None
-            e = _entry(ks, nodes, comp, [b], st, "implied", (first.get("type") or {}).get("page"), None,
+            pages = _parent_pages(w["parents"], inp)
+            e = _entry(ks, nodes, comp, [b], st, "implied", pages[0] if pages else None, None,
                        status="to_confirm", locator=loc)
-            e["implied"] = {"rule": row["id"], "by": [p["id"] for p in w["parents"]], "reason": f"implied by {by}"}
+            e["implied"] = {"rule": row["id"], "by": [p["id"] for p in w["parents"]], "reason": f"implied by {by}",
+                            "pages": pages}
             _ask(ks, e["id"], comp, "type", f"{cnode['what']}: implied by {by}; {row['why']}. No page names it: "
                                             f"confirm its type and that it is in the job", e["type"]["page"])
             if not loc:
