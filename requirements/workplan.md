@@ -59,6 +59,8 @@ Next free: see `python tools/next_id.py w`.
 | W1.76 | Internal wall type split: block vs stud. Stage: inventory, house. Cause K6. Done: stage score up on F-007 and F-012, none worse | extract | after W1.72 |
 | W1.77 | External walls gross per NRM 1 2.5.1 (openings not deducted), net in `also`. Stage: draft. Convention (ADR 0084 point 9). Done: stage score up on F-007 and F-012, none worse | extract | after W1.72 |
 | W1.78 | Recheck the legend-node fixes after W1.69. Stage: inventory. Causes K10, K11. Done: stage score up on F-007 and F-012, none worse, or the causes reopened | extract | after W1.72 |
+| W1.79 | Stage score ruler fixes: inventory needs the item, house layers not summed with the whole, routing by compound and room words, draft pull a flag ([tech golden](../architecture/design/tech-golden.md) S1-S4) | evals | done (PR #49) |
+| W1.82 | Stage score ruler fixes from the W1.79 rerun: a general node covers its sub-element, two-letter item words, aliases (batten, wc, ufh, coats, architrave, iron fencing, water points, fire-rated door), word forms (-ing, -ies, item tail), the item word decides over place words (tech golden T1-T6) | evals | done (synthetic; real rerun by the manager) |
 | W1.80 | Storeys from the views on a sheet: a sheet that draws several storeys gives each storey and its rooms (test 1 storey checks, `floorsplit`, `roomfinish`); a room in no storey view is a question. Stage: inventory. Cause K24 (W1.73 changed 0 entries on F-007). Done: synthetic case; F-007 rebuild adds the storey entries | extract | after W1.73 |
 | W2.2 | Plugin install guide for a firm's laptop | stream | later |
 | W2.3 | Estimator review session 1, before discovery ([questions](estimator-review.md)) | Florin, manager | Thursday |

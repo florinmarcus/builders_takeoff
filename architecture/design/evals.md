@@ -392,15 +392,25 @@ flowchart LR
 
 | Stage | Unit of count | Rule |
 |---|---|---|
-| Inventory | firm line | covered: a listed entry whose node sits in the line's NRM element (x.y) and whose item the firm text names (`item_named`, W1.79), in the firm unit or an `also` unit; another unit: that item listed, not in that unit; missing: not listed (in doubt: missing); no code: the judge's code cache has none. A third level that differs alone (firm 3.3.2, ours 3.3.1) is the same item: the firm's x.y.z is the judge's tag, ours the dictionary's placement, and the judge's pull reads one item across one element's sub-codes |
-| House | element row | rows by NRM element (x.y), firm unit and node family (`judge_flow.family`). A firm line joins the one family of ours in its element and unit whose item its text names (`item_named`); a whole and its layer both named: the whole. A line naming none or two wholes, and a whole family no line names, go to the element's rest row `*`. A layer (`layer_of`: its dictionary `layer` ranks below the cell's best, whole < finish < board, tile, screed < plaster, skim < insulation < paint < extra over; or its stem is a part of another node's stem in the cell) keeps its own row and is never summed with the whole; a layer the ranks do not hold is refused. Plain sums both sides; check figures left out. Ours only in other units of the element: unit mismatch; nothing: not found. Ours with no firm line there: `ours_only`, not scored |
+| Inventory | firm line | covered: a listed entry whose node sits in the line's NRM element (x.y) and whose item the firm text names (`item_named`, W1.79), in the firm unit or an `also` unit; another unit: that item listed, not in that unit; missing: not listed (in doubt: missing); a general node (`general_node`, W1.82: its stem only general, unspecified, not stated, finish, as `floor_finish.unspecified_finish`) covers a line of its own sub-element (x.y.z) in the firm unit when no named entry does ("carpet to bedrooms"), never across sub-elements (roof structure 2.3.1 is no roof covering 2.3.2); no code: the judge's code cache has none. A third level that differs alone (firm 3.3.2, ours 3.3.1) is the same item: the firm's x.y.z is the judge's tag, ours the dictionary's placement, and the judge's pull reads one item across one element's sub-codes |
+| House | element row | rows by NRM element (x.y), firm unit and node family (`judge_flow.family`). A firm line joins the one family of ours in its element and unit whose item its text names (`item_named`); a whole and its layer both named: the whole. A line naming none or two wholes, and a whole family no line names, go to the element's rest row `*`; a cell's one general whole family is its rest row (W1.82): unnamed lines group with it, a named family keeps its own row. A layer (`layer_of`: its dictionary `layer` ranks below the cell's best, whole < finish < board, tile, screed < plaster, skim < insulation < paint < extra over; or its stem is a part of another node's stem in the cell) keeps its own row and is never summed with the whole; a layer the ranks do not hold is refused. Plain sums both sides; check figures left out. Ours only in other units of the element: unit mismatch; nothing: not found. Ours with no firm line there: `ours_only`, not scored |
 | Draft | firm line | `judge_flow.bands` on the saved pair-judge groups, count once (`money_right.regroup(once=True)`): the headline's bands. `--pull` adds the judge's code pull (ADR 0081); off by default until Florin says which way the ruler is frozen |
 
 The item test (`item_named`, W1.79) is the judge's (`judge_flow.names_item`: item words, `WORD_ALIAS`,
 `COMPOSITE_WORDS`; its rules untouched), read on word parts: a compound's head names its item ("brickwork": brick;
 tails `work`, `works` only, never "bathroom" or "plasterboard"); `ITEM_ALIAS` (basin: whb, washbasin, handbasin); a
 room phrase ("bath room") names no item; a general or unspecified node is also named by its element's own words
-("ceilings": `ceiling.unspecified_finish`). Every row of these tables needs a case in `tests/test_tech_golden_w179.py`.
+("ceilings": `ceiling.unspecified_finish`; W1.82: only a general node, not `roof_cover.insulation_unstated`). W1.82:
+a two-letter whole stem names its node ("WC", "W.C.", "WCs": `sanitary.wc_nr`; not "in", "on", "up" inside a stem);
+`ITEM_ALIAS` also batten: strip light, fluorescent; wc: toilet; ufh: underfloor heating; paint and decoration: coat;
+trim: architrave; railing: iron fencing; installation and distribution: water point; fd30: fire rated, fire door (a
+phrase matched on the text, hyphens as spaces; the element still matches: a misspelling or another NRM element stays
+a finding, never an alias); word forms: plural "ies" (gullies: gully), "-ing" (trenching: trench, turfing: turf;
+never a dictionary item word or `ING_KEEP`: heating, lighting, roofing), an item tail (sandstone: stone; never
+padstone, an item of its own); the item word decides: words after a place word (to, at, abutting, over, on, in ...) name a node only when
+the words before name no dictionary item of the line's element, or one in the node's own sub-element ("flashing to
+glazed roof" names no rooflight and no roof structure; "plasterboard and skim to ceilings" still names the ceiling
+finish). Every row of these tables needs a case in `tests/test_tech_golden_w179.py` or `tests/test_tech_golden_w182.py`.
 
 Every stage counts the same firm lines: `judge_flow.base_of` (measured, a quantity, a unit other than item). It refuses
 a golden folder that is not an approved drawings-only set (`drawn_set.require`). A stage whose file is missing
@@ -413,7 +423,8 @@ A fix counts when its stage is up on F-007 and F-012 and no stage is worse on ei
 gives per job and stage the headline before and after (covered lines; rows or lines within 10%) and the count of
 moves better and worse. Tests: `tests/test_stage_score.py` (the tech golden L3 key set, synthetic firm lines and
 house; a planted inventory miss, a wrong unit, a house total 30% over; same bytes twice);
-`tests/test_tech_golden_w179.py` (the four bugs of the first real stage score, W1.79).
+`tests/test_tech_golden_w179.py` (the four bugs of the first real stage score, W1.79);
+`tests/test_tech_golden_w182.py` (four more from its rerun, W1.82).
 
 ## Commands
 

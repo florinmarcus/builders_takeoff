@@ -92,6 +92,11 @@ read or skipped with a reason; every schedule row an entry or "not ours" with a 
 or a line type; floor, wall and ceiling finishes on each storey; services named on the drawings; each facing named
 on an elevation; each sheet that must yield is the source of an entry.
 
+Catching is not repair (W1.75): with `route.py --fix-turn`, the misses test 1 can cite pages for go back to the
+model once (`extract/keyset_fix.py`); code takes an entry only with evidence words printed on the page and naming the
+item, else a question or the miss stays; then the inventory is refrozen and test 1 runs again
+([extract](extract.md)).
+
 Storey finishes and services (W1.46, cloud baseline 14 Dec: F-007 no floor finish entry at all, F-002 finishes on the
 ground floor only, 16 firm lines; F-008 passed test 1 with 0 misses yet the firm measured 12 lines in 5.6, 5.7, 5.8
 and 5.14, F-009 5.6 too):

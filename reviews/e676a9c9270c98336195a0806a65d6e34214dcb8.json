@@ -1,0 +1,89 @@
+{
+  "tree": "e676a9c9270c98336195a0806a65d6e34214dcb8",
+  "head": "17635f7b3c47176c7f0673acf55cc0aede7dec31",
+  "base": "92ee114c4cd2d6b4e37612ef3c1efcaa4ee18871",
+  "branch": "claude/inventory-fix-turn-2",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T14:17:43Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/bench_keyset_fix.py",
+        "evals/findings/causes.md",
+        "extract/fillcheck.py",
+        "extract/keyset_fix.py",
+        "extract/prompts/keyset_fix.v1.md",
+        "extract/route.py",
+        "tests/fixtures/prompt-bench/keyset_fix.v1/fix/T-FX01.run-1.json",
+        "tests/fixtures/prompt-bench/keyset_fix.v1/fix/T-FX01.run-2.json",
+        "tests/fixtures/prompt-bench/keyset_fix.v1/fix/T-FX02.run-1.json",
+        "tests/fixtures/prompt-bench/keyset_fix.v1/fix/T-FX02.run-2.json",
+        "tests/fixtures/prompt-bench/keyset_fix.v1/fix/T-FX03.run-1.json",
+        "tests/fixtures/prompt-bench/keyset_fix.v1/fix/T-FX03.run-2.json",
+        "tests/test_prompt_bench_keyset_fix.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.7,
+      "tokens": {
+        "input": 61973,
+        "output": 742
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_tech_golden_w175.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.4,
+      "tokens": {
+        "input": 65001,
+        "output": 704
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/improvement-loop.md",
+        "architecture/design/method.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/prompt-bench.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "architecture/flows.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.7,
+      "tokens": {
+        "input": 41618,
+        "output": 593
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 19.9,
+  "tokens": {
+    "input": 168592,
+    "output": 2039
+  }
+}

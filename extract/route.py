@@ -10,6 +10,10 @@ hand-picked, so a baseline is the same for every job:
 - symbols: up to 6 of those whose title or contents name electrical, lighting, power or small power;
 - room sizes: those of kind plan (ADR 0044: scaled sizes of walled rooms, used only where nothing is printed).
 
+`--fix-turn` (W1.75, opt-in): between the key set and test 1, one model turn on test 1's misses
+(extract.keyset_fix): an entry only with page evidence code finds on the page, else a question; refrozen as the next
+version. What remains goes to test 1 as before.
+
 Fail early (extract.md, "The route end to end"): test 1 misses stop the run before the house, a refused house stops
 it before the draft; each stop writes its reasons as questions to OUT/route.stopped.json and the live page's trace.
 `--accept-test1 FILE` (a person's choice, each miss named with a reason) is the only way past a test 1 miss.
@@ -17,7 +21,7 @@ it before the draft; each stop writes its reasons as questions to OUT/route.stop
 
 While it runs, OUT/progress.json says which step is running and how many sheets are done (extract/progress.py).
 
-    python -m extract.route JOB_PDF_DIR --out OUT_DIR --run RUN_DIR --job F-0xx [--accept-test1 FILE]
+    python -m extract.route JOB_PDF_DIR --out OUT_DIR --run RUN_DIR --job F-0xx [--accept-test1 FILE] [--fix-turn]
 
 Exit codes: 0 review file written; 1 a step failed; 2 house refused; 3 a model answer still wrong after its fixes;
 4 key set refused by test 1; 5 key set not frozen (its checks failed); 6 the draft's key check failed; 7 review file
@@ -170,6 +174,11 @@ def house_route(a: argparse.Namespace, log: Path) -> int:
             return route_stops.stop(a.out, "keyset", why, route_stops.keyset_questions(ks.parent), job)
     else:
         progress.update(a.out, job, "keyset", "done")
+    if a.fix_turn:                    # W1.75, opt-in: test 1 misses back to the model once, then refrozen
+        code = _run("keyset", ["extract.keyset_fix", o, "--job", job, "--keyset", str(ks)], log, a.out, job)
+        if code:                         # the turn failed (no answer, a broken one): test 1 below decides, as before
+            with open(log, "a", encoding="utf-8") as f:
+                f.write(f"# fix turn failed (exit {code}): the inventory goes to test 1 as it was\n")
     folder = house8.run_folder(a.out, ks)
     progress.update(a.out, job, "test1", "running")
     t1 = house8.test1_gate(a.out, ks, dic, a.accept_test1, folder)          # plain code, before any model call
@@ -220,6 +229,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="the key set prompt version file (default: extract.keyset's default)")
     ap.add_argument("--accept-test1", type=Path, help="go on past these test 1 misses: a JSON file {reason, misses} "
                     "a person wrote, each miss word for word (W1.44); any other miss still stops the run")
+    ap.add_argument("--fix-turn", action="store_true", help="W1.75: after the inventory freeze, test 1 misses go "
+                    "back to the model once (extract.keyset_fix); code checks each answer's page evidence, refreezes "
+                    "and test 1 runs again. Opt-in until a real run on F-007 and F-012 shows the stage score up")
     ap.add_argument("--older", action="store_true", help="the older tail: whole house, draft v5 and its review pass "
                     "(evals.live and the grill read its OUT/house.json and OUT/draft.json)")
     a = ap.parse_args(argv)

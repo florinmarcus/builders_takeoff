@@ -85,6 +85,32 @@ when a proposed sheet prints the joint (`junction_shown`); a text-only page the 
 (`document_page`) is skipped, not "not read" (`tests/test_tech_golden_w167.py`). Draft (`keyed.room_kinds`):
 an unnamed finish entry whose house quantities name wet and dry rooms is two lines and a total row.
 
+W1.75 (causes K5a, K5c, K5e; ADR 0084): catching is not repair. **The inventory fix turn** (`extract/keyset_fix.py`,
+prompt `keyset_fix.v1.md`) runs after the freeze, before the house gate, opt-in (`route.py --fix-turn`). Test 1 gives
+the misses it can cite pages for as `fixable` (rule, NRM element, unit, the nodes that may hold it, pages, word):
+a foundation plan's run (1.1.1 m), an abutment flashing (2.3.2 m), each printed item by unit, a joint to an existing
+wall (7.1.1 m). A printed window sill, cill or window board now needs a 2.6.1 node in m (K5e; "sill height" or
+"sill level" is no sill). ONE model call gets only those misses, their nodes and the cited pages' transcripts, and
+answers per miss: an entry (node, unit, pages, evidence words), a question, or not on the drawings. Plain code
+judges each: an entry's evidence words must be printed on the page it cites and name the item (`NAMES`, per
+element), its node must be in the miss's list, a storey or building it names must exist, and one it leaves out is filled only where the job leaves one choice (one building; a flashing at roof; a foundation at ground floor with no lower ground floor; all on a one-storey job), else refused, no quantity; else refused and the miss stays. A label on the page's
+text confirms the type (plan_label); a note only leaves type and place to confirm (N4). A question is a usual-item
+entry (outcome question). Then the key set's own rules (`general_to_confirm`, conflicts, counts, `check_keyset`),
+a refreeze as the next version (change log row `fix_turn`), test 1 again; `fix_turn.json` in the inventory folder
+keeps every answer. One turn per inventory. What remains goes to the house gate as before (exit 4 or an accept file).
+
+```mermaid
+flowchart LR
+    ks[("frozen keyset.json")] --> t1{"test 1"} -- "fixable misses" --> call["ONE call<br/>keyset_fix.v1"]
+    call --> code{"code: evidence on the page,<br/>names the item, node allowed"}
+    code -- "entry / question" --> rf[("refrozen, version + 1")]
+    code -- "refused / not on drawings" --> t1b
+    rf --> t1b{"test 1 again"} --> gate["house gate (W1.44)"]
+```
+
+Cases: `tests/test_tech_golden_w175.py` (stub answers, no live call); bench: `evals/bench_keyset_fix.py`
+([prompt bench](prompt-bench.md#the-fix-turn-unit-w175-evalsbench_keyset_fixpy)).
+
 W1.81 (real F-007 inventories, causes K25, K26, cases in `tests/test_tech_golden_w181.py`): test 1 checks a key by
 its shape, not by the inventory's type. A schedule typed `not_takeoff` whose rows each have a symbol and an item
 column, with items that map to services nodes (`hidden_keys`; lines, routes and notes left out), is a miss
@@ -101,7 +127,7 @@ default, like `golden` and `live`: run them on the laptop with `uv sync --group 
 
 ## The route end to end (W1.50)
 
-`python -m extract.route JOB_PDF_DIR --out OUT --run RUN --job F-0xx [--keyset-prompt FILE] [--accept-test1 FILE]`
+`python -m extract.route JOB_PDF_DIR --out OUT --run RUN --job F-0xx [--keyset-prompt FILE] [--accept-test1 FILE] [--fix-turn]`
 runs the scan and then the house route, to the estimator's review file. Fail early (Florin): a stage that refuses
 stops the run there, and its reasons become questions; nothing is accepted silently.
 
@@ -109,6 +135,7 @@ stops the run there, and its reasons become questions; nothing is accepted silen
 flowchart LR
     scan["scan<br/>pages ... outlines"] --> ks["inventory<br/>extract.keyset"]
     ks -- "not frozen" --> s5["stop 5<br/>its problems"]
+    ks -. "--fix-turn (W1.75)" .-> fx["fix turn<br/>extract.keyset_fix"] -.-> t1
     ks --> t1{"test 1<br/>plain code"}
     t1 -- "a miss not accepted" --> s4["stop 4<br/>each miss a question"]
     t1 --> h["house v8<br/>extract.house8"]
@@ -124,6 +151,7 @@ flowchart LR
 | Stage | Runs | Writes (in OUT) | Skipped when | Stops with |
 |---|---|---|---|---|
 | inventory | `extract.keyset OUT --job J --prompt P` (P: `--keyset-prompt`, default `extract.keyset`'s own) | `keyset/<prompt>-<dictionary>/keyset.json` | that file is there (frozen) | 5, the inventory's `problems.json` as questions; 3 on a model answer error |
+| fix turn (W1.75, `--fix-turn` only) | `extract.keyset_fix OUT --job J --keyset KS` | the inventory refrozen as the next version, `fix_turn.json` | it already ran on this inventory, or test 1 has no fixable miss | never: a failed turn (exit 3, no JSON) is logged and test 1 decides, as before |
 | test 1 | `house8.test1_gate` in the route's process, no model; `--accept-test1` passed on | `house8/<run>/test1.refused.json` when refused | never (plain code, cheap; a changed accept file counts) | 4, each unaccepted miss word for word as a question |
 | house v8 | `extract.house8 OUT --keyset KS [--accept-test1 F]` | `house8/<run>/house.json`; refused: `house.failed.json` | `house.json` is there | 2, each `_meta.problems` line as a question; 3 a model answer still wrong |
 | draft v13 | `extract.draft OUT --run RUN --job J --prompt draft.v13.md --keyset KS --house H` | `draft13/draft.json`, `RUN/J/plain/takeoff.csv` | the draft names this house's sha256 and its key check passed | 6, what the key check found |
