@@ -19,6 +19,9 @@ services_findings(key_set, house, nodes, grounds) -> [Finding(entry, text)]
 legend_items_uncounted(key_set, house, grounds) -> [Finding(entry, text)]       (W1.92: no less than, per item)
      an entry that counts from a symbols sheet (SYM-): every legend item it holds is named by a SYM- count of it
      (basis or ref: the item's words, its symbol or its sheet kind) or by a question; the items left are a finding
+     W1.100 (K35): an item whose words carry the whole name of another listed entry's node (and not its own entry's:
+     'double socket outlets with integral USB charger socket' in the twin socket entry, a USB socket entry listed)
+     is that entry's kind (`held_elsewhere`): never asked for here, and a count here naming it is a finding (folded)
 ```
 
 A finding is never a number: it goes back to the house call as a fix turn (`house_calls.measure_entries`, soft).
@@ -131,11 +134,50 @@ def _own_kinds(e: dict, sym: dict) -> set[str]:
     return {k for k, m in _sheet_kinds(sym) if norm(k) in mine or norm(m) in mine}
 
 
-def symbol_counts(key_set: dict, house: dict, grounds: dict) -> list[Finding]:
+UNIT_WORDS = frozenset({"nr", "m", "m2", "m3", "item", "kg", "t", "general", "other"})
+
+
+def _node_words(node) -> set[str]:
+    """A node's own name, its id's words stemmed: 'power.usb_socket_nr' -> {'usb', 'socket'}; the unit left out.
+    A general or other node has no name to carry (empty)."""
+    ws = str(node or "").split(".", 1)[-1].split("_")
+    if any(w in ("general", "other") for w in ws):
+        return set()
+    return {_stem(w) for w in ws if w and w not in UNIT_WORDS}
+
+
+def held_elsewhere(item: dict, e: dict, entries: list[dict]) -> dict | None:
+    """W1.100 (K35): the other listed entry whose legend kind this item is. Its words (text and symbol) carry the
+    whole name of that entry's node and not the whole name of `e`'s node: 'double switched socket outlets with
+    integral USB charger socket' is a USB socket, not a twin socket. Same building (or none given). The longest name
+    wins. None: the item is `e`'s own."""
+    words = set(_stem(item.get("text")).split()) | set(_stem(item.get("symbol")).split())
+    mine = _node_words(e.get("node"))
+    if not mine or mine <= words:
+        return None
+    bs = set(e.get("buildings") or [])
+    hits = [x for x in entries if x.get("id") != e.get("id") and x.get("node") != e.get("node")
+            and x.get("outcome", "listed") == "listed" and _node_words(x.get("node"))
+            and _node_words(x.get("node")) <= words
+            and (not bs or not x.get("buildings") or bs & set(x.get("buildings") or []))]
+    return max(hits, key=lambda x: (len(_node_words(x.get("node"))), str(x.get("id")))) if hits else None
+
+
+def own_legend(e: dict, entries: list[dict]) -> dict:
+    """The entry with only its own legend items: those another listed entry's node names are left out (W1.100)."""
+    if not e.get("legend"):
+        return e
+    return e | {"legend": [x for x in e["legend"] if not held_elsewhere(x, e, entries)]}
+
+
+def symbol_counts(key_set: dict, house: dict, grounds: dict, everyone: list[dict] | None = None) -> list[Finding]:
     """An entry with legend items whose counts cite a symbols sheet (SYM-<ref>): its total is no more than the
     symbols of its own legend kinds on the cited sheets, and its basis names no other legend kind of those sheets.
-    An entry whose legend items match no kind of the sheet is left alone (nothing to compare)."""
-    entries = {e["id"]: e for e in key_set.get("entries") or [] if e.get("legend")}
+    An entry whose legend items match no kind of the sheet is left alone (nothing to compare). W1.100: an item
+    another listed entry's node names is not its own kind (`own_legend`; `everyone`: every entry of the key set,
+    default the given ones)."""
+    alle = everyone if everyone is not None else key_set.get("entries") or []
+    entries = {e["id"]: own_legend(e, alle) for e in key_set.get("entries") or [] if e.get("legend")}
     by = defaultdict(list)
     for q in house.get("quantities") or []:
         if q.get("entry") in entries and isinstance(q.get("value"), (int, float)):
@@ -171,11 +213,13 @@ def symbol_counts(key_set: dict, house: dict, grounds: dict) -> list[Finding]:
     return out
 
 
-def node_symbols_short(key_set: dict, house: dict, grounds: dict) -> list[Finding]:
+def node_symbols_short(key_set: dict, house: dict, grounds: dict, everyone: list[dict] | None = None) -> list[Finding]:
     """Per node: the counts of all its entries with legend items, on the SYM- sheets they cite, against the symbols
     of every legend kind those entries map to there. Fewer counted than drawn is a finding (two legend kinds mapped
-    to one node, one of them left out). An entry over its own kinds is symbol_counts' finding, not this one."""
-    entries = {e["id"]: e for e in key_set.get("entries") or [] if e.get("legend")}
+    to one node, one of them left out). An entry over its own kinds is symbol_counts' finding, not this one.
+    W1.100: an item another listed entry's node names is that node's kind, not this one's (`own_legend`)."""
+    alle = everyone if everyone is not None else key_set.get("entries") or []
+    entries = {e["id"]: own_legend(e, alle) for e in key_set.get("entries") or [] if e.get("legend")}
     by = defaultdict(list)
     for q in house.get("quantities") or []:
         e = entries.get(q.get("entry"))
@@ -280,17 +324,21 @@ def room_sets_unfitted(key_set: dict, house: dict) -> list[Finding]:
     return out
 
 
-def services_findings(key_set: dict, house: dict, nodes: dict, grounds: dict) -> list[Finding]:
+def services_findings(key_set: dict, house: dict, nodes: dict, grounds: dict,
+                      everyone: list[dict] | None = None) -> list[Finding]:
     """Every check, wet rooms first. Empty = the counts agree with the scan (or the scan holds nothing to check)."""
     return (wet_rooms_unserved(key_set, house, nodes, grounds) + room_sets_differ(key_set, house, nodes)
             + room_sets_unfitted(key_set, house)
-            + symbol_counts(key_set, house, grounds) + node_symbols_short(key_set, house, grounds))
+            + symbol_counts(key_set, house, grounds, everyone)
+            + node_symbols_short(key_set, house, grounds, everyone))
 
 
-def services_problems(key_set: dict, house: dict, nodes: dict, grounds: dict) -> list[str]:
-    """The findings as fix-turn text, the legend items not counted among them (W1.92)."""
-    return [f.text for f in services_findings(key_set, house, nodes, grounds)
-            + legend_items_uncounted(key_set, house, grounds)]
+def services_problems(key_set: dict, house: dict, nodes: dict, grounds: dict,
+                      everyone: list[dict] | None = None) -> list[str]:
+    """The findings as fix-turn text, the legend items not counted among them (W1.92) or folded into another node's
+    entry (W1.100). `everyone`: every entry of the key set, where `key_set` holds one call's entries only."""
+    return [f.text for f in services_findings(key_set, house, nodes, grounds, everyone)
+            + legend_items_uncounted(key_set, house, grounds, everyone)]
 
 
 # W1.92: no less than, per legend item. An entry may hold several legend items (twin socket, twin socket above
@@ -342,18 +390,22 @@ def _named(texts: list[str], items: list[dict], sheets: list[dict]) -> set[int]:
     return out
 
 
-def legend_items_uncounted(key_set: dict, house: dict, grounds: dict) -> list[Finding]:
+def legend_items_uncounted(key_set: dict, house: dict, grounds: dict,
+                           everyone: list[dict] | None = None) -> list[Finding]:
     """An entry with legend items whose counts cite a symbols sheet (SYM-<ref>): each item it holds is named by
     one of those counts (its basis or refs) or by a question (not one written by code). An entry with one item, or with
-    no SYM- count, is left alone (nothing to tell apart, or nothing counted from the scan: other rules ask)."""
+    no SYM- count, is left alone (nothing to tell apart, or nothing counted from the scan: other rules ask).
+    W1.100 (K35): an item another listed entry's node names (`held_elsewhere`) is never asked for here; a count here
+    naming it is a finding: that kind is counted in its own entry, never folded into this one."""
+    alle = everyone if everyone is not None else key_set.get("entries") or []
     asked = [str(x.get("text") or x.get("question") or x.get("q") or "") for x in house.get("questions") or []
              if not str(x.get("by") or "").startswith("code")]
     asked += [str(r.get("question") or "") for r in house.get("results") or [] if r.get("question")]
     out = []
     for e in key_set.get("entries") or []:
         items = [x for x in e.get("legend") or [] if isinstance(x, dict) and (x.get("text") or x.get("symbol"))]
-        if len(items) < 2:
-            continue                                     # one item: any SYM- count of the entry counts it
+        if not items:
+            continue
         qs = [q for q in house.get("quantities") or [] if q.get("entry") == e.get("id")
               and isinstance(q.get("value"), (int, float))
               and any(str(r).startswith("SYM-") and str(r).partition(":")[0] in grounds for r in q.get("refs") or [])]
@@ -364,14 +416,29 @@ def legend_items_uncounted(key_set: dict, house: dict, grounds: dict) -> list[Fi
         syms = [grounds[s] for s in sheets if isinstance(grounds[s], dict)]
         texts = [" ".join([str(q.get("basis") or "")] + [str(r).partition(":")[2] for r in q.get("refs") or []])
                  for q in qs]
-        left = set(range(len(items))) - _named(texts, items, syms) - _named(asked, items, syms)
+        held = {i: h for i, x in enumerate(items) if (h := held_elsewhere(x, e, alle))}
+        counted = _named(texts, items, syms)
+        name = [items[i].get("text") or items[i].get("symbol") for i in range(len(items))]
+        folded = sorted(i for i in held if i in counted)
+        if folded:
+            out.append(Finding(e["id"], f"{e['id']} ({e.get('node')}): legend items of another node counted here: "
+                                        + "; ".join(f"{name[i]!r} is {held[i]['id']} ({held[i].get('node')})"
+                                                    for i in folded)
+                                        + ": take their symbols out of this count and count each in its own entry, "
+                                          "or ask; never one kind folded into another's count"))
+        if len(items) < 2:
+            continue                                     # one item: any SYM- count of the entry counts it
+        left = set(range(len(items))) - set(held) - counted - _named(asked, items, syms)
         if not left:
             continue
-        got = [items[i].get("text") or items[i].get("symbol") for i in range(len(items)) if i not in left]
-        miss = [items[i].get("text") or items[i].get("symbol") for i in sorted(left)]
+        got = [name[i] for i in range(len(items)) if i not in left and i not in held]
+        miss = [name[i] for i in sorted(left)]
+        elsewhere = (f" (not this entry's: {', '.join(f'{name[i]!r} in {h['id']}' for i, h in sorted(held.items()))})"
+                     if held else "")
         out.append(Finding(e["id"], f"{e['id']} ({e.get('node')}): legend items not counted: {miss}; counted "
-                                    f"from {', '.join(sheets)}: {got}: count every legend item this entry holds: "
-                                    f"add each item's symbols into the count, naming each item in the basis "
-                                    f"('<item> 4 + <item> 11'), or ask naming the item; never a count the drawings "
-                                    f"do not show"))
+                                    f"from {', '.join(sheets)}: {got}{elsewhere}: count every legend item of this "
+                                    f"entry's own kind: add each item's symbols into the count, naming each item in "
+                                    f"the basis ('<item> 4 + <item> 11'), or ask naming the item; an item of "
+                                    f"another node is counted in that node's entry, never here; never a count the "
+                                    f"drawings do not show"))
     return out

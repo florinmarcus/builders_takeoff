@@ -279,7 +279,8 @@ flowchart LR
 - **Services legends.** Each item of a services legend row (legends printed as column pairs give one item a pair)
   is matched to a group-5 count node by its words: rare words weigh more, the node's own name three times, the
   item's head noun must be in the node's name when any node has it. Detail after a dash, bracket or preposition is
-  left out. An entry is added only where no entry already holds that node in the building: rung `legend`, page and
+  left out, except (W1.100, K35) where it carries the whole name of a node of the head noun in the same family
+  that the pick's name lacks: "socket outlets with integral USB charger socket" is a USB socket, not a twin socket. An entry is added only where no entry already holds that node in the building: rung `legend`, page and
   label from the legend, `legend` lists the rows and items, no rows (a legend row counts nothing), and a locator
   question: count the symbols per room on the plans. Scores 12 to 17: type to confirm. Under 12: no entry.
 - **Sanitary.** Where a lumped sanitary entry exists, a count entry per kind the plans show a room for (bath,

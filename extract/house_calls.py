@@ -125,6 +125,7 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
     def check(ans: EntriesAnswer) -> list[str]:
         res, qs, tg, cl, _ = H8.take_entries(ans, part, hj.nodes, hj.entries, frame_values)
         qs, _ = H8.split_checks(qs)
+        H8.storey_wall_refs(qs, hj.grounds)               # W1.101: WR-P002 -> WR-P002:ff by the quantity's storey
         sub = {"entries": [hj.entries[i] for i in mine] + [e for e in hj.ks.get("entries") or []
                                                           if e["id"] not in mine and e.get("outcome") != "listed"
                                                           and e["id"] not in measured],
@@ -140,7 +141,8 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
     def doubts(ans: EntriesAnswer) -> list[str]:          # W1.55: counts against the scan; fixed or asked, never fail
         res, qs, _, _, qq = H8.take_entries(ans, part, hj.nodes, hj.entries, frame_values)
         h = {"results": res, "quantities": H8.split_checks(qs)[0], "questions": qq}
-        out = services_problems({"entries": [hj.entries[i] for i in mine]}, h, hj.nodes, hj.grounds)
+        out = services_problems({"entries": [hj.entries[i] for i in mine]}, h, hj.nodes, hj.grounds,
+                                hj.ks.get("entries"))           # W1.100: an item of another call's entry too
         if not walls_sent:
             walls = wall_doubts({"entries": [hj.entries[i] for i in mine]}, hj.nodes, h["quantities"], res,
                                 frame_items, {k: v for k, v in hj.grounds.items() if str(k).startswith("WR-")})
