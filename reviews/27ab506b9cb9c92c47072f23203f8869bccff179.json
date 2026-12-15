@@ -1,0 +1,58 @@
+{
+  "tree": "27ab506b9cb9c92c47072f23203f8869bccff179",
+  "head": "16fdfef15c23110dc8d8154d18cb940aef5c227f",
+  "base": "557177332b254a3be4e990efe1227ec8d9348364",
+  "branch": "claude/stage-score-fixes-2",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T14:13:30Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/stage_score.py",
+        "tests/test_tech_golden_w182.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.1,
+      "tokens": {
+        "input": 38520,
+        "output": 611
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.6,
+      "tokens": {
+        "input": 59388,
+        "output": 365
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 11.7,
+  "tokens": {
+    "input": 97908,
+    "output": 976
+  }
+}
