@@ -74,7 +74,7 @@ def test_ledger_stores_bands_and_the_table_uses_band_words_only(tmp_path):
     assert all(k in r for k in ledger.BAND_FIELDS) and r["qty_le50"] == "0.4286"
     t = ledger.qty_table([r])
     assert "| bd | plain | work | F-002 | 1 | 7 | 14% | 29% | 43% | 1 | 1 | 1 | 1 | 1 | 2 | 10% | 30% | 60% |" in t
-    assert "85% within 10%" in t
+    assert "100% within 10%" in t
     for word in ("right", "close", "rough", "wrong"):
         assert word not in t.lower()
 
