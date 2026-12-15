@@ -301,6 +301,14 @@ WC, the house giving 2 basins (en-suites only). Known: 10 sockets; 2 basins draw
 words (13A switched double ...: 4, 11, 3), so no kind check matches. The svc answer, written by hand, counts 1. Known:
 the 2 dropped items named in the fix turn; still dropped, the house refused; all 3 counted or asked: quiet.
 
+## T-W1102: a counted room set's fittings (15 Dec, W1.102, ADR 0079)
+
+`tests/test_tech_golden_w1102.py`, written inline: two storeys; GF hall, WC, kitchen; FF bedrooms 1 and 2, en-suites
+1 and 2 (room sizes RS-P001, RS-P002). Key set: WC pan, basin, basin tap, shower valve, room set. The svc answer,
+written by hand, counts a room set in each en-suite and a WC pan in the GF WC only, and asks per room for the rest.
+Known: each en-suite 1 WC pan, 1 basin, 1 basin tap, 1 shower valve. Expected: a doubt per kind naming both
+en-suites (never the GF WC), sent back; a fix counting them per room is quiet; still left, a count question by code.
+
 ## Golden bug register (ADR 0066)
 
 Every bug a golden-set run finds gets a case here that fails on the old code and passes on the new. A rung's deep
@@ -308,6 +316,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
+| W1.102 (K37): the house counted a sanitary room set in each of 4 FF en-suites, then no WC pan, basin, basin tap or shower in them, and asked per room (WC 6 -> 2, shower valve 6 -> 2, basin and basin tap 6 -> a question); the question settled the wet room check | W1.94b splice, F-012, 15 Dec (4 lines: R103, R106, R108, R109) | house | T-W1102 | `tests/test_tech_golden_w1102.py` (6 cases; the 3 bug cases fail on main 9648465, the 3 controls pass on both) |
 | W1.98 (K34, F-012 cause G): the two-layer rule (E52) made the wall finish board a question counted in the stud partition board, though it lined block walls (dry-lining); the lining was never listed | F-012 inventory v29, W1.96 causes, 15 Dec (3 lines: R67, R71, R72) | inventory | a stud partition and its board (code WT-1) beside a cavity wall (brick, block) on detail D1 and internal block walls; a finish citing D1 and a spec finish naming no wall: both listed; a finish naming dry-lining: listed; controls: no masonry (F-008's shape), a finish sharing the code, the place, or naming partitions: joined; block walls on other storeys or buildings: joined; an inventory frozen under the old rule: the conflicts rebuild lists the finish again, with a locator question | `tests/test_tech_golden_w198.py` (9 cases; the 3 bug cases, release included, fail on main 0dc62f7) |
 | W1.97 (K32, W1.96 cause A): a listed item that plainly needs another (a site wall its dig, footing and spoil; a buried pipe its trench; wet UFH on joists its grooved board; ground floor walls a foundation; a beam and block floor its build-up; a window its board; water fittings cold water points; a gas supply gas points) got no entry: no rule derived companions | F-012 runs-w184 v2 inventory, F-007 r7 old-v3 inventory, W1.96 diagnosis 15 Dec (F-012 10 lines, F-007 6) | inventory | T-W197: a two-storey bench house, front brick site wall, buried water pipe, wet UFH on gf (screed) and ff (I-joists), brick and block external walls with no foundation, beam and block ground floor, plastic windows, basin and WC, gas pipework; controls: every companion already held, a parent kept as a question, UFH on a screed only | `tests/test_tech_golden_w197.py` (8 cases; all fail on main 0dc62f7: no rule `implies`, no table) |
 | W1.93 (K31, W1.89 cause C): the house took one wall runs thickness class per wall type and dropped the rest (F-012: 160 to 250 and over 250 mm, 27 m; block 91 vs 270, stud 82 vs 133); a thick internal wall counted as external; cq36 only asked | F-012 house v15, W1.89 diagnosis, 15 Dec (7 lines); F-007 split wrong | house | T-W193: a two-storey core and a single-storey wing, gf runs 100 stud 20, 140 block 12, 215 block 8, 300 spine 6 m; ff stud 14, block 6 m; answers by hand: one class only, one class per type (F-012's shape), the spine wall on the external wall entry, every class (control), doors 15% off (control); wall runs 30 m against rooms giving 46 m (a code question, never a refusal), and a control that agrees | `tests/test_tech_golden_w193.py` (9 cases; the 6 bug cases fail on main c254a98) |

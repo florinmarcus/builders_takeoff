@@ -9,8 +9,12 @@ services_findings(key_set, house, nodes, grounds) -> [Finding(entry, text)]
   │                       on those sheets, and no other legend kind named in its basis (two kinds merged)
   ├─ node_symbols_short   per node (W1.60 C1c): the counts of every entry of it, citing SYM- sheets, no fewer than
   │                       the symbols of every legend kind mapped to it there (two kinds, one node: both counted)
-  └─ room_sets_differ     per building (W1.60 C3): a room a WC pan or shower count names and no basin count names
-                          (where basins are counted by room), and no question asks about
+  ├─ room_sets_differ     per building (W1.60 C3): a room a WC pan or shower count names and no basin count names
+  │                       (where basins are counted by room), and no question asks about
+  └─ room_sets_unfitted   per room (W1.102): a room the house counts a sanitary room set in (an en-suite) and no
+                          count of a fitting the set plainly holds names (WC pan, basin, basin tap, shower or bath;
+                          each kind only where the key set lists it): implied (ADR 0079), so a question does not
+                          settle it
 
 legend_items_uncounted(key_set, house, grounds) -> [Finding(entry, text)]       (W1.92: no less than, per item)
      an entry that counts from a symbols sheet (SYM-): every legend item it holds is named by a SYM- count of it
@@ -33,6 +37,11 @@ SERVICE_GROUPS = ("5.1", "5.6")          # sanitary installations, space heating
 WC_NODES = ("sanitary.wc_nr", "sanitary.wc_wall_hung_nr")
 SHOWER_NODES = ("sanitary.shower_tray_nr", "sanitary.level_shower_nr", "sanitary.wet_room_former_nr")
 BASIN_NODES = ("sanitary.basin_nr",)
+ROOM_SET_NODES = ("sanitary.room_set_item",)
+# W1.102: the fittings a sanitary room set (an en-suite, a bathroom) plainly holds, each kind with the nodes that
+# count it; the first listed node of a kind gets the finding. Implied by the drawn room, never a usual item.
+SET_FITTINGS = (("WC pan", WC_NODES), ("basin", BASIN_NODES), ("basin tap", ("sanitary.basin_tap_nr",)),
+                ("shower or bath", ("sanitary.shower_valve_nr",) + SHOWER_NODES + ("sanitary.bath_nr",)))
 OTHER_KIND_MIN = 4                       # a legend kind's name shorter than this is not looked for in a basis
 
 
@@ -223,9 +232,58 @@ def room_sets_differ(key_set: dict, house: dict, nodes: dict) -> list[Finding]:
     return out
 
 
+def _covers(e: dict, building, storey) -> bool:
+    """The entry is listed for this building and storey ('all', or none given, covers every one)."""
+    bs, ss = e.get("buildings") or [], e.get("storeys") or []
+    return (not bs or building in bs or "all" in bs) and (not ss or storey in ss or "all" in ss)
+
+
+def room_sets_unfitted(key_set: dict, house: dict) -> list[Finding]:
+    """W1.102: a room the house counts a sanitary room set in (`room_set_item`, a room named, value over 0) is a
+    drawn wet room whose fittings are implied (ADR 0079): for each fitting kind the key set lists for that building
+    and storey, a count of that kind names the room (any value: 0 with its reason is an answer). A question does not
+    settle it: the room is drawn, so its fittings are counted, one finding per kind on its first listed entry, naming
+    every room left. The check never adds a count."""
+    entries = [e for e in key_set.get("entries") or [] if e.get("outcome", "listed") == "listed"]
+    by_node = {str(e.get("node")): e for e in reversed(entries)}          # a node's first listed entry
+    by_id = {e.get("id"): e for e in entries}
+    qs = house.get("quantities") or []
+
+    def node(q):
+        return str(q.get("node") or (by_id.get(q.get("entry")) or {}).get("node") or "")
+
+    def where(q):
+        return (q.get("building"), q.get("storey"), norm(q.get("room")))
+    sets = {}
+    for q in qs:
+        if node(q) in ROOM_SET_NODES and q.get("room") and isinstance(q.get("value"), (int, float)) and q["value"] > 0:
+            sets.setdefault(where(q), (q.get("room"), q.get("entry"), [str(r) for r in q.get("refs") or []]))
+    out = []
+    for kind, kind_nodes in SET_FITTINGS:
+        listed = [by_node[n] for n in kind_nodes if n in by_node]
+        if not listed or not sets:
+            continue
+        counted = {where(q) for q in qs if node(q) in kind_nodes and q.get("room")}
+        left = [(k, v) for k, v in sorted(sets.items(), key=lambda kv: tuple(str(x) for x in kv[0]))
+                if k not in counted and any(_covers(e, k[0], k[1]) for e in listed)]
+        if not left:
+            continue
+        rooms = "; ".join(f"{room!r} ({b or 'building'}, {st or 'storey'}; room set {i}, refs {', '.join(refs[:3])})"
+                          for (b, st, _), (room, i, refs) in left)
+        out.append(Finding(listed[0]["id"],
+                           f"{listed[0]['id']} ({listed[0].get('node')}): a sanitary room set is counted in "
+                           f"{len(left)} room(s) and no {kind} count names them: {rooms}. A drawn en-suite or "
+                           f"bathroom plainly holds its {kind} (ADR 0079, implied): count it per room, naming the "
+                           f"room, 1 unless the plan draws more, basis 'implied by the room set, <room>', citing the "
+                           f"room set's refs, and ask to confirm the type; if the plans show the room has none, count 0 "
+                           f"naming the room and say why. A question alone does not settle a drawn room"))
+    return out
+
+
 def services_findings(key_set: dict, house: dict, nodes: dict, grounds: dict) -> list[Finding]:
     """Every check, wet rooms first. Empty = the counts agree with the scan (or the scan holds nothing to check)."""
     return (wet_rooms_unserved(key_set, house, nodes, grounds) + room_sets_differ(key_set, house, nodes)
+            + room_sets_unfitted(key_set, house)
             + symbol_counts(key_set, house, grounds) + node_symbols_short(key_set, house, grounds))
 
 
