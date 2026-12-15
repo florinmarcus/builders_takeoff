@@ -11,8 +11,8 @@ coverage_findings(key_set, house, nodes, sheets, everyone) -> [Finding(entry, te
   │                       a masonry spec prints, or brick/block) is cited by a lintel entry (the row, or the table
   │                       and the row's number in the basis); external rows (>= 250 mm) go to the ext_wall lintel
   │                       entry, internal rows to the int_wall one. The house's own question does not settle a
-  │                       row code places in a masonry wall (F-012 r1 asked "add if 100 block" where a sheet
-  │                       prints 100 block): it is sent back, then asked by code
+  │                       row code places in a masonry wall (F-012 r1 asked whether a wall a spec prints as
+  │                       block was block): it is sent back, then asked by code
   └─ buildup_depth_assumed E: a lowest floor dig or disposal (1.1.3, m3) resting on an assumption, citing none of
                           the floor build-up the sheets print (screed, insulation, beam ...): the printed layers
                           are summed, never a default depth
@@ -31,7 +31,7 @@ from extract.measurement.services import Finding
 
 RWP_TAG = re.compile(r"^\s*r\.?\s?w\.?\s?p\b", re.I)
 DOWNPIPE = re.compile(r"downpipe")
-TAG_REF = re.compile(r":tag/\s*r\.?\s?w\.?\s?p\b", re.I)     # a quantity citing the tags it counted: P333:tag/RWP
+TAG_REF = re.compile(r":tag/\s*r\.?\s?w\.?\s?p\b", re.I)     # a quantity citing the tags it counted: P001:tag/RWP
 EXT_MIN_MM = 250            # a schedule row's wall at or over this is an external (cavity) wall
 WALL_TOL_MM = 5             # a row's wall thickness matches a printed masonry size within this
 MASONRY = re.compile(r"\b(brick|block|masonry)", re.I)
@@ -220,7 +220,7 @@ def lintel_rows_uncited(key_set: dict, house: dict, nodes: dict, sheets: dict,
 # ---------- E: depth from the printed build-up ----------
 
 def buildup_items(sheets: dict) -> list[tuple[str, str]]:
-    """The lowest floor's printed layers: (ref 'P338:p19', text), from sheet specs naming a ground floor or slab
+    """The lowest floor's printed layers: (ref '<page>:p<n>', text), from sheet specs naming a ground floor or slab
     and a layer (screed, insulation, beam ...) with a printed size; never an upper floor or roof."""
     out = []
     for ref, f in sorted((sheets or {}).items()):

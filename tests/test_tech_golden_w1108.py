@@ -4,7 +4,7 @@ build-up a quantity depends on is cited (W1.106 checks C, D1, D2, E).
 Golden bugs (W1.103 F-012, house v15, r1 against r2 on the same inventory; numbers only):
   C   the fascia listed on two nodes (roof_cover 2.3.2, roof_struct 2.3.1): r1 one, r2 both (66.2 twice)
   D1  downpipes from the first floor plan's 5 RWP tags (25.1 m), the elevations show 11 (r2 43.5, firm 45)
-  D2  lintels over the 140 mm block doors only (9), the 100 mm block doors D08, D09 left out (r2 13, firm 14)
+  D2  lintels over the 140 mm block doors only (9), the 2 doors in 100 mm block walls left out (r2 13, firm 14)
   E   floor disposal at an assumed 0.30 m depth (76 m3) where the sheets print the build-up (r1 172, firm 150)
 
 Bench house T-W1108 (invented, no firm data, no model). Sheets:
