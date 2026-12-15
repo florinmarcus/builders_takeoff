@@ -108,8 +108,18 @@ def _item(code: str | None) -> list[str]:
 # Our own words, no firm text; a new row needs a tech golden case (tests/test_tech_golden_w179.py, _w182.py).
 COMPOUND_TAILS = ("works", "work")             # 'brickwork' is brick, 'blockwork' block; never 'bathroom', 'plasterboard'
 ITEM_ALIAS = {"basin": {"whb", "washbasin", "handbasin"},       # a firm's word for an item word; a phrase is matched
-              "batten": {"strip light", "fluorescent"},          # on the text (W1.82): a batten luminaire
-              "wc": {"toilet"}}                                  # (the element still has to match: roof battens are 2.3)
+              "batten": {"strip light", "fluorescent"},          # on the text, hyphens as spaces (W1.82). The element
+              "wc": {"toilet"},                                  # still has to match: roof battens are 2.3, not 5.8
+              "ufh": {"underfloor heating", "underfloor"},
+              "paint": {"coat", "decoration"},                   # 'two coats emulsion' is the paint
+              "decoration": {"coat", "paint"},
+              "trim": {"architrave"},
+              "railing": {"iron fencing", "iron fence", "iron railing"},
+              "installation": {"water point"},                   # cold water: the points are the installation
+              "distribution": {"water point"},                   # hot water: the same
+              "fd30": {"fire rated", "fire door"}}
+ITEM_TAILS = ("stone",)                        # 'sandstone' is stone; a tail word that is an item word of its own
+ING_KEEP = {"roofing", "flooring", "lighting"}           # ('padstone') or an -ing noun of the trade stays whole (W1.82)
 ROOM_PHRASE = re.compile(r"\b[a-z]+[\s-]+rooms?\b")              # 'bath room', 'plant room': a room, not an item
 UNKNOWN = ("general", "unspecified", "not_stated", "unstated")  # a node whose item is its element's, kind not known
 GENERIC = {"general", "unspecified", "not", "stated", "unstated", "finish"}   # stem words of a general node (W1.82)
@@ -120,10 +130,29 @@ DOTTED = re.compile(r"\b(?:[a-z]\.){1,3}[a-z]\b\.?")              # 'w.c.' is 'w
 PLACE = re.compile(r"\b(?:to|at|around|abutting|against|over|under|beneath|below|above|beside|adjacent|into|in|on)\b")
 
 
+_WHOLE: set[str] = set()
+
+
+def _whole_words() -> set[str]:
+    """Words that stay whole (W1.82): every item word of the dictionary, and ING_KEEP."""
+    if not _WHOLE:
+        nodes = node_table()
+        _WHOLE.update(*(F.item_words(k) for k in nodes))
+        _WHOLE.update(ING_KEEP)
+    return _WHOLE
+
+
 def _tokens(text: str | None) -> set[str]:
+    """The text's words and their forms: a plural 's' or 'ies' ('gullies': gully), an '-ing' verb ('trenching':
+    trench, never a word that stays whole: 'heating', 'lighting', 'roofing'), a compound's head ('brickwork': brick)
+    or its item tail ('sandstone': stone, never 'padstone')."""
     t = DOTTED.sub(lambda m: m.group(0).replace(".", ""), str(text or "").lower())
     t = ROOM_PHRASE.sub(" ", t)
     toks = set(re.findall(r"[a-z0-9]+", t))
+    whole = _whole_words()
+    toks |= {x[:-3] + "y" for x in toks if len(x) > F.WORD_MIN + 1 and x.endswith("ies")}
+    toks |= {x[:-3] for x in toks if x.endswith("ing") and len(x) - 3 >= F.WORD_MIN and x not in whole}
+    toks |= {tail for x in toks for tail in ITEM_TAILS if x.endswith(tail) and x != tail and x not in whole}
     toks |= {x[:-1] for x in toks if len(x) > F.WORD_MIN and x.endswith("s")}
     toks |= {x[:-len(tail)] for x in toks for tail in COMPOUND_TAILS
              if x.endswith(tail) and len(x) - len(tail) >= F.WORD_MIN}
@@ -154,6 +183,7 @@ def _words(node: str | None) -> set[str]:
 def _names(node: str | None, toks: set[str], text: str) -> bool:
     """The node's item named directly: an item word, its alias (a word or a phrase of the text), a short word or its
     plural, a composite part."""
+    text = re.sub(r"[-/]", " ", text)
     for w in _words(node):
         al = {w} | F.WORD_ALIAS.get(w, set()) | ITEM_ALIAS.get(w, set())
         if {a for a in al if " " not in a} & toks or any(re.search(rf"\b{a}s?\b", text) for a in al if " " in a):

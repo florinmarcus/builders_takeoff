@@ -7,6 +7,8 @@ T1  a general node (floor_finish.unspecified_finish) covers the lines of its sub
 T2  a two-letter item word ('WC', 'W.C.') names its node (sanitary.wc_nr)
 T3  alias: a strip light or fluorescent fitting is a batten luminaire (lighting.batten_nr)
 T4  the item word decides: a flashing line naming the glazed roof it abuts names no rooflight, no roof structure
+T5  aliases, the same item in other words: ufh, coats, architrave, iron fencing, water points, fire-rated door
+T6  word forms: '-ing' (trenching, turfing), '-ies' (gullies), an item tail (sandstone); words that stay whole
 """
 from __future__ import annotations
 
@@ -111,3 +113,46 @@ def test_t4_a_place_names_the_item_when_the_head_is_of_its_sub_element():
     ceiling finish; a head naming nothing of the element leaves the place words as before."""
     assert S.item_named("ceiling.unspecified_finish", "Plasterboard and skim to ceilings", NODES, "3.3.2")
     assert S.item_named("rooflight.glazed_roof", "Making good to glazed roof", NODES, "2.3.5")
+
+
+# ------------------------------------------------------------------------------------- T5: more aliases, one item
+@pytest.mark.parametrize("node,text,code,unit", [
+    ("heating.wet_ufh_m2", "Underfloor heating to ground floor", "5.6.1", "m2"),
+    ("wall_finish.paint_paint", "Mist coat and two coats emulsion", "3.1.1", "m2"),
+    ("int_door.decoration_nr", "Two coats gloss to doors", "2.8.1", "nr"),
+    ("int_door.trim_nr", "Softwood architrave sets", "2.8.1", "nr"),
+    ("fence.metal_railing_m", "Iron fencing to front boundary", "8.4.1", "m"),
+    ("cold_water.installation_nr", "Cold water points", "5.4.2", "nr"),
+    ("hot_water.distribution_nr", "Hot water points", "5.4.3", "nr"),
+    ("int_door.room_fd30", "Fire-rated door to kitchen", "2.8.1", "nr"),
+])
+def test_t5_an_alias_names_the_item(node, text, code, unit):
+    firm = _firm([(text, 5.0, unit, code)])
+    assert _inv(firm, [node]) == {"R1": "covered"}
+
+
+def test_t5_an_alias_still_needs_the_element():
+    """'Two coats' names paint only in the paint's own element; 'underfloor' names no floor board layer of 2.2."""
+    assert _inv(_firm([("Two coats emulsion", 50.0, "m2", "3.1.1")]), ["ext_wall.paint"]) == {"R1": "missing"}
+    assert _inv(_firm([("Underfloor heating", 50.0, "m2", "5.6.1")]), ["upper_floor.ufh_board_extra_over"]) == {
+        "R1": "missing"}
+
+
+# ------------------------------------------------------------------------------------------------ T6: word forms
+@pytest.mark.parametrize("node,text,code,unit", [
+    ("water_main.trench_m", "Trenching for water main", "8.7.1", "m"),
+    ("seed_turf.turf", "Turfing to rear garden", "8.3.1", "m2"),
+    ("drain.gully_nr", "Trapped gullies", "8.6.1", "nr"),
+    ("paving.stone_slabs_m2", "Riven sandstone paving", "8.2.1", "m2"),
+])
+def test_t6_a_word_form_names_the_item(node, text, code, unit):
+    firm = _firm([(text, 5.0, unit, code)])
+    assert _inv(firm, [node]) == {"R1": "covered"}
+
+
+def test_t6_words_that_stay_whole():
+    """An item word of its own ('padstone', 'heating') or a trade noun ('lighting', 'roofing') keeps its form."""
+    assert not S.item_named("ext_wall.cast_stone_m", "Concrete padstones", NODES, "2.5.1")
+    assert not S.item_named("lighting.wall_light_nr", "Lighting", NODES, "5.8.3")
+    assert not S.item_named("rooflight.glazed_roof", "Roofing felt", NODES, "2.3.5")
+    assert {"heating", "padstone"} <= S._tokens("Heating padstone") and "heat" not in S._tokens("Heating")

@@ -402,8 +402,12 @@ tails `work`, `works` only, never "bathroom" or "plasterboard"); `ITEM_ALIAS` (b
 room phrase ("bath room") names no item; a general or unspecified node is also named by its element's own words
 ("ceilings": `ceiling.unspecified_finish`; W1.82: only a general node, not `roof_cover.insulation_unstated`). W1.82:
 a two-letter whole stem names its node ("WC", "W.C.", "WCs": `sanitary.wc_nr`; not "in", "on", "up" inside a stem);
-`ITEM_ALIAS` also batten: strip light, fluorescent; wc: toilet (a phrase matched on the text, the element still
-matches); the item word decides: words after a place word (to, at, abutting, over, on, in ...) name a node only when
+`ITEM_ALIAS` also batten: strip light, fluorescent; wc: toilet; ufh: underfloor heating; paint and decoration: coat;
+trim: architrave; railing: iron fencing; installation and distribution: water point; fd30: fire rated, fire door (a
+phrase matched on the text, hyphens as spaces; the element still matches: a misspelling or another NRM element stays
+a finding, never an alias); word forms: plural "ies" (gullies: gully), "-ing" (trenching: trench, turfing: turf;
+never a dictionary item word or `ING_KEEP`: heating, lighting, roofing), an item tail (sandstone: stone; never
+padstone, an item of its own); the item word decides: words after a place word (to, at, abutting, over, on, in ...) name a node only when
 the words before name no dictionary item of the line's element, or one in the node's own sub-element ("flashing to
 glazed roof" names no rooflight and no roof structure; "plasterboard and skim to ceilings" still names the ceiling
 finish). Every row of these tables needs a case in `tests/test_tech_golden_w179.py` or `tests/test_tech_golden_w182.py`.
