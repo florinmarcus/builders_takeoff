@@ -1,0 +1,60 @@
+{
+  "tree": "231b82a0397dc2e5dff5aa812a25a80636952087",
+  "head": "9facc81cf7b1cd0b8bed0b20ab69b99ad7d56af6",
+  "base": "c254a98cf40feb3ddb79d831a19375e19e2af41c",
+  "branch": "claude/services-sheets",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T19:44:34Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/route.py",
+        "extract/symbol_sheets.py",
+        "tests/test_tech_golden_w191.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.1,
+      "tokens": {
+        "input": 63423,
+        "output": 557
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.3,
+      "tokens": {
+        "input": 57461,
+        "output": 488
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 14.5,
+  "tokens": {
+    "input": 120884,
+    "output": 1045
+  }
+}
