@@ -8,6 +8,15 @@ each part links the stage contract or ADR that holds the detail. Florin's decisi
 > **We score only against the drawings-only golden set** (Florin, 15 Dec,
 > [ADR 0073](../../decisions/0073-score-on-the-drawings-only-golden-set.md)). A firm line no drawing shows is not
 > our miss. Never quote, compare or report a full-set number. Every scorer refuses any other golden folder.
+>
+> **Line check: three classes** (Florin, 15 Dec, [ADR 0079](../../decisions/0079-line-check-drawn-implied-not-shown.md)).
+> Drawings can be incomplete; what follows by common sense counts.
+> - **DRAWN**: a page names or draws it (a dimensioned wall; an item named only in the spec).
+> - **IMPLIED**: a page shows something that plainly needs it (an identical upstairs room's walls; a drawn room's
+>   floor finish; making good after a drawn opening).
+> - **NOT SHOWN**: nothing on any page points to it (an extra garage with no sign anywhere; a provisional sum).
+>
+> Scored set = drawn + implied. In doubt between implied and not shown: implied.
 
 ```mermaid
 flowchart LR
@@ -184,9 +193,11 @@ usual items fit one firm's habit and come after quoting). A usual item we cannot
 
 **The only score is on the drawings-only golden set** (Florin, 15 Dec, ADR 0073). The tag (Florin, 13 Dec 12:14,
 [ADR 0060](../../decisions/0060-headline-on-drawn-lines.md)): the firm lines tagged "drawn", by a tagger blind to
-our drafts, 3 votes, with a finder that rechecks every "not drawn" line; unsure counts as drawn. Code:
-`evals/drawn.py`, prompts `drawn_tag.v1.md` and `drawn_find.v1.md`; the first tags are E81. Then
-`python -m evals.drawn_set` writes a new golden folder with only the drawn and unsure lines (same format, same refs)
+our drafts, 3 votes, with a finder that rechecks every "not shown" line. Classes since 15 Dec (ADR 0079): drawn,
+implied, not shown; no majority is implied; v1's unsure reads as implied. Code: `evals/drawn.py`, prompts
+`drawn_tag.v2.md` (v1: the first tags, E81) and `drawn_find.v1.md`; a prompt change passes the synthetic bench
+first (`python -m evals.drawn_bench`, [evals design](evals.md)). Then
+`python -m evals.drawn_set` writes a new golden folder with only the drawn and implied lines (same format, same refs)
 and a removal log per job; Florin reads the logs and `approve` records it. Every scorer (judge, compare, ledger,
 money, totals) refuses a folder that is not such a set: no full score exists any more. The earlier check is
 `evals/drawn_check.py` (E13, an upper bound).
@@ -270,10 +281,13 @@ node; the rule brought the node judge's control to 10.0%, at the bar.
 For a firm line with no storey, the judge may join our storey lines. A view ("once + join") beside the headline
 until Florin accepts the ADR. Over rungs 2 and 3 it nets +2 lines, not significant (E50, E51).
 
-### Code pull (ADR 0076, proposed)
+### Code pull (ADR 0081, proposed; replaces ADR 0076's rule)
 
-Our line the judge left in no group joins the one group of its NRM 1 sub-code and unit (F-007 sockets, 5.8.2 nr).
-A view ("+pull") beside the headline until the wrong-job control with it stays under 10% and a rung says better.
+Our line the judge left in no group joins the one group holding a line of ours of its item family (node stem or a
+small alias table, one NRM 1 element), never a different item that only shares the sub-code (F-007: by sub-code,
+radiators joined the towel rails; within 10% 20 -> 19 of 46). A firm group with no line of ours takes the one
+candidate of its sub-code and unit. A view ("+pull") beside the headline until the wrong-job control with it stays
+under 10% and a rung says better.
 
 ## The decisions behind this page
 
@@ -289,7 +303,8 @@ All proposed. Florin accepts or changes each.
 | [0057](../../decisions/0057-data-dictionary-built-from-takeoffs-key-set-before-house.md) | dictionary built from take-offs; job inventory before the house |
 | [0058](../../decisions/0058-house-measures-the-key-set-from-a-frame.md) | the house measures the inventory from a frame; whole-plan elements from the outline |
 | [0059](../../decisions/0059-judge-joins-our-storey-lines.md) | the judge joins our storey lines for a firm line with no storey |
-| [0076](../../decisions/0076-judge-pulls-our-unmatched-same-code-lines.md) | our unmatched lines of the group's NRM 1 sub-code and unit join it (code pull) |
+| [0076](../../decisions/0076-judge-pulls-our-unmatched-same-code-lines.md) | our unmatched lines of the group's NRM 1 sub-code and unit join it (code pull; rule superseded by 0081) |
+| [0081](../../decisions/0081-code-pull-by-item-family.md) | code pull by item family; a firm group with none of ours takes its one candidate |
 | [0060](../../decisions/0060-headline-on-drawn-lines.md) | drawings-only headline score (accepted, Florin 13 Dec) |
 
 ## Where the rest lives

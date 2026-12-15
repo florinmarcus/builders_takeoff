@@ -1,0 +1,31 @@
+{
+ "id": "T-L1-10", "job": "F-910", "expected": "100% with the pull (family and one candidate), 0% without, 33% under ADR 0076's sub-code rule; wrong-job control 0% every way but the old rule (33%)",
+ "trap": "items that share a sub-code are not one item: radiators (5.6.1) beside towel rails (5.6.1, and a towel warmer on 5.6.2), a shower screen (5.1.2) beside the shower (tray and level shower, 5.1.1). A floor build-up the judge left unpaired: the firm's group has no line of ours and we have exactly one of its sub-code and unit",
+ "catches": "a pull by sub-code alone (towel rails 2 + 6 radiators = 8 against 3; the screen counted as the shower); a towel warmer or level shower left out; a firm group with one clear candidate left not found; a wrong job's lines lifted into the item (control_rises)",
+ "firm": [
+  {"id": "F1", "description": "Towel rails to bathrooms", "quantity": 3, "unit": "nr", "code": "5.6.1", "weight": 0.3},
+  {"id": "F2", "description": "Shower to bathrooms", "quantity": 3, "unit": "nr", "code": "5.1.2", "weight": 0.3},
+  {"id": "D", "description": "New floor build-up to room X", "quantity": 20.0, "unit": "m2", "code": "1.1.3", "weight": 0.4}
+ ],
+ "ours": [
+  {"id": "T1", "code": "5.6.1", "description": "Towel rail, bathroom and en-suite", "quantity": 2, "unit": "nr", "node": "heating.towel_rail_nr"},
+  {"id": "T2", "code": "5.6.2", "description": "Electric towel warmer, WC", "quantity": 1, "unit": "nr", "node": "local_heat.towel_warmer_nr"},
+  {"id": "RAD", "code": "5.6.1", "description": "Radiators, double panel", "quantity": 6, "unit": "nr", "node": "heating.radiator_nr"},
+  {"id": "S1", "code": "5.1.1", "description": "Shower tray, bathroom and en-suite", "quantity": 2, "unit": "nr", "node": "sanitary.shower_tray_nr"},
+  {"id": "S2", "code": "5.1.1", "description": "Level access shower, ground floor", "quantity": 1, "unit": "nr", "node": "sanitary.level_shower_nr"},
+  {"id": "SCR", "code": "5.1.2", "description": "Glass shower screen", "quantity": 1, "unit": "nr", "node": "san_anc.shower_screen_nr"},
+  {"id": "B1", "code": "1.1.3", "description": "Floor build-up, room X", "quantity": 18.5, "unit": "m2", "node": "low_floor.build_up_m2"}
+ ],
+ "judge": {"F1": ["T1"], "F2": ["S1"], "D": []},
+ "control": {
+  "about": "a wrong job's draft (another box house): one towel rail and one shower tray paired; its radiators, two screens and a 42 m2 build-up unmatched",
+  "ours": [
+   {"id": "T1", "code": "5.6.1", "description": "Towel rail, bathroom", "quantity": 1, "unit": "nr", "node": "heating.towel_rail_nr"},
+   {"id": "RAD", "code": "5.6.1", "description": "Radiators, single panel", "quantity": 9, "unit": "nr", "node": "heating.radiator_nr"},
+   {"id": "S1", "code": "5.1.1", "description": "Shower tray, bathroom", "quantity": 1, "unit": "nr", "node": "sanitary.shower_tray_nr"},
+   {"id": "SCR", "code": "5.1.2", "description": "Shower screens", "quantity": 2, "unit": "nr", "node": "san_anc.shower_screen_nr"},
+   {"id": "B1", "code": "1.1.3", "description": "Floor build-up, ground floor", "quantity": 42.0, "unit": "m2", "node": "low_floor.build_up_m2"}
+  ],
+  "judge": {"F1": ["T1"], "F2": ["S1"], "D": []}
+ }
+}

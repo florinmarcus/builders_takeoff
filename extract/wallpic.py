@@ -15,6 +15,8 @@ plan PDF ─► solid black lines ─► parallel pairs WALL_GAP_MM apart ─►
           ─► the outside (outline flood, wide openings closed) ─► internal or external; a leaf next to an
                                                                   external leaf is the same wall's other leaf
 plan key rows (KEY ...) ─► the swatch before each row's words ─► same kinds ─► each run's key words
+  (words run on to a next line: one row; a Comments cell: no row)    a fill two rows share: kinds_ambiguous,
+                                                                     the plan's doubt (the house asks)
 ```
 
 - Every figure says how it was measured. Scaled from the picture: the sheet's "do not scale" note stands, so the house
@@ -61,6 +63,9 @@ TITLE = re.compile(r"\b(basement|lower ground|ground|first|second|third|fourth|f
                    re.I)
 KEY_HEAD = re.compile(r"^\s*key\s*[-:\u2013]\s*\w", re.I)   # a named key: "KEY - Masonry"
 KEY_REACH_MM = 90.0             # paper mm from a key's heading to its rows
+KEY_LABEL = re.compile(r"^\s*(comments?|notes?|remarks?|revisions?)\b", re.I)   # a cell's label, not a material
+KEY_WRAP = 1.6                  # a line this many text heights under a key row, at its start, runs its words on
+KEY_BOARD_LINES = 3             # a board swatch: two faces and a board line, at least
 KINDS = ("cross", "hatch", "board", "empty")
 
 
@@ -370,48 +375,78 @@ def sides(runs: list[dict], scale: int) -> None:
         r["side"] = "external" if e else "separating" if c else "internal"
 
 
+def _swatch(ix: Index, ln: dict) -> tuple[str | None, frozenset]:
+    """The kind of the swatch just before a key row's words (up to 30 mm of paper, along the text's direction) and
+    the lines it is made of. Each line counts once. Hatch: at least 3 diagonal strokes one way (crossed: both ways);
+    a stroke square across is a box's edge, not hatch. Board: at least 3 lines alongside the words (two faces and a
+    board line); two alone are a cell's edges or a rule, not a swatch. None: no swatch."""
+    dx, dy = ln["dir"]
+    x0, y0, x1, y1 = ln["bbox"]
+    sx, sy = (x0 if dx >= 0 else x1, y0 if dy >= 0 else y1)
+    h = (y1 - y0) if abs(dx) > abs(dy) else (x1 - x0)
+    box = (sx - 30 * dx - h * abs(dy), sy - 30 * dy - h * abs(dx), sx - 2 * dx + h * abs(dy), sy - 2 * dy + h * abs(dx))
+    bx, by_ = sorted((box[0], box[2])), sorted((box[1], box[3]))
+    diag, par, used = Counter(), [], set()
+    for cell in ix.near(bx, by_, 0):
+        for i in ix.g.get(cell, ()):
+            if i in used:
+                continue
+            s = ix.segs[i]
+            mx, my = (s[0] + s[2]) / 2, (s[1] + s[3]) / 2
+            if not (bx[0] <= mx <= bx[1] and by_[0] <= my <= by_[1]):
+                continue
+            used.add(i)
+            a = math.degrees(math.atan2(s[3] - s[1], s[2] - s[0]) - math.atan2(dy, dx)) % 180
+            if HATCH_DEG[0] < a < HATCH_DEG[1] or 180 - HATCH_DEG[1] < a < 180 - HATCH_DEG[0]:
+                diag[1 if a < 90 else 2] += 1
+            elif a < 3 or a > 177:
+                par.append(length(s))
+    ways = [k for k, v in diag.items() if v >= 3]
+    if ways:
+        return ("cross" if len(ways) == 2 else "hatch"), frozenset(used)
+    if len(par) >= KEY_BOARD_LINES and sum(par) >= 5:
+        return "board", frozenset(used)
+    return None, frozenset(used)
+
+
 def key_rows(data: dict, scale: int) -> list[dict]:
     """The plan key's rows: each row's words and the kind of its swatch (the lines just before the words, along the
-    text's direction). Rows follow a line starting KEY, up to the next KEY line or a gap."""
+    text's direction). Rows follow a line starting KEY, within KEY_REACH_MM. A line right under a row, starting where
+    its words start, with no swatch of its own (none, or only lines of the row's swatch) is that row's words run on:
+    joined, one row. A label cell (Comments, Notes ...) is not a row."""
     lines = data["lines"]
     heads = [ln for ln in lines if KEY_HEAD.match(ln["text"])]
     if not heads:
         return []
     ix = Index([s for s in data["segs"]], [])
-    rows = []
+    cand = []
     for ln in lines:
-        if KEY_HEAD.match(ln["text"]) or len(ln["text"]) < 4 or not any(
-                math.dist(hd["bbox"][:2], ln["bbox"][:2]) <= KEY_REACH_MM for hd in heads):
+        if KEY_HEAD.match(ln["text"]) or KEY_LABEL.match(ln["text"]) or not re.search(r"[a-z]{3}", ln["text"], re.I):
+            continue
+        near_head = min(heads, key=lambda hd: math.dist(hd["bbox"][:2], ln["bbox"][:2]))
+        if math.dist(near_head["bbox"][:2], ln["bbox"][:2]) > KEY_REACH_MM:
             continue
         dx, dy = ln["dir"]
         x0, y0, x1, y1 = ln["bbox"]
-        # the start of the words, along their direction; the swatch is up to 30 mm of paper before it
-        sx, sy = (x0 if dx >= 0 else x1, y0 if dy >= 0 else y1) if abs(dx) > abs(dy) else (x0 if dx >= 0 else x1, y0 if dy >= 0 else y1)
+        along = x0 * dx + y0 * dy if abs(dx) >= abs(dy) else (x0 if dx >= 0 else x1) * dx + y0 * dy
+        across = -x0 * dy + y0 * dx if abs(dx) >= abs(dy) else -(x0 if dy >= 0 else x1) * dy + y0 * dx
         h = (y1 - y0) if abs(dx) > abs(dy) else (x1 - x0)
-        box = (sx - 30 * dx - h * abs(dy), sy - 30 * dy - h * abs(dx), sx - 2 * dx + h * abs(dy), sy - 2 * dy + h * abs(dx))
-        bx = sorted((box[0], box[2]))
-        by_ = sorted((box[1], box[3]))
-        diag, par = Counter(), 0.0
-        for cell in ix.near(bx, by_, 0):
-            for i in ix.g.get(cell, ()):
-                s = ix.segs[i]
-                mx, my = (s[0] + s[2]) / 2, (s[1] + s[3]) / 2
-                if not (bx[0] <= mx <= bx[1] and by_[0] <= my <= by_[1]):
-                    continue
-                a = math.degrees(math.atan2(s[3] - s[1], s[2] - s[0]) - math.atan2(dy, dx)) % 180
-                if 15 < a < 165:
-                    diag[1 if a < 90 else 2] += 1
-                elif a < 3 or a > 177:
-                    par += length(s)
-        if not diag and par < 5:
+        kind, used = _swatch(ix, ln)
+        cand.append({"key": near_head["text"], "text": ln["text"], "kind": kind, "used": used, "along": along,
+                     "across": across, "h": h, "dir": (dx, dy)})
+    rows: list[dict] = []
+    for c in sorted(cand, key=lambda c: (c["key"], c["across"])):
+        prev = next((r for r in reversed(rows) if r["key"] == c["key"] and r["dir"] == c["dir"]
+                     and abs(r["along"] - c["along"]) <= 1.5 and 0 < c["across"] - r["last"] <= KEY_WRAP * c["h"]
+                     and c["used"] <= r["used"]), None)
+        if prev:
+            prev["row"] += " " + c["text"]
+            prev["last"] = c["across"]
             continue
-        ways = [k for k, v in diag.items() if v >= 3]
-        kind = "cross" if len(ways) == 2 else "hatch" if ways else "board"
-        near_head = min(heads, key=lambda hd: math.dist(hd["bbox"][:2], ln["bbox"][:2]))
-        if math.dist(near_head["bbox"][:2], ln["bbox"][:2]) > KEY_REACH_MM or not re.search(r"[a-z]{3}", ln["text"], re.I):
+        if c["kind"] is None or (len(c["text"]) < 4):
             continue
-        rows.append({"key": near_head["text"], "row": ln["text"], "kind": kind})
-    return rows
+        rows.append(c | {"row": c["text"], "last": c["across"]})
+    return [{"key": r["key"], "row": r["row"], "kind": r["kind"]} for r in rows]
 
 
 def sheet(pdf: Path, page: int = 1) -> dict:
@@ -431,6 +466,10 @@ def from_data(data: dict) -> dict:
     titles = [{"text": ln["text"], "at": ((ln["bbox"][0] + ln["bbox"][2]) / 2, (ln["bbox"][1] + ln["bbox"][3]) / 2)}
               for ln in data["lines"] if TITLE.search(ln["text"])]
     keys = key_rows(data, scale)
+    rows_of = defaultdict(list)
+    for kr in keys:
+        rows_of[kr["kind"]].append(kr["row"])
+    ambiguous = sorted(k for k, v in rows_of.items() if len(v) > 1)     # one fill, two materials: the house asks
     out = []
     for p in plans(runs, titles, scale):
         sides(p["runs"], scale)
@@ -442,16 +481,22 @@ def from_data(data: dict) -> dict:
         out.append({
             "plan_title": p["title"], "storey": storey,
             "wall_runs": [{"side": s, "class": c, "length_m": round(v, 2)} for (s, c), v in sorted(tot.items())],
-            "by_kind": [{"side": s, "kind": k, "length_m": round(v, 2),
-                         "key_rows": [kr["row"] for kr in keys if kr["kind"] == k]}
+            "by_kind": [{"side": s, "kind": k, "length_m": round(v, 2), "key_rows": rows_of.get(k, []),
+                         **({"ambiguous": True} if k in ambiguous else {})}
                         for (s, k), v in sorted(by_kind.items())],
             "internal_wall_m": round(sum(v for (s, _), v in tot.items() if s == "internal"), 2),
             "external_wall_m": round(sum(v for (s, _), v in tot.items() if s == "external"), 2),
             "separating_wall_m": round(sum(v for (s, _), v in tot.items() if s == "separating"), 2),
             "runs": [dict(r, line=[round(v, 2) for v in r["line"]]) for r in p["runs"]]})
+        amb = sorted({k for (s, k) in by_kind if s != "external" and k in ambiguous})
+        if amb:
+            out[-1]["doubt"] = "; ".join(
+                f"fill {k!r} is {len(rows_of[k])} key rows ({' / '.join(rows_of[k])}): which material each run is "
+                f"is not drawn apart; ask, never pick one" for k in amb)
     if not out:
         return {"question": "no walls found in the plan picture"}
-    return {"from": "picture", "scale": scale, "scale_from": how, "key_rows": keys, "plans": out, "method": {
+    return {"from": "picture", "scale": scale, "scale_from": how, "key_rows": keys, "kinds_ambiguous": ambiguous,
+            "plans": out, "method": {
         "pairs": f"solid black lines {WALL_GAP_MM[0]:g} to {WALL_GAP_MM[1]:g} mm apart, alongside for at least "
                  f"{MIN_RUN_MM:g} mm; kept when hatch crosses face to face (at least {HATCH_PER_M:g} strokes a metre) "
                  f"or board lines run {BOARD_INSET_MM[0]:g} to {BOARD_INSET_MM[1]:g} mm inside both faces",

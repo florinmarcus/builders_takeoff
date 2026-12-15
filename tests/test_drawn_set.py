@@ -122,3 +122,14 @@ def test_no_full_score_path_is_left(tmp_path, capsys):
     rows[0]["drawn"] = ""                                                        # an old full-set row in the history
     assert [r["label"] for r in rows if LG.headline(r)] == ["new"]
     assert "old: full firm set" in LG.qty_table(rows)                            # only with --history, labelled
+
+
+def test_implied_is_kept_old_unsure_counts_as_implied_and_the_log_shows_the_class(tmp_path):
+    g = ideal(tmp_path, finals=("implied", "not_shown", "unsure", "drawn"))
+    out = tmp_path / "drawn"
+    DS.build(g, out, ["F-900"])
+    log = json.loads((out / "F-900" / DS.LOG_FILE).read_text())
+    assert [(r["ref"], r["class"]) for r in log] == [("R3", "not_shown")]
+    assert "| R3 |" in DS.log_table(out, "F-900") and "| not_shown |" in DS.log_table(out, "F-900")
+    DS.approve(out, "test")
+    assert [f["ref"] for f in J.firm_lines(out, "F-900")] == ["R2", "R4", "R5"]

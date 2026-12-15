@@ -76,3 +76,60 @@ def test_own_kind_counts_pass_and_an_unmatched_legend_or_no_symbol_ref_is_left_a
     assert S.symbol_counts(KS, {"quantities": [q("e3", 99, refs=["P3"])]}, SYM) == []
     other = {"entries": [{"id": "e3", "node": "lighting.switch_nr", "legend": [{"text": "Fan isolator"}]}]}
     assert S.symbol_counts(other, {"quantities": [q("e3", 99, refs=["SYM-P3"])]}, SYM) == []
+
+
+# W1.60 C1 part c: two legend kinds mapped to one nr node (golden bug: 11 + 1 symbols, house 1). Invented legend.
+SOCK = {"SYM-P1": {"legend": [{"symbol": "worktop double", "meaning": "Double switched socket outlet above worktop"},
+                              {"symbol": "low double", "meaning": "Double switched socket outlet at low level"}],
+                   "totals": {"worktop double": 6, "low double": 4}}}
+KS_SOCK = {"entries": [{"id": "e1", "node": "power.twin_socket_nr", "legend": [
+    {"row": "r1", "item": 1, "text": "Double switched socket outlet above worktop"},
+    {"row": "r1", "item": 2, "text": "Double switched socket outlet at low level"}]}]}
+
+
+def test_a_node_short_of_the_symbols_of_every_legend_kind_mapped_to_it_is_a_finding():
+    house = {"quantities": [q("e1", 4, refs=["SYM-P1"], storey="gf", basis="double sockets")]}
+    f = S.services_findings(KS_SOCK, house, {"power.twin_socket_nr": {"group": "5.8", "unit": "nr"}}, SOCK)
+    assert [x.entry for x in f] == ["e1"] and "symbols 10, house 4" in f[0].text
+    assert "never" in f[0].text                                     # the house counts, the check never does
+
+
+def test_kinds_split_over_two_entries_of_one_node_are_summed_per_node():
+    ks = {"entries": [{"id": "e1", "node": "power.twin_socket_nr", "legend": [KS_SOCK["entries"][0]["legend"][0]]},
+                      {"id": "e2", "node": "power.twin_socket_nr", "legend": [KS_SOCK["entries"][0]["legend"][1]]}]}
+    ok = {"quantities": [q("e1", 6, refs=["SYM-P1"]), q("e2", 4, refs=["SYM-P1"])]}
+    assert S.node_symbols_short(ks, ok, SOCK) == []
+    short = {"quantities": [q("e1", 6, refs=["SYM-P1"]), q("e2", 1, refs=["SYM-P1"])]}
+    assert ["symbols 10, house 7" in x.text for x in S.node_symbols_short(ks, short, SOCK)] == [True]
+
+
+# W1.60 C3: wet rooms differ between fitting nodes in one svc answer (golden bug: a WC with a pan and a shower and
+# no basin). Invented rooms.
+SAN = {"sanitary.wc_nr": {"group": "5.1", "unit": "nr"}, "sanitary.basin_nr": {"group": "5.1", "unit": "nr"},
+       "sanitary.level_shower_nr": {"group": "5.1", "unit": "nr"}}
+KS_SAN = {"entries": [{"id": "w", "node": "sanitary.wc_nr"}, {"id": "b", "node": "sanitary.basin_nr"},
+                      {"id": "s", "node": "sanitary.level_shower_nr"}]}
+
+
+def test_a_room_with_a_wc_pan_and_no_basin_is_a_finding_naming_the_room():
+    house = {"quantities": [q("w", 1, room="WC", storey="gf"), q("w", 1, room="En-suite 1"),
+                            q("w", 1, room="En-suite 2"), q("s", 1, room="WC", storey="gf"),
+                            q("b", 1, room="En-suite 1"), q("b", 1, room="En-suite 2", basis="WC x2, Sink x2 tags")]}
+    f = S.room_sets_differ(KS_SAN, house, SAN)
+    assert len(f) == 1 and f[0].entry == "b" and "'wc'" in f[0].text and "gf" in f[0].text
+    assert "no basin" in f[0].text and f[0] in S.services_findings(KS_SAN, house, SAN, {})
+
+
+def test_a_basin_in_the_room_or_a_question_about_it_settles_the_room():
+    full = {"quantities": [q("w", 1, room="WC", storey="gf"), q("b", 1, room="WC", storey="gf")]}
+    assert S.room_sets_differ(KS_SAN, full, SAN) == []
+    asked = {"quantities": [q("w", 1, room="WC", storey="gf"), q("b", 1, room="Bathroom")],
+             "questions": [{"entry": "b", "text": "WC: is a basin drawn?"}]}
+    assert S.room_sets_differ(KS_SAN, asked, SAN) == []
+
+
+def test_basins_named_by_no_room_or_another_building_check_nothing():
+    flat = {"quantities": [q("w", 1, room="WC"), q("b", 2)]}            # basins counted with no room: no set
+    assert S.room_sets_differ(KS_SAN, flat, SAN) == []
+    two = {"quantities": [q("w", 1, room="WC") | {"building": "B2"}, q("b", 1, room="WC") | {"building": "B1"}]}
+    assert len(S.room_sets_differ(KS_SAN, two, SAN)) == 1

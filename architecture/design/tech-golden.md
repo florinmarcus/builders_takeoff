@@ -71,6 +71,7 @@ the firm's, bound included. The 5% m2 tolerance (`score.TOLERANCE`) is the pair 
 | T-L1-06 | 50% | generic node (node judge): half the items sit only on `ext_wall.general_m2`, `int_wall.unspecified` | the generic-node rule (E49, E79) not applied | plain 50%; ledger mode `node-once` |
 | T-L1-07 | 75% | rule 4 guess: one right quantity rests on an assumed trench width. Draft v13 flags it; stripped of its flag, `keyed.check_v13` refuses the line | an unflagged assumed line passing the draft check. The score does not read flags: rule 4 is enforced at the draft | all modes 75% |
 | T-L1-09 | 100% with `--pull`, 50% without | split sockets: firm 8 nr (5.8.2); the judge pairs our 2 nr line, our 6 nr line of 5.8.2 is in no group; our cable (5.8.2, m) too. Control: a smaller house's 1 nr paired, 7 nr unmatched | the item compared on a part of our count (over 50%); a line of another unit pulled; the wrong-job control rising unseen (0% to 50% with the pull; `control_rises` flags it) | mode `once+pull`, money 1.0; a node-judge file refused |
+| T-L1-10 | 100% with `--pull`, 0% without (ADR 0076's rule: 33%) | same sub-code, other item: firm towel rails 3 (5.6.1), shower 3 (5.1.2), floor build-up 20 m2 (1.1.3). Ours: towel rail 2 (paired) + towel warmer 1 (5.6.2), radiators 6 (5.6.1); shower tray 2 (paired) + level shower 1, screen 1 (5.1.2); build-up 18.5 m2 unpaired, the firm group has none of ours. Control: another box house, towel rail 1, tray 1 paired; radiators 9, screens 2, build-up 42 m2 unmatched | a pull by sub-code (radiators into the towel rails: 8 against 3; the screen as the shower); a family member left out; one clear candidate left not found; the wrong-job control lifted (ADR 0076's rule: 0% to 33%; this rule: 0%) | mode `once+pull`, `code_pulls` 2, `code_pairs` 1, money 1.0; control 0% plain and with `--pull` |
 | T-L1-08 | p 0.0391 | McNemar: 10 firm lines, two drafts a side; B wins 8, loses 1; one line flips between A's own drafts | a wrong exact p (2 x 10 / 512), a flip counted as a change, noise not from A's two drafts | `qty_compare.compare` by cluster and by line, `evals.compare` (judge v2), ledger rows |
 
 ## L2: inventory and house logic on mocked transcripts
@@ -142,6 +143,7 @@ A 1:50 ground floor plan drawn by code as `extract.wallpic.read` would leave it 
 | a dimension with ticks and extension lines beside a furniture edge; a fitting with three diagonals | not walls |
 | two masonry leaves side by side inside the outline | one cavity wall, `separating`, not two partitions |
 | a key with a swatch per row, away from the plan | each kind takes its key row; the swatches are not a plan |
+| W1.60 key-4 page (`tests/test_wallpic.py`): two storeys 10 x 8 m; key of 4 rows (brick and block A one-way hatch, block B crossed, stud board), the stud row's words over 2 lines, a Comments cell under the key | 4 key rows (wrap joined, Comments none); `kinds_ambiguous` `["hatch"]`, the FF hatch run `ambiguous` and the plan's doubt asks; runs by kind per storey within 0.1 m |
 
 ## L3: a box house drawn by code, through the full route
 
@@ -284,6 +286,11 @@ No drawing and no live record: the scan's room sizes (`RS-P001`, `RS-P002`) and 
 svc call's answers are written by hand in their stage forms (`tests/fixtures/tech-golden/l3s/`), replayed by a fake
 model through `house_calls.measure_entries`. Known: 5 wet rooms; 8 one gang switches, 4 two gang, 2 dimmers.
 
+T-L3S2 (W1.60, `tests/test_tech_golden_l3s2.py`, written inline): box A, one storey 10 x 8 m, two socket legend
+kinds on the twin socket node (6 above worktop, 4 at low level), the house answering 4; box B, two storeys, GF hall,
+WC 1.6 x 1.7 m, kitchen, FF 2 bedrooms, 2 en-suites, "WC x2, Sink x2" on the FF, a wetroom shower note in the GF
+WC, the house giving 2 basins (en-suites only). Known: 10 sockets; 2 basins drawn, the GF WC asked.
+
 ## Golden bug register (ADR 0066)
 
 Every bug a golden-set run finds gets a case here that fails on the old code and passes on the new. A rung's deep
@@ -304,7 +311,11 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 | E80 legend: legend rows on the wrong node (strip light, TV outlet, air vent) | F-007, F-011 (E80) | inventory | T-L2 legendnr, downlight only (the outlet case is a unit test) | `tests/test_tech_golden_l2_rules.py::test_l2_legendnr_a_legend_row_counts_symbols_on_an_nr_node` |
 | Rule 4: assumed lines passed as confirmed | F-008 d2 (47 of 91 unflagged), F-012 "(a1)" | draft | T-L1-07 | `tests/test_tech_golden_l1.py::test_l1_07_rule_4_guess_flagged_in_the_draft_and_scored` |
 | E78/E79: an unspecified node group scored right, the wrong-job control rose to 14% | F-011 vs F-007 control (E79) | judge | T-L1-06 | `tests/test_tech_golden_l1.py::test_l1_06_generic_node_never_proves_a_match` |
+| W1.61: the code pull by sub-code (ADR 0076) pulled other items into a group: radiators 6, thermostats 6, a programmer 1 into the towel rails (17 against 5); flue into boiler; duct terminals into fans; a screen into the shower | F-007 free rescore with `--pull` (15 Dec): within 10% 20 -> 19 of 46, within 25% 29 -> 26 | judge (code mend) | T-L1-10 (old code: 33%, the towel rail item over 50%, control 33%; new: 100%, control 0%); T-L1-09 kept under the family rule (node ids added) | `tests/test_tech_golden_l1.py::test_l1_10_pull_by_item_family_and_one_candidate_and_the_control_stays_down`, `tests/test_code_pull.py` |
 | W1.54: our unmatched line of the group's sub-code and unit left out, so the item compared 2 against 8 | F-007, inventory v3 deep dive (15 Dec): 5.8.2 nr, R52 / R53 6 against 2, R49 10 against 1 | judge | T-L1-09 (old code: 50%, the socket item over 50%; `--pull`: 100%) | `tests/test_tech_golden_l1.py::test_l1_09_split_sockets_pulled_by_sub_code_and_the_control_catches_a_rise`, `tests/test_code_pull.py` |
+| W1.60 C1c: two legend kinds mapped to one nr node (11 + 1 symbols), the house counted 1 | deep dive of saved runs, 15 Dec (5.8) | house | T-L3S2 box A | `tests/test_tech_golden_l3s2.py::test_l3s2_a_two_legend_kinds_one_node_short_is_found_with_both_numbers`, `::test_l3s2_a_the_fix_turn_carries_the_doubt_and_its_fix_stands`, `::test_l3s2_still_wrong_after_the_fixes_is_a_question_never_a_count[A]`, `tests/test_measurement_services.py::test_a_node_short_of_the_symbols_of_every_legend_kind_mapped_to_it_is_a_finding` |
+| W1.60 C3: wet rooms differ between fitting nodes (the GF WC with a pan and a shower and no basin; basins from an FF tag tally) | deep dive of saved runs, 15 Dec (5.1) | house | T-L3S2 box B | `tests/test_tech_golden_l3s2.py::test_l3s2_b_the_gf_wc_with_a_pan_and_a_shower_and_no_basin_is_the_one_finding`, `::test_l3s2_still_wrong_after_the_fixes_is_a_question_never_a_count[B]`, `tests/test_measurement_services.py::test_a_room_with_a_wc_pan_and_no_basin_is_a_finding_naming_the_room` |
+| W1.60 C8a: picture key read wrong (8 rows into 3 fills, a 2-line material as 2 rows, a Comments row as a fill; block +11%, stud -23%) | deep dive of saved runs, 15 Dec (2.7) | scan | T-L2 key-4 page | `tests/test_wallpic.py::test_key_rows_join_a_wrapped_row_and_drop_a_comments_cell`, `::test_a_fill_two_key_rows_share_is_flagged_so_the_house_asks` |
 | wallpic: dimension ticks read as hatch; a "stud" spanning two walls and a radiator | F-007 P002 (house v14) | scan | T-L2-W | `tests/tech_golden/l2/test_tech_l2_wallpic.py::test_nothing_but_the_drawn_walls_is_read_inside`, `::test_two_stud_walls_with_a_radiator_between_are_two_walls` |
 
 ### Golden bugs with no case yet (audit, 14 Dec): the backlog, most likely to come back first
@@ -327,6 +338,12 @@ golden case (above), 12 with a unit test only, 9 with no test. Each gets its cas
 | 11 | E29, E34, E37, E49: storey and count-once misreads, a twin frame counted 3 times | F-008, F-011 | house, judge, scan | fixed | unit only, the exact cases |
 | 12 | E40 counts dropped; E56 lamp-socket entry retired; E15 symbol counts with fills; rooms counted 4 times | F-011, F-002 | draft, inventory, scan | fixed or not sure | not sure |
 
+
+## Beside it: the prompt bench (W1.58)
+
+One model call with one prompt version, alone, on 8 synthetic houses with perfect inputs:
+[prompt-bench.md](prompt-bench.md) (ADR 0080). The tech golden set checks the route end to end; the bench measures
+one call's own error, by band, before a prompt goes to a rung.
 
 ## How it gates a change
 

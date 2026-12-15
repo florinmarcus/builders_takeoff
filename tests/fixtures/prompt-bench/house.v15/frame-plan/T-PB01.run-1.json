@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "frame-plan",
+ "house": "T-PB01",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "9380e3afb8daa8bab7ec2cd64050170aa1cbeccc008ead32a8b547d33eab7656",
+ "model": "opus",
+ "answer": "```json\n{\"frame\": [\n  {\"id\": \"FR1\", \"kind\": \"outline_gross\", \"building\": \"B1\", \"part\": null, \"storey\": \"gf\",\n   \"expr\": \"10000/1000*8000/1000\",\n   \"refs\": [\"P001:d1\", \"P001:d3\"],\n   \"basis\": \"Ground floor plan outline: overall external width 10000 by overall external depth 8000, a plain rectangle, outer face of the external walls.\"},\n  {\"id\": \"FR2\", \"kind\": \"outline_inside\", \"building\": \"B1\", \"part\": null, \"storey\": \"gf\",\n   \"expr\": \"9400/1000*7400/1000\",\n   \"refs\": [\"P001:d2\", \"P001:d4\", \"P001:p1\"],\n   \"basis\": \"Printed internal width 9400 by internal depth 7400, inside face of the external walls. Checks with the outline less two 300 mm walls each way (10000-600, 8000-600). Not girth times thickness, which would count the corners twice.\"},\n  {\"id\": \"FR3\", \"kind\": \"girth\", \"building\": \"B1\", \"part\": null, \"storey\": \"gf\",\n   \"expr\": \"2*(10000/1000+8000/1000)\",\n   \"refs\": [\"P001:d1\", \"P001:d3\"],\n   \"basis\": \"Outer face perimeter of the rectangle: 2 x (10.000 + 8.000) from the overall external dimensions.\"},\n  {\"id\": \"FR4\", \"kind\": \"height\", \"building\": \"B1\", \"part\": null, \"storey\": \"gf\",\n   \"expr\": \"2400/1000-0/1000\",\n   \"refs\": [\"P006:level/FFL 0.000\", \"P006:level/Top of wall / roof deck +2.400\"],\n   \"basis\": \"Section A-A levels: FFL 0.000 up to top of wall / roof deck +2.400. Top storey, so floor to wall plate. The flat roof has no parapet (P006 note).\"}\n],\n \"questions\": [],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1223278,
+   "seconds": 9.6
+  }
+ ],
+ "cost_usd": 0.1223,
+ "seconds": 9.6,
+ "run": 1
+}

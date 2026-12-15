@@ -6,9 +6,10 @@ the set we score against. Plain code, no model.
 
 ```
 IDEAL/F-0xx/takeoff.*  + IDEAL/F-0xx/drawn-tags.json (python -m evals.drawn, ADR 0060)
-   ─► keep final drawn or unsure; blank the rows of not_drawn lines (row numbers, so refs, stay the same)
+   ─► keep class drawn or implied (ADR 0079; v1's unsure is implied); blank the rows of not_shown lines
+      (row numbers, so refs, stay the same)
    ─► OUT/F-0xx/takeoff.*            same format, only the lines a drawing shows (or may show)
-   ─► OUT/F-0xx/drawn-removed.json   removal log: ref, code, section, unit, qty, tag, pages searched (no firm text)
+   ─► OUT/F-0xx/drawn-removed.json   removal log: ref, code, section, unit, qty, class, tag, pages searched (no firm text)
    ─► OUT/drawn-set.json             the marker: per job the hashes of the ideal file, the tags, the new file
    ─► approve: Florin reads the removal log; `approve` records it. Until then every scorer refuses the set.
 ```
@@ -35,8 +36,14 @@ from pathlib import Path
 
 MARKER, LOG_FILE = "drawn-set.json", "drawn-removed.json"
 TAGS_FILE = "drawn-tags.json"                     # evals.drawn.TAGS_FILE (not imported: that module loads prompts)
-KEEP = ("drawn", "unsure")                        # unsure stays in (conservative, ADR 0060)
+CLASS = {"drawn": "drawn", "implied": "implied", "not_shown": "not_shown",  # evals.drawn.CLASS (ADR 0079)
+         "unsure": "implied", "not_drawn": "not_shown"}                     # v1 tags read as their class
+KEEP = ("drawn", "implied")                       # drawn + implied scored; v1's unsure is implied (in doubt, in)
 ADR = "0073"
+
+
+def klass(final: str | None) -> str | None:
+    return CLASS.get(final or "")
 
 
 class NotDrawnSet(Exception):
@@ -98,7 +105,7 @@ def check_tags(golden: Path, job: str) -> tuple[list[dict], dict] | str:
     firm = J.firm_lines(golden, job, ideal=True)
     miss = [f["ref"] for f in firm if f["ref"] not in tags]
     stale = [f["ref"] for f in firm if f["ref"] in tags and tags[f["ref"]].get("key") not in (None, N._key(f))]
-    bad = [r for r, v in tags.items() if v.get("final") not in ("drawn", "not_drawn", "unsure")]
+    bad = [r for r, v in tags.items() if klass(v.get("final")) is None]
     if miss or stale or bad:
         return (f"{job}: tags do not fit the take-off (untagged {len(miss)}, text changed {len(stale)}, "
                 f"no final tag {len(bad)}); tag it again (python -m evals.drawn)")
@@ -112,7 +119,7 @@ def build_job(golden: Path, out: Path, job: str, firm: list[dict], tags: dict) -
     if dst_dir.exists():
         shutil.rmtree(dst_dir)
     shutil.copytree(src_dir, dst_dir)
-    removed = [f for f in firm if tags[f["ref"]]["final"] not in KEEP]
+    removed = [f for f in firm if klass(tags[f["ref"]]["final"]) not in KEEP]
     by_part: dict[int, set[int]] = {}
     for f in removed:
         p, n = _ref_row(f["ref"])
@@ -128,7 +135,7 @@ def build_job(golden: Path, out: Path, job: str, firm: list[dict], tags: dict) -
             sheets.setdefault(parts[p - 1].get("sheet"), set()).update(rows)
         kept_rows = {}
         for f in firm:
-            if tags[f["ref"]]["final"] in KEEP:
+            if klass(tags[f["ref"]]["final"]) in KEEP:
                 p, n = _ref_row(f["ref"])
                 kept_rows.setdefault(parts[p - 1].get("sheet"), set()).add(n)
         clash = {s: sorted(r & kept_rows.get(s, set())) for s, r in sheets.items() if r & kept_rows.get(s, set())}
@@ -138,7 +145,8 @@ def build_job(golden: Path, out: Path, job: str, firm: list[dict], tags: dict) -
     codes = _codes(src_dir)
     from evals import judge_nrm as N
     log = [{"ref": f["ref"], "code": codes.get(N._key(f)), "section": f.get("section"), "unit": f.get("unit"),
-            "qty": f.get("quantity"), "tag": tags[f["ref"]].get("tag"), "final": tags[f["ref"]]["final"],
+            "qty": f.get("quantity"), "class": klass(tags[f["ref"]]["final"]), "tag": tags[f["ref"]].get("tag"),
+            "final": tags[f["ref"]]["final"],
             "searched": tags[f["ref"]].get("searched")} for f in removed]
     (dst_dir / LOG_FILE).write_text(json.dumps(log, indent=1) + "\n", encoding="utf-8")
     from evals import importer
@@ -213,13 +221,13 @@ def require(golden: Path, job: str) -> None:
 
 def log_table(out: Path, job: str) -> str:
     log = json.loads((Path(out) / job / LOG_FILE).read_text(encoding="utf-8"))
-    rows = [f"### {job}: {len(log)} lines removed (not on any drawing)", "",
-            "| Ref | NRM code | Unit | Qty | Tag | Pages searched |", "|---|---|---|---|---|---|"]
+    rows = [f"### {job}: {len(log)} lines removed (not shown: no sign on any page)", "",
+            "| Ref | NRM code | Unit | Qty | Class | Tag | Pages searched |", "|---|---|---|---|---|---|---|"]
     for r in log:
         s = r.get("searched")
         s = ", ".join(map(str, s)) if isinstance(s, list) else (s or "-")
         rows.append(f"| {r['ref']} | {r.get('code') or '-'} | {r.get('unit') or '-'} | {r.get('qty')} | "
-                    f"{r.get('tag')} | {s} |")
+                    f"{r.get('class') or klass(r.get('final'))} | {r.get('tag')} | {s} |")
     return "\n".join(rows) + "\n"
 
 
@@ -243,7 +251,7 @@ def main(argv: list[str] | None = None) -> int:
     except NotDrawnSet as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return 2
-    print("| Job | Firm lines | Kept (drawn or unsure) | Removed |\n|---|---|---|---|")
+    print("| Job | Firm lines | Kept (drawn or implied) | Removed (not shown) |\n|---|---|---|---|")
     for j in a.jobs:
         v = res["jobs"][j]
         print(f"| {j} | {v['lines']} | {v['kept']} | {v['removed']} |")

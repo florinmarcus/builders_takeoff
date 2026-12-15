@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "frame-faces",
+ "house": "T-PB02",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "7a85d8061323060d5eeb0255b08ae9ff5d053edc98995bc6978efe8d3cb3cfd8",
+ "model": "opus",
+ "answer": "```json\n{\"frame\": [\n  {\"id\": \"FR1\", \"kind\": \"face\", \"building\": \"B1\", \"storey\": \"gf\", \"face\": \"front\", \"material\": \"facing brick\", \"material_read\": true, \"retained\": false, \"entry\": \"e_brick\", \"expr\": \"10000/1000\", \"refs\": [\"P003:d1\", \"P003:p1\", \"P001:d1\"], \"basis\": \"Front elevation: facing brick over the full 10000 printed width, which matches the ground floor plan's overall external width. Outer face length.\"},\n  {\"id\": \"FR2\", \"kind\": \"face\", \"building\": \"B1\", \"storey\": \"gf\", \"face\": \"rear\", \"material\": \"facing brick\", \"material_read\": true, \"retained\": false, \"entry\": \"e_brick\", \"expr\": \"10000/1000\", \"refs\": [\"P004:d1\", \"P003:p1\", \"P001:d1\"], \"basis\": \"Rear elevation: facing brick over the full 10000 printed width (spec same as P003), which matches the plan's overall external width. Outer face length.\"},\n  {\"id\": \"FR3\", \"kind\": \"face\", \"building\": \"B1\", \"storey\": \"gf\", \"face\": \"left\", \"material\": \"facing brick\", \"material_read\": true, \"retained\": false, \"entry\": \"e_brick\", \"expr\": \"8000/1000\", \"refs\": [\"P005:d1\", \"P003:p1\", \"P001:d3\"], \"basis\": \"Left side elevation: facing brick over the full 8000 printed width, which matches the plan's overall external depth. Outer face length.\"},\n  {\"id\": \"FR4\", \"kind\": \"face\", \"building\": \"B1\", \"storey\": \"gf\", \"face\": \"right\", \"material\": \"facing brick\", \"material_read\": true, \"retained\": false, \"entry\": \"e_brick\", \"expr\": \"8000/1000\", \"refs\": [\"P006:d1\", \"P003:p1\", \"P001:d3\"], \"basis\": \"Right side elevation: facing brick over the full 8000 printed width, which matches the plan's overall external depth. Outer face length.\"},\n  {\"id\": \"FR5\", \"kind\": \"face\", \"building\": \"B1\", \"storey\": \"ff\", \"face\": \"front\", \"material\": \"facing brick\", \"material_read\": true, \"retained\": false, \"entry\": \"e_brick\", \"expr\": \"10000/1000\", \"refs\": [\"P003:d1\", \"P003:p1\", \"P002:d1\"], \"basis\": \"Front elevation: facing brick for the full height, no change of material at first floor. 10000 printed, which matches the first floor plan's overall external width.\"},\n  {\"id\": \"FR6\", \"kind\": \"face\", \"building\": \"B1\", \"storey\": \"ff\", \"face\": \"rear\", \"material\": \"facing brick\", \"material_read\": true, \"retained\": false, \"entry\": \"e_brick\", \"expr\": \"10000/1000\", \"refs\": [\"P004:d1\", \"P003:p1\", \"P002:d1\"], \"basis\": \"Rear elevation: facing brick for the full height. 10000 printed, which matches the first floor plan's overall external width.\"},\n  {\"id\": \"FR7\", \"kind\": \"face\", \"building\": \"B1\", \"storey\": \"ff\", \"face\": \"left\", \"material\": \"facing brick\", \"material_read\": true, \"retained\": false, \"entry\": \"e_brick\", \"expr\": \"8000/1000\", \"refs\": [\"P005:d1\", \"P003:p1\", \"P002:d3\"], \"basis\": \"Left side elevation: facing brick for the full height. 8000 printed, which matches the first floor plan's overall external depth.\"},\n  {\"id\": \"FR8\", \"kind\": \"face\", \"building\": \"B1\", \"storey\": \"ff\", \"face\": \"right\", \"material\": \"facing brick\", \"material_read\": true, \"retained\": false, \"entry\": \"e_brick\", \"expr\": \"8000/1000\", \"refs\": [\"P006:d1\", \"P003:p1\", \"P002:d3\"], \"basis\": \"Right side elevation: facing brick for the full height. 8000 printed, which matches the first floor plan's overall external depth.\"}\n],\n \"questions\": [],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1432798,
+   "seconds": 13.4
+  }
+ ],
+ "cost_usd": 0.1433,
+ "seconds": 13.4,
+ "run": 1
+}

@@ -164,7 +164,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", type=Path, help="also write the shares here (laptop, outside git)")
     ap.add_argument("--once", action="store_true", help="groups by the one counting rule (ADR 0052; off by default)")
     ap.add_argument("--join", action="store_true", help="our unpaired storey lines of one total join their sibling's group (E41)")
-    ap.add_argument("--pull", action="store_true", help="our unmatched lines join the one group of their NRM 1 sub-code and unit (ADR 0076)")
+    ap.add_argument("--pull", action="store_true", help="our unmatched lines join the one group of their item family; a firm group with no line of ours takes its one candidate (ADR 0081)")
     a = ap.parse_args(argv)
     res = {run.name: {jd.name: job_money(a.golden, a.weights, jd, a.once, join=a.join, pull=a.pull)
                       for jd in sorted(p for p in run.iterdir() if (p / "plain" / F.OUT_FILE).exists())}

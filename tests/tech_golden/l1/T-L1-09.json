@@ -1,24 +1,24 @@
 {
  "id": "T-L1-09", "job": "F-909", "expected": "100% with the code pull, 50% without",
- "trap": "split sockets: the firm writes one socket line (8 nr, 5.8.2); we split the sockets over two lines of 5.8.2 in nr and the judge pairs only the first (2 nr), leaving the other (6 nr) in no group. Our cable to the sockets (5.8.2, m) is unmatched too, in another unit",
+ "trap": "split sockets: the firm writes one socket line (8 nr, 5.8.2); we split the sockets over two lines of 5.8.2 in nr and the judge pairs only the first (2 nr), leaving the other (6 nr, the same node: one item family, ADR 0081) in no group. Our cable to the sockets (5.8.2, m) is unmatched too, in another unit",
  "catches": "the item compared on a part of our count (2 against 8, over 50%); the pull taking a line of another unit, or a line of another sub-code",
  "firm": [
   {"id": "F1", "description": "Double switched socket outlets", "quantity": 8, "unit": "nr", "code": "5.8.2", "weight": 0.6},
   {"id": "F2", "description": "Ceiling light points", "quantity": 12, "unit": "nr", "code": "5.8.3", "weight": 0.4}
  ],
  "ours": [
-  {"id": "O1", "code": "5.8.2", "description": "Socket outlets, kitchen worktop", "quantity": 2, "unit": "nr"},
-  {"id": "O2", "code": "5.8.2", "description": "Socket outlets, rooms", "quantity": 6, "unit": "nr"},
-  {"id": "O3", "code": "5.8.3", "description": "Lighting points to ceilings", "quantity": 12, "unit": "nr"},
-  {"id": "O4", "code": "5.8.2", "description": "Cable to socket circuits", "quantity": 45, "unit": "m"}
+  {"id": "O1", "code": "5.8.2", "description": "Socket outlets, kitchen worktop", "quantity": 2, "unit": "nr", "node": "power.twin_socket_nr"},
+  {"id": "O2", "code": "5.8.2", "description": "Socket outlets, rooms", "quantity": 6, "unit": "nr", "node": "power.twin_socket_nr"},
+  {"id": "O3", "code": "5.8.3", "description": "Lighting points to ceilings", "quantity": 12, "unit": "nr", "node": "lighting.point_nr"},
+  {"id": "O4", "code": "5.8.2", "description": "Cable to socket circuits", "quantity": 45, "unit": "m", "node": "power.cable_m"}
  ],
  "judge": {"F1": ["O1"], "F2": ["O3"]},
  "control": {
   "about": "a wrong job's draft (a smaller house): the judge pairs one socket line of 1 nr; its other socket line (7 nr, 5.8.2) is unmatched and the pull lifts the item to 8",
   "ours": [
-   {"id": "O1", "code": "5.8.2", "description": "Socket outlets, utility", "quantity": 1, "unit": "nr"},
-   {"id": "O2", "code": "5.8.2", "description": "Socket outlets, bedrooms", "quantity": 7, "unit": "nr"},
-   {"id": "O3", "code": "5.8.3", "description": "Lighting points to ceilings", "quantity": 5, "unit": "nr"}
+   {"id": "O1", "code": "5.8.2", "description": "Socket outlets, utility", "quantity": 1, "unit": "nr", "node": "power.twin_socket_nr"},
+   {"id": "O2", "code": "5.8.2", "description": "Socket outlets, bedrooms", "quantity": 7, "unit": "nr", "node": "power.twin_socket_nr"},
+   {"id": "O3", "code": "5.8.3", "description": "Lighting points to ceilings", "quantity": 5, "unit": "nr", "node": "lighting.point_nr"}
   ],
   "judge": {"F1": ["O1"], "F2": ["O3"]}
  }

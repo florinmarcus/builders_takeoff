@@ -28,6 +28,8 @@ flowchart LR
 
 | Code path | Flow doc |
 |---|---|
+| `evals/prompt_bench.py` | `architecture/design/prompt-bench.md` |
+| `evals/bench_houses.py` | `architecture/design/prompt-bench.md` |
 | `extract/llm.py` | `architecture/design/model-calls.md` |
 | `extract/tasks.py` | `architecture/design/model-calls.md` |
 | `extract/keyset_calls.py` | `architecture/design/model-calls.md` |

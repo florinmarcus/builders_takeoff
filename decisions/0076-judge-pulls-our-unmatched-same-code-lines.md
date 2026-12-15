@@ -1,5 +1,8 @@
 # 0076. Judge pulls our unmatched lines of the group's NRM 1 sub-code and unit
 
+Superseded in its rule by [ADR 0081](0081-code-pull-by-item-family.md) (pull by item family; F-007: this rule made
+within 10% 20 -> 19 of 46). Its flag, log and gates stay.
+
 Date: 2026-12-15. Status: **proposed** (manager's brief, Florin approved the item W1.54 on 15 Dec; Florin accepts or
 changes the rule). Builds on ADR 0053 (count mode recorded), ADR 0059 (storey join, the same kind of mend),
 ADR 0066 (tech golden case), ADR 0074 and 0075 (bands, target 85% within 10%).
