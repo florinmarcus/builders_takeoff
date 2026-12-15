@@ -161,7 +161,8 @@ flowchart LR
 
 **Scores are bands, by number only** (ADR 0074): within 10%, within 25%, within 50% of the firm's group total, and
 the counts >50%, unit mismatch, not found; money the same. Never "right", "close" or "wrong": say "within 25%: 29/46
-= 63%". The results below were measured before the bands; their one number is within 25%.
+= 63%". **Target: 85% of lines and of money within 10%, aim 100%** (Florin, 15 Dec; ADR 0075); the compare
+verdict is on within 10%. The results below were measured before the bands; their one number is within 25%.
 
 Results so far, against the old route `sm` (mean within 25% 31% on 6 jobs):
 

@@ -43,7 +43,7 @@ CUM_KEYS = ("le10", "le25", "le50")
 CUM_WORDS = {"le10": "within 10%", "le25": "within 25%", "le50": "within 50%"}
 EXCL_WORDS = {"b10": "<=10%", "b25": "10-25%", "b50": "25-50%", "over50": ">50%", "unit_mismatch": "unit mismatch",
               "not_found": "not found"}
-TARGET = "60%, band pending Florin"               # Florin 12 Dec: 60%; the band for his 85% aim is his to name
+TARGET = "85% within 10%"                        # Florin 15 Dec (ADR 0075): lines and money; aim 100%
 
 
 def _upgrade(path: Path) -> None:

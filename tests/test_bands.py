@@ -74,7 +74,7 @@ def test_ledger_stores_bands_and_the_table_uses_band_words_only(tmp_path):
     assert all(k in r for k in ledger.BAND_FIELDS) and r["qty_le50"] == "0.4286"
     t = ledger.qty_table([r])
     assert "| bd | plain | work | F-002 | 1 | 7 | 14% | 29% | 43% | 1 | 1 | 1 | 1 | 1 | 2 | 10% | 30% | 60% |" in t
-    assert "60%, band pending Florin" in t
+    assert "85% within 10%" in t
     for word in ("right", "close", "rough", "wrong"):
         assert word not in t.lower()
 
@@ -92,7 +92,7 @@ def test_compare_runs_mcnemar_per_band_and_reports_every_band(monkeypatch):
     x = QC.compare_job(None, "F-000", a, b, by="line")
     assert (x["bands"]["le10"]["won"], x["bands"]["le10"]["lost"]) == (1, 0)
     assert (x["bands"]["le25"]["right_a"], x["bands"]["le25"]["right_b"]) == (1, 2)
-    assert x["bands"]["le50"]["won"] == 0 and x["won"] == x["bands"]["le25"]["won"]
+    assert x["bands"]["le50"]["won"] == 0 and x["won"] == x["bands"]["le10"]["won"]
     assert x["counts_b"][0] == {"b10": 1, "b25": 1, "b50": 0, "over50": 1, "unit_mismatch": 0, "not_found": 0}
     pooled = QC.pooled_bands({"F-000": x})
     assert set(pooled) == {"le10", "le25", "le50"} and pooled["le25"]["verdict"] == "no clear change"
