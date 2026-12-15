@@ -413,6 +413,41 @@ W1.46). Cases: `tests/test_tech_golden_w180.py`.
 W1.67 (ADR 0082): the junction miss needs a proposed sheet printing the joint (`junction_shown`), not 2.5 and 7.1
 entries alone (F-008 false miss); a text-only page the scan classed as no drawing is skipped, not "not read" (F-012).
 
+### W1.97: implied companions (cause K32, ADR 0079 IMPLIED, 15 Dec 2026)
+
+The model lists what pages name, not what they imply: a site wall with no footing, a buried pipe with no trench
+(W1.96 cause A: F-012 10 firm lines, F-007 6). Rule `implies`, plain code after the model, reads a small table beside
+the dictionary (`plugin/skills/draft-takeoff/method/implies.v1.json`; a file of its own, so the dictionary hash and
+every frozen inventory stay as they are).
+
+```mermaid
+flowchart LR
+    p["listed parent<br/>(site wall eN)"] --> t{"implies.v1 row"}
+    t --> h{"building holds the companion<br/>or an unless node?"}
+    h -->|"yes"| n["nothing"]
+    h -->|"no"| c["companion listed<br/>type to confirm<br/>question: implied by eN (node)<br/>no quantity"]
+    c --> house["house measures it,<br/>or asks (rule 4)"]
+```
+
+| Parent | Companion | NRM |
+|---|---|---|
+| masonry site wall | dig, concrete footing, spoil away | 8.4.2 |
+| buried water pipe | its trench | 8.7.1 |
+| wet UFH, on the storeys with a joisted floor | grooved UFH board | 2.2.1 |
+| ground floor external walls, no foundation base held | strip foundation (type a question) | 1.1.1 |
+| ground floor structure, no insulation, topping or screed held | floor build-up | 1.1.3 |
+| reduced level dig | spoil away (or kept: the question) | 1.1.3 |
+| window | window board | 2.6.1 |
+| water fitting | cold water point | 5.4.2 |
+| gas supply | gas point | 5.9.2 |
+| wall hung WC | duct panel, unless a boxing is held | 5.1.1 |
+
+One companion entry per row and building, citing every parent; site groups go on `site`, the rest in the parent's
+building (the main one for a parent on site). Table rows, reasons and evidence: rules register, "Implied
+companions". Run: `python -m extract.keyset OUT --job F-0xx --rebuild implies`. Cases:
+`tests/test_tech_golden_w197.py`. Proof (no model): F-012 inventory found 73 to 81 of 99 rows, F-007 34 to 37 of 51,
+ours only unchanged.
+
 ### The fill loop (13 Dec 2026, E54 onwards)
 
 Florin, through the coordinator: the inventory is the work; houses wait. Each loop: test 1 and test 2 on all 6

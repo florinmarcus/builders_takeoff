@@ -1,0 +1,63 @@
+{
+  "tree": "d3866e83751541b252ae23d449d33baf0063361e",
+  "head": "1b92f19b6036c74514c4ad4242b6ea8190bb2358",
+  "base": "0dc62f77a24b96196f942a7c081cc8320b0a4a2a",
+  "branch": "claude/inventory-implied-companions",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T22:08:23Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/keyset.py",
+        "extract/keyset_implies.py",
+        "tests/test_tech_golden_w197.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.0,
+      "tokens": {
+        "input": 89071,
+        "output": 573
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/draft-takeoff.md",
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "plugin/skills/draft-takeoff/method/implies.v1.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.6,
+      "tokens": {
+        "input": 38952,
+        "output": 360
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 11.7,
+  "tokens": {
+    "input": 128023,
+    "output": 933
+  }
+}

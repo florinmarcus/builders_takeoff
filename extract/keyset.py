@@ -1145,6 +1145,11 @@ def _roomfinish(ks: dict, dic: dict, inp: dict) -> list[str]:
     return room_finishes(ks, dic, inp)
 
 
+def _implies(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_implies import implied_companions
+    return implied_companions(ks, dic, inp)
+
+
 def _legend25(ks: dict, dic: dict, inp: dict) -> list[str]:
     from extract.keyset_rules import legend_again
     return legend_again(ks, dic, inp)
@@ -1256,6 +1261,9 @@ REBUILDS = {
     "roomfinish": (_roomfinish, "every storey drawn with rooms: floor, wall and ceiling finish and skirting, wet "
                    "rooms and the rest, measured from the rooms, type to confirm; a painted skirting's "
                    "decoration (W1.73)"),
+    "implies": (_implies, "implied companions: a listed item plainly needs another no page names (a site wall its "
+                "footing, a buried pipe its trench); the companion listed, type to confirm, a question naming the "
+                "parent, only where nothing holds it (implies.v1.json; ADR 0079 IMPLIED; W1.97)"),
     "legend25": (_legend25, "dictionary 2.5: services legend items matched again (aka words, a head noun that names "
                  "the item), then symbols counted once (E66)"),
 }
