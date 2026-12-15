@@ -1,0 +1,20 @@
+{
+  "tree": "f9a5b84b2e8130b8545a7ac1333824c89cd3f933",
+  "head": "a08f5cbed180d2433fa0aad38d7e55f22a890939",
+  "base": "b3ce45eb4e7a3b0487acbe124e6e7d691449efde",
+  "branch": "claude/expected-split-kinds",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T22:39:18Z",
+  "verdict": "skipped",
+  "briefs": [],
+  "rubric": [],
+  "model": [],
+  "findings": [],
+  "parts": [],
+  "seconds": 0.0,
+  "tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "reason": "only the work plan, the parking lot or nothing changed"
+}
