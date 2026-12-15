@@ -143,6 +143,7 @@ A 1:50 ground floor plan drawn by code as `extract.wallpic.read` would leave it 
 | a dimension with ticks and extension lines beside a furniture edge; a fitting with three diagonals | not walls |
 | two masonry leaves side by side inside the outline | one cavity wall, `separating`, not two partitions |
 | a key with a swatch per row, away from the plan | each kind takes its key row; the swatches are not a plan |
+| W1.60 key-4 page (`tests/test_wallpic.py`): two storeys 10 x 8 m; key of 4 rows (brick and block A one-way hatch, block B crossed, stud board), the stud row's words over 2 lines, a Comments cell under the key | 4 key rows (wrap joined, Comments none); `kinds_ambiguous` `["hatch"]`, the FF hatch run `ambiguous` and the plan's doubt asks; runs by kind per storey within 0.1 m |
 
 ## L3: a box house drawn by code, through the full route
 
@@ -285,6 +286,11 @@ No drawing and no live record: the scan's room sizes (`RS-P001`, `RS-P002`) and 
 svc call's answers are written by hand in their stage forms (`tests/fixtures/tech-golden/l3s/`), replayed by a fake
 model through `house_calls.measure_entries`. Known: 5 wet rooms; 8 one gang switches, 4 two gang, 2 dimmers.
 
+T-L3S2 (W1.60, `tests/test_tech_golden_l3s2.py`, written inline): box A, one storey 10 x 8 m, two socket legend
+kinds on the twin socket node (6 above worktop, 4 at low level), the house answering 4; box B, two storeys, GF hall,
+WC 1.6 x 1.7 m, kitchen, FF 2 bedrooms, 2 en-suites, "WC x2, Sink x2" on the FF, a wetroom shower note in the GF
+WC, the house giving 2 basins (en-suites only). Known: 10 sockets; 2 basins drawn, the GF WC asked.
+
 ## Golden bug register (ADR 0066)
 
 Every bug a golden-set run finds gets a case here that fails on the old code and passes on the new. A rung's deep
@@ -307,6 +313,9 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 | E78/E79: an unspecified node group scored right, the wrong-job control rose to 14% | F-011 vs F-007 control (E79) | judge | T-L1-06 | `tests/test_tech_golden_l1.py::test_l1_06_generic_node_never_proves_a_match` |
 | W1.61: the code pull by sub-code (ADR 0076) pulled other items into a group: radiators 6, thermostats 6, a programmer 1 into the towel rails (17 against 5); flue into boiler; duct terminals into fans; a screen into the shower | F-007 free rescore with `--pull` (15 Dec): within 10% 20 -> 19 of 46, within 25% 29 -> 26 | judge (code mend) | T-L1-10 (old code: 33%, the towel rail item over 50%, control 33%; new: 100%, control 0%); T-L1-09 kept under the family rule (node ids added) | `tests/test_tech_golden_l1.py::test_l1_10_pull_by_item_family_and_one_candidate_and_the_control_stays_down`, `tests/test_code_pull.py` |
 | W1.54: our unmatched line of the group's sub-code and unit left out, so the item compared 2 against 8 | F-007, inventory v3 deep dive (15 Dec): 5.8.2 nr, R52 / R53 6 against 2, R49 10 against 1 | judge | T-L1-09 (old code: 50%, the socket item over 50%; `--pull`: 100%) | `tests/test_tech_golden_l1.py::test_l1_09_split_sockets_pulled_by_sub_code_and_the_control_catches_a_rise`, `tests/test_code_pull.py` |
+| W1.60 C1c: two legend kinds mapped to one nr node (11 + 1 symbols), the house counted 1 | deep dive of saved runs, 15 Dec (5.8) | house | T-L3S2 box A | `tests/test_tech_golden_l3s2.py::test_l3s2_a_two_legend_kinds_one_node_short_is_found_with_both_numbers`, `::test_l3s2_a_the_fix_turn_carries_the_doubt_and_its_fix_stands`, `::test_l3s2_still_wrong_after_the_fixes_is_a_question_never_a_count[A]`, `tests/test_measurement_services.py::test_a_node_short_of_the_symbols_of_every_legend_kind_mapped_to_it_is_a_finding` |
+| W1.60 C3: wet rooms differ between fitting nodes (the GF WC with a pan and a shower and no basin; basins from an FF tag tally) | deep dive of saved runs, 15 Dec (5.1) | house | T-L3S2 box B | `tests/test_tech_golden_l3s2.py::test_l3s2_b_the_gf_wc_with_a_pan_and_a_shower_and_no_basin_is_the_one_finding`, `::test_l3s2_still_wrong_after_the_fixes_is_a_question_never_a_count[B]`, `tests/test_measurement_services.py::test_a_room_with_a_wc_pan_and_no_basin_is_a_finding_naming_the_room` |
+| W1.60 C8a: picture key read wrong (8 rows into 3 fills, a 2-line material as 2 rows, a Comments row as a fill; block +11%, stud -23%) | deep dive of saved runs, 15 Dec (2.7) | scan | T-L2 key-4 page | `tests/test_wallpic.py::test_key_rows_join_a_wrapped_row_and_drop_a_comments_cell`, `::test_a_fill_two_key_rows_share_is_flagged_so_the_house_asks` |
 | wallpic: dimension ticks read as hatch; a "stud" spanning two walls and a radiator | F-007 P002 (house v14) | scan | T-L2-W | `tests/tech_golden/l2/test_tech_l2_wallpic.py::test_nothing_but_the_drawn_walls_is_read_inside`, `::test_two_stud_walls_with_a_radiator_between_are_two_walls` |
 
 ### Golden bugs with no case yet (audit, 14 Dec): the backlog, most likely to come back first
