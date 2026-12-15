@@ -100,7 +100,10 @@ and 5.14, F-009 5.6 too):
   rooms from the transcript), and those an entry names. Each needs a floor (3.2), wall (3.1) and ceiling (3.3)
   finish entry or question on that storey or on `all`. Miss: `storey ff: no wall finish`.
 - **Skirting (W1.64, ADR 0082).** Each storey a plan draws with rooms needs a skirting entry or question (3.2.1 m);
-  a timber or unnamed skirting its decoration (3.2.1 m2).
+  a timber or unnamed skirting its decoration (3.2.1 m2). W1.81: the decoration alone (m2) does not hold a storey;
+  a plan with rooms and no storey in its title needs a skirting in m too.
+- **Keys by shape (W1.81).** A schedule the inventory typed `not_takeoff` but shaped as a key (a symbol and an item
+  on every row) whose items map to services nodes is a miss: `key <s> typed not_takeoff but holds N take-off items`.
 - **Printed by unit (W1.64).** An item a drawing prints and NRM 1 measures by length or area needs an entry in that
   unit: dpc, tray, closer, coping (2.5.1 m); flashing (2.3.2 m); toothing, chase, tie into existing (7.1.1 m); screed
   (3.2.1 m2). An entry of the element in another unit does not hold it. Implied: a glazed roof with walls needs its
