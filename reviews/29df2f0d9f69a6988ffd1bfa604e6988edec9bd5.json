@@ -1,0 +1,65 @@
+{
+  "tree": "29df2f0d9f69a6988ffd1bfa604e6988edec9bd5",
+  "head": "7e9a6cf9ac7fa8d2df599d37b2ea17b4da371ba3",
+  "base": "1eb2af71550a0f0ea31d875ce3330e5e8b3326f0",
+  "branch": "claude/legend-items-counted",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T19:49:22Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/house_calls.py",
+        "extract/measurement/__init__.py",
+        "extract/measurement/services.py",
+        "extract/measurement/validate.py",
+        "tests/test_measurement_services.py",
+        "tests/test_tech_golden_w192.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.3,
+      "tokens": {
+        "input": 66031,
+        "output": 534
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0087-every-legend-item-counted-or-the-house-is-refused.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.3,
+      "tokens": {
+        "input": 89753,
+        "output": 453
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 20.7,
+  "tokens": {
+    "input": 155784,
+    "output": 987
+  }
+}
