@@ -1,0 +1,55 @@
+{
+  "tree": "8a768c72483174a5bd2df6d33144d9fdeaa43cf6",
+  "head": "016e7d078a6e67f2571490673421df019bd18313",
+  "base": "0119332db3963665161999921d3dc37b2bca6506",
+  "branch": "claude/legend-kinds-own-node",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T22:29:54Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.5,
+      "tokens": {
+        "input": 66153,
+        "output": 616
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/model-calls.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.6,
+      "tokens": {
+        "input": 31289,
+        "output": 187
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 10.1,
+  "tokens": {
+    "input": 97442,
+    "output": 803
+  }
+}
