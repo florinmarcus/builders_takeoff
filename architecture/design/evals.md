@@ -374,6 +374,40 @@ The live harness (`python -m evals.live`, [live view](live-view.md)) and the gri
 `OUT/house.json` and `OUT/draft.json` (whole house, draft v5), so since W1.50 `evals.live` runs
 `extract.route --older`; `extract.route` alone now runs the house route to a review file (P173 moves the grill).
 
+## The stage score (W1.72, ADR 0084)
+
+`evals/stage_score.py`: each stage of a run against the drawings-only firm lines (ADR 0073), plain code, no model,
+deterministic (the same files give byte-identical output). The ruler for every fix after W1.72
+([improvement loop](improvement-loop.md)). It reads, never re-judges; it adds no judge rule.
+
+```mermaid
+flowchart LR
+    g[("drawings-only set<br/>firm lines: measured, unit not item")] --> i & h & d
+    ks[("plain/keyset.json")] --> i["inventory, per firm line<br/>covered | another unit | missing | no code"]
+    hs[("plain/house.json")] --> h["house, per element x.y, firm unit, family<br/>our total vs firm total, ADR 0074 bands"]
+    jf[("plain/judge-flow.json")] --> d["draft, per firm line<br/>pair judge, count once (money_right.regroup)"]
+    i & h & d --> o[("stage-score.json + .md")]
+    o --> c["--a RUN --b RUN: every line or row that moved, better or worse"]
+```
+
+| Stage | Unit of count | Rule |
+|---|---|---|
+| Inventory | firm line | covered: a listed entry whose node's dictionary item (x.y.z) is the line's NRM item (x.y.z, or x.y when one side has no z), in the firm unit or an `also` unit; another unit: the item listed, not in that unit; missing: not listed; no code: the judge's code cache has none |
+| House | element row | rows by NRM element (x.y), firm unit and node family (`judge_flow.family`). A firm line joins the one family of ours in its element and unit whose item its text names (`judge_flow.names_item`); a line naming none or two, and a family no line names, go to the element's rest row `*`. Plain sums both sides; check figures left out. Ours only in other units of the element: unit mismatch; nothing: not found. Ours with no firm line there: `ours_only`, not scored |
+| Draft | firm line | `judge_flow.bands` on the saved pair-judge groups, count once (`money_right.regroup(once=True)`): the headline's bands |
+
+Every stage counts the same firm lines: `judge_flow.base_of` (measured, a quantity, a unit other than item). It refuses
+a golden folder that is not an approved drawings-only set (`drawn_set.require`). A stage whose file is missing
+(no keyset.json, house.json or judge-flow.json) is `null`, the others are scored.
+
+    python -m evals.stage_score --golden DRAWN_SET --run RUN --job F-007 --job F-012      # RUN/stage-score.json, .md
+    python -m evals.stage_score --golden DRAWN_SET --a RUN_A --b RUN_B --job F-007 --job F-012   # stage-compare.*
+
+A fix counts when its stage is up on F-007 and F-012 and no stage is worse on either (ADR 0084 point 3): the compare
+gives per job and stage the headline before and after (covered lines; rows or lines within 10%) and the count of
+moves better and worse. Tests: `tests/test_stage_score.py` (the tech golden L3 key set, synthetic firm lines and
+house; a planted inventory miss, a wrong unit, a house total 30% over; same bytes twice).
+
 ## Commands
 
 ```
@@ -389,6 +423,7 @@ python -m evals.run --golden ~/golden --single-pass --job F-007   # one job of t
 python -m evals.judge_nrm --golden IDEAL --runs RUN [RUN ...] --label TEXT   # judge v2, remembered verdicts, 3 votes per new line
 python -m evals.ledger [--label TEXT] [--set work|holdout]     # the score table
 python -m evals.compare --golden IDEAL --a RUN [RUN ...] --b RUN [RUN ...]   # McNemar, split-aware quantities
+python -m evals.stage_score --golden DRAWN_SET --run RUN --job F-0xx   # stage score: inventory, house, draft (W1.72)
 python -m evals.oracle SRC DEST --arm expert|firm --job F-0xx [--golden IDEAL]   # answer the house questions (ADR 0038)
 ```
 

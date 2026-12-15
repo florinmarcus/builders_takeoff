@@ -80,3 +80,4 @@ flowchart LR
 | `evals/` | `architecture/design/evals.md` |
 | `evals/judge_node.py` | `architecture/design/dictionary/stages/5-judge.md` |
 | `evals/findings/` | `architecture/design/improvement-loop.md` |
+| `evals/stage_score.py` | `architecture/design/evals.md` |

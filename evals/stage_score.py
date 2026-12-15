@@ -1,0 +1,391 @@
+"""The stage score (W1.72, ADR 0084): each stage of a run against the drawings-only firm lines. Plain code, no model.
+
+The ruler for every fix after W1.72. Deterministic: the same files give byte-identical output. It reads the frozen
+inventory, the house and the saved pair-judge matches; it never re-judges and adds no judge rule.
+
+```
+golden (drawings-only set, ADR 0073)  ─► firm lines: measured, a unit other than item, a quantity (judge_flow.base_of)
+RUN/F-0xx/plain/keyset.json   ─► inventory  per firm line: covered | another_unit | missing | no_code
+                                            (a listed entry on the same NRM item, x.y.z, or x.y when one side has no
+                                            z; in the firm unit or one of the entry's `also` units)
+RUN/F-0xx/plain/house.json    ─► house      per NRM element (x.y), firm unit and node family: our house total vs
+                                            the firm total of its lines, in the ADR 0074 bands; no line pairing
+RUN/F-0xx/plain/judge-flow.json ─► draft    the pair judge, count once: per firm line its band (judge_flow.bands)
+   ─► stage-score.json + stage-score.md (default: in RUN)
+--a RUN --b RUN ─► every firm line and element row that moved, stage by stage, better or worse
+```
+
+House family (the "type" of an element row): our quantities are split by their node's item family
+(judge_flow.family). A firm line goes to the one family of ours in its element and unit whose item its text names
+(judge_flow.names_item); a line naming none or two, and a family no firm line names, go to the element's rest row
+("*"). So every firm line and every quantity of ours sits in exactly one row, and the rows add up to the element.
+Totals are plain sums on both sides alike (no count once: house quantities carry no faces tags).
+
+    python -m evals.stage_score --golden DRAWN_SET --run RUN --job F-007 [--job F-012] [--out DIR]
+    python -m evals.stage_score --golden DRAWN_SET --a RUN --b RUN --job F-007 [--job F-012] [--out DIR]
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import sys
+from collections import defaultdict
+from pathlib import Path
+
+from evals import drawn_set as DS
+from evals import judge as J
+from evals import judge_flow as F
+from evals import judge_nrm as N
+from evals import kinds as K
+from extract import dictionary as DI
+
+OUT_JSON, OUT_MD = "stage-score.json", "stage-score.md"
+SCHEMA = "stage-score.v1"
+INV = ("covered", "another_unit", "missing", "no_code")          # best first
+INV_WORDS = {"covered": "covered", "another_unit": "another unit", "missing": "missing", "no_code": "no NRM code"}
+RANK = {b: i for i, b in enumerate(F.BANDS)} | {b: i for i, b in enumerate(INV)}
+REST = "*"                                                       # the element's rest row (house)
+STAGES = ("inventory", "house", "draft")
+
+
+class StageError(ValueError):
+    """The inputs cannot be scored; the message says why."""
+
+
+def _sha(p: Path) -> str | None:
+    return hashlib.sha256(p.read_bytes()).hexdigest()[:16] if p.exists() else None
+
+
+def _read(p: Path):
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
+
+
+def _round(x: float) -> float:
+    return round(float(x), 3)
+
+
+# ---------------------------------------------------------------------------------------------------------- inputs
+def node_table(dic: dict | None = None) -> dict[str, dict]:
+    """{node id: node with its element (x.y.z)} from the data dictionary; merged ids follow their merge."""
+    dic = dic or DI.load()
+    out = {n["id"]: n for n in DI.nodes(dic)}
+    out |= {a: out[t] for a, t in (dic.get("merged") or {}).items() if t in out}
+    return out
+
+
+def firm_base(golden: Path, job: str) -> list[dict]:
+    """The counted firm lines of the drawings-only set, each with its cached NRM 1 code. Refuses any other set."""
+    try:
+        DS.require(golden, job)
+    except DS.NotDrawnSet as e:
+        raise StageError(str(e)) from e
+    firm = J.firm_lines(golden, job)
+    gd = golden / job
+    tags = _read(gd / "nrm-tags.json") or {}
+    kinds = _read(gd / K.FILE)
+    if kinds is None:
+        raise StageError(f"{job}: no {K.FILE} in the golden set; the judge tags the kinds (python -m evals.judge_flow)")
+    for ln in firm:
+        ln["code"] = tags.get(N._key(ln))
+    return F.base_of(firm, kinds)
+
+
+def _item(code: str | None) -> list[str]:
+    m = N.CODE_RE.match(code or "")
+    return m.group(1).split(".")[:3] if m else []
+
+
+def same_item(a: str | None, b: str | None) -> bool:
+    """The same NRM 1 item: x.y.z on both sides, or x.y when one side has no z. Fewer than two levels: never."""
+    pa, pb = _item(a), _item(b)
+    n = min(len(pa), len(pb))
+    return n >= 2 and pa[:n] == pb[:n]
+
+
+# ------------------------------------------------------------------------------------------------------- inventory
+def inventory(firm: list[dict], ks: dict, nodes: dict[str, dict]) -> dict:
+    """Per firm line: covered (a listed entry of the same NRM item in the firm unit, or an `also` unit), another_unit
+    (the item is listed, not in the firm unit), missing (not listed), no_code (the line has no NRM code)."""
+    entries = []
+    for e in ks.get("entries") or []:
+        if e.get("outcome", "listed") != "listed":
+            continue
+        n = nodes.get(e.get("node")) or {}
+        units = {e.get("unit") or n.get("unit")} | {x.get("unit") for x in e.get("also") or [] if isinstance(x, dict)}
+        entries.append({"id": e.get("id"), "item": n.get("element") or e.get("element"), "units": units - {None}})
+    lines = {}
+    for f in firm:
+        hit = [e for e in entries if same_item(e["item"], f.get("code"))]
+        unit = f.get("unit")
+        if not _item(f.get("code")):
+            st, ids = "no_code", []
+        elif any(unit in e["units"] for e in hit):
+            st, ids = "covered", sorted(e["id"] for e in hit if unit in e["units"])
+        elif hit:
+            st, ids = "another_unit", sorted(e["id"] for e in hit)
+        else:
+            st, ids = "missing", []
+        lines[f["ref"]] = {"status": st, "code": f.get("code"), "unit": unit, "entries": ids}
+    counts = {s: sum(1 for v in lines.values() if v["status"] == s) for s in INV}
+    n = len(lines)
+    return {"lines": n, "counts": counts, "covered_share": round(counts["covered"] / n, 4) if n else None,
+            "refs": lines}
+
+
+# ----------------------------------------------------------------------------------------------------------- house
+def house_quantities(house: dict, ks: dict, nodes: dict[str, dict]) -> list[dict]:
+    """Our measured house figures (check figures left out), each with its node, element (x.y), unit and family."""
+    entries = {e.get("id"): e for e in ks.get("entries") or []}
+    out = []
+    for q in house.get("quantities") or []:
+        if q.get("check") is True or not isinstance(q.get("value"), (int, float)) or isinstance(q.get("value"), bool):
+            continue
+        e = entries.get(q.get("entry")) or {}
+        node = q.get("node") or e.get("node")
+        n = nodes.get(node) or {}
+        el = F.element_code(n.get("element") or e.get("element"))
+        unit = q.get("unit") or e.get("unit") or n.get("unit")
+        if el and unit:
+            out.append({"id": q.get("id"), "node": node, "element": el, "unit": unit, "family": F.family(node),
+                        "value": float(q["value"])})
+    return out
+
+
+def house(firm: list[dict], qs: list[dict]) -> dict:
+    """Per (element x.y, firm unit, family) row: our total vs the firm total, banded (ADR 0074). A row whose element
+    we have only in other units: unit_mismatch; nothing of ours there: not_found. Rows of ours with no firm line in
+    that element and unit are listed under ours_only, not scored."""
+    cell_q: dict[tuple, list[dict]] = defaultdict(list)
+    for q in qs:
+        cell_q[(q["element"], q["unit"])].append(q)
+    cell_f: dict[tuple, list[dict]] = defaultdict(list)
+    for f in firm:
+        el = F.element_code(f.get("code"))
+        if el:
+            cell_f[(el, f.get("unit"))].append(f)
+    ours_el = {q["element"] for q in qs}
+    rows: dict[tuple, dict] = {}
+
+    def row(el, unit, fam):
+        return rows.setdefault((el, unit, fam), {"element": el, "unit": unit, "family": fam, "firm_refs": [],
+                                                 "firm": 0.0, "ours": 0.0, "ours_ids": []})
+    for cell in sorted(set(cell_f) | set(cell_q), key=str):
+        fl, ql = cell_f.get(cell, []), cell_q.get(cell, [])
+        fams: dict[str, list[str]] = defaultdict(list)
+        for q in ql:
+            if q["family"]:
+                fams[q["family"]].append(q["node"])
+        named = set()
+        for f in fl:
+            hit = sorted(fam for fam, ns in fams.items() if any(F.names_item(n, f.get("description")) for n in ns))
+            fam = hit[0] if len(hit) == 1 else REST
+            named.add(fam)
+            r = row(*cell, fam)
+            r["firm_refs"].append(f["ref"])
+            r["firm"] += float(f["quantity"])
+        for q in ql:
+            fam = q["family"] if q["family"] in named else REST
+            r = row(*cell, fam)
+            r["ours"] += q["value"]
+            r["ours_ids"].append(q["id"])
+    scored, ours_only = [], []
+    for k in sorted(rows, key=str):
+        r = rows[k]
+        r |= {"firm": _round(r["firm"]), "ours": _round(r["ours"]), "firm_refs": sorted(r["firm_refs"]),
+              "ours_ids": sorted(map(str, r["ours_ids"]))}
+        if not r["firm_refs"]:
+            ours_only.append(r)
+            continue
+        if r["ours_ids"]:
+            r["band"] = F.band_of(r["ours"], r["firm"])
+        elif cell_q.get((r["element"], r["unit"])):
+            r["band"] = "not_found"                      # the element is there in his unit, this family is not
+        elif r["element"] in ours_el:
+            r["band"] = "unit_mismatch"
+        else:
+            r["band"] = "not_found"
+        scored.append(r)
+    counts = {b: sum(1 for r in scored if r["band"] == b) for b in F.BANDS}
+    n = len(scored)
+    cum = {k: sum(counts[b] for b in F.CUM_OF[k]) for k, _ in F.CUM}
+    return {"rows_n": n, "counts": counts, "cum": cum,
+            "shares": {k: round(v / n, 4) if n else None for k, v in cum.items()},
+            "rows": scored, "ours_only": ours_only}
+
+
+def row_key(r: dict) -> str:
+    return f"{r['element']}|{r['unit']}|{r['family']}"
+
+
+# ----------------------------------------------------------------------------------------------------------- draft
+def draft(golden: Path, jd: Path, firm: list[dict]) -> dict | None:
+    """The pair judge, count once, from the saved matches (money_right.regroup; no model, no new rule). None when the
+    run holds no judged draft for the job."""
+    if not (jd / "plain" / F.OUT_FILE).exists():
+        return None
+    from evals import money_right as M
+    groups, s = M.regroup(golden, jd, once=True)
+    rb: dict[str, str] = {}
+    for g in groups:
+        rb |= g.get("bands") or {}
+    refs = {f["ref"]: rb.get(f["ref"], "not_found") for f in firm}
+    counts = {b: sum(1 for v in refs.values() if v == b) for b in F.BANDS}
+    n = len(refs)
+    cum = {k: sum(counts[b] for b in F.CUM_OF[k]) for k, _ in F.CUM}
+    return {"lines": n, "counts": counts, "cum": cum, "shares": {k: round(v / n, 4) if n else None for k, v in cum.items()},
+            "count_mode": s.get("count_mode"), "judge_mode": s.get("judge_mode"), "refs": refs}
+
+
+# ------------------------------------------------------------------------------------------------------------- job
+def score_job(golden: Path, run: Path, job: str, nodes: dict[str, dict] | None = None) -> dict:
+    nodes = nodes if nodes is not None else node_table()
+    firm = firm_base(golden, job)
+    jd = run / job
+    plain = jd / "plain"
+    ks, hs = _read(plain / "keyset.json"), _read(plain / "house.json")
+    out = {"job": job, "firm_lines": len(firm),
+           "inputs": {"keyset": _sha(plain / "keyset.json"), "house": _sha(plain / "house.json"),
+                      "judge_flow": _sha(plain / F.OUT_FILE)}}
+    out["inventory"] = inventory(firm, ks, nodes) if ks is not None else None
+    out["house"] = house(firm, house_quantities(hs, ks or {}, nodes)) if hs is not None else None
+    out["draft"] = draft(golden, jd, firm)
+    return out
+
+
+def score(golden: Path, run: Path, jobs: list[str]) -> dict:
+    nodes = node_table()
+    return {"schema": SCHEMA, "run": run.name, "jobs": {j: score_job(golden, run, j, nodes) for j in sorted(jobs)}}
+
+
+# --------------------------------------------------------------------------------------------------------- compare
+def _moves(a: dict, b: dict, stage: str) -> list[dict]:
+    """Firm lines (inventory, draft) or element rows (house) whose status or band differs between a and b."""
+    if stage == "house":
+        ga = {row_key(r): r["band"] for r in (a or {}).get("rows") or []}
+        gb = {row_key(r): r["band"] for r in (b or {}).get("rows") or []}
+    else:
+        key = "status" if stage == "inventory" else None
+        ga = {k: (v[key] if key else v) for k, v in ((a or {}).get("refs") or {}).items()}
+        gb = {k: (v[key] if key else v) for k, v in ((b or {}).get("refs") or {}).items()}
+    out = []
+    for k in sorted(set(ga) | set(gb)):
+        x, y = ga.get(k), gb.get(k)
+        if x == y:
+            continue
+        way = "new" if x is None else "gone" if y is None else "better" if RANK[y] < RANK[x] else "worse"
+        out.append({"id": k, "a": x, "b": y, "way": way})
+    return out
+
+
+def headline(s: dict | None, stage: str) -> tuple[int, int] | None:
+    """(n up to the stage's top mark, out of N): covered lines; rows or lines within 10%."""
+    if not s:
+        return None
+    if stage == "inventory":
+        return s["counts"]["covered"], s["lines"]
+    return s["cum"]["le10"], s["rows_n"] if stage == "house" else s["lines"]
+
+
+def compare(sa: dict, sb: dict) -> dict:
+    jobs = {}
+    for job in sorted(set(sa["jobs"]) & set(sb["jobs"])):
+        a, b = sa["jobs"][job], sb["jobs"][job]
+        st = {}
+        for stage in STAGES:
+            mv = _moves(a[stage], b[stage], stage)
+            ha, hb = headline(a[stage], stage), headline(b[stage], stage)
+            st[stage] = {"a": ha, "b": hb, "better": sum(m["way"] == "better" for m in mv),
+                         "worse": sum(m["way"] == "worse" for m in mv), "moves": mv}
+        jobs[job] = st
+    return {"schema": SCHEMA + "-compare", "a": sa["run"], "b": sb["run"], "jobs": jobs}
+
+
+# -------------------------------------------------------------------------------------------------------- markdown
+def _bands_row(s: dict, n: int) -> str:
+    return " | ".join(F.band_text(s["cum"][k], n) for k, _ in F.CUM) + " | " + " | ".join(
+        str(s["counts"][b]) for b in ("over50", "unit_mismatch", "not_found"))
+
+
+def to_markdown(res: dict) -> str:
+    out = [f"# Stage score: {res['run']}", "",
+           "| Job | Stage | Of | Within 10% | within 25% | within 50% | >50% | unit mismatch | not found |",
+           "|---|---|---|---|---|---|---|---|---|"]
+    inv = ["", "| Job | Inventory: firm lines | covered | another unit | missing | no NRM code |", "|---|---|---|---|---|---|"]
+    for job, s in res["jobs"].items():
+        if s["house"]:
+            out.append(f"| {job} | house | {s['house']['rows_n']} element rows | {_bands_row(s['house'], s['house']['rows_n'])} |")
+        else:
+            out.append(f"| {job} | house | no house.json | - | - | - | - | - | - |")
+        if s["draft"]:
+            out.append(f"| {job} | draft | {s['draft']['lines']} firm lines | {_bands_row(s['draft'], s['draft']['lines'])} |")
+        else:
+            out.append(f"| {job} | draft | no judged draft | - | - | - | - | - | - |")
+        i = s["inventory"]
+        if i:
+            inv.append(f"| {job} | {i['lines']} | " + " | ".join(F.band_text(i["counts"][k], i["lines"]) for k in INV) + " |")
+        else:
+            inv.append(f"| {job} | no keyset.json | - | - | - | - |")
+    return "\n".join(out + inv) + "\n"
+
+
+def compare_markdown(res: dict) -> str:
+    out = [f"# Stage score: {res['a']} (a) against {res['b']} (b)", "",
+           "| Job | Stage | a | b | better | worse |", "|---|---|---|---|---|---|"]
+    fmt = lambda h: "-" if h is None else F.band_text(*h)
+    for job, st in res["jobs"].items():
+        for stage in STAGES:
+            v = st[stage]
+            out.append(f"| {job} | {stage} | {fmt(v['a'])} | {fmt(v['b'])} | {v['better']} | {v['worse']} |")
+    out.append("")
+    words = INV_WORDS | F.BAND_WORDS
+    for job, st in res["jobs"].items():
+        for stage in STAGES:
+            mv = st[stage]["moves"]
+            if mv:
+                out += [f"## {job} {stage}: {len(mv)} moved", "", "| Firm line or row | a | b | way |", "|---|---|---|---|"]
+                out += [f"| {m['id']} | {words.get(m['a'], '-')} | {words.get(m['b'], '-')} | {m['way']} |" for m in mv]
+                out.append("")
+    return "\n".join(out)
+
+
+def dumps(res: dict) -> str:
+    return json.dumps(res, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m evals.stage_score", description=__doc__.split("\n")[0])
+    ap.add_argument("--golden", required=True, type=Path, help="the drawings-only set (ADR 0073); any other refused")
+    ap.add_argument("--run", type=Path, help="run folder: RUN/F-0xx/plain/{keyset,house,judge-flow}.json")
+    ap.add_argument("--a", type=Path, help="compare: the run before")
+    ap.add_argument("--b", type=Path, help="compare: the run after")
+    ap.add_argument("--job", action="append", required=True, help="F-0xx; give it again for more jobs")
+    ap.add_argument("--out", type=Path, help="folder for stage-score.json and .md (default: the run, or --b)")
+    a = ap.parse_args(argv)
+    from evals import run as R
+    try:
+        if a.run and not (a.a or a.b):
+            R.check_out(a.run, a.golden)
+            res = score(a.golden, a.run, a.job)
+            text, md, out = dumps(res), to_markdown(res), a.out or a.run
+            name_json, name_md = OUT_JSON, OUT_MD
+        elif a.a and a.b and not a.run:
+            for r in (a.a, a.b):
+                R.check_out(r, a.golden)
+            res = compare(score(a.golden, a.a, a.job), score(a.golden, a.b, a.job))
+            text, md, out = dumps(res), compare_markdown(res), a.out or a.b
+            name_json, name_md = "stage-compare.json", "stage-compare.md"
+        else:
+            ap.error("give --run RUN, or --a RUN --b RUN")
+    except (StageError, R.RunError) as e:
+        print(f"REFUSED: {e}", file=sys.stderr)
+        return 2
+    out.mkdir(parents=True, exist_ok=True)
+    (out / name_json).write_text(text, encoding="utf-8")
+    (out / name_md).write_text(md, encoding="utf-8")
+    print(md)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
