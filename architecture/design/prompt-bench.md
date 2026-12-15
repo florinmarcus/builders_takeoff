@@ -269,7 +269,7 @@ uv run pytest -q tests/test_prompt_bench.py
 
 ### The expected-set rewriter (W1.86, `evals/bench_expected.py`)
 
-The rewriter (`expected_rewrite.v1.md`, ADR 0085) on T-EX01, an invented take-off of 7 lines: carpet split over two
+The rewriter (`expected_rewrite.v1.md`, ADR 0085; v2 below) on T-EX01, an invented take-off of 7 lines: carpet split over two
 first-floor rooms, skirting, a twin fluorescent strip light in the garage, a 150mm slab in m3, make-up concrete in m3
 with no thickness, a provisional sum. Nodes: the dictionary's of five elements (123). Scored per line: node right,
 storey right.
@@ -279,6 +279,20 @@ storey right.
 not the slab). The diff disputes exactly that line, so it goes to the verifier: the two-run design caught its one
 miss. $0.29 for both runs.
 
-    python -m evals.bench_expected                    # replay
+**v2 (W1.87, ADR 0086)** adds T-EX02, 15 invented lines for the five faults of the first real build: supply and
+install lines of a Juliet balcony (same words) and of a gate (other words), option A and B for one drive, a single
+FD30 door, a pair of FD30 doors and plain flush doors, a cavity wall below DPC next to internal blockwork (another
+invented sub-element code), board to walls, moisture board to bathroom walls and to a bathroom ceiling, a strip
+foundation in m3 with `600 x 225mm` printed. Scored per line: node right (a set of right nodes), storey right,
+`part_of` right, `alternative_of` right.
+
+**Result, live 15 Dec, opus, 2 runs per job** (`tests/fixtures/prompt-bench/expected_rewrite.v2/`): T-EX02 15 / 15
+both runs, every part and alternative marked, the strip converted to 70 m; the moisture wall board `no_node` in both
+runs ("no node holds moisture board to walls; the extra-over node is a price difference"): right, the dictionary
+lacks it, and it is not summed into the wall board node. The diff with the plain checks: 15 agreed, 0 disputed, no
+false dispute. T-EX01 6 / 7 both runs, the make-up concrete `no_node` in both (v1: slab in run 1, build-up in run 2):
+not scored either way, as it prints no thickness. $0.67 for the four runs. The v1 records stay, replayed with v1.
+
+    python -m evals.bench_expected                    # replay both jobs
     python -m evals.bench_expected --live --runs 2    # record again (a prompt or node change)
 
