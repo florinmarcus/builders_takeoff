@@ -245,3 +245,19 @@ def test_l1_11_one_candidate_pair_needs_the_item_not_only_code_and_unit(tmp_path
     assert F.band_of(32.4, 37.0) == "b25" and F.band_of(48.0, 60.0) == "b25"
     assert F.node_element("ext_wall.dpc_m") == "2.5" and F.node_element("fnd.dpc_m") == "1.1"
     assert F.node_element("fnd.dpc_item") == "1.1" and F.node_element("5.6.other") is None
+
+
+def test_l1_12_one_candidate_pair_needs_the_item_named_not_only_its_element(tmp_path):
+    """W1.65 (ADR 0081): on the real F-007 v3 run our DPC sits on fnd.dpc_m, which the dictionary places in 1.1.1, the
+    firm strip foundation's own sub-code. Node element, sub-code and unit agree; the item does not. The firm line's
+    text must name the node's item (judge_flow.names_item); build-up and floor insulation still pair."""
+    c = T.case("T-L1-12")
+    r = T.pair_job(tmp_path, c["job"], c)
+    new = QC.rescore(r["golden"], r["jd"], once=True, pull=True)
+    assert new["code_pairs"] == 2
+    assert (new["bands_within"]["le10"], new["bands_within"]["le25"], new["bands_within"]["le50"]) == (0, 2, 2)
+    assert new["bands"]["not_found"] == 1
+    data = json.loads((r["jd"] / "plain" / F.OUT_FILE).read_text(encoding="utf-8"))
+    ref = {v: k for k, v in r["refs"].items() if k in {o["id"] for o in c["ours"]}}
+    assert sorted(ref[p["ref"]] for p in data["code_pulls"]["paired"]) == ["B1", "INS"]    # never the DPC
+    assert F.node_element("fnd.dpc_m") == "1.1" and F.sub_code("1.1.1") == "1.1.1"       # code and element agree

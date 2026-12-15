@@ -83,6 +83,28 @@ a lone 1.1.1 m firm group: the dictionary itself puts it there; the judge, not c
 Tech golden T-L1-11: old code 3 pairs (within 50% 3/3, the strip foundation 34.9% off on our DPC); new 2 pairs,
 the strip foundation not found, within 25% 2/3.
 
+### W1.65: the item, not only its element (15 Dec, F-007 v3 run)
+
+On the real F-007 v3 run our DPC sits on `fnd.dpc_m`, which the dictionary places in 1.1.1: the strip foundation's
+own sub-code and element. The W1.63 rule (node in the firm element) let it pair again: our DPC 104.45 m against the
+firm strip foundation 77.45 m (25-50%, wrong item). The brief's options:
+
+- (a) the node's dictionary sub-code equals the firm line's x.y.z: does not hold, `fnd.dpc_m` and `fnd.strip_m` are
+  both 1.1.1.
+- (b) the firm line's text names the node's item, by plain word match: chosen.
+
+**Rule kept** (`judge_flow.names_item`, called by `pairs_item`): on top of the W1.63 rule, one firm line of the group
+must name the item. The item words are the node's stem and its family (`FAMILY_ALIAS`), split on `_`, three letters
+or more (`build_up` -> `build`; "up" proves nothing); a small `WORD_ALIAS` gives another word for one (`dpc` ~
+`damp`; a new row needs a case). A word matches a word of the text, a plural `s` aside. No model. When in doubt it
+refuses: the firm group stays not found, never a wrong pair. "Concrete strip foundation" names no DPC; "Ground floor
+build-up" names `low_floor.build_up_m2`; "Upper floor insulation between joists" names
+`upper_floor.mineral_wool_insulation`. Tech golden T-L1-12 (`fnd.dpc_m`): W1.63 code 3 pairs, within 50% 3/3 (the
+strip 34.9% off on our DPC); new 2 pairs, the strip not found, within 25% 2/3. T-L1-11 unchanged. Known limits: a
+firm text naming our item in passing ("brickwork up to DPC" on a strip line) can still pair; a firm text that names
+the item in other words loses the pair (not found, as before the pull). The sentence above "A DPC on `fnd.dpc_m`
+(1.1) still pairs ... the judge, not code, tells it from a strip" no longer holds.
+
 ## Consequences
 
 - The F-007 losses named above cannot come back by this rule. The F-007 gain ADR 0076 was built for (sockets on

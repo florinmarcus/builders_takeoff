@@ -286,8 +286,8 @@ until Florin accepts the ADR. Over rungs 2 and 3 it nets +2 lines, not significa
 Our line the judge left in no group joins the one group holding a line of ours of its item family (node stem or a
 small alias table, one NRM 1 element), never a different item that only shares the sub-code (F-007: by sub-code,
 radiators joined the towel rails; within 10% 20 -> 19 of 46). A firm group with no line of ours takes the one
-candidate of its sub-code and unit whose node sits in the firm lines' NRM 1 element (W1.63: never a DPC for a strip
-foundation). A view ("+pull") beside the headline until the wrong-job control with it stays
+candidate of its sub-code and unit whose node sits in the firm lines' NRM 1 element (W1.63) and whose item a firm
+line's text names, by plain word match (W1.65: `fnd.dpc_m` sits in 1.1.1 too; never a DPC for a strip foundation). A view ("+pull") beside the headline until the wrong-job control with it stays
 under 10% and a rung says better.
 
 ## The decisions behind this page
