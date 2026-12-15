@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "sub",
+ "house": "T-PB10",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "e39b5cf2e55d0ba210ab9d8ac9ac9a93c9f5d4aeb501a7bf4f36929501b74920",
+ "model": "opus",
+ "answer": "{\"results\": [{\"entry\": \"e_slab\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"{FR2}\", \"refs\": [\"FR2\", \"P001:d2\", \"P001:d4\"],\n                              \"basis\": \"ground floor outline inside the external walls (9400 x 7400 internal, P001:d2, d4); no voids in the ground slab, the stair well is on the first floor\"},\n                             {\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"9400/1000*7400/1000\", \"refs\": [\"P001:d2\", \"P001:d4\"],\n                              \"basis\": \"printed internal width times internal depth on the ground floor plan\", \"check\": true}]}],\n \"tags\": [{\"tag\": \"WC\", \"storey\": \"gf\", \"count\": 1, \"refs\": [\"P001:tag/WC\"]},\n          {\"tag\": \"WC\", \"storey\": \"ff\", \"count\": 2, \"refs\": [\"P002:tag/WC\"]},\n          {\"tag\": \"SINK\", \"storey\": \"ff\", \"count\": 2, \"refs\": [\"P002:tag/SINK\"]}],\n \"changelog\": [{\"page\": \"P001\", \"what\": \"ground floor WC wet room: floor laid to falls to a floor gully\", \"node\": \"drainage.other\"}],\n \"questions\": [{\"q\": \"Sanitary tags WC and SINK on P001 and P002 have no schedule: confirm the fittings (make, type) for the gf WC, the bathroom and the en suite.\", \"refs\": [\"P001:tag/WC\", \"P002:tag/WC\", \"P002:tag/SINK\"]}],\n \"assumptions\": []}",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1635078,
+   "seconds": 11.0
+  }
+ ],
+ "cost_usd": 0.1635,
+ "seconds": 11.0,
+ "run": 1
+}

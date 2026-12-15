@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "sub",
+ "house": "T-PB02",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "6e367c5f8bc4131b2b88072d552bd6f4c155babb896941918baa03302a204608",
+ "model": "opus",
+ "answer": "{\"results\": [{\"entry\": \"e_slab\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"{FR2}\", \"refs\": [\"FR2\", \"P001:d2\", \"P001:d4\"],\n                              \"basis\": \"ground floor plan area inside the external walls from the frame outline (9400 x 7400 = 69.56 m2 on P001), no voids deducted: a ground slab has no stair well or shaft cut through it on P001\"}]}],\n \"tags\": [],\n \"changelog\": [],\n \"questions\": [],\n \"assumptions\": []}",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1465038,
+   "seconds": 4.9
+  }
+ ],
+ "cost_usd": 0.1465,
+ "seconds": 4.9,
+ "run": 1
+}

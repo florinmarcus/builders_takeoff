@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "sub",
+ "house": "T-PB02",
+ "prompt": "house.v16.md",
+ "prompt_sha256": "f65a932fce5f6c6da0efb87d8a84c0532e9c245fb61d39b57689ebcc6db88aa5",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [{\"entry\": \"e_slab\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"{FR2}\", \"refs\": [\"FR2\", \"P001:d2\", \"P001:d4\"],\n                              \"basis\": \"ground floor outline inside the walls (FR2, agrees with 9400 x 7400 inner chains on P001); no voids on the lowest floor\"}]}],\n \"tags\": [],\n \"changelog\": [],\n \"questions\": [],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.15160780000000001,
+   "seconds": 6.9
+  }
+ ],
+ "cost_usd": 0.1516,
+ "seconds": 6.9,
+ "run": 2
+}

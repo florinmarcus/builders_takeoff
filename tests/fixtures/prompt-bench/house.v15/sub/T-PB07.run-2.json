@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "sub",
+ "house": "T-PB07",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "0438029ae177e7a128174981f0c9c0c5daa1a6ee339b31d159ac52e4244bd083",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [{\"entry\": \"e_slab\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"{FR2}\",\n                              \"refs\": [\"FR2\", \"P001:d2\", \"P001:d4\"],\n                              \"basis\": \"ground floor outline inside the walls (FR2), 9400 x 6400 internal on P001 = 60.16 m2; no voids deducted: a ground slab has no stair well or open space below it\"}]}],\n \"tags\": [],\n \"changelog\": [{\"page\": \"P003\", \"what\": \"facing brick to the ground floor external walls, all four elevations (P003 to P006); frame faces FR6 to FR9 name entry e_brick, which is not in this call\", \"node\": \"ext_wall.other\"},\n               {\"page\": \"P007\", \"what\": \"flat roof to the ground floor around the set-back first floor\", \"node\": \"roof.other\"},\n               {\"page\": \"P007\", \"what\": \"clay plain tile pitched roof at 35 degrees over the first floor only\", \"node\": \"roof.other\"},\n               {\"page\": \"P002\", \"what\": \"first floor walls set back on every side, not to scale, sizes to follow from the engineer\", \"node\": \"ext_wall.other\"}],\n \"questions\": [],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.0277284,
+   "seconds": 8.4
+  }
+ ],
+ "cost_usd": 0.0277,
+ "seconds": 8.4,
+ "run": 2
+}

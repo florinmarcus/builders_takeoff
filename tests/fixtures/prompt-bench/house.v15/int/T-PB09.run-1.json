@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "int",
+ "house": "T-PB09",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "27a31867090e6807a627501f3cd8115c4ffd79ff5ebebeae58ca45f836ac9909",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [{\"entry\": \"e_stud\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"ff\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"(4000+3000+5000)/1000 * (5100-2700)/1000\",\n                              \"refs\": [\"P002:d5\", \"P002:d6\", \"P002:d7\", \"P007:levels/FFL+2.700\", \"P007:levels/FCL+5.100\"],\n                              \"basis\": \"stud partition runs w1 (4.0), w2 (3.0), w3 (5.0) on the first floor plan, centre line, times the height from first floor FFL +2.700 to the ceiling at FCL +5.100 (P002 note: full height, floor to ceiling; P007: raised tie roof, flat ceilings at FCL in every first floor room). Gross: no openings deducted. FR8 (2.2, floor to wall plate) not used: the ceiling sits 200 above the wall plate\"}]}],\n \"tags\": [],\n \"changelog\": [],\n \"questions\": [],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1620838,
+   "seconds": 8.9
+  }
+ ],
+ "cost_usd": 0.1621,
+ "seconds": 8.9,
+ "run": 1
+}

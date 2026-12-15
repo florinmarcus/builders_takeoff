@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "sub",
+ "house": "T-PB04",
+ "prompt": "house.v16.md",
+ "prompt_sha256": "4bc1cf82f5b65ef52418fb24accd9b74ef48138d86d70a62f551ac70d5eb0d0d",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [{\"entry\": \"e_slab\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"{FR2} - (4000 - 2*300)/1000 * 300/1000\",\n                              \"refs\": [\"FR2\", \"P001:d4\", \"P001:p1\", \"P001:d7\", \"P001:d8\", \"P001:d6\"],\n                              \"basis\": \"ground floor inside outline (main house 8.4 x 6.4 per P001:d7/d8, plus extension 3.4 x 3.0 inside its 300 walls), less the band of the main rear wall (3.4 x 0.3) where it crosses the extension: the plan shows no opening there, so the slab stops at the wall on both sides. Main house and extension slabs as one storey figure. No voids: the stair stands on the slab.\"}]}],\n \"tags\": [],\n \"changelog\": [],\n \"questions\": [{\"q\": \"Is the main house rear wall between the house and the garden room (3.4 m wide) taken out? P001 shows no opening. If it is taken out, the slab runs through that 3.4 x 0.3 band (+1.02 m2) and the existing wall's foundation is broken out.\", \"refs\": [\"P001:d4\", \"P001:p1\", \"FR2\"]},\n               {\"q\": \"Is the extension slab the same build-up as the main house slab? No ground floor build-up is printed on P007 or P001. Is the main house slab new or existing?\", \"refs\": [\"P007\", \"P001\"]}],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1782998,
+   "seconds": 14.7
+  }
+ ],
+ "cost_usd": 0.1783,
+ "seconds": 14.7,
+ "run": 1
+}

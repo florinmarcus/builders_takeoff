@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "env",
+ "house": "T-PB01",
+ "prompt": "house.v16.md",
+ "prompt_sha256": "a89732366557a2ab64766699ec254f7d43e704419d56125d5006176f269c2fa2",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [\n  {\"entry\": \"e_brick\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                   \"expr\": \"({FR5} + {FR6} + {FR7} + {FR8}) * {FR4}\",\n                   \"refs\": [\"FR5\", \"FR6\", \"FR7\", \"FR8\", \"FR4\", \"P002:d1\", \"P003:d1\", \"P004:d1\", \"P005:d1\", \"P006:p1\"],\n                   \"basis\": \"four faces' outer lengths (10+10+8+8 = girth 36) times FFL to top of wall 2.400 (section A-A); no openings deducted: no door or window schedule and none dimensioned on the elevations (see question)\"}]},\n  {\"entry\": \"e_block\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                   \"expr\": \"({FR3} - 8 * (0.3 - 0.1/2)) * {FR4}\",\n                   \"refs\": [\"FR3\", \"FR4\", \"P001:p1\", \"P001:d1\", \"P001:d3\"],\n                   \"basis\": \"girth 36 on the outer face, moved in to the 100 block leaf centreline (250 in from the outer face of the 300 wall, 4 corners x 2 = 8 x 0.25 off) = 34.0 m, times FFL to top of wall 2.400; no openings deducted (see question)\"}]},\n  {\"entry\": \"e_ins\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"insulation\",\n                   \"expr\": \"({FR3} - 8 * (0.1025 + 0.0975/2)) * {FR4}\",\n                   \"refs\": [\"FR3\", \"FR4\", \"P001:p1\"],\n                   \"basis\": \"girth 36 moved in to the cavity centreline (102.5 brick + half the 97.5 cavity = 151.25 in; 8 x 0.15125 off) = 34.79 m, times FFL to top of wall 2.400; full height of the cavity, no openings deducted (see question)\"}]},\n  {\"entry\": \"e_roof\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"all\", \"room\": null, \"layer\": \"whole\",\n                   \"expr\": \"{FR9}\",\n                   \"refs\": [\"FR9\", \"P006:p1\", \"P001:d1\", \"P001:d3\"],\n                   \"basis\": \"flat roof part plan area 10.0 x 8.0; section A-A note: deck to the outside face of the walls, no parapet, no overhang, so no upstand or overhang added\"}]}\n],\n \"tags\": [],\n \"changelog\": [\n  {\"page\": \"P006\", \"what\": \"flat roof insulation and plywood deck under the single ply membrane\", \"node\": \"roof.other\"},\n  {\"page\": \"P001\", \"what\": \"ground floor slab, finishes and ceiling to the open plan room (inside area FR2 69.56 m2)\", \"node\": \"floor.other\"}\n ],\n \"questions\": [\n  {\"q\": \"No door or window openings are shown or scheduled on P001 to P005, so none are deducted from the brick, block and cavity insulation areas. Please confirm the walls are blank, or send the door and window schedule.\", \"refs\": [\"P001\", \"P002\", \"P003\", \"P004\", \"P005\"]},\n  {\"q\": \"Wall height is taken from FFL 0.000 to top of wall +2.400 (P006). Brick, block and insulation below FFL, down to the foundation, are not in these areas. Please confirm.\", \"refs\": [\"P006\"]}\n ],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1759238,
+   "seconds": 18.3
+  }
+ ],
+ "cost_usd": 0.1759,
+ "seconds": 18.3,
+ "run": 2
+}

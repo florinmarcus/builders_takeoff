@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "env",
+ "house": "T-PB07",
+ "prompt": "house.v16.md",
+ "prompt_sha256": "aebd3af317123a3358e97c9ed343a3be14e0ee81f53ba9b347550fc0a5adb48f",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [\n  {\"entry\": \"e_brick\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n      \"expr\": \"({FR6}+{FR7}+{FR8}+{FR9})*{FR4}\",\n      \"refs\": [\"FR6\", \"FR7\", \"FR8\", \"FR9\", \"FR4\", \"P003:d1\", \"P004:d1\", \"P005:d1\", \"P006:d1\", \"P003:p1\", \"P007\"],\n      \"basis\": \"front 10.0 + rear 10.0 + left 7.0 + right 7.0 = 34.0 m (the girth FR3) times the ground floor height 2.6 (P007 FFL 0.000 to +2.600). No openings deducted: there is no door or window schedule and no opening is dimensioned or tagged on P001 or P003 to P006. Asked.\"}\n   ]},\n  {\"entry\": \"e_block\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n      \"expr\": \"2*((9400+2*50)/1000+(6400+2*50)/1000)*{FR4}\",\n      \"refs\": [\"P001:d2\", \"P001:d4\", \"P001:p1\", \"FR4\"],\n      \"basis\": \"Centreline of the 100 block inner leaf. Inside face 9.4 x 6.4 (P001 d2, d4), plus half the block (50) each side, gives 9.5 x 6.5, a girth of 32.0 m. Times the ground floor height 2.6. No openings deducted: none scheduled. Asked.\"}\n   ]},\n  {\"entry\": \"e_ins\", \"outcome\": \"measured\",\n   \"quantities\": [\n     {\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"insulation\",\n      \"expr\": \"2*((9400+2*(100+97.5/2))/1000+(6400+2*(100+97.5/2))/1000)*{FR4}\",\n      \"refs\": [\"P001:d2\", \"P001:d4\", \"P001:p1\", \"FR4\"],\n      \"basis\": \"Centreline of the 97.5 cavity, 148.75 mm out from the inside face. That gives 9.6975 x 6.6975, a girth of 32.79 m, times the ground floor height 2.6. Full fill per P001 p1. No openings deducted: none scheduled. Asked.\"}\n   ]},\n  {\"entry\": \"e_roof\", \"outcome\": \"question\",\n   \"question\": \"The pitched clay tile roof covers the first floor only (P007 p1, note). The first floor is set back on every side by an amount not given: P002 is a sketch, not to scale, with 'sizes to follow from the engineer'; P003 to P006 dimension only the ground floor walls. With no first floor or roof plan size, there is no slope area. Need: the first floor outline size or a roof plan. The pitch is 35 degrees per P007.\"}\n ],\n \"tags\": [],\n \"changelog\": [\n  {\"page\": \"P007\", \"what\": \"flat roof over the ground floor, around the set-back first floor; no entry holds it\", \"node\": \"roof_cover.other\"}\n ],\n \"questions\": [\n  {\"q\": \"First floor external walls (facing brick, block inner leaf, cavity insulation): ff not measured. The first floor is set back from the ground floor walls on every side, and no size is given (P002 is NOT TO SCALE, 'sizes to follow from the engineer'; the elevations dimension only the ground floor). The storey height is known: 2.4 m (FR5; P007 +2.600 to wall plate +5.000). Need: the first floor outline dimensions, or the setback on each side.\", \"refs\": [\"P002\", \"P003\", \"P007\", \"FR5\"]},\n  {\"q\": \"No door or window schedule, and no openings dimensioned or tagged on the plans or elevations. The ground floor wall areas (brick, block, insulation) are gross, with no openings deducted. Need: opening sizes per face and storey.\", \"refs\": [\"P001\", \"P003\", \"P004\", \"P005\", \"P006\"]},\n  {\"q\": \"Clay tile roof over the first floor: need its plan size (first floor outline plus eaves overhang) to measure the slope area at 35 degrees.\", \"refs\": [\"P007:p1\", \"P002\"]}\n ],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.07514660000000001,
+   "seconds": 30.4
+  }
+ ],
+ "cost_usd": 0.0751,
+ "seconds": 30.4,
+ "run": 2
+}

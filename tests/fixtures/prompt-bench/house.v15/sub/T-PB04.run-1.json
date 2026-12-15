@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "sub",
+ "house": "T-PB04",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "e8ecb6ad396dc61da91e3bd3a4618428961ffdc5564aacb707b944f125f70d05",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [{\"entry\": \"e_slab\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"{FR2} - (4000 - 2*300)/1000 * 300/1000\",\n                              \"refs\": [\"FR2\", \"P001:d4\", \"P001:p1\", \"P001:d8\", \"P001:d6\", \"P004:d2\"],\n                              \"basis\": \"ground floor outline_inside (main 8.4 x 6.4 plus extension 3.4 x 3.0) less the band under the main house rear wall across the extension (3.4 x 0.3; wall 300 per P001:p1), which stays as the loadbearing wall under the first floor rear facing brick (P004 note); no voids at ground floor\"}]}],\n \"tags\": [],\n \"changelog\": [],\n \"questions\": [{\"q\": \"Is the main house rear wall between the house and the garden room extension kept, or opened up? The slab is measured without the 3.4 x 0.3 band under it (0.96 m2 less than the inside outline). If it is opened up, add that 0.96 m2 back, and an opening, a beam and a question for the engineer follow.\",\n                \"refs\": [\"P001:d4\", \"P001:p1\", \"P004:d2\", \"FR2\"]}],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.18765579999999998,
+   "seconds": 19.7
+  }
+ ],
+ "cost_usd": 0.1877,
+ "seconds": 19.7,
+ "run": 1
+}

@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "sub",
+ "house": "T-PB09",
+ "prompt": "house.v16.md",
+ "prompt_sha256": "b36bd1509b5824ee170a8d81d8082dec723724aaf91c96bbdf92b80e5688aad3",
+ "model": "opus",
+ "answer": "{\"results\": [{\"entry\": \"e_slab\", \"outcome\": \"measured\",\n              \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                              \"expr\": \"{FR2}\", \"refs\": [\"FR2\", \"P001:d2\", \"P001:d4\"],\n                              \"basis\": \"ground slab plan area inside the external walls, from the frame's gf outline_inside (8400 x 6400 internal on P001); no voids deducted, as the ground slab has no stair well, lift shaft or open space\"}]}],\n \"tags\": [],\n \"changelog\": [{\"page\": \"P001\", \"what\": \"external cavity wall: 102.5 facing brick, 97.5 insulated cavity, 100 block (the block inner leaf and cavity insulation are not on any entry given)\", \"node\": \"2.other\"},\n               {\"page\": \"P002\", \"what\": \"75 x 50 softwood stud partitions with 12.5 plasterboard both sides, runs 4000 + 3000 + 5000 on the first floor\", \"node\": \"2.other\"},\n               {\"page\": \"P007\", \"what\": \"duo pitch roof at 40 degrees in clay plain tiles, raised ceiling ties at FCL +5.100\", \"node\": \"2.other\"},\n               {\"page\": \"P001\", \"what\": \"foundations under the external girth: the sheets give no section or width\", \"node\": \"1.other\"}],\n \"questions\": [],\n \"assumptions\": []}",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.0242172,
+   "seconds": 6.5
+  }
+ ],
+ "cost_usd": 0.0242,
+ "seconds": 6.5,
+ "run": 2
+}
