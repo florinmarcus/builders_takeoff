@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -87,7 +88,7 @@ def default_base(repo: Path, branch: str) -> str:
     if rev(repo, own):
         mb = git(repo, "merge-base", "HEAD", own, check=False).strip()
         if mb:
-            return mb
+            return past_main(repo, mb)
     best, best_n = "", None
     refs = git(repo, "for-each-ref", "--format=%(refname)", "refs/remotes/origin/", check=False).split()
     for cand in [f"refs/remotes/origin/{INTEGRATION_BRANCH}", "refs/remotes/origin/main"] + refs:
@@ -101,6 +102,33 @@ def default_base(repo: Path, branch: str) -> str:
             best, best_n = mb, n
     return best or EMPTY_TREE
 
+
+def past_main(repo: Path, mb: str) -> str:
+    """The base without origin/main's merged work (W1.70). A branch that merged main after its last push would
+    otherwise be reviewed on all of main's changes too (441 KB, over the cap). When HEAD holds origin/main and mb
+    does not: a fixed commit whose parents are mb and origin/main and whose tree is their merge (`git merge-tree`),
+    so base..HEAD is only what the branch adds over both. A merge conflict keeps its markers in that tree: the diff
+    then shows how HEAD resolved it. Same inputs, same commit (fixed dates), so cached reviews still match."""
+    main = rev(repo, "refs/remotes/origin/main")
+    if not main or not is_ancestor(repo, main, "HEAD") or is_ancestor(repo, main, mb):
+        return mb
+    if is_ancestor(repo, mb, main):
+        return main
+    r = subprocess.run(["git", "merge-tree", "--write-tree", mb, main], cwd=repo, capture_output=True, text=True,
+                       encoding="utf-8", errors="replace", timeout=60)
+    tree = r.stdout.split("\n", 1)[0].strip()
+    if r.returncode not in (0, 1) or not tree:
+        return mb                                       # git could not merge: the old base, the cap still holds
+    fixed = {**os.environ, "GIT_AUTHOR_NAME": "review", "GIT_AUTHOR_EMAIL": "review@invalid",
+             "GIT_COMMITTER_NAME": "review", "GIT_COMMITTER_EMAIL": "review@invalid",
+             "GIT_AUTHOR_DATE": "2000-01-01T00:00:00Z", "GIT_COMMITTER_DATE": "2000-01-01T00:00:00Z"}
+    return git(repo, "commit-tree", tree, "-p", mb, "-p", main, "-m", "review base: branch + origin/main",
+               env=fixed).strip()
+
+
+def is_ancestor(repo: Path, a: str, b: str) -> bool:
+    return subprocess.run(["git", "merge-base", "--is-ancestor", a, b], cwd=repo, capture_output=True,
+                          timeout=60).returncode == 0
 
 def changed_files(repo: Path, base: str, head: str = "HEAD") -> list[str]:
     out = git(repo, "diff", "--name-only", "--no-renames", base, head)
