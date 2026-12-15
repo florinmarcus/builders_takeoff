@@ -1,0 +1,59 @@
+{
+  "tree": "ab036f042e3783f9dad44b10d7f30af2e25accc3",
+  "head": "ffd7e08a7ebd686a2bb47875f0f04e4f16facaf4",
+  "base": "d4043574e6d9c43bd2135ad78dcb7ddf5a6fc814",
+  "branch": "claude/coverage-checks",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T23:49:43Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/measurement/services.py",
+        "tests/test_tech_golden_w1111.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.9,
+      "tokens": {
+        "input": 55436,
+        "output": 864
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.7,
+      "tokens": {
+        "input": 63301,
+        "output": 466
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 13.7,
+  "tokens": {
+    "input": 118737,
+    "output": 1330
+  }
+}
