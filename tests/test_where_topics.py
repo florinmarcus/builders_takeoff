@@ -12,7 +12,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import where  # noqa: E402
 
 METHOD = "architecture/design/method.md"
-TOPICS = ["route", "dictionary", "key set", "house", "cheap tests", "test 1", "fillcheck", "sheet roles",
+TOPICS = ["route", "dictionary", "key set", "inventory", "house", "cheap tests", "test 1", "fillcheck", "sheet roles",
           "test 2", "short circuit", "same unit", "rung", "mcnemar", "drawings only", "usual items", "headline",
           "nrm unit", "also", "unit gap", "deep dive", "pair judge", "node judge", "wrong-job control",
           "generic node", "storey join"]
@@ -103,3 +103,8 @@ def test_load_skips_the_fingerprint_when_the_tree_key_is_unchanged(tmp_path, mon
 def test_common_dir_is_git_s_own():
     out = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=ROOT, capture_output=True, text=True).stdout
     assert index.common_dir(ROOT) == (ROOT / out.strip()).resolve()
+
+
+def test_inventory_finds_the_stage_contract(idx):
+    """ADR 0078: the stage is named Inventory; its contract (code name keyset) comes first."""
+    assert where.find(idx, "inventory")["Start here"][0] == "architecture/design/dictionary/stages/2-keyset.md"

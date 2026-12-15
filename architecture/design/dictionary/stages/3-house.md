@@ -29,7 +29,7 @@ Frame and entry calls: [model calls](../../model-calls.md) ([ADR 0063](../../../
 
 ## Inputs and outputs
 
-| Reads from the key set | Writes (its own files; never the key set) |
+| Reads from the inventory | Writes (its own files; never the inventory) |
 |---|---|
 | every listed entry (not `other`), type `confirmed` or `to_confirm`; schedule rows and plan tags | a result per listed entry, `measured` or `question`, stamped by code with the node's `measured_at` and its `building_total` {building: {layer: total}} (`stamp_results`, W1.34, for the public API, ADR 0062; measuring unchanged); house quantities per entry (building, storey, room, layer) at the node's `measured_at`, each with sources; counts of plan tags with no schedule row; anything outside the list to the change log |
 
@@ -46,8 +46,8 @@ question (N1, AGENTS rule 4).
 
 | | Rule | Check | State |
 |---|---|---|---|
-| Must | measure only the key set's listed entries, `to_confirm` ones included | `measurement.validate_house`: a quantity on no entry fails; a listed entry with type `to_confirm` and no result fails | exists (`test_house_measures_every_listed_entry_and_nothing_else`) |
-| Never | measure a node the key set does not hold, or an `other` entry | same check | exists (`test_validate_house_fails_off_list_levels_sources_and_missing`) |
+| Must | measure only the inventory's listed entries, `to_confirm` ones included | `measurement.validate_house`: a quantity on no entry fails; a listed entry with type `to_confirm` and no result fails | exists (`test_house_measures_every_listed_entry_and_nothing_else`) |
+| Never | measure a node the inventory does not hold, or an `other` entry | same check | exists (`test_validate_house_fails_off_list_levels_sources_and_missing`) |
 | Must | give every quantity its sources (page, how measured) | `measurement.validate_house`: a quantity with no refs or basis fails | exists (same test) |
 | Must | measure each node at its `measured_at` (room, storey, building or job), with building, storey, room and layer where they apply | `measurement.validate_house` (`level_problem`): a quantity at another level, a storey not from the enums, a building not the entry's, or a layer not the node's fails | exists (same test; `test_a_bad_answer_gets_one_retry_with_the_problems`) |
 | Never | store a storey total apart from its rooms, for a node measured at room | `measurement.validate_house`: a quantity with no room on a room-level entry fails; `query` adds rooms to the storey | exists (same test; `test_query_joins_key_set_and_house`) |
@@ -56,7 +56,7 @@ question (N1, AGENTS rule 4).
 | Must | every wet room on the room list named by a 5.1 or 5.6 count or a question; a legend entry counts no more than its own kinds' symbols on the cited `SYM-` sheets and merges no other kind (W1.55, ADR 0077) | `measurement.services`: a doubt sent back in the call's fix turns; still there after 2 fixes, a count question by code (`house8.services_questions`); never a refusal, never a count added | exists (`tests/test_tech_golden_l3s.py`, `tests/test_measurement_services.py`) |
 | Must | a count different from the schedule becomes a question | `measurement.validate_house`; `house8.settle` raises the count question | exists (`test_code_questions_count_whole_plan_board_under_tiles`) |
 | Must | give every listed entry a result, `measured` or `question` | `measurement.validate_house`: a listed entry with no result fails | exists (same test as the first row) |
-| Never | write into the frozen key set, or add a node itself | `house8.load_keyset` refuses a key set whose output hash differs, and the run checks it again at the end; the house writes only its own folder | exists (`test_refuses_an_edited_key_set`) |
+| Never | write into the frozen inventory, or add a node itself | `house8.load_keyset` refuses an inventory whose output hash differs, and the run checks it again at the end; the house writes only its own folder | exists (`test_refuses_an_edited_key_set`) |
 | Never | lose a whole NRM group: 3 or more measured entries with no answer at all (no quantity, no question) | `measurement.groups` `lost_groups`, run by `validate_house`: the house is refused, `house.failed.json`, no `house.json` (W1.36; it was the draft's check) | exists (`tests/test_measurement.py`, `test_l3b_a_house_that_lost_the_sketch_group_is_refused_at_the_house`) |
 | Must | a house with any problem is refused, never written as `house.json` | `house8.save`: `house.failed.json` (problems in `_meta.problems`), an older `house.json` removed, `HouseRefused`, exit 2 (ADR 0068, Florin's answer 3). `--resettle` reruns every rule, the sheet rules with the scan folder (`house8.house_facts`); `resettle()` with no facts keeps the earlier problems (fails closed) | exists (`test_a_house_with_a_lost_group_is_refused_kept_as_house_failed_and_no_house_json`, `test_resettle_never_promotes_a_house_refused_by_a_sheet_rule`, `test_resettle_of_a_valid_house_writes_it_back_byte_equal`) |
 | Must | send a thing found outside the list to the change log | `measurement.validate` `change_log_rows_complete`: each row has stage, page, what, proposed node | exists (same test as row 2) |

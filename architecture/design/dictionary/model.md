@@ -95,15 +95,15 @@ classDiagram
 
 ## Rules for pointing at a node
 
-- A key set entry, a house quantity and a draft line each carry **one** node id (a joined draft line carries its
+- An inventory entry, a house quantity and a draft line each carry **one** node id (a joined draft line carries its
   nodes joined by `+`, as draft v12 does). A firm line carries a **set** of nodes when it spans types, layers or
   elements; code joins those nodes into one group, as for our joined lines (`node_groups`).
 - `type.codes` holds every code of the entry's type; `ScheduleRow.used_by` links each row to its entry. The exact
   file is in [stages/2-keyset-schema.md](stages/2-keyset-schema.md).
 - Work that fits no node sits on `<group>.other`. A firm line there is never forced onto a node.
-- **`other` entries** (prelims, provisional sums, options, work no node holds) may be key set entries: outcome
+- **`other` entries** (prelims, provisional sums, options, work no node holds) may be inventory entries: outcome
   `question` or `listed` with unit `item` and our own words; flags `option` or `provisional` where they apply. The
   house does not measure them; the draft writes each as an item line.
 - A question record names the node (or `<group>.other`), the page and what is missing. A question is never a number.
-- The frozen key set holds no measured outcome; the house writes its own results; `query` joins them
+- The frozen inventory holds no measured outcome; the house writes its own results; `query` joins them
   ([query.md](query.md)).

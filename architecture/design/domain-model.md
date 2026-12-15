@@ -20,7 +20,7 @@ flowchart LR
     end
     dr["1 Drawings<br/>sheet, transcript,<br/>schedule row, scale,<br/>wall run, outline"]
     dic["2 NRM dictionary<br/>node, group,<br/>element, unit"]
-    ks["3 Job scope<br/>= key set<br/>entry, type, building,<br/>storey"]
+    ks["3 Job scope<br/>= Inventory<br/>entry, type, building,<br/>storey"]
     me["4 Measurement<br/>= house<br/>quantity, source,<br/>assumption, question"]
     to["5 Take-off<br/>= draft<br/>line, flag, total"]
     ev["6 Evaluation<br/>firm line, match,<br/>score"]
@@ -32,7 +32,7 @@ flowchart LR
     dic == "shared kernel" ==> ev
     dr -- "upstream: scan files,<br/>conformist" --> ks
     dr -- "upstream: frame inputs<br/>(outlines, wall runs, tags)" --> me
-    ks -- "upstream: frozen key set<br/>(hash checked)" --> me
+    ks -- "upstream: frozen inventory<br/>(hash checked)" --> me
     me -- "upstream: house.json,<br/>published API<br/>takeoff.quantities" --> to
     ks -- "upstream" --> to
     to -- "translation: extract/review_file.py<br/>(ADR 0070)" --> rf
@@ -44,17 +44,17 @@ flowchart LR
 | Relation | Upstream | Downstream | Kind | Today |
 |---|---|---|---|---|
 | node ids, units, storeys, enums | Dictionary | every other context | **shared kernel**: one file, `dictionary.v2.json`; changed only by a rebuild ([freeze](dictionary/freeze.md)) | read in 6 places (`extract/keys.py`, `extract/keyset.py`, `takeoff/quantities.py`, `evals/judge_node.py` ...) |
-| scan files | Drawings | Key set, Measurement | **conformist**: the key set takes transcripts and rows as they are | `keyset.keyset_inputs`, `house8.sheet_context` read the scan folder themselves |
-| frozen key set | Key set | Measurement, Take-off, Evaluation | **customer and supplier**, guarded by the output hash | `house8.load_keyset` + `keyset.verify` |
+| scan files | Drawings | Inventory, Measurement | **conformist**: the inventory takes transcripts and rows as they are | `keyset.keyset_inputs`, `house8.sheet_context` read the scan folder themselves |
+| frozen inventory | Inventory | Measurement, Take-off, Evaluation | **customer and supplier**, guarded by the output hash | `house8.load_keyset` + `keyset.verify` |
 | house | Measurement | Take-off; other repos | **published language**: `takeoff.quantities` (ADR 0062) for other repos; `house.json` read raw inside the repo | draft reads raw dicts and trusts them: only a valid house is written (W1.36) |
 | draft lines | Take-off | Evaluation | **conformist**: evals read `takeoff.csv` | `evals/judge_flow.py`, `evals/judge_node.py` |
 | draft lines | Take-off | Review file | **anti-corruption layer**: `extract/review_file.py` (W1.42, ADR 0070) | `python -m extract.review_file OUT --job F-0xx` writes `review.v1.json`, checked by the review file's own validator; run by `extract.route` after draft v13 (W1.50) |
-| model answers | the model | every context | **anti-corruption layer**: one typed function per task (ADR 0064) | key set and house: `extract/keyset_calls.py`, `house_calls.py`; draft writer, judges, transcribe: still raw `call(prompt)` |
+| model answers | the model | every context | **anti-corruption layer**: one typed function per task (ADR 0064) | inventory and house: `extract/keyset_calls.py`, `house_calls.py`; draft writer, judges, transcribe: still raw `call(prompt)` |
 
 ### Changes from the proposal, and why
 
 1. **Drawings, not "scan" alone:** the context also owns what code reads off a sheet with no model (schedule rows,
-   wall runs, outlines, roof plans, room sizes, scale). The key set and the house both read these; they are facts of
+   wall runs, outlines, roof plans, room sizes, scale). The inventory and the house both read these; they are facts of
    the drawings, not of either stage.
 2. **Model tasks is not a domain context.** It owns no rule an estimator would name. It is a layer (code guidelines
    section 1) that each context uses. Shown as a hexagon, not a box.
@@ -74,7 +74,7 @@ section 2). ⚠ = a word used with two meanings today.
 | ⚠ sheet | one drawing page; its id is the page ref | Drawings | `sheet`, `page`, `ref`, `P019`; in `takeoff/quantities.py` `sheet` means the **drawing number** | `sheet` (id `page_ref`); `drawing_no` + `revision` for the title block |
 | page ref | `P019`, or a part `P019:p6` | Drawings | `ref`, `page`, `refs` | `page_ref` |
 | sheet kind | plan, elevation, section, services, drainage ... | Drawings | `kind` (scrapbook), sheet kind map | `sheet_kind` |
-| ⚠ sheet role | source, check, duplicate, not ours | Key set | `role`, `checks`, `sheets_dropped` | `sheet_role` |
+| ⚠ sheet role | source, check, duplicate, not ours | Inventory | `role`, `checks`, `sheets_dropped` | `sheet_role` |
 | transcript | the words of one sheet, as read | Drawings | `transcripts/<ref>.md`, `texts` | `transcript` |
 | scale | the stated scale, checked against the bar | Drawings | `scale`, `scale_check`, "blind sheet" | `scale`; a sheet with none: `is_blind` |
 | schedule row | one row of a door, window or finish schedule, read by code | Drawings | `rows`, `ScheduleRow`, `rows.json`, `sch1.r12` | `schedule_row` |
@@ -87,35 +87,35 @@ section 2). ⚠ = a word used with two meanings today.
 | node | one kind of item in the dictionary: `int_door.flat_entrance` | Dictionary | `node`, `Node`, `nodes`, `dict_nodes` | `node` (id `node_id`) |
 | other node | `<group>.other`: work no node holds | Dictionary | `other`, `other_node`, `is_item_entry` | `other_node` |
 | unit | NRM 1's unit for the node (m, m2, m3, nr, item, week) | Dictionary | `unit` | `unit` |
-| type | the job's own name for a kind (door type D1, facing brick B) | Key set | `type`, `type.codes`, `mark`, `type_status` | `type` |
-| ⚠ rung | (1) a step of the type-source ladder; (2) one experiment: one change, two drafts | Key set / Evaluation | (1) `type.rung`; (2) rung, `extract/rung.py`, `_rung5`, `rung_layers` | (1) `type_source`; (2) `rung` |
-| key set | the list of WHAT the job has, frozen | Key set | `keyset`, `ks`, `JobKeySet`, `keyset.json` | `key_set` |
-| entry | one listed thing of the key set, on one node | Key set | `entry`, `e`, `KeyEntry`, `instance` (`nodes.instances`) | `entry` |
-| ⚠ outcome | (1) key set: listed, question, not_on_job; (2) house: measured, question | Key set / Measurement | `outcome` for both | (1) `entry.listing`; (2) `result.outcome`; never a bare `outcome` |
+| type | the job's own name for a kind (door type D1, facing brick B) | Inventory | `type`, `type.codes`, `mark`, `type_status` | `type` |
+| ⚠ rung | (1) a step of the type-source ladder; (2) one experiment: one change, two drafts | Inventory / Evaluation | (1) `type.rung`; (2) rung, `extract/rung.py`, `_rung5`, `rung_layers` | (1) `type_source`; (2) `rung` |
+| Inventory (code: keyset, keyset.json, extract.keyset, --keyset) | the stage between Scan and House, and its frozen list: across all pages, per building, every item of work the drawings show (dictionary item, building, storey, unit, where shown, type known or to confirm), before anything is measured. "Key set" in records before 15 Dec (ADR 0078) | Inventory | `keyset`, `ks`, `JobKeySet`, `keyset.json`, `extract.keyset`, `--keyset` | `inventory` (code rename: P182) |
+| entry | one listed thing of the inventory, on one node | Inventory | `entry`, `e`, `KeyEntry`, `instance` (`nodes.instances`) | `entry` |
+| ⚠ outcome | (1) inventory: listed, question, not_on_job; (2) house: measured, question | Inventory / Measurement | `outcome` for both | (1) `entry.listing`; (2) `result.outcome`; never a bare `outcome` |
 | building, storey, room, layer | the key levels below type (levels.md) | Dictionary enums | `building`, `storey` (`gf`, `ff`, `all`), `floor`, `level`, `room`, `layer` | `building`, `storey`, `room`, `layer` |
 | ⚠ level | (1) where a node is measured or lined (room, storey, building, job); (2) a storey ("ground level") | Dictionary | `measured_at`, `line_at`, `level`, `wrong_level`, `level_problem` | `measured_at`, `line_at`; never `level` for a storey |
-| ⚠ key | (1) the seven key levels of a line; (2) the key set; (3) the cells of ADR 0052; (4) the judge's line key | Take-off / Key set / Evaluation | `key`, `keys.py`, `_key`, `key_check` | (1) `line_key`; (2) `key_set`; (3) `cells`; (4) `firm_ref` |
-| house | the measurement of one frozen key set: results, quantities, frame | Measurement | `house`, `house8`, `house.json` (`house-results.v1`); the older ADR 0028 house in `extract/house.py` | `house`; the older one `whole_house` |
+| ⚠ key | (1) the seven key levels of a line; (2) the inventory; (3) the cells of ADR 0052; (4) the judge's line key | Take-off / Inventory / Evaluation | `key`, `keys.py`, `_key`, `key_check` | (1) `line_key`; (2) `key_set`; (3) `cells`; (4) `firm_ref` |
+| house | the measurement of one frozen inventory: results, quantities, frame | Measurement | `house`, `house8`, `house.json` (`house-results.v1`); the older ADR 0028 house in `extract/house.py` | `house`; the older one `whole_house` |
 | frame | the printed figures the house measures from (outlines, girths, heights) | Measurement | `frame`, `FR3`, `fvals` | `frame`, `frame_figure` |
 | quantity | one measured value of one entry at its `measured_at` | Measurement | `quantity`, `q`, `HouseQty`, `h:<id>`, `cells`, `measures` | `quantity` |
-| ⚠ source | (1) a quantity's page refs and basis; (2) a sheet role; (3) a type source; (4) the "document source" mark in test 2 | Measurement / Key set / Evaluation | `refs`, `basis`, `sources`, `source` | (1) `source` (`refs` + `basis`); (2) `sheet_role`; (3) `type_source`; (4) `drawn` |
+| ⚠ source | (1) a quantity's page refs and basis; (2) a sheet role; (3) a type source; (4) the "document source" mark in test 2 | Measurement / Inventory / Evaluation | `refs`, `basis`, `sources`, `source` | (1) `source` (`refs` + `basis`); (2) `sheet_role`; (3) `type_source`; (4) `drawn` |
 | basis | how a quantity was measured: printed, scaled, vector, picture, assumed | Measurement | `basis` | `basis` |
 | assumption | a value the house took without a printed figure, flagged on the line (rule 4) | Measurement | `assumptions`, `a1`, `house_assumed` | `assumption` |
-| ⚠ question | what is missing; raised by key set, house, code, frame or writer | each raiser | `questions`, `Question`, `by`, `kind` | `question`, with `raised_by` |
+| ⚠ question | what is missing; raised by inventory, house, code, frame or writer | each raiser | `questions`, `Question`, `by`, `kind` | `question`, with `raised_by` |
 | ⚠ check | (1) a validator rule; (2) a sheet that cross-checks; (3) the house's check quantities; (4) a cheap test | all | `check_*`, `checks`, `split_checks`, test 1, test 2 | (1) `rule` in a `validate_*`; (2) `check_sheet`; (3) `cross_check`; (4) `test 1`, `test 2` |
-| change log | a thing found outside the frozen list, for the next rebuild | Key set | `changelog`, `changelog.json` | `change_log` |
+| change log | a thing found outside the frozen list, for the next rebuild | Inventory | `changelog`, `changelog.json` | `change_log` |
 | ⚠ draft | (1) the take-off the route writes; (2) one of a rung's two runs (d1, d2) | Take-off / Evaluation | `draft`, `draft.json`, `d1`, `d2`; schema field `draft.v5` on a v13 draft | (1) `draft`; (2) `draft_run` |
 | line | one take-off row: words, unit, quantity, key | Take-off | `line`, `ln`, `code line`, `DraftLine`, `takeoff.csv` row | `line` |
 | total row, item line | the row on top of a split entry; a no-quantity line for an `other` entry | Take-off | `total`, `t:<entry>`, `item`, `is_item_entry` | `total_row`, `item_line` |
 | flag | assumed, option, provisional on a line | Take-off | `flags` | `flag` |
-| ⚠ item | (1) an item line; (2) a spec item; (3) a usual item; (4) unit `item` | Take-off / Drawings / Key set / Dictionary | `item`, `items`, `usual` | (1) `item_line`; (2) `spec_item`; (3) `usual_item`; (4) unit `item` |
+| ⚠ item | (1) an item line; (2) a spec item; (3) a usual item; (4) unit `item` | Take-off / Drawings / Inventory / Dictionary | `item`, `items`, `usual` | (1) `item_line`; (2) `spec_item`; (3) `usual_item`; (4) unit `item` |
 | review file | the estimator's file, one version per round | Review file | `review.vN.json`, `header`, `sections`, `questions` | `review_file` |
 | firm line | one line of the firm's own take-off | Evaluation | `firm`, `F-0xx` line, `ref`, `importer` rows | `firm_line` |
 | ideal set | firm lines cleaned by logged rules | Evaluation | `ideal`, `IDEAL`, `bt-ideal/` | `ideal_set` |
 | placement | a firm or our line put on one or more nodes (3 votes) | Evaluation | `placements`, `place`, `nodes` | `placement` |
 | verdict | the judge's answer on a firm line: same, covers, ... | Evaluation | `verdicts`, `kind`, `covered` | `verdict` |
 | score | quantity right, money right; headline = drawings only | Evaluation | `qty_right`, `money_right`, `headline` | `score` |
-| ⚠ run | (1) one key set or house folder; (2) an eval run folder `RUN` | Key set / Evaluation | `run_folder`, `RUN`, `bt-eval-runs` | (1) `stage_folder`; (2) `eval_run` |
+| ⚠ run | (1) one inventory or house folder; (2) an eval run folder `RUN` | Inventory / Evaluation | `run_folder`, `RUN`, `bt-eval-runs` | (1) `stage_folder`; (2) `eval_run` |
 | model task | one typed call: inputs in, checked answer out | Model tasks | `run_task`, `*_calls.py`, `call(prompt)` | `task` |
 
 ## c. Aggregates and their invariants
@@ -172,7 +172,7 @@ classDiagram
 | a transcript holds its sections and agrees with the text layer | `extract/validate.py`, `extract/recall.py` |
 | schedule rows are built by code; a tag matches within its storey, prefix stripped | `extract/schedules.py` |
 | a sheet with no scale gives no length, area or volume | `extract/house8.py:blind_sheet` ✗ (a Drawings fact checked in the house) |
-| the scan has one hash | `extract/keyset.py:scan_hash` ✗ (owned by the key set) |
+| the scan has one hash | `extract/keyset.py:scan_hash` ✗ (owned by the inventory) |
 
 ### NRM dictionary: `Dictionary` (shared kernel)
 
@@ -195,14 +195,14 @@ classDiagram
 | a node twice in one building only with distinct marks; no double count | `extract/keyset.py:conflicts` ✗ (reads houses: `shared_quantities(house)`) |
 | outcome on the list; `not_on_job` cites a page | `extract/keyset.py:check_keyset` |
 | frozen: the output hash matches; a new version is a new folder | `extract/keyset.py:freeze`, `verify`; again in `takeoff/quantities.py:keyset_output_hash` ✗ (copy) |
-| complete against the drawings (test 1) | `extract/fillcheck.py`: a report at the key set (the fill loop freezes with misses); a refusal at the house (`fillcheck.gate` in `house8.main`, exit 4, unless `--accept-test1` names each miss; W1.44) |
-| a second key set validator for the v12 route | `extract/nodes.py:check_keyset` ✗ (same name, other rules; called by the draft, `keyed.check_ks`) |
+| complete against the drawings (test 1) | `extract/fillcheck.py`: a report at the inventory (the fill loop freezes with misses); a refusal at the house (`fillcheck.gate` in `house8.main`, exit 4, unless `--accept-test1` names each miss; W1.44) |
+| a second inventory validator for the v12 route | `extract/nodes.py:check_keyset` ✗ (same name, other rules; called by the draft, `keyed.check_ks`) |
 
-### Measurement: `House` (one `house.json` for one frozen key set)
+### Measurement: `House` (one `house.json` for one frozen inventory)
 
 | Rule | Where today |
 |---|---|
-| measures only the key set's listed entries | `extract/measurement/validate.py:result_on_listed_entry`, `quantity_on_listed_entry` |
+| measures only the inventory's listed entries | `extract/measurement/validate.py:result_on_listed_entry`, `quantity_on_listed_entry` |
 | every listed entry has one result: measured or question | `validate.py:every_listed_entry_has_a_result`, `one_result_per_entry`, `outcome_on_list`, `question_has_text` |
 | measured means at least one quantity; a quantity means measured | `validate.py:measured_has_a_quantity`, `quantity_means_measured` |
 | every quantity has sources (refs and basis) and a number | `validate.py:quantity_has_sources`, `quantity_computes`; numbers grounded: `numbers_grounded` |
@@ -213,7 +213,7 @@ classDiagram
 | no quantity off a blind sheet | `validate.py:blind_sheets` (the blind pages from `house8.blind_sheet`, a Drawings fact) |
 | every wet room on the room list has its services counts; a legend entry counts no more than its own kinds' symbols and merges no other kind (a doubt: fix turns, then a question; never a refusal; W1.55, ADR 0077) | `extract/measurement/services.py:wet_rooms_unserved`, `symbol_counts`; `house8.services_questions` |
 | storeys add up to the building total | `takeoff/quantities.py:House._sum_problems` ✗ (only the public reader checks it) |
-| the key set it measured is the frozen one, unchanged | `extract/house8.py:load_keyset`, `build`; `takeoff/quantities.py:House._pair_problems` |
+| the inventory it measured is the frozen one, unchanged | `extract/house8.py:load_keyset`, `build`; `takeoff/quantities.py:House._pair_problems` |
 | **lost group**: no NRM group with 3+ measured entries and no answer at all | `extract/measurement/groups.py:lost_groups`, `validate.py:lost_group_problems` (W1.36; was the draft's) |
 | groups answered only with questions are recorded | `extract/measurement/groups.py:groups_asked`; the draft reports it in `key_check` |
 | which quantities rest on an assumption (the chain) | `extract/measurement/assumptions.py:house_assumed`; the draft reads it to flag lines |
@@ -290,9 +290,9 @@ Domain code reads no file (ADR 0067). These are the edges that do the I/O.
 |---|---|---|---|
 | Drawings | job PDFs: laptop, or `s3://…/takeoff/drawings/` (ADR 0042) | `OUT/pages.json`, renders, `scrapbook.json`, `transcripts/`, `specs.json`, `symbols/`, `roomsizes/`, `footprints/`, `wallruns/`, `roofplans/` | `extract/route.py`, `pages`, `scrapbook`, `transcribe`, `specs` mains |
 | Dictionary | union of take-off lines (laptop), NRM 1 rule cards | `plugin/skills/draft-takeoff/method/dictionary.v2.json` (in git) | `extract/dictbuild.py`, `dictgeneral.py`, `dictmerge.py` mains |
-| Key set | scan folder, dictionary, `changelog.json` on a rebuild | `OUT/keyset/<prompt>-<dict>/keyset.json`, `rows.json`, `changelog.json`, `calls.json` | `python -m extract.keyset`, `extract.fillcheck` |
-| Measurement | frozen `keyset.json` (hash checked), scan folder (frame inputs) | `OUT/house8/<key set run>-house.vN/house.json`, `changelog.json` | `python -m extract.house8`; reader for other repos: `takeoff.quantities.load` |
-| Take-off | `keyset.json`, `house.json`, dictionary, `specs.json` | `OUT/draft13/draft.json`; `RUN/F-0xx/plain/takeoff.csv`, copies of key set and house, `questions.json` | `python -m extract.draft` |
+| Inventory | scan folder, dictionary, `changelog.json` on a rebuild | `OUT/keyset/<prompt>-<dict>/keyset.json`, `rows.json`, `changelog.json`, `calls.json` | `python -m extract.keyset`, `extract.fillcheck` |
+| Measurement | frozen `keyset.json` (hash checked), scan folder (frame inputs) | `OUT/house8/<inventory run>-house.vN/house.json`, `changelog.json` | `python -m extract.house8`; reader for other repos: `takeoff.quantities.load` |
+| Take-off | `keyset.json`, `house.json`, dictionary, `specs.json` | `OUT/draft13/draft.json`; `RUN/F-0xx/plain/takeoff.csv`, copies of inventory and house, `questions.json` | `python -m extract.draft` |
 | Review file | `review.vN.json` in the firm's job folder (firm's storage) | `review.vN+1.json`, `.md`, `.csv`, `.xlsx` | `python -m takeoff`, `takeoff/loop.py`, the plugin's skills |
 | Evaluation | ideal sets: `~/bt-ideal/` or `s3://…/takeoff/bt-ideal/`; runs: `~/bt-eval-runs/` or `s3://…/takeoff/bt-eval-runs/` | judge files beside each run (laptop); `evals/scores.csv`, `evals/baselines/` (in git: numbers only, ADR 0034) | `evals.judge_flow`, `judge_node`, `ledger`, `compare`, `drawing_tags` mains |
 | Model tasks | prompt files `extract/prompts/*.vN.md`, `evals/prompts/*.vN.md`; the answer cache (`--cache DIR`) | the cache; `calls.json` logs | `extract/llm.py`, `extract/slots.py` |
@@ -306,7 +306,7 @@ Target: one package per context. Where a module becomes a package of the same na
 |---|---|---|
 | Drawings | `extract/pages.py`, `scrapbook.py`, `transcribe.py`, `validate.py`, `recall.py`, `specs.py`, `symbols.py`, `schedules.py`, `reports.py`, `roomsize.py`, `rooms.py`, `footprint.py`, `outline.py`, `roofplan.py`, `wallruns.py`, `wallpic.py`, `vectors.py`, `ruler.py`, `layermeaning.py`, `layercheck.py`; `evals/pdftext.py` | `extract/drawings/` |
 | Dictionary | `extract/dictionary.py`, `dictbuild.py`, `dictgeneral.py`, `dictmerge.py`, `dictcover.py`, `keys.py` | `extract/dictionary/` |
-| Key set | `extract/keyset.py` ⇄, `keyset_rules.py`, `keyset_layers.py`, `keyset_specs.py`, `sheetmap.py`, `fillcheck.py`, `nodes.py` ⇄ | `extract/keyset/` |
+| Inventory | `extract/keyset.py` ⇄, `keyset_rules.py`, `keyset_layers.py`, `keyset_specs.py`, `sheetmap.py`, `fillcheck.py`, `nodes.py` ⇄ | `extract/keyset/` |
 | Measurement | `extract/measurement/` (validator, groups, assumptions: W1.36), `extract/house8.py` ⇄, `query.py`, `takeoff/quantities.py` ⇄ (public, stays at its import path); older route: `extract/house.py`, `measures.py` ⇄ | `extract/measurement/` (`takeoff.quantities` re-exports) |
 | Take-off | `extract/draft.py` ⇄, `extract/keyed.py` ⇄ | `extract/draft/` |
 | Review file | `takeoff/review.py`, `schema.py`, `files.py`, `step2.py`, `views.py`, `api.py`, `loop.py` ⇄, `loop_w27.py` ⇄ | `takeoff/` (stays; plugin copies, ADR 0013) |
@@ -318,12 +318,12 @@ Modules that span contexts, and what leaves each:
 
 | Module | Its own job | Also does (moves out) |
 |---|---|---|
-| `extract/keyed.py` | Take-off: lines and the draft checks | ~~Measurement: `groups_missing`, `groups_asked`, `house_assumed`~~ (moved, W1.36); Key set: `check_ks` calls `nodes.check_keyset`; older drafts v11, v12 |
+| `extract/keyed.py` | Take-off: lines and the draft checks | ~~Measurement: `groups_missing`, `groups_asked`, `house_assumed`~~ (moved, W1.36); Inventory: `check_ks` calls `nodes.check_keyset`; older drafts v11, v12 |
 | `extract/house8.py` | Measurement: build, check, settle | Drawings: `sheet_context`, `outlines`, `wall_runs`, `ground_report`, `schedule_tags`, `blind_sheet`; Model tasks: `prompt_parts`, `frame_prompt`, `entries_prompt` |
-| `extract/keyset.py` | Key set: merge, check, freeze | Drawings: `keyset_inputs`, `scan_hash`; Model tasks: `prompts`, `split_prompts`, `patch_prompt`; Measurement: `shared_quantities(house)` in `conflicts`; Dictionary: `dict_hash`, `dict_nodes` |
-| `extract/nodes.py` | Dictionary: load, nodes | Key set (v12): `keyset`, `check_keyset`, `freeze`; Evaluation: `tag_firm` |
+| `extract/keyset.py` | Inventory: merge, check, freeze | Drawings: `keyset_inputs`, `scan_hash`; Model tasks: `prompts`, `split_prompts`, `patch_prompt`; Measurement: `shared_quantities(house)` in `conflicts`; Dictionary: `dict_hash`, `dict_nodes` |
+| `extract/nodes.py` | Dictionary: load, nodes | Inventory (v12): `keyset`, `check_keyset`, `freeze`; Evaluation: `tag_firm` |
 | `extract/draft.py` | Take-off: `build_v13` | older route draft v5 and its review pass; the writer's model call inline (not ADR 0064); CSV output |
-| `takeoff/quantities.py` | Measurement's published reader | copies of the key set's and dictionary's hash functions |
+| `takeoff/quantities.py` | Measurement's published reader | copies of the inventory's and dictionary's hash functions |
 | `extract/measures.py` | older house vocabulary (Measurement) | draft cells for the v9 to v12 drafts |
 | `evals/oracle.py`, `grill.py` | Evaluation: the question loop | rewrite a house and redraw a draft (Measurement and Take-off work, done in evals) |
 | `takeoff/loop.py`, `loop_w27.py` | Review file: the plugin's drafter loop | start `claude -p` (a model task); two near copies (tests import `loop_w27`) |
@@ -338,7 +338,7 @@ that moves keeps its test; the test's import changes, its answer does not. No st
 ```mermaid
 flowchart LR
     s1["1 Measurement<br/>House validator;<br/>lost group moves in"] --> s2["2 Take-off<br/>draft trusts the house;<br/>check_v13 split by rule"]
-    s2 --> s3["3 Key set<br/>one validator;<br/>nodes.py v12 apart"]
+    s2 --> s3["3 Inventory<br/>one validator;<br/>nodes.py v12 apart"]
     s3 --> s4["4 Dictionary<br/>one hash, one enum read"]
     s4 --> s5["5 Drawings<br/>scan facts out of<br/>house8 and keyset"]
     s5 --> s6["6 Model tasks<br/>prompts out of stages;<br/>draft writer typed"]
@@ -349,9 +349,9 @@ flowchart LR
 |---|---|---|
 | 1 Measurement (**done**, W1.36; this row is the plan, "as built" below the table) | `extract/measurement/validate.py`: `validate_house(ks, house, nodes, enums) -> list[Problem]`, a list of named rules: today's `check_house` rows, `blind_problems`, **`groups_missing` (the lost group) and `groups_asked` from `extract/keyed.py`**, and `house_assumed` (a house fact). `check_house` stays as a thin alias; `house8.build` records the same problems as today (the lost-group rule is run by the draft, through the house's validator, until step 2), so `house.json` is byte-equal. The storey-sum rule stays in `takeoff/quantities.py` this step (adding it to the house would change `_meta.problems`). | The draft today refuses by exit 3; it must keep doing so in this step (it calls the house validator's lost-group rule instead of its own). Guard: tech golden L3 (`tests/test_tech_golden_l3.py`), `tests/test_house8.py`, `tests/test_draft_v13.py` unchanged. |
 | 2 Take-off | `check_v13` split into named rules (`validate_draft`). The draft already trusts the house (step 1 as built: `HouseIncomplete`, exit 3 and `--allow-lost` gone). Drop `key_check.groups_missing` and `lost_groups_allowed`, always empty since step 1, with their readers (P165). Older drafts (v5, v11, v12) move to a legacy folder untouched (Florin's answer 5). | Exit code 2 and the other `key_check` field names are read by `extract/rung.py` and evals: kept. Guard: replay byte-equal `draft.json` but the two dropped fields. |
-| 3 Key set | one `validate_key_set` (today `keyset.check_keyset`, `check_axes`); `nodes.check_keyset` (v12) renamed for what it does; `conflicts` gets shared quantities passed in, not a house. | Two validators with one name today: a caller may get the wrong one. Guard: `tests/test_keyset.py`, tech golden L2. |
+| 3 Inventory | one `validate_key_set` (today `keyset.check_keyset`, `check_axes`); `nodes.check_keyset` (v12) renamed for what it does; `conflicts` gets shared quantities passed in, not a house. | Two validators with one name today: a caller may get the wrong one. Guard: `tests/test_keyset.py`, tech golden L2. |
 | 4 Dictionary | one `dictionary_hash`, one `keyset_output_hash` (in their owners); `takeoff/quantities.py` imports or keeps a tested copy (the plugin needs the standard library only). | The public API is pinned (ADR 0062): its output must not change. Guard: `tests/test_public_api.py`. |
-| 5 Drawings | `sheet_context`, `outlines`, `wall_runs`, `ground_report`, `schedule_tags`, `blind_sheet` from `house8.py`; `keyset_inputs`, `scan_hash` from `keyset.py`; into `extract/drawings/`. | Biggest move by lines. The house and key set prompts read these views: a byte-equal prompt is the guard (cached answers replay only when the prompt is the same). |
+| 5 Drawings | `sheet_context`, `outlines`, `wall_runs`, `ground_report`, `schedule_tags`, `blind_sheet` from `house8.py`; `keyset_inputs`, `scan_hash` from `keyset.py`; into `extract/drawings/`. | Biggest move by lines. The house and inventory prompts read these views: a byte-equal prompt is the guard (cached answers replay only when the prompt is the same). |
 | 6 Model tasks | prompt rendering out of `keyset.py`, `house8.py` into their task functions; the draft writer becomes a typed task (ADR 0064 says "later"). | A prompt that changes by one byte is a new method (method.md): rendering must be byte-equal. Guard: cache replay hits on every task. |
 | 7 Evaluation, Review file | Evaluation: `evals/` split into two modules (firm lines; scoring), answer 2. Review file: the translator, P164 (W1.37). Not planned in detail yet. | none until planned |
 
@@ -360,7 +360,7 @@ step 1: `validate_house` (`extract/measurement/validate.py`) holds every house r
 lost group (`groups.py`) and the assumption chain (`assumptions.py`) with them; `house8.build` runs it and
 `house8.save` refuses a failed house (`house.failed.json`, no `house.json`, `HouseRefused`, exit 2). The draft runs
 no lost-group check (`HouseIncomplete`, exit 3, `--allow-lost` gone) and reports `groups_asked` from the house's
-rule. `is_item_entry` moved to `extract/keyset.py` (a key set fact; Measurement must not import Take-off). Same
+rule. `is_item_entry` moved to `extract/keyset.py` (an inventory fact; Measurement must not import Take-off). Same
 output: `keyset.json`, `house.json`, `draft.json`, `takeoff.csv` byte-equal on the T-L3 and T-L3B replays (2 runs
 each), the T-L2 house and the house8 fixture house (call-log order and the tmp-path house hash normalised: both
 vary run to run before the change too). `key_check.groups_missing` and `lost_groups_allowed` stay, always empty
@@ -374,12 +374,12 @@ to 6 are worth doing only when that code is next changed (code guidelines: "no r
 1. **Draft to review file.** The house route ends at `takeoff.csv`; the estimator's `review.v1.json` comes only
    from the plugin loop. **Answer: later, as its own shipping item, P164 (W1.37).** Then put
    first on the ship list (14 Dec) and built in W1.42 (`extract/review_file.py`, ADR 0070); wired into `extract.route`
-   in W1.50; the plugin running the route is left (P164). (P136, the key set as the review file's first sheet, is near it.)
+   in W1.50; the plugin running the route is left (P164). (P136, the inventory as the review file's first sheet, is near it.)
 2. **Evaluation as one context or two?** **Answer: one package `evals/`, two modules inside:** firm lines (ideal
    sets, drawn tags) and scoring (match and score).
 3. **A house with problems.** **Answer: refused, fail early.** The failed house is kept as `house.failed.json` for
    the deep dive; no `house.json` is written. So in step 1 the draft trusts `house.json` at once.
 4. **Package names.** **Answer: `extract/measurement/`** (and `extract/draft/` for Take-off): imports and the
    `extract` name stay.
-5. **Older routes** (whole house, drafts v5 to v12, `measures.py`, `nodes.py` key set). **Answer: move to a legacy
+5. **Older routes** (whole house, drafts v5 to v12, `measures.py`, `nodes.py` inventory). **Answer: move to a legacy
    folder untouched; delete when no score row needs them.** Not part of step 1.

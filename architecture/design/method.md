@@ -11,7 +11,7 @@ each part links the stage contract or ADR that holds the detail. Florin's decisi
 
 ```mermaid
 flowchart LR
-    dict[("dictionary v2<br/>nodes per NRM 1 element")] --> ks["job key set<br/>WHAT the job has"]
+    dict[("dictionary v2<br/>nodes per NRM 1 element")] --> ks["Inventory<br/>WHAT the job has"]
     ks --> t1{"test 1<br/>complete vs drawings?<br/>plain code"}
     t1 --> t2{"test 2<br/>short circuit vs firm<br/>named exact, same unit"}
     t2 -- "flat: no cheap fix left" --> house["house<br/>HOW MUCH, per entry"]
@@ -23,17 +23,20 @@ flowchart LR
 E-numbers here are as the night log gives them; E48 to E51 meant different things on different worker branches,
 so check the [experiment log](../../requirements/overnight-results.md) row before quoting one.
 
-## The route: dictionary, key set, house, draft, judge
+## The route: dictionary, inventory (code: key set), house, draft, judge
 
-Key set work comes **before** houses (Florin, 13 Dec 07:16: "tested too early"). A house only measures what the
-key set lists, so a missing entry is a loss no house can win back. Houses wait until the key set passes the cheap
-tests. **Test 1 is enforced (W1.44, 14 Dec):** the house stage runs it first and refuses a key set with a miss
+The **Inventory** ([ADR 0078](../../decisions/0078-the-stage-is-named-inventory.md); code name `keyset`, "key set"
+in older records) sits between Scan and House: across all pages, per building, every item of work the drawings show
+(dictionary item, building, storey, unit, where shown, type known or to confirm), before anything is measured.
+Inventory work comes **before** houses (Florin, 13 Dec 07:16: "tested too early"). A house only measures what the
+inventory lists, so a missing entry is a loss no house can win back. Houses wait until the inventory passes the cheap
+tests. **Test 1 is enforced (W1.44, 14 Dec):** the house stage runs it first and refuses an inventory with a miss
 (exit 4, `test1.refused.json`, no model call) unless an accept file names each miss with a reason
 (`--accept-test1`, kept in the house's `_meta.test1`). Test 2 needs the firm's lines, so it stays a report.
 
 ```mermaid
 flowchart TD
-    d[("dictionary.v2.json<br/>built from take-offs,<br/>a general node per element")] --> k["2 key set (extract.keyset)<br/>Claude lists entries;<br/>code checks, then FREEZES"]
+    d[("dictionary.v2.json<br/>built from take-offs,<br/>a general node per element")] --> k["2 Inventory (extract.keyset)<br/>Claude lists entries;<br/>code checks, then FREEZES"]
     s[("scan: transcripts,<br/>specs.json (spec documents read whole, W1.45),<br/>schedule rows")] --> k
     k --> f[("keyset.json, frozen<br/>listed / question / not_on_job")]
     f --> h["3 house (house v13)<br/>measures only listed entries"]
@@ -45,7 +48,7 @@ flowchart TD
 | Step | Owns | Code | Contract / ADR |
 |---|---|---|---|
 | Dictionary v2 | the nodes: one per item kind, by NRM 1 element, with a general node per element (v2.1) and the unit NRM 1 uses (v2.4). Built bottom-up from the work jobs' take-offs; v2.2 adds a second firm's 4 jobs | the dictionary build (laptop) | [dictionary](dictionary/README.md) ([build](dictionary/build.md), [model](dictionary/model.md), [levels](dictionary/levels.md)), ADR 0055, ADR 0057 |
-| Job key set | WHAT this job has: entries on nodes, with type, storeys, rooms, source sheet, expected count from schedule rows. Code checks it, one retry, then freezes it with hashes. Prompt `keyset.v2.md` by default; opt-in `keyset.v3.md` (W1.47, storey finishes) and `keyset.v4.md` (W1.49, finishes by type and layer, services by type) until a rung says better | `extract/keyset.py`, `extract/schedules.py`, `extract/sheetmap.py`, `extract/fillcheck.py` | [2-keyset.md](dictionary/stages/2-keyset.md), [2-schedules.md](dictionary/stages/2-schedules.md), [freeze.md](dictionary/freeze.md), ADR 0057 |
+| Job inventory | WHAT this job has: entries on nodes, with type, storeys, rooms, source sheet, expected count from schedule rows. Code checks it, one retry, then freezes it with hashes. Prompt `keyset.v2.md` by default; opt-in `keyset.v3.md` (W1.47, storey finishes) and `keyset.v4.md` (W1.49, finishes by type and layer, services by type) until a rung says better | `extract/keyset.py`, `extract/schedules.py`, `extract/sheetmap.py`, `extract/fillcheck.py` | [2-keyset.md](dictionary/stages/2-keyset.md), [2-schedules.md](dictionary/stages/2-schedules.md), [freeze.md](dictionary/freeze.md), ADR 0057 |
 | House | HOW MUCH: quantities per listed entry from a frame of printed figures; every number cited; a whole-plan check against the outline it cites | `extract/house*.py` (house v8 to v13) | [3-house.md](dictionary/stages/3-house.md), ADR 0058 (proposed) |
 | Draft | one line per entry at its node's `line_at`, by code; rule 4: an assumed basis is flagged on its line; it trusts `house.json`: a house that gave a whole NRM group no answer (no quantity, no question) is refused at the house, kept as `house.failed.json` (ADR 0068 step 1) | `extract/draft.py`, prompt `draft.v13.md` | [4-draft.md](dictionary/stages/4-draft.md), ADR 0054 |
 | Judge | pairs our lines with the firm's and scores | `evals/judge_flow.py` (pair), `evals/judge_node.py` (node) | [5-judge.md](dictionary/stages/5-judge.md), ADR 0056, ADR 0059 (proposed) |
@@ -54,13 +57,13 @@ Stage paths are under `architecture/design/dictionary/stages/`. Contract: [dicti
 
 ## Cheap tests before full runs: test 1 and test 2
 
-A full rung (houses, drafts, judge on 6 jobs, twice) costs hours. Two cheap tests come first, on the key set alone
+A full rung (houses, drafts, judge on 6 jobs, twice) costs hours. Two cheap tests come first, on the inventory alone
 (Florin, 13 Dec 07:39). One general fix per loop; keep it if no job drops. **A full rung only when the cheap tests
 are flat**: the last fixes no longer move them.
 
 ```mermaid
 flowchart LR
-    ks[("frozen key set")] --> t1["test 1: complete vs drawings<br/>python -m extract.fillcheck OUT --job F-0xx<br/>plain code, no firm data, any job"]
+    ks[("frozen inventory")] --> t1["test 1: complete vs drawings<br/>python -m extract.fillcheck OUT --job F-0xx<br/>plain code, no firm data, any job"]
     ks --> t2["test 2: short circuit vs firm<br/>python -m evals.drawing_tags ...<br/>golden jobs only"]
     t1 --> m1["named misses:<br/>sheet unread, schedule row,<br/>legend row, storey, services, facing"]
     t2 --> m2["named exact % and<br/>same unit % per job"]
@@ -71,7 +74,7 @@ flowchart LR
 
 ### Test 1: drawings completeness (fillcheck, sheet map, sheet roles)
 
-`extract/fillcheck.py` (E54), plain code, no firm lines. It checks the key set against the drawings: every page
+`extract/fillcheck.py` (E54), plain code, no firm lines. It checks the inventory against the drawings: every page
 read or skipped with a reason; every schedule row an entry or "not ours" with a reason; every legend item an entry
 or a line type; floor, wall and ceiling finishes on each storey; services named on the drawings; each facing named
 on an elevation; each sheet that must yield is the source of an entry.
@@ -94,7 +97,7 @@ The house enforces it (W1.44): `extract.fillcheck.gate` runs in `python -m extra
 
 ```mermaid
 flowchart LR
-    ks[("frozen key set")] --> g{"test 1 misses<br/>(or no result)?"}
+    ks[("frozen inventory")] --> g{"test 1 misses<br/>(or no result)?"}
     g -- "none" --> house["house runs<br/>house.json as before"]
     g -- "each named in<br/>--accept-test1 + reason" --> house2["house runs<br/>_meta.test1 = accepted misses"]
     g -- "any miss not named" --> stop["refused, exit 4<br/>test1.refused.json<br/>no model call"]
@@ -119,7 +122,7 @@ sheets is not built yet.
 
 ### Test 2: short circuit, named exact, same unit
 
-The share of the firm's lines whose placed node is a listed entry of the frozen key set (ADR 0057,
+The share of the firm's lines whose placed node is a listed entry of the frozen inventory (ADR 0057,
 [6-score.md](dictionary/stages/6-score.md)). Golden jobs only: the firm's take-off tests a list, never builds one. First built as
 `evals/short_circuit.py`; now `python -m evals.drawing_tags --golden IDEAL --build DICT_RUN --keysets KS_ROOT --jobs ...`
 (`evals/drawing_tags.py`), which scores the named lines in two columns. The fill loop: one general fix (a rule, a
@@ -135,12 +138,12 @@ re-freeze, keep only if no job drops.
 
 ## Rungs: one change, two drafts, McNemar
 
-A rung is one full run of the route on the work jobs with **one** change against the last rung: a new key set, or a
+A rung is one full run of the route on the work jobs with **one** change against the last rung: a new inventory, or a
 new house, or a new draft prompt, never two. Everything else is frozen by hash.
 
 ```mermaid
 flowchart LR
-    c["one change<br/>(key set, house or draft)"] --> run["each job twice:<br/>d1 and d2, one frozen sha"]
+    c["one change<br/>(inventory, house or draft)"] --> run["each job twice:<br/>d1 and d2, one frozen sha"]
     run --> j["pair judge,<br/>count once"] --> mc["python -m evals.compare<br/>McNemar on firm lines"]
     mc --> v{"pooled p < 0.05 better,<br/>no job worse?"}
     v -- yes --> kept["better: the new base"]
@@ -171,8 +174,8 @@ Results so far, against the old route `sm` (mean within 25% 31% on 6 jobs):
 | 1 | draft v13 on house v8 | F-008 | lost 7, won 1, p 0.07: not yet better |
 | 2 | house v11 + rule 4 flags | 6 | 19% vs 31%, lost 100 won 65, p 0.008: worse (F-007, M&E symbols) |
 | 3 | house v12 (wall runs, foundations, roof) | F-008, F-012 | level, p 1.0; F-012 money 41% vs 35/27% |
-| 4 | house v13 | 6 | 21% vs 31%, lost 104 won 77, p 0.053: the key set is the limit |
-| 5 | key set E70 only | F-007, F-011 | F-007 27/26 of 56 (rung 4 20/19, sm 34/35); vs sm p 0.68 level, vs rung 4 p 0.087 |
+| 4 | house v13 | 6 | 21% vs 31%, lost 104 won 77, p 0.053: the inventory is the limit |
+| 5 | inventory E70 only | F-007, F-011 | F-007 27/26 of 56 (rung 4 20/19, sm 34/35); vs sm p 0.68 level, vs rung 4 p 0.087 |
 
 ## Drawings only: no usual items; the headline score
 
@@ -216,8 +219,8 @@ After every rung a fresh reviewer, an estimator's eye, reads the losses down to 
 
 ```mermaid
 flowchart LR
-    loss["a firm line we lost"] --> k{"key set<br/>has the entry?"}
-    k -- no --> b1["key set"]
+    loss["a firm line we lost"] --> k{"inventory<br/>has the entry?"}
+    k -- no --> b1["inventory"]
     k -- yes --> h{"house<br/>measured it?"}
     h -- "asked, not measured" --> b2["house"]
     h -- yes --> q{"quantity right?"}
@@ -228,9 +231,9 @@ flowchart LR
     loss --> nd["not on drawings"]
 ```
 
-- Buckets: key set, house, measured wrong, draft, judge, not on drawings (and "firm count differs" where the firm
+- Buckets: inventory, house, measured wrong, draft, judge, not on drawings (and "firm count differs" where the firm
   counts another way).
-- Example, rung 5 F-007 (13 Dec 12:07): key set 5, house asked not measured 4, judge 1.5, not on drawings 12.5, firm
+- Example, rung 5 F-007 (13 Dec 12:07): inventory 5, house asked not measured 4, judge 1.5, not on drawings 12.5, firm
   count differs 4, plus internal wall runs missing. Ceiling 40 of 56 lines on the drawings.
 - A steered dive (same reviewer, given a list) is a fix-check, and is labelled so.
 - A bug the dive finds (a wrong output code made or could catch, not a reading gap) is reproduced in the technical
@@ -281,10 +284,10 @@ All proposed. Florin accepts or changes each.
 | [0052](../../decisions/0052-one-key-from-draft-to-score.md) | one key from draft to score; count once behind a flag (already in this branch) |
 | [0053](../../decisions/0053-count-mode-recorded.md) | the counting mode is recorded with every score |
 | [0054](../../decisions/0054-measured-lines-written-by-code.md) | measured lines are written by code; the writer gives words |
-| [0055](../../decisions/0055-data-dictionary-and-job-key-set.md) | one data dictionary, and a job key set every stage reads |
+| [0055](../../decisions/0055-data-dictionary-and-job-key-set.md) | one data dictionary, and a job inventory every stage reads |
 | [0056](../../decisions/0056-node-judge.md) | the node judge: the model places lines on nodes, code compares |
-| [0057](../../decisions/0057-data-dictionary-built-from-takeoffs-key-set-before-house.md) | dictionary built from take-offs; job key set before the house |
-| [0058](../../decisions/0058-house-measures-the-key-set-from-a-frame.md) | the house measures the key set from a frame; whole-plan elements from the outline |
+| [0057](../../decisions/0057-data-dictionary-built-from-takeoffs-key-set-before-house.md) | dictionary built from take-offs; job inventory before the house |
+| [0058](../../decisions/0058-house-measures-the-key-set-from-a-frame.md) | the house measures the inventory from a frame; whole-plan elements from the outline |
 | [0059](../../decisions/0059-judge-joins-our-storey-lines.md) | the judge joins our storey lines for a firm line with no storey |
 | [0076](../../decisions/0076-judge-pulls-our-unmatched-same-code-lines.md) | our unmatched lines of the group's NRM 1 sub-code and unit join it (code pull) |
 | [0060](../../decisions/0060-headline-on-drawn-lines.md) | drawings-only headline score (accepted, Florin 13 Dec) |

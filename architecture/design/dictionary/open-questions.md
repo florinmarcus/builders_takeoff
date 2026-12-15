@@ -12,11 +12,11 @@ Do not guess these. A worker who meets one stops and asks.
    (A firm line on two layers is now a set of nodes, [stages/5-judge.md](stages/5-judge.md); that does not settle this.)
 8. **Second firm, B-004** carries totals only (ADR 0051). Is it in the union for the dictionary?
 9. **Plugin route.** This contract is for the house route (`extract/`). Does the plugin's draft-takeoff skill take
-   the same key set stage now, or later?
+   the same inventory stage now, or later?
 12. **How a usual list is drawn** (C3). [build.md](build.md) proposes: a node the firm lines carry on every job of
     that building use. Confirm, or set another rule (for example most jobs, or a list Florin writes). Until then
     no usual list counts toward any bar (deep dive 2, N6).
-13. **Order of work: dictionary v2 before stage 2.** The key set points to dictionary v2 nodes and types, and v2 is
+13. **Order of work: dictionary v2 before stage 2.** The inventory points to dictionary v2 nodes and types, and v2 is
     not built. Build v2 from the 8 work jobs first ([build.md](build.md)), or let stage 2 on F-008 and F-012 run
     against a v2 built from those two jobs only, as a trial? Ask before building stage 2.
 14. **Wrong-job control bar and pairs.** The control bar is 10% ([rules register](../rules-register.md)), a guess:

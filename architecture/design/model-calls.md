@@ -18,7 +18,7 @@ flowchart LR
 
 Stateless between tasks; a session never serves a second task. The store keeps the final answer only.
 
-## Key set (`extract/keyset.py`, `keyset.v2.md`)
+## Inventory (`extract/keyset.py`, `keyset.v2.md`)
 
 ```mermaid
 flowchart LR

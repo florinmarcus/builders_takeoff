@@ -35,8 +35,8 @@ sequenceDiagram
     end
 ```
 
-`query` is plain code, no model. It **joins** the frozen key set with the house's own results (changed 12 Dec after
-the deep dive, M1): the key set never holds `measured`. It reads only finished files, so the same call gives the
+`query` is plain code, no model. It **joins** the frozen inventory with the house's own results (changed 12 Dec after
+the deep dive, M1): the inventory never holds `measured`. It reads only finished files, so the same call gives the
 same answer at every stage.
 
 ## Public: the house-quantities API (W1.34, ADR 0062)

@@ -20,7 +20,7 @@ flowchart TD
     map --> api["public APIs (review-file.md)<br/>takeoff.api, takeoff.quantities"]
     api -.-> rf
 
-    method --> dict["design/dictionary/README.md<br/>dictionary and key set contract"]
+    method --> dict["design/dictionary/README.md<br/>dictionary and inventory contract"]
     method --> evals["design/evals.md<br/>runner, judge, ledger"]
     method --> tg["design/tech-golden.md<br/>synthetic jobs, known answers"]
     method --> rr["design/rules-register.md<br/>every threshold, its evidence"]
@@ -46,11 +46,11 @@ flowchart TD
 |---|---|
 | [AGENTS.md](../AGENTS.md) | always, first: rules, how to do a work item, scoring, commands |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | you need the big picture: our environment vs the firm's, the parts table |
-| [method](design/method.md) | any work on the route (dictionary, key set, house, draft, judge) or on scores |
-| [dictionary contract](design/dictionary/README.md) | you change what a take-off measures (nodes) or the key set |
+| [method](design/method.md) | any work on the route (dictionary, inventory, house, draft, judge) or on scores |
+| [dictionary contract](design/dictionary/README.md) | you change what a take-off measures (nodes) or the inventory |
 | [stage flow](design/dictionary/stages/README.md) | you work on one stage; then read only that stage's file |
 | [1-scan](design/dictionary/stages/1-scan.md) | transcripts and the spec digest |
-| [2-keyset](design/dictionary/stages/2-keyset.md), [schema](design/dictionary/stages/2-keyset-schema.md), [schedules](design/dictionary/stages/2-schedules.md) | the key set, its file, schedule rows; test 1 |
+| [2-keyset](design/dictionary/stages/2-keyset.md), [schema](design/dictionary/stages/2-keyset-schema.md), [schedules](design/dictionary/stages/2-schedules.md) | the inventory, its file, schedule rows; test 1 |
 | [3-house](design/dictionary/stages/3-house.md) | the house measures the listed entries |
 | [model calls](design/model-calls.md) | you change how a stage calls the model (split, limit, cache; ADR 0063; typed task functions and fixes: ADR 0064) |
 | [4-draft](design/dictionary/stages/4-draft.md) | draft lines from the house; rule 4 |

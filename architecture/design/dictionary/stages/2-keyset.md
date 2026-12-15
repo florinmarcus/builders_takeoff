@@ -1,4 +1,7 @@
-# Stage 2: job key set
+# Stage 2: inventory (code: keyset)
+
+Named Inventory by [ADR 0078](../../../../decisions/0078-the-stage-is-named-inventory.md) (Florin, 15 Dec 2026); the code, files
+and this file's name still say `keyset` ("key set" in older records) until the code rename (parking lot P182).
 
 > Where am I: [map](../../../README.md) → [method](../../method.md) → [dictionary contract](../README.md) → [stage flow](README.md) → **this stage**.
 
@@ -12,7 +15,7 @@ Next: [3-house.md](3-house.md) (after the short circuit in [6-score.md](6-score.
 ```mermaid
 flowchart TD
     st[("transcripts/ + specs.json")] --> rows["code: schedule rows<br/>(2-schedules.md)"]
-    st --> ks["2 job key set (Claude)<br/>lists WHAT the job has, node by node<br/>types by the ladder, or to confirm<br/>assigns kind and used_by to rows"]
+    st --> ks["2 Inventory (Claude)<br/>lists WHAT the job has, node by node<br/>types by the ladder, or to confirm<br/>assigns kind and used_by to rows"]
     rows --> ks
     dic[("dictionary.v2.json")] --> ks
     cl[("change log<br/>(rebuild only, once)")] -.-> ks
@@ -28,9 +31,9 @@ flowchart TD
 | the dictionary; `transcripts/`, `specs.json`, code's schedule rows; on a rebuild only, the change log | `keyset.json` as in [2-keyset-schema.md](2-keyset-schema.md); then frozen |
 
 Route order (W1.45): the scan's specs step reads spec documents whole (E58: `extract.keyset_specs --digest-only`,
-right after `extract.specs`), so `specs.json` holds every spec page's items **before** the key set is built and the
-key set's own specs calls read them. The `specs` rebuild rule (a pass on new items, merged into a frozen key set)
-is for a key set frozen before the digest. Before W1.45 the route skipped the digest: F-012's cloud key set had 47
+right after `extract.specs`), so `specs.json` holds every spec page's items **before** the inventory is built and the
+inventory's own specs calls read them. The `specs` rebuild rule (a pass on new items, merged into a frozen inventory)
+is for an inventory frozen before the digest. Before W1.45 the route skipped the digest: F-012's cloud inventory had 47
 test 1 "sheet not read" misses, all spec pages; the laptop, which ran it by hand, had 0.
 
 ## Changed 12 Dec after deep dive 2
@@ -66,7 +69,7 @@ test 1 "sheet not read" misses, all spec pages; the laptop, which ran it by hand
 | Must | write `not_on_job` only for a thing the documents mark omitted or by others, with its page | `check_keyset` (`test_not_on_job_needs_a_page`) | exists |
 | Must | put groups 0, 8, 9 and over on building `site`; every alias resolves to one building; `uses[]` cited | `check_keyset` (`test_site_groups_and_buildings`); uses cited by label check | exists |
 | Must | freeze after the checks pass, with the output hash | `keyset.freeze` writes only when `check_keyset` is empty, with the output hash (`test_freeze_writes_once_only_when_checks_pass`) | exists |
-| Never | write over a frozen key set, except one rebuild per run | `keyset.freeze` refuses a second write except version 2 with a change-log hash; `keyset.verify` catches a hand edit | exists |
+| Never | write over a frozen inventory, except one rebuild per run | `keyset.freeze` refuses a second write except version 2 with a change-log hash; `keyset.verify` catches a hand edit | exists |
 
 ## Definition of done
 
@@ -84,11 +87,11 @@ test 1 "sheet not read" misses, all spec pages; the laptop, which ran it by hand
   json block's table cells, tags and rooms; for a spec item, its item, spec, applies-to and basis text. Labels match
   in lower case with spaces collapsed and markdown stars and quotes dropped.
 - `to_confirm` entries may sit on any node of their element; their axes are not checked (the type is the question).
-- An empty model answer (an API error, a usage limit) stops the run loudly: no code-only key set.
+- An empty model answer (an API error, a usage limit) stops the run loudly: no code-only inventory.
 - Short circuit: `evals/short_circuit.py` reads the dictionary build's firm placements (one node per firm line) and
   reports three shares: all lines, counted (allowances, running items, groups 9 to 13, options and provisional sums
   apart, as the build's coverage) and lines with a document source. The document-source mark uses
-  `sources_map.schedule_kinds` with the key set's schedule kinds (code rows of a take-off schedule); work sections
+  `sources_map.schedule_kinds` with the inventory's schedule kinds (code rows of a take-off schedule); work sections
   and sheet kinds have no map yet, so that share covers schedule-typed elements only.
 
 ## The first round: small calls at once ([ADR 0063](../../../../decisions/0063-model-calls-small-stateless-parallel.md), [model calls](../../model-calls.md))
@@ -104,7 +107,7 @@ Prompt `keyset.v2.md` (v1 stays). Tests `tests/test_split_calls.py`.
 
 ## Prompt v3: every storey's finishes (14 Dec 2026, W1.47)
 
-Cloud baseline, 14 Dec: key sets left storeys without finishes (F-007: no floor finish entry at all; F-002: floor,
+Cloud baseline, 14 Dec: inventories left storeys without finishes (F-007: no floor finish entry at all; F-002: floor,
 wall and ceiling finishes on the ground floor only), internal block walls not listed by hatch, ceilings on one
 storey only.
 
@@ -122,7 +125,7 @@ flowchart LR
 - **Opt-in** until a rung says v3 is better (method point 7): `python -m extract.keyset OUT --job F-0xx --prompt
   extract/prompts/keyset.v3.md` writes `OUT/keyset/keyset.v3-<dictionary>/`, beside the v2 folder. Default stays v2.
 - Test 1's storey check (`fillcheck.fill_check`, step 4) flags the F-002 and F-007 shapes already. Known gap: it
-  takes each building's storeys from the key set's own entries, not from the floor plans, so a storey that no entry
+  takes each building's storeys from the inventory's own entries, not from the floor plans, so a storey that no entry
   names gets no finish miss; and no check compares internal wall (2.7) entries with the plan hatches per storey. The
   fix, storeys from the plan sheets and a 2.7 check per storey, is open (parking lot P172). Tests
   `tests/test_keyset_v3.py` (`test_test1_does_not_see_a_storey_no_entry_names` pins the gap).
@@ -146,7 +149,7 @@ flowchart LR
 - Code already backs rule 9: `drop_general_twins` drops an unspecified entry beside a typed one of its element.
 - **Opt-in:** `python -m extract.keyset OUT --job F-0xx --prompt extract/prompts/keyset.v4.md` writes
   `OUT/keyset/keyset.v4-<dictionary>/`. Default stays v2 until a rung says v4 is better (method point 7).
-- Tests `tests/test_keyset_v4.py`: the file loads by the same path as v3; a hand-made v4 key set (per type finishes
+- Tests `tests/test_keyset_v4.py`: the file loads by the same path as v3; a hand-made v4 inventory (per type finishes
   and services, real dictionary) passes `check_keyset`, `conflicts`, `drop_general_twins` and test 1's storey check.
 
 ## As built: double counts (13 Dec 2026, E50)
@@ -163,7 +166,7 @@ Coordinator's order for Florin, after the rung-2 deep dive on F-008:
   `counted_in: <kept id>` and an `other` question, "counted in X?". This extends the contract: outcome `question`
   was for usual items only. The check accepts `counted_in` only with a listed entry kept and its question asked.
 - **Rebuilds:** each one is the next version, through the change log (`--general-rebuild`, `--conflict-rebuild`).
-  `--conflicts` lists the double counts of a frozen key set.
+  `--conflicts` lists the double counts of a frozen inventory.
 - **First run, 6 work jobs:** F-008 has 3: the softwood frame inside the rendered frame wall, and the acoustic and
   plasterboard ceilings under the board ceiling on frame. F-008 is now version 3. F-011 has 2 (ceilings). F-012,
   F-007, F-002 and F-009 have none.
@@ -175,7 +178,7 @@ Rung-3 deep dive, F-008: the same 2,874 m2 of wall board sat under the partition
 
 ```mermaid
 flowchart LR
-    ks[("key set")] --> c["conflicts: two layers,<br/>different elements,<br/>one names only the other's materials"]
+    ks[("inventory")] --> c["conflicts: two layers,<br/>different elements,<br/>one names only the other's materials"]
     c --> r["keep the build-up's layer<br/>(lower NRM group);<br/>other: 'counted in X?'"]
     h[("house.json")] --> s["shared_quantities:<br/>same storey, room, value;<br/>different elements, same material"]
     s --> rep["report only (--conflicts --house)"]
@@ -193,7 +196,7 @@ flowchart LR
   F-012 roof insulation e58 in e44: listed, not re-frozen (see the log, E52). The house check on the 8 rung-2 and
   rung-3 runs finds only F-008 e73 and e78 (69 quantities, 2,753 and 2,874 m2).
 
-## As built: rung 5, drawn items the first key sets lumped (13 Dec 2026, E53)
+## As built: rung 5, drawn items the first inventories lumped (13 Dec 2026, E53)
 
 Coordinator for Florin, rung-5 deep dive: only drawn items. Code `extract/keyset_rules.py`, rebuild rule `rung5`
 (`python -m extract.keyset OUT --job F-0xx --rung5-rebuild`), tests `tests/test_keyset_rules.py`. Dictionary 2.3.
@@ -204,13 +207,13 @@ flowchart LR
     rows --> f["finishes: each row to the node<br/>of its finish (one per building)"]
     rows --> l["services legends: an entry per<br/>item no entry holds (rung legend)"]
     plans[("plan text")] --> s["sanitary: bath, basin, WC, tray<br/>from a lumped entry"]
-    d & f & l & s --> ks[("key set, next version")]
+    d & f & l & s --> ks[("inventory, next version")]
     ks --> chk["check_keyset +<br/>one door mark, one entry"]
 ```
 
 - **Doors.** The schedule's fire column sets the rating (FD20, FD30, FD60, else none). The kind (riser, cupboard or
   store, flat entrance, communal, pair, pocket, an opening with no leaf) is read from the location, type and comment
-  columns only, never from handing or opening sizes. When the row names only a room, the kind the key set already
+  columns only, never from handing or opening sizes. When the row names only a room, the kind the inventory already
   holds stays, at the schedule's rating. A row moves to the entry of its node (a new one if the building has none);
   an entry left with no rows becomes a question, counted in the entry that took most of them. Each entry's codes are
   its rows' marks. New check: a door mark (as printed, not the normalised tag) in two listed 2.8 entries.
@@ -243,7 +246,7 @@ sit on the FD30 node; the short circuit cannot see the new entries until the fir
 
 ## Sheet kinds, and test 1: complete against the drawings (13 Dec 2026, E54)
 
-Florin, through the coordinator: the key set is filled sheet by sheet, and each kind of sheet says what it must
+Florin, through the coordinator: the inventory is filled sheet by sheet, and each kind of sheet says what it must
 give. Test 1 checks that in plain code on any job, golden or not, before the short circuit (test 2) and long
 before a house run. Code `extract/sheetmap.py` (the map), `extract/fillcheck.py` (the test), tests
 `tests/test_fillcheck.py`.
@@ -253,7 +256,7 @@ flowchart LR
     pg[("pages.json<br/>every page")] --> k["sheet kind:<br/>transcript kind + title words"]
     k --> map["the map: groups each kind<br/>must yield, and where"]
     map --> t1["test 1: named misses"]
-    ks[("key set")] --> t1
+    ks[("inventory")] --> t1
     t1 -->|passes| t2["test 2: short circuit<br/>exact node on shown lines"]
     t2 -->|passes| house["house run"]
 ```
@@ -290,15 +293,15 @@ Test 1 checks, each miss named (sheet, row, item, storey):
 `python -m extract.fillcheck OUT --job F-0xx --json REPORT` (the report names sheets: laptop only).
 Build-up notes have no fixed title in transcripts, so they are checked at sheet level (6).
 
-**Enforced at the house (W1.44, 14 Dec).** Test 1 is a report at the key set (the fill loop freezes key sets with
+**Enforced at the house (W1.44, 14 Dec).** Test 1 is a report at the inventory (the fill loop freezes inventories with
 misses on purpose) and a gate at the house: `python -m extract.house8` runs it before any model call and refuses
-a key set with a miss, or with no test 1 result, exit 4, `test1.refused.json` in the house folder. To go on (a
+an inventory with a miss, or with no test 1 result, exit 4, `test1.refused.json` in the house folder. To go on (a
 research run), an accept file names every miss word for word with a reason: `--accept-test1 ACCEPT.json`
 (`{"reason": ..., "misses": [...]}`); the house keeps it in `_meta.test1`. See [extract](../../extract.md).
 
 ### The fill loop (13 Dec 2026, E54 onwards)
 
-Florin, through the coordinator: the key set is the work; houses wait. Each loop: test 1 and test 2 on all 6
+Florin, through the coordinator: the inventory is the work; houses wait. Each loop: test 1 and test 2 on all 6
 work jobs, pick the biggest cause of misses, make one general fix (a rule by code, a prompt version or a dictionary
 node) naming the sheet kind and rule it changes, re-freeze, keep it only if no job drops. Rule:
 `python -m extract.keyset OUT --job F-0xx --rebuild RULE`.
@@ -310,7 +313,7 @@ Test 2 target: exact node on `named` firm lines (evals design, drawing-only view
 | start (v5) | - | 33.3 | 55.1 | 22.7 | 48.3 | 67.7 | 57.5 |
 | 1 `layers` (E55) | floor plan, section, detail, notes, schedule: a finish layer named beside its surface is an entry | 33.3 | 63.3 | 27.3 | 51.7 | 70.7 | 57.5 |
 | `lumps` (E56) | services plan legend: each symbol counted once (a guard, not a score fix) | 33.3 | 63.3 | 27.3 | 51.7 | 70.7 | 57.5 |
-| 3 `specs` (E58) | spec documents: every page read, the key set's specs stage on the new items | 33.3 | 63.3 | 27.3 | 51.7 | 70.7 | 57.5 |
+| 3 `specs` (E58) | spec documents: every page read, the inventory's specs stage on the new items | 33.3 | 63.3 | 27.3 | 51.7 | 70.7 | 57.5 |
 | `sources` (E59) | every sheet kind, rule 4: a listed entry citing no sheet gets the page printing its node's words, else it is a usual-item question | 33.3 | 61.2 | 27.3 | 51.7 | 70.7 | 57.5 |
 | 4 `parts` (E60) | section, elevation, detail, notes: wall parts (padstone, coping, lintel, chimney, cavity tray and closer, DPC, weep vent, ties) and ceiling systems named on a line are entries; a line naming two surfaces gives a layer for each | 33.3 | 61.2 | 27.3 | 51.7 | 74.5 | 58.8 |
 
@@ -361,13 +364,13 @@ Usual, legend and opening types (E80). A usual item is one no line on the sheets
 Dictionary 2.4 is live again from E65. Firm lines in a non-NRM unit (known gap): 13, 1, 0, 18, 84, 19.
 
 Sanitary room sets (11 F-011 lines) are not added: the firm prices a room's appliances as one sum, NRM 1 counts each
-appliance, and the key set lists each. A room set beside them would count twice.
+appliance, and the inventory lists each. A room set beside them would count twice.
 
 E62, the guard's other half: where the drawings give an item in a twin's unit too, the entry carries a second
 quantity, `also` (rule `also`, `extract/keyset_rules.py`). Gate: same unit must reach the pre-merge exact score on
 every job. It did not: same unit F-009 51.7 (equal), F-011 72.5 against 74.5 (windows: the firm counts them, NRM
 measures area, and our window entry cites a spec item, not a sheet; the rest are lump sums), F-012 62.5 against
-58.8. **Dictionary 2.4 rolled back**: 2.3 and the pre-merge key sets are live again. The merge code, rule `also`
+58.8. **Dictionary 2.4 rolled back**: 2.3 and the pre-merge inventories are live again. The merge code, rule `also`
 and the same-unit column stay for a later try.
 
 `sources` dropped F-007 by one line: an entry the model listed with no sheet behind it matched a firm line. It is
