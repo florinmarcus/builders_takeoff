@@ -30,10 +30,44 @@ class SheetFacts:
     blind_pages: frozenset = field(default_factory=frozenset)
 
 
+MISSING_FIGURE = re.compile(r"\b(scale|dimension|size|length|width|depth|height|area|extent|figure|quantity|count|"
+                            r"how (many|much|long|far|deep|wide)|not (drawn|shown|dimensioned)|no (drawing|plan))",
+                            re.I)
+
+
+def type_only(e: dict, questions: list[dict]) -> bool:
+    """W1.59 C6: an entry kept as a question only because its type is open (wet or electric, the finish not named):
+    not a usual item, not counted in another entry, and every question on it asks the type, or gives a reason that
+    names no missing figure. Its quantity is on the drawings, so it is measured, the type to confirm (rule 4: a
+    missing figure stays a question)."""
+    if e.get("outcome") != "question" or e.get("counted_in") or (e.get("type") or {}).get("rung") == "usual":
+        return False
+    qs = [q for q in questions if q.get("entry") == e.get("id")]
+    texts = [str(q.get("text") or "") for q in qs if q.get("kind") != "type"] + [str(e.get("reason") or "")]
+    return bool(qs) and not any(MISSING_FIGURE.search(t) for t in texts) and \
+        all(q.get("kind") in ("type", "other") for q in qs)
+
+
 def to_measure(key_set: dict, nodes: dict[str, dict]) -> list[dict]:
-    """Every listed entry on a real node (to_confirm ones included); never an `other` entry."""
+    """Every listed entry on a real node (to_confirm ones included); never an `other` entry. An entry kept as a
+    question for its type only (`type_only`) is measured too, as type to confirm (W1.59 C6)."""
+    qs = key_set.get("questions") or []
+    out = []
+    for e in key_set.get("entries") or []:
+        if not (nodes.get(e.get("node")) or {}).get("element"):
+            continue
+        if e.get("outcome") == "listed":
+            out.append(e)
+        elif type_only(e, qs):
+            out.append(e | {"type": dict(e.get("type") or {}) | {"status": "to_confirm"}})
+    return out
+
+
+def catch_alls(key_set: dict, nodes: dict[str, dict]) -> list[dict]:
+    """W1.59 C6: listed catch-all entries (an `other` node, no element) that hold schedule or legend rows: work the
+    house never measures. Each must show as a code question, never pass silently."""
     return [e for e in key_set.get("entries") or [] if e.get("outcome") == "listed"
-            and (nodes.get(e.get("node")) or {}).get("element")]
+            and not (nodes.get(e.get("node")) or {}).get("element") and (e.get("rows") or e.get("legend"))]
 
 
 def entry_order(i) -> tuple:

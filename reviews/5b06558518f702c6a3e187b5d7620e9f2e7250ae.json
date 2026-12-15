@@ -1,0 +1,77 @@
+{
+  "tree": "5b06558518f702c6a3e187b5d7620e9f2e7250ae",
+  "head": "ed3b2f864f40d80098588df5f12103b3019d7796",
+  "base": "45b328fae1f0b4e198a34bbd9e7c3e1db26d5687",
+  "branch": "claude/inventory-bugs-c1-c6-c7-c13",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T12:01:42Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/judge_flow.py",
+        "evals/ledger.py",
+        "evals/money_right.py",
+        "evals/qty_compare.py",
+        "evals/scorecard.py",
+        "extract/measurement/services.py",
+        "extract/wallpic.py",
+        "tests/tech_golden/l1/T-L1-09.json",
+        "tests/tech_golden/l1/T-L1-10.json",
+        "tests/test_code_pull.py",
+        "tests/test_measurement_services.py",
+        "tests/test_tech_golden_l1.py",
+        "tests/test_tech_golden_l3s2.py",
+        "tests/test_wallpic.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.8,
+      "tokens": {
+        "input": 171807,
+        "output": 1802
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/dictionary/stages/3-house.md",
+        "architecture/design/dictionary/stages/5-judge-compare.md",
+        "architecture/design/evals.md",
+        "architecture/design/extract.md",
+        "architecture/design/method.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0076-judge-pulls-our-unmatched-same-code-lines.md",
+        "decisions/0081-code-pull-by-item-family.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.3,
+      "tokens": {
+        "input": 86845,
+        "output": 561
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 22.2,
+  "tokens": {
+    "input": 258652,
+    "output": 2363
+  }
+}
