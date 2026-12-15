@@ -59,7 +59,7 @@ flowchart LR
 Each entry call's answer is checked in its task (`house_calls.measure_entries`): the house's rules on that call's
 results (`extract/measurement` `validate_results`, given the inventory's questions, so an entry kept as a question for
 its type only is one of the call's entries, W1.59 C6), grounding and blind sheets; a failed answer is fixed in its own
-session, at most 2 (ADR 0064). The whole house then passes `validate_house` or is refused (W1.36, ADR 0068 step 1). Soft doubts (`run_task(soft=...)`, W1.55, ADR 0077): the services counts against the scan ride the svc call's fix turns beside the errors, but never fail the task; an answer with doubts only is returned after the last fix (or from the store) and the house asks a count question.
+session, at most 2 (ADR 0064). The whole house then passes `validate_house` or is refused (W1.36, ADR 0068 step 1). Soft doubts (`run_task(soft=...)`, W1.55, ADR 0077): the services counts against the scan ride the svc call's fix turns beside the errors, but never fail the task; an answer with doubts only is returned after the last fix (or from the store) and the house asks a count question. W1.93 (`extract/measurement/walls.py`): an entries call whose internal walls (area / storey height) fall under 0.8 x the wall runs of every thickness class, or whose external wall area cites a WR- run, gets those doubts once, naming each class left out; what is still there after the fixes is a house problem (`validate_house`), not a question.
 
 `house.v16.md` (W1.62, opt-in with `--prompt`, not yet the default): the entries part says `{FRn}` of a roof part is
 its plan area, and a quantity on the slope writes the row's `slope` as a number. Better on the prompt bench
