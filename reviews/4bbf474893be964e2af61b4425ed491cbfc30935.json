@@ -1,0 +1,20 @@
+{
+  "tree": "4bbf474893be964e2af61b4425ed491cbfc30935",
+  "head": "e4c10de1d8d975c5eaf4fcf136f973d5922da82b",
+  "base": "4c838b14ed997d011695cec5f45058cf4e45c218",
+  "branch": "claude/house-bugs-c1c-c3-c8",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T11:57:02Z",
+  "verdict": "skipped",
+  "briefs": [],
+  "rubric": [],
+  "model": [],
+  "findings": [],
+  "parts": [],
+  "seconds": 0.0,
+  "tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "reason": "only the work plan, the parking lot or nothing changed"
+}
