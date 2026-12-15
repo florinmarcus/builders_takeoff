@@ -21,7 +21,7 @@ our own error analysis found four reasons:
 
 ```mermaid
 flowchart LR
-    reg[("findings register<br/>gaps.csv, causes.md")] --> fix["one fix,<br/>synthetic test first"]
+    reg[("findings register<br/>gaps.md, causes.md")] --> fix["one fix,<br/>synthetic test first"]
     fix --> ss{"stage score up<br/>on 2 jobs,<br/>no stage worse?"}
     ss -- yes --> held["cause: held on 2 jobs"]
     ss -- no --> reg
@@ -38,10 +38,10 @@ flowchart LR
    - **draft**: the existing count-once bands.
 3. **A fix counts** only if it raises its own stage score on 2 jobs (F-007 and F-012 first), with no stage worse on
    either job.
-4. **The findings register is in git.** `evals/findings/gaps.csv`: one row per firm line lost. `evals/findings/causes.md`:
+4. **The findings register is in git.** [`evals/findings/gaps.md`](../evals/findings/gaps.md) (a Markdown table; the take-off-output gate blocks a CSV): one row per firm line lost. [`evals/findings/causes.md`](../evals/findings/causes.md):
    causes with K-ids, each with a class (GENERIC, COMMON-SPECIFIC, ONE-OFF) and a status. A new loss is a register row
    before any fix. A cause is closed only when its status is "held on 2 jobs". The register holds only what ADR 0034
-   allows: F-0xx ids, NRM codes, kinds, units, quantities, counts and hashes. Never the firm's text or name.
+   allows: F-0xx ids, NRM codes, kinds, units, quantities, counts and hashes. Never the firm's text or name. Old route against new, per firm line: [`evals/findings/old-vs-new.md`](../evals/findings/old-vs-new.md).
 5. **Synthetic test first stays** (ADR 0066). It proves the code path only, not the fix. The fix is proved by the
    stage score (point 3).
 6. **A full rung once a week**: 3 drafts per job, pooled McNemar on within 10% (the verdict band, ADR 0083). It

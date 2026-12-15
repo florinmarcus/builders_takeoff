@@ -8,7 +8,7 @@ line fix sits below the noise (two drafts disagree on 21 of 56 lines).
 
 ```mermaid
 flowchart LR
-    h["1 harvest<br/>lost firm lines"] --> r[("2 register<br/>gaps.csv")]
+    h["1 harvest<br/>lost firm lines"] --> r[("2 register<br/>gaps.md")]
     r --> c["3 causes and class<br/>causes.md, K-ids"]
     c --> x{"4 cross-job check<br/>seen on 2 jobs?"}
     x -- yes --> t["5 synthetic test<br/>(code path only)"]
@@ -27,7 +27,7 @@ flowchart LR
 | # | Step | Who | In | Out | Exit test |
 |---|---|---|---|---|---|
 | 1 | Harvest | worker | the last rung's judge files (laptop or S3 `takeoff/bt-eval-runs/`) on the drawings-only set | the firm lines lost, per job, with their band | every lost line of the job is listed |
-| 2 | Register | worker, manager checks | the harvest | rows in `evals/findings/gaps.csv`: job, F-line id, NRM code, unit, firm qty, our qty, band, stage | a lost line has a row before any fix touches it |
+| 2 | Register | worker, manager checks | the harvest | rows in `evals/findings/gaps.md` (G-ids): job, run, firm line ref, NRM code, unit, firm qty, our qty, band, stage, cause | a lost line has a row before any fix touches it |
 | 3 | Causes and class | worker proposes, manager accepts | gap rows | a cause in `evals/findings/causes.md`: K-id, stage, class, gap rows it explains, status | every gap row names one cause |
 | 4 | Cross-job check | worker | the cause | the jobs where it shows | GENERIC or COMMON-SPECIFIC: seen on 2 jobs; ONE-OFF waits |
 | 5 | Synthetic test | worker | the cause | a tech golden case that fails on the old code (ADR 0066) | fails before, passes after; it proves the code path, not the fix |
@@ -96,6 +96,8 @@ the firm's text, its name, or our line text taken from its drawings.
 
 ## Files
 
-- `evals/findings/gaps.csv`, `evals/findings/causes.md`: the register (from the manager).
+- The register: [gaps.md](../../evals/findings/gaps.md) (one row per lost line; a Markdown table, as the take-off-output
+  gate blocks a CSV), [causes.md](../../evals/findings/causes.md) (K-ids, class, status),
+  [old-vs-new.md](../../evals/findings/old-vs-new.md) (old route against new, F-007, per firm line).
 - [ADR 0084](../../decisions/0084-error-analysis-loop.md): the decision. Fix list: [work plan](../../requirements/workplan.md) W1.72 to W1.78.
 - [tech golden set](tech-golden.md): step 5. [evals](evals.md): judge, compare, ledger (step 9).

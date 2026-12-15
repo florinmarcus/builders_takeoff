@@ -79,3 +79,4 @@ flowchart LR
 | `extract/dictgeneral.py` | `architecture/design/dictionary/build.md` |
 | `evals/` | `architecture/design/evals.md` |
 | `evals/judge_node.py` | `architecture/design/dictionary/stages/5-judge.md` |
+| `evals/findings/` | `architecture/design/improvement-loop.md` |
