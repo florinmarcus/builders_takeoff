@@ -111,6 +111,6 @@ def test_headline_once_reads_the_rebuilt_score(tmp_path, monkeypatch):
         d = tmp_path / run / "F-001" / "plain"
         d.mkdir(parents=True)
         (d / F.OUT_FILE).write_text(json.dumps({"score": {"headline_qty": s, "count_mode": "plain"}}))
-    monkeypatch.setattr(M, "regroup", lambda g, jd, once=False: ([], {"headline_qty": 0.5 if jd.parent.name == "r1" and once else 0.2 if jd.parent.name == "r1" else 0.1}))
+    monkeypatch.setattr(M, "regroup", lambda g, jd, once=False, **kw: ([], {"headline_qty": 0.5 if jd.parent.name == "r1" and once else 0.2 if jd.parent.name == "r1" else 0.1}))
     assert S.headline([tmp_path / "r1"], [tmp_path / "w1"])["F-001"]["right"] == [0.2]
     assert S.headline([tmp_path / "r1"], [tmp_path / "w1"], tmp_path, once=True)["F-001"]["right"] == [0.5]

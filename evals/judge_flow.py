@@ -71,12 +71,14 @@ def pieces_of(data: dict, where) -> dict:
     return data["pieces"]
 
 
-def mode_stamp(golden: Path | None, job: str | None, once: bool, bykey: bool = False, join: bool = False) -> dict:
+def mode_stamp(golden: Path | None, job: str | None, once: bool, bykey: bool = False, join: bool = False,
+               pull: bool = False) -> dict:
     """What a score was counted with (ADR 0053): count_mode plain|once|once-key; with once, the hash of the counting
     rule (count_once) and of the firm area-tag rules the job's tags were made with. Saved in judge-flow.json score.
     once-key: once, with the judge's groups mended by key (key_regroup, E38). "+join": our storey lines of one total
-    joined into the group of their sibling (storey_join, E41)."""
-    tail = "+join" if join else ""
+    joined into the group of their sibling (storey_join, E41). "+pull": our unmatched lines of a group's NRM 1
+    sub-code and unit pulled into it (code_pull, ADR 0076)."""
+    tail = ("+join" if join else "") + ("+pull" if pull else "")
     if not once:
         return {"count_mode": "plain" + tail, "count_rules": None, "tags_rules": None}
     p = golden / job / CO.TAGS if golden and job else None
@@ -457,6 +459,41 @@ def storey_join(ours: list[dict], groups: list[dict], firm: list[dict] | None = 
                     joins.append({"ref": s, "to": i, "with": r})
         out.append({"firm": list(g["firm"]), "ours": sorted(g["ours"] + add)})
     return out, joins
+
+
+def sub_code(code: str | None) -> str | None:
+    """The NRM 1 sub-element, three levels ("5.8.2.1" -> "5.8.2"); None when the code has fewer levels or none."""
+    m = N.CODE_RE.match(code or "")
+    parts = m.group(1).split(".") if m else []
+    return ".".join(parts[:3]) if len(parts) >= 3 else None
+
+
+def code_pull(firm: list[dict], ours: list[dict], groups: list[dict]) -> tuple[list[dict], dict]:
+    """Pull our unmatched lines into the judge's group of their NRM 1 sub-code and unit (ADR 0076), in code, after the
+    match (and after storey_join). A line of ours the judge left in no group joins a group when all hold:
+      - it has a quantity, a unit and a three-level code (sub_code);
+      - the group holds a firm line of that sub-code and that unit;
+      - the group already holds a line of ours (the judge found the item; a group with none stays not found).
+    Exactly one group must qualify: two or more, and it stays out (logged). A line in a group never moves; firm lines
+    never move. Returns (groups, log): log {"pulled": [{ref, group, why}], "left_out": [{ref, groups, why}]}."""
+    fr = {f["ref"]: f for f in firm}
+    taken = {r for g in groups for r in g["ours"]}
+    want = [{(sub_code(fr[r].get("code")), fr[r].get("unit")) for r in g["firm"] if r in fr}
+            if any(o for o in g["ours"]) else set() for g in groups]
+    out = [dict(g, ours=list(g["ours"])) for g in groups]
+    log = {"pulled": [], "left_out": []}
+    for o in ours:
+        k = (sub_code(o.get("code")), o.get("unit"))
+        if o["ref"] in taken or None in k or o.get("quantity") is None:
+            continue
+        hit = [i for i, w in enumerate(want) if k in w]
+        why = f"unmatched; firm line of {k[0]} in {k[1]}"
+        if len(hit) == 1:
+            out[hit[0]]["ours"] = sorted(out[hit[0]]["ours"] + [o["ref"]])
+            log["pulled"].append({"ref": o["ref"], "group": hit[0], "why": why})
+        elif hit:
+            log["left_out"].append({"ref": o["ref"], "groups": hit, "why": why + f" in {len(hit)} groups"})
+    return out, log
 
 
 def side_total(lines: list[dict], once: bool = False) -> dict:

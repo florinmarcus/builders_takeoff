@@ -62,6 +62,12 @@ empty set is `<group>.other`. Every vote is kept in `node-tags.json`.
 6. **Money right**: the same rule, each line weighted by the firm's own money for it (`mr-weights/<job>.json`,
    laptop); the share of counted money. Jobs with no prices: none.
 7. `judge-flow.json` (`plain/`): `score` (with `judge_mode: node`), `nodes` (`firm`, `ours`), `qty_groups`.
+8. **Code pull** (pair judge only, ADR 0076, proposed; `--pull`, count mode `+pull`): after the match and the
+   storey join, a line of ours the judge left in no group joins the one group that holds a firm line of its NRM 1
+   sub-code (`x.y.z`) and unit and already a line of ours (`judge_flow.code_pull`). Two groups qualify: it stays
+   out. A grouped line never moves; firm lines never move; count once still applies. Every pull and left-out line
+   is logged in `judge-flow.json` `code_pulls`. Off in the headline until the wrong-job control, run with `--pull`,
+   stays under its bar (it can rise: T-L1-09).
 
 ## Control and noise
 

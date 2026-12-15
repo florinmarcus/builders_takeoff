@@ -267,6 +267,11 @@ node; the rule brought the node judge's control to 10.0%, at the bar.
 For a firm line with no storey, the judge may join our storey lines. A view ("once + join") beside the headline
 until Florin accepts the ADR. Over rungs 2 and 3 it nets +2 lines, not significant (E50, E51).
 
+### Code pull (ADR 0076, proposed)
+
+Our line the judge left in no group joins the one group of its NRM 1 sub-code and unit (F-007 sockets, 5.8.2 nr).
+A view ("+pull") beside the headline until the wrong-job control with it stays under 10% and a rung says better.
+
 ## The decisions behind this page
 
 All proposed. Florin accepts or changes each.
@@ -281,6 +286,7 @@ All proposed. Florin accepts or changes each.
 | [0057](../../decisions/0057-data-dictionary-built-from-takeoffs-key-set-before-house.md) | dictionary built from take-offs; job key set before the house |
 | [0058](../../decisions/0058-house-measures-the-key-set-from-a-frame.md) | the house measures the key set from a frame; whole-plan elements from the outline |
 | [0059](../../decisions/0059-judge-joins-our-storey-lines.md) | the judge joins our storey lines for a firm line with no storey |
+| [0076](../../decisions/0076-judge-pulls-our-unmatched-same-code-lines.md) | our unmatched lines of the group's NRM 1 sub-code and unit join it (code pull) |
 | [0060](../../decisions/0060-headline-on-drawn-lines.md) | drawings-only headline score (accepted, Florin 13 Dec) |
 
 ## Where the rest lives
