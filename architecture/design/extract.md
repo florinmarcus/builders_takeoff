@@ -117,8 +117,9 @@ column, with items that map to services nodes (`hidden_keys`; lines, routes and 
 `key <s> on <page> typed not_takeoff but holds N take-off items` (NRM 5.8). The skirting check needs the skirting in m
 (3.2.1): a decoration entry (m2) alone no longer holds a storey, and a plan with rooms and no storey in its title
 ("Proposed Plan") needs one too (`skirting: plan <ref> drawn with rooms, ...`).
-W1.83 (K28): an item of such a key counts only when no listed or question entry holds it: on its node, on
-another node of its NRM item (the element), or holding its row or legend line; a catch-all holds nothing. An
+W1.83 (K28): an item of such a key counts only when no listed or question entry holds it: on its own node, or
+holding its row or legend line; a catch-all holds nothing. W1.84: another node of the same NRM item (x.y.z) holds
+nothing (a single socket is no twin socket, 5.8.2; a pendant point no downlight, 5.8.3). An
 elevation's key whose items other entries hold is no miss. K27: `legend_lumps` never counts an entry in itself.
 
 Tests that open drawings through pymupdf (the extract group) carry the marker `extract` and are deselected by

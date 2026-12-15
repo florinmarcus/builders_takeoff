@@ -107,9 +107,11 @@ def test_k26_a_house_with_skirting_passes():
 
 def test_k28_a_key_whose_items_other_entries_hold_stays_quiet():
     """An elevation key typed not_takeoff whose 4 items other entries hold already: the twin socket by an entry on
-    its node, the shaver socket by another node of its NRM item (5.8.2), the wall light by an entry holding its row,
-    the external light by a question holding its legend line. Nothing is lost: no miss (W1.81: 'holds 4')."""
-    held = [_entry("h1", "power.twin_socket_nr"), _entry("h2", "power.single_socket_nr"),
+    its node, the shaver socket by a question on its node counted in another entry (W1.84: was another node of its
+    NRM item), the wall light by an entry holding its row, the external light by a question holding its legend
+    line. Nothing is lost: no miss (W1.81: 'holds 4')."""
+    held = [_entry("h1", "power.twin_socket_nr"),
+            _entry("h2", "power.shaver_socket_nr", outcome="question") | {"counted_in": "h1"},
             _entry("h3", "control.window_point_nr") | {"rows": ["s9.r3"]},
             _entry("h4", "power.fused_spur_nr", outcome="question")
             | {"legend": [{"row": "s9.r4", "item": 1, "text": KEY[3]}]}]
@@ -119,11 +121,11 @@ def test_k28_a_key_whose_items_other_entries_hold_stays_quiet():
 
 
 def test_k28_only_the_items_no_entry_holds_count():
-    """The twin socket held on its node and the shaver socket on its NRM item (5.8.2, through the twin socket's
-    entry) are not counted; the wall light on a catch-all only and the external light held nowhere still are."""
+    """The twin socket held on its node is not counted; the shaver socket (only another node of its NRM item, 5.8.2:
+    no hold since W1.84), the wall light on a catch-all only and the external light held nowhere still are."""
     entries = FINISHES + SKIRTING + [_entry("h1", "power.twin_socket_nr"),
                                      _entry("c1", "5.8.other") | {"rows": ["s9.r3"]}]
     rep = _job(schedules=[{"id": "s9", "kind": "not_takeoff", "reason": "a key"}], rows=_key_rows("s9", KEY),
                entries=entries)
-    assert rep["hidden_keys"] == {"s9": 2}
-    assert "key s9 on P001 typed not_takeoff but holds 2 take-off items" in rep["misses"]
+    assert rep["hidden_keys"] == {"s9": 3}
+    assert "key s9 on P001 typed not_takeoff but holds 3 take-off items" in rep["misses"]

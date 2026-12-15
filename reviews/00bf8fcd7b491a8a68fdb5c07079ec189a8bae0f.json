@@ -1,0 +1,39 @@
+{
+  "tree": "00bf8fcd7b491a8a68fdb5c07079ec189a8bae0f",
+  "head": "16ade412f677021f955398253e25b80cd9d32e31",
+  "base": "85125248835ba8c3bfc5c76015c577e10b6f7578",
+  "branch": "claude/hidden-key-own-node",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T14:28:21Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.1,
+      "tokens": {
+        "input": 51242,
+        "output": 573
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 7.1,
+  "tokens": {
+    "input": 51242,
+    "output": 573
+  }
+}
