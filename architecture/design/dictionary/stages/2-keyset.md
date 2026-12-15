@@ -320,7 +320,7 @@ flowchart LR
 | C13 one floor line | rebuild `floorsplit`: no finish named in the building, per storey wet and dry rooms (marks `<s> wet rooms`, `<s> dry rooms`), type to confirm | - | 3.2 |
 | C6 a type question never measured | house: `to_measure` takes an entry kept as a question for its type only; a catch-all with key rows is a code question | - | 5.6, 5.8 |
 
-The inventory prompt does not yet ask for the C7 elements (parking lot P183, prompt bench).
+The inventory prompt does not yet ask for the C7 elements (parking lot P187, prompt bench).
 
 ### The fill loop (13 Dec 2026, E54 onwards)
 
