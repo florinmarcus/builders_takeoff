@@ -426,6 +426,52 @@ house; a planted inventory miss, a wrong unit, a house total 30% over; same byte
 `tests/test_tech_golden_w179.py` (the four bugs of the first real stage score, W1.79);
 `tests/test_tech_golden_w182.py` (four more from its rerun, W1.82).
 
+## The expected set (W1.86, ADR 0085)
+
+Florin, 15 Dec: stop teaching the scorer to guess. The firm's drawings-only take-off is rewritten ONCE in our terms
+(node + building + storey + NRM unit + quantity), checked, approved per job, and frozen. Then plain code scores every
+run on that key: no words, no aliases, no pull. For an approved job it supersedes the stage score's word matching
+(W1.79, W1.82: `item_named`, `ITEM_ALIAS`, families); that code stays for runs already scored with it.
+
+```mermaid
+flowchart LR
+    ds[("drawings-only set<br/>(approved, ADR 0073)")] --> r1["rewrite --run 1<br/>expected_rewrite.v1"] & r2["rewrite --run 2"]
+    dic[("dictionary nodes,<br/>buildings from keyset.json")] --> r1 & r2
+    r1 & r2 --> d{"diff (code)<br/>same node, building,<br/>storey, dimension?"}
+    d -- agreed --> s
+    d -- disputed --> v["verify<br/>expected_verify.v1<br/>+ pages the line check cited"]
+    v --> s["sum (code): unit check,<br/>sum per node + building + storey"]
+    s --> e[("EXP/F-0xx/expected.json<br/>expected.md")]
+    e --> a{"approve<br/>(Florin, per job)"}
+    a --> j["expected_judge (code)<br/>join on the key, ADR 0074 bands"]
+    run[("RUN: keyset, house, draft")] --> j
+```
+
+| Step | Who | Rule |
+|---|---|---|
+| rewrite | model, twice, independently (`evals/prompts/expected_rewrite.v1.md`, batches of 60 lines, `run_task`, at most 2 fixes) | per firm line: `node` (id from the list, building from the job's buildings, storey only for a node measured per storey or room, `all` when the whole building or none said; `dimension` only as printed in the line's text) or `no_node` with a reason. The prompt names the run, so no answer cache is shared |
+| diff | code | agreed: both runs give the same outcome, node, building, storey, dimension (two `no_node` agree); else disputed, both answers kept |
+| verify | model (`expected_verify.v1.md`, batches of 10) | per disputed line: `run1`, `run2` or `other` (a placement, checked as a rewrite's), with `page` (one of the pages given: the line check's page, find and searched pages, up to 4 per line, scan transcripts) and `saw`. `firm_vs_drawing` (value, unit, page, saw): a flag for Florin; the firm quantity is kept |
+| sum | code | node unit = firm unit: the quantity. Else only a dimension printed in the line's own text converts (m3 and m2 by a thickness, m2 and m by a height or width; `150mm`, `2.4 m`), else `unit_differs`, not scored. No quantity: `no_quantity`. Per node + building + storey: one expected line, `from` its firm refs, `agreed` or `verified`, flags |
+| approve | Florin | reads `expected.md`; `approve` records who, when, and the file's hash in `EXP/expected-set.json`. `require` refuses an unapproved job, an `expected.json` changed since, and a drawings-only take-off changed since the build |
+| judge | code (`evals/expected_judge.py`) | per (node, building): when either side has it at building level (no storey, or `all`), both sides summed into one row `all`; else a row per storey. Inventory: found (a listed entry with the node, holding the building and storey, or naming none) or not found. House and draft: our total in the expected unit against the expected total, ADR 0074 bands; ours only in other units: unit mismatch; none: not found; ours with no expected line: ours only. Each firm ref takes its row's band. The run's buildings must be the expected set's, else refused |
+
+The expected set lives outside the repo (firm text, rule 1), in its own folder beside the drawings-only set. The model
+calls run in a Claude session through `claude -p` (rule 5).
+
+    python -m evals.expected_set rewrite --golden DRAWN --keyset RUN/F-007/plain/keyset.json --out EXP --job F-007 --run 1
+    python -m evals.expected_set rewrite --golden DRAWN --keyset RUN/F-007/plain/keyset.json --out EXP --job F-007 --run 2
+    python -m evals.expected_set diff    --out EXP --job F-007
+    python -m evals.expected_set verify  --golden DRAWN --extract EXTRACT_ROOT --out EXP --job F-007
+    python -m evals.expected_set sum     --golden DRAWN --out EXP --job F-007      # expected.json, expected.md
+    python -m evals.expected_set approve --out EXP --job F-007 --by "Florin 16 Dec"
+    python -m evals.expected_judge --golden DRAWN --expected EXP --run RUN --job F-007   # RUN/expected-score.json, .md
+
+Tests: `tests/test_tech_golden_w186.py` (split carpet lines summed, a strip light, a slab converted by its printed
+thickness and one not, two runs differing on one line, a verifier answer with a page and a firm_vs_drawing flag, the
+approval guard, the judge's bands and its building-level join). Prompt bench: `evals/bench_expected.py`, synthetic job
+T-EX01, live records (opus) replayed in `tests/test_prompt_bench_expected.py`, no live call in CI.
+
 ## Commands
 
 ```
@@ -442,6 +488,7 @@ python -m evals.judge_nrm --golden IDEAL --runs RUN [RUN ...] --label TEXT   # j
 python -m evals.ledger [--label TEXT] [--set work|holdout]     # the score table
 python -m evals.compare --golden IDEAL --a RUN [RUN ...] --b RUN [RUN ...]   # McNemar, split-aware quantities
 python -m evals.stage_score --golden DRAWN_SET --run RUN --job F-0xx   # stage score: inventory, house, draft (W1.72)
+python -m evals.expected_judge --golden DRAWN --expected EXP --run RUN --job F-0xx   # plain judge on the expected set (W1.86)
 python -m evals.oracle SRC DEST --arm expert|firm --job F-0xx [--golden IDEAL]   # answer the house questions (ADR 0038)
 ```
 

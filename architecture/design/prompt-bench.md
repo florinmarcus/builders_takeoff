@@ -266,3 +266,19 @@ python -m evals.prompt_bench --call env --prompt extract/prompts/house.v16.md   
 python -m evals.prompt_bench --call symbols [--live]                                            # symbols.v1, T-PS01
 uv run pytest -q tests/test_prompt_bench.py
 ```
+
+### The expected-set rewriter (W1.86, `evals/bench_expected.py`)
+
+The rewriter (`expected_rewrite.v1.md`, ADR 0085) on T-EX01, an invented take-off of 7 lines: carpet split over two
+first-floor rooms, skirting, a twin fluorescent strip light in the garage, a 150mm slab in m3, make-up concrete in m3
+with no thickness, a provisional sum. Nodes: the dictionary's of five elements (123). Scored per line: node right,
+storey right.
+
+**Result, live 15 Dec, opus, 2 runs** (`tests/fixtures/prompt-bench/expected_rewrite.v1/`, replayed by
+`tests/test_prompt_bench_expected.py`): run 1 7 / 7; run 2 6 / 7 (the make-up concrete on the floor build-up node,
+not the slab). The diff disputes exactly that line, so it goes to the verifier: the two-run design caught its one
+miss. $0.29 for both runs.
+
+    python -m evals.bench_expected                    # replay
+    python -m evals.bench_expected --live --runs 2    # record again (a prompt or node change)
+
