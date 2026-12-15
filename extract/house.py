@@ -199,6 +199,16 @@ def figures_on(f: dict) -> set[str]:
     return set(re.findall(r"(?<![\d.])\d+(?:\.\d+)?(?![\d])", json.dumps(f).replace(",", " ")))
 
 
+def storey_key_problem(qid, ref: str, s: str, specs: dict) -> str | None:
+    """A ref to a ground keyed by storey (a picture wall run: WR-P002:ff, WR-P002:gf) that names no such key: the
+    send-back names every valid key, so the fix turn can copy one (W1.101, K36). None when `s` has no storey keys."""
+    keys = sorted(str(k) for k in specs if "/" not in str(k) and str(k).startswith(s + ":"))
+    if not keys:
+        return None
+    return (f"{qid}: cites {ref}, which is no key: {s} is keyed by storey; cite the one for this quantity's storey, "
+            f"exactly as written: {', '.join(keys)}")
+
+
 def check(house: dict, facts_by_sheet: dict[str, dict], specs: dict[str, dict] | None = None) -> dict:
     specs = specs or {}
     dims = {s: {d.get("id"): d for d in f.get("dimensions") or [] if isinstance(d, dict)}
@@ -223,6 +233,9 @@ def check(house: dict, facts_by_sheet: dict[str, dict], specs: dict[str, dict] |
             continue
         cited = set()
         for r in q.get("refs") or []:
+            if str(r) in specs:                                # a whole ground key: WR-P002:ff (W1.101)
+                cited |= figures_on(specs[str(r)])
+                continue
             s, _, rest = str(r).partition(":")
             if s in assumption_ids:
                 continue
@@ -230,7 +243,8 @@ def check(house: dict, facts_by_sheet: dict[str, dict], specs: dict[str, dict] |
                 cited |= figures_on(specs[s])
                 continue
             if s not in facts_by_sheet:
-                probs.append(f"{q.get('id')}: cites unknown sheet {s}")
+                probs.append(storey_key_problem(q.get("id"), str(r), s, specs)
+                             or f"{q.get('id')}: cites unknown sheet {s}")
                 continue
             cited |= figs[s]
             if re.fullmatch(r"d\d+", rest) and rest not in dims[s]:
