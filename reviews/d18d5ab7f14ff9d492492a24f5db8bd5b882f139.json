@@ -1,0 +1,142 @@
+{
+  "tree": "d18d5ab7f14ff9d492492a24f5db8bd5b882f139",
+  "head": "7f5041410478aeb025bde9f054e0cae09215b90c",
+  "base": "d7d446bf4f832b4b6063547548d9234392c342c2",
+  "branch": "claude/judge-family-pull",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T11:53:22Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/bench/drawn_bench.v1.json",
+        "evals/bench_houses.py",
+        "evals/drawn.py",
+        "evals/drawn_bench.py",
+        "evals/drawn_set.py",
+        "evals/judge_flow.py",
+        "evals/ledger.py",
+        "evals/money_right.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.7,
+      "tokens": {
+        "input": 165953,
+        "output": 993
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/prompt_bench.py",
+        "evals/prompts/drawn_tag.v2.md",
+        "evals/qty_compare.py",
+        "evals/scorecard.py",
+        "tests/fixtures/drawn-bench/v1.json",
+        "tests/fixtures/drawn-bench/v2.json",
+        "tests/fixtures/prompt-bench/house.v15/baseline.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-faces/T-PB01.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-faces/T-PB02.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-faces/T-PB03.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-faces/T-PB04.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-faces/T-PB05.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-faces/T-PB06.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-faces/T-PB07.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-faces/T-PB08.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-plan/T-PB01.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-plan/T-PB02.run-1.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.3,
+      "tokens": {
+        "input": 52363,
+        "output": 696
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/fixtures/prompt-bench/house.v15/frame-plan/T-PB03.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-plan/T-PB04.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-plan/T-PB05.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-plan/T-PB06.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-plan/T-PB07.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-plan/T-PB08.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-roof/T-PB01.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-roof/T-PB02.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-roof/T-PB03.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-roof/T-PB04.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-roof/T-PB05.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-roof/T-PB06.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-roof/T-PB07.run-1.json",
+        "tests/fixtures/prompt-bench/house.v15/frame-roof/T-PB08.run-1.json",
+        "tests/tech_golden/l1/T-L1-09.json",
+        "tests/tech_golden/l1/T-L1-10.json",
+        "tests/test_code_pull.py",
+        "tests/test_drawn.py",
+        "tests/test_drawn_bench.py",
+        "tests/test_drawn_set.py",
+        "tests/test_evals.py",
+        "tests/test_prompt_bench.py",
+        "tests/test_tech_golden_l1.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.9,
+      "tokens": {
+        "input": 72621,
+        "output": 568
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/README.md",
+        "architecture/design/dictionary/stages/5-judge-compare.md",
+        "architecture/design/evals.md",
+        "architecture/design/method.md",
+        "architecture/design/prompt-bench.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "architecture/flows.md",
+        "decisions/0076-judge-pulls-our-unmatched-same-code-lines.md",
+        "decisions/0079-line-check-drawn-implied-not-shown.md",
+        "decisions/0080-prompts-are-tuned-on-the-bench-first.md",
+        "decisions/0081-code-pull-by-item-family.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.2,
+      "tokens": {
+        "input": 59791,
+        "output": 978
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 35.3,
+  "tokens": {
+    "input": 350728,
+    "output": 3235
+  }
+}

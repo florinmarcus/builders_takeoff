@@ -62,12 +62,18 @@ empty set is `<group>.other`. Every vote is kept in `node-tags.json`.
 6. **Money right**: the same rule, each line weighted by the firm's own money for it (`mr-weights/<job>.json`,
    laptop); the share of counted money. Jobs with no prices: none.
 7. `judge-flow.json` (`plain/`): `score` (with `judge_mode: node`), `nodes` (`firm`, `ours`), `qty_groups`.
-8. **Code pull** (pair judge only, ADR 0076, proposed; `--pull`, count mode `+pull`): after the match and the
-   storey join, a line of ours the judge left in no group joins the one group that holds a firm line of its NRM 1
-   sub-code (`x.y.z`) and unit and already a line of ours (`judge_flow.code_pull`). Two groups qualify: it stays
-   out. A grouped line never moves; firm lines never move; count once still applies. Every pull and left-out line
-   is logged in `judge-flow.json` `code_pulls`. Off in the headline until the wrong-job control, run with `--pull`,
-   stays under its bar (it can rise: T-L1-09).
+8. **Code pull** (pair judge only, ADR 0081, proposed, replacing ADR 0076's sub-code rule; `--pull`, count mode
+   `+pull`; `judge_flow.code_pull`), after the match and the storey join:
+   - **Family pull**: a line of ours the judge left in no group joins the one group that holds a line of ours of its
+     item family (`judge_flow.family`: the node stem, or the alias table, e.g. towel warmer ~ towel rail, level
+     shower ~ shower tray) in the same NRM 1 element (`x.y`), and a firm line in its unit. Never a different item
+     that only shares the sub-code (radiators beside a towel rail: F-007, within 10% 20 -> 19 of 46 under ADR 0076).
+     A line with no node, or on an `other` or `general` node, is never pulled.
+   - **One candidate**: a firm group with no line of ours takes the one line of ours still in no group of its
+     sub-code and unit (and room, when both name one). Two candidates: nothing moves.
+   Two groups qualify: the line stays out. A grouped line never moves; firm lines never move; count once still
+   applies. Logged in `judge-flow.json` `code_pulls` (`pulled`, `paired`, `left_out`). Off in the headline until the
+   wrong-job control, run with `--pull`, stays under its bar (T-L1-09 rises: one family split; T-L1-10 stays at 0%).
 
 ## Control and noise
 

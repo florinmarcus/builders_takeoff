@@ -246,7 +246,7 @@ def main(argv: list[str] | None = None) -> int:
         ap.add_argument("--once", action="store_true", help="count mode once (ADR 0052); default plain")
         ap.add_argument("--set", default="work", choices=("work", "holdout"))
         ap.add_argument("--join", action="store_true", help="our storey lines of one total join their sibling's group (E41)")
-        ap.add_argument("--pull", action="store_true", help="our unmatched lines join the one group of their NRM 1 sub-code and unit (ADR 0076)")
+        ap.add_argument("--pull", action="store_true", help="our unmatched lines join the one group of their item family; a firm group with no line of ours takes its one candidate (ADR 0081)")
         a = ap.parse_args(argv[1:])
         commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
         when = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")

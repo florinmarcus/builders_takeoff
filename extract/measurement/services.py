@@ -5,8 +5,12 @@ with what the scan already holds. One job: compare, never count. Domain code: no
 services_findings(key_set, house, nodes, grounds) -> [Finding(entry, text)]
   ├─ wet_rooms_unserved   every wet room the room list names (RS- room sizes, else SYM- rooms) is named by a 5.1 or
   │                       5.6 count (its room, its basis) or by a question; a wet room with none is a finding
-  └─ symbol_counts        an entry whose counts cite a SYM- sheet: no more than the symbols of its own legend kinds
-                          on those sheets, and no other legend kind named in its basis (two kinds merged)
+  ├─ symbol_counts        an entry whose counts cite a SYM- sheet: no more than the symbols of its own legend kinds
+  │                       on those sheets, and no other legend kind named in its basis (two kinds merged)
+  ├─ node_symbols_short   per node (W1.60 C1c): the counts of every entry of it, citing SYM- sheets, no fewer than
+  │                       the symbols of every legend kind mapped to it there (two kinds, one node: both counted)
+  └─ room_sets_differ     per building (W1.60 C3): a room a WC pan or shower count names and no basin count names
+                          (where basins are counted by room), and no question asks about
 ```
 
 A finding is never a refusal and never a number: it goes back to the house call as a fix turn
@@ -21,6 +25,9 @@ from dataclasses import dataclass
 
 WET_ROOM = re.compile(r"\b(bath(room)?s?|shower( room)?|wc|w c|toilet|lavatory|en ?suite|wet room|utility|kitchen)\b")
 SERVICE_GROUPS = ("5.1", "5.6")          # sanitary installations, space heating: one or more in every wet room
+WC_NODES = ("sanitary.wc_nr", "sanitary.wc_wall_hung_nr")
+SHOWER_NODES = ("sanitary.shower_tray_nr", "sanitary.level_shower_nr", "sanitary.wet_room_former_nr")
+BASIN_NODES = ("sanitary.basin_nr",)
 OTHER_KIND_MIN = 4                       # a legend kind's name shorter than this is not looked for in a basis
 
 
@@ -150,9 +157,71 @@ def symbol_counts(key_set: dict, house: dict, grounds: dict) -> list[Finding]:
     return out
 
 
+def node_symbols_short(key_set: dict, house: dict, grounds: dict) -> list[Finding]:
+    """Per node: the counts of all its entries with legend items, on the SYM- sheets they cite, against the symbols
+    of every legend kind those entries map to there. Fewer counted than drawn is a finding (two legend kinds mapped
+    to one node, one of them left out). An entry over its own kinds is symbol_counts' finding, not this one."""
+    entries = {e["id"]: e for e in key_set.get("entries") or [] if e.get("legend")}
+    by = defaultdict(list)
+    for q in house.get("quantities") or []:
+        e = entries.get(q.get("entry"))
+        if e and isinstance(q.get("value"), (int, float)):
+            by[str(e.get("node"))].append(q)
+    out = []
+    for node, qs in sorted(by.items()):
+        sheets = sorted({str(r).partition(":")[0] for q in qs for r in q.get("refs") or []
+                         if str(r).startswith("SYM-") and str(r).partition(":")[0] in grounds})
+        if not sheets:
+            continue
+        mine = sorted({q["entry"] for q in qs})
+        kinds = {s: set().union(*(_own_kinds(entries[i], grounds[s]) for i in mine)) for s in sheets}
+        found = sum((grounds[s].get("totals") or {}).get(k, 0) or 0 for s in sheets for k in kinds[s])
+        total = sum(q["value"] for q in qs)
+        if found and total < found - 1e-6:
+            names = sorted({k for v in kinds.values() for k in v})
+            out.append(Finding(mine[0], f"{node} ({', '.join(mine)}): symbols {found:g}, house {total:g}, citing "
+                                        f"{', '.join(sheets)}: every legend kind mapped to it counts ({names}); "
+                                        f"count each kind's symbols, or ask; never a count the drawings do not show"))
+    return out
+
+
+def room_sets_differ(key_set: dict, house: dict, nodes: dict) -> list[Finding]:
+    """Per building: a room (storey, room) that a WC pan or shower count names and no basin count names, where the
+    house counts basins by room. A question on a basin entry (or on none) naming the room settles it: asked. The
+    finding goes to the basin entry; the check never adds a basin."""
+    entries = {e["id"]: e for e in key_set.get("entries") or []}
+
+    def node(q):
+        return str(q.get("node") or (entries.get(q.get("entry")) or {}).get("node") or "")
+    qs = [q for q in house.get("quantities") or [] if q.get("unit", "nr") == "nr"]
+    basin_entries = sorted({q.get("entry") for q in qs if node(q) in BASIN_NODES}
+                           | {i for i, e in entries.items() if e.get("node") in BASIN_NODES})
+    basins = {(q.get("building"), q.get("storey"), norm(q.get("room"))) for q in qs
+              if node(q) in BASIN_NODES and q.get("room")}
+    if not basins:
+        return []
+    asked = " | ".join(norm(x.get("text") or x.get("question") or x.get("q")) for x in house.get("questions") or []
+                       if x.get("entry") in (None, *basin_entries))
+    fitted = defaultdict(set)
+    for q in qs:
+        if q.get("room") and node(q) in WC_NODES + SHOWER_NODES:
+            fitted[(q.get("building"), q.get("storey"), norm(q.get("room")))].add(
+                "WC pan" if node(q) in WC_NODES else "shower")
+    out = []
+    for (b, st, room), what in sorted(fitted.items(), key=lambda kv: tuple(str(x) for x in kv[0])):
+        if (b, st, room) in basins or _says(asked, room):
+            continue
+        out.append(Finding(basin_entries[0] if basin_entries else None,
+                           f"room {room!r} ({b or 'building'}, {st or 'storey'}): {' and '.join(sorted(what))} "
+                           f"counted, no basin: WC room with no basin: count the basin drawn in it, naming the room, "
+                           f"or ask (count or confirm); never a basin the drawings do not show"))
+    return out
+
+
 def services_findings(key_set: dict, house: dict, nodes: dict, grounds: dict) -> list[Finding]:
-    """Both checks, wet rooms first. Empty = the counts agree with the scan (or the scan holds nothing to check)."""
-    return wet_rooms_unserved(key_set, house, nodes, grounds) + symbol_counts(key_set, house, grounds)
+    """Every check, wet rooms first. Empty = the counts agree with the scan (or the scan holds nothing to check)."""
+    return (wet_rooms_unserved(key_set, house, nodes, grounds) + room_sets_differ(key_set, house, nodes)
+            + symbol_counts(key_set, house, grounds) + node_symbols_short(key_set, house, grounds))
 
 
 def services_problems(key_set: dict, house: dict, nodes: dict, grounds: dict) -> list[str]:
