@@ -1,0 +1,59 @@
+{
+  "tree": "53a15949ae64ed306b0627f6310ce169d09347da",
+  "head": "a6da7887444d0655cf5e818317dc396e002ad9c7",
+  "base": "0dc62f77a24b96196f942a7c081cc8320b0a4a2a",
+  "branch": "claude/narrow-e52",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T22:08:42Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "extract/keyset.py",
+        "tests/test_tech_golden_w198.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.7,
+      "tokens": {
+        "input": 59774,
+        "output": 484
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.3,
+      "tokens": {
+        "input": 77025,
+        "output": 866
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 15.1,
+  "tokens": {
+    "input": 136799,
+    "output": 1350
+  }
+}
