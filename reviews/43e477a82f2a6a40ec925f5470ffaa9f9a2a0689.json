@@ -1,0 +1,80 @@
+{
+  "tree": "43e477a82f2a6a40ec925f5470ffaa9f9a2a0689",
+  "head": "c794e4f757a394570de25cc3ff45732040c95681",
+  "base": "53d823fe7e55b13658d51c3fcf240fb83b9da168",
+  "branch": "claude/expected-set-v2",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T18:16:20Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/expected_set.py",
+      "problem": "firm() reads `nrm-tags.json` with `_read(...) or {}`. If the file is missing or empty, every line gets code None. sub_code(None) is None, so plain check 4 (mixed_sub_elements) switches off with no error. The faulty merge it exists to catch then goes through as 'agreed'. That fails open on a missing file and is a silent default where a missing input should raise. No test covers it.",
+      "fix": "In firm(), raise NotExpectedSet when nrm-tags.json is missing. Also raise (or name the refs) when a line has no tag entry. Add a test in tests/test_tech_golden_w187.py that a golden folder without nrm-tags.json refuses to build the diff."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/bench_expected.py",
+        "evals/expected_set.py",
+        "evals/prompts/expected_rewrite.v2.md",
+        "evals/prompts/expected_verify.v2.md",
+        "tests/fixtures/prompt-bench/expected_rewrite.v2/T-EX01.run-1.json",
+        "tests/fixtures/prompt-bench/expected_rewrite.v2/T-EX01.run-2.json",
+        "tests/fixtures/prompt-bench/expected_rewrite.v2/T-EX02.run-1.json",
+        "tests/fixtures/prompt-bench/expected_rewrite.v2/T-EX02.run-2.json",
+        "tests/test_prompt_bench_expected.py",
+        "tests/test_tech_golden_w187.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/expected_set.py",
+          "problem": "firm() reads `nrm-tags.json` with `_read(...) or {}`. If the file is missing or empty, every line gets code None. sub_code(None) is None, so plain check 4 (mixed_sub_elements) switches off with no error. The faulty merge it exists to catch then goes through as 'agreed'. That fails open on a missing file and is a silent default where a missing input should raise. No test covers it.",
+          "fix": "In firm(), raise NotExpectedSet when nrm-tags.json is missing. Also raise (or name the refs) when a line has no tag entry. Add a test in tests/test_tech_golden_w187.py that a golden folder without nrm-tags.json refuses to build the diff."
+        }
+      ],
+      "seconds": 16.1,
+      "tokens": {
+        "input": 121787,
+        "output": 1434
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "architecture/design/prompt-bench.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0086-expected-set-parts-alternatives-checks.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.5,
+      "tokens": {
+        "input": 68953,
+        "output": 405
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 21.7,
+  "tokens": {
+    "input": 190740,
+    "output": 1839
+  }
+}
