@@ -473,6 +473,13 @@ only a group whose firm lines have no known storey (area tags) takes a sibling. 
 4 per draft, lost 1 won 5 (p 0.22); the old route names storeys on 36-45 lines per draft but has no two lines of the
 same words, so 0 joins. Reported as a view ("with storey join") beside the headline, which stays on the plain match.
 
+**Code pull (ADR 0076, W1.54, proposed).** `--pull` (on `qty_compare rescore`, `money_right`, `ledger add-qty`,
+`scorecard`; count mode `+pull`) mends in code after the match and the storey join: a line of ours the judge left in
+no group joins the one group holding a firm line of its NRM 1 sub-code (`x.y.z`) and unit and a line of ours
+(`judge_flow.code_pull`). Two groups qualify: it stays out. Pulls and left-out lines are logged in `judge-flow.json`
+`code_pulls`. Pair judge only. It can lift the wrong-job control (T-L1-09), so it stays off the headline until the
+control, run with `--pull` on both sides (`scorecard --wrong ... --pull`), stays under its bar.
+
 ```mermaid
 flowchart LR
     m["judge's match<br/>firm whole building = our GF"] --> j["storey_join<br/>+ our FF, SF (unpaired)"] --> q["qty_right<br/>sum of storeys vs firm"]

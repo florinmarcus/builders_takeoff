@@ -49,7 +49,7 @@ flowchart LR
 
 Each entry call's answer is checked in its task (`house_calls.measure_entries`): the house's rules on that call's
 results (`extract/measurement` `validate_results`), grounding and blind sheets; a failed answer is fixed in its own
-session, at most 2 (ADR 0064). The whole house then passes `validate_house` or is refused (W1.36, ADR 0068 step 1).
+session, at most 2 (ADR 0064). The whole house then passes `validate_house` or is refused (W1.36, ADR 0068 step 1). Soft doubts (`run_task(soft=...)`, W1.55, ADR 0077): the services counts against the scan ride the svc call's fix turns beside the errors, but never fail the task; an answer with doubts only is returned after the last fix (or from the store) and the house asks a count question.
 
 Three frame calls together, then four entry calls together. Every NRM group has one named call (`house8.route_of`); 9 (preliminaries) and 13 (risks) hold only `other`
 items and go with svc. A group no call names raises, never a silent default.

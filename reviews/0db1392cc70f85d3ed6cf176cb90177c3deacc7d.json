@@ -1,0 +1,68 @@
+{
+  "tree": "0db1392cc70f85d3ed6cf176cb90177c3deacc7d",
+  "head": "50f4806ef6e9accfa87e80618cd885b9517f0235",
+  "base": "2c2ec0c9d5322a92664e6e6f35882cf9d5f4b776",
+  "branch": "claude/judge-pull-same-code",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T10:12:24Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/judge_flow.py",
+        "evals/ledger.py",
+        "evals/money_right.py",
+        "evals/qty_compare.py",
+        "evals/scorecard.py",
+        "tests/tech_golden/l1/T-L1-09.json",
+        "tests/test_code_pull.py",
+        "tests/test_scorecard.py",
+        "tests/test_tech_golden_l1.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.6,
+      "tokens": {
+        "input": 42953,
+        "output": 593
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/5-judge-compare.md",
+        "architecture/design/evals.md",
+        "architecture/design/method.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0076-judge-pulls-our-unmatched-same-code-lines.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.7,
+      "tokens": {
+        "input": 35728,
+        "output": 363
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 11.4,
+  "tokens": {
+    "input": 78681,
+    "output": 956
+  }
+}

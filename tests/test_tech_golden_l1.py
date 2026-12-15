@@ -105,6 +105,8 @@ def test_l1_06_generic_node_never_proves_a_match(tmp_path):
     assert sorted(g["node"] for g in data["qty_groups"] if g["generic"]) == ["ext_wall.general_m2",
                                                                              "int_wall.unspecified"]
     assert QC.rescore(r["golden"], r["jd"], once=False)["headline_qty"] == 0.5
+    with pytest.raises(F.ModeError):              # the code pull mends the pair judge's groups only (ADR 0076)
+        QC.rescore(r["golden"], r["jd"], once=True, pull=True)
     row = _ledger(r)[0]
     assert (row["qty_right"], row["money_right"], row["count_mode"]) == (2, 0.5, "node-once")
 
@@ -168,3 +170,30 @@ def test_l1_08_mcnemar_known_p(tmp_path):
     assert res["pooled"] == {"lost": 1, "won": 8, "p": 0.0390625} and res["verdict"] == "better"
     rows = LG.qty_rows(golden, runs["a1"]["weights"], a + b, "tech golden", "test", "2026-12-13", once=True)
     assert [(x["run"], x["qty_right"]) for x in rows] == [("a1", 2), ("a2", 1), ("b1", 8), ("b2", 8)]
+
+
+def test_l1_09_split_sockets_pulled_by_sub_code_and_the_control_catches_a_rise(tmp_path):
+    """ADR 0076 (W1.54): our unmatched line of the group's NRM 1 sub-code and unit joins the judge's group."""
+    from evals import judge_node as JN
+    from evals import scorecard as SC
+    c = T.case("T-L1-09")
+    r = T.pair_job(tmp_path / "right", c["job"], c)
+    old = QC.rescore(r["golden"], r["jd"], once=True)
+    assert (old["qty_lines"], old["bands"]["b10"], old["bands"]["over50"], old["headline_qty"]) == (2, 1, 1, 0.5)
+    new = QC.rescore(r["golden"], r["jd"], once=True, pull=True)
+    assert (new["bands"]["b10"], new["bands_within"]["le10"], new["headline_qty"]) == (2, 2, 1.0)
+    assert new["count_mode"] == "once+pull" and new["code_pulls"] == 1
+    data = json.loads((r["jd"] / "plain" / F.OUT_FILE).read_text(encoding="utf-8"))
+    assert [p["ref"] for p in data["code_pulls"]["pulled"]] == [r["refs"]["O2"]]     # the cable (m) stays out
+    assert M.job_money(r["golden"], r["weights"], r["jd"], once=True, pull=True)["money_right"] == 1.0
+    # a once score and a once+pull score never mix in a compare
+    with pytest.raises(F.ModeError):
+        F.load_flow(r["jd"], "once")
+    # the wrong-job control: the pull can lift it (7 unmatched sockets of a smaller house make 8), and the check sees it
+    w = dict(c, ours=c["control"]["ours"], judge=c["control"]["judge"])
+    rw = T.pair_job(tmp_path / "wrong", c["job"], w, run="WRONG")
+    bar = JN.controls()["bar"]
+    assert not JN.control_rises(QC.rescore(rw["golden"], rw["jd"], once=True), bar)
+    assert JN.control_rises(QC.rescore(rw["golden"], rw["jd"], once=True, pull=True), bar)
+    h = SC.headline([r["run"]], [rw["run"]], r["golden"], rw["golden"], once=True, pull=True)[c["job"]]
+    assert h["right"] == [1.0] and h["wrong"] == [0.5]

@@ -6,6 +6,7 @@ other repos read it through `takeoff.quantities` (ADR 0062).
 
     validate.py     validate_house: every house rule, one named function each; validate_results per call
     groups.py       lost groups (a rule) and groups asked (a record) by NRM group
+    services.py     services_findings: wet rooms and symbol counts against the scan (W1.55): doubts, then questions
     assumptions.py  house_assumed: which quantities rest on an assumption (the chain), for the draft's flags
 """
 from extract.measurement.assumptions import house_assumed

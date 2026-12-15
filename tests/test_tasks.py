@@ -107,3 +107,29 @@ def test_a_typed_function_asks_again_for_an_empty_building_list(tmp_path):
     assert [b["id"] for b in find_buildings(m, kj)] == ["B1", "site"]
     assert "`buildings` is empty" in m.turns[1][2]
     assert [c["attempt"] for c in kj.log] == [0, 1] and {c["call"] for c in kj.log} == {"buildings"}
+
+
+def test_soft_doubts_ride_the_fix_turns_but_never_fail_the_task():
+    """W1.55: a doubt (soft) is sent back like an error; fixed, the task ends there; still there after the last fix,
+    the answer is returned (the caller asks a question), never ModelAnswerError. A doubt is not looked at while
+    an error stands."""
+    def doubt(v):
+        return [] if v["n"] % 2 == 0 else [f"n is {v['n']}: odd, count again"]
+    m = FakeModel(['{"n": 3}', '{"n": 4}'])
+    assert T.run_task(m, "t", "P", parse, check, soft=doubt) == {"n": 4}
+    assert "n is 3: odd, count again" in m.turns[1][2]
+    m = FakeModel(['{"n": 3}', '{"n": 5}', '{"n": 7}', '{"n": 8}'])
+    assert T.run_task(m, "t", "P", parse, check, soft=doubt) == {"n": 7}
+    assert len(m.turns) == 3
+    m = FakeModel(['{"n": 0}', '{"n": 0}', '{"n": 0}'])
+    with pytest.raises(T.ModelAnswerError) as e:
+        T.run_task(m, "t", "P", parse, check, soft=doubt)
+    assert e.value.errors == ["n is 0: it must be above 0"]
+
+
+def test_a_stored_answer_with_doubts_only_is_a_hit():
+    """A stored answer (a replay) is judged by its errors only: a doubt never makes a replay ask the model again."""
+    store = T.ShaStore({})
+    store.put("P", '{"n": 3}')
+    m = FakeModel([], store=store)
+    assert T.run_task(m, "t", "P", parse, check, soft=lambda v: ["odd"]) == {"n": 3} and m.turns == []
