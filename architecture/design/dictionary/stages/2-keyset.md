@@ -171,6 +171,16 @@ Coordinator's order for Florin, after the rung-2 deep dive on F-008:
   plasterboard ceilings under the board ceiling on frame. F-008 is now version 3. F-011 has 2 (ceilings). F-012,
   F-007, F-002 and F-009 have none.
 
+### One item on twin nodes (15 Dec 2026, W1.63)
+
+F-007: one drawn consumer unit sat on `power.consumer_unit_nr` (5.8.2) and `mains_dist.consumer_unit_nr` (5.8.1);
+ours counted 2, the drawings 1. The dictionary holds the item in two elements. `keyset.twins` (called by
+`conflicts`, so `resolve_conflicts` drops it the same way, any unit) finds two listed entries on a pair of
+`TWIN_NODES` in one building with storeys overlapping; the first node's entry (the element NRM 1 places the item in)
+is kept, the other is "counted in X?". `check_keyset` refuses an inventory that still lists both, so freeze never
+takes one. The table is short on purpose: nodes that only share a stem are often two items (power and lighting
+cable). A new pair needs a tech golden case (`tests/test_tech_golden_w163.py`).
+
 ### Two layers, and the house check (13 Dec 2026, E52)
 
 Rung-3 deep dive, F-008: the same 2,874 m2 of wall board sat under the partition board (2.7.1) and the wall finish

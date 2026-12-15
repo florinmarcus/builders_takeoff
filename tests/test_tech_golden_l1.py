@@ -227,3 +227,21 @@ def test_l1_10_pull_by_item_family_and_one_candidate_and_the_control_stays_down(
     assert not JN.control_rises(plain_w, bar) and not JN.control_rises(pulled_w, bar)
     h = SC.headline([r["run"]], [rw["run"]], r["golden"], rw["golden"], once=True, pull=True)[c["job"]]
     assert h["right"] == [1.0] and h["wrong"] == [0.0]
+
+
+def test_l1_11_one_candidate_pair_needs_the_item_not_only_code_and_unit(tmp_path):
+    """W1.63 (ADR 0081): F-007 with --pull paired our DPC (104.45 m, written under 1.1.1) to the firm strip foundation
+    (77.45 m, 1.1.1): the one candidate of the sub-code and unit. The candidate's node must sit in the firm lines'
+    NRM 1 element; same-item pairs (a floor build-up, an upper floor insulation, our scope smaller) still pair."""
+    c = T.case("T-L1-11")
+    r = T.pair_job(tmp_path, c["job"], c)
+    new = QC.rescore(r["golden"], r["jd"], once=True, pull=True)
+    assert new["code_pairs"] == 2
+    assert (new["bands_within"]["le10"], new["bands_within"]["le25"], new["bands_within"]["le50"]) == (0, 2, 2)
+    assert new["bands"]["not_found"] == 1
+    data = json.loads((r["jd"] / "plain" / F.OUT_FILE).read_text(encoding="utf-8"))
+    ref = {v: k for k, v in r["refs"].items() if k in {o["id"] for o in c["ours"]}}
+    assert sorted(ref[p["ref"]] for p in data["code_pulls"]["paired"]) == ["B1", "INS"]    # never the DPC
+    assert F.band_of(32.4, 37.0) == "b25" and F.band_of(48.0, 60.0) == "b25"
+    assert F.node_element("ext_wall.dpc_m") == "2.5" and F.node_element("fnd.dpc_m") == "1.1"
+    assert F.node_element("fnd.dpc_item") == "1.1" and F.node_element("5.6.other") is None
