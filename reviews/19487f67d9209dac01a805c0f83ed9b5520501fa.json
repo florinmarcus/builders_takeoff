@@ -1,0 +1,78 @@
+{
+  "tree": "19487f67d9209dac01a805c0f83ed9b5520501fa",
+  "head": "276d0dec3e2e2b301edfea1c577349b3703b4474",
+  "base": "4eebd7475334e7bbde7dadee4b486ac3ae604c64",
+  "branch": "claude/expected-set-v2",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T18:26:07Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/evals.md",
+      "problem": "The flow diagram doesn't match the text. The text says measure runs on every line whose final placement is in another unit and prints no dimension. That includes lines both rewrite runs agreed on. The diagram draws `v --> m --> s`, but the pass edge `c -- pass --> s` (and the agreed edge) skip `m`, so it looks like only verified lines are measured. The same drift is in the ADR 0086 diagram.",
+      "fix": "Draw measure so that every path into sum goes through it. For example, route `c -- pass` and `v` into `m`, then `m --> s`. Or add a note that measure runs on the agreed and verified lines alike. Make the same change in the ADR 0086 diagram."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/bench_expected.py",
+        "evals/expected_set.py",
+        "evals/prompts/expected_measure.v1.md",
+        "tests/fixtures/prompt-bench/expected_measure.v1/T-EX03.run-1.json",
+        "tests/fixtures/prompt-bench/expected_measure.v1/T-EX03.run-2.json",
+        "tests/test_prompt_bench_expected.py",
+        "tests/test_tech_golden_w186.py",
+        "tests/test_tech_golden_w187.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.2,
+      "tokens": {
+        "input": 85354,
+        "output": 1224
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "architecture/design/prompt-bench.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0086-expected-set-parts-alternatives-checks.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "problem": "The flow diagram doesn't match the text. The text says measure runs on every line whose final placement is in another unit and prints no dimension. That includes lines both rewrite runs agreed on. The diagram draws `v --> m --> s`, but the pass edge `c -- pass --> s` (and the agreed edge) skip `m`, so it looks like only verified lines are measured. The same drift is in the ADR 0086 diagram.",
+          "fix": "Draw measure so that every path into sum goes through it. For example, route `c -- pass` and `v` into `m`, then `m --> s`. Or add a note that measure runs on the agreed and verified lines alike. Make the same change in the ADR 0086 diagram."
+        }
+      ],
+      "seconds": 8.2,
+      "tokens": {
+        "input": 41471,
+        "output": 782
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 20.4,
+  "tokens": {
+    "input": 126825,
+    "output": 2006
+  }
+}
