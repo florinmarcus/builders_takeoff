@@ -92,6 +92,14 @@ def test_s2_layer_of_reads_the_dictionary_and_the_stem():
     assert [S.layer_of(x, finishes) for x in finishes] == [False, False]
 
 
+def test_s2_an_unknown_layer_is_refused_never_read_as_whole():
+    nodes = NODES | {"int_wall.stud_partition_insulation": NODES["int_wall.stud_partition_insulation"]
+                     | {"layer": "insulatoin"}}
+    hs = {"quantities": [{"id": "e1.q1", "entry": "e1", "value": 90.0}]}
+    with pytest.raises(S.StageError, match="insulatoin"):
+        S.house_quantities(hs, _ks(["int_wall.stud_partition_insulation"]), nodes)
+
+
 # ------------------------------------------------------------------------------------ S3: routing by the firm text
 def test_s3_a_compound_word_names_its_item():
     firm = _firm([("Facing brickwork outer leaf", 98.0, "m2", "2.5.1"),

@@ -203,9 +203,13 @@ def house_quantities(house: dict, ks: dict, nodes: dict[str, dict]) -> list[dict
         n = nodes.get(node) or {}
         el = F.element_code(n.get("element") or e.get("element"))
         unit = q.get("unit") or e.get("unit") or n.get("unit")
+        layer = n.get("layer") or "whole"                  # no layer given (a node the dictionary lacks): whole
+        if layer not in LAYER_RANK:
+            raise StageError(f"node {node}: layer {layer!r} is not one the stage score ranks (LAYER_RANK); "
+                             f"add it there with a tech golden case")
         if el and unit:
             out.append({"id": q.get("id"), "node": node, "element": el, "unit": unit, "family": F.family(node),
-                        "rank": LAYER_RANK.get(n.get("layer") or "whole", 0), "value": float(q["value"])})
+                        "rank": LAYER_RANK[layer], "value": float(q["value"])})
     return out
 
 
