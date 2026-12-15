@@ -51,3 +51,23 @@ flowchart LR
   files add the skirting misses with a reason (as W1.46 did); T-L2's expected misses add them. No planted quantity
   changes.
 - Not yet run on the 6 work jobs: the gain on F-002 is shown by construction (tech golden W1.64), not measured.
+
+## W1.67: two false-miss sources (15 Dec 2026, manager's brief)
+
+Test 1 on the 9 saved inventories (latest per job): 15 item misses, 3 false. Two sources, both fixed in plain code
+(`extract/fillcheck.py`; cases in `tests/test_tech_golden_w167.py`):
+
+1. **Junction only on evidence.** The joint of new walls to an existing building (7.1.1 or 2.5.1 m) fired on a listed
+   2.5 entry and a listed 7.1 entry alone (F-008: alterations inside, no joint). Now it also needs a proposed sheet
+   (not an existing, survey or planning sheet) to print the joint: toothing, wall starters, starter kit, tied, bonded,
+   keyed, joined, abutting or built into or against existing, junction with existing, or new walls and an existing
+   wall, house or building on one line (`junction_shown`). A line saying no, not, by others or retained is skipped.
+   No evidence: no miss. An existing outline drawn touching a new wall is not read (no geometry in test 1): P-row.
+2. **A document page is no unread sheet.** A page the scan classed as no drawing (`pages.py` `is_drawing`: under A3
+   and under 300 vector lines) that has a text layer is a specification, scope or appendix page: reported as
+   `skipped: document page, text only (not a drawing)`, no miss (F-012: 47). A drawing sheet, a page with no text
+   layer (a scanned drawing) or a page from an older scan with no `drawing` flag still misses when not read.
+
+Risk: a spec page that holds work and is neither read nor digested is no longer named by test 1; the spec digest
+(W1.45, E58) is where such a page is read.
+

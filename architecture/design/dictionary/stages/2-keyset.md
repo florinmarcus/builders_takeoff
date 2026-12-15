@@ -345,6 +345,9 @@ The inventory prompt does not yet ask for the C7 elements (parking lot P191, pro
 
 The inventory prompt does not yet ask for these (P194, prompt bench).
 
+W1.67 (ADR 0082): the junction miss needs a proposed sheet printing the joint (`junction_shown`), not 2.5 and 7.1
+entries alone (F-008 false miss); a text-only page the scan classed as no drawing is skipped, not "not read" (F-012).
+
 ### The fill loop (13 Dec 2026, E54 onwards)
 
 Florin, through the coordinator: the inventory is the work; houses wait. Each loop: test 1 and test 2 on all 6
