@@ -189,6 +189,11 @@ exit 2, nothing frozen, and the legend items stayed on the catch-all 5.8.other (
 `legend_lumps` counts a legend row as owned when its item entry is "counted in" a listed twin, so the catch-all is
 still counted in the item entries (`tests/test_tech_golden_w169.py`).
 
+W1.83 (K27): an item owned through the entry itself (its twin counted in it) is held there, not elsewhere.
+Before, on an inventory frozen with the twin already counted in, `lumps` and `legend25` retired the kept entry
+"counted in" itself; the check (right as it is: a listed entry kept) refused both, exit 2. A `counted_in` never
+names its own entry (`tests/test_tech_golden_w183.py`).
+
 ### Two layers, and the house check (13 Dec 2026, E52)
 
 Rung-3 deep dive, F-008: the same 2,874 m2 of wall board sat under the partition board (2.7.1) and the wall finish
