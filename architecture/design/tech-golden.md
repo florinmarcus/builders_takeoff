@@ -14,7 +14,7 @@ can only be a bug.
 flowchart LR
     subgraph git["in git: synthetic, no firm data"]
         l1["L1 judge and score<br/>invented lines, known %<br/>plain code, seconds"]
-        l2["L2 key set and house logic<br/>mocked transcripts<br/>plain code, seconds"]
+        l2["L2 inventory and house logic<br/>mocked transcripts<br/>plain code, seconds"]
         l3["L3 box house PDF<br/>drawn by code at test time<br/>full route with Claude, minutes"]
     end
     subgraph laptop["laptop: the firm's jobs (ADR 0030)"]
@@ -29,8 +29,8 @@ flowchart LR
 | Level | What it proves | Inputs | Runs | Time | Pass |
 |---|---|---|---|---|---|
 | L1 | the scorer counts right: count once, units, storeys, tolerance, wrong-job control, McNemar | invented firm lines, our lines, and the judge's verdicts given (no model) | `pytest -m tech_l1`, in every pytest run and the push gate | about 4 s | every case gives its exact planted score |
-| L2 | the key set and house code: schedule rows, legend, finishes per storey, questions instead of guesses | mocked transcripts, canned model answers | `pytest -m tech_l2`, in every pytest run and the push gate | about 8 s | entries, counts and questions exactly as planted |
-| L3 | the whole route end to end: scan, key set, house, draft, judge | a tiny PDF drawn by code; stored runs (transcripts and the model's answers) | replay: `pytest -m tech_l3`, in every pytest run; live: `pytest -m "live and tech_l3"`, opt-in, on the laptop | replay under 1 s a run; live about 7 min | every quantity within its tolerance, no line missing, no guess unflagged |
+| L2 | the inventory and house code: schedule rows, legend, finishes per storey, questions instead of guesses | mocked transcripts, canned model answers | `pytest -m tech_l2`, in every pytest run and the push gate | about 8 s | entries, counts and questions exactly as planted |
+| L3 | the whole route end to end: scan, inventory, house, draft, judge | a tiny PDF drawn by code; stored runs (transcripts and the model's answers) | replay: `pytest -m tech_l3`, in every pytest run; live: `pytest -m "live and tech_l3"`, opt-in, on the laptop | replay under 1 s a run; live about 7 min | every quantity within its tolerance, no line missing, no guess unflagged |
 
 Nothing of a firm's is in this set: the line text is our own generic words, the jobs are numbered `T-xxx` (never
 `F-0xx`), and the L3 PDF is never committed (the gate blocks `.pdf`): code draws it the same bytes each time, and its hash is
@@ -73,7 +73,7 @@ the firm's, bound included. The 5% m2 tolerance (`score.TOLERANCE`) is the pair 
 | T-L1-09 | 100% with `--pull`, 50% without | split sockets: firm 8 nr (5.8.2); the judge pairs our 2 nr line, our 6 nr line of 5.8.2 is in no group; our cable (5.8.2, m) too. Control: a smaller house's 1 nr paired, 7 nr unmatched | the item compared on a part of our count (over 50%); a line of another unit pulled; the wrong-job control rising unseen (0% to 50% with the pull; `control_rises` flags it) | mode `once+pull`, money 1.0; a node-judge file refused |
 | T-L1-08 | p 0.0391 | McNemar: 10 firm lines, two drafts a side; B wins 8, loses 1; one line flips between A's own drafts | a wrong exact p (2 x 10 / 512), a flip counted as a change, noise not from A's two drafts | `qty_compare.compare` by cluster and by line, `evals.compare` (judge v2), ledger rows |
 
-## L2: key set and house logic on mocked transcripts
+## L2: inventory and house logic on mocked transcripts
 
 One invented job, `T-L2` (`tests/tech_golden/l2/T-L2/`), as the scan would leave it: nine page transcripts, the
 job's page list, and the model's answers saved as files (`keyset-answer.json`, `house-answers.json`), so the code
@@ -94,17 +94,17 @@ flowchart TD
 
 | Planted | Expected (asserted) |
 |---|---|
-| door schedule of 7 doors in 3 types over 2 pages (`D06` on the continuation page, `1D07` with a storey prefix); the canned key set lumps the cupboard doors with the room doors | `rung5` splits them: `int_door.room_none` 3 (`1D07` on ff by its prefix), `room_fd30` 2, `cupboard_or_store_none` 2, each with its marks |
-| a services legend of 5 items; the canned key set lists 4 and leaves the fifth on the catch-all `5.8.other` | test 1 names it ("held only by catch-all"); after `rung5` a `power.fused_spur_nr` entry with a locator question, and test 1 has no miss |
+| door schedule of 7 doors in 3 types over 2 pages (`D06` on the continuation page, `1D07` with a storey prefix); the canned inventory lumps the cupboard doors with the room doors | `rung5` splits them: `int_door.room_none` 3 (`1D07` on ff by its prefix), `room_fd30` 2, `cupboard_or_store_none` 2, each with its marks |
+| a services legend of 5 items; the canned inventory lists 4 and leaves the fifth on the catch-all `5.8.other` | test 1 names it ("held only by catch-all"); after `rung5` a `power.fused_spur_nr` entry with a locator question, and test 1 has no miss |
 | a room finish schedule of 4 rows over 2 storeys | floor, wall and ceiling finish entries on each storey; without the ceiling entry test 1 names both storeys |
 | a garden room sketch with no scale and no figures | the house answers a question for the entry it sources, no quantity; a number read off it must be refused (xfail, P138) |
 | a repeat view of the ground floor (furniture layout) | its role is check (stair, partitions), never a source |
-| a canned key set that cites a label only found in a page's notes | `check_keyset` fails it, by name, and freeze refuses it |
+| a canned inventory that cites a label only found in a page's notes | `check_keyset` fails it, by name, and freeze refuses it |
 | test 2 on 12 invented firm lines | v1 named 9, exact 7, same unit 6; after the rules exact 9, same unit 8; one unit gap (windows in nr); the floor tiles and emulsion are named on the finish schedule (P140) |
 
 ### L2 rule cases (`tests/test_tech_golden_l2_rules.py`)
 
-One case per key set rebuild rule, through `keyset.rebuild` (the change log path), on T-L2 with one planted edit.
+One case per inventory rebuild rule, through `keyset.rebuild` (the change log path), on T-L2 with one planted edit.
 
 | Rule | Planted | Expected (asserted) |
 |---|---|---|
@@ -113,7 +113,7 @@ One case per key set rebuild rule, through `keyset.rebuild` (the change log path
 | check (E80) | a usual item a notes line already names | the build fails it by name; never frozen |
 | `legendnr` | the downlight legend row on an item node (strip lighting) | moved to `lighting.downlight_nr`; the item entry retired into it |
 | `finishrows` | a setting-out datum row on the finish schedule, on the catch-all | `rows_not_ours` with its reason; the catch-all a question |
-| `also` | none (the canned key set) | brick and partitions also in m, windows and clay tiles also in nr; doors and WC none |
+| `also` | none (the canned inventory) | brick and partitions also in m, windows and clay tiles also in nr; doors and WC none |
 
 Not yet a case: the drawn flag (drawings-only headline, ADR 0060): its code (`evals/drawn.py`) is not merged.
 
@@ -124,7 +124,7 @@ Not yet a case: the drawn flag (drawings-only headline, ADR 0060): its code (`ev
 | P138 (fixed) | `extract/house8.py` | a quantity read off a sheet with no scale and no figure was kept (only figures of 3 or more digits are grounded, and ungrounded figures sit in `_meta`). Now `measurement.validate.blind_sheets` (blind pages from `house8.blind_pages`; W1.36): a measured quantity whose every source is such a sheet fails the call (2 fixes in its own session, then `ModelAnswerError`: the job's house stage fails, ADR 0064); 0 of about 5,000 real v13 quantities hit it (rules register) |
 | P139 | `extract/keyset_rules.py` `cite_views` | a sheet checks an entry when the node's words are on it, type values included ("room", "none"): the garden room sketch checks the room doors; "Timber stair" checks the timber floor |
 | P141 (fixed) | `extract/keyset_rules.py` `MARK_COL` | rule `pertype` missed a mark column headed "Door Ref" (also "Door No.", "Window Reference" on real jobs), so the marks became type cells and every door its own type, named by its row id. Found by the new pertype case; F-012 real schedules: 29 doors in 29 types, true 18 |
-| P140 (fixed) | `evals/drawing_tags.py` `sheet_words` | test 2 showed a finish schedule's groups but never read its words, so a finish named only there was "not named". Now each key set schedule's pages count for the groups its kind shows |
+| P140 (fixed) | `evals/drawing_tags.py` `sheet_words` | test 2 showed a finish schedule's groups but never read its words, so a finish named only there was "not named". Now each inventory schedule's pages count for the groups its kind shows |
 
 L1 found no scorer bug.
 
@@ -150,7 +150,7 @@ door and window schedule, all at 1:100 with a scale bar and printed dimensions.
 
 ```mermaid
 flowchart LR
-    gen["tests/tech_golden/l3/draw.py<br/>writes T-L3.pdf to a temp folder"] --> scan["1 scan"] --> ks["2 key set"] --> house["3 house"] --> draft["4 draft"] --> judge["5 judge vs<br/>the known take-off"]
+    gen["tests/tech_golden/l3/draw.py<br/>writes T-L3.pdf to a temp folder"] --> scan["1 scan"] --> ks["2 inventory"] --> house["3 house"] --> draft["4 draft"] --> judge["5 judge vs<br/>the known take-off"]
     known[("T-L3 known take-off<br/>in git, computed by code")] --> judge
     judge --> pass{"every line found,<br/>within tolerance,<br/>no unflagged guess?"}
 ```
@@ -177,14 +177,14 @@ id), so a stored hash checks it.
 ```mermaid
 flowchart LR
     draw["draw.py"] -- "hash" --> h[("pdf.sha256")]
-    draw --> live["live: pages, transcribe,<br/>key set, house, draft<br/>(Claude, records answers)"]
+    draw --> live["live: pages, transcribe,<br/>inventory, house, draft<br/>(Claude, records answers)"]
     live -- "--store" --> fx[("tests/fixtures/tech-golden/l3/run-N<br/>transcripts, pages.json, answers.json")]
-    fx --> replay["replay: key set, house, draft<br/>today's code, answers by prompt hash"]
+    fx --> replay["replay: inventory, house, draft<br/>today's code, answers by prompt hash"]
     replay --> cmp["compare with KNOWN<br/>node by node"]
 ```
 
 - **Replay** (default, markers `techgolden` and `tech_l3`): each stored run's transcripts and the model's answers,
-  keyed by the sha256 of each prompt, go through today's key set, house and draft code. No model, under a second a
+  keyed by the sha256 of each prompt, go through today's inventory, house and draft code. No model, under a second a
   run. A prompt that changed is not in the record: the test fails "prompt changed: record again".
 - **Drawing** (marker `extract`, needs PyMuPDF): the generator's PDF hash must equal `pdf.sha256`, else
   "regenerate". The PDF itself is not in git: the generator and its hash are.
@@ -213,15 +213,15 @@ Misses, each classed (Florin: software with a few model layers):
 
 | Miss | Stage | Class | What the model got, what it should have returned |
 |---|---|---|---|
-| first pair run 2: 6 of 9 entries on general nodes though every type is printed (P142) | key set | model layer, now caught by code | the section's build-up notes; it should have listed brick, block, slab... It returned general nodes. Fixed by rule `typewords`: code types what a short printed line names, so the same sheets give the same nodes |
+| first pair run 2: 6 of 9 entries on general nodes though every type is printed (P142) | inventory | model layer, now caught by code | the section's build-up notes; it should have listed brick, block, slab... It returned general nodes. Fixed by rule `typewords`: code types what a short printed line names, so the same sheets give the same nodes |
 | recorded run 2: block leaf centre line "250" not printed (P143) | house | model layer, caught by the grounding check | the 300 cavity wall and 100 block figures; it should have written 300 - 100/2. The quantity is right |
 | external wall measured on each leaf's face, the design's answer on the centre line (3.9%) | house | none: within tolerance, each leaf on its own face is right | |
-| live 7 min against a 5 min target (P144) | loop | the key set call (140,000 characters, 98 s) and the house frame call (84 s) | |
+| live 7 min against a 5 min target (P144) | loop | the inventory call (140,000 characters, 98 s) and the house frame call (84 s) | |
 
 Times: replay under a second a run (L1, L2 and L3 files together 19 s); live 429 s wall for two runs in parallel
-(pages 29 s, transcribe 92 s, key set 100 s, house 140 s, draft 50 s; the stages wait on each other).
+(pages 29 s, transcribe 92 s, inventory 100 s, house 140 s, draft 50 s; the stages wait on each other).
 
-**P142 case:** `test_l3_p142_...` keeps the first pair's run 2 key set and transcripts
+**P142 case:** `test_l3_p142_...` keeps the first pair's run 2 inventory and transcripts
 (`tests/fixtures/tech-golden/l3/p142/`): `typewords` on them leaves only the ceiling general (no finish is printed),
 and a second pass changes nothing.
 
@@ -237,7 +237,7 @@ that. `T-L3B` (`tests/tech_golden/l3/draw_big.py`, the same runner with `--job T
 
 ```mermaid
 flowchart LR
-    d["draw_big.py: 7 sheets<br/>2 floor plans, elevations, section,<br/>schedule, site plan 1:100,<br/>landscape sketch NOT TO SCALE"] --> route["scan, key set,<br/>house, draft"]
+    d["draw_big.py: 7 sheets<br/>2 floor plans, elevations, section,<br/>schedule, site plan 1:100,<br/>landscape sketch NOT TO SCALE"] --> route["scan, inventory,<br/>house, draft"]
     route --> m["known items:<br/>within 5% / exact"]
     route --> q["fence group:<br/>questions, no quantity"]
     q --> dr["draft written<br/>(groups_asked, not refused)"]
@@ -253,7 +253,7 @@ flowchart LR
 | 8.6, 8.7 | foul drain 12000 between 2 inspection chambers; water main 15000; lengths printed | 12 m, 2 nr; 15 m |
 | 8.4 | boundary fence on a sketch NOT TO SCALE, no figure | the whole group questions (`groups_asked`); the draft is still written |
 
-Since W1.44 the house runs test 1 first. The box houses' key sets have test 1 misses (work their drawings do not
+Since W1.44 the house runs test 1 first. The box houses' inventories have test 1 misses (work their drawings do not
 have: a floor plan's stair, doors, finishes, services), so each stored run keeps `test1-accepted.json` beside its
 answers: those misses, word for word, with the reason. W1.46 renamed the storey finish misses (`storey gf: no wall finish`) in the four accept files; the same gaps, none added, no services miss. The replay passes it to the house (`--accept-test1`); any
 other miss refuses the house. A live record writes the file from that run's test 1, for review before `--store`.
@@ -273,7 +273,7 @@ would have refused both). The first pair found two gaps in the drawing, not the 
 | the gate counted, 1 nr, off the sketch's words "one timber gate": a printed count is allowed, but then 8.4 was not all questions | case design | the gate taken off the sketch, so the group is the rung 6 case |
 
 **Through the route (W1.50).** `tests/test_route_end_to_end.py` runs the stored T-L3 and T-L3B run-1 through
-`extract.route` itself (key set, test 1, house, draft, review file; each stage's `main` in the test's process on the
+`extract.route` itself (inventory, test 1, house, draft, review file; each stage's `main` in the test's process on the
 recorded answers): both reach a `review.v1.json` that passes its check, and a rerun runs no stage again. Two stops:
 T-L3B with no accept file stops at test 1 (exit 4, the 7 misses as questions, no house); T-L3B with group 8.4's
 answers taken from the house stops at the house (exit 2, `NRM group 8.4 lost` as a question, no draft).
@@ -292,19 +292,19 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
 | Lost group: a group answered all with questions refused the draft | F-007 d1 2.7, F-007 d2 8.7, F-012 d1 and d2 8.2; rung 6 (E91) | draft (the rule is the house's since W1.36) | T-L3B, the fence on a sketch NOT TO SCALE (8.4); the same house with 8.4's answers taken away is refused at the house | `tests/test_tech_golden_l3.py::test_l3b_replay_measures_every_known_item_and_only_asks_on_the_sketch`, `::test_l3b_a_house_that_lost_the_sketch_group_is_refused_at_the_house`, `tests/test_measurement.py::test_a_group_answered_all_with_questions_is_not_lost_and_is_recorded` |
-| W1.55: the house counted 4 wet rooms where the room list shows 5 (5.1.1, 5.1.2, 5.6.1 at 4 against 5), and counted other switch kinds into the switch entry (5.8.3: 37 against 29) | F-007 deep dive, key set v3, 15 Dec | house | T-L3S: 5 wet rooms (kitchen, utility, WC; bathroom, en-suite, a label not sized) and a lighting legend of three switch kinds; the svc answer, written by hand, counts 4 rooms and merges the 2 gang switches. The old rules pass it; the new check sends it back (fix turn naming the room and both numbers), and asks a count question if it stays; the house stays valid | `tests/test_tech_golden_l3s.py::test_l3s_old_house_rules_pass_the_missed_wet_room_and_the_merged_switches_silently`, `::test_l3s_the_svc_call_is_sent_back_and_its_fix_stands`, `::test_l3s_still_wrong_after_the_fixes_is_a_question_not_a_refusal`, `tests/test_measurement_services.py` |
-| W1.46: test 1 took storeys from the key set's entries only, so a storey no entry named was never checked for finishes | cloud baseline 14 Dec: F-002 finishes on the ground floor only, F-007 no floor finish at all (16 firm lines) | key set (test 1) | T-L3B run-1's key set with its ceiling on the ground floor only and every first floor entry on `all`: the first floor plan (P002) has rooms, test 1 names `storey ff: no floor finish`, `... wall ...`, `... ceiling ...`; the old rule's storeys hold no ff | `tests/test_tech_golden_l3.py::test_l3b_finishes_on_the_ground_floor_only_are_a_miss_on_the_first`, `tests/test_fillcheck.py::test_a_storey_drawn_with_rooms_needs_each_finish` |
-| W1.44: the house ran on a key set test 1 had failed (8 misses, a whole group among them; about 5 firm lines lost) | F-007 cloud baseline, 14 Dec | house (the gate), key set (test 1) | T-L3B run-1's frozen key set with its internal walls (2.7) taken out: test 1 names the group, the run's accept file does not, the house refuses it (exit 4) before any model call; old code went straight to `build` | `tests/test_tech_golden_l3.py::test_l3b_a_key_set_missing_a_group_the_drawings_show_is_refused_before_the_house`, `::test_l3b_replay_house_records_the_accepted_test1_misses`, `tests/test_house8.py::test_a_key_set_with_a_test1_miss_is_refused_before_the_house` |
-| W1.45: the route never read spec documents whole (E58), so a key set built on its scan missed every spec page the scrapbook marked "no" | F-012 cloud baseline, 14 Dec (47 "sheet not read", all spec pages; laptop 0) | scan (route), key set (test 1) | T-L2 with a two-page spec document the scrapbook marked "no", the digest's answer canned: the old route (no digest) leaves both pages "not read" in test 1; the new route digests them before the key set, 0 misses; a job with no spec document: no step, no call, `specs.json` byte-equal | `tests/test_tech_golden_l2_specs.py::test_l2_old_route_leaves_the_spec_pages_unread`, `::test_l2_route_reads_spec_documents_whole_before_the_key_set`, `::test_l2_route_without_spec_documents_is_unchanged` |
+| W1.55: the house counted 4 wet rooms where the room list shows 5 (5.1.1, 5.1.2, 5.6.1 at 4 against 5), and counted other switch kinds into the switch entry (5.8.3: 37 against 29) | F-007 deep dive, inventory v3, 15 Dec | house | T-L3S: 5 wet rooms (kitchen, utility, WC; bathroom, en-suite, a label not sized) and a lighting legend of three switch kinds; the svc answer, written by hand, counts 4 rooms and merges the 2 gang switches. The old rules pass it; the new check sends it back (fix turn naming the room and both numbers), and asks a count question if it stays; the house stays valid | `tests/test_tech_golden_l3s.py::test_l3s_old_house_rules_pass_the_missed_wet_room_and_the_merged_switches_silently`, `::test_l3s_the_svc_call_is_sent_back_and_its_fix_stands`, `::test_l3s_still_wrong_after_the_fixes_is_a_question_not_a_refusal`, `tests/test_measurement_services.py` |
+| W1.46: test 1 took storeys from the inventory's entries only, so a storey no entry named was never checked for finishes | cloud baseline 14 Dec: F-002 finishes on the ground floor only, F-007 no floor finish at all (16 firm lines) | inventory (test 1) | T-L3B run-1's inventory with its ceiling on the ground floor only and every first floor entry on `all`: the first floor plan (P002) has rooms, test 1 names `storey ff: no floor finish`, `... wall ...`, `... ceiling ...`; the old rule's storeys hold no ff | `tests/test_tech_golden_l3.py::test_l3b_finishes_on_the_ground_floor_only_are_a_miss_on_the_first`, `tests/test_fillcheck.py::test_a_storey_drawn_with_rooms_needs_each_finish` |
+| W1.44: the house ran on an inventory test 1 had failed (8 misses, a whole group among them; about 5 firm lines lost) | F-007 cloud baseline, 14 Dec | house (the gate), inventory (test 1) | T-L3B run-1's frozen inventory with its internal walls (2.7) taken out: test 1 names the group, the run's accept file does not, the house refuses it (exit 4) before any model call; old code went straight to `build` | `tests/test_tech_golden_l3.py::test_l3b_a_key_set_missing_a_group_the_drawings_show_is_refused_before_the_house`, `::test_l3b_replay_house_records_the_accepted_test1_misses`, `tests/test_house8.py::test_a_key_set_with_a_test1_miss_is_refused_before_the_house` |
+| W1.45: the route never read spec documents whole (E58), so an inventory built on its scan missed every spec page the scrapbook marked "no" | F-012 cloud baseline, 14 Dec (47 "sheet not read", all spec pages; laptop 0) | scan (route), inventory (test 1) | T-L2 with a two-page spec document the scrapbook marked "no", the digest's answer canned: the old route (no digest) leaves both pages "not read" in test 1; the new route digests them before the inventory, 0 misses; a job with no spec document: no step, no call, `specs.json` byte-equal | `tests/test_tech_golden_l2_specs.py::test_l2_old_route_leaves_the_spec_pages_unread`, `::test_l2_route_reads_spec_documents_whole_before_the_key_set`, `::test_l2_route_without_spec_documents_is_unchanged` |
 | P138: a quantity read off a sheet with no scale and no figure was kept | tech golden first; the rule's evidence: 0 of about 5,000 v13 quantities | house | T-L2, the garden room sketch | `tests/test_tech_golden_l2.py::test_l2_house_refuses_a_number_off_a_sheet_with_no_scale` |
-| P142: a key set put entries on general nodes though every type is printed | T-L3 first pair, run 2 | key set | T-L3, the stored p142 run | `tests/test_tech_golden_l3.py::test_l3_p142_a_key_set_on_general_nodes_takes_the_printed_types` |
-| P141: a mark column headed "Door Ref" missed, every door its own type | F-012 (29 doors in 29 types, true 18) | key set | T-L2 pertype case | `tests/test_tech_golden_l2_rules.py::test_l2_pertype_one_entry_per_door_type_named_by_its_mark` |
-| E90 finishrows: an outside schedule row became a floor finish on `site` | F-011, split run (E90) | key set | T-L2 finish rules | `tests/test_tech_golden_l2_rules.py::test_l2_finish_rules_leave_an_outside_row_on_site` |
-| E80 named: a stud partition and extract fans named on a line demoted to usual items | F-007, v15 (E80) | key set | T-L2 named rules | `tests/test_tech_golden_l2_rules.py::test_l2_named_a_usual_item_is_one_nothing_names`, `::test_l2_check_refuses_a_usual_item_a_line_names` |
-| E80 legend: legend rows on the wrong node (strip light, TV outlet, air vent) | F-007, F-011 (E80) | key set | T-L2 legendnr, downlight only (the outlet case is a unit test) | `tests/test_tech_golden_l2_rules.py::test_l2_legendnr_a_legend_row_counts_symbols_on_an_nr_node` |
+| P142: an inventory put entries on general nodes though every type is printed | T-L3 first pair, run 2 | inventory | T-L3, the stored p142 run | `tests/test_tech_golden_l3.py::test_l3_p142_a_key_set_on_general_nodes_takes_the_printed_types` |
+| P141: a mark column headed "Door Ref" missed, every door its own type | F-012 (29 doors in 29 types, true 18) | inventory | T-L2 pertype case | `tests/test_tech_golden_l2_rules.py::test_l2_pertype_one_entry_per_door_type_named_by_its_mark` |
+| E90 finishrows: an outside schedule row became a floor finish on `site` | F-011, split run (E90) | inventory | T-L2 finish rules | `tests/test_tech_golden_l2_rules.py::test_l2_finish_rules_leave_an_outside_row_on_site` |
+| E80 named: a stud partition and extract fans named on a line demoted to usual items | F-007, v15 (E80) | inventory | T-L2 named rules | `tests/test_tech_golden_l2_rules.py::test_l2_named_a_usual_item_is_one_nothing_names`, `::test_l2_check_refuses_a_usual_item_a_line_names` |
+| E80 legend: legend rows on the wrong node (strip light, TV outlet, air vent) | F-007, F-011 (E80) | inventory | T-L2 legendnr, downlight only (the outlet case is a unit test) | `tests/test_tech_golden_l2_rules.py::test_l2_legendnr_a_legend_row_counts_symbols_on_an_nr_node` |
 | Rule 4: assumed lines passed as confirmed | F-008 d2 (47 of 91 unflagged), F-012 "(a1)" | draft | T-L1-07 | `tests/test_tech_golden_l1.py::test_l1_07_rule_4_guess_flagged_in_the_draft_and_scored` |
 | E78/E79: an unspecified node group scored right, the wrong-job control rose to 14% | F-011 vs F-007 control (E79) | judge | T-L1-06 | `tests/test_tech_golden_l1.py::test_l1_06_generic_node_never_proves_a_match` |
-| W1.54: our unmatched line of the group's sub-code and unit left out, so the item compared 2 against 8 | F-007, key set v3 deep dive (15 Dec): 5.8.2 nr, R52 / R53 6 against 2, R49 10 against 1 | judge | T-L1-09 (old code: 50%, the socket item over 50%; `--pull`: 100%) | `tests/test_tech_golden_l1.py::test_l1_09_split_sockets_pulled_by_sub_code_and_the_control_catches_a_rise`, `tests/test_code_pull.py` |
+| W1.54: our unmatched line of the group's sub-code and unit left out, so the item compared 2 against 8 | F-007, inventory v3 deep dive (15 Dec): 5.8.2 nr, R52 / R53 6 against 2, R49 10 against 1 | judge | T-L1-09 (old code: 50%, the socket item over 50%; `--pull`: 100%) | `tests/test_tech_golden_l1.py::test_l1_09_split_sockets_pulled_by_sub_code_and_the_control_catches_a_rise`, `tests/test_code_pull.py` |
 | wallpic: dimension ticks read as hatch; a "stud" spanning two walls and a radiator | F-007 P002 (house v14) | scan | T-L2-W | `tests/tech_golden/l2/test_tech_l2_wallpic.py::test_nothing_but_the_drawn_walls_is_read_inside`, `::test_two_stud_walls_with_a_radiator_between_are_two_walls` |
 
 ### Golden bugs with no case yet (audit, 14 Dec): the backlog, most likely to come back first
@@ -315,33 +315,33 @@ golden case (above), 12 with a unit test only, 9 with no test. Each gets its cas
 | # | Bug | Found on | Stage | Status | Test today |
 |---|---|---|---|---|---|
 | 1 | P145: wall picture reader pairs trench lines as walls, a divider short, two walls read twice | F-007 P001, FF | scan | open | none |
-| 2 | P151: a run folder holds another key set than the one its house measured | F-008, F-012 rung v13d (E83) | runner | open | unit: the house API refuses the pair, not the runner |
+| 2 | P151: a run folder holds another inventory than the one its house measured | F-008, F-012 rung v13d (E83) | runner | open | unit: the house API refuses the pair, not the runner |
 | 3 | P135: `1 item` written where the house holds an area | F-002, F-009, F-008 (E2, E74) | draft | open | none |
 | 4 | P120: a house input too big (561k tokens) refused, 0 quantities | F-003 holdout | house | open | none |
 | 5 | E83: money right depends on Python's hash seed | 4 priced jobs | judge | not sure | none |
 | 6 | House v8 code questions: part areas given as whole (one storey, flat area of a slope, faces dropped) | F-008, F-011, F-012 | house | fixed | unit only (`tests/test_house8.py`) |
-| 7 | E53: door kind from the handing column; one mark in two entries | F-008, F-011 | key set | fixed | unit only (`tests/test_keyset_rules.py`) |
-| 8 | E50/E52: one material under two elements; stair soffit as a ceiling | F-008, F-012 | key set | fixed | unit only (`tests/test_keyset.py`) |
+| 7 | E53: door kind from the handing column; one mark in two entries | F-008, F-011 | inventory | fixed | unit only (`tests/test_keyset_rules.py`) |
+| 8 | E50/E52: one material under two elements; stair soffit as a ceiling | F-008, F-012 | inventory | fixed | unit only (`tests/test_keyset.py`) |
 | 9 | E44: nrm1-map repeats codes under insulation | dictionary build | dictionary | fixed | none |
 | 10 | P85: the sums check reads "3.00 m plus 200 mm bearing each end" as 3.20 | not sure | draft | open | unit test asserts the misread |
 | 11 | E29, E34, E37, E49: storey and count-once misreads, a twin frame counted 3 times | F-008, F-011 | house, judge, scan | fixed | unit only, the exact cases |
-| 12 | E40 counts dropped; E56 lamp-socket entry retired; E15 symbol counts with fills; rooms counted 4 times | F-011, F-002 | draft, key set, scan | fixed or not sure | not sure |
+| 12 | E40 counts dropped; E56 lamp-socket entry retired; E15 symbol counts with fills; rooms counted 4 times | F-011, F-002 | draft, inventory, scan | fixed or not sure | not sure |
 
 
 ## How it gates a change
 
 ```mermaid
 flowchart LR
-    ch["one change<br/>(scorer, key set code,<br/>house, draft prompt)"] --> l12{"L1 + L2<br/>pytest, seconds"}
+    ch["one change<br/>(scorer, inventory code,<br/>house, draft prompt)"] --> l12{"L1 + L2<br/>pytest, seconds"}
     l12 -- fail --> fix["fix: a bug, not a tuning"]
     l12 -- pass --> l3{"L3 box house<br/>if the change touches<br/>the route or a prompt"}
     l3 -- fail --> fix
-    l3 -- pass --> cheap{"cheap tests on the<br/>real key sets (test 1, 2)"}
+    l3 -- pass --> cheap{"cheap tests on the<br/>real inventories (test 1, 2)"}
     cheap --> rung["rung on the work set<br/>(method.md)"]
     rung --> hold["holdout at milestones"]
 ```
 
-- L1 and L2 run in every `pytest` and the push gate: a scorer or key set change that breaks a planted answer cannot
+- L1 and L2 run in every `pytest` and the push gate: a scorer or inventory change that breaks a planted answer cannot
   be pushed.
 - L3 runs before every rung whose change touches the route or a prompt. A rung on the work set costs hours; L3 costs
   minutes and catches a broken prompt or a lost group first.

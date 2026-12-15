@@ -45,17 +45,17 @@ flowchart TB
 | Demo pack | `tools/demo_pack.py`, [design](design/demo-pack.md) | One HTML page for a customer demo: plain prompt against our take-off, reviewer catches, scores, cost. |
 | Gates | `tools/gates.py`, `.claude/settings.json` | Commit and push checks. See [loop engineering](design/loop.md). |
 | Specs | `architecture/workspace.dsl`, [flow map](flows.md) | C4 context and containers; each code path's flow doc, kept in step by the sync gate. `python tools/where.py <topic>`. |
-| Method | [method](design/method.md) | **Start here for the route and the scores.** Dictionary v2, job key set, house, draft, judge; the cheap tests before full runs; rungs; drawings-only headline; deep dive by stage. |
-| House route | `extract/`, [design](design/extract.md), [method](design/method.md) | Key set first (`extract/keyset.py`, ADR 0057), then the house measures only the listed entries, then draft v13 writes one line per entry in code (ADR 0028, ADR 0030, ADR 0054, ADR 0058). |
+| Method | [method](design/method.md) | **Start here for the route and the scores.** Dictionary v2, job inventory, house, draft, judge; the cheap tests before full runs; rungs; drawings-only headline; deep dive by stage. |
+| House route | `extract/`, [design](design/extract.md), [method](design/method.md) | Inventory first (`extract/keyset.py`, ADR 0057), then the house measures only the listed entries, then draft v13 writes one line per entry in code (ADR 0028, ADR 0030, ADR 0054, ADR 0058). |
 | Evals | `evals/`, [design](design/evals.md) | Golden set on the laptop (8 work, 3 holdout, 5 left out), ideal sets, short circuit, pair judge (headline, drawings only) and node judge (view), score ledger `evals/scores.csv`, private scores page. |
-| Data dictionary | `method/dictionary.v*.json`, `extract/nodes.py`, [contract](design/dictionary/README.md) | What a take-off measures, as nodes; the job key set every stage reads, frozen before the house (ADR 0055, ADR 0057). |
+| Data dictionary | `method/dictionary.v*.json`, `extract/nodes.py`, [contract](design/dictionary/README.md) | What a take-off measures, as nodes; the job inventory every stage reads, frozen before the house (ADR 0055, ADR 0057). |
 | Tests | `tests/` | Plain-code tests. Quality is measured by the evals, not the tests. |
 
 ## How a take-off is made and measured (the method)
 
 ```mermaid
 flowchart LR
-    dict[("dictionary v2")] --> ks["job key set<br/>WHAT the job has"] --> house["house<br/>HOW MUCH"] --> draft["draft<br/>one line per entry"]
+    dict[("dictionary v2")] --> ks["job inventory<br/>WHAT the job has"] --> house["house<br/>HOW MUCH"] --> draft["draft<br/>one line per entry"]
     draft --> judge["judge (evals only)"] --> ledger[("scores.csv")]
 ```
 

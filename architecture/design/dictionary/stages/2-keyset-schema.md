@@ -1,4 +1,4 @@
-# Stage 2: the key set file, exactly
+# Stage 2: the inventory file, exactly
 
 > Where am I: [map](../../../README.md) → [method](../../method.md) → [dictionary contract](../README.md) → [stage flow](README.md) → **this stage**.
 

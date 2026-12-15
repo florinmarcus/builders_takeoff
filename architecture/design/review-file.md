@@ -79,7 +79,7 @@ builders_estimate reads our house quantities through `takeoff.quantities` only, 
 ```mermaid
 flowchart LR
     ks[("keyset.json<br/>frozen, keyset.v2")] & h[("house.json<br/>house-results.v1")] --> L["load(keyset, house,<br/>dictionary=, transcripts=)"]
-    L --> c{"schemas in *_READS?<br/>key set hash = the one the house measured?<br/>key set unedited? every value a number?<br/>storeys add up to the building total?"}
+    L --> c{"schemas in *_READS?<br/>inventory hash = the one the house measured?<br/>inventory unedited? every value a number?<br/>storeys add up to the building total?"}
     c -- no --> e["HouseError(problems)<br/>each names its entry"]
     c -- yes --> H["House"]
     H --> le["list_entries()"] & st["storeys()"] & ro["rows(node=, type_code=, storey=,<br/>building=, kind=, layer=)<br/>rows + questions beside them"] & q["query(node, ...)<br/>totals"]
