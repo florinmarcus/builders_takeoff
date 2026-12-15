@@ -1,0 +1,83 @@
+{
+  "tree": "c5bf4b9ca4b2c0d9da764d0f702f6f3edae21613",
+  "head": "f69b68b0c16d1ddaefef67375ca87c03d93761b8",
+  "base": "0dc62f77a24b96196f942a7c081cc8320b0a4a2a",
+  "branch": "claude/inventory-finish-type",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T22:04:11Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "extract/keyset_rules.py",
+      "problem": "`_hold_rows` is defined three times with identical bodies (about lines 1028, 1088 and 1783). Only the last definition takes effect. The change also adds `_hold_rows(ks, changed)` calls to `opening_sheets` and `cite_views`. That alters two older rules, which the W1.95 brief does not ask for. No test covers it.",
+      "fix": "Keep one `_hold_rows`, next to `room_types`. Remove the other two definitions and the calls in `opening_sheets` and `cite_views`. If those rules do need it, say so in the brief and add a test for each."
+    },
+    {
+      "file": "extract/keyset_rules.py",
+      "problem": "The `room_types` docstring and the section header cite 'cause K25'. tests/test_tech_golden_w195.py cites K25 too. K25 in evals/findings/causes.md is a different cause, the services key typed not_takeoff (W1.81). This change's cause is K32, so the cause trail points at the wrong row.",
+      "fix": "Change 'K25' to 'K32' in extract/keyset_rules.py and in tests/test_tech_golden_w195.py."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/keyset.py",
+        "extract/keyset_rules.py",
+        "tests/test_tech_golden_w195.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "extract/keyset_rules.py",
+          "problem": "`_hold_rows` is defined three times with identical bodies (about lines 1028, 1088 and 1783). Only the last definition takes effect. The change also adds `_hold_rows(ks, changed)` calls to `opening_sheets` and `cite_views`. That alters two older rules, which the W1.95 brief does not ask for. No test covers it.",
+          "fix": "Keep one `_hold_rows`, next to `room_types`. Remove the other two definitions and the calls in `opening_sheets` and `cite_views`. If those rules do need it, say so in the brief and add a test for each."
+        },
+        {
+          "file": "extract/keyset_rules.py",
+          "problem": "The `room_types` docstring and the section header cite 'cause K25'. tests/test_tech_golden_w195.py cites K25 too. K25 in evals/findings/causes.md is a different cause, the services key typed not_takeoff (W1.81). This change's cause is K32, so the cause trail points at the wrong row.",
+          "fix": "Change 'K25' to 'K32' in extract/keyset_rules.py and in tests/test_tech_golden_w195.py."
+        }
+      ],
+      "seconds": 9.9,
+      "tokens": {
+        "input": 79621,
+        "output": 1032
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.1,
+      "tokens": {
+        "input": 58503,
+        "output": 459
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 15.0,
+  "tokens": {
+    "input": 138124,
+    "output": 1491
+  }
+}
