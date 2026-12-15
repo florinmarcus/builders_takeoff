@@ -1,0 +1,60 @@
+{
+  "tree": "6e395e5903c290296d1231469365a72d0711b5c4",
+  "head": "84b57665059e3bdd217fbd27e6d0dec7ddac11e5",
+  "base": "16fce922fe0e7ead1b4113a44d5a64ca3b59d97f",
+  "branch": "claude/test1-blind-spots",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T13:59:13Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/fillcheck.py",
+        "tests/test_tech_golden_w181.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.9,
+      "tokens": {
+        "input": 81241,
+        "output": 668
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/method.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.6,
+      "tokens": {
+        "input": 35297,
+        "output": 231
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 10.6,
+  "tokens": {
+    "input": 116538,
+    "output": 899
+  }
+}
