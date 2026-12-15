@@ -1,0 +1,85 @@
+{
+  "tree": "b435d4c5f9fdc79e7f712c05e64a1bd46cfddc51",
+  "head": "c7f803853139ba3e401fae0eb5f39c207ebe09f5",
+  "base": "92ee114c4cd2d6b4e37612ef3c1efcaa4ee18871",
+  "branch": "claude/inventory-fix-turn",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T14:10:48Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "extract/keyset_fix.py",
+      "problem": "`_buildings` falls back to `ids[:1]` when the answer gives no `buildings`. On a job with several buildings this puts the added entry (a foundation run, a flashing, a sill) in the first building on a guess. This is a silent default where an unknown value should raise (code guidelines, rule 7). `_bad_places` refuses a wrong building but not a missing one. The only test of the default (`test_w175_no_storeys_or_buildings_given_takes_the_defaults`) covers a one-building house. The same fallback in `_add_question` also leaves an empty `buildings` list when the job has no building but `site`.",
+      "fix": "In `apply_answers`, refuse an entry or question answer that gives no `buildings` when the inventory has more than one non-site building. Use the default only when there is exactly one. Add a test with a two-building inventory: the answer with no `buildings` is refused and the miss stays."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/bench_keyset_fix.py",
+        "evals/findings/causes.md",
+        "extract/fillcheck.py",
+        "extract/keyset_fix.py",
+        "extract/prompts/keyset_fix.v1.md",
+        "extract/route.py",
+        "tests/fixtures/prompt-bench/keyset_fix.v1/fix/T-FX01.run-1.json",
+        "tests/fixtures/prompt-bench/keyset_fix.v1/fix/T-FX01.run-2.json",
+        "tests/fixtures/prompt-bench/keyset_fix.v1/fix/T-FX02.run-1.json",
+        "tests/fixtures/prompt-bench/keyset_fix.v1/fix/T-FX02.run-2.json",
+        "tests/test_prompt_bench_keyset_fix.py",
+        "tests/test_tech_golden_w175.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "extract/keyset_fix.py",
+          "problem": "`_buildings` falls back to `ids[:1]` when the answer gives no `buildings`. On a job with several buildings this puts the added entry (a foundation run, a flashing, a sill) in the first building on a guess. This is a silent default where an unknown value should raise (code guidelines, rule 7). `_bad_places` refuses a wrong building but not a missing one. The only test of the default (`test_w175_no_storeys_or_buildings_given_takes_the_defaults`) covers a one-building house. The same fallback in `_add_question` also leaves an empty `buildings` list when the job has no building but `site`.",
+          "fix": "In `apply_answers`, refuse an entry or question answer that gives no `buildings` when the inventory has more than one non-site building. Use the default only when there is exactly one. Add a test with a two-building inventory: the answer with no `buildings` is refused and the miss stays."
+        }
+      ],
+      "seconds": 16.6,
+      "tokens": {
+        "input": 65447,
+        "output": 1860
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/improvement-loop.md",
+        "architecture/design/method.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/prompt-bench.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "architecture/flows.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.6,
+      "tokens": {
+        "input": 40908,
+        "output": 418
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 21.3,
+  "tokens": {
+    "input": 106355,
+    "output": 2278
+  }
+}
