@@ -70,9 +70,19 @@ flowchart LR
 
 The stage score reads the frozen draft judge output; it does not re-judge. It is the ruler for every fix after W1.72.
 
+**The expected set replaces the ruler's word matching** (W1.86, [ADR 0085](../../decisions/0085-expected-set-in-our-terms.md),
+Florin 15 Dec). The firm's lines are rewritten once in our terms (node + building + storey + unit + quantity), two
+model runs, a code diff, a verifier on the disputed lines, Florin's approval per job; then plain code joins our
+inventory, house and draft on that key ([evals: the expected set](evals.md#the-expected-set-w186-adr-0085)). For a job
+with an approved expected set, step 7 reads `python -m evals.expected_judge`; a wrong join is a wrong expected line,
+fixed in its table, never a new scorer rule. W1.79 and W1.82 code stays for the runs already scored with it.
+
+    python -m evals.expected_judge --golden DRAWN_SET --expected EXP --run RUN --job F-007 --job F-012
+
 ## What is frozen
 
 - The pair judge, its prompts and votes, count once, code pull (ADR 0081 stays a view).
+- An approved expected set (ADR 0085): changed only by a new build and Florin's approval.
 - Every scorer: bands, compare, ledger, totals, the drawings-only set and its classes.
 - The golden lines. A firm line that breaks NRM 1 may be rewritten only from the firm's take-off and the drawings,
   on a logged list Florin approves.

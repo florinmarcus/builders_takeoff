@@ -1,0 +1,10 @@
+{
+ "job": "T-EX01",
+ "run": 1,
+ "prompt": "expected_rewrite.v1.md",
+ "model": "opus",
+ "prompt_sha256": "db0e1db4fbff5d84d3e876ba4a1a92d501fed3fc778236bbaf0ff3efefbdb0cc",
+ "text": "```json\n{\"answers\": [\n  {\"ref\": \"R2\", \"outcome\": \"node\", \"node\": \"floor_finish.carpet_finish\", \"building\": \"B1\", \"storey\": \"ff\"},\n  {\"ref\": \"R3\", \"outcome\": \"node\", \"node\": \"floor_finish.carpet_finish\", \"building\": \"B1\", \"storey\": \"ff\"},\n  {\"ref\": \"R4\", \"outcome\": \"node\", \"node\": \"floor_finish.timber_skirting_m\", \"building\": \"B1\", \"storey\": \"ff\"},\n  {\"ref\": \"R6\", \"outcome\": \"node\", \"node\": \"lighting.batten_nr\", \"building\": \"B1\", \"storey\": \"gf\"},\n  {\"ref\": \"R8\", \"outcome\": \"node\", \"node\": \"low_floor.concrete_slab_m2\", \"building\": \"B1\", \"storey\": \"gf\", \"dimension\": \"150mm\"},\n  {\"ref\": \"R9\", \"outcome\": \"node\", \"node\": \"low_floor.concrete_slab_m2\", \"building\": \"B1\", \"storey\": \"gf\"},\n  {\"ref\": \"R11\", \"outcome\": \"no_node\", \"reason\": \"a provisional sum for kitchen units supply, not an item of work in the dictionary\"}\n]}\n```",
+ "cost_usd": 0.1460298,
+ "seconds": 7.104527996000002
+}
