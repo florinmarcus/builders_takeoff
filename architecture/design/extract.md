@@ -77,7 +77,10 @@ and gives an unnamed upper floor the joist or deck a line names; no type printed
 (`tests/test_tech_golden_w195.py`). W1.97 (K32): the rebuild rule `implies` adds what a listed item plainly
 needs and no page names (a site wall's footing, a buried pipe's trench, a gas supply's points), from the table
 `implies.v1.json` beside the dictionary, type to confirm with a question naming the parent, only where nothing holds
-it (`extract/keyset_implies.py`, `tests/test_tech_golden_w197.py`). The house measures an entry kept as a question for its type only, type to confirm
+it (`extract/keyset_implies.py`, `tests/test_tech_golden_w197.py`). W1.105: rows I13 to I16 (a shower tray its screen, a bath's frame or
+panel its bath, a wet room's boarded ceilings and walls their moisture-resistant board; K41, K42); a door schedule
+row saying "french door" is a pair (K43); the inventory's twins are the dictionary's `twin_of` marks, not a list in
+`keyset.py` (K40; `tests/test_tech_golden_w1105.py`). The house measures an entry kept as a question for its type only, type to confirm
 (`measurement.validate.to_measure`); a catch-all holding key rows is a code question and counts in `summary()`
 `no_result` (C6).
 
@@ -108,7 +111,7 @@ keeps every answer. One turn per inventory. What remains goes to the house gate 
 Double counts (`keyset.conflicts`, rules register): a wall layer that may line other walls is never counted in the
 partition's board (W1.98, `on_other_walls`: a dry-lining on block walls stays listed); the `conflicts` rebuild lists
 again a drop the rule no longer makes (`release_conflicts`). One item on twin nodes (`keyset.twins`): every pair the
-dictionary marks `twin_of` (W1.108, `twin_pairs`: the fascia on roof_cover and roof_struct), both listed in one
+dictionary marks `twin_of` (W1.105, `twin_pairs`; W1.108 marks the fascia on roof_cover and roof_struct), both listed in one
 building: the twin becomes a question counted in the kept entry, before the house. Contract: [2-keyset.md](dictionary/stages/2-keyset.md).
 
 ```mermaid

@@ -175,11 +175,13 @@ Coordinator's order for Florin, after the rung-2 deep dive on F-008:
 
 F-007: one drawn consumer unit sat on `power.consumer_unit_nr` (5.8.2) and `mains_dist.consumer_unit_nr` (5.8.1);
 ours counted 2, the drawings 1. The dictionary holds the item in two elements. `keyset.twins` (called by
-`conflicts`, so `resolve_conflicts` drops it the same way, any unit) finds two listed entries on a pair of
-`TWIN_NODES` in one building with storeys overlapping; the first node's entry (the element NRM 1 places the item in)
-is kept, the other is "counted in X?". `check_keyset` refuses an inventory that still lists both, so freeze never
-takes one. The table is short on purpose: nodes that only share a stem are often two items (power and lighting
-cable). A new pair needs a tech golden case (`tests/test_tech_golden_w163.py`).
+`conflicts`, so `resolve_conflicts` drops it the same way, any unit) finds two listed entries on twin nodes in one
+building with storeys overlapping; the kept node's entry (the element NRM 1 places the item in) stays, the other is
+"counted in X?". `check_keyset` refuses an inventory that still lists both, so freeze never takes one. Since W1.105
+the pairs are the dictionary's own `twin_of` marks (`keyset.twin_pairs`; W1.99, ADR 0088): consumer unit (5.8.2 and
+the distribution board, both kept on 5.8.1), lift as one sum (kept: per lift). Before, `keyset.py` held its own
+`TWIN_NODES` with the consumer unit pair only. Nodes that only share a stem are often two items (power and lighting
+cable): a new mark needs a tech golden case (`tests/test_tech_golden_w163.py`, `tests/test_tech_golden_w1105.py`).
 
 Every path that checks resolves first (W1.69). `build` always did; `rebuild` did not, so a rule that adds a twin
 (`rung5`, `legend25`: a power consumer unit from the services legend beside the listed 5.8.1 one) failed the check,
@@ -194,9 +196,8 @@ Before, on an inventory frozen with the twin already counted in, `lumps` and `le
 "counted in" itself; the check (right as it is: a listed entry kept) refused both, exit 2. A `counted_in` never
 names its own entry (`tests/test_tech_golden_w183.py`).
 
-**W1.108 (15 Dec):** `keyset.twin_pairs` adds every node the dictionary marks `twin_of` (ADR 0088) to
-`TWIN_NODES`. Dictionary 2.7 marks `roof_struct.fascia_soffit_m` a twin of `roof_cover.fascia_soffit_m` (NRM 1
-2.3.2): F-012 listed the fascia on both, and the house measured one or both (r2 66.2 m twice).
+**W1.108 (15 Dec):** a new mark on the W1.105 rule. Dictionary 2.7 marks `roof_struct.fascia_soffit_m` a twin of `roof_cover.fascia_soffit_m` (NRM 1
+2.3.2): F-012 listed the fascia on both, and the house measured one or both (r2 66.2 m twice). Case: `tests/test_tech_golden_w1108.py`.
 
 ### Two layers, and the house check (13 Dec 2026, E52)
 
@@ -273,7 +274,7 @@ flowchart LR
 
 - **Doors.** The schedule's fire column sets the rating (FD20, FD30, FD60, else none). The kind (riser, cupboard or
   store, flat entrance, communal, pair, pocket, an opening with no leaf) is read from the location, type and comment
-  columns only, never from handing or opening sizes. When the row names only a room, the kind the inventory already
+  columns only (a pair: "pair", "double doors" or, since W1.105, "french door(s)": two leaves; K43), never from handing or opening sizes. When the row names only a room, the kind the inventory already
   holds stays, at the schedule's rating. A row moves to the entry of its node (a new one if the building has none);
   an entry left with no rows becomes a question, counted in the entry that took most of them. Each entry's codes are
   its rows' marks. New check: a door mark (as printed, not the normalised tag) in two listed 2.8 entries.
@@ -505,12 +506,21 @@ flowchart LR
 | water fitting | cold water point | 5.4.2 |
 | gas supply | gas point | 5.9.2 |
 | wall hung WC | duct panel, unless a boxing is held | 5.1.1 |
+| shower tray (W1.105) | shower screen | 5.1.2 |
+| bath frame, panel or taps (W1.105) | the bath | 5.1.1 |
+| wet room fitting (shower, level shower, wet room former, bath), on storeys with boarded ceilings (W1.105) | moisture-resistant ceiling board, unless its extra over is held | 3.3.1 |
+| wet room fitting, on storeys with boarded walls (W1.105) | wet area wall board extra over, unless tile backer board is held | 3.1.1 |
 
 One companion entry per row and building, citing every parent; site groups go on `site`, the rest in the parent's
 building (the main one for a parent on site). Table rows, reasons and evidence: rules register, "Implied
 companions". Run: `python -m extract.keyset OUT --job F-0xx --rebuild implies`. Cases:
 `tests/test_tech_golden_w197.py`. Proof (no model): F-012 inventory found 73 to 81 of 99 rows, F-007 34 to 37 of 51,
 ours only unchanged.
+
+W1.105 (causes K41, K42): rows I13 to I16 (`tests/test_tech_golden_w1105.py`). Proof (no model, rebuild `rung5` then
+`implies` on the W1.104 inventories): F-012 firm lines found 93 to 101 of 113 (K41 R68 R75 R80 R81, K42 R105 R107,
+K43 R91 R92), ours only 291 kept; F-007 40 of 55 kept, ours only 99 to 101 (I15, I16 on its shower and bath: no firm
+line, IMPLIED by ADR 0079).
 
 ### The fill loop (13 Dec 2026, E54 onwards)
 

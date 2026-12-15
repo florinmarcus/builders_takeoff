@@ -823,26 +823,18 @@ def _grp(element: str) -> tuple:
 
 
 UNIT_TAIL = re.compile(r"_(nr|m|m2|m3|item|t|kg)$")
-# One drawn item held by two nodes of the dictionary (W1.63): (kept, dropped). The kept node is the element NRM 1
-# places the item in (a consumer unit: 5.8.1 mains and sub-mains distribution). Never nodes that only share a stem
-# (power and lighting cable, heating and hot water pumps are two items); a new pair needs a tech golden case.
-TWIN_NODES = (("mains_dist.consumer_unit_nr", "power.consumer_unit_nr"),)
+# One drawn item held by two nodes of the dictionary (W1.63): (kept, dropped). Since W1.105 the pairs are the
+# dictionary's own `twin_of` marks (W1.99, ADR 0088): the kept node is the one NRM 1 places the item in (a consumer
+# unit on 5.8.1 mains and sub-mains distribution; a lift counted per lift). Never nodes that only share a stem (power
+# and lighting cable, heating and hot water pumps are two items); a new mark needs a tech golden case.
+def twin_pairs(dic: dict) -> list[tuple[str, str]]:
+    """(kept, twin) for each dictionary node marked `twin_of`, in dictionary order."""
+    return [(n["twin_of"], i) for i, n in dict_nodes(dic).items() if n.get("twin_of")]
 
 
-def twin_pairs(dic: dict | None = None) -> list[tuple[str, str]]:
-    """(kept, dropped) node pairs: TWIN_NODES, then every node the dictionary marks `twin_of` a kept node (W1.108,
-    ADR 0088: roof_struct.fascia_soffit_m is a twin of roof_cover.fascia_soffit_m), each pair once."""
-    out = list(TWIN_NODES)
-    if dic is not None:
-        out += sorted((n["twin_of"], i) for i, n in dict_nodes(dic).items() if n.get("twin_of"))
-    return list(dict.fromkeys(out))
-
-
-def twins(ks: dict, dic: dict | None = None) -> list[dict]:
-    """Two listed entries on twin nodes (`twin_pairs`: TWIN_NODES and the dictionary's twin_of) in one building,
-    storeys overlapping: one drawn item counted twice (F-007: a consumer unit on 5.8.1 and 5.8.2, ours 2, drawn 1;
-    F-012, W1.108: a fascia on 2.3.1 and 2.3.2, the house measured it on one or both). The kept node's entry is
-    kept."""
+def twins(ks: dict, dic: dict) -> list[dict]:
+    """Two listed entries on twin nodes (the dictionary's `twin_of`) in one building, storeys overlapping: one drawn
+    item counted twice (F-007: a consumer unit on 5.8.1 and 5.8.2, ours 2, drawn 1). The kept node's entry stays."""
     ents = [e for e in ks.get("entries") or [] if e.get("outcome") == "listed"]
     out = []
     for keep_n, drop_n in twin_pairs(dic):
@@ -913,7 +905,7 @@ def conflicts(ks: dict, dic: dict) -> list[dict]:
     other names (a wall finish's plasterboard is the partition's board); the build-up's layer, the lower NRM group,
     is kept, unless the wall layer may line other walls (on_other_walls, W1.98: a dry-lining on block walls). Only faces where layers stack (walls, linings, ceilings, floors,
     roofs). An entry names its materials by its node's type and id, never by its description (which
-    names its neighbours: "over sheathing"). Then one drawn item on twin nodes (twins, W1.63, W1.108), any unit."""
+    names its neighbours: "over sheathing"). Then one drawn item on twin nodes (twins, W1.63), any unit."""
     nodes, out = dict_nodes(dic), []
     ents = [e for e in ks.get("entries") or [] if e.get("outcome") == "listed" and nodes.get(e.get("node"))
             and nodes[e["node"]]["element"] and e.get("unit") == "m2"]
