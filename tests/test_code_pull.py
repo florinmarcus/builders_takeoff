@@ -129,3 +129,15 @@ def test_a_group_the_judge_found_nothing_for_stays_not_found_unless_one_candidat
 def test_mode_stamp_records_the_pull():
     assert F.mode_stamp(None, None, False, pull=True)["count_mode"] == "plain+pull"
     assert F.mode_stamp(None, None, False, join=True, pull=True)["count_mode"] == "plain+join+pull"
+
+
+def test_w163_one_candidate_needs_a_node_of_the_firm_element():
+    """W1.63: code and unit alone joined our DPC (ext_wall.dpc_m, 2.5, written under 1.1.1) to a strip foundation."""
+    f = [firm("R3", "1.1.1", "m", 77.45)]
+    dpc = [ours("DPC", "1.1.1", "m", 104.45, node="ext_wall.dpc_m")]
+    got, log = F.code_pull(f, dpc, [{"firm": ["R3"], "ours": []}])
+    assert got == [{"firm": ["R3"], "ours": []}] and log == {"pulled": [], "paired": [], "left_out": []}
+    for node in (None, "1.1.other", "fnd.general_m", "fnd.invented_m"):       # no node of an item: no pair either
+        assert F.code_pull(f, [ours("X", "1.1.1", "m", 77.0, node=node)], [{"firm": ["R3"], "ours": []}])[1]["paired"] == []
+    strip = [ours("S", "1.1.1", "m", 77.0, node="fnd.strip_m")]
+    assert F.code_pull(f, strip, [{"firm": ["R3"], "ours": []}])[0] == [{"firm": ["R3"], "ours": ["S"]}]

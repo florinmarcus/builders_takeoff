@@ -29,7 +29,7 @@ flowchart LR
     f -- "2 or more" --> l["left out (logged)"]
     m --> e{"firm group with<br/>no line of ours?"}
     e -- yes --> c{"lines of ours in no group,<br/>its sub-code and unit (and room)"}
-    c -- "exactly 1" --> q["paired<br/>(logged)"]
+    c -- "exactly 1, its node<br/>in the firm element" --> q["paired<br/>(logged)"]
     c -- "2 or more" --> l
     p --> s["qty_right, count once"]
     q --> s
@@ -46,7 +46,11 @@ flowchart LR
 3. **One candidate** (step 2, after the pulls). A firm group with no line of ours, whose firm lines are of one
    sub-code and unit, takes the one line of ours still in no group of that sub-code and unit (and of its room when
    both sides name one; today neither side carries a room, so the rule rests on sub-code, unit and one candidate).
-   Two candidates, or one line wanted by two such groups: nothing moves, logged.
+   **The candidate must be the item** (W1.63, `judge_flow.pairs_item`): its node is of an item family and the data
+   dictionary places that node in the firm lines' NRM 1 element (`x.y`, `judge_flow.node_element`; a merged id
+   follows its merge). The line's own code is the section it was written under, not the item. No node, an `other`
+   or `general` node, or a node the dictionary does not hold: no pair. Two candidates, or one line wanted by two
+   such groups: nothing moves, logged.
 4. Grouped lines and firm lines never move. Count once still applies. Logged in `judge-flow.json` `code_pulls`:
    `pulled`, `paired`, `left_out` (each with ref, group(s), why); the score holds `code_pulls` and `code_pairs`.
 5. Kept from ADR 0076: behind `--pull` (count mode `+pull`), pair judge only, rescores saved matches with no model
@@ -65,6 +69,19 @@ flowchart LR
 
 T-L1-09 (split sockets, one node) holds under the family rule: 50% -> 100%, and its control still rises (0% -> 50%;
 `control_rises` flags it): a wrong job's sockets split over two lines of one node are one family.
+
+### W1.63: one candidate needs the item (15 Dec, F-007 rescore with `--pull`)
+
+The rescore paired our DPC line (node `ext_wall.dpc_m`, element 2.5; written under 1.1.1, m, 104.45) to the firm
+strip foundation (1.1.1, m, 77.45): the one candidate of the sub-code and unit in an empty firm group. Code and unit
+are not the item. The brief asked for "same item family or same element"; a firm line has no node, so the family
+cannot be compared on its side, and "some node of the family sits in the element" would let the DPC back in
+(`fnd.dpc_m` is in 1.1). The rule kept: the candidate's node is in the firm element. Same-item pairs keep working:
+a floor build-up (`low_floor.build_up_m2`, 1.1) against the firm's 1.1.3 build-up (F-002 R15: ours 32.4, firm 37.0),
+an upper floor insulation (2.2) against the firm's 2.2.1 (F-007 R5). A DPC on `fnd.dpc_m` (1.1) still pairs with
+a lone 1.1.1 m firm group: the dictionary itself puts it there; the judge, not code, tells it from a strip.
+Tech golden T-L1-11: old code 3 pairs (within 50% 3/3, the strip foundation 34.9% off on our DPC); new 2 pairs,
+the strip foundation not found, within 25% 2/3.
 
 ## Consequences
 

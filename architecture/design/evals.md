@@ -485,7 +485,9 @@ rescore`, `money_right`, `ledger add-qty`, `scorecard`; count mode `+pull`) mend
 storey join (`judge_flow.code_pull`): (1) a line of ours the judge left in no group joins the one group holding a line
 of ours of its item family (`judge_flow.family`: node stem or `FAMILY_ALIAS`) in the same NRM 1 element and a firm
 line in its unit; (2) a firm group with no line of ours takes the one line of ours in no group of its sub-code and
-unit. Two groups or two candidates: nothing moves. Logged in `judge-flow.json` `code_pulls` (`pulled`, `paired`,
+unit whose node sits in the firm lines' NRM 1 element in the dictionary (`judge_flow.pairs_item`, `node_element`;
+W1.63: code and unit alone paired our DPC, `ext_wall.dpc_m` written under 1.1.1, to the firm strip foundation;
+T-L1-11). Two groups or two candidates: nothing moves. Logged in `judge-flow.json` `code_pulls` (`pulled`, `paired`,
 `left_out`); the score holds `code_pulls` and `code_pairs`. Pair judge only. Why not by sub-code: on F-007 ADR 0076's
 rule pulled radiators, thermostats and a programmer into the towel rail group (within 10% 20 -> 19 of 46). It can
 still lift the wrong-job control (T-L1-09: one family split), so it stays off the headline until the control, run with
