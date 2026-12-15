@@ -528,7 +528,9 @@ def legend_lumps(ks: dict, dic: dict, inp: dict) -> list[str]:
             continue
         mine = [it for r in e["rows"] if kinds.get(sched.get(r)) == "me_legend" for it in items.get(r, [])
                 if not NOT_ITEM.search(it["text"])]
-        own = [owner.get((it["row"], it["item"])) for it in mine]
+        # an item owned through e itself (its twin is counted in e) is held here, not elsewhere: never counted in
+        # itself (W1.83, K27)
+        own = [o if o != e["id"] else None for o in (owner.get((it["row"], it["item"])) for it in mine)]
         got = {o for o in own if o}
         if not got:
             continue
