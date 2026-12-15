@@ -69,7 +69,9 @@ lean-to with no abutment flashing (2.3.2 m) (C7). The legend match keeps an item
 on its family's nodes (C1). The rebuild rule `floorsplit` splits an unnamed floor finish per storey into wet rooms
 and the rest (C13); W1.73: a screed no longer stops it, and the rule `roomfinish` gives every storey drawn with
 rooms its floor, wall and ceiling finish and skirting, wet rooms and the rest, type to confirm, plus a painted
-skirting's decoration (`tests/test_tech_golden_w173.py`). The house measures an entry kept as a question for its type only, type to confirm
+skirting's decoration (`tests/test_tech_golden_w173.py`). W1.80 (K24): a sheet that draws several storeys gives each storey from its view titles, each
+room from the view it sits in (`fillcheck.storey_rooms`); a room in no storey view is a question naming the sheet
+(`tests/test_tech_golden_w180.py`). The house measures an entry kept as a question for its type only, type to confirm
 (`measurement.validate.to_measure`); a catch-all holding key rows is a code question and counts in `summary()`
 `no_result` (C6).
 
