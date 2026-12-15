@@ -439,7 +439,7 @@ flowchart LR
     dic[("dictionary nodes,<br/>buildings from keyset.json")] --> r1 & r2
     r1 & r2 --> d{"diff (code)<br/>same node, building, storey,<br/>dimension, part_of, alternative_of?"}
     d -- agreed --> c{"plain checks (code, W1.87)<br/>general vs specific node<br/>2+ firm sub-elements"}
-    c -- pass --> s
+    c -- pass --> m
     c -- why --> v
     d -- disputed --> v["verify<br/>expected_verify.v2<br/>+ pages the line check cited"]
     v --> m["measure, twice (W1.87 rule 7)<br/>expected_measure.v1: a dimension<br/>the line does not print"]

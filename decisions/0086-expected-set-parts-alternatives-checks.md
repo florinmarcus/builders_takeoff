@@ -25,7 +25,7 @@ Faults 3 and 4 show the limit of "two runs agree, so accept": two runs of one pr
 flowchart LR
     r["rewrite v2<br/>(2 runs)"] --> d{"diff (code)<br/>+ part_of, alternative_of"}
     d -- agreed --> c{"plain checks (code)<br/>general vs specific<br/>2+ sub-elements"}
-    c -- "pass" --> s
+    c -- "pass" --> m
     c -- "why" --> v["verify v2"]
     d -- disputed --> v
     v --> m["measure (model, twice)<br/>the dimension a line<br/>does not print"]
