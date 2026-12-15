@@ -1,0 +1,60 @@
+{
+  "tree": "b655c93b5209659a997a49ac35c0340409cddce6",
+  "head": "65950d5a97baa1c0c00a30e811ce5907d746a122",
+  "base": "fa1e42a8d44858eebd613350fc889b8813bc5b03",
+  "branch": "claude/hidden-key-own-node",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T14:21:29Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/fillcheck.py",
+        "tests/test_tech_golden_w181.py",
+        "tests/test_tech_golden_w184.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.7,
+      "tokens": {
+        "input": 54081,
+        "output": 446
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.1,
+      "tokens": {
+        "input": 56132,
+        "output": 345
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 10.9,
+  "tokens": {
+    "input": 110213,
+    "output": 791
+  }
+}
