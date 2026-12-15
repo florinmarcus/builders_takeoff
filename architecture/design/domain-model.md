@@ -211,6 +211,7 @@ classDiagram
 | a count unlike the schedule is a question | `validate.py:count_is_the_schedule`; `house8.settle` raises it |
 | a plan tag has a count or a question | `validate.py:plan_tag_has_count_or_question` |
 | no quantity off a blind sheet | `validate.py:blind_sheets` (the blind pages from `house8.blind_sheet`, a Drawings fact) |
+| every wet room on the room list has its services counts; a legend entry counts no more than its own kinds' symbols and merges no other kind (a doubt: fix turns, then a question; never a refusal; W1.55, ADR 0077) | `extract/measurement/services.py:wet_rooms_unserved`, `symbol_counts`; `house8.services_questions` |
 | storeys add up to the building total | `takeoff/quantities.py:House._sum_problems` ✗ (only the public reader checks it) |
 | the key set it measured is the frozen one, unchanged | `extract/house8.py:load_keyset`, `build`; `takeoff/quantities.py:House._pair_problems` |
 | **lost group**: no NRM group with 3+ measured entries and no answer at all | `extract/measurement/groups.py:lost_groups`, `validate.py:lost_group_problems` (W1.36; was the draft's) |
