@@ -219,6 +219,39 @@ flowchart LR
   F-012 roof insulation e58 in e44: listed, not re-frozen (see the log, E52). The house check on the 8 rung-2 and
   rung-3 runs finds only F-008 e73 and e78 (69 quantities, 2,753 and 2,874 m2).
 
+### Two layers narrowed: a lining on other walls stays listed (15 Dec 2026, W1.98)
+
+F-012 cause G: the wall finish board (3.1.1) became a question "counted in" the stud partition board (2.7.1), though
+it was a lining on block walls (dry-lining). The lining was never listed: 3 firm lines lost.
+
+```mermaid
+flowchart TD
+    p["two layers on a wall face<br/>(E52 pair)"] --> m{"drop's own words<br/>name masonry?"}
+    m -- yes --> apart["both listed"]
+    m -- no --> c{"shares a type code<br/>with the kept?"}
+    c -- yes --> join["joined: 'counted in X?'"]
+    c -- no --> s{"cites a masonry wall's<br/>page and label?"}
+    s -- yes --> apart
+    s -- no --> k{"cites the kept's place,<br/>or names stud / partition?"}
+    k -- yes --> join
+    k -- no --> b{"internal masonry walls<br/>in its building, its storeys?"}
+    b -- yes --> apart
+    b -- no --> join
+```
+
+- `keyset.on_other_walls(keep, drop, nodes, masonry)`: the test above, for two-layer pairs on a wall face only.
+  Masonry walls: listed entries on whole `int_wall` or `ext_wall` nodes whose type or id names brick, block or
+  masonry. Words: the node's type and id, the type's codes and label, never the description.
+- `keyset.release_conflicts`: the `conflicts` rebuild first lists again an entry a double count made a question
+  that the rule no longer pairs; its question goes, the questions are numbered anew, and one with no locator gets
+  a locator question (which walls). Inventories frozen under the old rule are put right by the rebuild.
+- F-008's pair (no internal masonry) stays joined. Tests: `tests/test_tech_golden_w198.py` (3 bug cases fail on
+  main 0dc62f7, the release case one of them; 6 controls).
+- Plain rebuild (reset to v1, the 28-rule chain): F-012 e99 and e267 listed again, nothing else changed; expected
+  set v2 inventory 73/99 to 75/99 rows, firm lines R67, R71, R72 found. F-007 (runs-r7 old-v3): 34/51 kept; the
+  old rule applied there would drop e136 (R18, R19). Risk: F-012 e267 (spec board) and e99 sit on one element; the
+  house may measure both on the same walls (`shared_quantities` does not flag one element).
+
 ## As built: rung 5, drawn items the first inventories lumped (13 Dec 2026, E53)
 
 Coordinator for Florin, rung-5 deep dive: only drawn items. Code `extract/keyset_rules.py`, rebuild rule `rung5`
