@@ -1,16 +1,23 @@
-"""Drawings-only tag on every firm line (Florin, 13 Dec 2026, ADR 0060). Laptop only: tags beside the ideal set.
+"""Line check: the class of every firm line (ADR 0060; classes ADR 0079, Florin 15 Dec 2026). Laptop only: tags
+beside the ideal set.
 
-The headline counts only the firm lines a drawing or the job's own documents show. A model decides, blind to every
-draft and key set: it reads only the job's scan (page readings in transcripts/, the page list in scrapbook.json,
-specification items in specs.json).
+We score only the firm lines the drawings show or plainly point to. Three classes:
+DRAWN (a page names or draws it), IMPLIED (a page shows something that plainly needs it, by common sense: an
+identical upstairs room's walls, a drawn room's floor finish, making good after a drawn opening), NOT SHOWN (nothing
+on any page points to it: an extra garage, a provisional sum). In doubt between implied and not shown: implied.
+A model decides, blind to every draft and key set: it reads only the job's scan (page readings in transcripts/, the
+page list in scrapbook.json, specification items in specs.json).
 
 ```
 firm line ─► 1 pick pages   model, pick_pages.v1 (as drawn_check): up to 4 pages per line, remembered
-          ─► 2 tag          model, drawn_tag.v1, 3 votes, remembered: drawn (page, what) / not_drawn (searched) / unsure
-          ─► 3 find check   model, drawn_find.v1, only not_drawn lines, wider pages, 3 votes: any find ─► unsure
+          ─► 2 tag          model, drawn_tag.v2, 3 votes, remembered: drawn / implied (page, what) / not_shown (searched)
+          ─► 3 find check   model, drawn_find.v1, only not_shown lines, wider pages, 3 votes: any find ─► implied
           ─► IDEAL/F-0xx/drawn-tags.json {ref: {key, tag, final, page, what, searched, votes, finds}}
-headline drawn set = final in (drawn, unsure)   (unsure counts as drawn: conservative)
+scored set = class drawn or implied   (no majority of votes is implied: in doubt, it stays in)
 ```
+
+Older tag files (drawn_tag.v1) hold not_drawn and unsure: `klass` reads them as not_shown and implied.
+Bench on synthetic lines: python -m evals.drawn_bench (architecture/design/evals.md).
 
     python -m evals.drawn --golden IDEAL --extract EXTRACT_ROOT --jobs F-007 F-008 [--model sonnet]
 """
@@ -30,9 +37,12 @@ from evals import judge as J
 from evals import judge_nrm as N
 
 PROMPTS = Path(__file__).with_name("prompts")
-TAG, FIND = PROMPTS / "drawn_tag.v1.md", PROMPTS / "drawn_find.v1.md"
+TAG, FIND = PROMPTS / "drawn_tag.v2.md", PROMPTS / "drawn_find.v1.md"
 TAGS_FILE, MEMO_FILE = "drawn-tags.json", "drawn-memo.json"
-TAGS = ("drawn", "not_drawn", "unsure")
+TAGS = ("drawn", "implied", "not_shown")
+CLASS = {"drawn": "drawn", "implied": "implied", "not_shown": "not_shown",
+         "unsure": "implied", "not_drawn": "not_shown"}         # v1 tags read as their class (ADR 0079)
+KEEP = ("drawn", "implied")
 BATCH, PAGES, PAGE_CHARS, SPECS, WORKERS = 8, 6, 25000, 12, 4
 HOLDOUT = {"F-003", "F-006", "F-010"}
 
@@ -105,13 +115,20 @@ def ask(call, text: str, n: int) -> dict[int, dict]:
     return {}
 
 
+def klass(tag: str | None) -> str | None:
+    """The class of a tag: drawn, implied or not_shown (v1's unsure is implied, its not_drawn not_shown)."""
+    return CLASS.get(tag or "")
+
+
 def vote_tag(votes: list[dict]) -> dict:
-    """Majority tag of the votes; no majority is unsure. Page and words from the first vote that agrees."""
-    tags = [v.get("tag") for v in votes if v.get("tag") in TAGS]
+    """Majority class of the votes; no majority is implied (in doubt, the line stays in). Page and words from the
+    first vote that agrees."""
+    tags = [klass(v.get("tag")) for v in votes if klass(v.get("tag"))]
     if not tags:
-        return {"tag": "unsure", "page": None, "what": None, "searched": None}
+        return {"tag": "implied", "page": None, "what": None, "searched": None}
     top, k = Counter(tags).most_common(1)[0]
-    tag = top if k * 2 > len(tags) else "unsure"
+    tag = top if k * 2 > len(tags) else "implied"
+    votes = [v | {"tag": klass(v.get("tag"))} for v in votes]
     v = next((v for v in votes if v.get("tag") == tag), {})
     return {"tag": tag, "page": v.get("page"), "what": v.get("what"), "searched": v.get("searched")}
 
@@ -186,8 +203,8 @@ def tag_job(golden: Path, out: Path, job: str, call, votes: int = 3) -> dict:
             k = _sha(f"{_sha(head)}|{line_text(f)}|{psha}")
             tags[f["ref"]] = vote_tag(memo["tag"].get(k) or []) | {"votes": [v.get("tag") for v in memo["tag"].get(k) or []]}
 
-    # 3 find check on not_drawn: wider pages (the line's picks and its word matches over every reading)
-    nd = [f for f in firm if tags[f["ref"]]["tag"] == "not_drawn"]
+    # 3 find check on not_shown: wider pages (the line's picks and its word matches over every reading)
+    nd = [f for f in firm if tags[f["ref"]]["tag"] == "not_shown"]
     if nd:
         texts = {r: D.reading(out, r) for r in index}
         wide = {f["ref"]: lexical(line_text(f), texts, 3) for f in nd}
@@ -213,7 +230,7 @@ def tag_job(golden: Path, out: Path, job: str, call, votes: int = 3) -> dict:
     res = {}
     for f in firm:
         t = tags[f["ref"]]
-        final = "unsure" if t["tag"] == "not_drawn" and any(t.get("finds") or []) else t["tag"]
+        final = "implied" if t["tag"] == "not_shown" and any(t.get("finds") or []) else t["tag"]
         res[f["ref"]] = {"key": N._key(f)} | t | {"final": final}
     (golden / job / TAGS_FILE).write_text(json.dumps(res, indent=1) + "\n", encoding="utf-8")
     return res
@@ -225,15 +242,15 @@ def load(golden: Path, job: str) -> dict | None:
 
 
 def drawn_refs(golden: Path, job: str) -> set[str] | None:
-    """Firm refs the headline keeps: final drawn or unsure. None when the job has no tags."""
+    """Firm refs the scored set keeps: final class drawn or implied. None when the job has no tags."""
     t = load(golden, job)
-    return None if t is None else {r for r, v in t.items() if v.get("final") in ("drawn", "unsure")}
+    return None if t is None else {r for r, v in t.items() if klass(v.get("final")) in KEEP}
 
 
 def counts(res: dict) -> dict:
-    c = Counter(v["tag"] for v in res.values())
-    f = Counter(v["final"] for v in res.values())
-    moved = sum(1 for v in res.values() if v["tag"] == "not_drawn" and v["final"] == "unsure")
+    c = Counter(klass(v["tag"]) for v in res.values())
+    f = Counter(klass(v["final"]) for v in res.values())
+    moved = sum(1 for v in res.values() if klass(v["tag"]) == "not_shown" and klass(v["final"]) == "implied")
     return {"lines": len(res), "tag": dict(c), "final": dict(f), "find_moved": moved}
 
 
@@ -246,13 +263,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--votes", type=int, default=3)
     a = ap.parse_args(argv)
     call = J.claude_call(a.model, 2.0, 600)
-    print("| Job | Lines | Drawn | Not drawn | Unsure | Not drawn found by the check (to unsure) | Final drawn+unsure |")
+    print("| Job | Lines | Drawn | Implied | Not shown | Not shown found by the check (to implied) | Final kept |")
     print("|---|---|---|---|---|---|---|")
     for job in a.jobs:
         c = counts(tag_job(a.golden, a.extract / f"ks-{job}", job, call, a.votes))
         t, f = c["tag"], c["final"]
-        print(f"| {job} | {c['lines']} | {t.get('drawn', 0)} | {t.get('not_drawn', 0)} | {t.get('unsure', 0)} | "
-              f"{c['find_moved']} | {f.get('drawn', 0) + f.get('unsure', 0)} |", flush=True)
+        print(f"| {job} | {c['lines']} | {t.get('drawn', 0)} | {t.get('implied', 0)} | {t.get('not_shown', 0)} | "
+              f"{c['find_moved']} | {f.get('drawn', 0) + f.get('implied', 0)} |", flush=True)
     return 0
 
 

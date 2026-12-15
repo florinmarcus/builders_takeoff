@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "frame-faces",
+ "house": "T-PB07",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "ed10118177181df2d806bc6e59d2dfb138f3057e9c8c5fd03d2f65a91b11fe2a",
+ "model": "opus",
+ "answer": "```json\n{\"frame\": [\n  {\"id\": \"FR1\", \"kind\": \"face\", \"building\": \"B1\", \"storey\": \"gf\", \"face\": \"front\", \"material\": \"facing brick\",\n   \"entry\": \"e_brick\", \"expr\": \"10000/1000\", \"refs\": [\"P003:d1\", \"P003:p1\", \"P001:d1\"],\n   \"basis\": \"Front elevation P003, ground floor wall face dimensioned 10000 as facing brick; agrees with the plan overall external width P001:d1.\"},\n  {\"id\": \"FR2\", \"kind\": \"face\", \"building\": \"B1\", \"storey\": \"gf\", \"face\": \"rear\", \"material\": \"facing brick\",\n   \"entry\": \"e_brick\", \"expr\": \"10000/1000\", \"refs\": [\"P004:d1\", \"P003:p1\", \"P001:d1\"],\n   \"basis\": \"Rear elevation P004, ground floor wall face dimensioned 10000 as facing brick (specs as P003); agrees with P001:d1.\"},\n  {\"id\": \"FR3\", \"kind\": \"face\", \"building\": \"B1\", \"storey\": \"gf\", \"face\": \"left\", \"material\": \"facing brick\",\n   \"entry\": \"e_brick\", \"expr\": \"7000/1000\", \"refs\": [\"P005:d1\", \"P003:p1\", \"P001:d3\"],\n   \"basis\": \"Left side elevation P005, ground floor wall face dimensioned 7000 as facing brick (specs as P003); agrees with the plan overall external depth P001:d3.\"},\n  {\"id\": \"FR4\", \"kind\": \"face\", \"building\": \"B1\", \"storey\": \"gf\", \"face\": \"right\", \"material\": \"facing brick\",\n   \"entry\": \"e_brick\", \"expr\": \"7000/1000\", \"refs\": [\"P006:d1\", \"P003:p1\", \"P001:d3\"],\n   \"basis\": \"Right side elevation P006, ground floor wall face dimensioned 7000 as facing brick (specs as P003); agrees with P001:d3. GF faces sum 34.00 m = external girth 2*(10.0+7.0).\"}\n ],\n \"questions\": [\n  {\"q\": \"First floor wall faces: P002 is a sketch, NOT TO SCALE, and says the first floor is set back from the ground floor walls on every side with sizes to follow from the engineer. The elevations dimension the ground floor walls only. Please give the first floor external dimensions (or the set-back on each side), so the first floor front, rear, left and right faces can be measured. No first floor face length is given until then. It can be no more than the ground floor faces (10.0 m front and rear, 7.0 m each side).\",\n   \"refs\": [\"P002\", \"P003\", \"P003:d1\", \"P005:d1\", \"P001:d1\", \"P001:d3\"]},\n  {\"q\": \"First floor facing material: the elevations name facing brick, but their dimensions cover the ground floor walls only. Is the set-back first floor wall also faced in facing brick with the same cavity build-up (102.5 brick, 97.5 insulated cavity, 100 block)? Or is it a different facing, such as tile hanging, render or cladding?\",\n   \"refs\": [\"P003:p1\", \"P003\", \"P001:p1\"]}\n ],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1436118,
+   "seconds": 15.9
+  }
+ ],
+ "cost_usd": 0.1436,
+ "seconds": 15.9,
+ "run": 1
+}

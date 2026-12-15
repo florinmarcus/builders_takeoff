@@ -12,12 +12,18 @@ laptop, against a golden folder that never comes into the repo.
 > our miss. Never quote, compare or report a full-set number. `evals.run.firm_takeoff` refuses any golden folder that
 > is not an approved drawings-only set (no `drawn-set.json`, a job it does not hold, or a take-off changed since it
 > was built); only the tagger (`evals/drawn.py`) and the builder (`evals/drawn_set.py`) read the ideal set.
+>
+> **Line check classes** (Florin, 15 Dec, [ADR 0079](../../decisions/0079-line-check-drawn-implied-not-shown.md)):
+> **DRAWN** (a page names or draws it: a dimensioned wall), **IMPLIED** (a page shows something that plainly needs
+> it, by common sense: an identical upstairs room's walls; a drawn room's floor finish; making good after a drawn
+> opening), **NOT SHOWN** (nothing on any page points to it: an extra garage). Scored set = drawn + implied; in
+> doubt between implied and not shown: implied.
 
 ```mermaid
 flowchart LR
     ideal[("IDEAL/F-0xx/takeoff.*<br/>+ drawn-tags.json")] --> b["python -m evals.drawn_set<br/>--golden IDEAL --out IDEAL_DRAWN --jobs ..."]
     b -- "no tags, or tags that do not fit" --> no["refused, exit 2, nothing written"]
-    b --> set[("IDEAL_DRAWN/F-0xx/takeoff.*<br/>drawn + unsure rows; refs kept<br/>drawn-removed.json, drawn-set.json")]
+    b --> set[("IDEAL_DRAWN/F-0xx/takeoff.*<br/>drawn + implied rows; refs kept<br/>drawn-removed.json (with class), drawn-set.json")]
     set --> ap["approve --by Florin"] --> sc["firm_takeoff: every scorer"]
 ```
 
@@ -165,7 +171,8 @@ flowchart TB
 ## Scores and the ledger (ADR 0030, P109)
 
 > **13 Dec: the headline changed.** The headline is now the **drawings-only** score from the **pair judge** with
-> count once: firm lines tagged drawn (blind to our drafts, 3 votes, a finder recheck, unsure counts as drawn); the
+> count once: firm lines tagged drawn (blind to our drafts, 3 votes, a finder recheck, unsure counts as drawn; since
+> 15 Dec the classes are drawn, implied, not shown, ADR 0079); the
 > full score is second. The node judge (ADR 0056) is a view. Before a full rung, the inventory passes test 1
 > (`extract.fillcheck`) and test 2 (`evals.short_circuit`). Coverage and judge v2 below are the older series, kept
 > for the ledger's history. Route, cheap tests, rungs and the judge: [the method](method.md).
@@ -199,7 +206,7 @@ flowchart LR
 
 | Score | Meaning | Role |
 |---|---|---|
-| Line bands, money bands (within 10, 25, 50%; ADR 0074) | firm lines of the drawings-only set (ADR 0073: tagged drawn or unsure, `evals/drawn.py`, ADR 0060) per band of their group total (pair judge, count once); `qty_compare compare`, `ledger add-qty` (column `drawn` = `set`) | the score since 15 Dec ([method](method.md)); no full-set score exists. Old ledger rows on the full set (`drawn` empty or `yes`) are history, shown only with `--history`, labelled old |
+| Line bands, money bands (within 10, 25, 50%; ADR 0074) | firm lines of the drawings-only set (ADR 0073: class drawn or implied, `evals/drawn.py`, ADR 0060, ADR 0079) per band of their group total (pair judge, count once); `qty_compare compare`, `ledger add-qty` (column `drawn` = `set`) | the score since 15 Dec ([method](method.md)); no full-set score exists. Old ledger rows on the full set (`drawn` empty or `yes`) are history, shown only with `--history`, labelled old |
 | Coverage | ideal lines we price: same + covers in the same NRM 1 group | guard (headline until 12 Dec) |
 | Same | ideal lines with a one-to-one line | guard: covers cannot inflate |
 | Qty ok | same pairs within tolerance (5% m, m2; 10% m3, t; exact nr, item) | guard |
@@ -607,3 +614,48 @@ never writes over the pair judge's file). Every firm placement is logged in `nod
 `qty_compare rescore` and `money_right` rebuild node groups from the saved placements, with no model. McNemar
 refuses to compare a node-judged side with a pair-judged one; `miss_buckets` and `drawn_check` refuse node files.
 
+
+## Line check bench (W1.57, ADR 0079)
+
+A prompt for the line check (`evals/prompts/drawn_tag.vN.md`) is scored on synthetic firm lines with a known class
+before it tags a real job. No firm data: `evals/bench/drawn_bench.v1.json` holds 34 lines on two synthetic jobs:
+T-L2 (the tech golden scan, `tests/tech_golden/l2/T-L2/transcripts`) and T-B1 (a rear extension written in the
+bench: plan with a new opening, a section with a bedroom over the kitchen and no first floor plan, an elevation, a
+site plan with an existing garage, a general notes sheet, three spec items).
+
+```mermaid
+flowchart LR
+    b[("drawn_bench.v1.json<br/>line + expected class")] --> r["evals.drawn_bench<br/>tagger's own render, 4 lines a call"]
+    p["drawn_tag.vN.md"] --> r
+    r -- "--live" --> m["claude -p (opus)"] --> rec[("--record: answers by prompt sha256")]
+    r -- "--replay" --> rec
+    r --> t["confusion table, every miss,<br/>pass: no not-shown kept, at most 1 implied removed, no drawn removed"]
+```
+
+    python -m evals.drawn_bench --prompt evals/prompts/drawn_tag.v2.md --live --record tests/fixtures/drawn-bench/v2.json
+    python -m evals.drawn_bench --prompt evals/prompts/drawn_tag.v2.md --replay tests/fixtures/drawn-bench/v2.json
+
+`tests/test_drawn_bench.py` replays the recorded answers (no model). Live, 15 Dec, opus, 1 vote, 34 lines:
+
+drawn_tag.v1 (fails: removes implied lines)
+
+| Expected \ got | drawn | implied | not_shown | right |
+|---|---|---|---|---|
+| drawn | 14 | 0 | 0 | 14/14 |
+| implied | 0 | 8 | 3 | 8/11 |
+| not_shown | 0 | 0 | 9 | 9/9 |
+
+Misses: T-B1 B11 kitchen plaster skim, B12 skirting, T-L2 L11 bedroom 2 carpet: all not_shown. An earlier v1 run on
+the first 32 lines removed 5 implied lines (also the upstairs bedroom's walls and carpet, and the kitchen floor).
+
+drawn_tag.v2 (passes)
+
+| Expected \ got | drawn | implied | not_shown | right |
+|---|---|---|---|---|
+| drawn | 13 | 1 | 0 | 13/14 |
+| implied | 0 | 11 | 0 | 11/11 |
+| not_shown | 0 | 0 | 9 | 9/9 |
+
+Kept or removed right 34/34. The one miss (B06, taking down the wall for the opening: drawn, said implied) keeps the
+line. Two bench labels were mended after the first run, before v2 was judged on them: L09 (bedroom 1 ceiling) is on
+the T-L2 finish schedule, so drawn; B06's plan says "opening formed in the existing rear wall", so drawn.
