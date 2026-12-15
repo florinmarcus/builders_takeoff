@@ -1495,7 +1495,7 @@ def room_finishes(ks: dict, dic: dict, inp: dict) -> list[str]:
     return changed + [c for c in room_types(ks, dic, inp) if c not in changed]   # W1.95: a type a page names
 
 
-# ---------- W1.95: the type a page names for a room or a storey (cause K32) ----------
+# ---------- W1.95: the type a page names for a room or a storey (cause K33) ----------
 # The plain judge matches exact nodes; an unnamed entry where a schedule, room tag, note or section names the type
 # is a lost line. Drawings first, never a guess: no line naming the type, the unnamed entry and its question stay.
 
@@ -1657,7 +1657,7 @@ def _typed_entry(ks: dict, nodes: dict, st: dict, bs: list, storeys: list, mark:
 
 
 def room_types(ks: dict, dic: dict, inp: dict) -> list[str]:
-    """Rebuild rule `roomtype` (W1.95, cause K32). Where a page names the type of a room's floor, wall, ceiling or
+    """Rebuild rule `roomtype` (W1.95, cause K33). Where a page names the type of a room's floor, wall, ceiling or
     skirting (a room finishes schedule row, a room tag, a note or spec line naming the room or room kind, or a
     storey-wide line such as 'Ceilings: 12.5mm plasterboard and skim'), the room goes from the unnamed entry
     (`roomfinish`, `floorsplit`) to an entry on the typed node, one per type and storey room kind; the unnamed entry

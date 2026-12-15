@@ -1,7 +1,7 @@
-"""Technical golden set, W1.95: the type a page names for a room or a storey (cause K32; tech-golden.md, golden bug
+"""Technical golden set, W1.95: the type a page names for a room or a storey (cause K33; tech-golden.md, golden bug
 register; ADR 0066). An invented two-storey house; numbers and node ids only: no firm's text, no model.
 
-K32  the inventory keeps the unnamed node (floor, wall or ceiling finish, skirting, upper floor structure or deck)
+K33  the inventory keeps the unnamed node (floor, wall or ceiling finish, skirting, upper floor structure or deck)
      where a finishes schedule, a room tag, a note or a section names the type; the plain judge matches exact nodes,
      so the firm's typed line is never found. Drawings first, never a guess: a room no page types keeps the unnamed
      entry and its question.
