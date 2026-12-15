@@ -1319,6 +1319,8 @@ def floor_split(ks: dict, dic: dict, inp: dict) -> list[str]:
     nodes = K.dict_nodes(dic)
     if inp.get("rooms") is None:
         inp = inp | {"rooms": F.transcript_rooms(inp["out"]) if inp.get("out") else {}}
+    if inp.get("room_views") is None:                  # W1.80: several storeys on one sheet, read from its views
+        inp = inp | {"room_views": F.transcript_room_views(inp["out"]) if inp.get("out") else {}}
     drawn = F.drawn_storeys(inp)
     changed = []
     for e in list(ks["entries"]):
@@ -1334,7 +1336,7 @@ def floor_split(ks: dict, dic: dict, inp: dict) -> list[str]:
                 continue
             if _covered(ks, nodes, "floor", bs, s):     # a finish named on this storey: its rooms are not ours
                 continue                                # (W1.73: a screed or membrane names no finish)
-            rooms = {r: room_kind(r) for p in drawn[s] for r in inp["rooms"].get(p) or []}
+            rooms = {r: room_kind(r) for r in F.rooms_on(inp, s)}
             wet = sorted(r for r, k in rooms.items() if k == "wet")
             dry = sorted(r for r, k in rooms.items() if k == "dry")
             if not wet or not dry:
@@ -1425,18 +1427,24 @@ def room_finishes(ks: dict, dic: dict, inp: dict) -> list[str]:
     nodes = K.dict_nodes(dic)
     if inp.get("rooms") is None:
         inp = inp | {"rooms": F.transcript_rooms(inp["out"]) if inp.get("out") else {}}
+    if inp.get("room_views") is None:                  # W1.80: several storeys on one sheet, read from its views
+        inp = inp | {"room_views": F.transcript_room_views(inp["out"]) if inp.get("out") else {}}
     drawn = F.drawn_storeys(inp)
     bs = _main_building(ks)
-    if not bs or not drawn:
-        return []
-    order = sorted(drawn, key=F._storey_order)
     changed: list[str] = []
+    have_q = {(q.get("page"), q.get("text")) for q in ks.get("questions") or []}
+    for q in F.storey_rooms(inp)[1]:                  # W1.80 (K24): rooms in no storey: a question, never a guess
+        if bs and (q["page"], q["text"]) not in have_q:
+            _ask(ks, None, None, "other", q["text"], q["page"])
+    if not bs or not drawn:
+        return changed
+    order = sorted(drawn, key=F._storey_order)
     gave: dict[str, tuple[str, list[str]]] = {}       # unnamed entry id -> (its surface, the storeys it gave up)
     for surface in SURFACES:
         for s in order:
             if _covered(ks, nodes, surface, bs, s):
                 continue
-            rooms = {r: room_kind(r) for p in drawn[s] for r in inp["rooms"].get(p) or []}
+            rooms = {r: room_kind(r) for r in F.rooms_on(inp, s)}
             page = drawn[s][0]
             old = [e for e in ks["entries"] if e.get("node") in UNNAMED[surface] and e.get("outcome") == "listed"
                    and not e.get("rows") and _on(e, bs, s)]
@@ -1474,7 +1482,7 @@ def room_finishes(ks: dict, dic: dict, inp: dict) -> list[str]:
                 any(_on(e, bs, s) and e.get("node") == SKIRTING_PAINT for e in ks["entries"]):
             continue
         page = drawn[s][0]
-        names = sorted({r for p in drawn[s] for r in inp["rooms"].get(p) or []})
+        names = sorted(set(F.rooms_on(inp, s)))
         n = _entry(ks, nodes, SKIRTING_PAINT, bs, [s], "plan_label", page, None, status="to_confirm",
                    locator={"page": page, "what": "room", "label": names[0] if names else None})
         n["type"]["mark"] = f"{s} rooms"
