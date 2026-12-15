@@ -1233,6 +1233,11 @@ def _roomfinish(ks: dict, dic: dict, inp: dict) -> list[str]:
     return room_finishes(ks, dic, inp)
 
 
+def _roomtype(ks: dict, dic: dict, inp: dict) -> list[str]:
+    from extract.keyset_rules import room_types
+    return room_types(ks, dic, inp)
+
+
 def _implies(ks: dict, dic: dict, inp: dict) -> list[str]:
     from extract.keyset_implies import implied_companions
     return implied_companions(ks, dic, inp)
@@ -1349,7 +1354,10 @@ REBUILDS = {
                    "storey split by room kind, wet rooms and the rest, each type to confirm (W1.59 C13)"),
     "roomfinish": (_roomfinish, "every storey drawn with rooms: floor, wall and ceiling finish and skirting, wet "
                    "rooms and the rest, measured from the rooms, type to confirm; a painted skirting's "
-                   "decoration (W1.73)"),
+                   "decoration (W1.73); then each room's type where a page names it (`roomtype`, W1.95)"),
+    "roomtype": (_roomtype, "a room's floor, wall, ceiling or skirting type a schedule row, tag, note or spec line "
+                 "names: the room moves from the unnamed entry to the typed node's; an unnamed upper floor takes the "
+                 "joist or deck a line names; no type printed, the unnamed entry and its question stay (W1.95)"),
     "implies": (_implies, "implied companions: a listed item plainly needs another no page names (a site wall its "
                 "footing, a buried pipe its trench); the companion listed, type to confirm, a question naming the "
                 "parent, only where nothing holds it (implies.v1.json; ADR 0079 IMPLIED; W1.97)"),
