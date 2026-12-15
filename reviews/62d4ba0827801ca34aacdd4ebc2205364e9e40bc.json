@@ -1,0 +1,62 @@
+{
+  "tree": "62d4ba0827801ca34aacdd4ebc2205364e9e40bc",
+  "head": "5c445374ebaa09f77fdac982326433d6e85242e7",
+  "base": "a4d6cdce6ca7c1773ec7bbdd2f94f338f97bebbf",
+  "branch": "claude/target-within-10",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T08:51:57Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/ledger.py",
+        "evals/qty_compare.py",
+        "tests/test_bands.py",
+        "tests/test_qty_compare.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.5,
+      "tokens": {
+        "input": 111900,
+        "output": 989
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "architecture/design/method.md",
+        "architecture/design/rules-register.md",
+        "decisions/0075-target-85-within-10.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.3,
+      "tokens": {
+        "input": 73533,
+        "output": 575
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 15.9,
+  "tokens": {
+    "input": 185433,
+    "output": 1564
+  }
+}

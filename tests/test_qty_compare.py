@@ -1,4 +1,5 @@
-"""McNemar on quantity right: firm lines sharing a group are one cluster, and a side counts only stable rights."""
+"""McNemar on the bands (verdict within 10%, ADR 0075): firm lines sharing a group are one cluster, and a side counts
+only lines stable inside the band."""
 from evals import qty_compare as Q
 
 
@@ -25,12 +26,17 @@ def _base(monkeypatch, refs):
     monkeypatch.setattr(Q, "base_lines", lambda golden, job, firm: set(refs))
 
 
+def _g(firm, inside):
+    """A group with saved bands: refs inside the verdict band (within 10%, ADR 0075) at b10, the rest over 50%."""
+    return {"firm": firm, "ours": [], "bands": {r: "b10" if r in inside else "over50" for r in set(firm) | set(inside)}}
+
+
 def test_by_line_counts_each_firm_line_and_noise_is_side_a_drafts_against_each_other(monkeypatch):
     _base(monkeypatch, ["R1", "R2", "R3"])
-    a1 = _d([{"firm": ["R1", "R2"], "ours": [], "right": ["R1"]}])
-    a2 = _d([{"firm": ["R1", "R2"], "ours": [], "right": ["R1", "R3"]}])
-    b1 = _d([{"firm": ["R1", "R2"], "ours": [], "right": ["R1", "R2"]}])
-    b2 = _d([{"firm": ["R1", "R2"], "ours": [], "right": ["R1", "R2"]}])
+    a1 = _d([_g(["R1", "R2"], ["R1"])])
+    a2 = _d([_g(["R1", "R2"], ["R1", "R3"])])
+    b1 = _d([_g(["R1", "R2"], ["R1", "R2"])])
+    b2 = _d([_g(["R1", "R2"], ["R1", "R2"])])
     line = Q.compare_job(None, "F-000", [a1, a2], [b1, b2], by="line")
     assert (line["clusters"], line["right_a"], line["right_b"], line["won"], line["lost"]) == (3, 1, 2, 1, 0)
     assert line["noise"] == 1                              # R3 right in a2 only
@@ -40,10 +46,26 @@ def test_by_line_counts_each_firm_line_and_noise_is_side_a_drafts_against_each_o
 
 def test_money_mcnemar_on_priced_lines_only(monkeypatch):
     _base(monkeypatch, ["R1", "R2"])
-    a = _d([{"firm": ["R1"], "ours": [], "right": []}, {"firm": ["R2"], "ours": [], "right": []}])
-    b = _d([{"firm": ["R1"], "ours": [], "right": ["R1"]}, {"firm": ["R2"], "ours": [], "right": ["R2"]}])
+    a = _d([_g(["R1"], []), _g(["R2"], [])])
+    b = _d([_g(["R1"], ["R1"]), _g(["R2"], ["R2"])])
     m = Q.compare_job(None, "F-000", [a], [b], by="line", weights={"R1": 0.3})["money"]
     assert (m["units"], m["won"], m["lost"], m["won_share"], m["right_b"]) == (1, 1, 0, 1.0, 1.0)
+
+
+def test_the_verdict_is_on_within_10_and_a_file_without_bands_asks_for_a_rescore(monkeypatch, tmp_path):
+    _base(monkeypatch, ["R1"])
+    a = _d([{"firm": ["R1"], "ours": [], "bands": {"R1": "b25"}}])     # within 25%, not within 10%
+    b = _d([{"firm": ["R1"], "ours": [], "bands": {"R1": "b10"}}])
+    x = Q.compare_job(None, "F-000", [a], [b], by="line", weights={"R1": 1.0})
+    assert (x["won"], x["money"]["won"]) == (1, 1) and x["bands"]["le25"]["won"] == 0
+    old = _d([{"firm": ["R1"], "ours": [], "right": ["R1"]}]) | {"score": {}}   # saved before the bands: within 25% only
+    y = Q.compare_job(None, "F-000", [old], [old], by="line", weights={"R1": 1.0})
+    assert "won" not in y and "money" not in y and y["bands"]["le25"]["right_a"] == 1
+    monkeypatch.setattr(Q, "_drafts", lambda runs, job, mode=None, golden=None: [old])
+    monkeypatch.setattr(Q.F, "judge_mode", lambda d: "pair")
+    (tmp_path / "A" / "F-000").mkdir(parents=True)
+    r = Q.compare(None, [tmp_path / "A"], [tmp_path / "A"])
+    assert r["verdict_band"] == "le10" and r["verdict"] == "no saved bands on every job: rescore"
 
 
 def test_readers_refuse_a_file_with_no_mode_or_another_mode(tmp_path):
