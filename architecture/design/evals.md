@@ -410,7 +410,17 @@ never a dictionary item word or `ING_KEEP`: heating, lighting, roofing), an item
 padstone, an item of its own); the item word decides: words after a place word (to, at, abutting, over, on, in ...) name a node only when
 the words before name no dictionary item of the line's element, or one in the node's own sub-element ("flashing to
 glazed roof" names no rooflight and no roof structure; "plasterboard and skim to ceilings" still names the ceiling
-finish). Every row of these tables needs a case in `tests/test_tech_golden_w179.py` or `tests/test_tech_golden_w182.py`.
+finish). W1.85: an alias phrase matches the text's words in order, each word or its plain form (plural, "ies",
+"-ing": "strip lighting" is a strip light; inside a phrase no word stays whole); two neighbour words that join into a
+dictionary item word or an alias word are also read joined, never instead of their parts ("under floor heating":
+underfloor); `ITEM_ALIAS` fd30: fr (whole token: "FR door", "F.R."; not "FR30", "frame"); plywood: ply. The general
+fallback refuses another item (`names_other`, W1.85): a line of the general node's sub-element whose words (before a
+place word) name a word of another node of its element (x.y), other than the general node's own words and the words
+of its kinds (a node of its sub-element, unit and layer; `KIND_LAYERS`: a floor finish's kinds are finishes and
+tiles), is not covered by the general entry ("skirting decoration", "subfloor ply", "screed"; "carpet", "vinyl",
+"decking", "floor tiles" still are). The house does the same: an unnamed line naming another item goes to the rest
+row `*`, not the general row; a line that names the general node itself ("plasterboard and skim to ceilings") stays.
+Every row of these tables needs a case in `tests/test_tech_golden_w179.py`, `_w182.py` or `_w185.py`.
 
 Every stage counts the same firm lines: `judge_flow.base_of` (measured, a quantity, a unit other than item). It refuses
 a golden folder that is not an approved drawings-only set (`drawn_set.require`). A stage whose file is missing
@@ -424,7 +434,9 @@ gives per job and stage the headline before and after (covered lines; rows or li
 moves better and worse. Tests: `tests/test_stage_score.py` (the tech golden L3 key set, synthetic firm lines and
 house; a planted inventory miss, a wrong unit, a house total 30% over; same bytes twice);
 `tests/test_tech_golden_w179.py` (the four bugs of the first real stage score, W1.79);
-`tests/test_tech_golden_w182.py` (four more from its rerun, W1.82).
+`tests/test_tech_golden_w182.py` (four more from its rerun, W1.82);
+`tests/test_tech_golden_w185.py` (four more from the W1.82 rerun: phrase word forms, split compounds, FR, the general
+fallback over-pull, W1.85).
 
 ## Commands
 

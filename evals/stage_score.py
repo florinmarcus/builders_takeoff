@@ -108,7 +108,7 @@ def _item(code: str | None) -> list[str]:
 # Our own words, no firm text; a new row needs a tech golden case (tests/test_tech_golden_w179.py, _w182.py).
 COMPOUND_TAILS = ("works", "work")             # 'brickwork' is brick, 'blockwork' block; never 'bathroom', 'plasterboard'
 ITEM_ALIAS = {"basin": {"whb", "washbasin", "handbasin"},       # a firm's word for an item word; a phrase is matched
-              "batten": {"strip light", "fluorescent"},          # on the text, hyphens as spaces (W1.82). The element
+              "batten": {"strip light", "fluorescent"},          # on the words and their forms (W1.85). The element
               "wc": {"toilet"},                                  # still has to match: roof battens are 2.3, not 5.8
               "ufh": {"underfloor heating", "underfloor"},
               "paint": {"coat", "decoration"},                   # 'two coats emulsion' is the paint
@@ -117,9 +117,11 @@ ITEM_ALIAS = {"basin": {"whb", "washbasin", "handbasin"},       # a firm's word 
               "railing": {"iron fencing", "iron fence", "iron railing"},
               "installation": {"water point"},                   # cold water: the points are the installation
               "distribution": {"water point"},                   # hot water: the same
-              "fd30": {"fire rated", "fire door"}}
+              "fd30": {"fire rated", "fire door", "fr"},          # 'FR door': whole token only (W1.85)
+              "plywood": {"ply"}}                                # 'subfloor ply' (W1.85)
 ITEM_TAILS = ("stone",)                        # 'sandstone' is stone; a tail word that is an item word of its own
 ING_KEEP = {"roofing", "flooring", "lighting"}           # ('padstone') or an -ing noun of the trade stays whole (W1.82)
+KIND_LAYERS = {"finish": {"finish", "tile"}}    # a general node's kinds (W1.85): a floor tile is a floor finish
 ROOM_PHRASE = re.compile(r"\b[a-z]+[\s-]+rooms?\b")              # 'bath room', 'plant room': a room, not an item
 UNKNOWN = ("general", "unspecified", "not_stated", "unstated")  # a node whose item is its element's, kind not known
 GENERIC = {"general", "unspecified", "not", "stated", "unstated", "finish"}   # stem words of a general node (W1.82)
@@ -131,6 +133,56 @@ PLACE = re.compile(r"\b(?:to|at|around|abutting|against|over|under|beneath|below
 
 
 _WHOLE: set[str] = set()
+_VOCAB: set[str] = set()
+
+
+def _vocab() -> set[str]:
+    """Words a split compound may join into (W1.85): the dictionary's item words and every alias word."""
+    if not _VOCAB:
+        _VOCAB.update(_whole_words())
+        for al in (*ITEM_ALIAS.values(), *F.WORD_ALIAS.values()):
+            _VOCAB.update(w for a in al for w in a.split())
+    return _VOCAB
+
+
+def _seq(text: str) -> list[list[str]]:
+    """The text's words in order, and when two neighbours join into a word of _vocab ('under floor': underfloor),
+    the same words with them joined (W1.85). The parts are kept: the joined word is added, never a replacement."""
+    t = DOTTED.sub(lambda m: m.group(0).replace(".", ""), str(text or "").lower())
+    ws = re.findall(r"[a-z0-9]+", ROOM_PHRASE.sub(" ", re.sub(r"[-/]", " ", t)))
+    out, joined, i, hit = [ws], [], 0, False
+    voc = _vocab()
+    while i < len(ws):
+        if i + 1 < len(ws) and ws[i] + ws[i + 1] in voc:
+            joined.append(ws[i] + ws[i + 1])
+            i, hit = i + 2, True
+        else:
+            joined.append(ws[i])
+            i += 1
+    return out + [joined] if hit else out
+
+
+def _forms(w: str) -> set[str]:
+    """A word and its plain forms, for a phrase alias (W1.85): plural 's', 'ies', 'es', '-ing' ('lighting': light).
+    Inside a phrase no word stays whole: 'strip lighting' is a strip light."""
+    out = {w}
+    if w.endswith("ies") and len(w) > 4:
+        out.add(w[:-3] + "y")
+    if w.endswith("s") and len(w) > F.WORD_MIN:
+        out.add(w[:-1])
+    if w.endswith("ing") and len(w) - 3 >= F.WORD_MIN:
+        out.add(w[:-3])
+    return out
+
+
+def _phrase_in(phrase: str, text: str) -> bool:
+    """Every word of the phrase, in order, as a run of the text's words or their forms (W1.85)."""
+    ps = phrase.split()
+    for ws in _seq(text):
+        for i in range(len(ws) - len(ps) + 1):
+            if all(p in _forms(ws[i + j]) for j, p in enumerate(ps)):
+                return True
+    return False
 
 
 def _whole_words() -> set[str]:
@@ -149,6 +201,7 @@ def _tokens(text: str | None) -> set[str]:
     t = DOTTED.sub(lambda m: m.group(0).replace(".", ""), str(text or "").lower())
     t = ROOM_PHRASE.sub(" ", t)
     toks = set(re.findall(r"[a-z0-9]+", t))
+    toks |= {w for ws in _seq(text or "")[1:] for w in ws}          # a split compound, joined (W1.85)
     whole = _whole_words()
     toks |= {x[:-3] + "y" for x in toks if len(x) > F.WORD_MIN + 1 and x.endswith("ies")}
     toks |= {x[:-3] for x in toks if x.endswith("ing") and len(x) - 3 >= F.WORD_MIN and x not in whole}
@@ -180,16 +233,20 @@ def _words(node: str | None) -> set[str]:
     return F.item_words(node) | short
 
 
+def _word_named(w: str, toks: set[str], text: str) -> bool:
+    """One item word named: itself or its alias as a word of the text, or an alias phrase on the text's words and
+    their forms (_phrase_in, W1.85); a short word by its plural."""
+    al = {w} | F.WORD_ALIAS.get(w, set()) | ITEM_ALIAS.get(w, set())
+    if {a for a in al if " " not in a} & toks or any(_phrase_in(a, text) for a in al if " " in a):
+        return True
+    return len(w) < F.WORD_MIN and f"{w}s" in toks
+
+
 def _names(node: str | None, toks: set[str], text: str) -> bool:
     """The node's item named directly: an item word, its alias (a word or a phrase of the text), a short word or its
     plural, a composite part."""
-    text = re.sub(r"[-/]", " ", text)
-    for w in _words(node):
-        al = {w} | F.WORD_ALIAS.get(w, set()) | ITEM_ALIAS.get(w, set())
-        if {a for a in al if " " not in a} & toks or any(re.search(rf"\b{a}s?\b", text) for a in al if " " in a):
-            return True
-        if len(w) < F.WORD_MIN and f"{w}s" in toks:
-            return True
+    if any(_word_named(w, toks, text) for w in _words(node)):
+        return True
     return bool(F.COMPOSITE_WORDS.get(str(node).strip(), set()) & toks)
 
 
@@ -244,6 +301,38 @@ def item_named(node: str | None, text: str | None, nodes: dict[str, dict], code:
     return False
 
 
+def names_other(general: str | None, text: str | None, nodes: dict[str, dict], code: str | None = None) -> bool:
+    """Does this text name another item or layer of the general node's element (W1.85)? The words of the element's
+    nodes (x.y) other than the general node's own (its item words, its element's name) are split in two: kinds, the
+    words of a node in its sub-element, unit and layer (KIND_LAYERS: a floor finish's kinds are finishes and tiles:
+    carpet, vinyl, decking), and others (skirting, paint and its alias decoration, plywood and its alias ply, screed).
+    A text naming an other word, not a kind word, names another item; read on the words before a place word ('Carpet
+    to stairs and steps' names carpet). The general fallback refuses such a line: the general node holds its element's
+    item of no stated kind, not every line of the element. Plain word match, no model."""
+    g = nodes.get(general) or {}
+    el = F.element_code(g.get("element") or code)
+    if not el:
+        return False
+    own = _words(general) | {w for w in _tokens(g.get("element_name")) - STOP if len(w) >= F.WORD_MIN}
+    kinds_of = KIND_LAYERS.get(g.get("layer") or "whole", {g.get("layer") or "whole"})
+    kind, other = set(), set()
+    for nid, sub in _element_nodes(nodes).get(el, []):
+        if nid == general or general_node(nid):
+            continue
+        n = nodes.get(nid) or {}
+        ws = _words(nid) - own
+        if sub == _sub(general, nodes) and n.get("unit") == g.get("unit") and (n.get("layer") or "whole") in kinds_of:
+            kind |= ws
+        else:
+            other |= ws
+    low = str(text or "").lower()
+    m = PLACE.search(low)
+    if m and m.start() > 0:
+        low = low[:m.start()]
+    toks = _tokens(low)
+    return any(_word_named(w, toks, low) for w in sorted(other - kind))
+
+
 # ------------------------------------------------------------------------------------------------------- inventory
 def inventory(firm: list[dict], ks: dict, nodes: dict[str, dict]) -> dict:
     """Per firm line: covered (a listed entry of the same item in the firm unit, or an `also` unit), another_unit
@@ -273,7 +362,8 @@ def inventory(firm: list[dict], ks: dict, nodes: dict[str, dict]) -> dict:
         hit = [e for e in entries if el and F.element_code(e["item"]) == el
                and item_named(e["node"], f.get("description"), nodes, f.get("code"))]
         unit = f.get("unit")
-        gen = [e for e in entries if e["general"] and e["sub"] == sub and unit in e["units"]]
+        gen = [e for e in entries if e["general"] and e["sub"] == sub and unit in e["units"]
+               and not names_other(e["node"], f.get("description"), nodes, f.get("code"))]
         if not _item(f.get("code")):
             st, ids = "no_code", []
         elif any(unit in e["units"] for e in hit):
@@ -372,6 +462,8 @@ def house(firm: list[dict], qs: list[dict], nodes: dict[str, dict] | None = None
             hit = [h for h in hit if h in whole] or hit             # a whole and its layer named: the whole
             hit = [h for h in hit if h not in gen] or hit           # a named item and the general one: the named
             fam = hit[0] if len(hit) == 1 else rest
+            if len(hit) != 1 and rest in gen and names_other(fams[rest][0], f.get("description"), nodes, f.get("code")):
+                fam = REST                                  # unnamed, names another item: not the general row (W1.85)
             named.add(fam)
             r = row(*cell, fam)
             r["firm_refs"].append(f["ref"])
