@@ -1021,21 +1021,7 @@ def opening_sheets(ks: dict, dic: dict, inp: dict) -> list[str]:
                 cite(e, p["ref"])
                 if len(e.get("checks") or []) != before:
                     changed.append(e["id"])
-    _hold_rows(ks, changed)
     return list(dict.fromkeys(changed))
-
-
-def _hold_rows(ks: dict, changed: list[str]) -> None:
-    """A schedule row is held by one entry (check_keyset): a row no entry holds goes to the first typed entry it
-    types (floor before wall, ceiling and skirting); the others cite it in `type.rows`."""
-    held = {r for e in ks["entries"] for r in e.get("rows") or []}
-    for e in ks["entries"]:
-        if e["id"] not in changed or e.get("outcome") != "listed":
-            continue
-        for r in (e.get("type") or {}).get("rows") or []:
-            if r not in held:
-                e.setdefault("rows", []).append(r)
-                held.add(r)
 
 
 # ---------- views: every sheet that shows an entry's item is cited on it (E70) ----------
@@ -1081,21 +1067,7 @@ def cite_views(ks: dict, dic: dict, inp: dict, kinds: tuple[str, ...]) -> list[s
             cite(e, p["ref"], "type" if r == "materials" else "quantity")
             if len(e.get("checks") or []) != before:
                 changed.append(e["id"])
-    _hold_rows(ks, changed)
     return list(dict.fromkeys(changed))
-
-
-def _hold_rows(ks: dict, changed: list[str]) -> None:
-    """A schedule row is held by one entry (check_keyset): a row no entry holds goes to the first typed entry it
-    types (floor before wall, ceiling and skirting); the others cite it in `type.rows`."""
-    held = {r for e in ks["entries"] for r in e.get("rows") or []}
-    for e in ks["entries"]:
-        if e["id"] not in changed or e.get("outcome") != "listed":
-            continue
-        for r in (e.get("type") or {}).get("rows") or []:
-            if r not in held:
-                e.setdefault("rows", []).append(r)
-                held.add(r)
 
 
 def _norm_title(t: str) -> str:
@@ -1523,7 +1495,7 @@ def room_finishes(ks: dict, dic: dict, inp: dict) -> list[str]:
     return changed + [c for c in room_types(ks, dic, inp) if c not in changed]   # W1.95: a type a page names
 
 
-# ---------- W1.95: the type a page names for a room or a storey (cause K25) ----------
+# ---------- W1.95: the type a page names for a room or a storey (cause K32) ----------
 # The plain judge matches exact nodes; an unnamed entry where a schedule, room tag, note or section names the type
 # is a lost line. Drawings first, never a guess: no line naming the type, the unnamed entry and its question stay.
 
@@ -1676,7 +1648,7 @@ def _typed_entry(ks: dict, nodes: dict, st: dict, bs: list, storeys: list, mark:
         n["type"]["mark"] = mark
     n["rooms"] = rooms
     if st.get("rows") or st.get("row"):
-        n["type"]["rows"] = st.get("rows") or [st["row"]]                 # the schedule rows that type it (held once, by `_hold_rows`)
+        n["type"]["rows"] = st.get("rows") or [st["row"]]   # the rows that type it (held once: `_hold_rows`)
     if not st["sure"]:
         n["type"]["seen"] = {"page": st["page"], "label": st["text"][:160]}
         _ask(ks, n["id"], st["node"], "type", f"{nodes[st['node']]['what']}: the note on {st['page']} says "
@@ -1685,7 +1657,7 @@ def _typed_entry(ks: dict, nodes: dict, st: dict, bs: list, storeys: list, mark:
 
 
 def room_types(ks: dict, dic: dict, inp: dict) -> list[str]:
-    """Rebuild rule `roomtype` (W1.95, cause K25). Where a page names the type of a room's floor, wall, ceiling or
+    """Rebuild rule `roomtype` (W1.95, cause K32). Where a page names the type of a room's floor, wall, ceiling or
     skirting (a room finishes schedule row, a room tag, a note or spec line naming the room or room kind, or a
     storey-wide line such as 'Ceilings: 12.5mm plasterboard and skim'), the room goes from the unnamed entry
     (`roomfinish`, `floorsplit`) to an entry on the typed node, one per type and storey room kind; the unnamed entry
