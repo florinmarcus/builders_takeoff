@@ -100,7 +100,10 @@ and 5.14, F-009 5.6 too):
 - **Printed by unit (W1.64).** An item a drawing prints and NRM 1 measures by length or area needs an entry in that
   unit: dpc, tray, closer, coping (2.5.1 m); flashing (2.3.2 m); toothing, chase, tie into existing (7.1.1 m); screed
   (3.2.1 m2). An entry of the element in another unit does not hold it. Implied: a glazed roof with walls needs its
-  abutment flashing; new walls on an altered building need their junction (7.1.1 or 2.5.1 m).
+  abutment flashing; new walls on an altered building need their junction (7.1.1 or 2.5.1 m), only where a proposed
+  sheet prints the joint (toothing, tie into existing; W1.67).
+- **Document pages (W1.67).** A page the scan classed as no drawing (under A3, few lines) with a text layer is a
+  document page, skipped with that reason, not "not read". A drawing sheet not read is still a miss.
 - **Services.** A 5.x group's words printed on a proposed drawing (sheet title, tags and labels, notes, schedule
   rows; never the transcriber's prose, never a line saying no, not, existing or by others) need an entry or a
   question in that group. Miss: `services 5.6: 'radiators' on P005, no entry or question in group 5.6`. No words, no
