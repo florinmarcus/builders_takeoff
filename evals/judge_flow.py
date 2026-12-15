@@ -504,12 +504,36 @@ def node_element(node: str | None) -> str | None:
     return _NODE_ELEMENT.get(str(node or "").strip())
 
 
-def pairs_item(o: dict, element: str | None) -> bool:
-    """May this line of ours be the one candidate of a firm group of NRM 1 element `element` (ADR 0081, W1.63)?
-    Its node must be of an item family (family) and sit in that element in the dictionary. The line's sub-code alone
-    is the section it was written under, not the item: a DPC (ext_wall.dpc_m, 2.5) written under 1.1.1 is no strip
-    foundation; a floor build-up (low_floor.build_up_m2, 1.1) is the firm's 1.1.3 build-up."""
-    return bool(element) and family(o.get("node")) is not None and node_element(o.get("node")) == element
+# Item words (W1.65): another word a firm line may use for one word of a node's item. Small; a new row needs a case.
+WORD_ALIAS = {"dpc": {"damp"}}
+WORD_MIN = 3                    # shorter stem words ("up" of build_up) prove nothing
+
+
+def item_words(node: str | None) -> set[str]:
+    """The words of a node's item: its stem and its family, split on '_', WORD_MIN letters or more
+    ('low_floor.build_up_m2' -> {'build'}, 'local_heat.towel_warmer_nr' -> {'towel', 'warmer', 'rail'})."""
+    stem = UNIT_TAIL.sub("", str(node or "").strip().rsplit(".", 1)[-1])
+    return {w for w in f"{stem}_{family(node) or ''}".split("_") if len(w) >= WORD_MIN}
+
+
+def names_item(node: str | None, text: str | None) -> bool:
+    """Does this firm text name the node's item? One item word (or its WORD_ALIAS) is a word of the text, a plural
+    's' aside: 'Ground floor build-up' names low_floor.build_up_m2; 'Concrete strip foundation' does not name
+    fnd.dpc_m. Plain word match, no model."""
+    toks = set(re.findall(r"[a-z0-9]+", str(text or "").lower()))
+    toks |= {t[:-1] for t in toks if len(t) > WORD_MIN and t.endswith("s")}
+    return any(({w} | WORD_ALIAS.get(w, set())) & toks for w in item_words(node))
+
+
+def pairs_item(o: dict, element: str | None, texts: list[str] | None = None) -> bool:
+    """May this line of ours be the one candidate of a firm group of NRM 1 element `element` (ADR 0081, W1.63, W1.65)?
+    Its node must be of an item family (family), sit in that element in the dictionary, and the item must be named in
+    one of the firm lines' texts (names_item). The line's sub-code alone is the section it was written under, not the
+    item; the element is not the item either: fnd.dpc_m sits in 1.1.1 beside fnd.strip_m, and a DPC is no strip
+    foundation. A floor build-up (low_floor.build_up_m2, 1.1) is the firm's 1.1.3 'Ground floor build-up'."""
+    node = o.get("node")
+    return (bool(element) and family(node) is not None and node_element(node) == element
+            and any(names_item(node, t) for t in texts or []))
 
 
 def code_pull(firm: list[dict], ours: list[dict], groups: list[dict]) -> tuple[list[dict], dict]:
@@ -522,8 +546,8 @@ def code_pull(firm: list[dict], ours: list[dict], groups: list[dict]) -> tuple[l
       - the group holds a firm line in its unit.
     2. One-candidate pair. A group of firm lines with no line of ours takes the one line of ours, still in no group,
        with a quantity and the sub-code (x.y.z) and unit of its firm lines (and their room, when both sides name
-       one), whose node is of the firm lines' NRM 1 element (pairs_item, W1.63): code and unit alone joined a DPC
-       to a strip foundation. Two candidates, or one line wanted by two groups: nothing moves (logged).
+       one), whose node is of the firm lines' NRM 1 element (W1.63) and whose item a firm line's text names (W1.65;
+       pairs_item): code and unit alone, then element alone, joined a DPC to a strip foundation. Two candidates, or one line wanted by two groups: nothing moves (logged).
     Exactly one group must qualify for a pull: two or more, and the line stays out (logged). A line in a group never
     moves; firm lines never move. Returns (groups, log): log {"pulled": [{ref, group, why}], "paired": [{ref, group,
     why}], "left_out": [{ref, groups, why}]}."""
@@ -557,7 +581,7 @@ def code_pull(firm: list[dict], ours: list[dict], groups: list[dict]) -> tuple[l
         rooms = {room(f) for f in fl} - {None}
         cand = [o for o in ours if o["ref"] not in taken and o.get("quantity") is not None
                 and (sub_code(o.get("code")), o.get("unit")) in keys
-                and pairs_item(o, element_code(next(iter(keys))[0]))
+                and pairs_item(o, element_code(next(iter(keys))[0]), [f.get("description") for f in fl])
                 and not (rooms and room(o) and room(o) not in rooms)]
         if len(cand) == 1:
             want[cand[0]["ref"]].append(i)
