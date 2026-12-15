@@ -167,6 +167,33 @@ One at a time, each tested on all the tuning jobs and recorded here before the n
 | Cited view (E70) | a sheet is cited on an entry when its kind yields the entry's group and all the node's own words are printed on it | 66 sheets cited by no entry; 3 left | seen | a common node word printed everywhere |
 | Finish layer (fix 1) | surface word and layer word on one sheet line; sheet kinds floor plan, section, detail, notes, schedule, roof, foundation | the biggest named miss: finish layers, 54 lines over 6 jobs | seen | a layer named for another surface on the same line |
 
+## Implied companions (W1.97, cause K32; rebuild rule `implies`, `extract/keyset_implies.py`, table `implies.v1.json`; ADR 0079 IMPLIED)
+
+A listed parent adds its companion in its building, type to confirm with a question naming the parent ("implied by
+eN (node)"), no quantity, only when no listed or question entry there holds the companion or a node of `unless`.
+Evidence for every row: W1.96 diagnosis, cause A (F-012 10 lines, F-007 6), and the proof run below.
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| I1 site wall dig (8.4.2) | `bnd_wall.brick_m`, `render_m`, `general_m` -> `bnd_wall.excavate_m` | a masonry site wall stands on a footing, so its trench is dug; F-012 R23 | seen (F-012) | a wall on an existing base or a slab the drawings print |
+| I2 site wall footing (8.4.2) | same parents -> `bnd_wall.footing_concrete_m` | a masonry wall stands on concrete; F-012 R26 | seen (F-012) | as I1 |
+| I3 site wall spoil (8.4.2) | same parents -> `bnd_wall.dispose_m3` (the question asks: or kept on site) | the trench's spoil goes somewhere; F-012 R24 | seen (F-012) | spoil reused on site, printed |
+| I4 water pipe trench (8.7.1) | `water_main.pipe_m` -> `water_main.trench_m` | a buried pipe lies in a dug, bedded, backfilled trench; F-012 R113. A shared service trench (`ext_bwic.trench_nr`) does not block it: the question asks | seen (F-012) | a pipe in a duct the drawings print, or a trench per run the firm takes instead |
+| I5 UFH board on joists (2.2.1) | `heating.wet_ufh_m2` -> `upper_floor.ufh_board_extra_over`, only on the UFH storeys a joisted floor (`softwood_joist`, `i_joist`, `metal_web_joist`) holds | wet UFH on a timber floor sits in grooved boards, not a screed; F-012 R49 (UFH gf, ff, sf; joists ff, sf: board ff, sf) | seen (F-012) | a dry screed or overlay system printed on the joists |
+| I6 foundation under external walls (1.1.1) | `ext_wall.brick`, `block`, `cavity_masonry`, `rendered_frame`, `general_m2` on gf -> `fnd.strip_m` gf, unless a foundation base is held (`fnd.concrete_m`, `excavate_trench_m3`, `excavate_item`, `excavate_pit_m3`, `concrete_pad_m3`, `pad_nr`, `substructure_item`, `general_m`, `general_item`) | ground floor walls stand on a foundation; strip until the drawings say which (the type question); F-007 R3 | seen (F-007) | walls on existing foundations or piles the drawings print (a pile node held should block it: none in the dictionary yet) |
+| I7 ground floor build-up (1.1.3) | `low_floor.beam_block`, `concrete_slab_m2` -> `low_floor.build_up_m2`, unless `low_floor.insulation`, `concrete_topping` or `floor_finish.sand_cement_screed` is held | a ground floor structure takes insulation and a screed or deck; F-007 R4 | seen (F-007) | an exposed slab finish printed |
+| I8 dug spoil (1.1.3) | `low_floor.reduce_level_m2` -> `low_floor.disposal`, unless `low_floor.spoil_store` | dug material goes somewhere (the question asks: or kept on site); F-012 R18 (R17, kept on site, stays a miss: no rule can know the split) | seen (F-012) | a cut and fill balance printed |
+| I9 window board (2.6.1) | every window node in m2 (`timber_m2`, `timber_fd30_m2`, `pvcu_m2`, `metal_m2`, `unstated_m2`, `general_m2`) -> `ext_window.board_m` | a window in a wall has an inside board (or a tiled or plastered reveal: the question asks); F-007 R27 | seen (F-007) | a sheet printing tiled reveals for every window |
+| I10 cold water points (5.4.2) | basin, bath, sink, WC, wall hung WC, shower valve, level shower -> `cold_water.point_nr`, unless `cold_water.general_nr` | each water fitting is fed by a point; F-012 R136. `cold_water.installation_nr` does not block it (F-012 holds both, the firm prices points) | seen (F-012) | a job priced by dwelling installation only: then the point entry is a double count to answer |
+| I11 gas points (5.9.2) | `gas.pipework_nr`, `gas.meter_box_nr`, `gas_main.pipe_m`, `gas_main.meter_box_nr` -> `gas.point_nr` (in the main building when the parent is on site), unless `gas.general_nr` | a gas supply ends in a point at each appliance; F-012 R137 | seen (F-012) | a supply capped for later use, printed |
+| I12 wall hung WC panel (5.1.1) | `sanitary.wc_wall_hung_nr` -> `sanitary.duct_panel_nr`, unless a boxing is held (`bwic.boxing_nr`, `boxing_item`, `int_wall.boxing_m`) | a hidden cistern and frame sit behind a panel; F-007 R23 to R25 (not reached: F-007's WCs are typed `wc_nr`, W1.95) | guess (common sense; no job proves it yet) | a WC frame boxed in stud wall the drawings print |
+| Not in the table | brick pier fill (`bnd_wall.pier_fill_eo_nr`, F-012 R125), spoil kept on site (`low_floor.spoil_store`, F-012 R17) | not always: hollow pier cores are filled only for gates or railings; the store or disposal split is the firm's choice | - | drawings printing filled piers or a spoil heap |
+
+Proof (plain code, no model; W1.97): rebuild `implies` on F-012 (runs-w184 F-012-v2, v29 to v30) adds 8 entries;
+on F-007 (runs-r7 old-v3) 3. Inventory stage, plain judge, approval on: F-012 found 73/99 to 81/99 rows (firm lines
+82/113 to 90/113), F-007 34/51 to 37/51 (lines 36/55 to 39/55); ours only unchanged (F-012 290, F-007 100): no
+companion over-listed against the expected sets.
+
 ## Wall runs and room perimeters (step 5d, `extract/wallruns.py`; deep dive v13 F-008, E49)
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
