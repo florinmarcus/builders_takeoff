@@ -1,0 +1,20 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "env",
+ "house": "T-PB11",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "cc2bd7436ce41947b31ce4f0c4b2bbc2da702d47af093497b449c9e7d6dc8904",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [\n  {\"entry\": \"e_brick\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                   \"expr\": \"({FR5} + {FR6} + {FR7} + {FR8}) * {FR4}\",\n                   \"refs\": [\"FR5\", \"FR6\", \"FR7\", \"FR8\", \"FR4\", \"P002:d1\", \"P003:d1\", \"P004:d1\", \"P005:d1\", \"P006:v1\"],\n                   \"basis\": \"outer face of front, rear, left and right faces (36.0 m, equals girth FR3) times FFL to top of wall 2.700 (P006 levels); no openings deducted: no window or door schedule or openings on the sheets\"}]},\n  {\"entry\": \"e_block\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                   \"expr\": \"2 * ((9400 + 100) / 1000 + (7400 + 100) / 1000) * {FR4}\",\n                   \"refs\": [\"P001:d2\", \"P001:d4\", \"P001:p1\", \"FR4\", \"P006:v1\"],\n                   \"basis\": \"100 block inner leaf on its centre line: internal width 9400 and depth 7400 plus 50 mm each side (half the 100 block, P001:p1), girth 34.0 m, times FFL to top of wall 2.700; no openings deducted (none scheduled)\"}]},\n  {\"entry\": \"e_ins\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"insulation\",\n                   \"expr\": \"2 * ((10000 - 2 * (102.5 + 97.5 / 2)) / 1000 + (8000 - 2 * (102.5 + 97.5 / 2)) / 1000) * {FR4}\",\n                   \"refs\": [\"P001:d1\", \"P001:d3\", \"P001:p1\", \"FR4\", \"P006:v1\"],\n                   \"basis\": \"97.5 cavity on its centre line: external 10000 x 8000 less 151.25 mm each side (102.5 brick + half 97.5 cavity, P001:p1), girth 34.79 m, times FFL to top of wall 2.700; no openings deducted (none scheduled)\"}]},\n  {\"entry\": \"e_roof\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"roof\", \"room\": null, \"layer\": \"whole\",\n                   \"expr\": \"{FR9}\",\n                   \"refs\": [\"FR9\", \"P006:p1\", \"P006:v1\", \"P001:d1\", \"P001:d3\"],\n                   \"basis\": \"flat roof part, plan area to the outside face of the walls (P006 note: no parapet, no overhang), 10.0 x 8.0 = 80.0 m2; no upstands or turn-downs added\"}]}\n ],\n \"tags\": [],\n \"changelog\": [\n  {\"page\": \"P006\", \"what\": \"ceilings: 12.5 plasterboard, skimmed (P006:p2), no entry holds it\", \"node\": \"ceiling.other\"},\n  {\"page\": \"P006\", \"what\": \"flat roof insulation and plywood deck under the membrane (P006:p1), no entry holds them\", \"node\": \"roof.other\"},\n  {\"page\": \"P001\", \"what\": \"room floor finishes for LIVING, KITCHEN, BEDROOM, BATH, HALL: rooms drawn, no entry and no finish given\", \"node\": \"floor_finish.other\"}\n ],\n \"questions\": [\n  {\"q\": \"No window or door schedule and no openings on the plan or elevations: external wall areas (brick, block, cavity insulation) are gross, with no openings deducted. Please give the window and door sizes, or confirm the walls have none.\", \"refs\": [\"P001:v1\", \"P002:v1\", \"P003:v1\", \"P004:v1\", \"P005:v1\"]},\n  {\"q\": \"Walls measured from FFL 0.000 to top of wall +2.700 only; the masonry between DPC and FFL and below DPC is not shown on any sheet. Please give the DPC level and foundation details.\", \"refs\": [\"P006:v1\"]}\n ],\n \"assumptions\": []}\n```",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.06506400000000001,
+   "seconds": 23.6
+  }
+ ],
+ "cost_usd": 0.0651,
+ "seconds": 23.6,
+ "run": 2
+}

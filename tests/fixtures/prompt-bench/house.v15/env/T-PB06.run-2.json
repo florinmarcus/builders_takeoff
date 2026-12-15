@@ -1,0 +1,30 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "env",
+ "house": "T-PB06",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "6664b2f11e95de0e032afbd20f7ec7329c3c32a3c7a3cc22f6b8161de1eb319f",
+ "model": "opus",
+ "answer": null,
+ "error": "e_brick.q2 (e_brick): two quantities on one key ('B1', 'gf', None, 'whole'); e_block.q2 (e_block): two quantities on one key ('B1', 'gf', None, 'whole'); e_ins.q2 (e_ins): two quantities on one key ('B1', 'gf', None, 'insulation')",
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.1796588,
+   "seconds": 54.3
+  },
+  {
+   "attempt": 1,
+   "cost_usd": 0.49056,
+   "seconds": 94.8
+  },
+  {
+   "attempt": 2,
+   "cost_usd": 0.6686646,
+   "seconds": 27.9
+  }
+ ],
+ "cost_usd": 1.3389,
+ "seconds": 177.0,
+ "run": 2
+}

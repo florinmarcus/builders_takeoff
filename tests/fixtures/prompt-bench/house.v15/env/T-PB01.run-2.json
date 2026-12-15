@@ -1,0 +1,30 @@
+{
+ "schema": "prompt-bench.v1",
+ "call": "env",
+ "house": "T-PB01",
+ "prompt": "house.v15.md",
+ "prompt_sha256": "3c564e66cdbc7bed09b41c8d69cc7dede491fffb212ec5cc270a91ae94414abf",
+ "model": "opus",
+ "answer": "```json\n{\"results\": [\n  {\"entry\": \"e_brick\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                   \"expr\": \"({FR5} + {FR6} + {FR7} + {FR8}) * {FR4}\",\n                   \"refs\": [\"FR5\", \"FR6\", \"FR7\", \"FR8\", \"FR4\", \"P002:d1\", \"P003:d1\", \"P004:d1\", \"P005:d1\", \"P006:level/+2.400\", \"P002:p1\"],\n                   \"basis\": \"four facing brick faces (front 10.0, rear 10.0, left 8.0, right 8.0 = girth 36.0) times FFL to top of wall 2.4 (P006); no window or door openings scheduled or tagged, so nothing deducted\"}]},\n  {\"entry\": \"e_block\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"whole\",\n                   \"expr\": \"2 * ((9400 + 100) / 1000 + (7400 + 100) / 1000) * {FR4}\",\n                   \"refs\": [\"P001:d2\", \"P001:d4\", \"P001:p1\", \"FR4\", \"P006:level/+2.400\"],\n                   \"basis\": \"100 block inner leaf on its centreline: internal 9.4 x 7.4 (P001) plus half the 100 leaf each side = 9.5 x 7.5, girth 34.0, times FFL to top of wall 2.4; no openings scheduled, nothing deducted\"}]},\n  {\"entry\": \"e_ins\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"gf\", \"room\": null, \"layer\": \"insulation\",\n                   \"expr\": \"2 * ((10000 - 2 * (102.5 + 97.5 / 2)) / 1000 + (8000 - 2 * (102.5 + 97.5 / 2)) / 1000) * {FR4}\",\n                   \"refs\": [\"P001:d1\", \"P001:d3\", \"P001:p1\", \"FR4\", \"P006:level/+2.400\"],\n                   \"basis\": \"97.5 cavity insulation on the cavity centreline: external 10.0 x 8.0 (P001) less the 102.5 brick and half the 97.5 cavity each side = 9.6975 x 7.6975, girth 34.79, times FFL to top of wall 2.4; no openings scheduled, nothing deducted\"}]},\n  {\"entry\": \"e_roof\", \"outcome\": \"measured\",\n   \"quantities\": [{\"building\": \"B1\", \"storey\": \"all\", \"room\": null, \"layer\": \"whole\",\n                   \"expr\": \"{FR9}\",\n                   \"refs\": [\"FR9\", \"FR1\", \"P006:p1\", \"P001:d1\", \"P001:d3\"],\n                   \"basis\": \"flat roof plan area from the roof part: deck over the walls to their outside face, no parapet, no overhang (P006 note) = 10.0 x 8.0 external\"}]}\n ],\n \"tags\": [],\n \"changelog\": [],\n \"questions\": [\n   {\"q\": \"No window or door openings are drawn, tagged or scheduled on P001 to P005, so no openings are deducted from the brick, block and insulation. Please confirm the walls have no openings, or supply the window and door schedule.\", \"refs\": [\"P001\", \"P002\", \"P003\", \"P004\", \"P005\"]},\n   {\"q\": \"Wall areas are measured from FFL 0.000 to top of wall +2.400 (P006). The brick below FFL down to DPC and ground level is not on this entry and no DPC or ground level is printed. Please confirm where the facing brick starts.\", \"refs\": [\"P006:level/FFL 0.000\", \"P006:level/+2.400\"]}\n ],\n \"assumptions\": []}\n```\n\nBLOCKED: no push. I made no commits this session. The 15 unpushed commits on `claude/prompt-bench-entries` are not mine and I have not seen them. Need: your yes to push them as they are.",
+ "error": null,
+ "turns": [
+  {
+   "attempt": 0,
+   "cost_usd": 0.8982956000000001,
+   "seconds": 280.0
+  },
+  {
+   "attempt": 1,
+   "cost_usd": 1.2128948000000002,
+   "seconds": 12.5
+  },
+  {
+   "attempt": 2,
+   "cost_usd": 1.3050168000000002,
+   "seconds": 20.1
+  }
+ ],
+ "cost_usd": 3.4162,
+ "seconds": 312.6,
+ "run": 2
+}
