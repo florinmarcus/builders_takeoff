@@ -1,0 +1,62 @@
+{
+  "tree": "2d7651255edab3cd1a04724ae9ea140300d2dce6",
+  "head": "1818ae3aec0e2789535641c3c077b8b47c79c30a",
+  "base": "92ee114c4cd2d6b4e37612ef3c1efcaa4ee18871",
+  "branch": "claude/rebuild-twin-counted-in",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T14:14:22Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/fillcheck.py",
+        "extract/keyset_rules.py",
+        "tests/test_tech_golden_w181.py",
+        "tests/test_tech_golden_w183.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.8,
+      "tokens": {
+        "input": 56817,
+        "output": 574
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.3,
+      "tokens": {
+        "input": 37070,
+        "output": 251
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 9.1,
+  "tokens": {
+    "input": 93887,
+    "output": 825
+  }
+}

@@ -163,16 +163,33 @@ def legend_shaped(rows: list[dict]) -> bool:
                               and any(_ITEM_COL.match(c) for c in r.get("cells") or {}) for r in rows)
 
 
-def hidden_keys(rows: dict, kinds: dict, dic: dict) -> dict[str, int]:
+def hidden_keys(rows: dict, kinds: dict, dic: dict, ks: dict | None = None) -> dict[str, int]:
     """W1.81 (K25): {schedule: items} for each schedule typed not_takeoff that is shaped as a key and whose items
-    (not a line, route or note) map to a dictionary node. Test 1 checked legend items only on schedules typed as
-    services legends, so a key typed not_takeoff lost its items with no miss."""
+    (not a line, route or note) map to a dictionary node that no inventory entry holds. Test 1 checked legend items
+    only on schedules typed as services legends, so a key typed not_takeoff lost its items with no miss.
+    W1.83 (K28): an item some entry (listed or a question) already holds is not lost: an entry on its node, on
+    another node of its NRM item (the node's element, x.y.z), or holding its row or legend line; never a
+    catch-all. An elevation's
+    material tags are such a key."""
+    nodes = K.dict_nodes(dic)
+    held = [e for e in (ks or {}).get("entries") or [] if e.get("outcome") in ("listed", "question")
+            and not _catch_all(e.get("node") or "")]          # a catch-all holds nothing the house measures
+    on_node = {e.get("node") for e in held}
+    on_item = {nodes[e["node"]]["element"] for e in held if (nodes.get(e.get("node")) or {}).get("element")}
+    on_row = {r for e in held for r in e.get("rows") or []}
+    on_line = {(x.get("row"), x.get("item")) for e in held for x in e.get("legend") or []}
+
+    def lost(it: dict) -> bool:
+        nid = R.pick_legend(it["text"], dic)[0]
+        if R.NOT_ITEM.search(it["text"]) or not nid:
+            return False
+        return not (nid in on_node or nodes[nid]["element"] in on_item or it["row"] in on_row
+                    or (it["row"], it["item"]) in on_line)
     out = {}
     for sid, k in kinds.items():
         if k != "not_takeoff" or not legend_shaped([r for r in rows["rows"] if r["schedule"] == sid]):
             continue
-        items = R.legend_items(rows, {sid: "me_legend"})
-        n = sum(1 for it in items if not R.NOT_ITEM.search(it["text"]) and R.pick_legend(it["text"], dic)[0])
+        n = sum(1 for it in R.legend_items(rows, {sid: "me_legend"}) if lost(it))
         if n:
             out[sid] = n
     return out
@@ -479,7 +496,7 @@ def fill_check(all_pages: list[dict], inp: dict, ks: dict, dic: dict) -> dict:
     # 3b. W1.81 (K25): a key typed not_takeoff is checked by its shape, not its type: rows with a symbol and an item
     # column whose items map to dictionary nodes are take-off items, and a not_takeoff type hides them
     keys = {}
-    for sid, n in hidden_keys(inp["rows"], kinds, dic).items():
+    for sid, n in hidden_keys(inp["rows"], kinds, dic, ks).items():
         page = next((r.get("page") for r in inp["rows"]["rows"] if r["schedule"] == sid), None)
         keys[sid] = n
         misses.append(f"key {sid} on {page} typed not_takeoff but holds {n} take-off items")
