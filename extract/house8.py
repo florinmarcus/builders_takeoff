@@ -202,13 +202,16 @@ def unprinted_depth_guesses(house: dict) -> list[dict]:
     house["quantities"] = keep
     house.setdefault("withdrawn", []).extend(out)
     left = {q.get("entry") for q in keep}
+    out = [{"entry": e, "kind": "depth", "by": "code",
+            "text": "The foundation depth (or trench width) is not printed, so this is not measured on a default: "
+                    "give GL to DPC, the trench-fill top below GL, and the trench width and depth "
+                    f"(the guess {', '.join(sorted(a))} was withdrawn)."} for e, a in sorted(asked.items())]
+    text = {q["entry"]: q["text"] for q in out}
     for r in house.get("results") or []:
         if r.get("entry") in asked and r.get("entry") not in left:
-            r["outcome"] = "question"
-    return [{"entry": e, "kind": "depth", "by": "code",
-             "text": "The foundation depth (or trench width) is not printed, so this is not measured on a default: "
-                     "give GL to DPC, the trench-fill top below GL, and the trench width and depth "
-                     f"(the guess {', '.join(sorted(a))} was withdrawn)."} for e, a in sorted(asked.items())]
+            r["outcome"] = "question"                     # W1.109: a question result carries its text, or the
+            r["question"] = r.get("question") or text[r["entry"]]   # house is refused ('question with no text')
+    return out
 
 
 def compare_checks(measured: list[dict], checks: list[dict], tol: float = CHECK_TOL) -> list[dict]:
