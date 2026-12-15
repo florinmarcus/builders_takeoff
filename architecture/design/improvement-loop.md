@@ -48,7 +48,11 @@ shows it.
 ## The stage score
 
 Plain code, no model, deterministic: the same files give the same number. Against the drawings-only firm lines
-(ADR 0073); a NOT SHOWN line is never counted. Built in W1.72.
+(ADR 0073); a NOT SHOWN line is never counted. Built in W1.72: `evals/stage_score.py`, rules in
+[evals: the stage score](evals.md#the-stage-score-w172-adr-0084).
+
+    python -m evals.stage_score --golden DRAWN_SET --run RUN --job F-007 --job F-012
+    python -m evals.stage_score --golden DRAWN_SET --a RUN_BEFORE --b RUN_AFTER --job F-007 --job F-012   # step 7
 
 ```mermaid
 flowchart LR
