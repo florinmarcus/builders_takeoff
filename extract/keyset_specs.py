@@ -136,6 +136,7 @@ def merge_pass(ks: dict, dic: dict, inp: dict) -> list[str]:
             q0 += 1
             ks.setdefault("questions", []).append(dict(q, id=f"q{q0}", entry=idmap[q["entry"]]))
     dropped = []
+    K.resolve_conflicts(ks, dic)                           # a new twin is counted in, not left out (W1.69)
     for _ in range(5):                                     # leave out the new entries the checks name
         probs = K.check_keyset(ks, dic, inp["rows"], inp["texts"])
         bad = {i for p in probs for i in re.findall(r"\b(e\d+)\b", p) if i in added} if probs else set()

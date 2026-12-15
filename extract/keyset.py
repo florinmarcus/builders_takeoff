@@ -1266,6 +1266,9 @@ def rebuild(out: Path, folder: Path, dic: dict, rule: str) -> int:
     fn, what = REBUILDS[rule]
     inp = keyset_inputs(out) | {"out": Path(out), "folder": Path(folder)}
     changed = fn(new, dic, inp) if fn.__code__.co_argcount == 3 else fn(new, dic)
+    # as build does: a rule can add a twin of a listed entry (rung5, legend25: a power consumer unit beside the
+    # mains_dist one, W1.69); the double count becomes a question before the check, or nothing is frozen
+    changed = list(changed) + [c["drop"] for c in resolve_conflicts(new, dic) if c["drop"] not in changed]
     log = json.loads((folder / "changelog.json").read_text(encoding="utf-8")) + [
         {"stage": "keyset", "version": v + 1, "what": what, "entries": changed}]
     (folder / "changelog.json").write_text(json.dumps(log, indent=1), encoding="utf-8")

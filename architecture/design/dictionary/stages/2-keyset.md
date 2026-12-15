@@ -181,6 +181,14 @@ is kept, the other is "counted in X?". `check_keyset` refuses an inventory that 
 takes one. The table is short on purpose: nodes that only share a stem are often two items (power and lighting
 cable). A new pair needs a tech golden case (`tests/test_tech_golden_w163.py`).
 
+Every path that checks resolves first (W1.69). `build` always did; `rebuild` did not, so a rule that adds a twin
+(`rung5`, `legend25`: a power consumer unit from the services legend beside the listed 5.8.1 one) failed the check,
+exit 2, nothing frozen, and the legend items stayed on the catch-all 5.8.other (F-007, 3 of 4 inventories). Now
+`rebuild` calls `resolve_conflicts` after the rule (the dropped twin joins the change log's entries), and the
+`specs` pass (`keyset_specs.merge_pass`) resolves before its check, so a new twin is counted in, not left out.
+`legend_lumps` counts a legend row as owned when its item entry is "counted in" a listed twin, so the catch-all is
+still counted in the item entries (`tests/test_tech_golden_w169.py`).
+
 ### Two layers, and the house check (13 Dec 2026, E52)
 
 Rung-3 deep dive, F-008: the same 2,874 m2 of wall board sat under the partition board (2.7.1) and the wall finish
