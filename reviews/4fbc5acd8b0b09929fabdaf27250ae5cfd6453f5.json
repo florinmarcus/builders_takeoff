@@ -1,0 +1,39 @@
+{
+  "tree": "4fbc5acd8b0b09929fabdaf27250ae5cfd6453f5",
+  "head": "4467a38f5eaae5adba954b3cf541e70cd6f29227",
+  "base": "a8dd30738fb8166b6946d0492d16b512100aa024",
+  "branch": "claude/expected-split-kinds",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T22:42:09Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/improvement-loop.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.4,
+      "tokens": {
+        "input": 45857,
+        "output": 376
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 5.5,
+  "tokens": {
+    "input": 45857,
+    "output": 376
+  }
+}
