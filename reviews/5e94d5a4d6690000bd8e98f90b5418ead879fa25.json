@@ -1,0 +1,91 @@
+{
+  "tree": "5e94d5a4d6690000bd8e98f90b5418ead879fa25",
+  "head": "cf1a33c4790cf548f06ffde004ed2326c3871fcf",
+  "base": "0dc62f77a24b96196f942a7c081cc8320b0a4a2a",
+  "branch": "claude/expected-split-kinds",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T22:16:42Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/bench_expected.py",
+        "evals/expected_set.py",
+        "evals/prompts/expected_count.v1.md",
+        "evals/prompts/expected_rewrite.v3.md",
+        "evals/prompts/expected_verify.v3.md",
+        "extract/dictionary.py",
+        "tests/fixtures/prompt-bench/expected_count.v1/T-EX04.run-1.json",
+        "tests/fixtures/prompt-bench/expected_count.v1/T-EX04.run-2.json",
+        "tests/fixtures/prompt-bench/expected_rewrite.v3/T-EX01.run-1.json",
+        "tests/fixtures/prompt-bench/expected_rewrite.v3/T-EX01.run-2.json",
+        "tests/fixtures/prompt-bench/expected_rewrite.v3/T-EX02.run-1.json",
+        "tests/fixtures/prompt-bench/expected_rewrite.v3/T-EX02.run-2.json",
+        "tests/fixtures/prompt-bench/expected_rewrite.v3/T-EX04.run-1.json",
+        "tests/fixtures/prompt-bench/expected_rewrite.v3/T-EX04.run-2.json",
+        "tests/test_dictionary.py",
+        "tests/test_prompt_bench_expected.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.9,
+      "tokens": {
+        "input": 167800,
+        "output": 1159
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_tech_golden_w199.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.2,
+      "tokens": {
+        "input": 81500,
+        "output": 1123
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/build.md",
+        "architecture/design/evals.md",
+        "architecture/design/prompt-bench.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "decisions/0088-expected-set-split-per-kind-and-one-node-per-item.md",
+        "plugin/skills/draft-takeoff/method/dictionary.v2.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.4,
+      "tokens": {
+        "input": 110281,
+        "output": 726
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 29.7,
+  "tokens": {
+    "input": 359581,
+    "output": 3008
+  }
+}
