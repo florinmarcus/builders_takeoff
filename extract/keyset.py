@@ -844,19 +844,69 @@ def twins(ks: dict) -> list[dict]:
     return out
 
 
+WALL_FACES = {"int_wall", "ext_wall", "wall_lining"}
+MASONRY = re.compile(r"brick|block|masonry|concrete|dry.?lin|dot.and.dab", re.I)
+STUDS = re.compile(r"stud|partition", re.I)
+
+
+def _words(e: dict, n: dict) -> str:
+    """An entry's own words: its node's type and id, its type's codes and label (never its description)."""
+    t = e.get("type") or {}
+    return " ".join([*(str(v) for v in (n.get("type") or {}).values()), n["id"].split(".", 1)[1],
+                     *(t.get("codes") or []), str(t.get("label") or "")])
+
+
+def _places(e: dict) -> set[tuple]:
+    """The drawn places an entry cites: its type's and its locator's (page, label)."""
+    return {(x.get("page"), x.get("label")) for x in (e.get("type") or {}, e.get("locator") or {})
+            if x.get("page") and x.get("label")}
+
+
+def _masonry_walls(ks: dict, nodes: dict) -> list[dict]:
+    """Listed entries on whole wall nodes of brick, block or masonry (a block wall, a cavity wall's leaves)."""
+    out = []
+    for e in ks.get("entries") or []:
+        n = nodes.get(e.get("node"))
+        if e.get("outcome") == "listed" and n and n.get("layer") == "whole" and set(_place_faces(n, nodes)) & \
+                {"int_wall", "ext_wall"} and MASONRY.search(" ".join(str(v) for v in (n.get("type") or {}).values())
+                                                           + " " + n["id"]):
+            out.append(e)
+    return out
+
+
+def on_other_walls(keep: dict, drop: dict, nodes: dict, masonry: list[dict]) -> bool:
+    """W1.98 (E52 narrowed): a wall layer kept apart from the partition's board, both listed, when it may line other
+    walls (a dry-lining on block walls). In turn: its own words name masonry: apart; it shares a type code with
+    the kept entry: joined; it cites the drawn place (page, label) of a masonry wall of its building: apart; it cites
+    the kept entry's place, or its words name studs or a partition: joined; its building has internal masonry walls
+    on its storeys: apart; else (every internal wall there is a frame) joined."""
+    words = _words(drop, nodes[drop["node"]])
+    if MASONRY.search(words):
+        return True
+    if set((drop.get("type") or {}).get("codes") or []) & set((keep.get("type") or {}).get("codes") or []):
+        return False
+    mine = [m for m in masonry if set(m.get("buildings") or []) & set(drop.get("buildings") or [])]
+    if any(_places(drop) & _places(m) for m in mine):
+        return True
+    if _places(drop) & _places(keep) or STUDS.search(words):
+        return False
+    return any("int_wall" in _place_faces(nodes[m["node"]], nodes)
+               and _overlap(m.get("storeys") or [], drop.get("storeys") or []) for m in mine)
+
+
 def conflicts(ks: dict, dic: dict) -> list[dict]:
     """Two listed area entries (m2) in different elements that name the same material at the same place (face,
     building, storey) count it twice. The whole build-up entry is kept (it holds the layer); the part entry is the
     double count. Two whole entries conflict only when one is a composite naming all the other's materials and more
     (a rendered frame holds the frame); it is kept. Two layer entries (E52) conflict when one names only materials the
     other names (a wall finish's plasterboard is the partition's board); the build-up's layer, the lower NRM group,
-    is kept. Only faces where layers stack (walls, linings, ceilings, floors,
+    is kept, unless the wall layer may line other walls (on_other_walls, W1.98: a dry-lining on block walls). Only faces where layers stack (walls, linings, ceilings, floors,
     roofs). An entry names its materials by its node's type and id, never by its description (which
     names its neighbours: "over sheathing"). Then one drawn item on twin nodes (twins, W1.63), any unit."""
     nodes, out = dict_nodes(dic), []
     ents = [e for e in ks.get("entries") or [] if e.get("outcome") == "listed" and nodes.get(e.get("node"))
             and nodes[e["node"]]["element"] and e.get("unit") == "m2"]
-    info = {}
+    info, masonry = {}, _masonry_walls(ks, nodes)
     for e in ents:
         n = nodes[e["node"]]
         words = " ".join(str(v) for v in (n.get("type") or {}).values()) + " " + n["id"].split(".", 1)[1]
@@ -888,6 +938,8 @@ def conflicts(ks: dict, dic: dict) -> list[dict]:
             else:                                         # keep the build-up's layer: the lower NRM group (a
                 ga, gb = _grp(na["element"]), _grp(nb["element"])   # partition's board over a wall finish), else
                 keep, drop = (a, b) if (ga, -len(fa)) <= (gb, -len(fb)) else (b, a)   # the one naming more
+                if face & WALL_FACES and on_other_walls(keep, drop, nodes, masonry):    # W1.98: a lining on other
+                    continue                                                            # walls is listed too
             out.append({"keep": keep["id"], "drop": drop["id"], "material": sorted(same), "face": sorted(face)})
     return out + twins(ks)
 
@@ -938,6 +990,42 @@ def resolve_conflicts(ks: dict, dic: dict) -> list[dict]:
                     "unless you say it is apart"})
         done.append(c)
     return done
+
+
+def release_conflicts(ks: dict, dic: dict) -> list[str]:
+    """W1.98: an entry a double count made a question ('counted in X?', resolve_conflicts) that the rule no longer
+    pairs with X is listed again, its question dropped and the questions numbered anew. An inventory frozen under
+    the old two-layer rule (E52: a dry-lining counted in the partition board) is put right by the conflicts rebuild."""
+    by = {e["id"]: e for e in ks.get("entries") or []}
+    asked = {q["entry"]: q for q in ks.get("questions") or [] if q.get("kind") == "other" and q.get("entry") in by
+             and str(q.get("text", "")).startswith(f"counted in {by[q['entry']].get('counted_in')} (")}
+    out = []
+    for i, q in asked.items():
+        d, k = by[i], by.get(by[i].get("counted_in"))
+        if d.get("outcome") != "question" or not k or k.get("outcome") != "listed":
+            continue
+        d["outcome"] = "listed"
+        if any(c["drop"] == i and c["keep"] == k["id"] for c in conflicts(ks, dic)):
+            d["outcome"] = "question"
+            continue
+        d.pop("counted_in", None)
+        ks["questions"].remove(q)
+        if not d.get("locator") and not any(x.get("entry") == i and x.get("kind") == "locator"
+                                            for x in ks["questions"]):
+            ks["questions"].append({"id": "", "entry": i, "node": d["node"], "kind": "locator",
+                                    "page": (d.get("type") or {}).get("page"),
+                                    "text": f"No plan label shows which walls take the {d['node']} layer. Mark "
+                                            "them; it is listed apart from the partition board."})
+        out.append(i)
+    if out:
+        for n, q in enumerate(ks["questions"], 1):
+            q["id"] = f"q{n}"
+    return out
+
+
+def _conflicts_rule(ks: dict, dic: dict) -> list[str]:
+    freed = release_conflicts(ks, dic)
+    return freed + [c["drop"] for c in resolve_conflicts(ks, dic) if c["drop"] not in freed]
 
 
 # ---------- freeze ----------
@@ -1214,10 +1302,11 @@ REBUILDS = {
     "general": (lambda ks, dic: general_to_confirm(ks, dic),
                 "general nodes written to_confirm on their element, with a type question (N1; coordinator for "
                 "Florin, 13 Dec 2026, E48)"),
-    "conflicts": (lambda ks, dic: [c["drop"] for c in resolve_conflicts(ks, dic)],
+    "conflicts": (_conflicts_rule,
                   "double counts: one material at one place in two entries; the part kept as a question 'counted "
                   "in X?' (coordinator for Florin, 13 Dec 2026, E50); two layers of different elements naming "
-                  "the same material, the build-up's kept (rung-3 deep dive, E52)"),
+                  "the same material, the build-up's kept (rung-3 deep dive, E52), unless the wall layer may line other "
+                  "walls; a drop the rule no longer makes is listed again (W1.98)"),
     "rung5": (_rung5, "drawn items the first key sets lumped: an entry per services legend item, sanitary counts by "
               "kind, each door mark in the entry of its fire rating and type (dictionary 2.3, FD20), an entry per "
               "floor finish (coordinator for Florin, 13 Dec 2026, E53)"),

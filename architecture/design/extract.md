@@ -105,6 +105,10 @@ entry (outcome question). Then the key set's own rules (`general_to_confirm`, co
 a refreeze as the next version (change log row `fix_turn`), test 1 again; `fix_turn.json` in the inventory folder
 keeps every answer. One turn per inventory. What remains goes to the house gate as before (exit 4 or an accept file).
 
+Double counts (`keyset.conflicts`, rules register): a wall layer that may line other walls is never counted in the
+partition's board (W1.98, `on_other_walls`: a dry-lining on block walls stays listed); the `conflicts` rebuild lists
+again a drop the rule no longer makes (`release_conflicts`). Contract: [2-keyset.md](dictionary/stages/2-keyset.md).
+
 ```mermaid
 flowchart LR
     ks[("frozen keyset.json")] --> t1{"test 1"} -- "fixable misses" --> call["ONE call<br/>keyset_fix.v1"]
