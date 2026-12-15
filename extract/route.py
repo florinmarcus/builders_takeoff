@@ -7,7 +7,9 @@ hand-picked, so a baseline is the same for every job:
 - transcribe: drawing pages the scrapbook marks take-off "yes" or "maybe";
 - specs: the text pages marked "yes" or "maybe", then every other page of a spec document (E58, extract.keyset_specs
   --digest-only): no model call when there is none, so a key set built on this scan reads every spec page;
-- symbols: up to 6 of those whose title or contents name electrical, lighting, power or small power;
+- symbols: every one of those whose title or summary names services in any common form (M&E, mechanical, electrical,
+  lighting, power, data, AV, heating, plumbing...) or whose transcript holds a services key; no limit, and a storey
+  with rooms but no services sheet naming it is a problem in OUT/symbol_sheets.json (W1.91, extract.symbol_sheets);
 - room sizes: those of kind plan (ADR 0044: scaled sizes of walled rooms, used only where nothing is printed).
 
 `--fix-turn` (W1.75, opt-in): between the key set and test 1, one model turn on test 1's misses
@@ -32,7 +34,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import re
 import subprocess
 import sys
 import time
@@ -40,7 +41,6 @@ from pathlib import Path
 
 from extract import progress
 
-SERVICES = re.compile(r"\b(electric\w*|lighting|small power|power|sockets?)\b", re.I)
 POLL_S = 5
 DRAFT_PROMPT = Path(__file__).with_name("prompts") / "draft.v13.md"
 TRANSCRIBE_JOBS = 12        # sessions at once: 12 concurrent sessions finished in 76 s, no errors (was 3)
@@ -50,10 +50,28 @@ def transcribe_refs(entries: list[dict]) -> list[str]:
     return [e["ref"] for e in entries if e.get("drawing") and str(e.get("takeoff")).lower() in ("yes", "maybe")]
 
 
-def symbol_refs(entries: list[dict], limit: int = 6) -> list[str]:
-    keep = set(transcribe_refs(entries))
-    return [e["ref"] for e in entries if e["ref"] in keep
-            and SERVICES.search(f"{e.get('title') or ''} {e.get('shows') or ''}")][:limit]
+def symbol_refs(entries: list[dict], out: Path | None = None) -> list[str]:
+    """Every services sheet (extract.symbol_sheets.pick, W1.91): no limit, so none is cut silently."""
+    from extract import symbol_sheets
+    return [p["ref"] for p in symbol_sheets.pick(entries, out)["picked"]]
+
+
+def symbol_sheet_problems(out: Path, entries: list[dict], log: Path) -> list[str]:
+    """Pick the services sheets, save OUT/symbol_sheets.json, and show each problem in route.log and on the live
+    page (W1.91: never silent). Returns the problems."""
+    from extract import symbol_sheets, trace
+    res = symbol_sheets.pick(entries, out)
+    symbol_sheets.save(out, res)
+    with open(log, "a", encoding="utf-8") as f:
+        f.write(f"# symbols: {len(res['picked'])} services sheets picked: "
+                f"{', '.join(p['ref'] for p in res['picked']) or 'none'}\n")
+        for q in res["problems"]:
+            f.write(f"# symbols problem: {q}\n")
+    t = trace.folder()
+    if t and res["problems"]:
+        trace.event(t, trace.STATION["symbols"], trace.SPAN["symbols"][0], f"Services sheets: {len(res['problems'])} question"
+                    f"{'' if len(res['problems']) == 1 else 's'}", questions=res["problems"])
+    return res["problems"]
 
 
 def spec_pages_unsent(out: Path) -> bool:
@@ -112,7 +130,8 @@ def scan(a: argparse.Namespace, log: Path) -> tuple[list[dict], list[str]]:
         progress.update(a.out, a.job, "specs", "done")
     if spec_pages_unsent(a.out):          # W1.45: spec documents read whole, before any key set (E58)
         _step("specs", ["extract.keyset_specs", o, j, "--job", a.job, "--digest-only"], log, a.out, a.job)
-    sym = [r for r in symbol_refs(entries) if not (a.out / "symbols" / f"{r}.json").exists()]
+    symbol_sheet_problems(a.out, entries, log)
+    sym = [r for r in symbol_refs(entries, a.out) if not (a.out / "symbols" / f"{r}.json").exists()]
     if sym:
         _step("symbols", ["extract.symbols", o, "--job-dir", j, "--refs", *sym], log, a.out, a.job)
     else:
