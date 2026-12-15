@@ -1,0 +1,68 @@
+{
+  "tree": "3f0a9a9569736389c33758a61c57187a5fc054c8",
+  "head": "d0a4e72134d92aff644ffee7859141304965300d",
+  "base": "1c7ff4dcbad731c3e9005dca7ec696d1ad8e1133",
+  "branch": "claude/expected-set",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T17:58:16Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/bench_expected.py",
+        "evals/expected_judge.py",
+        "evals/expected_set.py",
+        "evals/prompts/expected_rewrite.v1.md",
+        "evals/prompts/expected_verify.v1.md",
+        "tests/fixtures/prompt-bench/expected_rewrite.v1/T-EX01.run-1.json",
+        "tests/fixtures/prompt-bench/expected_rewrite.v1/T-EX01.run-2.json",
+        "tests/test_prompt_bench_expected.py",
+        "tests/test_tech_golden_w186.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.5,
+      "tokens": {
+        "input": 64666,
+        "output": 1560
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "architecture/design/improvement-loop.md",
+        "architecture/design/prompt-bench.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "decisions/0085-expected-set-in-our-terms.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.6,
+      "tokens": {
+        "input": 62227,
+        "output": 443
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 21.2,
+  "tokens": {
+    "input": 126893,
+    "output": 2003
+  }
+}
