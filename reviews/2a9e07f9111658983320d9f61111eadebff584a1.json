@@ -1,0 +1,62 @@
+{
+  "tree": "2a9e07f9111658983320d9f61111eadebff584a1",
+  "head": "71be2909ab1482cd4148f0bacb7848a39cb4ab08",
+  "base": "964846571c280093f37c115f4fe5d98b006518e3",
+  "branch": "claude/wall-run-storey-keys",
+  "reviewer": "review.py v2",
+  "created": "2026-12-15T22:24:09Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/house.py",
+        "extract/house8.py",
+        "extract/house_calls.py",
+        "tests/test_tech_golden_w1101.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.8,
+      "tokens": {
+        "input": 37466,
+        "output": 549
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.0,
+      "tokens": {
+        "input": 61379,
+        "output": 416
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 11.9,
+  "tokens": {
+    "input": 98845,
+    "output": 965
+  }
+}
