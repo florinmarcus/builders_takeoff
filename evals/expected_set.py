@@ -1,23 +1,31 @@
-"""The expected set (W1.86, ADR 0085): the firm's drawings-only take-off rewritten ONCE in our terms. Laptop or cloud
-session only: the expected set lives outside the repo, in its own folder beside the drawings-only set.
+"""The expected set (W1.86, ADR 0085; v2 W1.87, ADR 0086): the firm's drawings-only take-off rewritten ONCE in our
+terms. Laptop or cloud session only: the expected set lives outside the repo, in its own folder beside the
+drawings-only set.
 
 ```
 DRAWN/F-0xx (approved, ADR 0073) + dictionary nodes + the job's buildings (a frozen keyset.json)
-  ─► rewrite --run 1   model, expected_rewrite.v1: per firm line node + building + storey [+ dimension] | no_node
+  ─► rewrite --run 1   model, expected_rewrite.v2: per firm line node + building + storey [+ dimension] | no_node
   ─► rewrite --run 2   the same, independently (the prompt says "Run 2": no answer cache is shared)
   ─► diff              plain code, per firm line: agreed | disputed                         EXP/F-0xx/diff.json
-  ─► verify            model, expected_verify.v1: disputed lines, both answers, the pages the line check cited
+                       + two plain checks on agreed lines (W1.87): one item on a general and a specific node of
+                       one family; one node fed by 2+ firm sub-elements (x.y.z): disputed, `why`, sent to verify
+  ─► verify            model, expected_verify.v2: disputed lines, both answers, the pages the line check cited
                        (scan transcripts): run1 | run2 | other, page and what it saw; firm_vs_drawing flags
-  ─► sum               plain code: unit check (a printed dimension converts, else unit_differs), sum per
-                       node + building + storey ─► EXP/F-0xx/expected.json + expected.md
+  ─► measure --run 1, 2 model, expected_measure.v1, twice, independently: a line whose unit differs and whose text
+                       prints no converting dimension: the dimension from the pages (page, values) | none
+  ─► sum               plain code: alternatives (keep the first, flag the other), parts of one item (supply /
+                       install: the quantity once; split_differs), unit check (one or two printed dimensions
+                       convert; else the measured one, both runs within 5%; else measured_differs | unit_differs), sum per node + building + storey ─► expected.json + expected.md
   ─► approve           Florin reads expected.md: approver, date, file hash in EXP/expected-set.json
 scorers: require(EXP, DRAWN, job) refuses an unapproved, changed or stale expected set
 ```
 
     python -m evals.expected_set rewrite --golden DRAWN --keyset KS.json --out EXP --job F-007 --run 1
     python -m evals.expected_set rewrite --golden DRAWN --keyset KS.json --out EXP --job F-007 --run 2
-    python -m evals.expected_set diff    --out EXP --job F-007
+    python -m evals.expected_set diff    --golden DRAWN --out EXP --job F-007
     python -m evals.expected_set verify  --golden DRAWN --extract EXTRACT_ROOT --out EXP --job F-007
+    python -m evals.expected_set measure --golden DRAWN --extract EXTRACT_ROOT --out EXP --job F-007 --run 1
+    python -m evals.expected_set measure --golden DRAWN --extract EXTRACT_ROOT --out EXP --job F-007 --run 2
     python -m evals.expected_set sum     --golden DRAWN --out EXP --job F-007
     python -m evals.expected_set approve --out EXP --job F-007 --by "Florin 16 Dec"
 
@@ -37,16 +45,33 @@ from pathlib import Path
 from evals import drawn_set as DS
 
 PROMPTS = Path(__file__).with_name("prompts")
-REWRITE, VERIFY = PROMPTS / "expected_rewrite.v1.md", PROMPTS / "expected_verify.v1.md"
+REWRITE, VERIFY = PROMPTS / "expected_rewrite.v2.md", PROMPTS / "expected_verify.v2.md"      # W1.87 (ADR 0086)
+MEASURE = PROMPTS / "expected_measure.v1.md"     # W1.87 (ADR 0086 rule 7): the missing dimension, from the drawings
 MARKER, EXPECTED, TABLE, DIFF, VERIFIED = "expected-set.json", "expected.json", "expected.md", "diff.json", "verify.json"
-SCHEMA, ADR = "expected.v1", "0085"
+SCHEMA, ADR = "expected.v2", "0086"        # v2 (W1.87): part_of, alternative_of, two dimensions, plain checks
 PER_STOREY = ("storey", "room")                 # node levels measured per storey (dictionary measured_at)
 OUTCOMES = ("node", "no_node")
 PICKS = ("run1", "run2", "other")
 BATCH, VERIFY_BATCH, PAGES_PER_LINE, PAGE_CHARS = 60, 10, 4, 25000
 # Units one printed dimension converts (firm unit, node unit): multiply (*) or divide (/) the firm quantity by it.
 CONVERT = {("m3", "m2"): "/", ("m2", "m3"): "*", ("m2", "m"): "/", ("m", "m2"): "*"}
+# Units two printed dimensions convert (W1.87): m3 to m by width x depth, both printed in the line.
+CONVERT2 = {("m3", "m"): "/", ("m", "m3"): "*"}
 DIM = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*(mm|cm|m)\s*$", re.I)
+DIM2 = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*(mm|cm|m)?\s*[x×]\s*(\d+(?:\.\d+)?)\s*(mm|cm|m)\s*$", re.I)
+# Words that make two lines of ONE item: supply, fix, install, labour, material (W1.87). Lines of one placement whose
+# words differ only by these are one quantity, taken once.
+SPLIT_WORDS = {"supply", "supplied", "supplying", "fix", "fixed", "fixing", "install", "installed", "installing",
+               "installation", "labour", "material", "materials", "fit", "fitted", "fitting", "only", "and"}
+STOP = {"to", "the", "of", "in", "a", "an", "with", "for", "on", "at", "inc", "incl", "including", "all", "as", "per",
+        "&", "x", "nr", "no"}
+WHY = ("general_vs_specific", "mixed_sub_elements")
+# Measuring a dimension the line does not print (Florin, 15 Dec): twice, independently; the two runs' factors
+# (product of the values) within MEASURE_TOL of each other, else measured_differs. Pages: the line check's, plus
+# section, elevation and detail pages, at most PAGES_PER_MEASURE.
+MEASURE_TOL, MEASURE_BATCH, PAGES_PER_MEASURE = 0.05, 10, 6
+MEASURE_KINDS = ("section", "elevation", "detail")
+MEASURED = "measure-{run}.json"
 
 
 class NotExpectedSet(Exception):
@@ -96,11 +121,24 @@ def buildings_of(ks: dict) -> list[dict]:
 def firm(golden: Path, job: str) -> list[dict]:
     """The drawings-only firm lines (refuses any other set) with ref, section, description, unit, quantity."""
     from evals import judge as J
+    from evals import judge_nrm as N
     try:
         DS.require(golden, job)
     except DS.NotDrawnSet as e:
         raise NotExpectedSet(str(e)) from e
-    return J.firm_lines(golden, job)
+    lines = J.firm_lines(golden, job)
+    tp = Path(golden) / job / "nrm-tags.json"                      # the judge's NRM 1 code per line (W1.87 check 4)
+    tags = _read(tp)
+    if not tags:
+        raise NotExpectedSet(f"{job}: no {tp.name} beside the drawings-only take-off: the sub-element check needs "
+                             f"each line's NRM 1 code; tag it first (python -m evals.judge_nrm)")
+    for ln in lines:
+        ln["code"] = tags.get(N._key(ln))
+    untagged = [ln["ref"] for ln in lines if not ln["code"]]
+    if untagged:
+        raise NotExpectedSet(f"{job}: {len(untagged)} firm lines have no NRM 1 code in {tp.name} ({untagged[:5]}); "
+                             f"tag them first (python -m evals.judge_nrm)")
+    return lines
 
 
 def drawn_sha(golden: Path, job: str) -> str:
@@ -110,8 +148,9 @@ def drawn_sha(golden: Path, job: str) -> str:
 
 # ------------------------------------------------------------------------------------------------------- rewrite
 def line_view(f: dict) -> dict:
-    return {"ref": f["ref"], "section": f.get("section"), "text": " ".join(str(f.get("description") or "").split()),
-            "unit": f.get("unit"), "qty": f.get("quantity")}
+    v = {"ref": f["ref"], "section": f.get("section"), "text": " ".join(str(f.get("description") or "").split()),
+         "unit": f.get("unit"), "qty": f.get("quantity")}
+    return v | ({"code": f["code"]} if f.get("code") else {})
 
 
 def node_rows(nodes: dict[str, dict]) -> list[list]:
@@ -141,12 +180,21 @@ def clean(a: dict, nodes: dict[str, dict]) -> dict:
     n = nodes.get(a.get("node"))
     st = a.get("storey") if per_storey(n) else None
     dim = a.get("dimension")
+    if isinstance(dim, list):
+        dim = [str(x).strip() for x in dim] or None
+    elif dim not in (None, ""):
+        dim = str(dim).strip()
+    else:
+        dim = None
+    ref = lambda k: (str(a[k]).strip() or None) if a.get(k) not in (None, "") else None
     return {"outcome": "node", "node": a.get("node"), "building": a.get("building"), "storey": st or None,
-            "dimension": (str(dim).strip() if dim not in (None, "") else None)}
+            "dimension": dim, "part_of": ref("part_of"), "alternative_of": ref("alternative_of")}
 
 
-def check_placement(a: dict, nodes: dict[str, dict], bids: set[str], storeys: list[str]) -> list[str]:
-    """Errors of one placement (rewrite answer or a verifier's own answer)."""
+def check_placement(a: dict, nodes: dict[str, dict], bids: set[str], storeys: list[str],
+                    known: set[str] | None = None) -> list[str]:
+    """Errors of one placement (rewrite answer or a verifier's own answer). `known`: the job's firm refs, which
+    part_of and alternative_of must name."""
     r = a.get("ref")
     if a.get("outcome") not in OUTCOMES:
         return [f"{r}: outcome must be one of {list(OUTCOMES)}"]
@@ -160,17 +208,29 @@ def check_placement(a: dict, nodes: dict[str, dict], bids: set[str], storeys: li
         errs.append(f"{r}: building {a.get('building')!r} is not one of {sorted(bids)}")
     if per_storey(n) and a.get("storey") not in storeys:
         errs.append(f"{r}: node {a.get('node')} is measured per storey: give a storey from {storeys}")
-    if a.get("dimension") not in (None, "") and not isinstance(a.get("dimension"), str):
-        errs.append(f"{r}: dimension must be the characters printed in the line's text, as a string")
+    dim = a.get("dimension")
+    if dim not in (None, "") and not isinstance(dim, str) and not (
+            isinstance(dim, list) and 1 <= len(dim) <= 2 and all(isinstance(x, str) for x in dim)):
+        errs.append(f"{r}: dimension must be the characters printed in the line's text: a string, or a list of two")
+    for k in ("part_of", "alternative_of"):
+        v = a.get(k)
+        if v in (None, ""):
+            continue
+        if v == r:
+            errs.append(f"{r}: {k} names the line itself")
+        elif known is not None and v not in known:
+            errs.append(f"{r}: {k} {v!r} is not a firm line of this job")
+    if a.get("part_of") not in (None, "") and a.get("alternative_of") not in (None, ""):
+        errs.append(f"{r}: a line is part_of another or an alternative_of another, not both")
     return errs
 
 
 def check_rewrite(answers: list[dict], refs: list[str], nodes: dict[str, dict], bids: set[str],
-                  storeys: list[str]) -> list[str]:
+                  storeys: list[str], known: set[str] | None = None) -> list[str]:
     errs, seen = [], {}
     for a in answers:
         seen[a.get("ref")] = seen.get(a.get("ref"), 0) + 1
-        errs += check_placement(a, nodes, bids, storeys)
+        errs += check_placement(a, nodes, bids, storeys, known if known is not None else set(refs))
     errs += [f"{r}: no answer" for r in refs if r not in seen]
     errs += [f"{r}: answered {k} times; give one answer" for r, k in seen.items() if k > 1 and r in refs]
     errs += [f"{r}: not a firm line of this batch" for r in seen if r not in refs]
@@ -182,13 +242,14 @@ def rewrite(model, lines: list[dict], nodes: dict[str, dict], buildings: list[di
     """One rewrite run: batches of firm lines, each one task (run_task, at most 2 fixes). {ref: placement}."""
     from extract.tasks import run_task
     bids = {b["id"] for b in buildings}
+    known = {f["ref"] for f in lines}
     chunks = [lines[i:i + batch] for i in range(0, len(lines), batch)]
 
     def one(chunk: list[dict]) -> list[dict]:
         refs = [f["ref"] for f in chunk]
         p = render_rewrite(chunk, nodes, buildings, storeys, job, run, prompt)
         return run_task(model, f"{job} expected set: rewrite run {run}", p, _answers,
-                        lambda v: check_rewrite(v, refs, nodes, bids, storeys))
+                        lambda v: check_rewrite(v, refs, nodes, bids, storeys, known))
     with ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
         got = [a for part in ex.map(one, chunks) for a in part]
     return {"schema": SCHEMA, "job": job, "run": run, "prompt": prompt.name,
@@ -200,19 +261,98 @@ def rewrite(model, lines: list[dict], nodes: dict[str, dict], buildings: list[di
 def _same(a: dict, b: dict) -> bool:
     if a["outcome"] == b["outcome"] == "no_node":
         return True
-    keys = ("outcome", "node", "building", "storey", "dimension")
+    keys = ("outcome", "node", "building", "storey", "dimension", "part_of", "alternative_of")
     return all(a.get(k) == b.get(k) for k in keys)
 
 
-def diff(r1: dict, r2: dict) -> dict:
-    """Per firm line: agreed (both runs place it the same) or disputed (both answers kept)."""
+def words(text: str | None) -> list[str]:
+    """A line's words, lower case, plural s dropped ('doors' -> 'door'); numbers kept, stop words left out."""
+    out = []
+    for w in re.findall(r"[a-z]+|\d+(?:\.\d+)?", str(text or "").lower()):
+        if w in STOP:
+            continue
+        out.append(w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w)
+    return out
+
+
+def item_words(text: str | None) -> set[str]:
+    """The words that name the item: no numbers, no supply / fix words, three letters or more."""
+    return {w for w in words(text) if w.isalpha() and len(w) >= 3 and w not in SPLIT_WORDS}
+
+
+def same_item_split(t1: str | None, t2: str | None) -> bool:
+    """Two lines of ONE item that differ only by supply / fix / install / labour / material words (W1.87)."""
+    w1, w2 = words(t1), words(t2)
+    core1, core2 = [w for w in w1 if w not in SPLIT_WORDS], [w for w in w2 if w not in SPLIT_WORDS]
+    role1, role2 = {w for w in w1 if w in SPLIT_WORDS} - {"and", "only"}, {w for w in w2 if w in SPLIT_WORDS} - {"and", "only"}
+    return bool(core1) and sorted(core1) == sorted(core2) and role1 != role2 and bool(role1 | role2)
+
+
+def _family(node: str | None) -> str:
+    return str(node or "").split(".", 1)[0]
+
+
+def plain_checks(agreed: dict, lines: dict[str, dict], nodes: dict[str, dict]) -> dict[str, dict]:
+    """W1.87: agreed lines plain code sends to the verifier all the same. {ref: {why: [...], with: [refs]}}.
+    general_vs_specific: two lines sharing item words (2, or all of the shorter's) on a general node and a specific
+    node of one family (int_door.general_nr and int_door.room_pair_fd30). mixed_sub_elements: one node fed by lines
+    of 2+ firm NRM 1 sub-elements (x.y.z, the judge's code)."""
+    from evals.judge_flow import sub_code
+    from evals.stage_score import general_node
+    placed = {r: a for r, a in agreed.items() if a.get("outcome") == "node" and r in lines}
+    out: dict[str, dict] = {}
+
+    def mark(r: str, why: str, other: str) -> None:
+        e = out.setdefault(r, {"why": [], "with": []})
+        if why not in e["why"]:
+            e["why"].append(why)
+        if other not in e["with"]:
+            e["with"].append(other)
+    refs = sorted(placed)
+    iw = {r: item_words(lines[r].get("description")) for r in refs}
+    for i, r1 in enumerate(refs):
+        for r2 in refs[i + 1:]:
+            n1, n2 = placed[r1]["node"], placed[r2]["node"]
+            if n1 == n2 or _family(n1) != _family(n2) or general_node(n1) == general_node(n2):
+                continue
+            share = iw[r1] & iw[r2]
+            if share and len(share) >= min(2, len(iw[r1]), len(iw[r2])):
+                mark(r1, "general_vs_specific", r2)
+                mark(r2, "general_vs_specific", r1)
+    by_node: dict[str, list[str]] = {}
+    for r in refs:
+        by_node.setdefault(placed[r]["node"], []).append(r)
+    for rs in by_node.values():
+        subs = {r: sub_code(lines[r].get("code")) for r in rs}
+        if len({s for s in subs.values() if s}) > 1:
+            for r in rs:
+                for o in rs:
+                    if o != r:
+                        mark(r, "mixed_sub_elements", o)
+    for e in out.values():
+        e["why"] = [w for w in WHY if w in e["why"]]
+        e["with"] = sorted(e["with"])
+    return out
+
+
+def diff(r1: dict, r2: dict, lines: list[dict] | None = None, nodes: dict[str, dict] | None = None) -> dict:
+    """Per firm line: agreed (both runs place it the same) or disputed (both answers kept). With the job's lines and
+    nodes, the plain checks (W1.87) move agreed lines to disputed, with `why` and `with` (the lines it goes with)."""
     a1, a2 = r1["answers"], r2["answers"]
     if set(a1) != set(a2):
         raise NotExpectedSet(f"run 1 and run 2 answer different lines: {sorted(set(a1) ^ set(a2))[:10]}")
     agreed = {r: a1[r] for r in sorted(a1) if _same(a1[r], a2[r])}
     disputed = {r: {"run1": a1[r], "run2": a2[r]} for r in sorted(a1) if r not in agreed}
+    checked = 0
+    if lines is not None and nodes is not None:
+        flags = plain_checks(agreed, {f["ref"]: f for f in lines}, nodes)
+        for r, e in sorted(flags.items()):
+            disputed[r] = {"run1": agreed.pop(r), "run2": a2[r]} | e
+        checked = len(flags)
+        disputed = dict(sorted(disputed.items()))
+    counts = {"lines": len(a1), "agreed": len(agreed), "disputed": len(disputed)}
     return {"schema": SCHEMA, "agreed": agreed, "disputed": disputed,
-            "counts": {"lines": len(a1), "agreed": len(agreed), "disputed": len(disputed)}}
+            "counts": counts | ({"by_check": checked} if lines is not None and nodes is not None else {})}
 
 
 # -------------------------------------------------------------------------------------------------------- verify
@@ -227,15 +367,16 @@ def cited_pages(tag: dict | None) -> list[str]:
 
 def verify_nodes(disputed: dict, nodes: dict[str, dict]) -> dict[str, dict]:
     """The nodes the verifier sees: every node of the elements (x.y.z) either run named."""
-    els = {nodes[a["node"]]["element"] for d in disputed.values() for a in d.values()
-           if a.get("node") in nodes}
+    els = {nodes[d[k]["node"]]["element"] for d in disputed.values() for k in ("run1", "run2")
+           if d[k].get("node") in nodes}
     return {k: n for k, n in nodes.items() if n.get("element") in els}
 
 
 def render_verify(disputed: dict, lines: dict[str, dict], nodes: dict[str, dict], buildings: list[dict],
                   storeys: list[str], pages: dict[str, str], job: str, prompt: Path = VERIFY) -> str:
     j = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
-    view = [line_view(lines[r]) | {"run1": d["run1"], "run2": d["run2"]} for r, d in disputed.items()]
+    view = [line_view(lines[r]) | {"run1": d["run1"], "run2": d["run2"]}
+            | ({"why": d["why"], "with": d["with"]} if d.get("why") else {}) for r, d in disputed.items()]
     pg = "\n\n".join(f"### Page {ref}\n{text}" for ref, text in pages.items()) or "(no page readings)"
     return (f"{prompt.read_text(encoding='utf-8')}\n\n# Job {job}\n\n## Buildings\n```json\n{j(buildings)}\n```\n\n"
             f"## Storeys\n```json\n{j(storeys)}\n```\n\n## Nodes\n```json\n{j(node_rows(nodes))}\n```\n\n"
@@ -243,7 +384,7 @@ def render_verify(disputed: dict, lines: dict[str, dict], nodes: dict[str, dict]
 
 
 def check_verify(answers: list[dict], refs: list[str], nodes: dict[str, dict], bids: set[str], storeys: list[str],
-                 shown: set[str]) -> list[str]:
+                 shown: set[str], known: set[str] | None = None) -> list[str]:
     errs, seen = [], set()
     for a in answers:
         r = a.get("ref")
@@ -256,7 +397,7 @@ def check_verify(answers: list[dict], refs: list[str], nodes: dict[str, dict], b
         if a.get("pick") not in PICKS:
             errs.append(f"{r}: pick must be one of {list(PICKS)}")
         if a.get("pick") == "other":
-            errs += check_placement(a, nodes, bids, storeys)
+            errs += check_placement(a, nodes, bids, storeys, known)
         if a.get("page") not in shown:
             errs.append(f"{r}: page {a.get('page')!r} is not one of the pages given ({sorted(shown)})")
         if not str(a.get("saw") or "").strip():
@@ -278,8 +419,10 @@ def verify(model, d: dict, lines: dict[str, dict], nodes: dict[str, dict], build
     (a scan transcript). {ref: verdict}."""
     from extract.tasks import run_task
     bids = {b["id"] for b in buildings}
+    known = set(lines)
     disputed = d["disputed"]
-    refs = sorted(disputed)
+    # the lines one plain check joined go in one batch where they fit: ordered by the first ref of their cluster
+    refs = sorted(disputed, key=lambda r: (min([r] + (disputed[r].get("with") or [])), r))
     out = {}
     for i in range(0, len(refs), batch):
         part = {r: disputed[r] for r in refs[i:i + batch]}
@@ -293,7 +436,7 @@ def verify(model, d: dict, lines: dict[str, dict], nodes: dict[str, dict], build
         vn = verify_nodes(part, nodes)
         p = render_verify(part, lines, vn, buildings, storeys, pages, job, prompt)
         got = run_task(model, f"{job} expected set: verify", p, _answers,
-                       lambda v, rs=list(part), sh=set(pages): check_verify(v, rs, nodes, bids, storeys, sh))
+                       lambda v, rs=list(part), sh=set(pages): check_verify(v, rs, nodes, bids, storeys, sh, known))
         for a in got:
             pick = a["pick"]
             final = clean(a, nodes) if pick == "other" else part[a["ref"]][pick]
@@ -302,6 +445,134 @@ def verify(model, d: dict, lines: dict[str, dict], nodes: dict[str, dict], build
                              "firm_vs_drawing": fv}
     return {"schema": SCHEMA, "job": job, "prompt": prompt.name,
             "prompt_sha256": _sha_text(prompt.read_text(encoding="utf-8")), "verdicts": out}
+
+
+# ------------------------------------------------------------------------------------------------------- measure
+def dims_needed(firm_unit: str | None, node_unit: str | None) -> int:
+    """How many dimensions convert the firm unit to the node's: 1 (CONVERT), 2 (CONVERT2), else 0 (cannot)."""
+    k = (unit(firm_unit), unit(node_unit))
+    return 1 if k in CONVERT else 2 if k in CONVERT2 else 0
+
+
+def final_placements(lines: list[dict], d: dict, ver: dict | None) -> dict[str, tuple[dict, str]]:
+    """{ref: (placement, 'agreed' | 'verified')}: the agreed answer, or the verifier's."""
+    verdicts = (ver or {}).get("verdicts") or {}
+    out = {}
+    for f in lines:
+        r = f["ref"]
+        if r in d["agreed"]:
+            out[r] = (d["agreed"][r], "agreed")
+        elif r in verdicts:
+            out[r] = (verdicts[r]["final"], "verified")
+    return out
+
+
+def to_measure(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str, dict]) -> dict[str, dict]:
+    """The lines whose unit differs from their node's, that a dimension could convert, and whose text prints none
+    (or not the one given): {ref: {node, firm_unit, node_unit, need}}. These are measured from the drawings."""
+    by_ref = {f["ref"]: f for f in lines}
+    out = {}
+    for r, (a, _) in final_placements(lines, d, ver).items():
+        if a.get("outcome") != "node" or a.get("node") not in nodes:
+            continue
+        n = nodes[a["node"]]
+        need = dims_needed(by_ref[r].get("unit"), n.get("unit"))
+        if need and quantity_of(by_ref[r], a, n)[1] == "unit_differs":
+            out[r] = {"node": a["node"], "firm_unit": unit(by_ref[r].get("unit")), "node_unit": unit(n.get("unit")),
+                      "need": need}
+    return out
+
+
+def measure_pages(tag: dict | None, index: dict[str, str]) -> list[str]:
+    """The pages the line check cited, then the job's section, elevation and detail pages (index: ref -> 'kind |
+    title | shows'), at most PAGES_PER_MEASURE."""
+    kinds = [r for r, k in index.items() if str(k).split("|", 1)[0].strip().lower() in MEASURE_KINDS]
+    return list(dict.fromkeys(cited_pages(tag) + kinds))[:PAGES_PER_MEASURE]
+
+
+def render_measure(items: dict[str, dict], lines: dict[str, dict], nodes: dict[str, dict], pages: dict[str, str],
+                   job: str, run: int, prompt: Path = MEASURE) -> str:
+    j = lambda x: json.dumps(x, ensure_ascii=False, separators=(",", ":"))
+    view = [line_view(lines[r]) | {"node": it["node"], "node_what": nodes[it["node"]].get("what"),
+                                   "node_unit": it["node_unit"], "need": it["need"]} for r, it in items.items()]
+    pg = "\n\n".join(f"### Page {ref}\n{text}" for ref, text in pages.items()) or "(no page readings)"
+    return (f"{prompt.read_text(encoding='utf-8')}\n\n# Job {job}, run {run}\n\n## Lines to measure\n```json\n"
+            f"{j(view)}\n```\n\n## Pages\n\n{pg}\n")
+
+
+def _positive(x) -> bool:
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0
+
+
+def check_measure(answers: list[dict], items: dict[str, dict], shown: set[str]) -> list[str]:
+    errs, seen = [], set()
+    for a in answers:
+        r = a.get("ref")
+        if r not in items:
+            errs.append(f"{r}: not a line of this batch")
+            continue
+        if r in seen:
+            errs.append(f"{r}: answered twice; give one answer")
+        seen.add(r)
+        if not str(a.get("saw") or "").strip():
+            errs.append(f"{r}: say in `saw` what you measured, or what the pages show instead")
+        if a.get("none") is True:
+            continue
+        vals, need = a.get("values"), items[r]["need"]
+        if not isinstance(vals, list) or len(vals) != need or not all(_positive(v) for v in vals):
+            errs.append(f"{r}: `values` must be {need} positive number(s) in metres, or `none`: true")
+        if a.get("page") not in shown:
+            errs.append(f"{r}: page {a.get('page')!r} is not one of the pages given ({sorted(shown)})")
+    errs += [f"{r}: no answer" for r in items if r not in seen]
+    return errs
+
+
+def measure(model, lines: list[dict], d: dict, ver: dict | None, nodes: dict[str, dict], tags: dict,
+            index: dict[str, str], read, job: str, run: int, prompt: Path = MEASURE,
+            batch: int = MEASURE_BATCH) -> dict:
+    """One measuring run (run 1 or 2, independent: the prompt names the run). {ref: {values | None, page, saw}}."""
+    from extract.tasks import run_task
+    items = to_measure(lines, d, ver, nodes)
+    by_ref = {f["ref"]: f for f in lines}
+    refs = sorted(items)
+    out = {}
+    for i in range(0, len(refs), batch):
+        part = {r: items[r] for r in refs[i:i + batch]}
+        pages = {}
+        for pr in dict.fromkeys(p for r in part for p in measure_pages(tags.get(r), index)):
+            try:
+                pages[pr] = read(pr)[:PAGE_CHARS]
+            except FileNotFoundError:
+                continue
+        p = render_measure(part, by_ref, nodes, pages, job, run, prompt)
+        got = run_task(model, f"{job} expected set: measure run {run}", p, _answers,
+                       lambda v, it=part, sh=set(pages): check_measure(v, it, sh))
+        for a in got:
+            none = a.get("none") is True
+            out[a["ref"]] = {"values": None if none else [float(x) for x in a["values"]],
+                             "page": None if none else a.get("page"), "saw": a.get("saw")}
+    return {"schema": SCHEMA, "job": job, "run": run, "prompt": prompt.name,
+            "prompt_sha256": _sha_text(prompt.read_text(encoding="utf-8")), "items": items, "answers": out}
+
+
+def measured(ref: str, m1: dict | None, m2: dict | None) -> dict:
+    """The two measuring runs of one line: status measured (factors within MEASURE_TOL: their mean is used),
+    measured_differs (apart, or one run found none: unscored until Florin picks) or not_on_drawings (neither found
+    the dimension: unit_differs, flagged)."""
+    def factor(m):
+        if not m or not m.get("values"):
+            return None
+        v = 1.0
+        for x in m["values"]:
+            v *= x
+        return v
+    f1, f2 = factor(m1), factor(m2)
+    row = {"ref": ref, "run1": m1, "run2": m2, "factor": None}
+    if f1 is None and f2 is None:
+        return row | {"status": "not_on_drawings"}
+    if f1 is None or f2 is None or abs(f1 / f2 - 1) > MEASURE_TOL:
+        return row | {"status": "measured_differs"}
+    return row | {"status": "measured", "factor": (f1 + f2) / 2}
 
 
 # ----------------------------------------------------------------------------------------------------------- sum
@@ -314,38 +585,101 @@ def dimension_m(text: str | None) -> float | None:
     return v / {"mm": 1000.0, "cm": 100.0, "m": 1.0}[u] or None
 
 
+def dimensions_m(dim) -> list[float] | None:
+    """One or two dimensions in metres: '150mm' -> [0.15]; '600 x 225mm' -> [0.6, 0.225] (the unit printed once,
+    after the second, counts for both); ['600mm', '225mm'] -> [0.6, 0.225]. Anything else None."""
+    if isinstance(dim, list):
+        vals = [dimension_m(x) for x in dim]
+        return vals if 1 <= len(vals) <= 2 and all(v is not None for v in vals) else None
+    one = dimension_m(dim)
+    if one is not None:
+        return [one]
+    m = DIM2.match(str(dim or ""))
+    if not m:
+        return None
+    to_m = {"mm": 1000.0, "cm": 100.0, "m": 1.0}
+    u1, u2 = (m.group(2) or m.group(4)).lower(), m.group(4).lower()
+    a, b = float(m.group(1)) / to_m[u1], float(m.group(3)) / to_m[u2]
+    return [a, b] if a and b else None
+
+
 def _squash(text: str | None) -> str:
-    return re.sub(r"\s+", "", str(text or "").lower())
+    return re.sub(r"\s+", "", str(text or "").lower()).replace("×", "x")
+
+
+def _printed(dim, text: str | None) -> bool:
+    """Every dimension given is in the line's own text, character for character (spaces aside)."""
+    parts = dim if isinstance(dim, list) else [dim]
+    return all(_squash(x) and _squash(x) in _squash(text) for x in parts)
 
 
 def quantity_of(f: dict, a: dict, node: dict) -> tuple[float | None, str | None, str | None]:
     """(quantity in the node's unit, why not scored, how converted). Never a guess: a unit that differs converts
-    only by a dimension printed in the line's own text (CONVERT), else unit_differs."""
+    only by dimensions printed in the line's own text: one (CONVERT) or two (CONVERT2, W1.87), else unit_differs."""
     q = f.get("quantity")
     if not isinstance(q, (int, float)) or isinstance(q, bool):
         return None, "no_quantity", None
     fu, nu = unit(f.get("unit")), unit(node.get("unit"))
     if fu == nu:
         return float(q), None, None
-    op, dim = CONVERT.get((fu, nu)), a.get("dimension")
-    v = dimension_m(dim)
-    if op is None or v is None or _squash(dim) not in _squash(f.get("description")):
+    dim = a.get("dimension")
+    vals = dimensions_m(dim)
+    op = (CONVERT if len(vals) == 1 else CONVERT2).get((fu, nu)) if vals else None
+    if op is None or not _printed(dim, f.get("description")):
         return None, "unit_differs", None
-    return (float(q) * v if op == "*" else float(q) / v), None, f"{fu} {op} {dim} = {nu}"
+    v = 1.0
+    for x in vals:
+        v *= x
+    shown = " x ".join(dim) if isinstance(dim, list) else dim
+    return (float(q) * v if op == "*" else float(q) / v), None, f"{fu} {op} {shown} = {nu}"
 
 
-def build_expected(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str, dict], job: str) -> dict:
-    """Every firm line's final placement (agreed, or the verifier's), summed per node + building + storey."""
+def _pairs(entries: dict[str, dict], key: str, order: dict[str, int]) -> list[tuple[str, str]]:
+    """(first, later) by take-off order, for each line whose `key` (part_of, alternative_of) names another placed line."""
+    out = []
+    for r, e in entries.items():
+        o = e["a"].get(key)
+        if o and o != r and o in entries:
+            out.append(tuple(sorted((r, o), key=order.get)))
+    return sorted(set(out), key=lambda p: (order[p[0]], order[p[1]]))
+
+
+def build_expected(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str, dict], job: str,
+                   meas: tuple[dict, dict] | None = None) -> dict:
+    """Every firm line's final placement (agreed, or the verifier's), summed per node + building + storey.
+
+    W1.87: two options for one area (alternative_of): the first line kept, the other not scored, flagged
+    `alternative`. Lines of one item (part_of; or one placement whose words differ only by supply / fix / install /
+    labour / material): the quantity once, of the first line; another quantity in a later part is flagged
+    `split_differs`, never added. A unit no printed dimension converts: the two measuring runs (`meas`, rule 7)
+    convert it when they agree within 5% (`measured`); else not scored, flagged `measured_differs` or, when neither
+    run found the dimension on the drawings, `unit_differs`."""
     verdicts = (ver or {}).get("verdicts") or {}
     miss = sorted(set(d["disputed"]) - set(verdicts))
     if miss:
         raise NotExpectedSet(f"{job}: {len(miss)} disputed lines not verified yet ({miss[:5]}); run verify")
+    need = to_measure(lines, d, ver, nodes)
+    if need:
+        if meas is None:
+            raise NotExpectedSet(f"{job}: {len(need)} lines need a dimension measured from the drawings "
+                                 f"({sorted(need)[:5]}); run measure --run 1 and --run 2")
+        for k, m in enumerate(meas, 1):
+            if (m or {}).get("items") != need:
+                raise NotExpectedSet(f"{job}: measure run {k} was made for other lines or nodes than the placements "
+                                     f"now need; measure again")
+            gap = sorted(set(need) - set((m or {}).get("answers") or {}))
+            if gap:
+                raise NotExpectedSet(f"{job}: measure run {k} has no answer for {len(gap)} lines ({gap[:5]}); "
+                                     f"measure again")
+    mrows = {r: measured(r, meas[0]["answers"][r], meas[1]["answers"][r]) for r in sorted(need)} if need else {}
     by_ref = {f["ref"]: f for f in lines}
+    order = {f["ref"]: i for i, f in enumerate(lines)}
     if set(by_ref) != set(d["agreed"]) | set(d["disputed"]):
         raise NotExpectedSet(f"{job}: the rewrite runs do not cover exactly the drawings-only firm lines; rewrite again")
     groups: dict[tuple, dict] = {}
-    not_scored, flags = [], []
-    for ref in sorted(by_ref):
+    not_scored, flags, review = [], [], []
+    entries: dict[str, dict] = {}
+    for ref in sorted(by_ref, key=order.get):
         f = by_ref[ref]
         how = "agreed" if ref in d["agreed"] else "verified"
         a = d["agreed"][ref] if how == "agreed" else verdicts[ref]["final"]
@@ -355,13 +689,78 @@ def build_expected(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str
         if a["outcome"] == "no_node":
             not_scored.append({"ref": ref, "why": "no_node", "reason": a.get("reason"), "how": how})
             continue
+        entries[ref] = {"a": a, "how": how, "v": v, "key": (a["node"], a["building"], a.get("storey"))}
+    # two options for one area: keep the first, flag the other (never both)
+    dropped: dict[str, str] = {}
+    for first, later in _pairs(entries, "alternative_of", order):
+        if first not in dropped and later not in dropped:
+            dropped[later] = first
+    # parts of one item: union by part_of, and by words within one placement
+    head = {r: r for r in entries}
+
+    def root(r: str) -> str:
+        while head[r] != r:
+            r = head[r]
+        return r
+    why_part: dict[str, str] = {}
+    live = {r: e for r, e in entries.items() if r not in dropped}
+    for first, later in _pairs(live, "part_of", order):
+        a, b = sorted((root(first), root(later)), key=order.get)
+        head[b] = a
+        why_part.setdefault(later, "part_of")
+    rs = sorted(live, key=order.get)
+    for i, r1 in enumerate(rs):
+        for r2 in rs[i + 1:]:
+            if live[r1]["key"] == live[r2]["key"] and root(r1) != root(r2) and \
+                    same_item_split(by_ref[r1].get("description"), by_ref[r2].get("description")):
+                a, b = sorted((root(r1), root(r2)), key=order.get)
+                head[b] = a
+                why_part.setdefault(r2, "words")
+    for ref in sorted(entries, key=order.get):
+        e, f = entries[ref], by_ref[ref]
+        a, how, v = e["a"], e["how"], e["v"]
         n = nodes[a["node"]]
+        if ref in dropped:
+            not_scored.append({"ref": ref, "why": "alternative", "of": dropped[ref], "node": a["node"], "how": how})
+            review.append({"ref": ref, "flag": "alternative", "with": dropped[ref]})
+            continue
         qty, why, conv = quantity_of(f, a, n)
+        mr = mrows.get(ref)
+        if why == "unit_differs" and mr:
+            if mr["status"] == "measured":
+                op = (CONVERT if need[ref]["need"] == 1 else CONVERT2)[(need[ref]["firm_unit"], need[ref]["node_unit"])]
+                qty = float(f["quantity"]) * mr["factor"] if op == "*" else float(f["quantity"]) / mr["factor"]
+                why = None
+                conv = (f"measured {need[ref]['firm_unit']} {op} {round(mr['factor'], 4)} m "
+                        f"({mr['run1']['page']}: {mr['run1']['values']}; {mr['run2']['page']}: {mr['run2']['values']}) "
+                        f"= {need[ref]['node_unit']}")
+            else:
+                why = "measured_differs" if mr["status"] == "measured_differs" else "unit_differs"
+                review.append({"ref": ref, "flag": mr["status"], "with": "-"})
         if why:
             not_scored.append({"ref": ref, "why": why, "node": a["node"], "firm_unit": f.get("unit"),
                                "node_unit": n.get("unit"), "how": how})
             continue
-        k = (a["node"], a["building"], a.get("storey"))
+        e["qty"] = qty
+        h = root(ref)
+        first = next((r for r in sorted(entries, key=order.get) if root(r) == h and entries[r].get("in")), None)
+        if first is not None and first != ref:                     # a later part of an item already counted
+            g = groups[entries[first]["key"]]
+            g["from"].append(ref)
+            word = "part_of" if why_part.get(ref) == "part_of" else "supply / fix words"
+            g["flags"].append(f"{ref}: part of {first} ({word})")
+            if e["key"] != entries[first]["key"]:
+                g["flags"].append(f"{ref}: part placed on {a['node']} {a['building']} {a.get('storey') or '-'}")
+                review.append({"ref": ref, "flag": "part_elsewhere", "with": first})
+            if abs(qty - entries[first]["qty"]) > 1e-9:
+                g["flags"].append(f"{ref}: split_differs ({round(qty, 3)} vs {round(entries[first]['qty'], 3)} "
+                                  f"of {first})")
+                review.append({"ref": ref, "flag": "split_differs", "with": first})
+            if how == "verified":
+                g["how"] = "verified"
+            continue
+        e["in"] = True
+        k = e["key"]
         g = groups.setdefault(k, {"node": a["node"], "building": a["building"], "storey": a.get("storey"),
                                   "unit": unit(n.get("unit")), "quantity": 0.0, "from": [], "how": "agreed",
                                   "flags": []})
@@ -373,14 +772,20 @@ def build_expected(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str
             g["flags"].append(f"{ref}: {conv}")
         if v.get("firm_vs_drawing"):
             g["flags"].append(f"{ref}: firm_vs_drawing")
+        for alt, kept in dropped.items():
+            if kept == ref:
+                g["flags"].append(f"{alt}: alternative of {ref}, left out")
     out = []
     for i, k in enumerate(sorted(groups, key=lambda k: (k[0], k[1], k[2] or "")), 1):
         g = groups[k]
         out.append(g | {"id": f"X{i}", "quantity": round(g["quantity"], 3)})
+    not_scored.sort(key=lambda x: order.get(x["ref"], 0))
     return {"schema": SCHEMA, "adr": ADR, "job": job, "lines": out, "not_scored": not_scored,
-            "firm_vs_drawing": flags,
+            "firm_vs_drawing": flags, "review": review, "measured": list(mrows.values()),
             "counts": {"firm_lines": len(by_ref), "expected_lines": len(out), "not_scored": len(not_scored),
-                       "agreed": len(d["agreed"]), "disputed": len(d["disputed"])}}
+                       "agreed": len(d["agreed"]), "disputed": len(d["disputed"]),
+                       "alternatives": len(dropped), "parts": sum(1 for r in entries if root(r) != r),
+                       "measured": sum(1 for x in mrows.values() if x["status"] == "measured")}}
 
 
 def table(exp: dict) -> str:
@@ -394,11 +799,22 @@ def table(exp: dict) -> str:
     for x in exp["lines"]:
         rows.append(f"| {x['id']} | {x['node']} | {x['building']} | {x['storey'] or '-'} | {x['unit']} | "
                     f"{x['quantity']} | {', '.join(x['from'])} | {x['how']} | {'; '.join(x['flags']) or '-'} |")
-    rows += ["", "## Not scored", "", "| Ref | Why | Node | Firm unit | Node unit | Reason | How |",
-             "|---|---|---|---|---|---|---|"]
+    rows += ["", "## Not scored", "", "| Ref | Why | Of | Node | Firm unit | Node unit | Reason | How |",
+             "|---|---|---|---|---|---|---|---|"]
     for x in exp["not_scored"]:
-        rows.append(f"| {x['ref']} | {x['why']} | {x.get('node') or '-'} | {x.get('firm_unit') or '-'} | "
-                    f"{x.get('node_unit') or '-'} | {x.get('reason') or '-'} | {x['how']} |")
+        rows.append(f"| {x['ref']} | {x['why']} | {x.get('of') or '-'} | {x.get('node') or '-'} | "
+                    f"{x.get('firm_unit') or '-'} | {x.get('node_unit') or '-'} | {x.get('reason') or '-'} | {x['how']} |")
+    rows += ["", "## For Florin: alternatives, split quantities (W1.87)", "", "| Ref | Flag | With |", "|---|---|---|"]
+    for x in exp.get("review") or []:
+        rows.append(f"| {x['ref']} | {x['flag']} | {x['with']} |")
+    rows += ["", "## Measured from the drawings (W1.87 rule 7: twice, within 5%)", "",
+             "| Ref | Status | Run 1 page | Run 1 values (m) | Run 2 page | Run 2 values (m) | Factor used | Saw (run 1) |",
+             "|---|---|---|---|---|---|---|---|"]
+    for x in exp.get("measured") or []:
+        m1, m2 = x.get("run1") or {}, x.get("run2") or {}
+        rows.append(f"| {x['ref']} | {x['status']} | {m1.get('page') or '-'} | {m1.get('values') or 'none'} | "
+                    f"{m2.get('page') or '-'} | {m2.get('values') or 'none'} | "
+                    f"{round(x['factor'], 4) if x.get('factor') else '-'} | {m1.get('saw') or '-'} |")
     rows += ["", "## Firm vs drawing (flags for Florin; the firm quantity is kept)", "",
              "| Ref | Firm qty | Firm unit | Drawing value | Unit | Page | Saw |", "|---|---|---|---|---|---|---|"]
     for x in exp["firm_vs_drawing"]:
@@ -470,20 +886,21 @@ def _model(a):
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m evals.expected_set", description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("rewrite", "diff", "verify", "sum", "approve"):
+    for name in ("rewrite", "diff", "verify", "measure", "sum", "approve"):
         p = sub.add_parser(name)
         p.add_argument("--out", required=True, type=Path, help="the expected set folder (outside the repo)")
         p.add_argument("--job", required=True)
-        if name in ("rewrite", "verify", "sum"):
+        if name in ("rewrite", "diff", "verify", "measure", "sum"):
             p.add_argument("--golden", required=True, type=Path, help="the approved drawings-only set")
-        if name in ("rewrite", "verify"):
+        if name in ("rewrite", "verify", "measure"):
             p.add_argument("--model", default="opus")
             p.add_argument("--budget", type=float, default=5.0)
             p.add_argument("--cache", type=Path, help="answer cache folder (opt-in)")
         if name == "rewrite":
             p.add_argument("--keyset", required=True, type=Path, help="a frozen keyset.json: the job's buildings")
+        if name in ("rewrite", "measure"):
             p.add_argument("--run", required=True, type=int, choices=(1, 2))
-        if name == "verify":
+        if name in ("verify", "measure"):
             p.add_argument("--extract", required=True, type=Path, help="folder holding ks-F-0xx scan outputs")
         if name == "approve":
             p.add_argument("--by", required=True, help="who read expected.md, and when")
@@ -495,17 +912,17 @@ def main(argv: list[str] | None = None) -> int:
             approve(a.out, a.job, a.by)
             print(f"approved: {a.job} in {a.out.name}")
             return 0
+        dic = DI.load()
+        nodes = node_table(dic)
+        lines = firm(a.golden, a.job)
         if a.cmd == "diff":
             r1, r2 = _read(jd / "rewrite-1.json"), _read(jd / "rewrite-2.json")
             if not r1 or not r2:
                 raise NotExpectedSet(f"{a.job}: run rewrite --run 1 and --run 2 first")
-            d = diff(r1, r2)
+            d = diff(r1, r2, lines, nodes)
             _write(jd / DIFF, d)
             print(f"{a.job}: {d['counts']}")
             return 0
-        dic = DI.load()
-        nodes = node_table(dic)
-        lines = firm(a.golden, a.job)
         storeys = list(dic["enums"]["storeys"])
         if a.cmd == "rewrite":
             ks = json.loads(a.keyset.read_text(encoding="utf-8"))
@@ -532,11 +949,22 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{a.job}: verified {len(v['verdicts'])} disputed lines")
             return 0
         ver = _read(jd / VERIFIED)
-        exp = build_expected(lines, d, ver, nodes, a.job)
+        if a.cmd == "measure":
+            from evals import drawn_check as D
+            tags = _read(a.golden / a.job / DS.TAGS_FILE) or {}
+            scan = a.extract / f"ks-{a.job}"
+            m = measure(_model(a), lines, d, ver, nodes, tags, D.page_index(scan), lambda r: D.reading(scan, r),
+                        a.job, a.run)
+            _write(jd / MEASURED.format(run=a.run), m)
+            print(f"{a.job}: measure run {a.run}: {len(m['answers'])} lines")
+            return 0
+        m1, m2 = _read(jd / MEASURED.format(run=1)), _read(jd / MEASURED.format(run=2))
+        exp = build_expected(lines, d, ver, nodes, a.job, (m1, m2) if m1 and m2 else None)
         exp["buildings"] = [b["id"] for b in blds]
         inputs = {k: (_sha(jd / f) if (jd / f).exists() else None)
                   for k, f in (("rewrite_1", "rewrite-1.json"), ("rewrite_2", "rewrite-2.json"), ("diff", DIFF),
-                               ("verify", VERIFIED))}
+                               ("verify", VERIFIED), ("measure_1", MEASURED.format(run=1)),
+                               ("measure_2", MEASURED.format(run=2)))}
         save_expected(a.out, a.golden, a.job, exp, inputs)
         print(table(exp))
         print(f"Not counted until Florin reads it: python -m evals.expected_set approve --out {a.out} "

@@ -1,0 +1,10 @@
+{
+ "job": "T-EX03",
+ "run": 2,
+ "prompt": "expected_measure.v1.md",
+ "model": "opus",
+ "prompt_sha256": "b5a886c4fe42e0f2bac3561ae51de00cf85921ed15f5e83e2b10980d206f8ce2",
+ "text": "{\"answers\": [\n  {\"ref\": \"R2\", \"values\": [0.75], \"page\": \"P005\", \"saw\": \"Section A-A: foundation wall 750 from top of strip foundation to DPC\"},\n  {\"ref\": \"R3\", \"values\": [0.15], \"page\": \"P005\", \"saw\": \"Section A-A: ground floor 150mm concrete slab\"},\n  {\"ref\": \"R4\", \"none\": true, \"saw\": \"Section A-A shows slab on DPM on 50mm sand blinding on hardcore, but prints no hardcore thickness; P002 says floor: see section\"}\n]}",
+ "cost_usd": 0.0904478,
+ "seconds": 4.028180709999788
+}

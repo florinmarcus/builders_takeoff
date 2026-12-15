@@ -1,0 +1,10 @@
+{
+ "job": "T-EX03",
+ "run": 1,
+ "prompt": "expected_measure.v1.md",
+ "model": "opus",
+ "prompt_sha256": "b1d601d022280fb9961618215e431fb0798fdc5738b045966661b2af21667408",
+ "text": "```json\n{\"answers\": [\n  {\"ref\": \"R2\", \"values\": [0.75], \"page\": \"P005\", \"saw\": \"Section A-A: Foundation wall: 750 from top of strip foundation to DPC\"},\n  {\"ref\": \"R3\", \"values\": [0.15], \"page\": \"P005\", \"saw\": \"Section A-A: Ground floor: 150mm concrete slab on 1200g DPM\"},\n  {\"ref\": \"R4\", \"none\": true, \"saw\": \"Section A-A gives 150 slab, DPM and 50mm sand blinding 'on hardcore', but no hardcore thickness; P002 says 'Floor: see section'\"}\n]}\n```",
+ "cost_usd": 0.08988779999999999,
+ "seconds": 3.8640538770000603
+}
