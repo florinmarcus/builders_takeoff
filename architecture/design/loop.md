@@ -84,6 +84,8 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   commits to HEAD); else the empty tree. A branch that merged `origin/main` after its last push: the base is a
   fixed commit that merges that merge-base with `origin/main` (`git merge-tree`, W1.70), so base..HEAD is only what
   the branch adds over both (15 Dec 2026: the manager branch and W1.69 got "diff is 441 KB" from main's merged work).
+  A file that conflicts in that merge takes `origin/main`'s side in the base, never git's markers (W1.132): the
+  diff showed them as `-<<<<<<<` lines and the reviewer read them as committed (16 Dec 2026, W1.127: fix first twice).
   The commit checks leave out commits already on `origin/main` (W1.43, below). 12 Dec 2026: a new gates branch cut from a pushed shared branch was
   reviewed against the old integration branch, 904 KB of diff, over the 400 KB cap. Fetch first, so the base is
   current. The gate reads git and gh output as UTF-8 (Windows cp1252 crashed it on a commit message).
