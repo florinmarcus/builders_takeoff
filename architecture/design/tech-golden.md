@@ -342,6 +342,18 @@ their lines or chain with the ids (the chain never summed; the detail and the ex
 code question kind `dimension`; a gate count and a roof kerb never asked; the right answer (from d1 to d6) quiet;
 no line naming the item, or no site plan: quiet. The house prompt does not carry the lines (`trim`).
 
+## T-W1120: legend rows read as legend items; a companion on the parents' storeys (16 Dec, W1.120, K52)
+
+`tests/test_tech_golden_w1120.py`, written inline. Two services sheets SYM-P003 (gf), SYM-P004 (ff), each printing
+one legend as a table (me_legend rows sch1, sch2; the data point once with a ' - MEDIA PLATE' tail and no tag):
+twin socket, twin socket high level, data point, network point (none drawn), 1G 2W and 2G 1W switches (tags
+'switch' and '2'), downlight, CO detector, boiler, underfloor heating. Entries hold the rows only, no `legend`. The
+right house (written as a house writes it: '1G2W 2', 'by the boiler', 3 downlights moved 'in e5', UFH in m2 citing
+the sheet) is quiet; high level sockets left out, or a data count moved between the sheets, is sent back. I13: a
+screen entry on gf, trays on ff: the rebuild adds an ff screen, the house check sends the gf screen entry back to
+ask naming ff and its rooms; a screen on both storeys, or trays with their screens: quiet. Control: one FD30 class
+split over three entries is summed per storey by D3.
+
 ## T-W1113: counts equal the schedule rows and legend symbols of their kind (16 Dec, W1.113, K48)
 
 `tests/test_tech_golden_w1113.py`, written inline. P001 a door schedule (Level, Size, Wall thickness, Fire rated
@@ -392,6 +404,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
+| W1.120 (K52): F-012 holds its services legend as rows, so every symbols check (W1.55, W1.60, W1.92, W1.113) was blind there (29 entries; P210); I13 took a gf screen entry as held for the ff trays and the implied check skipped ff (F-007 R32 1 vs 5) | F-012, F-007 W1.117 houses r1 and r2, W1.119 gap list, 16 Dec (SVC, SAN: R32) | inventory, house | T-W1120 | `tests/test_tech_golden_w1120.py` (10 cases; 7 fail on main 52d7a69, 3 controls pass on both) |
 | W1.114 (K49): same inputs, r1 asked the wall finish as an overlap with its own board and skim (left out: R67, R71, R72 not found; r2 611 m2), and counted 1 tray and asked screens, cold and waste points where r2 counted them per drawn shower room (R104, R105, R134, R136) | F-012 W1.109 houses r1 and r2, 16 Dec (7 lines) | house | T-W1114 | `tests/test_tech_golden_w1114.py` (12 cases; on main f9ce1fe the 5 bug cases fail by behaviour (one: the svc call sent back once, fake model), 3 controls on the new module's import, 4 controls pass) |
 | W1.116 (K50): the house asked "not dimensioned" for the fence, drive and paving and assumed the front boundary wall (10-11 m) while the site plan's transcript prints the fence runs (27706 + 11459 + 2954 = 42.1 vs 44) and the front chain (27.5 vs 28); the JSON dimensions carry no label, the Dimensions lines saying which run is the fence never reached the house | F-012 W1.109 houses r1 and r2, W1.115 side finding, 16 Dec (5 lines: R116, R117, R119, R123, R124) | scan to house, house | T-W1116 | `tests/test_tech_golden_w1116.py` (10 cases; 7 fail on main f9ce1fe, the 3 controls pass on both) |
 | W1.113 (K48): no check held door counts to the door schedule per storey and kind; the symbols checks read only the cited SYM- sheets (a storey left out was silent); a legend entry's expect_count summed its legend rows (F-012: 22 false 'the schedule N' count questions per house, data outlets 'the schedule 15' for 8 drawn) | F-012, F-007 W1.109 houses r1 and r2, W1.112 gap list, 16 Dec (18 lines: COUNT and SVC causes) | house | T-W1113 | `tests/test_tech_golden_w1113.py` (16 cases; fail on main f9ce1fe: no `schedule_count`, `door_rows`, `node_symbols_by_sheet`) |
