@@ -17,6 +17,7 @@ B. implied counts, one per counted parent (implied_findings; ADR 0079 IMPLIED): 
    PER_PARENT row: companion node <- parent nodes, per storey (a tray per shower valve, a screen per tray,
    a cold point per water fitting, a waste point per fitting with a waste)
    a listed companion entry covering the storey, parents counted there (nr) more than the companion
+   (W1.120: a companion listed in the building on other storeys only: sent back to ask, naming the storey)
      ──► sent back once to the call (house_calls, `implied_doubts`) naming the parents and the rooms with none;
          still short, a code question (house8, kind `implied_count`). Code never writes the count (rule 4: the
          one-per-parent rows T1, T2 are guesses). `unless` nodes counted in a room take that room out.
@@ -57,6 +58,11 @@ def _num(v) -> bool:
 def _norm(s) -> str:
     t = re.sub(r"[^a-z0-9]+", " ", str(s or "").lower()).strip()
     return re.sub(r"\ben ?suite\b", "en suite", t)
+
+
+def _in_building(e: dict, building) -> bool:
+    bs = e.get("buildings") or []
+    return not bs or building in bs or "all" in bs
 
 
 def _covers(e: dict, building, storey) -> bool:
@@ -195,10 +201,20 @@ def implied_findings(ks: dict, nodes: dict, house: dict) -> list[tuple[str, str]
             by_storey[(q.get("building"), q.get("storey"))].append(q)
         for (b, st), pq in sorted(by_storey.items(), key=lambda kv: tuple(str(x) for x in kv[0])):
             e = next((x for x in listed if _covers(x, b, st)), None)
-            if e is None:
+            n_par = _fittings(pq, node_of)
+            if e is None:                          # W1.120 (K52): listed, but on another storey only: say so
+                e = next((x for x in listed if _in_building(x, b)), None)
+                if e is not None and n_par > 0:
+                    pn = ", ".join(sorted({str(node_of.get(q.get("entry"))).split(".", 1)[1] for q in pq}))
+                    rooms = ", ".join(dict.fromkeys(str(q.get("room")) for q in pq if q.get("room"))) or "none named"
+                    out.append((e["id"], f"{e['id']} ({comp}) {b} {st}: {n_par:g} {pn} counted on {st} (rooms: "
+                                         f"{rooms}); the key set lists {comp.split('.', 1)[1]} on "
+                                         f"{e.get('storeys')} only, so no entry can count it on {st}. {why} (ADR "
+                                         f"0079 implied): ask naming the storey and the rooms; the inventory "
+                                         f"misses it there; never a count the drawings do not show"))
                 continue
             have = [q for q in mine if q.get("building") == b and q.get("storey") == st]
-            n_par, n_have = _fittings(pq, node_of), sum(q["value"] for q in have)
+            n_have = sum(q["value"] for q in have)
             if n_have >= n_par:
                 continue
             rooms = [r for r in dict.fromkeys(str(q.get("room")) for q in pq if q.get("room"))

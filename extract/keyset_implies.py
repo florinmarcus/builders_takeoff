@@ -3,13 +3,14 @@ never name (a site wall its footing, a buried pipe its trench). Plain code after
 
 ```
 implies.v1.json row: parents -> companion (unless, storey, on, why)
-   listed parent in building B ──► companion held in B (itself or an `unless` node)? ── yes ─► nothing
+   listed parent in building B ──► companion held in B on the parent's storeys (itself or an `unless` node;
+                                   W1.120: held on another storey only is not held) ── yes ─► nothing
                                                                                    └─ no ──► entry: companion,
                                        type to_confirm, a type question "implied by eN (<parent>)", no quantity,
                                        source: the parents' sheets (type, locator, page, rows, legend; W1.110)
 ```
 
-One companion entry per row and building, citing every parent entry that implies it. Nothing here measures: the
+One companion entry per row and building (on the storeys not yet held), citing every parent entry that implies it. Nothing here measures: the
 house measures it, or asks (rule 4).
 """
 from __future__ import annotations
@@ -93,10 +94,23 @@ def _parent_pages(parents: list[dict], inp: dict | None) -> list[str]:
     return out
 
 
+def _missing(want: set, held: list[dict], order: list[str]) -> list[str]:
+    """The storeys the companion is wanted on that no held entry (the companion or an `unless` node, in the
+    building) covers. W1.120 (K52): held on another storey only is not held here (F-007: a screen entry on gf, the
+    four trays on ff: no ff screen, the house could not count one). Wanted on all, or one held on all: held, as
+    before. Nothing held: every wanted storey."""
+    if not held:
+        return [ALL] if ALL in want else sorted(want, key=order.index)
+    have = {s for e in held for s in e.get("storeys") or [ALL]}
+    if ALL in want or ALL in have:
+        return []
+    return sorted(want - have, key=order.index)
+
+
 def implied_companions(ks: dict, dic: dict, inp: dict | None = None, rows: list[dict] | None = None) -> list[str]:
     """Rebuild rule `implies`: the ids of the companion entries added. A companion is added in a building when a
     listed entry there is on one of its row's parents and no listed or question entry there holds the companion or a
-    node of its `unless` list. Type to confirm with a question naming the parent; locator the parent's, else a
+    node of its `unless` list on the parents' storeys (`_missing`: W1.120, the storeys not held get the entry). Type to confirm with a question naming the parent; locator the parent's, else a
     locator question. Plain code, no quantity."""
     rows = load() if rows is None else rows
     probs = check_table(rows, dic)
@@ -121,9 +135,10 @@ def implied_companions(ks: dict, dic: dict, inp: dict | None = None, rows: list[
                 w["parents"].append(p)
                 w["storeys"] |= set(st)
         for b, w in want.items():
-            if any(_live(e) and e["node"] in blocked and b in (e.get("buildings") or []) for e in ks["entries"]):
+            held = [e for e in ks["entries"] if _live(e) and e["node"] in blocked and b in (e.get("buildings") or [])]
+            st = _missing(w["storeys"], held, order)
+            if not st:
                 continue
-            st = [ALL] if ALL in w["storeys"] else sorted(w["storeys"], key=order.index)
             first = w["parents"][0]
             by = ", ".join(f"{p['id']} ({p['node']})" for p in w["parents"])
             loc = dict(first["locator"]) if first.get("locator") else None

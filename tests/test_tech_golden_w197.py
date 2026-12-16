@@ -102,7 +102,7 @@ def test_w197_control_a_companion_already_held_adds_nothing():
                       _entry("e21", "fnd.concrete_m", ("gf",)),                      # a foundation held: no strip
                       _entry("e22", "low_floor.insulation", ("gf",)),                # a floor build-up held
                       _entry("e23", "ext_window.board_m", ("gf", "ff")),
-                      _entry("e24", "cold_water.point_nr", ("gf",)),
+                      _entry("e24", "cold_water.point_nr", ("gf", "ff")),   # W1.120: held on the parents' storeys
                       _entry("e25", "gas.point_nr", ("gf",)),
                       _entry("e26", "water_main.trench_m", buildings=("site",), page="S010"),
                       _entry("e27", "upper_floor.ufh_board_extra_over", ("ff",), page="P002"),

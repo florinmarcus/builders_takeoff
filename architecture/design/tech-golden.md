@@ -375,6 +375,18 @@ their lines or chain with the ids (the chain never summed; the detail and the ex
 code question kind `dimension`; a gate count and a roof kerb never asked; the right answer (from d1 to d6) quiet;
 no line naming the item, or no site plan: quiet. The house prompt does not carry the lines (`trim`).
 
+## T-W1120: legend rows read as legend items; a companion on the parents' storeys (16 Dec, W1.120, K52)
+
+`tests/test_tech_golden_w1120.py`, written inline. Two services sheets SYM-P003 (gf), SYM-P004 (ff), each printing
+one legend as a table (me_legend rows sch1, sch2; the data point once with a ' - MEDIA PLATE' tail and no tag):
+twin socket, twin socket high level, data point, network point (none drawn), 1G 2W and 2G 1W switches (tags
+'switch' and '2'), downlight, CO detector, boiler, underfloor heating. Entries hold the rows only, no `legend`. The
+right house (written as a house writes it: '1G2W 2', 'by the boiler', 3 downlights moved 'in e5', UFH in m2 citing
+the sheet) is quiet; high level sockets left out, or a data count moved between the sheets, is sent back. I13: a
+screen entry on gf, trays on ff: the rebuild adds an ff screen, the house check sends the gf screen entry back to
+ask naming ff and its rooms; a screen on both storeys, or trays with their screens: quiet. Control: one FD30 class
+split over three entries is summed per storey by D3. Wiring: `house8.load_keyset` fills the items from `rows.json` beside the frozen key set (unchanged; none there: as it is); a catch-all counts its legend rows once.
+
 ## T-W1113: counts equal the schedule rows and legend symbols of their kind (16 Dec, W1.113, K48)
 
 `tests/test_tech_golden_w1113.py`, written inline. P001 a door schedule (Level, Size, Wall thickness, Fire rated
@@ -426,6 +438,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
 | W1.122 (K54): the roof plan's wall line (184.7 m2, 66.2 m) was called the eaves outline, "add no overhang"; both runs forced the main roof's parts to it and carved a flat crown out of it on a guessed figure (51.4, 28.7 m2) where the roof plan draws ridges and slopes: pitched slope 171.5 / 200.7 against 262; the gutter 57.6 m against the wall line's 66.2 (answer 75); the old roof plan check asked the right frame | F-012 W1.117 houses r1 and r2, 16 Dec (R56, R131; R54, R55 through the frame) | scan to house (roof plan note), house (frame) | T-W1122 | `tests/test_tech_golden_w1122.py` (13 cases; on main af4eade 10 fail by behaviour (the right frame too: main's old check asks it), the 3 controls pass) |
+| W1.120 (K52): F-012 holds its services legend as rows, so every symbols check (W1.55, W1.60, W1.92, W1.113) was blind there (29 entries; P210); I13 took a gf screen entry as held for the ff trays and the implied check skipped ff (F-007 R32 1 vs 5) | F-012, F-007 W1.117 houses r1 and r2, W1.119 gap list, 16 Dec (SVC, SAN: R32) | inventory, house | T-W1120 | `tests/test_tech_golden_w1120.py` (13 cases; 8 fail on main 52d7a69, 5 controls pass on both) |
 | W1.123 (K55): wall finish and paint 659/711 against 758/850, gf board, finish and paint 0.61-0.67 x the code lining faces x height while W1.107 A summed board and finish (1.27-1.34 against 0.6) and stayed quiet; the moisture ceiling took the sf shower room in one run only (73 / 31 against 50) | F-012 W1.117 houses r1 and r2, W1.119 cause CEIL, 16 Dec (7 lines: R67, R71, R72, R100; R75, R80, R81) | house | T-W1123 | `tests/test_tech_golden_w1123.py` (9 cases; 8 fail on main af4eade, the A control passes on both) |
 | W1.121 (K53): the frame gave each roof part its plan and pitch and code its slope, yet the rigid insulation came to 148.5 m2 on parts of 171.5 (r1) and 57.4 on parts of 36.9 (r2), and the VCL lay on the flat parts only while the insulation lay on the pitched ones; no check held a roof layer to the parts it cites | F-012 W1.117 houses r1 and r2, 16 Dec (2 lines: R54, R55) | house | T-W1121 | `tests/test_tech_golden_w1121.py` (10 cases; on main 52d7a69 4 fail by behaviour (the call never sent back), 1 on the new module's import, the 5 controls pass) |
 | W1.114 (K49): same inputs, r1 asked the wall finish as an overlap with its own board and skim (left out: R67, R71, R72 not found; r2 611 m2), and counted 1 tray and asked screens, cold and waste points where r2 counted them per drawn shower room (R104, R105, R134, R136) | F-012 W1.109 houses r1 and r2, 16 Dec (7 lines) | house | T-W1114 | `tests/test_tech_golden_w1114.py` (12 cases; on main f9ce1fe the 5 bug cases fail by behaviour (one: the svc call sent back once, fake model), 3 controls on the new module's import, 4 controls pass) |

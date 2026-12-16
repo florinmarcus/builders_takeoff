@@ -1,0 +1,56 @@
+{
+  "tree": "2f1bf71682ed738f9ce38551fb6ee7ebe6b272b0",
+  "head": "6d9c0e8497ddf9a35fd31be1455a9c80b4a4bb35",
+  "base": "358e127e5fc88b52c14e68fa8972b9b8f4fe3d34",
+  "branch": "claude/quiet-checks",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T01:20:50Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.7,
+      "tokens": {
+        "input": 48208,
+        "output": 467
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.5,
+      "tokens": {
+        "input": 42364,
+        "output": 364
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 10.2,
+  "tokens": {
+    "input": 90572,
+    "output": 831
+  }
+}

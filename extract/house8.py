@@ -43,6 +43,7 @@ from extract import house as H
 from extract import keyset as KS
 from extract.measurement import finishes as FN
 from extract.measurement import carry as CA
+from extract.measurement.services import legend_from_rows
 from extract.measurement.validate import SheetFacts, catch_alls, ground, schedule_count, to_measure, validate_house
 
 PROMPT = Path(__file__).with_name("prompts") / "house.v15.md"
@@ -144,10 +145,19 @@ def prompt_parts(path: Path = PROMPT) -> tuple[str, str, str]:
 # ---------- the key set, as the house reads it ----------
 
 def load_keyset(path: Path) -> dict:
-    """A frozen key set, refused when its output hash does not match (a hand edit)."""
+    """A frozen key set, refused when its output hash does not match (a hand edit). P210 (W1.120): legend items
+    filled from me_legend rows, in memory only, so every symbols check reads them (`services.legend_from_rows`)."""
     if not KS.verify(path):
         raise ValueError(f"{path}: the key set's output hash does not match: not a frozen key set")
-    return json.loads(Path(path).read_text(encoding="utf-8"))
+    ks = json.loads(Path(path).read_text(encoding="utf-8"))
+    return legend_from_rows(ks, legend_rows(Path(path).parent))
+
+
+def legend_rows(ks_folder: Path) -> list[dict]:
+    """P210 (W1.120): the schedule rows code built (rows.json beside the key set), for the legend items of an entry
+    that holds its services legend as rows (`services.legend_from_rows`). None there: no rows."""
+    p = Path(ks_folder) / "rows.json"
+    return json.loads(p.read_text(encoding="utf-8")).get("rows") or [] if p.exists() else []
 
 
 def entry_view(e: dict, n: dict, checks: bool = False, ks: dict | None = None) -> dict:
@@ -1130,7 +1140,7 @@ def catch_all_questions(ks: dict, nodes: dict[str, dict]) -> list[dict]:
     its rows, so the estimator sees the work, never a silent gap."""
     out = []
     for e in catch_alls(ks, nodes):
-        n = len(e.get("rows") or []) + len(e.get("legend") or [])
+        n = len(e.get("rows") or []) + len([x for x in e.get("legend") or [] if (x or {}).get("from") != "rows"])
         out.append({"entry": e["id"], "kind": "catch_all", "by": "code",
                     "text": f"{e['id']} ({e['node']}) holds {n} key rows no dictionary node takes: not measured; "
                             f"name the item of each row, or measure it by hand"})
