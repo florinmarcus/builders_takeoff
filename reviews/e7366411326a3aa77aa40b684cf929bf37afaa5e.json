@@ -1,0 +1,63 @@
+{
+  "tree": "e7366411326a3aa77aa40b684cf929bf37afaa5e",
+  "head": "a7b06da3231b95dc9defe6890282075741de236a",
+  "base": "f9ce1fe2fd7c844b3cf25f27cc823d6fe81707d3",
+  "branch": "claude/noise-ask-vs-measure",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T00:08:01Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/house8.py",
+        "extract/house_calls.py",
+        "extract/measurement/__init__.py",
+        "extract/measurement/carry.py",
+        "tests/test_tech_golden_w1114.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.0,
+      "tokens": {
+        "input": 79670,
+        "output": 552
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.2,
+      "tokens": {
+        "input": 70082,
+        "output": 598
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 13.2,
+  "tokens": {
+    "input": 149752,
+    "output": 1150
+  }
+}
