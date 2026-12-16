@@ -265,6 +265,9 @@ def test_the_ifc_file_holds_doors_and_windows_in_their_walls(level1, tmp_path):
     assert (tmp_path / "a" / "walls.ifc").read_bytes() == (tmp_path / "b" / "walls.ifc").read_bytes()
 
 
+@pytest.mark.xfail(strict=True, reason="2b-c: the median rule failed on a clean sheet (party wall 139374 read 0.436 m, "
+                   "key and model layers 0.55 m: a notched outline) and was not committed; measured noise is 0, so "
+                   "the manager decides: drop the rule, or take the largest width (S3 ifc-target/INC2B-C-NOISE.md)")
 def test_thickness_is_the_median_face_to_face_distance():
     """2b-c: a 124 mm wall piece whose corners sit 10 mm off (faces skewed): the minimum rectangle says about 144 mm;
     the median of the face-to-face distances along its length says 124 mm."""

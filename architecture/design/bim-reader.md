@@ -106,3 +106,15 @@ Result 2b-a (green on clean sheets): the centre-line key moves 30 wall ends on L
 (its own implementation, step 6) reads both clean sheets at 0.0 mm ends and thickness, 17/17 and 19/19; doors and
 windows still 28/28. Export sheets still red (as expected): 19 and 21 walls read for 17 and 19, ends up to 5.0 m off,
 thickness up to 18 mm off: corner squares and the opening-or-two-walls question (2b-b) and the noise (2b-c).
+
+## Increment 2b-c: real noise, then thickness (16 Dec) — stopped
+
+Measured on B-004 P003 (a Revit export), plain code: 2180 axis edges, lean 0.0000 mm at every percentile; the
+export sheet's jitter is now that level, 0 mm. Marks stay. Finding: B-004 draws each cut wall as several rectangles
+side by side, one per material layer (12.7 to 50.8 mm each, each its own path): neither our sheet styles nor the
+reader (pieces 60-600 mm) handle that yet.
+
+Thickness as the median face-to-face distance along a piece: the test is in (`xfail`, strict), the code is not. It
+read the notched party wall 139374 as 0.436 m against 0.55 m (key and the model's layers), so it failed on a clean
+sheet and was not committed; the minimum rectangle stays. Decision open: drop the rule (noise is 0), or take the
+largest width across the stations.
