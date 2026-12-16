@@ -1,0 +1,74 @@
+{
+  "tree": "bf60e9433f06bfaaf8e2c2048e5e824c984a20fe",
+  "head": "fef1bd7743b5b13ccf69c3aecc70f9fe42fbdea6",
+  "base": "c9dcf34fdaacb7f6b05dbf04957a64b99038f203",
+  "branch": "claude/noise-ask-vs-measure",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T00:14:50Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "extract/house_calls.py",
+      "problem": "New behaviour with no test. `measure_entries` now sends the implied-count doubt back to the call once (`implied_sent`, `implied_doubts`). The new tests call `implied_doubts` directly and `resettle`, so they would not catch the wiring breaking. The wiring could stop firing, fire every turn, or be fed the wrong entries or quantities (`{\"entries\": mine}` with this part's `h[\"quantities\"]`). The docstring and carry.py both promise 'sent back once'.",
+      "fix": "In tests/test_tech_golden_w1114.py, add a case that runs `HC.measure_entries` with a fake model, the way test_tech_golden_w1108.py:236 and w1107 do. The first answer should leave a tray, screen or point short of its counted parents. Assert that the send-back turn carries a 'W1.114 e11 ...' doubt, that it goes exactly once, and that a second short answer is accepted so the code question is left to `house8.implied_questions`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/house8.py",
+        "extract/house_calls.py",
+        "extract/measurement/carry.py",
+        "tests/test_tech_golden_w1114.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "extract/house_calls.py",
+          "problem": "New behaviour with no test. `measure_entries` now sends the implied-count doubt back to the call once (`implied_sent`, `implied_doubts`). The new tests call `implied_doubts` directly and `resettle`, so they would not catch the wiring breaking. The wiring could stop firing, fire every turn, or be fed the wrong entries or quantities (`{\"entries\": mine}` with this part's `h[\"quantities\"]`). The docstring and carry.py both promise 'sent back once'.",
+          "fix": "In tests/test_tech_golden_w1114.py, add a case that runs `HC.measure_entries` with a fake model, the way test_tech_golden_w1108.py:236 and w1107 do. The first answer should leave a tray, screen or point short of its counted parents. Assert that the send-back turn carries a 'W1.114 e11 ...' doubt, that it goes exactly once, and that a second short answer is accepted so the code question is left to `house8.implied_questions`."
+        }
+      ],
+      "seconds": 16.1,
+      "tokens": {
+        "input": 139314,
+        "output": 1925
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.3,
+      "tokens": {
+        "input": 77053,
+        "output": 708
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 23.4,
+  "tokens": {
+    "input": 216367,
+    "output": 2633
+  }
+}

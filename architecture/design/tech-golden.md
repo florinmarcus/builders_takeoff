@@ -317,6 +317,20 @@ written by hand, counts a room set in each en-suite and a WC pan in the GF WC on
 Known: each en-suite 1 WC pan, 1 basin, 1 basin tap, 1 shower valve. Expected: a doubt per kind naming both
 en-suites (never the GF WC), sent back; a fix counting them per room is quiet; still left, a count question by code.
 
+## T-W1114: ask or measure, the same in every run (16 Dec, W1.114, K49)
+
+`tests/test_tech_golden_w1114.py`, written inline: one building, gf and ff. Wall lining layers board, finish (board
+plus skim), skim and paint (3.1.1, faces wall_lining) measured on 3 rooms (40, 30, 35 m2), a stud partition board
+(2.7.1). Sanitary: a shower valve, basin and WC counted in a shower room (gf) and 2 en-suites (ff). The wrong answer
+(F-012 r1's shape): the finish asked "overlaps e1 (board) and e3 (skim)"; one tray (gf), screens, cold and waste
+points asked. Expected after `resettle`: the finish measured 105 m2 on the board's quantities, layer finish, its
+question gone; trays, screens, cold and waste points sent back, then code questions naming the counted parents and
+the rooms (waste points leave the WC out, cold points take it), no count written. Controls: the right run (r2's
+shape) quiet; a partition board asked against the wall board (two elements) stays asked; a question with no overlap
+words stays; a wet room former takes its room out of the trays question; no counted shower, no tray or screen
+question; a level shower and its valve are one fitting (F-007); a second replay changes nothing. The svc call with a
+fake model: the short answer sent back once naming e11 and its rooms, a second short answer accepted, the right
+answer quiet.
 ## T-W1116: external works from the site plan's printed dimensions (16 Dec, W1.116, K50)
 
 `tests/test_tech_golden_w1116.py`, written inline. One transcript P010 (kind site): v1 a proposed site plan 1:200,
@@ -378,6 +392,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
+| W1.114 (K49): same inputs, r1 asked the wall finish as an overlap with its own board and skim (left out: R67, R71, R72 not found; r2 611 m2), and counted 1 tray and asked screens, cold and waste points where r2 counted them per drawn shower room (R104, R105, R134, R136) | F-012 W1.109 houses r1 and r2, 16 Dec (7 lines) | house | T-W1114 | `tests/test_tech_golden_w1114.py` (12 cases; on main f9ce1fe the 5 bug cases fail by behaviour (one: the svc call sent back once, fake model), 3 controls on the new module's import, 4 controls pass) |
 | W1.116 (K50): the house asked "not dimensioned" for the fence, drive and paving and assumed the front boundary wall (10-11 m) while the site plan's transcript prints the fence runs (27706 + 11459 + 2954 = 42.1 vs 44) and the front chain (27.5 vs 28); the JSON dimensions carry no label, the Dimensions lines saying which run is the fence never reached the house | F-012 W1.109 houses r1 and r2, W1.115 side finding, 16 Dec (5 lines: R116, R117, R119, R123, R124) | scan to house, house | T-W1116 | `tests/test_tech_golden_w1116.py` (10 cases; 7 fail on main f9ce1fe, the 3 controls pass on both) |
 | W1.113 (K48): no check held door counts to the door schedule per storey and kind; the symbols checks read only the cited SYM- sheets (a storey left out was silent); a legend entry's expect_count summed its legend rows (F-012: 22 false 'the schedule N' count questions per house, data outlets 'the schedule 15' for 8 drawn) | F-012, F-007 W1.109 houses r1 and r2, W1.112 gap list, 16 Dec (18 lines: COUNT and SVC causes) | house | T-W1113 | `tests/test_tech_golden_w1113.py` (16 cases; fail on main f9ce1fe: no `schedule_count`, `door_rows`, `node_symbols_by_sheet`) |
 | W1.111 (K47): W1.100's held_elsewhere gave the strip light item to `fnd.strip_m` (one word, 1.1) and the external PIR wall light to the internal wall light; the house asked instead of counting (R40 2, R41 4: within 10% to not found) | F-007 W1.109 houses r1 and r2, 15 Dec (2 lines: R40, R41) | house | T-W1111: batten with 'Strip light fitting' beside fnd.strip_m; ext wall light beside wall light; control: the W1.100 USB item still on the USB socket | `tests/test_tech_golden_w1111.py` (4 cases; 3 fail on main 79a3537, the control passes on both) |

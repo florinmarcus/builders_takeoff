@@ -1,0 +1,41 @@
+{
+  "tree": "d08a4500237bb95dddbcfa81fecc5dddc85732aa",
+  "head": "4e1ac9c466242899a582f940d32d6594dc7d5e4f",
+  "base": "3c1eadeb009793851453bf2df3b75a97f1f856dd",
+  "branch": "claude/noise-ask-vs-measure",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T00:21:55Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.4,
+      "tokens": {
+        "input": 44436,
+        "output": 276
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 4.4,
+  "tokens": {
+    "input": 44436,
+    "output": 276
+  }
+}
