@@ -124,3 +124,28 @@ def test_rooms_carry_their_number(duplex):
     for storey, kinds in answer_key(duplex).items():
         words = " ".join("".join(t.itertext()) for t in plans[storey].svg.iter(SVG + "text"))
         assert [n for n in kinds["IfcSpace"].values() if n not in words] == []
+
+
+def test_our_outlines_land_where_ifcopenshell_draws(duplex):
+    """Placement check: our outline of each wall IfcOpenShell cuts has the same paper extent as its drawing, 1 mm."""
+    import json
+    import re
+    import ifcopenshell.geom as geom
+    from bim.plans import storey_plans, outline, to_paper, SVG, IFC_NS
+    num = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
+    settings = geom.settings()
+    settings.set("use-world-coords", True)
+    gaps = []
+    for plan in storey_plans(duplex).values():
+        matrix = json.loads(plan.svg.get(IFC_NS + "matrix3"))
+        for g in plan.svg.iter(SVG + "g"):
+            cls = (g.get("class") or "").split()
+            if "cut" not in cls or not any(c.startswith("IfcWall") for c in cls):
+                continue
+            nums = [float(x) for p in g.iter(SVG + "path") for x in num.findall(p.get("d"))]
+            ours = to_paper(matrix, outline(duplex, g.get(IFC_NS + "guid"), settings)[0])
+            xs, ys = nums[0::2], nums[1::2]
+            ox, oy = [x for x, _ in ours], [y for _, y in ours]
+            gaps.append(max(abs(min(xs) - min(ox)), abs(max(xs) - max(ox)),
+                            abs(min(ys) - min(oy)), abs(max(ys) - max(oy))))
+    assert len(gaps) >= 30 and max(gaps) <= 1.0, (len(gaps), sorted(gaps)[-5:])
