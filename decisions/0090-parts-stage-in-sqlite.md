@@ -24,7 +24,7 @@ it is frame `FR31` in run 1 but `FR27` in run 2. No part is a stored state, so n
 runs cannot be compared part by part. The same holds for room finishes: noise on 8 of 22 F-012 finish lines
 (CODE-MEASURE).
 
-## Decision (proposed)
+## Decision
 
 Reviewed in 4 rounds (16 Dec), each a findings commit and a fix commit; blockers (blocker or high) per round:
 4 -> 2 -> 0 -> 0 open after each round's fix (round 4's one high was in the test text, fixed). The reviewer after
