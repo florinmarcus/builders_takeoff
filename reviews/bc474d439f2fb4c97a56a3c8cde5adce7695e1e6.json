@@ -1,0 +1,67 @@
+{
+  "tree": "bc474d439f2fb4c97a56a3c8cde5adce7695e1e6",
+  "head": "62806d6ef4efbd1b2b545be4abb4b5d44b925ccc",
+  "base": "014104ae9af866ca9c6aad0e36c4e5fdf9d0201e",
+  "branch": "claude/mr-walls-check",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T02:06:31Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/tech-golden.md",
+      "problem": "Unresolved merge conflict markers (<<<<<<< df1d954..., =======, >>>>>>> ec8e24c...) were committed around the W1.127 and W1.125 rows in the golden bug register. This breaks the table, and a reader could take it as two competing versions of the register.",
+      "fix": "Delete the three marker lines (around lines 9, 11 and 13). Keep both rows: W1.127 (K57) and W1.125 (K56), one table row per line."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.1,
+      "tokens": {
+        "input": 71633,
+        "output": 763
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/tech-golden.md",
+          "problem": "Unresolved merge conflict markers (<<<<<<< df1d954..., =======, >>>>>>> ec8e24c...) were committed around the W1.127 and W1.125 rows in the golden bug register. This breaks the table, and a reader could take it as two competing versions of the register.",
+          "fix": "Delete the three marker lines (around lines 9, 11 and 13). Keep both rows: W1.127 (K57) and W1.125 (K56), one table row per line."
+        }
+      ],
+      "seconds": 4.5,
+      "tokens": {
+        "input": 31457,
+        "output": 373
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 12.7,
+  "tokens": {
+    "input": 103090,
+    "output": 1136
+  }
+}

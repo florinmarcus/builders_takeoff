@@ -1,0 +1,57 @@
+{
+  "tree": "f0008fa30bf5e8299455e8b06fdb0aa03dc3dfb4",
+  "head": "8647444af873584381b07b71e1225fcb236018d0",
+  "base": "a6e5271f6f836f91796efc6aefe65f09ee1078fc",
+  "branch": "claude/mr-walls-check",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T02:10:12Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/measurement/finishes.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.0,
+      "tokens": {
+        "input": 56873,
+        "output": 539
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.7,
+      "tokens": {
+        "input": 75529,
+        "output": 426
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 11.8,
+  "tokens": {
+    "input": 132402,
+    "output": 965
+  }
+}
