@@ -1,0 +1,60 @@
+{
+  "tree": "965259fca8917fbac5cdf1152c2688487a989a24",
+  "head": "d227082169766a8e53aee99f8c0fbc65b58c562e",
+  "base": "78dc22e5b1ba5563045163687df77e80bdbfec56",
+  "branch": "claude/implied-widen-storeys",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T01:53:21Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/keyset_implies.py",
+        "tests/test_tech_golden_w1120.py",
+        "tests/test_tech_golden_w1125.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.0,
+      "tokens": {
+        "input": 37429,
+        "output": 391
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.9,
+      "tokens": {
+        "input": 54004,
+        "output": 374
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 10.0,
+  "tokens": {
+    "input": 91433,
+    "output": 765
+  }
+}
