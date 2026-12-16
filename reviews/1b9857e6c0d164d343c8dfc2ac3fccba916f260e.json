@@ -1,0 +1,63 @@
+{
+  "tree": "1b9857e6c0d164d343c8dfc2ac3fccba916f260e",
+  "head": "49cf55e222e08b238c53ba4a105f509985a66e62",
+  "base": "52d7a692ccb825d56ebdf2571a2b10d289504ca8",
+  "branch": "claude/roof-layer-checks",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T01:03:47Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/house8.py",
+        "extract/house_calls.py",
+        "extract/measurement/__init__.py",
+        "extract/measurement/roof.py",
+        "tests/test_tech_golden_w1121.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.5,
+      "tokens": {
+        "input": 99988,
+        "output": 579
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.2,
+      "tokens": {
+        "input": 43610,
+        "output": 510
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 11.7,
+  "tokens": {
+    "input": 143598,
+    "output": 1089
+  }
+}

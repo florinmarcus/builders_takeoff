@@ -24,6 +24,9 @@ HouseJob(key set, nodes, enums, entry views, prompt parts, sheet facts, grounds,
                 once; still asked, code carries the sibling layer's area (house8.build, carry). A companion count
                 (tray, screen, cold or waste point) short of its counted parents on a storey: sent back once naming
                 the parents and rooms; still short, a code question (house8.implied_questions), never a count
+         W1.121: a roof layer off the slope or plan of the roof parts it cites, or a VCL missing from a part the
+                roof insulation lies on (measurement/roof.py): sent back once; still there, a code question
+                (house8.settle, kind `roof_layer`), never a number
 ```
 """
 from __future__ import annotations
@@ -36,6 +39,7 @@ from extract.measurement.carry import implied_doubts, layer_doubts
 from extract.measurement.coverage import coverage_problems
 from extract.measurement.services import services_problems
 from extract.measurement.finishes import finish_findings, printed_room_areas
+from extract.measurement.roof import roof_findings
 from extract.measurement.walls import wall_doubts
 from extract.tasks import Reply, run_task
 
@@ -155,6 +159,7 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
     finish_sent: list[bool] = []                          # W1.107: the finishes send-back goes once
     layers_sent: list[bool] = []                          # W1.114: the layers of one build-up send-back goes once
     implied_sent: list[bool] = []                         # W1.114: the implied counts send-back goes once
+    roof_sent: list[bool] = []                            # W1.121: the roof layers send-back goes once
     wr = {k: v for k, v in hj.grounds.items() if str(k).startswith("WR-")}
     rooms = printed_room_areas(hj.facts, wr)
     one = len([b for b in hj.ks.get("buildings") or [] if (b.get("id") if isinstance(b, dict) else b) != "site"]) <= 1
@@ -195,6 +200,11 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
             if imp:
                 implied_sent.append(True)
                 out += [f"W1.114 {t}" for t in imp]
+        if not roof_sent:
+            roof = roof_findings({"entries": [hj.entries[i] for i in mine]}, hj.nodes, h["quantities"], frame_items)
+            if roof:
+                roof_sent.append(True)
+                out += [f"W1.121 {t}" for _, t in roof]
         return out
     return run_task(model, f"{hj.ks.get('job')} house: {part}", p, parse, check, log=hj.turn(part, len(p)),
                     soft=doubts)
