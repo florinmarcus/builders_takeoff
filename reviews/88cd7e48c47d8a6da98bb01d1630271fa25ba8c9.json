@@ -1,0 +1,20 @@
+{
+  "tree": "88cd7e48c47d8a6da98bb01d1630271fa25ba8c9",
+  "head": "896934f6c5ed18b6bfd8745b0477c02c3af905d7",
+  "base": "af44b97d363cdf13e0852f43083930a4ba470fc5",
+  "branch": "claude/inventory-types-shown",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T02:19:13Z",
+  "verdict": "skipped",
+  "briefs": [],
+  "rubric": [],
+  "model": [],
+  "findings": [],
+  "parts": [],
+  "seconds": 0.0,
+  "tokens": {
+    "input": 0,
+    "output": 0
+  },
+  "reason": "only the work plan, the parking lot or nothing changed"
+}
