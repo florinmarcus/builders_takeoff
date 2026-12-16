@@ -1,0 +1,39 @@
+{
+  "tree": "70a5fba1dabd85fb23b37fbe272f715c85953d8c",
+  "head": "63bc0116deb5f1543006588d555c4e2fc9391f18",
+  "base": "b79173550219fd7b6f2b6a05c7a8a29905590aee",
+  "branch": "claude/inventory-types-shown",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T02:15:03Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.4,
+      "tokens": {
+        "input": 49047,
+        "output": 415
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 5.5,
+  "tokens": {
+    "input": 49047,
+    "output": 415
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "tree": "78ca744e7cfe369a70039baac13991baf6857024",
+  "head": "728cfba47753c95ac515eb4dd00912fbe0836a2b",
+  "base": "b79173550219fd7b6f2b6a05c7a8a29905590aee",
+  "branch": "claude/inventory-types-shown",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T02:14:19Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/findings/causes.md",
+      "problem": "The K60 row has 12 cells, but the table header has 11 columns (id, mechanism, class, reason, stage, gaps, lines, jobs, fix, status, old vs new). After the fix cell 'none in code (W1.131 diagnosis)' there are three cells: the 'W1.131: no line is a type...' diagnosis, 'open: not ours by code...' and 'inventory found...'. That puts the diagnosis text in the status column. It also puts 'open: ...' in the old-vs-new column, and the real old-vs-new value is pushed past the end of the table. Anything that reads the table by column, or the status of this cause, gets the wrong value.",
+      "fix": "Make the row 11 cells. Fold the W1.131 diagnosis text into the fix cell, for example 'none in code (W1.131: no line is a type a page prints and a rule misses. ...)'. Keep 'open: not ours by code (11 not printed or printed otherwise; R12 P217)' as the status cell. Keep 'inventory found (plain judge): F-007 35/51, F-012 88/99, before = after' as the last cell."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/findings/causes.md",
+          "problem": "The K60 row has 12 cells, but the table header has 11 columns (id, mechanism, class, reason, stage, gaps, lines, jobs, fix, status, old vs new). After the fix cell 'none in code (W1.131 diagnosis)' there are three cells: the 'W1.131: no line is a type...' diagnosis, 'open: not ours by code...' and 'inventory found...'. That puts the diagnosis text in the status column. It also puts 'open: ...' in the old-vs-new column, and the real old-vs-new value is pushed past the end of the table. Anything that reads the table by column, or the status of this cause, gets the wrong value.",
+          "fix": "Make the row 11 cells. Fold the W1.131 diagnosis text into the fix cell, for example 'none in code (W1.131: no line is a type a page prints and a rule misses. ...)'. Keep 'open: not ours by code (11 not printed or printed otherwise; R12 P217)' as the status cell. Keep 'inventory found (plain judge): F-007 35/51, F-012 88/99, before = after' as the last cell."
+        }
+      ],
+      "seconds": 11.2,
+      "tokens": {
+        "input": 67193,
+        "output": 1260
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 11.2,
+  "tokens": {
+    "input": 67193,
+    "output": 1260
+  }
+}
