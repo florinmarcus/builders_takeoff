@@ -204,3 +204,40 @@ def test_w1120_control_d3_sums_a_class_split_over_three_entries():
     got = C.door_rows_differ(ks, short, NODES, sheets)
     assert any("fire rated FD30 on ff" in f.text and "lists 3 internal rows, the house counts 2" in f.text
                for f in got), [f.text for f in got]
+
+
+# ---------- the wiring: the house loads the legend rows beside the key set ----------
+
+def _frozen(tmp_path, rows: bool):
+    import json
+    folder = tmp_path / "keyset" / "keyset.v1-dictionary.v2"
+    ks = copy.deepcopy(LKS) | {"version": 1, "hashes": {}}
+    ks["entries"] = ks["entries"] + [_e("e30", "5.8.other", ["gf"], rows=_rows(9))]
+    K.freeze(folder, ks, [])
+    if rows:
+        (folder / "rows.json").write_text(json.dumps({"rows": ROWS}), encoding="utf-8")
+    return folder / "keyset.json"
+
+
+def test_w1120_the_house_loads_legend_items_from_the_rows_beside_the_key_set(tmp_path):
+    """Fails on main: `load_keyset` read the key set alone, so F-012's legend entries had no items."""
+    from extract import house8 as H8
+    path = _frozen(tmp_path, rows=True)
+    ks = H8.load_keyset(path)
+    e2 = next(e for e in ks["entries"] if e["id"] == "e2")
+    assert [x["text"] for x in e2["legend"]] == ["DATA POINT - MEDIA PLATE", "NETWORK POINT"]
+    assert K.verify(path)                                             # the frozen file is not changed
+
+
+def test_w1120_control_no_rows_file_loads_the_key_set_as_it_is(tmp_path):
+    from extract import house8 as H8
+    ks = H8.load_keyset(_frozen(tmp_path, rows=False))
+    assert not any(e.get("legend") for e in ks["entries"])
+
+
+def test_w1120_a_catch_all_counts_its_rows_once_with_legend_items_from_them(tmp_path):
+    """A catch-all holding 2 legend rows (one kind on two sheets) is 2 key rows, not 2 rows + 1 item from them."""
+    from extract import house8 as H8
+    ks = H8.load_keyset(_frozen(tmp_path, rows=True))
+    qs = [q for q in H8.catch_all_questions(ks, NODES) if q["entry"] == "e30"]
+    assert len(qs) == 1 and "holds 2 key rows" in qs[0]["text"], qs
