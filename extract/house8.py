@@ -742,6 +742,8 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
         ask(None, "finishes", t)
     for t in FN.wet_ceiling_findings(ks, nodes, house.get("quantities") or [], rooms, house.get("room_grounds")):
         ask(None, "finishes", t)                   # W1.123 G: printed wet rooms in the moisture ceiling (K55)
+    for t in FN.wet_wall_findings(ks, nodes, house.get("quantities") or [], rooms, frame, house.get("room_grounds")):
+        ask(None, "finishes", t)                   # W1.127 G walls: printed wet rooms in the MR wall board (K57)
     # W1.121: roof layers against the frame's roof parts, a VCL on every part the insulation lies on (send-back,
     # then this; measurement/roof.py)
     from extract.measurement.roof import edge_findings, frame_findings, layer_findings, vcl_findings
