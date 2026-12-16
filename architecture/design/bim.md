@@ -57,7 +57,10 @@ flowchart LR
 ```
 
 - `bim.sheets.sheet(plan)`: the A1 sheet as SVG. Style fixed before any reader ran: cut walls black (Revit poche,
-  as on B-004), room labels as IfcOpenShell prints them, objects above the cut dashed.
+  as on B-004), room labels as IfcOpenShell prints them, objects above the cut dashed. Changed for the BIM reader
+  (16 Dec, [bim reader](bim-reader.md)): the style is written inline on every path and text (PyMuPDF ignores a
+  `<style>` sheet), and only cut walls are filled; cut windows, doors, stairs are outlined, as architects draw (the
+  first sheets filled every cut object, and a 4.8 m door frame read as a wall).
 - `bim.sheets.sheet_key(model, plan)`: each room, wall, door and window of the storey on the sheet (mm). A room's
   point is its printed label; its area is its outline as drawn (the Duplex hallways' bodies give a footprint of 0).
 - `bim.compare`: rooms by the found shape holding the label point, banded by area; walls by the share of their axis
