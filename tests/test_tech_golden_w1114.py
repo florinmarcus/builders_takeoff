@@ -12,12 +12,15 @@ finish (e2, board plus skim), skim (e3), paint (e4), all element 3.1.1, faces wa
 wet room former e17. The wrong answers are written by hand in F-012 r1's shape, the right ones in r2's.
 """
 import copy
+import json
 
 import pytest
 
 from extract import dictionary as DI
 from extract import house8 as H8
+from extract import house_calls as HC
 from extract import keyset as K
+from extract import tasks as T
 
 pytestmark = [pytest.mark.techgolden]
 
@@ -239,3 +242,57 @@ def test_w1114_b_control_a_level_shower_and_its_valve_are_one_fitting():
     h["results"].append(_res("e18"))
     from extract.measurement.carry import implied_findings
     assert [e for e, _ in implied_findings(ks, NODES, h) if e in ("e15", "e16")] == []
+
+
+# ---------- the svc call's send-back (house_calls.measure_entries, fake model) ----------
+
+class Replay:
+    def __init__(self, *answers):
+        self.texts, self.turns = [json.dumps(a) for a in answers], []
+
+    def ask(self, prompt):
+        self.turns.append(prompt)
+        return T.Reply(self.texts.pop(0), 0.0, 0.0, "s1", prompt)
+
+    def fix(self, reply, message):
+        self.turns.append(message)
+        return T.Reply(self.texts.pop(0), 0.0, 0.0, "s1", reply.prompt)
+
+
+SVC = ("e10", "e11", "e12", "e13", "e14", "e15", "e16", "e17")
+SHEETS = {"P001": {"dimensions": [{"id": "d1", "mm": 5}]}, "P002": {"dimensions": [{"id": "d1", "mm": 5}]}}
+
+
+def _svc_answer(h):
+    out = {"results": [], "assumptions": h["assumptions"]}
+    for r in h["results"]:
+        if r["entry"] not in SVC:
+            continue
+        qs = [{k: q[k] for k in ("building", "storey", "room", "expr", "basis")} | {"refs": [x.split(":")[0]
+                                                                                          for x in q["refs"]]}
+              for q in h["quantities"] if q["entry"] == r["entry"]]
+        out["results"].append({"entry": r["entry"], "outcome": r["outcome"], "question": r["question"],
+                               "quantities": qs})
+    return out
+
+
+def _svc_run(*answers):
+    ks = {**KS, "entries": [e for e in ENTRIES if e["id"] in SVC]}
+    entries = {e["id"]: e for e in ks["entries"]}
+    views = {i: H8.entry_view(e, NODES[e["node"]]) for i, e in entries.items()}
+    hj = HC.HouseJob(ks, NODES, DIC["enums"], entries, views, "HEAD", "FRAME", "ENTRIES", SHEETS, {}, "", [])
+    m = Replay(*answers)
+    HC.measure_entries(m, hj, "svc", list(views.values()), [], {})
+    return m
+
+
+def test_w1114_b_the_svc_call_is_sent_back_once_naming_the_short_counts():
+    """Fails on main f9ce1fe: no send-back; the short answer is taken at the first turn."""
+    wrong = _svc_answer(_house(wrong_a=False))
+    right = _svc_answer(_house(wrong_a=False, wrong_b=False))
+    m = _svc_run(wrong, right)
+    assert len(m.turns) == 2 and "W1.114 e11 " in m.turns[1] and "EN-SUITE 1" in m.turns[1]
+    m = _svc_run(wrong, wrong, wrong)
+    assert len(m.turns) == 2                     # once, never twice: the code question is house8's
+    m = _svc_run(right)
+    assert len(m.turns) == 1                     # control: quiet
