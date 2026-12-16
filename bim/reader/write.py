@@ -17,6 +17,7 @@ import ifcopenshell.guid
 
 from bim.reader.walls import Wall
 
+
 FIXED_TIME = 1765843200   # 16 Dec 2026 00:00 UTC: a fixed stamp, so the file is the same every run
 
 
@@ -24,9 +25,14 @@ def _gid(*parts: object) -> str:
     return ifcopenshell.guid.compress(hashlib.md5("|".join(map(str, parts)).encode()).hexdigest())
 
 
-def write_walls(walls: list[Wall], out: Path) -> None:
+def write_walls(walls: list[Wall], out: Path, openings: tuple | list = ()) -> None:
+    """walls.json (and openings.json when there are openings) and walls.ifc. Each opening: an IfcOpeningElement
+    voiding its host IfcWall (IfcRelVoidsElement), filled by its IfcDoor or IfcWindow (IfcRelFillsElement), with
+    the width read; no height (a plan does not give one)."""
     out.mkdir(parents=True, exist_ok=True)
     (out / "walls.json").write_text(json.dumps([w.as_dict() for w in walls], indent=1) + "\n")
+    if openings:
+        (out / "openings.json").write_text(json.dumps([o.as_dict() for o in openings], indent=1) + "\n")
     f = ifcopenshell.file(schema="IFC4")
     person = f.createIfcPerson(None, None, "bim.reader")
     org = f.createIfcOrganization(None, "builders-takeoff")
@@ -50,7 +56,7 @@ def write_walls(walls: list[Wall], out: Path) -> None:
     f.createIfcRelAggregates(_gid("agg1", storey_name), owner, None, None, project, [site])
     f.createIfcRelAggregates(_gid("agg2", storey_name), owner, None, None, site, [bld])
     f.createIfcRelAggregates(_gid("agg3", storey_name), owner, None, None, bld, [storey])
-    elems = []
+    elems, wall_of = [], {}
     for w in walls:
         a, b = (w.start[0], -w.start[1]), (w.end[0], -w.end[1])
         ln = math.dist(a, b)
@@ -63,6 +69,28 @@ def write_walls(walls: list[Wall], out: Path) -> None:
         key = (w.storey, w.start, w.end, w.thickness)
         elems.append(f.createIfcWall(_gid("wall", *key), owner, None, f"thickness {w.thickness:.3f} m", None,
                                      place, f.createIfcProductDefinitionShape(None, None, [axis, foot]), None, None))
+        wall_of[(w.start, w.end)] = (elems[-1], w)
+    for o in openings:
+        host, w = wall_of[o.host]
+        c = (o.centre[0], -o.centre[1])
+        a, b = (w.start[0], -w.start[1]), (w.end[0], -w.end[1])
+        ln = math.dist(a, b)
+        u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln)
+        n = (-u[1] * w.thickness / 2, u[0] * w.thickness / 2)
+        h = (u[0] * o.width / 2, u[1] * o.width / 2)
+        corners = [(c[0] - h[0] + n[0], c[1] - h[1] + n[1]), (c[0] + h[0] + n[0], c[1] + h[1] + n[1]),
+                   (c[0] + h[0] - n[0], c[1] + h[1] - n[1]), (c[0] - h[0] - n[0], c[1] - h[1] - n[1])]
+        pt = f.createIfcCartesianPoint
+        foot = f.createIfcShapeRepresentation(plan, "FootPrint", "Curve2D", [f.createIfcPolyline(
+            [pt(p) for p in corners + corners[:1]])])
+        okey = (o.kind, o.centre, o.width)
+        op = f.createIfcOpeningElement(_gid("opening", *okey), owner, None, f"width {o.width:.3f} m", None, place,
+                                       f.createIfcProductDefinitionShape(None, None, [foot]), None, "OPENING")
+        f.createIfcRelVoidsElement(_gid("voids", *okey), owner, None, None, host, op)
+        make = f.createIfcDoor if o.kind == "IfcDoor" else f.createIfcWindow
+        filling = make(_gid("filling", *okey), owner, None, None, None, place, None, None, None, o.width)
+        f.createIfcRelFillsElement(_gid("fills", *okey), owner, None, None, op, filling)
+        elems.append(filling)
     if elems:
         f.createIfcRelContainedInSpatialStructure(_gid("contains", storey_name), owner, None, None, elems, storey)
     text = f.to_string()

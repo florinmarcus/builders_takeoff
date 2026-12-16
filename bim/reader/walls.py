@@ -17,7 +17,7 @@ Frame: metres on the sheet, origin its top-left corner, y down.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import pymupdf
@@ -44,6 +44,8 @@ class Wall:
     start: Pt                # metres on the sheet
     end: Pt
     thickness: float         # metres
+    cover: tuple[tuple[float, float], ...] = field(default=(), compare=False, repr=False)
+    # the stretches of its axis its shapes cover, metres from `start` (the gaps between them are openings)
 
     def as_dict(self) -> dict:
         return {"storey": self.storey, "start": list(self.start), "end": list(self.end),
@@ -126,20 +128,25 @@ def _on_line(p: Piece, line: Piece) -> bool:
     return math.degrees(math.asin(min(1.0, cross))) <= PARALLEL_DEG
 
 
-def _wall(group: list[Piece], extra: list[list[Pt]], storey: str) -> Wall:
+def _wall(group: list[tuple[Piece, list[Pt]]], extra: list[list[Pt]], storey: str) -> Wall:
     """One wall from its pieces on one line, stretched over the path's other shapes inside its band (`extra`)."""
-    line = max(group, key=lambda p: (not p.square, p.length))
+    line = max((p for p, _ in group), key=lambda p: (not p.square, p.length))
     u, c = line.u, line.centre
-    lo = min(((p.centre[0] - c[0]) * u[0] + (p.centre[1] - c[1]) * u[1]) - p.length / 2 for p in group)
-    hi = max(((p.centre[0] - c[0]) * u[0] + (p.centre[1] - c[1]) * u[1]) + p.length / 2 for p in group)
-    if all(p.square for p in group):
-        lo, hi = -line.length / 2, line.length / 2
-    for shape in extra:
+    spans = []
+    for shape in [sh for _, sh in group] + extra:
         s = [(x - c[0]) * u[0] + (y - c[1]) * u[1] for x, y in shape]
-        lo, hi = min(lo, min(s)), max(hi, max(s))
+        spans.append((min(s), max(s)))
+    lo, hi = min(a for a, _ in spans), max(b for _, b in spans)
     a = (round(c[0] + lo * u[0], 4), round(c[1] + lo * u[1], 4))
     b = (round(c[0] + hi * u[0], 4), round(c[1] + hi * u[1], 4))
-    return Wall(storey, a, b, round(sum(p.thick for p in group) / len(group), 4))
+    merged: list[list[float]] = []
+    for s0, s1 in sorted(spans):
+        if merged and s0 <= merged[-1][1] + 1e-4:
+            merged[-1][1] = max(merged[-1][1], s1)
+        else:
+            merged.append([s0, s1])
+    cover = tuple((round(s0 - lo, 4), round(s1 - lo, 4)) for s0, s1 in merged)
+    return Wall(storey, a, b, round(sum(p.thick for p, _ in group) / len(group), 4), cover)
 
 
 def _in_band(shape: list[Pt], line: Piece) -> float | None:
@@ -184,7 +191,7 @@ def walls_of(paths: list[tuple[list[tuple[Piece, list[Pt]]], list[list[Pt]]]], s
             fits = [(off, i) for i, g in enumerate(groups) if (off := _in_band(shape, main(g))) is not None]
             if fits:
                 groups[min(fits)[1]][1].append(shape)
-        out += [_wall([ps[0] for ps in g[0]], g[1], storey) for g in groups]
+        out += [_wall(g[0], g[1], storey) for g in groups]
     return out
 
 

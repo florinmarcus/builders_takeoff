@@ -193,3 +193,22 @@ def test_doors_and_windows_read_in_their_host_walls(level1, opening_key):
             bad.append(f"{o['kind']} w {o['width']:.3f}: read {near.kind} w {near.width:.3f}, centre off "
                        f"{err[0] * 1000:.0f} mm, host {'right' if near.host == (tuple(host['start']), tuple(host['end'])) else 'wrong'}")
     assert counts == OPENINGS[storey] and not bad, f"read {counts}, key {OPENINGS[storey]}:\n" + "\n".join(bad)
+
+
+def test_the_ifc_file_holds_doors_and_windows_in_their_walls(level1, tmp_path):
+    """Each opening is an IfcOpeningElement voiding its host IfcWall and filled by its IfcDoor or IfcWindow."""
+    import ifcopenshell
+    from bim.reader.walls import read_walls
+    from bim.reader.openings import read_openings
+    from bim.reader.write import write_walls
+    storey, pdf, _ = level1
+    walls = read_walls(pdf, storey=storey)
+    ops = read_openings(pdf, walls)
+    for run in ("a", "b"):
+        write_walls(walls, tmp_path / run, ops)
+    model = ifcopenshell.open(str(tmp_path / "a" / "walls.ifc"))
+    assert len(model.by_type("IfcDoor")) == OPENINGS[storey]["IfcDoor"]
+    assert len(model.by_type("IfcWindow")) == OPENINGS[storey]["IfcWindow"]
+    assert len(model.by_type("IfcRelVoidsElement")) == len(model.by_type("IfcRelFillsElement")) == len(ops)
+    assert all(r.RelatingBuildingElement.is_a("IfcWall") for r in model.by_type("IfcRelVoidsElement"))
+    assert (tmp_path / "a" / "walls.ifc").read_bytes() == (tmp_path / "b" / "walls.ifc").read_bytes()

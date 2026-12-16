@@ -68,3 +68,20 @@ walls meet in mitred corners (a triangle left at one end) and have 89 mm strips 
 neither was a wall piece of the right line. Fix: step 4's band rule. Green: 19 of 19 walls (17 held by Level 2 and
 2 Level 1 partitions that pass through its cut), axis ends and thickness 0.0 mm off; Level 1 still 17 of 17, 0.0 mm;
 two runs the same bytes on both.
+
+## Increment 3: doors and windows in their host walls (16 Dec)
+
+Key: each opening of a wall cut on the sheet whose body spans the 1.2 m cut (so it leaves a gap in the poche), with
+its filling's class; centre = the opening's middle along the host wall's axis, width = its length along it. Level 1:
+6 doors, 4 windows; Level 2: 8 doors, 10 windows (8 more windows sit above and below the cut, stacked in the same
+openings: no gap of their own). Pass marks: count exact per kind; centre within 50 mm; width within 10 mm; host right.
+
+Method (`bim/reader/openings.py`): an opening is a gap of at least 250 mm between the stretches a wall's shapes cover
+along its axis (`Wall.cover`, from step 4). It is a door when a door swing is drawn beside it: a black stroked path of
+6 or more segments (the arc comes as short lines), roughly square (sides within 1.33 of each other), its side within
+25% of the gap's width or of half of it (a double door), its middle within one gap width of the gap's middle; else a
+window. Written to the IFC file as IfcOpeningElement voiding its IfcWall, filled by IfcDoor or IfcWindow with the
+width read (no height: a plan does not give one).
+
+Result (green, plain code, $0): Level 1 10 of 10 (6 doors), Level 2 18 of 18 (8 doors); kind right on all; centres
+and widths 0.0 mm off; host right; two runs the same bytes.
