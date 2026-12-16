@@ -34,3 +34,11 @@ def test_first_real_number_holds(real):
     """The first real-sheet number (16 Dec, committed reader 89cd04b): no step may lose ground on it."""
     assert real["walls"]["within 10%"] >= 132
     assert real["walls"]["length covered m"] >= 324.8
+
+
+def test_stud_partitions_are_read(real):
+    """W1.151 (manager, 16 Dec): the 78 stud partitions of storey 03, drawn as touching layer strips (board, board,
+    core, board, board). Pass marks, written before the code: 60 or more found (both ends within 50 mm after the
+    centre-line rule, thickness within 10 mm); no new false reads over 1 m (2 before)."""
+    assert real["partitions"]["found"] >= 60, real["partitions"]
+    assert real["false_reads_over_1m"] <= 2, real["false_read_lengths_m"]
