@@ -1,0 +1,74 @@
+{
+  "tree": "0da988da5021521dfb31fb17db518e9f53e11da0",
+  "head": "535eb8861955d3f09c66aaedc9fba0f15fb75fb1",
+  "base": "ec8e24c26540030548bfbfd8181f9179ac311fe0",
+  "branch": "claude/site-printed-dims",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T02:02:22Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "extract/keyed.py",
+      "problem": "The changed `room_kinds` now treats a 'none' room (lift, shaft, void) as dry. This is a new behaviour. Before, a lift counted as 'dry' only through the `else` path and was never 'none'. No test in tests/test_tech_golden_w1128.py calls `room_kinds`, so nothing catches this coming back. In particular, an entry with a wet room and a lift could be split wrongly, or a lift alone could make `named` become {'dry'} or {'wet','none'}.",
+      "fix": "Add a test to tests/test_tech_golden_w1128.py. Call `keyed.room_kinds` on an unnamed-finish entry whose quantities name a wet room, a dry room and a LIFT. Assert the LIFT quantity maps to 'dry' and the split still returns a kinds dict. Add a second case where a lift is the only non-wet room."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/house8.py",
+        "extract/keyed.py",
+        "extract/keyset_rules.py",
+        "extract/measurement/finishes.py",
+        "tests/test_tech_golden_w1128.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "extract/keyed.py",
+          "problem": "The changed `room_kinds` now treats a 'none' room (lift, shaft, void) as dry. This is a new behaviour. Before, a lift counted as 'dry' only through the `else` path and was never 'none'. No test in tests/test_tech_golden_w1128.py calls `room_kinds`, so nothing catches this coming back. In particular, an entry with a wet room and a lift could be split wrongly, or a lift alone could make `named` become {'dry'} or {'wet','none'}.",
+          "fix": "Add a test to tests/test_tech_golden_w1128.py. Call `keyed.room_kinds` on an unnamed-finish entry whose quantities name a wet room, a dry room and a LIFT. Assert the LIFT quantity maps to 'dry' and the split still returns a kinds dict. Add a second case where a lift is the only non-wet room."
+        }
+      ],
+      "seconds": 11.0,
+      "tokens": {
+        "input": 67341,
+        "output": 1180
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.9,
+      "tokens": {
+        "input": 72199,
+        "output": 673
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 17.0,
+  "tokens": {
+    "input": 139540,
+    "output": 1853
+  }
+}
