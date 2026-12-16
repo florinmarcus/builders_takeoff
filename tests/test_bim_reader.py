@@ -121,3 +121,75 @@ def test_the_ifc_file_holds_the_walls(level1, tmp_path):
     model = ifcopenshell.open(str(tmp_path / "walls.ifc"))
     assert [s.Name for s in model.by_type("IfcBuildingStorey")] == [storey]
     assert len(model.by_type("IfcWall")) == len(walls)
+
+
+# ---- Increment 3: doors and windows in their host walls ------------------------------------------------------------
+# Key: each opening of a wall cut on the sheet whose body spans the 1.2 m cut (it leaves a gap in the wall's poche),
+# with its filling's class (IfcDoor, IfcWindow). Centre: the opening's middle along the host wall's axis; width: its
+# length along that axis. Pass marks (written before the code): count exact per kind; centre within 50 mm; width
+# within 10 mm; host wall right.
+POS_M, WIDTH_M = 0.050, 0.010
+OPENINGS = {"Level 1": {"IfcDoor": 6, "IfcWindow": 4}, "Level 2": {"IfcDoor": 8, "IfcWindow": 10}}
+
+
+@pytest.fixture(scope="module")
+def opening_key(level1, duplex):  # noqa: F811
+    """[{kind, centre (sheet m), width m, host key wall index}] for the storey's sheet."""
+    import json
+    import ifcopenshell.geom as geom
+    from bim.plans import storey_plans, outline, to_paper, IFC_NS
+    from bim.sheets import offset
+    storey, _, key = level1
+    plan = next(p for p in storey_plans(duplex).values() if p.storey == storey)
+    cut = float(duplex.by_guid(plan.guid).Elevation) + 1.2
+    settings = geom.settings()
+    settings.set("use-world-coords", True)
+    matrix = json.loads(plan.svg.get(IFC_NS + "matrix3"))
+    dx, dy = offset(plan)
+    out = []
+    for i, k in enumerate(key):
+        (a, b) = k["ends"]
+        ln = math.dist(a, b)
+        u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln)
+        for rel in duplex.by_guid(k["guid"]).HasOpenings:
+            op = rel.RelatedOpeningElement
+            got = outline(duplex, op.GlobalId, settings)
+            fills = [x.RelatedBuildingElement for x in op.HasFillings]
+            if not got or not fills or not got[1] <= cut <= got[2]:
+                continue
+            pts = [((x + dx) / 10, (y + dy) / 10) for x, y in to_paper(matrix, got[0])]
+            s = [(x - a[0]) * u[0] + (y - a[1]) * u[1] for x, y in pts]
+            m = (min(s) + max(s)) / 2
+            out.append({"kind": fills[0].is_a(), "centre": (a[0] + m * u[0], a[1] + m * u[1]),
+                        "width": max(s) - min(s), "host": i})
+    return out
+
+
+def test_opening_key_counts(level1, opening_key):
+    storey = level1[0]
+    got = {k: sum(1 for o in opening_key if o["kind"] == k) for k in ("IfcDoor", "IfcWindow")}
+    assert got == OPENINGS[storey]
+
+
+def test_doors_and_windows_read_in_their_host_walls(level1, opening_key):
+    from bim.reader.walls import read_walls
+    from bim.reader.openings import read_openings
+    storey, pdf, key = level1
+    walls = read_walls(pdf, storey=storey)
+    ours = read_openings(pdf, walls)
+    wall_of_key = {i: w for i, _, w in
+                   [(key.index(k), None, ws) for k, ws, _, _ in match([w.as_dict() for w in walls], key)]}
+    counts = {k: sum(1 for o in ours if o.kind == k) for k in ("IfcDoor", "IfcWindow")}
+    bad = []
+    for o in opening_key:
+        near = min(ours, key=lambda x: math.dist(x.centre, o["centre"]), default=None)
+        if near is None:
+            bad.append(f"{o['kind']} at {o['centre']}: none read")
+            continue
+        host = wall_of_key[o["host"]]
+        err = (math.dist(near.centre, o["centre"]), abs(near.width - o["width"]))
+        if (near.kind != o["kind"] or err[0] > POS_M or err[1] > WIDTH_M
+                or near.host != (tuple(host["start"]), tuple(host["end"]))):
+            bad.append(f"{o['kind']} w {o['width']:.3f}: read {near.kind} w {near.width:.3f}, centre off "
+                       f"{err[0] * 1000:.0f} mm, host {'right' if near.host == (tuple(host['start']), tuple(host['end'])) else 'wrong'}")
+    assert counts == OPENINGS[storey] and not bad, f"read {counts}, key {OPENINGS[storey]}:\n" + "\n".join(bad)
