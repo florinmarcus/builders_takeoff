@@ -31,7 +31,7 @@ on the exported `house.json`.
 ## 2. State shape: `parts.sqlite` (schema `parts.v1`)
 
 Database diagram: every table, its keys (PK, FK), the checks, and the links to the old JSON states (the
-inventory entry in, the house quantity out). Picture for the phone: [parts-er.png](../img/parts-er.png); source
+inventory entry in, the house quantity out). Picture for the phone (PK, FK, UK marked): [parts-er.png](../img/parts-er.png); source
 `architecture/img/parts-er.mmd` (the same text as below).
 
 Cardinality: an entry has 1..* parts; a part has exactly one of a measure or a question (0..1 each, the triggers
@@ -60,7 +60,11 @@ erDiagram
     KEYSET_JSON_ENTRY {
         string id "e50"
         string node
+        string type
+        string building
+        string storey
         string unit
+        string page
     }
     SCAN_AND_FRAME_JSON {
         string page_ref "P349:d12"
@@ -73,6 +77,9 @@ erDiagram
         string keyset_hash "NOT NULL"
         string schema "CHECK parts.v1"
         string status "CHECK ok or refused"
+        string dictionary_hash "NOT NULL"
+        string prompts "NOT NULL, prompt versions"
+        string made_at "NOT NULL"
     }
     entry {
         string id PK "e50"
@@ -88,36 +95,38 @@ erDiagram
         string id PK "P349:d12"
         string run_id FK
         string kind "CHECK page, row, wall_run, room, frame, assumption"
+        string page_ref "NOT NULL, the sheet it is on"
     }
     part_kind {
         string node PK
-        string code PK "valley, apron ..."
+        string code PK "valley, apron, unknown ..."
+        string meaning "NOT NULL, our words"
     }
     part {
         string id PK "e50.p1"
-        string entry_id FK "NOT NULL"
+        string entry_id FK,UK "NOT NULL; UK with kind, anchor"
         string node FK "= entry.node (trigger)"
-        string kind FK "NOT NULL"
-        string anchor FK "NOT NULL"
+        string kind FK,UK "NOT NULL"
+        string anchor FK,UK "NOT NULL"
         int count "CHECK > 0, NULL = asked"
         string size_source FK "NULL = asked"
         string storey
         string room
     }
     measure {
-        string part_id PK "FK part"
+        string part_id PK,FK "part.id"
         real value "CHECK >= 0"
         string unit "= entry.unit (trigger)"
         string term "computes to value"
         string by "CHECK model or code"
     }
     measure_source {
-        string part_id PK "FK measure"
-        string source_id PK "FK source"
+        string part_id PK,FK "measure.part_id"
+        string source_id PK,FK "source.id"
     }
     question {
         string id PK
-        string part_id FK "NOT NULL, UNIQUE"
+        string part_id FK,UK "NOT NULL"
         string kind "NOT NULL"
         string text "CHECK not empty"
         string by "CHECK model or code"
@@ -126,10 +135,15 @@ erDiagram
         string id PK
         string run_id FK
         string rule "NOT NULL"
-        string row_id "entry or part"
+        string row_id "NOT NULL, entry or part id"
+        string detail "NOT NULL"
     }
     HOUSE_JSON_QUANTITY {
+        string id "e50.q1"
         string entry
+        string node
+        string unit
+        real value "sum of the parts' measures"
         string level "building, storey, room, layer"
         string expr "parts' terms joined"
         string refs "union of parts' sources"
@@ -268,7 +282,7 @@ Ten noisy F-012 items from `runs-w1135` (movers and CODE-MEASURE), each with an 
 | # | Entry | Node | Firm line(s) |
 |---|---|---|---|
 | 1 | e50 | roof_cover.flashing_m | R60 |
-| 2 | e176 | drain.channel_m (slot drain) | its expected-v2 row |
+| 2 | e176 | drain.channel_m (slot drain) | R114 (expected-v2 X14) |
 | 3 | e99 | wall_finish.plasterboard_finish | R67 R71 R72 |
 | 4 | e284 | floor_finish.timber_skirting_m | R110 |
 | 5 | e404 | wall_finish.plasterboard_extra_over (MR walls) | R68 |
@@ -323,6 +337,12 @@ classDiagram
     class PartList {
         <<aggregate root: Measurement, NEW>>
         one entry's parts
+        inv: 1..* parts per entry
+        inv: a part has one measure XOR one question
+        inv: a measure cites 1..* sources, its size source in
+        inv: term computes to value, unit = entry unit
+        inv: anchor is a page ref, never a frame id
+        inv: entry + kind + anchor unique
         validate_parts()
     }
     class Part {

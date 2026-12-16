@@ -13,6 +13,12 @@ classDiagram
     class PartList {
         <<aggregate root: Measurement, NEW>>
         one entry's parts
+        inv: 1..* parts per entry
+        inv: a part has one measure XOR one question
+        inv: a measure cites 1..* sources, its size source in
+        inv: term computes to value, unit = entry unit
+        inv: anchor is a page ref, never a frame id
+        inv: entry + kind + anchor unique
         validate_parts()
     }
     class Part {
