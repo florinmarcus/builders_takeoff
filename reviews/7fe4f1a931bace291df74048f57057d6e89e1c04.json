@@ -1,0 +1,62 @@
+{
+  "tree": "7fe4f1a931bace291df74048f57057d6e89e1c04",
+  "head": "ba8d241161cd75a9a3f4bc0786572b218a39d063",
+  "base": "6da1b577e963b5e352510e099acbc5a9f86c16c4",
+  "branch": "claude/parts-sqlite-design",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T07:18:41Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/domain-model.md",
+        "architecture/design/parts.md",
+        "architecture/design/rules-register.md",
+        "architecture/img/parts-domain.mmd",
+        "architecture/img/parts-domain.png",
+        "architecture/img/parts-domain.src.sha256",
+        "architecture/img/parts-er.mmd",
+        "architecture/img/parts-er.png",
+        "architecture/img/parts-er.src.sha256"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.4,
+      "tokens": {
+        "input": 66229,
+        "output": 1617
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0090-parts-stage-in-sqlite.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.3,
+      "tokens": {
+        "input": 32290,
+        "output": 263
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 18.8,
+  "tokens": {
+    "input": 98519,
+    "output": 1880
+  }
+}
