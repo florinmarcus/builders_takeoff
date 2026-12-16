@@ -1322,9 +1322,15 @@ WET_ROOM = re.compile(r"\b(bath(room)?|en-?suite|ens|shower( room)?|wc|w\.c\.|cl
 UNNAMED_FLOOR = ("floor_finish.unspecified_finish", "floor_finish.general_item")
 
 
+NOT_FINISH_ROOM = re.compile(r"\b(lift|shaft|void|riser|duct|flue|chimney|aperture)\b", re.I)   # W1.128 (K58)
+
+
 def room_kind(name: str) -> str:
-    """'wet' (bathroom, en-suite, shower, WC, cloakroom) or 'dry' (rooms and circulation: the dictionary has no
-    circulation floor node, so a landing or hall floor is dry)."""
+    """'wet' (bathroom, en-suite, shower, WC, cloakroom), 'dry' (rooms and circulation: the dictionary has no
+    circulation floor node, so a landing or hall floor is dry), or 'none' (W1.128: a lift, shaft, void, riser, duct
+    or aperture is no finish room)."""
+    if NOT_FINISH_ROOM.search(name or ""):
+        return "none"
     return "wet" if WET_ROOM.search(name or "") else "dry"
 
 
@@ -1503,7 +1509,7 @@ def room_finishes(ks: dict, dic: dict, inp: dict) -> list[str]:
                 any(_on(e, bs, s) and e.get("node") == SKIRTING_PAINT for e in ks["entries"]):
             continue
         page = drawn[s][0]
-        names = sorted(set(F.rooms_on(inp, s)))
+        names = sorted({r for r in F.rooms_on(inp, s) if room_kind(r) != "none"})
         n = _entry(ks, nodes, SKIRTING_PAINT, bs, [s], "plan_label", page, None, status="to_confirm",
                    locator={"page": page, "what": "room", "label": names[0] if names else None})
         n["type"]["mark"] = f"{s} rooms"

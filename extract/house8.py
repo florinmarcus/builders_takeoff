@@ -775,12 +775,18 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
     # W1.73: a room entry (the inventory's rooms of one storey and kind) measures each room it lists; a room with
     # no quantity (no CAD rooms on a picture sheet, no printed size read) is a question naming it and its sheet,
     # never a guess (rule 4). The rest of the entry stands.
+    # W1.128 (K58): only an entry measured by room (m, m2) asks; a count's rooms are where its items are; a one-room
+    # entry with an untagged quantity covers its room; a lift, shaft or void is no finish room. A room code sized or
+    # printed names its size (the int call was sent back on it first).
+    grounded = dict(FN.room_list_findings(ks, nodes, house.get("quantities") or [], house.get("room_grounds") or {},
+                                          house.get("wall_runs") or {}, rooms))
     for e in ks.get("entries") or []:
         if e.get("outcome") != "listed" or not e.get("rooms") or (res.get(e["id"]) or {}).get("outcome") != "measured":
             continue
-        got = [_room_key(q.get("room")) for q in qs_by.get(e["id"], [])]
-        miss = [r for r in e["rooms"] if not any(_room_key(r) and _room_key(r) in g for g in got)]
-        if miss:
+        miss = FN.rooms_left({**e, "unit": (nodes.get(e.get("node")) or {}).get("unit")}, qs_by.get(e["id"], []))
+        if miss and e["id"] in grounded:
+            ask(e["id"], "room_size", grounded[e["id"]])
+        elif miss:
             page = (e.get("locator") or {}).get("page") or (e.get("type") or {}).get("page")
             ask(e["id"], "room_size", f"{e['id']} ({e['node']}): no size measured for {', '.join(miss)} on {page}; "
                                       f"measure it from the printed dimension chains or a printed area, else it "
