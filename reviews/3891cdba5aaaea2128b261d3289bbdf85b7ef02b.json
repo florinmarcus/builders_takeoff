@@ -1,0 +1,75 @@
+{
+  "tree": "3891cdba5aaaea2128b261d3289bbdf85b7ef02b",
+  "head": "0f5d241eeb87e2c184854597a5e11705716684e7",
+  "base": "ac636c1a8741f493e21a1316909edec413dd6546",
+  "branch": "claude/parts-sqlite-design",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T08:04:47Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/rules-register.md",
+      "problem": "The rules register is the evidence record for the proof-test thresholds (AGENTS.md says to update the row in the same commit). The Parts proof test table still has the old F-007 marks: row 'Same parts list' says F-007 4/4 code-listed and >= 5/6 model-listed. The Measured row also lacks the new F-007 rule. parts.md now says F-007 1 of 1 and >= 8 of 9, and F-007 accuracy is judged against the same-day control. The intro also still says 'after two database reviews', but this change makes it four. The two docs now give different pass marks for the same test.",
+      "fix": "Change the 'Same parts list' row to F-007 1/1 code-listed and >= 8/9 model-listed, with the reason 'review round 4, R4-1: raster rule'. Change the 'Measured' row so F-007 means within 10% on no fewer items than the same-day control, in both runs. Change the intro to 'four database reviews'."
+    },
+    {
+      "file": "decisions/0090-parts-stage-in-sqlite.md",
+      "problem": "The status line now says accepted, but the section heading still reads '## Decision (proposed)'. The ADR contradicts itself.",
+      "fix": "Rename the heading to '## Decision'."
+    },
+    {
+      "file": "requirements/parking-lot.md",
+      "problem": "Row P218 still says 'ADR 0090 (proposed)'. That is false now that the ADR is accepted. This change updates every other mention of ADR 0090's status.",
+      "fix": "Change 'ADR 0090 (proposed)' to 'ADR 0090 (accepted)' in P218."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/README.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/parts.md",
+        "architecture/design/rules-register.md",
+        "decisions/0090-parts-stage-in-sqlite.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/rules-register.md",
+          "problem": "The rules register is the evidence record for the proof-test thresholds (AGENTS.md says to update the row in the same commit). The Parts proof test table still has the old F-007 marks: row 'Same parts list' says F-007 4/4 code-listed and >= 5/6 model-listed. The Measured row also lacks the new F-007 rule. parts.md now says F-007 1 of 1 and >= 8 of 9, and F-007 accuracy is judged against the same-day control. The intro also still says 'after two database reviews', but this change makes it four. The two docs now give different pass marks for the same test.",
+          "fix": "Change the 'Same parts list' row to F-007 1/1 code-listed and >= 8/9 model-listed, with the reason 'review round 4, R4-1: raster rule'. Change the 'Measured' row so F-007 means within 10% on no fewer items than the same-day control, in both runs. Change the intro to 'four database reviews'."
+        },
+        {
+          "file": "decisions/0090-parts-stage-in-sqlite.md",
+          "problem": "The status line now says accepted, but the section heading still reads '## Decision (proposed)'. The ADR contradicts itself.",
+          "fix": "Rename the heading to '## Decision'."
+        },
+        {
+          "file": "requirements/parking-lot.md",
+          "problem": "Row P218 still says 'ADR 0090 (proposed)'. That is false now that the ADR is accepted. This change updates every other mention of ADR 0090's status.",
+          "fix": "Change 'ADR 0090 (proposed)' to 'ADR 0090 (accepted)' in P218."
+        }
+      ],
+      "seconds": 11.9,
+      "tokens": {
+        "input": 111622,
+        "output": 1447
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 11.9,
+  "tokens": {
+    "input": 111622,
+    "output": 1447
+  }
+}
