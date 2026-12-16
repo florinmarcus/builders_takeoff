@@ -118,3 +118,17 @@ Thickness as the median face-to-face distance along a piece: it read the notched
 against 0.55 m (key and the model's layers), so it failed on a clean sheet and was not committed. Manager's
 decision (16 Dec): rule dropped (the measured noise is 0); thickness stays outer face to outer face of the whole wall
 body, all layers together, which is what the take-off needs; its test removed.
+
+## Increment 2b-layers: walls drawn as layer strips (16 Dec; manager's decision after 2b-c)
+
+B-004 (a Revit export) draws each cut wall as rectangles side by side, one per material layer, each its own path.
+Sheet style `layers` (bim.md) draws the Duplex walls so: each true rectangle of a cut wall cut across its thickness
+into 12.7, 50.8, 38.1, 23.3, 10.6 mm strips (B-004's most common), repeated; mitred and notched shapes stay whole.
+
+Reader step 2b, `join_strips` (used by `wall_pieces`): rectangles parallel within 0.5 degree, a long face on a long
+face within 2 mm, running side by side for at least half the shorter one, are one wall piece; the piece keeps its
+strips' thicknesses face to face (`Piece.layers`), for per-face finishes later. Mark: the layer sheet's joined
+pieces equal the clean sheet's (count exact; centre, length, thickness within 2 mm); layers add up to the thickness.
+Result: Level 1 26 of 26 pieces, Level 2 32 of 32, all 0.0 mm off; up to 16 strips in one piece.
+Not yet: `read_walls` still groups pieces by path (one path, one wall), so walls on the layer sheet are 2b-b's work,
+with the walls' layers into walls.json.

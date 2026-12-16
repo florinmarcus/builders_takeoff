@@ -62,6 +62,7 @@ class Piece:
     length: float
     thick: float
     square: bool
+    layers: tuple[float, ...] = ()   # 2b-layers: the thicknesses of the strips joined into it, face to face
 
 
 def shapes(drawing: dict) -> list[list[Pt]]:
@@ -85,6 +86,100 @@ def shapes(drawing: dict) -> list[list[Pt]]:
     if cur:
         out.append(cur)
     return [s[:-1] if len(s) > 3 and math.dist(s[0], s[-1]) < 1e-3 else s for s in out if len(s) >= 3]
+
+
+STRIP_TOUCH_M = 0.002     # 2b-layers: strip faces this close touch
+STRIP_DEG = 0.5
+STRIP_OVERLAP = 0.5        # share of the shorter strip's length the two run side by side
+
+
+def _rect_frame(shape: list[Pt]) -> tuple[Pt, float, float, float, float] | None:
+    """(u, s0, s1, t0, t1) of a four-cornered right-angled shape, u along its longer side; else None."""
+    if len(shape) != 4:
+        return None
+    e = [(shape[(i + 1) % 4][0] - shape[i][0], shape[(i + 1) % 4][1] - shape[i][1]) for i in range(4)]
+    n = [math.hypot(*v) for v in e]
+    if min(n) < 1e-12 or any(abs(e[i][0] * e[i + 1][0] + e[i][1] * e[i + 1][1]) > 1e-3 * n[i] * n[i + 1]
+                             for i in range(3)):
+        return None
+    v = e[0] if n[0] >= n[1] else e[1]
+    ln = math.hypot(*v)
+    u = (v[0] / ln, v[1] / ln)
+    if u[0] < -1e-9 or (abs(u[0]) <= 1e-9 and u[1] < 0):
+        u = (-u[0], -u[1])
+    s = [x * u[0] + y * u[1] for x, y in shape]
+    t = [-x * u[1] + y * u[0] for x, y in shape]
+    return u, min(s), max(s), min(t), max(t)
+
+
+def join_strips(shapes_m: list[list[Pt]]) -> list[tuple[list[Pt], tuple[float, ...]]]:
+    """Step 2b (2b-layers): rectangles lying side by side, parallel, a long face on a long face (within
+    STRIP_TOUCH_M) and running together for at least STRIP_OVERLAP of the shorter one, are one wall piece drawn as
+    layer strips. Returns (shape, layer thicknesses face to face); a shape that joins nothing comes back alone with
+    its own thickness as its one layer when it is a rectangle, else no layers."""
+    frames = [_rect_frame(sh) for sh in shapes_m]
+    parent = list(range(len(shapes_m)))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+    idx = [i for i, f in enumerate(frames) if f]
+    for a_i, i in enumerate(idx):
+        u, s0, s1, t0, t1 = frames[i]
+        for j in idx[a_i + 1:]:
+            v = frames[j][0]
+            if abs(u[0] * v[1] - u[1] * v[0]) > math.sin(math.radians(STRIP_DEG)):
+                continue
+            pts = shapes_m[j]
+            s = [x * u[0] + y * u[1] for x, y in pts]
+            t = [-x * u[1] + y * u[0] for x, y in pts]
+            touch = min(abs(min(t) - t1), abs(max(t) - t0)) <= STRIP_TOUCH_M
+            run = min(s1, max(s)) - max(s0, min(s))
+            if touch and run >= STRIP_OVERLAP * min(s1 - s0, max(s) - min(s)):
+                parent[find(j)] = find(i)
+    groups: dict[int, list[int]] = {}
+    for i in range(len(shapes_m)):
+        groups.setdefault(find(i), []).append(i)
+    out = []
+    for members in groups.values():
+        if len(members) == 1:
+            f = frames[members[0]]
+            out.append((shapes_m[members[0]], (round(f[4] - f[3], 4),) if f else ()))
+            continue
+        u = frames[members[0]][0]
+        strips = []
+        for m in members:
+            t = [-x * u[1] + y * u[0] for x, y in shapes_m[m]]
+            strips.append((min(t), max(t)))
+        s = [x * u[0] + y * u[1] for m in members for x, y in shapes_m[m]]
+        t0, t1 = min(a for a, _ in strips), max(b for _, b in strips)
+        s0, s1 = min(s), max(s)
+        corner = lambda ss, tt: (ss * u[0] - tt * u[1], ss * u[1] + tt * u[0])  # noqa: E731
+        out.append(([corner(s0, t0), corner(s1, t0), corner(s1, t1), corner(s0, t1)],
+                    tuple(round(b - a, 4) for a, b in sorted(strips))))
+    return out
+
+
+def wall_pieces(pdf: Path, page: int = 0) -> list[Piece]:
+    """Every wall piece on the sheet, layer strips joined (2b-layers), in sheet metres; shapes that are no piece
+    (a mitre's triangle, a frame) left out."""
+    pg = pymupdf.open(str(pdf))[page]
+    scale, how = scale_of([ln for ln in pg.get_text().splitlines() if ln.strip()])
+    if not scale:
+        raise ValueError(f"no printed scale on the sheet ({how})")
+    k = MM_PER_PT * scale / 1000.0
+    shapes_m = [[(x * k, y * k) for x, y in sh] for d in pg.get_drawings()
+                if d["type"] in ("f", "fs") and d.get("fill") and len(d["fill"]) >= 3 and max(d["fill"]) < BLACK
+                for sh in shapes(d)]
+    out = []
+    for sh, layers in join_strips(shapes_m):
+        p = piece(sh, 1.0)
+        if p:
+            p.layers = layers if len(layers) > 1 else (round(p.thick, 4),)
+            out.append(p)
+    return sorted(out, key=lambda p: (p.centre, p.length))
 
 
 def _area(p: list[Pt]) -> float:

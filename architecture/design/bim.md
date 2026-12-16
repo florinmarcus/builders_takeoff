@@ -78,3 +78,5 @@ wall piece, door swings as polylines of 3, 4, 5, 8, 12 or 24 segments (by door),
 up to 0.1 mm at random (10 mm at 1:100; seeded, so the same sheet every run).
 Since 2b-c the export style's jitter is 0 mm: measured on B-004 P003 (a Revit export), axis edges are exact (S3
 `takeoff/bt-cloud/ifc-target/INC2B-C-NOISE.md`).
+`style="layers"` (2b-layers): each true rectangle of a cut wall drawn as layer strips (12.7, 50.8, 38.1, 23.3,
+10.6 mm, repeated), each its own path, as B-004's Revit export draws walls; mitred and notched shapes stay whole.

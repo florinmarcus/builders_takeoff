@@ -91,11 +91,15 @@ def sheet(plan: Plan, style: str = "clean", seed: int = 0) -> bytes:
     _inline(root)
     if style == "export":
         _export(g, seed)
+    elif style == "layers":
+        _layers(g)
     elif style != "clean":
         raise ValueError(f"unknown sheet style {style!r}")
     return ET.tostring(root, xml_declaration=True, encoding="utf-8")
 
 
+LAYER_MM = (12.7, 50.8, 38.1, 23.3, 10.6)   # real mm, B-004's most common layer strips (2b-c), repeated across a wall
+MIN_LAYER_MM = 5.0                           # a remainder thinner than this joins the strip before it
 JITTER_MM = 0.0            # 2b-c: measured on B-004 P003 (a Revit export): axis edges exact, 0 mm (cap was 0.1 mm)
 HATCH_MM = 1.0             # paper mm between hatch lines, 45 degrees to the wall
 SWING_SEGMENTS = (3, 4, 5, 8, 12, 24)
@@ -150,6 +154,62 @@ def _resample(pts: list[tuple[float, float]], n: int) -> list[tuple[float, float
     if len(pts) <= n + 1:
         return pts
     return [pts[round(i * (len(pts) - 1) / n)] for i in range(n + 1)]
+
+
+def _strips(sp: list[tuple[float, float]]) -> list[list[tuple[float, float]]]:
+    """A rectangle cut across its thickness into LAYER_MM strips (paper mm at 1:100); [] when sp is not a rectangle."""
+    pts = sp[:-1] if len(sp) == 5 and sp[0] == sp[-1] else sp
+    if len(pts) != 4:
+        return []
+    e = [(pts[(i + 1) % 4][0] - pts[i][0], pts[(i + 1) % 4][1] - pts[i][1]) for i in range(4)]
+    n = [(x * x + y * y) ** 0.5 for x, y in e]
+    if min(n) < 1e-9 or any(abs(e[i][0] * e[i + 1][0] + e[i][1] * e[i + 1][1]) > 1e-6 * n[i] * n[i + 1] for i in range(3)):
+        return []
+    a = pts[0] if n[0] >= n[1] else pts[1]
+    along, across = (e[0], e[1]) if n[0] >= n[1] else (e[1], (-e[0][0], -e[0][1]))
+    T = (across[0] ** 2 + across[1] ** 2) ** 0.5
+    w = (across[0] / T, across[1] / T)
+    cuts, t, i = [0.0], 0.0, 0
+    while True:
+        step = LAYER_MM[i % len(LAYER_MM)] / 100.0
+        i += 1
+        if T - (t + step) < MIN_LAYER_MM / 100.0:
+            break
+        t += step
+        cuts.append(t)
+    cuts.append(T)
+    out = []
+    for t0, t1 in zip(cuts, cuts[1:]):
+        p0 = (a[0] + w[0] * t0, a[1] + w[1] * t0)
+        p1 = (p0[0] + along[0], p0[1] + along[1])
+        out.append([p0, p1, (p1[0] + w[0] * (t1 - t0), p1[1] + w[1] * (t1 - t0)),
+                    (p0[0] + w[0] * (t1 - t0), p0[1] + w[1] * (t1 - t0))])
+    return out
+
+
+def _layers(group: ET.Element) -> None:
+    """Draw each cut wall's rectangles as layer strips, each its own path (as B-004's Revit export, 2b-c); other
+    shapes (mitres, notched outlines) stay in the wall's path."""
+    parents = {c: p for p in group.iter() for c in p}
+    for path in list(group.iter(SVG + "path")):
+        classes, node = set(), path
+        while node is not None:
+            classes |= set((node.get("class") or "").split())
+            node = parents.get(node)
+        if not ("cut" in classes and classes & {"IfcWall", "IfcWallStandardCase"}):
+            continue
+        keep, parent = [], parents[path]
+        for sp in _parse(path.get("d") or ""):
+            strips = _strips(sp)
+            if not strips:
+                keep.append(sp)
+            for st in strips:
+                parent.append(ET.Element(SVG + "path", {"d": _fmt([st], True), "class": "layer",
+                                                        "style": path.get("style") or ""}))
+        if keep:
+            path.set("d", _fmt(keep, True))
+        else:
+            parent.remove(path)
 
 
 def _export(group: ET.Element, seed: int) -> None:
