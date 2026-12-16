@@ -1,0 +1,45 @@
+{
+  "tree": "c2e2c9b7c9f9085443ebe58c67b53e72b7558027",
+  "head": "9585f0e0de5b109d4f0c7b1b8dc47dc221c50903",
+  "base": "1794eacef7adafff3f0fffc7522633964a765757",
+  "branch": "claude/parts-sqlite-design",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T06:52:33Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/parts.md",
+        "architecture/img/parts-domain.mmd",
+        "architecture/img/parts-domain.png",
+        "architecture/img/parts-domain.src.sha256",
+        "architecture/img/parts-er.mmd",
+        "architecture/img/parts-er.png",
+        "architecture/img/parts-er.src.sha256"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.8,
+      "tokens": {
+        "input": 34152,
+        "output": 328
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 4.8,
+  "tokens": {
+    "input": 34152,
+    "output": 328
+  }
+}
