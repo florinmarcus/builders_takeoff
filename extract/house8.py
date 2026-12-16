@@ -708,6 +708,11 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
     for t in FN.perimeter_findings(ks, nodes, house.get("quantities") or [], house.get("room_grounds") or {},
                                    house.get("wall_runs") or {}):
         ask(None, "finishes", t)
+    # W1.121: roof layers against the frame's roof parts, a VCL on every part the insulation lies on (send-back,
+    # then this; measurement/roof.py)
+    from extract.measurement.roof import roof_findings
+    for i, t in roof_findings(ks, nodes, house.get("quantities") or [], frame):
+        ask(i, "roof_layer", t)
     # board under tiles: the board entries of a storey cover at least its tiled area
     tile, board = defaultdict(float), defaultdict(float)
     for q in house.get("quantities") or []:
