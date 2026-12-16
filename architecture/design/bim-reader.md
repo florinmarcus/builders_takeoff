@@ -160,3 +160,21 @@ Second go, stopped (S3 `takeoff/bt-cloud/ifc-target/INC2B-B.md`): the key fuses 
 stroke reader dropped them) and read windows again, but its fusion groups and the key's did not match, partitions'
 junctions moved with the fused walls, and window marks were too generous: L1 7 of 13 walls off the marks, L2 13 of 17.
 The walls test and the two unit tests are xfail with that reason until the reader fuses.
+
+## First real sheet: B-004 P003, today's committed reader (16 Dec)
+
+No reader change (manager's order). Key: every IfcWall of storey 03 the 1.2 m cut passes through (335), every door
+(47) and window (19); sheet mapped to the model by W1.146's registration (room centroids, mean residual 0.12 m).
+Harness and overlays: S3 `takeoff/bt-cloud/ifc-target/REAL-P003.md`.
+
+| | result |
+|---|---|
+| Read walls on a model wall | 140 / 146, 97% of read length |
+| Model walls covered within 10% / 25% / 50% | 132 / 147 / 153 of 335 (39% / 44% / 46%) |
+| Model wall length covered | 324.8 / 495.7 m = 66% |
+| Doors / windows found | 0 / 47, 0 / 19 |
+
+Where it breaks, by cost: (1) stud partitions drawn as two 12.7 mm boards round an empty cavity: 69 of 78 missed,
+110 m, 22% of all wall length; (2) openings: none, because they are looked for as gaps inside one path and every
+strip here is its own path; (3) linings as thin strips: 97 of 206 missed but only 26 m; (4) a few internal and
+external walls, 16 m; (5) 6 false reads, 18.6 m. Coordinate noise: none.
