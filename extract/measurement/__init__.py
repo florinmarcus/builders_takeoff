@@ -14,6 +14,8 @@ other repos read it through `takeoff.quantities` (ADR 0062).
     walls.py        wall_problems: internal walls against the code wall runs, every thickness class (W1.93)
     finishes.py     finish_findings: wall finishes vs lining faces, ceilings vs printed room areas, room perimeters
                     from code rooms (W1.107): doubts in the int call, then code questions
+    roof.py         roof_findings: roof layers against the slope or plan of the frame's roof parts they cite, a VCL
+                    on every part the roof insulation lies on (W1.121): doubts, then code questions
     carry.py        carry (W1.114): a layer asked as an overlap takes its build-up sibling's area; implied counts
                     one per counted parent (tray, screen, cold and waste points): ask or measure alike in every run
     assumptions.py  house_assumed: which quantities rest on an assumption (the chain), for the draft's flags

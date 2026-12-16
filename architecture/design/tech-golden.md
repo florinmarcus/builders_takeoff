@@ -331,6 +331,16 @@ words stays; a wet room former takes its room out of the trays question; no coun
 question; a level shower and its valve are one fitting (F-007); a second replay changes nothing. The svc call with a
 fake model: the short answer sent back once naming e11 and its rooms, a second short answer accepted, the right
 answer quiet.
+## T-W1121: roof layers against the frame's roof parts (16 Dec, W1.121, K53)
+
+`tests/test_tech_golden_w1121.py`, written inline: one building, FR1 pitched 60 deg plan 50 m2 (slope 100), FR2 flat
+plan 20 m2. Entries: rigid insulation, VCL, battens, single ply, lead, gutter. The right run: insulation 100 on FR1,
+VCL 120 on FR1 and FR2, battens 100, single ply 18.8; the wrong run (F-012's shape): insulation 70 on FR1, VCL on FR2
+only, battens on plan (50). Known: the wrong run sent back once naming e1 (70 vs 90 to 110), e3 (50) and the VCL
+missing from FR1; still wrong, code questions kind `roof_layer`, the numbers stand; over the band (160 vs 120) sent
+back too; the right run, a layer split over two quantities, a layer citing no part, lead and the gutter: quiet; no
+VCL entry: B silent.
+
 ## T-W1116: external works from the site plan's printed dimensions (16 Dec, W1.116, K50)
 
 `tests/test_tech_golden_w1116.py`, written inline. One transcript P010 (kind site): v1 a proposed site plan 1:200,
@@ -392,6 +402,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
+| W1.121 (K53): the frame gave each roof part its plan and pitch and code its slope, yet the rigid insulation came to 148.5 m2 on parts of 171.5 (r1) and 57.4 on parts of 36.9 (r2), and the VCL lay on the flat parts only while the insulation lay on the pitched ones; no check held a roof layer to the parts it cites | F-012 W1.117 houses r1 and r2, 16 Dec (2 lines: R54, R55) | house | T-W1121 | `tests/test_tech_golden_w1121.py` (10 cases; on main 52d7a69 4 fail by behaviour (the call never sent back), 1 on the new module's import, the 5 controls pass) |
 | W1.114 (K49): same inputs, r1 asked the wall finish as an overlap with its own board and skim (left out: R67, R71, R72 not found; r2 611 m2), and counted 1 tray and asked screens, cold and waste points where r2 counted them per drawn shower room (R104, R105, R134, R136) | F-012 W1.109 houses r1 and r2, 16 Dec (7 lines) | house | T-W1114 | `tests/test_tech_golden_w1114.py` (12 cases; on main f9ce1fe the 5 bug cases fail by behaviour (one: the svc call sent back once, fake model), 3 controls on the new module's import, 4 controls pass) |
 | W1.116 (K50): the house asked "not dimensioned" for the fence, drive and paving and assumed the front boundary wall (10-11 m) while the site plan's transcript prints the fence runs (27706 + 11459 + 2954 = 42.1 vs 44) and the front chain (27.5 vs 28); the JSON dimensions carry no label, the Dimensions lines saying which run is the fence never reached the house | F-012 W1.109 houses r1 and r2, W1.115 side finding, 16 Dec (5 lines: R116, R117, R119, R123, R124) | scan to house, house | T-W1116 | `tests/test_tech_golden_w1116.py` (10 cases; 7 fail on main f9ce1fe, the 3 controls pass on both) |
 | W1.113 (K48): no check held door counts to the door schedule per storey and kind; the symbols checks read only the cited SYM- sheets (a storey left out was silent); a legend entry's expect_count summed its legend rows (F-012: 22 false 'the schedule N' count questions per house, data outlets 'the schedule 15' for 8 drawn) | F-012, F-007 W1.109 houses r1 and r2, W1.112 gap list, 16 Dec (18 lines: COUNT and SVC causes) | house | T-W1113 | `tests/test_tech_golden_w1113.py` (16 cases; fail on main f9ce1fe: no `schedule_count`, `door_rows`, `node_symbols_by_sheet`) |
