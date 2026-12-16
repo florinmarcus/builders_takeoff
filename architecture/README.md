@@ -59,6 +59,7 @@ flowchart TD
 | [3-house](design/dictionary/stages/3-house.md) | the house measures the listed entries |
 | [pieces](design/pieces.md) | the scan builds pieces of the building (spaces, elements) with facts per page (ADR 0091, proposed) |
 | [BIM model (ADR 0094)](../decisions/0094-route-builds-a-bim-model.md) | the route builds a BIM model, saved as an IFC file, and code measures it; the full-circle test, the fail-early rule, what stays on top (proposed) |
+| [bim](design/bim.md) | floor plans drawn from a BIM model; the full-circle test, stage 1 (ADR 0094) |
 | [parts](design/parts.md) | the parts stage between inventory and house: one row per part, state in SQLite (ADR 0090, accepted, not built); its proof test |
 | [model calls](design/model-calls.md) | you change how a stage calls the model (split, limit, cache; ADR 0063; typed task functions and fixes: ADR 0064) |
 | [4-draft](design/dictionary/stages/4-draft.md) | draft lines from the house; rule 4 |

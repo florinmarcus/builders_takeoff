@@ -1,0 +1,85 @@
+{
+  "tree": "6275010c4ee8cd8df29a0627aeca6ab07106732d",
+  "head": "c29c31c32256949acd3ede5ef38737830d58b2f4",
+  "base": "275a8c735d2a735d3f62893f845dc47628510a65",
+  "branch": "claude/ifc-target",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T16:37:34Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_bim_plans.py",
+      "problem": "test_above_objects_are_dashed_and_cut_objects_solid passes vacuously. It only checks objects marked \"above\", and nothing makes sure any exist. bim/plans.py never sets \"above\", so the loop body never runs. The dashed rule is untested, and the test stays green if the \"above\" marking is never built. It also never checks that cut objects are solid, which its name says.",
+      "fix": "Collect the \"above\" objects first and assert there is at least one. Pin the count for the Duplex model. Also assert that cut objects have no stroke-dasharray, and that the answer-key doors and windows above the 1.2 m cut are among the dashed objects."
+    },
+    {
+      "file": "architecture/design/bim.md",
+      "problem": "The diagram and the text do not match the code. The diagram says each object is shown as 'cut / symbol / above'. The text says 'everything above it dashed'. The marks table lists only `cut`. `bim/plans.py` records only `cut` (rooms are also marked `cut`). It never records `symbol` or `above`, and it draws nothing dashed. A fresh session would think the dashed-above and symbol marks already exist. The doc also says the test needs every wall, door and window on its plan, and the code cannot do that for objects it does not mark.",
+      "fix": "Make the doc say what the code does today. In the diagram, change the plan node to 'shown: GlobalId -> cut'. Remove the 'everything above it dashed' claim, or label it 'next step, not built'. If the `symbol` and `above` marks belong in this change, add them to `bim/plans.py` and to the table."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_plans.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_bim_plans.py",
+          "problem": "test_above_objects_are_dashed_and_cut_objects_solid passes vacuously. It only checks objects marked \"above\", and nothing makes sure any exist. bim/plans.py never sets \"above\", so the loop body never runs. The dashed rule is untested, and the test stays green if the \"above\" marking is never built. It also never checks that cut objects are solid, which its name says.",
+          "fix": "Collect the \"above\" objects first and assert there is at least one. Pin the count for the Duplex model. Also assert that cut objects have no stroke-dasharray, and that the answer-key doors and windows above the 1.2 m cut are among the dashed objects."
+        }
+      ],
+      "seconds": 8.1,
+      "tokens": {
+        "input": 52059,
+        "output": 780
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".gitignore",
+        "architecture/README.md",
+        "architecture/design/bim.md",
+        "architecture/flows.md",
+        "bim/__init__.py",
+        "bim/plans.py",
+        "pyproject.toml",
+        "uv.lock"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim.md",
+          "problem": "The diagram and the text do not match the code. The diagram says each object is shown as 'cut / symbol / above'. The text says 'everything above it dashed'. The marks table lists only `cut`. `bim/plans.py` records only `cut` (rooms are also marked `cut`). It never records `symbol` or `above`, and it draws nothing dashed. A fresh session would think the dashed-above and symbol marks already exist. The doc also says the test needs every wall, door and window on its plan, and the code cannot do that for objects it does not mark.",
+          "fix": "Make the doc say what the code does today. In the diagram, change the plan node to 'shown: GlobalId -> cut'. Remove the 'everything above it dashed' claim, or label it 'next step, not built'. If the `symbol` and `above` marks belong in this change, add them to `bim/plans.py` and to the table."
+        }
+      ],
+      "seconds": 8.3,
+      "tokens": {
+        "input": 55281,
+        "output": 756
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 16.4,
+  "tokens": {
+    "input": 107340,
+    "output": 1536
+  }
+}

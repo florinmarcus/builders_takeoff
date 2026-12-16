@@ -15,6 +15,7 @@ extract = [
     "opencv-python-headless>=4.8",
     "pymupdf>=1.24",
 ]   # ADR 0028, 0029: the page pipeline (extract/), laptop only, not the core: uv sync --group extract
+bim = ["ifcopenshell==0.8.4"]   # ADR 0094 (proposed): plans from a BIM model (bim/); 0.8.4 pinned: 0.9.0's draw module fails on SVG classes (16 Dec)
 
 [tool.setuptools]
 packages = ["takeoff"]
@@ -36,10 +37,11 @@ markers = [
     "tech_l2: technical golden set level 2, key set and house logic on mocked transcripts (plain code, seconds)",
     "tech_l3: technical golden set level 3, the box house drawn by code: replay of stored runs (default), drawing (extract), live route (live)",
     "gate_suite: tests of the gate itself (tools/gates.py, sync); the push gate runs them only when a gate file changes, CI always",
+    "bim: needs the bim dependency group (IfcOpenShell; uv sync --group bim) and a public IFC file fetched at test time (ADR 0094)",
     "ui: drives the live page in a headless browser (node + playwright); production/README.md rule 2",
     "tech_l2: tech golden L2, invented cases with known answers (architecture/design/tech-golden.md); default run",
 ]
-addopts = "-m 'not live and not public_data and not golden and not extract and not ui'"
+addopts = "-m 'not live and not public_data and not golden and not extract and not ui and not bim'"
 
 [tool.uv]
 required-version = "==0.11.32"     # ADR 0014: the same uv everywhere (CI pins it too)

@@ -7,6 +7,7 @@ samples/
 *.pdf
 *.dwg
 *.dxf
+*.ifc
 *.xlsx
 *.xls
 .env
