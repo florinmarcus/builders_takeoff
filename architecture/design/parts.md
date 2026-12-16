@@ -698,21 +698,30 @@ fixed here). Status per round: open, partly, fixed.
 
 | Round | Verdict | Findings commit | Fix commit |
 |---|---|---|---|
-| 1 (database review, 16 Dec; Florin approved the list) | fix first | this commit | - |
+| 1 (database review, 16 Dec; Florin approved the list) | fix first | 2cf8710 | ba8d241 (before this loop) |
+| 2 (second database review, 16 Dec; Florin approved N1 to N8) | fix first | this commit | - |
 
-| Id | Finding (short) | Severity | Raised | R1 review |
-|---|---|---|---|---|
-| 1 | part key not stable across runs; code should list parts it can | fix first | R1 | open |
-| 2 | a girth of one object does not fit one product: add `term` | fix first | R1 | open |
-| 3 | count-only items forced to have factors | fix first | R1 | open |
-| 4 | proof test: marks, control, runs a side, second job | fix first | R1 | open |
-| 5 | `STRICT` tables; finite values under 1e6 | fix first | R1 | open |
-| 6 | compare: asked vs measured, `abs()`, input hashes | fix first | R1 | open |
-| 7 | 3NF: one source one value, room table, storey, run status | fix first | R1 | open |
-| 8 | append only | fix first | R1 | open |
-| 9 | rule `roles_fit_the_unit` | fix first | R1 | open |
-| 10 | pitch as drawn; plain factors from the kinds file | fix first | R1 | open |
-| 11 | run provenance; `application_id`, `user_version`; integrity rules | fix first | R1 | open |
-| 12 | reruns and crashes: tmp file, transactions, read only after | fix first | R1 | open |
-| 13 | NRM 1 `also` second quantity | fix first | R1 | open |
-| 14 | named exception 1 (`measure.value`) is fine; use a relative tolerance and compute the value in one function only | fix first | R1 | open |
+| Id | Finding (short) | Severity | Raised | R1 review | R1 fix | R2 review |
+|---|---|---|---|---|---|---|
+| 1 | part key not stable across runs; code should list parts it can | fix first | R1 | open | fixed | partly (N1, N2) |
+| 2 | a girth of one object does not fit one product: add `term` | fix first | R1 | open | fixed | fixed |
+| 3 | count-only items forced to have factors | fix first | R1 | open | fixed | fixed |
+| 4 | proof test: marks, control, runs a side, second job | fix first | R1 | open | fixed | partly (N4) |
+| 5 | `STRICT` tables; finite values under 1e6 | fix first | R1 | open | fixed | fixed |
+| 6 | compare: asked vs measured, `abs()`, input hashes | fix first | R1 | open | fixed | fixed |
+| 7 | 3NF: one source one value, room table, storey, run status | fix first | R1 | open | fixed | partly (N2: room column) |
+| 8 | append only | fix first | R1 | open | fixed | partly (N5: INSERT OR REPLACE) |
+| 9 | rule `roles_fit_the_unit` | fix first | R1 | open | fixed | partly (units kg, t, week) |
+| 10 | pitch as drawn; plain factors from the kinds file | fix first | R1 | open | fixed | partly (N6) |
+| 11 | run provenance; `application_id`, `user_version`; integrity rules | fix first | R1 | open | fixed | fixed |
+| 12 | reruns and crashes: tmp file, transactions, read only after | fix first | R1 | open | fixed | partly (N8) |
+| 13 | NRM 1 `also` second quantity | fix first | R1 | open | fixed (out of scope for v1) | fixed |
+| 14 | named exception 1 (`measure.value`) is fine; use a relative tolerance and compute the value in one function only | fix first | R1 | open | fixed | fixed |
+| N1 | roof edge id from scan vectors only, ends ordered; frame hash if the frame feeds a source; step 0 shows code tells edge kinds apart | blocker | R2 | - | - | open |
+| N2 | one anchor per thing: split `thing` from `source`; drop `room_id` | fix first | R2 | - | - | open |
+| N3 | the model cites printed sources only; a length never cites an assumption | fix first | R2 | - | - | open |
+| N4 | proof test: model-listed marks, e50 within 10% of 98, noise vs control, edge match tolerance | blocker | R2 | - | - | open |
+| N5 | `recursive_triggers` on; INSERT OR REPLACE refused | fix first | R2 | - | - | open |
+| N6 | a plain factor of the part's own kind; `required` checked | fix first | R2 | - | - | open |
+| N7 | a `page` thing kind, used only by the `unknown` part | fix first | R2 | - | - | open |
+| N8 | per-part rules inside each answer's transaction | fix first | R2 | - | - | open |
