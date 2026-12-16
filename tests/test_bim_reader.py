@@ -296,8 +296,12 @@ def test_doors_and_windows_read_in_their_host_walls(level1, opening_key):
     storey, pdf, key = level1
     walls = read_walls(pdf, storey=storey)
     ours = read_openings(pdf, walls)
-    wall_of_key = {i: w for i, _, w in
-                   [(key.index(k), None, ws) for k, ws, _, _ in match([w.as_dict() for w in walls], key)]}
+    # host = the fused wall holding the opening's model wall: a lining is a layer of the wall it stands against
+    # (manager, 16 Dec; bim-reader.md 2b-b), so a party wall and its lining are one host
+    fused = centre_line_key(fuse_linings(key))
+    group_of = {g: j for j, f in enumerate(fused) for g in f["guid"].split("+")}
+    wall_of_fused = {fused.index(k): ws for k, ws, _, _ in match([w.as_dict() for w in walls], fused)}
+    wall_of_key = {i: wall_of_fused[group_of[k["guid"]]] for i, k in enumerate(key)}
     counts = {k: sum(1 for o in ours if o.kind == k) for k in ("IfcDoor", "IfcWindow")}
     bad = []
     for o in opening_key:
