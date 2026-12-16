@@ -45,3 +45,13 @@ Method (fixed before the first run):
    dropped. A wall shorter than 0.5 m after joining is dropped (a window frame across the wall).
 6. Write `walls.json` and `walls.ifc` (IfcWall with an Axis and a FootPrint; no height: a plan does not give one).
    Ids come from the wall's own numbers, so two runs give the same bytes.
+
+Result (16 Dec, green): 17 of 17 walls read; every axis end and every thickness 0.0 mm off; two runs the same bytes;
+the IFC file holds 17 IfcWall on storey "Level 1". Zero error is what the clean test should give: the sheet's poche
+is IfcOpenShell's exact cut of each wall body, and the key is that body's outline seen from above, placed by our own
+transform (two code paths). Tolerances are not exercised here; real sheets (stage 2) will test them.
+
+Found on the way: the step 2a sheet filled every cut object black (windows, door frames: a 4.8 m frame read as a
+wall); the sheet now fills cut walls only, as architects draw. Pieces of one wall are one PDF path on these sheets;
+on real sheets walls of one type may share a path, so step 4 splits a path by line, and a risk stays: a corner
+square on two lines goes to the path's own line.

@@ -2,7 +2,7 @@
 
 One A1 landscape sheet per storey, the plan at 1:100 (as `bim.plans` draws it: 10 paper mm per metre), centred in
 the drawing area, with a title, the printed scale and a 0-5 m scale bar. Sheet style, fixed before any reader ran
-(16 Dec): cut walls filled black (the poche of a Revit sheet, as on B-004); room labels as IfcOpenShell prints them
+(16 Dec): cut walls filled black (the poche of a Revit sheet, as on B-004; other cut objects outlined); room labels as IfcOpenShell prints them
 (LongName and Name); objects above the cut dashed (step 1). Printing to PDF is outside this module (headless
 Chromium keeps vectors and the text layer). Flow doc: architecture/design/bim.md.
 """
@@ -27,10 +27,13 @@ TITLE_H = 40.0             # paper mm: title strip along the bottom
 BAR_M = 5                  # scale bar length, metres (1 m = 10 paper mm at 1:100)
 # Sheet style as (ancestor class, property, value) rules, applied in order, written inline on every path and text so
 # any PDF printer draws the same sheet (PyMuPDF ignores a <style> sheet; 16 Dec). Inline beats the path's own
-# attributes, as a CSS sheet would; a path no rule names keeps SVG's default fill, black.
+# attributes, as a CSS sheet would; a path no rule names keeps SVG's default fill, black. "a+b": both classes.
+# Poche (black fill) on cut walls only, as architects draw (16 Dec, increment 1): cut windows, doors, stairs and
+# railings are outlined; step 2a's first sheets filled every cut object.
 PATH_RULES = [
     ("", "stroke-width", "0.25"),
-    ("cut", "fill", "#000000"), ("cut", "stroke", "#000000"), ("cut", "fill-rule", "evenodd"),
+    ("cut", "fill", "none"), ("cut", "stroke", "#000000"), ("cut", "fill-rule", "evenodd"),
+    ("cut+IfcWall", "fill", "#000000"), ("cut+IfcWallStandardCase", "fill", "#000000"),   # poche: cut walls only
     ("projection", "fill", "none"), ("projection", "stroke", "#555555"), ("projection", "stroke-width", "0.18"),
     ("IfcSpace", "fill", "none"), ("IfcSpace", "stroke", "none"),
     ("IfcDoor", "fill", "none"), ("IfcDoor", "stroke", "#000000"),
@@ -94,7 +97,7 @@ def _inline(root: ET.Element) -> None:
             props = {k: v for k, v in (("stroke", e.get("stroke")), ("fill", e.get("fill")),
                                        ("stroke-width", e.get("stroke-width"))) if v}
             for cls, k, v in PATH_RULES:
-                if not cls or cls in here:
+                if not cls or all(c in here for c in cls.split("+")):
                     props[k] = v
             if e.get("stroke-dasharray"):
                 props["stroke-dasharray"] = e.get("stroke-dasharray")

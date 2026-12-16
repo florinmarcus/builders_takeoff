@@ -15,7 +15,7 @@ extract = [
     "opencv-python-headless>=4.8",
     "pymupdf>=1.24",
 ]   # ADR 0028, 0029: the page pipeline (extract/), laptop only, not the core: uv sync --group extract
-bim = ["ifcopenshell==0.8.4"]   # ADR 0094 (proposed): plans from a BIM model (bim/); 0.8.4 pinned: 0.9.0's draw module fails on SVG classes (16 Dec)
+bim = ["ifcopenshell==0.8.4", "pymupdf>=1.24"]   # ADR 0094 (proposed): plans from a BIM model and the BIM reader (bim/); ifcopenshell 0.8.4 pinned: 0.9.0's draw module fails on SVG classes (16 Dec); pymupdf reads the sheets (AGPL: parked with the manager)
 
 [tool.setuptools]
 packages = ["takeoff"]
