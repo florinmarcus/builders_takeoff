@@ -1,0 +1,95 @@
+erDiagram
+    KEYSET_JSON_ENTRY ||--|| entry : "copied, read only (hash checked)"
+    SCAN_AND_FRAME_JSON ||--|{ source : "copied, read only"
+    run ||--|{ entry : "holds"
+    run ||--|{ source : "holds"
+    run ||--o{ problem : "refused by"
+    entry ||--|{ part : "1..* parts"
+    part_kind ||--o{ part : "kind of"
+    source ||--o{ part : "anchor (never a frame id)"
+    source |o--o{ part : "size source"
+    part ||--o| measure : "measure, or"
+    part ||--o| question : "question (exactly one)"
+    measure ||--|{ measure_source : "1..* sources"
+    source ||--o{ measure_source : "cited by"
+    entry ||--|{ HOUSE_JSON_QUANTITY : "exported: 1 per level"
+    measure }|--|| HOUSE_JSON_QUANTITY : "summed into"
+
+    KEYSET_JSON_ENTRY {
+        string id "e50"
+        string node
+        string unit
+    }
+    SCAN_AND_FRAME_JSON {
+        string page_ref "P349:d12"
+        string schedule_row "P330:s2/r28"
+        string frame_face "FR31"
+    }
+    run {
+        string id PK
+        string job "NOT NULL"
+        string keyset_hash "NOT NULL"
+        string schema "CHECK parts.v1"
+        string status "CHECK ok or refused"
+    }
+    entry {
+        string id PK "e50"
+        string run_id FK
+        string node "NOT NULL"
+        string type "CHECK confirmed or to_confirm"
+        string building "NOT NULL"
+        string storey "CHECK storey enum"
+        string unit "CHECK unit enum"
+        string page_ref "NOT NULL"
+    }
+    source {
+        string id PK "P349:d12"
+        string run_id FK
+        string kind "CHECK page, row, wall_run, room, frame, assumption"
+    }
+    part_kind {
+        string node PK
+        string code PK "valley, apron ..."
+    }
+    part {
+        string id PK "e50.p1"
+        string entry_id FK "NOT NULL"
+        string node FK "= entry.node (trigger)"
+        string kind FK "NOT NULL"
+        string anchor FK "NOT NULL"
+        int count "CHECK > 0, NULL = asked"
+        string size_source FK "NULL = asked"
+        string storey
+        string room
+    }
+    measure {
+        string part_id PK "FK part"
+        real value "CHECK >= 0"
+        string unit "= entry.unit (trigger)"
+        string term "computes to value"
+        string by "CHECK model or code"
+    }
+    measure_source {
+        string part_id PK "FK measure"
+        string source_id PK "FK source"
+    }
+    question {
+        string id PK
+        string part_id FK "NOT NULL, UNIQUE"
+        string kind "NOT NULL"
+        string text "CHECK not empty"
+        string by "CHECK model or code"
+    }
+    problem {
+        string id PK
+        string run_id FK
+        string rule "NOT NULL"
+        string row_id "entry or part"
+    }
+    HOUSE_JSON_QUANTITY {
+        string entry
+        string level "building, storey, room, layer"
+        string expr "parts' terms joined"
+        string refs "union of parts' sources"
+        string basis "written by code"
+    }

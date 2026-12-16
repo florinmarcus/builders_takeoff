@@ -1,0 +1,59 @@
+classDiagram
+    direction LR
+    class Inventory {
+        <<aggregate root: Job scope>>
+        keyset.json, frozen, hash
+        verify()
+    }
+    class Entry {
+        <<entity>>
+        id, node, unit
+        building, storey, type
+    }
+    class PartList {
+        <<aggregate root: Measurement, NEW>>
+        one entry's parts
+        validate_parts()
+    }
+    class Part {
+        <<entity>>
+        kind, anchor
+        count or asked
+        size_source
+    }
+    class Measure {
+        <<value>>
+        value, unit, term
+        sources, by model or code
+    }
+    class Question {
+        <<value>>
+        kind, text, by
+    }
+    class House {
+        <<view: Measurement>>
+        house.json, exported
+        validate_house()
+    }
+    class Quantity {
+        <<value>>
+        entry, level
+        expr, refs, basis
+    }
+    class PartsStore {
+        <<repository>>
+        parts.sqlite, one per job run
+    }
+    class Draft {
+        <<aggregate root: Take-off>>
+        draft.json, takeoff.csv
+    }
+    Inventory "1" *-- "1..*" Entry
+    PartList "1" --> "1" Entry : parts of
+    PartList "1" *-- "1..*" Part
+    Part "1" *-- "0..1" Measure
+    Part "1" *-- "0..1" Question
+    House "1" *-- "1..*" Quantity
+    PartList ..> House : exported to
+    PartsStore ..> PartList : stores
+    House ..> Draft : published API v1.0.0

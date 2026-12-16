@@ -31,7 +31,8 @@ runs cannot be compared part by part. The same holds for room finishes: noise on
    many (a count, or a question), and the source of its size. **No numbers measured.** Code checks the list.
 2. **The house then measures one part at a time**: one `measure` row per part (value, unit, its term, its own
    sources, measured by `model` or `code`). Code measures where it has the geometry (ADR 0089); the model elsewhere.
-   A part it cannot measure is a question, never a guess (rule 4).
+   A part it cannot measure is a question, never a guess (rule 4). An entry has 1..* parts; a part has exactly one
+   measure or one question; a measure cites 1..* sources (database diagram: the design page).
 3. **The state lives in SQLite**: one file per job run (`<out>/<job>/parts/<run>/parts.sqlite`), standard library
    `sqlite3`, no server. The database enforces what it can (foreign keys, NOT NULL, CHECK, triggers); the stage's
    validator (named queries) enforces the rest. A run with any problem is refused.

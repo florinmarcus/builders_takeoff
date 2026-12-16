@@ -30,19 +30,111 @@ on the exported `house.json`.
 
 ## 2. State shape: `parts.sqlite` (schema `parts.v1`)
 
+Database diagram: every table, its keys (PK, FK), the checks, and the links to the old JSON states (the
+inventory entry in, the house quantity out). Picture for the phone: [parts-er.png](../img/parts-er.png); source
+`architecture/img/parts-er.mmd` (the same text as below).
+
+Cardinality: an entry has 1..* parts; a part has exactly one of a measure or a question (0..1 each, the triggers
+and `every_part_has_a_measure_or_question` make it one); a measure cites 1..* sources and a source is cited by
+many measures (`measure_source`). An entry whose parts the model cannot list gets one part of kind `unknown`,
+anchored on the entry's page, with a question: so every question hangs on a part.
+
 ```mermaid
 erDiagram
-    run ||--o{ entry : "loads (read only)"
-    run ||--o{ source : "loads (read only)"
-    entry ||--o{ part : "has"
+    KEYSET_JSON_ENTRY ||--|| entry : "copied, read only (hash checked)"
+    SCAN_AND_FRAME_JSON ||--|{ source : "copied, read only"
+    run ||--|{ entry : "holds"
+    run ||--|{ source : "holds"
+    run ||--o{ problem : "refused by"
+    entry ||--|{ part : "1..* parts"
     part_kind ||--o{ part : "kind of"
-    part ||--o| measure : "measured by"
-    measure ||--|{ measure_source : "cites"
+    source ||--o{ part : "anchor (never a frame id)"
+    source |o--o{ part : "size source"
+    part ||--o| measure : "measure, or"
+    part ||--o| question : "question (exactly one)"
+    measure ||--|{ measure_source : "1..* sources"
     source ||--o{ measure_source : "cited by"
-    source ||--o{ part : "anchor, size source"
-    entry ||--o{ question : "asks"
-    part ||--o{ question : "asks"
-    run ||--o{ problem : "refused because"
+    entry ||--|{ HOUSE_JSON_QUANTITY : "exported: 1 per level"
+    measure }|--|| HOUSE_JSON_QUANTITY : "summed into"
+
+    KEYSET_JSON_ENTRY {
+        string id "e50"
+        string node
+        string unit
+    }
+    SCAN_AND_FRAME_JSON {
+        string page_ref "P349:d12"
+        string schedule_row "P330:s2/r28"
+        string frame_face "FR31"
+    }
+    run {
+        string id PK
+        string job "NOT NULL"
+        string keyset_hash "NOT NULL"
+        string schema "CHECK parts.v1"
+        string status "CHECK ok or refused"
+    }
+    entry {
+        string id PK "e50"
+        string run_id FK
+        string node "NOT NULL"
+        string type "CHECK confirmed or to_confirm"
+        string building "NOT NULL"
+        string storey "CHECK storey enum"
+        string unit "CHECK unit enum"
+        string page_ref "NOT NULL"
+    }
+    source {
+        string id PK "P349:d12"
+        string run_id FK
+        string kind "CHECK page, row, wall_run, room, frame, assumption"
+    }
+    part_kind {
+        string node PK
+        string code PK "valley, apron ..."
+    }
+    part {
+        string id PK "e50.p1"
+        string entry_id FK "NOT NULL"
+        string node FK "= entry.node (trigger)"
+        string kind FK "NOT NULL"
+        string anchor FK "NOT NULL"
+        int count "CHECK > 0, NULL = asked"
+        string size_source FK "NULL = asked"
+        string storey
+        string room
+    }
+    measure {
+        string part_id PK "FK part"
+        real value "CHECK >= 0"
+        string unit "= entry.unit (trigger)"
+        string term "computes to value"
+        string by "CHECK model or code"
+    }
+    measure_source {
+        string part_id PK "FK measure"
+        string source_id PK "FK source"
+    }
+    question {
+        string id PK
+        string part_id FK "NOT NULL, UNIQUE"
+        string kind "NOT NULL"
+        string text "CHECK not empty"
+        string by "CHECK model or code"
+    }
+    problem {
+        string id PK
+        string run_id FK
+        string rule "NOT NULL"
+        string row_id "entry or part"
+    }
+    HOUSE_JSON_QUANTITY {
+        string entry
+        string level "building, storey, room, layer"
+        string expr "parts' terms joined"
+        string refs "union of parts' sources"
+        string basis "written by code"
+    }
 ```
 
 | Table | Key | One row is | Written by |
@@ -50,11 +142,11 @@ erDiagram
 | `run` | `id` | this run: job, keyset output hash, dictionary hash, prompt versions, schema `parts.v1`, status | code |
 | `entry` | `id` (e50) | one inventory entry, copied from the frozen `keyset.json` | code (load) |
 | `source` | `id` (P349:d12, P330:s2/r28, WR-P333/r4, FR31) | a thing a number can cite: page ref, schedule row, wall run, room size, frame face, assumption | code (load; frame and assumptions from the run) |
-| `part_kind` | (`node`, `code`) | one kind of part a node may have (`valley`, `step`, `apron`, `upstand`, `junction` for flashing), our words | code (from a kinds file, reviewed; never NRM text) |
+| `part_kind` | (`node`, `code`) | one kind of part a node may have (`valley`, `step`, `apron`, `upstand`, `junction` for flashing; `unknown` for every node), our words | code (from a kinds file, reviewed; never NRM text) |
 | `part` | `id` (e50.p1) | one part of an entry: kind, anchor, count or ?, size source | model (PARTS), checked by code |
 | `measure` | `part_id` | the one measure of a part: value, unit, term, who measured | code or model (MEASURE) |
 | `measure_source` | (`part_id`, `source_id`) | one source of one measure | with `measure` |
-| `question` | `id` | a question on an entry or a part (rule 4) | model or code |
+| `question` | `id` | the question of one part (rule 4); at most one per part | model or code |
 | `problem` | `id` | one failed rule: rule name, entry or part id | code (validator) |
 
 The checks the database itself enforces (sketch; the build writes the exact DDL):
@@ -83,7 +175,7 @@ CREATE TABLE measure_source (
   part_id TEXT NOT NULL REFERENCES measure(part_id), source_id TEXT NOT NULL REFERENCES source(id),
   PRIMARY KEY (part_id, source_id));
 CREATE TABLE question (
-  id TEXT PRIMARY KEY, entry_id TEXT NOT NULL REFERENCES entry(id), part_id TEXT REFERENCES part(id),
+  id TEXT PRIMARY KEY, part_id TEXT NOT NULL UNIQUE REFERENCES part(id),
   kind TEXT NOT NULL, text TEXT NOT NULL CHECK (length(text) > 0), by TEXT NOT NULL CHECK (by IN ('model','code')));
 -- triggers (ABORT): measure.unit = its entry's unit; part.node = its entry's node; no measure on a part that has
 -- a question, no question on a measured part.
@@ -109,7 +201,7 @@ Sources `?`: run 1 stored one flat list of 14 refs, so which ref belongs to whic
 in `parts.v1` a part with no own source is refused.
 
 Run 2: upstand 21.00, step 10.29, apron (dormer fronts) 2.00, apron 18.44 (frame `FR27`, the same face run 1 called
-`FR31`), valley 3.26, and a question (main roof valleys drawn, no length). Total 55.0 against 88.5; answer 98.
+`FR31`), valley 3.26, and a part `valley` on the main roof with a question (drawn, no length). Total 55.0 against 88.5; answer 98.
 
 ## 3. Who writes, what code checks, when a run is refused
 
@@ -136,7 +228,7 @@ sequenceDiagram
 
 | Rule (named query in `validate_parts`) | Fails when |
 |---|---|
-| `every_entry_has_a_part_or_question` | a listed entry (not `other`) has no part and no entry question |
+| `every_entry_has_a_part` | a listed entry (not `other`) has no part (an unlistable entry: one `unknown` part with a question) |
 | `every_part_has_a_measure_or_question` | a part has neither (and the triggers stop it having both) |
 | `count_matches_the_term` | a part with a count whose term does not multiply by that count (code reads the term) |
 | `count_matches_the_schedule` | a part anchored on schedule rows whose count differs from the rows (a question, as today) |
@@ -213,6 +305,70 @@ Today, for reference: band noise on 8 of 22 F-012 finish lines (CODE-MEASURE), e
 5. **One job each.** Store (SQLite I/O), list (model task), measure (code or task), validate (rules), export
    (house.json). `house8.py` gives up the measuring of an entry as a lump; it does not gain a job.
 
-**Domain model.** Parts sit in the **Measurement** context (4): a new aggregate `PartList` (one entry's parts and
+**Domain model.** Picture: [parts-domain.png](../img/parts-domain.png); source `architecture/img/parts-domain.mmd`.
+
+```mermaid
+classDiagram
+    direction LR
+    class Inventory {
+        <<aggregate root: Job scope>>
+        keyset.json, frozen, hash
+        verify()
+    }
+    class Entry {
+        <<entity>>
+        id, node, unit
+        building, storey, type
+    }
+    class PartList {
+        <<aggregate root: Measurement, NEW>>
+        one entry's parts
+        validate_parts()
+    }
+    class Part {
+        <<entity>>
+        kind, anchor
+        count or asked
+        size_source
+    }
+    class Measure {
+        <<value>>
+        value, unit, term
+        sources, by model or code
+    }
+    class Question {
+        <<value>>
+        kind, text, by
+    }
+    class House {
+        <<view: Measurement>>
+        house.json, exported
+        validate_house()
+    }
+    class Quantity {
+        <<value>>
+        entry, level
+        expr, refs, basis
+    }
+    class PartsStore {
+        <<repository>>
+        parts.sqlite, one per job run
+    }
+    class Draft {
+        <<aggregate root: Take-off>>
+        draft.json, takeoff.csv
+    }
+    Inventory "1" *-- "1..*" Entry
+    PartList "1" --> "1" Entry : parts of
+    PartList "1" *-- "1..*" Part
+    Part "1" *-- "0..1" Measure
+    Part "1" *-- "0..1" Question
+    House "1" *-- "1..*" Quantity
+    PartList ..> House : exported to
+    PartsStore ..> PartList : stores
+    House ..> Draft : published API v1.0.0
+```
+
+Parts sit in the **Measurement** context (4): a new aggregate `PartList` (one entry's parts and
 their measures), upstream of the `House`, which becomes a view built from it. Inventory stays the upstream
 supplier (frozen, hash checked). The public API stays Measurement's published language, unchanged.
