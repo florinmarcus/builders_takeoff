@@ -301,6 +301,15 @@ WC, the house giving 2 basins (en-suites only). Known: 10 sockets; 2 basins draw
 words (13A switched double ...: 4, 11, 3), so no kind check matches. The svc answer, written by hand, counts 1. Known:
 the 2 dropped items named in the fix turn; still dropped, the house refused; all 3 counted or asked: quiet.
 
+## T-W1128: room-size questions only where a size is measured (16 Dec, W1.128, K58)
+
+`tests/test_tech_golden_w1128.py`, written inline. gf rooms KITCHEN, HALL, CHANGING ROOM (code sized RS-P001-R03
+6.48 m2, printed 5.8), STORE, LIFT; entries radiators (nr, KITCHEN and HALL, one untagged total), a one-room garage
+ceiling insulation (m2, untagged), skirting paint (m2, all five rooms; CHANGING ROOM and STORE left out). Known: no
+question on the radiators or the garage; the changing room sent back and asked naming RS-P001-R03 and the printed
+5.8; the store the bare question; the lift never; every room named: quiet. Inventory: `room_kind` gives a lift,
+aperture, riser, shaft or void 'none' and `roomfinish` lists no GARTEC LIFT.
+
 ## T-W1123: wall linings layer by layer; printed wet rooms in the moisture ceiling (16 Dec, W1.123, K55)
 
 `tests/test_tech_golden_w1123.py`, written inline on the T-W1107 bench (gf lining face 60 m x 2.5, ff 40 m x 2.4;
@@ -445,6 +454,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
+| W1.128 (K58): the W1.73 room-size question asked count entries (doors, sockets, detectors: rooms are where the items are) and one-room entries measured with no room tag: 43 of 53 questions false (F-007 36/38, F-012 17/16); a room code sized asked as unsized; a lift in a skirting entry's rooms | F-007 and F-012 W1.124 houses, W1.126 diagnosis, 16 Dec (no firm line blocked) | inventory, house | T-W1128 | `tests/test_tech_golden_w1128.py` (7 cases; all fail on main ec8e24c) |
 | W1.122 (K54): the roof plan's wall line (184.7 m2, 66.2 m) was called the eaves outline, "add no overhang"; both runs forced the main roof's parts to it and carved a flat crown out of it on a guessed figure (51.4, 28.7 m2) where the roof plan draws ridges and slopes: pitched slope 171.5 / 200.7 against 262; the gutter 57.6 m against the wall line's 66.2 (answer 75); the old roof plan check asked the right frame | F-012 W1.117 houses r1 and r2, 16 Dec (R56, R131; R54, R55 through the frame) | scan to house (roof plan note), house (frame) | T-W1122 | `tests/test_tech_golden_w1122.py` (13 cases; on main af4eade 10 fail by behaviour (the right frame too: main's old check asks it), the 3 controls pass) |
 | W1.120 (K52): F-012 holds its services legend as rows, so every symbols check (W1.55, W1.60, W1.92, W1.113) was blind there (29 entries; P210); I13 took a gf screen entry as held for the ff trays and the implied check skipped ff (F-007 R32 1 vs 5) | F-012, F-007 W1.117 houses r1 and r2, W1.119 gap list, 16 Dec (SVC, SAN: R32) | inventory, house | T-W1120 | `tests/test_tech_golden_w1120.py` (13 cases; 8 fail on main 52d7a69, 5 controls pass on both) |
 | W1.125 (K56): W1.120 made I13 per storey; on F-007 the rebuild added a second screen entry (e164, ff) beside e76 (gf), and the inventory check refused it (one node twice in B1): `--rebuild implies` failed | F-007 W1.117 inventory r1, rebuild `implies` on main 78dc22e, 16 Dec | inventory | T-W1125 | `tests/test_tech_golden_w1125.py` (4 cases; on main 78dc22e the widening case fails, the others pass) |
