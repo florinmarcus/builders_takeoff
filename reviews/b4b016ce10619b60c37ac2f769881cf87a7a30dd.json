@@ -1,0 +1,62 @@
+{
+  "tree": "b4b016ce10619b60c37ac2f769881cf87a7a30dd",
+  "head": "73ac44dca7eeb6b0fef25acb0d4998c04c83e734",
+  "base": "275a8c735d2a735d3f62893f845dc47628510a65",
+  "branch": "claude/ifc-target",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T16:42:19Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_plans.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.8,
+      "tokens": {
+        "input": 53725,
+        "output": 553
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".gitignore",
+        "architecture/README.md",
+        "architecture/design/bim.md",
+        "architecture/flows.md",
+        "bim/__init__.py",
+        "bim/plans.py",
+        "pyproject.toml",
+        "uv.lock"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.0,
+      "tokens": {
+        "input": 55475,
+        "output": 456
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 10.9,
+  "tokens": {
+    "input": 109200,
+    "output": 1009
+  }
+}
