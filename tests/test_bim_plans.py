@@ -149,3 +149,30 @@ def test_our_outlines_land_where_ifcopenshell_draws(duplex):
             gaps.append(max(abs(min(xs) - min(ox)), abs(max(xs) - max(ox)),
                             abs(min(ys) - min(oy)), abs(max(ys) - max(oy))))
     assert len(gaps) >= 30 and max(gaps) <= 1.0, (len(gaps), sorted(gaps)[-5:])
+
+
+def test_sheet_is_a1_with_title_scale_bar_and_every_room_label(duplex):
+    """Stage 1 step 2: the storey's A1 sheet carries its title, the printed scale, a 0-5 m bar, every room number."""
+    import xml.etree.ElementTree as ET
+    from bim.plans import storey_plans, SVG
+    from bim.sheets import sheet
+    plans = {p.storey: p for p in storey_plans(duplex).values()}
+    for storey, kinds in answer_key(duplex).items():
+        root = ET.fromstring(sheet(plans[storey]))
+        assert (root.get("width"), root.get("height")) == ("841mm", "594mm")
+        words = " ".join("".join(t.itertext()) for t in root.iter(SVG + "text"))
+        assert f"{storey.upper()} FLOOR PLAN" in words and "SCALE 1:100 @ A1" in words
+        assert all(str(i) in words for i in range(6))
+        assert [n for n in kinds["IfcSpace"].values() if n not in words] == []
+
+
+def test_sheet_key_places_every_object_of_the_storey(duplex):
+    from bim.plans import storey_plans
+    from bim.sheets import sheet_key
+    for plan in storey_plans(duplex).values():
+        if plan.storey in KEY_SIZE:
+            key = sheet_key(duplex, plan)
+            counts = {k: sum(1 for o in key if o.kind == k) for k in KINDS}
+            assert counts == KEY_SIZE[plan.storey]
+            assert all(o.at for o in key if o.kind == "IfcSpace")
+            assert all(o.area_m2 and o.area_m2 > 0 for o in key if o.kind == "IfcSpace")
