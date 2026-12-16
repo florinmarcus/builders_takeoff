@@ -4,7 +4,7 @@
 > [ADR 0090](../../decisions/0090-parts-stage-in-sqlite.md) (proposed). Status: **design only, not built**. The
 > proof test (section 5) runs before any build; fail = stop. Revised 16 Dec after two database reviews (round 1:
 > 13 points; round 2: N1 to N8; both fix first, both lists approved by Florin). Every finding: the review ledger,
-> section 7.
+> section 7 (Review).
 
 Florin, 16 Dec: "too much of a jump between the state of inventory and house". Today an entry goes straight to one
 lump quantity. This page puts a state in between: the entry's **parts**, each a row, each number with its own source.
@@ -690,34 +690,29 @@ and factors), upstream of the `House`, which becomes a view built from it. Ancho
 **Drawings** context (things with stable ids from the scan, and their values; never the model-built frame). Inventory stays the upstream supplier
 (frozen, hash checked). The public API stays Measurement's published language, unchanged.
 
-## 7. Review ledger
+## 7. Review
 
-Every finding of the database reviews of this design, and its status after each round. Round 1: the first review
-(fix first, 16 Dec; 13 points approved by Florin). Round 2: the second review (fix first, 16 Dec; N1 to N8 approved
-by Florin). Status: open, partly, fixed, new. "After R2 review" is the status the second review gave a round 1
-finding (by the N finding that reopened it); "after R2 fix" is this revision.
+The review loop (Florin, 16 Dec): each round is two commits, `W1.140: review round N: findings` (this section
+only: the round's findings and verdict) and `W1.140: fix round N: <ids>` (the design fixes, and those ids marked
+fixed here). Status per round: open, partly, fixed.
 
-| Id | Finding (short) | Severity | Raised | After R1 fix | After R2 review | After R2 fix |
-|---|---|---|---|---|---|---|
-| 1 | part key not stable across runs; code should list parts it can | fix first | R1 | fixed | partly (N1, N2) | fixed |
-| 2 | a girth of one object did not fit one product: add `term` | fix first | R1 | fixed | fixed | fixed |
-| 3 | count-only items forced to have factors | fix first | R1 | fixed | fixed | fixed |
-| 4 | proof test marks, control, runs a side, second job | fix first | R1 | fixed | partly (N4) | fixed |
-| 5 | `STRICT` tables; finite values under 1e6 | fix first | R1 | fixed | fixed | fixed |
-| 6 | compare: asked vs measured, `abs()`, input hashes | fix first | R1 | fixed | fixed | fixed |
-| 7 | 3NF: one source one value, room table, storey, run status | fix first | R1 | fixed | partly (N2: room column) | fixed |
-| 8 | append only | fix first | R1 | fixed | partly (N5: INSERT OR REPLACE) | fixed |
-| 9 | `roles_fit_the_unit` | fix first | R1 | fixed | partly (units kg, t, week) | fixed |
-| 10 | pitch as drawn; plain factors from the kinds file | fix first | R1 | fixed | partly (N6) | fixed |
-| 11 | run provenance; `application_id`, `user_version`; integrity rules | fix first | R1 | fixed | fixed | fixed |
-| 12 | reruns and crashes: tmp file, transactions, read only after | fix first | R1 | fixed | partly (N8) | fixed |
-| 13 | NRM 1 `also` second quantity | fix first | R1 | fixed (out of scope for v1) | fixed | fixed |
-| 14 | not in the list sent to this worker | - | R1 | open (text not received) | open | open: the manager to send its text or close it |
-| N1 | roof edge id must come from scan vectors only, ends ordered; frame hash if the frame feeds a source; step 0 shows code tells edge kinds apart | blocker | R2 | - | new | fixed: frame feeds nothing (section 1), CHECK on ordered ends, step 0 kinds test |
-| N2 | one anchor per thing: split `thing` from `source`; drop `room_id` | fix first | R2 | - | new | fixed |
-| N3 | the model cites printed sources only; a length never cites an assumption | fix first | R2 | - | new | fixed: `source.origin`, rule `model_cites_printed`, trigger `factor_source_fits` |
-| N4 | proof test: model-listed marks, e50 within 10% of 98, noise vs control, edge match tolerance | blocker | R2 | - | new | fixed: section 5 |
-| N5 | `recursive_triggers` on; INSERT OR REPLACE refused | fix first | R2 | - | new | fixed (tested) |
-| N6 | a plain factor of the part's own kind; `required` checked | fix first | R2 | - | new | fixed: trigger `factor_plain_of_kind`, rule `required_kind_factors_used` |
-| N7 | a `page` thing kind, used only by the `unknown` part | fix first | R2 | - | new | fixed: CHECK on `part_kind` |
-| N8 | per-part rules inside each answer's transaction | fix first | R2 | - | new | fixed: section 3, "Runs" column |
+| Round | Verdict | Findings commit | Fix commit |
+|---|---|---|---|
+| 1 (database review, 16 Dec; Florin approved the list) | fix first | this commit | - |
+
+| Id | Finding (short) | Severity | Raised | R1 review |
+|---|---|---|---|---|
+| 1 | part key not stable across runs; code should list parts it can | fix first | R1 | open |
+| 2 | a girth of one object does not fit one product: add `term` | fix first | R1 | open |
+| 3 | count-only items forced to have factors | fix first | R1 | open |
+| 4 | proof test: marks, control, runs a side, second job | fix first | R1 | open |
+| 5 | `STRICT` tables; finite values under 1e6 | fix first | R1 | open |
+| 6 | compare: asked vs measured, `abs()`, input hashes | fix first | R1 | open |
+| 7 | 3NF: one source one value, room table, storey, run status | fix first | R1 | open |
+| 8 | append only | fix first | R1 | open |
+| 9 | rule `roles_fit_the_unit` | fix first | R1 | open |
+| 10 | pitch as drawn; plain factors from the kinds file | fix first | R1 | open |
+| 11 | run provenance; `application_id`, `user_version`; integrity rules | fix first | R1 | open |
+| 12 | reruns and crashes: tmp file, transactions, read only after | fix first | R1 | open |
+| 13 | NRM 1 `also` second quantity | fix first | R1 | open |
+| 14 | named exception 1 (`measure.value`) is fine; use a relative tolerance and compute the value in one function only | fix first | R1 | open |
