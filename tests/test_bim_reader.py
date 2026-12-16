@@ -71,6 +71,53 @@ def level1(request, duplex, tmp_path_factory):  # noqa: F811
     return storey, pdf, key
 
 
+JUNCTION_M = 0.020      # 2b-a: centre-line junction rule (bim-reader.md), test's own implementation
+
+
+def _line_cross(a, u, b, v):
+    """Where the line a + s*u crosses the line b + t*v (None when parallel)."""
+    den = u[0] * v[1] - u[1] * v[0]
+    if abs(den) < 1e-12:
+        return None
+    s = ((b[0] - a[0]) * v[1] - (b[1] - a[1]) * v[0]) / den
+    return (a[0] + s * u[0], a[1] + s * u[1])
+
+
+def _to_segment(p, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    ll = dx * dx + dy * dy
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / ll))
+    return math.dist(p, (a[0] + t * dx, a[1] + t * dy))
+
+
+def centre_line_key(key):
+    """Each key wall's ends moved to junction centres (the 2b-a rule); free ends stay."""
+    def unit(e):
+        ln = math.dist(*e)
+        return ((e[1][0] - e[0][0]) / ln, (e[1][1] - e[0][1]) / ln)
+    out = []
+    for k in key:
+        u = unit(k["ends"])
+        ends = []
+        for end in k["ends"]:
+            best = None
+            for o in key:
+                if o is k:
+                    continue
+                v = unit(o["ends"])
+                if abs(u[0] * v[1] - u[1] * v[0]) <= math.sin(math.radians(30)):
+                    continue
+                ext = o["thickness"] / 2 + JUNCTION_M
+                a = (o["ends"][0][0] - v[0] * ext, o["ends"][0][1] - v[1] * ext)
+                b = (o["ends"][1][0] + v[0] * ext, o["ends"][1][1] + v[1] * ext)
+                d = _to_segment(end, a, b)
+                if d <= (k["thickness"] + o["thickness"]) / 2 + JUNCTION_M and (best is None or d < best[0]):
+                    best = (d, _line_cross(k["ends"][0], u, o["ends"][0], v))
+            ends.append(best[1] if best else end)
+        out.append(dict(k, ends=tuple(ends)))
+    return out
+
+
 def test_key_is_the_cut_walls(level1):
     storey, _, key = level1
     assert len(key) == CUT_WALLS[storey]
@@ -97,6 +144,7 @@ def test_level1_walls_read_from_the_sheet(level1, tmp_path):
     storey, pdf, key = level1
     walls = read_walls(pdf, storey=storey)
     ours = [w.as_dict() for w in walls]
+    key = centre_line_key(key)
     report = [f"{k['name']}: ends off {e * 1000:.0f} mm, thickness off {t * 1000:.0f} mm"
               for k, _, e, t in match(ours, key) if e > END_M or t > THICK_M] if ours else ["no walls read"]
     assert len(ours) == len(key) and not report, f"read {len(ours)} walls, key {len(key)}:\n" + "\n".join(report)

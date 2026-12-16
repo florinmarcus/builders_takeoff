@@ -85,3 +85,19 @@ width read (no height: a plan does not give one).
 
 Result (green, plain code, $0): Level 1 10 of 10 (6 doors), Level 2 18 of 18 (8 doors); kind right on all; centres
 and widths 0.0 mm off; host right; two runs the same bytes.
+
+## Increment 2b-a: wall ends at junction centres (16 Dec; manager's decision, Florin reviews)
+
+2b stopped on corner ownership: where two walls meet, the model gives the corner to one of them (Revit's join), and a
+drawing that fills all walls as one shape does not show which. The answer key and the reader now both use the
+centre-line convention, as a QS measures a girth: **a wall end at a junction is the point where the two walls'
+midlines cross**. Rule, the same words in the test and the code (two separate implementations):
+
+- An end of wall A is at a junction with wall B when B is not parallel to A (more than 30 degrees apart) and the end
+  lies within (A's thickness + B's thickness) / 2 + 20 mm of B's midline, measured to B's midline segment stretched
+  by half B's thickness + 20 mm at each end. Then the end moves to where A's midline line crosses B's. The nearest
+  such B wins. An end with no junction stays at the body's end.
+- Butt joint (Level 1) and mitre (Level 2) give the same point, whoever owns the corner.
+
+Pass marks unchanged (count exact, ends 20 mm, thickness 10 mm, two runs the same bytes). This step's mark: both
+clean sheets green under the new key; the export sheets stay red until 2b-b (openings) and 2b-c (noise).
