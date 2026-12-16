@@ -280,9 +280,12 @@
    ],
    "companion": "heating.controls_item",
    "unless": [
-    "heating.general_item"
+    "heating.general_item",
+    "heating.programmer_nr",
+    "heating.room_thermostat_nr",
+    "heating.zone_controller_nr"
    ],
-   "why": "a heating system is run by its controls (the controls package, beside any room thermostats the drawings show)",
+   "why": "a heating system is run by its controls; where the drawings list none of them (no programmer, thermostat or zone controller), the controls package is implied",
    "nrm": "5.6.1"
   }
  ]

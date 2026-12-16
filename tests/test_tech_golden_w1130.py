@@ -106,6 +106,16 @@ def test_w1130_a_heating_system_implies_its_controls():
 
 
 def test_w1130_control_controls_held_or_a_general_heating_sum_adds_nothing():
-    for node in ("heating.controls_item", "heating.general_item"):
+    for node in ("heating.controls_item", "heating.general_item", "heating.programmer_nr",
+                 "heating.room_thermostat_nr", "heating.zone_controller_nr"):
         _, made, _ = run(bench(_entry("e9", node, ("gf",))))
         assert "heating.controls_item" not in made, node
+
+
+def test_w1130_f007_shape_a_programmer_and_thermostats_listed_add_no_controls_item():
+    """Manager review: F-007 lists a programmer (all) and room thermostats (gf, ff) beside radiators and UFH; a
+    controls package on top would count the controls twice."""
+    ks = _ks([_entry("e1", "heating.radiator_nr", ("ff",)), _entry("e2", "heating.wet_ufh_m2", ("gf",)),
+              _entry("e3", "heating.programmer_nr", ("all",)), _entry("e4", "heating.room_thermostat_nr", ("gf", "ff"))])
+    added, made, _ = run(ks)
+    assert "heating.controls_item" not in made and added == []
