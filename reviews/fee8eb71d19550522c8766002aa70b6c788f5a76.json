@@ -1,0 +1,59 @@
+{
+  "tree": "fee8eb71d19550522c8766002aa70b6c788f5a76",
+  "head": "61c717f6d37347f6c192f66411a0a321093ac739",
+  "base": "e51c4b772ea5d7e5cfac05217fd4ad4f5fcf667e",
+  "branch": "claude/bim-reader",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T18:50:41Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_reader.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.7,
+      "tokens": {
+        "input": 71046,
+        "output": 688
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/rules-register.md",
+        "bim/reader/walls.py",
+        "bim/sheets.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.8,
+      "tokens": {
+        "input": 80950,
+        "output": 856
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 15.5,
+  "tokens": {
+    "input": 151996,
+    "output": 1544
+  }
+}
