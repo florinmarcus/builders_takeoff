@@ -14,6 +14,8 @@ printed room areas (plan sheet of   ── B. per storey, ceiling board family a
 pitched roof parts (slope / plan)         parts' slope / plan, only on the top storey; paint = board within PAINT_TOL
 code rooms RS-<ref>-Rnn, WR-<ref>/rN ── F. a wall lining quantity of a room code has sized cites that room, never an
   (perimeter, area, words)                assumed perimeter; an open side follows the wall runs (the code room)
+entry rooms + code rooms / printed ── R. (W1.128, K58) a room a finish or skirting entry (m, m2) lists that no
+  areas                                   quantity names, while code sized it or its area is printed
 printed wet rooms (WC, en-suite,    ── G. (W1.123, K55) every printed wet room with an area is named by a
   shower, bath; with an area)             moisture-resistant ceiling quantity of its storey, when one is listed
                                     ── G walls (W1.127, K57) the same rooms named by a moisture-resistant wall
@@ -43,6 +45,8 @@ WET_ROOM = re.compile(r"\b(w\.?c|en.?suite|ensuite|shower|bath\w*|cloak\w*|toile
 MOISTURE = re.compile(r"moisture")
 WET_WALL_MIN = 0.7               # W1.127 (guess): openings and a tiled band off the least wall area of the rooms
 WET_BOARD = re.compile(r"moisture|wet area|wet room|\bmr\b|aqua", re.I)
+NOT_FINISH_ROOM = re.compile(r"\b(lift|shaft|void|riser|duct|flue|chimney|aperture)\b", re.I)   # W1.128 (K58)
+ROOM_UNITS = ("m", "m2")
 WR_ROOM = re.compile(r"^WR-([^/:]+)/r\d+$")
 
 
@@ -71,7 +75,8 @@ def printed_room_areas(facts: dict, wall_runs: dict) -> dict[str, dict]:
         if rooms and st not in out:
             out[st] = {"sheet": ref, "area_m2": round(sum(r["area_m2"] for r in rooms), 2), "rooms": len(rooms),
                        "wet": [{"name": str(r.get("name")), "area_m2": r["area_m2"]} for r in rooms
-                               if WET_ROOM.search(str(r.get("name") or ""))]}
+                               if WET_ROOM.search(str(r.get("name") or ""))],
+                       "printed": [{"name": str(r.get("name")), "area_m2": r["area_m2"]} for r in rooms]}
     return out
 
 
@@ -349,12 +354,69 @@ def perimeter_findings(ks: dict, nodes: dict, quantities: list[dict], grounds: d
     return out
 
 
+def finish_room(name) -> bool:
+    """W1.128 (K58): a lift, shaft, void, riser, duct, flue or aperture is no room a finish or skirting is measured
+    in (F-012: the GARTEC LIFT in a skirting paint entry's rooms)."""
+    return bool(str(name or "").strip()) and not NOT_FINISH_ROOM.search(str(name))
+
+
+def rooms_left(e: dict, quantities: list[dict]) -> list[str]:
+    """W1.128: the finish rooms of a room entry (m or m2) no quantity names. A one-room entry whose quantity names
+    no room covers its room; a count or item entry's rooms are where its items are, never a size (empty)."""
+    rooms = [r for r in e.get("rooms") or [] if finish_room(r)]
+    if not rooms or not quantities or str(e.get("unit") or "") not in ROOM_UNITS:
+        return []
+    if len(e.get("rooms") or []) == 1 and any(not q.get("room") for q in quantities):
+        return []
+    got = [_key(q.get("room")) for q in quantities]
+    return [r for r in rooms if not any(_key(r) and _key(r) in g for g in got)]
+
+
+def room_ground(name: str, storey, grounds: dict, wall_runs: dict, room_areas: dict) -> str | None:
+    """What code holds for a room by name on its storey: a code room (RS-, WR- room: perimeter, area) and a printed
+    area; None when neither."""
+    k = _key(name)
+    said = []
+    for r in code_rooms(grounds, wall_runs):
+        if r["names"] and r["names"][0] == k and r["storey"] in (None, storey):
+            said.append(f"{r['id']} perimeter {r['perimeter_m']:.2f} m, area {r.get('area_m2')} m2")
+            break
+    ra = (room_areas or {}).get(storey) or {}
+    for r in ra.get("printed") or []:
+        if _key(r.get("name")) == k:
+            said.append(f"printed {r['area_m2']:g} m2 on {ra.get('sheet')}")
+            break
+    return "; ".join(said) or None
+
+
+def room_list_findings(ks: dict, nodes: dict, quantities: list[dict], grounds: dict, wall_runs: dict,
+                       room_areas: dict) -> list[tuple[str, str]]:
+    """W1.128 (K58): a room a finish or skirting entry lists (m, m2) that no quantity names while code sized it or
+    the plan prints its area: (entry, text naming the ground). Sent back, then a code question; never a number."""
+    out = []
+    for e in ks.get("entries") or []:
+        n = nodes.get(e.get("node")) or {}
+        if e.get("outcome", "listed") != "listed" or n.get("unit") not in ROOM_UNITS:
+            continue
+        qs = [q for q in quantities or [] if q.get("entry") == e["id"]]
+        st = (e.get("storeys") or [None])[0]
+        for r in rooms_left({**e, "unit": n.get("unit")}, qs):
+            g = room_ground(r, st, grounds, wall_runs, room_areas)
+            if g:
+                out.append((e["id"], f"{e['id']} ({e['node']}): {r} on {st} is in this entry's rooms but no "
+                                      f"quantity names it, and code holds its size ({g}): measure it from that "
+                                      f"(cite it), or ask naming why the room takes none"))
+    return out
+
+
 def finish_findings(ks: dict, nodes: dict, quantities: list[dict], frame: list[dict], grounds: dict,
                     room_areas: dict, single_building: bool = True) -> list[str]:
-    """A, B, G (ceilings and walls) and F on one set of quantities (a call's own, or a whole house)."""
+    """A, B, G (ceilings and walls), F and R (W1.128: a listed room code sized, left out) on one set of quantities
+    (a call's own, or a whole house)."""
     wr = {k: v for k, v in (grounds or {}).items() if re.fullmatch(r"WR-[^/]+", str(k))}
     return (lining_findings(ks, nodes, quantities, frame, wr)
             + ceiling_findings(ks, nodes, quantities, frame, room_areas, single_building)
             + wet_ceiling_findings(ks, nodes, quantities, room_areas, grounds)
             + wet_wall_findings(ks, nodes, quantities, room_areas, frame, grounds)
-            + perimeter_findings(ks, nodes, quantities, grounds, wr))
+            + perimeter_findings(ks, nodes, quantities, grounds, wr)
+            + [t for _, t in room_list_findings(ks, nodes, quantities, grounds, wr, room_areas)])

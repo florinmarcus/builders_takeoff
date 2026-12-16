@@ -397,8 +397,11 @@ def room_kinds(e: dict, qs: list[dict]) -> dict[str, str]:
     from extract.keyset_rules import room_kind
     if e.get("node") not in UNNAMED_FINISH or (e.get("type") or {}).get("mark"):
         return {}
-    kinds = {q["id"]: room_kind(str(q.get("room") or "")) if q.get("room") else "dry" for q in qs if q.get("id")}
-    named = {room_kind(str(q.get("room"))) for q in qs if q.get("room")}
+    def kind(room) -> str:                           # W1.128: a lift or void ("none") goes with the dry rest
+        k = room_kind(str(room or "")) if room else "dry"
+        return "dry" if k == "none" else k
+    kinds = {q["id"]: kind(q.get("room")) for q in qs if q.get("id")}
+    named = {kind(q.get("room")) for q in qs if q.get("room")}
     return kinds if named == {"wet", "dry"} else {}
 
 
