@@ -10,8 +10,9 @@ classDiagram
     }
     class Drawings {
         <<context: Drawings>>
-        sources, rooms, roof edges, pitches
-        stable ids from the scan
+        things: pages, rooms, roof edges, rows
+        sources: their printed or code values
+        stable ids from the scan, never the frame
     }
     class PartList {
         <<aggregate root: Measurement, NEW>>
@@ -24,13 +25,14 @@ classDiagram
         inv: nr, item: no terms; else 1..* terms
         inv: roles fit the unit: m 1, m2 2, m3 3 linear
         inv: every number read from a source or the kinds file
+        inv: the model cites printed sources only
         inv: 2NF, 3NF by default; append only
         validate_parts()
     }
     class Part {
         <<entity>>
         kind, anchor, sign
-        count + source, size source, room
+        count + source, size source
     }
     class Measure {
         <<value>>

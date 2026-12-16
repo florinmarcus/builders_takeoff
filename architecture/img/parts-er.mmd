@@ -1,8 +1,8 @@
 erDiagram
     KEYSET_JSON_ENTRY ||--|| entry : "copied, read only (hash)"
     DICTIONARY_JSON_NODE ||--|| node : "copied, read only (hash)"
-    SCAN_AND_FRAME_JSON ||--|{ source : "split on load (hash)"
-    SCAN_AND_FRAME_JSON ||--o{ room : "code rooms"
+    SCAN_JSON ||--|{ thing : "split on load (scan hash); never the frame"
+    thing ||--o{ source : "its values"
     KINDS_FILE ||--|{ part_kind : "copied (hash)"
     run ||--|{ run_event : "status = last event"
     run ||--|{ run_prompt : "prompt per task"
@@ -11,10 +11,9 @@ erDiagram
     part_kind ||--o{ kind_factor : "plain factors"
     entry ||--|{ part : "1..* parts"
     part_kind ||--o{ part : "kind of"
-    source ||--o{ part : "anchor (kind = anchor_kind)"
+    thing ||--o{ part : "anchor (kind = anchor_kind)"
     source |o--o{ part : "count source"
     source |o--o{ part : "size source"
-    room |o--o{ part : "room"
     part ||--o| measure : "measure, or"
     part ||--o| question : "question (exactly one)"
     measure ||--o{ term : "0 (nr, item) or 1..* terms"
@@ -35,8 +34,8 @@ erDiagram
         string id "roof_cover.flashing_m"
         string unit
     }
-    SCAN_AND_FRAME_JSON {
-        string ref "P349:d12, P330:s2/r28"
+    SCAN_JSON {
+        string ref "P349:d12, P330:s2/r28, vectors"
     }
     KINDS_FILE {
         string node
@@ -78,30 +77,30 @@ erDiagram
         string storey "CHECK storey enum, all = whole"
         string page "NOT NULL"
     }
-    room {
+    thing {
         int id PK
-        string page UK "NOT NULL"
-        string item UK "NOT NULL, code room id"
-        string storey "CHECK storey enum"
-    }
-    source {
-        int id PK
-        string kind UK "detail, dim, schedule_row, wall_run, room, roof_edge, pitch, assumption"
+        string kind UK "page, detail, dim, schedule_row, wall_run, room, roof_edge, pitch, assumption"
         string page UK "NULL only for assumption"
-        string item UK "NULL only for roof_edge"
+        string item UK "NULL for page, roof_edge"
         int row UK "schedule_row only"
-        string field UK "schedule_row, room: width, area ..."
-        int x1 UK "roof_edge ends, mm"
+        int x1 UK "roof_edge ends, mm, ordered"
         int y1 UK
         int x2 UK
         int y2 UK
-        real value "one value; NULL only for detail; 0 < v < 1e6"
+        string storey "room only"
+    }
+    source {
+        int id PK
+        int thing_id FK,UK "NOT NULL"
+        string field UK "value, width, area, length, degrees ..."
+        string origin "CHECK printed or code"
+        real value "NOT NULL, 0 < v < 1e6"
     }
     part_kind {
         int id PK
         string node FK,UK "NOT NULL"
         string code UK "valley, apron, opening, unknown ..."
-        string anchor_kind "CHECK, never assumption or pitch"
+        string anchor_kind "CHECK, never assumption or pitch; page only for unknown"
         string listed_by "CHECK code or model"
         string meaning "NOT NULL, our words"
     }
@@ -110,18 +109,18 @@ erDiagram
         int kind_id FK,UK "NOT NULL"
         string code UK "sides ..."
         real value "0 < v < 1e6"
+        int required "CHECK 0 or 1"
     }
     part {
         int id PK
         string entry_id FK,UK "NOT NULL"
-        int anchor_source FK,UK "NOT NULL; the part key"
+        int anchor_thing FK,UK "NOT NULL; the part key"
         int kind_id FK "NOT NULL; node = entry.node"
         int sign "CHECK 1 or -1 (opening)"
         int count "NULL = asked; single item = 1"
         int count_source FK "set exactly with count"
         int size_source FK "NULL for nr, item, or asked"
-        int room_id FK "one room, or NULL"
-        string storey "only when room_id is NULL; = entry"
+        string storey "only when the anchor is no room; = entry"
     }
     measure {
         int part_id PK,FK
@@ -138,7 +137,7 @@ erDiagram
         int pos PK
         string role "CHECK length, width, height, depth, slope, factor"
         int source_id FK "or kind_factor_id, exactly one"
-        int kind_factor_id FK "only for role factor"
+        int kind_factor_id FK "only for role factor; of the part's kind"
     }
     question {
         int id PK

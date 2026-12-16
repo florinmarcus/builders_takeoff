@@ -100,8 +100,9 @@ section 2). ⚠ = a word used with two meanings today.
 | quantity | one measured value of one entry at its `measured_at` | Measurement | `quantity`, `q`, `HouseQty`, `h:<id>`, `cells`, `measures` | `quantity` |
 | part | one piece of an entry's work, measured on its own: a valley, an apron, one room's walls (proposed, ADR 0090) | Measurement | parts named only in the house's free-text `basis` | `part` (key: entry + anchor) |
 | part kind | the fixed list of kinds a node's parts may take, in our words | Measurement | - | `part_kind` |
-| anchor | where on the drawings a part sits: one source row with a natural key (a detail, schedule row, wall run, room, roof edge), the same in every run; never a frame id, an assumption or a pitch | Measurement | - | `anchor` |
+| anchor | where on the drawings a part sits: one thing from the scan with a natural key (a detail, schedule row, wall run, room, roof edge; a page only for the unknown part), the same in every run; never a frame id, an assumption or a pitch | Measurement | - | `anchor` |
 | measure | the one measured value of one part: sign x count x the sum of its terms, by model or code (unit: the node's) | Measurement | one `expr` sum per entry | `measure` |
+| thing | one drawn thing from the scan, by its natural key (page, item, row, or a roof edge's ends); its values are sources | Drawings | refs like `P349:d12` | `thing` |
 | term | one product inside a measure (a girth is two terms) | Measurement | a bracket inside `expr` | `term` |
 | kind factor | a plain factor a part kind always uses (an upstand's sides = 2), from the kinds file, never the model | Measurement | a bare number in `expr` | `kind_factor` |
 | factor | one number of a term (length, width, height, depth, slope, factor): it reads one source or one kind factor; a count is the part's, with its own source | Measurement | a number inside `expr` | `factor` |

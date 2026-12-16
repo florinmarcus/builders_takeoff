@@ -426,16 +426,18 @@ table above. These rows add the rest of the 13 Dec method.
 
 ## Parts proof test (W1.140, ADR 0090 proposed; [parts](parts.md), section 5)
 
-Set before any run (revised 16 Dec after the database review). F-012 (expected-v2) and F-007 (the W1.135 sheet),
+Set before any run (revised 16 Dec after two database reviews). F-012 (expected-v2) and F-007 (the W1.135 sheet),
 10 items each; 2 runs a side; control: today's house run twice the same day. Model-listed and code-listed items
 are scored apart; an asked part is a miss for accuracy; a part asked in both runs is stable for noise.
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
 | e50 by name | both runs list exactly the anchors of a hand-written e50 parts list (from the drawings; kept on S3) | e50 run 1 vs run 2 differ by one 33.9 m part and one kind (runs-w1135) | guess | Florin, after the test |
-| Same parts list | the same anchor set in both runs on >= 9 of 10 items per job | a list that is not stable cannot be checked | guess | Florin, after the test |
-| Measured | >= 6 of 10 within 10% of the answer sheet in both runs, per job | today's finish lines: 3 to 5 of 22 within 10% (CODE-MEASURE) | guess | Florin, after the test |
-| Noise | band differs run 1 vs run 2 on <= 1 of 10 per job, and fewer than the control | today 8 of 22 F-012 finish lines; code geometry gave 1 of 22 (CODE-MEASURE) | guess | Florin, after the test |
+| Edge match | a hand edge matches a code edge on the same page when each end is within 100 mm (full size) | set before the run; a hand reading of a 1:100 roof plan is about 1 mm on paper | guess | the step 0 result |
+| Edge kinds | code keeps valley, apron, step as code kinds only if its edge type matches the hand kind on every matched e50 edge; else model-listed | review round 2, N1 | guess | the step 0 result |
+| Same parts list | code-listed items: all (F-012 7/7, F-007 4/4); model-listed: F-012 3/3, F-007 >= 5/6 | review round 2, N4 | guess | Florin, after the test |
+| Measured | >= 6 of 10 within 10% in both runs per job; model-listed within 10% on no fewer than the control; e50 within 10% of 98 in both runs | today's finish lines: 3 to 5 of 22 within 10% (CODE-MEASURE) | guess | Florin, after the test |
+| Noise | band differs run 1 vs run 2 on no more items than the control and on at most 1 of 10, per job | today 8 of 22 F-012 finish lines; code geometry gave 1 of 22 (CODE-MEASURE) | guess | Florin, after the test |
 | Fail | any step fails: stop, no build, result to Florin | Florin, 16 Dec | - | - |
 
 ## Parking lot priorities (`tools/gates.py` `parking_problem`, `tools/parking.py`; ADR 0069)
