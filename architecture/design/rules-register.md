@@ -424,7 +424,7 @@ table above. These rows add the rest of the 13 Dec method.
 | Expected set v3: split per kind, one node per item (W1.99, ADR 0088, `evals/expected_set.py`: `to_count`, `counted`, `COUNT_TOL` 5%, `SPLIT_TOL` 10%, `PAGES_PER_COUNT` 6; `extract/dictionary.py`: `check_marks`) | a firm line priced per point on a point node (`split_kinds`) in its unit: its kinds counted on the drawings twice; each kind's counts within 5%, else `count_differs`; their sum within 10% of the firm total: one expected line per kind, `split_from` the line, else `split_differs`, the firm total unscored; no kind drawn: kept on the point node. No placement on a twin node (`twin_of`): the rewriter is told and fixes it; the sum refuses one | Florin, 15 Dec: the answer sheet in our terms, kinds on it, never a bridge rule in the judge; F-012 causes B and D (W1.96): 6 lines on nodes our inventory never uses; the 5% is the measuring rule's, the 10% the brief's | guess (bench: synthetic T-EX04, opus, 2 runs: rewrite 4/4, count 2/2 lines every kind right) | the F-012 and F-007 v3 builds, the changed lines read by Florin |
 | Storey join | firm line with no storey may join our storey lines; a view only | +2 lines over rungs 2 and 3, not significant (E50, E51); ADR 0059 proposed | seen | Florin accepts ADR 0059 |
 
-## Parts proof test (W1.140, ADR 0090 proposed; [parts](parts.md), section 5)
+## Parts proof test (W1.140, ADR 0090 accepted; [parts](parts.md), section 5)
 
 Set before any run (revised 16 Dec after two database reviews). F-012 (expected-v2) and F-007 (the W1.135 sheet),
 10 items each; 2 runs a side; control: today's house run twice the same day. Model-listed and code-listed items

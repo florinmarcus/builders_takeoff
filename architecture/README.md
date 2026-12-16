@@ -31,7 +31,7 @@ flowchart TD
     evals --> votes["evals.md: judge votes side by side"]
     method --> measures["design/measures.md<br/>same house in, same quantities out"]
     method --> mc["design/model-calls.md<br/>small, stateless, parallel calls"]
-    method --> parts["design/parts.md<br/>parts stage, SQLite (proposed)"]
+    method --> parts["design/parts.md<br/>parts stage, SQLite (accepted, not built)"]
     dict --> stages["dictionary/stages/README.md<br/>stage flow"]
     stages --> s1["1-scan"] & s2["2-keyset, 2-keyset-schema,<br/>2-schedules"] & s3["3-house"] & s4["4-draft"] & s5["5-judge, 5-judge-compare"] & s6["6-score"]
     dict --> dsub["build, model, levels, freeze,<br/>life, query, migration,<br/>open-questions, reviews"]
@@ -55,7 +55,7 @@ flowchart TD
 | [1-scan](design/dictionary/stages/1-scan.md) | transcripts and the spec digest |
 | [2-keyset](design/dictionary/stages/2-keyset.md), [schema](design/dictionary/stages/2-keyset-schema.md), [schedules](design/dictionary/stages/2-schedules.md) | the inventory, its file, schedule rows; test 1 |
 | [3-house](design/dictionary/stages/3-house.md) | the house measures the listed entries |
-| [parts](design/parts.md) | the proposed parts stage between inventory and house: one row per part, state in SQLite (ADR 0090, proposed, not built); its proof test |
+| [parts](design/parts.md) | the parts stage between inventory and house: one row per part, state in SQLite (ADR 0090, accepted, not built); its proof test |
 | [model calls](design/model-calls.md) | you change how a stage calls the model (split, limit, cache; ADR 0063; typed task functions and fixes: ADR 0064) |
 | [4-draft](design/dictionary/stages/4-draft.md) | draft lines from the house; rule 4 |
 | [5-judge](design/dictionary/stages/5-judge.md), [compare](design/dictionary/stages/5-judge-compare.md) | firm lines placed and compared |

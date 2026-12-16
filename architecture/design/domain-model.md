@@ -98,7 +98,7 @@ section 2). ⚠ = a word used with two meanings today.
 | house | the measurement of one frozen inventory: results, quantities, frame | Measurement | `house`, `house8`, `house.json` (`house-results.v1`); the older ADR 0028 house in `extract/house.py` | `house`; the older one `whole_house` |
 | frame | the printed figures the house measures from (outlines, girths, heights) | Measurement | `frame`, `FR3`, `fvals` | `frame`, `frame_figure` |
 | quantity | one measured value of one entry at its `measured_at` | Measurement | `quantity`, `q`, `HouseQty`, `h:<id>`, `cells`, `measures` | `quantity` |
-| part | one piece of an entry's work, measured on its own: a valley, an apron, one room's walls (proposed, ADR 0090) | Measurement | parts named only in the house's free-text `basis` | `part` (key: entry + anchor) |
+| part | one piece of an entry's work, measured on its own: a valley, an apron, one room's walls (ADR 0090, accepted, not built) | Measurement | parts named only in the house's free-text `basis` | `part` (key: entry + anchor) |
 | part kind | the fixed list of kinds a node's parts may take, in our words | Measurement | - | `part_kind` |
 | anchor | where on the drawings a part sits: one thing from the scan with a natural key (a detail, schedule row, wall run, room, roof edge; a page only for the unknown part), the same in every run; never a frame id, an assumption or a pitch | Measurement | - | `anchor` |
 | measure | the one measured value of one part: sign x count x the sum of its terms, by model or code (unit: the node's) | Measurement | one `expr` sum per entry | `measure` |
@@ -207,7 +207,7 @@ classDiagram
 | complete against the drawings (test 1) | `extract/fillcheck.py`: a report at the inventory (the fill loop freezes with misses); a refusal at the house (`fillcheck.gate` in `house8.main`, exit 4, unless `--accept-test1` names each miss; W1.44) |
 | a second inventory validator for the v12 route | `extract/nodes.py:check_keyset` ✗ (same name, other rules; called by the draft, `keyed.check_ks`) |
 
-### Measurement: `PartList` (proposed, ADR 0090; not built)
+### Measurement: `PartList` (ADR 0090 accepted; not built)
 
 One entry's parts and their measures, in `parts.sqlite`; the `House` becomes a view exported from it. Rules and
 the store: [parts](parts.md). Every part has a measure or a question; a measure is the product of its factors, each with its own

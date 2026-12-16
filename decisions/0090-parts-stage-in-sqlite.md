@@ -1,7 +1,7 @@
 # 0090. A parts stage between inventory and house, its state in SQLite
 
-Date: 2026-12-16. Status: **proposed** (manager's brief W1.140; Florin, 16 Dec: "Okay, let's go to SQLite").
-Not built. Design: [parts](../architecture/design/parts.md). Builds on [ADR 0089](0089-code-measures-room-finishes.md)
+Date: 2026-12-16. Status: **accepted** (Florin, 16 Dec 2026; manager's brief W1.140; Florin, 16 Dec: "Okay,
+let's go to SQLite"). Not built: the proof test runs first. Design: [parts](../architecture/design/parts.md). Builds on [ADR 0089](0089-code-measures-room-finishes.md)
 (code measures room finishes), [ADR 0067](0067-code-guidelines-and-early-validation.md) (one validator per state),
 [ADR 0068](0068-domain-driven-design.md) (domain model), [ADR 0062](0062-public-house-quantities-api.md) (house API).
 Evidence: S3 `takeoff/bt-cloud/runs-w1135/` (houses F-012 r1, r2; CODE-MEASURE, CODE-MEASURE-2, ROOM-LIST).
@@ -26,8 +26,9 @@ runs cannot be compared part by part. The same holds for room finishes: noise on
 
 ## Decision (proposed)
 
-Revised 16 Dec after two database reviews (round 1: 13 points; round 2: N1 to N8; Florin approved both lists).
-Detail and the review ledger: the design page.
+Reviewed in 4 rounds (16 Dec), each a findings commit and a fix commit; blockers (blocker or high) per round:
+4 -> 2 -> 0 -> 0 open after each round's fix (round 4's one high was in the test text, fixed). The reviewer after
+round 4: good enough for the proof test; another round adds no value. Detail and the review ledger: the design page.
 
 1. **A new stage, PARTS, between Inventory and House.** Each listed entry gets its parts: what (a part kind from a
    fixed list for the node, with its anchor kind), where on the drawings (an anchor: one source row of the scan with
