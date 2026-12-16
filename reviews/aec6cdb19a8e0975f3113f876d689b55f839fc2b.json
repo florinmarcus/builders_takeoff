@@ -1,0 +1,40 @@
+{
+  "tree": "aec6cdb19a8e0975f3113f876d689b55f839fc2b",
+  "head": "afb16fd024487f207d5d299ca8ada1e34667df14",
+  "base": "ee7e2993dd3ebb5d7b9255e7d9be55ad416dea26",
+  "branch": "claude/ifc-target",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T16:15:07Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/README.md",
+        "decisions/0094-route-builds-a-bim-model.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.5,
+      "tokens": {
+        "input": 49844,
+        "output": 342
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 4.5,
+  "tokens": {
+    "input": 49844,
+    "output": 342
+  }
+}
