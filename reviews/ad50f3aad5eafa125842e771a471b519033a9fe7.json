@@ -1,0 +1,39 @@
+{
+  "tree": "ad50f3aad5eafa125842e771a471b519033a9fe7",
+  "head": "223c3916409408899f829b6cc65bb02160f529f3",
+  "base": "6c8e6656152679de389149c873d556c7dd52a737",
+  "branch": "claude/run-area-basis",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T00:45:47Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.8,
+      "tokens": {
+        "input": 31821,
+        "output": 237
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 3.8,
+  "tokens": {
+    "input": 31821,
+    "output": 237
+  }
+}
