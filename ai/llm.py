@@ -11,7 +11,7 @@ import sys
 import time
 from pathlib import Path
 
-from extract import slots
+from ai import slots
 
 def answer_key(model: str, prompt: str) -> str:
     """The input hash an answer is kept under: the model and the prompt, word for word."""
@@ -20,7 +20,7 @@ def answer_key(model: str, prompt: str) -> str:
 
 def cached(call, model: str, folder: str | Path | None = None):
     """call, wrapped: an answer already given for the same model and prompt is read back instead of asked again.
-    Off unless a folder is given (`--cache DIR` on extract.draft, `cache=` here): never by an
+    Off unless a folder is given (`cache=` here): never by an
     environment variable, so steps that ask the same prompt on purpose (judge votes, dictionary runs) stay apart.
     Never for a rung's repeat runs (two drafts a side measure the model's own noise, ADR 0036): one cache folder
     would make the second run a copy of the first. Empty answers (a stall, a failed call) are not kept. A hit
@@ -71,12 +71,12 @@ def claude_call(model: str, budget: float, timeout: float, cache: str | Path | N
 
 
 class ClaudeModel:
-    """The model for typed tasks (ADR 0064, extract.tasks): `ask` starts a new headless session, `fix` resumes that
+    """The model for typed tasks (ADR 0064, ai.tasks): `ask` starts a new headless session, `fix` resumes that
     same session with the errors. Kept on disk so a fix can resume it; never used for a second task. Every turn goes
     through slots.run (the call limit and rate-limit waits). `store`: the opt-in answer cache (`--cache DIR`)."""
 
     def __init__(self, model: str, budget: float, timeout: float, cache: str | Path | None = None):
-        from extract.tasks import DirStore
+        from ai.tasks import DirStore
         exe = shutil.which("claude")
         if not exe:
             raise SystemExit("claude CLI not found")
@@ -86,7 +86,7 @@ class ClaudeModel:
         self.store = DirStore(cache, model) if cache else None
 
     def _turn(self, cmd: list[str], text: str, prompt: str):
-        from extract.tasks import Reply
+        from ai.tasks import Reply
         t0 = time.monotonic()
         try:
             p = slots.run(cmd, text, self.timeout)
@@ -107,13 +107,13 @@ class ClaudeModel:
 
     def fix(self, reply, message: str):
         if not reply.session:
-            from extract.tasks import Reply
+            from ai.tasks import Reply
             return Reply("", 0.0, 0.0, None, reply.prompt)       # no session to resume: run_task raises
         return self._turn(self.cmd + ["--resume", reply.session], message, reply.prompt)
 
 
 def claude_model(model: str, budget: float, timeout: float, cache: str | Path | None = None) -> ClaudeModel:
-    """The Model typed tasks use (extract.tasks.run_task); a seam the tech golden replay swaps."""
+    """The Model typed tasks use (ai.tasks.run_task); a seam the tech golden replay swaps."""
     return ClaudeModel(model, budget, timeout, cache)
 
 

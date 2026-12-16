@@ -24,7 +24,6 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from evals import drawing_tags as DT
 from evals import judge as J
 from evals import ledger
 from evals import run as R
@@ -32,7 +31,7 @@ from evals.score import TOLERANCE
 
 PROMPT = Path(__file__).with_name("prompts") / "judge.v2.md"
 TAG_PROMPT = Path(__file__).with_name("prompts") / "nrm_tag.v1.md"
-CARDS = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method" / "nrm1-rules.v1.json"
+CARDS = Path(__file__).resolve().parents[1] / "method" / "nrm1-rules.v1.json"
 KINDS = ("same", "covers", "none")
 TAG_CHUNK = 60
 CODE_RE = re.compile(r"^\s*(\d+(?:\.\d+)*)\b")
@@ -292,7 +291,8 @@ def judge_runs(golden: Path, runs: list[Path], call, say=print, chunk: int = J.C
                 memo = json.loads(memo_p.read_text(encoding="utf-8")) if memo_p.exists() else None
                 res = judge_memo(firm, ours, call, memo, votes, chunk)
                 memo_p.write_text(json.dumps(res.pop("memo"), indent=0) + "\n", encoding="utf-8")
-            dtags = DT.load(golden, jd.name)          # laptop only, beside the ideal set; None: not tagged
+            tp = golden / jd.name / "drawing-tags.json"       # laptop only, beside the ideal set; absent: not tagged
+            dtags = json.loads(tp.read_text(encoding="utf-8")) if tp.exists() else None
             drawing = None if dtags is None else {i for i, ln in enumerate(firm)
                                                   if (dtags.get(_key(ln)) or {}).get("drawing")}
             s = summary(res, len(firm), firm, ours, drawing) | {"tag_cost_usd": tag_cost} | context(golden, run, jd.name)

@@ -109,14 +109,19 @@ def _write(p: Path, obj) -> None:
     p.write_text(json.dumps(obj, indent=1, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
 
 
+UNITS = {"": "item", "no": "nr", "no.": "nr", "nr.": "nr", "sum": "item", "wk": "week", "wks": "week", "weeks": "week",
+         "m²": "m2", "m³": "m3", "lm": "m"}
+
+
 def unit(u: str | None) -> str:
-    from extract.dictbuild import unit as U
-    return U(u)
+    """A unit in one spelling: 'no.' -> 'nr', 'm²' -> 'm2', blank or 'sum' -> 'item'."""
+    u = str(u or "").strip().lower()
+    return UNITS.get(u, u)
 
 
 # ----------------------------------------------------------------------------------------------------- the inputs
 def node_table(dic: dict) -> dict[str, dict]:
-    from extract import dictionary as DI
+    from evals import dictionary as DI
     return {n["id"]: n for n in DI.nodes(dic)}
 
 
@@ -274,7 +279,7 @@ def check_rewrite(answers: list[dict], refs: list[str], nodes: dict[str, dict], 
 def rewrite(model, lines: list[dict], nodes: dict[str, dict], buildings: list[dict], storeys: list[str], job: str,
             run: int, prompt: Path = REWRITE, batch: int = BATCH, workers: int = 4) -> dict:
     """One rewrite run: batches of firm lines, each one task (run_task, at most 2 fixes). {ref: placement}."""
-    from extract.tasks import run_task
+    from ai.tasks import run_task
     bids = {b["id"] for b in buildings}
     known = {f["ref"] for f in lines}
     chunks = [lines[i:i + batch] for i in range(0, len(lines), batch)]
@@ -453,7 +458,7 @@ def verify(model, d: dict, lines: dict[str, dict], nodes: dict[str, dict], build
            batch: int = VERIFY_BATCH) -> dict:
     """The disputed lines, in batches, each with the pages the line check cited for them. `read(ref) -> text`
     (a scan transcript). {ref: verdict}."""
-    from extract.tasks import run_task
+    from ai.tasks import run_task
     bids = {b["id"] for b in buildings}
     known = set(lines)
     disputed = d["disputed"]
@@ -567,7 +572,7 @@ def measure(model, lines: list[dict], d: dict, ver: dict | None, nodes: dict[str
             index: dict[str, str], read, job: str, run: int, prompt: Path = MEASURE,
             batch: int = MEASURE_BATCH) -> dict:
     """One measuring run (run 1 or 2, independent: the prompt names the run). {ref: {values | None, page, saw}}."""
-    from extract.tasks import run_task
+    from ai.tasks import run_task
     items = to_measure(lines, d, ver, nodes)
     by_ref = {f["ref"]: f for f in lines}
     refs = sorted(items)
@@ -696,7 +701,7 @@ def count(model, lines: list[dict], d: dict, ver: dict | None, nodes: dict[str, 
           symbol_pages: list[str], read, job: str, run: int, prompt: Path = COUNT, batch: int = COUNT_BATCH) -> dict:
     """One counting run (run 1 or 2, independent: the prompt names the run). {ref: {kinds: {node: {count, pages,
     saw}} | None, saw}}."""
-    from extract.tasks import run_task
+    from ai.tasks import run_task
     items = to_count(lines, d, ver, nodes)
     by_ref = {f["ref"]: f for f in lines}
     refs = sorted(items)
@@ -1137,7 +1142,7 @@ def page_with_symbols(scan: Path, ref: str) -> str:
 
 
 def _model(a):
-    from extract import llm
+    from ai import llm
     return llm.claude_model(a.model, a.budget, 1800, a.cache)
 
 
@@ -1163,7 +1168,7 @@ def main(argv: list[str] | None = None) -> int:
         if name == "approve":
             p.add_argument("--by", required=True, help="who read expected.md, and when")
     a = ap.parse_args(argv)
-    from extract import dictionary as DI
+    from evals import dictionary as DI
     jd = a.out / a.job
     try:
         if a.cmd == "approve":
@@ -1246,7 +1251,7 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    from extract.tasks import ModelAnswerError
+    from ai.tasks import ModelAnswerError
     try:
         sys.exit(main())
     except ModelAnswerError as e:            # ADR 0064: the step fails, the error shown

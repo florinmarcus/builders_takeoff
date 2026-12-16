@@ -88,7 +88,7 @@ class ReplayModel:
     def ask(self, prompt: str):
         r = self.store.record or {}
         if r.get("error"):
-            from extract.tasks import ModelAnswerError
+            from ai.tasks import ModelAnswerError
             raise ModelAnswerError(f"{r.get('call')} {r.get('house')}", [r["error"]])
         raise PromptChanged(f"{r.get('call')} {r.get('house')}: the recorded answer fails today's checks: record again")
 
@@ -130,7 +130,7 @@ def run_one(call: str, house: House, prompt: Path, record: dict | None = None, l
     """One (call, house): replay a record, or (live = a Model) ask and return a new record. The record holds the
     final answer (None when the call failed after its fixes, with the error)."""
     from extract import house_calls as HC
-    from extract.tasks import ModelAnswerError
+    from ai.tasks import ModelAnswerError
     store = RecordStore(record)
     model = ReplayModel(store) if live is None else LiveModel(live, store)
     with tempfile.TemporaryDirectory() as tmp:
@@ -418,7 +418,7 @@ def replay(call: str, prompt: Path, houses: list[str], root: Path = RECORD) -> l
 
 def live(call: str, prompt: Path, houses: list[str], runs: int, root: Path, model_name: str, budget: float,
          timeout: float, first: int = 1) -> list[dict]:
-    from extract import llm
+    from ai import llm
     jobs = [(h, n) for h in houses for n in range(first, first + runs)]
 
     def one(job):

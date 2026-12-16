@@ -45,7 +45,7 @@ from evals import kinds as K
 from evals import money_right as MR
 from evals import qty_groups as Q
 from evals import run as R
-from extract import dictionary as DI
+from evals import dictionary as DI
 
 PROMPT = Path(__file__).with_name("prompts") / "node_place.v2.md"
 MEMO_FILE, TAGS_FILE, NOISE_TAGS = "node-memo.json", "node-tags.json", "node-tags.nomemo.json"

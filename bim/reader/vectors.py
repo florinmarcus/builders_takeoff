@@ -8,7 +8,7 @@ once. A partition drawn as one line per face (about 110 mm apart across the stud
 The scale is read from the sheet's own text ("1:50"). No scale printed, or two scales on one sheet: no metres, a
 question instead (rule 4).
 
-    python -m extract.vectors PDF [--page 1] [--layer NAME ...]       # one sheet: every layer, or the named ones
+    python -m bim.reader.vectors PDF [--page 1] [--layer NAME ...]       # one sheet: every layer, or the named ones
 """
 from __future__ import annotations
 
@@ -284,7 +284,7 @@ def measure(pdf: Path, page: int = 1, layers: list[str] | None = None) -> dict:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m extract.vectors", description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(prog="python -m bim.reader.vectors", description=__doc__.split("\n")[0])
     ap.add_argument("pdf", type=Path)
     ap.add_argument("--page", type=int, default=1)
     ap.add_argument("--layer", action="append")

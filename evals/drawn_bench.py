@@ -22,7 +22,7 @@ from pathlib import Path
 
 from evals import drawn as T
 from evals import judge as J
-from extract.tasks import ShaStore
+from ai.tasks import ShaStore
 
 ROOT = Path(__file__).resolve().parent.parent
 BENCH = Path(__file__).with_name("bench") / "drawn_bench.v1.json"

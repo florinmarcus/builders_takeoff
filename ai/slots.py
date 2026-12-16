@@ -1,6 +1,6 @@
 """Model calls at once, across every process of a run, and a wait when the service says "too many" (W1.34).
 
-Every headless `claude -p` call (extract.llm, extract.transcribe, evals.judge) goes through `run`. With
+Every headless `claude -p` call (ai.llm, evals.judge) goes through `run`. With
 BT_CALL_SLOTS=N set (the rung runner sets it for its children), a call first takes one of N slot files under
 BT_CALL_SLOTS_DIR, held by an operating-system file lock while it runs, so N is a limit for the whole run, not per
 process; a process that dies lets go of its lock. Unset: no limit, as before. A call refused for a rate limit or an

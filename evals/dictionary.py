@@ -15,7 +15,7 @@ import json
 import re
 from pathlib import Path
 
-METHOD = Path(__file__).resolve().parents[1] / "plugin" / "skills" / "draft-takeoff" / "method"
+METHOD = Path(__file__).resolve().parents[1] / "method"
 DICTIONARY = METHOD / "dictionary.v2.json"
 COMMON = METHOD / "common-words.v1.json"
 CODE = re.compile(r"^\d+(\.\d+){0,2}$")

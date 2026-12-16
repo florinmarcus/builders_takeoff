@@ -166,7 +166,7 @@ class Replay:
         self.rec = rec
 
     def ask(self, prompt: str):
-        from extract.tasks import Reply
+        from ai.tasks import Reply
         if K.sha(prompt) != self.rec["prompt_sha256"]:
             raise AssertionError(f"{self.rec['job']}: prompt changed: record again (--live)")
         return Reply(self.rec["text"], 0.0, 0.0, None, prompt)
@@ -243,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
         for job in a.houses:
             with tempfile.TemporaryDirectory() as t:
                 if a.live:
-                    from extract import llm
+                    from ai import llm
                     m = Recorder(llm.claude_model(a.model, 5.0, 1800))
                     rec = run_one(Path(t), job, m)
                     p = record_path(job, run)

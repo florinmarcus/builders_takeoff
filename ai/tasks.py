@@ -89,7 +89,7 @@ class CallModel:
         lines = message.split("\n", 1)[1] if "\n" in message else ""
         last = reply.text
         try:
-            from extract.llm import first_json
+            from ai.llm import first_json
             got = first_json(reply.text)
             last = json.dumps(got, ensure_ascii=False) if got is not None else reply.text
         except Exception:  # noqa: BLE001 - the text as it came
@@ -111,7 +111,7 @@ class DirStore:
         self.root, self.model = Path(folder), model
 
     def _path(self, prompt: str) -> Path:
-        from extract.llm import answer_key
+        from ai.llm import answer_key
         k = answer_key(self.model, prompt)
         return self.root / k[:2] / f"{k}.json"
 
@@ -155,7 +155,7 @@ def run_task(model, task: str, prompt: str, parse: Callable[[object], tuple[obje
     `max_fixes` fixes in the task's own session, then ModelAnswerError. `log(attempt, reply)` sees every turn.
     `soft(value) -> doubts` (W1.55): sent in the fix turns beside the errors, but never fail the task: after the
     last fix, or on a stored answer, an answer with doubts only is returned (the caller turns them into questions)."""
-    from extract.llm import first_json
+    from ai.llm import first_json
     model = as_model(model)
     store = getattr(model, "store", None)
 
