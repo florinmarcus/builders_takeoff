@@ -38,11 +38,13 @@ Method (fixed before the first run):
 2. Every black-filled path, split into its closed shapes.
 3. Each shape: its minimum-area rectangle; a wall piece when the shape fills at least 80% of it and its thickness is
    60 to 600 mm.
-4. Pieces join when parallel (within 1 degree), on one line (midlines within 10 mm), the same thickness (within 10 mm)
-   and the gap between them is at most 6 m (a wide opening). A square piece takes the direction of the piece it
-   joins.
-5. The building is the largest group of pieces within 1.5 m of each other; shapes away from it (the scale bar) are
-   dropped. A wall shorter than 0.5 m after joining is dropped (a window frame across the wall).
+4. One PDF path is one wall object: its pieces on one line (parallel within 1 degree, midlines within 10 mm, the same
+   thickness within 10 mm) join across the openings between them, however wide; a square piece takes the line it
+   sits on; pieces of one path on another line make another wall. (Changed before the reader's first run, after
+   reading the PDF: the first plan joined pieces across paths with a 6 m gap limit, but a corner square sits on two
+   walls' lines, and the path says which wall it belongs to.)
+5. The building is the largest group of walls within 1.5 m of each other; walls away from it (the scale bar) are
+   dropped, and so is a wall shorter than 0.5 m.
 6. Write `walls.json` and `walls.ifc` (IfcWall with an Axis and a FootPrint; no height: a plan does not give one).
    Ids come from the wall's own numbers, so two runs give the same bytes.
 
