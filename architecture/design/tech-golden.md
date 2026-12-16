@@ -317,6 +317,17 @@ written by hand, counts a room set in each en-suite and a WC pan in the GF WC on
 Known: each en-suite 1 WC pan, 1 basin, 1 basin tap, 1 shower valve. Expected: a doubt per kind naming both
 en-suites (never the GF WC), sent back; a fix counting them per room is quiet; still left, a count question by code.
 
+## T-W1116: external works from the site plan's printed dimensions (16 Dec, W1.116, K50)
+
+`tests/test_tech_golden_w1116.py`, written inline. One transcript P010 (kind site): v1 a proposed site plan 1:200,
+v2 a fence detail NTS, v3 an existing site plan. Its Dimensions lines: the fence runs 20000 (d1) and 8000 (d2), the
+drive 9000 (d3) x 6000 (d4), the front boundary chain c1 (d5 4000 + d6 3000); the fence panel 1830 (d7, detail) and
+an existing fence 15000 (d8, v3). The wrong answer, written by hand: fence and drive asked "not dimensioned", the
+boundary wall 3 m assumed. Known: the printed runs. Expected: the fence, wall and drive each sent back once quoting
+their lines or chain with the ids (the chain never summed; the detail and the existing plan never quoted), then a
+code question kind `dimension`; a gate count and a roof kerb never asked; the right answer (from d1 to d6) quiet;
+no line naming the item, or no site plan: quiet. The house prompt does not carry the lines (`trim`).
+
 ## T-W1110: an implied entry cites its parents' sheets (15 Dec, W1.110, K46)
 
 `tests/test_tech_golden_w1110.py`, written inline. Every row of `implies.v1.json` (I1 to I16) fired by one parent on
@@ -355,6 +366,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
+| W1.116 (K50): the house asked "not dimensioned" for the fence, drive and paving and assumed the front boundary wall (10-11 m) while the site plan's transcript prints the fence runs (27706 + 11459 + 2954 = 42.1 vs 44) and the front chain (27.5 vs 28); the JSON dimensions carry no label, the Dimensions lines saying which run is the fence never reached the house | F-012 W1.109 houses r1 and r2, W1.115 side finding, 16 Dec (5 lines: R116, R117, R119, R123, R124) | scan to house, house | T-W1116 | `tests/test_tech_golden_w1116.py` (10 cases; 7 fail on main f9ce1fe, the 3 controls pass on both) |
 | W1.111 (K47): W1.100's held_elsewhere gave the strip light item to `fnd.strip_m` (one word, 1.1) and the external PIR wall light to the internal wall light; the house asked instead of counting (R40 2, R41 4: within 10% to not found) | F-007 W1.109 houses r1 and r2, 15 Dec (2 lines: R40, R41) | house | T-W1111: batten with 'Strip light fitting' beside fnd.strip_m; ext wall light beside wall light; control: the W1.100 USB item still on the USB socket | `tests/test_tech_golden_w1111.py` (4 cases; 3 fail on main 79a3537, the control passes on both) |
 | W1.109: a dig disposal's one quantity rested on a bare depth guess; `unprinted_depth_guesses` withdrew it and set the result to question with no text, so `validate_house` refused the whole house ('question with no text') | F-012 house r2, W1.109 noise runs, 15 Dec (1 line: R21) | house | `_depth_house`: e1 trench volume on a bare guess, every quantity withdrawn | `tests/test_house8.py::test_w1109_an_entry_whose_every_quantity_is_withdrawn_is_a_question_with_text` (fails on main 9bf5956) |
 | W1.110 (K46, W1.109): an implied entry whose parent cited its sheet by `page` cited no sheet; test 1 "entry eN has no source sheet", the house refused the inventory | F-007 main 9bf5956 (e163, I15), W1.109, 15 Dec | inventory | T-W1110 | `tests/test_tech_golden_w1110.py` (34 cases; 33 fail on main 9bf5956, the strict control passes) |

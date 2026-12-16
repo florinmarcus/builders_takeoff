@@ -15,7 +15,8 @@ HouseJob(key set, nodes, enums, entry views, prompt parts, sheet facts, grounds,
                 (measurement/walls.py): sent back once as doubts; still there, a house problem (validate_house)
          W1.108: RWP tags, masonry schedule rows and the printed floor build-up a quantity leaves uncited
                 (measurement/coverage.py): sent back once as doubts; still there, a code question
-                (house8.coverage_questions)
+                (house8.coverage_questions); W1.116 adds F: an external works run or area asked or assumed
+                while the site plan prints dimensions naming it, quoted from the transcript's Dimensions lines
          W1.107: wall finishes against the lining faces, ceilings against the printed room areas, room perimeters
                 from code rooms (measurement/finishes.py): sent back once as doubts; still there, a code question
                 (house8.settle), never a refusal

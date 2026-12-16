@@ -1065,11 +1065,13 @@ def services_questions(ks: dict, house: dict, nodes: dict[str, dict], grounds: d
 
 
 def coverage_questions(ks: dict, house: dict, nodes: dict[str, dict], sheets: dict) -> list[dict]:
-    """W1.108: what the coverage check (RWP tags, masonry schedule rows, the printed floor build-up) still finds
-    after the calls' send-back, as code questions (never a number; not a refusal)."""
-    from extract.measurement.coverage import coverage_findings
-    return [{"entry": f.entry, "kind": "count" if "depth assumed" not in f.text else "depth", "text": f.text,
-             "by": COVERAGE_BY} for f in coverage_findings(ks, house, nodes, sheets)]
+    """W1.108: what the coverage check (RWP tags, masonry schedule rows, the printed floor build-up; W1.116: the
+    site sheet's printed dimensions) still finds after the calls' send-back, as code questions (never a number;
+    not a refusal)."""
+    from extract.measurement.coverage import SITE_DIMS, coverage_findings
+    return [{"entry": f.entry, "text": f.text, "by": COVERAGE_BY,
+             "kind": "depth" if "depth assumed" in f.text else "dimension" if SITE_DIMS in f.text else "count"}
+            for f in coverage_findings(ks, house, nodes, sheets)]
 
 
 def catch_all_questions(ks: dict, nodes: dict[str, dict]) -> list[dict]:

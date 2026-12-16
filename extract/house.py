@@ -182,6 +182,26 @@ def notes_of(body: str) -> list[str]:
     return out[:NOTES_MAX]
 
 
+DIM_VIEW = re.compile(r"^\*\*(v\w+)\b")
+TILES = re.compile(r"\s*\((?:r\d+c\d+(?:,\s*)?)+\)")
+
+
+def dimension_lines(body: str) -> list[dict]:
+    """W1.116: the transcript's Dimensions section as written, {view, text} per line, tile refs cut. Its words say
+    what a figure runs along ("27706, the fence run"); the JSON dimension does not. Read by the site dimensions
+    check (measurement/coverage.py F); `trim` keeps it out of the prompt."""
+    m = re.search(r"^## Dimensions\s*$(.*?)(?=^## |^```|\Z)", body, re.M | re.S)
+    out, view = [], None
+    for line in (m.group(1).splitlines() if m else []):
+        line = line.strip()
+        h = DIM_VIEW.match(line)
+        if h:
+            view = h.group(1)
+        elif line.startswith("- ") and len(line) > 3:
+            out.append({"view": view, "text": TILES.sub("", line[2:]).strip()})
+    return out
+
+
 def sheets(out: Path, all_revisions: bool = False) -> dict[str, dict]:
     res = {}
     for p in sorted((out / "transcripts").glob("*.md")):
@@ -191,6 +211,9 @@ def sheets(out: Path, all_revisions: bool = False) -> dict[str, dict]:
             n = notes_of(body)
             if n:
                 f["notes"] = n
+            d = dimension_lines(body)
+            if d:
+                f["dimension_lines"] = d
             res[p.stem] = f
     return res if all_revisions else latest(res)[0]
 
@@ -309,7 +332,8 @@ def trim(fs: dict[str, dict]) -> dict[str, dict]:
             return [walk(v) for v in o]
         if not isinstance(o, dict):
             return o
-        d = {k: walk(v) for k, v in o.items() if k not in ("tile", "tiles") and v not in (None, [], "", {})}
+        d = {k: walk(v) for k, v in o.items() if k not in ("tile", "tiles", "dimension_lines")
+             and v not in (None, [], "", {})}
         if "mm" in d and str(d.get("text", "")).replace(",", "").strip() == str(d["mm"]):
             d.pop("text")
         return d
