@@ -263,3 +263,38 @@ def test_the_ifc_file_holds_doors_and_windows_in_their_walls(level1, tmp_path):
     assert len(model.by_type("IfcRelVoidsElement")) == len(model.by_type("IfcRelFillsElement")) == len(ops)
     assert all(r.RelatingBuildingElement.is_a("IfcWall") for r in model.by_type("IfcRelVoidsElement"))
     assert (tmp_path / "a" / "walls.ifc").read_bytes() == (tmp_path / "b" / "walls.ifc").read_bytes()
+
+
+# ---- Increment 2b-layers: walls drawn as layer strips (as B-004, a Revit export) ---------------------------------
+# Manager (16 Dec): each cut wall drawn as side-by-side layer rectangles, each its own path, 10-51 mm like B-004's.
+# Mark: the reader joins strips that share a long edge into the wall pieces of the clean sheet (count exact; centre,
+# length, thickness within 2 mm); each piece keeps its layers' thicknesses, adding up to its thickness.
+PIECE_M = 0.002
+
+
+@pytest.fixture(scope="module", params=["Level 1", "Level 2"])
+def strip_sheets(request, duplex, tmp_path_factory):  # noqa: F811
+    pymupdf = pytest.importorskip("pymupdf")
+    from bim.plans import storey_plans
+    from bim.sheets import sheet
+    plan = next(p for p in storey_plans(duplex).values() if p.storey == request.param)
+    d = tmp_path_factory.mktemp("strips")
+    out = []
+    for style in ("clean", "layers"):
+        (d / f"{style}.pdf").write_bytes(pymupdf.open(stream=sheet(plan, style=style), filetype="svg").convert_to_pdf())
+        out.append(d / f"{style}.pdf")
+    return out
+
+
+def test_layer_strips_join_into_the_clean_sheets_wall_pieces(strip_sheets):
+    from bim.reader.walls import wall_pieces
+    clean, layers = (wall_pieces(p) for p in strip_sheets)
+    bad = []
+    for c in clean:
+        n = min(layers, key=lambda x: math.dist(x.centre, c.centre))
+        if (math.dist(n.centre, c.centre) > PIECE_M or abs(n.length - c.length) > PIECE_M
+                or abs(n.thick - c.thick) > PIECE_M):
+            bad.append(f"piece at {c.centre}: {c.length:.3f} x {c.thick:.3f}, nearest {n.length:.3f} x {n.thick:.3f}")
+    assert len(layers) == len(clean) and not bad, f"{len(layers)} pieces vs {len(clean)} clean:\n" + "\n".join(bad)
+    assert sum(1 for p in layers if len(p.layers) >= 2) >= len(layers) // 2
+    assert all(abs(sum(p.layers) - p.thick) <= PIECE_M for p in layers)
