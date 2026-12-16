@@ -474,3 +474,11 @@ are scored apart; an asked part is a miss for accuracy; a part asked in both run
 | Outline we draw | convex hull of the body seen from above, y flipped onto paper | our outline of every wall IfcOpenShell cuts matches its drawing within 1 mm on paper (test, 16 Dec) | proven by test (42 walls) | an L-shaped object the hull overstates |
 | Comparer matches (W1.151, `bim/compare.py`) | room: the found shape holding its label point; wall: share of its axis a parallel run (15 degrees) lies beside within 300 mm; door, window: a door arc within 1 m; bands as ADR 0074 | set before the first run (S3 `ifc-target/STAGE1-STEP2.md`); 300 mm as W1.146's wall check | guess (no run yet) | the first baseline's misses read by eye |
 | Sheet style (W1.151, `bim/sheets.py`) | A1, 1:100, cut walls black, title, "SCALE 1:100 @ A1", 0-5 m bar | fixed before any reader ran: Revit poche as on B-004 | guess | a reader that only works on another style: then sheets in more styles, not a reader tuned to one |
+
+## BIM reader (`bim/reader/walls.py`; [bim reader](bim-reader.md); ADR 0094 proposed)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Wall piece (W1.151 inc. 1) | black fill, fills 80% of its minimum rectangle, 60-600 mm thick | set before the first run; Duplex walls 124-550 mm; frames under 60 mm or not filled | seen (one generated sheet, 17/17) | a real sheet: hatched walls, thin linings |
+| Pieces join (inc. 1) | same PDF path; parallel 1 degree; midlines 10 mm; thickness 10 mm; a square takes the path's line | Duplex Level 1: each wall one path, pieces split by openings | seen | real sheets where one path holds many walls, or one wall spans paths |
+| Building and short walls (inc. 1) | largest group within 1.5 m; walls under 0.5 m dropped | the scale bar's blocks (1 x 0.2 m) sit 30 m away | guess | a detached garage more than 1.5 m from the house |

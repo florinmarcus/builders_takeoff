@@ -23,6 +23,7 @@ source = { editable = "." }
 [package.dev-dependencies]
 bim = [
     { name = "ifcopenshell" },
+    { name = "pymupdf" },
 ]
 dev = [
     { name = "jsonschema" },
@@ -38,7 +39,10 @@ extract = [
 [package.metadata]
 
 [package.metadata.requires-dev]
-bim = [{ name = "ifcopenshell", specifier = "==0.8.4" }]
+bim = [
+    { name = "ifcopenshell", specifier = "==0.8.4" },
+    { name = "pymupdf", specifier = ">=1.24" },
+]
 dev = [
     { name = "jsonschema", specifier = ">=4" },
     { name = "pytest", specifier = ">=8" },

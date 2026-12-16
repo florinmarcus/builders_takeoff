@@ -1,0 +1,70 @@
+# BIM reader: drawings in, BIM model out (W1.151, ADR 0094 proposed)
+
+> Where am I: [map](../README.md) → [method](method.md) → [bim](bim.md) → **this page**. Code: `bim/reader/`.
+> A new reader for the BIM-model route; the old route (scan, inventory, house) is untouched (Florin, 16 Dec).
+
+```mermaid
+flowchart LR
+    pdf["plan sheet PDF<br/>(vector)"] --> scale["printed scale<br/>(SCALE 1:100)"]
+    pdf --> poche["black-filled shapes<br/>(cut walls, frames, bar)"]
+    poche --> pieces["wall pieces<br/>min-area rectangle:<br/>midline, thickness"]
+    scale --> pieces
+    pieces --> join["join pieces on one line<br/>(across openings)"]
+    join --> walls[("walls: axis, thickness, storey<br/>walls.json + walls.ifc")]
+```
+
+Plain code first. A model call only where code cannot name something, and then it only names, never measures.
+
+## Increment 1: the walls of one storey (16 Dec)
+
+Input: the Duplex Level 1 sheet (stage 1 step 2a: A1, 1:100), printed by PyMuPDF in the test (Chromium is not in CI;
+the sheet's style is written inline on every shape so both printers draw the same; checked: 46 vs 48 black shapes,
+Chromium splits two, same 39 words).
+
+Boundary (in the test): cut walls only, straight only; no curved walls, no dashed walls above the cut, no openings,
+no rooms. Frame: metres on the sheet, origin its top-left corner, y down (sheet mm x scale / 1000); placing the plan
+on a site origin is out of scope.
+
+Answer key: each Level 1 wall IfcOpenShell cuts (17), its axis = the midline of its body seen from above (the
+minimum-area rectangle of the outline), from end to end; thickness = that rectangle's short side. Not the IFC
+`Axis` line: Revit puts it on the wall's core, 20 to 28 mm off the body's middle on the brick-on-block walls, and a
+solid black wall on a plan does not show its core.
+
+Pass marks (written before the code): count exact; each axis end within 20 mm; thickness within 10 mm; two runs
+byte-identical (JSON and IFC).
+
+Method (fixed before the first run):
+1. Scale from the sheet's text (`extract.vectors.scale_of`).
+2. Every black-filled path, split into its closed shapes.
+3. Each shape: its minimum-area rectangle; a wall piece when the shape fills at least 80% of it and its thickness is
+   60 to 600 mm.
+4. One PDF path is one wall object: its pieces on one line (parallel within 1 degree, midlines within 10 mm, the same
+   thickness within 10 mm) join across the openings between them, however wide; a square piece takes the line it
+   sits on; pieces of one path on another line make another wall. (Changed before the reader's first run, after
+   reading the PDF: the first plan joined pieces across paths with a 6 m gap limit, but a corner square sits on two
+   walls' lines, and the path says which wall it belongs to.) Increment 2 added: the path's other shapes, and any
+   group of its pieces lying wholly inside a longer wall's band (within half its thickness and 10 mm of its line),
+   stretch that wall: a mitred corner's triangle (fills half its rectangle), an 89 mm strip of wall between two tall
+   windows (a piece pointing across the wall).
+5. The building is the largest group of walls within 1.5 m of each other; walls away from it (the scale bar) are
+   dropped, and so is a wall shorter than 0.5 m.
+6. Write `walls.json` and `walls.ifc` (IfcWall with an Axis and a FootPrint; no height: a plan does not give one).
+   Ids come from the wall's own numbers, so two runs give the same bytes.
+
+Result (16 Dec, green): 17 of 17 walls read; every axis end and every thickness 0.0 mm off; two runs the same bytes;
+the IFC file holds 17 IfcWall on storey "Level 1". Zero error is what the clean test should give: the sheet's poche
+is IfcOpenShell's exact cut of each wall body, and the key is that body's outline seen from above, placed by our own
+transform (two code paths). Tolerances are not exercised here; real sheets (stage 2) will test them.
+
+Found on the way: the step 2a sheet filled every cut object black (windows, door frames: a 4.8 m frame read as a
+wall); the sheet now fills cut walls only, as architects draw. Pieces of one wall are one PDF path on these sheets;
+on real sheets walls of one type may share a path, so step 4 splits a path by line, and a risk stays: a corner
+square on two lines goes to the path's own line.
+
+## Increment 2: the walls of Level 2 (16 Dec)
+
+Same marks. Red first: all 4 exterior walls 4.1 m short and 4 partitions 0.76 to 0.96 m off. Level 2's outside
+walls meet in mitred corners (a triangle left at one end) and have 89 mm strips of wall between the tall windows;
+neither was a wall piece of the right line. Fix: step 4's band rule. Green: 19 of 19 walls (17 held by Level 2 and
+2 Level 1 partitions that pass through its cut), axis ends and thickness 0.0 mm off; Level 1 still 17 of 17, 0.0 mm;
+two runs the same bytes on both.
