@@ -8,7 +8,6 @@ Pass marks: count exact; axis ends within 20 mm; thickness within 10 mm; two run
 """
 import math
 
-import numpy as np
 import pytest
 
 from tests.test_bim_plans import duplex  # noqa: F401  (the pinned public Duplex model)
@@ -21,24 +20,24 @@ L1_CUT_WALLS = 17
 
 def min_rect(pts):
     """(length, thickness, (end a, end b)) of the minimum-area rectangle around points: midline along the long side."""
-    h = np.array(pts, dtype=float)
     best = None
-    for i in range(len(h)):
-        v = h[(i + 1) % len(h)] - h[i]
-        n = math.hypot(*v)
+    for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
+        n = math.hypot(bx - ax, by - ay)
         if n < 1e-12:
             continue
-        u = v / n
-        w = np.array([-u[1], u[0]])
-        s, t = h @ u, h @ w
-        area = (s.max() - s.min()) * (t.max() - t.min())
+        u = ((bx - ax) / n, (by - ay) / n)
+        w = (-u[1], u[0])
+        s = [x * u[0] + y * u[1] for x, y in pts]
+        t = [x * w[0] + y * w[1] for x, y in pts]
+        area = (max(s) - min(s)) * (max(t) - min(t))
         if best is None or area < best[0]:
-            best = (area, u, w, s.min(), s.max(), t.min(), t.max())
+            best = (area, u, w, min(s), max(s), min(t), max(t))
     _, u, w, s0, s1, t0, t1 = best
     if s1 - s0 < t1 - t0:
-        u, w, s0, s1, t0, t1 = w, -u, t0, t1, -s1, -s0
+        u, w, s0, s1, t0, t1 = w, (-u[0], -u[1]), t0, t1, -s1, -s0
     mid = (t0 + t1) / 2
-    return s1 - s0, t1 - t0, (tuple(s0 * u + mid * w), tuple(s1 * u + mid * w))
+    end = lambda s: (s * u[0] + mid * w[0], s * u[1] + mid * w[1])   # noqa: E731
+    return s1 - s0, t1 - t0, (end(s0), end(s1))
 
 
 @pytest.fixture(scope="module")
@@ -70,12 +69,16 @@ def test_key_is_the_17_cut_walls(level1):
     assert len(level1[1]) == L1_CUT_WALLS
 
 
+def mid(a, b):
+    return ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+
+
 def match(ours, key):
     """Pair each key wall with the read wall whose midpoint is nearest: [(key, ours, end error m, thickness error m)]."""
     pairs = []
     for k in key:
-        km = np.mean(k["ends"], axis=0)
-        w = min(ours, key=lambda o: math.dist(km, np.mean([o["start"], o["end"]], axis=0)))
+        km = mid(*k["ends"])
+        w = min(ours, key=lambda o: math.dist(km, mid(o["start"], o["end"])))
         e = min(max(math.dist(w["start"], k["ends"][0]), math.dist(w["end"], k["ends"][1])),
                 max(math.dist(w["start"], k["ends"][1]), math.dist(w["end"], k["ends"][0])))
         pairs.append((k, w, e, abs(w["thickness"] - k["thickness"])))
