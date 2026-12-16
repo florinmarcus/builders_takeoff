@@ -482,7 +482,7 @@ bathrooms ... ply ... plasterboard", names a room the plan spells "Bathoom", so 
 
 The model lists what pages name, not what they imply: a site wall with no footing, a buried pipe with no trench
 (W1.96 cause A: F-012 10 firm lines, F-007 6). Rule `implies`, plain code after the model, reads a small table beside
-the dictionary (`plugin/skills/draft-takeoff/method/implies.v1.json`; a file of its own, so the dictionary hash and
+the dictionary (`plugin/skills/draft-takeoff/method/implies.v2.json`, v1 kept as released; a file of its own, so the dictionary hash and
 every frozen inventory stay as they are).
 
 ```mermaid

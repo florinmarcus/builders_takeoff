@@ -44,6 +44,8 @@ def _bench(row, by_row=False):
     es = [_entry("e1", parent, ("gf",), ("site",) if site else ("B1",), **cite)]
     if row.get("on"):
         es.append(_entry("e2", row["on"][0], ("gf",), page="P009"))
+    if row.get("needs"):                               # W1.130: a row that needs a tile finish drawn somewhere
+        es.append(_entry("e3", row["needs"][0], ("gf",), page="P009"))
     return _ks(es)
 
 

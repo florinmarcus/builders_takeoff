@@ -1,0 +1,58 @@
+{
+  "tree": "c3a73636adf7807c61e64c9bac3e870adc7da5b9",
+  "head": "efed04611974a5b682a9c82b549ab4e6594f7f71",
+  "base": "8bb93cd3fe3428dd8dc55898a6838306e932df82",
+  "branch": "claude/site-printed-dims",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T02:15:34Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "tests/test_tech_golden_w1130.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.0,
+      "tokens": {
+        "input": 70623,
+        "output": 624
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "plugin/skills/draft-takeoff/method/implies.v2.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.1,
+      "tokens": {
+        "input": 52420,
+        "output": 535
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 12.1,
+  "tokens": {
+    "input": 123043,
+    "output": 1159
+  }
+}
