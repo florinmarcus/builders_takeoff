@@ -30,30 +30,37 @@ on the exported `house.json`.
 
 ## 2. State shape: `parts.sqlite` (schema `parts.v1`)
 
-Database diagram: every table, its keys (PK, FK), the checks, and the links to the old JSON states (the
-inventory entry in, the house quantity out). Picture for the phone (PK, FK, UK marked): [parts-er.png](../img/parts-er.png); source
-`architecture/img/parts-er.mmd` (the same text as below).
+**First normal form** (Florin, 16 Dec; [code guidelines](code-guidelines.md) section 6): one value per cell, no
+lists, no packed ids, every number its own row with its own source. Packed refs (`P349:d12`, `P330:s2/r28`) live
+only in the old JSON; code splits them on load and joins them again only when it writes the old `house.json`.
 
-Cardinality: an entry has 1..* parts; a part has exactly one of a measure or a question (0..1 each, the triggers
-and `every_part_has_a_measure_or_question` make it one); a measure cites 1..* sources and a source is cited by
-many measures (`measure_source`). An entry whose parts the model cannot list gets one part of kind `unknown`,
-anchored on the entry's page, with a question: so every question hangs on a part.
+Database diagram: every table, every column with its type, PK, FK and UK, the checks, and the links to the old
+JSON states (inventory entry and dictionary node in, house quantity out). Picture for the phone:
+[parts-er.png](../img/parts-er.png); source `architecture/img/parts-er.mmd` (the same text as below).
+
+Cardinality: an entry has 1..* parts; a part has exactly one of a measure or a question (0..1 each; the triggers
+and `every_part_has_a_measure_or_question` make it one); a measure has 1..* factors; each factor has exactly one
+source, and a source backs many factors. An entry whose parts the model cannot list gets one part of kind
+`unknown`, anchored on the entry's page, with a question: so every question hangs on a part.
 
 ```mermaid
 erDiagram
     KEYSET_JSON_ENTRY ||--|| entry : "copied, read only (hash checked)"
+    DICTIONARY_JSON_NODE ||--|| node : "copied, read only"
     SCAN_AND_FRAME_JSON ||--|{ source : "copied, read only"
-    run ||--|{ entry : "holds"
-    run ||--|{ source : "holds"
-    run ||--o{ problem : "refused by"
+    run ||--|{ run_prompt : "prompt versions"
+    node ||--o{ entry : "node of"
+    node ||--|{ part_kind : "kinds of"
     entry ||--|{ part : "1..* parts"
     part_kind ||--o{ part : "kind of"
-    source ||--o{ part : "anchor (never a frame id)"
+    source ||--o{ part : "anchor (never a frame face)"
     source |o--o{ part : "size source"
     part ||--o| measure : "measure, or"
     part ||--o| question : "question (exactly one)"
-    measure ||--|{ measure_source : "1..* sources"
-    source ||--o{ measure_source : "cited by"
+    measure ||--|{ factor : "1..* factors (product)"
+    source ||--o{ factor : "every number its source"
+    entry |o--o{ problem : "refused by"
+    part |o--o{ problem : "refused by"
     entry ||--|{ HOUSE_JSON_QUANTITY : "exported: 1 per level"
     measure }|--|| HOUSE_JSON_QUANTITY : "summed into"
 
@@ -66,133 +73,174 @@ erDiagram
         string unit
         string page
     }
+    DICTIONARY_JSON_NODE {
+        string id "roof_cover.flashing_m"
+        string group
+        string unit
+    }
     SCAN_AND_FRAME_JSON {
-        string page_ref "P349:d12"
-        string schedule_row "P330:s2/r28"
-        string frame_face "FR31"
+        string ref "P349:d12, P330:s2/r28, FR31"
     }
     run {
-        string id PK
+        int id PK "one row: one file per run"
         string job "NOT NULL"
         string keyset_hash "NOT NULL"
+        string dictionary_hash "NOT NULL"
         string schema "CHECK parts.v1"
         string status "CHECK ok or refused"
-        string dictionary_hash "NOT NULL"
-        string prompts "NOT NULL, prompt versions"
         string made_at "NOT NULL"
+    }
+    run_prompt {
+        string task PK "list_parts, measure_part"
+        string prompt "NOT NULL, parts.v1.md"
+    }
+    node {
+        string id PK "dictionary key, never parsed"
+        string nrm_group "NOT NULL"
+        string unit "CHECK unit enum"
     }
     entry {
         string id PK "e50"
-        string run_id FK
-        string node "NOT NULL"
+        string node FK "NOT NULL"
         string type "CHECK confirmed or to_confirm"
         string building "NOT NULL"
-        string storey "CHECK storey enum"
-        string unit "CHECK unit enum"
-        string page_ref "NOT NULL"
+        string storey "CHECK storey enum, all = whole"
+        string unit "CHECK = node.unit"
+        string page "NOT NULL, P329"
     }
     source {
-        string id PK "P349:d12"
-        string run_id FK
-        string kind "CHECK page, row, wall_run, room, frame, assumption"
-        string page_ref "NOT NULL, the sheet it is on"
+        int id PK "surrogate"
+        string kind UK "CHECK detail, dim, schedule_row, wall_run, room, frame_face, assumption"
+        string page UK "P349; NULL only frame_face, assumption"
+        string item UK "NOT NULL: d12, s2, r4, FR31"
+        int row UK "schedule row 28; NULL otherwise"
     }
     part_kind {
-        string node PK
-        string code PK "valley, apron, unknown ..."
+        string node PK,FK
+        string code PK "valley, apron, opening, unknown ..."
         string meaning "NOT NULL, our words"
     }
     part {
-        string id PK "e50.p1"
-        string entry_id FK,UK "NOT NULL; UK with kind, anchor"
+        int id PK "surrogate"
+        string entry_id FK,UK "NOT NULL"
         string node FK "= entry.node (trigger)"
         string kind FK,UK "NOT NULL"
-        string anchor FK,UK "NOT NULL"
+        int anchor_source FK,UK "NOT NULL; page and item in source"
+        int sign "CHECK 1 or -1 (opening = -1)"
         int count "CHECK > 0, NULL = asked"
-        string size_source FK "NULL = asked"
-        string storey
-        string room
+        int size_source FK "NULL = asked"
+        string storey "one storey"
+        string room "one room, or NULL"
     }
     measure {
-        string part_id PK,FK "part.id"
-        real value "CHECK >= 0"
+        int part_id PK,FK "part.id"
+        real value "= sign x product of factors"
         string unit "= entry.unit (trigger)"
-        string term "computes to value"
         string by "CHECK model or code"
     }
-    measure_source {
-        string part_id PK,FK "measure.part_id"
-        string source_id PK,FK "source.id"
+    factor {
+        int measure_id PK,FK "measure.part_id"
+        int pos PK "1, 2, 3 ..."
+        string role "CHECK count, length, width, height, depth, slope, factor"
+        real value "CHECK > 0"
+        int source_id FK "NOT NULL"
     }
     question {
-        string id PK
-        string part_id FK,UK "NOT NULL"
+        int id PK
+        int part_id FK,UK "NOT NULL"
         string kind "NOT NULL"
         string text "CHECK not empty"
         string by "CHECK model or code"
     }
     problem {
-        string id PK
-        string run_id FK
+        int id PK
         string rule "NOT NULL"
-        string row_id "NOT NULL, entry or part id"
+        string entry_id FK "one of entry_id, part_id"
+        int part_id FK "one of entry_id, part_id"
         string detail "NOT NULL"
     }
     HOUSE_JSON_QUANTITY {
         string id "e50.q1"
         string entry
-        string node
-        string unit
         real value "sum of the parts' measures"
         string level "building, storey, room, layer"
-        string expr "parts' terms joined"
-        string refs "union of parts' sources"
+        string expr "built by code from factors"
+        string refs "built by code from sources"
         string basis "written by code"
     }
 ```
 
 | Table | Key | One row is | Written by |
 |---|---|---|---|
-| `run` | `id` | this run: job, keyset output hash, dictionary hash, prompt versions, schema `parts.v1`, status | code |
+| `run` | `id` (one row) | this run: job, keyset output hash, dictionary hash, schema `parts.v1`, status, time | code |
+| `run_prompt` | `task` | the prompt file one model task used (a list in a cell before: now one row per task) | code |
+| `node` | `id` | one dictionary node: its NRM group and unit, copied (the node id is the dictionary's key, used whole, never parsed) | code (load) |
 | `entry` | `id` (e50) | one inventory entry, copied from the frozen `keyset.json` | code (load) |
-| `source` | `id` (P349:d12, P330:s2/r28, WR-P333/r4, FR31) | a thing a number can cite: page ref, schedule row, wall run, room size, frame face, assumption | code (load; frame and assumptions from the run) |
-| `part_kind` | (`node`, `code`) | one kind of part a node may have (`valley`, `step`, `apron`, `upstand`, `junction` for flashing; `unknown` for every node), our words | code (from a kinds file, reviewed; never NRM text) |
-| `part` | `id` (e50.p1) | one part of an entry: kind, anchor, count or ?, size source | model (PARTS), checked by code |
-| `measure` | `part_id` | the one measure of a part: value, unit, term, who measured | code or model (MEASURE) |
-| `measure_source` | (`part_id`, `source_id`) | one source of one measure | with `measure` |
-| `question` | `id` | the question of one part (rule 4); at most one per part | model or code |
-| `problem` | `id` | one failed rule: rule name, entry or part id | code (validator) |
+| `source` | `id` (surrogate); UK (`kind`, `page`, `item`, `row`) | one thing a number can cite: a detail, a printed dimension, a schedule row, a wall run, a room, a frame face, an assumption; `P330:s2/r28` is page `P330`, item `s2`, row `28` | code (load; frame faces and assumptions from the run) |
+| `part_kind` | (`node`, `code`) | one kind of part a node may have (`valley`, `step`, `apron`, `upstand`, `junction` for flashing; `opening` for finishes; `unknown` for every node), our words | code (from a kinds file, reviewed; never NRM text) |
+| `part` | `id` (surrogate); UK (`entry_id`, `kind`, `anchor_source`) | one part of an entry: kind, anchor, sign, count or ?, size source, one storey, one room | model (PARTS), checked by code |
+| `measure` | `part_id` | the one measure of a part: value (code: sign x product of the factors), unit, who measured | code or model (MEASURE) |
+| `factor` | (`measure_id`, `pos`) | one number of one measure: its role, value and source | code or model (MEASURE) |
+| `question` | `id`; UK `part_id` | the question of one part (rule 4) | model or code |
+| `problem` | `id` | one failed rule, on one entry or one part | code (validator) |
 
-The checks the database itself enforces (sketch; the build writes the exact DDL):
+**A measure is a product.** `value = sign x f1 x f2 x ...`, one `factor` row per number. A sum is never packed in a
+factor: two drawn lengths are two parts (each with its own anchor). A deduction is its own part (kind `opening`,
+`sign` -1) with its own factors (count, width, height) and sources; the entry total is the sum of its parts'
+values. `measure_source` (the earlier sketch) is gone: sources live on the factors.
+
+**Lists and repeating groups, table by table:** `run.prompts` was a list: now `run_prompt`. `source.id` and
+`part.anchor` were packed: now `page`, `item`, `row` columns, and a part points at one source row. `part.id` was
+packed (`e50.p1`): now a surrogate integer (`e50.p1` is shown, never stored). `problem.row_id` held two kinds of id:
+now `entry_id` or `part_id`. `measure.term` held an expression: now `factor` rows. `storey` holds one value; `all`
+is one value of the enum (the whole building), not a list. `room` holds one room; a part in two rooms is two parts.
+`entry.id` (`e50`) and `node.id` are whole keys from the inventory and the dictionary, never split.
+
+The checks the database itself enforces (sketch, without the triggers; it runs in SQLite 3.53 and refuses a duplicate source, a row on a non-schedule source, a factor with no source, an unknown role and a problem on two rows; the build writes the exact DDL):
 
 ```sql
 PRAGMA foreign_keys = ON;                       -- set on every connection by the store
-CREATE TABLE entry (
-  id TEXT PRIMARY KEY, node TEXT NOT NULL, type TEXT NOT NULL CHECK (type IN ('confirmed','to_confirm')),
-  page_ref TEXT NOT NULL, building TEXT NOT NULL,
-  storey TEXT NOT NULL CHECK (storey IN ('lg','gf','ff','sf','tf','4f','roof','all')),
+CREATE TABLE part_kind (node TEXT NOT NULL REFERENCES node(id), code TEXT NOT NULL, meaning TEXT NOT NULL,
+  PRIMARY KEY (node, code));
+CREATE TABLE node (id TEXT PRIMARY KEY, nrm_group TEXT NOT NULL,
   unit TEXT NOT NULL CHECK (unit IN ('m','m2','m3','nr','kg','t','week','item')));
+CREATE TABLE entry (
+  id TEXT PRIMARY KEY, node TEXT NOT NULL REFERENCES node(id),
+  type TEXT NOT NULL CHECK (type IN ('confirmed','to_confirm')), page TEXT NOT NULL, building TEXT NOT NULL,
+  storey TEXT NOT NULL CHECK (storey IN ('lg','gf','ff','sf','tf','4f','roof','all')), unit TEXT NOT NULL);
+CREATE TABLE source (
+  id INTEGER PRIMARY KEY,
+  kind TEXT NOT NULL CHECK (kind IN ('detail','dim','schedule_row','wall_run','room','frame_face','assumption')),
+  page TEXT CHECK ((page IS NULL) = (kind IN ('frame_face','assumption'))),
+  item TEXT NOT NULL, row INTEGER CHECK ((row IS NULL) = (kind <> 'schedule_row')));
+CREATE UNIQUE INDEX source_key ON source (kind, coalesce(page, ''), item, coalesce(row, 0));
 CREATE TABLE part (
-  id TEXT PRIMARY KEY, entry_id TEXT NOT NULL REFERENCES entry(id),
-  node TEXT NOT NULL, kind TEXT NOT NULL, FOREIGN KEY (node, kind) REFERENCES part_kind(node, code),
-  anchor TEXT NOT NULL REFERENCES source(id),           -- where on the drawings; never a frame id
-  count INTEGER CHECK (count > 0),                      -- NULL = not known: needs a question
-  size_source TEXT REFERENCES source(id),               -- NULL = no size on the drawings: needs a question
+  id INTEGER PRIMARY KEY, entry_id TEXT NOT NULL REFERENCES entry(id),
+  node TEXT NOT NULL, kind TEXT NOT NULL,
+  anchor_source INTEGER NOT NULL REFERENCES source(id),   -- where on the drawings; never a frame face (trigger)
+  sign INTEGER NOT NULL DEFAULT 1 CHECK (sign IN (1, -1)),
+  count INTEGER CHECK (count > 0),                        -- NULL = not known: needs a question
+  size_source INTEGER REFERENCES source(id),              -- NULL = no size on the drawings: needs a question
   storey TEXT, room TEXT,
-  UNIQUE (entry_id, kind, anchor));                     -- the key two runs are compared on
+  FOREIGN KEY (node, kind) REFERENCES part_kind(node, code),
+  UNIQUE (entry_id, kind, anchor_source));                -- the key two runs are compared on (by the source's columns)
 CREATE TABLE measure (
-  part_id TEXT PRIMARY KEY REFERENCES part(id),         -- one measure per part, at most
-  value REAL NOT NULL CHECK (value >= 0), unit TEXT NOT NULL,
-  term TEXT NOT NULL,                                   -- e.g. '4*0.812': code evaluates it, must equal value
-  by TEXT NOT NULL CHECK (by IN ('model','code')));
-CREATE TABLE measure_source (
-  part_id TEXT NOT NULL REFERENCES measure(part_id), source_id TEXT NOT NULL REFERENCES source(id),
-  PRIMARY KEY (part_id, source_id));
+  part_id INTEGER PRIMARY KEY REFERENCES part(id),        -- one measure per part, at most
+  value REAL NOT NULL, unit TEXT NOT NULL, by TEXT NOT NULL CHECK (by IN ('model','code')));
+CREATE TABLE factor (
+  measure_id INTEGER NOT NULL REFERENCES measure(part_id), pos INTEGER NOT NULL CHECK (pos > 0),
+  role TEXT NOT NULL CHECK (role IN ('count','length','width','height','depth','slope','factor')),
+  value REAL NOT NULL CHECK (value > 0), source_id INTEGER NOT NULL REFERENCES source(id),
+  PRIMARY KEY (measure_id, pos));
 CREATE TABLE question (
-  id TEXT PRIMARY KEY, part_id TEXT NOT NULL UNIQUE REFERENCES part(id),
+  id INTEGER PRIMARY KEY, part_id INTEGER NOT NULL UNIQUE REFERENCES part(id),
   kind TEXT NOT NULL, text TEXT NOT NULL CHECK (length(text) > 0), by TEXT NOT NULL CHECK (by IN ('model','code')));
--- triggers (ABORT): measure.unit = its entry's unit; part.node = its entry's node; no measure on a part that has
--- a question, no question on a measured part.
+CREATE TABLE problem (
+  id INTEGER PRIMARY KEY, rule TEXT NOT NULL, detail TEXT NOT NULL,
+  entry_id TEXT REFERENCES entry(id), part_id INTEGER REFERENCES part(id),
+  CHECK ((entry_id IS NULL) <> (part_id IS NULL)));
+-- triggers (ABORT): entry.unit = its node's unit; part.node = its entry's node; measure.unit = its entry's unit;
+-- an anchor is never a frame face; no measure on a part that has a question, no question on a measured part.
 ```
 
 A bad row fails at insert: the model's answer goes back in a fix turn (at most 2, as today), naming the row and rule.
@@ -201,21 +249,29 @@ A bad row fails at insert: the model's answer goes back in a fix turn (at most 2
 
 `entry`: `e50 | roof_cover.flashing_m | confirmed | B1 | all | m`.
 
-Run 1, as it would have been stored (parts read off its `expr`):
+Run 1, as it would have been stored: its `expr` split into products, one factor row per number. A sum in the
+`expr` becomes two parts (p2a, p2b; p4a, p4b; p5a, p5b). The `slope` factors are 1 / 0.80978 and 1 / 0.77715 from
+run 1's `expr`.
 
-| part | kind | count | term | value | by | sources |
-|---|---|---|---|---|---|---|
-| e50.p1 | valley | 4 | 4*0.812 | 3.25 | model | ? |
-| e50.p2 | step | 4 | 4*((0.837+1.045)/0.80978)/0.77715 | 11.96 | model | ? |
-| e50.p3 | junction | 1 | {FR31} | 18.44 | code | FR31 |
-| e50.p4 | apron | 2 | 2*(4.423+12.521) | 33.89 | model | ? |
-| e50.p5 | upstand | 3 | 3*2*(1.100+2.400) | 21.00 | model | ? |
+| part | kind | sign | factors (role value) | value | by |
+|---|---|---|---|---|---|
+| e50.p1 | valley | 1 | count 4, length 0.812 | 3.248 | model |
+| e50.p2a | step | 1 | count 4, length 0.837, slope 1.2349, slope 1.2868 | 5.320 | model |
+| e50.p2b | step | 1 | count 4, length 1.045, slope 1.2349, slope 1.2868 | 6.642 | model |
+| e50.p3 | junction | 1 | length 18.439 (frame face) | 18.439 | code |
+| e50.p4a | apron | 1 | count 2, length 4.423 | 8.846 | model |
+| e50.p4b | apron | 1 | count 2, length 12.521 | 25.042 | model |
+| e50.p5a | upstand | 1 | count 3, factor 2, length 2.400 | 14.400 | model |
+| e50.p5b | upstand | 1 | count 3, factor 2, length 1.100 | 6.600 | model |
+| | | | | **88.537** | |
 
-Sources `?`: run 1 stored one flat list of 14 refs, so which ref belongs to which part is lost. That is the gap:
-in `parts.v1` a part with no own source is refused.
+`factor` rows of e50.p1: `(p1, 1, count, 4, <source>)`, `(p1, 2, length, 0.812, <source>)`. Every factor's
+source and every part's anchor is `?` for run 1: it stored one flat list of 14 refs, so which ref backs which
+number is lost. That is the gap: in `parts.v1` a factor with no source cannot be inserted (`source_id NOT NULL`).
 
 Run 2: upstand 21.00, step 10.29, apron (dormer fronts) 2.00, apron 18.44 (frame `FR27`, the same face run 1 called
-`FR31`), valley 3.26, and a part `valley` on the main roof with a question (drawn, no length). Total 55.0 against 88.5; answer 98.
+`FR31`), valley 3.26, and a part `valley` on the main roof with a question (drawn, no length). Total 55.0 against
+88.5; answer 98.
 
 ## 3. Who writes, what code checks, when a run is refused
 
@@ -230,8 +286,8 @@ sequenceDiagram
         C->>DB: insert part rows (FK, CHECK; a bad row: fix turn, at most 2)
     end
     C->>DB: measure parts code has geometry for (ADR 0089: rooms, openings, frame)
-    M->>C: measure_part for the rest: term, sources
-    C->>DB: insert measure, measure_source (term evaluated = value)
+    M->>C: measure_part for the rest: factors, each with its source
+    C->>DB: insert factor rows; code sets measure.value = sign x product
     C->>DB: validate_parts (named queries)
     alt no problem
         C->>C: export house.json, then validate_house
@@ -244,35 +300,39 @@ sequenceDiagram
 |---|---|
 | `every_entry_has_a_part` | a listed entry (not `other`) has no part (an unlistable entry: one `unknown` part with a question) |
 | `every_part_has_a_measure_or_question` | a part has neither (and the triggers stop it having both) |
-| `count_matches_the_term` | a part with a count whose term does not multiply by that count (code reads the term) |
+| `count_factor_is_the_part_count` | a part with a count whose measure has no `count` factor of that value |
 | `count_matches_the_schedule` | a part anchored on schedule rows whose count differs from the rows (a question, as today) |
-| `every_measure_has_its_own_source` | a measure with no `measure_source` row |
-| `size_source_cited` | a measure whose sources leave out its part's `size_source` |
-| `term_computes` | the term does not evaluate to the value (1e-6) |
-| `no_frame_id_as_anchor` | an anchor is a frame face (frame ids change per run: FR31 vs FR27) |
+| `every_measure_has_a_factor` | a measure with no `factor` row (a factor with no source cannot be inserted) |
+| `size_source_cited` | no length, width, height or depth factor of the part cites its `size_source` |
+| `value_is_the_factors` | `measure.value` differs from sign x product of its factors (1e-9) |
+| `no_frame_face_as_anchor` | an anchor is a frame face (frame ids change per run: FR31 vs FR27; the trigger stops it at insert, the query proves it) |
 
 Refused = any row in `problem`. The run keeps its database (for the deep dive) and writes no `house.json`, as
 `house.failed.json` works today.
 
 ## 4. Run 1 vs run 2, and the estimator's view
 
-Two runs, one query: attach run 2 and join on the part key.
+Two runs, one query: attach run 2 and join on the part key (entry, kind, and the anchor's source columns; surrogate ids differ per file).
 
 ```sql
 ATTACH 'r2/parts.sqlite' AS r2;
+WITH a AS (SELECT p.entry_id, p.kind, s.kind AS sk, s.page, s.item, s.row, p.count, m.value
+           FROM part p JOIN source s ON s.id = p.anchor_source LEFT JOIN measure m ON m.part_id = p.id),
+     b AS (SELECT p.entry_id, p.kind, s.kind AS sk, s.page, s.item, s.row, p.count, m.value
+           FROM r2.part p JOIN r2.source s ON s.id = p.anchor_source LEFT JOIN r2.measure m ON m.part_id = p.id)
 SELECT coalesce(a.entry_id, b.entry_id) AS entry, coalesce(a.kind, b.kind) AS kind,
-       coalesce(a.anchor, b.anchor) AS anchor, a.count AS count_1, b.count AS count_2,
-       ma.value AS value_1, mb.value AS value_2
-FROM part a FULL JOIN r2.part b ON a.entry_id = b.entry_id AND a.kind = b.kind AND a.anchor = b.anchor
-LEFT JOIN measure ma ON ma.part_id = a.id LEFT JOIN r2.measure mb ON mb.part_id = b.id
-WHERE a.id IS NULL OR b.id IS NULL OR a.count IS NOT b.count OR abs(ma.value - mb.value) > 0.01 * mb.value;
+       coalesce(a.page, b.page) AS page, coalesce(a.item, b.item) AS item,
+       a.count AS count_1, b.count AS count_2, a.value AS value_1, b.value AS value_2
+FROM a FULL JOIN b ON a.entry_id = b.entry_id AND a.kind = b.kind AND a.sk = b.sk
+  AND a.page IS b.page AND a.item = b.item AND a.row IS b.row
+WHERE a.entry_id IS NULL OR b.entry_id IS NULL OR a.count IS NOT b.count OR abs(a.value - b.value) > 0.01 * b.value;
 ```
 
 (SQLite 3.39 or later has `FULL JOIN`.) For e50 this lists the run-1-only apron, the run-2-only dormer apron, the
-18.44 m face under two kinds, and and the step parts measured 11.96 vs 10.29: before anyone reads a total.
+18.44 m face under two kinds, and the step parts measured 11.96 vs 10.29: before anyone reads a total.
 
 The estimator reads the same rows: the `basis` in `house.json` is written by code from them ("5 parts: valley 4 x
-0.812 m, <its page>; ..."), so the review file shows each part with its page, unchanged. A part row per review line
+0.812 m, <its page>; ..."), so the review file shows each part with its page, unchanged. `expr` and `refs` are built the same way: the only place packed refs are written. A part row per review line
 is a later step (review file context, ADR 0070), not this one.
 
 ## 5. The proof test (set before any build)
@@ -312,9 +372,9 @@ Today, for reference: band noise on 8 of 22 F-012 finish lines (CODE-MEASURE), e
 2. **State and validator.** `parts.sqlite` (`run.schema = parts.v1`), owned by the parts stage; its validator
    `validate_parts` = the DB constraints first, then the named queries above. The exported `house.json` keeps its
    owner's validator (`validate_house`).
-3. **Rules.** The table in section 3; each with a test of known answer, first run at insert (constraints) or at the
+3. **Rules.** The table in section 3, and 1NF (code guidelines section 6); each with a test of known answer, first run at insert (constraints) or at the
    end of the stage (queries).
-4. **Names.** `part`, `part kind`, `anchor`, `measure`, `term`, `parts store`: domain words, new glossary rows.
+4. **Names.** `part`, `part kind`, `anchor`, `measure`, `factor`, `parts store`: domain words, new glossary rows.
    No version in a module name (`parts/`, not `house9`).
 5. **One job each.** Store (SQLite I/O), list (model task), measure (code or task), validate (rules), export
    (house.json). `house8.py` gives up the measuring of an entry as a lump; it does not gain a job.
@@ -339,22 +399,30 @@ classDiagram
         one entry's parts
         inv: 1..* parts per entry
         inv: a part has one measure XOR one question
-        inv: a measure cites 1..* sources, its size source in
-        inv: term computes to value, unit = entry unit
-        inv: anchor is a page ref, never a frame id
+        inv: value = sign x product of factors
+        inv: every factor has its own source
+        inv: an opening is its own part, sign -1
+        inv: unit = entry unit; count factor = part count
+        inv: anchor is a drawing item, never a frame face
         inv: entry + kind + anchor unique
+        inv: 1NF, one value per cell
         validate_parts()
     }
     class Part {
         <<entity>>
-        kind, anchor
-        count or asked
-        size_source
+        kind, anchor source
+        sign, count or asked
+        size source
     }
     class Measure {
         <<value>>
-        value, unit, term
-        sources, by model or code
+        value, unit
+        by model or code
+    }
+    class Factor {
+        <<value>>
+        pos, role, value
+        source
     }
     class Question {
         <<value>>
@@ -383,6 +451,7 @@ classDiagram
     PartList "1" *-- "1..*" Part
     Part "1" *-- "0..1" Measure
     Part "1" *-- "0..1" Question
+    Measure "1" *-- "1..*" Factor
     House "1" *-- "1..*" Quantity
     PartList ..> House : exported to
     PartsStore ..> PartList : stores

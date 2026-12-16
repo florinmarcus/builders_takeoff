@@ -100,8 +100,9 @@ section 2). ⚠ = a word used with two meanings today.
 | quantity | one measured value of one entry at its `measured_at` | Measurement | `quantity`, `q`, `HouseQty`, `h:<id>`, `cells`, `measures` | `quantity` |
 | part | one piece of an entry's work, measured on its own: a valley, an apron, one room's walls (proposed, ADR 0090) | Measurement | parts named only in the house's free-text `basis` | `part` (id `e50.p1`) |
 | part kind | the fixed list of kinds a node's parts may take, in our words | Measurement | - | `part_kind` |
-| anchor | where on the drawings a part sits: a page ref, schedule row or wall run, never a frame id | Measurement | - | `anchor` |
-| measure | the one measured value of one part: value, unit, term, its own sources, by model or code | Measurement | one `expr` sum per entry | `measure` |
+| anchor | where on the drawings a part sits: one source row (a detail, dimension, schedule row or wall run), never a frame face | Measurement | - | `anchor` |
+| measure | the one measured value of one part: sign x the product of its factors, unit, by model or code | Measurement | one `expr` sum per entry | `measure` |
+| factor | one number of a measure (count, length, width, height, depth, slope, factor), with its own source | Measurement | a number inside `expr` | `factor` |
 | parts store | the SQLite file of one job run (`parts.sqlite`, schema `parts.v1`) | Measurement | - | `parts store` (`extract/parts/store.py`) |
 | ⚠ source | (1) a quantity's page refs and basis; (2) a sheet role; (3) a type source; (4) the "document source" mark in test 2 | Measurement / Inventory / Evaluation | `refs`, `basis`, `sources`, `source` | (1) `source` (`refs` + `basis`); (2) `sheet_role`; (3) `type_source`; (4) `drawn` |
 | basis | how a quantity was measured: printed, scaled, vector, picture, assumed | Measurement | `basis` | `basis` |
@@ -206,8 +207,8 @@ classDiagram
 ### Measurement: `PartList` (proposed, ADR 0090; not built)
 
 One entry's parts and their measures, in `parts.sqlite`; the `House` becomes a view exported from it. Rules and
-the store: [parts](parts.md). Every part has a measure or a question; every measure has its own sources; an anchor is
-never a frame id. Owner of the validator: the parts stage (`validate_parts`).
+the store: [parts](parts.md). Every part has a measure or a question; a measure is the product of its factors, each with its own
+source; an anchor is never a frame face; every table is in first normal form. Owner of the validator: the parts stage (`validate_parts`).
 
 ### Measurement: `House` (one `house.json` for one frozen inventory)
 

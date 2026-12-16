@@ -15,22 +15,30 @@ classDiagram
         one entry's parts
         inv: 1..* parts per entry
         inv: a part has one measure XOR one question
-        inv: a measure cites 1..* sources, its size source in
-        inv: term computes to value, unit = entry unit
-        inv: anchor is a page ref, never a frame id
+        inv: value = sign x product of factors
+        inv: every factor has its own source
+        inv: an opening is its own part, sign -1
+        inv: unit = entry unit; count factor = part count
+        inv: anchor is a drawing item, never a frame face
         inv: entry + kind + anchor unique
+        inv: 1NF, one value per cell
         validate_parts()
     }
     class Part {
         <<entity>>
-        kind, anchor
-        count or asked
-        size_source
+        kind, anchor source
+        sign, count or asked
+        size source
     }
     class Measure {
         <<value>>
-        value, unit, term
-        sources, by model or code
+        value, unit
+        by model or code
+    }
+    class Factor {
+        <<value>>
+        pos, role, value
+        source
     }
     class Question {
         <<value>>
@@ -59,6 +67,7 @@ classDiagram
     PartList "1" *-- "1..*" Part
     Part "1" *-- "0..1" Measure
     Part "1" *-- "0..1" Question
+    Measure "1" *-- "1..*" Factor
     House "1" *-- "1..*" Quantity
     PartList ..> House : exported to
     PartsStore ..> PartList : stores

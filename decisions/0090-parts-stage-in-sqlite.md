@@ -27,21 +27,23 @@ runs cannot be compared part by part. The same holds for room finishes: noise on
 ## Decision (proposed)
 
 1. **A new stage, PARTS, between Inventory and House.** For each listed entry the model lists its parts: what (a
-   part kind from a fixed list for the node), where on the drawings (an anchor: a page ref, never a frame id), how
+   part kind from a fixed list for the node), where on the drawings (an anchor: one source row of the drawings, never a frame face), how
    many (a count, or a question), and the source of its size. **No numbers measured.** Code checks the list.
-2. **The house then measures one part at a time**: one `measure` row per part (value, unit, its term, its own
-   sources, measured by `model` or `code`). Code measures where it has the geometry (ADR 0089); the model elsewhere.
+2. **The house then measures one part at a time**: one `measure` row per part (value, unit, measured by `model`
+   or `code`), its value the product of its `factor` rows: one row per number, each with its own source. Code measures where it has the geometry (ADR 0089); the model elsewhere.
    A part it cannot measure is a question, never a guess (rule 4). An entry has 1..* parts; a part has exactly one
-   measure or one question; a measure cites 1..* sources (database diagram: the design page).
+   measure or one question; a measure has 1..* factors (database diagram: the design page).
 3. **The state lives in SQLite**: one file per job run (`<out>/<job>/parts/<run>/parts.sqlite`), standard library
    `sqlite3`, no server. The database enforces what it can (foreign keys, NOT NULL, CHECK, triggers); the stage's
    validator (named queries) enforces the rest. A run with any problem is refused.
 4. **Old JSON states are read, never written**: the frozen `keyset.json` (hash checked) loads into `entry`; the scan's
    pages and schedule rows and the house frame load into `source`.
-5. **`house.json` is built from SQLite** by code: one quantity per entry and level, `expr` = the parts' terms, `refs`
-   = the union of the parts' sources, `basis` written by code from the parts. Schema `house-results.v1` and the
+5. **`house.json` is built from SQLite** by code: one quantity per entry and level, `expr` = the parts' factors, `refs`
+   = their sources, `basis` written by code from the parts. Schema `house-results.v1` and the
    public API `takeoff.quantities` (`takeoff-house-api` v1.0.0) are unchanged, so builders_estimate does not break.
-6. **Proof before build.** The cheap test in the design page runs first, with its pass mark set now. Fail = stop.
+6. **First normal form.** Every table holds one value per cell: no lists, no packed ids (`P349:d12` is split into
+   page and item on load), every number its own row with its own source (code guidelines section 6).
+7. **Proof before build.** The cheap test in the design page runs first, with its pass mark set now. Fail = stop.
 
 ## Not moved now
 
