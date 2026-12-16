@@ -1,44 +1,48 @@
 classDiagram
-    direction LR
+    direction TB
     class Inventory {
         <<aggregate root: Job scope>>
         keyset.json, frozen, hash
-        verify()
     }
     class Entry {
         <<entity>>
-        id, node, unit
-        building, storey, type
+        id, node, building, storey, type
+    }
+    class Drawings {
+        <<context: Drawings>>
+        sources, rooms, roof edges, pitches
+        stable ids from the scan
     }
     class PartList {
         <<aggregate root: Measurement, NEW>>
         one entry's parts
-        inv: 1..* parts per entry
+        inv: 1..* parts; key = entry + anchor
+        inv: anchor kind = the part kind's anchor kind
+        inv: code lists code kinds, the model the rest
         inv: a part has one measure XOR one question
-        inv: value = sign x count x product of factors
-        inv: every factor and every count has its own source
-        inv: an opening is its own part, sign -1
-        inv: unit from the node only (3NF)
-        inv: anchor is a drawing item, never a frame face
-        inv: entry + kind + anchor unique
-        inv: 3NF; one named exception: measure.value
+        inv: value = sign x count x sum of term products
+        inv: nr, item: no terms; else 1..* terms
+        inv: roles fit the unit: m 1, m2 2, m3 3 linear
+        inv: every number read from a source or the kinds file
+        inv: 2NF, 3NF by default; append only
         validate_parts()
     }
     class Part {
         <<entity>>
-        kind, anchor source
-        sign, count or asked
-        count source, size source
+        kind, anchor, sign
+        count + source, size source, room
     }
     class Measure {
         <<value>>
-        value
-        by model or code
+        value, by model or code
+    }
+    class Term {
+        <<value>>
+        one product
     }
     class Factor {
         <<value>>
-        pos, role, value
-        source
+        role, source or plain factor
     }
     class Question {
         <<value>>
@@ -49,26 +53,23 @@ classDiagram
         house.json, exported
         validate_house()
     }
-    class Quantity {
-        <<value>>
-        entry, level
-        expr, refs, basis
-    }
     class PartsStore {
         <<repository>>
         parts.sqlite, one per job run
+        tmp then rename; read only after
     }
     class Draft {
         <<aggregate root: Take-off>>
-        draft.json, takeoff.csv
     }
     Inventory "1" *-- "1..*" Entry
     PartList "1" --> "1" Entry : parts of
     PartList "1" *-- "1..*" Part
+    Part "1" --> "1" Drawings : anchored on
     Part "1" *-- "0..1" Measure
     Part "1" *-- "0..1" Question
-    Measure "1" *-- "1..*" Factor
-    House "1" *-- "1..*" Quantity
+    Measure "1" *-- "0..*" Term
+    Term "1" *-- "1..*" Factor
+    Factor ..> Drawings : value from
     PartList ..> House : exported to
     PartsStore ..> PartList : stores
     House ..> Draft : published API v1.0.0

@@ -26,26 +26,37 @@ runs cannot be compared part by part. The same holds for room finishes: noise on
 
 ## Decision (proposed)
 
-1. **A new stage, PARTS, between Inventory and House.** For each listed entry the model lists its parts: what (a
-   part kind from a fixed list for the node), where on the drawings (an anchor: one source row of the drawings, never a frame face), how
-   many (a count, or a question), and the source of its size. **No numbers measured.** Code checks the list.
-2. **The house then measures one part at a time**: one `measure` row per part (value, unit, measured by `model`
-   or `code`), its value the product of its `factor` rows: one row per number, each with its own source. Code measures where it has the geometry (ADR 0089); the model elsewhere.
-   A part it cannot measure is a question, never a guess (rule 4). An entry has 1..* parts; a part has exactly one
-   measure or one question; a measure has 1..* factors (database diagram: the design page).
+Revised 16 Dec after a database review (fix first; Florin approved the 13 points). Detail: the design page.
+
+1. **A new stage, PARTS, between Inventory and House.** Each listed entry gets its parts: what (a part kind from a
+   fixed list for the node, with its anchor kind), where on the drawings (an anchor: one source row of the scan with
+   a natural key, so the part key (entry, anchor) is the same in every run; never a frame id, an assumption or a
+   pitch), how many (a count with its source, or a question), and the source of its size. **Code writes the parts
+   where it holds the list** (rooms, schedule rows, wall runs, roof edges with code-made ids); the model lists only
+   the other kinds, with no numbers.
+2. **The house then measures one part at a time**: one `measure` per part, value = sign x count x the sum of its
+   `term` products, each term the product of its `factor` rows; a factor reads its value from one source (a pitch
+   as drawn gives the slope by code) or from a plain factor of its kind in the kinds file. A count-only node (`nr`,
+   `item`) has no terms. A part it cannot measure is a question, never a guess (rule 4). Code measures where it has
+   the geometry (ADR 0089); the model elsewhere.
 3. **The state lives in SQLite**: one file per job run (`<out>/<job>/parts/<run>/parts.sqlite`), standard library
-   `sqlite3`, no server. The database enforces what it can (foreign keys, NOT NULL, CHECK, triggers); the stage's
-   validator (named queries) enforces the rest. A run with any problem is refused.
-4. **Old JSON states are read, never written**: the frozen `keyset.json` (hash checked) loads into `entry`; the scan's
-   pages and schedule rows and the house frame load into `source`.
-5. **`house.json` is built from SQLite** by code: one quantity per entry and level, `expr` = the parts' factors, `refs`
-   = their sources, `basis` written by code from the parts. Schema `house-results.v1` and the
-   public API `takeoff.quantities` (`takeoff-house-api` v1.0.0) are unchanged, so builders_estimate does not break.
-6. **Normal forms.** Every table is at least in second normal form: one value per cell, no lists, no packed ids
-   (`P349:d12` is split into page and item on load), every number its own row with its own source, every non-key
-   column on the whole key. Third normal form is the default; the one exception (`measure.value`, a product SQLite
-   cannot aggregate) is named in the design with its guard (code guidelines section 6).
-7. **Proof before build.** The cheap test in the design page runs first, with its pass mark set now. Fail = stop.
+   `sqlite3`, no server. Tables are `STRICT` and append only; values finite and under 1e6. Built as
+   `parts.sqlite.tmp`, one transaction per model answer, renamed at the end, never reopened for writing. The run row
+   holds the keyset, dictionary, scan and kinds hashes, the model id and the code commit; `application_id` and
+   `user_version` mark the file. The database enforces what it can; the stage's validator (named rules) the rest.
+   A run with any problem is refused.
+4. **Old JSON states are read, never written**: the frozen `keyset.json` (hash checked) loads into `entry`; the
+   dictionary into `node`; the scan and the frame into `source` and `room`, split into their parts.
+5. **`house.json` is built from SQLite** by code: `expr`, `refs` and `basis` written from the rows. Schema
+   `house-results.v1` and the public API `takeoff.quantities` (`takeoff-house-api` v1.0.0) are unchanged, so
+   builders_estimate does not break.
+6. **Normal forms.** Every table is at least in second normal form: one value per cell, no lists, no packed ids,
+   every number its own row with its own source, every non-key column on the whole key. Third normal form is the
+   default; three exceptions are named in the design with their guards (code guidelines section 6).
+7. **Runs compare on (entry, anchor)**, and only when the input hashes match; the kind and asked-vs-measured show.
+8. **Proof before build.** The test in the design page (F-012 and F-007; e50 by name against a hand list; control:
+   today's house run twice) runs first, its pass marks set now. Fail = stop.
+9. **Out of scope for v1:** NRM 1's second quantity (`also`); a line that needs one gets a second entry.
 
 ## Not moved now
 
@@ -55,7 +66,7 @@ existing validator (`validate_house`) still runs on the exported `house.json`. N
 ## Consequences
 
 - A part is a row: code can check every part has a measure or a question, sources exist, counts match.
-- Run 1 vs run 2 is one SQL query on (entry, part kind, anchor): a missing part shows before any number is read.
+- Run 1 vs run 2 is one SQL query on (entry, anchor): a missing part shows before any number is read.
 - The estimator sees parts, each with its page (the `basis` text is generated from rows, not written by the model).
 - New: a prompt `parts.v1.md`, a typed task `list_parts`, a store module (the only code that opens SQLite).
 - Cost: one more model call group per job (lists, no arithmetic); the measure calls get smaller.
