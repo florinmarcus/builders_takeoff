@@ -71,14 +71,51 @@ def test_every_room_wall_door_window_is_on_its_storeys_plan(duplex):
     assert not missing, f"{len(missing)} not on their storey's plan:\n" + "\n".join(missing)
 
 
-def test_above_objects_are_dashed_and_cut_objects_solid(duplex):
+CUT_M = 1.2
+ABOVE_SIZE = {"Level 1": 6, "Level 2": 8}   # walls and doors wholly above the cut, by geometry (16 Dec): pins the key
+
+
+def above_key(model):
+    """{storey name: {GlobalId}}: rooms, walls, doors, windows of the storey whose body lies wholly above the cut."""
+    import ifcopenshell.geom as geom
+    import ifcopenshell.util.shape as us
+    settings = geom.settings()
+    settings.set("use-world-coords", True)
+    storeys = {s.Name: s for s in model.by_type("IfcBuildingStorey")}
+    out = {}
+    for name, kinds in answer_key(model).items():
+        cut = float(storeys[name].Elevation) + CUT_M
+        out[name] = {g for objs in kinds.values() for g in objs
+                     if us.get_bottom_elevation(geom.create_shape(settings, model.by_guid(g)).geometry) >= cut}
+    return out
+
+
+def test_above_key_is_the_one_we_pinned(duplex):
+    assert {s: len(v) for s, v in above_key(duplex).items()} == ABOVE_SIZE
+
+
+def test_objects_above_the_cut_are_dashed(duplex):
+    from bim.plans import storey_plans, SVG, IFC_NS
+    plans = {p.storey: p for p in storey_plans(duplex).values()}
+    wrong = []
+    for storey, guids in above_key(duplex).items():
+        groups = {g.get(IFC_NS + "guid"): g for g in plans[storey].svg.iter(SVG + "g") if g.get(IFC_NS + "guid")}
+        for guid in guids:
+            g = groups.get(guid)
+            dashed = (g is not None and plans[storey].shown.get(guid) == "above"
+                      and "above" in (g.get("class") or "").split()
+                      and all(p.get("stroke-dasharray") for p in g.iter(SVG + "path")))
+            if not dashed:
+                wrong.append(f"{storey} {guid}")
+    assert not wrong, f"{len(wrong)} objects above the cut not drawn dashed: {wrong}"
+
+
+def test_cut_objects_are_solid(duplex):
     from bim.plans import storey_plans, SVG, IFC_NS
     for plan in storey_plans(duplex).values():
         for g in plan.svg.iter(SVG + "g"):
-            guid = g.get(IFC_NS + "guid")
-            if guid in plan.shown and plan.shown[guid] == "above":
-                assert "above" in (g.get("class") or "").split()
-                assert all(p.get("stroke-dasharray") for p in g.iter(SVG + "path"))
+            if plan.shown.get(g.get(IFC_NS + "guid")) == "cut":
+                assert not any(p.get("stroke-dasharray") for p in g.iter(SVG + "path"))
 
 
 def test_rooms_carry_their_number(duplex):
