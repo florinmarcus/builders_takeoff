@@ -1,0 +1,41 @@
+{
+  "tree": "5d1e4655f048b6de17f61ed2cbd8858c128f9ddd",
+  "head": "1910bac3641f43fa38e4984aac2319a8f17abe32",
+  "base": "6893e336d1e77d7ca6f6e5b02fd65800c1b46d93",
+  "branch": "claude/ifc-target",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T16:04:32Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/README.md",
+        "architecture/design/pieces.md",
+        "decisions/0094-ifc-is-the-target-model.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.9,
+      "tokens": {
+        "input": 58226,
+        "output": 345
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 4.9,
+  "tokens": {
+    "input": 58226,
+    "output": 345
+  }
+}
