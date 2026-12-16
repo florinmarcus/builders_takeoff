@@ -18,6 +18,10 @@ entry rooms + code rooms / printed ── R. (W1.128, K58) a room a finish or sk
   areas                                   quantity names, while code sized it or its area is printed
 printed wet rooms (WC, en-suite,    ── G. (W1.123, K55) every printed wet room with an area is named by a
   shower, bath; with an area)             moisture-resistant ceiling quantity of its storey, when one is listed
+                                    ── G walls (W1.127, K57) the same rooms named by a moisture-resistant wall
+                                          board quantity of their storey, when one is listed; the named rooms'
+                                          board >= WET_WALL_MIN x 4 x sqrt(printed area) x the storey's lowest
+                                          height (a square: the least perimeter a room of that area can have)
 ```
 
 Thresholds and evidence: architecture/design/rules-register.md ("Wall finishes and ceilings against code geometry").
@@ -39,6 +43,8 @@ ASSUMED_SIZE = re.compile(r"\b(perimeter|girth|depth|width|length|size)\b[^.;]{0
 RS_ROOM = re.compile(r"^RS-(.+)-R\d+$")
 WET_ROOM = re.compile(r"\b(w\.?c|en.?suite|ensuite|shower|bath\w*|cloak\w*|toilet|wet room)\b", re.I)
 MOISTURE = re.compile(r"moisture")
+WET_WALL_MIN = 0.7               # W1.127 (guess): openings and a tiled band off the least wall area of the rooms
+WET_BOARD = re.compile(r"moisture|wet area|wet room|\bmr\b|aqua", re.I)
 NOT_FINISH_ROOM = re.compile(r"\b(lift|shaft|void|riser|duct|flue|chimney|aperture)\b", re.I)   # W1.128 (K58)
 ROOM_UNITS = ("m", "m2")
 WR_ROOM = re.compile(r"^WR-([^/:]+)/r\d+$")
@@ -230,6 +236,77 @@ def wet_ceiling_findings(ks: dict, nodes: dict, quantities: list[dict], room_are
     return out
 
 
+def wet_wall_entries(ks: dict, nodes: dict, quantities: list[dict]) -> dict[str, dict]:
+    """W1.127: the listed moisture-resistant wall board entries (faces wall_lining, m2, layer board or extra over):
+    the node says so (its id or its `what`: wet area board, moisture), or a special board extra over (int_wall's
+    `stud_partition_extra_over`) that the house uses as one: every room the entry lists is a wet room, or a quantity's
+    basis says moisture or wet area (F-012: the WC, en-suites and shower room went there, the rest to the 3.1 node)."""
+    out = {}
+    for e in ks.get("entries") or []:
+        n = nodes.get(e.get("node")) or {}
+        if (e.get("outcome", "listed") != "listed" or n.get("faces") != "wall_lining" or n.get("unit") != "m2"
+                or n.get("layer") not in ("board", "extra_over")):
+            continue
+        rooms = [str(r) for r in e.get("rooms") or []]
+        said = [str(q.get("basis") or "") for q in quantities or [] if q.get("entry") == e.get("id")]
+        if (WET_BOARD.search(f"{e.get('node')} {n.get('what') or ''}")
+                or (n.get("layer") == "extra_over" and ((rooms and all(WET_ROOM.search(r) for r in rooms))
+                                                        or any(WET_BOARD.search(b) for b in said)))):
+            out[e["id"]] = e
+    return out
+
+
+def _low_heights(frame: list[dict]) -> dict[str, float]:
+    h: dict[str, float] = {}
+    for f in frame or []:
+        if f.get("kind") == "height" and _num(f.get("value")) and f["value"] > 0:
+            h[f.get("storey")] = min(h.get(f.get("storey"), f["value"]), f["value"])
+    return h
+
+
+def wet_wall_findings(ks: dict, nodes: dict, quantities: list[dict], room_areas: dict, frame: list[dict],
+                      grounds: dict | None = None) -> list[str]:
+    """W1.127 G walls (K57): per storey, every printed wet room (G's finder) is named by a moisture-resistant wall
+    board quantity, when the key set lists one (as many quantities as rooms of that name); the quantities naming them
+    come to at least WET_WALL_MIN x their least wall area (4 x sqrt(printed area) x the storey's lowest frame height).
+    Sent back in the call, then a code question; code never writes the number."""
+    entries = wet_wall_entries(ks, nodes, quantities)
+    if not entries:
+        return []
+    heights = _low_heights(frame)
+    ids = ", ".join(sorted(entries))
+    out = []
+    for st, ra in sorted((room_areas or {}).items()):
+        wet = ra.get("wet") or []
+        if not wet:
+            continue
+        mine = [(q, _names(q, grounds)) for q in quantities or [] if q.get("entry") in entries
+                and q.get("storey") == st and _num(q.get("value"))]
+        left, named, seen = [], [], {}
+        for r in wet:
+            k = _key(r["name"])
+            seen[k] = seen.get(k, 0) + 1
+            (left if sum(1 for _, t in mine if k and k in t) < seen[k] else named).append(r)
+        if left:
+            out.append(f"moisture-resistant wall board on {st} ({ids}) leaves out printed wet rooms on {ra['sheet']}: "
+                       + ", ".join(f"{r['name']} {r['area_m2']:g} m2" for r in left)
+                       + ": measure each wet room's walls (perimeter x height less openings; cite the room, e.g. "
+                         f"{ra['sheet']}:room/{left[0]['name']}), or ask naming why that room is not a wet room")
+        h = heights.get(st)
+        keys = {_key(r["name"]) for r in named}
+        if not named or not h:
+            continue
+        got = sum(q["value"] for q, t in mine if any(k and k in t for k in keys))
+        least = sum(4 * r["area_m2"] ** 0.5 for r in named) * h
+        if got < WET_WALL_MIN * least:
+            out.append(f"moisture-resistant wall board on {st} ({ids}) in the printed wet rooms "
+                       f"({', '.join(r['name'] for r in named)}) comes to {got:.1f} m2; their walls are at least "
+                       f"{least:.1f} m2 (4 x sqrt(printed area) x height {h:.2f} m: a square room), under "
+                       f"{WET_WALL_MIN:.0%}: board every wall of each wet room, perimeter x height less openings, "
+                       f"or ask naming the walls left out and why")
+    return out
+
+
 def code_rooms(grounds: dict, wall_runs: dict) -> list[dict]:
     """Rooms code sized: RS-<ref>-Rnn (named) and WR-<ref>/rN (its words), each with a perimeter; storey from the
     sheet's wall runs when known."""
@@ -334,11 +411,12 @@ def room_list_findings(ks: dict, nodes: dict, quantities: list[dict], grounds: d
 
 def finish_findings(ks: dict, nodes: dict, quantities: list[dict], frame: list[dict], grounds: dict,
                     room_areas: dict, single_building: bool = True) -> list[str]:
-    """A, B, G, F and R (W1.128: a listed room code sized, left out) on one set of quantities (a call's own, or a
-    whole house)."""
+    """A, B, G (ceilings and walls), F and R (W1.128: a listed room code sized, left out) on one set of quantities
+    (a call's own, or a whole house)."""
     wr = {k: v for k, v in (grounds or {}).items() if re.fullmatch(r"WR-[^/]+", str(k))}
     return (lining_findings(ks, nodes, quantities, frame, wr)
             + ceiling_findings(ks, nodes, quantities, frame, room_areas, single_building)
             + wet_ceiling_findings(ks, nodes, quantities, room_areas, grounds)
+            + wet_wall_findings(ks, nodes, quantities, room_areas, frame, grounds)
             + perimeter_findings(ks, nodes, quantities, grounds, wr)
             + [t for _, t in room_list_findings(ks, nodes, quantities, grounds, wr, room_areas)])
