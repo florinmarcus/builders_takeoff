@@ -424,6 +424,23 @@ table above. These rows add the rest of the 13 Dec method.
 | Expected set v3: split per kind, one node per item (W1.99, ADR 0088, `evals/expected_set.py`: `to_count`, `counted`, `COUNT_TOL` 5%, `SPLIT_TOL` 10%, `PAGES_PER_COUNT` 6; `extract/dictionary.py`: `check_marks`) | a firm line priced per point on a point node (`split_kinds`) in its unit: its kinds counted on the drawings twice; each kind's counts within 5%, else `count_differs`; their sum within 10% of the firm total: one expected line per kind, `split_from` the line, else `split_differs`, the firm total unscored; no kind drawn: kept on the point node. No placement on a twin node (`twin_of`): the rewriter is told and fixes it; the sum refuses one | Florin, 15 Dec: the answer sheet in our terms, kinds on it, never a bridge rule in the judge; F-012 causes B and D (W1.96): 6 lines on nodes our inventory never uses; the 5% is the measuring rule's, the 10% the brief's | guess (bench: synthetic T-EX04, opus, 2 runs: rewrite 4/4, count 2/2 lines every kind right) | the F-012 and F-007 v3 builds, the changed lines read by Florin |
 | Storey join | firm line with no storey may join our storey lines; a view only | +2 lines over rungs 2 and 3, not significant (E50, E51); ADR 0059 proposed | seen | Florin accepts ADR 0059 |
 
+## Parts proof test (W1.140, ADR 0090 accepted; [parts](parts.md), section 5)
+
+Set before any run (revised 16 Dec after four database reviews). F-012 (expected-v2) and F-007 (the W1.135 sheet),
+10 items each; 2 runs a side; control: today's house run twice the same day. Model-listed and code-listed items
+are scored apart; an asked part is a miss for accuracy; a part asked in both runs is stable for noise.
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| e50 by name | both runs list exactly the anchors of a hand-written e50 parts list (from the drawings; kept on S3) | e50 run 1 vs run 2 differ by one 33.9 m part and one kind (runs-w1135) | guess | Florin, after the test |
+| Edge match | a hand edge matches a code edge on the same page when each end is within 100 mm (full size) | set before the run; a hand reading of a 1:100 roof plan is about 1 mm on paper | guess | the step 0 result |
+| Edge kinds | code keeps valley, apron, step as code kinds only if its edge type matches the hand kind on every matched e50 edge; else model-listed | review round 2, N1 | guess | the step 0 result |
+| Same parts list | code-listed items: all (F-012 7/7, F-007 1/1); model-listed: F-012 3/3, F-007 >= 8/9 | review round 2, N4; review round 4, R4-1: raster rule | guess | Florin, after the test |
+| Measured | F-012: >= 6 of 10 within 10% in both runs; model-listed within 10% on no fewer than the control; e50 within 10% of 98 in both runs. F-007: within 10% on no fewer items than the same-day control, in both runs (review round 4, R4-1) | today's finish lines: 3 to 5 of 22 within 10% (CODE-MEASURE) | guess | Florin, after the test |
+| Noise | band differs run 1 vs run 2 on no more items than the control and on at most 1 of 10, per job | today 8 of 22 F-012 finish lines; code geometry gave 1 of 22 (CODE-MEASURE) | guess | Florin, after the test |
+| Question count | reported per item and per run beside the accuracy mark (an asked part is a miss) | review round 3, P3-6: printed-only sources raise questions | guess | - |
+| Fail | any step fails: stop, no build, result to Florin | Florin, 16 Dec | - | - |
+
 ## Parking lot priorities (`tools/gates.py` `parking_problem`, `tools/parking.py`; ADR 0069)
 
 | Rule | Value | Why (evidence) | Sure | What would change it |

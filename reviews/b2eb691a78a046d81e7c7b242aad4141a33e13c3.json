@@ -1,0 +1,48 @@
+{
+  "tree": "b2eb691a78a046d81e7c7b242aad4141a33e13c3",
+  "head": "05f5b8e17a5f0a80230e72f258babd76325cf261",
+  "base": "7b608358ce4d5ac76b238aaee3fa621ecaee4743",
+  "branch": "claude/parts-sqlite-design",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T07:07:23Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/code-guidelines.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/parts.md",
+        "architecture/img/parts-domain.mmd",
+        "architecture/img/parts-domain.png",
+        "architecture/img/parts-domain.src.sha256",
+        "architecture/img/parts-er.mmd",
+        "architecture/img/parts-er.png",
+        "architecture/img/parts-er.src.sha256",
+        "decisions/0090-parts-stage-in-sqlite.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.1,
+      "tokens": {
+        "input": 74430,
+        "output": 453
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 5.2,
+  "tokens": {
+    "input": 74430,
+    "output": 453
+  }
+}

@@ -98,6 +98,15 @@ section 2). ⚠ = a word used with two meanings today.
 | house | the measurement of one frozen inventory: results, quantities, frame | Measurement | `house`, `house8`, `house.json` (`house-results.v1`); the older ADR 0028 house in `extract/house.py` | `house`; the older one `whole_house` |
 | frame | the printed figures the house measures from (outlines, girths, heights) | Measurement | `frame`, `FR3`, `fvals` | `frame`, `frame_figure` |
 | quantity | one measured value of one entry at its `measured_at` | Measurement | `quantity`, `q`, `HouseQty`, `h:<id>`, `cells`, `measures` | `quantity` |
+| part | one piece of an entry's work, measured on its own: a valley, an apron, one room's walls (ADR 0090, accepted, not built) | Measurement | parts named only in the house's free-text `basis` | `part` (key: entry + anchor) |
+| part kind | the fixed list of kinds a node's parts may take, in our words | Measurement | - | `part_kind` |
+| anchor | where on the drawings a part sits: one thing from the scan with a natural key (a detail, schedule row, wall run, room, roof edge; a page only for the unknown part), the same in every run; never a frame id, an assumption or a pitch | Measurement | - | `anchor` |
+| measure | the one measured value of one part: sign x count x the sum of its terms, by model or code (unit: the node's) | Measurement | one `expr` sum per entry | `measure` |
+| thing | one drawn thing from the scan, by its natural key (page, item, row, or a roof edge's ends); its values are sources | Drawings | refs like `P349:d12` | `thing` |
+| term | one product inside a measure (a girth is two terms) | Measurement | a bracket inside `expr` | `term` |
+| kind factor | a plain factor a part kind always uses (an upstand's sides = 2), from the kinds file, never the model | Measurement | a bare number in `expr` | `kind_factor` |
+| factor | one number of a term (length, width, height, depth, slope, factor): it reads one source or one kind factor; a count is the part's, with its own source | Measurement | a number inside `expr` | `factor` |
+| parts store | the SQLite file of one job run (`parts.sqlite`, schema `parts.v1`) | Measurement | - | `parts store` (`extract/parts/store.py`) |
 | ⚠ source | (1) a quantity's page refs and basis; (2) a sheet role; (3) a type source; (4) the "document source" mark in test 2 | Measurement / Inventory / Evaluation | `refs`, `basis`, `sources`, `source` | (1) `source` (`refs` + `basis`); (2) `sheet_role`; (3) `type_source`; (4) `drawn` |
 | basis | how a quantity was measured: printed, scaled, vector, picture, assumed | Measurement | `basis` | `basis` |
 | assumption | a value the house took without a printed figure, flagged on the line (rule 4) | Measurement | `assumptions`, `a1`, `house_assumed` | `assumption` |
@@ -197,6 +206,13 @@ classDiagram
 | frozen: the output hash matches; a new version is a new folder | `extract/keyset.py:freeze`, `verify`; again in `takeoff/quantities.py:keyset_output_hash` ✗ (copy) |
 | complete against the drawings (test 1) | `extract/fillcheck.py`: a report at the inventory (the fill loop freezes with misses); a refusal at the house (`fillcheck.gate` in `house8.main`, exit 4, unless `--accept-test1` names each miss; W1.44) |
 | a second inventory validator for the v12 route | `extract/nodes.py:check_keyset` ✗ (same name, other rules; called by the draft, `keyed.check_ks`) |
+
+### Measurement: `PartList` (ADR 0090 accepted; not built)
+
+One entry's parts and their measures, in `parts.sqlite`; the `House` becomes a view exported from it. Rules and
+the store: [parts](parts.md). Every part has a measure or a question; a measure is the product of its factors, each with its own
+source; an anchor is never a frame id; every table is in second normal form, third by default (three named
+exceptions); the store is append only. Owner of the validator: the parts stage (`validate_parts`).
 
 ### Measurement: `House` (one `house.json` for one frozen inventory)
 
