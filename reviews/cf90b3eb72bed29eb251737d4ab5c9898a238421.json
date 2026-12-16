@@ -1,0 +1,65 @@
+{
+  "tree": "cf90b3eb72bed29eb251737d4ab5c9898a238421",
+  "head": "8ccad3ad28b25425ece4e29c27f52c201e17389d",
+  "base": "b79173550219fd7b6f2b6a05c7a8a29905590aee",
+  "branch": "claude/site-printed-dims",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T02:12:12Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/keyset.py",
+        "extract/keyset_implies.py",
+        "tests/test_tech_golden_w1110.py",
+        "tests/test_tech_golden_w1130.py",
+        "tests/test_tech_golden_w197.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.3,
+      "tokens": {
+        "input": 90559,
+        "output": 931
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/2-keyset.md",
+        "architecture/design/draft-takeoff.md",
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "plugin/skills/draft-takeoff/method/implies.v2.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.0,
+      "tokens": {
+        "input": 39918,
+        "output": 281
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 13.3,
+  "tokens": {
+    "input": 130477,
+    "output": 1212
+  }
+}

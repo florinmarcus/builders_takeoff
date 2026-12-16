@@ -2,7 +2,7 @@
 never name (a site wall its footing, a buried pipe its trench). Plain code after the model, rebuild rule `implies`.
 
 ```
-implies.v1.json row: parents -> companion (unless, storey, on, why)
+implies.v2.json row: parents -> companion (unless, storey, on, needs, why)
    listed parent in building B ──► companion held in B on the parent's storeys (itself or an `unless` node;
                                    W1.120: held on another storey only is not held) ── yes ─► nothing
                                                                                    └─ no ──► entry: companion,
@@ -14,6 +14,8 @@ One companion entry per row and building (on the storeys not yet held), citing e
 W1.125 (K56): when the companion node itself already has an entry in the building (on other storeys), that entry is
 widened instead (storeys added, id kept, `widened` names the row, parents and sheets, an `other` question asks): the
 inventory check refuses one node twice in a building. Nothing here measures: the house measures it, or asks (rule 4).
+W1.130 (K59): a row with `needs` fires only where the building holds an entry on one of those nodes (a tile finish
+drawn or specified); where it holds none, the inventory asks instead (one `other` question per row and building).
 """
 from __future__ import annotations
 
@@ -23,7 +25,7 @@ from pathlib import Path
 from extract import keyset as K
 from extract.keyset_rules import _ask, _entry
 
-TABLE = K.METHOD / "implies.v1.json"
+TABLE = K.METHOD / "implies.v2.json"            # W1.130: v2 adds I17-I19 (v1 kept as released)
 ALL = "all"
 
 
@@ -41,7 +43,8 @@ def check_table(rows: list[dict], dic: dict) -> list[str]:
         seen.add(r["id"])
         if not str(r.get("why") or "").strip():
             out.append(f"{r['id']}: no reason")
-        for n in r["parents"] + [r["companion"]] + list(r.get("unless") or []) + list(r.get("on") or []):
+        for n in (r["parents"] + [r["companion"]] + list(r.get("unless") or []) + list(r.get("on") or [])
+                  + list(r.get("needs") or [])):
             if n not in nodes:
                 out.append(f"{r['id']}: node {n!r} is not in the dictionary")
     return out
@@ -168,6 +171,13 @@ an entry on the companion node itself is widened to them, its id returned). Type
             by = ", ".join(f"{p['id']} ({p['node']})" for p in w["parents"])
             loc = dict(first["locator"]) if first.get("locator") else None
             pages = _parent_pages(w["parents"], inp)
+            if row.get("needs") and not any(_live(e) and e["node"] in row["needs"] and b in (e.get("buildings") or [])
+                                            for e in ks["entries"]):
+                text = (f"{cnode['what']} on {', '.join(st)}? {by} would take it ({row['why']}), but no page draws "
+                        f"or specifies a tile finish in this building: confirm whether the job tiles there")
+                if not any(q.get("text") == text for q in ks.get("questions") or []):
+                    _ask(ks, None, comp, "other", text, pages[0] if pages else None)     # W1.130: asked, no entry
+                continue
             own = _own(held, comp)
             if own is not None:                    # W1.125 (K56): widen it, never a twin the check refuses
                 _widen(ks, own, st, order, row, w["parents"], by, pages, cnode)
