@@ -33,6 +33,7 @@ flowchart LR
 | `evals/bench_symbols.py` | `architecture/design/prompt-bench.md` |
 | `evals/bench_keyset_fix.py` | `architecture/design/prompt-bench.md` |
 | `evals/bench_expected.py` | `architecture/design/prompt-bench.md` |
+| `bim/reader/` | `architecture/design/bim-reader.md` |
 | `bim/` | `architecture/design/bim.md` |
 | `extract/llm.py` | `architecture/design/model-calls.md` |
 | `extract/tasks.py` | `architecture/design/model-calls.md` |

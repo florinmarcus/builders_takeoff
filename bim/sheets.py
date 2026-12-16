@@ -25,16 +25,21 @@ A1 = (841.0, 594.0)        # paper mm, landscape
 MARGIN = 20.0              # paper mm: border to the drawing area
 TITLE_H = 40.0             # paper mm: title strip along the bottom
 BAR_M = 5                  # scale bar length, metres (1 m = 10 paper mm at 1:100)
-STYLE = """
-.cut path { fill: #000000; stroke: #000000; fill-rule: evenodd; }
-.projection path { fill: none; stroke: #555555; stroke-width: 0.18; }
-.IfcSpace path { fill: none; stroke: none; }
-.IfcDoor path, .Symbol path { fill: none; stroke: #000000; }
-.above path { fill: none; }
-text { font-family: Arial, Helvetica, sans-serif; font-size: 2.5px; fill: #000000; }
-.title { font-size: 7px; } .scale { font-size: 4px; }
-path { stroke-width: 0.25; }
-"""
+# Sheet style as (ancestor class, property, value) rules, applied in order, written inline on every path and text so
+# any PDF printer draws the same sheet (PyMuPDF ignores a <style> sheet; 16 Dec). Inline beats the path's own
+# attributes, as a CSS sheet would; a path no rule names keeps SVG's default fill, black.
+PATH_RULES = [
+    ("", "stroke-width", "0.25"),
+    ("cut", "fill", "#000000"), ("cut", "stroke", "#000000"), ("cut", "fill-rule", "evenodd"),
+    ("projection", "fill", "none"), ("projection", "stroke", "#555555"), ("projection", "stroke-width", "0.18"),
+    ("IfcSpace", "fill", "none"), ("IfcSpace", "stroke", "none"),
+    ("IfcDoor", "fill", "none"), ("IfcDoor", "stroke", "#000000"),
+    ("Symbol", "fill", "none"), ("Symbol", "stroke", "#000000"),
+    ("above", "fill", "none"),
+]
+TEXT_STYLE = {"": "font-family:Arial, Helvetica, sans-serif;font-size:2.5px;fill:#000000",
+              "title": "font-family:Arial, Helvetica, sans-serif;font-size:7px;fill:#000000",
+              "scale": "font-family:Arial, Helvetica, sans-serif;font-size:4px;fill:#000000"}
 NUM = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 
 
@@ -60,7 +65,6 @@ def sheet(plan: Plan) -> bytes:
     ET.register_namespace("", SVG[1:-1])
     w, h = A1
     root = ET.Element(SVG + "svg", {"width": f"{w:g}mm", "height": f"{h:g}mm", "viewBox": f"0 0 {w:g} {h:g}"})
-    ET.SubElement(root, SVG + "style").text = STYLE
     ET.SubElement(root, SVG + "rect", {"x": f"{MARGIN / 2:g}", "y": f"{MARGIN / 2:g}", "width": f"{w - MARGIN:g}",
                                        "height": f"{h - MARGIN:g}", "fill": "none", "stroke": "#000000",
                                        "stroke-width": "0.5"})
@@ -78,7 +82,28 @@ def sheet(plan: Plan) -> bytes:
     for i in range(BAR_M + 1):
         _text(root, bx + i * 10 - 1, by + 6, str(i), "scale")
     _text(root, bx + BAR_M * 10 + 3, by + 2, "m", "scale")
+    _inline(root)
     return ET.tostring(root, xml_declaration=True, encoding="utf-8")
+
+
+def _inline(root: ET.Element) -> None:
+    """Resolve PATH_RULES and TEXT_STYLE onto each path and text as a `style` attribute."""
+    def walk(e: ET.Element, classes: set[str]) -> None:
+        here = classes | set((e.get("class") or "").split())
+        if e.tag == SVG + "path":
+            props = {k: v for k, v in (("stroke", e.get("stroke")), ("fill", e.get("fill")),
+                                       ("stroke-width", e.get("stroke-width"))) if v}
+            for cls, k, v in PATH_RULES:
+                if not cls or cls in here:
+                    props[k] = v
+            if e.get("stroke-dasharray"):
+                props["stroke-dasharray"] = e.get("stroke-dasharray")
+            e.set("style", ";".join(f"{k}:{v}" for k, v in props.items()))
+        elif e.tag == SVG + "text":
+            e.set("style", TEXT_STYLE.get(e.get("class") or "", TEXT_STYLE[""]))
+        for c in e:
+            walk(c, here)
+    walk(root, set())
 
 
 def _text(root: ET.Element, x: float, y: float, words: str, cls: str) -> None:

@@ -1,0 +1,47 @@
+# BIM reader: drawings in, BIM model out (W1.151, ADR 0094 proposed)
+
+> Where am I: [map](../README.md) → [method](method.md) → [bim](bim.md) → **this page**. Code: `bim/reader/`.
+> A new reader for the BIM-model route; the old route (scan, inventory, house) is untouched (Florin, 16 Dec).
+
+```mermaid
+flowchart LR
+    pdf["plan sheet PDF<br/>(vector)"] --> scale["printed scale<br/>(SCALE 1:100)"]
+    pdf --> poche["black-filled shapes<br/>(cut walls, frames, bar)"]
+    poche --> pieces["wall pieces<br/>min-area rectangle:<br/>midline, thickness"]
+    scale --> pieces
+    pieces --> join["join pieces on one line<br/>(across openings)"]
+    join --> walls[("walls: axis, thickness, storey<br/>walls.json + walls.ifc")]
+```
+
+Plain code first. A model call only where code cannot name something, and then it only names, never measures.
+
+## Increment 1: the walls of one storey (16 Dec)
+
+Input: the Duplex Level 1 sheet (stage 1 step 2a: A1, 1:100), printed by PyMuPDF in the test (Chromium is not in CI;
+the sheet's style is written inline on every shape so both printers draw the same; checked: 46 vs 48 black shapes,
+Chromium splits two, same 39 words).
+
+Boundary (in the test): cut walls only, straight only; no curved walls, no dashed walls above the cut, no openings,
+no rooms. Frame: metres on the sheet, origin its top-left corner, y down (sheet mm x scale / 1000); placing the plan
+on a site origin is out of scope.
+
+Answer key: each Level 1 wall IfcOpenShell cuts (17), its axis = the midline of its body seen from above (the
+minimum-area rectangle of the outline), from end to end; thickness = that rectangle's short side. Not the IFC
+`Axis` line: Revit puts it on the wall's core, 20 to 28 mm off the body's middle on the brick-on-block walls, and a
+solid black wall on a plan does not show its core.
+
+Pass marks (written before the code): count exact; each axis end within 20 mm; thickness within 10 mm; two runs
+byte-identical (JSON and IFC).
+
+Method (fixed before the first run):
+1. Scale from the sheet's text (`extract.vectors.scale_of`).
+2. Every black-filled path, split into its closed shapes.
+3. Each shape: its minimum-area rectangle; a wall piece when the shape fills at least 80% of it and its thickness is
+   60 to 600 mm.
+4. Pieces join when parallel (within 1 degree), on one line (midlines within 10 mm), the same thickness (within 10 mm)
+   and the gap between them is at most 6 m (a wide opening). A square piece takes the direction of the piece it
+   joins.
+5. The building is the largest group of pieces within 1.5 m of each other; shapes away from it (the scale bar) are
+   dropped. A wall shorter than 0.5 m after joining is dropped (a window frame across the wall).
+6. Write `walls.json` and `walls.ifc` (IfcWall with an Axis and a FootPrint; no height: a plan does not give one).
+   Ids come from the wall's own numbers, so two runs give the same bytes.
