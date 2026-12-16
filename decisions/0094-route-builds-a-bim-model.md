@@ -38,7 +38,7 @@ we build, objects that know what they are; **IFC file** = only the file format i
 |---|---|---|
 | B1 | **pass** | IfcConvert 0.8.4, cut at storey + 1.2 m. 00: spaces 44/44 (names 44/44), walls 340/370, doors 42/42, windows 9/18. 03: spaces 51/51 (names 51/51), walls 335/342, doors 47/47, windows 19/19. Misses: windows with sills 0.77-3.09 m and walls that start above or stop below the cut. Same SVG hash twice (public Duplex). |
 | B2 | **pass** | Duplex Apartment (buildingSMART, CC BY 4.0): 4 storeys, 21 spaces, 57 walls, 50 openings. xBIM SampleHouse4 (CDDL): 2, 4, 5, 7. xBIM House (CDDL): 3, 13, 46, 45. Not counted: FZK-Haus (in the IfcOpenShell repo, no licence of its own), Molio (no licence found), bSI Simple-Scene (no openings). |
-| B3 | **fail as written** (stopped and reported) | The quantity sets stored in an IFC file are one tool's rule, not a neutral key. FZK-Haus wall length: axis rule 0/13, joined-centreline rule 13/13 exact. Room area: footprint = GrossFloorArea 7/7 exact; NetFloorArea 1/7 (a national rule: 3% off for finishes, low headroom cut, 107.2 vs 74.5 m2). xBIM House stores room areas x1e6 (unit bug in the file). B-004 stores quantities on slabs only, none on walls or spaces. Code is exact when it applies a named rule. Proposed new mark (waits for Florin's yes): code vs a hand-measured key, one named rule per quantity. |
+| B3 | **fail as written** (stopped and reported) | The quantity sets stored in an IFC file are one tool's rule, not a neutral key. FZK-Haus wall length: axis rule 0/13, joined-centreline rule 13/13 exact. Room area: footprint = GrossFloorArea 7/7 exact; NetFloorArea 1/7 (a national rule: 3% off for finishes, low headroom cut, 107.2 vs 74.5 m2). xBIM House stores room areas x1e6 (unit bug in the file). B-004 stores quantities on slabs only, none on walls or spaces. Code is exact when it applies a named rule. **Dropped as a research gate** (Florin, 16 Dec): stored quantity sets are no usable key; BIM model to quantities is plain code from geometry under our NRM-based rules, covered by ordinary unit tests when built. |
 | B4 | **pass** | P001 and P003, run 1 = run 2: 12/12 files byte-identical; equal to W1.146's stored outputs from another session 4/4. Rooms 43, 50; walls found 339.4 m, 341.6 m. Plain-code geometry has no run-to-run noise; today's noise (up to 50%) is in the model steps. |
 | B5 | done | Table below. |
 
@@ -87,12 +87,10 @@ we build, objects that know what they are; **IFC file** = only the file format i
      after the drawings). Only listed elements are scored; the rest is logged "not scored: revision gap", never our
      miss. The list is not changed after results are seen. New jobs: ask the firm for the BIM model (IFC file) saved
      on the same day as the PDFs.
-7. **Kill criteria for the direction** (proposed; Florin sets the numbers and the date):
-   - Stage 1 by 31 Jan 2027, on the B2 houses and the B-004 BIM model's own plans: rooms with area within 10% ≥ 95%;
-     walls within 300 mm ≥ 95% of length; openings in the right host wall ≥ 95%; door and window counts exact per
-     storey; two runs byte-identical. Miss = stop the direction and say so.
-   - Stage 2 on the frozen B-004 storey 03 list: not worse than today's plain-code scan (W1.146: area within 10%
-     41/50, openings in the right wall 56/57). Worse = stop.
+7. **Fail early: the working rule for every step on this route** (Florin, 16 Dec). Work is cut into small steps.
+   Each step has its pass mark written before it runs, and reports within about one hour. On the first fail the
+   worker stops and reports; it does not carry on for hours. Nobody finds out after 6 to 8 hours that a step brought
+   nothing. (This replaces a set of kill dates and percentages an earlier draft proposed; Florin did not ask for them.)
 
 ## The layer on top (B5): what a take-off needs that a BIM model does not hold
 
@@ -135,6 +133,5 @@ Counted on dictionary v2 (1,007 nodes), implied rows v2 (18) and the 60 rule car
 
 ## Before accepting
 
-1. Florin's yes on the new B3 mark; then B3 runs again under it.
-2. Florin sets the kill-criteria numbers and the date.
-3. Stage 1 harness on one public house, two runs, before any reader work.
+1. Stage 1 harness on one public house, two runs, before any reader work: one small step, its pass mark written
+   first, reported within about an hour (decision 7).
