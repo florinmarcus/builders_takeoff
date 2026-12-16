@@ -1,0 +1,40 @@
+{
+  "tree": "a9abd4c9a9e84afb1a935750e17186bb702da15e",
+  "head": "0dfbf2e992fc868d6d6969de3d793b40b31e3724",
+  "base": "13fd70c2b16c3cdcc8a21d96808ec2b26e1a5c56",
+  "branch": "claude/roof-layer-checks",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T01:26:19Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.4,
+      "tokens": {
+        "input": 43120,
+        "output": 362
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 4.4,
+  "tokens": {
+    "input": 43120,
+    "output": 362
+  }
+}

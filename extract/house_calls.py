@@ -26,7 +26,12 @@ HouseJob(key set, nodes, enums, entry views, prompt parts, sheet facts, grounds,
                 the parents and rooms; still short, a code question (house8.implied_questions), never a count
          W1.121: a roof layer off the slope or plan of the roof parts it cites, or a VCL missing from a part the
                 roof insulation lies on (measurement/roof.py): sent back once; still there, a code question
-                (house8.settle, kind `roof_layer`), never a number
+                (house8.settle, kind `roof_layer`), never a number; W1.122 adds the gutter, fascia and eaves runs
+                (with the verges) short of the wall line a wall-line roof plan measures (kind `roof_edge`)
+   frame, roof part (W1.122): roof parts over a wall-line roof plan (RP- outline wall_line) adding no overhang, or a
+                flat part among them on a guessed figure (measurement/roof.py frame_findings): sent back once;
+                still there, a code question (house8.settle, kind `roof_frame`); the plan call likewise for a
+                storey height under 1.5 m (house8.low_heights, kind `frame`)
 ```
 """
 from __future__ import annotations
@@ -39,7 +44,7 @@ from extract.measurement.carry import implied_doubts, layer_doubts
 from extract.measurement.coverage import coverage_problems
 from extract.measurement.services import services_problems
 from extract.measurement.finishes import finish_findings, printed_room_areas
-from extract.measurement.roof import roof_findings
+from extract.measurement.roof import frame_findings, roof_findings
 from extract.measurement.walls import wall_doubts
 from extract.tasks import Reply, run_task
 
@@ -125,8 +130,22 @@ def frame(model, hj: HouseJob, part: str | None, text: str | None = None) -> Fra
         fr = [f for f in ans.get("frame") or [] if isinstance(f, dict)]
         probs = H8.compute_frame(fr)
         return probs + MV.ground({"frame": fr, "assumptions": ans.get("assumptions")}, hj.facts, hj.grounds)["problems"]
+    roof_sent: list[bool] = []                            # W1.122: the roof parts send-back goes once
+
+    def doubts(ans: FrameAnswer) -> list[str]:            # W1.122: roof parts against a wall-line roof plan,
+        if roof_sent:                                     # storey heights under 1.5 m
+            return []
+        fr = [dict(f) for f in ans.get("frame") or [] if isinstance(f, dict)]
+        H8.compute_frame(fr)
+        out = H8.low_heights(fr) if part in (None, "plan") else []
+        if part in (None, "roof"):
+            out += frame_findings(fr, hj.grounds, ans.get("assumptions") or [])
+        if out:
+            roof_sent.append(True)
+        return [f"W1.122 {t}" for t in out]
     name = "frame" if part is None else f"frame-{part}"
-    return run_task(model, f"{hj.ks.get('job')} house: {name}", p, parse, check, log=hj.turn(name, len(p)))
+    return run_task(model, f"{hj.ks.get('job')} house: {name}", p, parse, check, log=hj.turn(name, len(p)),
+                    soft=doubts)
 
 
 def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_items: list[dict],
@@ -201,7 +220,8 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
                 implied_sent.append(True)
                 out += [f"W1.114 {t}" for t in imp]
         if not roof_sent:
-            roof = roof_findings({"entries": [hj.entries[i] for i in mine]}, hj.nodes, h["quantities"], frame_items)
+            roof = roof_findings({"entries": [hj.entries[i] for i in mine], "buildings": hj.ks.get("buildings")},
+                                 hj.nodes, h["quantities"], frame_items, hj.grounds)
             if roof:
                 roof_sent.append(True)
                 out += [f"W1.121 {t}" for _, t in roof]

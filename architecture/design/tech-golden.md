@@ -341,6 +341,19 @@ words stays; a wet room former takes its room out of the trays question; no coun
 question; a level shower and its valve are one fitting (F-007); a second replay changes nothing. The svc call with a
 fake model: the short answer sent back once naming e11 and its rooms, a second short answer accepted, the right
 answer quiet.
+## T-W1122: the roof frame against a wall-line roof plan (16 Dec, W1.122, K54)
+
+`tests/test_tech_golden_w1122.py`, written inline: one building, RP-P004 measured on the wall line (100 m2, 40 m),
+pitched 60 deg all round, a printed 0.3 m overhang. The right frame: FR1 plan 112.36 (the wall line plus the overhang
+band); the wrong frame (F-012's shape): FR1 80 plus a flat crown FR2 of 20 on a guessed figure, together the wall
+line. Entries: gutter and fascia at the overhang (42.4 m) against a gutter of 34 m. Known: the wrong frame sent back
+once in the roof frame call naming C (100.0 m2, 40.0 m x the overhang) and D (FR2, a2); still wrong, code questions
+kind `roof_frame`, no figure changed; the old note ("add no overhang") is checked too; a roof-edge plan, a crown on
+printed figures (D quiet, C still asks) and a part subtracting the roof plan are not; the gutter short of 0.95 x 40 m
+asked (kind `roof_edge`) and sent back once in the entries call; the right frame and runs quiet (main's old check
+asked the right frame). A storey height of 0.018 m (F-012 r2 FR24's expression) sent back once in the plan frame
+call, still there a code question kind `frame`; 2.129 m quiet.
+
 ## T-W1121: roof layers against the frame's roof parts (16 Dec, W1.121, K53)
 
 `tests/test_tech_golden_w1121.py`, written inline: one building, FR1 pitched 60 deg plan 50 m2 (slope 100), FR2 flat
@@ -424,6 +437,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
+| W1.122 (K54): the roof plan's wall line (184.7 m2, 66.2 m) was called the eaves outline, "add no overhang"; both runs forced the main roof's parts to it and carved a flat crown out of it on a guessed figure (51.4, 28.7 m2) where the roof plan draws ridges and slopes: pitched slope 171.5 / 200.7 against 262; the gutter 57.6 m against the wall line's 66.2 (answer 75); the old roof plan check asked the right frame | F-012 W1.117 houses r1 and r2, 16 Dec (R56, R131; R54, R55 through the frame) | scan to house (roof plan note), house (frame) | T-W1122 | `tests/test_tech_golden_w1122.py` (13 cases; on main af4eade 10 fail by behaviour (the right frame too: main's old check asks it), the 3 controls pass) |
 | W1.120 (K52): F-012 holds its services legend as rows, so every symbols check (W1.55, W1.60, W1.92, W1.113) was blind there (29 entries; P210); I13 took a gf screen entry as held for the ff trays and the implied check skipped ff (F-007 R32 1 vs 5) | F-012, F-007 W1.117 houses r1 and r2, W1.119 gap list, 16 Dec (SVC, SAN: R32) | inventory, house | T-W1120 | `tests/test_tech_golden_w1120.py` (13 cases; 8 fail on main 52d7a69, 5 controls pass on both) |
 | W1.123 (K55): wall finish and paint 659/711 against 758/850, gf board, finish and paint 0.61-0.67 x the code lining faces x height while W1.107 A summed board and finish (1.27-1.34 against 0.6) and stayed quiet; the moisture ceiling took the sf shower room in one run only (73 / 31 against 50) | F-012 W1.117 houses r1 and r2, W1.119 cause CEIL, 16 Dec (7 lines: R67, R71, R72, R100; R75, R80, R81) | house | T-W1123 | `tests/test_tech_golden_w1123.py` (9 cases; 8 fail on main af4eade, the A control passes on both) |
 | W1.121 (K53): the frame gave each roof part its plan and pitch and code its slope, yet the rigid insulation came to 148.5 m2 on parts of 171.5 (r1) and 57.4 on parts of 36.9 (r2), and the VCL lay on the flat parts only while the insulation lay on the pitched ones; no check held a roof layer to the parts it cites | F-012 W1.117 houses r1 and r2, 16 Dec (2 lines: R54, R55) | house | T-W1121 | `tests/test_tech_golden_w1121.py` (10 cases; on main 52d7a69 4 fail by behaviour (the call never sent back), 1 on the new module's import, the 5 controls pass) |
