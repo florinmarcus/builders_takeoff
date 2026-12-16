@@ -1,0 +1,57 @@
+{
+  "tree": "3c690eb51d1e0c7bdb0e4fce20c11074bc2b84c0",
+  "head": "6a4167c20731ff71c43c065a3c4c9f11f013b0c1",
+  "base": "d80331d001b5755c8a81097be2a8e76ce622ff33",
+  "branch": "claude/ifc-target",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T16:55:07Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_plans.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.2,
+      "tokens": {
+        "input": 33976,
+        "output": 350
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim.md",
+        "architecture/design/rules-register.md",
+        "bim/plans.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.6,
+      "tokens": {
+        "input": 35796,
+        "output": 550
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 9.8,
+  "tokens": {
+    "input": 69772,
+    "output": 900
+  }
+}
