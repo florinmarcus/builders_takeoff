@@ -76,3 +76,5 @@ a model step this baseline left out. Stop rule: the room finder and the comparis
 to test the BIM reader's method: all cut walls in one compound path, 45-degree hatch lines inside each four-cornered
 wall piece, door swings as polylines of 3, 4, 5, 8, 12 or 24 segments (by door), and every drawn coordinate moved by
 up to 0.1 mm at random (10 mm at 1:100; seeded, so the same sheet every run).
+Since 2b-c the export style's jitter is 0 mm: measured on B-004 P003 (a Revit export), axis edges are exact (S3
+`takeoff/bt-cloud/ifc-target/INC2B-C-NOISE.md`).

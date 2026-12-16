@@ -67,7 +67,7 @@ def sheet(plan: Plan, style: str = "clean", seed: int = 0) -> bytes:
     """The storey's A1 sheet as SVG (sizes in mm). `style="export"` draws it the way a real CAD or BIM export often
     does (W1.151 increment 2b): all cut walls in one compound path, hatch lines inside the poche, door swings as
     polylines of 3 to 24 segments, every drawn coordinate shifted at random by up to JITTER_MM (seeded: the same
-    sheet every run)."""
+    sheet every run; 0 since 2b-c measured a real export's noise)."""
     ET.register_namespace("", SVG[1:-1])
     w, h = A1
     root = ET.Element(SVG + "svg", {"width": f"{w:g}mm", "height": f"{h:g}mm", "viewBox": f"0 0 {w:g} {h:g}"})
@@ -96,7 +96,7 @@ def sheet(plan: Plan, style: str = "clean", seed: int = 0) -> bytes:
     return ET.tostring(root, xml_declaration=True, encoding="utf-8")
 
 
-JITTER_MM = 0.1
+JITTER_MM = 0.0            # 2b-c: measured on B-004 P003 (a Revit export): axis edges exact, 0 mm (cap was 0.1 mm)
 HATCH_MM = 1.0             # paper mm between hatch lines, 45 degrees to the wall
 SWING_SEGMENTS = (3, 4, 5, 8, 12, 24)
 
