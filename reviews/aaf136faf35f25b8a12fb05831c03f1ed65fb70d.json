@@ -1,0 +1,72 @@
+{
+  "tree": "aaf136faf35f25b8a12fb05831c03f1ed65fb70d",
+  "head": "17a7c3bcc741369f52e47708a75ca3caa7eca7f7",
+  "base": "78dc22e5b1ba5563045163687df77e80bdbfec56",
+  "branch": "claude/implied-widen-storeys",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T01:52:08Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/extract.md",
+      "problem": "The W1.125 text was inserted in the middle of the W1.105 sentence, at the end of line 80. The text now reads \"a bath's frame or W1.125 (K56): ... `tests/test_tech_golden_w1125.py`).\" and the next line continues \"panel its bath, a wet room's boarded ceilings...\". The W1.105 parenthesis (\"a bath's frame or panel its bath\") is cut in two. The rest of the W1.105 sentence, including K41, K42, K43 and K40, now follows the W1.125 text and looks like part of it. This is false and misleading.",
+      "fix": "Put \"panel its bath, a wet room's boarded ceilings and walls their moisture-resistant board; K41, K42); a door schedule row ... (K40; `tests/test_tech_golden_w1105.py`).\" straight after \"a bath's frame or\". Then add the W1.125 (K56) sentence as its own sentence after the W1.105 sentence ends, or on its own line."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/keyset_implies.py",
+        "tests/test_tech_golden_w1120.py",
+        "tests/test_tech_golden_w1125.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.6,
+      "tokens": {
+        "input": 37422,
+        "output": 301
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/extract.md",
+          "problem": "The W1.125 text was inserted in the middle of the W1.105 sentence, at the end of line 80. The text now reads \"a bath's frame or W1.125 (K56): ... `tests/test_tech_golden_w1125.py`).\" and the next line continues \"panel its bath, a wet room's boarded ceilings...\". The W1.105 parenthesis (\"a bath's frame or panel its bath\") is cut in two. The rest of the W1.105 sentence, including K41, K42, K43 and K40, now follows the W1.125 text and looks like part of it. This is false and misleading.",
+          "fix": "Put \"panel its bath, a wet room's boarded ceilings and walls their moisture-resistant board; K41, K42); a door schedule row ... (K40; `tests/test_tech_golden_w1105.py`).\" straight after \"a bath's frame or\". Then add the W1.125 (K56) sentence as its own sentence after the W1.105 sentence ends, or on its own line."
+        }
+      ],
+      "seconds": 8.1,
+      "tokens": {
+        "input": 34366,
+        "output": 660
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 12.8,
+  "tokens": {
+    "input": 71788,
+    "output": 961
+  }
+}

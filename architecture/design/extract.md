@@ -80,7 +80,7 @@ needs and no page names (a site wall's footing, a buried pipe's trench, a gas su
 it (`extract/keyset_implies.py`, `tests/test_tech_golden_w197.py`); the companion cites its parents' sheets (type, locator, page, row and legend pages; W1.110, K46, `tests/test_tech_golden_w1110.py`). W1.105: rows I13 to I16 (a shower tray its screen, a bath's frame or
 panel its bath, a wet room's boarded ceilings and walls their moisture-resistant board; K41, K42); a door schedule
 row saying "french door" is a pair (K43); the inventory's twins are the dictionary's `twin_of` marks, not a list in
-`keyset.py` (K40; `tests/test_tech_golden_w1105.py`). The house measures an entry kept as a question for its type only, type to confirm
+`keyset.py` (K40; `tests/test_tech_golden_w1105.py`). W1.125 (K56): when the companion node itself already has an entry in the building (on other storeys only, W1.120), that entry is widened to the wanted storeys (id, type and sources kept; `widened` names the row, parents, storeys and the parents' sheets; an `other` question asks to confirm it there), never a second entry the inventory check refuses as one node twice in a building (F-007 e76 screen gf + ff, `tests/test_tech_golden_w1125.py`). The house measures an entry kept as a question for its type only, type to confirm
 (`measurement.validate.to_measure`); a catch-all holding key rows is a code question and counts in `summary()`
 `no_result` (C6).
 
