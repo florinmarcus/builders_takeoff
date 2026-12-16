@@ -41,13 +41,13 @@ def min_rect(pts):
     return s1 - s0, t1 - t0, (end(s0), end(s1))
 
 
-@pytest.fixture(scope="module", params=[("Level 1", "clean"), ("Level 2", "clean"),
-                                        ("Level 1", "export"), ("Level 2", "export")],
-                ids=["L1-clean", "L2-clean", "L1-export", "L2-export"])
+@pytest.fixture(scope="module", params=[(lv, st) for st in ("clean", "export", "layers") for lv in ("Level 1", "Level 2")],
+                ids=[f"L{n}-{st}" for st in ("clean", "export", "layers") for n in (1, 2)])
 def level1(request, duplex, tmp_path_factory):  # noqa: F811
     """(storey, sheet PDF path, answer key): the storey's sheet printed by PyMuPDF, its cut walls in sheet metres.
     Increment 1: Level 1; increment 2: Level 2; increment 2b: both again on an export-style sheet (one compound wall
-    path, hatch in the poche, door swings of 3 to 24 segments, 0.1 mm jitter), same keys, same marks."""
+    path, hatch in the poche, door swings of 3 to 24 segments, jitter at the measured 0 mm) and, 2b-b, on a
+    layer-strip sheet (each wall as layer rectangles, own path each); same keys, same marks."""
     pymupdf = pytest.importorskip("pymupdf")
     import json
     import ifcopenshell.geom as geom
@@ -298,3 +298,13 @@ def test_layer_strips_join_into_the_clean_sheets_wall_pieces(strip_sheets):
     assert len(layers) == len(clean) and not bad, f"{len(layers)} pieces vs {len(clean)} clean:\n" + "\n".join(bad)
     assert sum(1 for p in layers if len(p.layers) >= 2) >= len(layers) // 2
     assert all(abs(sum(p.layers) - p.thick) <= PIECE_M for p in layers)
+
+
+def test_a_door_swing_is_a_quarter_circle_of_any_segment_count():
+    """2b-b: a hinge, the open leaf's end, then the arc: points on a circle round the hinge, about 90 degrees."""
+    pytest.importorskip("pymupdf")
+    from bim.reader.openings import door_swing
+    h = (10.0, 5.0)
+    arc = [(h[0] + 0.8 * math.cos(math.radians(a)), h[1] + 0.8 * math.sin(math.radians(a))) for a in (90, 45, 0)]
+    assert door_swing([h] + arc) == (h, arc[0], arc[-1])          # 2 arc segments
+    assert door_swing([h] + [(h[0] + 0.8, h[1]), (h[0] + 0.8, h[1] + 0.8), (h[0], h[1] + 0.8)]) is None   # a box
