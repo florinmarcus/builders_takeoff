@@ -42,7 +42,10 @@ Method (fixed before the first run):
    thickness within 10 mm) join across the openings between them, however wide; a square piece takes the line it
    sits on; pieces of one path on another line make another wall. (Changed before the reader's first run, after
    reading the PDF: the first plan joined pieces across paths with a 6 m gap limit, but a corner square sits on two
-   walls' lines, and the path says which wall it belongs to.)
+   walls' lines, and the path says which wall it belongs to.) Increment 2 added: the path's other shapes, and any
+   group of its pieces lying wholly inside a longer wall's band (within half its thickness and 10 mm of its line),
+   stretch that wall: a mitred corner's triangle (fills half its rectangle), an 89 mm strip of wall between two tall
+   windows (a piece pointing across the wall).
 5. The building is the largest group of walls within 1.5 m of each other; walls away from it (the scale bar) are
    dropped, and so is a wall shorter than 0.5 m.
 6. Write `walls.json` and `walls.ifc` (IfcWall with an Axis and a FootPrint; no height: a plan does not give one).
@@ -57,3 +60,11 @@ Found on the way: the step 2a sheet filled every cut object black (windows, door
 wall); the sheet now fills cut walls only, as architects draw. Pieces of one wall are one PDF path on these sheets;
 on real sheets walls of one type may share a path, so step 4 splits a path by line, and a risk stays: a corner
 square on two lines goes to the path's own line.
+
+## Increment 2: the walls of Level 2 (16 Dec)
+
+Same marks. Red first: all 4 exterior walls 4.1 m short and 4 partitions 0.76 to 0.96 m off. Level 2's outside
+walls meet in mitred corners (a triangle left at one end) and have 89 mm strips of wall between the tall windows;
+neither was a wall piece of the right line. Fix: step 4's band rule. Green: 19 of 19 walls (17 held by Level 2 and
+2 Level 1 partitions that pass through its cut), axis ends and thickness 0.0 mm off; Level 1 still 17 of 17, 0.0 mm;
+two runs the same bytes on both.

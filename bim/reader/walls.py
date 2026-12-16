@@ -7,7 +7,9 @@ Method (architecture/design/bim-reader.md, fixed before the first run):
    600 mm thick.
 4. One path is one wall object: its pieces on one line (parallel within 1 degree, midlines within 10 mm, thickness
    within 10 mm) join across the openings between them; a square piece takes the line it sits on. Pieces of one path
-   on another line make another wall.
+   on another line make another wall. The path's other shapes (a mitred corner's triangle, a strip of wall between
+   two windows: not wall pieces by step 3) stretch the wall whose band holds all their corners (within half its
+   thickness and 10 mm of its line); never a wall of another path.
 5. The building is the largest group of walls within 1.5 m of each other; walls away from it (a scale bar) are
    dropped, and so is a wall shorter than 0.5 m.
 Frame: metres on the sheet, origin its top-left corner, y down.
@@ -124,28 +126,65 @@ def _on_line(p: Piece, line: Piece) -> bool:
     return math.degrees(math.asin(min(1.0, cross))) <= PARALLEL_DEG
 
 
-def _wall(group: list[Piece], storey: str) -> Wall:
+def _wall(group: list[Piece], extra: list[list[Pt]], storey: str) -> Wall:
+    """One wall from its pieces on one line, stretched over the path's other shapes inside its band (`extra`)."""
     line = max(group, key=lambda p: (not p.square, p.length))
     u, c = line.u, line.centre
     lo = min(((p.centre[0] - c[0]) * u[0] + (p.centre[1] - c[1]) * u[1]) - p.length / 2 for p in group)
     hi = max(((p.centre[0] - c[0]) * u[0] + (p.centre[1] - c[1]) * u[1]) + p.length / 2 for p in group)
     if all(p.square for p in group):
         lo, hi = -line.length / 2, line.length / 2
+    for shape in extra:
+        s = [(x - c[0]) * u[0] + (y - c[1]) * u[1] for x, y in shape]
+        lo, hi = min(lo, min(s)), max(hi, max(s))
     a = (round(c[0] + lo * u[0], 4), round(c[1] + lo * u[1], 4))
     b = (round(c[0] + hi * u[0], 4), round(c[1] + hi * u[1], 4))
     return Wall(storey, a, b, round(sum(p.thick for p in group) / len(group), 4))
 
 
-def walls_of(pieces_by_path: list[list[Piece]], storey: str) -> list[Wall]:
-    """Step 4: per path, its pieces on one line make one wall."""
+def _in_band(shape: list[Pt], line: Piece) -> float | None:
+    """The largest offset of the shape's corners from the line, when all lie inside its band; else None."""
+    off = max(abs(-(x - line.centre[0]) * line.u[1] + (y - line.centre[1]) * line.u[0]) for x, y in shape)
+    return off if off <= line.thick / 2 + LINE_M else None
+
+
+def walls_of(paths: list[tuple[list[tuple[Piece, list[Pt]]], list[list[Pt]]]], storey: str) -> list[Wall]:
+    """Step 4: per path, its pieces on one line make one wall. The path's other shapes, and any group of its pieces
+    lying wholly inside a longer wall's band (a mitred corner's triangle, a strip of wall between two windows), stretch
+    that wall instead of making their own."""
     out = []
-    for pieces in pieces_by_path:
-        left = sorted(pieces, key=lambda p: (p.square, -p.length))
+    for pieces, others in paths:
+        groups = []                       # [pieces with shapes, extra shapes]
+        left = sorted(pieces, key=lambda ps: (ps[0].square, -ps[0].length))
         while left:
-            line = left[0]
-            group = [p for p in left if p is line or _on_line(p, line)]
-            left = [p for p in left if p not in group]
-            out.append(_wall(group, storey))
+            line = left[0][0]
+            group = [ps for ps in left if ps[0] is line or _on_line(ps[0], line)]
+            left = [ps for ps in left if ps not in group]
+            groups.append([group, []])
+
+        def main(g):
+            return max((ps[0] for ps in g[0]), key=lambda p: (not p.square, p.length))
+
+        def length(g):
+            return sum(ps[0].length for ps in g[0])
+        for g in sorted(groups, key=length):
+            hosts = []
+            for i, h in enumerate(groups):
+                if h is g or not h[0] or length(h) <= length(g):
+                    continue
+                offs = [_in_band(ps[1], main(h)) for ps in g[0]]
+                if all(o is not None for o in offs):
+                    hosts.append((max(offs), i, h))
+            if hosts:
+                host = min(hosts, key=lambda x: x[:2])[2]
+                host[1] += [ps[1] for ps in g[0]] + g[1]
+                g[0], g[1] = [], []
+        groups = [g for g in groups if g[0]]
+        for shape in others:
+            fits = [(off, i) for i, g in enumerate(groups) if (off := _in_band(shape, main(g))) is not None]
+            if fits:
+                groups[min(fits)[1]][1].append(shape)
+        out += [_wall([ps[0] for ps in g[0]], g[1], storey) for g in groups]
     return out
 
 
@@ -180,11 +219,18 @@ def read_walls(pdf: Path, storey: str, page: int = 0) -> list[Wall]:
     if not scale:
         raise ValueError(f"no printed scale on the sheet ({how})")
     m_per_unit = MM_PER_PT * scale / 1000.0
-    by_path = []
+    paths = []
     for d in pg.get_drawings():
         fill = d.get("fill")
         if d["type"] in ("f", "fs") and fill and len(fill) >= 3 and max(fill) < BLACK:
-            ps = [p for p in (piece(s, m_per_unit) for s in shapes(d)) if p]
-            if ps:
-                by_path.append(ps)
-    return building(walls_of(by_path, storey))
+            pieces, others = [], []
+            for sh in shapes(d):
+                p = piece(sh, m_per_unit)
+                metres = [(x * m_per_unit, y * m_per_unit) for x, y in sh]
+                if p:
+                    pieces.append((p, metres))
+                else:
+                    others.append(metres)
+            if pieces:
+                paths.append((pieces, others))
+    return building(walls_of(paths, storey))
