@@ -301,6 +301,14 @@ WC, the house giving 2 basins (en-suites only). Known: 10 sockets; 2 basins draw
 words (13A switched double ...: 4, 11, 3), so no kind check matches. The svc answer, written by hand, counts 1. Known:
 the 2 dropped items named in the fix turn; still dropped, the house refused; all 3 counted or asked: quiet.
 
+## T-W1130: implied rows v2: wall tiles where the job tiles, heating controls (16 Dec, W1.130, K59)
+
+`tests/test_tech_golden_w1130.py`, written inline. B1 gf and ff: a shower tray on ff (P002), a wall-hung WC on gf and
+ff, wet UFH on gf. Known: with a floor tile entry, the tray implies wall tiles on ff citing P002; with no tile finish
+anywhere, one `other` question and no entry (a rerun adds none); wall tiles held: quiet; the UFH implies a controls
+item on gf; controls or a general heating sum held: quiet; v1's I12 duct panel per wall-hung WC still fires, a plain
+WC none. v2 keeps v1's rows in order and adds I17, I18.
+
 ## T-W1128: room-size questions only where a size is measured (16 Dec, W1.128, K58)
 
 `tests/test_tech_golden_w1128.py`, written inline. gf rooms KITCHEN, HALL, CHANGING ROOM (code sized RS-P001-R03
@@ -454,6 +462,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
+| W1.130 (K59): no rule implied wall tiles in wet rooms or heating controls: F-007 R20 R21 (87.3 + 18.8 m2) and F-012 R140 (1 item) not found, no entry | F-007, F-012 runs-w1124, W1.129 diagnosis, 16 Dec (3 lines) | inventory | T-W1130 | `tests/test_tech_golden_w1130.py` (8 cases; 4 fail on main b791735, the 4 controls pass on both) |
 | W1.128 (K58): the W1.73 room-size question asked count entries (doors, sockets, detectors: rooms are where the items are) and one-room entries measured with no room tag: 43 of 53 questions false (F-007 36/38, F-012 17/16); a room code sized asked as unsized; a lift in a skirting entry's rooms | F-007 and F-012 W1.124 houses, W1.126 diagnosis, 16 Dec (no firm line blocked) | inventory, house | T-W1128 | `tests/test_tech_golden_w1128.py` (7 cases; all fail on main ec8e24c) |
 | W1.122 (K54): the roof plan's wall line (184.7 m2, 66.2 m) was called the eaves outline, "add no overhang"; both runs forced the main roof's parts to it and carved a flat crown out of it on a guessed figure (51.4, 28.7 m2) where the roof plan draws ridges and slopes: pitched slope 171.5 / 200.7 against 262; the gutter 57.6 m against the wall line's 66.2 (answer 75); the old roof plan check asked the right frame | F-012 W1.117 houses r1 and r2, 16 Dec (R56, R131; R54, R55 through the frame) | scan to house (roof plan note), house (frame) | T-W1122 | `tests/test_tech_golden_w1122.py` (13 cases; on main af4eade 10 fail by behaviour (the right frame too: main's old check asks it), the 3 controls pass) |
 | W1.120 (K52): F-012 holds its services legend as rows, so every symbols check (W1.55, W1.60, W1.92, W1.113) was blind there (29 entries; P210); I13 took a gf screen entry as held for the ff trays and the implied check skipped ff (F-007 R32 1 vs 5) | F-012, F-007 W1.117 houses r1 and r2, W1.119 gap list, 16 Dec (SVC, SAN: R32) | inventory, house | T-W1120 | `tests/test_tech_golden_w1120.py` (13 cases; 8 fail on main 52d7a69, 5 controls pass on both) |

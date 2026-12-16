@@ -72,7 +72,7 @@ def test_w197_every_companion_of_the_bench_house_is_listed_as_a_question():
     assert sorted(made) == sorted([
         "bnd_wall.excavate_m", "bnd_wall.footing_concrete_m", "bnd_wall.dispose_m3", "water_main.trench_m",
         "upper_floor.ufh_board_extra_over", "fnd.strip_m", "low_floor.build_up_m2", "ext_window.board_m",
-        "cold_water.point_nr", "gas.point_nr"])
+        "cold_water.point_nr", "gas.point_nr", "heating.controls_item"])                # W1.130: I19
     assert sorted(added, key=lambda x: int(x[1:])) == sorted((e["id"] for e in made.values()), key=lambda x: int(x[1:]))
     for e in made.values():                         # listed, type to confirm, a question naming the parent; no quantity
         assert e["outcome"] == "listed" and e["type"]["status"] == "to_confirm"
@@ -107,7 +107,8 @@ def test_w197_control_a_companion_already_held_adds_nothing():
                       _entry("e26", "water_main.trench_m", buildings=("site",), page="S010"),
                       _entry("e27", "upper_floor.ufh_board_extra_over", ("ff",), page="P002"),
                       _entry("e28", "bnd_wall.footing_concrete_m", buildings=("site",), page="P003"),
-                      _entry("e29", "bnd_wall.dispose_m3", buildings=("site",), page="P003")]
+                      _entry("e29", "bnd_wall.dispose_m3", buildings=("site",), page="P003"),
+                      _entry("e30", "heating.controls_item", ("gf", "ff"))]               # W1.130: I19 held
     before = len(ks["entries"])
     added, _, probs = _run(ks)
     assert added == [] and len(ks["entries"]) == before and probs == []
@@ -121,7 +122,8 @@ def test_w197_a_parent_kept_only_as_a_question_implies_nothing():
 
 
 def test_w197_ufh_on_a_screed_ground_floor_needs_no_grooved_board():
-    ks = _ks([_entry("e1", "heating.wet_ufh_m2", ("gf",)), _entry("e2", "upper_floor.i_joist", ("ff",))])
+    ks = _ks([_entry("e1", "heating.wet_ufh_m2", ("gf",)), _entry("e2", "upper_floor.i_joist", ("ff",)),
+              _entry("e3", "heating.controls_item", ("gf",))])                         # W1.130: I19 held
     assert K.REBUILDS["implies"][0](ks, DIC, {}) == []
 
 

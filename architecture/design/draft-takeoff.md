@@ -74,7 +74,7 @@ flowchart TB
 - `method/qty-map.v*.json` sits in the same folder but is read by the house route (`extract/draft.py`), not by
   this skill: which house measures make each take-off quantity. From v5 (ADR 0052) each measure also names its
   faces, split and layer, and the CSV carries `line_id`, `measures`, `layer`. Flow: [measures](measures.md).
-- `method/implies.v1.json` (W1.97) sits there too, read by the inventory rebuild rule `implies`
+- `method/implies.v2.json` (W1.97; v2 W1.130, v1 kept) sits there too, read by the inventory rebuild rule `implies`
   (`extract/keyset_implies.py`), not by this skill: which companion a listed item plainly needs (a site wall its
   footing, a buried pipe its trench; since W1.105 a shower tray its screen, a bath frame its bath, a boarded wet
   room its moisture-resistant board, rows I13 to I16). Rows and evidence: [rules register](rules-register.md),
