@@ -212,3 +212,28 @@ def test_w1122_e_the_entries_call_is_sent_back_once():
     ans = HC.measure_entries(m, hj, "env", list(hj.views.values()), fr, H8.frame_values(fr))
     assert len(m.turns) == 2 and "e1 (rwg.plastic_gutter_m): the gutter runs come to 34.0 m" in m.turns[1]
     assert ans == GOOD_RUNS and entries
+
+
+# ---------------------------------------------------------------- a storey height under 1.5 m (F-012 r2 FR24)
+def heights(sf_expr):
+    return {"frame": [{"id": "FR1", "kind": "height", "building": "B1", "part": None, "storey": "gf", "expr": "2.4",
+                       "refs": ["RP-P004"]},
+                      {"id": "FR2", "kind": "height", "building": "B1", "part": None, "storey": "sf", "expr": sf_expr,
+                       "refs": ["RP-P004"]}], "assumptions": [], "questions": []}
+
+
+def test_w1122_a_storey_height_under_1_5_m_is_sent_back_in_the_plan_call():
+    """Fails on main: F-012 r2 took the sf height as the wall plate level less the floors below, 0.018 m."""
+    m = Replay(heights("(5390-2689-2683)/1000"), heights("2129/1000"))
+    ans = HC.frame(m, job(), "plan", "PLAN PART")
+    assert len(m.turns) == 2 and "FR2: the sf height of B1 is 0.018 m" in m.turns[1]
+    assert exprs(ans) == ["2.4", "2129/1000"]
+
+
+def test_w1122_a_low_height_left_is_a_code_question_and_a_right_one_quiet():
+    fr = heights("0.018")["frame"]
+    H8.compute_frame(fr)
+    h = {"frame": fr, "results": [], "quantities": [], "questions": []}
+    H8.settle({"entries": [], "buildings": [{"id": "B1"}]}, NODES, h)
+    assert any("FR2: the sf height of B1 is 0.018 m" in q["text"] for q in h["questions"] if q["kind"] == "frame")
+    assert H8.low_heights(frame_of(heights("2129/1000"))) == []

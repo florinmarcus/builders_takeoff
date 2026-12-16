@@ -30,7 +30,8 @@ HouseJob(key set, nodes, enums, entry views, prompt parts, sheet facts, grounds,
                 (with the verges) short of the wall line a wall-line roof plan measures (kind `roof_edge`)
    frame, roof part (W1.122): roof parts over a wall-line roof plan (RP- outline wall_line) adding no overhang, or a
                 flat part among them on a guessed figure (measurement/roof.py frame_findings): sent back once;
-                still there, a code question (house8.settle, kind `roof_frame`)
+                still there, a code question (house8.settle, kind `roof_frame`); the plan call likewise for a
+                storey height under 1.5 m (house8.low_heights, kind `frame`)
 ```
 """
 from __future__ import annotations
@@ -131,12 +132,14 @@ def frame(model, hj: HouseJob, part: str | None, text: str | None = None) -> Fra
         return probs + MV.ground({"frame": fr, "assumptions": ans.get("assumptions")}, hj.facts, hj.grounds)["problems"]
     roof_sent: list[bool] = []                            # W1.122: the roof parts send-back goes once
 
-    def doubts(ans: FrameAnswer) -> list[str]:            # W1.122: roof parts against a wall-line roof plan
-        if roof_sent or part not in (None, "roof"):
+    def doubts(ans: FrameAnswer) -> list[str]:            # W1.122: roof parts against a wall-line roof plan,
+        if roof_sent:                                     # storey heights under 1.5 m
             return []
         fr = [dict(f) for f in ans.get("frame") or [] if isinstance(f, dict)]
         H8.compute_frame(fr)
-        out = frame_findings(fr, hj.grounds, ans.get("assumptions") or [])
+        out = H8.low_heights(fr) if part in (None, "plan") else []
+        if part in (None, "roof"):
+            out += frame_findings(fr, hj.grounds, ans.get("assumptions") or [])
         if out:
             roof_sent.append(True)
         return [f"W1.122 {t}" for t in out]

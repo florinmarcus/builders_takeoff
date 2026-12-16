@@ -468,6 +468,23 @@ def compute_frame(frame: list[dict]) -> list[str]:
     return probs
 
 
+MIN_STOREY_HEIGHT = 1.5      # W1.122: a storey height under this is a wall plate or knee wall, not floor to ceiling
+
+
+def low_heights(frame: list[dict]) -> list[str]:
+    """W1.122 (K54): a storey height under MIN_STOREY_HEIGHT (F-012 r2: sf 0.018 m, the wall plate level less the
+    floors below, where r1 took the printed 2129 floor to ceiling): doubts, never a figure."""
+    out = []
+    for f in frame or []:
+        v = f.get("value") if isinstance(f, dict) else None
+        if f.get("kind") == "height" and isinstance(v, (int, float)) and not isinstance(v, bool) and v < MIN_STOREY_HEIGHT:
+            out.append(f"{f.get('id')}: the {f.get('storey')} height of {f.get('building')} is {v:.3f} m "
+                       f"({f.get('expr')}), under {MIN_STOREY_HEIGHT} m: a storey height is floor to ceiling (a room "
+                       f"in the roof: the ceiling height a section prints), never a wall plate or knee wall level less "
+                       f"the floors below. Take the printed figure, or ask")
+    return out
+
+
 def frame_values(frame: list[dict]) -> dict[str, float]:
     """id -> value; a roof part's value is its plan area (its slope is `slope`)."""
     return {f["id"]: f.get("value") for f in frame if isinstance(f, dict) and f.get("id")}
@@ -721,6 +738,8 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
     qs_all = house.get("quantities") or []
     for i, t in layer_findings(ks, nodes, qs_all, frame) + vcl_findings(ks, nodes, qs_all, frame):
         ask(i, "roof_layer", t)
+    for t in low_heights(frame):                    # W1.122: a storey height under 1.5 m (send-back, then this)
+        ask(None, "frame", t)
     # W1.122: roof parts against a wall-line roof plan, edges against its wall line (send-back, then this)
     rps = house.get("roof_plans") or {}
     for t in frame_findings(frame, rps, house.get("assumptions") or []):
