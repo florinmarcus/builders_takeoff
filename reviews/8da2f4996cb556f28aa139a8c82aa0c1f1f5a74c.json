@@ -1,0 +1,40 @@
+{
+  "tree": "8da2f4996cb556f28aa139a8c82aa0c1f1f5a74c",
+  "head": "e4761ce92ffb653a2817f07076ebd7521b810b85",
+  "base": "8f4ca56863f26fced2a93d3a051ad81041f2679b",
+  "branch": "claude/market-consent-2",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T13:03:37Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0092-firm-files-to-test-market-products.md",
+        "decisions/0093-firm-consent-covers-any-product.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.1,
+      "tokens": {
+        "input": 46845,
+        "output": 394
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 6.1,
+  "tokens": {
+    "input": 46845,
+    "output": 394
+  }
+}

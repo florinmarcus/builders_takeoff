@@ -1,0 +1,52 @@
+{
+  "tree": "102d2e8d7e1ca02e441dfe7e146ed8f57e3094ca",
+  "head": "f966df7d16c47156f616b8b566ea8e767475a014",
+  "base": "8f4ca56863f26fced2a93d3a051ad81041f2679b",
+  "branch": "claude/market-consent-2",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T13:02:56Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0093.md",
+      "problem": "The file is named 0093.md, but ADR 0092 now links to 0093-firm-consent-covers-any-product.md. That link is broken. The file also breaks the decisions/NNNN-slug.md naming used by the other ADRs, so lookups by ADR number or by name may miss it.",
+      "fix": "Rename the file to decisions/0093-firm-consent-covers-any-product.md. Use git mv so the link in ADR 0092 resolves."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0092-firm-files-to-test-market-products.md",
+        "decisions/0093.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0093.md",
+          "problem": "The file is named 0093.md, but ADR 0092 now links to 0093-firm-consent-covers-any-product.md. That link is broken. The file also breaks the decisions/NNNN-slug.md naming used by the other ADRs, so lookups by ADR number or by name may miss it.",
+          "fix": "Rename the file to decisions/0093-firm-consent-covers-any-product.md. Use git mv so the link in ADR 0092 resolves."
+        }
+      ],
+      "seconds": 6.3,
+      "tokens": {
+        "input": 30190,
+        "output": 530
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 6.3,
+  "tokens": {
+    "input": 30190,
+    "output": 530
+  }
+}

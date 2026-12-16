@@ -1,0 +1,39 @@
+{
+  "tree": "2bb5cdf1e7febba73e25c9cdc01d807edc0f6ab5",
+  "head": "09384a6a76077d5f2483f7bd83a60eb6fc270ada",
+  "base": "cd470d68a7f57824fb96cdbc0ef0eb9492b5ade2",
+  "branch": "claude/market-consent",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T12:26:11Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0092-firm-files-to-test-market-products.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.2,
+      "tokens": {
+        "input": 45270,
+        "output": 417
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 6.2,
+  "tokens": {
+    "input": 45270,
+    "output": 417
+  }
+}
