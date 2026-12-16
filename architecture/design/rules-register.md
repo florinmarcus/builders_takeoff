@@ -424,6 +424,17 @@ table above. These rows add the rest of the 13 Dec method.
 | Expected set v3: split per kind, one node per item (W1.99, ADR 0088, `evals/expected_set.py`: `to_count`, `counted`, `COUNT_TOL` 5%, `SPLIT_TOL` 10%, `PAGES_PER_COUNT` 6; `extract/dictionary.py`: `check_marks`) | a firm line priced per point on a point node (`split_kinds`) in its unit: its kinds counted on the drawings twice; each kind's counts within 5%, else `count_differs`; their sum within 10% of the firm total: one expected line per kind, `split_from` the line, else `split_differs`, the firm total unscored; no kind drawn: kept on the point node. No placement on a twin node (`twin_of`): the rewriter is told and fixes it; the sum refuses one | Florin, 15 Dec: the answer sheet in our terms, kinds on it, never a bridge rule in the judge; F-012 causes B and D (W1.96): 6 lines on nodes our inventory never uses; the 5% is the measuring rule's, the 10% the brief's | guess (bench: synthetic T-EX04, opus, 2 runs: rewrite 4/4, count 2/2 lines every kind right) | the F-012 and F-007 v3 builds, the changed lines read by Florin |
 | Storey join | firm line with no storey may join our storey lines; a view only | +2 lines over rungs 2 and 3, not significant (E50, E51); ADR 0059 proposed | seen | Florin accepts ADR 0059 |
 
+## Parts proof test (W1.140, ADR 0090 proposed; [parts](parts.md), section 5)
+
+Set before any build; the test runs outside the repo on 10 noisy F-012 items (W1.135 houses).
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Same parts list | the model lists the same (kind, anchor, count) set twice on >= 9 of 10 items | e50 run 1 vs run 2 differ by one 33.9 m part (runs-w1135); a list that is not stable cannot be checked | guess | Florin, after the test |
+| Measured | >= 6 of 10 within 10% of expected-v2 in both runs | today's finish lines: 3 to 5 of 22 within 10% (CODE-MEASURE); 6 of 10 on the noisiest items would beat it | guess | Florin, after the test |
+| Noise | band differs run 1 vs run 2 on <= 1 of 10 | today 8 of 22 F-012 finish lines; code geometry gave 1 of 22 (CODE-MEASURE) | guess | Florin, after the test |
+| Fail | either step fails: stop, no build, result to Florin | Florin, 16 Dec (the brief) | - | - |
+
 ## Parking lot priorities (`tools/gates.py` `parking_problem`, `tools/parking.py`; ADR 0069)
 
 | Rule | Value | Why (evidence) | Sure | What would change it |

@@ -98,6 +98,11 @@ section 2). ⚠ = a word used with two meanings today.
 | house | the measurement of one frozen inventory: results, quantities, frame | Measurement | `house`, `house8`, `house.json` (`house-results.v1`); the older ADR 0028 house in `extract/house.py` | `house`; the older one `whole_house` |
 | frame | the printed figures the house measures from (outlines, girths, heights) | Measurement | `frame`, `FR3`, `fvals` | `frame`, `frame_figure` |
 | quantity | one measured value of one entry at its `measured_at` | Measurement | `quantity`, `q`, `HouseQty`, `h:<id>`, `cells`, `measures` | `quantity` |
+| part | one piece of an entry's work, measured on its own: a valley, an apron, one room's walls (proposed, ADR 0090) | Measurement | parts named only in the house's free-text `basis` | `part` (id `e50.p1`) |
+| part kind | the fixed list of kinds a node's parts may take, in our words | Measurement | - | `part_kind` |
+| anchor | where on the drawings a part sits: a page ref, schedule row or wall run, never a frame id | Measurement | - | `anchor` |
+| measure | the one measured value of one part: value, unit, term, its own sources, by model or code | Measurement | one `expr` sum per entry | `measure` |
+| parts store | the SQLite file of one job run (`parts.sqlite`, schema `parts.v1`) | Measurement | - | `parts store` (`extract/parts/store.py`) |
 | ⚠ source | (1) a quantity's page refs and basis; (2) a sheet role; (3) a type source; (4) the "document source" mark in test 2 | Measurement / Inventory / Evaluation | `refs`, `basis`, `sources`, `source` | (1) `source` (`refs` + `basis`); (2) `sheet_role`; (3) `type_source`; (4) `drawn` |
 | basis | how a quantity was measured: printed, scaled, vector, picture, assumed | Measurement | `basis` | `basis` |
 | assumption | a value the house took without a printed figure, flagged on the line (rule 4) | Measurement | `assumptions`, `a1`, `house_assumed` | `assumption` |
@@ -197,6 +202,12 @@ classDiagram
 | frozen: the output hash matches; a new version is a new folder | `extract/keyset.py:freeze`, `verify`; again in `takeoff/quantities.py:keyset_output_hash` ✗ (copy) |
 | complete against the drawings (test 1) | `extract/fillcheck.py`: a report at the inventory (the fill loop freezes with misses); a refusal at the house (`fillcheck.gate` in `house8.main`, exit 4, unless `--accept-test1` names each miss; W1.44) |
 | a second inventory validator for the v12 route | `extract/nodes.py:check_keyset` ✗ (same name, other rules; called by the draft, `keyed.check_ks`) |
+
+### Measurement: `PartList` (proposed, ADR 0090; not built)
+
+One entry's parts and their measures, in `parts.sqlite`; the `House` becomes a view exported from it. Rules and
+the store: [parts](parts.md). Every part has a measure or a question; every measure has its own sources; an anchor is
+never a frame id. Owner of the validator: the parts stage (`validate_parts`).
 
 ### Measurement: `House` (one `house.json` for one frozen inventory)
 
