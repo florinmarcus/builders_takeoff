@@ -3,6 +3,7 @@ erDiagram
     DICTIONARY_JSON_NODE ||--|| node : "copied, read only (hash)"
     SCAN_JSON ||--|{ thing : "split on load (scan hash); never the frame"
     thing ||--o{ source : "its values"
+    source_field ||--o{ source : "allowed field, origin"
     KINDS_FILE ||--|{ part_kind : "copied (hash)"
     run ||--|{ run_event : "status = last event"
     run ||--|{ run_prompt : "prompt per task"
@@ -12,7 +13,7 @@ erDiagram
     entry ||--|{ part : "1..* parts"
     part_kind ||--o{ part : "kind of"
     thing ||--o{ part : "anchor (kind = anchor_kind)"
-    source |o--o{ part : "count source"
+    thing |o--o{ part : "counted on"
     source |o--o{ part : "size source"
     part ||--o| measure : "measure, or"
     part ||--o| question : "question (exactly one)"
@@ -89,11 +90,16 @@ erDiagram
         int y2 UK
         string storey "room only"
     }
+    source_field {
+        string thing_kind PK "dim, room, roof_edge ..."
+        string field PK "value, area, length ..."
+        string origin PK "printed, code, assumed"
+    }
     source {
         int id PK
         int thing_id FK,UK "NOT NULL"
         string field UK "value, width, area, length, degrees ..."
-        string origin "CHECK printed or code"
+        string origin "fits source_field: printed, code, assumed"
         real value "NOT NULL, 0 < v < 1e6"
     }
     part_kind {
@@ -118,7 +124,7 @@ erDiagram
         int kind_id FK "NOT NULL; node = entry.node"
         int sign "CHECK 1 or -1 (opening)"
         int count "NULL = asked; single item = 1"
-        int count_source FK "set exactly with count"
+        int count_thing FK "what was counted; set exactly with count"
         int size_source FK "NULL for nr, item, or asked"
         string storey "only when the anchor is no room; = entry"
     }

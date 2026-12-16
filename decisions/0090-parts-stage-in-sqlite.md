@@ -32,7 +32,7 @@ Detail and the review ledger: the design page.
 1. **A new stage, PARTS, between Inventory and House.** Each listed entry gets its parts: what (a part kind from a
    fixed list for the node, with its anchor kind), where on the drawings (an anchor: one source row of the scan with
    a natural key, one anchor per thing, so the part key (entry, anchor) is the same in every run; never a frame
-   id, an assumption or a pitch; a page only for the `unknown` part), how many (a count with its source, or a question), and the source of its size. **Code writes the parts
+   id, an assumption or a pitch; a page only for the `unknown` part), how many (a count naming the thing counted, or a question), and the source of its size. **Code writes the parts
    where it holds the list** (rooms, schedule rows, wall runs, roof edges with code-made ids); the model lists only
    the other kinds, with no numbers.
 2. **The house then measures one part at a time**: one `measure` per part, value = sign x count x the sum of its

@@ -35,7 +35,7 @@ the scan's vector geometry only. So the run needs no frame hash.
 
 Out of scope for v1: NRM 1's second quantity (`also`): a line that needs one gets a second entry with its own node
 and unit. Nodes in `kg` and `t` are a question in v1 (a weight needs a schedule this stage does not read); nodes in
-`week` are count-only (a printed number of weeks as the count source) or a question.
+`week` are count-only (counted on a printed number of weeks) or a question.
 
 ## 2. State shape: `parts.sqlite` (schema `parts.v1`)
 
@@ -56,6 +56,7 @@ erDiagram
     DICTIONARY_JSON_NODE ||--|| node : "copied, read only (hash)"
     SCAN_JSON ||--|{ thing : "split on load (scan hash); never the frame"
     thing ||--o{ source : "its values"
+    source_field ||--o{ source : "allowed field, origin"
     KINDS_FILE ||--|{ part_kind : "copied (hash)"
     run ||--|{ run_event : "status = last event"
     run ||--|{ run_prompt : "prompt per task"
@@ -65,7 +66,7 @@ erDiagram
     entry ||--|{ part : "1..* parts"
     part_kind ||--o{ part : "kind of"
     thing ||--o{ part : "anchor (kind = anchor_kind)"
-    source |o--o{ part : "count source"
+    thing |o--o{ part : "counted on"
     source |o--o{ part : "size source"
     part ||--o| measure : "measure, or"
     part ||--o| question : "question (exactly one)"
@@ -142,11 +143,16 @@ erDiagram
         int y2 UK
         string storey "room only"
     }
+    source_field {
+        string thing_kind PK "dim, room, roof_edge ..."
+        string field PK "value, area, length ..."
+        string origin PK "printed, code, assumed"
+    }
     source {
         int id PK
         int thing_id FK,UK "NOT NULL"
         string field UK "value, width, area, length, degrees ..."
-        string origin "CHECK printed or code"
+        string origin "fits source_field: printed, code, assumed"
         real value "NOT NULL, 0 < v < 1e6"
     }
     part_kind {
@@ -171,7 +177,7 @@ erDiagram
         int kind_id FK "NOT NULL; node = entry.node"
         int sign "CHECK 1 or -1 (opening)"
         int count "NULL = asked; single item = 1"
-        int count_source FK "set exactly with count"
+        int count_thing FK "what was counted; set exactly with count"
         int size_source FK "NULL for nr, item, or asked"
         string storey "only when the anchor is no room; = entry"
     }
@@ -227,8 +233,9 @@ a factor reads exactly one source or one plain factor of its part's kind.
 | `run_prompt` | `task` | the prompt file and hash one model task used | code |
 | `node` | `id` | one dictionary node, its NRM group and its unit (the only home of a unit); the id is the dictionary's key, never parsed | code (load) |
 | `entry` | `id` (e50) | one inventory entry; the load refuses an entry whose unit is not its node's | code (load) |
-| `thing` | `id`; UK (`kind`, `page`, `item`, `row`, `x1`..`y2`) | one drawn thing from the scan, by its natural key: a page (only the `unknown` part anchors on it), a detail, a printed dimension, a schedule row, a wall run, a room (with its storey), a roof edge (from the scan's vectors; its ends rounded to 10 mm and ordered, so one edge has one id), a pitch as drawn, an assumption (rule 4: marked a guess) | code (load) |
-| `source` | `id`; UK (`thing_id`, `field`) | one value of one thing: a dimension's value, a schedule row's width or height, a room's area or perimeter, an edge's length, a pitch's degrees; `origin` printed (on the sheet) or code (measured by code from the scan's vectors) | code (load) |
+| `thing` | `id`; UK (`kind`, `page`, `item`, `row`, `x1`..`y2`) | one drawn thing from the scan, by its natural key (or an assumption the run states, which is not from the scan): a page (only the `unknown` part anchors on it), a detail, a printed dimension, a schedule row, a wall run, a room (with its storey), a roof edge (from the scan's vectors; its ends rounded to 10 mm and ordered, so one edge has one id), a pitch as drawn, an assumption (rule 4: marked a guess) | code (load) |
+| `source_field` | (`thing_kind`, `field`, `origin`) | which value a thing kind may carry and from where, fixed by the DDL: a dim's value (printed), a schedule row's width, height or count (printed), a wall run's and a roof edge's length (code), a room's area (printed or code) and perimeter (code), a pitch's degrees (printed), an assumption's value (assumed). A page and a detail carry no value | the DDL |
+| `source` | `id`; UK (`thing_id`, `field`) | one value of one thing; field and origin must be a `source_field` row (a trigger), so no value row can be invented for a thing that carries none, and an assumption is never `printed` | code (load) |
 | `part_kind` | `id`; UK (`node`, `code`) | one kind of part a node may have: its anchor kind (`opening`: schedule_row; room finish: room; flashing: roof_edge ...), who lists it (code or model), meaning in our words | code (the kinds file, reviewed; never NRM text) |
 | `kind_factor` | `id`; UK (`kind_id`, `code`) | one plain factor of a kind (an upstand's `sides` = 2), and whether every term of the kind must use it: from the kinds file, never the model | code (load) |
 | `part` | `id`; UK (`entry_id`, `anchor_thing`) | one part of an entry: kind, anchor (a thing), sign, count and its source (or asked), size source, a storey only when the anchor is not a room | code (code kinds) or model (model kinds) |
@@ -246,7 +253,9 @@ kind's `anchor_kind` (a trigger); an assumption or a pitch is never an anchor; a
 part. **Code writes the parts where it holds the list** (rooms, schedule rows, wall runs, roof edges); the model is
 asked only for the kinds listed by `model`, and its answer type refuses any other kind. Whether code can tell a
 valley, an apron and a step edge apart is shown by proof test step 0; if it cannot, those kinds are listed by the
-model (still anchored on code's edges).
+model (still anchored on code's edges). **A raster sheet** (a picture plan, no vectors: F-007's plans) gives no roof
+edges, wall runs or code rooms: parts that would anchor on them are listed by the model on the things the scan does
+hold (a detail, a printed dimension, a room label's page), or become questions; code never traces a raster.
 
 **A measure is a sum of products.** `value = sign x count x (term 1 + term 2 + ...)`, each term the product of its
 factors. A factor reads its value from one source (`slope` = 1 / cos of a pitch, derived by code from the pitch as
@@ -254,7 +263,9 @@ drawn) or from a plain factor of the part's own kind (a trigger). **The model ci
 (`origin` printed); anything not printed is a question, never a scaled or estimated number. A length, width,
 height or depth never reads an assumption (a trigger). A count-only node (`nr`, `item`; `week` as above) has no
 terms and may have no size source: its value is sign x count. A NULL count always means asked (a question, no
-measure); a single item is count 1 with its source. An opening is its own part with sign -1.
+measure); a single item is count 1. **A count names the thing counted** (`count_thing`: a page whose symbols were
+counted, a detail, a printed number, a schedule row), never a value row: a counted detail needs no invented value
+(review round 3, R3-1). An opening is its own part with sign -1.
 
 **Checked for partial and transitive dependencies (2NF, 3NF):**
 
@@ -266,7 +277,7 @@ measure); a single item is count 1 with its source. An opening is its own part w
 | `entry`, `measure` | `unit` hung on the node | dropped; `node.unit` |
 | `factor` | `value` hung on its source | dropped: the factor points at the source |
 | `run` | `status` changed over time | `run_event` rows; the status is the last one |
-| `part` | `count` can equal its count source's printed value | named exception 2 |
+| `part` | `count` can equal the printed value of the thing counted | named exception 2 |
 | `measure` | `value` follows from count, sign, terms, factors | named exception 1 |
 | `factor` (composite key) | role and sources depend on the whole (part, term, pos) | none |
 | other tables | single keys | none |
@@ -276,7 +287,7 @@ measure); a single item is count 1 with its source. An opening is its own part w
 | # | Column | Depends on | Why it is stored | Guard |
 |---|---|---|---|---|
 | 1 | `measure.value` | sign, count, factors' sources | SQLite has no exact product aggregate; code computes it once, in one function only (`measure_value`, domain layer), so every reader (export, compare, review) reads one number | rule `value_is_the_terms`: calls the same `measure_value`, relative tolerance 1e-9 |
-| 2 | `part.count` | its `count_source` value, when that source is a printed number (thing kind `dim`) | most counts are counted symbols or drawn items (a detail, a roof edge), whose values are no count; the count must live on the part for those | rule `count_is_its_source`: where the count source is a `dim`, the count equals its value |
+| 2 | `part.count` | the value of `count_thing`, when that thing is a printed number (kind `dim`, field `value`) or a schedule row with a printed `count` | most counts are counted symbols or drawn items (a page, a detail), which carry no value; the count must live on the part for those | rule `count_is_its_source`: where the counted thing carries a printed count, the count equals it |
 | 3 | the `length` source of a roof edge | the edge's ends (x1..y2) and the sheet's scale | measured once by code on load; every factor reads one row | rule `edge_length_is_its_ends` (1 mm) |
 
 ### The checks the database enforces
@@ -305,7 +316,7 @@ CREATE TABLE entry (
   id TEXT PRIMARY KEY, node TEXT NOT NULL REFERENCES node(id),
   type TEXT NOT NULL CHECK (type IN ('confirmed','to_confirm')), page TEXT NOT NULL, building TEXT NOT NULL,
   storey TEXT NOT NULL CHECK (storey IN ('lg','gf','ff','sf','tf','4f','roof','all'))) STRICT;
-CREATE TABLE thing (                         -- one drawn thing, from the scan only; its natural key is stable
+CREATE TABLE thing (                         -- one drawn thing from the scan (or an assumption the run states); natural key
   id INTEGER PRIMARY KEY,
   kind TEXT NOT NULL CHECK (kind IN ('page','detail','dim','schedule_row','wall_run','room','roof_edge','pitch','assumption')),
   page TEXT CHECK ((page IS NULL) = (kind = 'assumption')),
@@ -318,10 +329,17 @@ CREATE TABLE thing (                         -- one drawn thing, from the scan o
   CHECK (x1 IS NULL OR x1 < x2 OR (x1 = x2 AND y1 < y2))) STRICT;   -- ends ordered: one id per edge
 CREATE UNIQUE INDEX thing_key ON thing (kind, coalesce(page,''), coalesce(item,''), coalesce(row,0),
   coalesce(x1,0), coalesce(y1,0), coalesce(x2,0), coalesce(y2,0));
+CREATE TABLE source_field (                  -- which value a thing kind may carry, and from where (fixed by the DDL)
+  thing_kind TEXT NOT NULL, field TEXT NOT NULL,
+  origin TEXT NOT NULL CHECK (origin IN ('printed','code','assumed')),
+  PRIMARY KEY (thing_kind, field, origin)) STRICT;
+INSERT INTO source_field VALUES ('dim','value','printed'), ('schedule_row','width','printed'),
+  ('schedule_row','height','printed'), ('schedule_row','count','printed'), ('wall_run','length','code'),
+  ('room','area','printed'), ('room','area','code'), ('room','perimeter','code'), ('roof_edge','length','code'),
+  ('pitch','degrees','printed'), ('assumption','value','assumed');        -- page and detail carry no value
 CREATE TABLE source (                        -- one value of one thing
   id INTEGER PRIMARY KEY, thing_id INTEGER NOT NULL REFERENCES thing(id),
-  field TEXT NOT NULL,                       -- value, width, height, area, perimeter, length, degrees
-  origin TEXT NOT NULL CHECK (origin IN ('printed','code')),        -- printed on a sheet, or measured by code from vectors
+  field TEXT NOT NULL, origin TEXT NOT NULL,                       -- checked against source_field (trigger)
   value REAL NOT NULL CHECK (value > 0 AND value < 1e6),
   UNIQUE (thing_id, field)) STRICT;
 CREATE TABLE part_kind (
@@ -341,10 +359,10 @@ CREATE TABLE part (
   anchor_thing INTEGER NOT NULL REFERENCES thing(id),
   sign INTEGER NOT NULL CHECK (sign IN (1, -1)),
   count INTEGER CHECK (count > 0 AND count < 1000000),   -- NULL = asked; a single item is 1
-  count_source INTEGER REFERENCES source(id),
+  count_thing INTEGER REFERENCES thing(id),              -- what was counted: a page, detail, dim or schedule row
   size_source INTEGER REFERENCES source(id),             -- NULL for a count-only node or when asked
   storey TEXT CHECK (storey IN ('lg','gf','ff','sf','tf','4f','roof')),  -- only when the anchor is not a room
-  CHECK ((count IS NULL) = (count_source IS NULL)),
+  CHECK ((count IS NULL) = (count_thing IS NULL)),
   UNIQUE (entry_id, anchor_thing)) STRICT;   -- the part key: one anchor per thing, stable across runs
 CREATE TABLE measure (
   part_id INTEGER PRIMARY KEY REFERENCES part(id),
@@ -373,6 +391,16 @@ CREATE TABLE problem (
 CREATE TRIGGER part_anchor_kind BEFORE INSERT ON part
 WHEN (SELECT kind FROM thing WHERE id = NEW.anchor_thing) IS NOT (SELECT anchor_kind FROM part_kind WHERE id = NEW.kind_id)
 BEGIN SELECT RAISE(ABORT, 'part_anchor_kind'); END;
+-- source: the field and origin fit the thing's kind (an assumption is 'assumed', never 'printed')
+CREATE TRIGGER source_field_fits BEFORE INSERT ON source
+WHEN NOT EXISTS (SELECT 1 FROM source_field f JOIN thing t ON t.kind = f.thing_kind
+                 WHERE t.id = NEW.thing_id AND f.field = NEW.field AND f.origin = NEW.origin)
+BEGIN SELECT RAISE(ABORT, 'source_field_fits'); END;
+-- part: a count is counted on a page, a detail, a printed dimension or a schedule row (never an assumption)
+CREATE TRIGGER part_count_thing BEFORE INSERT ON part
+WHEN NEW.count_thing IS NOT NULL
+ AND (SELECT kind FROM thing WHERE id = NEW.count_thing) NOT IN ('page','detail','dim','schedule_row')
+BEGIN SELECT RAISE(ABORT, 'part_count_thing'); END;
 -- part: its kind belongs to its entry's node
 CREATE TRIGGER part_kind_of_node BEFORE INSERT ON part
 WHEN (SELECT node FROM part_kind WHERE id = NEW.kind_id) IS NOT (SELECT node FROM entry WHERE id = NEW.entry_id)
@@ -403,8 +431,8 @@ WHEN EXISTS (SELECT 1 FROM measure WHERE part_id = NEW.part_id)
 BEGIN SELECT RAISE(ABORT, 'question_not_measured'); END;
 ```
 
-Run on a test file (good rows first: an upstand girth as two terms, a count-only screen, a room part, an `unknown`
-part on a page with its question), each bad row is refused:
+Run on a test file (good rows first: an upstand girth as two terms, a count-only screen counted on a schedule row,
+a room part, an `unknown` part on a page with its question), each bad row is refused:
 
 | Bad row | Refused by |
 |---|---|
@@ -412,7 +440,8 @@ part on a page with its question), each bad row is refused:
 | an assumption as an anchor | trigger `part_anchor_kind` |
 | a page anchoring a kind that is not `unknown` | CHECK on `part_kind` |
 | a kind of another node | trigger `part_kind_of_node` |
-| a count with no source | CHECK (`count`, `count_source`) |
+| a count that names no counted thing | CHECK (`count`, `count_thing`) |
+| a count counted on an assumption, or on a room | trigger `part_count_thing` |
 | a storey on a part anchored on a room | trigger `part_storey` |
 | a room thing with no storey | CHECK on `thing.storey` |
 | roof edge ends not ordered | CHECK on `x1`..`y2` |
@@ -420,8 +449,11 @@ part on a page with its question), each bad row is refused:
 | the same thing twice | UNIQUE index `thing_key` |
 | two values for one field of a thing | UNIQUE (`thing_id`, `field`) |
 | a value of 2e6, and an infinite value | CHECK `value > 0 AND value < 1e6` |
+| a value row on a detail (an invented value) | trigger `source_field_fits` |
+| an assumption's value marked printed | trigger `source_field_fits` |
+| a field the thing kind does not carry | trigger `source_field_fits` |
 | text in a number column | `STRICT` |
-| an origin not printed or code (e.g. scaled) | CHECK on `source.origin` |
+| an origin not on the list (e.g. scaled) | trigger `source_field_fits` |
 | a plain factor (`factor`) not from the kinds file | CHECK (`role`, `kind_factor_id`) |
 | a plain factor of another kind | trigger `factor_plain_of_kind` |
 | a slope not read from a pitch | trigger `factor_source_fits` |
@@ -433,6 +465,11 @@ part on a page with its question), each bad row is refused:
 | a status not on the list | CHECK on `run_event.status` |
 
 `PRAGMA foreign_key_check` returned no rows and `integrity_check` returned `ok`.
+
+The round 3 reviewer's script (`t3.py`, S3 `takeoff/bt-cloud/parts-review/`), adapted to `count_thing`, on this
+DDL: a shower screen counted on detail d9, with no value row, is accepted; an invented value row on the detail, a
+count on a room, a count on an assumption and an assumption marked printed are refused; so are a reversed edge, a
+second part on one room, another kind's plain factor, a length from an assumption and INSERT OR REPLACE.
 
 ### e50 as rows (F-012; ids and numbers only)
 
@@ -467,7 +504,7 @@ sequenceDiagram
     C->>DB: load node, entry, thing, source, part_kind, kind_factor (hashes in run)
     C->>DB: one transaction: parts of code kinds (rooms, schedule rows, wall runs, roof edges)
     loop each entry group, model kinds only
-        M->>C: list_parts: kind, anchor, count + source or ?, size source (no numbers)
+        M->>C: list_parts: kind, anchor, count + thing counted or ?, size source (no numbers)
         C->>DB: BEGIN; insert; per-part rules; COMMIT, or ROLLBACK and a fix turn (at most 2)
     end
     C->>DB: measure: terms and factors (code where it has geometry, ADR 0089; else model, one transaction per answer, per-part rules before COMMIT)
@@ -495,7 +532,7 @@ last answer.
 | `model_cites_printed` | per part | a factor, count or size source of a model-measured part has `origin` code (the model cites what is printed; code measures the rest) |
 | `required_kind_factors_used` | per part | a term of a part lacks a plain factor its kind marks `required` |
 | `value_is_the_terms` | per part | `measure.value` differs from `measure_value(part)` (sign x count x the sum of the terms' products; the one function the writer also uses) by more than 1e-9 x its size: guard of exception 1 |
-| `count_is_its_source` | per part | a count differs from its count source's value where that thing is a printed number (`dim`): guard of exception 2 |
+| `count_is_its_source` | per part | a count differs from the printed value of its `count_thing` (a `dim` value or a schedule row's `count`): guard of exception 2 |
 | `edge_length_is_its_ends` | end (after load) | a roof edge's length differs from its ends at the sheet's scale (1 mm): guard of exception 3 |
 | `code_kinds_complete` | end | a thing in code's list for a code kind has no part |
 | `foreign_keys_hold` | end | `PRAGMA foreign_key_check` returns a row |
@@ -535,12 +572,14 @@ SELECT * FROM (
   FROM main.part_state a FULL JOIN r2.part_state b
     ON a.entry_id = b.entry_id AND a.anchor_kind = b.anchor_kind AND a.page IS b.page AND a.item IS b.item
    AND a.row IS b.row AND a.x1 IS b.x1 AND a.y1 IS b.y1 AND a.x2 IS b.x2 AND a.y2 IS b.y2)
-WHERE diff <> 'same';
+WHERE diff NOT IN ('same', 'asked in both');   -- asked in both: stable, not a difference (listed apart)
 ```
 
-Tested on two small files (run 1: junction 18.439, apron 33.888, apron 5.0; run 2: apron 18.439 on the first edge,
-the second edge asked): the query returns `kind differs` (edge 1), `asked vs measured` (edge 2), `run 1 only`
-(edge 3).
+Tested on two small files (run 1: junction 18.439, apron 33.888, apron 5.0, an apron asked; run 2: apron 18.439
+on the first edge, the second edge asked, apron 7.0 on the third, the fourth still asked): the query returns
+`kind differs` (edge 1), `asked vs measured` (edge 2), `value differs` (edge 3). Edge 4, asked in both runs, is
+stable, not a difference: it is left out here and listed apart (the same query with `diff = 'asked in both'`), so
+the estimator sees the questions that stay open.
 
 The estimator reads the same rows: the `basis` in `house.json` is written by code from them ("12 parts: valley
 E1 0.812 m, <its page>; ..."), so the review file shows each part with its page, unchanged. `expr` and `refs` are
@@ -584,6 +623,11 @@ low_floor.build_up_m2 (R4) (rooms) (4).
 | 2. Measures | >= 6 of 10 items within 10% of the answer sheet in both runs; model-listed items: within 10% on no fewer than the control on the same items; **e50 within 10% of 98 in both runs** | stop |
 | 3. Noise | band differs run 1 vs run 2 on no more items than the control **and** on at most 1 of 10 | stop |
 
+**Watch the question count.** "The model cites printed sources only" turns what it used to estimate into
+questions, so a run can look steady (noise) while it measures less. The report gives the asked parts per item and
+per run beside the accuracy mark; an asked part already counts as a miss there, so more questions lower the score,
+not hide it.
+
 Today, for reference: band noise on 8 of 22 F-012 finish lines (CODE-MEASURE); e50 at 88.5 / 55.0 against 98.
 Fail on any step: no build; the ADR goes back to Florin with the result. Pass: build, then a rung (ADR 0033, 0036).
 Thresholds: [rules register](rules-register.md), "Parts proof test".
@@ -619,7 +663,7 @@ classDiagram
     class Drawings {
         <<context: Drawings>>
         things: pages, rooms, roof edges, rows
-        sources: their printed or code values
+        sources: printed, code or assumed values
         stable ids from the scan, never the frame
     }
     class PartList {
@@ -640,7 +684,7 @@ classDiagram
     class Part {
         <<entity>>
         kind, anchor, sign
-        count + source, size source
+        count + counted thing, size source
     }
     class Measure {
         <<value>>
@@ -700,36 +744,36 @@ fixed here). Status per round: open, partly, fixed.
 |---|---|---|---|
 | 1 (database review, 16 Dec; Florin approved the list) | fix first | 2cf8710 | ba8d241 (before this loop) |
 | 2 (second database review, 16 Dec; Florin approved N1 to N8) | fix first | 6c8c3fc | 4c3d875 (design, before this loop) and this commit (marks; finding 14 wording) |
-| 3 (third database review, 16 Dec; Florin: fix everything, then a round 4) | fix first (one high) | this commit | - |
+| 3 (third database review, 16 Dec; Florin: fix everything, then a round 4) | fix first (one high) | 3881dcd | this commit |
 
-| Id | Finding (short) | Severity | Raised | R1 review | R1 fix | R2 review | R2 fix | R3 review |
-|---|---|---|---|---|---|---|---|---|
-| 1 | part key not stable across runs; code should list parts it can | fix first | R1 | open | fixed | partly (N1, N2) | fixed | fixed |
-| 2 | a girth of one object does not fit one product: add `term` | fix first | R1 | open | fixed | fixed | fixed | fixed |
-| 3 | count-only items forced to have factors | fix first | R1 | open | fixed | fixed | fixed | fixed |
-| 4 | proof test: marks, control, runs a side, second job | fix first | R1 | open | fixed | partly (N4) | fixed | fixed |
-| 5 | `STRICT` tables; finite values under 1e6 | fix first | R1 | open | fixed | fixed | fixed | fixed |
-| 6 | compare: asked vs measured, `abs()`, input hashes | fix first | R1 | open | fixed | fixed | fixed | fixed |
-| 7 | 3NF: one source one value, room table, storey, run status | fix first | R1 | open | fixed | partly (N2: room column) | fixed | fixed |
-| 8 | append only | fix first | R1 | open | fixed | partly (N5: INSERT OR REPLACE) | fixed | fixed |
-| 9 | rule `roles_fit_the_unit` | fix first | R1 | open | fixed | partly (units kg, t, week) | fixed: kg, t a question; week count-only or a question | fixed |
-| 10 | pitch as drawn; plain factors from the kinds file | fix first | R1 | open | fixed | partly (N6) | fixed | fixed |
-| 11 | run provenance; `application_id`, `user_version`; integrity rules | fix first | R1 | open | fixed | fixed | fixed | fixed |
-| 12 | reruns and crashes: tmp file, transactions, read only after | fix first | R1 | open | fixed | partly (N8) | fixed | fixed |
-| 13 | NRM 1 `also` second quantity | fix first | R1 | open | fixed (out of scope for v1) | fixed | fixed | fixed |
-| 14 | named exception 1 (`measure.value`) is fine; use a relative tolerance and compute the value in one function only | fix first | R1 | open | fixed | fixed | fixed | fixed |
-| N1 | roof edge id from scan vectors only, ends ordered; frame hash if the frame feeds a source; step 0 shows code tells edge kinds apart | blocker | R2 | - | - | open | fixed: frame feeds nothing; CHECK ordered ends; step 0 kinds test | fixed |
-| N2 | one anchor per thing: split `thing` from `source`; drop `room_id` | fix first | R2 | - | - | open | fixed: `thing` + `source` | fixed |
-| N3 | the model cites printed sources only; a length never cites an assumption | fix first | R2 | - | - | open | fixed: `source.origin`, `model_cites_printed`, trigger | fixed |
-| N4 | proof test: model-listed marks, e50 within 10% of 98, noise vs control, edge match tolerance | blocker | R2 | - | - | open | fixed: section 5 | fixed |
-| N5 | `recursive_triggers` on; INSERT OR REPLACE refused | fix first | R2 | - | - | open | fixed (tested) | fixed |
-| N6 | a plain factor of the part's own kind; `required` checked | fix first | R2 | - | - | open | fixed: trigger, `required_kind_factors_used` | fixed |
-| N7 | a `page` thing kind, used only by the `unknown` part | fix first | R2 | - | - | open | fixed: CHECK on `part_kind` | fixed |
-| N8 | per-part rules inside each answer's transaction | fix first | R2 | - | - | open | fixed: "Runs" column | fixed |
-| R3-1 | a count needs a value row (caused by N2): a counted detail had to get an invented value; count should name the thing counted | high | R3 | - | - | - | - | open |
-| P3-1 | an assumption's value may carry origin printed | note | R3 | - | - | - | - | open |
-| P3-2 | `source.field` free text: no list per thing kind | note | R3 | - | - | - | - | open |
-| P3-3 | a raster sheet (no vectors) gives no roof edges: say what happens to those parts | note | R3 | - | - | - | - | open |
-| P3-4 | compare: "asked in both" is not a difference | note | R3 | - | - | - | - | open |
-| P3-5 | table comment: an assumption thing is not "from the scan only" | note | R3 | - | - | - | - | open |
-| P3-6 | proof test: watch the question count ("printed only" raises it) in the accuracy mark | note | R3 | - | - | - | - | open |
+| Id | Finding (short) | Severity | Raised | R1 review | R1 fix | R2 review | R2 fix | R3 review | R3 fix |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | part key not stable across runs; code should list parts it can | fix first | R1 | open | fixed | partly (N1, N2) | fixed | fixed | fixed |
+| 2 | a girth of one object does not fit one product: add `term` | fix first | R1 | open | fixed | fixed | fixed | fixed | fixed |
+| 3 | count-only items forced to have factors | fix first | R1 | open | fixed | fixed | fixed | fixed | fixed |
+| 4 | proof test: marks, control, runs a side, second job | fix first | R1 | open | fixed | partly (N4) | fixed | fixed | fixed |
+| 5 | `STRICT` tables; finite values under 1e6 | fix first | R1 | open | fixed | fixed | fixed | fixed | fixed |
+| 6 | compare: asked vs measured, `abs()`, input hashes | fix first | R1 | open | fixed | fixed | fixed | fixed | fixed |
+| 7 | 3NF: one source one value, room table, storey, run status | fix first | R1 | open | fixed | partly (N2: room column) | fixed | fixed | fixed |
+| 8 | append only | fix first | R1 | open | fixed | partly (N5: INSERT OR REPLACE) | fixed | fixed | fixed |
+| 9 | rule `roles_fit_the_unit` | fix first | R1 | open | fixed | partly (units kg, t, week) | fixed: kg, t a question; week count-only or a question | fixed | fixed |
+| 10 | pitch as drawn; plain factors from the kinds file | fix first | R1 | open | fixed | partly (N6) | fixed | fixed | fixed |
+| 11 | run provenance; `application_id`, `user_version`; integrity rules | fix first | R1 | open | fixed | fixed | fixed | fixed | fixed |
+| 12 | reruns and crashes: tmp file, transactions, read only after | fix first | R1 | open | fixed | partly (N8) | fixed | fixed | fixed |
+| 13 | NRM 1 `also` second quantity | fix first | R1 | open | fixed (out of scope for v1) | fixed | fixed | fixed | fixed |
+| 14 | named exception 1 (`measure.value`) is fine; use a relative tolerance and compute the value in one function only | fix first | R1 | open | fixed | fixed | fixed | fixed | fixed |
+| N1 | roof edge id from scan vectors only, ends ordered; frame hash if the frame feeds a source; step 0 shows code tells edge kinds apart | blocker | R2 | - | - | open | fixed: frame feeds nothing; CHECK ordered ends; step 0 kinds test | fixed | fixed |
+| N2 | one anchor per thing: split `thing` from `source`; drop `room_id` | fix first | R2 | - | - | open | fixed: `thing` + `source` | fixed | fixed |
+| N3 | the model cites printed sources only; a length never cites an assumption | fix first | R2 | - | - | open | fixed: `source.origin`, `model_cites_printed`, trigger | fixed | fixed |
+| N4 | proof test: model-listed marks, e50 within 10% of 98, noise vs control, edge match tolerance | blocker | R2 | - | - | open | fixed: section 5 | fixed | fixed |
+| N5 | `recursive_triggers` on; INSERT OR REPLACE refused | fix first | R2 | - | - | open | fixed (tested) | fixed | fixed |
+| N6 | a plain factor of the part's own kind; `required` checked | fix first | R2 | - | - | open | fixed: trigger, `required_kind_factors_used` | fixed | fixed |
+| N7 | a `page` thing kind, used only by the `unknown` part | fix first | R2 | - | - | open | fixed: CHECK on `part_kind` | fixed | fixed |
+| N8 | per-part rules inside each answer's transaction | fix first | R2 | - | - | open | fixed: "Runs" column | fixed | fixed |
+| R3-1 | a count needs a value row (caused by N2): a counted detail had to get an invented value; count should name the thing counted | high | R3 | - | - | - | - | open | fixed: `count_thing` (a thing, not a value row); exception 2 reworded |
+| P3-1 | an assumption's value may carry origin printed | note | R3 | - | - | - | - | open | fixed: origin `assumed`; `source_field` trigger |
+| P3-2 | `source.field` free text: no list per thing kind | note | R3 | - | - | - | - | open | fixed: `source_field` table and trigger |
+| P3-3 | a raster sheet (no vectors) gives no roof edges: say what happens to those parts | note | R3 | - | - | - | - | open | fixed: section 2, raster sheets |
+| P3-4 | compare: "asked in both" is not a difference | note | R3 | - | - | - | - | open | fixed: compare filters it, lists it apart |
+| P3-5 | table comment: an assumption thing is not "from the scan only" | note | R3 | - | - | - | - | open | fixed: comment and table row |
+| P3-6 | proof test: watch the question count ("printed only" raises it) in the accuracy mark | note | R3 | - | - | - | - | open | fixed: section 5, question count |

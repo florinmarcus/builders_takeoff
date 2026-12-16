@@ -11,7 +11,7 @@ classDiagram
     class Drawings {
         <<context: Drawings>>
         things: pages, rooms, roof edges, rows
-        sources: their printed or code values
+        sources: printed, code or assumed values
         stable ids from the scan, never the frame
     }
     class PartList {
@@ -32,7 +32,7 @@ classDiagram
     class Part {
         <<entity>>
         kind, anchor, sign
-        count + source, size source
+        count + counted thing, size source
     }
     class Measure {
         <<value>>

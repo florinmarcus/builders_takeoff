@@ -438,6 +438,7 @@ are scored apart; an asked part is a miss for accuracy; a part asked in both run
 | Same parts list | code-listed items: all (F-012 7/7, F-007 4/4); model-listed: F-012 3/3, F-007 >= 5/6 | review round 2, N4 | guess | Florin, after the test |
 | Measured | >= 6 of 10 within 10% in both runs per job; model-listed within 10% on no fewer than the control; e50 within 10% of 98 in both runs | today's finish lines: 3 to 5 of 22 within 10% (CODE-MEASURE) | guess | Florin, after the test |
 | Noise | band differs run 1 vs run 2 on no more items than the control and on at most 1 of 10, per job | today 8 of 22 F-012 finish lines; code geometry gave 1 of 22 (CODE-MEASURE) | guess | Florin, after the test |
+| Question count | reported per item and per run beside the accuracy mark (an asked part is a miss) | review round 3, P3-6: printed-only sources raise questions | guess | - |
 | Fail | any step fails: stop, no build, result to Florin | Florin, 16 Dec | - | - |
 
 ## Parking lot priorities (`tools/gates.py` `parking_problem`, `tools/parking.py`; ADR 0069)
