@@ -1,0 +1,68 @@
+{
+  "tree": "db706767b02d52fa5e043c922f04762dc6961875",
+  "head": "c2eefda75ea8c2b183bf86f56b5ac4d667507579",
+  "base": "0f09ff898548192a5ba34ec49eb961d0272b92a3",
+  "branch": "claude/bim-reader",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T18:39:54Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_bim_reader.py",
+      "problem": "The new test test_thickness_is_the_median_face_to_face_distance calls bim.reader.walls.piece and expects 124 mm. piece() in bim/reader/walls.py:94-121 still uses the minimum-area rectangle, and a search of bim/ finds no median or face-to-face code. The skewed shape gives about 144 mm, so the test fails, or the 2b-c behaviour it covers is not in this change. bim.md may describe something the code does not do.",
+      "fix": "Add the median face-to-face thickness to piece() in bim/reader/walls.py in this change, with the doc in sync. If the thickness change is meant to be a separate commit, take this test out of this change."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_reader.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_bim_reader.py",
+          "problem": "The new test test_thickness_is_the_median_face_to_face_distance calls bim.reader.walls.piece and expects 124 mm. piece() in bim/reader/walls.py:94-121 still uses the minimum-area rectangle, and a search of bim/ finds no median or face-to-face code. The skewed shape gives about 144 mm, so the test fails, or the 2b-c behaviour it covers is not in this change. bim.md may describe something the code does not do.",
+          "fix": "Add the median face-to-face thickness to piece() in bim/reader/walls.py in this change, with the doc in sync. If the thickness change is meant to be a separate commit, take this test out of this change."
+        }
+      ],
+      "seconds": 10.3,
+      "tokens": {
+        "input": 81360,
+        "output": 1126
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim.md",
+        "bim/sheets.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.6,
+      "tokens": {
+        "input": 30591,
+        "output": 311
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 13.9,
+  "tokens": {
+    "input": 111951,
+    "output": 1437
+  }
+}
