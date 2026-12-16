@@ -1132,7 +1132,8 @@ def coverage_questions(ks: dict, house: dict, nodes: dict[str, dict], sheets: di
     not a refusal)."""
     from extract.measurement.coverage import SITE_DIMS, coverage_findings
     return [{"entry": f.entry, "text": f.text, "by": COVERAGE_BY,
-             "kind": "depth" if "depth assumed" in f.text else "dimension" if SITE_DIMS in f.text else "count"}
+             "kind": "depth" if "depth assumed" in f.text else "dimension" if SITE_DIMS in f.text
+             else "roof_edge" if "the roof plan specifies" in f.text else "count"}
             for f in coverage_findings(ks, house, nodes, sheets)]
 
 

@@ -301,6 +301,15 @@ WC, the house giving 2 basins (en-suites only). Known: 10 sockets; 2 basins draw
 words (13A switched double ...: 4, 11, 3), so no kind check matches. The svc answer, written by hand, counts 1. Known:
 the 2 dropped items named in the fix turn; still dropped, the house refused; all 3 counted or asked: quiet.
 
+## T-W1134: valleys and abutments a roof plan specifies (16 Dec, W1.134, K61)
+
+`tests/test_tech_golden_w1134.py`, written inline. P001 a roof plan specifying valley linings (p1) and soakers and
+abutments (p2); entries flashing and eaves. The wrong answer (F-012's shape): flashing = an apron, "main roof valleys
+asked"; eaves "the dormers meet the main slope at valleys". Known: valleys sent back on the flashing entry naming
+P001:p1, then a code question kind `roof_edge`; abutments covered by the apron; the right answer (valley runs citing
+p1) quiet; no roof plan or no roof edge entry quiet. Control: D3 adds a door class over split entries (one pair entry
+missing: sent back naming D02).
+
 ## T-W1130: implied rows v2: wall tiles where the job tiles, heating controls (16 Dec, W1.130, K59)
 
 `tests/test_tech_golden_w1130.py`, written inline. B1 gf and ff: a shower tray on ff (P002), a wall-hung WC on gf and
@@ -472,6 +481,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
+| W1.134 (K61): flashing 46.6 m both runs against 98: the valleys the roof plan specifies (P349 p9, p19) measured by neither run, one asked, one naming them in an eaves basis only | F-012 W1.124 houses, W1.133 diagnosis, 16 Dec (1 line: R60) | house | T-W1134 | `tests/test_tech_golden_w1134.py` (6 cases; 5 fail on main 9c9b7cd, the D3 control passes on both) |
 | W1.130 (K59): no rule implied wall tiles in wet rooms or heating controls: F-007 R20 R21 (87.3 + 18.8 m2) and F-012 R140 (1 item) not found, no entry | F-007, F-012 runs-w1124, W1.129 diagnosis, 16 Dec (3 lines) | inventory | T-W1130 | `tests/test_tech_golden_w1130.py` (9 cases; 4 fail on main b791735, the 5 controls pass on both) |
 | W1.128 (K58): the W1.73 room-size question asked count entries (doors, sockets, detectors: rooms are where the items are) and one-room entries measured with no room tag: 43 of 53 questions false (F-007 36/38, F-012 17/16); a room code sized asked as unsized; a lift in a skirting entry's rooms | F-007 and F-012 W1.124 houses, W1.126 diagnosis, 16 Dec (no firm line blocked) | inventory, house | T-W1128 | `tests/test_tech_golden_w1128.py` (7 cases; all fail on main ec8e24c) |
 | W1.122 (K54): the roof plan's wall line (184.7 m2, 66.2 m) was called the eaves outline, "add no overhang"; both runs forced the main roof's parts to it and carved a flat crown out of it on a guessed figure (51.4, 28.7 m2) where the roof plan draws ridges and slopes: pitched slope 171.5 / 200.7 against 262; the gutter 57.6 m against the wall line's 66.2 (answer 75); the old roof plan check asked the right frame | F-012 W1.117 houses r1 and r2, 16 Dec (R56, R131; R54, R55 through the frame) | scan to house (roof plan note), house (frame) | T-W1122 | `tests/test_tech_golden_w1122.py` (13 cases; on main af4eade 10 fail by behaviour (the right frame too: main's old check asks it), the 3 controls pass) |
