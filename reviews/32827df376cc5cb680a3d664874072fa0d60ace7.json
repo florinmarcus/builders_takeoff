@@ -1,0 +1,57 @@
+{
+  "tree": "32827df376cc5cb680a3d664874072fa0d60ace7",
+  "head": "76ecf80188863965cc46dcaf2e42f196ccfcc414",
+  "base": "636eb454491d197fc034ccd25ce7b410e4d2d7a0",
+  "branch": "claude/bim-reader",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T18:31:28Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_reader.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.5,
+      "tokens": {
+        "input": 47924,
+        "output": 343
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/rules-register.md",
+        "bim/reader/walls.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.3,
+      "tokens": {
+        "input": 33109,
+        "output": 317
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 8.8,
+  "tokens": {
+    "input": 81033,
+    "output": 660
+  }
+}
