@@ -19,6 +19,8 @@ HouseJob(key set, nodes, enums, entry views, prompt parts, sheet facts, grounds,
          W1.107: wall finishes against the lining faces, ceilings against the printed room areas, room perimeters
                 from code rooms (measurement/finishes.py): sent back once as doubts; still there, a code question
                 (house8.settle), never a refusal
+         W1.114: an entry asked as an overlap with a layer of its own build-up (measurement/carry.py): sent back
+                once; still asked, code carries the sibling layer's area (house8.build, carry)
 ```
 """
 from __future__ import annotations
@@ -27,6 +29,7 @@ from dataclasses import dataclass, field
 from typing import TypedDict
 
 from extract.measurement import validate as MV
+from extract.measurement.carry import layer_doubts
 from extract.measurement.coverage import coverage_problems
 from extract.measurement.services import services_problems
 from extract.measurement.finishes import finish_findings, printed_room_areas
@@ -147,6 +150,7 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
     walls_sent: list[bool] = []                           # W1.93: the wall runs send-back goes once
     cover_sent: list[bool] = []                           # W1.108: the coverage send-back goes once
     finish_sent: list[bool] = []                          # W1.107: the finishes send-back goes once
+    layers_sent: list[bool] = []                          # W1.114: the layers of one build-up send-back goes once
     wr = {k: v for k, v in hj.grounds.items() if str(k).startswith("WR-")}
     rooms = printed_room_areas(hj.facts, wr)
     one = len([b for b in hj.ks.get("buildings") or [] if (b.get("id") if isinstance(b, dict) else b) != "site"]) <= 1
@@ -175,6 +179,12 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
             if fin:
                 finish_sent.append(True)
                 out += [f"W1.107 {t}" for t in fin]
+        if not layers_sent:
+            lay = layer_doubts({"entries": [hj.entries[i] for i in mine]}, hj.nodes,
+                               {"results": res, "quantities": h["quantities"]})
+            if lay:
+                layers_sent.append(True)
+                out += [f"W1.114 {t}" for t in lay]
         return out
     return run_task(model, f"{hj.ks.get('job')} house: {part}", p, parse, check, log=hj.turn(part, len(p)),
                     soft=doubts)

@@ -12,7 +12,8 @@ transcripts/ specs roomsizes outlines ┼─► FRAME (v15: 3 calls at once, pla
                                             measured at its node's measured_at, from the frame, with sources,
                                             or a question.  Plan tags with no schedule row.  Change-log rows.
 code: compute each expr ({FR3} = a frame figure), ground it, check each call's answer (a failed answer fixed in its
-session, at most 2, ADR 0064), then settle: questions raised by code (count differs from the schedule; whole-plan
+session, at most 2, ADR 0064), then carry (W1.114, measurement/carry.py: a layer asked as an overlap with its own
+build-up takes the sibling layer's area; implied counts one per counted parent), then settle: questions raised by code (count differs from the schedule; whole-plan
 entry under 0.9 x the storey outline; facings against their faces; roof by type; board under tiles; frame faces
 against the girth; W1.55: wet rooms and symbol counts against the scan, left after the fix turns); then validate_house (extract/measurement/: every house rule, the lost group too).
 save: OUT/house8/<key set run>/house.json and changelog.json; a house with problems is refused: house.failed.json,
@@ -41,6 +42,7 @@ from extract import fillcheck as FC
 from extract import house as H
 from extract import keyset as KS
 from extract.measurement import finishes as FN
+from extract.measurement import carry as CA
 from extract.measurement.validate import SheetFacts, catch_alls, ground, to_measure, validate_house
 
 PROMPT = Path(__file__).with_name("prompts") / "house.v15.md"
@@ -1021,6 +1023,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     carried = carry_assumptions(house)
     if v14:
         house["questions"] += unprinted_depth_guesses(house)
+    carried_w1114 = CA.carry(ks, nodes, house)      # W1.114: layers of one build-up, implied counts (code, no model)
     settle(ks, nodes, house)
     house["questions"] += compare_checks(house["quantities"], house["checks"])
     house["questions"] += services_questions(ks, house, nodes, grounds)
@@ -1031,7 +1034,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     problems = validate_house(ks, house, nodes, enums, SheetFacts(fs, grounds, blind_pages(fs)))
     if not KS.verify(ks_path):
         problems.append("the frozen key set changed during the house run")
-    house["_meta"] = {"prompt": prompt.name, "scan_matches_keyset": KS.scan_hash(out) == ks["hashes"].get("scan"), "prompt_sha256": sha(prompt.read_bytes()), "code": _git_head(), "refs_carried": carried, "refs_resolved": resolved, "calls": calls_log,
+    house["_meta"] = {"prompt": prompt.name, "scan_matches_keyset": KS.scan_hash(out) == ks["hashes"].get("scan"), "prompt_sha256": sha(prompt.read_bytes()), "code": _git_head(), "refs_carried": carried, "refs_resolved": resolved, "carried": carried_w1114, "calls": calls_log,
                       "cost_usd": round(sum(c["cost_usd"] for c in calls_log), 4),
                       "frame_problems": fprobs, "frame_join": join_log, "call_problems": {n: p for n, (_, p) in answers.items()},
                       "problems": problems, "ungrounded": g["ungrounded"], "uncited": g["uncited"]}
@@ -1092,6 +1095,9 @@ def resettle(house: dict, ks: dict, dic: dict, facts: SheetFacts | None = None) 
     earlier = list((house.get("_meta") or {}).get("problems") or [])
     house["questions"] = [q for q in house.get("questions") or [] if q.get("by") != "code"
                           and (facts is None or q.get("by") not in (SERVICES_BY, COVERAGE_BY))]
+    carried = CA.carry(ks, nodes, house)               # W1.114: idempotent on a house already carried
+    if carried:
+        house.setdefault("_meta", {})["carried"] = list((house.get("_meta") or {}).get("carried") or []) + carried
     settle(ks, nodes, house)
     house["questions"] += compare_checks(house.get("quantities") or [], house.get("checks") or [])
     house["questions"] += catch_all_questions(ks, nodes)
