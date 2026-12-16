@@ -1,0 +1,59 @@
+{
+  "tree": "78e15c080578a09ee414c39cd27d6ff89d01569b",
+  "head": "38c0d1f053740f5fcf34f16c4435ab2ee1cb8a35",
+  "base": "aba5e9560c7a5f7db9206f67f58853ccf376723c",
+  "branch": "claude/bim-stage1-step2",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T17:22:43Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_compare.py",
+        "tests/test_bim_plans.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.9,
+      "tokens": {
+        "input": 53127,
+        "output": 512
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim.md",
+        "architecture/design/rules-register.md",
+        "bim/compare.py",
+        "bim/sheets.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.1,
+      "tokens": {
+        "input": 62256,
+        "output": 566
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 13.0,
+  "tokens": {
+    "input": 115383,
+    "output": 1078
+  }
+}
