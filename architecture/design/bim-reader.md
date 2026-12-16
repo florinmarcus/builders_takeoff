@@ -185,3 +185,13 @@ The harness is in the repo (16 Dec): `python -m bim.realcheck IFC PDF REGISTRATI
 Correction to cause (1): the stud partitions are not two boards round an empty cavity; P003 draws each as five
 black strips touching side by side (12.7, 12.7, 50.8, 12.7, 12.7 mm = 101.6 mm), each its own path, each under the
 60 mm piece size. The layer join of 2b-layers would read them; read_walls does not use it yet.
+
+## Stud partitions on P003 (16 Dec) — stopped
+
+Pass marks (red bee90df): 60 of 78 partitions or more (ends within 50 mm after the centre-line rule, thickness
+within 10 mm), no new false reads over 1 m. Tried (not committed; S3 `ifc-target/REAL-P003-PARTITIONS.md`): join
+layer strips across paths before grouping walls. Real sheet before -> after: walls within 10% 132 -> 213 of 335;
+length covered 66% -> 82%; false reads 6 -> 5 (over 1 m: 2 -> 2); partitions 0 -> 33 of 78. Stopped: 33 is under
+60 (ends 50-300 mm off on 34; the registration from room centroids is good to 0.12 m, too coarse for a 50 mm mark),
+and the change breaks the clean sheets' doors and windows (a party wall and its lining touch there, so their paths
+join). The partition test is a strict xfail with that reason. Next: register the sheet on the walls themselves.

@@ -36,6 +36,9 @@ def test_first_real_number_holds(real):
     assert real["walls"]["length covered m"] >= 324.8
 
 
+@pytest.mark.xfail(strict=True, reason="stopped (16 Dec, S3 ifc-target/REAL-P003-PARTITIONS.md): joining strip paths reads "
+                   "33/78 (ends 50-300 mm off on 34: the registration is good to about 0.12 m) and breaks clean-sheet "
+                   "doors and windows; not committed")
 def test_stud_partitions_are_read(real):
     """W1.151 (manager, 16 Dec): the 78 stud partitions of storey 03, drawn as touching layer strips (board, board,
     core, board, board). Pass marks, written before the code: 60 or more found (both ends within 50 mm after the
