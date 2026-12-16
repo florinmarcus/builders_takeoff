@@ -1,0 +1,41 @@
+{
+  "tree": "b3c7ec3e1e7e6ed1b60d598b0651deaf2f2181aa",
+  "head": "2695fe6e47b439a1a36ea2cc1d2455b3c33c70db",
+  "base": "cd470d68a7f57824fb96cdbc0ef0eb9492b5ade2",
+  "branch": "claude/pieces-design",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T09:28:37Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/README.md",
+        "architecture/design/pieces.md",
+        "decisions/0091-scan-builds-pieces.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.3,
+      "tokens": {
+        "input": 70615,
+        "output": 533
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 6.3,
+  "tokens": {
+    "input": 70615,
+    "output": 533
+  }
+}
