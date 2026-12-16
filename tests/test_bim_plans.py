@@ -1,0 +1,89 @@
+"""Stage 1, step 1 of the full-circle test (ADR 0094; Florin, 16 Dec: option b, as a test, red first).
+
+Every room, wall, door and window a storey holds in the BIM model is on that storey's floor plan: solid if the
+1.2 m cut passes through it, dashed if it is above the cut. The answer key is read from the BIM model itself.
+
+Input: the public Duplex Apartment model (buildingSMART community sample files, CC BY 4.0, "BSI (2020) Duplex
+Apartment Test Files, buildingSMART International"), fetched at test time from a pinned commit and checked by
+sha256; cached outside git (BT_BIM_CACHE, default ~/.cache/builders-takeoff/bim). Not committed: 2.4 MB, and IFC
+files are firm data by default (`*.ifc` is ignored).
+
+Run on demand: `uv sync --group bim`, then `uv run pytest -m bim`.
+"""
+import hashlib
+import os
+import urllib.request
+from pathlib import Path
+
+import pytest
+
+pytestmark = pytest.mark.bim
+
+DUPLEX_URL = ("https://media.githubusercontent.com/media/buildingsmart-community/Community-Sample-Test-Files/"
+              "9246c02f479e39f928ce11545f89c9b53023a932/IFC%202.3.0.1%20(IFC%202x3)/Duplex%20Apartment/"
+              "Duplex_A_20110907.ifc")
+DUPLEX_SHA256 = "b347a2c8aa8fff6db896a4417a9c50c22ac0ccd7c5cfc22b99b8d29336c606ed"
+KINDS = ("IfcSpace", "IfcWall", "IfcDoor", "IfcWindow")
+# The key's size, read once from the model by hand-run code (16 Dec): pins the answer key itself.
+KEY_SIZE = {"Level 1": {"IfcSpace": 10, "IfcWall": 21, "IfcDoor": 8, "IfcWindow": 4},
+            "Level 2": {"IfcSpace": 10, "IfcWall": 25, "IfcDoor": 8, "IfcWindow": 18}}
+
+
+@pytest.fixture(scope="module")
+def duplex():
+    ifcopenshell = pytest.importorskip("ifcopenshell")
+    cache = Path(os.environ.get("BT_BIM_CACHE", Path.home() / ".cache" / "builders-takeoff" / "bim"))
+    path = cache / f"duplex-{DUPLEX_SHA256[:12]}.ifc"
+    if not path.exists():
+        cache.mkdir(parents=True, exist_ok=True)
+        with urllib.request.urlopen(DUPLEX_URL, timeout=120) as r:
+            data = r.read()
+        assert hashlib.sha256(data).hexdigest() == DUPLEX_SHA256, "Duplex file changed at its pinned URL"
+        path.write_bytes(data)
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == DUPLEX_SHA256
+    return ifcopenshell.open(str(path))
+
+
+def answer_key(model):
+    """{storey name: {kind: {GlobalId: name}}}: what each storey holds, by containment in the BIM model."""
+    import ifcopenshell.util.element as ue
+    key = {}
+    for s in model.by_type("IfcBuildingStorey"):
+        if s.Name in KEY_SIZE:
+            held = ue.get_decomposition(s)
+            key[s.Name] = {k: {e.GlobalId: e.Name for e in held if e.is_a(k)} for k in KINDS}
+    return key
+
+
+def test_answer_key_is_the_one_we_pinned(duplex):
+    key = answer_key(duplex)
+    assert {s: {k: len(v) for k, v in kinds.items()} for s, kinds in key.items()} == KEY_SIZE
+
+
+def test_every_room_wall_door_window_is_on_its_storeys_plan(duplex):
+    from bim.plans import storey_plans
+    plans = {p.storey: p for p in storey_plans(duplex).values()}
+    missing = []
+    for storey, kinds in answer_key(duplex).items():
+        plan = plans[storey]
+        for kind, objs in kinds.items():
+            missing += [f"{storey} {kind} {name}" for guid, name in objs.items() if guid not in plan.shown]
+    assert not missing, f"{len(missing)} not on their storey's plan:\n" + "\n".join(missing)
+
+
+def test_above_objects_are_dashed_and_cut_objects_solid(duplex):
+    from bim.plans import storey_plans, SVG, IFC_NS
+    for plan in storey_plans(duplex).values():
+        for g in plan.svg.iter(SVG + "g"):
+            guid = g.get(IFC_NS + "guid")
+            if guid in plan.shown and plan.shown[guid] == "above":
+                assert "above" in (g.get("class") or "").split()
+                assert all(p.get("stroke-dasharray") for p in g.iter(SVG + "path"))
+
+
+def test_rooms_carry_their_number(duplex):
+    from bim.plans import storey_plans, SVG
+    plans = {p.storey: p for p in storey_plans(duplex).values()}
+    for storey, kinds in answer_key(duplex).items():
+        words = " ".join("".join(t.itertext()) for t in plans[storey].svg.iter(SVG + "text"))
+        assert [n for n in kinds["IfcSpace"].values() if n not in words] == []
