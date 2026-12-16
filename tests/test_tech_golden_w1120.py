@@ -153,13 +153,14 @@ def _san_ks():
 
 
 def test_w1120_a_screen_held_on_another_storey_only_is_added_on_the_trays_storey():
-    """Fails on main: the gf screen entry counted as held for the ff trays; no ff screen entry."""
+    """Fails on main: the gf screen entry counted as held for the ff trays; no ff screen. W1.125 (K56): the gf
+    entry is widened to ff (a second entry on the node is refused by the inventory check)."""
     ks = _san_ks()
     rows = [r for r in KI.load() if r["id"] == "I13"]
     added = KI.implied_companions(ks, DIC, rows=rows)
     made = [e for e in ks["entries"] if e["id"] in added]
-    assert [(e["node"], e["storeys"], e["implied"]["rule"]) for e in made] == [("san_anc.shower_screen_nr", ["ff"],
-                                                                               "I13")]
+    assert [(e["id"], e["storeys"], [w["rule"] for w in e["widened"]]) for e in made] == [("e13", ["gf", "ff"],
+                                                                                          ["I13"])]
 
 
 def test_w1120_a_screen_held_on_the_trays_storey_adds_nothing():

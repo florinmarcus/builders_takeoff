@@ -10,8 +10,10 @@ implies.v1.json row: parents -> companion (unless, storey, on, why)
                                        source: the parents' sheets (type, locator, page, rows, legend; W1.110)
 ```
 
-One companion entry per row and building (on the storeys not yet held), citing every parent entry that implies it. Nothing here measures: the
-house measures it, or asks (rule 4).
+One companion entry per row and building (on the storeys not yet held), citing every parent entry that implies it.
+W1.125 (K56): when the companion node itself already has an entry in the building (on other storeys), that entry is
+widened instead (storeys added, id kept, `widened` names the row, parents and sheets, an `other` question asks): the
+inventory check refuses one node twice in a building. Nothing here measures: the house measures it, or asks (rule 4).
 """
 from __future__ import annotations
 
@@ -90,7 +92,9 @@ def _parent_pages(parents: list[dict], inp: dict | None) -> list[str]:
         got = [(p.get("type") or {}).get("page"), (p.get("locator") or {}).get("page"), p.get("page")]
         got += [row_page.get(r) for r in p.get("rows") or []]
         got += [x.get("page") or row_page.get(x.get("row")) for x in p.get("legend") or [] if isinstance(x, dict)]
-        out += [g for g in got if g and g not in out]
+        for g in got:                              # W1.125: once each, also within one parent
+            if g and g not in out:
+                out.append(g)
     return out
 
 
@@ -107,10 +111,31 @@ def _missing(want: set, held: list[dict], order: list[str]) -> list[str]:
     return sorted(want - have, key=order.index)
 
 
+def _own(held: list[dict], comp: str) -> dict | None:
+    """W1.125 (K56): the entry already on the companion node itself in the building (listed first, else a question),
+    if any. An `unless` node's entry is another node: the companion still gets an entry of its own."""
+    mine = [e for e in held if e["node"] == comp]
+    return next((e for e in mine if e.get("outcome") == "listed"), mine[0] if mine else None)
+
+
+def _widen(ks: dict, e: dict, st: list[str], order: list[str], row: dict, parents: list[dict], by: str,
+           pages: list[str], cnode: dict) -> None:
+    """W1.125 (K56): the companion is held on other storeys only (W1.120 wants it on `st` too): the entry it is held
+    on takes the storeys `st` and keeps its id, type and sources; `widened` records which row, which parents, which
+    storeys and the parents' sheets, and an `other` question asks to confirm it there. No count (rule 4)."""
+    e["storeys"] = sorted(set(e.get("storeys") or []) | set(st), key=order.index)
+    e.setdefault("widened", []).append({"rule": row["id"], "by": [p["id"] for p in parents], "storeys": list(st),
+                                        "reason": f"implied by {by} on {', '.join(st)}", "pages": pages})
+    _ask(ks, e["id"], e["node"], "other", f"{cnode['what']} on {', '.join(st)}: implied by {by}; {row['why']}. "
+                                          f"No page names it on {', '.join(st)}: confirm it is in the job there",
+         pages[0] if pages else (e.get("type") or {}).get("page"))
+
+
 def implied_companions(ks: dict, dic: dict, inp: dict | None = None, rows: list[dict] | None = None) -> list[str]:
     """Rebuild rule `implies`: the ids of the companion entries added. A companion is added in a building when a
     listed entry there is on one of its row's parents and no listed or question entry there holds the companion or a
-    node of its `unless` list on the parents' storeys (`_missing`: W1.120, the storeys not held get the entry). Type to confirm with a question naming the parent; locator the parent's, else a
+    node of its `unless` list on the parents' storeys (`_missing`: W1.120, the storeys not held get the entry; W1.125:
+an entry on the companion node itself is widened to them, its id returned). Type to confirm with a question naming the parent; locator the parent's, else a
     locator question. Plain code, no quantity."""
     rows = load() if rows is None else rows
     probs = check_table(rows, dic)
@@ -143,6 +168,11 @@ def implied_companions(ks: dict, dic: dict, inp: dict | None = None, rows: list[
             by = ", ".join(f"{p['id']} ({p['node']})" for p in w["parents"])
             loc = dict(first["locator"]) if first.get("locator") else None
             pages = _parent_pages(w["parents"], inp)
+            own = _own(held, comp)
+            if own is not None:                    # W1.125 (K56): widen it, never a twin the check refuses
+                _widen(ks, own, st, order, row, w["parents"], by, pages, cnode)
+                added.append(own["id"])
+                continue
             e = _entry(ks, nodes, comp, [b], st, "implied", pages[0] if pages else None, None,
                        status="to_confirm", locator=loc)
             e["implied"] = {"rule": row["id"], "by": [p["id"] for p in w["parents"]], "reason": f"implied by {by}",
