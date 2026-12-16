@@ -114,7 +114,7 @@ export sheet's jitter is now that level, 0 mm. Marks stay. Finding: B-004 draws 
 side by side, one per material layer (12.7 to 50.8 mm each, each its own path): neither our sheet styles nor the
 reader (pieces 60-600 mm) handle that yet.
 
-Thickness as the median face-to-face distance along a piece: the test is in (`xfail`, strict), the code is not. It
-read the notched party wall 139374 as 0.436 m against 0.55 m (key and the model's layers), so it failed on a clean
-sheet and was not committed; the minimum rectangle stays. Decision open: drop the rule (noise is 0), or take the
-largest width across the stations.
+Thickness as the median face-to-face distance along a piece: it read the notched party wall 139374 as 0.436 m
+against 0.55 m (key and the model's layers), so it failed on a clean sheet and was not committed. Manager's
+decision (16 Dec): rule dropped (the measured noise is 0); thickness stays outer face to outer face of the whole wall
+body, all layers together, which is what the take-off needs; its test removed.
