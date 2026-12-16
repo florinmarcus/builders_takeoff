@@ -76,7 +76,7 @@ moves a room from the unnamed entry to the typed node a room finishes schedule r
 and gives an unnamed upper floor the joist or deck a line names; no type printed, the unnamed entry stays
 (`tests/test_tech_golden_w195.py`). W1.97 (K32): the rebuild rule `implies` adds what a listed item plainly
 needs and no page names (a site wall's footing, a buried pipe's trench, a gas supply's points), from the table
-`implies.v1.json` beside the dictionary, type to confirm with a question naming the parent, only where nothing holds
+`implies.v2.json` beside the dictionary (W1.130: v2 = v1 plus I17 wall tiles in wet rooms, only where a tile finish is drawn or specified (`needs`), else one question per building; I18 heating controls with a heating system; K59, `tests/test_tech_golden_w1130.py`; v1 kept as released), type to confirm with a question naming the parent, only where nothing holds
 it (`extract/keyset_implies.py`, `tests/test_tech_golden_w197.py`); the companion cites its parents' sheets (type, locator, page, row and legend pages; W1.110, K46, `tests/test_tech_golden_w1110.py`). W1.105: rows I13 to I16 (a shower tray its screen, a bath's frame or
 panel its bath, a wet room's boarded ceilings and walls their moisture-resistant board; K41, K42); a door schedule
 row saying "french door" is a pair (K43); the inventory's twins are the dictionary's `twin_of` marks, not a list in
