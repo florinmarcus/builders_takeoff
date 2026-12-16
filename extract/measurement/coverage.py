@@ -13,9 +13,15 @@ coverage_findings(key_set, house, nodes, sheets, everyone) -> [Finding(entry, te
   │                       entry, internal rows to the int_wall one. The house's own question does not settle a
   │                       row code places in a masonry wall (F-012 r1 asked whether a wall a spec prints as
   │                       block was block): it is sent back, then asked by code
-  └─ buildup_depth_assumed E: a lowest floor dig or disposal (1.1.3, m3) resting on an assumption, citing none of
-                          the floor build-up the sheets print (screed, insulation, beam ...): the printed layers
-                          are summed, never a default depth
+  ├─ buildup_depth_assumed E: a lowest floor dig or disposal (1.1.3, m3) resting on an assumption, citing none of
+  │                       the floor build-up the sheets print (screed, insulation, beam ...): the printed layers
+  │                       are summed, never a default depth
+  └─ door_rows_differ     D3 (W1.113, K48): per storey, the internal door sets the house counts (int_door.*_none,
+                          *_fdNN) equal the door schedule's internal rows, within 0: all doors, each fire rating
+                          (FD30 rows vs *_fd30 nodes), and pairs (*_pair_* nodes vs rows printed as a pair or a
+                          leaf 1200 mm wide or more). External: a wall at or over 250 mm, or a row an ext_door
+                          count cites. A class the key set lists no entry for, or one whose entries sit in
+                          another call, is not checked here
 ```
 
 Each finding goes back to the house call once, as a fix turn (`house_calls.measure_entries`, soft: send back
@@ -28,6 +34,7 @@ from __future__ import annotations
 import re
 
 from extract.measurement.services import Finding
+from extract.schedules import column_roles, normalise_tag, storey_of
 
 RWP_TAG = re.compile(r"^\s*r\.?\s?w\.?\s?p\b", re.I)
 DOWNPIPE = re.compile(r"downpipe")
@@ -259,10 +266,116 @@ def buildup_depth_assumed(key_set: dict, house: dict, nodes: dict, sheets: dict)
     return out
 
 
+# ---------- D3: door sets against the door schedule rows (W1.113, K48) ----------
+
+DOOR_SET = re.compile(r"^int_door\.[a-z_]+_(none|fd\d+)$")     # a door set counted per leaf or pair, by fire rating
+FIRE = re.compile(r"\bfd\s?-?(\d{2,3})(?!\d)", re.I)      # FD30, FD 30, FD-60, FD30S (smoke seals)
+PAIR = re.compile(r"\bpairs?\b|\bdouble\s(leaf|leaves|doors?)\b|\bfrench\s(doors?|pair)\b|\bleaves\b", re.I)
+PAIR_MIN_MM = 1200          # a door leaf (the Size column) this wide or wider is a pair
+
+
+def door_tables(sheets: dict):
+    """(page, table) of every door schedule: titled door and not window (a window schedule may head its first column
+    'Door No.'), or untitled with a door first column."""
+    for ref, f in sorted((sheets or {}).items()):
+        for t in (f or {}).get("tables") or []:
+            title, cols = str(t.get("title") or ""), [str(c) for c in t.get("columns") or []]
+            if re.search(r"window", title, re.I):
+                continue
+            if re.search(r"door", title, re.I) or (not title.strip() and cols and re.search(r"door", cols[0], re.I)):
+                yield ref, t
+
+
+def door_rows(sheets: dict) -> list[dict]:
+    """Every door schedule row: {page, table, row (1-based), id, storey, wall (mm or None), fire ('fd30', 'none', or
+    None: no fire column), pair}. Storey: the level column, else the tag's storey prefix, else the title."""
+    out = []
+    for ref, t in door_tables(sheets):
+        cols = [str(c) for c in t.get("columns") or []]
+        roles = column_roles(cols)
+        wc = _col(cols, r"wall")
+        sc = next((i for i, c in enumerate(cols) if re.search(r"\bsize\b|\bleaf\b", c, re.I)
+                   and not re.search(r"op(e)?n|struc", c, re.I)), None)
+        for i, row in enumerate(t.get("rows") or [], 1):
+            if not isinstance(row, list) or not row:
+                continue
+            cell = (lambda k: str(row[k]) if k is not None and k < len(row) else "")
+            tag = cell(roles.get("tag", 0)).strip()
+            if not norm_id(tag):
+                continue
+            st = storey_of(cell(roles.get("level"))) or normalise_tag(tag)[1] or storey_of(t.get("title"))
+            mm = re.search(r"(\d{2,3})\s*(?:mm)?\b", cell(wc))
+            fire = None
+            if "fire" in roles:
+                m = FIRE.search(cell(roles["fire"]))
+                fire = f"fd{int(m.group(1))}" if m else "none"
+            leaf = re.match(r"\s*(\d{3,4})", cell(sc))
+            pair = bool(PAIR.search(" ".join(str(c) for c in row))) or bool(leaf and int(leaf.group(1)) >= PAIR_MIN_MM)
+            out.append({"page": ref, "table": t.get("id"), "row": i, "id": tag, "storey": st,
+                        "wall": float(mm.group(1)) if mm else None, "fire": fire, "pair": pair})
+    return out
+
+
+def _eid(i: str) -> tuple:
+    return len(str(i)), str(i)                   # e96 before e206
+
+
+def _door_class(node: str) -> tuple[str, bool]:
+    m = DOOR_SET.match(node)
+    return (m.group(1) if m else ""), "_pair_" in node
+
+
+def door_rows_differ(key_set: dict, house: dict, nodes: dict, sheets: dict,
+                     everyone: list[dict] | None = None) -> list[Finding]:
+    """D3: per storey, the house's internal door-set counts equal the schedule's internal rows, within 0, for all
+    doors, each fire rating and pairs. Per storey only when every row and every count has one (a count on 'all'
+    compares the totals)."""
+    ents = _listed(key_set, nodes, lambda e, n: bool(DOOR_SET.match(n["id"])))
+    rows = door_rows(sheets)
+    if not ents or not rows:
+        return []
+    alle = [e for e in (everyone if everyone is not None else key_set.get("entries") or [])
+            if e.get("outcome") == "listed" and DOOR_SET.match(str(e.get("node") or ""))]
+    mine = {e["id"] for e in ents}
+    ext_qs = _quantities(house, {e["id"] for e in _listed(key_set, nodes, lambda e, n: n["id"].startswith("ext_door."))})
+    inside = [r for r in rows if not ((r["wall"] is not None and r["wall"] >= EXT_MIN_MM) or _cites_row(r, ext_qs))]
+    fires = sorted({r["fire"] for r in inside if r["fire"] not in (None, "none")})
+    classes = [("all internal doors", lambda f, p: True, lambda r: True)]
+    classes += [(f"fire rated {k.upper()}", (lambda k: lambda f, p: f == k)(k), (lambda k: lambda r: r["fire"] == k)(k))
+                for k in fires]
+    classes += [("door pairs", lambda f, p: p, lambda r: r["pair"])]
+    out = []
+    for label, of_node, of_row in classes:
+        ce = [e for e in ents if of_node(*_door_class(e["node"]))]
+        if not ce or any(e["id"] not in mine for e in alle if of_node(*_door_class(e["node"]))):
+            continue
+        cr = [r for r in inside if of_row(r)]
+        qs = [q for q in _quantities(house, {e["id"] for e in ce}) if isinstance(q.get("value"), (int, float))]
+        by_storey = all(r["storey"] for r in cr) and all(q.get("storey") not in (None, "all") for q in qs)
+        for st in sorted({r["storey"] for r in cr} | {q.get("storey") for q in qs}) if by_storey else ["all"]:
+            rs = [r for r in cr if not by_storey or r["storey"] == st]
+            sq = [q for q in qs if not by_storey or q.get("storey") == st]
+            got = sum(q["value"] for q in sq)
+            if abs(got - len(rs)) < 1e-6:
+                continue
+            left = [r for r in rs if not _cites_row(r, sq)]
+            ids = ", ".join(sorted((e["id"] for e in ce), key=_eid))
+            say = ", ".join(f"{r['id']} ({r['page']}:{r['table']}/r{r['row']})" for r in left) or "none"
+            out.append(Finding(min((e["id"] for e in ce), key=_eid),
+                               f"{ids} (door sets): {label} on {st}: the door schedule lists {len(rs)} internal rows, "
+                               f"the house counts {got:g} ({got - len(rs):+g}); rows no such count cites: {say}: "
+                               "count one door set per row of its kind and storey (cite the row, e.g. "
+                               f"{(left or rs or cr)[0]['page']}:{(left or rs or cr)[0]['table']}/r"
+                               f"{(left or rs or cr)[0]['row']}), or ask naming the row; never a door the drawings "
+                               "do not show"))
+    return out
+
+
 def coverage_findings(key_set: dict, house: dict, nodes: dict, sheets: dict,
                       everyone: list[dict] | None = None) -> list[Finding]:
-    """D1, D2 and E. Empty = every tag, row and build-up a quantity depends on is cited or asked."""
+    """D1, D2, D3 and E. Empty = every tag, row and build-up a quantity depends on is cited or asked."""
     return (rwp_tags_uncited(key_set, house, nodes, sheets) + lintel_rows_uncited(key_set, house, nodes, sheets, everyone)
+            + door_rows_differ(key_set, house, nodes, sheets, everyone)
             + buildup_depth_assumed(key_set, house, nodes, sheets))
 
 

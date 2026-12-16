@@ -158,18 +158,37 @@ def test_w1114_a_control_a_question_with_no_overlap_words_stays():
 
 # ---------- B: implied counts, one per counted parent ----------
 
-def test_w1114_b_trays_screens_and_points_follow_the_counted_fittings():
-    """Fails on main 9bf5956: 1 tray, screens and points asked (F-012 r1: R104 1, R105 R134 R136 not found)."""
-    h = _replay(_house(wrong_a=False))
-    assert _total(h, "e11") == 3            # a tray per shower valve
-    assert _total(h, "e12") == 3            # a screen per tray (I13)
-    assert _total(h, "e15") == 9            # a cold point per basin, WC and shower (I10)
-    assert _total(h, "e16") == 6            # a waste point per basin and shower; WCs go to the soil branch
-    assert {_outcome(h, i) for i in ("e11", "e12", "e15", "e16")} == {"measured"}
-    assert not {"e12", "e15", "e16"} & set(_asked(h))
-    code = [q for q in h["quantities"] if q.get("by") == "code-carry"]
-    assert code and all(q["refs"] and "ADR 0079" in q["basis"] for q in code)
-    assert {q["room"] for q in code if q["entry"] == "e11"} == {"EN-SUITE 1", "EN-SUITE 2"}
+def _implied(h):
+    return {q["entry"]: q["text"] for q in h["questions"] if q.get("kind") == "implied_count" and q.get("by") == "code"}
+
+
+def test_w1114_b_counts_short_of_their_counted_fittings_are_sent_back_then_asked_by_code():
+    """Fails on main f9ce1fe: no check; 1 tray beside 3 counted showers, screens and points asked, all silent
+    (F-012 r1: R104 1, R105 R134 R136 not found). Code writes no count (rule 4): it names parents and rooms."""
+    from extract.measurement.carry import implied_doubts
+    h0 = _house(wrong_a=False)
+    d = implied_doubts(KS, NODES, h0)
+    assert any(t.startswith("e11 ") and "ff" in t and "EN-SUITE 1" in t and "EN-SUITE 2" in t for t in d)
+    h = _replay(h0)
+    q = _implied(h)
+    assert set(q) == {"e11", "e12", "e15", "e16"}
+    assert "2 shower_valve counted" in [t for t in d if t.startswith("e11 ") and " ff:" in t][0]
+    assert _total(h, "e11") == 1 and _total(h, "e12") == _total(h, "e15") == _total(h, "e16") == 0
+    assert not [x for x in h["quantities"] if x.get("by") == "code-carry" and x["entry"] in q]
+    assert {_outcome(h, i) for i in ("e12", "e15", "e16")} == {"question"}
+
+
+def test_w1114_b_waste_points_leave_the_wc_out_cold_points_take_it():
+    d = implied_doubts_text(_house(wrong_a=False))
+    cold = [t.split(" counted")[0] for t in d if t.startswith("e15 ")]
+    waste = [t.split(" counted")[0] for t in d if t.startswith("e16 ")]
+    assert cold and all(" wc" in t for t in cold)
+    assert waste and not any(" wc" in t for t in waste) and all("basin" in t for t in waste)
+
+
+def implied_doubts_text(h):
+    from extract.measurement.carry import implied_doubts
+    return implied_doubts(KS, NODES, h)
 
 
 def test_w1114_b_control_the_right_run_is_quiet():
@@ -177,7 +196,8 @@ def test_w1114_b_control_the_right_run_is_quiet():
     h0 = _house(wrong_a=False, wrong_b=False)
     h = _replay(h0)
     assert [q["id"] for q in h["quantities"]] == [q["id"] for q in h0["quantities"]]
-    assert _asked(h) == _asked(h0) == ["e17"]
+    assert _asked(h) == _asked(h0) == ["e17"] and _implied(h) == {}
+    assert implied_doubts_text(h0) == []
 
 
 def test_w1114_b_a_wet_room_former_takes_its_room_out_of_the_trays():
@@ -185,12 +205,12 @@ def test_w1114_b_a_wet_room_former_takes_its_room_out_of_the_trays():
     h["quantities"].append(_q("e17", 1, "ff", "EN-SUITE 2", 1, ["P002:room/EN-SUITE"], "wet room former drawn"))
     next(r for r in h["results"] if r["entry"] == "e17").update(outcome="measured", question=None)
     h["questions"] = [q for q in h["questions"] if q["entry"] != "e17"]
-    h = _replay(h)
-    assert _total(h, "e11") == 2 and _total(h, "e12") == 2
+    t = _implied(_replay(h))["e11"]
+    assert "EN-SUITE 1" in t and "EN-SUITE 2" not in t
 
 
-def test_w1114_b_control_no_counted_parent_no_count():
-    """Rule 4: with no shower valve counted the screens stay asked; nothing is counted from nothing."""
+def test_w1114_b_control_no_counted_parent_no_question():
+    """With no shower valve counted nothing names a tray or screen short: the model's own questions stand alone."""
     h = _house(wrong_a=False)
     h["quantities"] = [q for q in h["quantities"] if q["entry"] not in ("e10", "e11")]
     for i in ("e10", "e11"):
@@ -198,6 +218,7 @@ def test_w1114_b_control_no_counted_parent_no_count():
         h["questions"].append({"entry": i, "kind": "measure", "text": "Showers? Trays?", "by": "int"})
     h = _replay(h)
     assert _outcome(h, "e11") == "question" and _outcome(h, "e12") == "question"
+    assert "e11" not in _implied(h) and "e12" not in _implied(h)
 
 
 def test_w1114_replay_is_idempotent():
@@ -205,3 +226,16 @@ def test_w1114_replay_is_idempotent():
     twice = _replay(once)
     assert [q["id"] for q in twice["quantities"]] == [q["id"] for q in once["quantities"]]
     assert _asked(twice) == _asked(once)
+    assert sorted(q["text"] for q in twice["questions"]) == sorted(q["text"] for q in once["questions"])
+
+
+def test_w1114_b_control_a_level_shower_and_its_valve_are_one_fitting():
+    """F-007's shape: a level shower counted on two nodes (valve, level shower) is one waste and one cold point."""
+    ents = ENTRIES + [_e("e18", "sanitary.level_shower_nr")]
+    ks = dict(KS, entries=ents)
+    h = _house(wrong_a=False, wrong_b=False)
+    h["quantities"].append(_q("e10", 9, "gf", "SHOWER ROOM", 1, ["P001:room/SHOWER ROOM"], "level shower") | {
+        "id": "e18.q1", "entry": "e18", "node": "sanitary.level_shower_nr"})
+    h["results"].append(_res("e18"))
+    from extract.measurement.carry import implied_findings
+    assert [e for e, _ in implied_findings(ks, NODES, h) if e in ("e15", "e16")] == []

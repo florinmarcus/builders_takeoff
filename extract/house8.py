@@ -13,7 +13,7 @@ transcripts/ specs roomsizes outlines ┼─► FRAME (v15: 3 calls at once, pla
                                             or a question.  Plan tags with no schedule row.  Change-log rows.
 code: compute each expr ({FR3} = a frame figure), ground it, check each call's answer (a failed answer fixed in its
 session, at most 2, ADR 0064), then carry (W1.114, measurement/carry.py: a layer asked as an overlap with its own
-build-up takes the sibling layer's area; implied counts one per counted parent), then settle: questions raised by code (count differs from the schedule; whole-plan
+build-up takes the sibling layer's area; a count short of its counted parents is a code question), then settle: questions raised by code (count differs from the schedule; whole-plan
 entry under 0.9 x the storey outline; facings against their faces; roof by type; board under tiles; frame faces
 against the girth; W1.55: wet rooms and symbol counts against the scan, left after the fix turns); then validate_house (extract/measurement/: every house rule, the lost group too).
 save: OUT/house8/<key set run>/house.json and changelog.json; a house with problems is refused: house.failed.json,
@@ -43,7 +43,7 @@ from extract import house as H
 from extract import keyset as KS
 from extract.measurement import finishes as FN
 from extract.measurement import carry as CA
-from extract.measurement.validate import SheetFacts, catch_alls, ground, to_measure, validate_house
+from extract.measurement.validate import SheetFacts, catch_alls, ground, schedule_count, to_measure, validate_house
 
 PROMPT = Path(__file__).with_name("prompts") / "house.v15.md"
 FRAME_SPLIT = {"plan": ("outline_gross", "outline_inside", "girth", "height"), "faces": ("face",),
@@ -150,15 +150,16 @@ def load_keyset(path: Path) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def entry_view(e: dict, n: dict, checks: bool = False) -> dict:
+def entry_view(e: dict, n: dict, checks: bool = False, ks: dict | None = None) -> dict:
     """The entry as the model sees it. `checks` (house v14 on): the other sheets that show the entry's work (the key
-    set's `cited`, E70), to measure it again from."""
+    set's `cited`, E70), to measure it again from. `ks`: the key set, so a legend entry shows no expect_count
+    (W1.113: its legend rows are kinds, not a count)."""
     t = e.get("type") or {}
     v = {"entry": e["id"], "node": e["node"], "what": n.get("what"), "unit": e.get("unit") or n.get("unit"),
          "layer": n.get("layer", "whole"), "faces": n.get("faces"), "measured_at": n.get("measured_at"),
          "type": {k: t.get(k) for k in ("status", "codes", "axes", "label")},
          "buildings": e.get("buildings"), "storeys": e.get("storeys"), "rooms": e.get("rooms") or [],
-         "expect_count": e.get("expect_count"), "locator": e.get("locator")}
+         "expect_count": schedule_count(e, ks or {}), "locator": e.get("locator")}
     if checks and e.get("cited"):
         v["checks"] = [c for c in e["cited"] if c != e.get("page")]
     return v
@@ -585,8 +586,9 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
         n = nodes[e["node"]]
         qs = qs_by.get(i, [])
         tot = sum(q.get("value") or 0 for q in qs if isinstance(q.get("value"), (int, float)))
-        if e.get("expect_count") is not None and abs(tot - e["expect_count"]) > 1e-6:
-            ask(i, "count", f"house counts {tot:g}, the schedule {e['expect_count']} ({e['node']})")
+        want_n = schedule_count(e, ks)                  # W1.113: legend rows are kinds, never a count
+        if want_n is not None and abs(tot - want_n) > 1e-6:
+            ask(i, "count", f"house counts {tot:g}, the schedule {want_n} ({e['node']})")
         if is_whole_plan(n):
             per, cited = defaultdict(float), defaultdict(set)
             for q in qs:
@@ -957,7 +959,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     enums = dic["enums"]
     ents = to_measure(ks, nodes)
     v14 = prompt_version(prompt) >= 14
-    views = {e["id"]: entry_view(e, nodes[e["node"]], checks=v14) for e in ents}
+    views = {e["id"]: entry_view(e, nodes[e["node"]], checks=v14, ks=ks) for e in ents}
     entries = {e["id"]: e for e in ks.get("entries") or []}
     head, fpart, epart = prompt_parts(prompt)
     fs, context, grounds = sheet_context(out, ks_path)
@@ -1023,12 +1025,13 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     carried = carry_assumptions(house)
     if v14:
         house["questions"] += unprinted_depth_guesses(house)
-    carried_w1114 = CA.carry(ks, nodes, house)      # W1.114: layers of one build-up, implied counts (code, no model)
+    carried_w1114 = CA.carry(ks, nodes, house)      # W1.114: layers of one build-up (code, no model)
     settle(ks, nodes, house)
     house["questions"] += compare_checks(house["quantities"], house["checks"])
     house["questions"] += services_questions(ks, house, nodes, grounds)
     house["questions"] += coverage_questions(ks, house, nodes, fs)
     house["questions"] += catch_all_questions(ks, nodes)
+    house["questions"] += implied_questions(ks, house, nodes)
     stamp_results(house, ks, nodes)
     g = ground(house, fs, grounds)
     problems = validate_house(ks, house, nodes, enums, SheetFacts(fs, grounds, blind_pages(fs)))
@@ -1075,6 +1078,13 @@ def coverage_questions(ks: dict, house: dict, nodes: dict[str, dict], sheets: di
              "by": COVERAGE_BY} for f in coverage_findings(ks, house, nodes, sheets)]
 
 
+def implied_questions(ks: dict, house: dict, nodes: dict[str, dict]) -> list[dict]:
+    """W1.114 B (K49): a companion count (tray, screen, cold or waste point) still short of its counted parents on a
+    storey after the svc call's send-back: a code question naming the parents and rooms, never a count (rule 4)."""
+    return [{"entry": i, "kind": "implied_count", "text": t, "by": "code"}
+            for i, t in CA.implied_findings(ks, nodes, house)]
+
+
 def catch_all_questions(ks: dict, nodes: dict[str, dict]) -> list[dict]:
     """W1.59 C6: a catch-all entry holding key rows is never measured (no node); it shows as a code question naming
     its rows, so the estimator sees the work, never a silent gap."""
@@ -1101,6 +1111,7 @@ def resettle(house: dict, ks: dict, dic: dict, facts: SheetFacts | None = None) 
     settle(ks, nodes, house)
     house["questions"] += compare_checks(house.get("quantities") or [], house.get("checks") or [])
     house["questions"] += catch_all_questions(ks, nodes)
+    house["questions"] += implied_questions(ks, house, nodes)
     if facts is not None:                      # the services questions need the scan; without it the old ones stand
         house["questions"] += services_questions(ks, house, nodes, facts.grounds)
         house["questions"] += coverage_questions(ks, house, nodes, facts.sheets)

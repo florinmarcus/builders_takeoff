@@ -1,5 +1,5 @@
 """Ask or measure, the same in every run (W1.114, cause K49): two plain-code rules after the house calls, so one run
-never asks what the other measured from the same drawings. Domain code: no file, no model, no print.
+never asks what the other measured from the same drawings, or the question is the same in both. Domain code: no file, no model, no print.
 
 W1.109 (F-012, same inputs twice): r1 asked "board plus skim overlaps e267 (board) and e100 (skim)" and left the
 wall finish out (R67, R71, R72 not found), r2 measured 611 m2; r1 asked for shower screens, cold and waste points
@@ -13,18 +13,17 @@ A. layers of one build-up (layer_carry)
          (largest total; refs, expr, storey, room as they are), layer = the entry's own; the question goes
          (kept on the result as `was_asked`). Different elements (a partition's board, a wall finish) never.
 
-B. implied counts, one per counted parent (implied_counts; ADR 0079 IMPLIED)
+B. implied counts, one per counted parent (implied_findings; ADR 0079 IMPLIED): a check, never a count
    PER_PARENT row: companion node <- parent nodes, per storey (a tray per shower valve, a screen per tray,
    a cold point per water fitting, a waste point per fitting with a waste)
    a listed companion entry covering the storey, parents counted there (nr) more than the companion
-     ──► code counts the rest: one per parent, per room no companion count names (room-level node),
-         or one quantity on a storey it left uncounted (storey-level node: screens, points), citing the parents' refs;
-         an asked companion becomes measured, its question goes (`was_asked`). Never more than the parents,
-         never a room no parent count names (rule 4: the drawn room and its fitting are the source).
-         `unless` nodes counted in a room (a level shower, a wet room former) take that room out.
+     ──► sent back once to the call (house_calls, `implied_doubts`) naming the parents and the rooms with none;
+         still short, a code question (house8, kind `implied_count`). Code never writes the count (rule 4: the
+         one-per-parent rows T1, T2 are guesses). `unless` nodes counted in a room take that room out.
 ```
 
-Idempotent: a house already carried changes no more (the copied entry is measured; the counts are no longer short).
+Idempotent: a house already carried changes no more (the copied entry is measured). B's code questions are by `code`,
+dropped and made again by `resettle`.
 `layer_doubts` is the same test as A, as send-back text for the call that asked (house_calls, once).
 Thresholds and evidence: architecture/design/rules-register.md ("Ask or measure, the same in every run").
 """
@@ -38,6 +37,7 @@ OVERLAP = re.compile(r"overlap|double[- ]?count|count(?:ed|ing)? (?:it )?twice|c
 ENTRY_ID = re.compile(r"\be\d+\b")
 WATER_FITTINGS = ("sanitary.basin_nr", "sanitary.bath_nr", "sanitary.sink_nr", "sanitary.wc_nr",
                   "sanitary.wc_wall_hung_nr", "sanitary.shower_valve_nr", "sanitary.level_shower_nr")
+SHOWER_KINDS = ("sanitary.shower_valve_nr", "sanitary.level_shower_nr")     # one shower, counted on either node
 # (companion, parents, unless in the same room, rule): in this order, so a tray filled here gets its screen
 PER_PARENT = (
     ("sanitary.shower_tray_nr", ("sanitary.shower_valve_nr",),
@@ -157,16 +157,34 @@ def _room_named(room: str, qs: list[dict]) -> bool:
     return False
 
 
-def implied_counts(ks: dict, nodes: dict, house: dict) -> list[str]:
-    """Rule B: fill each listed companion short of its counted parents, per storey. Returns log lines."""
-    log = []
+def _fittings(qs: list[dict], node_of: dict) -> float:
+    """How many fittings the parent counts give: one shower is one fitting however many shower nodes count it (a
+    level shower and its valve, F-007), so per room the shower kinds give their largest count, not their sum."""
+    plain, shower = 0.0, defaultdict(float)
+    for q in qs:
+        n = node_of.get(q.get("entry"))
+        if n in SHOWER_KINDS:
+            k = (_norm(q.get("room")), n)
+            shower[k] += q["value"]
+        else:
+            plain += q["value"]
+    rooms = defaultdict(float)
+    for (room, _), v in shower.items():
+        rooms[room] = max(rooms[room], v)
+    return plain + sum(rooms.values())
+
+
+def implied_findings(ks: dict, nodes: dict, house: dict) -> list[tuple[str, str]]:
+    """Rule B: (companion entry, text) for each listed companion whose counts on a storey fall short of its counted
+    parents there. Never a number written: the text names the parents and the rooms no companion count names."""
+    entries, res, qs_by = _index(ks, house)
+    node_of = {i: e.get("node") for i, e in entries.items()}
+    counts = [q for qs in qs_by.values() for q in qs if q.get("unit") == "nr" and _num(q.get("value"))]
+    out = []
     for comp, parents, unless, why in PER_PARENT:
-        entries, res, qs_by = _index(ks, house)
-        node_of = {i: e.get("node") for i, e in entries.items()}
         listed = [e for e in entries.values() if e.get("node") == comp]
         if not listed:
             continue
-        counts = [q for i, qs in qs_by.items() for q in qs if q.get("unit") == "nr" and _num(q.get("value"))]
         par = [q for q in counts if node_of.get(q.get("entry")) in parents and q["value"] > 0]
         wet = {(q.get("building"), q.get("storey"), _norm(q.get("room"))) for q in counts
                if node_of.get(q.get("entry")) in unless and q["value"] > 0 and q.get("room")}
@@ -180,55 +198,29 @@ def implied_counts(ks: dict, nodes: dict, house: dict) -> list[str]:
             if e is None:
                 continue
             have = [q for q in mine if q.get("building") == b and q.get("storey") == st]
-            short = sum(q["value"] for q in pq) - sum(q["value"] for q in have)
-            if short <= 0:
+            n_par, n_have = _fittings(pq, node_of), sum(q["value"] for q in have)
+            if n_have >= n_par:
                 continue
-            rooms = defaultdict(list)
-            for q in pq:
-                rooms[str(q.get("room") or "")].append(q)
-            at = (nodes.get(comp) or {}).get("measured_at")
-            if at == "storey":                 # one quantity a storey, no room: only a storey the house left uncounted
-                if have:
-                    continue
-                rooms = {"": pq}
-            elif at != "room":                 # building or job level: one sum, never filled by parts here
-                continue
-            keys = {(q.get("building"), q.get("storey"), q.get("room"), q.get("layer")) for q in qs_by.get(e["id"], [])}
-            new = []
-            for room, rq in sorted(rooms.items(), key=lambda kv: (kv[0] == "", kv[0])):
-                if short <= 0:
-                    break
-                if at == "room" and (not room or _room_named(room, have)):
-                    continue               # a room-level count needs its room; a room counted already stands
-                k = (b, st, room or None, "whole")
-                if k in keys:
-                    continue
-                v = min(sum(q["value"] for q in rq), short)
-                refs = list(dict.fromkeys(r for q in rq for r in q.get("refs") or []))
-                where = room or ", ".join(dict.fromkeys(str(q.get("room")) for q in rq if q.get("room"))) or st
-                new.append({"id": f"{e['id']}.i{len(qs_by.get(e['id'], [])) + len(new) + 1}", "entry": e["id"],
-                            "node": comp, "building": b, "storey": st, "room": room or None, "layer": "whole",
-                            "unit": "nr", "expr_in": f"{v:g}", "expr": f"{v:g}", "value": float(v), "refs": refs,
-                            "basis": f"implied by {', '.join(sorted({str(q.get('entry')) for q in rq}))} counted in "
-                                     f"{where} ({why}; ADR 0079): confirm the type", "by": CARRY_BY})
-                keys.add(k)
-                short -= v
-            if not new:
-                continue
-            r = res.get(e["id"])
-            if r is None:
-                r = {"entry": e["id"], "outcome": "measured", "question": None, "call": CARRY_BY}
-                house.setdefault("results", []).append(r)
-            elif r.get("outcome") != "measured":
-                r.update(outcome="measured", was_asked=r.get("question"), question=None, carried_by=CARRY_BY)
-                house["questions"] = [x for x in house.get("questions") or []
-                                      if not (x.get("entry") == e["id"] and x.get("kind") == "measure")]
-            house["quantities"] = (house.get("quantities") or []) + new
-            log.append(f"{e['id']} ({comp}) {b} {st}: +{sum(q['value'] for q in new):g} implied by "
-                       f"{len(pq)} parent counts ({why.split(':')[0]})")
-    return log
+            rooms = [r for r in dict.fromkeys(str(q.get("room")) for q in pq if q.get("room"))
+                     if not _room_named(r, have)]
+            pnames = ", ".join(f"{sum(q['value'] for q in pq if node_of.get(q.get('entry')) == n):g} "
+                               f"{n.split('.', 1)[1].removesuffix('_nr')}" for n in parents
+                               if any(node_of.get(q.get("entry")) == n for q in pq))
+            asked = (res.get(e["id"]) or {}).get("outcome") == "question"
+            out.append((e["id"], f"{e['id']} ({comp}) {b} {st}: {pnames} counted, {n_have:g} {comp.split('.', 1)[1]} "
+                                 f"{'(asked)' if asked else 'counted'}"
+                                 + (f"; rooms with none: {', '.join(rooms)}" if rooms else "")
+                                 + f". {why} (ADR 0079 implied): count it per drawn room from the plans, naming the "
+                                   f"room and citing its refs, or ask naming the rooms; never a count the drawings "
+                                   f"do not show"))
+    return out
+
+
+def implied_doubts(ks: dict, nodes: dict, house: dict) -> list[str]:
+    """Rule B as send-back text for the call that holds the companion (house_calls, once)."""
+    return [t for _, t in implied_findings(ks, nodes, house)]
 
 
 def carry(ks: dict, nodes: dict, house: dict) -> list[str]:
-    """Both rules, A then B; the log lines go on house['_meta']['carried'] (house8)."""
-    return layer_carry(ks, nodes, house) + implied_counts(ks, nodes, house)
+    """Rule A (the only rule that writes quantities); the log lines go on house['_meta']['carried'] (house8)."""
+    return layer_carry(ks, nodes, house)

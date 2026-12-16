@@ -1,0 +1,64 @@
+{
+  "tree": "835e0dc74ac2ca5e24b1114987ff0b6f37130918",
+  "head": "52c368b8db9cacc8365cc13dedc0d18ccedd703f",
+  "base": "f9ce1fe2fd7c844b3cf25f27cc823d6fe81707d3",
+  "branch": "claude/count-vs-schedule",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T00:07:44Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/house8.py",
+        "extract/measurement/__init__.py",
+        "extract/measurement/coverage.py",
+        "extract/measurement/services.py",
+        "extract/measurement/validate.py",
+        "tests/test_tech_golden_w1113.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.8,
+      "tokens": {
+        "input": 80504,
+        "output": 675
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/dictionary/stages/3-house.md",
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.4,
+      "tokens": {
+        "input": 40353,
+        "output": 331
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 11.2,
+  "tokens": {
+    "input": 120857,
+    "output": 1006
+  }
+}

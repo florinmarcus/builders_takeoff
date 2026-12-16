@@ -174,16 +174,30 @@ def measured_has_a_quantity(results: dict, by_entry: dict) -> list[str]:
             if r.get("outcome") == "measured" and not by_entry.get(i)]
 
 
-def count_is_the_schedule(want: set, entries: dict, results: dict, by_entry: dict, questions: list[dict]) -> list[str]:
+def schedule_count(e: dict, key_set: dict) -> int | None:
+    """W1.113 (K48): the entry's `expect_count`, or None when every row it holds is a legend row (a schedule of kind
+    me_legend): a legend row names a kind of symbol, not one item, so the rows' sum is no count (F-012: 5 legend
+    rows on 3 sheets gave 'the schedule 15' against 8 data outlets drawn). The symbols checks compare those
+    (services.py). A key set with no schedule kinds (one call's part) keeps the expect_count."""
+    kinds = {s.get("id"): s.get("kind") for s in key_set.get("schedules") or []}
+    rows = e.get("rows") or []
+    if rows and kinds and all(kinds.get(str(r).split(".")[0]) == "me_legend" for r in rows):
+        return None
+    return e.get("expect_count")
+
+
+def count_is_the_schedule(want: set, entries: dict, results: dict, by_entry: dict, questions: list[dict],
+                          key_set: dict | None = None) -> list[str]:
     """A count unlike the schedule's needs a count question."""
     asked = {(q.get("entry"), q.get("kind")) for q in questions}
     out = []
     for i in want:
         e = entries[i]
-        if e.get("expect_count") is not None and (results.get(i) or {}).get("outcome") == "measured":
+        want_n = schedule_count(e, key_set or {})
+        if want_n is not None and (results.get(i) or {}).get("outcome") == "measured":
             got = sum(q.get("value") or 0 for q in by_entry.get(i, []))
-            if abs(got - e["expect_count"]) > 1e-6 and (i, "count") not in asked:
-                out.append(f"{i}: count {got:g} is not the schedule's {e['expect_count']} and no count question")
+            if abs(got - want_n) > 1e-6 and (i, "count") not in asked:
+                out.append(f"{i}: count {got:g} is not the schedule's {want_n} and no count question")
     return out
 
 
@@ -234,7 +248,7 @@ def validate_results(key_set: dict, house: dict, nodes: dict[str, dict], enums: 
                             one_quantity_per_key(q, seen)) if p]
         seen.add((q.get("entry"), q.get("building"), q.get("storey"), q.get("room"), q.get("layer")))
     out += measured_has_a_quantity(results, by_entry)
-    out += count_is_the_schedule(want, entries, results, by_entry, house.get("questions") or [])
+    out += count_is_the_schedule(want, entries, results, by_entry, house.get("questions") or [], key_set)
     out += plan_tag_has_count_or_question(house.get("tags") or [])
     out += change_log_rows_complete(house.get("changelog") or [])
     return out

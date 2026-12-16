@@ -9,6 +9,9 @@ services_findings(key_set, house, nodes, grounds) -> [Finding(entry, text)]
   │                       on those sheets, and no other legend kind named in its basis (two kinds merged)
   ├─ node_symbols_short   per node (W1.60 C1c): the counts of every entry of it, citing SYM- sheets, no fewer than
   │                       the symbols of every legend kind mapped to it there (two kinds, one node: both counted)
+  ├─ node_symbols_by_sheet per node and SYM- sheet (W1.113, K48): where the cited sheets' totals agree, the counts
+  │                       citing one sheet equal its legend kinds' symbols there, within 0 (a count moved between
+  │                       storeys), and a sheet drawing them that no count cites is short (a storey left out)
   ├─ room_sets_differ     per building (W1.60 C3): a room a WC pan or shower count names and no basin count names
   │                       (where basins are counted by room), and no question asks about
   └─ room_sets_unfitted   per room (W1.102): a room the house counts a sanitary room set in (an en-suite) and no
@@ -340,13 +343,55 @@ def room_sets_unfitted(key_set: dict, house: dict) -> list[Finding]:
     return out
 
 
+def node_symbols_by_sheet(key_set: dict, house: dict, grounds: dict,
+                          everyone: list[dict] | None = None) -> list[Finding]:
+    """W1.113 (K48): per node and per SYM- sheet (a services plan is one storey, as a rule), the counts citing that
+    sheet alone equal the symbols of the node's legend kinds there, within 0; a sheet that draws them and no count
+    cites is short by all of them (a storey left out: the older checks read the cited sheets only). Only where the
+    totals on the cited sheets agree (over or short there is `symbol_counts` and `node_symbols_short`'s finding,
+    said once), where every count cites one SYM- sheet, and where every listed entry of the node is in `key_set`
+    (one call's part: the rest of the node is counted in another call)."""
+    alle = everyone if everyone is not None else key_set.get("entries") or []
+    entries = {e["id"]: own_legend(e, alle) for e in key_set.get("entries") or [] if e.get("legend")}
+    by = defaultdict(list)
+    for q in house.get("quantities") or []:
+        e = entries.get(q.get("entry"))
+        if e and isinstance(q.get("value"), (int, float)):
+            by[str(e.get("node"))].append(q)
+    out = []
+    for node, qs in sorted(by.items()):
+        if any(x.get("id") not in entries for x in alle if x.get("node") == node and x.get("legend")
+               and x.get("outcome", "listed") == "listed"):
+            continue
+        cites = [sorted({str(r).partition(":")[0] for r in q.get("refs") or []
+                         if str(r).startswith("SYM-") and str(r).partition(":")[0] in grounds}) for q in qs]
+        if not qs or any(len(c) != 1 for c in cites):
+            continue
+        mine = sorted({q["entry"] for q in qs})
+        cited = sorted({c[0] for c in cites})
+        syms = sorted(k for k in grounds if str(k).startswith("SYM-") and isinstance(grounds[k], dict))
+        kinds = {s: set().union(*(_own_kinds(entries[i], grounds[s]) for i in mine)) for s in syms}
+        drawn = {s: sum((grounds[s].get("totals") or {}).get(k, 0) or 0 for k in kinds[s]) for s in syms}
+        got = {s: sum(q["value"] for q, c in zip(qs, cites) if c[0] == s) for s in syms}
+        if not any(kinds[s] for s in cited) or abs(sum(got[s] for s in cited) - sum(drawn[s] for s in cited)) > 1e-6:
+            continue
+        off = [s for s in syms if abs(got[s] - drawn[s]) > 1e-6]
+        if off:
+            say = "; ".join(f"{s}: house {got[s]:g}, symbols {drawn[s]:g} of {sorted(kinds[s])}" for s in off)
+            out.append(Finding(mine[0], f"{node} ({', '.join(mine)}): the totals agree but not sheet by sheet: {say}: "
+                                        "count each sheet's own symbols on its own storey, citing that sheet, or "
+                                        "ask; never a count the drawings do not show"))
+    return out
+
+
 def services_findings(key_set: dict, house: dict, nodes: dict, grounds: dict,
                       everyone: list[dict] | None = None) -> list[Finding]:
     """Every check, wet rooms first. Empty = the counts agree with the scan (or the scan holds nothing to check)."""
     return (wet_rooms_unserved(key_set, house, nodes, grounds) + room_sets_differ(key_set, house, nodes)
             + room_sets_unfitted(key_set, house)
             + symbol_counts(key_set, house, grounds, everyone)
-            + node_symbols_short(key_set, house, grounds, everyone))
+            + node_symbols_short(key_set, house, grounds, everyone)
+            + node_symbols_by_sheet(key_set, house, grounds, everyone))
 
 
 def services_problems(key_set: dict, house: dict, nodes: dict, grounds: dict,

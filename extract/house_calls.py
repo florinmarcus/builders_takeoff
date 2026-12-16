@@ -20,7 +20,9 @@ HouseJob(key set, nodes, enums, entry views, prompt parts, sheet facts, grounds,
                 from code rooms (measurement/finishes.py): sent back once as doubts; still there, a code question
                 (house8.settle), never a refusal
          W1.114: an entry asked as an overlap with a layer of its own build-up (measurement/carry.py): sent back
-                once; still asked, code carries the sibling layer's area (house8.build, carry)
+                once; still asked, code carries the sibling layer's area (house8.build, carry). A companion count
+                (tray, screen, cold or waste point) short of its counted parents on a storey: sent back once naming
+                the parents and rooms; still short, a code question (house8.implied_questions), never a count
 ```
 """
 from __future__ import annotations
@@ -29,7 +31,7 @@ from dataclasses import dataclass, field
 from typing import TypedDict
 
 from extract.measurement import validate as MV
-from extract.measurement.carry import layer_doubts
+from extract.measurement.carry import implied_doubts, layer_doubts
 from extract.measurement.coverage import coverage_problems
 from extract.measurement.services import services_problems
 from extract.measurement.finishes import finish_findings, printed_room_areas
@@ -151,6 +153,7 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
     cover_sent: list[bool] = []                           # W1.108: the coverage send-back goes once
     finish_sent: list[bool] = []                          # W1.107: the finishes send-back goes once
     layers_sent: list[bool] = []                          # W1.114: the layers of one build-up send-back goes once
+    implied_sent: list[bool] = []                         # W1.114: the implied counts send-back goes once
     wr = {k: v for k, v in hj.grounds.items() if str(k).startswith("WR-")}
     rooms = printed_room_areas(hj.facts, wr)
     one = len([b for b in hj.ks.get("buildings") or [] if (b.get("id") if isinstance(b, dict) else b) != "site"]) <= 1
@@ -185,6 +188,12 @@ def measure_entries(model, hj: HouseJob, part: str, views: list[dict], frame_ite
             if lay:
                 layers_sent.append(True)
                 out += [f"W1.114 {t}" for t in lay]
+        if not implied_sent:
+            imp = implied_doubts({"entries": [hj.entries[i] for i in mine]}, hj.nodes,
+                                 {"results": res, "quantities": h["quantities"]})
+            if imp:
+                implied_sent.append(True)
+                out += [f"W1.114 {t}" for t in imp]
         return out
     return run_task(model, f"{hj.ks.get('job')} house: {part}", p, parse, check, log=hj.turn(part, len(p)),
                     soft=doubts)
