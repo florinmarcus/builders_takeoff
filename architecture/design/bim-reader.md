@@ -178,3 +178,10 @@ Where it breaks, by cost: (1) stud partitions drawn as two 12.7 mm boards round 
 110 m, 22% of all wall length; (2) openings: none, because they are looked for as gaps inside one path and every
 strip here is its own path; (3) linings as thin strips: 97 of 206 missed but only 26 m; (4) a few internal and
 external walls, 16 m; (5) 6 false reads, 18.6 m. Coordinate noise: none.
+
+The harness is in the repo (16 Dec): `python -m bim.realcheck IFC PDF REGISTRATION --storey 03`, and the opt-in test
+`tests/test_bim_real.py` (marker `bim_real`, files via `BT_BIM_REAL`) pins the key (335 walls, 47 doors, 19 windows,
+78 stud partitions by count and id hash) and the first number as a floor (132 within 10%, 324.8 m covered).
+Correction to cause (1): the stud partitions are not two boards round an empty cavity; P003 draws each as five
+black strips touching side by side (12.7, 12.7, 50.8, 12.7, 12.7 mm = 101.6 mm), each its own path, each under the
+60 mm piece size. The layer join of 2b-layers would read them; read_walls does not use it yet.

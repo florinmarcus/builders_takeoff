@@ -80,3 +80,7 @@ Since 2b-c the export style's jitter is 0 mm: measured on B-004 P003 (a Revit ex
 `takeoff/bt-cloud/ifc-target/INC2B-C-NOISE.md`).
 `style="layers"` (2b-layers): each true rectangle of a cut wall drawn as layer strips (12.7, 50.8, 38.1, 23.3,
 10.6 mm, repeated), each its own path, as B-004's Revit export draws walls; mitred and notched shapes stay whole.
+
+`bim/realcheck.py` (W1.151): the BIM reader on a real sheet against the firm's BIM model, plain code; firm files
+outside git (`BT_BIM_REAL`); `tests/test_bim_real.py`, marker `bim_real`. Method and numbers:
+[bim reader](bim-reader.md), "First real sheet".
