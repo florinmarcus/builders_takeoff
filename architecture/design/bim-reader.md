@@ -132,3 +132,13 @@ pieces equal the clean sheet's (count exact; centre, length, thickness within 2 
 Result: Level 1 26 of 26 pieces, Level 2 32 of 32, all 0.0 mm off; up to 16 strips in one piece.
 Not yet: `read_walls` still groups pieces by path (one path, one wall), so walls on the layer sheet are 2b-b's work,
 with the walls' layers into walls.json.
+
+## Increment 2b-b: symbols first, walls without paths (16 Dec) — stopped
+
+Tried (not committed; S3 `takeoff/bt-cloud/ifc-target/INC2B-B.md`): long pieces define lines, every black shape in a
+line's band is a member, members join across a gap only where a door swing (quarter circle, any segment count) or
+window lines mark it. Stopped on a method problem: a lining built as its own wall against another (the Duplex 152 mm
+furring face to face with the 493 mm party wall, same length) draws exactly like two layers of one wall, so the strip
+join fuses them; the key has two walls. Window marks were not read in the hour (an open bug). The export and layer
+sheet cases are xfail with that reason; the committed reader (one path, one wall) still passes the clean sheets.
+Open: is a lining a wall of its own in the take-off, or a layer of the wall it stands against?
