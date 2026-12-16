@@ -301,6 +301,14 @@ WC, the house giving 2 basins (en-suites only). Known: 10 sockets; 2 basins draw
 words (13A switched double ...: 4, 11, 3), so no kind check matches. The svc answer, written by hand, counts 1. Known:
 the 2 dropped items named in the fix turn; still dropped, the house refused; all 3 counted or asked: quiet.
 
+## T-W1139: a printed room joins its vector room (16 Dec, W1.139, K62)
+
+`tests/test_tech_golden_w1139.py`, written inline. ff plan P002 with printed rooms BEDROOM 1 17.1, BEDROOM 4 12.1,
+EN-SUITE 3.8, EN-SUITE 9.2, BEDROOM 2 29.8 and vector rooms printing the same label word and area. Known: four
+joins (both EN-SUITEs, each by its area), BEDROOM 2's vector room (70.3 traced) not joined; a BEDROOM 1 wall finish
+on an assumed perimeter is sent back naming WR-P002/r1 (16.30 m); "EN-SUITE (BED 1)" is not matched by guess;
+quiet when the quantity cites the code room or no printed areas are given.
+
 ## T-W1134: valleys and abutments a roof plan specifies (16 Dec, W1.134, K61)
 
 `tests/test_tech_golden_w1134.py`, written inline. P001 a roof plan specifying valley linings (p1) and soakers and
@@ -481,6 +489,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
+| W1.139 (K62): printed rooms had no code perimeter: vector rooms carried the label and printed area among their words, but code matched by the whole word string; 873/995 m2 of F-012 wall finish could not be held to a room | F-012 W1.135 houses, W1.136-W1.138 evidence, 16 Dec (no firm line moves by itself) | house | T-W1139 | `tests/test_tech_golden_w1139.py` (5 cases; all fail on main 223fe27, the controls by the new argument) |
 | W1.134 (K61): flashing 46.6 m both runs against 98: the valleys the roof plan specifies (P349 p9, p19) measured by neither run, one asked, one naming them in an eaves basis only | F-012 W1.124 houses, W1.133 diagnosis, 16 Dec (1 line: R60) | house | T-W1134 | `tests/test_tech_golden_w1134.py` (6 cases; 5 fail on main 9c9b7cd, the D3 control passes on both) |
 | W1.130 (K59): no rule implied wall tiles in wet rooms or heating controls: F-007 R20 R21 (87.3 + 18.8 m2) and F-012 R140 (1 item) not found, no entry | F-007, F-012 runs-w1124, W1.129 diagnosis, 16 Dec (3 lines) | inventory | T-W1130 | `tests/test_tech_golden_w1130.py` (9 cases; 4 fail on main b791735, the 5 controls pass on both) |
 | W1.128 (K58): the W1.73 room-size question asked count entries (doors, sockets, detectors: rooms are where the items are) and one-room entries measured with no room tag: 43 of 53 questions false (F-007 36/38, F-012 17/16); a room code sized asked as unsized; a lift in a skirting entry's rooms | F-007 and F-012 W1.124 houses, W1.126 diagnosis, 16 Dec (no firm line blocked) | inventory, house | T-W1128 | `tests/test_tech_golden_w1128.py` (7 cases; all fail on main ec8e24c) |

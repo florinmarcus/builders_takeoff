@@ -307,9 +307,37 @@ def wet_wall_findings(ks: dict, nodes: dict, quantities: list[dict], room_areas:
     return out
 
 
-def code_rooms(grounds: dict, wall_runs: dict) -> list[dict]:
+PRINTED_AREA = re.compile(r"(\d+(?:\.\d+)?)\s*m(?:²|2)", re.I)
+JOIN_TOL = 0.15       # W1.139 (K62), a guess: a vector room's traced area within 15% of the area printed in it
+
+
+def _printed_in(words) -> float | None:
+    """The area a room label prints inside a vector room ('Area: 17.1m²' among its words), if one."""
+    m = PRINTED_AREA.search(" ".join(str(w) for w in words or []))
+    return float(m.group(1)) if m else None
+
+
+def join_printed(rooms: list[dict], room_areas: dict | None) -> None:
+    """W1.139 (K62): a printed room (its label and printed area on the storey's plan) joins the vector room (WR-)
+    whose words print that same area and the label's first word, when the traced area is within JOIN_TOL of the
+    printed one. The vector room takes the printed name first, so a quantity naming the room finds its perimeter.
+    Rooms of one name (EN-SUITE x4) join each by its own printed area; which bedroom each serves is not guessed."""
+    for st, ra in (room_areas or {}).items():
+        printed = [r for r in ra.get("printed") or [] if _num(r.get("area_m2"))]
+        for r in rooms:
+            a, words = r.get("printed_in"), r.get("label_words") or ""
+            if r["storey"] != st or a is None or not _num(r.get("area_m2")):
+                continue
+            hit = [p for p in printed if abs(p["area_m2"] - a) < 0.051 and _key(str(p["name"]).split()[0]) in words]
+            if len(hit) == 1 and abs(r["area_m2"] - a) <= JOIN_TOL * a:
+                r["names"] = [_key(hit[0]["name"])] + r["names"]
+                r["joined"] = {"name": hit[0]["name"], "printed_m2": a}
+
+
+def code_rooms(grounds: dict, wall_runs: dict, room_areas: dict | None = None) -> list[dict]:
     """Rooms code sized: RS-<ref>-Rnn (named) and WR-<ref>/rN (its words), each with a perimeter; storey from the
-    sheet's wall runs when known."""
+    sheet's wall runs when known. W1.139: with the printed room areas, a WR room joins its printed room
+    (`join_printed`) and answers to the printed name."""
     sheet_st = storeys_of_sheets(wall_runs)
     out = []
     for k, v in (grounds or {}).items():
@@ -324,15 +352,19 @@ def code_rooms(grounds: dict, wall_runs: dict) -> list[dict]:
         else:
             continue
         out.append({"id": k, "names": [n for n in names if n], "storey": sheet_st.get(m.group(1)),
-                    "perimeter_m": v["perimeter_m"], "area_m2": v.get("area_m2")})
+                    "perimeter_m": v["perimeter_m"], "area_m2": v.get("area_m2"),
+                    "printed_in": _printed_in(v.get("words")) if WR_ROOM.match(str(k)) else None,
+                    "label_words": " ".join(_key(w) for w in v.get("words") or [])})
+    join_printed(out, room_areas)
     return out
 
 
-def perimeter_findings(ks: dict, nodes: dict, quantities: list[dict], grounds: dict, wall_runs: dict) -> list[str]:
+def perimeter_findings(ks: dict, nodes: dict, quantities: list[dict], grounds: dict, wall_runs: dict,
+                       room_areas: dict | None = None) -> list[str]:
     """F: a wall lining quantity naming a room code sized (one code room by that name on its storey) whose basis
     assumes the room's size and cites no code room: measure it from the code room."""
     entries = {e["id"]: e for e in ks.get("entries") or []}
-    rooms = code_rooms(grounds, wall_runs)
+    rooms = code_rooms(grounds, wall_runs, room_areas)
     out = []
     for q in quantities or []:
         e = entries.get(q.get("entry"))
@@ -377,7 +409,7 @@ def room_ground(name: str, storey, grounds: dict, wall_runs: dict, room_areas: d
     area; None when neither."""
     k = _key(name)
     said = []
-    for r in code_rooms(grounds, wall_runs):
+    for r in code_rooms(grounds, wall_runs, room_areas):
         if r["names"] and r["names"][0] == k and r["storey"] in (None, storey):
             said.append(f"{r['id']} perimeter {r['perimeter_m']:.2f} m, area {r.get('area_m2')} m2")
             break
@@ -418,5 +450,5 @@ def finish_findings(ks: dict, nodes: dict, quantities: list[dict], frame: list[d
             + ceiling_findings(ks, nodes, quantities, frame, room_areas, single_building)
             + wet_ceiling_findings(ks, nodes, quantities, room_areas, grounds)
             + wet_wall_findings(ks, nodes, quantities, room_areas, frame, grounds)
-            + perimeter_findings(ks, nodes, quantities, grounds, wr)
+            + perimeter_findings(ks, nodes, quantities, grounds, wr, room_areas)
             + [t for _, t in room_list_findings(ks, nodes, quantities, grounds, wr, room_areas)])
