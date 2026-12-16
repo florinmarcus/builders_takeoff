@@ -275,7 +275,7 @@ measure); a single item is count 1 with its source. An opening is its own part w
 
 | # | Column | Depends on | Why it is stored | Guard |
 |---|---|---|---|---|
-| 1 | `measure.value` | sign, count, factors' sources | SQLite has no exact product aggregate; code computes it once so every reader (export, compare, review) reads one number | rule `value_is_the_terms` (1e-9) |
+| 1 | `measure.value` | sign, count, factors' sources | SQLite has no exact product aggregate; code computes it once, in one function only (`measure_value`, domain layer), so every reader (export, compare, review) reads one number | rule `value_is_the_terms`: calls the same `measure_value`, relative tolerance 1e-9 |
 | 2 | `part.count` | its `count_source` value, when that source is a printed number (thing kind `dim`) | most counts are counted symbols or drawn items (a detail, a roof edge), whose values are no count; the count must live on the part for those | rule `count_is_its_source`: where the count source is a `dim`, the count equals its value |
 | 3 | the `length` source of a roof edge | the edge's ends (x1..y2) and the sheet's scale | measured once by code on load; every factor reads one row | rule `edge_length_is_its_ends` (1 mm) |
 
@@ -494,7 +494,7 @@ last answer.
 | `size_source_read` | per part | a measured part of a non-count node has no size source, or no factor reads it |
 | `model_cites_printed` | per part | a factor, count or size source of a model-measured part has `origin` code (the model cites what is printed; code measures the rest) |
 | `required_kind_factors_used` | per part | a term of a part lacks a plain factor its kind marks `required` |
-| `value_is_the_terms` | per part | `measure.value` differs from sign x count x the sum of the terms' products (1e-9): guard of exception 1 |
+| `value_is_the_terms` | per part | `measure.value` differs from `measure_value(part)` (sign x count x the sum of the terms' products; the one function the writer also uses) by more than 1e-9 x its size: guard of exception 1 |
 | `count_is_its_source` | per part | a count differs from its count source's value where that thing is a printed number (`dim`): guard of exception 2 |
 | `edge_length_is_its_ends` | end (after load) | a roof edge's length differs from its ends at the sheet's scale (1 mm): guard of exception 3 |
 | `code_kinds_complete` | end | a thing in code's list for a code kind has no part |
@@ -699,29 +699,29 @@ fixed here). Status per round: open, partly, fixed.
 | Round | Verdict | Findings commit | Fix commit |
 |---|---|---|---|
 | 1 (database review, 16 Dec; Florin approved the list) | fix first | 2cf8710 | ba8d241 (before this loop) |
-| 2 (second database review, 16 Dec; Florin approved N1 to N8) | fix first | this commit | - |
+| 2 (second database review, 16 Dec; Florin approved N1 to N8) | fix first | 6c8c3fc | 4c3d875 (design, before this loop) and this commit (marks; finding 14 wording) |
 
-| Id | Finding (short) | Severity | Raised | R1 review | R1 fix | R2 review |
-|---|---|---|---|---|---|---|
-| 1 | part key not stable across runs; code should list parts it can | fix first | R1 | open | fixed | partly (N1, N2) |
-| 2 | a girth of one object does not fit one product: add `term` | fix first | R1 | open | fixed | fixed |
-| 3 | count-only items forced to have factors | fix first | R1 | open | fixed | fixed |
-| 4 | proof test: marks, control, runs a side, second job | fix first | R1 | open | fixed | partly (N4) |
-| 5 | `STRICT` tables; finite values under 1e6 | fix first | R1 | open | fixed | fixed |
-| 6 | compare: asked vs measured, `abs()`, input hashes | fix first | R1 | open | fixed | fixed |
-| 7 | 3NF: one source one value, room table, storey, run status | fix first | R1 | open | fixed | partly (N2: room column) |
-| 8 | append only | fix first | R1 | open | fixed | partly (N5: INSERT OR REPLACE) |
-| 9 | rule `roles_fit_the_unit` | fix first | R1 | open | fixed | partly (units kg, t, week) |
-| 10 | pitch as drawn; plain factors from the kinds file | fix first | R1 | open | fixed | partly (N6) |
-| 11 | run provenance; `application_id`, `user_version`; integrity rules | fix first | R1 | open | fixed | fixed |
-| 12 | reruns and crashes: tmp file, transactions, read only after | fix first | R1 | open | fixed | partly (N8) |
-| 13 | NRM 1 `also` second quantity | fix first | R1 | open | fixed (out of scope for v1) | fixed |
-| 14 | named exception 1 (`measure.value`) is fine; use a relative tolerance and compute the value in one function only | fix first | R1 | open | fixed | fixed |
-| N1 | roof edge id from scan vectors only, ends ordered; frame hash if the frame feeds a source; step 0 shows code tells edge kinds apart | blocker | R2 | - | - | open |
-| N2 | one anchor per thing: split `thing` from `source`; drop `room_id` | fix first | R2 | - | - | open |
-| N3 | the model cites printed sources only; a length never cites an assumption | fix first | R2 | - | - | open |
-| N4 | proof test: model-listed marks, e50 within 10% of 98, noise vs control, edge match tolerance | blocker | R2 | - | - | open |
-| N5 | `recursive_triggers` on; INSERT OR REPLACE refused | fix first | R2 | - | - | open |
-| N6 | a plain factor of the part's own kind; `required` checked | fix first | R2 | - | - | open |
-| N7 | a `page` thing kind, used only by the `unknown` part | fix first | R2 | - | - | open |
-| N8 | per-part rules inside each answer's transaction | fix first | R2 | - | - | open |
+| Id | Finding (short) | Severity | Raised | R1 review | R1 fix | R2 review | R2 fix |
+|---|---|---|---|---|---|---|---|
+| 1 | part key not stable across runs; code should list parts it can | fix first | R1 | open | fixed | partly (N1, N2) | fixed |
+| 2 | a girth of one object does not fit one product: add `term` | fix first | R1 | open | fixed | fixed | fixed |
+| 3 | count-only items forced to have factors | fix first | R1 | open | fixed | fixed | fixed |
+| 4 | proof test: marks, control, runs a side, second job | fix first | R1 | open | fixed | partly (N4) | fixed |
+| 5 | `STRICT` tables; finite values under 1e6 | fix first | R1 | open | fixed | fixed | fixed |
+| 6 | compare: asked vs measured, `abs()`, input hashes | fix first | R1 | open | fixed | fixed | fixed |
+| 7 | 3NF: one source one value, room table, storey, run status | fix first | R1 | open | fixed | partly (N2: room column) | fixed |
+| 8 | append only | fix first | R1 | open | fixed | partly (N5: INSERT OR REPLACE) | fixed |
+| 9 | rule `roles_fit_the_unit` | fix first | R1 | open | fixed | partly (units kg, t, week) | fixed: kg, t a question; week count-only or a question |
+| 10 | pitch as drawn; plain factors from the kinds file | fix first | R1 | open | fixed | partly (N6) | fixed |
+| 11 | run provenance; `application_id`, `user_version`; integrity rules | fix first | R1 | open | fixed | fixed | fixed |
+| 12 | reruns and crashes: tmp file, transactions, read only after | fix first | R1 | open | fixed | partly (N8) | fixed |
+| 13 | NRM 1 `also` second quantity | fix first | R1 | open | fixed (out of scope for v1) | fixed | fixed |
+| 14 | named exception 1 (`measure.value`) is fine; use a relative tolerance and compute the value in one function only | fix first | R1 | open | fixed | fixed | fixed |
+| N1 | roof edge id from scan vectors only, ends ordered; frame hash if the frame feeds a source; step 0 shows code tells edge kinds apart | blocker | R2 | - | - | open | fixed: frame feeds nothing; CHECK ordered ends; step 0 kinds test |
+| N2 | one anchor per thing: split `thing` from `source`; drop `room_id` | fix first | R2 | - | - | open | fixed: `thing` + `source` |
+| N3 | the model cites printed sources only; a length never cites an assumption | fix first | R2 | - | - | open | fixed: `source.origin`, `model_cites_printed`, trigger |
+| N4 | proof test: model-listed marks, e50 within 10% of 98, noise vs control, edge match tolerance | blocker | R2 | - | - | open | fixed: section 5 |
+| N5 | `recursive_triggers` on; INSERT OR REPLACE refused | fix first | R2 | - | - | open | fixed (tested) |
+| N6 | a plain factor of the part's own kind; `required` checked | fix first | R2 | - | - | open | fixed: trigger, `required_kind_factors_used` |
+| N7 | a `page` thing kind, used only by the `unknown` part | fix first | R2 | - | - | open | fixed: CHECK on `part_kind` |
+| N8 | per-part rules inside each answer's transaction | fix first | R2 | - | - | open | fixed: "Runs" column |
