@@ -1,0 +1,57 @@
+{
+  "tree": "6574b2abbbac89aad9ef8d3dc7dbea9737e47702",
+  "head": "0ab40e16e9bc8141eb023f08b0e369cdb4f74907",
+  "base": "7cb424076d845ff79b2587745d1ca3ea002fd341",
+  "branch": "claude/site-printed-dims",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T00:13:33Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/measurement/coverage.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.8,
+      "tokens": {
+        "input": 79732,
+        "output": 926
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.8,
+      "tokens": {
+        "input": 40224,
+        "output": 360
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 12.7,
+  "tokens": {
+    "input": 119956,
+    "output": 1286
+  }
+}
