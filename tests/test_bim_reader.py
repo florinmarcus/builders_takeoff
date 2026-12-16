@@ -96,6 +96,67 @@ def _to_segment(p, a, b):
     return math.dist(p, (a[0] + t * dx, a[1] + t * dy))
 
 
+FUSE_GAP_M, FUSE_DEG, FUSE_RUN = 0.002, 1.0, 0.5
+
+
+def fuse_linings(key):
+    """2b-b: walls side by side (parallel, faces touching or overlapping, running together for half the shorter) are
+    one wall: outline = their joint rectangle, thickness = its width, layers = the parts' thicknesses across it."""
+    def frame(k):
+        (a, b) = k["ends"]
+        ln = math.dist(a, b)
+        u = ((b[0] - a[0]) / ln, (b[1] - a[1]) / ln)
+        if u[0] < -1e-9 or (abs(u[0]) <= 1e-9 and u[1] < 0):
+            u = (-u[0], -u[1])
+        s = [p[0] * u[0] + p[1] * u[1] for p in (a, b)]
+        t = -a[0] * u[1] + a[1] * u[0]
+        return u, min(s), max(s), t - k["thickness"] / 2, t + k["thickness"] / 2
+    fr = [frame(k) for k in key]
+    parent = list(range(len(key)))
+
+    def find(i):
+        while parent[i] != i:
+            i = parent[i]
+        return i
+    for i in range(len(key)):
+        for j in range(i + 1, len(key)):
+            (u, s0, s1, t0, t1), (v, r0, r1, q0, q1) = fr[i], fr[j]
+            if abs(u[0] * v[1] - u[1] * v[0]) > math.sin(math.radians(FUSE_DEG)):
+                continue
+            gap = max(q0 - t1, t0 - q1)
+            run = min(s1, r1) - max(s0, r0)
+            if gap <= FUSE_GAP_M and run >= FUSE_RUN * min(s1 - s0, r1 - r0):
+                parent[find(j)] = find(i)
+    groups = {}
+    for i in range(len(key)):
+        groups.setdefault(find(i), []).append(i)
+    out = []
+    for members in groups.values():
+        if len(members) == 1:
+            out.append(dict(key[members[0]], layers=(key[members[0]]["thickness"],)))
+            continue
+        u = fr[members[0]][0]
+        s0 = min(fr[m][1] for m in members)
+        s1 = max(fr[m][2] for m in members)
+        t0 = min(fr[m][3] for m in members)
+        t1 = max(fr[m][4] for m in members)
+        mid = (t0 + t1) / 2
+        pt = lambda s: (s * u[0] - mid * u[1], s * u[1] + mid * u[0])  # noqa: E731
+        out.append({"guid": "+".join(key[m]["guid"] for m in members),
+                    "name": " + ".join(key[m]["name"] for m in members), "ends": (pt(s0), pt(s1)),
+                    "thickness": t1 - t0,
+                    "layers": tuple(key[m]["thickness"] for m in sorted(members, key=lambda m: fr[m][3]))})
+    return out
+
+
+def test_linings_fuse_into_their_walls_in_the_key(level1):
+    """2b-b: Duplex linings fuse into the party walls they stand against; free partitions stay. Checked by name (16 Dec):
+    Level 1 two party walls with one 152 mm furring each, and the 550 mm party wall with a furring on each face
+    (17 -> 13 walls); Level 2 the 550 mm party wall with a furring on each face (19 -> 17)."""
+    storey, _, key = level1
+    assert len(fuse_linings(key)) == {"Level 1": 13, "Level 2": 17}[storey]
+
+
 def centre_line_key(key):
     """Each key wall's ends moved to junction centres (the 2b-a rule); free ends stay."""
     def unit(e):
@@ -150,7 +211,7 @@ def test_level1_walls_read_from_the_sheet(level1, tmp_path):
     storey, pdf, key = level1
     walls = read_walls(pdf, storey=storey)
     ours = [w.as_dict() for w in walls]
-    key = centre_line_key(key)
+    key = centre_line_key(fuse_linings(key))
     report = [f"{k['name']}: ends off {e * 1000:.0f} mm, thickness off {t * 1000:.0f} mm"
               for k, _, e, t in match(ours, key) if e > END_M or t > THICK_M] if ours else ["no walls read"]
     assert len(ours) == len(key) and not report, f"read {len(ours)} walls, key {len(key)}:\n" + "\n".join(report)
@@ -306,7 +367,16 @@ def test_layer_strips_join_into_the_clean_sheets_wall_pieces(strip_sheets):
     assert all(abs(sum(p.layers) - p.thick) <= PIECE_M for p in layers)
 
 
-@pytest.mark.xfail(strict=True, reason=OPEN_2BB + "; door_swing is in the stopped attempt, not committed")
+def test_a_window_is_read_from_its_frame_lines_in_the_gap():
+    """2b-b: one window on its own: a wall line, a 1.2 m gap, two black frame lines in the wall's band across it."""
+    pytest.importorskip("pymupdf")
+    from bim.reader.walls import Piece, Sheet, opening_kind
+    line = Piece((0.0, 0.0), (1.0, 0.0), 6.0, 0.3, False)
+    frames = [((2.0, -0.05), (3.2, -0.05)), ((2.0, 0.05), (3.2, 0.05))]
+    assert opening_kind(line, 2.0, 3.2, Sheet([], [], frames, [])) == "IfcWindow"
+    assert opening_kind(line, 2.0, 3.2, Sheet([], [], [], [])) is None
+
+
 def test_a_door_swing_is_a_quarter_circle_of_any_segment_count():
     """2b-b: a hinge, the open leaf's end, then the arc: points on a circle round the hinge, about 90 degrees."""
     pytest.importorskip("pymupdf")

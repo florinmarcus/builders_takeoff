@@ -142,3 +142,15 @@ furring face to face with the 493 mm party wall, same length) draws exactly like
 join fuses them; the key has two walls. Window marks were not read in the hour (an open bug). The export and layer
 sheet cases are xfail with that reason; the committed reader (one path, one wall) still passes the clean sheets.
 Open: is a lining a wall of its own in the take-off, or a layer of the wall it stands against?
+
+## Increment 2b-b, second go: linings are layers; every cluster kept; window marks (16 Dec; manager's decisions)
+
+Rules, written before the code (test and reader each implement them on their own):
+- **A lining is a layer.** Walls side by side, parallel (within 1 degree), their faces touching or overlapping (gap
+  2 mm or less) and running together for at least half the shorter one, are one wall: its axis the midline of their
+  joint outline, its thickness that outline's width, its layers the parts' thicknesses in order across it (from one
+  face to the other: the side each part sits on). A partition with its own gap from other walls stays its own wall.
+  The take-off measures a lining as its own item from the layer list (manager, 16 Dec; Florin reviews).
+- **Every cluster is kept** that holds at least 2 m of wall and one wall at least 1.5 m long (the scale bar's 1 m
+  blocks hold none; a detached store does); never only the largest.
+- **Window marks** are tested on one window first (a unit test), then the reader reruns on all three styles.
