@@ -81,7 +81,7 @@ erDiagram
         int kind_id FK,UK "NOT NULL; its node = entry.node (trigger)"
         int anchor_source FK,UK "NOT NULL; page and item in source"
         int sign "CHECK 1 or -1 (opening = -1)"
-        int count "CHECK > 0, NULL = asked"
+        int count "CHECK > 0; NULL = asked, no measure; single item = 1"
         int count_source FK "NOT NULL when count is set"
         int size_source FK "NULL = asked"
         string storey "one storey"

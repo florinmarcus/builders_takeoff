@@ -129,7 +129,7 @@ erDiagram
         int kind_id FK,UK "NOT NULL; its node = entry.node (trigger)"
         int anchor_source FK,UK "NOT NULL; page and item in source"
         int sign "CHECK 1 or -1 (opening = -1)"
-        int count "CHECK > 0, NULL = asked"
+        int count "CHECK > 0; NULL = asked, no measure; single item = 1"
         int count_source FK "NOT NULL when count is set"
         int size_source FK "NULL = asked"
         string storey "one storey"
@@ -187,7 +187,8 @@ erDiagram
 | `problem` | `id` | one failed rule, on one entry or one part | code (validator) |
 
 **A measure is a product.** `value = sign x count x f1 x f2 x ...`: the count is the part's (with its own source,
-`count_source`; no count means 1), every other number one `factor` row. A sum is never packed in a
+`count_source`), every other number one `factor` row. A NULL count always means asked: the part has a question
+and no measure. A single item stores count 1 with its source (the drawing item it is counted from). A sum is never packed in a
 factor: two drawn lengths are two parts (each with its own anchor). A deduction is its own part (kind `opening`,
 `sign` -1) with its own count, factors (width, height) and sources; the entry total is the sum of its parts'
 values. `measure_source` (the earlier sketch) is gone: sources live on the factors.
@@ -242,7 +243,7 @@ CREATE TABLE part (
   kind_id INTEGER NOT NULL REFERENCES part_kind(id),     -- its node = the entry's node (trigger)
   anchor_source INTEGER NOT NULL REFERENCES source(id),   -- where on the drawings; never a frame face (trigger)
   sign INTEGER NOT NULL DEFAULT 1 CHECK (sign IN (1, -1)),
-  count INTEGER CHECK (count > 0),                        -- NULL = not known: needs a question
+  count INTEGER CHECK (count > 0),                        -- NULL = asked (a question, no measure); a single item is 1
   count_source INTEGER REFERENCES source(id),             -- set exactly when count is set (CHECK below)
   size_source INTEGER REFERENCES source(id),              -- NULL = no size on the drawings: needs a question
   storey TEXT, room TEXT,
@@ -282,7 +283,7 @@ run 1's `expr`.
 | e50.p1 | valley | 1 | 4 | length 0.812 | 3.248 | model |
 | e50.p2a | step | 1 | 4 | length 0.837, slope 1.2349, slope 1.2868 | 5.320 | model |
 | e50.p2b | step | 1 | 4 | length 1.045, slope 1.2349, slope 1.2868 | 6.642 | model |
-| e50.p3 | junction | 1 | - | length 18.439 (frame face) | 18.439 | code |
+| e50.p3 | junction | 1 | 1 | length 18.439 (frame face) | 18.439 | code |
 | e50.p4a | apron | 1 | 2 | length 4.423 | 8.846 | model |
 | e50.p4b | apron | 1 | 2 | length 12.521 | 25.042 | model |
 | e50.p5a | upstand | 1 | 3 | factor 2, length 2.400 | 14.400 | model |
@@ -328,6 +329,7 @@ sequenceDiagram
 | `every_measure_has_a_factor` | a measure with no `factor` row (a factor with no source cannot be inserted) |
 | `size_source_cited` | no length, width, height or depth factor of the part cites its `size_source` |
 | `value_is_the_factors` | `measure.value` differs from sign x count x product of its factors (1e-9): the guard of named exception 1 |
+| `measured_part_has_a_count` | a part with a measure has a NULL count (NULL means asked; a single item is count 1 with its source) |
 | `no_frame_face_as_anchor` | an anchor is a frame face (frame ids change per run: FR31 vs FR27; the trigger stops it at insert, the query proves it) |
 
 Refused = any row in `problem`. The run keeps its database (for the deep dive) and writes no `house.json`, as
