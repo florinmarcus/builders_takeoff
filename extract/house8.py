@@ -41,7 +41,7 @@ from extract import fillcheck as FC
 from extract import house as H
 from extract import keyset as KS
 from extract.measurement import finishes as FN
-from extract.measurement.validate import SheetFacts, catch_alls, ground, to_measure, validate_house
+from extract.measurement.validate import SheetFacts, catch_alls, ground, schedule_count, to_measure, validate_house
 
 PROMPT = Path(__file__).with_name("prompts") / "house.v15.md"
 FRAME_SPLIT = {"plan": ("outline_gross", "outline_inside", "girth", "height"), "faces": ("face",),
@@ -148,15 +148,16 @@ def load_keyset(path: Path) -> dict:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
-def entry_view(e: dict, n: dict, checks: bool = False) -> dict:
+def entry_view(e: dict, n: dict, checks: bool = False, ks: dict | None = None) -> dict:
     """The entry as the model sees it. `checks` (house v14 on): the other sheets that show the entry's work (the key
-    set's `cited`, E70), to measure it again from."""
+    set's `cited`, E70), to measure it again from. `ks`: the key set, so a legend entry shows no expect_count
+    (W1.113: its legend rows are kinds, not a count)."""
     t = e.get("type") or {}
     v = {"entry": e["id"], "node": e["node"], "what": n.get("what"), "unit": e.get("unit") or n.get("unit"),
          "layer": n.get("layer", "whole"), "faces": n.get("faces"), "measured_at": n.get("measured_at"),
          "type": {k: t.get(k) for k in ("status", "codes", "axes", "label")},
          "buildings": e.get("buildings"), "storeys": e.get("storeys"), "rooms": e.get("rooms") or [],
-         "expect_count": e.get("expect_count"), "locator": e.get("locator")}
+         "expect_count": schedule_count(e, ks or {}), "locator": e.get("locator")}
     if checks and e.get("cited"):
         v["checks"] = [c for c in e["cited"] if c != e.get("page")]
     return v
@@ -583,8 +584,9 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
         n = nodes[e["node"]]
         qs = qs_by.get(i, [])
         tot = sum(q.get("value") or 0 for q in qs if isinstance(q.get("value"), (int, float)))
-        if e.get("expect_count") is not None and abs(tot - e["expect_count"]) > 1e-6:
-            ask(i, "count", f"house counts {tot:g}, the schedule {e['expect_count']} ({e['node']})")
+        want_n = schedule_count(e, ks)                  # W1.113: legend rows are kinds, never a count
+        if want_n is not None and abs(tot - want_n) > 1e-6:
+            ask(i, "count", f"house counts {tot:g}, the schedule {want_n} ({e['node']})")
         if is_whole_plan(n):
             per, cited = defaultdict(float), defaultdict(set)
             for q in qs:
@@ -955,7 +957,7 @@ def build(out: Path, ks_path: Path, dic: dict, call, jobs: int = 3, retries: int
     enums = dic["enums"]
     ents = to_measure(ks, nodes)
     v14 = prompt_version(prompt) >= 14
-    views = {e["id"]: entry_view(e, nodes[e["node"]], checks=v14) for e in ents}
+    views = {e["id"]: entry_view(e, nodes[e["node"]], checks=v14, ks=ks) for e in ents}
     entries = {e["id"]: e for e in ks.get("entries") or []}
     head, fpart, epart = prompt_parts(prompt)
     fs, context, grounds = sheet_context(out, ks_path)

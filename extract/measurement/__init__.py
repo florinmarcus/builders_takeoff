@@ -7,7 +7,10 @@ other repos read it through `takeoff.quantities` (ADR 0062).
     validate.py     validate_house: every house rule, one named function each; validate_results per call
     groups.py       lost groups (a rule) and groups asked (a record) by NRM group
     services.py     services_findings: wet rooms and symbol counts against the scan (W1.55): doubts, then questions;
-                    legend_items_uncounted (W1.92): every legend item counted or asked, else refused
+                    legend_items_uncounted (W1.92): every legend item counted or asked, else refused; per SYM- sheet
+                    within 0 (W1.113)
+    coverage.py     coverage_findings: RWP tags, lintel rows, printed build-up (W1.108), door sets against the door
+                    schedule per storey and kind (W1.113): doubts, then code questions
     walls.py        wall_problems: internal walls against the code wall runs, every thickness class (W1.93)
     finishes.py     finish_findings: wall finishes vs lining faces, ceilings vs printed room areas, room perimeters
                     from code rooms (W1.107): doubts in the int call, then code questions
