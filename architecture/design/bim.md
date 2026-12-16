@@ -71,3 +71,8 @@ Step 2 result (S3 `takeoff/bt-cloud/ifc-target/STAGE1-STEP2.md`): 2a sheets pass
 in the text layer, the scale printed, black fills). 2b stopped: `extract.pages` ran (2 drawing pages);
 `extract.wallpic` ran and found no walls on either sheet; `extract.wallruns` did not run: it needs `scrapbook.json`,
 a model step this baseline left out. Stop rule: the room finder and the comparison were not run.
+
+`bim.sheets.sheet(plan, style="export", seed=0)` (W1.151 increment 2b): the same sheet drawn like a real export,
+to test the BIM reader's method: all cut walls in one compound path, 45-degree hatch lines inside each four-cornered
+wall piece, door swings as polylines of 3, 4, 5, 8, 12 or 24 segments (by door), and every drawn coordinate moved by
+up to 0.1 mm at random (10 mm at 1:100; seeded, so the same sheet every run).

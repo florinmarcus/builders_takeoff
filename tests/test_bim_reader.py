@@ -41,19 +41,22 @@ def min_rect(pts):
     return s1 - s0, t1 - t0, (end(s0), end(s1))
 
 
-@pytest.fixture(scope="module", params=["Level 1", "Level 2"])
+@pytest.fixture(scope="module", params=[("Level 1", "clean"), ("Level 2", "clean"),
+                                        ("Level 1", "export"), ("Level 2", "export")],
+                ids=["L1-clean", "L2-clean", "L1-export", "L2-export"])
 def level1(request, duplex, tmp_path_factory):  # noqa: F811
     """(storey, sheet PDF path, answer key): the storey's sheet printed by PyMuPDF, its cut walls in sheet metres.
-    Increment 1: Level 1; increment 2: Level 2, same marks."""
+    Increment 1: Level 1; increment 2: Level 2; increment 2b: both again on an export-style sheet (one compound wall
+    path, hatch in the poche, door swings of 3 to 24 segments, 0.1 mm jitter), same keys, same marks."""
     pymupdf = pytest.importorskip("pymupdf")
     import json
     import ifcopenshell.geom as geom
     from bim.plans import storey_plans, outline, to_paper, IFC_NS
     from bim.sheets import sheet, offset
-    storey = request.param
+    storey, style = request.param
     plan = next(p for p in storey_plans(duplex).values() if p.storey == storey)
     pdf = tmp_path_factory.mktemp("sheet") / "sheet.pdf"
-    pdf.write_bytes(pymupdf.open(stream=sheet(plan), filetype="svg").convert_to_pdf())
+    pdf.write_bytes(pymupdf.open(stream=sheet(plan, style=style), filetype="svg").convert_to_pdf())
     settings = geom.settings()
     settings.set("use-world-coords", True)
     matrix = json.loads(plan.svg.get(IFC_NS + "matrix3"))

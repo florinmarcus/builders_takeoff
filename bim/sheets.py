@@ -63,8 +63,11 @@ def offset(plan: Plan) -> tuple[float, float]:
     return MARGIN + (area_w - (x1 - x0)) / 2 - x0, MARGIN + (area_h - (y1 - y0)) / 2 - y0
 
 
-def sheet(plan: Plan) -> bytes:
-    """The storey's A1 sheet as SVG (sizes in mm)."""
+def sheet(plan: Plan, style: str = "clean", seed: int = 0) -> bytes:
+    """The storey's A1 sheet as SVG (sizes in mm). `style="export"` draws it the way a real CAD or BIM export often
+    does (W1.151 increment 2b): all cut walls in one compound path, hatch lines inside the poche, door swings as
+    polylines of 3 to 24 segments, every drawn coordinate shifted at random by up to JITTER_MM (seeded: the same
+    sheet every run)."""
     ET.register_namespace("", SVG[1:-1])
     w, h = A1
     root = ET.Element(SVG + "svg", {"width": f"{w:g}mm", "height": f"{h:g}mm", "viewBox": f"0 0 {w:g} {h:g}"})
@@ -86,7 +89,103 @@ def sheet(plan: Plan) -> bytes:
         _text(root, bx + i * 10 - 1, by + 6, str(i), "scale")
     _text(root, bx + BAR_M * 10 + 3, by + 2, "m", "scale")
     _inline(root)
+    if style == "export":
+        _export(g, seed)
+    elif style != "clean":
+        raise ValueError(f"unknown sheet style {style!r}")
     return ET.tostring(root, xml_declaration=True, encoding="utf-8")
+
+
+JITTER_MM = 0.1
+HATCH_MM = 1.0             # paper mm between hatch lines, 45 degrees to the wall
+SWING_SEGMENTS = (3, 4, 5, 8, 12, 24)
+
+
+def _parse(d: str) -> list[list[tuple[float, float]]]:
+    """Subpaths of an M/L/Z path as point lists (a Z closes back to the start: not repeated)."""
+    out, cur = [], []
+    for cmd, body in re.findall(r"([MLZmlz])([^MLZmlz]*)", d):
+        n = [float(v) for v in NUM.findall(body)]
+        if cmd in "Mm":
+            if cur:
+                out.append(cur)
+            cur = list(zip(n[0::2], n[1::2]))
+        elif cmd in "Ll":
+            cur += list(zip(n[0::2], n[1::2]))
+    if cur:
+        out.append(cur)
+    return out
+
+
+def _fmt(subpaths: list[list[tuple[float, float]]], close: bool) -> str:
+    return " ".join("M" + " L".join(f"{x:.4f},{y:.4f}" for x, y in sp) + (" Z" if close else "") for sp in subpaths)
+
+
+def _hatch(sp: list[tuple[float, float]]) -> list[list[tuple[float, float]]]:
+    """45-degree hatch lines inside a four-cornered wall piece (others get none)."""
+    pts = sp[:-1] if len(sp) == 5 and sp[0] == sp[-1] else sp
+    if len(pts) != 4:
+        return []
+    (ax, ay), (bx, by), (cx, cy) = pts[0], pts[1], pts[2]
+    e1, e2 = (bx - ax, by - ay), (cx - bx, cy - by)
+    l1, l2 = (e1[0] ** 2 + e1[1] ** 2) ** 0.5, (e2[0] ** 2 + e2[1] ** 2) ** 0.5
+    if l1 < 1e-6 or l2 < 1e-6:
+        return []
+    (u, L), (w, T) = ((e1[0] / l1, e1[1] / l1), l1), ((e2[0] / l2, e2[1] / l2), l2)
+    if L < T:                     # long side is b->c: start at b, step back towards a across the piece
+        (u, L), (w, T) = (w, T), ((-u[0], -u[1]), L)
+        ax, ay = pts[1]
+    lines, s = [], -T
+    while s < L:
+        s0, s1 = max(s, 0.0), min(s + T, L)
+        if s1 > s0:
+            p0 = (ax + s0 * u[0] + (s0 - s) * w[0], ay + s0 * u[1] + (s0 - s) * w[1])
+            p1 = (ax + s1 * u[0] + (s1 - s) * w[0], ay + s1 * u[1] + (s1 - s) * w[1])
+            lines.append([p0, p1])
+        s += HATCH_MM
+    return lines
+
+
+def _resample(pts: list[tuple[float, float]], n: int) -> list[tuple[float, float]]:
+    if len(pts) <= n + 1:
+        return pts
+    return [pts[round(i * (len(pts) - 1) / n)] for i in range(n + 1)]
+
+
+def _export(group: ET.Element, seed: int) -> None:
+    """Redraw the plan group as a real export: see `sheet`."""
+    import random
+    rnd = random.Random(seed)
+    walls, parents, door_i = [], {c: p for p in group.iter() for c in p}, 0
+    for path in list(group.iter(SVG + "path")):
+        classes = set()
+        node = path
+        while node is not None:
+            classes |= set((node.get("class") or "").split())
+            node = parents.get(node)
+        d = path.get("d") or ""
+        if "cut" in classes and classes & {"IfcWall", "IfcWallStandardCase"}:
+            walls += _parse(d)
+            parents[path].remove(path)
+        elif "IfcDoor" in classes and not classes & {"cut", "above"} and "Z" not in d:
+            sps = _parse(d)
+            n = SWING_SEGMENTS[door_i % len(SWING_SEGMENTS)]
+            door_i += 1
+            path.set("d", _fmt([sps[0][:2] + _resample(sps[0][1:], n)[1:]] + sps[1:], False))
+    if walls:
+        plan_root = next(iter(group))
+        ET.SubElement(plan_root, SVG + "path", {"d": _fmt(walls, True), "class": "export-walls",
+                                                "style": "fill:#000000;stroke:#000000;stroke-width:0.25;"
+                                                         "fill-rule:nonzero"})
+        hatch = [ln for sp in walls for ln in _hatch(sp)]
+        if hatch:
+            ET.SubElement(plan_root, SVG + "path", {"d": _fmt(hatch, False), "class": "export-hatch",
+                                                    "style": "fill:none;stroke:#000000;stroke-width:0.13"})
+    for path in group.iter(SVG + "path"):
+        sps = _parse(path.get("d") or "")
+        closed = "Z" in (path.get("d") or "")
+        path.set("d", _fmt([[(x + rnd.uniform(-JITTER_MM, JITTER_MM), y + rnd.uniform(-JITTER_MM, JITTER_MM))
+                             for x, y in sp] for sp in sps], closed))
 
 
 def _inline(root: ET.Element) -> None:
