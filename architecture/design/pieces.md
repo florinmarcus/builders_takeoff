@@ -76,6 +76,9 @@ Stays: dictionary, NRM rules, scores and judge, checks, tech golden, the house A
 Changes: what the scan stores (pieces and facts, not loose lists); the inventory reads pieces; ADR 0090's `thing`
 table becomes pieces and facts, so the SQLite design is redone on this before any build.
 
+Proposed next (ADR 0094, W1.151): pieces become IFC entities (space = `IfcSpace`; wall, door, window = `IfcWall`,
+`IfcDoor`, `IfcWindow`; in = `IfcRelVoidsElement` + `IfcRelFillsElement`), and code measures from that model.
+
 ## 7. Open questions
 
 1. Does the split hold? W1.143 measures it on every job (both firms, holdout counted only).
