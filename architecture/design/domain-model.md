@@ -125,6 +125,9 @@ section 2). ⚠ = a word used with two meanings today.
 | verdict | the judge's answer on a firm line: same, covers, ... | Evaluation | `verdicts`, `kind`, `covered` | `verdict` |
 | score | quantity right, money right; headline = drawings only | Evaluation | `qty_right`, `money_right`, `headline` | `score` |
 | ⚠ run | (1) one inventory or house folder; (2) an eval run folder `RUN` | Inventory / Evaluation | `run_folder`, `RUN`, `bt-eval-runs` | (1) `stage_folder`; (2) `eval_run` |
+| BIM model | the building we build from the drawings: objects that know what they are (wall, room, door), their type and place (ADR 0094, proposed; Florin, 16 Dec) | Measurement | `house.json` (our own shape), "IFC" | `bim_model`; never "IFC" alone |
+| IFC file | the open file format (ISO 16739) a BIM model is saved in; say it only when the file or format is meant | Measurement | `.ifc`, "IFC model" | `ifc_file` |
+| CAD drawing (DWG) | lines and layers drawn in a CAD program, no objects; a PDF may be printed from one | Drawings | "CAD", "CAD PDF", `.dwg` | `cad_drawing` |
 | model task | one typed call: inputs in, checked answer out | Model tasks | `run_task`, `*_calls.py`, `call(prompt)` | `task` |
 
 ## c. Aggregates and their invariants

@@ -1,8 +1,8 @@
-# 0094. IFC is the target model of the route
+# 0094. The route builds a BIM model, saved as an IFC file
 
 Date: 2026-12-16. Status: **proposed** (Florin's direction, 16 Dec 2026; manager's brief W1.151). Florin, 16 Dec, on
 the test plan: the generated-drawing test is the main measure; the real-PDF test scores only a list of elements that
-model and drawings agree on, fixed before any score ("Okay, fine. Go for it."). Research and fail-early checks only;
+the BIM model and the drawings agree on, fixed before any score ("Okay, fine. Go for it."). Research and fail-early checks only;
 nothing built. Touches [ADR 0090](0090-parts-stage-in-sqlite.md) (parts in SQLite) and
 [ADR 0091](0091-scan-builds-pieces.md) (pieces). Evidence: S3 `takeoff/bt-cloud/ifc-target/` (PROGRESS.md, B1.md,
 B3.md, B4.md, partA.md, scripts/), and W1.145 `ifc-check/`, W1.146 `room-shapes/`.
@@ -10,13 +10,17 @@ B3.md, B4.md, partA.md, scripts/), and W1.145 `ifc-check/`, W1.146 `room-shapes/
 ```mermaid
 flowchart LR
     pdf["PDF drawings"] --> read["reader<br/>model names element, type, place"]
-    read --> ifc[("IFC model<br/>one per job run")]
+    read --> ifc[("BIM model<br/>one per job run,<br/>saved as an IFC file")]
     ifc --> check{"common-sense checks<br/>plain code, refuses"}
     check --> qty["quantities<br/>plain code (IfcOpenShell)<br/>under our measuring rules"]
     qty --> rules["layer on top<br/>NRM rule per line, implied items,<br/>line words, questions"]
     rules --> draft["draft take-off"]
     ifc -. "page, mark, crop<br/>per element" .-> db[("SQLite evidence<br/>ADR 0090")]
 ```
+
+Words (Florin, 16 Dec; [domain model](../architecture/design/domain-model.md) glossary): **BIM model** = the thing
+we build, objects that know what they are; **IFC file** = only the file format it is saved in; **CAD drawing (DWG)**
+= lines and layers, no objects. The checks below were written before this rule and keep their wording.
 
 ## Fail-early checks: pass marks (written before any run, commit 32155cd)
 
@@ -34,7 +38,7 @@ flowchart LR
 |---|---|---|
 | B1 | **pass** | IfcConvert 0.8.4, cut at storey + 1.2 m. 00: spaces 44/44 (names 44/44), walls 340/370, doors 42/42, windows 9/18. 03: spaces 51/51 (names 51/51), walls 335/342, doors 47/47, windows 19/19. Misses: windows with sills 0.77-3.09 m and walls that start above or stop below the cut. Same SVG hash twice (public Duplex). |
 | B2 | **pass** | Duplex Apartment (buildingSMART, CC BY 4.0): 4 storeys, 21 spaces, 57 walls, 50 openings. xBIM SampleHouse4 (CDDL): 2, 4, 5, 7. xBIM House (CDDL): 3, 13, 46, 45. Not counted: FZK-Haus (in the IfcOpenShell repo, no licence of its own), Molio (no licence found), bSI Simple-Scene (no openings). |
-| B3 | **fail as written** (stopped and reported) | The IFC's own quantity sets are one tool's rule, not a neutral key. FZK-Haus wall length: axis rule 0/13, joined-centreline rule 13/13 exact. Room area: footprint = GrossFloorArea 7/7 exact; NetFloorArea 1/7 (a national rule: 3% off for finishes, low headroom cut, 107.2 vs 74.5 m2). xBIM House stores room areas x1e6 (unit bug in the file). B-004 stores quantities on slabs only, none on walls or spaces. Code is exact when it applies a named rule. Proposed new mark (waits for Florin's yes): code vs a hand-measured key, one named rule per quantity. |
+| B3 | **fail as written** (stopped and reported) | The quantity sets stored in an IFC file are one tool's rule, not a neutral key. FZK-Haus wall length: axis rule 0/13, joined-centreline rule 13/13 exact. Room area: footprint = GrossFloorArea 7/7 exact; NetFloorArea 1/7 (a national rule: 3% off for finishes, low headroom cut, 107.2 vs 74.5 m2). xBIM House stores room areas x1e6 (unit bug in the file). B-004 stores quantities on slabs only, none on walls or spaces. Code is exact when it applies a named rule. Proposed new mark (waits for Florin's yes): code vs a hand-measured key, one named rule per quantity. |
 | B4 | **pass** | P001 and P003, run 1 = run 2: 12/12 files byte-identical; equal to W1.146's stored outputs from another session 4/4. Rooms 43, 50; walls found 339.4 m, 341.6 m. Plain-code geometry has no run-to-run noise; today's noise (up to 50%) is in the model steps. |
 | B5 | done | Table below. |
 
@@ -47,25 +51,25 @@ flowchart LR
 - **What W1.145 and W1.146 showed on B-004.** From labels and schedules the scan gets rooms 94/94, doors 80/89 paired,
   windows 30/35. From PDF vector lines, plain code gets room shapes (area within 10%: 74/93) and walls as the gaps
   between rooms (internal walls 98-99% within 300 mm; openings in the right wall 107/109).
-- **IFC** (ISO 16739) is the open standard for building models. IfcOpenShell (LGPL-3.0, a library we call, not copy)
+- **IFC** (ISO 16739) is the open file format for BIM models. IfcOpenShell (LGPL-3.0, a library we call, not copy)
   reads it, writes it, measures it and draws it.
 
 ## Decision (proposed)
 
-1. **The route's target is an IFC model** per job run, built from the PDFs. The model (Claude) only says what each
+1. **The route's target is a BIM model** per job run, built from the PDFs and saved as an IFC file. The model (Claude) only says what each
    thing is, its type and where it is (a mark, a tag, a page position). Plain code builds the geometry from the PDF
-   vectors where it can (W1.146), and computes every quantity from the IFC.
-2. **Pieces are IFC entities** (ADR 0091). Space = `IfcSpace`. Elements = `IfcWall`, `IfcDoor`, `IfcWindow`, `IfcSlab`,
+   vectors where it can (W1.146), and computes every quantity from the BIM model.
+2. **Pieces are BIM objects, saved as IFC entities** (ADR 0091). Space = `IfcSpace`. Elements = `IfcWall`, `IfcDoor`, `IfcWindow`, `IfcSlab`,
    `IfcRoof`, `IfcStair`, `IfcCovering`, `IfcBuildingElementProxy` for the rest. Links: storey and building by
    `IfcRelAggregates`; contains by `IfcRelContainedInSpatialStructure`; bounds by `IfcRelSpaceBoundary`; fills by
    `IfcRelVoidsElement` (wall to opening) plus `IfcRelFillsElement` (opening to door or window). Types by
    `IfcRelDefinesByType`; build-ups by `IfcMaterialLayerSet`.
-3. **SQLite keeps the evidence** (ADR 0090). Each IFC element's `GlobalId` has rows for its sources: page, mark,
-   crop, the printed text, how it was measured. The IFC holds the building; SQLite holds why we believe it. The
+3. **SQLite keeps the evidence** (ADR 0090). Each BIM object's `GlobalId` has rows for its sources: page, mark,
+   crop, the printed text, how it was measured. The BIM model holds the building; SQLite holds why we believe it. The
    estimator sees both. `.ifc` files hold firm data: never in git, like `.sqlite`.
-4. **Quantities are ours, not the IFC's.** Code measures from geometry under a named rule per quantity (B3: the
-   file's own quantity sets differ by tool and country). Each rule is our wording, citing an NRM 1 section number.
-5. **Common-sense checks, plain code, each one refuses** the model when it fails (ADR 0067, one validator per state):
+4. **Quantities are ours, not the IFC file's.** Code measures from geometry under a named rule per quantity (B3: the
+   quantity sets stored in an IFC file differ by tool and country). Each rule is our wording, citing an NRM 1 section number.
+5. **Common-sense checks, plain code, each one refuses** the BIM model when it fails (ADR 0067, one validator per state):
    - floor area per storey = sum of its room areas, within a set tolerance;
    - walls join: every wall end meets another wall or is marked free;
    - rooms close: every space outline is a closed polygon, no overlaps between spaces;
@@ -73,46 +77,46 @@ flowchart LR
    - storey heights agree (elevation steps, wall heights, stair rise);
    - counts match the schedules and legends (doors, windows, sanitary, lights; ADR 0087).
 6. **The full-circle test** (Florin, 16 Dec):
-   - **Stage 1, the main measure: generated drawings.** IFC → SVG plans (IfcConvert) → our reader → our IFC →
-     compare element by element with the source IFC, plus an overlay picture. No revision gap, so every miss is the
-     reader's. Inputs: the public houses of B2 and the B-004 model's own plans. Plans need cuts at about 0.6, 1.2 and
+   - **Stage 1, the main measure: generated drawings.** BIM model (IFC file) → SVG plans (IfcConvert) → our reader → our BIM model →
+     compare object by object with the source BIM model, plus an overlay picture. No revision gap, so every miss is the
+     reader's. Inputs: the public houses of B2 and the B-004 BIM model's own plans. Plans need cuts at about 0.6, 1.2 and
      2.0 m (B1: one cut misses high windows and low walls), else those count as our misses.
-   - **Stage 2: real PDFs, on an agreed list only.** B-004's model is about 7 months newer than its PDFs. Before any
-     score, plain code pairs model and drawings and a list is frozen (hash, date): storey 03 only (rooms, doors and
+   - **Stage 2: real PDFs, on an agreed list only.** B-004's BIM model is about 7 months newer than its PDFs. Before any
+     score, plain code pairs the BIM model and the drawings and a list is frozen (hash, date): storey 03 only (rooms, doors and
      windows matched both ways in W1.145); storey 00 is out (8 doors and 3 windows do not pair: an office fit-out
      after the drawings). Only listed elements are scored; the rest is logged "not scored: revision gap", never our
-     miss. The list is not changed after results are seen. New jobs: ask the firm for the model saved on the same
-     day as the PDFs.
+     miss. The list is not changed after results are seen. New jobs: ask the firm for the BIM model (IFC file) saved
+     on the same day as the PDFs.
 7. **Kill criteria for the direction** (proposed; Florin sets the numbers and the date):
-   - Stage 1 by 31 Jan 2027, on the B2 houses and the B-004 model's own plans: rooms with area within 10% ≥ 95%;
+   - Stage 1 by 31 Jan 2027, on the B2 houses and the B-004 BIM model's own plans: rooms with area within 10% ≥ 95%;
      walls within 300 mm ≥ 95% of length; openings in the right host wall ≥ 95%; door and window counts exact per
      storey; two runs byte-identical. Miss = stop the direction and say so.
    - Stage 2 on the frozen B-004 storey 03 list: not worse than today's plain-code scan (W1.146: area within 10%
      41/50, openings in the right wall 56/57). Worse = stop.
 
-## The layer on top (B5): what a take-off needs that an IFC does not hold
+## The layer on top (B5): what a take-off needs that a BIM model does not hold
 
 Counted on dictionary v2 (1,007 nodes), implied rows v2 (18) and the 60 rule cards. Section numbers only.
 
-| Kind | Why the IFC lacks it | Size | Where it lives |
+| Kind | Why the BIM model lacks it | Size | Where it lives |
 |---|---|---|---|
-| Measuring rules: what a number means | an IFC holds shapes; a "quantity" depends on the rule (joins, deductions, girths, net vs gross). B3 | 60 rule cards, every measured node | our rule cards (NRM 1 by section, e.g. 2.5, 2.7, 3.1-3.3); code applies them |
+| Measuring rules: what a number means | a BIM model holds shapes; a "quantity" depends on the rule (joins, deductions, girths, net vs gross). B3 | 60 rule cards, every measured node | our rule cards (NRM 1 by section, e.g. 2.5, 2.7, 3.1-3.3); code applies them |
 | Implied items (ADR 0079 IMPLIED) | nothing modelled: footings under drawn walls, trenches for buried pipes, window boards, build-ups over a slab | 18 rows (1.1.1, 1.1.3, 2.2.1, 2.6, 3.1, 3.3, 5.1, 5.4, 5.6, 5.9, 8.4.2, 8.7.1) | `implies.v2.json`, added after the IFC |
-| Sums with no geometry | demolition, surveys, testing, builder's work, minor works | 218 nodes in `item` | inventory entries, not IFC elements |
+| Sums with no geometry | demolition, surveys, testing, builder's work, minor works | 218 nodes in `item` | inventory entries, not BIM objects |
 | Extra-over items | a pricing idea, not a building part | 36 nodes | rule layer |
-| Layers and finishes per face | IFC can hold a layer set, but not per room face or per line | 126 nodes not `whole` | IFC layers where the drawing gives them; the rest by rule |
-| Existing vs new, demolition, alterations | IFC has no core "existing" flag; a phase property at best | 43 nodes in groups 0 and 7 | property on the element plus a rule |
+| Layers and finishes per face | a BIM model can hold a layer set, but not per room face or per line | 126 nodes not `whole` | BIM model layers where the drawing gives them; the rest by rule |
+| Existing vs new, demolition, alterations | the IFC file format has no core "existing" flag; a phase property at best | 43 nodes in groups 0 and 7 | property on the element plus a rule |
 | External works and drainage | house models rarely hold site, paths, drains | 169 nodes in group 8 | site pieces, mostly from drawings and rules |
-| Services as symbols | IFC can hold terminals, but plans show symbols and legends | 303 nodes in group 5 | counts from legends and symbols (ADR 0087) |
-| Line words | the take-off line's text is ours (node `what`); IFC names are the designer's | every line | draft stage |
-| Questions | rule 4: a missing scale or size is a question, never a guess; IFC has no "unknown" | per job | SQLite question rows, linked to the element |
+| Services as symbols | a BIM model can hold terminals, but plans show symbols and legends | 303 nodes in group 5 | counts from legends and symbols (ADR 0087) |
+| Line words | the take-off line's text is ours (node `what`); the BIM model's names are the designer's | every line | draft stage |
+| Questions | rule 4: a missing scale or size is a question, never a guess; a BIM model has no "unknown" | per job | SQLite question rows, linked to the element |
 | Sources | page, mark, crop per number | every number | SQLite (ADR 0090) |
 
 ## Part A: what we can borrow (desk read, 16 Dec; full notes partA.md on S3)
 
 - No open project reads walls and rooms from vector PDFs; all rasterise first. Our W1.146 code already does better
   on Revit PDFs.
-- **Borrow:** IfcOpenShell (LGPL) for quantities and for drawing our IFC back over the PDF; the idea of scale from
+- **Borrow:** IfcOpenShell (LGPL) for quantities and for drawing our BIM model back over the PDF; the idea of scale from
   printed dimensions with tick marks, rewritten clean (seen in bidwright, AGPL: idea only); "the model names, code
   measures" (OpenConstructionERP, AGPL: idea only); the nearest-wall rule for openings (OpenBIM-FloorPlan-AI, MIT).
 - **Licence traps:** weights trained on CubiCasa5K are non-commercial (Floor-Plan-Detection, OpenBIM-FloorPlan-AI);
@@ -121,13 +125,13 @@ Counted on dictionary v2 (1,007 nodes), implied rows v2 (18) and the 60 rule car
 
 ## Consequences
 
-- Run 1 vs run 2 compares element by element on the IFC (`GlobalId` from natural keys: mark, room number).
-- Any IFC viewer shows our model; the estimator can open it.
-- The house JSON becomes an export from the IFC; the house API (`takeoff.quantities`) is unchanged.
-- New: an IFC writer, the checks, the measuring-rule code, the full-circle test harness. Dependency: IfcOpenShell.
-- Risk: the reader still has to find walls on drawings without layers or poche (CAD PDFs, scans); W1.146 tested one
+- Run 1 vs run 2 compares object by object on the BIM model (`GlobalId` from natural keys: mark, room number).
+- Any IFC viewer shows our BIM model; the estimator can open the IFC file.
+- The house JSON becomes an export from the BIM model; the house API (`takeoff.quantities`) is unchanged.
+- New: an IFC file writer, the checks, the measuring-rule code, the full-circle test harness. Dependency: IfcOpenShell.
+- Risk: the reader still has to find walls on drawings without poche (PDFs printed from CAD drawings, scans); W1.146 tested one
   drawing style only.
-- Risk: a big model of a small house. Kept small: only the entities above, no MEP systems, no structural analysis.
+- Risk: a big BIM model of a small house. Kept small: only the entities above, no MEP systems, no structural analysis.
 
 ## Before accepting
 

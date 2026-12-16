@@ -33,7 +33,7 @@ flowchart TD
     method --> mc["design/model-calls.md<br/>small, stateless, parallel calls"]
     method --> parts["design/parts.md<br/>parts stage, SQLite (accepted, not built)"]
     method --> pieces["design/pieces.md<br/>scan builds pieces (proposed)"]
-    pieces --> ifct["decisions/0094<br/>IFC is the target model (proposed)"]
+    pieces --> ifct["decisions/0094<br/>route builds a BIM model (proposed)"]
     dict --> stages["dictionary/stages/README.md<br/>stage flow"]
     stages --> s1["1-scan"] & s2["2-keyset, 2-keyset-schema,<br/>2-schedules"] & s3["3-house"] & s4["4-draft"] & s5["5-judge, 5-judge-compare"] & s6["6-score"]
     dict --> dsub["build, model, levels, freeze,<br/>life, query, migration,<br/>open-questions, reviews"]
@@ -58,7 +58,7 @@ flowchart TD
 | [2-keyset](design/dictionary/stages/2-keyset.md), [schema](design/dictionary/stages/2-keyset-schema.md), [schedules](design/dictionary/stages/2-schedules.md) | the inventory, its file, schedule rows; test 1 |
 | [3-house](design/dictionary/stages/3-house.md) | the house measures the listed entries |
 | [pieces](design/pieces.md) | the scan builds pieces of the building (spaces, elements) with facts per page (ADR 0091, proposed) |
-| [IFC target (ADR 0094)](../decisions/0094-ifc-is-the-target-model.md) | the route builds an IFC model, code measures it; the full-circle test, kill criteria, what stays on top (proposed) |
+| [BIM model (ADR 0094)](../decisions/0094-route-builds-a-bim-model.md) | the route builds a BIM model, saved as an IFC file, and code measures it; the full-circle test, kill criteria, what stays on top (proposed) |
 | [parts](design/parts.md) | the parts stage between inventory and house: one row per part, state in SQLite (ADR 0090, accepted, not built); its proof test |
 | [model calls](design/model-calls.md) | you change how a stage calls the model (split, limit, cache; ADR 0063; typed task functions and fixes: ADR 0064) |
 | [4-draft](design/dictionary/stages/4-draft.md) | draft lines from the house; rule 4 |
