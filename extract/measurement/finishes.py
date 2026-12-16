@@ -7,12 +7,15 @@ send-back to the call that made the entry (once), then a code question if still 
 
 ```
 wall runs WR-<ref> (lining face m)  ── A. per storey, each coat family (base: board, finish, plaster; paint) of the
-frame height of the storey                wall lining entries >= LINING_MIN x lining face x height
+frame height of the storey                wall lining entries >= LINING_MIN x lining face x height (W1.123:
+                                          each coat layer on its own: board, finish, plaster, paint)
 printed room areas (plan sheet of   ── B. per storey, ceiling board family and ceiling paint within
   each storey, rooms with area)           [CEILING_BAND lo x rooms, hi x rooms x slope]; slope = the pitched roof
 pitched roof parts (slope / plan)         parts' slope / plan, only on the top storey; paint = board within PAINT_TOL
 code rooms RS-<ref>-Rnn, WR-<ref>/rN ── F. a wall lining quantity of a room code has sized cites that room, never an
   (perimeter, area, words)                assumed perimeter; an open side follows the wall runs (the code room)
+printed wet rooms (WC, en-suite,    ── G. (W1.123, K55) every printed wet room with an area is named by a
+  shower, bath; with an area)             moisture-resistant ceiling quantity of its storey, when one is listed
 ```
 
 Thresholds and evidence: architecture/design/rules-register.md ("Wall finishes and ceilings against code geometry").
@@ -24,7 +27,7 @@ from collections import defaultdict
 
 from extract.keys import STOREYS
 
-LINING_MIN = 0.6                 # the old WALL_RUN_BANDS["lining"]: doors, windows and wet walls take the rest
+LINING_MIN = 0.8                 # W1.123: was 0.6 (the old WALL_RUN_BANDS["lining"]); per coat layer, not summed
 CEILING_BAND = (0.9, 1.15)       # ceilings against the printed room areas (x slope factor on the top storey)
 PAINT_TOL = 0.05                 # ceiling paint against ceiling board, storey by storey
 LINING_FAMILIES = {"base": ("board", "finish", "plaster"), "paint": ("paint",)}
@@ -32,6 +35,8 @@ CEILING_FAMILIES = {"board": ("board", "finish", "whole"), "paint": ("paint",)}
 ASSUMED_SIZE = re.compile(r"\b(perimeter|girth|depth|width|length|size)\b[^.;]{0,25}\bassum"
                           r"|\bassum\w*\s+(perimeter|girth|depth|width|length|size)\b", re.I)
 RS_ROOM = re.compile(r"^RS-(.+)-R\d+$")
+WET_ROOM = re.compile(r"\b(w\.?c|en.?suite|ensuite|shower|bath\w*|cloak\w*|toilet|wet room)\b", re.I)
+MOISTURE = re.compile(r"moisture")
 WR_ROOM = re.compile(r"^WR-([^/:]+)/r\d+$")
 
 
@@ -58,7 +63,9 @@ def printed_room_areas(facts: dict, wall_runs: dict) -> dict[str, dict]:
         rooms = [r for r in ((facts or {}).get(ref) or {}).get("rooms") or [] if _num(r.get("area_m2"))
                  and r["area_m2"] > 0]
         if rooms and st not in out:
-            out[st] = {"sheet": ref, "area_m2": round(sum(r["area_m2"] for r in rooms), 2), "rooms": len(rooms)}
+            out[st] = {"sheet": ref, "area_m2": round(sum(r["area_m2"] for r in rooms), 2), "rooms": len(rooms),
+                       "wet": [{"name": str(r.get("name")), "area_m2": r["area_m2"]} for r in rooms
+                               if WET_ROOM.search(str(r.get("name") or ""))]}
     return out
 
 
@@ -87,11 +94,24 @@ def _sums(entries: dict, nodes: dict, quantities: list[dict], group: str, faces:
     return out
 
 
+def lining_layers(entries: dict, nodes: dict) -> dict[str, tuple]:
+    """W1.123: each coat layer of a family on its own ('base' when the key set holds one base layer; 'base board',
+    'base finish' when it holds two). Summed, a board and a finish at 0.63 each passed as 1.27 (F-012 gf)."""
+    have = {(nodes.get(e.get("node")) or {}).get("layer") for e in entries.values()
+            if (nodes.get(e.get("node")) or {}).get("faces") == "wall_lining"}
+    out = {}
+    for fam, layers in LINING_FAMILIES.items():
+        mine = [x for x in layers if x in have] or list(layers)
+        out |= {fam: tuple(mine)} if len(mine) == 1 else {f"{fam} {x}": (x,) for x in mine}
+    return out
+
+
 def lining_findings(ks: dict, nodes: dict, quantities: list[dict], frame: list[dict], wall_runs: dict) -> list[str]:
-    """A: per storey with a vector lining face, each coat family the entries measure on any storey against
-    LINING_MIN x lining face x storey height. A family missing on a storey counts 0 there."""
+    """A: per storey with a vector lining face, each coat layer the entries measure on any storey against
+    LINING_MIN x lining face x storey height (W1.123: layer by layer; was the family summed). A layer missing on a
+    storey counts 0 there."""
     entries = {e["id"]: e for e in ks.get("entries") or []}
-    sums = _sums(entries, nodes, quantities, "3.1", "wall_lining", LINING_FAMILIES)
+    sums = _sums(entries, nodes, quantities, "3.1", "wall_lining", lining_layers(entries, nodes))
     fams = {f for f, _ in sums}
     heights = _heights(frame)
     out = []
@@ -163,6 +183,48 @@ def ceiling_findings(ks: dict, nodes: dict, quantities: list[dict], frame: list[
     return out
 
 
+def _names(q: dict, grounds: dict) -> str:
+    """Everything a quantity says about its room: its room, its basis, its room refs and the words of the code rooms
+    it cites, as one key string."""
+    words = [str(q.get("room") or ""), str(q.get("basis") or "")]
+    for r in q.get("refs") or []:
+        r = str(r)
+        words.append(r.partition(":room/")[2])
+        g = (grounds or {}).get(r) or {}
+        words += [str(g.get("name") or "")] + [str(w) for w in g.get("words") or []]
+    return " ".join(_key(w) for w in words if w)
+
+
+def wet_ceiling_findings(ks: dict, nodes: dict, quantities: list[dict], room_areas: dict,
+                         grounds: dict | None = None) -> list[str]:
+    """W1.123 G (K55): per storey, every printed wet room (WC, en-suite, shower, bath, cloaks) with an area is named
+    by a moisture-resistant ceiling quantity, when the key set lists one: as many quantities naming it as rooms of
+    that name. A room left out is sent back; the house measures it from its printed area or asks why it is dry."""
+    entries = {e["id"]: e for e in ks.get("entries") or [] if e.get("outcome", "listed") == "listed"
+               and (nodes.get(e.get("node")) or {}).get("faces") == "ceiling"
+               and (nodes.get(e.get("node")) or {}).get("unit") == "m2" and MOISTURE.search(str(e.get("node")))}
+    if not entries:
+        return []
+    out = []
+    for st, ra in sorted((room_areas or {}).items()):
+        wet = ra.get("wet") or []
+        if not wet:
+            continue
+        said = [_names(q, grounds) for q in quantities or [] if q.get("entry") in entries and q.get("storey") == st]
+        left, seen = [], {}
+        for r in wet:
+            k = _key(r["name"])
+            seen[k] = seen.get(k, 0) + 1
+            if sum(1 for t in said if k and k in t) < seen[k]:
+                left.append(r)
+        if left:
+            out.append(f"moisture-resistant ceilings on {st} ({', '.join(sorted(entries))}) leave out printed wet "
+                       f"rooms on {ra['sheet']}: " + ", ".join(f"{r['name']} {r['area_m2']:g} m2" for r in left)
+                       + ": measure each wet room's ceiling from its printed area (cite the room, e.g. "
+                         f"{ra['sheet']}:room/{left[0]['name']}), or ask naming why that room is not a wet room")
+    return out
+
+
 def code_rooms(grounds: dict, wall_runs: dict) -> list[dict]:
     """Rooms code sized: RS-<ref>-Rnn (named) and WR-<ref>/rN (its words), each with a perimeter; storey from the
     sheet's wall runs when known."""
@@ -212,8 +274,9 @@ def perimeter_findings(ks: dict, nodes: dict, quantities: list[dict], grounds: d
 
 def finish_findings(ks: dict, nodes: dict, quantities: list[dict], frame: list[dict], grounds: dict,
                     room_areas: dict, single_building: bool = True) -> list[str]:
-    """A, B and F on one set of quantities (a call's own, or a whole house)."""
+    """A, B, G and F on one set of quantities (a call's own, or a whole house)."""
     wr = {k: v for k, v in (grounds or {}).items() if re.fullmatch(r"WR-[^/]+", str(k))}
     return (lining_findings(ks, nodes, quantities, frame, wr)
             + ceiling_findings(ks, nodes, quantities, frame, room_areas, single_building)
+            + wet_ceiling_findings(ks, nodes, quantities, room_areas, grounds)
             + perimeter_findings(ks, nodes, quantities, grounds, wr))

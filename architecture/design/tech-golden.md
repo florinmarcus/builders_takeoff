@@ -301,6 +301,16 @@ WC, the house giving 2 basins (en-suites only). Known: 10 sockets; 2 basins draw
 words (13A switched double ...: 4, 11, 3), so no kind check matches. The svc answer, written by hand, counts 1. Known:
 the 2 dropped items named in the fix turn; still dropped, the house refused; all 3 counted or asked: quiet.
 
+## T-W1123: wall linings layer by layer; printed wet rooms in the moisture ceiling (16 Dec, W1.123, K55)
+
+`tests/test_tech_golden_w1123.py`, written inline on the T-W1107 bench (gf lining face 60 m x 2.5, ff 40 m x 2.4;
+printed rooms gf WC 4 m2, ff BATH 6 m2). Entries: wall board, wall finish, wall paint, moisture-resistant ceiling.
+The wrong answer: gf board, finish and paint 100 m2 each (0.67 x 150; summed board and finish 1.33), the bath left
+out of the moisture ceiling. Known: each layer sent back on gf naming it (base board, base finish, paint), the bath
+named with its printed area; two en-suites need two quantities; one base layer keeps the label "base"; still there,
+code questions (`wall_runs`, `finishes`), never a number. Controls: every room lined (gf 0.87) and every wet room
+named are quiet; no moisture entry or no printed rooms: quiet.
+
 ## T-W1100: a legend kind counted on its own node (15 Dec, W1.100, K35)
 
 `tests/test_tech_golden_w1100.py`, written inline: one storey; e1 on the twin socket node holds "Double switched
@@ -415,6 +425,7 @@ dive is done when its bugs have rows. Seeded 14 Dec; the audit of older golden b
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
 | W1.120 (K52): F-012 holds its services legend as rows, so every symbols check (W1.55, W1.60, W1.92, W1.113) was blind there (29 entries; P210); I13 took a gf screen entry as held for the ff trays and the implied check skipped ff (F-007 R32 1 vs 5) | F-012, F-007 W1.117 houses r1 and r2, W1.119 gap list, 16 Dec (SVC, SAN: R32) | inventory, house | T-W1120 | `tests/test_tech_golden_w1120.py` (13 cases; 8 fail on main 52d7a69, 5 controls pass on both) |
+| W1.123 (K55): wall finish and paint 659/711 against 758/850, gf board, finish and paint 0.61-0.67 x the code lining faces x height while W1.107 A summed board and finish (1.27-1.34 against 0.6) and stayed quiet; the moisture ceiling took the sf shower room in one run only (73 / 31 against 50) | F-012 W1.117 houses r1 and r2, W1.119 cause CEIL, 16 Dec (7 lines: R67, R71, R72, R100; R75, R80, R81) | house | T-W1123 | `tests/test_tech_golden_w1123.py` (9 cases; 8 fail on main af4eade, the A control passes on both) |
 | W1.121 (K53): the frame gave each roof part its plan and pitch and code its slope, yet the rigid insulation came to 148.5 m2 on parts of 171.5 (r1) and 57.4 on parts of 36.9 (r2), and the VCL lay on the flat parts only while the insulation lay on the pitched ones; no check held a roof layer to the parts it cites | F-012 W1.117 houses r1 and r2, 16 Dec (2 lines: R54, R55) | house | T-W1121 | `tests/test_tech_golden_w1121.py` (10 cases; on main 52d7a69 4 fail by behaviour (the call never sent back), 1 on the new module's import, the 5 controls pass) |
 | W1.114 (K49): same inputs, r1 asked the wall finish as an overlap with its own board and skim (left out: R67, R71, R72 not found; r2 611 m2), and counted 1 tray and asked screens, cold and waste points where r2 counted them per drawn shower room (R104, R105, R134, R136) | F-012 W1.109 houses r1 and r2, 16 Dec (7 lines) | house | T-W1114 | `tests/test_tech_golden_w1114.py` (12 cases; on main f9ce1fe the 5 bug cases fail by behaviour (one: the svc call sent back once, fake model), 3 controls on the new module's import, 4 controls pass) |
 | W1.116 (K50): the house asked "not dimensioned" for the fence, drive and paving and assumed the front boundary wall (10-11 m) while the site plan's transcript prints the fence runs (27706 + 11459 + 2954 = 42.1 vs 44) and the front chain (27.5 vs 28); the JSON dimensions carry no label, the Dimensions lines saying which run is the fence never reached the house | F-012 W1.109 houses r1 and r2, W1.115 side finding, 16 Dec (5 lines: R116, R117, R119, R123, R124) | scan to house, house | T-W1116 | `tests/test_tech_golden_w1116.py` (10 cases; 7 fail on main f9ce1fe, the 3 controls pass on both) |

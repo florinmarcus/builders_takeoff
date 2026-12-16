@@ -1,0 +1,61 @@
+{
+  "tree": "0635c175f166e91b3e2dfce35d7a547cd5055a40",
+  "head": "c25a0fbd04f6688f076f0d70067a2bfa0eacfe3f",
+  "base": "af4eadedebaee1b7e602278cfd5294162d1a8bf8",
+  "branch": "claude/site-printed-dims",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T01:14:09Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/house8.py",
+        "extract/measurement/finishes.py",
+        "tests/test_tech_golden_w1123.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.8,
+      "tokens": {
+        "input": 95241,
+        "output": 762
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.9,
+      "tokens": {
+        "input": 74102,
+        "output": 437
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 12.8,
+  "tokens": {
+    "input": 169343,
+    "output": 1199
+  }
+}
