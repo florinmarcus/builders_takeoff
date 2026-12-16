@@ -17,6 +17,11 @@ coverage_findings(key_set, house, nodes, sheets, everyone) -> [Finding(entry, te
   ├─ buildup_depth_assumed E: a lowest floor dig or disposal (1.1.3, m3) resting on an assumption, citing none of
   │                       the floor build-up the sheets print (screed, insulation, beam ...): the printed layers
   │                       are summed, never a default depth
+  ├─ roof_work_unmeasured G (W1.134, K61): a valley or abutment a roof plan sheet specifies (its spec items:
+  │                       valley, valley lining, abutment, soaker, apron, step flashing) that no roof edge
+  │                       quantity (roof_cover, m) cites and no flashing quantity names (a clause saying
+  │                       "asked" does not count):
+  │                       sent back naming the items; the house measures the runs from the roof plan or asks
   ├─ site_dims_unused     F (W1.116, K50): an external works run or area (fence, boundary wall, paving, tarmac,
   │                       kerb; m or m2) asked or assumed, while a site sheet's transcript prints dimensions next
   │                       to that item (a Dimensions line or a chain whose words name it): sent back quoting them;
@@ -32,7 +37,7 @@ coverage_findings(key_set, house, nodes, sheets, everyone) -> [Finding(entry, te
 Each finding goes back to the house call once, as a fix turn (`house_calls.measure_entries`, soft: send back
 first). One still there after the fix becomes a code question (`house8.coverage_questions`): never a number.
 Rule 4: the check never adds a quantity itself. Thresholds and evidence: rules-register.md ("Coverage of tags,
-rows, build-ups and site dimensions").
+rows, build-ups, site dimensions and roof work").
 """
 from __future__ import annotations
 
@@ -475,13 +480,69 @@ def door_rows_differ(key_set: dict, house: dict, nodes: dict, sheets: dict,
     return out
 
 
+# ---------- G: valleys and abutments a roof plan specifies (W1.134, K61) ----------
+
+ROOF_WORK = {"valleys": re.compile(r"valley", re.I),
+             "abutments": re.compile(r"abut|soaker|apron|step.?flash", re.I)}
+ROOF_SHEET = re.compile(r"roof plan", re.I)
+ROOF_WORK_NODE = "roof_cover.flashing_m"        # "flashings, aprons, soakers, upstands and valleys at junctions"
+ASKED = re.compile(r"\bask|not measured|left out|excluded", re.I)
+
+
+def roof_work_items(sheets: dict) -> dict[str, list[tuple[str, str]]]:
+    """{kind: [(ref '<page>:<spec id>', text)]}: the valley and abutment items each roof plan sheet specifies."""
+    out: dict[str, list] = {}
+    for ref, f in sorted((sheets or {}).items()):
+        what = " ".join([str((f or {}).get("title") or "")] + [str(v.get("what") or "") for v in (f or {}).get("views")
+                                                               or [] if isinstance(v, dict)])
+        if not ROOF_SHEET.search(what):
+            continue
+        for sp in (f or {}).get("specs") or []:
+            if not isinstance(sp, dict) or not sp.get("id"):
+                continue
+            for kind, rx in ROOF_WORK.items():
+                if rx.search(str(sp.get("element") or "")):
+                    out.setdefault(kind, []).append((f"{ref}:{sp['id']}", str(sp.get("text") or sp.get("element"))))
+    return out
+
+
+def roof_work_unmeasured(key_set: dict, house: dict, nodes: dict, sheets: dict) -> list[Finding]:
+    """G: a valley or abutment kind a roof plan specifies, with no roof edge quantity (roof_cover, unit m) citing one
+    of its items, and no flashing quantity (the node that measures valleys and abutments) naming it outside a clause
+    that says it was asked."""
+    ents = _listed(key_set, nodes, lambda e, n: n["id"].startswith("roof_cover.") and n.get("unit") == "m")
+    items = roof_work_items(sheets)
+    if not ents or not items:
+        return []
+    qs = _quantities(house, {e["id"] for e in ents})
+    host = next((e for e in ents if e["node"] == "roof_cover.flashing_m"), ents[0])
+    named = _quantities(house, {e["id"] for e in ents if e["node"] == ROOF_WORK_NODE})   # an eaves basis saying
+    # "the dormers meet the slope at valleys" measures no valley (F-012 r1): only the flashing entry names it
+    out = []
+    for kind, its in sorted(items.items()):
+        refs = {r for r, _ in its}
+        rx = ROOF_WORK[kind]
+        said = (any(refs & {str(x) for x in q.get("refs") or []} for q in qs)
+                or any(rx.search(c) and not ASKED.search(c) for q in named
+                       for c in re.split(r"[.;]", str(q.get("basis") or ""))))
+        if said:
+            continue
+        quote = "; ".join(f"{r} {t[:70]!r}" for r, t in its[:3])
+        out.append(Finding(host["id"], f"{host['id']} ({host['node']}): the roof plan specifies {kind} ({quote}) and no "
+                                       f"roof edge quantity measures them: measure each {kind[:-1]} run from the roof "
+                                       f"plan's figures (cite the item, e.g. {its[0][0]}), or ask naming the figure "
+                                       "missing; never a run the drawings do not show"))
+    return out
+
+
 def coverage_findings(key_set: dict, house: dict, nodes: dict, sheets: dict,
                       everyone: list[dict] | None = None) -> list[Finding]:
-    """D1, D2, D3, E and F. Empty = every tag, row, build-up and printed site dimension a quantity depends on is
+    """D1, D2, D3, E, F and G. Empty = every tag, row, build-up and printed site dimension a quantity depends on is
     cited or asked."""
     return (rwp_tags_uncited(key_set, house, nodes, sheets) + lintel_rows_uncited(key_set, house, nodes, sheets, everyone)
             + door_rows_differ(key_set, house, nodes, sheets, everyone)
-            + buildup_depth_assumed(key_set, house, nodes, sheets) + site_dims_unused(key_set, house, nodes, sheets))
+            + buildup_depth_assumed(key_set, house, nodes, sheets) + site_dims_unused(key_set, house, nodes, sheets)
+            + roof_work_unmeasured(key_set, house, nodes, sheets))
 
 
 def coverage_problems(key_set: dict, house: dict, nodes: dict, sheets: dict,

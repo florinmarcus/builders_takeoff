@@ -30,7 +30,7 @@ RP-<ref> wall line (area, edge)   ── C. the roof parts over it (a part addin
                                           or verge)
 ```
 
-Not checked: flashings (no abutment length in the frame or on the roof plan's code reading). A layer that cites no
+Not checked here: flashing lengths (no abutment or valley length in the frame or on the roof plan's code reading); W1.134 checks that the valleys and abutments a roof plan specifies are measured at all (coverage.py G). A layer that cites no
 roof part is not checked. Rule 4: the check never writes a quantity; code
 multiplying the parts (ADR 0089) is not approved. Thresholds and evidence: rules-register.md ("Roof layers against
 the frame's roof parts").
