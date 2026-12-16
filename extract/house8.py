@@ -738,7 +738,7 @@ def settle(ks: dict, nodes: dict[str, dict], house: dict) -> list[dict]:
     for t in FN.ceiling_findings(ks, nodes, house.get("quantities") or [], frame, rooms, one):
         ask(None, "finishes", t)
     for t in FN.perimeter_findings(ks, nodes, house.get("quantities") or [], house.get("room_grounds") or {},
-                                   house.get("wall_runs") or {}):
+                                   house.get("wall_runs") or {}, rooms):     # W1.139: printed rooms joined
         ask(None, "finishes", t)
     for t in FN.wet_ceiling_findings(ks, nodes, house.get("quantities") or [], rooms, house.get("room_grounds")):
         ask(None, "finishes", t)                   # W1.123 G: printed wet rooms in the moisture ceiling (K55)
