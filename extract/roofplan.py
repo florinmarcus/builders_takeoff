@@ -8,7 +8,9 @@ included) and edge length (m). A sheet without layers, without a scale or with a
 never a figure.
 
 The house gets the sound figures (cite RP-<ref>, basis 'vector'): the roof parts of a building add up to its roof
-plan; a pitched part's plan is the roof plan less the flat parts measured from printed dimensions.
+plan; a pitched part's plan is the roof plan less the flat parts measured from printed dimensions. Where the roof
+lines do not close, the external wall line drawn on the roof plan is measured instead (`outline` wall_line, W1.122):
+the eaves overhang lies outside it, so the parts over it add up to more (`measurement/roof.py` frame checks).
 
     python -m extract.roofplan OUT [--refs P021 ...] [--model opus]
 """
@@ -27,7 +29,13 @@ NOT_ROOF_PLAN = re.compile(r"electric|services|lighting|power|drain|mechanical|p
                            r"elevation|detail", re.I)
 ROOF_LAYER = re.compile(r"roof", re.I)
 NOT_ROOF_LAYER = re.compile(r"light|text|annot|dim|hatch|title", re.I)
-EAVES_LAYER = re.compile(r"ext\w*[ _-]*wall|wall[ _-]*ext", re.I)   # the wall line drawn on a roof plan: its eaves edge
+EAVES_LAYER = re.compile(r"ext\w*[ _-]*wall|wall[ _-]*ext", re.I)   # the wall line drawn on a roof plan, under its eaves
+# W1.122 (K54): the wall line is not the roof's edge. The old note said "add no overhang to it" and the house forced
+# its roof parts to the wall line's area, leaving out the eaves overhang (F-012: 184.7 m2 plan both runs).
+WALL_LINE_NOTE = ("the external wall line on the roof plan (the roof lines did not close), not the roof's edge: the "
+                  "eaves overhang lies outside it. The roof parts over it add up to this area plus the overhang band "
+                  "(edge_m x the overhang an eaves detail, section or the roof plan prints; not printed: a question). "
+                  "edge_m is the wall line's length: on it each roof edge is eaves (gutter, fascia) or verge")
 
 
 def sheet_refs(out: Path) -> list[dict]:
@@ -102,8 +110,8 @@ def for_house(out: Path) -> dict[str, dict]:
             eaves = "eaves" in str(o.get("layers_by"))
             res[f"RP-{o['sheet']}"] = {"basis": "vector", "sheet_title": o.get("title"),
                                         "roof_plan_m2": o["area_m2"], "edge_m": o.get("girth_m"),
-                                        "note": ("eaves outline (the external wall line on the roof plan): add no "
-                                                 "overhang to it" if eaves else
+                                        "outline": "wall_line" if eaves else "roof_edge",
+                                        "note": (WALL_LINE_NOTE if eaves else
                                                  "outer edge of the roof lines, plan, overhangs included")}
     return res
 
