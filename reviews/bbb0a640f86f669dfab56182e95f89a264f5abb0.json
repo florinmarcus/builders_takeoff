@@ -1,0 +1,60 @@
+{
+  "tree": "bbb0a640f86f669dfab56182e95f89a264f5abb0",
+  "head": "f27a748e7fec6c2029481e0fe0b2ccc20f2fc46f",
+  "base": "78dc22e5b1ba5563045163687df77e80bdbfec56",
+  "branch": "claude/mr-walls-check",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T02:01:49Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/house8.py",
+        "extract/measurement/finishes.py",
+        "tests/test_tech_golden_w1127.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.3,
+      "tokens": {
+        "input": 65538,
+        "output": 449
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.8,
+      "tokens": {
+        "input": 71671,
+        "output": 476
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 11.1,
+  "tokens": {
+    "input": 137209,
+    "output": 925
+  }
+}
