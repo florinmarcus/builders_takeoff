@@ -1,6 +1,6 @@
 # 0092. The pilot firms' files may be used to test market products
 
-Date: 2026-12-16. Status: **accepted** (Florin, 16 Dec 2026). Builds on [ADR 0001](0001-scope-and-two-environments.md)
+Date: 2026-12-16. Status: **accepted** (Florin, 16 Dec 2026); amended by [ADR 0093](0093-firm-consent-covers-any-product.md). Builds on [ADR 0001](0001-scope-and-two-environments.md)
 (firm files cross only with consent, for a named purpose) and [ADR 0042](0042-cloud-sessions-may-read-firm-files-in-s3.md).
 
 ## Context
