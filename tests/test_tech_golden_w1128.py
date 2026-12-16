@@ -102,3 +102,14 @@ def test_w1128_the_inventory_never_puts_a_lift_shaft_or_void_in_a_finish_room_li
     R.room_finishes(ks, DIC, inp)
     listed = [r for e in ks["entries"] for r in e.get("rooms") or []]
     assert listed and "GARTEC LIFT" not in listed
+
+
+# ---------------------------------------------------------------- the keyed draft: a lift goes with the dry rooms
+def test_w1128_the_draft_split_puts_a_lift_with_the_dry_rooms():
+    from extract import keyed as KD
+    e = {"node": "floor_finish.unspecified_finish", "type": {}}
+    qs = [{"id": "a", "room": "WC"}, {"id": "b", "room": "KITCHEN"}, {"id": "c", "room": "GARTEC LIFT"}]
+    assert KD.room_kinds(e, qs) == {"a": "wet", "b": "dry", "c": "dry"}
+    only = [{"id": "a", "room": "WC"}, {"id": "c", "room": "GARTEC LIFT"}]      # the lift the only non-wet room
+    assert KD.room_kinds(e, only) == {"a": "wet", "c": "dry"}
+    assert KD.room_kinds(e, [{"id": "c", "room": "LIFT"}]) == {}                 # one kind: no split
