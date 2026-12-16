@@ -15,24 +15,24 @@ classDiagram
         one entry's parts
         inv: 1..* parts per entry
         inv: a part has one measure XOR one question
-        inv: value = sign x product of factors
-        inv: every factor has its own source
+        inv: value = sign x count x product of factors
+        inv: every factor and every count has its own source
         inv: an opening is its own part, sign -1
-        inv: unit = entry unit; count factor = part count
+        inv: unit from the node only (3NF)
         inv: anchor is a drawing item, never a frame face
         inv: entry + kind + anchor unique
-        inv: 1NF, one value per cell
+        inv: 3NF; one named exception: measure.value
         validate_parts()
     }
     class Part {
         <<entity>>
         kind, anchor source
         sign, count or asked
-        size source
+        count source, size source
     }
     class Measure {
         <<value>>
-        value, unit
+        value
         by model or code
     }
     class Factor {

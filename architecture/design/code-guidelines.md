@@ -86,13 +86,17 @@ The push review checks new and changed code against this page (branch `claude/ga
 [code rubric](../../tools/review/code.md), and `extract/` and `evals/` reviewed as code). It is live on this branch
 and on `main` once merged.
 
-## 6. Stored state: first normal form, and diagrams of state
+## 6. Stored state: normal forms, and diagrams of state
 
 Florin, 16 Dec ([ADR 0090](../../decisions/0090-parts-stage-in-sqlite.md)). For a new or changed stored state
 (a database table, or a new state file meant to be queried):
 
-- **Every table is at least in first normal form**: one value per cell; no lists in a cell; no packed ids
-  (`P349:d12` is two columns, page and item); every number its own row with its own source.
+- **Every table is at least in second normal form**: first normal form (one value per cell; no lists in a cell;
+  no packed ids: `P349:d12` is two columns, page and item; every number its own row with its own source), and
+  every non-key column depends on the whole key, not on part of it.
+- **Third normal form is the default**: no non-key column depends on another non-key column (a unit that follows
+  from the node lives on the node only). Any exception is named in the design, with its reason and the rule that
+  guards it.
 - A packed form an old JSON state or a public API needs is built by code on export, never stored.
 - **A diagram of state shows columns, keys and types**: every table, every column with its type, PK, FK and UK,
   and the cardinality of each link (Mermaid `erDiagram` with attribute blocks; a PNG in `architecture/img/` for

@@ -41,8 +41,10 @@ runs cannot be compared part by part. The same holds for room finishes: noise on
 5. **`house.json` is built from SQLite** by code: one quantity per entry and level, `expr` = the parts' factors, `refs`
    = their sources, `basis` written by code from the parts. Schema `house-results.v1` and the
    public API `takeoff.quantities` (`takeoff-house-api` v1.0.0) are unchanged, so builders_estimate does not break.
-6. **First normal form.** Every table holds one value per cell: no lists, no packed ids (`P349:d12` is split into
-   page and item on load), every number its own row with its own source (code guidelines section 6).
+6. **Normal forms.** Every table is at least in second normal form: one value per cell, no lists, no packed ids
+   (`P349:d12` is split into page and item on load), every number its own row with its own source, every non-key
+   column on the whole key. Third normal form is the default; the one exception (`measure.value`, a product SQLite
+   cannot aggregate) is named in the design with its guard (code guidelines section 6).
 7. **Proof before build.** The cheap test in the design page runs first, with its pass mark set now. Fail = stop.
 
 ## Not moved now
