@@ -12,6 +12,7 @@ Method (architecture/design/bim-reader.md, fixed before the first run):
    thickness and 10 mm of its line); never a wall of another path.
 5. The building is the largest group of walls within 1.5 m of each other; walls away from it (a scale bar) are
    dropped, and so is a wall shorter than 0.5 m.
+6. Wall ends at junctions move to where the two midlines cross (centre-line convention, 2b-a).
 Frame: metres on the sheet, origin its top-left corner, y down.
 """
 from __future__ import annotations
@@ -33,6 +34,8 @@ LINE_M = 0.010             # midlines this close are one line
 SAME_THICK_M = 0.010
 SQUARE = 1.2               # long / short under this: a square piece, no direction of its own
 NEAR_M = 1.5               # walls this close are one building
+JUNCTION_M = 0.020         # 2b-a: junction reach beyond the two half thicknesses
+JUNCTION_DEG = 30.0        # walls closer to parallel than this never meet at a junction
 MIN_LEN_M = 0.5
 
 Pt = tuple[float, float]
@@ -219,6 +222,48 @@ def building(walls: list[Wall]) -> list[Wall]:
                   key=lambda w: (w.start, w.end))
 
 
+def _unit(w: Wall) -> Pt:
+    ln = math.dist(w.start, w.end)
+    return ((w.end[0] - w.start[0]) / ln, (w.end[1] - w.start[1]) / ln)
+
+
+def _junction_end(w: Wall, end: Pt, walls: list[Wall]) -> Pt:
+    """Where w's midline crosses the nearest non-parallel wall whose midline (stretched by half its thickness and
+    JUNCTION_M) lies within the two half thicknesses and JUNCTION_M of this end; else the end itself."""
+    u = _unit(w)
+    best = None
+    for o in walls:
+        if o is w:
+            continue
+        v = _unit(o)
+        cross = u[0] * v[1] - u[1] * v[0]
+        if abs(cross) <= math.sin(math.radians(JUNCTION_DEG)):
+            continue
+        ext = o.thickness / 2 + JUNCTION_M
+        a = (o.start[0] - v[0] * ext, o.start[1] - v[1] * ext)
+        b = (o.end[0] + v[0] * ext, o.end[1] + v[1] * ext)
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        t = max(0.0, min(1.0, ((end[0] - a[0]) * dx + (end[1] - a[1]) * dy) / (dx * dx + dy * dy)))
+        d = math.dist(end, (a[0] + t * dx, a[1] + t * dy))
+        if d <= (w.thickness + o.thickness) / 2 + JUNCTION_M and (best is None or d < best[0]):
+            s = ((o.start[0] - w.start[0]) * v[1] - (o.start[1] - w.start[1]) * v[0]) / cross
+            best = (d, (round(w.start[0] + s * u[0], 4), round(w.start[1] + s * u[1], 4)))
+    return best[1] if best else end
+
+
+def meet_at_junctions(walls: list[Wall]) -> list[Wall]:
+    """Step 6 (2b-a): each wall end at a junction moves to where the two midlines cross (centre-line convention);
+    the covered stretches keep their place on the axis."""
+    out = []
+    for w in walls:
+        a, b = _junction_end(w, w.start, walls), _junction_end(w, w.end, walls)
+        u = _unit(w)
+        shift = (a[0] - w.start[0]) * u[0] + (a[1] - w.start[1]) * u[1]
+        cover = tuple((round(s0 - shift, 4), round(s1 - shift, 4)) for s0, s1 in w.cover)
+        out.append(Wall(w.storey, a, b, w.thickness, cover))
+    return out
+
+
 def read_walls(pdf: Path, storey: str, page: int = 0) -> list[Wall]:
     """The cut walls of one storey's plan sheet. Refuses a sheet with no printed scale (rule 4: never guess)."""
     pg = pymupdf.open(str(pdf))[page]
@@ -240,4 +285,4 @@ def read_walls(pdf: Path, storey: str, page: int = 0) -> list[Wall]:
                     others.append(metres)
             if pieces:
                 paths.append((pieces, others))
-    return building(walls_of(paths, storey))
+    return meet_at_junctions(building(walls_of(paths, storey)))

@@ -101,3 +101,8 @@ midlines cross**. Rule, the same words in the test and the code (two separate im
 
 Pass marks unchanged (count exact, ends 20 mm, thickness 10 mm, two runs the same bytes). This step's mark: both
 clean sheets green under the new key; the export sheets stay red until 2b-b (openings) and 2b-c (noise).
+
+Result 2b-a (green on clean sheets): the centre-line key moves 30 wall ends on Level 1 and 38 on Level 2; the reader
+(its own implementation, step 6) reads both clean sheets at 0.0 mm ends and thickness, 17/17 and 19/19; doors and
+windows still 28/28. Export sheets still red (as expected): 19 and 21 walls read for 17 and 19, ends up to 5.0 m off,
+thickness up to 18 mm off: corner squares and the opening-or-two-walls question (2b-b) and the noise (2b-c).
