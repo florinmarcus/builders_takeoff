@@ -268,6 +268,7 @@ def test_the_ifc_file_holds_doors_and_windows_in_their_walls(level1, tmp_path):
 def test_thickness_is_the_median_face_to_face_distance():
     """2b-c: a 124 mm wall piece whose corners sit 10 mm off (faces skewed): the minimum rectangle says about 144 mm;
     the median of the face-to-face distances along its length says 124 mm."""
+    pytest.importorskip("pymupdf")
     from bim.reader.walls import piece
     skewed = [(0.0, 0.010), (1.0, -0.010), (1.0, 0.134), (0.0, 0.114)]
     assert abs(piece(skewed, 1.0).thick - 0.124) <= 0.002
