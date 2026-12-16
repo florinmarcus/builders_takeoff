@@ -1,0 +1,51 @@
+{
+  "tree": "2c1ae2dc6ed188504503a610d809943845dbe004",
+  "head": "e33df1ec6085f166f7804a498e59c196e3a0d157",
+  "base": "cb500afeb9e4e454c7d75d41ee9cef4edd128ecf",
+  "branch": "claude/bim-reader",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T19:08:00Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_bim_reader.py",
+      "problem": "The new test test_a_door_swing_is_a_quarter_circle_of_any_segment_count imports `door_swing` from bim.reader.openings. That function does not exist at this commit. A search of the repo finds `door_swing` only in this test, and openings.py defines only gaps, swings, _scale, _is_swing and read_openings. The test fails with ImportError. The docstring edit also says the export sheet's jitter is now the measured 0 mm, but bim/sheets.py still documents JITTER_MM jitter. The change the test describes is not in the repo.",
+      "fix": "Add `door_swing(points)` to bim/reader/openings.py in this change. It should return (hinge, leaf end, arc end) for a hinge, leaf end and an arc of any segment count of about 90 degrees, and None for a box. Use it in `swings`/`_is_swing`. Or drop the test and the claims about it. If the jitter was set to 0 mm, change bim/sheets.py and its docstring in this change too."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_reader.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_bim_reader.py",
+          "problem": "The new test test_a_door_swing_is_a_quarter_circle_of_any_segment_count imports `door_swing` from bim.reader.openings. That function does not exist at this commit. A search of the repo finds `door_swing` only in this test, and openings.py defines only gaps, swings, _scale, _is_swing and read_openings. The test fails with ImportError. The docstring edit also says the export sheet's jitter is now the measured 0 mm, but bim/sheets.py still documents JITTER_MM jitter. The change the test describes is not in the repo.",
+          "fix": "Add `door_swing(points)` to bim/reader/openings.py in this change. It should return (hinge, leaf end, arc end) for a hinge, leaf end and an arc of any segment count of about 90 degrees, and None for a box. Use it in `swings`/`_is_swing`. Or drop the test and the claims about it. If the jitter was set to 0 mm, change bim/sheets.py and its docstring in this change too."
+        }
+      ],
+      "seconds": 16.1,
+      "tokens": {
+        "input": 142960,
+        "output": 1738
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 16.1,
+  "tokens": {
+    "input": 142960,
+    "output": 1738
+  }
+}
