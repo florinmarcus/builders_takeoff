@@ -1578,6 +1578,33 @@ def test_review_diff_leaves_out_merged_main(repo):
     assert len(g(repo, "diff", base, "HEAD")) < 1000                              # under any cap
 
 
+def test_review_diff_shows_no_markers_for_a_resolved_conflict(repo):
+    """W1.132: a branch and main each add a row at the same place; the branch merges main keeping both. The W1.70
+    base kept git's conflict markers, so the diff showed '-<<<<<<<' lines and the reviewer read them as committed
+    markers (W1.127, 16 Dec: fix first twice). The base takes main's side of a conflicted file: the diff is the
+    branch's own row only, no marker lines; a file without a conflict keeps the merged base."""
+    change(repo, name="t.md", text="| head |\n| row 0 |\n", msg="W0.2: table")
+    g(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    g(repo, "update-ref", "refs/remotes/origin/claude/builder-w1.5", "HEAD")       # the branch is on origin
+    change(repo, name="t.md", text="| head |\n| row 0 |\n| row B |\n", msg="W1.5: branch row")
+    change(repo, name="b.py", text="y = 1\n", msg="W1.5: own code")
+    g(repo, "checkout", "-q", "-b", "side", "refs/remotes/origin/main")
+    change(repo, name="t.md", text="| head |\n| row 0 |\n| row M |\n", msg="W0.3: main row")
+    change(repo, name="m.py", text="m = 1\n", msg="W0.3: main code")
+    g(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    g(repo, "checkout", "-q", "claude/builder-w1.5")
+    g(repo, "update-ref", "refs/remotes/origin/claude/builder-w1.5", "HEAD")       # pushed before the merge
+    subprocess.run(["git", "merge", "-q", "--no-edit", "refs/remotes/origin/main"], cwd=repo, capture_output=True)
+    (repo / "t.md").write_text("| head |\n| row 0 |\n| row B |\n| row M |\n")       # both rows kept
+    g(repo, "commit", "-qam", "W1.5: merge main")
+    base = review.default_base(repo, "claude/builder-w1.5")
+    d = g(repo, "diff", base, "HEAD")
+    assert "<<<<<<<" not in d and ">>>>>>>" not in d and "=======" not in d, d
+    assert g(repo, "diff", "--name-only", base, "HEAD").split() == ["t.md"]
+    assert "+| row B |" in d and "+| row M |" not in d and "-| row M |" not in d       # main's row is context only
+    assert review.default_base(repo, "claude/builder-w1.5") == base                # the same base each time (cache)
+
+
 def test_touches_gate_names_gate_files_and_their_tests():
     for p in ("tools/gates.py", "tools/review/x.py", ".claude/settings.json", "tests/test_gates.py",
               "tests/test_sync.py", "pyproject.toml"):
