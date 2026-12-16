@@ -1,0 +1,75 @@
+{
+  "tree": "020ec9acfe5d5d85d2272159382bcdf53e59e111",
+  "head": "db66f316591113f7a9050eeb7e90b81d2fe0e5f7",
+  "base": "af4eadedebaee1b7e602278cfd5294162d1a8bf8",
+  "branch": "claude/quiet-checks",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T01:13:23Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "extract/house8.py",
+      "problem": "New behaviour with no test. `load_keyset` now fills legend items from the `rows.json` beside the key set (`legend_rows`). The new tests call `services.legend_from_rows` directly, so nothing checks the wiring. If the call or the `rows.json` path were dropped, the F-012 blindness (K52a/P210) would return and every test would still pass. The `catch_all_questions` change is also untested: it leaves items with `from == 'rows'` out of the key-row count, so an entry whose legend came from rows would otherwise count them twice.",
+      "fix": "Add a test in tests/test_tech_golden_w1120.py. Write a frozen key set with a `rows.json` beside it. Its entry should hold me_legend rows and no `legend`. Assert that `house8.load_keyset` returns legend items for that entry, and that it still loads when `rows.json` is absent. Add a second test: `catch_all_questions` on an entry with `from: rows` legend items must report only the `rows` count, not the legend items on top."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md",
+        "extract/house8.py",
+        "extract/keyset_implies.py",
+        "extract/measurement/carry.py",
+        "extract/measurement/services.py",
+        "tests/test_tech_golden_w1120.py",
+        "tests/test_tech_golden_w197.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "extract/house8.py",
+          "problem": "New behaviour with no test. `load_keyset` now fills legend items from the `rows.json` beside the key set (`legend_rows`). The new tests call `services.legend_from_rows` directly, so nothing checks the wiring. If the call or the `rows.json` path were dropped, the F-012 blindness (K52a/P210) would return and every test would still pass. The `catch_all_questions` change is also untested: it leaves items with `from == 'rows'` out of the key-row count, so an entry whose legend came from rows would otherwise count them twice.",
+          "fix": "Add a test in tests/test_tech_golden_w1120.py. Write a frozen key set with a `rows.json` beside it. Its entry should hold me_legend rows and no `legend`. Assert that `house8.load_keyset` returns legend items for that entry, and that it still loads when `rows.json` is absent. Add a second test: `catch_all_questions` on an entry with `from: rows` legend items must report only the `rows` count, not the legend items on top."
+        }
+      ],
+      "seconds": 12.4,
+      "tokens": {
+        "input": 88654,
+        "output": 1343
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/extract.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.4,
+      "tokens": {
+        "input": 76213,
+        "output": 380
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 16.8,
+  "tokens": {
+    "input": 164867,
+    "output": 1723
+  }
+}

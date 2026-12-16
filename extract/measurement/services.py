@@ -19,6 +19,7 @@ services_findings(key_set, house, nodes, grounds) -> [Finding(entry, text)]
                           each kind only where the key set lists it): implied (ADR 0079), so a question does not
                           settle it
 
+legend_from_rows(key_set, rows) -> key_set      (P210, W1.120: legend items from me_legend rows, before any check)
 legend_items_uncounted(key_set, house, grounds) -> [Finding(entry, text)]       (W1.92: no less than, per item)
      an entry that counts from a symbols sheet (SYM-): every legend item it holds is named by a SYM- count of it
      (basis or ref: the item's words, its symbol or its sheet kind) or by a question; the items left are a finding
@@ -67,6 +68,33 @@ def norm(s) -> str:
 
 def _says(text: str, name: str) -> bool:
     return bool(name) and re.search(rf"(^|\s){re.escape(name)}(\s|$)", text) is not None
+
+
+def _counts(q: dict) -> bool:
+    """A count the symbols checks compare: a number, in nr (W1.120: an m2 of underfloor heating citing the services
+    sheet is no symbol count; no unit given: a count, as before)."""
+    return isinstance(q.get("value"), (int, float)) and str(q.get("unit") or "nr").lower() == "nr"
+
+
+def _counted_kind(basis: str, name: str) -> bool:
+    """W1.120: a basis counts a legend kind when a number stands within two words of its name ('high level 5',
+    '17 double socket'); 'CO symbol in the utility, by the boiler' names the boiler, it does not count it."""
+    if not _says(basis, name):
+        return False
+    n = re.escape(name)
+    return re.search(rf"(^|\s)\d+(\s\S+){{0,2}}\s{n}(\s|$)|(^|\s){n}(\s\S+){{0,2}}\s\d+(\s|$)", basis) is not None
+
+
+ENTRY_ID = re.compile(r"\be\d+\b")
+
+
+def _moved(house: dict, qs: list[dict], mine: set, grounds: dict) -> list[tuple[dict, list[str]]]:
+    """W1.120: counts of other entries a basis names by id ('less the 15 in the en-suites (e338)'): the symbols moved
+    to that entry, with the SYM- sheets each cites. The node's counts plus these are what the house counts of it."""
+    named = {i for q in qs for i in ENTRY_ID.findall(str(q.get("basis") or ""))} - set(mine)
+    return [(q, sorted({str(r).partition(":")[0] for r in q.get("refs") or []
+                        if str(r).startswith("SYM-") and str(r).partition(":")[0] in grounds}))
+            for q in house.get("quantities") or [] if q.get("entry") in named and _counts(q)]
 
 
 def _group(e: dict, n: dict) -> str:
@@ -134,7 +162,8 @@ def _own_kinds(e: dict, sym: dict) -> set[str]:
     """The sheet's legend kinds (counts keys) the entry's legend items name: by meaning, by short name or by the
     printed symbol, word for word once normalised."""
     mine = {norm(x.get("text")) for x in e.get("legend") or []} | \
-           {norm(x.get("symbol")) for x in e.get("legend") or [] if x.get("symbol")}
+           {norm(x.get("symbol")) for x in e.get("legend") or [] if x.get("symbol")} | \
+           {norm(a) for x in e.get("legend") or [] for a in x.get("aka") or []}
     mine.discard("")
     return {k for k, m in _sheet_kinds(sym) if norm(k) in mine or norm(m) in mine}
 
@@ -189,6 +218,55 @@ def own_legend(e: dict, entries: list[dict]) -> dict:
     return e | {"legend": [x for x in e["legend"] if not held_elsewhere(x, e, entries)]}
 
 
+LEGEND_KIND = "me_legend"
+
+
+def _same_kind(a: str, b: str) -> bool:
+    """Two legend rows' words are one kind: the same once normalised, or the same once a printed ' - ' tail is taken
+    off one of them ('DATA POINT (CAT 6A)' on one sheet, 'DATA POINT (CAT 6A) - MEDIA PLATE' on the next). 'DOUBLE
+    SWITCHED WALL SOCKET' and 'DOUBLE SWITCHED WALL SOCKET HIGH LEVEL' are two kinds (no tail)."""
+    head = (lambda t: norm(str(t).split(" - ")[0]))
+    na, nb = norm(a), norm(b)
+    return bool(na and nb) and (na == nb or na == head(b) or nb == head(a))
+
+
+def legend_from_rows(key_set: dict, rows: list[dict]) -> dict:
+    """P210 (W1.120, K52): the key set with legend items filled from legend rows. An inventory may hold a services
+    legend as schedule rows (`rows`, a schedule of kind me_legend; F-012) and not as `legend` items (F-007): every
+    symbols check reads `legend` only, so it was blind there. An entry with no `legend` gets one item per me_legend
+    row it holds: the row's tag as the symbol (not a tag of one character or a word of the text: a transcribed 'switch' or '2'
+    names no kind), its longest other cell as the text (the printed description, which is
+    the SYM- legend meaning); a kind printed again in another sheet's legend (the same words, or the same less a printed ' - ' tail; `_same_kind`) is one item: the fuller words its text, the other its `aka`, and any tag kept. `rows`: the rows.json rows (id, tag, cells). Entries with `legend` items, and rows of
+    another kind, are left as they are. A new dict; the key set is not changed (it is frozen)."""
+    kinds = {s.get("id"): s.get("kind") for s in key_set.get("schedules") or []}
+    by_id = {str(r.get("id")): r for r in rows or [] if isinstance(r, dict)}
+    out = []
+    for e in key_set.get("entries") or []:
+        legend_rows = [by_id[str(r)] for r in e.get("rows") or []
+                       if kinds.get(str(r).split(".")[0]) == LEGEND_KIND and str(r) in by_id]
+        if e.get("legend") or not legend_rows:
+            out.append(e)
+            continue
+        items: list[dict] = []
+        for r in legend_rows:
+            tag = str(r.get("tag") or "").strip()
+            cells = [str(v).strip() for v in (r.get("cells") or {}).values() if str(v).strip() and str(v).strip() != tag]
+            text = max(cells, key=len) if cells else tag
+            if not (text or tag):
+                continue
+            sym = tag if len(norm(tag)) >= 2 and not _says(norm(text), norm(tag)) else ""   # 'switch', '2': no name
+            same = next((x for x in items if _same_kind(x["text"], text)), None)
+            if same is None:
+                items.append({"row": r["id"], "item": 1, "symbol": sym, "text": text, "from": "rows"})
+                continue
+            if norm(text) != norm(same["text"]):         # both wordings name it (`_own_kinds`, `_item_names`)
+                short, full = sorted((same["text"], text), key=lambda t: len(norm(t)))
+                same["text"], same["aka"] = full, sorted(set(same.get("aka") or []) | {short})
+            same["symbol"] = same["symbol"] or sym
+        out.append(e | {"legend": items} if items else e)
+    return key_set | {"entries": out}
+
+
 def symbol_counts(key_set: dict, house: dict, grounds: dict, everyone: list[dict] | None = None) -> list[Finding]:
     """An entry with legend items whose counts cite a symbols sheet (SYM-<ref>): its total is no more than the
     symbols of its own legend kinds on the cited sheets, and its basis names no other legend kind of those sheets.
@@ -199,7 +277,7 @@ def symbol_counts(key_set: dict, house: dict, grounds: dict, everyone: list[dict
     entries = {e["id"]: own_legend(e, alle) for e in key_set.get("entries") or [] if e.get("legend")}
     by = defaultdict(list)
     for q in house.get("quantities") or []:
-        if q.get("entry") in entries and isinstance(q.get("value"), (int, float)):
+        if q.get("entry") in entries and _counts(q):
             cited = sorted({str(r).partition(":")[0] for r in q.get("refs") or []
                             if str(r).startswith("SYM-") and str(r).partition(":")[0] in grounds})
             if cited:
@@ -225,7 +303,7 @@ def symbol_counts(key_set: dict, house: dict, grounds: dict, everyone: list[dict
             basis = re.sub(rf"(^|\s){re.escape(nm)}(\s|$)", " ", basis) if nm else basis
         others = sorted({k for s in sheets for k, _ in _sheet_kinds(grounds[s])
                          if k not in own[s] and len(norm(k)) >= OTHER_KIND_MIN and norm(k) not in own_names
-                         and (grounds[s].get("totals") or {}).get(k) and _says(basis, norm(k))})
+                         and (grounds[s].get("totals") or {}).get(k) and _counted_kind(basis, norm(k))})
         if others:
             out.append(Finding(i, f"{i} ({e.get('node')}): its basis counts legend kind {others} beside its own "
                                   f"{kinds}: one entry per legend kind; count each in its own entry, or ask"))
@@ -242,7 +320,7 @@ def node_symbols_short(key_set: dict, house: dict, grounds: dict, everyone: list
     by = defaultdict(list)
     for q in house.get("quantities") or []:
         e = entries.get(q.get("entry"))
-        if e and isinstance(q.get("value"), (int, float)):
+        if e and _counts(q):
             by[str(e.get("node"))].append(q)
     out = []
     for node, qs in sorted(by.items()):
@@ -253,7 +331,8 @@ def node_symbols_short(key_set: dict, house: dict, grounds: dict, everyone: list
         mine = sorted({q["entry"] for q in qs})
         kinds = {s: set().union(*(_own_kinds(entries[i], grounds[s]) for i in mine)) for s in sheets}
         found = sum((grounds[s].get("totals") or {}).get(k, 0) or 0 for s in sheets for k in kinds[s])
-        total = sum(q["value"] for q in qs)
+        total = sum(q["value"] for q in qs) + sum(q["value"] for q, c in _moved(house, qs, set(mine), grounds)
+                                                  if set(c) & set(sheets))
         if found and total < found - 1e-6:
             names = sorted({k for v in kinds.values() for k in v})
             out.append(Finding(mine[0], f"{node} ({', '.join(mine)}): symbols {found:g}, house {total:g}, citing "
@@ -356,7 +435,7 @@ def node_symbols_by_sheet(key_set: dict, house: dict, grounds: dict,
     by = defaultdict(list)
     for q in house.get("quantities") or []:
         e = entries.get(q.get("entry"))
-        if e and isinstance(q.get("value"), (int, float)):
+        if e and _counts(q):
             by[str(e.get("node"))].append(q)
     out = []
     for node, qs in sorted(by.items()):
@@ -372,7 +451,8 @@ def node_symbols_by_sheet(key_set: dict, house: dict, grounds: dict,
         syms = sorted(k for k in grounds if str(k).startswith("SYM-") and isinstance(grounds[k], dict))
         kinds = {s: set().union(*(_own_kinds(entries[i], grounds[s]) for i in mine)) for s in syms}
         drawn = {s: sum((grounds[s].get("totals") or {}).get(k, 0) or 0 for k in kinds[s]) for s in syms}
-        got = {s: sum(q["value"] for q, c in zip(qs, cites) if c[0] == s) for s in syms}
+        got = {s: sum(q["value"] for q, c in zip(qs, cites) if c[0] == s)
+                  + sum(q["value"] for q, c in _moved(house, qs, set(mine), grounds) if c == [s]) for s in syms}
         if not any(kinds[s] for s in cited) or abs(sum(got[s] for s in cited) - sum(drawn[s] for s in cited)) > 1e-6:
             continue
         off = [s for s in syms if abs(got[s] - drawn[s]) > 1e-6]
@@ -413,14 +493,21 @@ def _stem(t: str) -> str:
     return " ".join(w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in norm(t).split())
 
 
+def _short(key: str) -> str:
+    """W1.120: a sheet key's short form, its words holding a digit run together ('1G 2W switch' -> '1g2w', as a
+    basis writes it: '1G2W 3'); '' when fewer than two such words."""
+    ws = [w for w in norm(key).split() if re.search(r"\d", w)]
+    return "".join(ws) if len(ws) >= 2 else ""
+
+
 def _item_names(item: dict, sheets: list[dict]) -> list[str]:
     """The phrases that name one legend item: its words, its printed symbol, and the key and meaning of each sheet
     kind it matches (as `_own_kinds` matches them)."""
-    names = {_stem(item.get("text")), _stem(item.get("symbol"))}
+    names = {_stem(item.get("text")), _stem(item.get("symbol"))} | {_stem(a) for a in item.get("aka") or []}
     for sym in sheets:
         for k, m in _sheet_kinds(sym):
             if k in _own_kinds({"legend": [item]}, sym):
-                names |= {_stem(k), _stem(m)}
+                names |= {_stem(k), _stem(m), _short(k)}
     names.discard("")
     return sorted(names, key=len, reverse=True)
 
@@ -451,6 +538,17 @@ def _named(texts: list[str], items: list[dict], sheets: list[dict]) -> set[int]:
     return out
 
 
+def _undrawn(items: list[dict], sheets: list[dict]) -> set[int]:
+    """W1.120: the items (by index) that match a kind of the cited sheets and of which those sheets draw no symbol:
+    nothing to count ('NETWORK POINT' in the legend of each sheet, none drawn). An item matching no kind stays."""
+    out = set()
+    for i, it in enumerate(items):
+        own = [(sym, _own_kinds({"legend": [it]}, sym)) for sym in sheets]
+        if any(k for _, k in own) and not sum((sym.get("totals") or {}).get(k, 0) or 0 for sym, ks in own for k in ks):
+            out.add(i)
+    return out
+
+
 def legend_items_uncounted(key_set: dict, house: dict, grounds: dict,
                            everyone: list[dict] | None = None) -> list[Finding]:
     """An entry with legend items whose counts cite a symbols sheet (SYM-<ref>): each item it holds is named by
@@ -467,8 +565,7 @@ def legend_items_uncounted(key_set: dict, house: dict, grounds: dict,
         items = [x for x in e.get("legend") or [] if isinstance(x, dict) and (x.get("text") or x.get("symbol"))]
         if not items:
             continue
-        qs = [q for q in house.get("quantities") or [] if q.get("entry") == e.get("id")
-              and isinstance(q.get("value"), (int, float))
+        qs = [q for q in house.get("quantities") or [] if q.get("entry") == e.get("id") and _counts(q)
               and any(str(r).startswith("SYM-") and str(r).partition(":")[0] in grounds for r in q.get("refs") or [])]
         if not qs:
             continue
@@ -489,7 +586,7 @@ def legend_items_uncounted(key_set: dict, house: dict, grounds: dict,
                                           "or ask; never one kind folded into another's count"))
         if len(items) < 2:
             continue                                     # one item: any SYM- count of the entry counts it
-        left = set(range(len(items))) - set(held) - counted - _named(asked, items, syms)
+        left = set(range(len(items))) - set(held) - counted - _named(asked, items, syms) - _undrawn(items, syms)
         if not left:
             continue
         got = [name[i] for i in range(len(items)) if i not in left and i not in held]
