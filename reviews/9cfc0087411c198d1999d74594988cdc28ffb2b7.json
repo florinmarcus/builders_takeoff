@@ -1,0 +1,39 @@
+{
+  "tree": "9cfc0087411c198d1999d74594988cdc28ffb2b7",
+  "head": "cb601042937f430e5233a2f481122e0f394bdc4a",
+  "base": "6106d4a9c945f7eda90e969b14f2f60f325a8ab0",
+  "branch": "claude/roof-layer-checks",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T01:23:02Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/findings/causes.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.9,
+      "tokens": {
+        "input": 72984,
+        "output": 823
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 7.9,
+  "tokens": {
+    "input": 72984,
+    "output": 823
+  }
+}
