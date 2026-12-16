@@ -44,3 +44,27 @@ wholly above the cut. Green: all 7 tests pass; Level 2 shows 57 cut, 12 above, 7
 
 Group `bim`: `ifcopenshell==0.8.4` (LGPL-3.0, used as a library). 0.9.0's draw module fails (an SVG class lookup on
 a raw pointer), so the version is pinned.
+
+## Stage 1, step 2: sheets, today's readers, the comparer (16 Dec)
+
+```mermaid
+flowchart LR
+    plan["storey plan<br/>(step 1)"] --> sheet["bim.sheets.sheet<br/>A1, 1:100, title,<br/>printed scale, 0-5 m bar"]
+    sheet --> pdf["vector PDF<br/>(headless Chromium)"] --> readers["today's readers,<br/>unchanged"]
+    plan --> key["bim.sheets.sheet_key<br/>objects on the sheet (mm)"]
+    readers --> cmp["bim.compare<br/>object by object, bands"]
+    key --> cmp
+```
+
+- `bim.sheets.sheet(plan)`: the A1 sheet as SVG. Style fixed before any reader ran: cut walls black (Revit poche,
+  as on B-004), room labels as IfcOpenShell prints them, objects above the cut dashed.
+- `bim.sheets.sheet_key(model, plan)`: each room, wall, door and window of the storey on the sheet (mm). A room's
+  point is its printed label; its area is its outline as drawn (the Duplex hallways' bodies give a footprint of 0).
+- `bim.compare`: rooms by the found shape holding the label point, banded by area; walls by the share of their axis
+  a found run lies beside (parallel within 15 degrees, within 300 mm); doors and windows by a door arc within 1 m.
+  Bands as ADR 0074. Standard library only; tests in the default suite (`tests/test_bim_compare.py`).
+
+Step 2 result (S3 `takeoff/bt-cloud/ifc-target/STAGE1-STEP2.md`): 2a sheets pass (both sheets: 10/10 room numbers
+in the text layer, the scale printed, black fills). 2b stopped: `extract.pages` ran (2 drawing pages);
+`extract.wallpic` ran and found no walls on either sheet; `extract.wallruns` did not run: it needs `scrapbook.json`,
+a model step this baseline left out. Stop rule: the room finder and the comparison were not run.

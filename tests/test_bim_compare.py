@@ -66,3 +66,10 @@ def test_summary_counts_bands_cumulatively_by_kind():
             {"kind": "IfcSpace", "band": "not found"}]
     s = summary(rows)["IfcSpace"]
     assert s == {"objects": 3, "within 10%": 1, "within 25%": 1, "within 50%": 2, "over 50%": 0, "not found": 1}
+
+
+def test_room_uses_its_label_point_when_given():
+    ell = [(0, 0), (40, 0), (40, 10), (10, 10), (10, 30), (0, 30)]   # an L: its centre (16.7, 13.3) is outside it
+    key = {"L1": [Obj("r1", "IfcSpace", "A101", ell, 6.0, at=(5, 20))]}
+    rows = compare(key, {"L1": Found(rooms=[("A101", ell, 6.0)])})
+    assert rows[0]["band"] == "within 10%"
