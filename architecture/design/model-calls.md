@@ -1,6 +1,6 @@
 # The AI: small, stateless, typed calls
 
-> Where am I: [map](../README.md) → **this page**. Decisions: [ADR 0063](../../decisions/0063-model-calls-small-stateless-parallel.md)
+> Where am I: [architecture](../ARCHITECTURE.md) → **this page**. Decisions: [ADR 0063](../../decisions/0063-model-calls-small-stateless-parallel.md)
 > (small, stateless, parallel) and [ADR 0064](../../decisions/0064-model-calls-are-typed-functions.md) (typed functions).
 
 ```mermaid

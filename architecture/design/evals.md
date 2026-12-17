@@ -1,6 +1,6 @@
 # Evals: scoring a draft take-off
 
-> Where am I: [map](../README.md) → **this page**. Decisions: scores on the drawings-only golden set
+> Where am I: [architecture](../ARCHITECTURE.md) → **this page**. Decisions: scores on the drawings-only golden set
 > ([ADR 0073](../../decisions/0073-score-on-the-drawings-only-golden-set.md)), bands by number only
 > ([ADR 0074](../../decisions/0074-scores-are-bands.md)), target 100% within 10%
 > ([ADR 0083](../../decisions/0083-target-100-within-10.md)), the expected set

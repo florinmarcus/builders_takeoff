@@ -1,6 +1,6 @@
 # Rules register
 
-> Where am I: [map](../README.md) → **this page**.
+> Where am I: [architecture](../ARCHITECTURE.md) → **this page**.
 
 ```mermaid
 flowchart LR

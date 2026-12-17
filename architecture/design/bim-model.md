@@ -1,23 +1,110 @@
 # BIM model: the gate, its add contract and its checks (W1.161, ADR 0094)
 
-**What this page is for:** the detail of the gate, stages 4 to 6 of
-[the life cycle of one element](bim.md#the-life-cycle-of-one-element): what a reader offers, what the gate checks,
-what it answers. Read [the route's entry page](bim.md) first.
+**Purpose:** the gate. One add API; plain code checks every add and answers Accepted or Refused, so the BIM model
+is always valid (ADR 0094 decision 5). Stages 4 to 6 of [the life cycle of one element](bim.md#the-life-cycle-of-one-element).
 
-> Where am I: [map](../README.md) → [bim](bim.md) → **this page**. Code: `bim/bimmodel/`. Status: part A of
-> full-circle step 1 (ADR 0094 decision 10, D17, D18): the add contract and hard checks 1 to 7 for the external walls
-> of one storey. Built and tested on tiny buildings drawn by code. Not built yet: the reader feeding it (part B),
-> doors, windows, rooms, internal-wall rules, saving the checked BIM model as an IFC file (P221).
+> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page** (level 2: one part, zoomed in).
+> Code: `bim/bimmodel/`. Status: part A of full-circle step 1 (ADR 0094 decision 10, D17, D18): the add contract and
+> hard checks 1 to 7 for the external walls of one storey. Built and tested on tiny buildings drawn by code. Not
+> built yet: the reader feeding it (part B), doors, windows, rooms, internal-wall rules, saving the checked BIM model
+> as an IFC file (P221). Sections in the order of [ADR 0096](../../decisions/0096-architecture-on-top-designs-hold-the-how.md).
 
-The BIM model is always valid (ADR 0094 decision 5). Every element goes in through one API. Plain code checks each
-add; an add that breaks a rule is refused with a reason, and the BIM model stays exactly as it was. One validator
-for this state, owned by the BIM model ([ADR 0067](../../decisions/0067-code-guidelines-and-early-validation.md)).
+One validator for this state, owned by the BIM model ([ADR 0067](../../decisions/0067-code-guidelines-and-early-validation.md)).
 No AI, no file, no network: domain code only ([code guidelines](code-guidelines.md), layer "Domain").
 
-This diagram shows the inside of the gate: a reader's add call goes through the contract checks, then the element's
-own checks, and comes back accepted (with an id) or refused (with a reason); a refused add changes nothing. From
-`close_storey` on it shows the storey-done call, which runs the whole-storey checks 1 and 5. A worked example with real numbers is
-on [the entry page](bim.md#a-worked-example-three-answers-from-the-gate).
+## Interface
+
+This shows the gate's interface: the inputs it takes, what it keeps, and its two answers.
+
+```mermaid
+classDiagram
+    direction LR
+    class Source {
+        drawing: str
+        page: int
+        how: str
+    }
+    class WallIn {
+        storey: str
+        face_a: Line
+        face_b: Line
+        external: bool
+        printed_length: float or None
+    }
+    class DimensionString {
+        storey: str
+        overall: float
+        chain: tuple of float
+    }
+    class BimModel {
+        add_wall(WallIn) Result
+        add_dimensions(DimensionString) Result
+        close_storey(storey) Result
+        walls: dict id to Wall
+        dimensions: dict id to DimensionString
+        is_closed(storey) bool
+        footprint_area(storey) float
+        snapshot() tuple
+    }
+    class Wall {
+        id: W1, W2 ...
+        storey: str
+        start: Pt
+        end: Pt
+        thickness: float
+        external: bool
+        printed_length: float or None
+        length() float
+    }
+    class Accepted {
+        id: str
+    }
+    class Refused {
+        rule: str
+        message: str
+        numbers: dict
+        nearby: ids
+        hint: str
+    }
+    WallIn --> Source
+    DimensionString --> Source
+    Wall --> Source
+    BimModel ..> WallIn : takes
+    BimModel "1" o-- "*" Wall : keeps
+    BimModel "1" o-- "*" DimensionString : keeps, ids D1 ...
+    BimModel ..> Accepted : answers
+    BimModel ..> Refused : answers
+```
+
+All geometry is in metres, on the storey's plan: x east, y north, the storey's own origin.
+
+| Input | Fields | Notes |
+|---|---|---|
+| `Source` | `drawing` (its number or name), `page` (1-based), `how` (how it was measured, in words) | required on every add (rule 4: every quantity has a source) |
+| `WallIn` | `storey`, `face_a` and `face_b` (each a line: two points), `external` (yes/no), `source`, `printed_length` (metres, or none) | the two face lines, as a reader sees them on a plan. Faces may run either way; code turns `face_b` to run as `face_a` does |
+| `DimensionString` | `storey`, `overall` (metres), `chain` (the parts, metres, in order), `source` | one printed overall dimension and the chain of parts printed beside it |
+
+From the faces code derives the wall's **axis**: each end is the midpoint of the two faces' matching ends (at a
+mitred corner that is the centreline corner), and its **thickness**: the mean distance from `face_b`'s two ends to
+`face_a`'s line.
+
+Each call returns one of two answers. It never raises for a bad building; it raises only for a programming error
+(a wrong type).
+
+| Answer | Fields |
+|---|---|
+| `Accepted` | `id`: `W<n>` for a wall, `D<n>` for a dimension string, the storey's name for a closed storey |
+| `Refused` | `rule` (an id below), `message` (one plain sentence), `numbers` (name to value, metres or m2 or degrees), `nearby` (ids of elements within 1 m, nearest first, at most 5), `hint` (what to look at again) |
+
+- **Unchanged after a refusal.** A refused add leaves every element, id counter and storey state as before
+  (`BimModel.snapshot()` is equal before and after).
+- **Ids are stable.** Counted per BIM model in add order; a refusal uses no number. The same adds in the same order
+  give the same ids. An id never changes and is never reused.
+
+## Runtime flow
+
+This shows one add going through the gate: contract checks, then the element's checks, then Accepted or Refused;
+`close_storey` runs the whole-storey checks 1 and 5.
 
 ```mermaid
 flowchart LR
@@ -34,38 +121,70 @@ flowchart LR
     storey -- "passes" --> closed["Accepted: storey closed<br/>no more walls on it"]
 ```
 
-## What goes in
+This shows an add refused, retried and accepted: the hint sends the reader back, at most 3 rounds; the reader side
+(rounds, asking the AI, unresolved) is part B, not built.
 
-All geometry is in metres, on the storey's plan: x east, y north, the storey's own origin.
+```mermaid
+sequenceDiagram
+    participant R as Reader (part B)
+    participant A as The AI (later)
+    participant G as BimModel
+    participant C as Checks (rules.py)
+    R->>G: add_wall(WallIn, printed_length 10.0)
+    G->>C: contract, then 6, 2, 3, 4
+    C-->>G: printed-length broken
+    G-->>R: Refused(printed-length, measured 9.7, printed 10.0, hint)
+    Note over G: snapshot unchanged, no id used
+    opt code cannot tell what it measured (later)
+        R->>A: which face is this dimension to?
+        A-->>R: a name, never a number
+    end
+    R->>R: round 2: turn the outer-face dimension into an axis length
+    R->>G: add_wall(WallIn, printed_length 9.7)
+    G->>C: contract, then 6, 2, 3, 4
+    C-->>G: all pass
+    G-->>R: Accepted(W1)
+    Note over R: still refused after round 3: unresolved, a question
+```
 
-| Input | Fields | Notes |
-|---|---|---|
-| `Source` | `drawing` (its number or name), `page` (1-based), `how` (how it was measured, in words) | required on every add (rule 4: every quantity has a source) |
-| `WallIn` | `storey`, `face_a` and `face_b` (each a line: two points), `external` (yes/no), `source`, `printed_length` (metres, or none) | the two face lines, as a reader sees them on a plan. Faces may run either way; code turns `face_b` to run as `face_a` does |
-| `DimensionString` | `storey`, `overall` (metres), `chain` (the parts, metres, in order), `source` | one printed overall dimension and the chain of parts printed beside it |
+A worked example with real numbers is on [the entry page](bim.md#a-worked-example-three-answers-from-the-gate).
 
-From the faces code derives the wall's **axis**: each end is the midpoint of the two faces' matching ends (at a
-mitred corner that is the centreline corner), and its **thickness**: the mean distance from `face_b`'s two ends to
-`face_a`'s line.
+## Data
 
-## What comes back
+The gate keeps walls, dimension strings and closed storeys in memory (the interface diagram above). How they sit in
+the whole building (doors, windows, rooms, IFC file, evidence) is level 1: [bim.md, what it holds](bim.md#what-it-holds).
 
-Each call returns one of two answers. It never raises for a bad building; it raises only for a programming error
-(a wrong type).
+## States
 
-| Answer | Fields |
-|---|---|
-| `Accepted` | `id`: `W<n>` for a wall, `D<n>` for a dimension string, the storey's name for a closed storey |
-| `Refused` | `rule` (an id below), `message` (one plain sentence), `numbers` (name to value, metres or m2 or degrees), `nearby` (ids of elements within 1 m, nearest first, at most 5), `hint` (what to look at again) |
+This shows one element's states, from the reader's candidate to an element in the BIM model or a question.
 
-- **Unchanged after a refusal.** A refused add leaves every element, id counter and storey state as before
-  (`BimModel.snapshot()` is equal before and after).
-- **Ids are stable.** Counted per BIM model in add order; a refusal uses no number. The same adds in the same order
-  give the same ids. An id never changes and is never reused.
-- **Order of checks.** Contract first, then the element's checks in the order of the table below; the first rule
-  broken is the one refused (one reason at a time, D9).
+```mermaid
+stateDiagram-v2
+    [*] --> offered: reader measures a candidate, one add call
+    offered --> accepted: every check passes
+    offered --> refused: first rule broken
+    refused --> retried: round 2 or 3, look or measure again
+    retried --> offered
+    refused --> unresolved: 3 rounds used
+    accepted --> [*]: kept, id never changes
+    unresolved --> [*]: logged, becomes a question
+```
 
-## The rules and their tolerances (written before the code)
+This shows a storey's states: walls go in while it is open; `close_storey` runs checks 1 and 5 once.
+
+```mermaid
+stateDiagram-v2
+    [*] --> open: first add on the storey
+    open --> open: add_wall, add_dimensions
+    open --> open: close_storey refused (walls-close, footprint-area)
+    open --> closed: close_storey accepted
+    closed --> closed: any add refused (storey-closed)
+```
+
+## Rules and tolerances (written before the code)
+
+Contract first, then the element's checks in the order of this table; the first rule broken is the one refused (one
+reason at a time, D9).
 
 | Id | D17 | When | Rule | Tolerance | Numbers in the refusal |
 |---|---|---|---|---|---|
@@ -82,11 +201,33 @@ Each call returns one of two answers. It never raises for a bad building; it rai
 
 Why checks 1 and 5 wait for `close_storey`: one wall cannot close a loop, and the walls arrive one by one. The
 reader adds every external wall of a storey, then closes it. A refused close leaves the storey open and unchanged,
-so the reader can add a missing wall and close again. Once closed, the storey takes no more walls (`storey-closed`).
+so the reader can add a missing wall and close again. Rule 4 runs on every wall of the storey, external or not;
+rules 1 and 5 look at external walls only.
 
-Rule 4 runs on every wall of the storey, external or not; rules 1 and 5 look at external walls only.
+### Check 1, walls-close, step by step (level 3)
 
-## Choices made here (open to the manager)
+This shows how `rules.walls_close` walks the wall ends: first each end must meet exactly one other end, then it
+follows the joins and counts loops.
+
+```mermaid
+flowchart TD
+    start["external walls<br/>of the storey"] --> n{"3 or more?"}
+    n -- no --> r0["Refused: walls<br/>(a loop needs 3)"]
+    n -- yes --> ends["list every axis end<br/>(2 per wall)"]
+    ends --> each["for each end: the ends of<br/>other walls within 10 mm"]
+    each --> one{"exactly one?"}
+    one -- "none" --> r1["Refused: x, y, gap<br/>to the nearest end<br/>(a wall missing or short)"]
+    one -- "2 or more" --> r2["Refused: x, y, ends_met<br/>(an extra wall, or read twice)"]
+    one -- "yes" --> pair["pair the two ends"]
+    pair --> walk["walk: from a wall's far end<br/>to the end it is paired with,<br/>until back at the first wall"]
+    walk --> loops{"walls left<br/>not walked?"}
+    loops -- "yes: start a new loop" --> walk
+    loops -- "no" --> count{"one loop?"}
+    count -- no --> r3["Refused: loops, walls<br/>(a garage, a scale bar?)"]
+    count -- yes --> ok["the loop's corners,<br/>then check 5 on its area"]
+```
+
+### Choices made here (open to the manager)
 
 - **Faces in, not an axis.** Check 6 needs two faces to test; an axis and a thickness would pass it by construction.
 - **Footprint on the axes.** Check 5 uses the centreline loop, as the loop check does. The outer-face area is larger
@@ -98,6 +239,27 @@ Rule 4 runs on every wall of the storey, external or not; rules 1 and 5 look at 
 ## Tests
 
 `tests/test_bim_model.py`, default suite, standard library only. Buildings drawn by code: a 10 x 8 m box of four
-external walls, 300 mm thick, mitred corners, then broken on purpose. Each of checks 1 to 7 has a pass test and
-must-refuse tests that assert the rule id and its numbers; the contract tests assert the refusal's shape, the
-unchanged state after every refusal, and stable ids.
+external walls, 300 mm thick, mitred corners, then broken on purpose. Each rule has a pass test and must-refuse tests
+that assert the rule id and its numbers; the contract tests assert the refusal's shape, the unchanged state after
+every refusal, and stable ids.
+
+| Rule | Tests (name prefix in `tests/test_bim_model.py`) |
+|---|---|
+| contract: `source-missing`, `bad-geometry`, `storey-closed`, ids, snapshot | `test_contract_` |
+| `faces-parallel` (6) | `test_check6_` |
+| `thickness` (2) | `test_check2_` |
+| `printed-length` (3) | `test_check3_` |
+| `no-crossing` (4) | `test_check4_` |
+| `chain-sum` (7) | `test_check7_` |
+| `walls-close` (1) | `test_check1_` |
+| `footprint-area` (5) | `test_check5_` |
+
+## Code map
+
+| Box | File |
+|---|---|
+| inputs and answers: `Source`, `WallIn`, `DimensionString`, `Wall`, `Accepted`, `Refused` | `bim/bimmodel/elements.py` |
+| `BimModel`: add calls, contract order, ids, snapshot | `bim/bimmodel/bimmodel.py` |
+| the checks, one function per rule id | `bim/bimmodel/rules.py` |
+| plain geometry: distances, angles, crossings | `bim/bimmodel/geometry.py` |
+| the public names | `bim/bimmodel/__init__.py` |

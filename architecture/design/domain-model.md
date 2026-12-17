@@ -1,6 +1,6 @@
 # Domain model: contexts and words
 
-> Where am I: [map](../README.md) → [code guidelines](code-guidelines.md) → **this page**. Decision:
+> Where am I: [architecture](../ARCHITECTURE.md) → [code guidelines](code-guidelines.md) → **this page**. Decision:
 > [ADR 0068](../../decisions/0068-domain-driven-design.md) (domain-driven design, small, not a cathedral). The route:
 > [ADR 0094](../../decisions/0094-route-builds-a-bim-model.md); the clean slate:
 > [ADR 0095](../../decisions/0095-clean-slate-for-the-bim-model-route.md).

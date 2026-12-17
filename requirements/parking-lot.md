@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P224 (`python tools/next_id.py p`). IDs are never reused. Remove a row when it
+Shortcuts and open gaps. Next free: P226 (`python tools/next_id.py p`). IDs are never reused. Remove a row when it
 is done; move it to Dropped when it is stale, superseded or no longer wanted.
 
 Every open row has a priority ([ADR 0069](../decisions/0069-parking-lot-priority-and-cap.md); the commit gate checks):
@@ -15,6 +15,8 @@ Each session starts with its brief, else the top `ship` row (`python tools/parki
 
 | ID | Priority | Area | Shortcut or gap | Plan | Why this priority |
 |---|---|---|---|---|---|
+| P224 | next | gates | ADR 0096 decision 5: nothing checks that a design names real code. A box's module or function may not exist; a rule id in a design may have no code or no must-refuse test; a code file may belong to no design; a design page may break the section order. Kept by review only. | A gates worker: plain-code check in `tools/gates.py` (push gate and CI): every rule id in a design's rules table is in code and in a test name; every file under a code path in `flows.md` is in its design's code map; design sections in the ADR 0096 order. | designs drift from code without it |
+| P225 | next | gates | ADR 0096 decision 6, design first: the push review does not ask whether the code follows the design. | A gates worker: add the question "does the code follow the design (boxes, rule ids, code map)?" to the push review's prompt (a new `*.vN.md`), with the design pages of the changed code paths as input. | design first is not checked |
 | P223 | next | bim | W1.162 survey: no work-set job draws walls as a solid black fill, the only wall style the reader reads today (bim-reader.md step 2). 4 of 8 hatch walls by type, the rest use grey fill, layered lines or two heavy lines. The survey read style on one ground floor plan per job only. | Before the reader meets a real job: generated drawings with hatched walls first (drawing-survey.md, recommendation), then teach the reader those styles; read the other sheet kinds' style when they are generated. | the reader reads 0 of 8 work-set jobs' wall style as drawn |
 | P137 | next | evals | Stage 5 (judge) reports its wrong-job control and judge noise by hand (E78): the ledger has no column for either, and no gate refuses a ledger row that has no control beside it (5-judge.md, last three rows). | Before the next scored rung on dictionary v2: a ledger column for control and noise, and `evals.ledger` refusing a node-judge row without them | needed before the next scored rung |
 | P122 | next | evals | Baselines live on the laptop only (`~/bt-eval-runs/notes-v4`): a lost laptop loses every comparison. ADR 0034 (accepted): pack each baseline's per-line verdicts into git: ids, NRM 1 codes, kinds, units, quantities and hashes, no text (golden numbers cleared by the firm, Florin 2026-12-06); `evals.compare` reads a pack. | Build the pack writer and its no-text test; pack notes-v4 and notes-v4-r2 (8 work jobs, ADR 0036) and the P121 vector run; let compare read packs. Open: backup of the ideal sets' text outside git, so new runs can be judged after a lost laptop (Florin decides where). | baselines only on the laptop: one loss loses every comparison |

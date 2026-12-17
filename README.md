@@ -48,7 +48,7 @@ The BIM reader is being built; nothing ships to a firm yet ([ADR 0095](decisions
 | To... | Read |
 |---|---|
 | Work on it, with or without an AI agent | [AGENTS.md](AGENTS.md) |
-| See how it works | [architecture/README.md](architecture/README.md) |
+| See how it works | [architecture/ARCHITECTURE.md](architecture/ARCHITECTURE.md) |
 | How the AI team builds it: manager, workers, hooks, gates | [loop engineering](architecture/design/loop.md) |
 | See why it was built this way | [decisions/](decisions/) |
 

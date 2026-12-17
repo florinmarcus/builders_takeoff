@@ -25,6 +25,12 @@ What you make and where it goes. Anything from a real job goes outside the repo.
 ## Out of scope
 What not to touch.
 
+## Design first
+A change edits its design page, then the code ([ADR 0096](../../decisions/0096-architecture-on-top-designs-hold-the-how.md):
+ADRs hold the why, designs hold the how; top page [ARCHITECTURE.md](../../architecture/ARCHITECTURE.md)). Design page
+sections, in this order (leave out what does not apply, never reorder): purpose; where it sits; interface; runtime
+flow; data; states; rules and tolerances; tests that prove each rule; code map.
+
 ## Method
 Which method rules (NRM sections) does this step apply? Name them, or say why none.
 

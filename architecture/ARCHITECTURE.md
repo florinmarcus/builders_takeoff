@@ -1,0 +1,110 @@
+# Architecture
+
+> Where am I: [CLAUDE.md](../CLAUDE.md) → [AGENTS.md](../AGENTS.md) → **this page**: level 0, the whole system.
+> Solid: built and tested. Dashed: not built yet ([work plan](../requirements/workplan.md)). How the levels work:
+> [ADR 0096](../decisions/0096-architecture-on-top-designs-hold-the-how.md).
+
+Zoom in from here: every part links to its design page; every design page links back here.
+`python tools/where.py <topic>` jumps to a leaf.
+
+## Context
+
+This shows who is involved and what passes between them: we build and test, the firm uses, the estimator checks.
+
+```mermaid
+flowchart LR
+    subgraph ours["Our environment: build and test (ADR 0001)"]
+        us["builders-takeoff<br/>repo, sessions, gates"]
+        lap["Florin's laptop<br/>golden-set runs"]
+    end
+    subgraph firm["The firm's environment: use"]
+        s3[("firm storage<br/>S3 takeoff/")]
+        est(["estimator"])
+    end
+    pub[("public documents<br/>or drawn by code")] -- "test inputs" --> us
+    s3 -- "drawings, firm take-offs:<br/>read only, with consent<br/>(ADR 0042, 0043)" --> lap
+    lap -- "numbers only:<br/>scores, counts (ADR 0034)" --> us
+    us -. "the product:<br/>nothing ships yet" .-> s3
+    s3 -. "draft take-off<br/>+ questions" .-> est
+    est -. "answers,<br/>corrections" .-> s3
+```
+
+## Containers
+
+This shows the parts and their links: PDF in, draft out, scored and gated.
+
+```mermaid
+flowchart LR
+    pdf[("PDF drawings")] --> reader["reader<br/>bim/reader/"]
+    reader -. "add calls (part B)" .-> gate["BIM model gate<br/>bim/bimmodel/"]
+    gate -. "Refused + hint" .-> reader
+    reader -. "names only" .-> ai["the AI calls<br/>ai/"]
+    gate -.-> qty["quantities<br/>NRM-based rules"]
+    gate -.-> ifc[("IFC file")]
+    reader --> ifcr[("IFC file<br/>(reader's own, today)")]
+    qty -.-> draft["draft take-off<br/>review file: takeoff/"]
+    draft --> scorer["scorer<br/>evals/, method/"]
+    scorer --> ai
+    gates["gates, hooks,<br/>push review<br/>tools/"] --> repo[("every commit<br/>and push")]
+    classDef todo stroke-dasharray: 5 5
+    class qty,ifc todo
+```
+
+## Parts
+
+| Part | Folder | Design (zoom in) | Built |
+|---|---|---|---|
+| The route: full circle, runtime in lanes, what it holds (level 1) | `bim/` | [bim.md](design/bim.md) | plans, sheets, comparer |
+| Reader: plan sheet PDF to walls | `bim/reader/` | [bim-reader.md](design/bim-reader.md) | walls of one storey; writes its own IFC file |
+| BIM model gate (level 2, with a level 3 example) | `bim/bimmodel/` | [bim-model.md](design/bim-model.md) | add contract, wall checks 1 to 7; no reader feeds it yet |
+| The AI calls: typed, stateless | `ai/` | [model-calls.md](design/model-calls.md) | yes; used by the scorer only |
+| Quantities from the BIM model | none | none: work plan W1.160 | no |
+| Draft take-off: the review file | `takeoff/` | [review-file.md](design/review-file.md) | format and checks; no draft written yet |
+| Scorer, expected set, golden set | `evals/`, `method/` | [evals.md](design/evals.md), [tech-golden.md](design/tech-golden.md) | yes |
+| Gates, hooks, where, push review, parking lot | `tools/`, `.claude/`, `.github/` | [loop.md](design/loop.md) | yes |
+| SQLite evidence and traces; IFC file from the BIM model | none | none: work plan W1.159, parking lot P221 | no |
+
+## Levels
+
+This shows the zoom: each level has more diagrams and fewer words than the one above.
+
+```mermaid
+flowchart TD
+    l0["Level 0: this page<br/>context, containers, parts"]
+    l0 --> l1["Level 1: how it runs, what it holds<br/>runtime in lanes, data (bim.md)"]
+    l1 --> l2["Level 2: one part zoomed in<br/>states, sequence, interface (bim-model.md)"]
+    l2 --> l3["Level 3: one algorithm, only where needed<br/>(check 1 in bim-model.md)"]
+    adr[("ADRs: the why")] -- "link to" --> l1
+```
+
+## The doc map
+
+This shows every design doc on one tree: the route's pages first, then the other parts, then cross-cutting pages.
+
+```mermaid
+flowchart TD
+    arch["ARCHITECTURE.md"] --> bim["design/bim.md<br/>the route"]
+    bim --> reader["design/bim-reader.md"]
+    bim --> bm["design/bim-model.md"]
+    bim --> survey["design/drawing-survey.md"]
+    arch --> calls["design/model-calls.md"]
+    arch --> rf["design/review-file.md"]
+    arch --> evals["design/evals.md"]
+    evals --> tg["design/tech-golden.md"]
+    arch --> loop["design/loop.md"]
+    arch --> cg["design/code-guidelines.md"]
+    cg --> ddd["design/domain-model.md"]
+    arch --> rr["design/rules-register.md"]
+    arch --> flows["flows.md"]
+    arch --> adr[("decisions/")]
+```
+
+| Doc | What |
+|---|---|
+| [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |
+| [design/code-guidelines.md](design/code-guidelines.md), [design/domain-model.md](design/domain-model.md) | layers, names, one job, early checks; contexts and words |
+| [design/rules-register.md](design/rules-register.md) | every threshold and its evidence |
+| [flows.md](flows.md) | code path to design page: the table the sync gate reads |
+| [../context/README.md](../context/README.md) | why, users, NRM |
+| [../production/README.md](../production/README.md) | what reaches a firm (nothing yet) |
+| [../decisions/](../decisions/) | every ADR, numbered |

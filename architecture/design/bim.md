@@ -4,7 +4,7 @@
 life cycle every element follows (wall, door, window, room, roof), then a worked example, then links down to the
 detail pages. Both route pictures draw code, the AI and the BIM model in separate lanes.
 
-> Where am I: [map](../README.md) → **this page** (the route's entry page). Code: `bim/`. Words: **BIM model** =
+> Where am I: [architecture](../ARCHITECTURE.md) → **this page** (level 1: the route's entry page). Code: `bim/`. Words: **BIM model** =
 > objects that know what they are; **IFC file** = the format it is saved in ([domain model](domain-model.md),
 > glossary); **the AI** = Claude reading drawings; **the gate** = the BIM model's add API and its checks.
 
@@ -66,6 +66,65 @@ flowchart LR
   optional reviewer, who raises questions and changes no number. None built; step 1 (walls on generated drawings)
   uses no AI.
 - **Evidence.** SQLite keeps why we believe each element: page, mark, crop, how measured (ADR 0094 decision 3).
+
+## What it holds
+
+This shows the BIM model's elements and how they link, and where each is kept: built ones say "built", the rest are
+not built yet (doors, windows, rooms, the IFC file from the BIM model, evidence, traces).
+
+```mermaid
+erDiagram
+    STOREY ||--o{ WALL : holds
+    STOREY ||--o{ DIMENSION_STRING : holds
+    STOREY ||--o{ ROOM : holds
+    WALL ||--o{ DOOR : hosts
+    WALL ||--o{ WINDOW : hosts
+    ROOM }o--|{ WALL : "bounded by"
+    DIMENSION_STRING }o--o{ WALL : "measures (P222)"
+    WALL ||--|| EVIDENCE : "why we believe it"
+    WALL ||--o{ TRACE : "each offer and answer"
+    STOREY {
+        string name "built: open or closed"
+        float footprint_area "built: check 5"
+    }
+    WALL {
+        string id "built: W1, W2 ..."
+        line axis "built"
+        float thickness "built"
+        bool external "built"
+    }
+    DIMENSION_STRING {
+        string id "built: D1, D2 ..."
+        float overall "built"
+        floats chain "built"
+    }
+    DOOR {
+        float width "not built"
+    }
+    WINDOW {
+        float width "not built"
+    }
+    ROOM {
+        float area "not built"
+    }
+    EVIDENCE {
+        string drawing "built in memory: Source"
+        int page "built in memory: Source"
+        string how "built in memory: Source"
+        string crop "not built: SQLite"
+    }
+    TRACE {
+        int round "not built: SQLite"
+        string rule "not built: SQLite"
+        string hint "not built: SQLite"
+    }
+```
+
+| Kept in | What | Built |
+|---|---|---|
+| the BIM model (memory) | storeys, walls, dimension strings, each with its source | yes ([bim model](bim-model.md)) |
+| IFC file | each element as its IFC entity: storey `IfcBuildingStorey`, wall `IfcWall`, door `IfcDoor`, window `IfcWindow`, room `IfcSpace` | the reader writes walls itself (`bim/reader/write.py`); from the BIM model: no (P221) |
+| SQLite evidence and traces | page, mark, crop, how measured; each offer, its answer and round | no (ADR 0094 decision 3) |
 
 ## The full circle
 

@@ -1,6 +1,6 @@
 # Loop engineering
 
-> Where am I: [map](../README.md) → **loop**.
+> Where am I: [architecture](../ARCHITECTURE.md) → **loop**.
 
 How the work is done: who decides, who builds, and the checks on the way. The same pattern as planning-harvest,
 smaller.
