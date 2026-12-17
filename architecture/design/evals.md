@@ -2,6 +2,12 @@
 
 > Where am I: [map](../README.md) → [method](method.md) → **this page**.
 
+> **ADR 0095 (clean slate, 17 Dec):** the old house route (`extract/`) and the old plugin are gone. What stays here:
+> the scorer (bands on the drawings-only golden set), the pair and node judges, the expected set, the line check
+> (`drawn_check`, `drawn`, `miss_buckets`) and `evals/dictionary.py` (the node names the expected set and the node
+> judge use; data in `method/`). The AI calls go through `ai/` ([model calls](model-calls.md)). Sections below that
+> name `extract/` describe the old runs these numbers came from; they are trimmed in the docs PR.
+
 Built to [ADR 0017](../../decisions/0017-evals-run-on-florins-laptop.md) (proposed) on top of
 [ADR 0007](../../decisions/0007-evals-outer-loop.md), and runs the drafter and reviewer loop of
 [ADR 0018](../../decisions/0018-drafter-reviewer-loop.md). Plain code, standard library only. It runs on Florin's

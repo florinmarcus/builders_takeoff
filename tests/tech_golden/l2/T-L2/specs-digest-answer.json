@@ -1,9 +1,0 @@
-{
- "_about": "The spec digest's answer on the T-L2 spec document's two pages (W1.45), canned: invented words, no firm data. Page refs are the ones tests/test_tech_golden_l2_specs.py gives the drawn spec pages.",
- "items": [
-  {"page": "P011", "section": "1 Masonry", "item": "Internal block walls", "kind": "work",
-   "spec": "100 mm dense concrete block, 7 N/mm2, in 1:1:6 mortar", "applies_to": "new internal walls"},
-  {"page": "P012", "section": "2 Decoration", "item": "Emulsion to new plaster", "kind": "work",
-   "spec": "mist coat and two full coats vinyl matt emulsion", "applies_to": "all new plastered walls and ceilings"}
- ]
-}

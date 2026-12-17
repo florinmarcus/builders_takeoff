@@ -10,8 +10,8 @@ import pytest
 
 from evals import bench_expected as B
 from evals import expected_set as E
-from extract import dictionary as DI
-from extract.tasks import CallModel
+from evals import dictionary as DI
+from ai.tasks import CallModel
 
 pytestmark = [pytest.mark.techgolden]
 

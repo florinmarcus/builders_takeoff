@@ -24,7 +24,7 @@ from takeoff.files import load
 from takeoff.review import SECTION_IDS, validate
 
 ROOT = Path(__file__).resolve().parents[1]
-EX = ROOT / "examples" / "rear-extension"
+EX = ROOT / "tests" / "fixtures" / "rear-extension"
 
 
 # ---------------------------------------------------------------- a tiny PDF writer for the tests
@@ -128,7 +128,7 @@ def test_a_public_council_drawing_has_text():
 
 def test_evals_use_the_standard_library_only():
     allowed = {"__future__", "argparse", "ast", "collections", "csv", "datetime", "hashlib", "io", "json", "math", "random", "re", "shutil", "statistics",
-               "subprocess", "sys", "time", "zipfile", "zlib", "pathlib", "xml", "takeoff", "evals", "extract", "typing", "concurrent", "os",
+               "subprocess", "sys", "time", "zipfile", "zlib", "pathlib", "xml", "takeoff", "evals", "ai", "typing", "concurrent", "os",
                "tempfile", "dataclasses", "inspect"}
     for f in (ROOT / "evals").glob("*.py"):
         for m in re.finditer(r"^(?:from|import)\s+([\w.]+)", f.read_text(encoding="utf-8"), re.M):
@@ -618,7 +618,7 @@ def test_golden_folder_rules(tmp_path):
     with pytest.raises(run.RunError, match="opaque id"):
         run.find_jobs(g)
     with pytest.raises(run.RunError, match="outside the repo"):
-        run.find_jobs(ROOT / "examples")
+        run.find_jobs(ROOT / "tests" / "fixtures")
     assert run.main(["--golden", str(tmp_path / "nowhere")]) == 1
 
 
@@ -664,15 +664,6 @@ def test_import_failure_is_counted_without_firm_text(tmp_path):
         assert j["status"] == "failed" and j["stage"] == "import"
     assert "Secret" not in json.dumps(rep)
 
-
-def test_draft_command_uses_the_skill_headless():
-    cmd = run.draft_command("F-001", 2.5)
-    assert cmd[:2] == ["claude", "-p"]
-    assert cmd[cmd.index("--plugin-dir") + 1] == str(ROOT / "plugin")
-    assert (ROOT / "plugin" / "skills" / "draft-takeoff" / "SKILL.md").exists()
-    assert cmd[cmd.index("--max-budget-usd") + 1] == "2.50"
-    assert "draft-takeoff" in cmd[-1] and "F-001" in cmd[-1]
-    assert "--output-format" in cmd and "--no-session-persistence" in cmd
 
 
 def test_without_the_loop_single_falls_back_to_the_skill(tmp_path, monkeypatch):

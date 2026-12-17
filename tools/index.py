@@ -22,8 +22,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 INDEX = "index.json"
-DOC_DIRS = ("architecture/", "context/", "decisions/", "requirements/", "plugin/", "tools/review/")
-CODE_DIRS = ("takeoff/", "tools/", "plugin/", "tests/", "extract/", "evals/")
+DOC_DIRS = ("architecture/", "context/", "decisions/", "requirements/", "tools/review/")
+CODE_DIRS = ("bim/", "ai/", "takeoff/", "tools/", "tests/", "evals/")
 EXTRA = ("architecture/workspace.dsl", ".claude/settings.json", ".github/workflows/*.yml")
 SKIP = ("plugin/skills/*/takeoff/*", "*/example/*")        # copies of the core, example data
 HEADING = re.compile(r"^(#{1,4}) (.+?)\s*$")

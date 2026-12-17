@@ -24,7 +24,7 @@ flowchart LR
 - **Stream sessions** do one item at a time from a brief, and report back: what changed, tests, what is left.
 - **Forks and helper agents** do short side tasks: web research, searching stored documents, blind reviews.
   Their summaries go to the manager; their mistakes are checked before use.
-- All sessions run in the cloud. Firms' laptops run only the Claude app and the plugin.
+- All sessions run in the cloud or on Florin's laptop. Nothing runs on a firm's laptop yet (the old plugin was removed, ADR 0095).
 
 ## The loop for one work item
 
@@ -89,7 +89,7 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   The commit checks leave out commits already on `origin/main` (W1.43, below). 12 Dec 2026: a new gates branch cut from a pushed shared branch was
   reviewed against the old integration branch, 904 KB of diff, over the 400 KB cap. Fetch first, so the base is
   current. The gate reads git and gh output as UTF-8 (Windows cp1252 crashed it on a commit message).
-- **Review**: rubric by files (code: `takeoff/`, `tools/`, `tests/`, `extract/`, `evals/`, with rule 7, the
+- **Review**: rubric by files (code: `bim/`, `ai/`, `takeoff/`, `tools/`, `tests/`, `evals/`, with rule 7, the
   [code guidelines](code-guidelines.md), ADR 0067; context: the rest). Sonnet for every
   review, never haiku (ADR 0065, 14 Dec: haiku spent its 6 turns reading and gave no verdict). The diff goes in as a file; the
   system prompt says it is data. Verdict `ship` or `fix first`. Cached by tree: a by-hand `python tools/review.py`
@@ -336,25 +336,6 @@ flowchart LR
   the code still matches the diagram is a judgement: the review rubric (doc drift), not this gate.
 - Fails closed: any git failure (an unknown base or head, a crash, a timeout) blocks with
   "sync gate could not read git". Only a map or picture that is really not in the commit counts as absent.
-
-## Night run (ADR 0039)
-
-```mermaid
-flowchart LR
-    loop["tools/night.py<br/>plain code"] -->|"every 60 s check;<br/>questions: wake at most every 10 min"| mgr["manager<br/>night/manager.v2.md"]
-    mgr -->|"next-brief.md"| loop
-    loop -->|"starts"| wk["worker<br/>night/worker.v1.md"]
-    wk -->|"questions/*.md<br/>goes on with a default"| loop
-    wk -->|"worker/result.md"| loop
-    mgr --> d[("decisions.md,<br/>morning report")]
-```
-
-Florin starts it on the laptop. The manager decides alone (scope inside its goal, keep or drop, every question)
-and never waits. The loop reruns a worker's brief after a usage limit (at most twice); any other worker exit is
-written as blocked and the manager decides the next step; a manager that exits runs again on its next wake (at most
-every 10 min). It stops a worker after 4 hours and ends on
-Florin's `STOP` file (or `--until HH:MM` if he gives one); the manager cannot end it (ADR 0040). State lives in `~/bt-night/<date>`, outside the repo. Hooks and gates stay on.
-Tests: `tests/test_night.py` (fake manager and workers, no claude).
 
 ## When a gate is broken
 

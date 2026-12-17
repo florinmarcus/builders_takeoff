@@ -1,5 +1,6 @@
 """The node judge (ADR 0056): the model places lines on dictionary nodes, code compares node with node.
 A made-up job end to end with a fake model, and a wrong-job control that must score low."""
+import csv
 import json
 import re
 
@@ -10,7 +11,6 @@ from evals import judge_node as JN
 from evals import kinds as K
 from evals import qty_compare as QC
 from evals import run as R
-from extract import draft as D
 
 FIRM = [  # ref, code, unit, quantity, words
     ("R1", "2.3.2", "m2", 120.0, "Concrete interlocking tiles on battens and felt to pitched roof"),
@@ -51,7 +51,15 @@ def our_csv(path, scale=1.0, nodes=True):
     if not nodes:
         for ln in lines:
             ln.pop("node", None), ln.pop("nodes", None)
-    D.write_csv(lines, path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:     # a draft takeoff.csv: the 4 columns, then node
+        w = csv.writer(f)
+        w.writerow(["section", "description", "quantity", "unit", "line_id", "measures", "layer", "node"])
+        for ln in lines:
+            q = ln.get("quantity")
+            w.writerow([ln.get("section") or "", ln["description"], 1 if q is None else round(q, 2),
+                        "item" if q is None else (ln.get("unit") or ""), "", "", "",
+                        "+".join(ln.get("nodes") or ([ln["node"]] if ln.get("node") else []))])
 
 
 def shown_nodes(text):

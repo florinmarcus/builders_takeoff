@@ -2,7 +2,7 @@
 
   python tools/where.py review         # flow docs, doc sections, code lines, tests, ADRs, skills
   python tools/where.py "sync gate"    # every word must match
-  python tools/where.py inventory      # a contract topic (TOPICS) lists its files first, under "Start here"
+  python tools/where.py bim            # a contract topic (TOPICS) lists its files first, under "Start here"
   python tools/where.py rung           # a method topic: architecture/design/method.md first
 
 Reads index.json and rebuilds it first when any indexed file changed (tools/index.py). Plain code, no model.
@@ -25,57 +25,29 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import index  # noqa: E402
 
 CAP = 12
-DIC = "architecture/design/dictionary/"
-# Topics with a contract file to read first (ADR 0057): any word of the topic that is a key here lists its files
-# under "Start here", before the search results.
-TOPICS = {
-    "dictionary": [DIC + "README.md", DIC + "model.md", DIC + "levels.md", DIC + "build.md"],
-    "keyset": [DIC + "stages/2-keyset.md", DIC + "stages/2-keyset-schema.md", DIC + "stages/2-schedules.md",
-                DIC + "freeze.md", DIC + "life.md"],
-    "scan": [DIC + "stages/1-scan.md"],
-    "transcribe": [DIC + "stages/1-scan.md"],
-    "house": [DIC + "stages/3-house.md"],
-    "draft": [DIC + "stages/4-draft.md"],
-    "judge": [DIC + "stages/5-judge.md", DIC + "stages/5-judge-compare.md"],
-    "score": [DIC + "stages/6-score.md"],
-    "freeze": [DIC + "freeze.md"],
-    "query": [DIC + "query.md"],
-    "node": [DIC + "model.md", DIC + "life.md"],
-    "stages": [DIC + "stages/README.md"],
-    "ladder": [DIC + "levels.md"],
-    "schedule": [DIC + "stages/2-schedules.md"],
-}
-TOPICS["key set"] = TOPICS["inventory"] = TOPICS["keyset"]   # Inventory: the stage name (ADR 0078); keyset: its code name
-# The method (13 Dec, W1.34): today's decisions, one hub page; the tech golden set; the map.
-METHOD, MAP, TECH = "architecture/design/method.md", "architecture/README.md", "architecture/design/tech-golden.md"
-for _t in ("method", "route", "rung", "rungs", "mcnemar", "cheap tests", "test 1", "test 2", "fillcheck",
-           "short circuit", "same unit", "sheet roles", "drawings only", "usual items", "headline", "deep dive",
-           "unit gap", "nrm unit", "also", "pair judge", "node judge", "wrong-job control", "generic node",
-           "storey join"):
-    TOPICS[_t] = [METHOD] + [f for f in TOPICS.get(_t, []) if f != METHOD]
-for _t, _f in (("short circuit", "stages/6-score.md"), ("test 2", "stages/6-score.md"), ("test 1", "stages/2-keyset.md"),
-               ("fillcheck", "stages/2-keyset.md"), ("sheet roles", "stages/2-keyset.md"),
-               ("node judge", "stages/5-judge.md"), ("node judge", "stages/5-judge-compare.md"),
-               ("pair judge", "stages/5-judge-compare.md"), ("pair judge", "stages/5-judge.md"),
-               ("node judge", "model.md"), ("node judge", "life.md"),
-               ("generic node", "model.md"), ("generic node", "life.md")):
-    TOPICS[_t].append(DIC + _f)
+# Topics with a contract file to read first: any word of the topic that is a key here lists its files under
+# "Start here", before the search results (ADR 0057, kept by ADR 0095 for the BIM-model route).
+MAP, EVALS, TECH = "architecture/README.md", "architecture/design/evals.md", "architecture/design/tech-golden.md"
+BIM, READER = "architecture/design/bim.md", "architecture/design/bim-reader.md"
+CALLS = "architecture/design/model-calls.md"
+TOPICS: dict[str, list[str]] = {}
+for _t in ("bim", "ifc", "bim model", "ifc file", "storey", "plans", "sheets"):
+    TOPICS[_t] = [BIM, READER, "decisions/0094-route-builds-a-bim-model.md"]
+for _t in ("reader", "walls", "vectors", "drawing", "pdf"):
+    TOPICS[_t] = [READER, BIM]
+for _t in ("score", "scores", "bands", "judge", "pair judge", "node judge", "ledger", "compare", "rung", "mcnemar",
+           "drawings only", "headline", "expected set", "line check", "dictionary"):
+    TOPICS[_t] = [EVALS, "decisions/0073-score-on-the-drawings-only-golden-set.md",
+                  "decisions/0074-scores-are-bands.md"]
 for _t in ("map", "architecture", "docs"):
-    TOPICS[_t] = [MAP, "architecture/ARCHITECTURE.md"]
-# The public APIs other repos import (ADR 0013, ADR 0062): their contract, then the modules and their pin test.
-for _t in ("public api", "api", "quantities"):          # "house api": the words "house" and "api" join
-    TOPICS[_t] = ["architecture/design/review-file.md", "takeoff/api.py", "takeoff/quantities.py",
-                  "tests/test_public_api.py", "decisions/0062-public-house-quantities-api.md"]
-# Running model calls (W1.34): the rung runner, the call limit, the answer cache.
-for _t in ("runner", "cache", "answer cache", "call limit", "rate limit", "slots"):
-    TOPICS[_t] = ["architecture/design/extract.md", "extract/rung.py", "extract/slots.py", "extract/llm.py"]
-for _t in ("model calls", "model call", "parallel", "llm", "split calls", "stateless", "concurrency"):  # ADR 0063
-    TOPICS[_t] = ["architecture/design/model-calls.md", "decisions/0063-model-calls-small-stateless-parallel.md"]
-for _t in ("typed calls", "model function", "model functions", "retry", "fix turns", "model answer error"):  # ADR 0064 (topics are lower case)
-    TOPICS[_t] = ["decisions/0064-model-calls-are-typed-functions.md", "architecture/design/model-calls.md",
-                  "extract/tasks.py", "extract/keyset_calls.py", "extract/house_calls.py"]
-for _t in ("tech golden", "golden", "synthetic"):
-    TOPICS[_t] = [TECH, "architecture/design/evals.md"]
+    TOPICS[_t] = [MAP]
+for _t in ("model calls", "model call", "ai", "llm", "slots", "typed calls", "retry", "fix turns", "cache"):
+    TOPICS[_t] = [CALLS, "decisions/0063-model-calls-small-stateless-parallel.md",
+                  "decisions/0064-model-calls-are-typed-functions.md"]
+for _t in ("tech golden", "synthetic"):
+    TOPICS[_t] = [TECH, EVALS]
+for _t in ("review file", "takeoff", "take-off"):
+    TOPICS[_t] = ["architecture/design/review-file.md", "takeoff/review.py"]
 
 
 _BRANCH: str | None = None                      # set by load(): the branch git status named

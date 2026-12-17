@@ -34,7 +34,7 @@ Pass marks (written before the code): count exact; each axis end within 20 mm; t
 byte-identical (JSON and IFC).
 
 Method (fixed before the first run):
-1. Scale from the sheet's text (`extract.vectors.scale_of`).
+1. Scale from the sheet's text (`bim.reader.vectors.scale_of`, moved from `extract/` by ADR 0095).
 2. Every black-filled path, split into its closed shapes.
 3. Each shape: its minimum-area rectangle; a wall piece when the shape fills at least 80% of it and its thickness is
    60 to 600 mm.

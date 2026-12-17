@@ -1,7 +1,7 @@
 """P121: measuring a CAD layer's lines to the printed scale."""
 import pytest
 
-from extract import vectors as V
+from bim.reader import vectors as V
 
 
 def test_scale_one_printed():

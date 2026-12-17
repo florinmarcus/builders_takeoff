@@ -1,4 +1,4 @@
-"""W1.5a: the review file check uses the standard library only (ADR 0006), and runs from the plugin.
+"""W1.5a: the review file check uses the standard library only (ADR 0006).
 
 The schema file stays the contract. `takeoff.schema` reads it with plain code. The table below says, for every bad
 case, whether the schema rejects it; the plain code must agree, and so must `jsonschema` when it happens to be
@@ -6,8 +6,6 @@ installed (it is no longer a dependency).
 """
 import copy
 import json
-import re
-import shutil
 import subprocess
 import sys
 import tomllib
@@ -19,8 +17,7 @@ from takeoff.review import SCHEMA, load, validate
 from takeoff.schema import KEYWORDS, schema_problems
 
 ROOT = Path(__file__).resolve().parents[1]
-EX = ROOT / "examples" / "rear-extension"
-KIT = ROOT / "plugin" / "skills" / "review-check"
+EX = ROOT / "tests" / "fixtures" / "rear-extension"
 
 
 def _line(doc, ref):
@@ -262,155 +259,9 @@ def test_jsonschema_is_not_a_dependency():
 def test_core_runs_with_no_site_packages():
     """-I -S: no site-packages, no user site, no current folder. Only the standard library is there."""
     code = ("import sys; sys.path.insert(0, sys.argv[1]); "
-            "from takeoff.review import check_folder; from takeoff.views import to_csv; "
+            "from takeoff.review import check_folder; "
             "print(check_folder(sys.argv[2]) or 'ok')")
     out = subprocess.run([sys.executable, "-I", "-S", "-c", code, str(ROOT), str(EX)],
                          capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     assert out.stdout.strip() == "ok"
-
-
-# ---------------------------------------------------------------- the runtime kit in the plugin
-
-KIT_COPIES = {
-    "takeoff/__init__.py": ROOT / "takeoff" / "__init__.py",
-    "takeoff/review.py": ROOT / "takeoff" / "review.py",
-    "takeoff/schema.py": ROOT / "takeoff" / "schema.py",
-    "takeoff/views.py": ROOT / "takeoff" / "views.py",
-    "takeoff/step2.py": ROOT / "takeoff" / "step2.py",
-    "takeoff/files.py": ROOT / "takeoff" / "files.py",
-    "takeoff/api.py": ROOT / "takeoff" / "api.py",
-    "takeoff/review.schema.v0.json": ROOT / "takeoff" / "review.schema.v0.json",
-    "example/rear-extension.v1.json": EX / "review.v1.json",
-    "example/rear-extension.v2.json": EX / "review.v2.json",
-}
-
-
-@pytest.mark.parametrize("kit_path", sorted(KIT_COPIES))
-def test_kit_copy_matches_the_core(kit_path):
-    assert (KIT / kit_path).read_bytes() == KIT_COPIES[kit_path].read_bytes(), \
-        f"run: python {KIT.relative_to(ROOT)}/run_check.py --sync"
-
-
-# W1.19: every skill that runs the core carries its own copy, so it runs when uploaded alone.
-SKILLS = ROOT / "plugin" / "skills"
-CORE = [k for k in KIT_COPIES if k.startswith("takeoff/")]
-BUNDLED = ([("draft-takeoff", k) for k in KIT_COPIES] + [("draft-takeoff", "run_check.py")]
-           + [("review-takeoff", k) for k in CORE]
-           + [("planning-takeoff", k) for k in CORE] + [("planning-takeoff", "run_check.py")])
-
-
-@pytest.mark.parametrize("skill,path", BUNDLED, ids=[f"{s}/{p}" for s, p in BUNDLED])
-def test_bundled_copy_matches(skill, path):
-    source = KIT / "run_check.py" if path == "run_check.py" else KIT_COPIES[path]
-    assert (SKILLS / skill / path).read_bytes() == source.read_bytes(), \
-        f"run: python {KIT.relative_to(ROOT)}/run_check.py --sync"
-
-
-def test_every_skill_with_a_script_is_bundled():
-    from importlib.util import spec_from_file_location, module_from_spec
-    spec = spec_from_file_location("run_check", KIT / "run_check.py")
-    mod = module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    with_scripts = {p.parent.name for p in SKILLS.glob("*/*.py")}
-    assert with_scripts <= set(mod.BUNDLES), with_scripts - set(mod.BUNDLES)
-
-
-def _alone(skill, tmp_path):
-    """A copy of one skill folder, with nothing else of the plugin or the repo beside it."""
-    dest = tmp_path / "upload" / skill
-    shutil.copytree(SKILLS / skill, dest, ignore=shutil.ignore_patterns("__pycache__"))
-    return dest
-
-
-@pytest.mark.parametrize("skill", ["review-check", "draft-takeoff"])
-def test_skill_runs_alone_on_its_example(skill, tmp_path):
-    dest = _alone(skill, tmp_path)
-    out = subprocess.run([sys.executable, "-I", "-S", str(dest / "run_check.py")],
-                         capture_output=True, text=True, cwd=tmp_path)
-    assert out.returncode == 0, out.stdout + out.stderr
-    assert out.stdout.strip().splitlines()[-1] == "ok"
-
-
-def test_review_takeoff_runs_alone_on_the_example(tmp_path):
-    dest = _alone("review-takeoff", tmp_path)
-    job = tmp_path / "job"
-    job.mkdir()
-    shutil.copy(EX / "review.v1.json", job)
-    out = subprocess.run([sys.executable, "-I", "-S", str(dest / "save_answers.py"), str(job)],
-                         capture_output=True, text=True, cwd=tmp_path)
-    assert out.returncode == 0, out.stdout + out.stderr
-    assert out.stdout.startswith("ok. ")
-
-
-def test_kit_skill_front_matter():
-    text = (KIT / "SKILL.md").read_text()
-    front = re.match(r"^---\n(.*?)\n---\n", text, re.S)
-    assert front, "SKILL.md needs front matter"
-    assert re.search(r"^name: review-check$", front.group(1), re.M)
-    assert re.search(r"^description: \S.{20,}$", front.group(1), re.M)
-    assert "run_check.py" in text
-
-
-def _run_kit(*args, cwd):
-    return subprocess.run([sys.executable, "-I", "-S", str(KIT / "run_check.py"), *args],
-                          capture_output=True, text=True, cwd=cwd)
-
-
-def test_kit_prints_ok_on_the_bundled_example(tmp_path):
-    out = _run_kit(cwd=tmp_path)
-    assert out.returncode == 0, out.stderr
-    assert out.stdout.strip().splitlines()[-1] == "ok"
-
-
-def test_kit_prints_problems_on_a_broken_folder(tmp_path):
-    for p in (KIT / "example").glob("rear-extension.v*.json"):
-        shutil.copy(p, tmp_path / p.name)          # a copy of the bundled example keeps its kit names
-    doc = json.loads((tmp_path / "rear-extension.v1.json").read_text())
-    _line(doc, "5.1")["unit"] = "sq m"
-    (tmp_path / "rear-extension.v1.json").write_text(json.dumps(doc))
-    out = _run_kit(str(tmp_path), cwd=tmp_path)
-    assert out.returncode == 1
-    assert "sq m" in out.stdout
-    assert "ok" not in out.stdout.splitlines()
-
-
-def test_kit_reads_a_folder_of_review_files(tmp_path):
-    for p in EX.glob("review.v*.json"):
-        shutil.copy(p, tmp_path / p.name)
-    out = _run_kit(str(tmp_path), cwd=tmp_path)
-    assert out.returncode == 0, out.stdout + out.stderr
-    assert out.stdout.strip().splitlines()[-1] == "ok"
-
-
-def test_kit_writes_the_views(tmp_path):
-    """W1.5: the draft-takeoff skill uses --views to make review.md and review.csv from the checked file."""
-    for p in EX.glob("review.v*.json"):
-        shutil.copy(p, tmp_path / p.name)
-    out = _run_kit(str(tmp_path), "--views", cwd=tmp_path)
-    assert out.returncode == 0, out.stdout + out.stderr
-    assert (tmp_path / "review.md").read_text() == (EX / "review.md").read_text()
-    assert (tmp_path / "review.csv").read_text() == (EX / "review.csv").read_text()
-
-
-def test_kit_writes_no_views_when_the_check_fails(tmp_path):
-    shutil.copy(EX / "review.v1.json", tmp_path / "review.v1.json")
-    doc = json.loads((tmp_path / "review.v1.json").read_text())
-    _line(doc, "5.1")["source"]["page"] = 9
-    (tmp_path / "review.v1.json").write_text(json.dumps(doc))
-    out = _run_kit(str(tmp_path), "--views", cwd=tmp_path)
-    assert out.returncode == 1
-    assert "page 9 is not in D1" in out.stdout
-    assert not (tmp_path / "review.md").exists()
-
-
-def test_kit_example_has_no_review_file_names():
-    """The commit gate keeps review.v*.json to examples/ and tests/ (rule 1)."""
-    assert not list((KIT / "example").glob("review.*"))
-
-
-def test_try_it_has_at_most_five_steps():
-    text = (KIT / "TRY-IT.md").read_text()
-    steps = re.findall(r"^\d+\. ", text, re.M)
-    assert 1 <= len(steps) <= 5
-    assert "ok" in text
