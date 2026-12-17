@@ -52,6 +52,9 @@ flowchart LR
     class qty,nrm,ifc todo
 ```
 
+How each stage takes many drawing styles without an if-else per style: [bim.md, variation stage by stage](design/bim.md#variation-stage-by-stage)
+([ADR 0099](../decisions/0099-design-for-variation.md), proposed).
+
 ## Parts
 
 | Part | Folder | Design (zoom in) | Built |

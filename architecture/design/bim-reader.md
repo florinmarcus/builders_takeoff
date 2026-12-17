@@ -231,3 +231,110 @@ crash. The causes, in order of walls lost: wall styles the drawing reader cannot
 leaf by leaf (P227), dimension rows paired wrongly (P229), no text layer (P228). Traces and per-job results: S3
 `takeoff/bt-cloud/real-run-w1.168/2026-12-17/`.
 
+
+## Design for variation: finders and the resolver (W1.170)
+
+**Purpose:** find walls in any drawing style without a branch per style ([ADR 0099](../../decisions/0099-design-for-variation.md),
+proposed). Designed, not built. Up: [bim.md, variation stage by stage](bim.md#variation-stage-by-stage) (stage 3).
+
+### Interface
+
+This shows the finder interface: every finder takes the same drawing and gives candidates with evidence; the
+resolver is the only thing that reads them all.
+
+```mermaid
+classDiagram
+    direction LR
+    class Drawing {
+        vectors: lines, outlines, fills (paper mm)
+        texts, numbers
+        scale: checked, with basis
+    }
+    class WallFinder {
+        <<interface>>
+        id: str
+        find(Drawing) list~WallCandidate~
+    }
+    class HatchFinder { today's: hatched closed outlines }
+    class FillFinder { solid or grey fill }
+    class TwoLineFinder { two heavy parallel lines }
+    class LayeredFinder { several thin parallel lines }
+    class AIFinder { the AI: names a crop, code measures }
+    class WallCandidate {
+        id, finder
+        face_a, face_b: paper mm
+        style: hatch, fill, two lines, layered
+        evidence: score 0..1, why
+    }
+    class Resolver {
+        resolve(candidates, dimensions) list~ResolvedWall~
+    }
+    class ResolvedWall {
+        faces (sheet metres), leaves
+        evidence: all finders that agreed
+        printed length (Value) or none
+    }
+    WallFinder <|.. HatchFinder
+    WallFinder <|.. FillFinder
+    WallFinder <|.. TwoLineFinder
+    WallFinder <|.. LayeredFinder
+    WallFinder <|.. AIFinder
+    WallFinder ..> WallCandidate : gives
+    Resolver ..> WallCandidate : reads all
+    Resolver ..> ResolvedWall : gives
+    ResolvedWall ..> WallIn : to_wall_in(), a small function
+```
+
+### Runtime flow
+
+This shows the resolver: pure code from all candidates to walls to offer; what code cannot settle goes to the AI as
+one more finder, or becomes a question.
+
+```mermaid
+flowchart TD
+    all["every finder runs on the drawing"] --> cands["all candidates, paper mm"]
+    cands --> metres["to sheet metres by the checked scale"]
+    metres --> merge["merge: same two faces (10 mm, 0.5 deg)<br/>from several finders -> one, evidence adds up"]
+    merge --> leaves["pair leaves: two parallel candidates,<br/>each 75-140 mm, a gap of 40-160 mm<br/>-> one cavity wall with its build-up"]
+    leaves --> clash{"candidates that overlap<br/>but do not agree?"}
+    clash -- "no" --> rank["rank by evidence: finders agreeing,<br/>a printed dimension matching (1%)"]
+    clash -- "yes" --> best{"one clearly ahead?<br/>(score gap 0.3)"}
+    best -- "yes" --> rank
+    best -- "no" --> ai["the AI finder on that crop<br/>(names, never measures)"]
+    ai -- "still no" --> q["a question: grouped, with the ids"]
+    ai -- "named" --> rank
+    rank --> ext["external walls: on the outer outline"]
+    ext --> corners["faces to the corners"] --> offer["to_wall_in() -> BIM model validator<br/>(look again: up to 3 rounds)"]
+```
+
+### Rules and tolerances
+
+The numbers above are first values, set before any finder is built; each goes into the rules register with its
+evidence and is changed only as data, one at a time, with a re-run of the real plans.
+
+### The first finders, ranked by the real-plan run's causes
+
+| Order | What | Real-plan cause it answers (first run, 17 Dec) |
+|---|---|---|
+| 1 | `FillFinder` and `TwoLineFinder` | F-002 (solid grey), F-009 (two heavy lines), most of F-005 (layered with fill): 0 or almost 0 walls found (P226) |
+| 2 | leaf pairing in the resolver | F-007, F-008, F-011: cavity leaves of about 100 mm refused for thickness (P227) |
+| 3 | dimension pairing by the dimension line and its ticks, not by number rows | 30 of 34 dimension strings refused (P229) |
+| 4 | scale sources that vote (bar, dimensions) | F-013: no text layer, no scale (P228) |
+
+### Tests
+
+| Layer | What it proves | Rule |
+|---|---|---|
+| (a) each finder alone | the finder finds its style and nothing else, on tiny drawings made by code: one wall, a corner, a wall with an opening, a wall among clutter, and a must-find-nothing case of another style | red first; one test file per finder |
+| (b) the Duplex in every style | the same building drawn in each survey style (hatch, fill, two lines, layered, cavity leaves, at an angle) gives the same walls, scored by the frozen score | the style generator is written apart from the finders, from the survey's description, and shares no code with them |
+| (c) the real plans | the headline: `tools/real_run.py` on the 8 work-set plans, counts frozen | re-run after every finder; never tuned on the holdout |
+
+### Code map (planned, not built)
+
+| Box | File |
+|---|---|
+| `Drawing`, `WallCandidate`, `ResolvedWall`, `WallFinder` | `bim/reader/candidates.py` |
+| one finder per file | `bim/reader/finders/hatch.py`, `fill.py`, `two_line.py`, `layered.py` |
+| the resolver | `bim/reader/resolver.py` |
+| `to_wall_in()` and the look-again rounds | `bim/reader/offer.py` (today's) |
+| the style generator for test (b) | `bim/styles.py`, apart from `bim/reader/` |

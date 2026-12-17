@@ -258,6 +258,49 @@ What is built, by element (17 Dec):
 The drawing reader already finds and measures walls by code ([drawing reader](bim-reader.md), increments 1 and 2), but it does
 not label them, does not record a source, and does not offer them to the BIM model validator. Making it do so is part B.
 
+## Variation, stage by stage
+
+This shows the whole route as six stages: inside each, what varies and how it is handled; between them, the fixed
+shape handed on ([ADR 0099](../../decisions/0099-design-for-variation.md), proposed). Up: [architecture](../ARCHITECTURE.md#containers).
+Zoom into the walls stage: [drawing reader, finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170).
+
+```mermaid
+flowchart TB
+    subgraph s1["1. pages"]
+        v1["varies: title blocks, several<br/>drawings per sheet, revisions"] --> m1["title-block readers (plug-ins),<br/>the AI as fallback"]
+    end
+    subgraph s2["2. scale"]
+        v2["varies: printed text, a bar,<br/>none, text drawn as lines"] --> m2["scale sources vote; accepted only<br/>when a dimension agrees"]
+    end
+    subgraph s3["3. walls"]
+        v3["varies: hatch, grey fill, two heavy lines,<br/>layered, cavity leaves, angle, clutter"] --> m3["finders (plug-ins), all run;<br/>the resolver pairs leaves, merges, ranks"]
+    end
+    subgraph s4["4. dimensions, openings"]
+        v4["varies: ticks or arrows, 4500 or 4.500,<br/>symbols, a schedule or none"] --> m4["finders (plug-ins);<br/>the schedule as one more source"]
+    end
+    subgraph s5["5. BIM model validator"]
+        v5["little varies"] --> m5["each check a small function in a list;<br/>tolerances as data (rules register)"]
+    end
+    subgraph s6["6. quantities, draft"]
+        v6["varies: NRM 1 or NRM 2,<br/>the firm's layout"] --> m6["rule cards as data;<br/>the NRM mapping a table"]
+    end
+    s1 -- "drawing list: drawing id, page, box, kind, level" --> s2
+    s2 -- "one checked scale per drawing" --> s3
+    s3 -- "wall candidates (paper mm, evidence)" --> s4
+    s4 -- "dimensions: value + span; openings: mark, width, height, host" --> s5
+    s5 -- "walls, openings in the BIM model (metres, basis, source)" --> s6
+    s6 --> out["take-off lines: quantity, unit, NRM code, wall ids"]
+```
+
+| Stage | Fixed shape it hands on | Mechanism for variation | Built |
+|---|---|---|---|
+| 1. pages | drawing list: drawing id, page, box on the page, kind (plan, section, elevation), level | title-block readers as plug-ins; the AI for a page none can read | no: one page is given |
+| 2. scale | one checked scale per drawing, with its basis | sources (printed text, scale bar, title block) vote; accepted only when a measured span agrees with a printed dimension (1%); none agree: a question | printed text only |
+| 3. walls | wall candidates: two face lines (paper mm), style, evidence | finders, all run; the resolver merges overlaps, pairs cavity leaves, ranks by evidence | one finder: hatched rectangles |
+| 4. dimensions, openings | dimension: value and the span it measures; opening: mark, width, height, host wall | finders for ticks and arrows, number formats, door and window symbols; a schedule as one more source | dimension rows only |
+| 5. BIM model validator | walls and openings in the BIM model, metres, a basis per number | a list of small checks; tolerances as data | walls, checks 1 to 7 |
+| 6. quantities, draft | take-off lines that point at wall ids | rule cards as data; the NRM mapping a table (NRM 2 = a new table) | no (ADR 0098: later) |
+
 ## A worked example: three answers from the BIM model validator
 
 This is the real output of `bim/bimmodel` for a 10 x 8 m box of 300 mm walls on storey "Ground" (wall centrelines:
