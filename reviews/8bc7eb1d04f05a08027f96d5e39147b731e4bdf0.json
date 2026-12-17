@@ -1,0 +1,58 @@
+{
+  "tree": "8bc7eb1d04f05a08027f96d5e39147b731e4bdf0",
+  "head": "d2fbd10dc6200a1e4746d08e12e500635fca4980",
+  "base": "a15e0c8a0f44ffee9422cc23d850b75833a0f792",
+  "branch": "claude/gates-doc-deletes",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T10:30:38Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tests/test_review_runner.py",
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.8,
+      "tokens": {
+        "input": 32847,
+        "output": 425
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 2.6,
+      "tokens": {
+        "input": 31408,
+        "output": 204
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 7.4,
+  "tokens": {
+    "input": 64255,
+    "output": 629
+  }
+}
