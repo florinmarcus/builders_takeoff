@@ -9,7 +9,8 @@
 > reason. This page is the test bed (BIM model to plans to sheets); the reader is [bim reader](bim-reader.md). Not
 > built yet, no design doc: the BIM model's validator (W1.159) and quantities from the BIM model (W1.160).
 > Next: step 1 of the full circle (W1.161; ADR 0094 decision 10): code draws the Duplex ground floor as drawings
-> that look like a firm's (D3), the reader reads its external walls, the comparer scores them (D12).
+> that look like a firm's (D3), the reader reads its external walls, the comparer scores them (D12). What a firm's
+> drawings look like (kinds, scales, wall styles) is in the [drawing survey](drawing-survey.md) (W1.162, D16).
 
 ```mermaid
 flowchart LR
