@@ -166,6 +166,21 @@ def test_too_big(repo, monkeypatch):
     assert review.run(repo, "claude/x", base="HEAD~1", runner=FakeRunner())["verdict"] == "too big"
 
 
+def test_cap_still_refuses_code_deletions_but_not_doc_deletions(repo, monkeypatch):
+    """W1.153: removed doc lines collapse, so a trimmed doc fits; removed code lines still count to the cap."""
+    commit(repo, "tools/calc.py", "".join(f"x{i} = {i}\n" for i in range(200)))
+    commit(repo, "docs/d.md", "".join(f"line {i}\n" for i in range(200)))
+    monkeypatch.setattr(review, "HARD_BYTES", 1500)
+    commit(repo, "docs/d.md", "line 0\n")
+    assert review.run(repo, "claude/x", base="HEAD~1", runner=FakeRunner(answer()))["verdict"] == "ship"
+    commit(repo, "tools/calc.py", "x0 = 0\n")
+    assert review.run(repo, "claude/x", base="HEAD~1", runner=FakeRunner())["verdict"] == "too big"
+
+
+def test_prompt_says_removed_doc_lines_are_markers():
+    assert "lines removed" in review.user_prompt("d.patch", ["a.md"])
+
+
 def test_no_cost_cap(repo, monkeypatch):
     """Florin, 2026-12-06: no cost cap. A $0.50 cap per call stopped every review of the gate code. Every part
     is reviewed whatever it costs, and the record keeps no cost."""

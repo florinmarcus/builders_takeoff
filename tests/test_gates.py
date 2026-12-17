@@ -1591,6 +1591,28 @@ def test_review_diff_shows_a_deleted_file_by_name_only(repo):
     assert sum(len(d.encode()) for _, d in review.file_diffs(repo, base)) < review.HARD_BYTES
 
 
+def test_review_diff_collapses_removed_doc_lines(repo):
+    """W1.153: a doc that drops most of its lines shows what it now says; each run of removed lines is one marker.
+    The clean slate's docs were 616 KB of diff, mostly removed lines."""
+    change(repo, name="doc.md", text="# head\n" + "".join(f"old {i}\n" for i in range(3000)) + "keep\n" + "".join(f"gone {i}\n" for i in range(5)),
+           msg="W1.5: doc")
+    base = g(repo, "rev-parse", "HEAD")
+    change(repo, name="doc.md", text="# head\nnew line\nkeep\n", msg="W1.5: trim it")
+    ((f, d),) = review.file_diffs(repo, base)
+    assert f == "doc.md" and "old 7" not in d and "gone 2" not in d
+    assert "-[... 3000 lines removed ...]" in d and "-[... 5 lines removed ...]" in d
+    assert "+new line" in d and " keep" in d and "--- a/doc.md" in d and len(d) < 600
+
+
+def test_review_diff_keeps_removed_code_lines(repo):
+    """W1.153: only docs collapse; a code file keeps every removed line."""
+    change(repo, name="calc.py", text="".join(f"x{i} = {i}\n" for i in range(50)), msg="W1.5: code")
+    base = g(repo, "rev-parse", "HEAD")
+    change(repo, name="calc.py", text="y = 1\n", msg="W1.5: trim it")
+    ((f, d),) = review.file_diffs(repo, base)
+    assert "-x7 = 7" in d and "lines removed" not in d
+
+
 def test_review_diff_shows_a_move_as_a_rename(repo):
     """W1.152: a moved file is one change under its new path, with only its edits; not the whole text
     deleted and added again (a 421 KB data file moved was 842 KB of diff)."""
