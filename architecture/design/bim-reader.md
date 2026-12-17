@@ -111,3 +111,54 @@ walls meet in mitred corners (a triangle left at one end) and have 89 mm strips 
 neither was a wall piece of the right line. Fix: step 4's band rule. Green: 19 of 19 walls (17 held by Level 2 and
 2 Level 1 partitions that pass through its cut), axis ends and thickness 0.0 mm off; Level 1 still 17 of 17, 0.0 mm;
 two runs the same bytes on both.
+
+## From a firm-style sheet into the BIM model validator (W1.161 part B, increment 3)
+
+This shows the drawing reader on the firm-style sheet (1:50, hatched walls; [bim.md](bim.md)): code finds the
+hatched wall shapes, makes one candidate per external wall (an id each), measures its faces, reads the dimension
+chains, and offers each to the BIM model validator; a refusal sends it back to look again, at most 3 rounds.
+
+```mermaid
+flowchart LR
+    pdf["sheet PDF"] --> vec["bim.reader.sheet_vectors<br/>straight lines (mm), widths,<br/>number texts, scale"]
+    vec --> pieces["hatched shapes: a closed<br/>outline with 3+ lines at 45 or<br/>135 degrees inside"]
+    pieces --> bands["one band per wall: pieces<br/>parallel, on the same two<br/>face lines (10 mm)"]
+    bands --> ext["external: a face on the<br/>outer hull of all bands"]
+    ext --> faces["faces: outer and inner face lines<br/>meet the next wall's: corners"]
+    vec --> dims["dimension strings: number rows;<br/>a row of 2+ beside a row of 1<br/>farther out: chain + overall"]
+    faces --> cand["candidates C1, C2 ...<br/>WallIn, basis scaled"]
+    dims --> cand
+    cand --> loop["bim.reader.offer<br/>add_wall, up to 3 rounds,<br/>then unresolved + a question"]
+    dims --> addd["add_dimensions"]
+    loop --> close["close_storey"]
+    loop & addd & close --> trace[("trace: one JSON line per step")]
+```
+
+Rules, fixed before the code (17 Dec):
+
+| Rule | Value | Why |
+|---|---|---|
+| Lines | every straight line of the page, from `l`, `re` and `qu` path items, in paper mm (a curve is flattened into lines by the printer) | the PDF holds vectors |
+| Scale | from the sheet's text (`bim.reader.scale.scale_of`); none or unclear: the drawing stops, a question | rule 4: no guessed scale |
+| Hatched shape | a closed 4-sided outline (a rectangle, corners square within 0.5 degrees) holding 3 or more lines at 45 or 135 degrees (within 2 degrees) whose ends lie inside it (within 0.1 paper mm) | walls are hatched, never filled ([drawing survey](drawing-survey.md)) |
+| One wall | hatched shapes parallel (0.5 degrees) whose two long sides lie on the same two lines (within 10 mm): one wall from the first shape's start to the last's end | a wall is cut into pieces by its openings |
+| External | a wall whose outer face lies on the convex hull of all walls' corners (within 10 mm) | a party wall sits inside |
+| Corners | walls in order round the building; each outer face line meets the next wall's outer face line at the outer corner, each inner face line the next inner face line at the inner corner | the BIM model validator takes faces whose end midpoints are the centreline corners |
+| Thickness range for a candidate | 50 to 1,000 mm (wider than the validator's 100 to 600, so the validator refuses with a reason, not the drawing reader) | refusals carry the reason |
+| Dimension rows | number texts (whole numbers) on one line: horizontal by the same y, vertical (turned) by the same x, within 0.5 paper mm; a row of 2 or more beside a single number farther out, parallel, within 20 paper mm: chain and overall, in metres, basis `dimensioned` | tick-ended chains, 2 tiers |
+| Printed length | the overall on a wall's outer side, less half the thickness of each wall it meets: the axis length the print gives; basis `calculated` (a printed number turned by code); none found: no printed length | check 3 compares the axis (bim-model.md, P222) |
+| Look again | round 1: faces run to the corners, with the printed length. Round 2: refused for `printed-length`: the same faces, no printed length; refused for anything else: the faces as drawn (the hatched shapes' own ends, no corner extension), with the printed length. Round 3: the faces as drawn, no printed length. Still refused: unresolved, `ask("wall not resolved after 3 rounds", storey, ids)` | D9, D10: at most 3 rounds, then a question |
+| Storey | after every candidate: `close_storey`; refused: `ask("external walls do not close", storey, ids)` | checks 1 and 5 |
+| Source | drawing: the sheet's title text, page 1, how: "faces of the hatched wall shapes, scaled at 1:N; corners where face lines meet" | rule 4 |
+| Trace | one JSON line per step: run, step (read, candidate, offer, dimensions, close, question), candidate id, round, the input numbers, the answer (accepted id, or rule, message, numbers, hint), the outcome. Generated drawings only; firm drawings' traces stay in S3 | D11 |
+| Frame | metres on the sheet, origin its top-left corner, y up (paper y down, flipped) | the BIM model validator's plan frame |
+
+Tests, red first: `tests/test_reader_offer.py` (default suite, no PDF: the look-again loop with made-up candidates:
+accepted in round 1; refused 3 times then unresolved with a question; a refused close raises its question; every
+step traced) and `tests/test_reader_firm_sheet.py` (marker `bim`: the Duplex Level 1 sheet read back: 4 external
+candidates, all accepted in round 1, thickness 420 mm within 10 mm, storey closed, footprint 8.38 x 17.38 m within
+1%, 4 dimension strings accepted, each wall's printed length used, two runs with the same trace).
+
+Code map: `bim/reader/sheet_vectors.py` (the PDF's lines, texts and scale), `bim/reader/wall_faces.py` (hatched
+shapes, walls, external walls, faces, dimension strings), `bim/reader/offer.py` (the look-again loop, the trace,
+`read_storey`).
