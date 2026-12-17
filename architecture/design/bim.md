@@ -2,7 +2,14 @@
 
 > Where am I: [map](../README.md) → **this page**. Code: `bim/`. Status: stage 1, step 1 of
 > the full-circle test. Words: **BIM model** = objects that know what they are; **IFC file** = the format it is
-> saved in ([domain model](domain-model.md), glossary).
+> saved in ([domain model](domain-model.md), glossary); **the AI** = Claude reading drawings.
+>
+> The route (ADR 0094, proposed, decisions 5, 8, 9): code first at every level (job, page, drawing, BIM model), the
+> AI only labels what code cannot, and the BIM model is always valid: every add is checked and refused with a
+> reason. This page is the test bed (BIM model to plans to sheets); the reader is [bim reader](bim-reader.md). Not
+> built yet, no design doc: the BIM model's validator (W1.159) and quantities from the BIM model (W1.160).
+> Next: step 1 of the full circle (W1.161; ADR 0094 decision 10): code draws the Duplex ground floor as drawings
+> that look like a firm's (D3), the reader reads its external walls, the comparer scores them (D12).
 
 ```mermaid
 flowchart LR
@@ -74,5 +81,5 @@ other is not written. The reader's own test checks its walls against the answer 
 
 Step 2 result (S3 `takeoff/bt-cloud/ifc-target/STAGE1-STEP2.md`): 2a sheets pass (both sheets: 10/10 room numbers
 in the text layer, the scale printed, black fills). 2b stopped: the old route's page reader ran (2 drawing pages);
-its wall picture found no walls on either sheet; its wall runs did not run (they needed a model step this baseline
+its wall picture found no walls on either sheet; its wall runs did not run (they needed an AI step this baseline
 left out). The old route was removed by ADR 0095; the BIM reader (`bim/reader/`) replaces it. Stop rule: the room finder and the comparison were not run.

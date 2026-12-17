@@ -1,0 +1,44 @@
+{
+  "tree": "f03824d8ff0b0094c26cf824aa90e8a898ea106f",
+  "head": "8e73f3dbd3fbb48deb927035648fa20e15076b8c",
+  "base": "491ed7cde214ee9052f2e2e8f793af8ffa2dcabb",
+  "branch": "claude/docs-w1.158",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T12:55:26Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.158.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "decisions/0094-route-builds-a-bim-model.md",
+        "requirements/briefs/W1.158.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.0,
+      "tokens": {
+        "input": 48734,
+        "output": 484
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 5.0,
+  "tokens": {
+    "input": 48734,
+    "output": 484
+  }
+}
