@@ -173,7 +173,7 @@ flowchart LR
     gate --> ours[("5. our BIM model<br/>always valid")]
     ours -. "part B:<br/>not built" .-> cmp["6. compare with<br/>the original<br/>bim.compare"]
     src --> cmp
-    ours -.-> qty["quantities and<br/>a draft line<br/>part B, W1.160"]
+    ours -.-> qty["quantities and<br/>a draft line<br/>later (ADR 0098), W1.160"]
     classDef todo stroke-dasharray: 5 5
     class qty todo
 ```
@@ -189,10 +189,10 @@ flowchart LR
 4. **The BIM model validator.** One add call per element; plain code checks it and answers accepted or refused. Built for external
    walls, checks 1 to 7 (part A).
 5. **Our BIM model.** Only what the BIM model validator accepted. Always valid. Held in memory; saving it as an IFC file is P221.
-6. **Compare with the original.** Object by object, in bands (within 10, 25, 50%). The comparer is built; the step
-   that feeds it our walls is part B.
-7. **Quantities and a draft line.** One wall quantity (a length in metres, unless a level exists) and one draft
-   take-off line. Not built (part B, W1.160).
+6. **Compare with the original: the score.** Our walls against the original's, wall by wall, in bands (within 10,
+   25, 50%). Its rules are frozen before the first run (W1.167); the first step ends here.
+7. **Quantities and a draft line.** Later, not in the first step: "Drawing to BIM model first; quantities and the
+   draft later" ([ADR 0098](../../decisions/0098-drawing-to-bim-model-first.md), proposed). W1.160.
 
 ## The life cycle of one element
 
