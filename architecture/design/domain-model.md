@@ -18,7 +18,7 @@ flowchart LR
     class q todo
 ```
 
-Solid: built. Dashed: not built yet. The BIM model's validator has its add contract and wall checks 1 to 7 ([bim model](bim-model.md)); the quantities
+Solid: built. Dashed: not built yet. The BIM model validator has its add contract and wall checks 1 to 7 ([bim model](bim-model.md)); the quantities
 have no code today.
 
 - Each context owns its state and its validator; another context never fixes that state, it refuses it with a
@@ -40,6 +40,8 @@ One name per thing. New and changed code uses the name in the last column.
 | CAD drawing (DWG) | lines and layers drawn in a CAD program, no objects; a PDF may be printed from one | Drawings | `cad_drawing` |
 | BIM model | the building we build from the drawings: objects that know what they are, their type and place | BIM model | `bim` |
 | IFC file | the open file format (ISO 16739) a BIM model is saved in; only when the file or format is meant | BIM model | `.ifc`, `ifc_file` |
+| drawing reader | code that finds and measures elements on a drawing and offers each one to the BIM model validator (Florin, 17 Dec) | Drawings | `bim/reader/` |
+| BIM model validator | the only way into the BIM model: checks each add, accepts it with an id or refuses it with a reason (Florin, 17 Dec) | BIM model | `bim/bimmodel/` (`BimModel`) |
 | element | one BIM object: wall, slab, roof, door, window, stair, covering | BIM model | `IfcWall` ... |
 | storey, space, opening | a level of the building; a room; a hole in a wall that a door or window fills | BIM model | `IfcBuildingStorey`, `IfcSpace`, `IfcOpening` |
 | evidence | why we believe an element: page, mark, crop, printed text, how it was measured | BIM model | SQLite rows per `GlobalId` |

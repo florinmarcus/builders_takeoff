@@ -42,7 +42,7 @@ class Value:
 
 @dataclass(frozen=True)
 class Question:
-    """One question per cause and storey, listing the elements (or reader candidates) it covers."""
+    """One question per cause and storey, listing the elements (or drawing reader candidates) it covers."""
     id: str
     cause: str
     storey: str
@@ -51,7 +51,7 @@ class Question:
 
 @dataclass(frozen=True)
 class WallIn:
-    """A wall as a reader sees it: its two face lines. The face points are one measurement: `basis` (and
+    """A wall as a drawing reader sees it: its two face lines. The face points are one measurement: `basis` (and
     `question`, when assumed) covers all eight coordinates."""
     storey: str
     face_a: Line

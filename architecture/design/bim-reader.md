@@ -1,17 +1,17 @@
-# BIM reader: drawings in, BIM model out (W1.151, ADR 0094)
+# Drawing reader: drawings in, BIM model out (W1.151, "Build a BIM model")
 
-**What this page is for:** the detail of the reader, stages 1 to 3 of
+**What this page is for:** the detail of the drawing reader, stages 1 to 3 of
 [the life cycle of one element](bim.md#the-life-cycle-of-one-element): find candidates, label them, measure them.
-Stages 4 to 6 (the gate) are on [bim model](bim-model.md). Read [the route's entry page](bim.md) first.
+Stages 4 to 6 (the BIM model validator) are on [bim model](bim-model.md). Read [the route's entry page](bim.md) first.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page**. Code: `bim/reader/`.
-> The reader of the BIM-model route (ADR 0094); the old route was removed by ADR 0095.
+> The drawing reader of the BIM-model route (ADR 0094); the old route was removed by ADR 0095.
 
-Today the reader does stages 1 and 3 for walls, by code (steps 2 to 5 below); it has no stage 2 (labels), records no
-source, and writes the IFC file itself (step 6) instead of offering each wall to the gate. Changing that is part B of
+Today the drawing reader does stages 1 and 3 for walls, by code (steps 2 to 5 below); it has no stage 2 (labels), records no
+source, and writes the IFC file itself (step 6) instead of offering each wall to the BIM model validator. Changing that is part B of
 W1.161.
 
-This diagram shows the reader's steps today, from a plan sheet PDF to the walls of one storey written as an IFC file.
+This diagram shows the drawing reader's steps today, from a plan sheet PDF to the walls of one storey written as an IFC file.
 
 ```mermaid
 flowchart LR
@@ -27,7 +27,7 @@ flowchart LR
 ```
 
 Code: `bim/reader/scale.py` (step 1), `bim/reader/walls.py` (steps 2 to 5, `read_walls`), `bim/reader/write.py`
-(step 6). Not built yet: the BIM model's checks on each add (the reader writes the IFC file itself), openings, rooms,
+(step 6). Not built yet: the BIM model's checks on each add (the drawing reader writes the IFC file itself), openings, rooms,
 heights, and the AI naming what code cannot.
 
 Code first at every level ([ADR 0094](../../decisions/0094-route-builds-a-bim-model.md), decisions 8 and 9):
@@ -36,22 +36,22 @@ cannot (wall or lining, door or window, legends, notes, tags, odd joins). Code p
 labels them by id, code measures and checks; the AI never makes a number. A code rule that needs a third special case
 goes to the AI instead.
 
-Where the reader sits in the top-down flow (job, page, drawing, BIM model):
+Where the drawing reader sits in the top-down flow (job, page, drawing, BIM model):
 
 | Level | ADR 0094 says | Built today |
 |---|---|---|
 | Job | code reads title blocks; the AI only for unclear or picture pages | nothing: one sheet is given |
 | Page | code finds the drawing boxes and their scales | scale from the sheet's text (step 1); one drawing per sheet assumed |
 | Drawing | code pulls candidate shapes with ids; the AI labels them per crop | walls only, by code (steps 2 to 5); no AI labelling |
-| BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | no: the reader writes the IFC file itself (step 6); the add contract and wall checks 1 to 7 are built ([bim model](bim-model.md)), the reader does not use them yet (W1.161 part B) |
+| BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | no: the drawing reader writes the IFC file itself (step 6); the add contract and wall checks 1 to 7 are built ([bim model](bim-model.md)), the drawing reader does not use them yet (W1.161 part B) |
 
 Picture pages (scans, no vectors) give step 2 nothing to read: they need their own way to find candidates (P219).
 
 What changes next (ADR 0094 decision 10, D1 to D18, Florin 17 Dec):
 - **Step 1** (W1.161, no AI): the BIM model's add API and checks 1 to 7 are written and tested first (pass and
-  must-refuse tests); the reader then adds the reference BIM model's (first one: the Duplex) ground floor
+  must-refuse tests); the drawing reader then adds the reference BIM model's (first one: the Duplex) ground floor
   external walls through it, not by writing the IFC file itself. Then the comparer's score, one wall quantity, one draft line.
-- **Refusals** carry the rule, the numbers, nearby ids and a hint; the reader looks again, at most 3 rounds, then the
+- **Refusals** carry the rule, the numbers, nearby ids and a hint; the drawing reader looks again, at most 3 rounds, then the
   wall is logged and marked unresolved and the run goes on (D9 to D11).
 - **Traces:** one file per run, one line per step; firm drawings' traces stay in S3 (D11).
 - **Sheets:** the generated sheets must look like the firm's drawings (line styles, hatching, text, dimensions),
@@ -83,7 +83,7 @@ Method (fixed before the first run):
    60 to 600 mm.
 4. One PDF path is one wall object: its pieces on one line (parallel within 1 degree, midlines within 10 mm, the same
    thickness within 10 mm) join across the openings between them, however wide; a square piece takes the line it
-   sits on; pieces of one path on another line make another wall. (Changed before the reader's first run, after
+   sits on; pieces of one path on another line make another wall. (Changed before the drawing reader's first run, after
    reading the PDF: the first plan joined pieces across paths with a 6 m gap limit, but a corner square sits on two
    walls' lines, and the path says which wall it belongs to.) Increment 2 added: the path's other shapes, and any
    group of its pieces lying wholly inside a longer wall's band (within half its thickness and 10 mm of its line),

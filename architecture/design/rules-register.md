@@ -6,7 +6,7 @@
 flowchart LR
     rule["a rule changes<br/>(one at a time)"] --> row["its row here:<br/>value, why, sure, what would change it"]
     row --> test["tested on its own<br/>(before and after)"] --> commit["row and code<br/>in one commit"]
-    row --> secs["sections: count once, scores and expected set,<br/>parking lot, push and CI, push review,<br/>plans from a BIM model, BIM reader,<br/>the BIM model's checks"]
+    row --> secs["sections: count once, scores and expected set,<br/>parking lot, push and CI, push review,<br/>plans from a BIM model, drawing reader,<br/>the BIM model's checks"]
 ```
 
 Every threshold and gate the route, the scorer and the gates use, with the evidence behind it. Read this before changing a rule; update the
@@ -91,9 +91,9 @@ coordinator's yes (ADR 0052).
 | Above, below, through (W1.151) | an object is `above` when its body's bottom is at or over the cut, `below` when its top is at or under it, else cut | the pinned Duplex key: 6 (Level 1) and 8 (Level 2) objects wholly above the cut; 8 Level 2 windows run down from Level 1 (4 through, 4 below) | seen | an object that is partly above and drawn dashed by architects (a high-level window) |
 | Outline we draw | convex hull of the body seen from above, y flipped onto paper | our outline of every wall IfcOpenShell cuts matches its drawing within 1 mm on paper (test, 16 Dec) | proven by test (42 walls) | an L-shaped object the hull overstates |
 | Comparer matches (W1.151, `bim/compare.py`) | room: the found shape holding its label point; wall: share of its axis a parallel run (15 degrees) lies beside within 300 mm; door, window: a door arc within 1 m; bands as ADR 0074 | set before the first run (S3 `ifc-target/STAGE1-STEP2.md`); 300 mm as W1.146's wall check | guess (no run yet) | the first baseline's misses read by eye |
-| Sheet style (W1.151, `bim/sheets.py`) | A1, 1:100, cut walls black, title, "SCALE 1:100 @ A1", 0-5 m bar | fixed before any reader ran: Revit poche as on B-004 | guess | a reader that only works on another style: then sheets in more styles, not a reader tuned to one |
+| Sheet style (W1.151, `bim/sheets.py`) | A1, 1:100, cut walls black, title, "SCALE 1:100 @ A1", 0-5 m bar | fixed before any drawing reader ran: Revit poche as on B-004 | guess | a drawing reader that only works on another style: then sheets in more styles, not a drawing reader tuned to one |
 
-## BIM reader (`bim/reader/walls.py`; [bim reader](bim-reader.md); ADR 0094)
+## Drawing reader (`bim/reader/walls.py`; [drawing reader](bim-reader.md); ADR 0094)
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
@@ -106,9 +106,9 @@ coordinator's yes (ADR 0052).
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
 | Thickness (W1.161, check 2) | 100 to 600 mm, ends included | Florin, D17; Duplex walls 124-550 mm (reader row above) | given (D17) | a real wall outside it (a 75 mm stud partition, a 700 mm rubble wall) |
-| Printed length (check 3) | axis length within 1% of the printed dimension | Florin, D17 | given (D17) | a printed external dimension to the outer face: the reader turns it into an axis length first (P222) |
+| Printed length (check 3) | axis length within 1% of the printed dimension | Florin, D17 | given (D17) | a printed external dimension to the outer face: the drawing reader turns it into an axis length first (P222) |
 | Faces parallel, steady (check 6) | 0.5 degrees; thickness at the two ends within 5 mm | set before the code (17 Dec): a drawing line is 0.25-0.5 mm on paper, 25-50 mm at 1:100, so 5 mm is tight | guess (no drawing read yet) | part B's reader refused on real-style sheets where the wall is steady |
-| Ends meet (checks 1, 4) | within 10 mm | set before the code, as the reader's midline join (10 mm) | guess | the reader's axis ends on generated sheets miss by more |
+| Ends meet (checks 1, 4) | within 10 mm | set before the code, as the drawing reader's midline join (10 mm) | guess | the drawing reader's axis ends on generated sheets miss by more |
 | Bodies overlap (check 4) | parallel within 0.5 degrees, axes closer than half the thicknesses less 1 mm, along more than 10 mm | set before the code: two walls that touch face to face pass | guess | a wall and its lining both read as walls (the AI then names one a lining) |
 | Footprint (check 5) | 10 to 2,000 m2, on the loop of axes | Florin, D17 | given (D17) | a job with a bigger building |
 | Chain sum (check 7) | 1 mm per part | set before the code: each part printed to the mm | guess | chains printed in metres to 2 places (10 mm rounding) |

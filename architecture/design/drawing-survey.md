@@ -1,9 +1,9 @@
-# Drawing survey: what the 8 work-set jobs hold (W1.162, ADR 0094 D16)
+# Drawing survey: what the 8 work-set jobs hold (W1.162, "Build a BIM model" D16)
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page**. No code. Feeds the generated drawings (ADR 0094
 > D3) and the [reader](bim-reader.md).
 
-What real jobs send us, so our generated drawings can look like them and the reader does not learn only our clean
+What real jobs send us, so our generated drawings can look like them and the drawing reader does not learn only our clean
 style. Work set only (F-002 F-005 F-007 F-008 F-009 F-011 F-012 F-013); the holdout was not opened. Numbers and kinds
 only: no drawing titles, numbers, firm text or images here (AGENTS.md rule 1, ADR 0034). Working notes, the page
 data and the scripts are in S3 at `takeoff/bt-cloud/survey-w1.162/`.
@@ -72,7 +72,7 @@ flowchart LR
 | wall: layered lines, no fill | | | | yes | | | | | 1 |
 | wall: solid grey fill | yes | | | | | | | | 1 |
 | wall: two heavy lines, no fill | | | | | yes | | | | 1 |
-| wall: solid black fill (what our reader reads today) | | | | | | | | | 0 |
+| wall: solid black fill (what our drawing reader reads today) | | | | | | | | | 0 |
 | door swings | yes | yes | yes | yes | yes | yes | yes | yes | 8 |
 | furniture and sanitary blocks | | yes | yes | yes | yes | yes | yes | yes | 7 |
 | section marks on the plan | | yes | yes | yes | yes | yes | yes | yes | 7 |
@@ -93,7 +93,7 @@ Common style: walls as two leaves with a pattern by wall type, door swings, furn
 tags, room names without areas, tick-ended dimension chains, a big title block and notes panel on the right, no grid.
 A few stroke widths (4 to 9) and small text (about 1.5 mm to 2.5 mm for most labels).
 
-## Recommendation for the generated set (ADR 0094 D3), in order
+## Recommendation for the generated set ("Build a BIM model" D3), in order
 
 Drawing kinds, first to last:
 
@@ -108,7 +108,7 @@ Style features, first to last:
 
 1. **Walls hatched by wall type**: two leaves and a cavity, diagonal lines for brick, cross-hatch for block, outline
    only for stud walls (4 jobs; 2 more draw layered lines). Then the other wall styles as variants: solid grey fill,
-   layered lines without fill, two heavy lines. Not solid black: no job draws walls that way, and our reader reads
+   layered lines without fill, two heavy lines. Not solid black: no job draws walls that way, and our drawing reader reads
    only that today ([bim-reader.md](bim-reader.md) step 2), so it will not read 8 of 8 jobs as they are.
 2. **Door swings and door and window tags** (8 and 6 jobs).
 3. **Clutter**: furniture and sanitary blocks, section marks, notes with leaders (7 jobs).
