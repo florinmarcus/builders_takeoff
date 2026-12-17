@@ -113,3 +113,77 @@ def test_trace_is_one_json_line_per_step(tmp_path):
         assert x["run"] == "run-7" and x["step"] in {"offer", "question"}
     first = json.loads(lines[0])
     assert first["input"]["face_a"] and first["input"]["basis"] == "scaled"
+
+
+# ---- read_storey on tiny sheets drawn by code: what stops a drawing, and how it is asked -----------------------
+
+PT_PER_MM = 72 / 25.4
+
+
+def tiny_sheet(path, *, texts=(), walls=(), scale=50):
+    """A small PDF page: the texts (string, x mm, y mm, size pt) and hatched walls given as (x0, y0, x1, y1) in
+    metres on the plan (y up), drawn at 1:scale with lines at 45 degrees inside each."""
+    import pymupdf
+    doc = pymupdf.open()
+    page = doc.new_page(width=420 * PT_PER_MM, height=297 * PT_PER_MM)
+    for words, x, y, size in texts:
+        page.insert_text((x * PT_PER_MM, y * PT_PER_MM), words, fontsize=size)
+    k = 1000 / scale                                  # paper mm per metre
+    for x0, y0, x1, y1 in walls:
+        r = pymupdf.Rect((40 + x0 * k) * PT_PER_MM, (250 - y1 * k) * PT_PER_MM,
+                         (40 + x1 * k) * PT_PER_MM, (250 - y0 * k) * PT_PER_MM)
+        page.draw_rect(r, width=1)
+        step = 1.5 * PT_PER_MM
+        c = r.x0 - r.height
+        while c < r.x1:
+            a = pymupdf.Point(max(c, r.x0), r.y1 - max(0, max(c, r.x0) - c))
+            b_x = min(c + r.height, r.x1)
+            b = pymupdf.Point(b_x, r.y1 - (b_x - c))
+            if b.x - a.x > 0.2:
+                page.draw_line(a, b, width=0.3)
+            c += step
+    doc.save(path)
+    return path
+
+
+TITLE = ("GROUND FLOOR PLAN", 300, 270, 14)
+SCALE = ("SCALE 1:50", 300, 280, 8)
+U = [(0, 0, 10, 0.3), (9.7, 0.3, 10, 8), (0, 7.7, 9.7, 8)]          # three walls of a box: no west wall
+
+
+def test_read_a_sheet_with_no_scale_stops_with_a_question(tmp_path):
+    from bim.reader.offer import NO_SCALE, read_storey
+    pdf = tiny_sheet(tmp_path / "s.pdf", texts=[TITLE], walls=U)
+    r = read_storey(pdf, "00", tmp_path / "t.jsonl", run="r")
+    assert r.closed is False and r.outcomes == [] and r.scale is None
+    assert [q.cause for q in r.model.questions.values()] == [NO_SCALE]
+    steps = [json.loads(x)["step"] for x in (tmp_path / "t.jsonl").read_text().splitlines()]
+    assert steps == ["read", "question"]
+
+
+def test_read_a_sheet_with_a_scale_but_no_hatched_walls_stops_with_a_question(tmp_path):
+    from bim.reader.offer import NO_WALLS, read_storey
+    pdf = tiny_sheet(tmp_path / "s.pdf", texts=[TITLE, SCALE])
+    r = read_storey(pdf, "00", tmp_path / "t.jsonl", run="r")
+    assert r.closed is False and r.outcomes == [] and r.scale == 50
+    assert [q.cause for q in r.model.questions.values()] == [NO_WALLS]
+    assert (tmp_path / "t.jsonl").read_text().count("\n") == 2
+
+
+def test_read_a_sheet_whose_walls_do_not_close_asks_and_stays_open(tmp_path):
+    from bim.reader.offer import NOT_CLOSED, read_storey
+    pdf = tiny_sheet(tmp_path / "s.pdf", texts=[TITLE, SCALE], walls=U)
+    r = read_storey(pdf, "00", tmp_path / "t.jsonl", run="r")
+    assert len(r.outcomes) == 3 and r.closed is False
+    q = [q for q in r.model.questions.values() if q.cause == NOT_CLOSED]
+    assert len(q) == 1 and q[0].elements == ("C1", "C2", "C3")
+    steps = [json.loads(x)["step"] for x in (tmp_path / "t.jsonl").read_text().splitlines()]
+    assert steps[-2:] == ["close", "question"]
+
+
+def test_no_title_is_a_question_never_a_made_up_name():
+    from bim.reader.offer import NO_TITLE
+    from bim.reader.sheet_vectors import SheetVectors
+    from bim.reader.wall_faces import candidates_of
+    found = candidates_of(SheetVectors([], [], [], ["SCALE 1:50"], ""), "00")
+    assert found.problem == NO_TITLE and found.candidates == []

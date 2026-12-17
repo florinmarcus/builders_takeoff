@@ -21,11 +21,12 @@ from bim.bimmodel import (
     WallIn,
 )
 from bim.bimmodel.elements import Result
+from bim.reader.sheet_vectors import read_vectors
+from bim.reader.wall_faces import NO_SCALE, NO_TITLE, NO_WALLS, candidates_of
 
 ROUNDS = 3
 UNRESOLVED = "wall not resolved after 3 rounds"
 NOT_CLOSED = "external walls do not close"
-NO_SCALE = "no scale on the drawing"
 PLACES = 6                    # decimals kept in the trace
 
 Look = Callable[[int, Refused | None], WallIn | None]
@@ -137,18 +138,15 @@ class ReadResult:
 def read_storey(pdf: Path, storey: str, trace_path: Path, run: str) -> ReadResult:
     """Read one storey's external walls from a firm-style plan sheet into a new BIM model, through the BIM model
     validator. Writes the run's trace to `trace_path`."""
-    from bim.reader.sheet_vectors import read_vectors
-    from bim.reader.wall_faces import candidates_of
-
     model, trace = BimModel(), Trace(run)
     vec = read_vectors(Path(pdf))
     found = candidates_of(vec, storey)
     trace.add("read", page=1, lines=len(vec.segments), shapes=found.shapes, walls=found.walls,
               numbers=len(vec.numbers), scale=found.scale, scale_how=found.scale_how, title=vec.title)
-    if found.scale is None:
-        _ask(model, NO_SCALE, storey, ("page 1",), trace)
+    if found.problem is not None:                 # the drawing stops: a question, never a guess
+        _ask(model, found.problem, storey, ("page 1",), trace)
         trace.write(trace_path)
-        return ReadResult(model, [], [], False, None)
+        return ReadResult(model, [], [], False, found.scale)
     for c in found.candidates:
         trace.add("candidate", candidate=c.id, thickness=c.thickness, outer=c.outer, inner=c.inner,
                   printed_length=c.printed_length)
@@ -163,5 +161,5 @@ def read_storey(pdf: Path, storey: str, trace_path: Path, run: str) -> ReadResul
     return ReadResult(model, outcomes, dims, closed, found.scale)
 
 
-__all__ = ["Basis", "Outcome", "ReadResult", "Source", "Trace", "close_storey", "offer_dimensions", "offer_wall",
+__all__ = ["NO_SCALE", "NO_TITLE", "NO_WALLS", "Basis", "Outcome", "ReadResult", "Source", "Trace", "close_storey", "offer_dimensions", "offer_wall",
            "read_storey"]

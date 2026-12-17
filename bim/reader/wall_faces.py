@@ -26,6 +26,9 @@ ON_HULL_M = 0.010
 THICK_M = (0.05, 1.0)
 CLEAR_DIR = 1.5               # long side / short side at or over this: the shape's own direction
 ROW_MM = 0.5
+NO_SCALE = "no scale on the drawing"          # causes of a drawing the reader stops on: each a question
+NO_TITLE = "no drawing title"
+NO_WALLS = "no external walls found"
 TIER_MM = 20.0
 
 
@@ -62,6 +65,7 @@ class Found:
     walls: int
     candidates: list[Candidate]
     dimensions: list[DimensionString]
+    problem: str | None = None  # why the drawing stops here (a question's cause), or None
 
 
 # ---- geometry ------------------------------------------------------------------------------------------------
@@ -289,8 +293,12 @@ def candidates_of(vec: SheetVectors, storey: str) -> Found:
     scale, how = scale_of(vec.texts)
     shapes = hatched_shapes(vec)
     if scale is None:
-        return Found(None, how, len(shapes), 0, [], [])
+        return Found(None, how, len(shapes), 0, [], [], NO_SCALE)
+    if not vec.title.strip():
+        return Found(scale, how, len(shapes), 0, [], [], NO_TITLE)
     bands = bands_of(shapes, scale)
+    if not bands:
+        return Found(scale, how, len(shapes), 0, [], [], NO_WALLS)
     hull = _hull([p for b in bands for p in _corners(b)])
     ext = []
     for b in bands:
@@ -306,8 +314,10 @@ def candidates_of(vec: SheetVectors, storey: str) -> Found:
         b = e[0]
         s, t = (b.s0 + b.s1) / 2, (b.t0 + b.t1) / 2
         return math.atan2(b.u[1] * s + b.w[1] * t - cy, b.u[0] * s + b.w[0] * t - cx)
+    if not ext:
+        return Found(scale, how, len(shapes), len(bands), [], [], NO_WALLS)
     ext.sort(key=mid_angle)
-    source = Source(vec.title or "plan sheet", 1,
+    source = Source(vec.title, 1,
                     f"faces of the hatched wall shapes, scaled at 1:{scale}; corners where face lines meet")
 
     def line(b: Band, t: float) -> tuple[Pt, Pt]:

@@ -140,6 +140,7 @@ Rules, fixed before the code (17 Dec):
 |---|---|---|
 | Lines | every straight line of the page, from `l`, `re` and `qu` path items, in paper mm (a curve is flattened into lines by the printer) | the PDF holds vectors |
 | Scale | from the sheet's text (`bim.reader.scale.scale_of`); none or unclear: the drawing stops, a question | rule 4: no guessed scale |
+| The drawing stops | no scale ("no scale on the drawing"), no title ("no drawing title": never a made-up name), no hatched wall or none on the outer hull ("no external walls found"): one question for the storey, the trace written, nothing offered | rule 4; code guidelines: no silent defaults |
 | Hatched shape | a closed 4-sided outline (a rectangle, corners square within 0.5 degrees) holding 3 or more lines at 45 or 135 degrees (within 2 degrees) whose ends lie inside it (within 0.1 paper mm) | walls are hatched, never filled ([drawing survey](drawing-survey.md)) |
 | One wall | hatched shapes parallel (0.5 degrees) whose two long sides lie on the same two lines (within 10 mm): one wall from the first shape's start to the last's end | a wall is cut into pieces by its openings |
 | External | a wall whose outer face lies on the convex hull of all walls' corners (within 10 mm) | a party wall sits inside |
@@ -153,9 +154,9 @@ Rules, fixed before the code (17 Dec):
 | Trace | one JSON line per step: run, step (read, candidate, offer, dimensions, close, question), candidate id, round, the input numbers, the answer (accepted id, or rule, message, numbers, hint), the outcome. Generated drawings only; firm drawings' traces stay in S3 | D11 |
 | Frame | metres on the sheet, origin its top-left corner, y up (paper y down, flipped) | the BIM model validator's plan frame |
 
-Tests, red first: `tests/test_reader_offer.py` (default suite, no PDF: the look-again loop with made-up candidates:
+Tests, red first: `tests/test_reader_offer.py` (default suite: the look-again loop with made-up candidates:
 accepted in round 1; refused 3 times then unresolved with a question; a refused close raises its question; every
-step traced) and `tests/test_reader_firm_sheet.py` (marker `bim`: the Duplex Level 1 sheet read back: 4 external
+step traced; and tiny PDFs drawn by code: no scale, no walls, walls that do not close, no title: each a question) and `tests/test_reader_firm_sheet.py` (marker `bim`: the Duplex Level 1 sheet read back: 4 external
 candidates, all accepted in round 1, thickness 420 mm within 10 mm, storey closed, footprint 8.38 x 17.38 m within
 1%, 4 dimension strings accepted, each wall's printed length used, two runs with the same trace).
 
