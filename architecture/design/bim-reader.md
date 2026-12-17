@@ -5,13 +5,20 @@
 
 ```mermaid
 flowchart LR
-    pdf["plan sheet PDF<br/>(vector)"] --> scale["printed scale<br/>(SCALE 1:100)"]
-    pdf --> poche["black-filled shapes<br/>(cut walls, frames, bar)"]
-    poche --> pieces["wall pieces<br/>min-area rectangle:<br/>midline, thickness"]
+    pdf["plan sheet PDF<br/>(vector)"] --> scale["1. printed scale<br/>bim.reader.scale.scale_of"]
+    pdf --> poche["2. black-filled shapes<br/>(cut walls, frames, bar)"]
+    poche --> pieces["3. wall pieces<br/>min-area rectangle:<br/>midline, thickness"]
     scale --> pieces
-    pieces --> join["join pieces on one line<br/>(across openings)"]
-    join --> walls[("walls: axis, thickness, storey<br/>walls.json + walls.ifc")]
+    pieces --> join["4. join pieces of one path<br/>on one line (across openings)"]
+    poche --> band["4b. band rule: a path's other<br/>shapes stretch the wall<br/>whose band holds them"]
+    join --> band
+    band --> bld["5. building: largest group<br/>within 1.5 m; drop < 0.5 m<br/>walls.building"]
+    bld --> walls[("6. bim.reader.write.write_walls<br/>walls.json + walls.ifc")]
 ```
+
+Code: `bim/reader/scale.py` (step 1), `bim/reader/walls.py` (steps 2 to 5, `read_walls`), `bim/reader/write.py`
+(step 6). Not built yet: the BIM model's checks on each add (the reader writes the IFC file itself), openings, rooms,
+heights, and the AI naming what code cannot.
 
 Plain code first. A model call only where code cannot name something, and then it only names, never measures.
 
@@ -34,7 +41,7 @@ Pass marks (written before the code): count exact; each axis end within 20 mm; t
 byte-identical (JSON and IFC).
 
 Method (fixed before the first run):
-1. Scale from the sheet's text (`bim.reader.vectors.scale_of`).
+1. Scale from the sheet's text (`bim.reader.scale.scale_of`).
 2. Every black-filled path, split into its closed shapes.
 3. Each shape: its minimum-area rectangle; a wall piece when the shape fills at least 80% of it and its thickness is
    60 to 600 mm.
