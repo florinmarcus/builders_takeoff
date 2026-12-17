@@ -20,7 +20,22 @@ Code: `bim/reader/scale.py` (step 1), `bim/reader/walls.py` (steps 2 to 5, `read
 (step 6). Not built yet: the BIM model's checks on each add (the reader writes the IFC file itself), openings, rooms,
 heights, and the AI naming what code cannot.
 
-Plain code first. A model call only where code cannot name something, and then it only names, never measures.
+Code first at every level ([ADR 0094](../../decisions/0094-route-builds-a-bim-model.md), decisions 8 and 9, proposed):
+code measures (geometry, scale, lengths, joins, sums, checks); the AI (Claude reading drawings) only labels what code
+cannot (wall or lining, door or window, legends, notes, tags, odd joins). Code proposes candidates with ids, the AI
+labels them by id, code measures and checks; the AI never makes a number. A code rule that needs a third special case
+goes to the AI instead.
+
+Where the reader sits in the top-down flow (job, page, drawing, BIM model):
+
+| Level | ADR 0094 says | Built today |
+|---|---|---|
+| Job | code reads title blocks; the AI only for unclear or picture pages | nothing: one sheet is given |
+| Page | code finds the drawing boxes and their scales | scale from the sheet's text (step 1); one drawing per sheet assumed |
+| Drawing | code pulls candidate shapes with ids; the AI labels them per crop | walls only, by code (steps 2 to 5); no AI labelling |
+| BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | no: the reader writes the IFC file itself (step 6); the validator is W1.159 |
+
+Picture pages (scans, no vectors) give step 2 nothing to read: they need their own way to find candidates (P219).
 
 ## Increment 1: the walls of one storey (16 Dec)
 
