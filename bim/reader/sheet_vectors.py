@@ -9,8 +9,6 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-import pymupdf
-
 MM_PER_PT = 25.4 / 72
 WHOLE = re.compile(r"^\d+$")
 
@@ -55,6 +53,9 @@ def _pt(p) -> Pt:
 
 
 def read_vectors(pdf: Path, page: int = 0) -> SheetVectors:
+    """Needs PyMuPDF (`uv sync --group bim`); imported here so the rest of the drawing reader loads without it."""
+    import pymupdf
+
     doc = pymupdf.open(pdf)
     pg = doc[page]
     segments, outlines = [], []

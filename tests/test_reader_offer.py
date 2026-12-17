@@ -4,6 +4,8 @@
 import json
 import math
 
+import pytest
+
 from bim.bimmodel import Basis, BimModel, Source, Value, WallIn
 from bim.reader.offer import Trace, close_storey, offer_wall
 
@@ -122,8 +124,9 @@ PT_PER_MM = 72 / 25.4
 
 def tiny_sheet(path, *, texts=(), walls=(), scale=50):
     """A small PDF page: the texts (string, x mm, y mm, size pt) and hatched walls given as (x0, y0, x1, y1) in
-    metres on the plan (y up), drawn at 1:scale with lines at 45 degrees inside each."""
-    import pymupdf
+    metres on the plan (y up), drawn at 1:scale with lines at 45 degrees inside each. Needs PyMuPDF (group bim):
+    skipped without it, as every PDF test is."""
+    pymupdf = pytest.importorskip("pymupdf")
     doc = pymupdf.open()
     page = doc.new_page(width=420 * PT_PER_MM, height=297 * PT_PER_MM)
     for words, x, y, size in texts:
