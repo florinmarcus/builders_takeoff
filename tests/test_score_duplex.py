@@ -14,11 +14,10 @@ STOREY = "Level 1"
 @pytest.fixture(scope="module")
 def scored(duplex, tmp_path_factory):  # noqa: F811
     pymupdf = pytest.importorskip("pymupdf")
-    from bim.score import original_axes, our_axes, score
-
     from bim.firm_sheet import MM_PER_M, firm_sheet
     from bim.reader.offer import read_storey
     from bim.reference import external_walls
+    from bim.score import original_axes, our_axes, score
     sheet = firm_sheet(duplex, STOREY)
     d = tmp_path_factory.mktemp("circle")
     (d / "sheet.pdf").write_bytes(pymupdf.open(stream=sheet.svg, filetype="svg").convert_to_pdf())

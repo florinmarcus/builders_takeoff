@@ -450,6 +450,11 @@ Code: `bim/score.py` (plain code, standard library). Tests: `tests/test_score.py
 first: each rule pass and fail) and `tests/test_score_duplex.py` (marker `bim`: the Duplex ground floor end to end:
 drawn, printed, read, scored against the target).
 
+First run (17 Dec 2026, rules as frozen, Duplex Level 1 drawn by `bim.firm_sheet`, read by `bim.reader.offer`):
+original walls 4, paired 4, within 10% 4 (lengths 17.383, 8.383, 17.383, 8.383 m against the same to the mm;
+thickness 417 mm against 417), missed 0, invented 0, measured wrong 0. The target is met on our own generated
+drawing; one clean drawing style, one storey, external walls only.
+
 | Date | Change to the score | Florin's yes |
 |---|---|---|
 | 17 Dec 2026 | first version, above | brief W1.167 (rules written and frozen before any run) |

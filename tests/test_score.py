@@ -2,6 +2,7 @@
 frozen 17 Dec 2026). Red first. Made-up walls, standard library only.
 """
 import pytest
+
 from bim.score import Axis, band, original_axes, score
 
 T = 0.3
