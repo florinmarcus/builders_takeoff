@@ -1,0 +1,41 @@
+{
+  "tree": "6409f750d04b786ed77009886c69f69dbbc78520",
+  "head": "1e5e74b1f5ee477abdaf11f15fa62df5c650d8b7",
+  "base": "81ad1ab4904935990679b207e4d5eb65a4dde9ce",
+  "branch": "claude/survey-w1.162",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T15:23:48Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.162.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/README.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.0,
+      "tokens": {
+        "input": 35811,
+        "output": 358
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 4.0,
+  "tokens": {
+    "input": 35811,
+    "output": 358
+  }
+}
