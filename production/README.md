@@ -1,6 +1,6 @@
 # Production
 
-> Where am I: [AGENTS.md](../AGENTS.md) → **this page**.
+> Where am I: [CLAUDE.md](../CLAUDE.md) → [AGENTS.md](../AGENTS.md) → **this page**. Solid: built; dashed: not built yet.
 
 **Nothing ships to a firm today.** The old plugin, its live page and its install steps were removed
 ([ADR 0095](../decisions/0095-clean-slate-for-the-bim-model-route.md), 17 Dec 2026). The product will ship again from
@@ -9,8 +9,10 @@ well on the drawings-only golden set.
 
 ```mermaid
 flowchart LR
-    r["BIM reader<br/>(building)"] --> q["quantities from<br/>the BIM model"] --> d["draft take-off"] --> s{"scores on the<br/>work set and holdout"}
-    s -- "good enough<br/>(Florin decides)" --> ship(["first customer"])
+    r["BIM reader<br/>(walls today)"] -.-> q["quantities from<br/>the BIM model<br/>not built yet"] -.-> d["draft take-off<br/>not built yet"] -.-> s{"scores on the<br/>work set and holdout"}
+    s -. "good enough<br/>(Florin decides)" .-> ship(["first customer"])
+    classDef todo stroke-dasharray: 5 5
+    class q,d,ship todo
 ```
 
 Open question for Florin: what score on the holdout is good enough to ship, and to whom first?

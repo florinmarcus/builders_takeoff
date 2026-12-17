@@ -12,14 +12,18 @@ fact. The estimator checks it, corrects it and prices it. We never send a price 
 
 ```mermaid
 flowchart LR
-    d[("PDF drawings")] --> r["reader<br/>code first, the AI names"] --> b[("BIM model<br/>saved as an IFC file")]
-    b --> q["quantities<br/>code, NRM rules"] --> t(["draft take-off<br/>sources, workings,<br/>open questions"])
+    d[("PDF drawings")] --> r["reader<br/>code first: walls today"] --> b[("BIM model<br/>saved as an IFC file<br/>walls only today")]
+    b -.-> q["quantities<br/>code, NRM rules<br/>not built yet"] -.-> t(["draft take-off<br/>sources, workings,<br/>open questions<br/>not built yet"])
+    classDef todo stroke-dasharray: 5 5
+    class q,t todo
 ```
+
+Solid: built. Dashed: not built yet.
 
 ## How it works
 
 The route builds a BIM model of the building from the drawings ([ADR 0094](decisions/0094-route-builds-a-bim-model.md)).
-The BIM model checks every element added to it and refuses a bad one with a reason. Code then measures the BIM model
+The BIM model will check every element added to it and refuse a bad one with a reason (not built yet). Code then measures the BIM model
 under our rules, written in our own words and citing RICS NRM 1 by section number.
 
 ## How good is it

@@ -2,6 +2,14 @@
 
 > Where am I: [map](../README.md) → **this page**.
 
+```mermaid
+flowchart LR
+    d["draft take-off<br/>(BIM route: not built yet)"] -.-> v[("review.vN.json")]
+    v --> chk{"takeoff.review.validate<br/>schema + rules + versions"}
+    chk -- ok --> sc["scorer (evals/)"]
+    chk -- not ok --> err["list of problems,<br/>plain English"]
+```
+
 The file a draft take-off lives in (W1.7, [ADR 0004](../../decisions/0004-review-file-and-two-steps.md)). JSON is the
 source of truth; plain code checks it, standard library only (ADR 0006). Code: `takeoff/` (`review.py` the rules,
 `schema.py` the schema reader, `files.py` versions in a folder, `review.schema.v0.json` the contract).
@@ -9,14 +17,6 @@ source of truth; plain code checks it, standard library only (ADR 0006). Code: `
 Today its one user is the scorer: `evals/importer.py`, `match.py`, `score.py` and `run.py` read take-off lines through
 it ([evals](evals.md)). The BIM route's draft take-off will be written in it ([ADR 0094](../../decisions/0094-route-builds-a-bim-model.md)).
 The old plugin, its views (md, csv, xlsx) and step 2 were removed by ADR 0095.
-
-```mermaid
-flowchart LR
-    d["draft take-off<br/>(BIM route, later)"] --> v[("review.vN.json")]
-    v --> chk{"takeoff.review.validate<br/>schema + rules + versions"}
-    chk -- ok --> sc["scorer (evals/)"]
-    chk -- not ok --> err["list of problems,<br/>plain English"]
-```
 
 - No third-party packages. `takeoff/schema.py` knows only the schema keywords we use; a new keyword is refused.
 - A table of bad cases in `tests/test_review_stdlib.py` says which ones the schema rejects; the plain code must agree.
@@ -36,7 +36,7 @@ flowchart TB
 ```
 
 - Schema: [takeoff/review.schema.v0.json](../../takeoff/review.schema.v0.json). Code: [takeoff/](../../takeoff/).
-- Example (a made-up rear extension): [examples/rear-extension/](../../examples/rear-extension/).
+- Example (a made-up rear extension): [tests/fixtures/rear-extension/](../../tests/fixtures/rear-extension/).
 
 ## Rules the code checks, beyond the schema
 

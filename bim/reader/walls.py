@@ -1,7 +1,7 @@
 """Walls of one storey, read from its plan sheet (ADR 0094, increment 1). Plain code, no model.
 
 Method (architecture/design/bim-reader.md, fixed before the first run):
-1. Scale from the sheet's own text (`bim.reader.vectors.scale_of`).
+1. Scale from the sheet's own text (`bim.reader.scale.scale_of`).
 2. Every black-filled path (poche: architects fill cut walls only), split into its closed shapes.
 3. Each shape: its minimum-area rectangle; a wall piece when the shape fills at least 80% of it and it is 60 to
    600 mm thick.
@@ -22,7 +22,7 @@ from pathlib import Path
 
 import pymupdf
 
-from bim.reader.vectors import scale_of
+from bim.reader.scale import scale_of
 
 MM_PER_PT = 25.4 / 72
 BLACK = 0.05               # every colour channel under this: black

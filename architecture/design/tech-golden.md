@@ -4,15 +4,6 @@
 > [ADR 0066](../../decisions/0066-every-golden-bug-gets-a-tech-golden-case.md): every bug a golden-set run finds is
 > reproduced here first.
 
-The business golden set (the firm's jobs, on the laptop) tells us whether our take-off is **good**. It cannot tell
-us whether our code is **right**: its answers are a person's take-off. This set is the opposite: small cases we
-invent, where every answer is known exactly, so a wrong number can only be a bug. Nothing of a firm's is in it:
-generic words, cases numbered `T-xxx` (never `F-0xx`).
-
-Today it covers the scorer (L1) and the expected set. The old route's levels (L2 inventory and house, L3 box house)
-were removed with that route ([ADR 0095](../../decisions/0095-clean-slate-for-the-bim-model-route.md)); the BIM
-route gets its own cases as it is built ([bim-reader](bim-reader.md): generated drawings with known answers).
-
 ```mermaid
 flowchart LR
     case[("invented case<br/>known answer")] --> code["the real code<br/>(scorer, expected set)"] --> got["result"]
@@ -20,6 +11,15 @@ flowchart LR
     eq -- no --> bug["a bug: fix the code,<br/>never the answer"]
     eq -- yes --> ok["passes, every pytest<br/>and the push gate"]
 ```
+
+The business golden set (the firm's jobs, on the laptop) tells us whether our take-off is **good**. It cannot tell
+us whether our code is **right**: its answers are a person's take-off. This set is the opposite: small cases we
+invent, where every answer is known exactly, so a wrong number can only be a bug. Nothing of a firm's is in it:
+generic words, cases numbered `T-xxx` (never `F-0xx`).
+
+Today it covers the scorer (L1) and the expected set. The old route's levels (L2 and L3, which read that route's saved stages)
+were removed with that route ([ADR 0095](../../decisions/0095-clean-slate-for-the-bim-model-route.md)); the BIM
+route gets its own cases as it is built ([bim-reader](bim-reader.md): generated drawings with known answers).
 
 ## L1: judge and score, plain code
 
@@ -63,17 +63,16 @@ the firm's, bound included. The 5% m2 tolerance (`score.TOLERANCE`) is the pair 
 
 | Bug | Found on (job, rung) | Stage | Case | Test |
 |---|---|---|---|---|
-| W1.79: the stage score's ruler wrong: inventory coverage on NRM code and unit only (a DPC covered a strip foundation, a floor finish covered skirting, ridge and hip covered an abutment flashing); house layers summed with the whole (stud partition plus insulation 210.83 vs 87.96; floor plus board); routing by text missed compounds ("brickwork"), sent a whole ceiling line to a 12 m2 board layer, a basin line to the bath on a room word | first real stage score, F-007 and F-002, 15 Dec | ruler (stage score) | invented lines and houses on dictionary nodes: S1 four wrong covers and two controls, a 3.3.2 vs 3.3.1 ceiling; S2 stud 90 + insulation 90 + block 31, joists 50 + board 50; S3 brick, block, cavity insulation 100 each, a ceiling 226.94 + board 12, WHB 3 and bath 1; S4 the draft's pull flag | `tests/test_tech_golden_w179.py` (11 cases, all fail on W1.72; an unknown dictionary layer is refused) |
-| W1.82: the stage score's ruler, four more from the W1.79 rerun: an unspecified floor finish read carpet and vinyl lines missing; "WC" below the minimum word length; a strip light not a batten luminaire; a flashing line read another unit through the glazed roof it abuts (place words named the item) | W1.79 rerun on saved runs, 15 Dec | ruler (stage score) | invented lines on dictionary nodes: T1 carpet 40 and vinyl 12 m2 on floor_finish.unspecified_finish, a roof structure not a covering, house grouping; T2 WC, W.C., toilets; T3 strip light, fluorescent; T4 flashing to glazed roof, a ceiling control; T5 underfloor heating, coats, architrave, iron fencing, water points, fire-rated door; T6 trenching, turfing, gullies, sandstone, and words that stay whole | `tests/test_tech_golden_w182.py` (23 cases; every bug case fails on W1.79, the controls pass on both) |
+| W1.79, W1.82: the stage score's ruler (ADR 0084) read wrong covers and sums: a DPC covered a strip foundation, a stud partition summed with its insulation, "WC" too short, a strip light not a batten | first real stage score and its rerun, F-007 and F-002, 15 Dec | ruler (stage score, removed) | invented lines on dictionary nodes | removed with the stage score (W1.156, ADR 0095); the cases are in git history (`tests/test_tech_golden_w179.py`, `_w182.py` at a6ed70c); `general_node` kept, tested in `tests/test_evals.py` |
 | W1.87: the expected set's first real build: supply + install lines of one item summed (2 + 2 = 4; gate 1 + 1); two options for one drive summed; one item's fire doors on a general and a specific node, agreed and unchecked; a wall below DPC and internal blockwork on one node, agreed and unchecked; an m3 line with width x depth printed left unit_differs | the second work job's expected set, first build, 15 Dec (shapes only) | ruler (expected set) | invented T-EX02 (`evals/bench_expected.py` LINES2): Juliet balcony supply / install, gate supply / fit, option A / B drive, FD30 single, FD30 pair, flush doors, cavity wall below DPC, internal blockwork, wall board, moisture board to walls and ceiling, a 600 x 225mm strip in m3 | `tests/test_tech_golden_w187.py` (18 cases; 17 fail on W1.86, the one-dimension guard passes on both) |
 | W1.87 rule 7: a line in another unit than its node with no dimension printed left unscored (a foundation wall in m2 on an m node) | Florin, 15 Dec, from the same build | ruler (expected set) | invented T-EX03 (`evals/bench_expected.py` LINES3, PAGES3): foundation cavity wall m2 (height 750 on the section only), slab m3 (150mm on the section), hardcore m3 (no depth on any page) | `tests/test_tech_golden_w187.py` (the 5 rule 7 cases; all fail on the first W1.87 commit) |
-| W1.99: a firm line priced per point (lighting points, power points) put on the point node while our inventory lists the kinds; one item on two twin nodes (distribution board vs consumer unit, lift nr vs item) | F-012 inventory deep dive W1.96, causes B and D (shapes only) | ruler (expected set) | invented T-EX04 (`evals/bench_expected.py` LINES4, PAGES4): lighting points 10, power points 9, a consumer unit, a distribution board | `tests/test_tech_golden_w199.py` (12 cases; all fail on main before W1.99) |
+| W1.99: a firm line priced per point (lighting points, power points) put on the point node while our key set lists the kinds; one item on two twin nodes (distribution board vs consumer unit, lift nr vs item) | F-012 key-set deep dive W1.96, causes B and D (shapes only) | ruler (expected set) | invented T-EX04 (`evals/bench_expected.py` LINES4, PAGES4): lighting points 10, power points 9, a consumer unit, a distribution board | `tests/test_tech_golden_w199.py` (12 cases; all fail on main before W1.99) |
 | E78/E79: an unspecified node group scored right, the wrong-job control rose to 14% | F-011 vs F-007 control (E79) | judge | T-L1-06 | `tests/test_tech_golden_l1.py::test_l1_06_generic_node_never_proves_a_match` |
 | W1.63 A: the one-candidate pair joined different items: our DPC (104.45 m, node `ext_wall.dpc_m`, 2.5, written under 1.1.1) paired to the firm strip foundation (77.45 m, 1.1.1) | F-007 rescore with `--pull` (W1.61), 15 Dec | judge (code mend) | T-L1-11 (old code: 3 pairs, the strip foundation 34.9% off; new: 2 pairs, the strip not found; build-up and floor insulation still pair) | `tests/test_tech_golden_l1.py::test_l1_11_one_candidate_pair_needs_the_item_not_only_code_and_unit`, `tests/test_code_pull.py::test_w163_one_candidate_needs_a_node_of_the_firm_element` |
 | W1.65: the one-candidate pair still joined different items when the node sits in the firm element: our DPC (104.45 m, node `fnd.dpc_m`, 1.1.1) paired to the firm strip foundation (77.45 m, 1.1.1) | F-007 v3 run, rescore with `--pull` (W1.63 rule), 15 Dec | judge (code mend) | T-L1-12 (W1.63 code: 3 pairs, the strip foundation 34.9% off; new: 2 pairs, the strip not found; build-up and floor insulation still pair) | `tests/test_tech_golden_l1.py::test_l1_12_one_candidate_pair_needs_the_item_named_not_only_its_element`, `tests/test_code_pull.py::test_w165_one_candidate_needs_its_item_named_in_the_firm_text` |
 | W1.66: W1.65 lost a right pair: our floor build-up (32.4 m2, `low_floor.build_up_m2`) against the firm 1.1.3 m2 line (37.0), whose text lists the floor's layers, never "build" | F-002, rescore with `--pull` (W1.65 rule), 15 Dec | judge (code mend) | T-L1-13 (W1.65 code: 0 pairs, 3 not found; new: build-up and timber frame kit pair, the strip not found) | `tests/test_tech_golden_l1.py::test_l1_13_a_composite_node_is_named_by_its_layers` |
 | W1.61: the code pull by sub-code (ADR 0076) pulled other items into a group: radiators 6, thermostats 6, a programmer 1 into the towel rails (17 against 5); flue into boiler; duct terminals into fans; a screen into the shower | F-007 free rescore with `--pull` (15 Dec): within 10% 20 -> 19 of 46, within 25% 29 -> 26 | judge (code mend) | T-L1-10 (old code: 33%, the towel rail item over 50%, control 33%; new: 100%, control 0%); T-L1-09 kept under the family rule (node ids added) | `tests/test_tech_golden_l1.py::test_l1_10_pull_by_item_family_and_one_candidate_and_the_control_stays_down`, `tests/test_code_pull.py` |
-| W1.54: our unmatched line of the group's sub-code and unit left out, so the item compared 2 against 8 | F-007, inventory v3 deep dive (15 Dec): 5.8.2 nr, R52 / R53 6 against 2, R49 10 against 1 | judge | T-L1-09 (old code: 50%, the socket item over 50%; `--pull`: 100%) | `tests/test_tech_golden_l1.py::test_l1_09_split_sockets_pulled_by_sub_code_and_the_control_catches_a_rise`, `tests/test_code_pull.py` |
+| W1.54: our unmatched line of the group's sub-code and unit left out, so the item compared 2 against 8 | F-007, v3 key-set deep dive (15 Dec): 5.8.2 nr, R52 / R53 6 against 2, R49 10 against 1 | judge | T-L1-09 (old code: 50%, the socket item over 50%; `--pull`: 100%) | `tests/test_tech_golden_l1.py::test_l1_09_split_sockets_pulled_by_sub_code_and_the_control_catches_a_rise`, `tests/test_code_pull.py` |
 
 ## How it gates a change
 

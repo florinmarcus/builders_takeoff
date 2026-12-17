@@ -3,8 +3,8 @@
 Date: 2026-12-16. Status: **proposed** (Florin's direction, 16 Dec 2026; manager's brief W1.151). Florin, 16 Dec, on
 the test plan: the generated-drawing test is the main measure; the real-PDF test scores only a list of elements that
 the BIM model and the drawings agree on, fixed before any score ("Okay, fine. Go for it."). Research and fail-early checks only;
-nothing built. Touches [ADR 0090](0090-parts-stage-in-sqlite.md) (parts in SQLite) and
-[ADR 0091](0091-scan-builds-pieces.md) (pieces). Evidence: S3 `takeoff/bt-cloud/ifc-target/` (PROGRESS.md, B1.md,
+nothing built. Touches ADR 0090 (parts in SQLite) and
+ADR 0091 (pieces), both removed by [ADR 0095](0095-clean-slate-for-the-bim-model-route.md) (in git history, b46baac^). Evidence: S3 `takeoff/bt-cloud/ifc-target/` (PROGRESS.md, B1.md,
 B3.md, B4.md, partA.md, scripts/), and W1.145 `ifc-check/`, W1.146 `room-shapes/`.
 
 ```mermaid

@@ -3,9 +3,6 @@
 > Where am I: [map](../README.md) → **this page**. Decisions: [ADR 0063](../../decisions/0063-model-calls-small-stateless-parallel.md)
 > (small, stateless, parallel) and [ADR 0064](../../decisions/0064-model-calls-are-typed-functions.md) (typed functions).
 
-Code goes first. The AI (Claude, headless `claude -p`) answers only what code cannot decide, one narrow question
-per call. It runs on the laptop or in a cloud session, never on a server (AGENTS.md rule 5). Code: `ai/`.
-
 ```mermaid
 flowchart LR
     in["typed inputs"] --> f["task function<br/>(the caller's module)"] --> r["render prompt vN"]
@@ -16,6 +13,9 @@ flowchart LR
     k -- "errors: fix 1, 2" --> fix["same session: --resume<br/>'your answer is wrong: ...'"] --> k
     k -- "still wrong, or no answer" --> err["ModelAnswerError:<br/>the stage fails"]
 ```
+
+Code goes first. The AI (Claude, headless `claude -p`) answers only what code cannot decide, one narrow question
+per call. It runs on the laptop or in a cloud session, never on a server (AGENTS.md rule 5). Code: `ai/`.
 
 | Module | Job |
 |---|---|

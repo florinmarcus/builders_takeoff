@@ -29,17 +29,20 @@ CAP = 12
 # "Start here", before the search results (ADR 0057, kept by ADR 0095 for the BIM-model route).
 MAP, EVALS, TECH = "architecture/README.md", "architecture/design/evals.md", "architecture/design/tech-golden.md"
 BIM, READER = "architecture/design/bim.md", "architecture/design/bim-reader.md"
-CALLS = "architecture/design/model-calls.md"
+CALLS, LOOP = "architecture/design/model-calls.md", "architecture/design/loop.md"
 TOPICS: dict[str, list[str]] = {}
 for _t in ("bim", "ifc", "bim model", "ifc file", "storey", "plans", "sheets"):
     TOPICS[_t] = [BIM, READER, "decisions/0094-route-builds-a-bim-model.md"]
-for _t in ("reader", "walls", "vectors", "drawing", "pdf"):
+for _t in ("reader", "walls", "scale", "drawing", "pdf"):
     TOPICS[_t] = [READER, BIM]
 for _t in ("score", "scores", "bands", "judge", "pair judge", "node judge", "ledger", "compare", "rung", "mcnemar",
-           "drawings only", "headline", "expected set", "line check", "dictionary"):
+           "drawings only", "headline", "line check", "dictionary"):
     TOPICS[_t] = [EVALS, "decisions/0073-score-on-the-drawings-only-golden-set.md",
                   "decisions/0074-scores-are-bands.md"]
-for _t in ("map", "architecture", "docs"):
+for _t in ("expected set", "plain judge", "answer key"):
+    TOPICS[_t] = [EVALS, "decisions/0085-expected-set-in-our-terms.md", "decisions/0073-score-on-the-drawings-only-golden-set.md",
+                  "decisions/0074-scores-are-bands.md"]
+for _t in ("map", "architecture", "docs", "navigation", "where"):
     TOPICS[_t] = [MAP]
 for _t in ("model calls", "model call", "ai", "llm", "slots", "typed calls", "retry", "fix turns", "cache"):
     TOPICS[_t] = [CALLS, "decisions/0063-model-calls-small-stateless-parallel.md",
@@ -48,6 +51,25 @@ for _t in ("tech golden", "synthetic"):
     TOPICS[_t] = [TECH, EVALS]
 for _t in ("review file", "takeoff", "take-off"):
     TOPICS[_t] = ["architecture/design/review-file.md", "takeoff/review.py"]
+# Not built yet (W1.156): the AGENTS.md route section draws them dashed; the work plan holds their rows.
+for _t in ("quantities", "quantity", "validator", "always valid", "bim model validator"):
+    TOPICS[_t] = ["AGENTS.md", "architecture/design/domain-model.md", "requirements/workplan.md"]
+for _t in ("scorer", "golden set", "golden", "work set", "holdout"):
+    TOPICS[_t] = [EVALS, "decisions/0073-score-on-the-drawings-only-golden-set.md",
+                  "decisions/0074-scores-are-bands.md"]
+for _t in ("gates", "gate", "loop", "hooks", "hook", "sync gate", "ci"):
+    TOPICS[_t] = [LOOP, "architecture/flows.md", "tools/gates.py", "decisions/0072-reviews-run-in-the-push-gate-only.md"]
+for _t in ("push review", "headless review"):
+    TOPICS[_t] = [LOOP, "tools/review.py", "decisions/0065-push-review-always-sonnet.md",
+                  "decisions/0072-reviews-run-in-the-push-gate-only.md"]
+# "review" alone is three things: the push review (loop), the review file (take-off format), the evals' judges.
+TOPICS["review"] = [LOOP, "architecture/design/review-file.md", EVALS]
+for _t in ("nrm", "rics", "rule cards"):
+    TOPICS[_t] = ["context/README.md", "method/nrm1-rules.v1.json", "decisions/0049-nrm-quotes-live-in-a-private-repo.md"]
+for _t in ("parking", "parking lot", "ship"):
+    TOPICS[_t] = ["requirements/parking-lot.md", "tools/parking.py", "decisions/0069-parking-lot-priority-and-cap.md"]
+for _t in ("context", "problem", "users", "production", "ship to a firm"):
+    TOPICS[_t] = ["context/README.md", "production/README.md"]
 
 
 _BRANCH: str | None = None                      # set by load(): the branch git status named
@@ -63,7 +85,7 @@ def load(root: Path = index.ROOT) -> tuple[dict, bool]:
     idx = None
     try:
         idx = json.loads((root / index.INDEX).read_text())
-        if idx.get("version") == 1:
+        if idx.get("version") == index.VERSION:
             if key is not None and idx.get("quick") == key:
                 return idx, False
             if idx.get("fingerprint") == index.fingerprint(root, index.selected(root)):
@@ -71,7 +93,7 @@ def load(root: Path = index.ROOT) -> tuple[dict, bool]:
                 return idx, False
     except (OSError, ValueError):
         idx = None
-    idx = index.write(root, idx if isinstance(idx, dict) and idx.get("version") == 1 else None)
+    idx = index.write(root, idx if isinstance(idx, dict) and idx.get("version") == index.VERSION else None)
     _store(root, idx, key)
     return idx, True
 
@@ -97,7 +119,7 @@ def find(idx: dict, topic: str) -> dict[str, list[str]]:
     out: dict[str, list[str]] = {k: [] for k in ("Start here", "Flow docs", "Doc sections", "Code", "Tests", "ADRs",
                                                     "Other files")}
     start = list(TOPICS.get(topic.lower().strip(), []))
-    for w in words:
+    for w in words if not start else []:            # a known phrase ('push review') means only that phrase
         start += [f for f in TOPICS.get(w, []) if f not in start]
     out["Start here"] = list(dict.fromkeys(start))
     code_hits = []
@@ -120,10 +142,10 @@ def find(idx: dict, topic: str) -> dict[str, list[str]]:
         if hit(words, p) and not hs:
             out["Doc sections"].append(f"{p}:1  {d['title']}")
         out["Doc sections"] += [f"{p}:{h['line']}  {'#' * h['level']} {h['text']}" for h in hs]
-    stems = {Path(p).stem for p in code_hits}
+    mods = {module_of(p) for p in code_hits}
     for p, t in sorted(idx["tests"].items()):
         names = [x["name"] for x in t["tests"] if hit(words, x["name"])]
-        uses = sorted(stems.intersection(t["imports"]) | stems.intersection(t["names"]))
+        uses = sorted(mods.intersection(t["imports"]))                  # full module path: evals.compare, not compare
         if hit(words, p) or names or uses:
             why = f"uses {', '.join(uses)}; " if uses else ""
             out["Tests"].append(f"{p}  ({len(t['tests'])} tests) {why}".rstrip("; "))
@@ -133,6 +155,12 @@ def find(idx: dict, topic: str) -> dict[str, list[str]]:
             out["ADRs"].append(f"{p}  ({a['status'] or 'no status'}) {a['title']}")
     out["Other files"] = [p for p in idx.get("other", []) if hit(words, p)]
     return out
+
+
+def module_of(path: str) -> str:
+    """'evals/compare.py' -> 'evals.compare'; 'bim/reader/__init__.py' -> 'bim.reader'."""
+    m = path[:-3] if path.endswith(".py") else path
+    return m[:-len("/__init__")].replace("/", ".") if m.endswith("/__init__") else m.replace("/", ".")
 
 
 def _flow_docs(idx: dict, path: str, rows: list[tuple[str, str]]) -> list[str]:

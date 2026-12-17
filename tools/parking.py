@@ -91,9 +91,16 @@ def main(argv: list[str]) -> int:
         for i, days in rows:
             print(f"  {i}  {days} days")
         return 0
-    for n, (i, area, gap) in enumerate(ship_list((ROOT / PARKING).read_text(encoding="utf-8")), 1):
-        print(f"{n:2}. {i} [{area}] {gap[:150]}")
+    print(ship_text(ship_list((ROOT / PARKING).read_text(encoding="utf-8"))))
     return 0
+
+
+def ship_text(rows: list[tuple[str, str, str]]) -> str:
+    """The ship rows, numbered; with none, says so and what to do (W1.156: it printed nothing)."""
+    if not rows:
+        return ("no ship rows: nothing is approved to pick up from the parking lot. Work from your brief "
+                "(requirements/briefs/, the work plan); a gap you find goes in as a new row (next or later).")
+    return "\n".join(f"{n:2}. {i} [{area}] {gap[:150]}" for n, (i, area, gap) in enumerate(rows, 1))
 
 
 if __name__ == "__main__":

@@ -45,16 +45,21 @@ wholly above the cut. Green: all 7 tests pass; Level 2 shows 57 cut, 12 above, 7
 Group `bim`: `ifcopenshell==0.8.4` (LGPL-3.0, used as a library). 0.9.0's draw module fails (an SVG class lookup on
 a raw pointer), so the version is pinned.
 
-## Stage 1, step 2: sheets, today's readers, the comparer (16 Dec)
+## Stage 1, step 2: sheets, the reader, the comparer (16 Dec)
 
 ```mermaid
 flowchart LR
     plan["storey plan<br/>(step 1)"] --> sheet["bim.sheets.sheet<br/>A1, 1:100, title,<br/>printed scale, 0-5 m bar"]
-    sheet --> pdf["vector PDF<br/>(headless Chromium)"] --> readers["today's readers,<br/>unchanged"]
+    sheet --> pdf["sheet PDF (vector)<br/>Chromium, or PyMuPDF in tests"] --> reader["bim.reader.read_walls<br/>Wall: axis, thickness (m)"]
     plan --> key["bim.sheets.sheet_key<br/>objects on the sheet (mm)"]
-    readers --> cmp["bim.compare<br/>object by object, bands"]
+    reader -. "Wall to bim.compare.Found<br/>not built yet" .-> cmp["bim.compare<br/>object by object, bands"]
     key --> cmp
 ```
+
+Solid: built and tested. Dashed: not built yet. Nothing makes a `bim.compare.Found` today: the reader returns
+`Wall` objects in sheet metres (y down), the comparer reads wall runs in sheet mm; the step that turns one into the
+other is not written. The reader's own test checks its walls against the answer key directly
+([bim reader](bim-reader.md)).
 
 - `bim.sheets.sheet(plan)`: the A1 sheet as SVG. Style fixed before any reader ran: cut walls black (Revit poche,
   as on B-004), room labels as IfcOpenShell prints them, objects above the cut dashed. Changed for the BIM reader

@@ -20,7 +20,7 @@ def _pin():
     assert "optional-dependencies" not in py["project"]          # one dependency list: the dev group
     assert any(d.startswith("pytest") for d in py["dependency-groups"]["dev"])
     assert py["project"]["dependencies"] == []                   # the core stays standard library (ADR 0006)
-    assert py["project"]["name"] == "builders-takeoff-core"
+    assert py["project"]["name"] == "builders-takeoff"
     assert py["build-system"]["build-backend"] == "setuptools.build_meta"
     assert (ROOT / "uv.lock").is_file()
     assert (ROOT / ".python-version").read_text().strip() == "3.12"

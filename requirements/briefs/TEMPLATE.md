@@ -10,7 +10,8 @@ One or two sentences: what changes for the user or for us.
 - Your branch: `claude/<role>-<item-id>` (gates work: `claude/gates-<item-id>`).
 - Your session: role, model, and any rule on independence (for example: the tester uses a different prompt and never
   reads the builder's outputs).
-- You push to your branch only. Andrei (manager) reviews and merges into the integration branch. Florin merges to `main`.
+- You push to your branch only and open a PR to `main`. The manager merges a PR that is green and has a `ship`
+  push review; Florin merges a PR that changes the checks (gates, hooks, review, CI).
 
 ## Read first
 The files you need, in order. Usually AGENTS.md, then 2-4 named files.
@@ -32,5 +33,5 @@ Which method rules (NRM sections) does this step apply? Name them, or say why no
 2. Tests pass; docs and diagrams updated in the same commit; shortcuts in the parking lot with new IDs.
 
 ## Report
-Send to Andrei (session id given in your first message), plain English:
+Send to the manager (session id given in your first message), plain English:
 what changed (commits), tests, what is left, questions. If stuck, say `BLOCKED: <reason>` and stop.

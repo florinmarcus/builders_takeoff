@@ -7,11 +7,18 @@ client. Public repo, open source under MIT ([ADR 0037](decisions/0037-open-sourc
 
 ```mermaid
 flowchart LR
-    pdf["PDF drawings"] --> reader["bim/reader<br/>code first; the AI names<br/>only what code cannot"] --> bim[("BIM model<br/>always valid: every add<br/>checked, refused with a reason")]
-    bim --> ifc[("IFC file")]
-    bim --> qty["quantities<br/>code, NRM rules"] --> draft["draft take-off<br/>(review file, takeoff/)"]
-    draft --> score["scorer: bands on the<br/>drawings-only golden set (evals/)"]
+    pdf["PDF drawings"] --> reader["bim/reader<br/>code first: walls of one storey"] --> ifc[("IFC file<br/>walls.json + walls.ifc<br/>bim/reader/write.py")]
+    ai["the AI names only<br/>what code cannot<br/>not built yet"] -.-> reader
+    reader -.-> bim[("BIM model, always valid:<br/>every add checked, refused<br/>with a reason. not built yet")]
+    bim -.-> ifc
+    bim -.-> qty["quantities<br/>code, NRM rules<br/>not built yet"] -.-> draft["draft take-off<br/>format built: takeoff/<br/>no draft written yet"]
+    draft -.-> score["scorer: bands on the<br/>drawings-only golden set<br/>(evals/, built)"]
+    classDef todo stroke-dasharray: 5 5
+    class ai,bim,qty,draft todo
 ```
+
+Solid: built and tested. Dashed: **not built yet** (what is next: the [work plan](requirements/workplan.md)). Today
+the reader writes the IFC file itself; the BIM model's validator and the quantities have no code and no design doc.
 
 Code goes first at every level: job, page, drawing, BIM model. Words: **BIM model** (the building we build),
 **IFC file** (its saved format), **CAD drawing (DWG)** (lines and layers, no objects), **the AI** (Claude reading
@@ -21,7 +28,9 @@ drawings). Never "model" alone.
 
 1. `python tools/where.py <topic>` before any code (a hook blocks your first edit until you do; logged in
    `.git/bt-where.log`). Read its **Start here** files, then the **Flow docs** of the code you touch.
-2. [architecture/README.md](architecture/README.md): the map of every design doc.
+2. [architecture/README.md](architecture/README.md): the map of every design doc. Why the product exists, its
+   users and NRM: [context/README.md](context/README.md). What ships to a firm (nothing yet):
+   [production/README.md](production/README.md).
 3. Your brief in `requirements/briefs/`, the [work plan](requirements/workplan.md) and the
    [parking lot](requirements/parking-lot.md) (`python tools/parking.py`; every row has a priority: `ship`, `next`
    or `later`, at most 10 `ship` rows, Florin approves them; ADR 0069).
@@ -89,6 +98,7 @@ python tools/gates.py ci BASE..HEAD       # CI checks
 python tools/review.py [--model sonnet]   # headless review of your unpushed change
 python -m evals.drawn_set ...             # the drawings-only golden set (laptop)
 python -m evals.expected_set ...          # the expected set (laptop or cloud)
+python -m evals.expected_judge ...        # plain judge: our lines against the approved expected set
 python -m evals.judge_flow ...            # pair judge, count once: the headline
 python -m evals.compare --golden IDEAL --a RUN [RUN ...] --b RUN [RUN ...]
 python -m evals.ledger [--label TEXT] [--set work|holdout]

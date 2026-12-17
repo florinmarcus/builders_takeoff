@@ -3,7 +3,7 @@ requires = ["setuptools==84.2.1"]   # pinned exactly
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "builders-takeoff-core"   # the project; no package is released (ADR 0095)
+name = "builders-takeoff"   # the project (AGENTS.md title); no package is released (ADR 0095)
 version = "0.1.0"
 description = "Draft quantity take-offs from PDF drawings: the BIM-model route, the scorer and the gates"
 requires-python = ">=3.11"

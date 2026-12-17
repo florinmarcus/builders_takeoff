@@ -855,3 +855,12 @@ def test_plain_dry_run_and_name_rules(tmp_path, monkeypatch):
     monkeypatch.setattr(run.shutil, "which", lambda name: None)
     none = run.run(g, tmp_path / "out3", plain=True, single_pass=True, loop_cmd=_fake_loop(tmp_path))
     assert none["jobs"]["F-001"]["plain"]["why"] == "claude CLI not found"
+
+
+def test_general_node_is_the_elements_whole_item_of_no_stated_kind():
+    """W1.82, kept when the stage score went (ADR 0095): moved to evals.dictionary."""
+    from evals.dictionary import general_node
+    assert general_node("floor_finish.unspecified_finish") and general_node("roof_struct.general_m2")
+    assert not general_node("roof_cover.insulation_unstated")            # its item is insulation
+    assert not general_node("floor_finish.unspecified_skirting_m")       # its item is skirting
+    assert not general_node(None) and not general_node("floor_finish.carpet_finish")

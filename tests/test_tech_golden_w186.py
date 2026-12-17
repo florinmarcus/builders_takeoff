@@ -187,13 +187,13 @@ def test_a_side_at_building_level_sums_both_sides_over_storeys():
     assert [(r["storey"], r["expected"], r["ours"], r["band"]) for r in res["rows"]] == [("all", 30.0, 28.0, "b10")]
 
 
-def test_the_inventory_finds_an_entry_by_node_building_and_storey():
+def test_the_key_set_finds_an_entry_by_node_building_and_storey():
     exp = _exp()
     ks = {"entries": [{"id": "e1", "node": "floor_finish.carpet_finish", "buildings": ["B1"], "storeys": ["ff"]},
                       {"id": "e2", "node": "lighting.batten_nr", "buildings": ["B1"], "storeys": ["ff"]},
                       {"id": "e3", "node": "low_floor.concrete_slab_m2", "buildings": ["B1"], "storeys": ["all"]},
                       {"id": "e4", "node": "ext_wall.brick", "buildings": ["B1"], "storeys": ["all"]}]}
-    inv = J.inventory(exp, ks)
+    inv = J.keyset_found(exp, ks)
     st = {r["node"]: r["status"] for r in inv["rows"]}
     assert st == {"floor_finish.carpet_finish": "found", "lighting.batten_nr": "not_found",
                   "floor_finish.timber_skirting_m": "not_found", "low_floor.concrete_slab_m2": "found"}
