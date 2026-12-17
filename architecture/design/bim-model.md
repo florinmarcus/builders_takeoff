@@ -108,6 +108,8 @@ Each call returns one of two answers. It never raises for a bad building; it rai
 - **Ids are stable.** Counted per BIM model in add order; a refusal uses no number. The same adds in the same order
   give the same ids. An id never changes and is never reused.
 
+<a id="part-b-additions-designed-not-built"></a>
+
 ### Part B additions (basis and questions built; levels designed, not built)
 
 This shows what part B adds to the interface: a basis on every number, levels as elements, and grouped questions
