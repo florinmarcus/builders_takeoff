@@ -10,6 +10,7 @@ flowchart TD
     map --> reader["design/bim-reader.md<br/>drawings in, BIM model out"]
     map --> bim["design/bim.md<br/>plans drawn from a BIM model"]
     bim --> survey["design/drawing-survey.md<br/>what real jobs' drawings hold"]
+    map --> bm["design/bim-model.md<br/>the add contract, checks"]
     map --> calls["design/model-calls.md<br/>the AI: typed, stateless calls"]
     map --> rf["design/review-file.md<br/>the take-off line format"]
     map --> evals["design/evals.md<br/>scorer, expected set, golden set"]
@@ -27,6 +28,7 @@ flowchart TD
 | Doc or folder | What | Link |
 |---|---|---|
 | `bim/reader/` | the reader: plan sheet PDF to walls, written as an IFC file | [design/bim-reader.md](design/bim-reader.md) |
+| `bim/bimmodel/` | the BIM model: one add API, every add checked, refused with a reason | [design/bim-model.md](design/bim-model.md) |
 | `bim/` | plans and sheets drawn from a BIM model; the comparer | [design/bim.md](design/bim.md) |
 | survey | the drawings of the 8 work-set jobs: kinds, scales, style; what the generated set should copy | [design/drawing-survey.md](design/drawing-survey.md) |
 | `ai/` | the AI calls: one typed task per call, checked by code | [design/model-calls.md](design/model-calls.md) |

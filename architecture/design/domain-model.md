@@ -9,7 +9,7 @@
 
 ```mermaid
 flowchart LR
-    dr["Drawings<br/>PDF pages, text, scale<br/>(bim/reader: walls today)"] --> bm["BIM model<br/>walls in an IFC file today;<br/>always valid: not built yet"]
+    dr["Drawings<br/>PDF pages, text, scale<br/>(bim/reader: walls today)"] --> bm["BIM model<br/>walls in an IFC file today;<br/>always valid: add contract,<br/>wall checks 1-7 (bim/bimmodel)"]
     ai["the AI (ai/)<br/>names what code cannot"] -. "a typed answer, checked by code<br/>not built yet" .-> bm
     bm -.-> q["Quantities<br/>code, our NRM rules<br/>(method/ rule cards)<br/>not built yet"]
     q -.-> t["Take-off<br/>draft lines: format built (takeoff/)"]
@@ -18,12 +18,14 @@ flowchart LR
     class q todo
 ```
 
-Solid: built. Dashed: not built yet. The BIM model's validator and the quantities have no code today.
+Solid: built. Dashed: not built yet. The BIM model's validator has its add contract and wall checks 1 to 7 ([bim model](bim-model.md)); the quantities
+have no code today.
 
 - Each context owns its state and its validator; another context never fixes that state, it refuses it with a
   reason (ADR 0067).
 - The BIM model is the aggregate that matters: every add (a wall, a room, an opening) will be checked and refused
-  with a reason when it breaks a rule (not built yet) (rooms close, walls join, an opening sits in one wall, storey heights agree).
+  with a reason when it breaks a rule (built for walls of one storey, checks 1 to 7: [bim model](bim-model.md); not yet for
+  the rest) (rooms close, walls join, an opening sits in one wall, storey heights agree).
 - The AI sits behind `ai/` as a wall: typed inputs in, a checked typed answer out ([model calls](model-calls.md)).
 
 ## Words

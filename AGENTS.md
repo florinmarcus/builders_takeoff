@@ -9,7 +9,7 @@ client. Public repo, open source under MIT ([ADR 0037](decisions/0037-open-sourc
 flowchart LR
     pdf["PDF drawings"] --> reader["bim/reader<br/>code first: walls of one storey"] --> ifc[("IFC file<br/>walls.json + walls.ifc<br/>bim/reader/write.py")]
     ai["the AI names only<br/>what code cannot<br/>not built yet"] -.-> reader
-    reader -.-> bim[("BIM model, always valid:<br/>every add checked, refused<br/>with a reason. not built yet")]
+    reader -.-> bim[("BIM model, always valid:<br/>every add checked, refused<br/>with a reason. add contract +<br/>wall checks 1-7 built (bim/bimmodel);<br/>the reader not on it yet")]
     bim -.-> ifc
     bim -.-> qty["quantities<br/>code, NRM rules<br/>not built yet"] -.-> draft["draft take-off<br/>format built: takeoff/<br/>no draft written yet"]
     draft -.-> score["scorer: bands on the<br/>drawings-only golden set<br/>(evals/, built)"]
@@ -18,7 +18,8 @@ flowchart LR
 ```
 
 Solid: built and tested. Dashed: **not built yet** (what is next: the [work plan](requirements/workplan.md)). Today
-the reader writes the IFC file itself; the BIM model's validator and the quantities have no code and no design doc.
+the reader writes the IFC file itself; the BIM model's add contract and wall checks 1 to 7 are built
+([bim model](architecture/design/bim-model.md)) but no reader feeds them yet; the quantities have no code and no design doc.
 
 Code goes first at every level: job, page, drawing, BIM model. Words: **BIM model** (the building we build),
 **IFC file** (its saved format), **CAD drawing (DWG)** (lines and layers, no objects), **the AI** (Claude reading

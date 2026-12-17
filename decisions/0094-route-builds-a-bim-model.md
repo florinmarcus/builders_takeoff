@@ -1,6 +1,7 @@
 # 0094. The route builds a BIM model, saved as an IFC file
 
-Date: 2026-12-16. Status: **proposed** (Florin's direction, 16 Dec 2026; manager's brief W1.151). Florin, 16 Dec, on
+Date: 2026-12-16. Status: **accepted** (Florin, 17 Dec 2026: "yes", to the manager, after reading decision 10; brief
+W1.161). Florin's direction (16 Dec 2026; manager's brief W1.151). Florin, 16 Dec, on
 the test plan: the generated-drawing test is the main measure; the real-PDF test scores only a list of elements that
 the BIM model and the drawings agree on, fixed before any score ("Okay, fine. Go for it."). Florin, 17 Dec (brief
 W1.158): code first at every level, a top-down flow, an always-valid BIM model (decisions 1, 5, 8, 9); then 18
