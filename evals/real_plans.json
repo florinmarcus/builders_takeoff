@@ -1,0 +1,14 @@
+{
+ "frozen": "2026-12-17",
+ "rule": "architecture/design/bim-reader.md, Real-plan run: counting rule",
+ "jobs": {
+  "F-002": {"page": 1, "pages": 1, "external_walls": 18},
+  "F-005": {"page": 1, "pages": 1, "external_walls": 16},
+  "F-007": {"page": 1, "pages": 1, "external_walls": 12},
+  "F-008": {"page": 1, "pages": 1, "external_walls": 14},
+  "F-009": {"page": 1, "pages": 6, "external_walls": 20},
+  "F-011": {"page": 1, "pages": 1, "external_walls": 8},
+  "F-012": {"page": 1, "pages": 1, "external_walls": 10},
+  "F-013": {"page": 1, "pages": 1, "external_walls": 20}
+ }
+}

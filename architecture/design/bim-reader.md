@@ -172,3 +172,62 @@ tests red (walls do not close).
 Code map: `bim/reader/sheet_vectors.py` (the PDF's lines, texts and scale), `bim/reader/wall_faces.py` (hatched
 shapes, walls, external walls, faces, dimension strings), `bim/reader/offer.py` (the look-again loop, the trace,
 `read_storey`).
+
+## Real-plan run: the drawing reader on the 8 work-set ground floor plans (W1.168)
+
+**The headline from now on** (Florin, 17 Dec): the drawing reader, unchanged, on each work-set job's proposed ground
+floor plan. The Duplex sheet stays a unit test. Never the holdout (F-003, F-006, F-010).
+
+This shows one re-run: the frozen counts and the job list in, one result per job out; firm files stay in S3.
+
+```mermaid
+flowchart LR
+    counts[("frozen counts (git)<br/>evals/real_plans.json<br/>F-id, page, external walls")] --> run["tools/real_run.py"]
+    jobs[("job list (S3)<br/>F-id: PDF key, page")] --> run
+    run --> page["the chosen page<br/>as a one-page PDF<br/>(outside git)"] --> reader["bim.reader.offer.read_storey<br/>as it is"]
+    reader --> res["per job: found, accepted,<br/>after look-again, refused,<br/>unresolved, questions, why"]
+    res --> s3[("S3 real-run-w1.168/<br/>traces, results")]
+    res --> table["numbers only:<br/>the table below"]
+```
+
+**Counting rule, fixed before any count (17 Dec):** on the proposed ground floor plan, an external wall is one
+straight run of the building's outer wall between two corners of its outer outline. An opening (door, window) does
+not split a run. A change of direction at any angle starts a new run; so does a step in the outer face of 100 mm or
+more (a nib, a recess). Each straight facet of a bay is a run; a curved wall is one run. A wall shared with a
+neighbour on the outline (a party wall) counts. An attached garage or annex on the same plan counts when its walls
+are on the outer outline. Internal walls, garden walls, fences and walls drawn dashed (existing to be removed, above)
+do not count. The count is by eye, once, before the run, and never changed after a run.
+
+| Measure (per job) | Meaning |
+|---|---|
+| external walls on plan | the frozen count |
+| found | candidates the drawing reader made (external walls it offered) |
+| accepted | accepted in round 1 |
+| accepted after look-again | accepted in round 2 or 3 |
+| refused | candidates refused in round 1 |
+| unresolved | refused 3 times, or no other way to look: a question |
+| questions | questions raised, with their causes |
+| why | the questions' causes, a refused close's rule, or the crash's error class |
+
+Re-run: `python tools/real_run.py --jobs s3://.../real-run-w1.168/jobs.json --counts evals/real_plans.json --out
+<dir outside git> --upload s3://.../real-run-w1.168/<date>/` (AWS CLI logged in; the tool refuses the holdout and
+writes only under `takeoff/bt-cloud/real-run-`). Tested on tiny generated PDFs (`tests/test_real_run.py`).
+
+### First run (17 Dec 2026, the drawing reader as it was; counts frozen before)
+
+| job | on plan | found | accepted | after look-again | refused | unresolved | questions | closed | why |
+|---|---|---|---|---|---|---|---|---|---|
+| F-002 | 18 | 0 | 0 | 0 | 0 | 0 | 1 | no | no external walls found (0 hatched shapes: walls in solid grey) |
+| F-005 | 16 | 3 | 1 | 0 | 2 | 2 | 3 | no | refused: crossing 3, bad geometry 2, thickness 1; dimensions refused; walls do not close |
+| F-007 | 12 | 3 | 1 | 1 | 2 | 1 | 3 | no | leaves of a cavity wall (97-102 mm) refused for thickness; 23 of 25 dimension strings refused |
+| F-008 | 14 | 4 | 0 | 0 | 4 | 4 | 2 | no | leaves 100 mm and one 701 mm, all refused for thickness |
+| F-009 | 20 | 0 | 0 | 0 | 0 | 0 | 1 | no | no external walls found (walls as two heavy lines, no hatch) |
+| F-011 | 8 | 2 | 1 | 1 | 1 | 0 | 2 | no | 400 mm wall accepted; a 102 mm leaf accepted after look-again; walls do not close |
+| F-012 | 10 | 0 | 0 | 0 | 0 | 0 | 1 | no | no external walls found (1 hatched shape: hatch not inside one closed outline) |
+| F-013 | 20 | 0 | 0 | 0 | 0 | 0 | 1 | no | no scale (text drawn as outlines, no text layer); plan at 45 degrees |
+
+Across the 8: 118 walls on plan, 12 found, 3 accepted in round 1 and 2 after looking again, 0 storeys closed, no
+crash. The causes, in order of walls lost: wall styles the drawing reader cannot see (P226), cavity walls read
+leaf by leaf (P227), dimension rows paired wrongly (P229), no text layer (P228). Traces and per-job results: S3
+`takeoff/bt-cloud/real-run-w1.168/2026-12-17/`.
+
