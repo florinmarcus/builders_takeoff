@@ -159,6 +159,12 @@ step traced) and `tests/test_reader_firm_sheet.py` (marker `bim`: the Duplex Lev
 candidates, all accepted in round 1, thickness 420 mm within 10 mm, storey closed, footprint 8.38 x 17.38 m within
 1%, 4 dimension strings accepted, each wall's printed length used, two runs with the same trace).
 
+Result (17 Dec, Duplex Level 1, generated sheet): 15 hatched shapes, 8 walls, 4 external; all 4 accepted in round 1;
+thickness 417 mm (the sheet prints 417 at the corners); axis lengths 17.383, 8.383, 17.383, 8.383 m, each within 1% of
+the printed length; 4 dimension strings accepted (overalls 8800, 8800, 17800, 17800); storey closed, footprint
+145.72 m2; no questions; trace 14 lines, the same on a second run. Turning off the corner join turns 5 of the 9
+tests red (walls do not close).
+
 Code map: `bim/reader/sheet_vectors.py` (the PDF's lines, texts and scale), `bim/reader/wall_faces.py` (hatched
 shapes, walls, external walls, faces, dimension strings), `bim/reader/offer.py` (the look-again loop, the trace,
 `read_storey`).

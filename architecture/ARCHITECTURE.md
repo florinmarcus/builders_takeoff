@@ -37,7 +37,7 @@ draft, so the BIM model and the quantities know no measuring standard ([ADR 0097
 ```mermaid
 flowchart LR
     pdf[("PDF drawings")] --> reader["drawing reader<br/>bim/reader/"]
-    reader -. "add calls (part B)" .-> gate["BIM model validator<br/>bim/bimmodel/"]
+    reader -- "add calls, generated<br/>sheets only so far" --> gate["BIM model validator<br/>bim/bimmodel/"]
     gate -. "Refused + hint" .-> reader
     reader -. "names only" .-> ai["the AI calls<br/>ai/"]
     gate -.-> qty["quantities<br/>free of any standard"]
@@ -58,7 +58,7 @@ flowchart LR
 |---|---|---|---|
 | The route: full circle, runtime in lanes, what it holds (level 1) | `bim/` | [bim.md](design/bim.md) | plans, sheets, comparer |
 | Reader: plan sheet PDF to walls | `bim/reader/` | [bim-reader.md](design/bim-reader.md) | walls of one storey; writes its own IFC file |
-| BIM model validator (level 2, with a level 3 example) | `bim/bimmodel/` | [bim-model.md](design/bim-model.md) | add contract, wall checks 1 to 7; no drawing reader feeds it yet |
+| BIM model validator (level 2, with a level 3 example) | `bim/bimmodel/` | [bim-model.md](design/bim-model.md) | add contract, wall checks 1 to 7; the drawing reader feeds it external walls from generated firm-style sheets |
 | The AI calls: typed, stateless | `ai/` | [model-calls.md](design/model-calls.md) | yes; used by the scorer only |
 | Quantities from the BIM model, then the NRM mapping | none | none: work plan W1.160 | no |
 | Draft take-off: the review file | `takeoff/` | [review-file.md](design/review-file.md) | format and checks; no draft written yet |

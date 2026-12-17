@@ -9,7 +9,7 @@ client. Public repo, open source under MIT ([ADR 0037](decisions/0037-open-sourc
 flowchart LR
     pdf["PDF drawings"] --> reader["drawing reader<br/>bim/reader<br/>code first: walls of one storey"] --> ifc[("IFC file<br/>walls.json + walls.ifc<br/>bim/reader/write.py")]
     ai["the AI names only<br/>what code cannot<br/>not built yet"] -.-> reader
-    reader -.-> bim[("BIM model, always valid:<br/>the BIM model validator checks<br/>every add, refuses with a reason. add contract +<br/>wall checks 1-7 built (bim/bimmodel);<br/>the drawing reader not on it yet")]
+    reader -.-> bim[("BIM model, always valid:<br/>the BIM model validator checks<br/>every add, refuses with a reason. add contract +<br/>wall checks 1-7 built (bim/bimmodel);<br/>fed by the drawing reader on<br/>generated firm-style sheets")]
     bim -.-> ifc
     bim -.-> qty["quantities<br/>code, NRM rules<br/>not built yet"] -.-> draft["draft take-off<br/>format built: takeoff/<br/>no draft written yet"]
     draft -.-> score["scorer: bands on the<br/>drawings-only golden set<br/>(evals/, built)"]
@@ -19,7 +19,8 @@ flowchart LR
 
 Solid: built and tested. Dashed: **not built yet** (what is next: the [work plan](requirements/workplan.md)). Today
 the drawing reader writes the IFC file itself; the BIM model's add contract and wall checks 1 to 7 are built
-([bim model](architecture/design/bim-model.md)) but no drawing reader feeds them yet; the quantities have no code and no design doc.
+([bim model](architecture/design/bim-model.md)) and the drawing reader feeds them external walls from generated firm-style sheets
+(`bim/reader/offer.py`), not yet from real drawings; the quantities have no code and no design doc.
 
 Code goes first at every level: job, page, drawing, BIM model. Words: **BIM model** (the building we build),
 **IFC file** (its saved format), **drawing reader** (code that finds and measures elements on a drawing), **BIM

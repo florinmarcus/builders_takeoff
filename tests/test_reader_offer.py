@@ -4,9 +4,8 @@
 import json
 import math
 
-from bim.reader.offer import Trace, close_storey, offer_wall
-
 from bim.bimmodel import Basis, BimModel, Source, Value, WallIn
+from bim.reader.offer import Trace, close_storey, offer_wall
 
 SRC = Source(drawing="GROUND FLOOR PLAN", page=1, how="made up in a test")
 
@@ -96,7 +95,7 @@ def test_close_refused_raises_its_question():
     assert not r.accepted and not m.is_closed("00")
     q = next(q for q in m.questions.values() if q.cause == "external walls do not close")
     assert q.storey == "00" and q.elements == ("C1", "C2", "C3")
-    close = [x for x in tr.lines if x["step"] == "close"][0]
+    close = next(x for x in tr.lines if x["step"] == "close")
     assert close["answer"]["rule"] == "walls-close" and close["answer"]["numbers"]["gap"] == 8.0
     assert tr.lines[-1]["step"] == "question"
 
