@@ -43,6 +43,7 @@ def vectors(walls, style, extra_segments=(), extra_outlines=()):
     """A sheet's vectors with each wall drawn in a style: 'hatch' (outline + 45 degree lines), 'fill' (grey filled
     outline) or 'two-line' (four separate heavy lines)."""
     segs, outs, n = list(extra_segments), list(extra_outlines), 1000
+    segs.append(Segment(paper(0, -1.5), paper(10, -1.5), THIN_W, 999))     # a thin dimension line, as on every sheet
     for r in walls:
         c = corners(r)
         n += 1
@@ -149,7 +150,7 @@ def test_an_l_shaped_building_closes_in_every_style():
         m, outs, r = offer_all(found)
         assert all(o.id for o in outs), (style, [o.rounds for o in outs])
         assert r.accepted, (style, getattr(r, "message", ""))
-        assert math.isclose(m.footprint_area("00"), 11.7 * 4.7 + 5.7 * 4.0, rel_tol=0.01), style
+        assert math.isclose(m.footprint_area("00"), 11.7 * 4.7 + 6.0 * 4.0, rel_tol=0.01), style
 
 
 def test_a_box_gives_the_same_walls_in_every_style():
@@ -164,7 +165,7 @@ def test_a_box_gives_the_same_walls_in_every_style():
 def test_a_box_with_clutter_still_closes_with_four_walls():
     segs, outs = clutter()
     for style in STYLES:
-        m, outs_, r = offer_all(find(vectors(BOX, style, extra_segments=segs, extra_outlines=outs)))
+        m, _, r = offer_all(find(vectors(BOX, style, extra_segments=segs, extra_outlines=outs)))
         assert r.accepted and len(m.walls) == 4, style
 
 

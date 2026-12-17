@@ -243,12 +243,13 @@ def test_round_2_drops_a_printed_length_the_validator_refused(tmp_path):
     assert next(o for o in r.outcomes if o.candidate == cid).rounds == 2
 
 
-def test_faces_as_drawn_when_the_corners_do_not_meet(tmp_path):
-    # three walls of a box: the north and south walls are parallel neighbours, so their corner does not exist
+def test_an_open_end_keeps_its_drawn_end(tmp_path):
+    # three walls of a box (W1.171: walked along the outer ring, not ordered by angle): south and north meet east at
+    # a corner; their open west ends keep the ends as drawn
     _, trace = read_tiny(tmp_path, U, [])
     cands = {x["candidate"]: x for x in trace if x["step"] == "candidate"}
     lengths = sorted(round(flen(c["outer"]), 3) for c in cands.values())
-    assert lengths == [8.0, 9.7, 10.0]           # south and north as drawn; east runs to its two corners
+    assert lengths == [8.0, 10.0, 10.0]          # east 0 to 8; south and north from x 0 (drawn) to the corner at 10
 
 
 def test_round_3_takes_the_faces_as_drawn_without_the_printed_length(tmp_path):
