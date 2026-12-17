@@ -412,3 +412,44 @@ the text; two runs byte-identical; the printed PDF keeps every dimension text in
 
 Code map: `bim/reference.py` (the reference storey's walls, openings and external walls, in metres);
 `bim/firm_sheet.py` (the drawing).
+
+## The score: our BIM model against the original, wall by wall (W1.167)
+
+**Frozen 17 Dec 2026, before the first run.** Any change needs Florin's yes, through the manager, one change at a
+time (ADR 0098). A change is a new dated row in the table below, never an edit of a row.
+
+This shows the score: our accepted walls and the original's walls brought into one frame, paired, then each pair
+banded and each miss split.
+
+```mermaid
+flowchart LR
+    ours[("our BIM model<br/>accepted walls")] --> frame["into the original's frame<br/>(the sheet's known placement)"]
+    ref[("the original<br/>external walls of the storey")] --> axes["axis, thickness,<br/>joined-centreline length"]
+    frame & axes --> pair{"pair: parallel 5 deg,<br/>300 mm apart,<br/>overlap half"}
+    pair -- "paired" --> bands["length band, thickness band<br/>(10, 25, 50%)"]
+    pair -- "original left" --> missed["missed: found wrong"]
+    pair -- "ours left" --> invented["invented: found wrong"]
+    bands -- "outside 10%" --> mwrong["measured wrong"]
+```
+
+| Rule | Value (frozen 17 Dec) |
+|---|---|
+| What is scored | the external walls of one storey: the original's (`bim.reference.external_walls`) against every wall our BIM model accepted on that storey |
+| One frame | our walls (sheet metres, y up) move into the original's plan frame by the sheet's known placement: x - origin x / 20, y + origin y / 20 at 1:50 (`FirmSheet.origin`, paper mm). Generated drawings only: the drawing reader never sees it |
+| The original's wall | from its body seen from above: the minimum rectangle; axis = its long midline; thickness = its short side |
+| Length, both sides | the joined-centreline length: the axis between the points where it meets the axes of its two neighbours in the loop (walls in order round the centre of their outer hull). Ours already end there; the original's are extended or trimmed to them |
+| Pair | a wall of ours and one of the original's when their axes are parallel within 5 degrees, the distance between the axis lines is 300 mm or less, and they overlap along the axis by half the shorter length or more. One to one; the closest pairs first (by axis distance, then by ids) |
+| Length band | by number (ADR 0074): abs(ours - original) / original: within 10%, within 25%, within 50%, over 50% |
+| Thickness band | the same bands on thickness |
+| Missed | an original wall with no pair: found wrong |
+| Invented | a wall of ours with no pair: found wrong |
+| Measured wrong | a pair whose length or thickness is outside 10% |
+| Headline | walls paired / original walls; pairs with length and thickness both within 10%; missed; invented. Target: all within 10%, none missed, none invented (D12). Not met on our own generated drawing: stop, read the traces, report (D14) |
+
+Code: `bim/score.py` (plain code, standard library). Tests: `tests/test_score.py` (default suite, made-up walls, red
+first: each rule pass and fail) and `tests/test_score_duplex.py` (marker `bim`: the Duplex ground floor end to end:
+drawn, printed, read, scored against the target).
+
+| Date | Change to the score | Florin's yes |
+|---|---|---|
+| 17 Dec 2026 | first version, above | brief W1.167 (rules written and frozen before any run) |
