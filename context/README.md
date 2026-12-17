@@ -1,5 +1,14 @@
 # Context
 
+> Where am I: [CLAUDE.md](../CLAUDE.md) → [AGENTS.md](../AGENTS.md) → **this page**.
+
+```mermaid
+flowchart LR
+    inp[("planning drawings,<br/>the firm's drawings")] --> est["estimator or owner<br/>measures, prices"]
+    nrm["NRM 1 rules<br/>(our words, by section)"] --> est
+    est --> tk["draft take-off"] --> q["quote to the client<br/>(written by the firm)"]
+```
+
 Why this exists, who uses it, and what a draft take-off is. Sources are marked; guesses are marked as guesses.
 
 ## The problem

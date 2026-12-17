@@ -19,15 +19,25 @@ flowchart TD
     map --> rr["design/rules-register.md<br/>every threshold, its evidence"]
     map --> flows["flows.md<br/>code path to flow doc (gate)"]
     map --> adr[("decisions/<br/>ADRs")]
+    agents --> ctx["../context/README.md<br/>why, users, NRM"]
+    agents --> prod["../production/README.md<br/>what ships (nothing yet)"]
 ```
 
-| Folder | What | Flow doc |
+| Doc or folder | What | Link |
 |---|---|---|
-| `bim/` | the route: the reader (PDF to BIM model), the BIM model, IFC file, plans | bim-reader.md, bim.md |
-| `ai/` | the AI calls: one typed task per call, checked by code | model-calls.md |
-| `takeoff/` | the review file: the take-off line format and its checks | review-file.md |
-| `evals/`, `method/` | the scorer, the expected set, the line check; NRM rule cards and node names | evals.md |
-| `tools/` | gates, hooks, where, review, parking lot | loop.md |
+| `bim/reader/` | the reader: plan sheet PDF to walls, written as an IFC file | [design/bim-reader.md](design/bim-reader.md) |
+| `bim/` | plans and sheets drawn from a BIM model; the comparer | [design/bim.md](design/bim.md) |
+| `ai/` | the AI calls: one typed task per call, checked by code | [design/model-calls.md](design/model-calls.md) |
+| `takeoff/` | the review file: the take-off line format and its checks | [design/review-file.md](design/review-file.md) |
+| `evals/`, `method/` | the scorer, the expected set, the line check; NRM rule cards and node names | [design/evals.md](design/evals.md) |
+| `tests/tech_golden/` | invented cases with known answers | [design/tech-golden.md](design/tech-golden.md) |
+| `tools/`, `.claude/`, `.github/` | gates, hooks, where, push review, parking lot | [design/loop.md](design/loop.md) |
+| all code | layers, names, one job, early checks; contexts and words | [design/code-guidelines.md](design/code-guidelines.md), [design/domain-model.md](design/domain-model.md) |
+| every rule | each threshold and its evidence | [design/rules-register.md](design/rules-register.md) |
+| code path to flow doc | the table the sync gate reads | [flows.md](flows.md) |
+| why, users, NRM | the problem and the people | [../context/README.md](../context/README.md) |
+| shipping | what reaches a firm (nothing yet) | [../production/README.md](../production/README.md) |
+| decisions | every ADR, numbered | [../decisions/](../decisions/) |
 
 **Two environments** ([ADR 0001](../decisions/0001-scope-and-two-environments.md)). Ours (this repo, cloud sessions,
 Florin's laptop) builds and tests. The firm's (their laptops, the Claude app, their storage) will use the product.

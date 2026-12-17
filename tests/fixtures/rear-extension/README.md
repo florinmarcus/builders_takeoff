@@ -1,6 +1,6 @@
 # Example: single-storey rear extension (made up)
 
-Not a real job. Hand-made to test the [review file](../../architecture/design/review-file.md) (W1.7). Drawing
+Not a real job. Hand-made to test the [review file](../../../architecture/design/review-file.md) (W1.7). Drawing
 numbers EX-101 to EX-301 do not exist.
 
 | File | What |

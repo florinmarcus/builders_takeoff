@@ -3,6 +3,13 @@
 > Where am I: [map](../README.md) → **this page**. Read before you design or write code. Florin, 14 Dec: "some common
 > decent practices of layering an application", not a cathedral. [ADR 0067](../../decisions/0067-code-guidelines-and-early-validation.md).
 
+```mermaid
+flowchart LR
+    new["new or changed code"] --> check["5. the check<br/>before you design"] --> layers["1. layers"] --> names["2. names"]
+    names --> one["3. one job each"] --> early["4. validate early,<br/>one owner per state"] --> state["6. stored state:<br/>normal forms, diagrams"]
+    early --> ddd["4b. domain model<br/>(domain-model.md)"]
+```
+
 **Scope: new and changed code.** Old code keeps its names until a change touches it anyway; then the touched part
 follows this page. No mass renames, no rewrite for its own sake.
 
