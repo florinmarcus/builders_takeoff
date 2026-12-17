@@ -1,0 +1,189 @@
+"""Row 1 of the drawing reader's build order (design: architecture/design/bim-reader.md, "Row 1 as built"): the style
+profile, the three finders, the resolver (bands, clashes, largest group, outer ring, walk). Red first.
+
+Drawings are made by code as the drawing reader's own input (`SheetVectors`, paper mm at 1:50), so these run without
+PyMuPDF. Walls are given as rectangles in plan metres (x0, y0, x1, y1), y up.
+"""
+import math
+
+from bim.bimmodel import BimModel
+from bim.reader.offer import Trace, close_storey, offer_wall
+from bim.reader.sheet_vectors import Outline, Segment, SheetVectors
+
+K = 20.0                      # paper mm per metre at 1:50
+TEXTS = ["GROUND FLOOR PLAN", "SCALE 1:50"]
+WALL_W, THIN_W = 0.35, 0.13   # paper mm
+
+
+def paper(x, y):
+    return (round(40 + x * K, 4), round(250 - y * K, 4))
+
+
+def corners(r):
+    x0, y0, x1, y1 = r
+    return (paper(x0, y0), paper(x1, y0), paper(x1, y1), paper(x0, y1))
+
+
+def hatch_lines(c, gap=1.5):
+    """Lines at 45 degrees inside an axis-aligned paper rectangle."""
+    xs, ys = [p[0] for p in c], [p[1] for p in c]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    out, k = [], x0 - (y1 - y0)
+    while k < x1:
+        a = (max(k, x0), y1 - (max(k, x0) - k))
+        bx = min(k + (y1 - y0), x1)
+        b = (bx, y1 - (bx - k))
+        if b[0] - a[0] > 0.2:
+            out.append((a, b))
+        k += gap
+    return out
+
+
+def vectors(walls, style, extra_segments=(), extra_outlines=()):
+    """A sheet's vectors with each wall drawn in a style: 'hatch' (outline + 45 degree lines), 'fill' (grey filled
+    outline) or 'two-line' (four separate heavy lines)."""
+    segs, outs, n = list(extra_segments), list(extra_outlines), 1000
+    for r in walls:
+        c = corners(r)
+        n += 1
+        if style == "hatch":
+            outs.append(Outline(c, WALL_W, n))
+            segs += [Segment(a, b, THIN_W, n + 500) for a, b in hatch_lines(c)]
+        elif style == "fill":
+            outs.append(Outline(c, WALL_W, n, fill=(0.6, 0.6, 0.6)))
+        else:
+            segs += [Segment(c[i], c[(i + 1) % 4], WALL_W, n * 10 + i) for i in range(4)]
+    return SheetVectors(segs, outs, [], list(TEXTS), TEXTS[0])
+
+
+BOX = [(0, 0, 10, 0.3), (9.7, 0.3, 10, 8), (0, 7.7, 9.7, 8), (0, 0.3, 0.3, 7.7)]
+# an L: 12 m along the south, 9 m up the west; the notch at the north-east (6 walls, butt joints, 300 mm)
+L = [(0, 0, 12, 0.3), (11.7, 0.3, 12, 5), (6, 4.7, 11.7, 5), (6, 5, 6.3, 9), (0, 8.7, 6, 9), (0, 0.3, 0.3, 8.7)]
+STYLES = ("hatch", "fill", "two-line")
+
+
+def find(vec):
+    from bim.reader.wall_faces import candidates_of
+    return candidates_of(vec, "00")
+
+
+def offer_all(found):
+    m, tr = BimModel(), Trace("t")
+    outs = [offer_wall(m, c.id, c.look, tr) for c in found.candidates]
+    r = close_storey(m, "00", tuple(c.id for c in found.candidates), tr)
+    return m, outs, r
+
+
+def axis_lengths(m):
+    return sorted(round(w.length, 3) for w in m.walls.values())
+
+
+# ---- the style profile --------------------------------------------------------------------------------------
+
+def test_profile_finds_the_wall_weight_and_the_hatch_angle():
+    from bim.reader.candidates import style_profile
+    p = style_profile(vectors(BOX, "hatch"), 50)
+    assert p.wall_weight == WALL_W or p.wall_weight is None      # hatch walls are outlines, not lines
+    assert 45.0 in p.hatch_angles
+    p2 = style_profile(vectors(BOX, "two-line"), 50)
+    assert p2.wall_weight == WALL_W
+    p3 = style_profile(vectors(BOX, "fill"), 50)
+    assert (0.6, 0.6, 0.6) in p3.fills
+
+
+# ---- each finder alone --------------------------------------------------------------------------------------
+
+def run_finder(name, vec):
+    from bim.reader.candidates import Drawing, style_profile
+    from bim.reader.finders import FINDERS
+    finder = next(f for f in FINDERS if f.id == name)
+    return finder.find(Drawing(vec, 50, style_profile(vec, 50)))
+
+
+def test_each_finder_finds_its_own_style_and_nothing_of_another():
+    for name, own in (("hatch", "hatch"), ("fill", "fill"), ("two-line", "two-line")):
+        for style in STYLES:
+            got = run_finder(name, vectors(BOX, style))
+            if style == own:
+                assert len(got) == 4, (name, style, len(got))
+                assert all(c.finder == name and c.kind in ("leaf", "whole", "unknown") for c in got)
+                assert all(c.primitives for c in got)
+            else:
+                assert got == [], (name, style, len(got))
+
+
+def test_a_candidate_has_two_faces_one_thickness_apart():
+    for name in ("hatch", "fill", "two-line"):
+        got = run_finder(name, vectors(BOX[:1], name))
+        assert len(got) == 1
+        a, b = got[0].face_a, got[0].face_b
+        apart = abs((b[0][1] + b[1][1]) / 2 - (a[0][1] + a[1][1]) / 2)
+        assert math.isclose(apart, 0.3 * K, abs_tol=0.05), name
+
+
+def clutter():
+    """Furniture (thin outlines), a door swing (a leaf and an arc of short lines), grid lines (long, thin)."""
+    outs = [Outline(corners((2, 2, 3.2, 2.8)), THIN_W, 1), Outline(corners((5, 2, 7, 2.9)), THIN_W, 2)]
+    segs = [Segment(paper(4, 3), paper(4, 3.9), THIN_W, 3)]
+    for i in range(12):
+        a0, a1 = math.radians(i * 7.5), math.radians((i + 1) * 7.5)
+        segs.append(Segment(paper(4 + 0.9 * math.cos(a0), 3 + 0.9 * math.sin(a0)),
+                            paper(4 + 0.9 * math.cos(a1), 3 + 0.9 * math.sin(a1)), THIN_W, 4))
+    segs += [Segment(paper(x, -2), paper(x, 10), THIN_W, 5 + i) for i, x in enumerate((0, 3.6, 7.2))]
+    return segs, outs
+
+
+def test_furniture_door_swings_and_grid_lines_give_no_wall():
+    segs, outs = clutter()
+    vec = vectors([], "hatch", extra_segments=segs, extra_outlines=outs)
+    for name in ("hatch", "fill", "two-line"):
+        assert run_finder(name, vec) == [], name
+
+
+# ---- the resolver: outer ring, walk, clashes, largest group --------------------------------------------------
+
+def test_an_l_shaped_building_closes_in_every_style():
+    for style in STYLES:
+        found = find(vectors(L, style))
+        assert len(found.candidates) == 6, style
+        m, outs, r = offer_all(found)
+        assert all(o.id for o in outs), (style, [o.rounds for o in outs])
+        assert r.accepted, (style, getattr(r, "message", ""))
+        assert math.isclose(m.footprint_area("00"), 11.7 * 4.7 + 5.7 * 4.0, rel_tol=0.01), style
+
+
+def test_a_box_gives_the_same_walls_in_every_style():
+    got = {}
+    for style in STYLES:
+        m, _, r = offer_all(find(vectors(BOX, style)))
+        assert r.accepted, style
+        got[style] = axis_lengths(m)
+    assert got["hatch"] == got["fill"] == got["two-line"] == [7.7, 7.7, 9.7, 9.7]
+
+
+def test_a_box_with_clutter_still_closes_with_four_walls():
+    segs, outs = clutter()
+    for style in STYLES:
+        m, outs_, r = offer_all(find(vectors(BOX, style, extra_segments=segs, extra_outlines=outs)))
+        assert r.accepted and len(m.walls) == 4, style
+
+
+def test_a_small_far_group_is_not_the_building():
+    far = [(30, 0, 31, 0.2), (30, 0.6, 31, 0.8)]          # like a scale bar's blocks
+    found = find(vectors(BOX + far, "hatch"))
+    assert len(found.candidates) == 4
+
+
+def test_a_clash_is_won_by_the_band_on_the_outer_ring_and_the_loser_is_traced():
+    inside = Outline(corners((2, 0.1, 6, 0.25)), WALL_W, 77, fill=(0.6, 0.6, 0.6))   # inside the south wall
+    vec = vectors(BOX, "hatch", extra_outlines=[inside])
+    found = find(vec)
+    assert len(found.candidates) == 4
+    assert any(x["finder"] == "fill" and "outer ring" in x["reason"] for x in found.losers)
+
+
+def test_a_tie_drops_both_and_asks():
+    over = Outline(corners((2, 0, 6, 0.2)), WALL_W, 77, fill=(0.6, 0.6, 0.6))   # 200 mm, its face on the ring too
+    found = find(vectors(BOX, "hatch", extra_outlines=[over]))
+    assert found.disagree, "a tie must become a question"
+    assert all("tie" in x["reason"] for x in found.losers)

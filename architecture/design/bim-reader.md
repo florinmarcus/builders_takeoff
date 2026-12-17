@@ -384,11 +384,38 @@ Expected numbers are estimates, written before any build, to be checked by the r
 | 3 | dimension marks before scale; printed spans to the resolver | 30 of 34 dimension strings refused (P229) | dimension strings refused under 10 |
 | 4 | scale voting and the main angle | F-013: no text layer, at 45 degrees (P228) | F-013 found above 0 |
 
+### Row 1 as built (W1.171)
+
+This shows row 1: three finders behind one interface, each reading the sheet's style profile and the tolerances
+file; the resolver turns their candidates into wall bands, keeps the largest group, finds the outer ring and walks it.
+
+```mermaid
+flowchart LR
+    vec["sheet vectors<br/>lines, outlines + fill"] --> prof["style_profile()<br/>weight bands, fills,<br/>hatch angles"]
+    tol[("tolerances.json<br/>(data)")] --> f
+    prof --> f["finders, all run:<br/>HatchFinder, FillFinder,<br/>TwoLineFinder"]
+    vec --> f
+    f --> c["WallCandidate list<br/>(paper mm)"] --> r["resolver: bands, clashes,<br/>largest group, outer ring, walk"]
+    r --> o["candidates to offer<br/>(today's look-again loop)"]
+```
+
+| Part | Rule (values in `bim/reader/tolerances.json`) |
+|---|---|
+| style profile | per sheet, from its vectors: stroke widths in bands (widths within 15% are one band) with their total length; fill colours of closed outlines with their total area; the angles of short thin lines (hatch). The wall line weight is the heaviest band among lines of wall length (at least `min_wall_m` at the sheet's scale) |
+| HatchFinder | today's rule: a closed 4-sided outline holding 3 or more lines at the profile's hatch angles (2 degrees) whose ends lie inside it; kind `unknown` |
+| FillFinder | every closed outline whose fill is not white: each pair of its own opposite edges, parallel (0.5 degrees), `thickness_m` apart at the sheet's scale, overlapping along at least half the shorter, with the point midway between them inside the outline; kind `unknown` |
+| TwoLineFinder | lines of the wall weight band (not outlines), at least `min_wall_m` long: each line with its nearest parallel line on either side, `thickness_m` apart, overlapping along at least half the shorter, the two mutual nearest; the faces are the overlap; kind `unknown` |
+| bands (merge) | candidates whose two face lines agree (0.5 degrees, 10 mm) are one band; its extent is the union; its evidence is the set of finders. A near-square candidate (long / short under 1.5) joins the band it fits in either direction |
+| clashes | two bands whose rectangles overlap (more than 0.01 m2) clash; ranked by (a) the number of finders, (b) a printed overall matching its outer face within 1%, (c) a face on the outer ring; the first difference decides; a tie: both dropped, a question "wall candidates disagree" with their ids; every loser is traced with its reason |
+| largest group | bands within 1.5 m of each other are one group; the group with the most wall length is the building |
+| outer ring | the bands drawn, 30 mm wider each side, on a grid of 50 mm cells over the group's box plus 1 m; cells reached from the box's edge without crossing a band are outside; a band is external when at least 60% of points 60 mm beyond one face are outside: that face is its outer face |
+| walk | start at the external band with the lowest y, then the lowest x; at its end, the external band whose rectangle lies within 50 mm of that end, not the one just left; on until back at the start, or no band touches (then the walk stops: the rest are offered with their faces as drawn) |
+
 ### Tests
 
 | Layer | What it proves | Rule |
 |---|---|---|
-| (a) each finder alone | the finder finds its style and nothing else, on tiny drawings made by code: one wall, a corner, a wall with an opening, a wall among clutter, and a must-find-nothing case of another style | red first; one test file per finder |
+| (a) each finder alone | the finder finds its style and nothing else, on tiny drawings made by code: one wall, a corner, a wall with an opening, a wall among clutter, and a must-find-nothing case of another style; furniture, door swings and grid lines alone give no wall | red first; `tests/test_finders.py` |
 | (b) the Duplex in every style | the same building in each survey style gives the same walls, scored by the frozen score; an L-shaped Duplex variant must close | the style generator is written apart from the finders, from the survey's description, shares no code with them, and randomises hatch angle, spacing and line weight |
 | (c) metamorphic | rotate 0, 45, 90 degrees; 1:50 and 1:100; one wall's style swapped: identical walls | same building, changed drawing |
 | (d) the real plans | the headline: `tools/real_run.py` on the 8 work-set plans, counts frozen | re-run after every row; never tuned on the holdout |
