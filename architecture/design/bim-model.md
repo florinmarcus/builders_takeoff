@@ -101,6 +101,63 @@ Each call returns one of two answers. It never raises for a bad building; it rai
 - **Ids are stable.** Counted per BIM model in add order; a refusal uses no number. The same adds in the same order
   give the same ids. An id never changes and is never reused.
 
+### Part B additions (designed, not built)
+
+This shows what part B adds to the interface: a basis on every number, levels as elements, and grouped questions
+([ADR 0097](../../decisions/0097-every-number-has-a-basis-levels-before-areas.md)).
+
+```mermaid
+classDiagram
+    direction LR
+    class Value {
+        number: float or None
+        basis: Basis
+        question: question id or None
+    }
+    class Basis {
+        <<enumeration>>
+        dimensioned
+        scaled
+        calculated
+        schedule
+        inferred
+        assumed
+        missing
+    }
+    class LevelIn {
+        storey: str
+        kind: storey, eaves, ridge
+        height: Value
+        source: Source
+    }
+    class Question {
+        id: Q1, Q2 ...
+        cause: str
+        storey: str
+        elements: ids
+    }
+    Value --> Basis
+    LevelIn --> Value
+    Value ..> Question : assumed or missing
+    Question "1" --> "*" Value : one per cause and storey
+```
+
+- **A basis per number, not per element.** Each number the reader offers is a `Value`. `dimensioned` (printed on the
+  drawing) and `scaled` reuse the [review file](review-file.md)'s words; `calculated`, `schedule` (looked up by
+  mark), `inferred` and `missing` are new. The line format keeps its words until its next version.
+- **Assumed or missing needs a question.** The gate refuses a `Value` with basis `assumed` or `missing` and no
+  question id. Totals say how much of them rests on assumed values.
+- **Levels before areas.** Storey levels, eaves and ridge are elements, read by code from the level marks on
+  elevations and sections, each with its basis. Until a storey's height is read there is one question for that
+  storey, never a default height; a wall quantity is a length (m) until then.
+- **Grouped questions.** One question per cause and storey, listing the element ids, not one per element.
+
+| Id (not built) | When | Rule | Tolerance |
+|---|---|---|---|
+| `basis-unanswered` | every add | a value with basis `assumed` or `missing` carries a question id | - |
+| `levels-rise` | add level | on one storey, storey level below eaves below ridge; each storey above the one below | - |
+| `level-agrees` | add level | the same level read on two drawings agrees | open: set here before part B codes it |
+
 ## Runtime flow
 
 This shows one add going through the gate: contract checks, then the element's checks, then Accepted or Refused;

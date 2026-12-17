@@ -31,7 +31,8 @@ flowchart LR
 
 ## Containers
 
-This shows the parts and their links: PDF in, draft out, scored and gated.
+This shows the parts and their links: PDF in, draft out, scored and gated; NRM is a thin mapping before the
+draft, so the BIM model and the quantities know no measuring standard ([ADR 0097](../decisions/0097-every-number-has-a-basis-levels-before-areas.md)).
 
 ```mermaid
 flowchart LR
@@ -39,15 +40,16 @@ flowchart LR
     reader -. "add calls (part B)" .-> gate["BIM model gate<br/>bim/bimmodel/"]
     gate -. "Refused + hint" .-> reader
     reader -. "names only" .-> ai["the AI calls<br/>ai/"]
-    gate -.-> qty["quantities<br/>NRM-based rules"]
+    gate -.-> qty["quantities<br/>free of any standard"]
     gate -.-> ifc[("IFC file")]
     reader --> ifcr[("IFC file<br/>(reader's own, today)")]
-    qty -.-> draft["draft take-off<br/>review file: takeoff/"]
+    qty -.-> nrm["NRM mapping<br/>one rule id per line"]
+    nrm -.-> draft["draft take-off<br/>review file: takeoff/"]
     draft --> scorer["scorer<br/>evals/, method/"]
     scorer --> ai
     gates["gates, hooks,<br/>push review<br/>tools/"] --> repo[("every commit<br/>and push")]
     classDef todo stroke-dasharray: 5 5
-    class qty,ifc todo
+    class qty,nrm,ifc todo
 ```
 
 ## Parts
@@ -58,7 +60,7 @@ flowchart LR
 | Reader: plan sheet PDF to walls | `bim/reader/` | [bim-reader.md](design/bim-reader.md) | walls of one storey; writes its own IFC file |
 | BIM model gate (level 2, with a level 3 example) | `bim/bimmodel/` | [bim-model.md](design/bim-model.md) | add contract, wall checks 1 to 7; no reader feeds it yet |
 | The AI calls: typed, stateless | `ai/` | [model-calls.md](design/model-calls.md) | yes; used by the scorer only |
-| Quantities from the BIM model | none | none: work plan W1.160 | no |
+| Quantities from the BIM model, then the NRM mapping | none | none: work plan W1.160 | no |
 | Draft take-off: the review file | `takeoff/` | [review-file.md](design/review-file.md) | format and checks; no draft written yet |
 | Scorer, expected set, golden set | `evals/`, `method/` | [evals.md](design/evals.md), [tech-golden.md](design/tech-golden.md) | yes |
 | Gates, hooks, where, push review, parking lot | `tools/`, `.claude/`, `.github/` | [loop.md](design/loop.md) | yes |
