@@ -1,0 +1,86 @@
+{
+  "tree": "1ab933b87e158af155913d9fa7bb0e4d04247440",
+  "head": "0b4278879d9cb7433a424957386744527e0f5dbd",
+  "base": "298152dc2595bdccece92c755bd868d81bd25971",
+  "branch": "claude/bim-w1.161-b",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T20:49:11Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.161.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/wall_faces.py",
+      "problem": "`_looker` is the real look-again rule: round 1 uses faces run to the corners with the printed length; round 2 drops the printed length only if the refusal rule was 'printed-length', otherwise it uses the faces as drawn; round 3 uses the faces as drawn without the printed length. The fallback to drawn faces when a corner meet is None or the wall shrinks by more than half is also new. No test covers any of this. tests/test_reader_offer.py uses made-up `look` functions, and the Duplex sheet is accepted in round 1, so these branches never run.",
+      "fix": "Add tests that call the real looker from `candidates_of` on a tiny sheet. Cover (a) a wrong printed dimension refused with 'printed-length' and accepted in round 2 without it, (b) the drawn-faces fallback when the corners do not meet, and (c) round 3. Assert the rounds count and the trace."
+    },
+    {
+      "file": "bim/reader/offer.py",
+      "problem": "In `read_storey`, a dimension string the BIM model validator refuses is traced but silently dropped. It raises no question and does not appear in the result, so a failed check 7 or a bad overall passes without anyone being asked. This breaks the 'a refusal becomes a grouped question' flow used for walls and the close step. Nothing tests the refused-dimension path.",
+      "fix": "When `offer_dimensions` is refused, raise a grouped question through `_ask` (cause, storey, the string id). Add a must-refuse test with a chain that does not sum to the overall, and assert the question and the trace line."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/offer.py",
+        "bim/reader/sheet_vectors.py",
+        "bim/reader/wall_faces.py",
+        "tests/test_reader_firm_sheet.py",
+        "tests/test_reader_offer.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/wall_faces.py",
+          "problem": "`_looker` is the real look-again rule: round 1 uses faces run to the corners with the printed length; round 2 drops the printed length only if the refusal rule was 'printed-length', otherwise it uses the faces as drawn; round 3 uses the faces as drawn without the printed length. The fallback to drawn faces when a corner meet is None or the wall shrinks by more than half is also new. No test covers any of this. tests/test_reader_offer.py uses made-up `look` functions, and the Duplex sheet is accepted in round 1, so these branches never run.",
+          "fix": "Add tests that call the real looker from `candidates_of` on a tiny sheet. Cover (a) a wrong printed dimension refused with 'printed-length' and accepted in round 2 without it, (b) the drawn-faces fallback when the corners do not meet, and (c) round 3. Assert the rounds count and the trace."
+        },
+        {
+          "file": "bim/reader/offer.py",
+          "problem": "In `read_storey`, a dimension string the BIM model validator refuses is traced but silently dropped. It raises no question and does not appear in the result, so a failed check 7 or a bad overall passes without anyone being asked. This breaks the 'a refusal becomes a grouped question' flow used for walls and the close step. Nothing tests the refused-dimension path.",
+          "fix": "When `offer_dimensions` is refused, raise a grouped question through `_ask` (cause, storey, the string id). Add a must-refuse test with a chain that does not sum to the overall, and assert the question and the trace line."
+        }
+      ],
+      "seconds": 12.3,
+      "tokens": {
+        "input": 44479,
+        "output": 1408
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.9,
+      "tokens": {
+        "input": 49738,
+        "output": 729
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 18.3,
+  "tokens": {
+    "input": 94217,
+    "output": 2137
+  }
+}
