@@ -24,6 +24,7 @@ flowchart LR
 | Code path | Flow doc |
 |---|---|
 | `bim/reader/` | `architecture/design/bim-reader.md` |
+| `bim/bimmodel/` | `architecture/design/bim-model.md` |
 | `bim/` | `architecture/design/bim.md` |
 | `ai/` | `architecture/design/model-calls.md` |
 | `evals/` | `architecture/design/evals.md` |

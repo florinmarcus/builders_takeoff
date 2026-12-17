@@ -33,7 +33,7 @@ Where the reader sits in the top-down flow (job, page, drawing, BIM model):
 | Job | code reads title blocks; the AI only for unclear or picture pages | nothing: one sheet is given |
 | Page | code finds the drawing boxes and their scales | scale from the sheet's text (step 1); one drawing per sheet assumed |
 | Drawing | code pulls candidate shapes with ids; the AI labels them per crop | walls only, by code (steps 2 to 5); no AI labelling |
-| BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | no: the reader writes the IFC file itself (step 6); the validator is W1.159 |
+| BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | no: the reader writes the IFC file itself (step 6); the add contract and wall checks 1 to 7 are built ([bim model](bim-model.md)), the reader does not use them yet (W1.161 part B) |
 
 Picture pages (scans, no vectors) give step 2 nothing to read: they need their own way to find candidates (P219).
 

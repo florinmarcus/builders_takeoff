@@ -6,7 +6,7 @@
 flowchart LR
     rule["a rule changes<br/>(one at a time)"] --> row["its row here:<br/>value, why, sure, what would change it"]
     row --> test["tested on its own<br/>(before and after)"] --> commit["row and code<br/>in one commit"]
-    row --> secs["sections: count once, scores and expected set,<br/>parking lot, push and CI, push review,<br/>plans from a BIM model, BIM reader"]
+    row --> secs["sections: count once, scores and expected set,<br/>parking lot, push and CI, push review,<br/>plans from a BIM model, BIM reader,<br/>the BIM model's checks"]
 ```
 
 Every threshold and gate the route, the scorer and the gates use, with the evidence behind it. Read this before changing a rule; update the
@@ -100,3 +100,15 @@ coordinator's yes (ADR 0052).
 | Wall piece (W1.151 inc. 1) | black fill, fills 80% of its minimum rectangle, 60-600 mm thick | set before the first run; Duplex walls 124-550 mm; frames under 60 mm or not filled | seen (one generated sheet, 17/17) | a real sheet: hatched walls, thin linings |
 | Pieces join (inc. 1) | same PDF path; parallel 1 degree; midlines 10 mm; thickness 10 mm; a square takes the path's line | Duplex Level 1: each wall one path, pieces split by openings | seen | real sheets where one path holds many walls, or one wall spans paths |
 | Building and short walls (inc. 1) | largest group within 1.5 m; walls under 0.5 m dropped | the scale bar's blocks (1 x 0.2 m) sit 30 m away | guess | a detached garage more than 1.5 m from the house |
+
+## The BIM model's checks (`bim/bimmodel/rules.py`; [bim model](bim-model.md); ADR 0094 D17)
+
+| Rule | Value | Why (evidence) | Sure | What would change it |
+|---|---|---|---|---|
+| Thickness (W1.161, check 2) | 100 to 600 mm, ends included | Florin, D17; Duplex walls 124-550 mm (reader row above) | given (D17) | a real wall outside it (a 75 mm stud partition, a 700 mm rubble wall) |
+| Printed length (check 3) | axis length within 1% of the printed dimension | Florin, D17 | given (D17) | a printed external dimension to the outer face: the reader turns it into an axis length first (P222) |
+| Faces parallel, steady (check 6) | 0.5 degrees; thickness at the two ends within 5 mm | set before the code (17 Dec): a drawing line is 0.25-0.5 mm on paper, 25-50 mm at 1:100, so 5 mm is tight | guess (no drawing read yet) | part B's reader refused on real-style sheets where the wall is steady |
+| Ends meet (checks 1, 4) | within 10 mm | set before the code, as the reader's midline join (10 mm) | guess | the reader's axis ends on generated sheets miss by more |
+| Bodies overlap (check 4) | parallel within 0.5 degrees, axes closer than half the thicknesses less 1 mm, along more than 10 mm | set before the code: two walls that touch face to face pass | guess | a wall and its lining both read as walls (the AI then names one a lining) |
+| Footprint (check 5) | 10 to 2,000 m2, on the loop of axes | Florin, D17 | given (D17) | a job with a bigger building |
+| Chain sum (check 7) | 1 mm per part | set before the code: each part printed to the mm | guess | chains printed in metres to 2 places (10 mm rounding) |

@@ -9,6 +9,7 @@ flowchart TD
     agents["AGENTS.md<br/>route, rules, scoring"] --> map["this map"]
     map --> reader["design/bim-reader.md<br/>drawings in, BIM model out"]
     map --> bim["design/bim.md<br/>plans drawn from a BIM model"]
+    map --> bm["design/bim-model.md<br/>the add contract, checks"]
     map --> calls["design/model-calls.md<br/>the AI: typed, stateless calls"]
     map --> rf["design/review-file.md<br/>the take-off line format"]
     map --> evals["design/evals.md<br/>scorer, expected set, golden set"]
@@ -26,6 +27,7 @@ flowchart TD
 | Doc or folder | What | Link |
 |---|---|---|
 | `bim/reader/` | the reader: plan sheet PDF to walls, written as an IFC file | [design/bim-reader.md](design/bim-reader.md) |
+| `bim/bimmodel/` | the BIM model: one add API, every add checked, refused with a reason | [design/bim-model.md](design/bim-model.md) |
 | `bim/` | plans and sheets drawn from a BIM model; the comparer | [design/bim.md](design/bim.md) |
 | `ai/` | the AI calls: one typed task per call, checked by code | [design/model-calls.md](design/model-calls.md) |
 | `takeoff/` | the review file: the take-off line format and its checks | [design/review-file.md](design/review-file.md) |

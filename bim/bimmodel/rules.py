@@ -1,0 +1,212 @@
+"""The BIM model's rules, one function each (design: architecture/design/bim-model.md, tolerances fixed there).
+
+Each rule returns a `Refused` when it is broken, else None. `near` gives the ids of walls within 1 m of a point or
+a line, nearest first. D17 numbers in brackets.
+"""
+from __future__ import annotations
+
+import math
+from collections.abc import Callable, Sequence
+
+from bim.bimmodel import geometry as g
+from bim.bimmodel.elements import (
+    DimensionString,
+    Line,
+    Pt,
+    Refused,
+    Source,
+    Wall,
+    WallIn,
+)
+
+JOIN_M = 0.010               # ends this close meet (rules 1 and 4)
+MIN_FACE_M = 0.010
+PARALLEL_DEG = 0.5           # rules 4 and 6
+STEADY_M = 0.005             # rule 6: thickness at the two ends
+THICK_M = (0.100, 0.600)     # rule 2
+PRINTED_PCT = 1.0            # rule 3
+CLEAR_M = 0.001              # rule 4: bodies overlap when closer than half the thicknesses less this
+OVERLAP_M = 0.010            # rule 4: along more than this
+CHAIN_PER_PART_M = 0.001     # rule 7
+AREA_M2 = (10.0, 2000.0)     # rule 5
+EPS = 1e-9                   # float noise on every tolerance
+
+Near = Callable[[Pt | Line], tuple[str, ...]]
+
+
+def source_missing(source: Source) -> Refused | None:
+    if source.drawing.strip() and source.page >= 1 and source.how.strip():
+        return None
+    return Refused("source-missing", "Every element needs its source: drawing, page and how it was measured.",
+                   {}, (), "Give the drawing, its page (from 1) and how the element was measured.")
+
+
+def _bad(message: str, numbers: dict[str, float], hint: str) -> Refused:
+    return Refused("bad-geometry", message, numbers, (), hint)
+
+
+def bad_wall_geometry(w: WallIn) -> Refused | None:
+    values = [c for line in (w.face_a, w.face_b) for p in line for c in p]
+    if w.printed_length is not None:
+        values.append(w.printed_length)
+    bad = [v for v in values if not math.isfinite(v)]
+    if bad:
+        return _bad("A wall number is not finite.", {"value": bad[0]}, "Measure the faces again.")
+    for face in (w.face_a, w.face_b):
+        if g.length(face) < MIN_FACE_M:
+            return _bad("A wall face is shorter than 10 mm.", {"face_length": g.length(face)},
+                        "A face is two different points; measure it again.")
+    t = (g.distance_to_line(w.face_b[0], w.face_a) + g.distance_to_line(w.face_b[1], w.face_a)) / 2
+    if t <= EPS:
+        return _bad("The two faces lie on one line: the wall has no thickness.", {"thickness": t},
+                    "Give the wall's two faces, one on each side.")
+    if w.printed_length is not None and w.printed_length <= 0:
+        return _bad("The printed length is not above 0.", {"printed": w.printed_length},
+                    "Read the printed dimension again, or give none.")
+    return None
+
+
+def bad_dimension_geometry(d: DimensionString) -> Refused | None:
+    values = [d.overall, *d.chain]
+    bad = [v for v in values if not math.isfinite(v)]
+    if bad:
+        return _bad("A dimension is not finite.", {"value": bad[0]}, "Read the dimension string again.")
+    if len(d.chain) < 2:
+        return _bad("A chain needs two parts or more.", {"parts": float(len(d.chain))},
+                    "Give every part of the chain, in order.")
+    low = [v for v in values if v <= 0]
+    if low:
+        return _bad("A dimension is not above 0.", {"value": low[0]}, "Read the dimension string again.")
+    return None
+
+
+def storey_closed(storey: str, closed: frozenset[str] | set[str]) -> Refused | None:
+    if storey not in closed:
+        return None
+    return Refused("storey-closed", f"Storey {storey} is closed; it takes no more elements.", {}, (),
+                   "Add every element of a storey before closing it.")
+
+
+def faces_parallel(face_a: Line, face_b: Line, near: Near) -> Refused | None:
+    """(6) Faces parallel within 0.5 degrees; thickness at the two ends within 5 mm."""
+    angle = g.angle_between_deg(face_a, face_b)
+    t0, t1 = g.distance_to_line(face_b[0], face_a), g.distance_to_line(face_b[1], face_a)
+    numbers = {"angle_deg": angle, "thickness_start": t0, "thickness_end": t1}
+    if angle > PARALLEL_DEG + EPS:
+        return Refused("faces-parallel", f"The wall's faces are {angle:.2f} degrees apart (most 0.5).", numbers,
+                       near(face_a), "Check both faces belong to one wall; a splay or a lining is another element.")
+    if abs(t0 - t1) > STEADY_M + EPS:
+        return Refused("faces-parallel", f"The wall's thickness runs from {t0 * 1000:.0f} to {t1 * 1000:.0f} mm "
+                       "(most 5 mm apart).", numbers, near(face_a),
+                       "Check the faces' ends: a thickening or a pier is another element.")
+    return None
+
+
+def thickness(t: float, axis: Line, near: Near) -> Refused | None:
+    """(2) Thickness 100 to 600 mm."""
+    lo, hi = THICK_M
+    if lo - EPS <= t <= hi + EPS:
+        return None
+    return Refused("thickness", f"The wall is {t * 1000:.0f} mm thick (100 to 600 mm).",
+                   {"thickness": t, "min": lo, "max": hi}, near(axis),
+                   "Check the scale, and that both faces are this wall's (not a lining or a frame).")
+
+
+def printed_length(measured: float, printed: float | None, axis: Line, near: Near) -> Refused | None:
+    """(3) Axis length = printed dimension within 1%."""
+    if printed is None:
+        return None
+    pct = abs(measured - printed) / printed * 100
+    if pct <= PRINTED_PCT + EPS:
+        return None
+    return Refused("printed-length", f"The wall measures {measured:.3f} m; the drawing prints {printed:.3f} m "
+                   f"({pct:.1f}% off, most 1%).", {"measured": measured, "printed": printed, "diff_pct": pct},
+                   near(axis), "Check the wall's ends, the scale, and whether the dimension is to the axis.")
+
+
+def no_crossing(axis: Line, t: float, others: Sequence[Wall], near: Near) -> Refused | None:
+    """(4) The axis crosses no other wall's axis; a parallel wall's body does not lie on another's."""
+    for o in others:
+        oaxis = (o.start, o.end)
+        p = g.crossing_point(axis, oaxis)
+        if p is not None and min(math.dist(p, e) for e in axis) > JOIN_M and \
+                min(math.dist(p, e) for e in oaxis) > JOIN_M:
+            return Refused("no-crossing", f"The wall crosses {o.id} at ({p[0]:.3f}, {p[1]:.3f}).",
+                           {"x": p[0], "y": p[1]}, near(p),
+                           "Walls meet at their ends; check where each wall stops.")
+    for o in others:
+        oaxis = (o.start, o.end)
+        if g.angle_between_deg(axis, oaxis) > PARALLEL_DEG + EPS:
+            continue
+        gap = (g.distance_to_line(axis[0], oaxis) + g.distance_to_line(axis[1], oaxis)) / 2
+        d = g.sub(oaxis[1], oaxis[0])
+        olen = math.hypot(*d)
+        u = (d[0] / olen, d[1] / olen)
+        s0, s1 = sorted(g.dot(g.sub(e, oaxis[0]), u) for e in axis)
+        overlap = min(s1, olen) - max(s0, 0.0)
+        if gap < (t + o.thickness) / 2 - CLEAR_M - EPS and overlap > OVERLAP_M + EPS:
+            return Refused("no-crossing", f"The wall lies on {o.id}: {gap * 1000:.0f} mm apart along "
+                           f"{overlap:.3f} m.", {"gap": gap, "overlap": overlap}, near(axis),
+                           "One wall read twice, or a wall and its lining: keep one.")
+    return None
+
+
+def chain_sum(d: DimensionString) -> Refused | None:
+    """(7) The chain's parts sum to the overall dimension, within 1 mm per part."""
+    total = sum(d.chain)
+    diff = total - d.overall
+    if abs(diff) <= CHAIN_PER_PART_M * len(d.chain) + EPS:
+        return None
+    return Refused("chain-sum", f"The chain sums to {total:.3f} m; the overall dimension is {d.overall:.3f} m.",
+                   {"chain_sum": total, "overall": d.overall, "diff": diff}, (),
+                   "Read each part again: a part missed or read twice, or the overall read wrong.")
+
+
+def walls_close(storey: str, walls: Sequence[Wall], near: Near) -> Refused | list[Pt]:
+    """(1) The external walls make one loop: 3 or more, each end meets exactly one other end, one loop.
+    Returns the loop's corners when they do."""
+    if len(walls) < 3:
+        return Refused("walls-close", f"Storey {storey} has {len(walls)} external walls; a loop needs 3 or more.",
+                       {"walls": float(len(walls))}, (), "Add every external wall of the storey, then close it.")
+    ends = [(i, k, (w.start, w.end)[k]) for i, w in enumerate(walls) for k in (0, 1)]
+    met: dict[tuple[int, int], tuple[int, int]] = {}
+    for i, k, p in ends:
+        others = [(j, m, q) for j, m, q in ends if j != i]
+        joined = [(j, m) for j, m, q in others if math.dist(p, q) <= JOIN_M + EPS]
+        if len(joined) != 1:
+            numbers = {"x": p[0], "y": p[1], "ends_met": float(len(joined))}
+            if not joined:
+                numbers["gap"] = min(math.dist(p, q) for _, _, q in others)
+                msg = f"An end of {walls[i].id} at ({p[0]:.3f}, {p[1]:.3f}) meets no other wall's end."
+                hint = "A wall missing, or read too short: look along the gap."
+            else:
+                msg = f"An end of {walls[i].id} meets {len(joined)} other ends; a loop meets one."
+                hint = "An extra external wall, or one read twice."
+            return Refused("walls-close", msg, numbers, near(p), hint)
+        met[(i, k)] = joined[0]
+    loops, seen, corners = 0, set(), []
+    for start in range(len(walls)):
+        if start in seen:
+            continue
+        loops += 1
+        i, k = start, 0                       # walk from wall `start`, its start end
+        while i not in seen:
+            seen.add(i)
+            if loops == 1:
+                corners.append((walls[i].start, walls[i].end)[k])
+            i, k = met[(i, 1 - k)]
+    if loops > 1:
+        return Refused("walls-close", f"Storey {storey}'s external walls make {loops} loops; one is expected.",
+                       {"loops": float(loops), "walls": float(len(walls))}, (),
+                       "Check which loop is the building: another may be a garage, a scale bar or a key plan.")
+    return corners
+
+
+def footprint_area(storey: str, area: float, near: Near, corner: Pt) -> Refused | None:
+    """(5) The area inside the external walls' axes is 10 to 2,000 m2."""
+    lo, hi = AREA_M2
+    if lo - EPS <= area <= hi + EPS:
+        return None
+    return Refused("footprint-area", f"Storey {storey}'s footprint is {area:.1f} m2 (10 to 2,000 m2).",
+                   {"area": area, "min": lo, "max": hi}, near(corner),
+                   "Check the scale first; then that the loop is the building, not a detail.")
