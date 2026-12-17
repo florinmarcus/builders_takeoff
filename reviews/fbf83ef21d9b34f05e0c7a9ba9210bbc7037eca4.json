@@ -1,0 +1,43 @@
+{
+  "tree": "fbf83ef21d9b34f05e0c7a9ba9210bbc7037eca4",
+  "head": "5efcd0e16d9dae6d626eb3b1cc214eaa4df6be85",
+  "base": "879dbc8bab637b34ce487835fbb1b79464c1dbc1",
+  "branch": "claude/survey-w1.162",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T15:21:47Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.162.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/README.md",
+        "architecture/design/bim.md",
+        "architecture/design/drawing-survey.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.8,
+      "tokens": {
+        "input": 30913,
+        "output": 1212
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 10.9,
+  "tokens": {
+    "input": 30913,
+    "output": 1212
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "tree": "88a9081d11fba50888696a5d2f2f173de118b621",
+  "head": "6de281fef580e1b0f324bb467308a410d9ebaa20",
+  "base": "b698084e6ac36a3b8552a99d04052d31348bb850",
+  "branch": "claude/survey-w1.162",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T15:06:32Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.162.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "requirements/briefs/W1.162.md",
+      "problem": "The Goal says \"ADR 0094 D16 (accepted)\". ADR 0094 says \"Status: proposed\" (decisions/0094-route-builds-a-bim-model.md line 3). The brief is wrong, and a worker could treat D16 as settled when it is not. The Read-first line \"decisions/0094 decision 10\" can also be read two ways. In the ADR, D10 means \"at most 3 rounds\", while \"decision 10\" is the review that holds D1 to D18.",
+      "fix": "Change \"(accepted)\" to \"(proposed in ADR 0094; Florin's 17 Dec review answers)\", or leave the status out. In Read first, write \"ADR 0094, the D1\u2013D18 list, esp. D3 and D16\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.162.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "requirements/briefs/W1.162.md",
+          "problem": "The Goal says \"ADR 0094 D16 (accepted)\". ADR 0094 says \"Status: proposed\" (decisions/0094-route-builds-a-bim-model.md line 3). The brief is wrong, and a worker could treat D16 as settled when it is not. The Read-first line \"decisions/0094 decision 10\" can also be read two ways. In the ADR, D10 means \"at most 3 rounds\", while \"decision 10\" is the review that holds D1 to D18.",
+          "fix": "Change \"(accepted)\" to \"(proposed in ADR 0094; Florin's 17 Dec review answers)\", or leave the status out. In Read first, write \"ADR 0094, the D1\u2013D18 list, esp. D3 and D16\"."
+        }
+      ],
+      "seconds": 10.1,
+      "tokens": {
+        "input": 53130,
+        "output": 1102
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 10.1,
+  "tokens": {
+    "input": 53130,
+    "output": 1102
+  }
+}
