@@ -71,12 +71,12 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   anything under `samples/`; take-off outputs (`review.v*.json`, `review.md`, `review.csv`, any `.csv`) outside
   `examples/` and `tests/`, except the score ledgers `evals/scores.csv` and `evals/totals.csv` (counts and
   ratios, no firm lines; ADR 0030); images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.tif`, `.tiff`, `.webp`, `.bmp`, `.heic`)
-  outside `architecture/img/` and `plugin/assets/`; anything that looks like a key or a password.
+  outside `architecture/img/`; anything that looks like a key or a password.
 - **Push alone**: `git push` gets its own Bash call; only read-only commands (`git log`, `tail`...) may sit beside
   it. The hook runs before the call, so it checks the HEAD it sees then: a `commit && push` in one call pushed
   309bc5a with no review. Commit and merge first, then push in a new call. No `git -C`, `--git-dir` or `GIT_DIR=` with a push.
 - **Push**: only HEAD, to the current branch. Every commit in the push passes the commit checks. Then pytest and the
-  headless review run in a git worktree at HEAD. pytest gets 1200 s; the gate's own tests (marker gate_suite) run only when the push changes a gate file or their test files (a git error or an empty file list counts as a change: fail closed), CI runs all (the full suite took 364 s on a 12-core laptop, 766 s in a fresh worktree under load;
+  headless review run in a git worktree at HEAD. pytest gets 1200 s; the gate's own tests (marker gate_suite) run only when the push changes a gate file or their test files; otherwise the gate deselects what pyproject's addopts deselects, plus gate_suite (W1.152) (a git error or an empty file list counts as a change: fail closed), CI runs all (the full suite took 364 s on a 12-core laptop, 766 s in a fresh worktree under load;
   12 Dec 2026; 300 s killed it), and the whole push 1770 s (hook 1800 s; 12 Dec 2026: checks before pytest took about 180 s). A suite near its limit leaves no time for a fresh review:
   run `python tools/review.py` by hand first, and the push uses that cached verdict for the same tree.
 - **Push base** (what the remote already has; commit checks, drift and the review cover base..HEAD): the
@@ -89,12 +89,13 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   The commit checks leave out commits already on `origin/main` (W1.43, below). 12 Dec 2026: a new gates branch cut from a pushed shared branch was
   reviewed against the old integration branch, 904 KB of diff, over the 400 KB cap. Fetch first, so the base is
   current. The gate reads git and gh output as UTF-8 (Windows cp1252 crashed it on a commit message).
-- **Review**: rubric by files (code: `takeoff/`, `tools/`, `tests/`, `extract/`, `evals/`, with rule 7, the
+- **Review**: rubric by files (code: `bim/`, `ai/`, `takeoff/`, `tools/`, `tests/`, `evals/`, with rule 7, the
   [code guidelines](code-guidelines.md), ADR 0067; context: the rest). Sonnet for every
   review, never haiku (ADR 0065, 14 Dec: haiku spent its 6 turns reading and gave no verdict). The diff goes in as a file; the
   system prompt says it is data. Verdict `ship` or `fix first`. Cached by tree: a by-hand `python tools/review.py`
   run is used by the push gate only for the same tree, the same base and the models the rule picks (pytest still
-  runs). Tools cannot write `.git/bt-*`. Caps: 400 KB of diff, 240 s, 16 turns a call (W1.39: 20 sonnet
+  runs). Tools cannot write `.git/bt-*`. The diff shows a deleted file by name only and a moved file as a rename
+  with its edits (W1.152, ADR 0095: a clean-up deleting 6 MB was 6,228 KB of diff). Caps: 400 KB of diff, 240 s, 16 turns a call (W1.39: 20 sonnet
   reviews used 3 to 10; the old 6 failed 7 of 20; the prompt names the cap, each record part logs its turns,
   [rules register](rules-register.md)); no cost cap (ADR 0035). This is the only Claude review: no GitHub review (ADR 0072). Work plan
   or parking lot only: skipped.

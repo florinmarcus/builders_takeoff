@@ -40,7 +40,7 @@ VERSION = "review.py v2"                                 # v2: briefs from commi
 INTEGRATION_BRANCH = "claude/modest-gates-qavxkg"
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
-CODE_PREFIXES = ("takeoff/", "tools/", "tests/", "extract/", "evals/")
+CODE_PREFIXES = ("bim/", "ai/", "takeoff/", "tools/", "tests/", "evals/")
 SKIP_ONLY = ("requirements/workplan.md", "requirements/parking-lot.md")
 RECORD_DIR = "reviews/"                                  # committed records, never reviewed themselves
 GATE_FILES = (".claude/settings", "tools/gates.py", "tools/gates_boot.py", "tools/review.py", "tools/review/")
@@ -153,9 +153,35 @@ def is_ancestor(repo: Path, a: str, b: str) -> bool:
     return subprocess.run(["git", "merge-base", "--is-ancestor", a, b], cwd=repo, capture_output=True,
                           timeout=60).returncode == 0
 
+def changes(repo: Path, base: str, head: str = "HEAD") -> dict[str, list[str]]:
+    """Changed paths, base..head, each with the paths its diff needs. A move is one change under its new path
+    (ADR 0095, W1.152: a 421 KB data file moved was 842 KB of diff). Review records are left out."""
+    parts = git(repo, "diff", "--name-status", "-z", "-M", base, head).split("\0")
+    out: dict[str, list[str]] = {}
+    i = 0
+    while i < len(parts) and parts[i]:
+        status = parts[i]
+        if status[0] in "RC":
+            old, new = parts[i + 1], parts[i + 2]
+            out[new] = [old, new] if status[0] == "R" else [new]
+            i += 3
+        else:
+            out[parts[i + 1]] = [parts[i + 1]]
+            i += 2
+    return {f: p for f, p in out.items() if not f.startswith(RECORD_DIR)}
+
+
 def changed_files(repo: Path, base: str, head: str = "HEAD") -> list[str]:
-    out = git(repo, "diff", "--name-only", "--no-renames", base, head)
-    return [f for f in out.splitlines() if f and not f.startswith(RECORD_DIR)]
+    return list(changes(repo, base, head))
+
+
+def file_diffs(repo: Path, base: str, files: list[str] | None = None,
+               head: str = "HEAD") -> list[tuple[str, str]]:
+    """(path, diff) per change. A deleted file shows by name only (--irreversible-delete: its text is gone, not
+    reviewed); a moved file shows as a rename with its edits only (ADR 0095, W1.152)."""
+    ch = changes(repo, base, head)
+    return [(f, git(repo, "diff", "-M", "--irreversible-delete", base, head, "--", *ch[f]))
+            for f in (ch if files is None else files)]
 
 
 # ---------- plan ----------
@@ -330,7 +356,7 @@ def planned_models(repo: Path, base: str, model: str | None = None) -> list[str]
     """The models run() would use for base..HEAD, without calling one. Empty when the review is skipped."""
     models: set[str] = set()
     for rubric, files in plan(changed_files(repo, base)).items():
-        per_file = [(f, git(repo, "diff", "--no-renames", base, "HEAD", "--", f)) for f in files]
+        per_file = file_diffs(repo, base, files)
         for chunk in split(per_file):
             models.add(pick_model(rubric, [f for f, _ in chunk], len("".join(d for _, d in chunk).encode()), model))
     return sorted(models)
@@ -361,7 +387,7 @@ def run(repo: Path, branch: str, base: str | None = None, model: str | None = No
     per_rubric: list[tuple[str, list[tuple[str, str]]]] = []
     total = 0
     for rubric in sorted(groups):
-        per_file = [(f, git(repo, "diff", "--no-renames", base, "HEAD", "--", f)) for f in groups[rubric]]
+        per_file = file_diffs(repo, base, groups[rubric])
         total += sum(len(d.encode()) for _, d in per_file)
         per_rubric.append((rubric, per_file))
     if total > hard_bytes:

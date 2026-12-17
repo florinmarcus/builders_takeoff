@@ -69,7 +69,7 @@ Blocked files (the one list; architecture/design/loop.md must agree, tests/test_
   - anything under samples/
   - take-off outputs outside examples/ and tests/: review.v*.json review.md review.csv and any .csv,
     except the score ledgers evals/scores.csv and evals/totals.csv (counts and ratios, no firm lines; ADR 0030)
-  - images (.png .jpg .jpeg .gif .tif .tiff .webp .bmp .heic) outside architecture/img/ and plugin/assets/
+  - images (.png .jpg .jpeg .gif .tif .tiff .webp .bmp .heic) outside architecture/img/
 
 See architecture/design/loop.md.
 """
@@ -94,7 +94,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 ID_RE = re.compile(r"^((W\d+\.\d+[a-z]?|P\d+)(, ?(W\d+\.\d+[a-z]?|P\d+))*: |Merge |Revert |Work plan: |Review: )")
 BLOCKED_EXT = {".pdf", ".dwg", ".dxf", ".xlsx", ".xls", ".doc", ".docx", ".zip"}
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".tif", ".tiff", ".webp", ".bmp", ".heic"}
-IMAGE_OK_DIRS = ("architecture/img/", "plugin/assets/")
+IMAGE_OK_DIRS = ("architecture/img/",)
 OUTPUT_OK_DIRS = ("examples/", "tests/")
 LEDGERS = ("evals/scores.csv", "evals/totals.csv")    # score ledgers (ADR 0030): counts and ratios, no firm lines
 OUTPUT_NAMES = ("review.v*.json", "review.md", "review.csv", "*.csv")
@@ -130,7 +130,7 @@ def file_problem(path: str) -> str | None:
     if ext in BLOCKED_EXT:
         return f"{path}: drawings and documents never go in git (AGENTS.md rule 1)"
     if ext in IMAGE_EXT and not p.startswith(IMAGE_OK_DIRS):
-        return f"{path}: images only under architecture/img/ or plugin/assets/ (drawings never go in git)"
+        return f"{path}: images only under architecture/img/ (drawings never go in git)"
     if p in LEDGERS:
         return None
     if not p.startswith(OUTPUT_OK_DIRS) and any(fnmatch.fnmatch(name, pat) for pat in OUTPUT_NAMES):
@@ -893,7 +893,19 @@ PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprov
 # The gate's own tests (marker gate_suite, ~120 tests at up to 70 s each) run at push only when the push changes a
 # gate file or those tests; CI runs everything on every push (12 Dec 2026: full suite 766 s in a fresh worktree).
 GATE_SUITE_FILES = ("tests/test_gates.py", "tests/test_sync.py", "pyproject.toml")
-NOT_GATE_SUITE = ["-m", "not live and not public_data and not golden and not extract and not gate_suite"]
+
+
+def _default_markers() -> str:
+    """pyproject's addopts -m expression: the push gate deselects the same opt-in tests as a plain pytest and CI
+    (W1.152: the list was copied here by hand and went stale when test markers were removed)."""
+    try:
+        m = re.search(r"""addopts\s*=\s*"-m '([^']*)'""", (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    except OSError:
+        m = None
+    return m.group(1) if m else "not live and not public_data"
+
+
+NOT_GATE_SUITE = ["-m", f"{_default_markers()} and not gate_suite"]
 
 
 def touches_gate(paths: list[str]) -> bool:
