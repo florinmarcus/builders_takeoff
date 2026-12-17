@@ -149,6 +149,7 @@ Rules, fixed before the code (17 Dec):
 | Dimension rows | number texts (whole numbers) on one line: horizontal by the same y, vertical (turned) by the same x, within 0.5 paper mm; a row of 2 or more beside a single number farther out, parallel, within 20 paper mm: chain and overall, in metres, basis `dimensioned` | tick-ended chains, 2 tiers |
 | Printed length | the overall on a wall's outer side, less half the thickness of each wall it meets: the axis length the print gives; basis `calculated` (a printed number turned by code); none found: no printed length | check 3 compares the axis (bim-model.md, P222) |
 | Look again | round 1: faces run to the corners, with the printed length. Round 2: refused for `printed-length`: the same faces, no printed length; refused for anything else: the faces as drawn (the hatched shapes' own ends, no corner extension), with the printed length. Round 3: the faces as drawn, no printed length. Still refused: unresolved, `ask("wall not resolved after 3 rounds", storey, ids)` | D9, D10: at most 3 rounds, then a question |
+| Dimension string refused | the BIM model validator refuses it (check 7, or a bad number): `ask("dimension string refused", storey, ids)`, never dropped silently | a refusal becomes a question |
 | Storey | after every candidate: `close_storey`; refused: `ask("external walls do not close", storey, ids)` | checks 1 and 5 |
 | Source | drawing: the sheet's title text, page 1, how: "faces of the hatched wall shapes, scaled at 1:N; corners where face lines meet" | rule 4 |
 | Trace | one JSON line per step: run, step (read, candidate, offer, dimensions, close, question), candidate id, round, the input numbers, the answer (accepted id, or rule, message, numbers, hint), the outcome. Generated drawings only; firm drawings' traces stay in S3 | D11 |
@@ -156,7 +157,9 @@ Rules, fixed before the code (17 Dec):
 
 Tests, red first: `tests/test_reader_offer.py` (default suite: the look-again loop with made-up candidates:
 accepted in round 1; refused 3 times then unresolved with a question; a refused close raises its question; every
-step traced; and tiny PDFs drawn by code: no scale, no walls, walls that do not close, no title: each a question) and `tests/test_reader_firm_sheet.py` (marker `bim`: the Duplex Level 1 sheet read back: 4 external
+step traced; and tiny PDFs drawn by code: no scale, no walls, walls that do not close, no title: each a question;
+the real look-again rounds: a wrong printed dimension dropped in round 2, faces as drawn when corners do not meet,
+round 3 with the faces as drawn and no printed length; a refused dimension string asks a question) and `tests/test_reader_firm_sheet.py` (marker `bim`: the Duplex Level 1 sheet read back: 4 external
 candidates, all accepted in round 1, thickness 420 mm within 10 mm, storey closed, footprint 8.38 x 17.38 m within
 1%, 4 dimension strings accepted, each wall's printed length used, two runs with the same trace).
 

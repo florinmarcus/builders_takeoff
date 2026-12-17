@@ -27,6 +27,7 @@ from bim.reader.wall_faces import NO_SCALE, NO_TITLE, NO_WALLS, candidates_of
 ROUNDS = 3
 UNRESOLVED = "wall not resolved after 3 rounds"
 NOT_CLOSED = "external walls do not close"
+DIMENSIONS_REFUSED = "dimension string refused"
 PLACES = 6                    # decimals kept in the trace
 
 Look = Callable[[int, Refused | None], WallIn | None]
@@ -110,10 +111,13 @@ def offer_wall(model: BimModel, cid: str, look: Look, trace: Trace) -> Outcome:
 
 
 def offer_dimensions(model: BimModel, did: str, d: DimensionString, trace: Trace) -> Result:
+    """Offer a dimension string read as `did`; refused: a grouped question listing it (never dropped silently)."""
     r = model.add_dimensions(d)
     trace.add("dimensions", candidate=did, input={"storey": d.storey, "overall": _value(d.overall),
                                                     "chain": [_value(c) for c in d.chain]},
               answer=answer_of(r), outcome="accepted" if r.accepted else "refused")
+    if not r.accepted:
+        _ask(model, DIMENSIONS_REFUSED, d.storey, (did,), trace)
     return r
 
 
@@ -161,5 +165,5 @@ def read_storey(pdf: Path, storey: str, trace_path: Path, run: str) -> ReadResul
     return ReadResult(model, outcomes, dims, closed, found.scale)
 
 
-__all__ = ["NO_SCALE", "NO_TITLE", "NO_WALLS", "Basis", "Outcome", "ReadResult", "Source", "Trace", "close_storey", "offer_dimensions", "offer_wall",
+__all__ = ["DIMENSIONS_REFUSED", "NO_SCALE", "NO_TITLE", "NO_WALLS", "Basis", "Outcome", "ReadResult", "Source", "Trace", "close_storey", "offer_dimensions", "offer_wall",
            "read_storey"]

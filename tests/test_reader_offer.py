@@ -190,3 +190,90 @@ def test_no_title_is_a_question_never_a_made_up_name():
     from bim.reader.wall_faces import candidates_of
     found = candidates_of(SheetVectors([], [], [], ["SCALE 1:50"], ""), "00")
     assert found.problem == NO_TITLE and found.candidates == []
+
+
+# ---- the real look-again rounds and refused dimension strings (W1.167), on tiny sheets ------------------------
+
+BOX = [(0, 0, 10, 0.3), (9.7, 0.3, 10, 8), (0, 7.7, 9.7, 8), (0, 0.3, 0.3, 7.7)]   # 10 x 8 m outside, butt joints
+
+
+def south_dims(chain, overall):
+    """Number rows under the south side: the chain 1.0 m out, the overall 1.6 m out (paper mm at 1:50)."""
+    out, x = [], 40.0
+    for v in chain:
+        out.append((str(v), x + v / 1000 * 20 / 2 - 4, 250 + 20, 7))
+        x += v / 1000 * 20
+    out.append((str(overall), 40 + overall / 1000 * 20 / 2 - 5, 250 + 32, 7))
+    return out
+
+
+def read_tiny(tmp_path, walls, texts):
+    from bim.reader.offer import read_storey
+    pdf = tiny_sheet(tmp_path / "s.pdf", texts=[TITLE, SCALE, *texts], walls=walls)
+    r = read_storey(pdf, "00", tmp_path / "t.jsonl", run="r")
+    return r, [json.loads(x) for x in (tmp_path / "t.jsonl").read_text().splitlines()]
+
+
+def offers_of(trace, cid):
+    return [x for x in trace if x["step"] == "offer" and x["candidate"] == cid]
+
+
+def south(trace):
+    """The candidate id of the south wall: its outer face is horizontal and the lowest."""
+    cands = [x for x in trace if x["step"] == "candidate"
+             and abs(x["outer"][0][1] - x["outer"][1][1]) < abs(x["outer"][0][0] - x["outer"][1][0])]
+    return min(cands, key=lambda x: x["outer"][0][1])["candidate"]
+
+
+def flen(face):
+    return math.dist(face[0], face[1])
+
+
+def test_round_2_drops_a_printed_length_the_validator_refused(tmp_path):
+    # prints 11000 for a 10 m side: the axis the print gives is 10.7 m, the faces give 9.7 m
+    r, trace = read_tiny(tmp_path, BOX, south_dims([5500, 5500], 11000))
+    cid = south(trace)
+    rounds = offers_of(trace, cid)
+    assert [x["round"] for x in rounds] == [1, 2]
+    assert rounds[0]["answer"]["rule"] == "printed-length"
+    assert rounds[0]["input"]["printed_length"]["number"] == pytest.approx(10.7)
+    assert rounds[1]["input"]["printed_length"] is None
+    assert rounds[1]["input"]["face_a"] == rounds[0]["input"]["face_a"]
+    assert rounds[1]["answer"]["accepted"]
+    assert next(o for o in r.outcomes if o.candidate == cid).rounds == 2
+
+
+def test_faces_as_drawn_when_the_corners_do_not_meet(tmp_path):
+    # three walls of a box: the north and south walls are parallel neighbours, so their corner does not exist
+    _, trace = read_tiny(tmp_path, U, [])
+    cands = {x["candidate"]: x for x in trace if x["step"] == "candidate"}
+    lengths = sorted(round(flen(c["outer"]), 3) for c in cands.values())
+    assert lengths == [8.0, 9.7, 10.0]           # south and north as drawn; east runs to its two corners
+
+
+def test_round_3_takes_the_faces_as_drawn_without_the_printed_length(tmp_path):
+    thin = [(0, 0, 10, 0.08), (9.7, 0.08, 10, 8), (0, 7.7, 9.7, 8), (0, 0.08, 0.3, 7.7)]   # an 80 mm south wall
+    r, trace = read_tiny(tmp_path, thin, south_dims([5000, 5000], 10000))
+    cid = south(trace)
+    rounds = offers_of(trace, cid)
+    assert [x["round"] for x in rounds] == [1, 2, 3]
+    assert all(x["answer"]["rule"] == "thickness" for x in rounds)
+    one, two, three = (x["input"] for x in rounds)
+    assert round(flen(one["face_a"]), 3) == 10.0 and one["printed_length"] is not None   # to the corners
+    assert round(flen(two["face_a"]), 3) == 10.0 and two["printed_length"] is not None   # as drawn
+    assert two["face_b"] != one["face_b"]
+    assert three["face_a"] == two["face_a"] and three["printed_length"] is None
+    o = next(o for o in r.outcomes if o.candidate == cid)
+    assert o.id is None and o.rounds == 3 and o.question is not None
+
+
+def test_a_refused_dimension_string_asks_a_question(tmp_path):
+    from bim.reader.offer import DIMENSIONS_REFUSED
+    r, trace = read_tiny(tmp_path, BOX, south_dims([5000, 4000], 10000))      # the chain sums to 9000
+    dims = [x for x in trace if x["step"] == "dimensions"]
+    assert len(dims) == 1 and dims[0]["answer"]["rule"] == "chain-sum"
+    q = [q for q in r.model.questions.values() if q.cause == DIMENSIONS_REFUSED]
+    assert len(q) == 1 and q[0].elements == ("S1",) and q[0].storey == "00"
+    i = trace.index(dims[0])
+    assert trace[i + 1]["step"] == "question" and trace[i + 1]["elements"] == ["S1"]
+    assert r.dimensions == []
