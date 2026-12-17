@@ -89,7 +89,7 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   The commit checks leave out commits already on `origin/main` (W1.43, below). 12 Dec 2026: a new gates branch cut from a pushed shared branch was
   reviewed against the old integration branch, 904 KB of diff, over the 400 KB cap. Fetch first, so the base is
   current. The gate reads git and gh output as UTF-8 (Windows cp1252 crashed it on a commit message).
-- **Review**: rubric by files (code: `bim/`, `ai/`, `takeoff/`, `tools/`, `tests/`, `evals/`, with rule 7, the
+- **Review**: rubric by files (code: `bim/`, `ai/`, `takeoff/`, `tools/`, `tests/`, `extract/`, `evals/`, with rule 7, the
   [code guidelines](code-guidelines.md), ADR 0067; context: the rest). Sonnet for every
   review, never haiku (ADR 0065, 14 Dec: haiku spent its 6 turns reading and gave no verdict). The diff goes in as a file; the
   system prompt says it is data. Verdict `ship` or `fix first`. Cached by tree: a by-hand `python tools/review.py`
