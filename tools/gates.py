@@ -33,10 +33,6 @@ What blocks (exit 2, reason on stderr):
               that uses most of its 1200 s leaves no time for a fresh review, so run `python tools/review.py`
               by hand first and the push uses the cached verdict for the same tree.
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
-              The cap does not apply on the integration branch or main.
-              Exception: git push --force-with-lease=refs/heads/<b>:<sha> origin --delete <b> alone in its
-              call, each branch fully merged into the integration branch after a fresh fetch, <sha> its checked
-              tip (merged_branches). Logged. Anything else refused.
   PowerShell  anything but a short allowlist of reads (Get-ChildItem, Get-Content, Select-String, git log/
               status/diff/show...): the gate reads bash only, so the rest goes through the Bash tool (P117).
               Set-Location too: PowerShell keeps its folder between calls. No >, no & or . call operators.
@@ -55,7 +51,8 @@ What blocks (exit 2, reason on stderr):
   gh api      writes to contents, git/refs, merges or pulls/*/merge; gh pr merge. One exception (ADR 0011):
               gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge [-f sha=<head sha>]
               alone in its Bash call, for this repo only, when the gate's own gh api reads show: the PR open,
-              base main, head a claude/* branch of this repo, nothing under .github/ changed, every check
+              base main, head a claude/* branch of this repo, nothing under .github/ and no gate file changed
+              (such a PR changes the checks themselves: Florin merges it), every check
               run on the head sha completed (success or skipped), with test and actionlint each present and
               green, and the head's push-gate record reviews/<review tree>.json saying ship or skipped for that
               tree (ADR 0072). Any error, pending, failed or missing check, or no such record: refused. Logged.
@@ -66,8 +63,7 @@ What blocks (exit 2, reason on stderr):
 
 Blocked files (the one list; architecture/design/loop.md must agree, tests/test_gates.py checks):
   - drawings and documents: .pdf .dwg .dxf .xlsx .xls .doc .docx .zip
-  - anything under samples/
-  - take-off outputs outside examples/ and tests/: review.v*.json review.md review.csv and any .csv,
+  - take-off outputs outside tests/: review.v*.json review.md review.csv and any .csv,
     except the score ledgers evals/scores.csv and evals/totals.csv (counts and ratios, no firm lines; ADR 0030)
   - images (.png .jpg .jpeg .gif .tif .tiff .webp .bmp .heic) outside architecture/img/
 
@@ -95,7 +91,7 @@ ID_RE = re.compile(r"^((W\d+\.\d+[a-z]?|P\d+)(, ?(W\d+\.\d+[a-z]?|P\d+))*: |Merg
 BLOCKED_EXT = {".pdf", ".dwg", ".dxf", ".xlsx", ".xls", ".doc", ".docx", ".zip"}
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".tif", ".tiff", ".webp", ".bmp", ".heic"}
 IMAGE_OK_DIRS = ("architecture/img/",)
-OUTPUT_OK_DIRS = ("examples/", "tests/")
+OUTPUT_OK_DIRS = ("tests/",)
 LEDGERS = ("evals/scores.csv", "evals/totals.csv")    # score ledgers (ADR 0030): counts and ratios, no firm lines
 OUTPUT_NAMES = ("review.v*.json", "review.md", "review.csv", "*.csv")
 GATE_PATHS = (".claude/settings", "tools/gates.py", "tools/gates_boot.py", "tools/review.py", "tools/review/")
@@ -125,8 +121,6 @@ def file_problem(path: str) -> str | None:
     p = path.lower()
     name = Path(p).name
     ext = Path(p).suffix
-    if p.startswith("samples/"):
-        return f"{path}: samples/ is for local test inputs only, never git"
     if ext in BLOCKED_EXT:
         return f"{path}: drawings and documents never go in git (AGENTS.md rule 1)"
     if ext in IMAGE_EXT and not p.startswith(IMAGE_OK_DIRS):
@@ -134,7 +128,7 @@ def file_problem(path: str) -> str | None:
     if p in LEDGERS:
         return None
     if not p.startswith(OUTPUT_OK_DIRS) and any(fnmatch.fnmatch(name, pat) for pat in OUTPUT_NAMES):
-        return f"{path}: take-off outputs stay in the firm's storage; only examples/ and tests/ may hold them"
+        return f"{path}: take-off outputs stay in the firm's storage; only tests/ may hold them"
     return None
 
 
@@ -762,11 +756,7 @@ def records_in(commit: str) -> list[dict]:
 
 
 def cap_problem(branch: str) -> str | None:
-    """Two 'fix first' verdicts in a row on this branch refuse the next push. Not on the integration branch or
-    main: there 'fix first' blocks that push only, or two bad merges would lock the branch for good."""
-    import review
-    if branch in (review.INTEGRATION_BRANCH, "main"):
-        return None
+    """Two 'fix first' verdicts in a row on this branch refuse the next push (main takes no pushes at all)."""
     recs = sorted((r for r in records_in("HEAD") if r.get("branch") == branch and r.get("verdict") != "skipped"),
                   key=lambda r: r.get("created", ""))
     tail = []
@@ -830,8 +820,8 @@ def parking_judged(text: str, parents: list[str]) -> bool:
 
 def range_problems(commits: list[str], branch: str) -> list[str]:
     """The commit checks on every commit in a push or a CI range. A gate-file change off a claude/gates-* branch
-    passes only under a 'Principal-Review: ship <sha>' merge (see principal_reviewed_heads). The push gate and CI
-    both call this, so they always agree."""
+    passes only as a merge of origin/main that adds no gate change (main_merge), or, on main, as a commit a pull
+    request merge brought in (pr_brought; W1.157). The push gate and CI both call this, so they always agree."""
     problems: list[str] = []
     gate_commits = []
     for c in commits:
@@ -841,15 +831,11 @@ def range_problems(commits: list[str], branch: str) -> list[str]:
         if gate_off:
             gate_commits.append((c, gate_off))
     if gate_commits:
-        reviewed = principal_reviewed_heads(commits)
+        first_parent = set(_git("rev-list", "--first-parent", commits[-1]).split()) if branch == "main" else set()
         for c, probs in gate_commits:
-            # The reviewed head (the Principal-Review merge's second parent) must be a push-gate record commit on a
-            # claude/gates-* branch that is on the remote and holds c, or a head already merged into the integration
-            # branch by an earlier Principal-Review merge (the cleanup deletes the branch after the merge, ADR 0008).
-            if not (any(is_ancestor(c, h) and reviewed_gates_commit(c, h, branch, commits) for h in reviewed)
-                    or clean_reviewed_merge(c, reviewed) or checked_merge(c) or main_merge(c)):
-                problems += [p + " (needs a merge commit with 'Principal-Review: ship <sha>', <sha> its second "
-                             "parent, the reviewed claude/gates-* head that holds this commit)" for p in probs]
+            if not (main_merge(c) or (branch == "main" and pr_brought(c, first_parent))):
+                problems += [p + " (gate files change only on a claude/gates-* branch, and reach main only by "
+                             "its pull request)" for p in probs]
     return problems
 
 
@@ -1142,75 +1128,8 @@ def sync_problems(base: str, head: str, commits: list[str]) -> list[str]:
 BRANCH_NAME = re.compile(r"^claude/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
 
 
-def merged_branches(remote: str = "origin") -> list[tuple[str, str]]:
-    """Remote claude/* branches fully merged into the integration branch: tip an ancestor of its tip, and the tip
-    not on its first-parent chain (that is a just-created branch with no work yet). Never the integration branch
-    or main. Reads the remote-tracking refs as they are: fetch first. No integration ref: raises Block."""
-    import review
-    integ = review.INTEGRATION_BRANCH
-    iref = f"refs/remotes/{remote}/{integ}"
-    if not review.rev(ROOT, iref):
-        raise Block(f"no {iref}: fetch it first")
-    first_parent = set(_git("rev-list", "--first-parent", iref).split())
-    out = []
-    for ln in _git("for-each-ref", "--format=%(refname)", f"refs/remotes/{remote}/claude/").splitlines():
-        name = ln.strip()[len(f"refs/remotes/{remote}/"):]
-        if name in (integ, "main") or not BRANCH_NAME.match(name):
-            continue
-        tip = _git("rev-parse", ln.strip()).strip()
-        if tip in first_parent:
-            continue
-        if _rc("merge-base", "--is-ancestor", tip, iref) == 0:
-            out.append((name, tip))
-    return sorted(out)
-
-
-def delete_gate(args: list[str]) -> list[str] | None:
-    """None when this is not a delete push. Else the problems with
-    `git push --force-with-lease=refs/heads/<b>:<sha> origin --delete <b>` (empty: ok). The lease makes git refuse
-    the delete if the branch moved after the check (a worker pushed new work)."""
-    if not any(a in ("--delete", "-d") or a.startswith("--delete") or re.match(r"^-[a-zA-Z]*d[a-zA-Z]*$", a)
-               for a in args):
-        return None
-    import review
-    shape = ("only `git push --force-with-lease=refs/heads/<b>:<full sha> origin --delete <b>` (one lease per "
-             "branch, the sha from `python tools/gates.py merged-branches`) is allowed for deletes")
-    leases: dict[str, str] = {}
-    k = 0
-    while k < len(args) and args[k].startswith("--force-with-lease="):
-        m = re.match(r"^--force-with-lease=refs/heads/([^:]+):([0-9a-f]{40})$", args[k])
-        if not m or m.group(1) in leases:
-            return [shape]
-        leases[m.group(1)] = m.group(2)
-        k += 1
-    rest = args[k:]
-    if len(rest) < 3 or rest[:2] != ["origin", "--delete"] or sorted(rest[2:]) != sorted(leases):
-        return [shape]
-    names = rest[2:]
-    for b in names:
-        if b in (review.INTEGRATION_BRANCH, "main") or not BRANCH_NAME.match(b):
-            return [f"git push --delete {b}: only merged claude/* branches can be deleted, never "
-                    f"{review.INTEGRATION_BRANCH} or main"]
-    integ = review.INTEGRATION_BRANCH
-    specs = [f"+refs/heads/{b}:refs/remotes/origin/{b}" for b in [integ, *names]]
-    if _rc("fetch", "-q", "origin", *specs) != 0:
-        return ["git fetch of the branches failed: cannot prove they are merged, so no delete"]
-    merged = dict(merged_branches())
-    bad = [b for b in names if b not in merged]
-    if bad:
-        return [f"not fully merged into {integ} (or just created with no work): {', '.join(bad)}"]
-    moved = [b for b in names if merged[b] != leases[b]]
-    if moved:
-        return [f"the lease sha is not the checked tip of {', '.join(moved)}: run merged-branches again"]
-    for b in names:
-        _log(f"delete {b} (merged into {integ})")
-    return []
-
-
 def push_gate(call: Call, t0: float) -> list[str]:
     import review
-    if (d := delete_gate(call.args)) is not None:
-        return d
     branch = current_branch()
     if branch == "HEAD":
         return ["detached HEAD: check out your branch before pushing"]
@@ -1464,7 +1383,7 @@ def merge_gate(args: list[str]) -> list[str]:
         if sha_pin and sha_pin != sha:
             return [f"merge refused: the PR head is {sha}, not {sha_pin}"]
         files = pr_files(repo, n, pr["changed_files"])
-        wf = [f for f in files if f.startswith(".github/")]
+        wf = [f for f in files if f.startswith(".github/") or is_gate_path(f)]
         if wf:
             return [f"merge refused: PR #{n} changes {', '.join(wf[:3])}: a PR that changes the checks "
                     f"themselves is merged by Florin"]
@@ -1493,8 +1412,8 @@ def merge_gate(args: list[str]) -> list[str]:
 
 
 def merged_head_problem(branch: str, sha: str) -> str | None:
-    """CI, after a PR into main merged: may its head branch be deleted? Yes if it is a claude/* branch (the
-    integration branch included, ADR 0011) whose tip `sha` is on origin/main. The delete carries a lease on sha."""
+    """CI, after a PR into main merged: may its head branch be deleted? Yes if it is a claude/* branch (ADR 0011)
+    whose tip `sha` is on origin/main. The delete carries a lease on sha."""
     if branch == "main" or not BRANCH_NAME.match(branch):
         return f"{branch}: only claude/* branches are deleted"
     if not re.match(r"^[0-9a-f]{40}$", sha):
@@ -1909,39 +1828,10 @@ def _stop(stdin: str) -> int:
 # ---------- CI ----------
 
 ZERO = "0" * 40
-PRINCIPAL_RE = re.compile(r"(?m)^Principal-Review: ship ([0-9a-f]{7,40})\s*$")
 
 
 def is_ancestor(a: str, b: str) -> bool:
     return subprocess.run(["git", "merge-base", "--is-ancestor", a, b], cwd=ROOT, timeout=60).returncode == 0
-
-
-def clean_reviewed_merge(c: str, reviewed: list[str]) -> bool:
-    """A merge of a reviewed gates head whose gate files are exactly the reviewed ones (no change in the merge)."""
-    parents = _git("log", "-1", "--format=%P", c).split()
-    if len(parents) < 2 or parents[1] not in reviewed:
-        return False
-    changed = [p for p in _git("diff", "--name-only", "--no-renames", parents[0], c).splitlines() if is_gate_path(p)]
-    return all(_git("rev-parse", f"{c}:{p}") == _git("rev-parse", f"{parents[1]}:{p}") for p in changed)
-
-
-def checked_merge(c: str) -> bool:
-    """A merge that adds no new gate change (W1.23), such as GitHub's "Merge pull request" commit on main brought
-    back into the integration branch. Every parent is on origin/main or origin/<integration>, and each gate file the
-    merge changes (against its first parent) is byte for byte the one in a parent already on origin/<integration>,
-    where it passed the gates. A gate file that differs from every such parent, or no integration ref: not counted."""
-    import review
-    parents = _git("log", "-1", "--format=%P", c).split()
-    iref, mref = f"refs/remotes/origin/{review.INTEGRATION_BRANCH}", "refs/remotes/origin/main"
-    if len(parents) < 2 or not _git("rev-parse", "--verify", "-q", iref).strip():
-        return False
-    has_main = bool(_git("rev-parse", "--verify", "-q", mref).strip())
-    if not all(is_ancestor(p, iref) or (has_main and is_ancestor(p, mref)) for p in parents):
-        return False
-    checked = [p for p in parents if is_ancestor(p, iref)]
-    changed = [p for p in _git("diff", "--name-only", "--no-renames", parents[0], c).splitlines() if is_gate_path(p)]
-    return all(any(_git("rev-parse", f"{c}:{f}") == _git("rev-parse", f"{q}:{f}") for q in checked)
-               for f in changed)
 
 
 def not_on_main(branch: str) -> list[str]:
@@ -1971,64 +1861,19 @@ def main_merge(c: str) -> bool:
                for f in changed)
 
 
-def gates_record_branch(head: str) -> str | None:
-    """The claude/gates-* branch named by the push-gate record that `head` adds, else None. `head` must be a
-    record commit: one parent, it only adds reviews/<tree>.json, and <tree> is its parent's reviewed tree."""
-    import review
-    parents = _git("log", "-1", "--format=%P", head).split()
-    if len(parents) != 1:
-        return None
-    rows = [ln.split("\t", 1) for ln in _git("diff-tree", "-r", "--no-renames", "--name-status", parents[0],
-                                             head).splitlines() if "\t" in ln]
-    tree = review.review_tree(ROOT, parents[0])
-    if rows != [["A", f"{RECORDS}{tree}.json"]]:
-        return None
-    rec = record_for(tree, head) or {}
-    branch = rec.get("branch")
-    return branch if isinstance(branch, str) and is_gates_branch(branch) and rec.get("tree") == tree else None
-
-
-def reviewed_gates_commit(c: str, head: str, branch: str, commits: list[str]) -> bool:
-    """A gate commit under a reviewed head counts only if that head is a push-gate record commit naming a
-    claude/gates-* branch, and either that branch is on the remote and holds c, or the head was already merged by a
-    Principal-Review merge on the integration branch (see earlier_reviewed_heads). Fails closed: a record naming an
-    invented or deleted branch, with no earlier reviewed merge, does not count."""
-    gb = gates_record_branch(head)
-    if not gb:
+def pr_brought(c: str, first_parent: set[str]) -> bool:
+    """CI on main (W1.157): only pull request merges write main (ADR 0011), and each PR's own CI judged its commits
+    under its head branch's name. So a commit off main's first-parent chain passes here (a PR brought it), and so
+    does a merge on that chain whose gate files each equal the file in one of its parents (the merge adds no gate
+    change of its own). A plain commit on the chain is a gate change made on main itself: refused."""
+    if c not in first_parent:
+        return True
+    parents = _git("log", "-1", "--format=%P", c).split()
+    if len(parents) < 2:
         return False
-    remote = f"refs/remotes/origin/{gb}"
-    if _git("rev-parse", "--verify", "-q", remote).strip():
-        return is_ancestor(c, remote)
-    return any(is_ancestor(head, h) for h in earlier_reviewed_heads(branch, commits))
-
-
-def earlier_reviewed_heads(branch: str, commits: list[str]) -> list[str]:
-    """Reviewed heads of Principal-Review merges already on origin/<integration branch>. When the integration branch
-    itself is checked, merges in the checked range do not count: they are what is being checked."""
-    import review
-    iref = f"refs/remotes/origin/{review.INTEGRATION_BRANCH}"
-    if not _git("rev-parse", "--verify", "-q", iref).strip():
-        return []
-    merges = _git("log", "--merges", "--format=%H", "--grep=^Principal-Review: ship ", iref).split()
-    if branch == review.INTEGRATION_BRANCH:
-        merges = [m for m in merges if m not in set(commits)]
-    return principal_reviewed_heads(merges)
-
-
-def principal_reviewed_heads(commits: list[str]) -> list[str]:
-    """Second parents of merge commits that carry 'Principal-Review: ship <that parent>'. The line counts only in a
-    merge commit that is not itself on a claude/gates-* branch."""
-    heads = []
-    for c in commits:
-        parents = _git("log", "-1", "--format=%P", c).split()
-        if len(parents) < 2:
-            continue
-        if _git("branch", "-r", "--contains", c, "--list", f"origin/{GATES_BRANCH}*").strip():
-            continue
-        for m in PRINCIPAL_RE.finditer(_git("log", "-1", "--format=%B", c)):
-            if parents[1].startswith(m.group(1)):
-                heads.append(parents[1])
-    return heads
+    changed = [p for p in _git("diff", "--name-only", "--no-renames", parents[0], c).splitlines() if is_gate_path(p)]
+    return all(any(_git("rev-parse", f"{c}:{f}") == _git("rev-parse", f"{q}:{f}") for q in parents[1:])
+               for f in changed)
 
 
 def ci(rng: str, branch: str) -> int:
@@ -2040,11 +1885,13 @@ def ci(rng: str, branch: str) -> int:
         return 1
     if not base or base == ZERO or not review.rev(ROOT, base):
         base = None
-        for cand in (f"refs/remotes/origin/{review.INTEGRATION_BRANCH}", "refs/remotes/origin/main"):
-            if review.rev(ROOT, cand) and branch not in (review.INTEGRATION_BRANCH, "main"):
-                base = _git("merge-base", head, cand).strip() or None
-                break
+        mref = "refs/remotes/origin/main"
+        if review.rev(ROOT, mref) and branch != "main":
+            base = _git("merge-base", head, mref).strip() or None
     commits = _git("rev-list", "--reverse", f"{base}..{head}", *not_on_main(branch)).split() if base else [head]
+    if not commits:
+        print(f"ci: range on main: skipped ({branch})")         # what is on main has passed (W1.43, L10)
+        return 0
     problems = range_problems(commits, branch)
     first = _git("log", "-1", "--format=%P", commits[0]).split() if commits else []
     problems += sync_problems(base or (first[0] if first else EMPTY_TREE), head, commits)
@@ -2104,14 +1951,6 @@ def main(argv: list[str]) -> int:
         branch = argv[argv.index("--branch") + 1] if "--branch" in argv else (
             os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME") or current_branch())
         return ci(argv[1], branch)
-    if cmd == "merged-branches":                       # "name sha" lines; --check: exit 1 if any is left
-        left = merged_branches()
-        print("\n".join(f"{b} {sha}" for b, sha in left))
-        if "--check" in argv[1:] and left:
-            print("merged claude/* branches still present after the cleanup: " + ", ".join(b for b, _ in left),
-                  file=sys.stderr)
-            return 1
-        return 0
     if cmd == "merged-head":                           # CI after a PR into main merged: BRANCH SHA, exit 1 if not
         r = merged_head_problem(argv[1], argv[2]) if len(argv) == 3 else "usage: gates.py merged-head BRANCH SHA"
         if r:

@@ -57,12 +57,16 @@ coordinator's yes (ADR 0052).
 | Transition | a commit's lot is judged only if it or its first parent's has the Priority column (`parking_judged`) | ca06b7b (claude/ddd-measurement, older than W1.37) added an old-format row; its merge was refused for ever (W1.40) | seen | - |
 | Stale sweep | `later` rows unchanged in git for 4 weeks are drop candidates, weekly | Florin's ask, 14 Dec 2026 | guess | sweeps that keep most candidates: a longer window |
 
-## Push and CI range (`tools/gates.py` `not_on_main`, `main_merge`; [loop](loop.md), ADR 0011)
+## Push and CI range (`tools/gates.py` `not_on_main`, `main_merge`, `pr_brought`; [loop](loop.md), ADR 0011)
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
 | Main has passed (W1.43) | the push gate and CI judge only commits not on `origin/main` (off `main`); a branch's merge of `main` passes when each gate file it changes equals that file in a parent on `origin/main` | 14 Dec 2026: 808c399 and 762e979, on `main` through gated PRs #11 and #12, refused every branch that merged `main` (gate file off a gates branch) | seen | a way to write `main` other than the gated PR merge |
 | Merge gate reads every file (W1.152) | the merge gate reads the PR's file list 100 a page and needs exactly `changed_files` names; over 3000 (GitHub's list limit) it refuses | 17 Dec: the compare API stops at 300 files, so the clean-slate PR (742 files, mostly deletions) could not be merged by the gate | seen | GitHub lists more than 3000 files |
+| One way to main (W1.157) | work goes on a `claude/*` branch, then a PR into `main`; no integration branch, no `Principal-Review` merges, no cleanup of branches merged into one; CI deletes a merged PR's head | 17 Dec 2026, review W1.155: the docs said an integration branch and a named merger, AGENTS.md said Florin merges, `review.py` named a branch not on the remote | seen | a second long-lived branch is needed again: new ADR |
+| Gate PRs: Florin merges (W1.157) | the merge gate refuses a PR that changes `.github/` or a gate file (`.claude/settings*.json`, `tools/gates.py`, `tools/gates_boot.py`, `tools/review.py`, `tools/review/`); Florin merges it | a gate PR changes the checks that judge it; before W1.157 only `.github/` was refused | seen | branch protection or a second reviewer no session can touch |
+| CI on main (W1.157) | a gate change passes on `main` when a PR merge brought it in (off the first-parent chain), and a PR merge commit passes when each gate file it changes equals that file in one of its parents; a plain gate commit on the chain is refused | 17 Dec 2026: CI on `main` was red after PRs #97, #98 and #99 (every gate change wanted a `Principal-Review` merge on the old integration branch) | seen | a way to write `main` other than a PR merge |
+| Range on main (W1.157) | a CI range wholly on `origin/main` prints `range on main: skipped` and passes | review W1.155 (L10): it printed "checked 0 commit(s)", which reads like a pass with no checks | seen | - |
 
 ## Push review (`tools/review.py`; [loop](loop.md))
 

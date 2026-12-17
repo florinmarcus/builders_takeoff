@@ -137,19 +137,19 @@ def pic_commit(r, files):
 
 
 def test_picture_hashes(repo):
-    dsl = "workspace {}\n"
-    good = f"{hashlib.sha256(dsl.encode()).hexdigest()}  architecture/workspace.dsl\n"
-    pic_commit(repo, {"architecture/workspace.dsl": dsl, "architecture/img/context.svg": "<svg/>",
+    dsl = "flowchart LR\n"
+    good = f"{hashlib.sha256(dsl.encode()).hexdigest()}  architecture/source.mmd\n"
+    pic_commit(repo, {"architecture/source.mmd": dsl, "architecture/img/context.svg": "<svg/>",
                       "architecture/img/context.src.sha256": good})
     assert gates.picture_problems("HEAD") == []
-    pic_commit(repo, {"architecture/workspace.dsl": "workspace { model {} }\n"})          # source changed
+    pic_commit(repo, {"architecture/source.mmd": "flowchart TD\n"})          # source changed
     assert any("changed since the picture was made" in p for p in gates.picture_problems("HEAD"))
-    pic_commit(repo, {"architecture/workspace.dsl": dsl, "architecture/img/c2.svg": "<svg/>"})   # no hash file
+    pic_commit(repo, {"architecture/source.mmd": dsl, "architecture/img/c2.svg": "<svg/>"})   # no hash file
     assert gates.picture_problems("HEAD") == ["architecture/img/c2.svg: no architecture/img/c2.src.sha256 "
                                               "(the sha256 of its diagram source)"]
     pic_commit(repo, {"architecture/img/c2.src.sha256": "nonsense\n"})
     assert any("must be one line" in p for p in gates.picture_problems("HEAD"))
-    pic_commit(repo, {"architecture/img/c2.src.sha256": good.replace("workspace.dsl", "gone.dsl")})
+    pic_commit(repo, {"architecture/img/c2.src.sha256": good.replace("source.mmd", "gone.mmd")})
     assert any("not in the commit" in p for p in gates.picture_problems("HEAD"))
     pic_commit(repo, {"architecture/img/c2.src.sha256": good, "architecture/img/c3.src.sha256": good})
     assert gates.picture_problems("HEAD") == ["architecture/img/c3.src.sha256: no picture architecture/img/c3.svg "
@@ -158,8 +158,8 @@ def test_picture_hashes(repo):
 
 def test_stale_picture_blocks_push(repo, monkeypatch):
     monkeypatch.setattr(gates, "run_review", fake_review(["ship"]))
-    pic_commit(repo, {"architecture/workspace.dsl": "w\n", "architecture/img/context.svg": "<svg/>",
-                      "architecture/img/context.src.sha256": "0" * 64 + "  architecture/workspace.dsl\n"})
+    pic_commit(repo, {"architecture/source.mmd": "w\n", "architecture/img/context.svg": "<svg/>",
+                      "architecture/img/context.src.sha256": "0" * 64 + "  architecture/source.mmd\n"})
     assert any("render it again" in p for p in push(repo))
 
 
@@ -176,7 +176,7 @@ def mini(tmp_path):
                  "architecture/design/widgets.md": "# Widgets\n\n```mermaid\nflowchart LR\n```\n\n## How widgets work\n",
                  "architecture/flows.md": "| `tools/thing.py` | `architecture/design/widgets.md` |\n",
                  "decisions/0001-widgets.md": "# 0001. Widgets\n\nDate: x. Status: **accepted**.\n",
-                 "samples/secret.md": "# not indexed\n", ".gitignore": "samples/\nindex.json\n"}.items():
+                 "local/secret.md": "# not indexed\n", ".gitignore": "local/\nindex.json\n"}.items():
         (r / p).parent.mkdir(parents=True, exist_ok=True)
         (r / p).write_text(t)
     g(r.parent, "init", "-q", str(r))
@@ -187,7 +187,7 @@ def test_index_is_deterministic_and_skips_ignored(tmp_path):
     r = mini(tmp_path)
     a, b = index.build(r), index.build(r)
     assert json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
-    assert "samples/secret.md" not in a["docs"]
+    assert "local/secret.md" not in a["docs"]
     assert a["adrs"]["decisions/0001-widgets.md"] == {"title": "0001. Widgets", "status": "accepted"}
     assert a["modules"]["tools/thing.py"]["defs"][0] == {"name": "make_widget", "kind": "def", "line": 2, "end": 4,
                                                          "doc": "Makes one."}
