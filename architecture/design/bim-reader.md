@@ -1,4 +1,4 @@
-# BIM reader: drawings in, BIM model out (W1.151, ADR 0094 proposed)
+# BIM reader: drawings in, BIM model out (W1.151, ADR 0094)
 
 > Where am I: [map](../README.md) → [bim](bim.md) → **this page**. Code: `bim/reader/`.
 > The reader of the BIM-model route (ADR 0094); the old route was removed by ADR 0095.
@@ -20,7 +20,7 @@ Code: `bim/reader/scale.py` (step 1), `bim/reader/walls.py` (steps 2 to 5, `read
 (step 6). Not built yet: the BIM model's checks on each add (the reader writes the IFC file itself), openings, rooms,
 heights, and the AI naming what code cannot.
 
-Code first at every level ([ADR 0094](../../decisions/0094-route-builds-a-bim-model.md), decisions 8 and 9, proposed):
+Code first at every level ([ADR 0094](../../decisions/0094-route-builds-a-bim-model.md), decisions 8 and 9):
 code measures (geometry, scale, lengths, joins, sums, checks); the AI (Claude reading drawings) only labels what code
 cannot (wall or lining, door or window, legends, notes, tags, odd joins). Code proposes candidates with ids, the AI
 labels them by id, code measures and checks; the AI never makes a number. A code rule that needs a third special case

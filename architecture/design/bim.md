@@ -1,10 +1,10 @@
-# BIM model: plans drawn from a BIM model (W1.151, ADR 0094 proposed)
+# BIM model: plans drawn from a BIM model (W1.151, ADR 0094)
 
 > Where am I: [map](../README.md) → **this page**. Code: `bim/`. Status: stage 1, step 1 of
 > the full-circle test. Words: **BIM model** = objects that know what they are; **IFC file** = the format it is
 > saved in ([domain model](domain-model.md), glossary); **the AI** = Claude reading drawings.
 >
-> The route (ADR 0094, proposed, decisions 5, 8, 9): code first at every level (job, page, drawing, BIM model), the
+> The route (ADR 0094, decisions 5, 8, 9): code first at every level (job, page, drawing, BIM model), the
 > AI only labels what code cannot, and the BIM model is always valid: every add is checked and refused with a
 > reason. This page is the test bed (BIM model to plans to sheets); the reader is [bim reader](bim-reader.md). The BIM
 > model's add contract and wall checks 1 to 7: [bim model](bim-model.md) (W1.161 part A). Not built yet, no design

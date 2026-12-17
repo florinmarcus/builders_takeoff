@@ -83,7 +83,7 @@ coordinator's yes (ADR 0052).
 | Diff cap and base (W1.70) | review diff over 400 KB: `too big`, "split the change"; a deleted file counts by name only and a move as a rename with its edits (W1.152); in a modified `.md` each run of removed lines is one marker line, code keeps every removed line (W1.153); the diff is base..HEAD, with `origin/main`'s merged work left out of the base (a fixed merge of the branch's merge-base and `origin/main`; W1.132: a conflicted file takes `origin/main`'s side, never markers) | 12 Dec: a branch reviewed against the old integration branch, 904 KB. 15 Dec: branches that merged `main` got 441 KB of main's changes for an 8-file change. 17 Dec: the clean slate (W1.152) deleted 6 MB and moved a 421 KB data file: 6,228 KB with no new text to read; then 616 KB, mostly removed lines of trimmed docs (W1.153) | seen | a real own change over 400 KB that cannot be split |
 | Max turns (W1.39) | 16 turns per reviewer call (was 6); the prompt says so and asks for the verdict by turn 14; each record part logs `turns` | 14 Dec: W1.36 got "unavailable" (`error_max_turns`) on 4 of 6 push tries. 20 sonnet calls on 10 of this branch's past commit ranges (1 to 28 files, cap lifted): turns 3 to 10, median 5.5, 7 of 20 over 6. 16 is 1.6 times the most seen; each call took 3 to 15 s, so the 240 s time limit stays the cap | seen (20 calls, one day) | a record part with `turns` above 12, or an `error_max_turns` at 16 |
 
-## Plans from a BIM model (`bim/plans.py`; [bim](bim.md); ADR 0094 proposed)
+## Plans from a BIM model (`bim/plans.py`; [bim](bim.md); ADR 0094)
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
@@ -93,7 +93,7 @@ coordinator's yes (ADR 0052).
 | Comparer matches (W1.151, `bim/compare.py`) | room: the found shape holding its label point; wall: share of its axis a parallel run (15 degrees) lies beside within 300 mm; door, window: a door arc within 1 m; bands as ADR 0074 | set before the first run (S3 `ifc-target/STAGE1-STEP2.md`); 300 mm as W1.146's wall check | guess (no run yet) | the first baseline's misses read by eye |
 | Sheet style (W1.151, `bim/sheets.py`) | A1, 1:100, cut walls black, title, "SCALE 1:100 @ A1", 0-5 m bar | fixed before any reader ran: Revit poche as on B-004 | guess | a reader that only works on another style: then sheets in more styles, not a reader tuned to one |
 
-## BIM reader (`bim/reader/walls.py`; [bim reader](bim-reader.md); ADR 0094 proposed)
+## BIM reader (`bim/reader/walls.py`; [bim reader](bim-reader.md); ADR 0094)
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
