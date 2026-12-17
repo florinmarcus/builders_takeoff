@@ -1,4 +1,4 @@
-"""The sheet's printed scale, read from its text (bim reader, step 1). Plain code, no model.
+"""The sheet's printed scale, read from its text (drawing reader, step 1). Plain code, no model.
 Flow doc: architecture/design/bim-reader.md.
 
 A missing or unclear scale is a question, never a guess (AGENTS.md rule 4): `scale_of` returns None and says why.

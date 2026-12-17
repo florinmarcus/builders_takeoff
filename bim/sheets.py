@@ -1,7 +1,7 @@
 """Architect-style sheets from a storey plan (ADR 0094, stage 1 step 2). Plain code, no model.
 
 One A1 landscape sheet per storey, the plan at 1:100 (as `bim.plans` draws it: 10 paper mm per metre), centred in
-the drawing area, with a title, the printed scale and a 0-5 m scale bar. Sheet style, fixed before any reader ran
+the drawing area, with a title, the printed scale and a 0-5 m scale bar. Sheet style, fixed before any drawing reader ran
 (16 Dec): cut walls filled black (the poche of a Revit sheet, as on B-004; other cut objects outlined); room labels as IfcOpenShell prints them
 (LongName and Name); objects above the cut dashed (step 1). Printing to PDF is outside this module (headless
 Chromium keeps vectors and the text layer). Flow doc: architecture/design/bim.md.
@@ -135,7 +135,7 @@ def sheet_key(model: ifcopenshell.file, plan: Plan) -> list[Obj]:
 
     Outline: the object's body seen from above (bim.plans.outline), on paper, shifted like the sheet. A room's
     point is where its label is printed; its area is its outline as drawn on the plan (m2): the Duplex hallways'
-    bodies give a footprint of 0 (broken solids), and the plan is what a reader sees."""
+    bodies give a footprint of 0 (broken solids), and the plan is what a drawing reader sees."""
     settings = ifcopenshell.geom.settings()
     settings.set("use-world-coords", True)
     matrix = json.loads(plan.svg.get(IFC_NS + "matrix3"))

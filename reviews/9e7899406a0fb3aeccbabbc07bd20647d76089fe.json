@@ -1,0 +1,96 @@
+{
+  "tree": "9e7899406a0fb3aeccbabbc07bd20647d76089fe",
+  "head": "8c9b42bb29708ca2508e55e7ec4a1f1f32acae12",
+  "base": "298152dc2595bdccece92c755bd868d81bd25971",
+  "branch": "claude/bim-w1.161-b",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T20:45:55Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.161.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/wall_faces.py",
+      "problem": "In candidates_of, a sheet with a readable scale but no hatched wall bands (blank sheet, wrong page, hatch not detected) gives an empty hull. `cx = sum(...) / len(hull)` then raises ZeroDivisionError, so read_storey crashes and writes no trace. The reader should report this case as a question.",
+      "fix": "If `bands` or `ext` is empty, return Found(scale, how, len(shapes), len(bands), [], []). In read_storey, raise a grouped question (for example 'no external walls found') before the division, and write the trace."
+    },
+    {
+      "file": "tests/test_reader_firm_sheet.py",
+      "problem": "New behaviours have no test: the no-scale path in read_storey (NO_SCALE question, empty ReadResult), the no-walls path above, and the unclosed-storey path through read_storey. Only the clean Duplex happy path is covered end to end. Nothing would catch these paths breaking.",
+      "fix": "Add tests that build tiny PDFs with code, one with no scale text and one with a scale but no hatched shapes. Assert the question is raised, `closed` is False, the result is not a crash, and the trace is written."
+    },
+    {
+      "file": "bim/reader/wall_faces.py",
+      "problem": "`Source(vec.title or \"plan sheet\", ...)` is a silent default. A missing title becomes an invented drawing name on every wall's source, where an unknown value should be a question or an error (code guidelines rule 7; AGENTS rule 4).",
+      "fix": "If `vec.title` is empty, raise a grouped question ('no drawing title') or raise ValueError. Do not substitute a made-up name."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/offer.py",
+        "bim/reader/sheet_vectors.py",
+        "bim/reader/wall_faces.py",
+        "tests/test_reader_firm_sheet.py",
+        "tests/test_reader_offer.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/wall_faces.py",
+          "problem": "In candidates_of, a sheet with a readable scale but no hatched wall bands (blank sheet, wrong page, hatch not detected) gives an empty hull. `cx = sum(...) / len(hull)` then raises ZeroDivisionError, so read_storey crashes and writes no trace. The reader should report this case as a question.",
+          "fix": "If `bands` or `ext` is empty, return Found(scale, how, len(shapes), len(bands), [], []). In read_storey, raise a grouped question (for example 'no external walls found') before the division, and write the trace."
+        },
+        {
+          "file": "tests/test_reader_firm_sheet.py",
+          "problem": "New behaviours have no test: the no-scale path in read_storey (NO_SCALE question, empty ReadResult), the no-walls path above, and the unclosed-storey path through read_storey. Only the clean Duplex happy path is covered end to end. Nothing would catch these paths breaking.",
+          "fix": "Add tests that build tiny PDFs with code, one with no scale text and one with a scale but no hatched shapes. Assert the question is raised, `closed` is False, the result is not a crash, and the trace is written."
+        },
+        {
+          "file": "bim/reader/wall_faces.py",
+          "problem": "`Source(vec.title or \"plan sheet\", ...)` is a silent default. A missing title becomes an invented drawing name on every wall's source, where an unknown value should be a question or an error (code guidelines rule 7; AGENTS rule 4).",
+          "fix": "If `vec.title` is empty, raise a grouped question ('no drawing title') or raise ValueError. Do not substitute a made-up name."
+        }
+      ],
+      "seconds": 9.7,
+      "tokens": {
+        "input": 42136,
+        "output": 1120
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.9,
+      "tokens": {
+        "input": 49306,
+        "output": 703
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 19.6,
+  "tokens": {
+    "input": 91442,
+    "output": 1823
+  }
+}

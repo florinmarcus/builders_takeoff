@@ -1,17 +1,17 @@
-# BIM reader: drawings in, BIM model out (W1.151, ADR 0094)
+# Drawing reader: drawings in, BIM model out (W1.151, "Build a BIM model")
 
-**What this page is for:** the detail of the reader, stages 1 to 3 of
+**What this page is for:** the detail of the drawing reader, stages 1 to 3 of
 [the life cycle of one element](bim.md#the-life-cycle-of-one-element): find candidates, label them, measure them.
-Stages 4 to 6 (the gate) are on [bim model](bim-model.md). Read [the route's entry page](bim.md) first.
+Stages 4 to 6 (the BIM model validator) are on [bim model](bim-model.md). Read [the route's entry page](bim.md) first.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page**. Code: `bim/reader/`.
-> The reader of the BIM-model route (ADR 0094); the old route was removed by ADR 0095.
+> The drawing reader of the BIM-model route (ADR 0094); the old route was removed by ADR 0095.
 
-Today the reader does stages 1 and 3 for walls, by code (steps 2 to 5 below); it has no stage 2 (labels), records no
-source, and writes the IFC file itself (step 6) instead of offering each wall to the gate. Changing that is part B of
+Today the drawing reader does stages 1 and 3 for walls, by code (steps 2 to 5 below); it has no stage 2 (labels), records no
+source, and writes the IFC file itself (step 6) instead of offering each wall to the BIM model validator. Changing that is part B of
 W1.161.
 
-This diagram shows the reader's steps today, from a plan sheet PDF to the walls of one storey written as an IFC file.
+This diagram shows the drawing reader's steps today, from a plan sheet PDF to the walls of one storey written as an IFC file.
 
 ```mermaid
 flowchart LR
@@ -27,7 +27,7 @@ flowchart LR
 ```
 
 Code: `bim/reader/scale.py` (step 1), `bim/reader/walls.py` (steps 2 to 5, `read_walls`), `bim/reader/write.py`
-(step 6). Not built yet: the BIM model's checks on each add (the reader writes the IFC file itself), openings, rooms,
+(step 6). Not built yet: the BIM model's checks on each add (the drawing reader writes the IFC file itself), openings, rooms,
 heights, and the AI naming what code cannot.
 
 Code first at every level ([ADR 0094](../../decisions/0094-route-builds-a-bim-model.md), decisions 8 and 9):
@@ -36,22 +36,22 @@ cannot (wall or lining, door or window, legends, notes, tags, odd joins). Code p
 labels them by id, code measures and checks; the AI never makes a number. A code rule that needs a third special case
 goes to the AI instead.
 
-Where the reader sits in the top-down flow (job, page, drawing, BIM model):
+Where the drawing reader sits in the top-down flow (job, page, drawing, BIM model):
 
 | Level | ADR 0094 says | Built today |
 |---|---|---|
 | Job | code reads title blocks; the AI only for unclear or picture pages | nothing: one sheet is given |
 | Page | code finds the drawing boxes and their scales | scale from the sheet's text (step 1); one drawing per sheet assumed |
 | Drawing | code pulls candidate shapes with ids; the AI labels them per crop | walls only, by code (steps 2 to 5); no AI labelling |
-| BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | no: the reader writes the IFC file itself (step 6); the add contract and wall checks 1 to 7 are built ([bim model](bim-model.md)), the reader does not use them yet (W1.161 part B) |
+| BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | no: the drawing reader writes the IFC file itself (step 6); the add contract and wall checks 1 to 7 are built ([bim model](bim-model.md)), the drawing reader does not use them yet (W1.161 part B) |
 
 Picture pages (scans, no vectors) give step 2 nothing to read: they need their own way to find candidates (P219).
 
 What changes next (ADR 0094 decision 10, D1 to D18, Florin 17 Dec):
 - **Step 1** (W1.161, no AI): the BIM model's add API and checks 1 to 7 are written and tested first (pass and
-  must-refuse tests); the reader then adds the reference BIM model's (first one: the Duplex) ground floor
+  must-refuse tests); the drawing reader then adds the reference BIM model's (first one: the Duplex) ground floor
   external walls through it, not by writing the IFC file itself. Then the comparer's score, one wall quantity, one draft line.
-- **Refusals** carry the rule, the numbers, nearby ids and a hint; the reader looks again, at most 3 rounds, then the
+- **Refusals** carry the rule, the numbers, nearby ids and a hint; the drawing reader looks again, at most 3 rounds, then the
   wall is logged and marked unresolved and the run goes on (D9 to D11).
 - **Traces:** one file per run, one line per step; firm drawings' traces stay in S3 (D11).
 - **Sheets:** the generated sheets must look like the firm's drawings (line styles, hatching, text, dimensions),
@@ -83,7 +83,7 @@ Method (fixed before the first run):
    60 to 600 mm.
 4. One PDF path is one wall object: its pieces on one line (parallel within 1 degree, midlines within 10 mm, the same
    thickness within 10 mm) join across the openings between them, however wide; a square piece takes the line it
-   sits on; pieces of one path on another line make another wall. (Changed before the reader's first run, after
+   sits on; pieces of one path on another line make another wall. (Changed before the drawing reader's first run, after
    reading the PDF: the first plan joined pieces across paths with a 6 m gap limit, but a corner square sits on two
    walls' lines, and the path says which wall it belongs to.) Increment 2 added: the path's other shapes, and any
    group of its pieces lying wholly inside a longer wall's band (within half its thickness and 10 mm of its line),
@@ -111,3 +111,64 @@ walls meet in mitred corners (a triangle left at one end) and have 89 mm strips 
 neither was a wall piece of the right line. Fix: step 4's band rule. Green: 19 of 19 walls (17 held by Level 2 and
 2 Level 1 partitions that pass through its cut), axis ends and thickness 0.0 mm off; Level 1 still 17 of 17, 0.0 mm;
 two runs the same bytes on both.
+
+## From a firm-style sheet into the BIM model validator (W1.161 part B, increment 3)
+
+This shows the drawing reader on the firm-style sheet (1:50, hatched walls; [bim.md](bim.md)): code finds the
+hatched wall shapes, makes one candidate per external wall (an id each), measures its faces, reads the dimension
+chains, and offers each to the BIM model validator; a refusal sends it back to look again, at most 3 rounds.
+
+```mermaid
+flowchart LR
+    pdf["sheet PDF"] --> vec["bim.reader.sheet_vectors<br/>straight lines (mm), widths,<br/>number texts, scale"]
+    vec --> pieces["hatched shapes: a closed<br/>outline with 3+ lines at 45 or<br/>135 degrees inside"]
+    pieces --> bands["one band per wall: pieces<br/>parallel, on the same two<br/>face lines (10 mm)"]
+    bands --> ext["external: a face on the<br/>outer hull of all bands"]
+    ext --> faces["faces: outer and inner face lines<br/>meet the next wall's: corners"]
+    vec --> dims["dimension strings: number rows;<br/>a row of 2+ beside a row of 1<br/>farther out: chain + overall"]
+    faces --> cand["candidates C1, C2 ...<br/>WallIn, basis scaled"]
+    dims --> cand
+    cand --> loop["bim.reader.offer<br/>add_wall, up to 3 rounds,<br/>then unresolved + a question"]
+    dims --> addd["add_dimensions"]
+    loop --> close["close_storey"]
+    loop & addd & close --> trace[("trace: one JSON line per step")]
+```
+
+Rules, fixed before the code (17 Dec):
+
+| Rule | Value | Why |
+|---|---|---|
+| Lines | every straight line of the page, from `l`, `re` and `qu` path items, in paper mm (a curve is flattened into lines by the printer) | the PDF holds vectors |
+| Scale | from the sheet's text (`bim.reader.scale.scale_of`); none or unclear: the drawing stops, a question | rule 4: no guessed scale |
+| The drawing stops | no scale ("no scale on the drawing"), no title ("no drawing title": never a made-up name), no hatched wall or none on the outer hull ("no external walls found"): one question for the storey, the trace written, nothing offered | rule 4; code guidelines: no silent defaults |
+| Hatched shape | a closed 4-sided outline (a rectangle, corners square within 0.5 degrees) holding 3 or more lines at 45 or 135 degrees (within 2 degrees) whose ends lie inside it (within 0.1 paper mm) | walls are hatched, never filled ([drawing survey](drawing-survey.md)) |
+| One wall | hatched shapes parallel (0.5 degrees) whose two long sides lie on the same two lines (within 10 mm): one wall from the first shape's start to the last's end | a wall is cut into pieces by its openings |
+| External | a wall whose outer face lies on the convex hull of all walls' corners (within 10 mm) | a party wall sits inside |
+| Corners | walls in order round the building; each outer face line meets the next wall's outer face line at the outer corner, each inner face line the next inner face line at the inner corner | the BIM model validator takes faces whose end midpoints are the centreline corners |
+| Thickness range for a candidate | 50 to 1,000 mm (wider than the validator's 100 to 600, so the validator refuses with a reason, not the drawing reader) | refusals carry the reason |
+| Dimension rows | number texts (whole numbers) on one line: horizontal by the same y, vertical (turned) by the same x, within 0.5 paper mm; a row of 2 or more beside a single number farther out, parallel, within 20 paper mm: chain and overall, in metres, basis `dimensioned` | tick-ended chains, 2 tiers |
+| Printed length | the overall on a wall's outer side, less half the thickness of each wall it meets: the axis length the print gives; basis `calculated` (a printed number turned by code); none found: no printed length | check 3 compares the axis (bim-model.md, P222) |
+| Look again | round 1: faces run to the corners, with the printed length. Round 2: refused for `printed-length`: the same faces, no printed length; refused for anything else: the faces as drawn (the hatched shapes' own ends, no corner extension), with the printed length. Round 3: the faces as drawn, no printed length. Still refused: unresolved, `ask("wall not resolved after 3 rounds", storey, ids)` | D9, D10: at most 3 rounds, then a question |
+| Dimension string refused | the BIM model validator refuses it (check 7, or a bad number): `ask("dimension string refused", storey, ids)`, never dropped silently | a refusal becomes a question |
+| Storey | after every candidate: `close_storey`; refused: `ask("external walls do not close", storey, ids)` | checks 1 and 5 |
+| Source | drawing: the sheet's title text, page 1, how: "faces of the hatched wall shapes, scaled at 1:N; corners where face lines meet" | rule 4 |
+| Trace | one JSON line per step: run, step (read, candidate, offer, dimensions, close, question), candidate id, round, the input numbers, the answer (accepted id, or rule, message, numbers, hint), the outcome. Generated drawings only; firm drawings' traces stay in S3 | D11 |
+| Frame | metres on the sheet, origin its top-left corner, y up (paper y down, flipped) | the BIM model validator's plan frame |
+
+Tests, red first: `tests/test_reader_offer.py` (default suite: the look-again loop with made-up candidates:
+accepted in round 1; refused 3 times then unresolved with a question; a refused close raises its question; every
+step traced; and tiny PDFs drawn by code: no scale, no walls, walls that do not close, no title: each a question;
+the real look-again rounds: a wrong printed dimension dropped in round 2, faces as drawn when corners do not meet,
+round 3 with the faces as drawn and no printed length; a refused dimension string asks a question) and `tests/test_reader_firm_sheet.py` (marker `bim`: the Duplex Level 1 sheet read back: 4 external
+candidates, all accepted in round 1, thickness 420 mm within 10 mm, storey closed, footprint 8.38 x 17.38 m within
+1%, 4 dimension strings accepted, each wall's printed length used, two runs with the same trace).
+
+Result (17 Dec, Duplex Level 1, generated sheet): 15 hatched shapes, 8 walls, 4 external; all 4 accepted in round 1;
+thickness 417 mm (the sheet prints 417 at the corners); axis lengths 17.383, 8.383, 17.383, 8.383 m, each within 1% of
+the printed length; 4 dimension strings accepted (overalls 8800, 8800, 17800, 17800); storey closed, footprint
+145.72 m2; no questions; trace 14 lines, the same on a second run. Turning off the corner join turns 5 of the 9
+tests red (walls do not close).
+
+Code map: `bim/reader/sheet_vectors.py` (the PDF's lines, texts and scale), `bim/reader/wall_faces.py` (hatched
+shapes, walls, external walls, faces, dimension strings), `bim/reader/offer.py` (the look-again loop, the trace,
+`read_storey`).

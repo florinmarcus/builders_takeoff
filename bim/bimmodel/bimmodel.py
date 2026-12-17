@@ -9,11 +9,14 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel import rules
 from bim.bimmodel.elements import (
     Accepted,
+    Basis,
     DimensionString,
     Line,
     Pt,
+    Question,
     Refused,
     Result,
+    Value,
     Wall,
     WallIn,
 )
@@ -28,7 +31,8 @@ class BimModel:
         self._dimensions: dict[str, DimensionString] = {}
         self._closed: set[str] = set()
         self._areas: dict[str, float] = {}
-        self._next = {"W": 1, "D": 1}
+        self._questions: dict[str, Question] = {}
+        self._next = {"W": 1, "D": 1, "Q": 1}
 
     # ---- reads ----------------------------------------------------------------------------------------------
     @property
@@ -38,6 +42,10 @@ class BimModel:
     @property
     def dimensions(self) -> dict[str, DimensionString]:
         return dict(self._dimensions)
+
+    @property
+    def questions(self) -> dict[str, Question]:
+        return dict(self._questions)
 
     def is_closed(self, storey: str) -> bool:
         return storey in self._closed
@@ -49,12 +57,12 @@ class BimModel:
     def snapshot(self) -> tuple:
         """The whole state as a value: equal snapshots, equal BIM models."""
         return (tuple(self._walls.items()), tuple(self._dimensions.items()), tuple(sorted(self._closed)),
-                tuple(sorted(self._areas.items())), tuple(sorted(self._next.items())))
+                tuple(sorted(self._areas.items())), tuple(self._questions.items()), tuple(sorted(self._next.items())))
 
     # ---- adds -----------------------------------------------------------------------------------------------
     def add_wall(self, w: WallIn) -> Result:
         refused = (rules.source_missing(w.source) or rules.storey_closed(w.storey, self._closed)
-                   or rules.bad_wall_geometry(w))
+                   or rules.bad_wall_geometry(w) or rules.basis_unanswered(_measured_wall(w), set(self._questions)))
         if refused:
             return refused
         face_a, face_b = w.face_a, _run_as(w.face_b, w.face_a)
@@ -65,22 +73,39 @@ class BimModel:
             return Refused("bad-geometry", "The wall's axis is shorter than 10 mm.", {"length": g.length(axis)},
                            near(axis), "Measure the wall's ends again.")
         refused = (rules.faces_parallel(face_a, face_b, near) or rules.thickness(t, axis, near)
-                   or rules.printed_length(g.length(axis), w.printed_length, axis, near)
+                   or rules.printed_length(g.length(axis), _number(w.printed_length), axis, near)
                    or rules.no_crossing(axis, t, self._on(w.storey), near))
         if refused:
             return refused
         wid = self._take("W")
-        self._walls[wid] = Wall(wid, w.storey, axis[0], axis[1], t, w.external, w.source, w.printed_length)
+        self._walls[wid] = Wall(wid, w.storey, axis[0], axis[1], t, w.external, w.source, w.basis,
+                                 w.printed_length, w.question)
         return Accepted(wid)
 
     def add_dimensions(self, d: DimensionString) -> Result:
         refused = (rules.source_missing(d.source) or rules.storey_closed(d.storey, self._closed)
-                   or rules.bad_dimension_geometry(d) or rules.chain_sum(d))
+                   or rules.bad_dimension_geometry(d)
+                   or rules.basis_unanswered(_measured_dimensions(d), set(self._questions)) or rules.chain_sum(d))
         if refused:
             return refused
         did = self._take("D")
         self._dimensions[did] = d
         return Accepted(did)
+
+    def ask(self, cause: str, storey: str, elements: tuple[str, ...]) -> Result:
+        """A grouped question: one per cause and storey (ADR 0097). Asking again with the same cause and storey
+        answers the same id and adds the new element ids (in order, no repeats)."""
+        refused = rules.bad_question(cause, storey, elements)
+        if refused:
+            return refused
+        for q in self._questions.values():
+            if q.cause == cause and q.storey == storey:
+                more = tuple(e for e in dict.fromkeys(elements) if e not in q.elements)
+                self._questions[q.id] = Question(q.id, cause, storey, q.elements + more)
+                return Accepted(q.id)
+        qid = self._take("Q")
+        self._questions[qid] = Question(qid, cause, storey, tuple(dict.fromkeys(elements)))
+        return Accepted(qid)
 
     def close_storey(self, storey: str) -> Result:
         """Checks 1 and 5 on the storey's external walls; once closed, the storey takes no more elements."""
@@ -120,6 +145,22 @@ class BimModel:
             ranked = sorted((dist(w), w.id) for w in walls)
             return tuple(i for d, i in ranked if d <= NEAR_M + rules.EPS)[:NEAR_MAX]
         return near
+
+
+def _number(v: Value | None) -> float | None:
+    return None if v is None else v.number
+
+
+def _measured_wall(w: WallIn) -> list[tuple[str, Basis, str | None]]:
+    out = [("wall's faces", w.basis, w.question)]
+    if w.printed_length is not None:
+        out.append(("printed length", w.printed_length.basis, w.printed_length.question))
+    return out
+
+
+def _measured_dimensions(d: DimensionString) -> list[tuple[str, Basis, str | None]]:
+    return [("overall dimension", d.overall.basis, d.overall.question)] + [
+        (f"chain part {i + 1}", c.basis, c.question) for i, c in enumerate(d.chain)]
 
 
 def _run_as(face: Line, like: Line) -> Line:

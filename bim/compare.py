@@ -1,4 +1,4 @@
-"""The BIM comparer (ADR 0094, stage 1 step 2): what a reader found on a sheet against the BIM model, object by object.
+"""The BIM comparer (ADR 0094, stage 1 step 2): what a drawing reader found on a sheet against the BIM model, object by object.
 
 Everything is in sheet mm at 1:100 (10 mm per metre). Plain code, standard library only. Rules, fixed before the
 first run (S3 `takeoff/bt-cloud/ifc-target/STAGE1-STEP2.md`):

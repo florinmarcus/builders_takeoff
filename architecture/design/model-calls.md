@@ -30,5 +30,5 @@ Rules:
   values and gets typed values back.
 - Prompts are files `*.vN.md`, never edited once used; a change is a new version.
 
-Users today: the scorer's judges and the expected set (`evals/`, [evals](evals.md)). The BIM reader's naming step
+Users today: the scorer's judges and the expected set (`evals/`, [evals](evals.md)). The drawing reader's naming step
 ([bim-reader](bim-reader.md)) will use the same functions when it is built.

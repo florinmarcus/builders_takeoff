@@ -1,4 +1,4 @@
-# The BIM-model route: the full circle and the life cycle of one element (ADR 0094)
+# The BIM-model route: the full circle and the life cycle of one element ("Build a BIM model")
 
 **What this page is for:** start here for the BIM-model route. It shows the whole route on one picture, then the one
 life cycle every element follows (wall, door, window, room, roof), then a worked example, then links down to the
@@ -6,7 +6,7 @@ detail pages. Both route pictures draw code, the AI and the BIM model in separat
 
 > Where am I: [architecture](../ARCHITECTURE.md) → **this page** (level 1: the route's entry page). Code: `bim/`. Words: **BIM model** =
 > objects that know what they are; **IFC file** = the format it is saved in ([domain model](domain-model.md),
-> glossary); **the AI** = Claude reading drawings; **the gate** = the BIM model's add API and its checks.
+> glossary); **the AI** = Claude reading drawings; **the BIM model validator** = the BIM model's add API and its checks.
 
 ## The route: who does what
 
@@ -138,7 +138,7 @@ erDiagram
 | Kept in | What | Built |
 |---|---|---|
 | the BIM model (memory) | storeys, walls, dimension strings, each with its source | yes ([bim model](bim-model.md)) |
-| IFC file | each element as its IFC entity: storey `IfcBuildingStorey`, wall `IfcWall`, door `IfcDoor`, window `IfcWindow`, room `IfcSpace` | the reader writes walls itself (`bim/reader/write.py`); from the BIM model: no (P221) |
+| IFC file | each element as its IFC entity: storey `IfcBuildingStorey`, wall `IfcWall`, door `IfcDoor`, window `IfcWindow`, room `IfcSpace` | the drawing reader writes walls itself (`bim/reader/write.py`); from the BIM model: no (P221) |
 | SQLite evidence and traces | page, mark, crop, how measured; each offer, its answer and round | no (ADR 0094 decision 3) |
 
 ## Next elements, in the order builders price (not built)
@@ -149,7 +149,7 @@ pages until they are built ([work plan](../../requirements/workplan.md)).
 
 ```mermaid
 flowchart LR
-    s3["3. Drawing"] -.-> open["a. openings: plan places, schedule<br/>sizes by mark; gate: mark in the<br/>schedule, width fits the gap;<br/>host wall, rooms either side"]
+    s3["3. Drawing"] -.-> open["a. openings: plan places, schedule<br/>sizes by mark; validator: mark in the<br/>schedule, width fits the gap;<br/>host wall, rooms either side"]
     s5["5. Quantities"] -.-> fin["b. room finishes: floor and<br/>perimeter first (no height); then<br/>wall faces gross and net, a shared<br/>opening deducted in both rooms"]
     s3 -.-> wt["c. wall type and status:<br/>external, loadbearing, partition;<br/>new, existing, demolish, not known<br/>(not known: one grouped question)"]
     s3 -.-> roof["d. roofs: slopes with printed pitch,<br/>plan and true area; edges by type<br/>with true length; inferred edge:<br/>a question; rainwater goods later"]
@@ -167,29 +167,32 @@ W1.161 (full circle, step 1).
 
 ```mermaid
 flowchart LR
-    src[("1. reference BIM model<br/>first one: the Duplex<br/>IFC file, public")] --> draw["2. code draws<br/>PDF plans<br/>bim.plans, bim.sheets"]
-    draw --> reader["3. the reader<br/>bim/reader<br/>walls by code"]
-    reader -. "part B:<br/>not built" .-> gate{"4. the gate<br/>add API + checks<br/>bim/bimmodel<br/>part A: built"}
+    src[("1. reference BIM model<br/>first one: the Duplex<br/>IFC file, public")] --> draw["2. code draws<br/>PDF plans<br/>bim.plans, bim.sheets,<br/>bim.firm_sheet (1:50)"]
+    draw --> reader["3. the drawing reader<br/>bim/reader<br/>walls by code"]
+    reader -- "external walls,<br/>firm-style sheet" --> gate{"4. the BIM model validator<br/>add API + checks<br/>bim/bimmodel"}
     gate --> ours[("5. our BIM model<br/>always valid")]
     ours -. "part B:<br/>not built" .-> cmp["6. compare with<br/>the original<br/>bim.compare"]
     src --> cmp
-    ours -.-> qty["quantities and<br/>a draft line<br/>part B, W1.160"]
+    ours -.-> qty["quantities and<br/>a draft line<br/>later (ADR 0098), W1.160"]
     classDef todo stroke-dasharray: 5 5
     class qty todo
 ```
 
 1. **Reference BIM model (first one: the Duplex).** A public house (buildingSMART, CC BY 4.0). We know every wall,
    door and room in it.
-2. **Code draws PDF plans.** One plan per storey, cut at 1.2 m, printed as an A1 sheet at 1:100. Built.
-3. **The reader.** Reads the walls of one storey from a sheet, by code. Built, but today it writes the IFC file
-   itself; feeding the gate is part B.
-4. **The gate.** One add call per element; plain code checks it and answers accepted or refused. Built for external
+2. **Code draws PDF plans.** One plan per storey, cut at 1.2 m, printed as an A1 sheet at 1:100 (black walls, the
+   first test bed). Built. Part B adds the firm-style sheet: 1:50, hatched walls, door swings, dimension chains
+   (`bim.firm_sheet`, [below](#full-circle-step-1-part-b-a-sheet-in-a-firms-style-w1161-increment-2)). Built.
+3. **The drawing reader.** Reads the walls of one storey from a sheet, by code. Built, but today it writes the IFC file
+   itself. On the firm-style sheet it offers external walls to the BIM model validator (`bim.reader.offer`,
+   [drawing reader](bim-reader.md#from-a-firm-style-sheet-into-the-bim-model-validator-w1161-part-b-increment-3)).
+4. **The BIM model validator.** One add call per element; plain code checks it and answers accepted or refused. Built for external
    walls, checks 1 to 7 (part A).
-5. **Our BIM model.** Only what the gate accepted. Always valid. Held in memory; saving it as an IFC file is P221.
-6. **Compare with the original.** Object by object, in bands (within 10, 25, 50%). The comparer is built; the step
-   that feeds it our walls is part B.
-7. **Quantities and a draft line.** One wall quantity (a length in metres, unless a level exists) and one draft
-   take-off line. Not built (part B, W1.160).
+5. **Our BIM model.** Only what the BIM model validator accepted. Always valid. Held in memory; saving it as an IFC file is P221.
+6. **Compare with the original: the score.** Our walls against the original's, wall by wall, in bands (within 10,
+   25, 50%). Its rules are frozen before the first run (W1.167); the first step ends here.
+7. **Quantities and a draft line.** Later, not in the first step: "Drawing to BIM model first; quantities and the
+   draft later" ([ADR 0098](../../decisions/0098-drawing-to-bim-model-first.md), proposed). W1.160.
 
 ## The life cycle of one element
 
@@ -208,7 +211,7 @@ flowchart TD
     subgraph ai["The AI: names only; not used in step 1"]
         s2a["2. label by id<br/>only when code cannot;<br/>never a number"]
     end
-    subgraph bimbox["The BIM model: the gate"]
+    subgraph bimbox["The BIM model: the BIM model validator"]
         s5{"5. check<br/>element rules now;<br/>storey rules at close_storey"}
         s6{"6. answer"}
     end
@@ -232,17 +235,17 @@ flowchart TD
 2. **Label.** Code says what each candidate is where it can. The AI labels a candidate by its id only when code
    cannot (a wall or a lining, a door or a window). The AI never makes a number.
 3. **Measure.** Code measures the candidate in metres and records its source: drawing, page, how measured.
-4. **Offer to the gate.** One add call per element.
-5. **Check.** The gate runs the element's own rules at once. Rules about the whole storey (the walls close, the
-   footprint area) run when the reader says the storey is done.
+4. **Offer to the BIM model validator.** One add call per element.
+5. **Check.** The BIM model validator runs the element's own rules at once. Rules about the whole storey (the walls close, the
+   footprint area) run when the drawing reader says the storey is done.
 6. **Answer.** Accepted, with an id (`W1`, `W2` ...). Or refused, with the rule broken, the numbers, the ids of
-   elements nearby and a hint. A refusal leaves the BIM model unchanged. The reader looks again (back to stage 1)
+   elements nearby and a hint. A refusal leaves the BIM model unchanged. The drawing reader looks again (back to stage 1)
    or measures again (back to stage 3), at most 3 rounds.
 7. **Settle.** Accepted: ready for quantities. Still refused after 3 rounds: marked unresolved, logged with its whole
    trace, and it becomes a question for the estimator. The run goes on.
 
 Every stage writes one trace line: run id, stage, inputs (candidate ids), for an AI call its prompt version, request
-and response, the gate's answer, the round, the outcome (D11). Traces of firm drawings stay in S3, never in git.
+and response, the BIM model validator's answer, the round, the outcome (D11). Traces of firm drawings stay in S3, never in git.
 
 What is built, by element (17 Dec):
 
@@ -252,10 +255,10 @@ What is built, by element (17 Dec):
 | Internal wall | part B | part B | part B | built | built: element checks 2, 3, 4, 6 (1 and 5 look at external walls only) | built | not built | not built |
 | Door, window, room, roof | not built | not built | not built | not built | not built | not built | not built | not built |
 
-The reader already finds and measures walls by code ([bim reader](bim-reader.md), increments 1 and 2), but it does
-not label them, does not record a source, and does not offer them to the gate. Making it do so is part B.
+The drawing reader already finds and measures walls by code ([drawing reader](bim-reader.md), increments 1 and 2), but it does
+not label them, does not record a source, and does not offer them to the BIM model validator. Making it do so is part B.
 
-## A worked example: three answers from the gate
+## A worked example: three answers from the BIM model validator
 
 This is the real output of `bim/bimmodel` for a 10 x 8 m box of 300 mm walls on storey "Ground" (wall centrelines:
 corners at (0, 0), (10, 0), (10, 8), (0, 8), in metres). Source on every add: drawing A-100, page 1, "faces of the
@@ -267,27 +270,27 @@ black wall shape".
 2. **A 50 mm pair is refused.** Two lines 50 mm apart, at y = 0.20 and y = 0.25, from x = 2 to x = 8. Answer:
    **Refused**, rule `thickness`: "The wall is 50 mm thick (100 to 600 mm)." Numbers: thickness 0.050, min 0.100,
    max 0.600. Nearby: W1. Hint: "Check the scale, and that both faces are this wall's (not a lining or a frame)."
-   The BIM model is unchanged; no id is used. The reader looks again: most likely a lining on W1's inside face.
+   The BIM model is unchanged; no id is used. The drawing reader looks again: most likely a lining on W1's inside face.
 3. **Storey done with 3 of 4 walls is refused.** The east and north walls are added (W2, W3); the west wall is
-   missed. The reader says the storey is done. Answer: **Refused**, rule `walls-close`: "An end of W1 at (0.000,
+   missed. The drawing reader says the storey is done. Answer: **Refused**, rule `walls-close`: "An end of W1 at (0.000,
    0.000) meets no other wall's end." Numbers: x 0, y 0, ends met 0, gap 8.0 m. Nearby: W1. Hint: "A wall missing,
-   or read too short: look along the gap." The storey stays open. The reader looks along the gap, finds the west
+   or read too short: look along the gap." The storey stays open. The drawing reader looks along the gap, finds the west
    wall (W4), and says done again: **Accepted, storey Ground closed**.
 
 ## The detail pages
 
-- [bim model](bim-model.md): the gate, stages 4 to 6. What goes in, what comes back, every rule and its tolerance.
-- [bim reader](bim-reader.md): stages 1 to 3, for walls today.
+- [bim model](bim-model.md): the BIM model validator, stages 4 to 6. What goes in, what comes back, every rule and its tolerance.
+- [drawing reader](bim-reader.md): stages 1 to 3, for walls today.
 - [drawing survey](drawing-survey.md): what the firms' drawings look like, so the drawn plans (box 2) copy them.
 - Below on this page: the test bed, box 2 of the full circle (plans and sheets drawn from a BIM model).
-- Not built yet, no design doc: the rest of the gate's rules for doors, windows, rooms (W1.159) and quantities from
+- Not built yet, no design doc: the rest of the BIM model validator's rules for doors, windows, rooms (W1.159) and quantities from
   the BIM model (W1.160).
 - The decisions: [ADR 0094](../../decisions/0094-route-builds-a-bim-model.md) (decision 10 above all).
 
 ## The test bed: plans drawn from a BIM model (W1.151)
 
 Box 2 of the full circle. Status: stage 1, step 1. Next: step 1 of the full circle (W1.161; ADR 0094 decision 10):
-code draws the reference BIM model's (first one: the Duplex) ground floor as drawings that look like a firm's (D3), the reader reads its external walls,
+code draws the reference BIM model's (first one: the Duplex) ground floor as drawings that look like a firm's (D3), the drawing reader reads its external walls,
 the comparer scores them (D12).
 
 This diagram shows how code draws one plan per storey from a BIM model, and how the test checks every object is on
@@ -334,9 +337,9 @@ wholly above the cut. Green: all 7 tests pass; Level 2 shows 57 cut, 12 above, 7
 Group `bim`: `ifcopenshell==0.8.4` (LGPL-3.0, used as a library). 0.9.0's draw module fails (an SVG class lookup on
 a raw pointer), so the version is pinned.
 
-## Stage 1, step 2: sheets, the reader, the comparer (16 Dec)
+## Stage 1, step 2: sheets, the drawing reader, the comparer (16 Dec)
 
-This diagram shows how a plan becomes a printed sheet, what the reader takes from it, and where the comparer
+This diagram shows how a plan becomes a printed sheet, what the drawing reader takes from it, and where the comparer
 will score it against the answer key.
 
 ```mermaid
@@ -348,14 +351,14 @@ flowchart LR
     key --> cmp
 ```
 
-Solid: built and tested. Dashed: not built yet. Nothing makes a `bim.compare.Found` today: the reader returns
+Solid: built and tested. Dashed: not built yet. Nothing makes a `bim.compare.Found` today: the drawing reader returns
 `Wall` objects in sheet metres (y down), the comparer reads wall runs in sheet mm; the step that turns one into the
-other is not written. The reader's own test checks its walls against the answer key directly
-([bim reader](bim-reader.md)).
+other is not written. The drawing reader's own test checks its walls against the answer key directly
+([drawing reader](bim-reader.md)).
 
-- `bim.sheets.sheet(plan)`: the A1 sheet as SVG. Style fixed before any reader ran: cut walls black (Revit poche,
-  as on B-004), room labels as IfcOpenShell prints them, objects above the cut dashed. Changed for the BIM reader
-  (16 Dec, [bim reader](bim-reader.md)): the style is written inline on every path and text (PyMuPDF ignores a
+- `bim.sheets.sheet(plan)`: the A1 sheet as SVG. Style fixed before any drawing reader ran: cut walls black (Revit poche,
+  as on B-004), room labels as IfcOpenShell prints them, objects above the cut dashed. Changed for the drawing reader
+  (16 Dec, [drawing reader](bim-reader.md)): the style is written inline on every path and text (PyMuPDF ignores a
   `<style>` sheet), and only cut walls are filled; cut windows, doors, stairs are outlined, as architects draw (the
   first sheets filled every cut object, and a 4.8 m door frame read as a wall).
 - `bim.sheets.sheet_key(model, plan)`: each room, wall, door and window of the storey on the sheet (mm). A room's
@@ -367,4 +370,91 @@ other is not written. The reader's own test checks its walls against the answer 
 Step 2 result (S3 `takeoff/bt-cloud/ifc-target/STAGE1-STEP2.md`): 2a sheets pass (both sheets: 10/10 room numbers
 in the text layer, the scale printed, black fills). 2b stopped: the old route's page reader ran (2 drawing pages);
 its wall picture found no walls on either sheet; its wall runs did not run (they needed an AI step this baseline
-left out). The old route was removed by ADR 0095; the BIM reader (`bim/reader/`) replaces it. Stop rule: the room finder and the comparison were not run.
+left out). The old route was removed by ADR 0095; the drawing reader (`bim/reader/`) replaces it. Stop rule: the room finder and the comparison were not run.
+
+## Full circle step 1, part B: a sheet in a firm's style (W1.161, increment 2)
+
+This shows how code draws the reference storey as a firm would, at 1:50 on A1, straight from the reference BIM
+model's geometry: walls hatched by type, door swings, windows, dimension chains with an overall per side.
+
+```mermaid
+flowchart LR
+    ifc[("reference BIM model<br/>(the Duplex IFC file)")] --> ref["bim.reference<br/>storey_walls, external_walls<br/>outline, openings (m)"]
+    ref --> draw["bim.firm_sheet.firm_sheet<br/>A1, 1:50, plan in sheet mm"]
+    draw --> walls["walls cut at 1.2 m:<br/>outline per piece between openings,<br/>hatch by type"]
+    draw --> open["doors: leaf + quarter arc;<br/>windows: frame + glass line"]
+    draw --> dims["per external side: chain at the<br/>opening edges, then the overall;<br/>tick ends, mm text"]
+    draw --> title["title, SCALE 1:50 @ A1,<br/>0-5 m bar"]
+    walls & open & dims & title --> svg["sheet SVG, printed to a<br/>vector PDF (PyMuPDF in tests)"]
+```
+
+The old 1:100 black-fill sheet (`bim.sheets`) stays for the old tests; the drawing reader moves to this sheet in
+increment 3. Choices, fixed before the code (17 Dec):
+
+| Rule | Value | Why |
+|---|---|---|
+| Scale, paper | 1:50 on A1 landscape (841 x 594 mm): 20 paper mm per metre; plan centred in the area left of a 120 mm wide title panel | [drawing survey](drawing-survey.md): 1:50 on A1, panel on the right |
+| What is cut | a wall, door or window whose body spans 1.2 m above the storey | as `bim.plans` |
+| Wall shape | the wall's minimum rectangle seen from above, cut into pieces at its openings that span the cut height (a door, a window); a wall whose outline is not a rectangle (more than 4 hull points) is drawn whole | walls are straight in step 1 |
+| Hatch by type | wall type name holds "Brick": diagonal lines at 45 degrees, 1.5 mm apart; "CMU" or "Block": cross-hatch at 45 and 135 degrees, 2 mm apart; any other: outline only (studs) | survey: walls hatched by type, never solid black |
+| Line weights | wall outlines 0.35 mm, hatch 0.13 mm, doors and windows 0.18 mm, dimensions 0.13 mm | a firm's heavy cut line, light hatch |
+| Door | leaf as a line from the hinge, square to the wall, as long as the opening; a quarter arc (SVG arc) from the leaf's end back to the far jamb; hinge at the opening's first end, swing to the inside | survey: door swings on 8 of 8 jobs |
+| Window | the opening's outline plus one glass line along the wall's middle | |
+| External walls (the answer key) | walls marked `IsExternal` (Pset_WallCommon) whose outline touches the convex hull of all such walls within 10 mm: the Duplex's party walls are marked external but sit inside | the IFC flag alone would count party walls |
+| Dimension chains | per side of the external walls' outer hull: tier 1, 1.0 m outside: break points at every corner and opening edge on that side; tier 2, 1.6 m outside: the overall. Witness tick: a 45 degree line 2 mm long; text in whole mm, 2.5 mm high, above the line (turned for vertical sides) | survey: tick-ended chains, 2 or 3 tiers outside |
+| Same drawing twice | byte-identical SVG | a test bed with no noise |
+
+Test (`tests/test_firm_sheet.py`, marker `bim`, red first). Pass marks: Duplex Level 1 has 4 external walls (pinned);
+each external wall's cut pieces are on the sheet as closed outlines (corners within 0.5 paper mm) with hatch lines
+inside and no fill; no path on the sheet is filled black; every cut door of the storey has an arc; each of the 4 sides
+has an overall equal to its outer length in mm (within 1 mm) and a chain whose parts sum to it; "SCALE 1:50" is in
+the text; two runs byte-identical; the printed PDF keeps every dimension text in its text layer.
+
+Code map: `bim/reference.py` (the reference storey's walls, openings and external walls, in metres);
+`bim/firm_sheet.py` (the drawing).
+
+## The score: our BIM model against the original, wall by wall (W1.167)
+
+**Frozen 17 Dec 2026, before the first run.** Any change needs Florin's yes, through the manager, one change at a
+time (ADR 0098). A change is a new dated row in the table below, never an edit of a row.
+
+This shows the score: our accepted walls and the original's walls brought into one frame, paired, then each pair
+banded and each miss split.
+
+```mermaid
+flowchart LR
+    ours[("our BIM model<br/>accepted walls")] --> frame["into the original's frame<br/>(the sheet's known placement)"]
+    ref[("the original<br/>external walls of the storey")] --> axes["axis, thickness,<br/>joined-centreline length"]
+    frame & axes --> pair{"pair: parallel 5 deg,<br/>300 mm apart,<br/>overlap half"}
+    pair -- "paired" --> bands["length band, thickness band<br/>(10, 25, 50%)"]
+    pair -- "original left" --> missed["missed: found wrong"]
+    pair -- "ours left" --> invented["invented: found wrong"]
+    bands -- "outside 10%" --> mwrong["measured wrong"]
+```
+
+| Rule | Value (frozen 17 Dec) |
+|---|---|
+| What is scored | the external walls of one storey: the original's (`bim.reference.external_walls`) against every wall our BIM model accepted on that storey |
+| One frame | our walls (sheet metres, y up) move into the original's plan frame by the sheet's known placement: x - origin x / 20, y + origin y / 20 at 1:50 (`FirmSheet.origin`, paper mm). Generated drawings only: the drawing reader never sees it |
+| The original's wall | from its body seen from above: the minimum rectangle; axis = its long midline; thickness = its short side |
+| Length, both sides | the joined-centreline length: the axis between the points where it meets the axes of its two neighbours in the loop (walls in order round the centre of their outer hull). Ours already end there; the original's are extended or trimmed to them |
+| Pair | a wall of ours and one of the original's when their axes are parallel within 5 degrees, the distance between the axis lines is 300 mm or less, and they overlap along the axis by half the shorter length or more. One to one; the closest pairs first (by axis distance, then by ids) |
+| Length band | by number (ADR 0074): abs(ours - original) / original: within 10%, within 25%, within 50%, over 50% |
+| Thickness band | the same bands on thickness |
+| Missed | an original wall with no pair: found wrong |
+| Invented | a wall of ours with no pair: found wrong |
+| Measured wrong | a pair whose length or thickness is outside 10% |
+| Headline | walls paired / original walls; pairs with length and thickness both within 10%; missed; invented. Target: all within 10%, none missed, none invented (D12). Not met on our own generated drawing: stop, read the traces, report (D14) |
+
+Code: `bim/score.py` (plain code, standard library). Tests: `tests/test_score.py` (default suite, made-up walls, red
+first: each rule pass and fail) and `tests/test_score_duplex.py` (marker `bim`: the Duplex ground floor end to end:
+drawn, printed, read, scored against the target).
+
+First run (17 Dec 2026, rules as frozen, Duplex Level 1 drawn by `bim.firm_sheet`, read by `bim.reader.offer`):
+original walls 4, paired 4, within 10% 4 (lengths 17.383, 8.383, 17.383, 8.383 m against the same to the mm;
+thickness 417 mm against 417), missed 0, invented 0, measured wrong 0. The target is met on our own generated
+drawing; one clean drawing style, one storey, external walls only.
+
+| Date | Change to the score | Florin's yes |
+|---|---|---|
+| 17 Dec 2026 | first version, above | brief W1.167 (rules written and frozen before any run) |

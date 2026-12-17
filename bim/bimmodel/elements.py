@@ -5,6 +5,7 @@ Geometry in metres on the storey's plan: x east, y north, the storey's own origi
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from enum import Enum
 
 Pt = tuple[float, float]
 Line = tuple[Pt, Pt]
@@ -17,23 +18,57 @@ class Source:
     how: str                 # how it was measured, in words
 
 
+class Basis(str, Enum):
+    """How a number was found (ADR 0097). `assumed` and `missing` need a question id."""
+    DIMENSIONED = "dimensioned"   # printed on the drawing
+    SCALED = "scaled"             # measured off the drawing at its scale
+    CALCULATED = "calculated"     # worked out from other numbers
+    SCHEDULE = "schedule"         # looked up in a schedule by mark
+    INFERRED = "inferred"         # read from something else on the drawing
+    ASSUMED = "assumed"           # a guess, marked as one
+    MISSING = "missing"           # not on the drawings: no number
+
+
+UNANSWERED = (Basis.ASSUMED, Basis.MISSING)
+
+
+@dataclass(frozen=True)
+class Value:
+    """One number with its basis; `question` is the id of the question an assumed or missing number raises."""
+    number: float | None
+    basis: Basis
+    question: str | None = None
+
+
+@dataclass(frozen=True)
+class Question:
+    """One question per cause and storey, listing the elements (or drawing reader candidates) it covers."""
+    id: str
+    cause: str
+    storey: str
+    elements: tuple[str, ...]
+
+
 @dataclass(frozen=True)
 class WallIn:
-    """A wall as a reader sees it: its two face lines."""
+    """A wall as a drawing reader sees it: its two face lines. The face points are one measurement: `basis` (and
+    `question`, when assumed) covers all eight coordinates."""
     storey: str
     face_a: Line
     face_b: Line
     external: bool
     source: Source
-    printed_length: float | None = None   # the printed dimension of its axis, metres
+    basis: Basis
+    printed_length: Value | None = None   # the printed dimension of its axis, metres
+    question: str | None = None
 
 
 @dataclass(frozen=True)
 class DimensionString:
     """One printed overall dimension and the chain of parts printed beside it."""
     storey: str
-    overall: float
-    chain: tuple[float, ...]
+    overall: Value
+    chain: tuple[Value, ...]
     source: Source
 
 
@@ -47,7 +82,9 @@ class Wall:
     thickness: float
     external: bool
     source: Source
-    printed_length: float | None
+    basis: Basis                     # of the face points, so of the axis and thickness
+    printed_length: Value | None
+    question: str | None = None
 
     @property
     def length(self) -> float:
