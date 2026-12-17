@@ -1,0 +1,98 @@
+{
+  "tree": "c8627f6275ba3cc78c0edd6ecc4fa4db8731c46c",
+  "head": "365d27841688b5c2e343d600aa93778306e1b10b",
+  "base": "a6ed70cc1066ed59ae8d06a57b028c6ed0781581",
+  "branch": "claude/nav-fixes",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T11:55:29Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/__init__.py",
+        "bim/reader/scale.py",
+        "bim/reader/vectors.py",
+        "bim/reader/walls.py",
+        "evals/alt_units.py",
+        "evals/dictionary.py",
+        "evals/expected_judge.py",
+        "evals/expected_set.py",
+        "evals/judge_flow.py",
+        "evals/stage_score.py",
+        "tests/fixtures/rear-extension/README.md",
+        "tests/fixtures/tech-golden/l3/p142/keyset.json",
+        "tests/test_alt_units.py",
+        "tests/test_bim_scale.py",
+        "tests/test_bim_vectors.py",
+        "tests/test_evals.py",
+        "tests/test_next_id.py",
+        "tests/test_packaging.py",
+        "tests/test_parking.py",
+        "tests/test_stage_score.py",
+        "tests/test_tech_golden_w179.py",
+        "tests/test_tech_golden_w182.py",
+        "tests/test_tech_golden_w186.py",
+        "tests/test_where_topics.py",
+        "tools/index.py",
+        "tools/next_id.py",
+        "tools/parking.py",
+        "tools/where.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.8,
+      "tokens": {
+        "input": 75310,
+        "output": 947
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "README.md",
+        "architecture/README.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/code-guidelines.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/evals.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/review-file.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "context/README.md",
+        "decisions/0094-route-builds-a-bim-model.md",
+        "production/README.md",
+        "pyproject.toml",
+        "uv.lock"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.5,
+      "tokens": {
+        "input": 71142,
+        "output": 467
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 14.5,
+  "tokens": {
+    "input": 146452,
+    "output": 1414
+  }
+}
