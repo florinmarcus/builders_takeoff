@@ -1,0 +1,39 @@
+{
+  "tree": "c219bd4770d267587094f444a1e4484388d3e1d3",
+  "head": "c8fcefab48597e525f3d9418a0673a14f1b4abd2",
+  "base": "8ec4eb6e97a540478ee926c3fc09cdccc7cdb60b",
+  "branch": "claude/nav-fixes",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T11:58:04Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/TEMPLATE.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.4,
+      "tokens": {
+        "input": 32834,
+        "output": 512
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 5.4,
+  "tokens": {
+    "input": 32834,
+    "output": 512
+  }
+}
