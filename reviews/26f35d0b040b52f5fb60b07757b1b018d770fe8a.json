@@ -1,0 +1,90 @@
+{
+  "tree": "26f35d0b040b52f5fb60b07757b1b018d770fe8a",
+  "head": "4701d9aa32046c0f225a9d7a363ac60cff693019",
+  "base": "be72bdb61715b0986379a47f4753f9194022eef1",
+  "branch": "claude/docs-w1.165",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T19:14:06Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.165.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-model.md",
+      "problem": "The `level-agrees` row gives the tolerance \"10 mm (Florin, 17 Dec)\". The brief W1.165 says only that the tolerance is \"set in the design before code\". It gives no figure and says Florin did not choose one. Nothing in the repo shows Florin chose 10 mm. The attribution looks invented, so a later session would treat 10 mm as a decision Florin made. That is a false statement in a design doc, and it sets a threshold the brief did not ask for.",
+      "fix": "Take \"(Florin, 17 Dec)\" out of the row. Write the tolerance as a proposal, for example \"10 mm, proposed by the worker; Florin to confirm before code\". Or leave it as \"to be set before code\". If Florin did give the figure, name where it is recorded."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_where_topics.py",
+        "tools/where.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.9,
+      "tokens": {
+        "input": 39987,
+        "output": 539
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "README.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/README.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/code-guidelines.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/drawing-survey.md",
+        "architecture/design/evals.md",
+        "architecture/design/loop.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/review-file.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "architecture/flows.md",
+        "decisions/0096-architecture-on-top-designs-hold-the-how.md",
+        "decisions/0097-every-number-has-a-basis-levels-before-areas.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.165.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-model.md",
+          "problem": "The `level-agrees` row gives the tolerance \"10 mm (Florin, 17 Dec)\". The brief W1.165 says only that the tolerance is \"set in the design before code\". It gives no figure and says Florin did not choose one. Nothing in the repo shows Florin chose 10 mm. The attribution looks invented, so a later session would treat 10 mm as a decision Florin made. That is a false statement in a design doc, and it sets a threshold the brief did not ask for.",
+          "fix": "Take \"(Florin, 17 Dec)\" out of the row. Write the tolerance as a proposal, for example \"10 mm, proposed by the worker; Florin to confirm before code\". Or leave it as \"to be set before code\". If Florin did give the figure, name where it is recorded."
+        }
+      ],
+      "seconds": 9.7,
+      "tokens": {
+        "input": 85015,
+        "output": 1202
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 14.7,
+  "tokens": {
+    "input": 125002,
+    "output": 1741
+  }
+}
