@@ -37,7 +37,6 @@ ROOT = Path(__file__).resolve().parents[1]
 RUBRIC_DIR = ROOT / "tools" / "review"
 VERSION = "review.py v2"                                 # v2: briefs from commits, all files per chunk
 
-INTEGRATION_BRANCH = "claude/modest-gates-qavxkg"
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
 CODE_PREFIXES = ("bim/", "ai/", "takeoff/", "tools/", "tests/", "evals/")
@@ -83,8 +82,8 @@ def review_tree(repo: Path, commit: str = "HEAD") -> str:
 
 def default_base(repo: Path, branch: str) -> str:
     """What the remote already has: origin/<branch>; else the nearest merge-base with any branch on origin (a new
-    branch cut from a pushed shared branch is reviewed on its own commits only, not on everything since the
-    integration branch, 12 Dec 2026: 904 KB); else main."""
+    branch cut from a pushed shared branch is reviewed on its own commits only, not on everything since an
+    older shared branch, 12 Dec 2026: 904 KB); else the empty tree."""
     own = f"refs/remotes/origin/{branch}"
     if rev(repo, own):
         mb = git(repo, "merge-base", "HEAD", own, check=False).strip()
@@ -92,7 +91,7 @@ def default_base(repo: Path, branch: str) -> str:
             return past_main(repo, mb)
     best, best_n = "", None
     refs = git(repo, "for-each-ref", "--format=%(refname)", "refs/remotes/origin/", check=False).split()
-    for cand in [f"refs/remotes/origin/{INTEGRATION_BRANCH}", "refs/remotes/origin/main"] + refs:
+    for cand in ["refs/remotes/origin/main"] + refs:
         if cand.endswith("/HEAD") or not rev(repo, cand):
             continue
         mb = git(repo, "merge-base", "HEAD", cand, check=False).strip()

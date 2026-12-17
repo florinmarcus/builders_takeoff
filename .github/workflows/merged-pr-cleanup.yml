@@ -1,7 +1,7 @@
 name: merged-pr-cleanup
-# ADR 0011. After a pull request into main is merged: delete its head branch, the integration branch included (ADR
-# 0008 kept it before). Only a claude/* branch of this repo whose tip is on main, with a lease on that tip: if new
-# work was pushed since, git refuses and the job says so. Runs main's code (the merge commit), never the PR head.
+# ADR 0011. After a pull request into main is merged: delete its head branch. Only a claude/* branch of this repo
+# whose tip is on main, with a lease on that tip: if new work was pushed since, git refuses and the job says so.
+# Runs main's code (the merge commit), never the PR head.
 on:
   pull_request:
     branches: [main]

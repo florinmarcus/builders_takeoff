@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 INDEX = "index.json"
 DOC_DIRS = ("architecture/", "context/", "decisions/", "requirements/", "tools/review/")
 CODE_DIRS = ("bim/", "ai/", "takeoff/", "tools/", "tests/", "evals/")
-EXTRA = ("architecture/workspace.dsl", ".claude/settings.json", ".github/workflows/*.yml")
+EXTRA = (".claude/settings.json", ".github/workflows/*.yml")
 SKIP = ("*/example/*",)                                     # example data
 HEADING = re.compile(r"^(#{1,4}) (.+?)\s*$")
 FENCE = re.compile(r"^\s*```")
@@ -32,7 +32,7 @@ STATUS = re.compile(r"(?i)\bstatus:\s*\**\s*([a-z]+)")
 
 
 def tracked(root: Path) -> list[str]:
-    """Files git knows (tracked or new, not ignored), so samples/ and other ignored files never get in."""
+    """Files git knows (tracked or new, not ignored), so ignored files (a firm's local files) never get in."""
     out = subprocess.run(["git", "ls-files", "-co", "--exclude-standard"], cwd=root, capture_output=True,
                          text=True, timeout=60).stdout.splitlines()
     return sorted(p for p in set(out) if (root / p).is_file())

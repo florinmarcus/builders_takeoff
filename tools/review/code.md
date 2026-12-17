@@ -1,4 +1,4 @@
-# Code rubric (takeoff/, tools/, tests/, extract/, evals/)
+# Code rubric (bim/, ai/, takeoff/, tools/, tests/, evals/)
 
 Give "fix first" only for these:
 1. Wrong: the code does not do what its docstring, its design doc or the brief says; an obvious bug; an edge case

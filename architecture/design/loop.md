@@ -16,8 +16,15 @@ flowchart LR
     fk -->|"summary"| m
     s --> b[("branch")]
     m --> b
-    b -->|"PR, every check green:<br/>Andrei merges (ADR 0011)"| main[("main")]
+    b -->|"PR into main"| g{"changes .github/<br/>or a gate file?"}
+    g -- "no: checks green,<br/>push review ship" --> mm["manager merges<br/>(ADR 0011)"] --> main[("main")]
+    g -- yes --> fm["Florin merges"] --> main
 ```
+
+**How work reaches `main`** (one story, the same in [AGENTS.md](../../AGENTS.md)): work goes on a `claude/*` branch,
+then a pull request into `main`. The manager merges a PR when its checks are green and its push review says `ship`.
+A PR that changes the checks themselves (`.github/` or a gate file) is merged by Florin. There is no integration
+branch. After the merge, CI deletes the head branch.
 
 - **Florin** owns decisions. The manager says what it will do in a few lines and waits for a yes.
 - **Manager** keeps the [work plan](../../requirements/workplan.md), writes briefs, reviews, merges branches.
@@ -68,8 +75,8 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
 - **Commit message**: first line starts with an item ID (`W1.2: ...`, `P3: ...`), or `Merge`, `Revert`,
   `Work plan:`. `Review:` is for review record commits only.
 - **Blocked files**: drawings and documents (`.pdf`, `.dwg`, `.dxf`, `.xlsx`, `.xls`, `.doc`, `.docx`, `.zip`);
-  anything under `samples/`; take-off outputs (`review.v*.json`, `review.md`, `review.csv`, any `.csv`) outside
-  `examples/` and `tests/`, except the score ledgers `evals/scores.csv` and `evals/totals.csv` (counts and
+  take-off outputs (`review.v*.json`, `review.md`, `review.csv`, any `.csv`) outside
+  `tests/`, except the score ledgers `evals/scores.csv` and `evals/totals.csv` (counts and
   ratios, no firm lines; ADR 0030); images (`.png`, `.jpg`, `.jpeg`, `.gif`, `.tif`, `.tiff`, `.webp`, `.bmp`, `.heic`)
   outside `architecture/img/`; anything that looks like a key or a password.
 - **Push alone**: `git push` gets its own Bash call; only read-only commands (`git log`, `tail`...) may sit beside
@@ -87,7 +94,7 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   A file that conflicts in that merge takes `origin/main`'s side in the base, never git's markers (W1.132): the
   diff showed them as `-<<<<<<<` lines and the reviewer read them as committed (16 Dec 2026, W1.127: fix first twice).
   The commit checks leave out commits already on `origin/main` (W1.43, below). 12 Dec 2026: a new gates branch cut from a pushed shared branch was
-  reviewed against the old integration branch, 904 KB of diff, over the 400 KB cap. Fetch first, so the base is
+  reviewed against an older shared branch, 904 KB of diff, over the 400 KB cap. Fetch first, so the base is
   current. The gate reads git and gh output as UTF-8 (Windows cp1252 crashed it on a commit message).
 - **Review**: rubric by files (code: `bim/`, `ai/`, `takeoff/`, `tools/`, `tests/`, `evals/`, with rule 7, the
   [code guidelines](code-guidelines.md), ADR 0067; context: the rest). Sonnet for every
@@ -104,47 +111,20 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   review records skipped), so a follow-on item on the same branch is judged by its own brief. The branch
   name is the fallback. A shared brief counts (`W1.13-W1.12.md`). A big diff is split by file; every part
   gets the full list of changed files, so a file in another part is not reported as missing.
-- **Merged branches are deleted**: after Andrei merges a worker branch into the integration branch and pushes,
-  CI deletes it. No one has to remember.
-
-```mermaid
-flowchart LR
-    m["Andrei merges claude/x<br/>into the integration branch,<br/>pushes"] --> t["CI job test:<br/>pytest, gates.py ci"]
-    t -- green --> c["CI job cleanup<br/>(contents: write)"]
-    c --> s{"gates.py merged-branches:<br/>claude/*, tip merged,<br/>not just created"}
-    s -->|"each, name and tip"| d["git push --delete with a<br/>lease on that tip; moved: skip.<br/>Listed in the job summary"]
-    d --> k["fetch --prune, then<br/>merged-branches --check:<br/>fails if one is left"]
-```
-
-  Cleanup runs only after the tests pass, so the gates check still sees a merged `claude/gates-*` branch. The
-  gates-merge rule: `<sha>` in `Principal-Review: ship <sha>` is the merge's second parent, and it must be a push-gate
-  record commit whose `reviews/<tree>.json` names a `claude/gates-*` branch. While that branch is on the remote, it
-  must hold the gate commits. After the delete, the head counts only if an earlier `Principal-Review` merge already
-  on the integration branch merged it (so a pull request into `main` passes). Fails closed: a record naming an
-  invented or deleted branch with no earlier merge fails, and so does a re-run of the very integration push that
-  holds the merge, once its branch is gone. A forged merge of another branch fails. Never deleted: the integration branch, `main`, branches outside `claude/`,
-  unmerged branches, and a branch whose tip is on the integration branch's first-parent chain (just created, no
-  work yet). Each delete carries a lease on the tip that was checked: if a worker pushed new work since, git
-  refuses and the job skips it. Fallback by hand, in its own Bash call:
-  `git push --force-with-lease=refs/heads/<b>:<sha> origin --delete <b>`, with `<b> <sha>` from
-  `python tools/gates.py merged-branches`; the gate fetches, allows it only for branches the same rule selects
-  with that exact tip, and logs each delete in `.git/bt-loop.log`.
 - **Records**: `reviews/<tree>.json`, committed by the push gate (the git proxy refuses notes refs), signed when `commit.gpgsign` is set, like a normal commit. The tree is the
   commit's tree without `reviews/`, so the record commit does not change it. Records are never changed or deleted.
 - **Reviewer down**: the push is blocked. On `claude/gates-*` only, it goes through as `unreviewed`.
 - **Failed-review cap**: two `fix first` in a row on a branch refuse the next push. Report
-  `BLOCKED: review failed twice`; the manager decides. Not on the integration branch or `main`: there `fix first`
-  blocks that push only.
+  `BLOCKED: review failed twice`; the manager decides. `main` takes no pushes at all.
 - **CI** (`.github/workflows/ci.yml`): pytest, then `python tools/gates.py ci <base>..<head>`: the commit checks on
   every commit, a passing record for the pushed tree (not on `main`), and gate-file changes only from
-  `claude/gates-*` commits. Off a gates branch they need a merge commit (not on a gates branch) with the line
-  `Principal-Review: ship <sha>`, where `<sha>` is the merge's second parent: the gates head the principal engineer
-  reviewed. The merge must not change gate files itself. A later gates commit needs a new review.
-  **Merges that add no gate change** (W1.23, `checked_merge`): GitHub's "Merge pull request" commit on `main`,
-  brought back into the integration branch, has no `Principal-Review` line. It passes when every parent is on
-  `origin/main` or `origin/<integration>`, and each gate file it changes (against its first parent) is byte for
-  byte the one in a parent already on `origin/<integration>`, where it passed the gates. A gate file the merge
-  edits itself, a parent on neither branch, or no integration ref: refused.
+  `claude/gates-*` commits. A gate commit on any other branch is refused, so its PR's `test` check is red and the
+  merge gate never takes it.
+  **On `main`** (W1.157, `pr_brought`): only PR merges write `main`, and each PR's own CI judged its commits under
+  its head branch's name. So CI on `main` passes a gate change that a PR merge brought in (off `main`'s first-parent
+  chain), and the PR's merge commit when each gate file it changes equals that file in one of its parents (the merge
+  adds no gate change of its own). A plain gate commit on the chain was made on `main` itself: refused. Before
+  W1.157 every gates PR left `main` red (the rule wanted a `Principal-Review` merge on the old integration branch).
   **What is on `main` has passed** (W1.43, `not_on_main`, `main_merge`): only the gated pull request merge writes
   `main` (ADR 0011), so the push gate and CI leave out every commit already on `origin/main` (off `main` only; CI on
   `main` judges its whole range). A branch's own merge of `main` passes when each gate file it changes (against its
@@ -152,8 +132,8 @@ flowchart LR
   this rule. 14 Dec 2026: every branch that merged `main` after PR #11 and #12 was refused on 808c399 and
   762e979 (gate commits that reached `main` by cherry-pick, no `Principal-Review` merge names them), so no branch
   could take `main` in. A gate commit made on the branch itself, or a merge that rewrites a gate file: still refused.
-  The push gate applies the same rule (one function, `range_problems`), so a reviewed merge can be pushed. Fetch
-  the gates branch first (`git fetch origin claude/gates-<item>`). A pinned `actionlint` job checks the workflows.
+  The push gate applies the same rule (one function, `range_problems`). A range wholly on `origin/main` prints
+  `range on main: skipped` (W1.157). A pinned `actionlint` job checks the workflows.
 - **No Claude review on GitHub** ([ADR 0072](../../decisions/0072-reviews-run-in-the-push-gate-only.md), W1.48,
   supersedes ADR 0005 s3a and ADR 0010). The push gate's review is the only one; its record
   (`reviews/<tree>.json`, verdict `ship`) is what CI and the merge gate check. **Forgery gap (P17)**: the session
@@ -161,7 +141,7 @@ flowchart LR
   every diff before a merge. `main` has **no branch protection** (no paid plan), so GitHub does not stop a merge:
   the merge gate below refuses a red check or a missing record.
 
-- **Andrei merges a green pull request into `main`** ([ADR 0011](../../decisions/0011-manager-merges-to-main.md),
+- **The manager merges a green pull request into `main`** ([ADR 0011](../../decisions/0011-manager-merges-to-main.md),
   W1.22). One command, alone in its Bash call, and nothing else under `pulls/*/merge`:
 
 ```mermaid
@@ -170,7 +150,7 @@ flowchart LR
     sh -- no --> x["blocked"]
     sh -- yes --> pr{"gh api GET the PR:<br/>open, base main,<br/>head claude/* of this repo?"}
     pr -- no --> x
-    pr -- yes --> fl{"gh api GET the PR's files,<br/>page by page (up to 3000):<br/>nothing in .github/?"}
+    pr -- yes --> fl{"gh api GET the PR's files,<br/>page by page (up to 3000):<br/>nothing in .github/,<br/>no gate file?"}
     fl -- no --> x
     fl -- yes --> ck{"gh api GET check runs on the head sha:<br/>all completed, success or skipped;<br/>test, actionlint green"}
     ck -- no --> x
@@ -182,18 +162,18 @@ flowchart LR
 
   The gate reads the PR, its files and its checks itself, with `gh api` GETs (30 s each), and fails closed: an API
   error, an odd answer, a pending, failed, cancelled or missing check, more than 100 check runs, or another merge
-  method blocks. `skipped` counts only for jobs that do not run on that event (the integration cleanup); the two
+  method blocks. `skipped` counts only for jobs that do not run on that event; the two
   named checks (`test`, `actionlint`) must be `success`, from GitHub Actions. Then the head's push-gate record
   (ADR 0072): the gate reads the head's tree (`git/commits`, `git/trees`), makes its review tree (without
   `reviews/`) with `git mktree --missing`, and reads `reviews/<review tree>.json` at the head (`contents`). Missing,
-  unreadable, another tree, or a verdict other than `ship` or `skipped` (`unreviewed` included): refused. A PR that changes `.github/` changes the checks themselves:
-  the gate refuses it, and Florin merges it. `-f sha=<head>` makes GitHub refuse the merge if new commits land
+  unreadable, another tree, or a verdict other than `ship` or `skipped` (`unreviewed` included): refused. A PR that changes `.github/` or a gate file
+  (`.claude/settings*.json`, `tools/gates.py`, `tools/gates_boot.py`, `tools/review.py`, `tools/review/`; W1.157)
+  changes the checks themselves: the gate refuses it, and Florin merges it. `-f sha=<head>` makes GitHub refuse the merge if new commits land
   after the check. `gh pr merge` stays blocked. **No direct pushes to `main`**: the push gate refuses any push while
   on `main`, and a push from another branch goes only to that branch.
 - **The merged head branch is deleted** (`.github/workflows/merged-pr-cleanup.yml`): when a PR into `main` closes
   merged, CI runs the merge commit's `python tools/gates.py merged-head <branch> <sha>`: a `claude/*` branch of this
   repo, its tip on `main`. Then `git push --force-with-lease=refs/heads/<branch>:<sha> origin --delete <branch>`.
-  This deletes the integration branch too (ADR 0011 amends ADR 0008); the ordinary cleanup above still never does.
   Work goes on in a fresh `claude/*` branch from `main`.
 
 ## Packaging (W1.25)
@@ -283,7 +263,7 @@ Spec: [ADR 0005](../../decisions/0005-team-and-review-loop.md) section 4. Specs 
 
 ```mermaid
 flowchart LR
-    c4["architecture/workspace.dsl<br/>C4: context, containers"] -.->|"worker renders"| img["architecture/img/&lt;view&gt;.svg<br/>+ &lt;view&gt;.src.sha256"]
+    src["a diagram source"] -.->|"worker renders"| img["architecture/img/&lt;view&gt;.svg<br/>+ &lt;view&gt;.src.sha256<br/>(none today)"]
     fm["architecture/flows.md<br/>code path -> flow doc"] --> fd["flow docs<br/>architecture/design/*.md<br/>Mermaid first"]
     ix["tools/index.py<br/>ast + regex"] --> j[("index.json<br/>git-ignored")]
     wh["where.py topic"] -->|"rebuilds if out of date"| j
@@ -308,9 +288,9 @@ flowchart LR
         fp -- "yes" --> store["store the new key"] --> ans
         fp -- "no" --> inc["rebuild only files<br/>whose hash changed"] --> ans
     ```
-- **Pictures, no renderer**: each picture in `architecture/img/` has `<name>.src.sha256`, one line of
-  `sha256sum <diagram source>` output. The gate compares hashes only. Change `workspace.dsl`: render the views again
-  and update the hash files. A picture with no hash file, a stale hash, or a hash with no picture blocks.
+- **Pictures, no renderer**: each picture in `architecture/img/` (none today; the folder is empty, and images
+  elsewhere stay blocked) has `<name>.src.sha256`, one line of `sha256sum <diagram source>` output. The gate
+  compares hashes only. Change a source: render the picture again and update its hash file. A picture with no hash file, a stale hash, or a hash with no picture blocks.
 - **Drift**: each code path in [flows.md](../flows.md) has its flow doc. Over the push (base...HEAD), a mapped path
   changed with its doc unchanged blocks, unless a commit that changes that path says, on a line of its own,
   `Docs: no change, because <reason>`. Each waiver is logged in `.git/bt-loop.log` (in CI: the job log). A row
