@@ -337,7 +337,7 @@ def plain_checks(agreed: dict, lines: dict[str, dict], nodes: dict[str, dict]) -
     node of one family (int_door.general_nr and int_door.room_pair_fd30). mixed_sub_elements: one node fed by lines
     of 2+ firm NRM 1 sub-elements (x.y.z, the judge's code)."""
     from evals.judge_flow import sub_code
-    from evals.stage_score import general_node
+    from evals.dictionary import general_node
     placed = {r: a for r, a in agreed.items() if a.get("outcome") == "node" and r in lines}
     out: dict[str, dict] = {}
 

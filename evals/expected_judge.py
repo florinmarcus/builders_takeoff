@@ -1,10 +1,10 @@
-"""The plain judge (W1.86, ADR 0085): our inventory, house and draft against the approved expected set. Plain code,
+"""The plain judge (W1.86, ADR 0085): our key set, measured quantities and draft against the approved expected set. Plain code,
 no model, no words: a join on node + building + storey, then the ADR 0074 bands.
 
 ```
 EXP/F-0xx/expected.json (approved: evals.expected_set.require)   lines: node, building, storey, unit, quantity, from
-RUN/F-0xx/plain/keyset.json  ─► inventory  per expected line: found | not_found   (+ ours_only entries)
-RUN/F-0xx/plain/house.json   ─► house      per row: |ours / expected - 1| ─► b10 b25 b50 over50 | unit_mismatch |
+RUN/F-0xx/plain/keyset.json  ─► keyset     per expected line: found | not_found   (+ ours_only entries)
+RUN/F-0xx/plain/house.json   ─► measured   per row: |ours / expected - 1| ─► b10 b25 b50 over50 | unit_mismatch |
 RUN/F-0xx/plain/draft.json   ─► draft                 not_found   (+ ours_only rows)
    ─► expected-score.json + expected-score.md (default: in RUN)
 ```
@@ -28,7 +28,7 @@ from evals import expected_set as E
 from evals import judge_flow as F
 
 OUT_JSON, OUT_MD = "expected-score.json", "expected-score.md"
-SCHEMA = "expected-score.v1"
+SCHEMA = "expected-score.v2"            # v2 (W1.156): stages keyset, measured, draft
 ALL = "all"
 INV = ("found", "not_found")
 
@@ -50,7 +50,7 @@ def _storey(s) -> str | None:
 
 
 # ---------------------------------------------------------------------------------------------------- our lines
-def inventory_keys(ks: dict) -> list[dict]:
+def listed_entries(ks: dict) -> list[dict]:
     """Listed entries as (node, buildings, storeys); no buildings or no storeys: any."""
     out = []
     for e in ks.get("entries") or []:
@@ -61,11 +61,11 @@ def inventory_keys(ks: dict) -> list[dict]:
     return out
 
 
-def house_lines(house: dict, ks: dict) -> list[dict]:
-    """Our measured house figures (check figures left out): node, building, storey, unit, value."""
+def measured_lines(measured: dict, ks: dict) -> list[dict]:
+    """Our measured figures (check figures left out): node, building, storey, unit, value."""
     entries = {e.get("id"): e for e in ks.get("entries") or []}
     out = []
-    for q in house.get("quantities") or []:
+    for q in measured.get("quantities") or []:
         if q.get("check") is True or not _num(q.get("value")):
             continue
         e = entries.get(q.get("entry")) or {}
@@ -95,10 +95,10 @@ def _shares(counts: dict, n: int) -> dict:
     return {"cum": cum, "shares": {k: round(v / n, 4) if n else None for k, v in cum.items()}}
 
 
-def inventory(exp: dict, ks: dict) -> dict:
+def keyset_found(exp: dict, ks: dict) -> dict:
     """Per expected line: found when a listed entry has its node, holds its building (or names none) and its storey
     (or names none, or the expected line is at building level)."""
-    ents = inventory_keys(ks)
+    ents = listed_entries(ks)
     rows, used = [], set()
     for x in exp["lines"]:
         st = _storey(x.get("storey"))
@@ -188,8 +188,8 @@ def score_job(exp_root: Path, golden: Path, run: Path, job: str) -> dict:
     dr = _read(plain / "draft.json") or _read(run / job / "draft.json")
     check_buildings(exp, ks, job)
     return {"job": job, "expected_lines": len(exp["lines"]), "not_scored": len(exp.get("not_scored") or []),
-            "inventory": inventory(exp, ks) if ks is not None else None,
-            "house": join(exp, house_lines(hs, ks or {})) if hs is not None else None,
+            "keyset": keyset_found(exp, ks) if ks is not None else None,
+            "measured": join(exp, measured_lines(hs, ks or {})) if hs is not None else None,
             "draft": join(exp, draft_lines(dr)) if dr is not None else None}
 
 
@@ -203,11 +203,11 @@ def to_markdown(res: dict) -> str:
            "| Job | Stage | Rows | Within 10% | Within 25% | Within 50% | Over 50% | Unit mismatch | Not found | "
            "Ours only |", "|---|---|---|---|---|---|---|---|---|---|"]
     for j, s in res["jobs"].items():
-        inv = s.get("inventory")
+        inv = s.get("keyset")
         if inv:
-            out.append(f"| {j} | inventory | {inv['rows_n']} | found {inv['counts']['found']}/{inv['rows_n']} | | | | "
+            out.append(f"| {j} | keyset | {inv['rows_n']} | found {inv['counts']['found']}/{inv['rows_n']} | | | | "
                        f"| {inv['counts']['not_found']} | {len(inv['ours_only'])} |")
-        for st in ("house", "draft"):
+        for st in ("measured", "draft"):
             v = s.get(st)
             if not v:
                 continue

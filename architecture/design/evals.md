@@ -8,15 +8,21 @@
 
 ```mermaid
 flowchart LR
-    firm[("firm take-off<br/>(laptop, never git)")] --> ideal["ideal set<br/>fixed cleaning rules"] --> drawn["drawings-only set<br/>drawn + implied lines<br/>evals.drawn_set"]
+    firm[("firm take-off<br/>(laptop, never git)")] --> ideal[("ideal set<br/>fixed cleaning rules, laptop<br/>read by evals.run.firm_takeoff")] --> drawn["drawings-only set<br/>drawn + implied lines<br/>evals.drawn_set"]
     drawn --> exp["expected set<br/>in our terms, approved once<br/>evals.expected_set"]
-    ours[("our draft take-off<br/>(BIM route)")] --> judge
+    ours[("our draft take-off<br/>(BIM route: not built yet)")] -.-> judge
+    ours -.-> plain
     drawn --> judge["pair judge, count once<br/>evals.judge_flow"]
     exp --> plain["plain judge<br/>evals.expected_judge"]
     judge & plain --> bands["bands: within 10 / 25 / 50%,<br/>>50%, unit mismatch, not found"]
     bands --> ledger[("evals/scores.csv")]
     bands --> cmp["before vs after<br/>evals.compare (McNemar)"]
+    classDef todo stroke-dasharray: 5 5
+    class ours todo
 ```
+
+Solid: built and tested. Dashed: not built yet. The judges and bands run today on saved drafts of the old route
+(`evals.run --dry-run`) and on invented cases ([tech golden](tech-golden.md)).
 
 All firm data stays on Florin's laptop or in S3 under `takeoff/` (ADR 0041, 0042). Git holds numbers only: opaque
 job ids, NRM codes, units, quantities and counts (ADR 0034). The AI calls in the judges go through `ai/`
@@ -32,14 +38,15 @@ job ids, NRM codes, units, quantities and counts (ADR 0034). The AI calls in the
 | holdout | F-003, F-006, F-010 | milestones only; never tune on it |
 | left out | 5 jobs | no measured reference (ADR 0020) |
 
-1. **Ideal set:** the firm's take-off cleaned by fixed, logged rules (notes, zero lines, items NRM 1 counts inside
+1. **Ideal set** (laptop only, no module builds it; `evals/run.py` `firm_takeoff` reads it): the firm's take-off cleaned by fixed, logged rules (notes, zero lines, items NRM 1 counts inside
    an element's rate). Wording, splits and quantities stay as written. Every removal is shown to Florin.
 2. **Drawings-only set** (`evals/drawn_set.py`, ADR 0073): only the firm lines of class DRAWN or IMPLIED (ADR 0079);
    NOT SHOWN lines leave, logged and approved. Every scorer refuses any other golden folder. The class of each line:
    the line check (`evals/drawn.py`, `evals/drawn_check.py`, `evals/miss_buckets.py`), run when a job is added.
 3. **Expected set** (`evals/expected_set.py`, ADR 0085, 0086, 0088): the drawings-only lines rewritten once in our
    terms (node, building, storey, unit, quantity), checked twice by the AI and by plain code, approved by Florin, then
-   static: the answer key. `evals/expected_judge.py` joins our lines to it on node + building + storey, no model.
+   static: the answer key. `evals/expected_judge.py` joins our lines to it on node + building + storey, no model,
+   per stage of a saved run: key set (`keyset.json`), measured quantities (`house.json`), draft.
    Node names come from `method/dictionary.v2.json` (`evals/dictionary.py`). The rewriter's prompts are tried first
    on small invented jobs (`evals/bench_expected.py`, ADR 0080).
 
@@ -54,8 +61,6 @@ job ids, NRM codes, units, quantities and counts (ADR 0034). The AI calls in the
   (`evals/judge_node.py`, ADR 0056) is a view.
 - **Totals** (`evals/totals.py`): final sums by job, NRM group and element. **Quantity bands before vs after:**
   `evals/qty_compare.py`. **Second units** (nr or m2, m or m3): `evals/alt_units.py`.
-- **Stage score** (`evals/stage_score.py`, ADR 0084): each stage of a run against the drawings-only lines;
-  deterministic.
 - **Ledger** (`evals/ledger.py`): one row per job per judge run in `evals/scores.csv`; after every ledger run the new
   file goes to Florin's private page "Take-off scores".
 - **Older pieces still used by the above:** the word matcher (`match.py`, `words.json`), the importer for firm

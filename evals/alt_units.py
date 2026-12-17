@@ -6,9 +6,9 @@ scores as a miss though neither side is wrong. Here our draft line gets a second
 numbers give it; a conversion we cannot source is not made (never invent a quantity, AGENTS.md rule 4):
 
     count    m2 or m line whose expression is a count times the size printed in its own words
-             ("6 * 1.023 * 1.95" for "... 1023 x 1950 ..."): nr = the count (a literal, or a house quantity in nr)
+             ("6 * 1.023 * 1.95" for "... 1023 x 1950 ..."): nr = the count (a literal, or a measured quantity in nr)
     size     nr line whose own words print one size "W x H" in mm: m2 = count x W x H
-    base     line whose expression is a sum of house quantities of one other unit times literal factors
+    base     line whose expression is a sum of measured quantities (house.json) of one other unit times literal factors
              ("(q:trench_a + q:trench_b) * 0.6 * 0.225"): that unit = the sum (the length or area the layer is laid on)
 
 No weight from a steel count: the section gives kg/m but the length is not on the line, so t stays a miss.
@@ -40,13 +40,13 @@ def _factors(node) -> list | None:
     return [(node, 1)]
 
 
-def _qsum(node, house: dict) -> tuple[str, float] | None:
-    """(unit, value) of one house quantity, or of a sum of house quantities in one unit."""
-    if isinstance(node, ast.Name) and node.id in house:
-        q = house[node.id]
+def _qsum(node, measured: dict) -> tuple[str, float] | None:
+    """(unit, value) of one measured quantity, or of a sum of measured quantities in one unit."""
+    if isinstance(node, ast.Name) and node.id in measured:
+        q = measured[node.id]
         return (q["unit"], float(q["value"])) if q.get("unit") and isinstance(q.get("value"), (int, float)) else None
     if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
-        a, b = _qsum(node.left, house), _qsum(node.right, house)
+        a, b = _qsum(node.left, measured), _qsum(node.right, measured)
         return (a[0], a[1] + b[1]) if a and b and a[0] == b[0] else None
     return None
 
@@ -55,12 +55,12 @@ def _num(node) -> float | None:
     return float(node.value) if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) else None
 
 
-def alt(line: dict, house_quantities: list[dict]) -> dict[str, float]:
+def alt(line: dict, measured_quantities: list[dict]) -> dict[str, float]:
     """{unit: quantity} beside the line's own unit, from the rules above; {} when none applies."""
     unit, qty, expr, words = line.get("unit"), line.get("quantity"), line.get("qty"), line.get("description")
     if not unit or not isinstance(qty, (int, float)) or qty <= 0:
         return {}
-    house = {q["id"]: q for q in house_quantities if q.get("id")}
+    measured = {q["id"]: q for q in measured_quantities if q.get("id")}
     out: dict[str, float] = {}
     if unit == "nr" and qty == int(qty):                                            # size
         s = sizes(words)
@@ -85,7 +85,7 @@ def alt(line: dict, house_quantities: list[dict]) -> dict[str, float]:
                 used += 1
             elif p == 1 and v is not None and v == int(v) and v >= 1:
                 count *= v
-            elif p == 1 and (q := _qsum(node, house)) and q[0] == "nr":
+            elif p == 1 and (q := _qsum(node, measured)) and q[0] == "nr":
                 count *= q[1]
             else:
                 ok = False
@@ -93,7 +93,7 @@ def alt(line: dict, house_quantities: list[dict]) -> dict[str, float]:
             out["nr"] = count
     bases = [(n, p) for n, p in fs if _num(n) is None]                               # base
     if len(bases) == 1 and bases[0][1] == 1:
-        q = _qsum(bases[0][0], house)
+        q = _qsum(bases[0][0], measured)
         if q and q[0] != unit and q[0] in ("m", "m2") and len(fs) > 1:
             out.setdefault(q[0], round(q[1], 4))
     return out

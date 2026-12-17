@@ -5,6 +5,7 @@ architecture/design/evals.md). Plain code, no model.
 dictionary.v2.json ──► check_schema      enums, groups, elements, axes, nodes, one `<group>.other` per group
 union + placements ──► check_merges      every line on a node shares the node's element (or group) and unit
 firm lines        ───► check_text_leak   no word of a node's words is a firm word, unless it is a common word
+node id           ───► general_node      its item is its element's whole item, of no stated kind (W1.82)
 ```
 
 The union of lines, the placements and the merge log stay on the laptop; only the dictionary and the common-word
@@ -21,6 +22,9 @@ DICTIONARY = METHOD / "dictionary.v2.json"
 COMMON = METHOD / "common-words.v1.json"
 CODE = re.compile(r"^\d+(\.\d+){0,2}$")
 WORD = re.compile(r"[a-z][a-z0-9]*")
+UNIT_TAIL = re.compile(r"_(nr|m|m2|m3|item|t|kg)$")      # a node id's unit tail: 'roof_struct.general_m2'
+UNKNOWN = ("general", "unspecified", "not_stated", "unstated")  # a node whose item is its element's, kind not known
+GENERIC = {"general", "unspecified", "not", "stated", "unstated", "finish"}   # stem words of a general node (W1.82)
 ENUMS = ("storeys", "layers", "units", "faces", "keyset_outcomes", "type_status", "house_outcomes", "levels",
          "schedule_kinds", "type_sources", "axes", "entry_flags", "kinds", "question_kinds")
 
@@ -38,6 +42,16 @@ def group_of(code: str | None) -> str | None:
     if not code or not CODE.match(str(code)):
         return None
     return ".".join(str(code).split(".")[:2])
+
+
+def general_node(node: str | None) -> bool:
+    """Is the node's item its element's whole item, of no stated kind (W1.82)? Its stem is only GENERIC words:
+    floor_finish.unspecified_finish, roof_struct.general_m2. Not roof_cover.insulation_unstated (insulation) nor
+    floor_finish.unspecified_skirting_m (skirting)."""
+    last = str(node or "").strip().rsplit(".", 1)[-1]
+    stem = UNIT_TAIL.sub("", last)
+    unknown = any(last.startswith(u) or f"_{u}" in last for u in UNKNOWN)
+    return bool(stem) and unknown and not set(stem.split("_")) - GENERIC
 
 
 def nodes(dic: dict) -> list[dict]:

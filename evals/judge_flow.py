@@ -391,7 +391,7 @@ def key_regroup(firm: list[dict], ours: list[dict], groups: list[dict]) -> tuple
     return [{"firm": sorted(g["firm"]), "ours": sorted(g["ours"])} for g in out if g["firm"]], moves
 
 
-KEY_ID = re.compile(r"^k:([^/]+)/([^/]+)/([^/]+)/(.+)$")    # draft v13 line id: k:<entry>/<building>/<storey>/<part>
+KEY_ID = re.compile(r"^k:([^/]+)/([^/]+)/([^/]+)/(.+)$")    # a keyed draft line id: k:<entry>/<building>/<storey>/<part>
 WHOLE_STOREY = {"all", "whole", ""}
 STOREY_WORDS = re.compile(r"\b(?:lower\s+)?(?:ground|first|second|third|fourth|top)\s+floors?\b"
                           r"|\b(?:gf|ff|sf|tf)\b(?!\s*-?\s*\d)|\blevel\s*\d+\b", re.I)
@@ -410,7 +410,7 @@ def text_stem(o: dict) -> tuple | None:
 def storey_stem(o: dict) -> tuple | None:
     """What one storey line of ours shares with its siblings under one total row (draft v10, map v6): its words
     without the storey and place words code added, the measures it cites without their storey, its layer, unit and
-    NRM 1 code. None for a line that is not one storey of a measured line. Draft v13 (E75): the line id without its
+    NRM 1 code. None for a line that is not one storey of a measured line. A keyed draft (E75): the line id without its
     storey segment (entry, building, part), with layer and unit."""
     m = KEY_ID.match(str(o.get("line_id") or ""))
     if m:
@@ -479,7 +479,7 @@ def element_code(code: str | None) -> str | None:
 # One item family (ADR 0081): a dictionary node's stem, or this small alias table for one item drawn on two nodes.
 # Never a table of things that only share a sub-code (radiators are not towel rails; a screen is not a shower).
 FAMILY_ALIAS = {"towel_warmer": "towel_rail", "level_shower": "shower_tray"}
-UNIT_TAIL = re.compile(r"_(nr|m|m2|m3|item|t|kg)$")
+UNIT_TAIL = DI.UNIT_TAIL
 
 
 def family(node: str | None) -> str | None:
