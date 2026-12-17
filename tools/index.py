@@ -123,6 +123,9 @@ def doc_entry(text: str) -> dict:
     return {"title": title, "headings": heads, "lines": len(text.splitlines())}
 
 
+VERSION = 2              # 2 (W1.156): imports hold full module paths ('from evals import compare' -> evals.compare)
+
+
 def py_entry(text: str) -> dict:
     try:
         tree = ast.parse(text)
@@ -136,8 +139,9 @@ def py_entry(text: str) -> dict:
                          "line": node.lineno, "end": node.end_lineno, "doc": doc[0] if doc else ""})
         elif isinstance(node, ast.Import):
             imports.update(a.name for a in node.names)
-        elif isinstance(node, ast.ImportFrom) and node.module:
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
             imports.add(node.module)
+            imports.update(f"{node.module}.{a.name}" for a in node.names)   # 'from evals import compare': evals.compare
         elif isinstance(node, ast.Attribute):
             names.add(node.attr)
         elif isinstance(node, ast.Name):
@@ -186,7 +190,7 @@ def build(root: Path = ROOT, prev: dict | None = None) -> dict:
     files = selected(root)
     fp, each = file_hashes(root, files)
     old = (prev or {}).get("files") or {}
-    idx: dict = {"version": 1, "fingerprint": fp, "docs": {}, "adrs": {}, "modules": {},
+    idx: dict = {"version": VERSION, "fingerprint": fp, "docs": {}, "adrs": {}, "modules": {},
                  "tests": {}, "other": [], "flows": [], "files": each}
     for p in files:
         e = _previous(prev, p) if old.get(p) == each[p] else None

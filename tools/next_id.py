@@ -2,7 +2,8 @@
 
   python tools/next_id.py adr      # next decisions/NNNN
   python tools/next_id.py p        # next parking-lot P number (header, the file, git history)
-  python tools/next_id.py w [N]    # next work-plan item in area N (or of each area)"""
+  python tools/next_id.py w [N]    # next work-plan item in area N (or of each area): the plan, its history
+                                   # and every commit subject (an ID used in a commit is taken)"""
 from __future__ import annotations
 
 import re
@@ -35,6 +36,15 @@ def next_p() -> str:
     return f"P{max([int(head.group(1)) if head else 1] + [n + 1 for n in seen])}"
 
 
+def _subjects() -> str:
+    """Every commit subject on every branch: an item ID used in a commit is taken, even if the plan never named it."""
+    try:
+        return subprocess.run(["git", "log", "--all", "--format=%s"], cwd=ROOT, capture_output=True, text=True,
+                              timeout=60).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
 def next_w(area: str | None = None) -> str:
     text = (ROOT / "requirements" / "workplan.md").read_text()
     pairs = {(int(a), int(n)) for a, n in re.findall(r"\bW(\d+)\.(\d+)", text)}
@@ -42,6 +52,7 @@ def next_w(area: str | None = None) -> str:
               re.findall(r"^[-+].*?\bW(\d+)\.(\d+)", subprocess.run(
                   ["git", "log", "-p", "--", "requirements/workplan.md"], cwd=ROOT, capture_output=True,
                   text=True).stdout, re.M)}
+    pairs |= {(int(a), int(n)) for a, n in re.findall(r"^W(\d+)\.(\d+)", _subjects(), re.M)}   # W1.156: used in a commit
     areas = sorted({a for a, _ in pairs}) if area is None else [int(area)]
     return " ".join(f"W{a}.{max([n for b, n in pairs if b == a], default=0) + 1}" for a in areas)
 

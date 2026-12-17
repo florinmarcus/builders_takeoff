@@ -11,7 +11,10 @@ import where  # noqa: E402
 START = {"bim": "architecture/design/bim.md", "ifc file": "architecture/design/bim.md",
          "reader": "architecture/design/bim-reader.md", "bands": "architecture/design/evals.md",
          "pair judge": "architecture/design/evals.md", "expected set": "architecture/design/evals.md",
-         "drawings only": "architecture/design/evals.md", "model calls": "architecture/design/model-calls.md"}
+         "drawings only": "architecture/design/evals.md", "model calls": "architecture/design/model-calls.md",
+         "quantities": "AGENTS.md", "scorer": "architecture/design/evals.md", "gates": "architecture/design/loop.md",
+         "push review": "architecture/design/loop.md", "nrm": "context/README.md",
+         "golden set": "architecture/design/evals.md", "parking": "requirements/parking-lot.md"}
 
 
 @pytest.fixture(scope="module")
@@ -27,6 +30,28 @@ def test_topic_starts_at_its_contract(idx, topic):
 def test_start_here_for_the_map_and_the_tech_golden_set(idx):
     assert where.find(idx, "map")["Start here"][0] == "architecture/README.md"
     assert where.find(idx, "tech golden")["Start here"][0] == "architecture/design/tech-golden.md"
+
+
+def test_every_start_here_file_exists():
+    """W1.156: a topic never points at a file that is gone."""
+    for topic, files in where.TOPICS.items():
+        for f in files:
+            assert (ROOT / f).exists(), (topic, f)
+
+
+def test_expected_set_starts_with_its_adr(idx):
+    assert "decisions/0085-expected-set-in-our-terms.md" in where.find(idx, "expected set")["Start here"]
+
+
+def test_a_test_uses_a_module_by_its_full_path(tmp_path):
+    """W1.156: 'uses compare' meant any module named compare; now evals.compare and bim.compare are told apart."""
+    r = _repo(tmp_path)
+    (r / "bim").mkdir()
+    (r / "bim" / "m.py").write_text('"""B."""\ndef walls():\n    pass\n')
+    idx = index.build(r)
+    tests = where.find(idx, "walls")["Tests"]
+    assert tests[0].startswith("tests/test_m.py") and "uses evals.m" in tests[0] and "bim.m" not in tests[0]
+    assert where.module_of("bim/reader/__init__.py") == "bim.reader"
 
 
 def test_every_design_doc_says_where_it_is():

@@ -69,3 +69,9 @@ def test_stale_skips_a_reformat_named_in_ignore_revs(tmp_path):
     assert parking.stale(r, now=NOW) == []
     (r / parking.IGNORE_REVS).write_text(f"# reformat\n{sha}\n{'0' * 40}\n")      # an unknown rev is skipped
     assert parking.stale(r, now=NOW) == [("P3", 50)]
+
+
+def test_no_ship_rows_says_so_and_what_to_do():
+    """W1.156: with 0 ship rows the list printed nothing; now it says so."""
+    assert parking.ship_text([]).startswith("no ship rows")
+    assert parking.ship_text([("P9", "area", "gap")]) == " 1. P9 [area] gap"
