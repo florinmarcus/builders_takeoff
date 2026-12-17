@@ -21,7 +21,7 @@ class FillFinder:
             seen = []
             for i in range(len(edges)):
                 for j in range(i + 1, len(edges)):
-                    got = face_pair(edges[i], edges[j], lo, hi)
+                    got = face_pair(edges[i], edges[j], lo, hi, d.mm(TOL["same_line_m"]))
                     if got is None:
                         continue
                     fa, fb, _ = got

@@ -21,7 +21,8 @@ Line = tuple[Pt, Pt]
 class StyleProfile:
     """One sheet's drawing style, read from its vectors (data the finders read; no thresholds of their own)."""
     weights: tuple[tuple[float, float], ...]       # (band width paper mm, total line length mm), heaviest first
-    wall_weight: float | None                       # the heaviest band among lines of wall length; None: no such lines
+    wall_weights: tuple[float, ...]                 # bands holding lines of wall length, the lightest band left out
+    wall_weight: float | None                       # the heaviest of them; None: none
     fills: tuple[tuple[float, float, float], ...]   # fill colours of closed outlines that are not white, most area first
     hatch_angles: tuple[float, ...]                 # angles (degrees, 0-180) of the short thin lines that repeat
 
@@ -80,9 +81,7 @@ def style_profile(vec: SheetVectors, scale: int) -> StyleProfile:
             bands[-1][2].add(w)
         else:
             bands.append([w, lengths[w], {w}])
-    wall_weight = next((b[0] for b in bands if b[2] & long_widths), None)
-    if wall_weight is not None and wall_weight == bands[-1][0]:
-        wall_weight = None                  # the lightest band: a sheet in one weight shows no wall weight
+    wall_weights = tuple(b[0] for b in bands[:-1] if b[2] & long_widths)   # a sheet in one weight shows none
     area: dict = {}
     for o in vec.outlines:
         if o.fill is None or min(o.fill) >= TOL["white"]:
@@ -93,5 +92,6 @@ def style_profile(vec: SheetVectors, scale: int) -> StyleProfile:
     total = sum(short_angles.values())
     angles = tuple(sorted(float(a) for a, k in short_angles.items()
                           if k >= TOL["hatch_min"] and k >= 0.1 * total))
-    return StyleProfile(tuple((b[0], round(b[1], 3)) for b in bands), wall_weight,
+    return StyleProfile(tuple((b[0], round(b[1], 3)) for b in bands), wall_weights,
+                        wall_weights[0] if wall_weights else None,
                         tuple(sorted(area, key=lambda f: -area[f])), angles)

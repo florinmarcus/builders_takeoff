@@ -54,9 +54,10 @@ def inside_polygon(p: Pt, c: tuple[Pt, ...]) -> bool:
     return hit
 
 
-def face_pair(e: Line, f: Line, lo_mm: float, hi_mm: float) -> tuple[Line, Line, float] | None:
+def face_pair(e: Line, f: Line, lo_mm: float, hi_mm: float, slack_mm: float) -> tuple[Line, Line, float] | None:
     """Two lines as the faces of one wall: parallel, lo..hi mm apart, overlapping along at least the overlap share
-    of the shorter, and longer along than apart. Returns the overlapping parts and the distance, else None."""
+    of the shorter, and at least as long along as apart, less slack (a square corner piece is a wall piece).
+    Returns the overlapping parts and the distance, else None."""
     if diff(angle_of(*e), angle_of(*f)) > TOL["parallel_deg"]:
         return None
     n = math.dist(*e)
@@ -72,7 +73,7 @@ def face_pair(e: Line, f: Line, lo_mm: float, hi_mm: float) -> tuple[Line, Line,
     sf = sorted(((p[0] - e[0][0]) * u[0] + (p[1] - e[0][1]) * u[1]) for p in f)
     lo, hi = max(se[0], sf[0]), min(se[1], sf[1])
     overlap = hi - lo
-    if overlap < TOL["overlap_share"] * min(se[1] - se[0], sf[1] - sf[0]) or overlap <= apart:
+    if overlap < TOL["overlap_share"] * min(se[1] - se[0], sf[1] - sf[0]) or overlap < apart - slack_mm:
         return None
     tf = sum(t) / 2
     at = lambda s, tt: (e[0][0] + u[0] * s + w[0] * tt, e[0][1] + u[1] * s + w[1] * tt)

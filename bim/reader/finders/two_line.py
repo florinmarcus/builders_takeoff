@@ -13,13 +13,13 @@ class TwoLineFinder:
     id = "two-line"
 
     def find(self, d: Drawing) -> list[WallCandidate]:
-        ww = d.profile.wall_weight
-        if ww is None:
+        weights = d.profile.wall_weights
+        if not weights:
             return []
-        wall_mm = d.mm(TOL["min_wall_m"])
-        lines = [s for s in d.vectors.segments
-                 if s.width >= ww * (1 - TOL["weight_band"]) and math.dist(s.a, s.b) >= wall_mm]
+        band = TOL["weight_band"]
         lo, hi = (d.mm(v) for v in TOL["thickness_m"])
+        lines = [s for s in d.vectors.segments if math.dist(s.a, s.b) >= lo
+                 and any(w * (1 - band) <= s.width <= w * (1 + band) for w in weights)]
         by_angle = defaultdict(list)
         for k, s in enumerate(lines):
             by_angle[round(angle_of(s.a, s.b)) % 180].append(k)
@@ -30,7 +30,7 @@ class TwoLineFinder:
                 for j in by_angle[nb]:
                     if j == k:
                         continue
-                    got = face_pair((s.a, s.b), (lines[j].a, lines[j].b), lo, hi)
+                    got = face_pair((s.a, s.b), (lines[j].a, lines[j].b), lo, hi, d.mm(TOL["same_line_m"]))
                     if got is None:
                         continue
                     fa, fb, apart = got
@@ -46,5 +46,5 @@ class TwoLineFinder:
                 continue
             done.add((min(k, j), max(k, j)))
             out.append(WallCandidate(f"two-line:{lines[k].path}+{lines[j].path}", self.id, "unknown", fa, fb,
-                                     (lines[k].path, lines[j].path), f"two lines {ww} mm"))
+                                     (lines[k].path, lines[j].path), f"two lines {lines[k].width:.2f} mm"))
         return out
