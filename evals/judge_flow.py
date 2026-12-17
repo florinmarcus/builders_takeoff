@@ -34,7 +34,7 @@ from evals import judge_nrm as N
 from evals import kinds as K
 from evals import qty_groups as Q
 from evals import run as R
-from extract import dictionary as DI
+from evals import dictionary as DI
 
 PIECES_PROMPT = Path(__file__).with_name("prompts") / "package_parts.v1.md"
 MATCH_PROMPT = Path(__file__).with_name("prompts") / "part_match.v1.md"

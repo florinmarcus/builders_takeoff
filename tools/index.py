@@ -3,7 +3,7 @@
   python tools/index.py        # writes index.json at the repo root (git-ignored, never committed)
 
 What it holds: docs and their headings, ADRs and their status, Python modules with functions and classes and their
-line ranges, skills, tests and the names they use, and the flow map (architecture/flows.md). `fingerprint` is the
+line ranges, tests and the names they use, and the flow map (architecture/flows.md). `fingerprint` is the
 sha256 of every indexed file's path and content: tools/where.py rebuilds when it no longer matches. `quick` is the
 cheap key of the tree it was checked against (`quick_key`: one git status call, no file read): where.py reads the
 fingerprint only when that key moved.
@@ -22,10 +22,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 INDEX = "index.json"
-DOC_DIRS = ("architecture/", "context/", "decisions/", "requirements/", "plugin/", "tools/review/")
-CODE_DIRS = ("takeoff/", "tools/", "plugin/", "tests/", "extract/", "evals/")
+DOC_DIRS = ("architecture/", "context/", "decisions/", "requirements/", "tools/review/")
+CODE_DIRS = ("bim/", "ai/", "takeoff/", "tools/", "tests/", "evals/")
 EXTRA = ("architecture/workspace.dsl", ".claude/settings.json", ".github/workflows/*.yml")
-SKIP = ("plugin/skills/*/takeoff/*", "*/example/*")        # copies of the core, example data
+SKIP = ("*/example/*",)                                     # example data
 HEADING = re.compile(r"^(#{1,4}) (.+?)\s*$")
 FENCE = re.compile(r"^\s*```")
 STATUS = re.compile(r"(?i)\bstatus:\s*\**\s*([a-z]+)")
@@ -148,7 +148,7 @@ def py_entry(text: str) -> dict:
 
 
 def _entries(p: str, text: str) -> dict:
-    """What one file adds to the index: its doc, adr, skill, test or module entry, or `other`."""
+    """What one file adds to the index: its doc, adr, test or module entry, or `other`."""
     out: dict = {}
     if p.endswith(".md"):
         e = doc_entry(text)
@@ -156,9 +156,6 @@ def _entries(p: str, text: str) -> dict:
         if p.startswith("decisions/"):
             m = STATUS.search(text)
             out["adrs"] = {"title": e["title"], "status": m.group(1).strip().strip("*. ") if m else ""}
-        if p.startswith("plugin/skills/") and p.endswith("/SKILL.md"):
-            m = re.search(r"(?m)^description:\s*(.+)$", text)
-            out["skills"] = {"path": p, "description": m.group(1).strip() if m else ""}
     elif p.endswith(".py"):
         e = py_entry(text)
         if p.startswith("tests/") and Path(p).name.startswith("test_"):
@@ -177,8 +174,6 @@ def _previous(prev: dict | None, p: str) -> dict | None:
     for k in ("docs", "adrs", "tests", "modules"):
         if p in (prev or {}).get(k, {}):
             out[k] = prev[k][p]
-    if p.startswith("plugin/skills/") and p.endswith("/SKILL.md") and p.split("/")[2] in (prev or {}).get("skills", {}):
-        out["skills"] = prev["skills"][p.split("/")[2]]
     if p in (prev or {}).get("other", []):
         out["other"] = True
     return out or None
@@ -192,7 +187,7 @@ def build(root: Path = ROOT, prev: dict | None = None) -> dict:
     fp, each = file_hashes(root, files)
     old = (prev or {}).get("files") or {}
     idx: dict = {"version": 1, "fingerprint": fp, "docs": {}, "adrs": {}, "modules": {},
-                 "tests": {}, "skills": {}, "other": [], "flows": [], "files": each}
+                 "tests": {}, "other": [], "flows": [], "files": each}
     for p in files:
         e = _previous(prev, p) if old.get(p) == each[p] else None
         if e is None:
@@ -200,8 +195,6 @@ def build(root: Path = ROOT, prev: dict | None = None) -> dict:
         for k in ("docs", "adrs", "tests", "modules"):
             if k in e:
                 idx[k][p] = e[k]
-        if "skills" in e:
-            idx["skills"][p.split("/")[2]] = e["skills"]
         if e.get("other"):
             idx["other"].append(p)
     if (root / gates.FLOW_MAP).is_file():
@@ -220,4 +213,4 @@ def write(root: Path = ROOT, prev: dict | None = None) -> dict:
 if __name__ == "__main__":
     i = write()
     print(f"{INDEX}: {len(i['docs'])} docs, {len(i['modules'])} modules, {len(i['tests'])} test files, "
-          f"{len(i['adrs'])} ADRs, {len(i['skills'])} skills, {len(i['flows'])} flow rows")
+          f"{len(i['adrs'])} ADRs, {len(i['flows'])} flow rows")

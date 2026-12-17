@@ -22,7 +22,7 @@ from pathlib import Path
 
 from evals import importer, match
 from evals import run as R
-from extract import slots
+from ai import slots
 
 PROMPT = Path(__file__).with_name("prompts") / "judge.v1.md"
 KINDS = ("same", "within", "none")

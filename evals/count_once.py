@@ -37,7 +37,41 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-from extract import measures as M
+
+MAP = Path(__file__).resolve().parents[1] / "method" / "qty-map.v5.json"   # measure keys, faces, layers (ADR 0052)
+PLACEHOLDERS = ("st", "t", "f", "e")
+_TEXT: dict[tuple, str] = {}     # (path, size, mtime_ns) -> file text: read once per version of the file (W1.34)
+
+
+def _load(p: Path) -> dict:
+    """The JSON file as a new dict on every call; the text is read once per (path, size, modification time)."""
+    p = Path(p)
+    st = p.stat()
+    key = (str(p), st.st_size, st.st_mtime_ns)
+    text = _TEXT.get(key)
+    if text is None:
+        text = _TEXT[key] = p.read_text(encoding="utf-8")
+    return json.loads(text)
+
+
+def _pattern(template: str) -> re.Pattern:
+    """A map key template as a regex: {st}, {t}, {f} and {e} are letters and digits."""
+    rx = re.escape(template)
+    for name in PLACEHOLDERS:
+        rx = rx.replace(re.escape("{" + name + "}"), rf"(?P<{name}>[a-z0-9]+)")
+    return re.compile(rx + "$")
+
+
+def key_info(key: str, mapping: dict | None = None) -> dict | None:
+    """What a measure key (or cell, key.st) names in the map: {measure, faces, layer, split, storey}; None when
+    unknown."""
+    mp = mapping or _load(MAP)
+    base, _, st = key.partition(".")
+    for m in mp["measures"]:
+        if _pattern(m["key"]).match(base) if "{" in m["key"] else m["key"] == base:
+            return {"measure": base, "faces": m.get("faces"), "layer": m.get("layer"), "split": m.get("split"),
+                    "storey": st or None}
+    return None
 
 SURFACE = ("paint", "tile", "finish")         # the firm's visible coats: one coat, split by room
 ALL = "all"                                    # our line for the whole building
@@ -55,10 +89,10 @@ def cells(line: dict, mapping: dict | None = None) -> list[dict]:
     the measures column. The firm's: one, from its area tag. [] for a line with no key."""
     unit, ref = line.get("unit"), line.get("line_id") or line.get("ref")
     if line.get("cells"):
-        mp = mapping or M._load(M.MAP)
+        mp = mapping or _load(MAP)
         out = []
         for c, v in line["cells"].items():
-            info = M.key_info(c, mp)
+            info = key_info(c, mp)
             if info and info["faces"] and line.get("layer"):
                 out.append({"faces": info["faces"], "storey": info["storey"] or ALL, "layer": line["layer"],
                             "coat": "split:" + str(info.get("split") or "use"), "source": c,
@@ -127,7 +161,7 @@ def query(rows: list[dict], job: str | None = None, faces: str | None = None, st
     """The quantity of the faces asked for, by fixed keys only (no query language): per storey (and per room where
     the lines name one), then the total on top, with every line and cell it came from. Deterministic.
     A row may carry 'job'; rows of other jobs are left out when job is given. Two units in the answer: ValueError."""
-    mp = mapping or M._load(M.MAP)
+    mp = mapping or _load(MAP)
     got = [c for r in rows if job is None or r.get("job") in (None, job) for c in cells(r, mp)
            if (faces is None or c["faces"] == faces) and (storey is None or c["storey"] == storey)
            and (layer is None or c["layer"] == layer) and (unit is None or c["unit"] == unit)]
@@ -162,7 +196,7 @@ def count_once(lines: list[dict], mapping: dict | None = None) -> dict[str, floa
     once whatever its layers (query). Lines with no key: an area (m2) within 0.5% of one already counted (a
     keyed faces total included) is a layer of it; runs, counts, volumes and weights always add; and a wall is
     counted once, not per leaf (inner and outer leaf lines are each summed; the wall is the larger)."""
-    mp = mapping or M._load(M.MAP)
+    mp = mapping or _load(MAP)
     tot: dict[str, float] = defaultdict(float)
     keyed, plain = [], []
     for x in lines:

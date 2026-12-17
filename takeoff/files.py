@@ -1,6 +1,6 @@
 """Review files on disk: read a job folder of review.vN.json files (W1.7, moved here by W1.24, ADR 0013 section 3).
 
-For our own tools and the plugin runners only. Not part of the public API (takeoff.api), which never reads files.
+For our own tools (the scorer reads take-offs with them).
 """
 from __future__ import annotations
 

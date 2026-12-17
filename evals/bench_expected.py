@@ -226,7 +226,7 @@ def score3(m: dict) -> dict:
 
 
 def nodes(job: str = JOB) -> dict[str, dict]:
-    from extract import dictionary as DI
+    from evals import dictionary as DI
     els = ELEMENTS3 if job == JOB3 else JOBS[job][1]
     return {k: n for k, n in E.node_table(DI.load()).items() if n.get("element") in els}
 
@@ -247,7 +247,7 @@ class Replay:
         self.rec = rec
 
     def ask(self, p: str):
-        from extract.tasks import Reply
+        from ai.tasks import Reply
         if E._sha_text(p) != self.rec["prompt_sha256"]:
             raise AssertionError(f"{self.rec['job']} run {self.rec['run']}: prompt changed: record again (--live)")
         return Reply(self.rec["text"], 0.0, 0.0, None, p)
@@ -314,7 +314,7 @@ def main(argv: list[str] | None = None) -> int:
         for run in range(1, a.runs + 1):
             p = record_path(run, job=job)
             if a.live:
-                from extract import llm
+                from ai import llm
                 m = Recorder(llm.claude_model(a.model, 5.0, 1800))
                 res[run] = run_one(m, run, job)
                 p.parent.mkdir(parents=True, exist_ok=True)
@@ -337,7 +337,7 @@ def main(argv: list[str] | None = None) -> int:
     for run in range(1, a.runs + 1):                              # T-EX03: the measuring step (rule 7)
         p = record_path(run, E.MEASURE, JOB3)
         if a.live:
-            from extract import llm
+            from ai import llm
             m = Recorder(llm.claude_model(a.model, 5.0, 1800))
             meas[run] = measure3(m, run)
             p.parent.mkdir(parents=True, exist_ok=True)
@@ -358,7 +358,7 @@ def main(argv: list[str] | None = None) -> int:
     for run in range(1, a.runs + 1):                              # T-EX04: the counting step (W1.99)
         p = record_path(run, E.COUNT, JOB4)
         if a.live:
-            from extract import llm
+            from ai import llm
             m = Recorder(llm.claude_model(a.model, 5.0, 1800))
             cnt[run] = count4(m, run)
             p.parent.mkdir(parents=True, exist_ok=True)

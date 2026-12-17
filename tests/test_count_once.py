@@ -82,16 +82,6 @@ def test_count_once_falls_back_to_equal_areas_and_leaves_for_lines_with_no_key()
                           {"unit": "m2", "quantity": 40.1, "description": "Sealer"}])["m2"] == 40.0
 
 
-def test_firm_lines_take_their_area_tags_from_the_ideal_set(tmp_path):
-    lines = [{"ref": "R2", "unit": "m2", "description": "Plasterboard to ceilings FF", "quantity": 131.5},
-             {"ref": "R3", "unit": "m2", "description": "Something else", "quantity": 4.0}]
-    (tmp_path / "F-900").mkdir()
-    (tmp_path / "F-900" / CO.TAGS).write_text(json.dumps({"tags": {
-        N._key(lines[0]): {"faces": "ceiling", "storey": "ff", "layer": "board"}}}))
-    assert CO.tag_firm(lines, tmp_path, "F-900") == 1
-    assert lines[0]["faces"] == "ceiling" and "faces" not in lines[1]
-
-
 def test_tiles_in_wet_rooms_and_paint_in_the_rest_are_parts_not_layers():
     side = [firm("R1", 100.0, "wall_lining", "gf", "board"), firm("R2", 20.0, "wall_lining", "gf", "tile"),
             firm("R3", 80.0, "wall_lining", "gf", "paint")]
@@ -118,15 +108,6 @@ def test_new_counting_in_compare_and_totals_only_with_once():
     assert T.sums(lines, "size", once=True)[("3.3.1", "m2")] == 100.0
 
 
-def test_a_span_heading_takes_the_first_storey():
-    from evals import area_tags as A
-    assert A.storey("Masonry > Ground floor to First Floor > 100mm block") == "gf"
-    assert A.storey("Masonry > Ground floor to First Floor > First floor to Second Floor > block") == "ff"
-    assert A.storey("Masonry > Ground floor to First Floor > block", span=False) == "ff"
-    assert A.storey("Finishes > First floor > Ceilings") == "ff"
-    assert A.storey("Ground floor > Walls > First floor stud") == "ff"
-
-
 def test_equal_firm_lines_of_one_layer_under_different_headings_count_once():
     a = firm("R1", 154.0, "ceiling", "sf", "board", description="Roof > Attic > board")
     b = firm("R2", 154.0, "ceiling", "sf", "board", description="Finishes > Ceilings > Second floor > board")
@@ -135,13 +116,6 @@ def test_equal_firm_lines_of_one_layer_under_different_headings_count_once():
     assert CO.count_once([b, c])["m2"] == 308.0                 # one heading: two rooms of one size
     d = firm("R4", 154.0, "ceiling", "sf", "skim", description="Roof > Attic > skim")
     assert CO.count_once([a, d])["m2"] == 154.0                 # other layer: the largest coat, as before
-
-
-def test_a_finish_code_is_not_a_storey():
-    from evals import area_tags as A
-    assert A.storey("Finishes > Floor finishes at ground floor > Type FF-01 oak") == "gf"
-    assert A.storey("Finishes > Type FF-07 mosaic") is None
-    assert A.storey("Finishes > FF ceilings") == "ff"
 
 
 def test_key_regroup_moves_a_keyed_firm_line_to_the_group_with_our_line_of_its_key():
@@ -154,12 +128,3 @@ def test_key_regroup_moves_a_keyed_firm_line_to_the_group_with_our_line_of_its_k
     got, moves = F.key_regroup([f1, f2, f3], [o1], groups)
     assert got == [{"firm": ["R1", "R2"], "ours": ["L1"]}, {"firm": ["R3"], "ours": []}]
     assert [m["ref"] for m in moves] == ["R2"]
-
-
-def test_key_view_scores_cells_and_a_draft_with_no_keys_scores_nothing():
-    from evals import key_view as V
-    fl = [firm("R1", 100.0, "ceiling", "ff", "board"), firm("R2", 100.0, "ceiling", "ff", "skim"),
-          firm("R3", 80.0, "ceiling", "gf", "board")]
-    v = V.view(fl, [ours("L1", {"ceiling_dry.ff": 98.0, "ceiling_dry.gf": 40.0}, "whole")])
-    assert (v["cells"], v["cells_right"], v["firm_lines_right"], v["keyed_firm_lines"]) == (3, 2, 2, 3)  # ff + total
-    assert V.view(fl, [{"ref": "L9", "unit": "m2", "quantity": 180.0}])["cells_right"] == 0

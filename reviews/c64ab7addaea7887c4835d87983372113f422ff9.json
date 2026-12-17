@@ -1,0 +1,39 @@
+{
+  "tree": "c64ab7addaea7887c4835d87983372113f422ff9",
+  "head": "997c9a0011fcd2e4fe336dee4de90d508390dee3",
+  "base": "06ee32e3485b0bca058b20503b9c985bda932314",
+  "branch": "claude/clean-slate",
+  "reviewer": "review.py v2",
+  "created": "2026-12-16T21:53:46Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "CLEANUP-PLAN.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.8,
+      "tokens": {
+        "input": 141058,
+        "output": 3030
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 25.8,
+  "tokens": {
+    "input": 141058,
+    "output": 3030
+  }
+}

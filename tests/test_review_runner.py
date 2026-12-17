@@ -248,7 +248,7 @@ def test_domain_code_is_reviewed_as_code():
     assert review.rubric_for("extract/house8.py") == "code"
     assert review.rubric_for("bim/reader/walls.py") == "code" and review.rubric_for("ai/tasks.py") == "code"
     assert review.rubric_for("evals/compare.py") == "code"
-    assert review.rubric_for("architecture/design/method.md") == "context"
+    assert review.rubric_for("architecture/design/evals.md") == "context"
 
 
 def test_two_rubrics_two_calls(repo):

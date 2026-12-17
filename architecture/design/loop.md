@@ -24,7 +24,7 @@ flowchart LR
 - **Stream sessions** do one item at a time from a brief, and report back: what changed, tests, what is left.
 - **Forks and helper agents** do short side tasks: web research, searching stored documents, blind reviews.
   Their summaries go to the manager; their mistakes are checked before use.
-- All sessions run in the cloud. Firms' laptops run only the Claude app and the plugin.
+- All sessions run in the cloud or on Florin's laptop. Nothing runs on a firm's laptop yet (the old plugin was removed, ADR 0095).
 
 ## The loop for one work item
 
@@ -260,8 +260,7 @@ flowchart LR
   first (Bash tool), e.g. `python tools/where.py judge`. It names the flow doc, doc sections, code lines, tests and
   ADRs for the topic: read those, then edit. ..."
 - **Topics resolve through headings.** where.py matches doc headings, so a decision gets a heading with its words
-  (the method doc's headings: inventory, cheap tests, rungs, drawings only, sheet roles, NRM unit, deep dive, pair
-  judge). `tests/test_where_topics.py` checks today's topics resolve.
+  (BIM model, reader, bands, pair judge, expected set). `tests/test_where_topics.py` checks today's topics resolve.
 
 ## Parking lot: priority, ship cap, weekly sweep (W1.37, ADR 0069)
 
@@ -270,8 +269,7 @@ what to pick up.
 
 ```mermaid
 flowchart LR
-    s(["session starts"]) --> b["top open blocker<br/>production/README.md"]
-    b -- "none open or blocked" --> t["top ship row<br/>python tools/parking.py"]
+    s(["session starts"]) --> t["top ship row<br/>python tools/parking.py"]
     r["new parking-lot row"] --> g{"commit gate:<br/>priority set?<br/>ship rows at most 10?"}
     g -- no --> x["refused, reason"]
     w["weekly: parking.py --stale<br/>later rows unchanged 4 weeks"] --> d["Dropped section,<br/>unless someone argues"]
@@ -280,7 +278,7 @@ flowchart LR
 - **Priorities**: `ship` (first customer), `next` (score work), `later` (no rush). Stale or superseded rows move to
   the Dropped section with a reason and date; done rows are removed. IDs are never reused.
 - **Ship cap**: 10, in order, most important first. One in means one done or moved down. Florin approves the list.
-- **Every session**: the top open production blocker, then the top `ship` row.
+- **Every session**: the brief it was given, else the top `ship` row.
 - **Weekly sweep**: `python tools/parking.py --stale [--weeks N]` reads git blame dates of each `later` row's line;
   commits listed in `.git-blame-ignore-revs` (a whole-table reformat) are skipped so they do not reset the clock.
 - **Transition (W1.40)**: the push gate and CI judge a commit's parking lot only if it, or its first parent's, has
@@ -293,8 +291,8 @@ flowchart LR
 ## Rungs and deep dives (the evals loop)
 
 The work loop above builds code; the evals loop decides whether a change to the take-off is better. It lives in
-[the method](method.md): cheap tests on the inventory first, then a rung (one change, two drafts, McNemar), then a deep
-dive by stage, whose findings brief the next fix. Never edit a prompt in place: each change is a new `*.vN.md`.
+[evals](evals.md): a rung (one change, two drafts, McNemar), then a deep dive by stage, whose findings brief the next
+fix; every bug a run finds gets a technical golden case first. Never edit a prompt in place: each change is a new `*.vN.md`.
 
 ## Specs and the sync gate (W1.12)
 
@@ -315,8 +313,8 @@ flowchart LR
 - **Code map**: `python tools/where.py <topic>` before reading code. It rebuilds `index.json` (never committed)
   when any indexed file changed: docs and headings, ADRs and status, modules with functions and line ranges,
   skills, tests and the names they use, the flow map. Same files, same bytes.
-  A contract topic (`TOPICS` in `where.py`: dictionary, keyset, scan, house, draft, judge, score, freeze, query,
-  node, public api) lists its files of the [data dictionary contract](dictionary/README.md) first, under "Start here".
+  A contract topic (`TOPICS` in `where.py`: bim, ifc, reader, score, bands, judge, expected set, model calls, review
+  file, tech golden) lists its contract files first, under "Start here".
 - **Speed (W1.34).** Every session runs where.py first, so it must be quick (timings: experiment E83).
 
     ```mermaid
@@ -338,25 +336,6 @@ flowchart LR
   the code still matches the diagram is a judgement: the review rubric (doc drift), not this gate.
 - Fails closed: any git failure (an unknown base or head, a crash, a timeout) blocks with
   "sync gate could not read git". Only a map or picture that is really not in the commit counts as absent.
-
-## Night run (ADR 0039)
-
-```mermaid
-flowchart LR
-    loop["tools/night.py<br/>plain code"] -->|"every 60 s check;<br/>questions: wake at most every 10 min"| mgr["manager<br/>night/manager.v2.md"]
-    mgr -->|"next-brief.md"| loop
-    loop -->|"starts"| wk["worker<br/>night/worker.v1.md"]
-    wk -->|"questions/*.md<br/>goes on with a default"| loop
-    wk -->|"worker/result.md"| loop
-    mgr --> d[("decisions.md,<br/>morning report")]
-```
-
-Florin starts it on the laptop. The manager decides alone (scope inside its goal, keep or drop, every question)
-and never waits. The loop reruns a worker's brief after a usage limit (at most twice); any other worker exit is
-written as blocked and the manager decides the next step; a manager that exits runs again on its next wake (at most
-every 10 min). It stops a worker after 4 hours and ends on
-Florin's `STOP` file (or `--until HH:MM` if he gives one); the manager cannot end it (ADR 0040). State lives in `~/bt-night/<date>`, outside the repo. Hooks and gates stay on.
-Tests: `tests/test_night.py` (fake manager and workers, no claude).
 
 ## When a gate is broken
 

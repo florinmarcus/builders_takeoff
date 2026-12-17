@@ -13,7 +13,7 @@ import pytest
 from evals import bench_expected as B
 from evals import expected_judge as J
 from evals import expected_set as E
-from extract.tasks import CallModel
+from ai.tasks import CallModel
 
 pytestmark = [pytest.mark.techgolden]
 

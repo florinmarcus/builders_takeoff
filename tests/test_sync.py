@@ -60,10 +60,10 @@ def test_real_flow_map_is_honest():
         assert any(gates.docs_for(f, [(code, doc)]) for f in files), f"row {code} matches no file"
         first_fence = re.search(r"(?m)^```(\w*)", (ROOT / doc).read_text())
         assert first_fence and first_fence.group(1) == "mermaid", f"{doc} must start with a Mermaid diagram"
-    for doc in ("review-file.md", "loop.md", "draft-takeoff.md"):
+    for doc in ("review-file.md", "loop.md", "bim.md", "model-calls.md", "evals.md"):
         assert f"architecture/design/{doc}" in {d for _, d in rows}
     assert gates.docs_for("tools/gates.py", rows) == ["architecture/design/loop.md"]
-    assert gates.docs_for("takeoff/step2.py", rows) == ["architecture/design/review-takeoff.md"]
+    assert gates.docs_for("takeoff/review.py", rows) == ["architecture/design/review-file.md"]
 
 
 # ---------- drift, in the push gate and CI ----------
@@ -211,12 +211,11 @@ def test_where_rebuilds_when_out_of_date_and_finds(tmp_path):
 
 
 def test_where_contract_topics_point_to_files_that_exist():
-    empty = {"modules": {}, "flows": [], "docs": {}, "tests": {}, "adrs": {}, "skills": {}}
+    empty = {"modules": {}, "flows": [], "docs": {}, "tests": {}, "adrs": {}}
     for topic, files in where.TOPICS.items():
         assert files and all((ROOT / f).is_file() for f in files), topic
         assert where.find(empty, topic)["Start here"] == files
-    assert where.find(empty, "keyset")["Start here"][0].endswith("dictionary/stages/2-keyset.md")
-    assert where.find(empty, "house")["Start here"] == ["architecture/design/dictionary/stages/3-house.md"]
+    assert where.find(empty, "ifc")["Start here"][0] == "architecture/design/bim.md"
     assert where.find(empty, "zzzz")["Start here"] == []
 
 

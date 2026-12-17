@@ -1,5 +1,6 @@
 """The node judge (ADR 0056): the model places lines on dictionary nodes, code compares node with node.
 A made-up job end to end with a fake model, and a wrong-job control that must score low."""
+import csv
 import json
 import re
 
@@ -10,7 +11,6 @@ from evals import judge_node as JN
 from evals import kinds as K
 from evals import qty_compare as QC
 from evals import run as R
-from extract import draft as D
 
 FIRM = [  # ref, code, unit, quantity, words
     ("R1", "2.3.2", "m2", 120.0, "Concrete interlocking tiles on battens and felt to pitched roof"),
@@ -51,7 +51,15 @@ def our_csv(path, scale=1.0, nodes=True):
     if not nodes:
         for ln in lines:
             ln.pop("node", None), ln.pop("nodes", None)
-    D.write_csv(lines, path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:     # a draft takeoff.csv, as the scorer reads it
+        w = csv.writer(f)
+        w.writerow(R.DRAFT_COLUMNS)                               # the columns run.plain_lines reads
+        for ln in lines:
+            q = ln.get("quantity")
+            w.writerow([ln.get("section") or "", ln["description"], 1 if q is None else round(q, 2),
+                        "item" if q is None else (ln.get("unit") or ""), "", "", "",
+                        "+".join(ln.get("nodes") or ([ln["node"]] if ln.get("node") else []))])
 
 
 def shown_nodes(text):
@@ -290,3 +298,17 @@ def test_generic_node_never_proves_a_match(job):
     joined = dict(places, ours={"O1": ["wall_finish_general", "floor_living"], "O2": ["floor_living"]})
     s, _ = JN.score(firm, ours, joined, kinds, once=False)
     assert s["qty_right"] == 0                       # a group that holds a generic node counts nothing
+
+
+def test_draft_csv_columns_round_trip_through_the_reader(tmp_path):
+    """The test writer and the scorer's reader share run.DRAFT_COLUMNS: a node written is a node read."""
+    p = tmp_path / "takeoff.csv"
+    lines = [{"section": "2.8.1 Internal doors", "description": "Doors FD30", "unit": "nr", "quantity": 6.0,
+              "node": "int_door"}]
+    with open(p, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(R.DRAFT_COLUMNS)
+        w.writerow(["2.8.1 Internal doors", "Doors FD30", 6, "nr", "", "", "", "int_door"])
+    (ln,) = R.plain_lines(p)
+    assert (ln["description"], ln["quantity"], ln["unit"], ln["node"]) == ("Doors FD30", 6.0, "nr", "int_door")
+    assert lines[0]["node"] == ln["node"]

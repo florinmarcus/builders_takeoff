@@ -1,6 +1,6 @@
 # BIM model: plans drawn from a BIM model (W1.151, ADR 0094 proposed)
 
-> Where am I: [map](../README.md) → [method](method.md) → **this page**. Code: `bim/`. Status: stage 1, step 1 of
+> Where am I: [map](../README.md) → **this page**. Code: `bim/`. Status: stage 1, step 1 of
 > the full-circle test. Words: **BIM model** = objects that know what they are; **IFC file** = the format it is
 > saved in ([domain model](domain-model.md), glossary).
 
@@ -68,6 +68,6 @@ flowchart LR
   Bands as ADR 0074. Standard library only; tests in the default suite (`tests/test_bim_compare.py`).
 
 Step 2 result (S3 `takeoff/bt-cloud/ifc-target/STAGE1-STEP2.md`): 2a sheets pass (both sheets: 10/10 room numbers
-in the text layer, the scale printed, black fills). 2b stopped: `extract.pages` ran (2 drawing pages);
-`extract.wallpic` ran and found no walls on either sheet; `extract.wallruns` did not run: it needs `scrapbook.json`,
-a model step this baseline left out. Stop rule: the room finder and the comparison were not run.
+in the text layer, the scale printed, black fills). 2b stopped: the old route's page reader ran (2 drawing pages);
+its wall picture found no walls on either sheet; its wall runs did not run (they needed a model step this baseline
+left out). The old route was removed by ADR 0095; the BIM reader (`bim/reader/`) replaces it. Stop rule: the room finder and the comparison were not run.

@@ -11,17 +11,13 @@ dependencies = []          # standard library only (ADR 0006)
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-xdist>=3", "pyyaml>=6", "jsonschema>=4"]   # dev only (uv sync installs it): workflow tests parse YAML, schema tests cross-check; xdist runs the push gate's tests in parallel (P117); runtime stays standard library
-extract = [
-    "opencv-python-headless>=4.8",
-    "pymupdf>=1.24",
-]   # ADR 0028, 0029: the page pipeline (extract/), laptop only, not the core: uv sync --group extract
 bim = ["ifcopenshell==0.8.4", "pymupdf>=1.24"]   # ADR 0094 (proposed): plans from a BIM model and the BIM reader (bim/); ifcopenshell 0.8.4 pinned: 0.9.0's draw module fails on SVG classes (16 Dec); pymupdf reads the sheets (AGPL: parked with the manager)
 
 [tool.setuptools]
 packages = ["takeoff"]
 
 [tool.setuptools.package-data]
-takeoff = ["*.json", "prompts/*.md"]
+takeoff = ["*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -30,18 +26,12 @@ pythonpath = ["."]
 markers = [
     "live: calls the real claude CLI (costs money)",
     "public_data: needs a public PDF named in EVALS_PUBLIC_DRAWING",
-    "golden: needs a golden-set drawing outside git (BT_DRAWINGS or ~/bt-extract); ADR 0044",
-    "extract: needs the extract dependency group (pymupdf; uv sync --group extract), laptop only",
-    "techgolden: technical golden set, synthetic jobs with known answers (tech-golden.md); L1 and L2 run in every pytest",
+    "techgolden: technical golden set, synthetic jobs with known answers (tech-golden.md); L1 runs in every pytest",
     "tech_l1: technical golden set level 1, judge and score (plain code, seconds)",
-    "tech_l2: technical golden set level 2, key set and house logic on mocked transcripts (plain code, seconds)",
-    "tech_l3: technical golden set level 3, the box house drawn by code: replay of stored runs (default), drawing (extract), live route (live)",
     "gate_suite: tests of the gate itself (tools/gates.py, sync); the push gate runs them only when a gate file changes, CI always",
     "bim: needs the bim dependency group (IfcOpenShell; uv sync --group bim) and a public IFC file fetched at test time (ADR 0094)",
-    "ui: drives the live page in a headless browser (node + playwright); production/README.md rule 2",
-    "tech_l2: tech golden L2, invented cases with known answers (architecture/design/tech-golden.md); default run",
 ]
-addopts = "-m 'not live and not public_data and not golden and not extract and not ui and not bim'"
+addopts = "-m 'not live and not public_data and not bim'"
 
 [tool.uv]
 required-version = "==0.11.32"     # ADR 0014: the same uv everywhere (CI pins it too)

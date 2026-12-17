@@ -43,7 +43,7 @@ from evals import judge as J
 from evals import judge_flow as F
 from evals import judge_nrm as N
 from evals import kinds as K
-from extract import dictionary as DI
+from evals import dictionary as DI
 
 OUT_JSON, OUT_MD = "stage-score.json", "stage-score.md"
 SCHEMA = "stage-score.v1"

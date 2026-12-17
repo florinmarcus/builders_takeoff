@@ -2,7 +2,7 @@
 
 Each case plants one trap a scorer bug would fall into, runs through the real scorer path (judge_flow.judge_job
 from the judge's saved answers, qty_compare.rescore, money_right, ledger, compare) with no model, and asserts its
-exact numbers. Headline mode: pair judge, count once (method.md); the other modes are asserted beside it.
+exact numbers. Headline mode: pair judge, count once (evals.md); the other modes are asserted beside it.
 """
 import json
 
@@ -13,8 +13,6 @@ from evals import judge_flow as F
 from evals import ledger as LG
 from evals import money_right as M
 from evals import qty_compare as QC
-from extract import keyed as KD
-from extract import keyset as KS
 from tests.tech_golden import l1 as T
 
 pytestmark = [pytest.mark.techgolden, pytest.mark.tech_l1]
@@ -111,31 +109,6 @@ def test_l1_06_generic_node_never_proves_a_match(tmp_path):
     assert (row["qty_right"], row["money_right"], row["count_mode"]) == (2, 0.5, "node-once")
 
 
-def _rule4_draft(c: dict) -> tuple[list[dict], dict]:
-    d = c["draft"]
-    nodes = KS.dict_nodes(d["dictionary"])
-    lines, _ = KD.v13_lines(d["keyset"], d["house"], nodes)
-    KD.v13_words(lines, [])
-    return lines, nodes
-
-
-def test_l1_07_rule_4_guess_flagged_in_the_draft_and_scored(tmp_path):
-    c = T.case("T-L1-07")
-    d = c["draft"]
-    lines, nodes = _rule4_draft(c)
-    (line,) = lines
-    assert line["flags"] == ["assumed"] and "[assumed: trench width (m) = 0.6]" in line["description"]
-    kc = KD.check_v13(lines, d["keyset"], d["house"], nodes)
-    assert kc["ok"] and kc["assumed"] == 1 and kc["assumed_unflagged"] == []
-    # the flag stripped: the draft's key check refuses the line
-    bare = [dict(line, flags=[], type_status="confirmed")]
-    kc = KD.check_v13(bare, d["keyset"], d["house"], nodes)
-    assert kc["assumed_unflagged"] == [line["line_id"]] and not kc["ok"]
-    # the flagged line, as the draft wrote it, is scored like any other: right when its quantity is right
-    ours = [dict(o, description=line["description"]) if o["id"] == "O2" else o for o in c["ours"]]
-    r = T.pair_job(tmp_path, c["job"], c, ours)
-    assert _modes(r) == {"plain": 0.75, "plain+join": 0.75, "once+join": 0.75, "once": 0.75}
-    assert M.job_money(r["golden"], r["weights"], r["jd"], once=True)["money_right"] == 0.75
 
 
 def _mcnemar_runs(tmp_path, c):
@@ -175,7 +148,6 @@ def test_l1_08_mcnemar_known_p(tmp_path):
 def test_l1_09_split_sockets_pulled_by_sub_code_and_the_control_catches_a_rise(tmp_path):
     """ADR 0076 (W1.54): our unmatched line of the group's NRM 1 sub-code and unit joins the judge's group."""
     from evals import judge_node as JN
-    from evals import scorecard as SC
     c = T.case("T-L1-09")
     r = T.pair_job(tmp_path / "right", c["job"], c)
     old = QC.rescore(r["golden"], r["jd"], once=True)
@@ -195,15 +167,12 @@ def test_l1_09_split_sockets_pulled_by_sub_code_and_the_control_catches_a_rise(t
     bar = JN.controls()["bar"]
     assert not JN.control_rises(QC.rescore(rw["golden"], rw["jd"], once=True), bar)
     assert JN.control_rises(QC.rescore(rw["golden"], rw["jd"], once=True, pull=True), bar)
-    h = SC.headline([r["run"]], [rw["run"]], r["golden"], rw["golden"], once=True, pull=True)[c["job"]]
-    assert h["right"] == [1.0] and h["wrong"] == [0.5]
 
 
 def test_l1_10_pull_by_item_family_and_one_candidate_and_the_control_stays_down(tmp_path):
     """ADR 0081 (W1.61): pull by item family, not by sub-code; a firm group with no line of ours takes its one
     candidate. ADR 0076's sub-code rule pulled the radiators and the screen (F-007) and lifts this control to 33%."""
     from evals import judge_node as JN
-    from evals import scorecard as SC
     c = T.case("T-L1-10")
     r = T.pair_job(tmp_path / "right", c["job"], c)
     old = QC.rescore(r["golden"], r["jd"], once=True)
@@ -225,8 +194,6 @@ def test_l1_10_pull_by_item_family_and_one_candidate_and_the_control_stays_down(
     assert plain_w["headline_qty"] == pulled_w["headline_qty"] == 0.0
     assert pulled_w["code_pulls"] == 0 and pulled_w["code_pairs"] == 1          # the 42 m2 build-up: over 50%
     assert not JN.control_rises(plain_w, bar) and not JN.control_rises(pulled_w, bar)
-    h = SC.headline([r["run"]], [rw["run"]], r["golden"], rw["golden"], once=True, pull=True)[c["job"]]
-    assert h["right"] == [1.0] and h["wrong"] == [0.0]
 
 
 def test_l1_11_one_candidate_pair_needs_the_item_not_only_code_and_unit(tmp_path):

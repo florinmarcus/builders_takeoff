@@ -1,7 +1,6 @@
 import json
 
 from evals import judge_nrm as N
-from extract import draft
 
 
 def test_group():
@@ -46,11 +45,6 @@ def test_our_codes_from_section(tmp_path):
                  encoding="utf-8")
     assert N.our_codes(p) == {"Tiles on battens": "2.3.2"}
 
-
-def test_draft_writers_share_every_card_once():
-    codes = [c["code"] for _, p in draft.GROUPS for c in draft.cards_for(p)]
-    allc = [c["code"] for c in json.loads(draft.CARDS.read_text(encoding="utf-8"))["cards"]]
-    assert sorted(codes) == sorted(allc)
 
 
 def test_summary_quantities_and_unpaired():

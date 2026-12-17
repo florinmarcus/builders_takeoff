@@ -24,7 +24,7 @@ from takeoff.files import load
 from takeoff.review import SECTION_IDS, validate
 
 ROOT = Path(__file__).resolve().parents[1]
-EX = ROOT / "examples" / "rear-extension"
+EX = ROOT / "tests" / "fixtures" / "rear-extension"
 
 
 # ---------------------------------------------------------------- a tiny PDF writer for the tests
@@ -128,7 +128,7 @@ def test_a_public_council_drawing_has_text():
 
 def test_evals_use_the_standard_library_only():
     allowed = {"__future__", "argparse", "ast", "collections", "csv", "datetime", "hashlib", "io", "json", "math", "random", "re", "shutil", "statistics",
-               "subprocess", "sys", "time", "zipfile", "zlib", "pathlib", "xml", "takeoff", "evals", "extract", "typing", "concurrent", "os",
+               "subprocess", "sys", "time", "zipfile", "zlib", "pathlib", "xml", "takeoff", "evals", "ai", "typing", "concurrent", "os",
                "tempfile", "dataclasses", "inspect"}
     for f in (ROOT / "evals").glob("*.py"):
         for m in re.finditer(r"^(?:from|import)\s+([\w.]+)", f.read_text(encoding="utf-8"), re.M):
@@ -575,10 +575,11 @@ def test_real_run_through_the_loop_command(tmp_path):
 
 
 def test_loop_command_shape():
-    cmd = run.loop_command(run.DEFAULT_LOOP, Path("/x/F-001/single"), True, 2.0)
-    assert cmd[1:] == ["-m", "takeoff.loop", str(Path("/x/F-001/single")), "--single-pass", "--max-budget-usd",
+    drafter = ["python", "-m", "our.drafter"]
+    cmd = run.loop_command(drafter, Path("/x/F-001/single"), True, 2.0)
+    assert cmd[1:] == ["-m", "our.drafter", str(Path("/x/F-001/single")), "--single-pass", "--max-budget-usd",
                        "2.00"]                                  # the path as this system writes it (P117)
-    assert "--single-pass" not in run.loop_command(run.DEFAULT_LOOP, Path("/x"), False, 2.0)
+    assert "--single-pass" not in run.loop_command(drafter, Path("/x"), False, 2.0)
 
 
 def test_report_holds_numbers_and_opaque_ids_only(tmp_path):
@@ -618,7 +619,7 @@ def test_golden_folder_rules(tmp_path):
     with pytest.raises(run.RunError, match="opaque id"):
         run.find_jobs(g)
     with pytest.raises(run.RunError, match="outside the repo"):
-        run.find_jobs(ROOT / "examples")
+        run.find_jobs(ROOT / "tests" / "fixtures")
     assert run.main(["--golden", str(tmp_path / "nowhere")]) == 1
 
 
@@ -665,25 +666,15 @@ def test_import_failure_is_counted_without_firm_text(tmp_path):
     assert "Secret" not in json.dumps(rep)
 
 
-def test_draft_command_uses_the_skill_headless():
-    cmd = run.draft_command("F-001", 2.5)
-    assert cmd[:2] == ["claude", "-p"]
-    assert cmd[cmd.index("--plugin-dir") + 1] == str(ROOT / "plugin")
-    assert (ROOT / "plugin" / "skills" / "draft-takeoff" / "SKILL.md").exists()
-    assert cmd[cmd.index("--max-budget-usd") + 1] == "2.50"
-    assert "draft-takeoff" in cmd[-1] and "F-001" in cmd[-1]
-    assert "--output-format" in cmd and "--no-session-persistence" in cmd
 
-
-def test_without_the_loop_single_falls_back_to_the_skill(tmp_path, monkeypatch):
+def test_without_a_drafter_command_loop_and_single_fail_closed(tmp_path, monkeypatch):
+    """ADR 0094, 0095: no default drafter (the old loop and plugin skill are gone); a live run fails, never guesses."""
     g = golden_folder(tmp_path, 1, no_review=None)
-    monkeypatch.setattr(run, "loop_available", lambda cmd: False)
-    monkeypatch.setattr(run.shutil, "which", lambda name: None)
     rep = run.run(g, tmp_path / "out", dry_run=False)
-    assert rep["jobs"]["F-001"]["loop"] == {"status": "failed", "stage": "draft",
-                                            "why": "the loop is not there yet (W2.7)", "firm_lines": 6}
-    single = rep["jobs"]["F-001"]["single"]
-    assert single["status"] == "failed" and single["why"] == "claude CLI not found"
+    for who in ("loop", "single"):
+        j = rep["jobs"]["F-001"][who]
+        assert j["status"] == "failed" and j["stage"] == "draft" and "no drafter command" in j["why"]
+    assert rep["run"]["loop_available"] is False
 
 
 def test_out_folder_must_be_outside_the_golden_folder_and_the_repo(tmp_path):
@@ -708,11 +699,6 @@ def test_failed_draft_counts_as_nothing_found(tmp_path):
     assert t["missed"] == {"value": 0.6667, "k": 8, "n": 12}
     assert t["quantity_within_tolerance"]["n"] == 4                           # nothing to compare for F-002
 
-
-def test_draft_command_keeps_the_drafter_off_the_web_and_connectors():
-    cmd = run.draft_command("F-001", 1.0)
-    assert "--strict-mcp-config" in cmd and "--mcp-config" not in cmd
-    assert cmd[cmd.index("--disallowedTools") + 1] == "WebFetch,WebSearch"
 
 
 # ---------------------------------------------------------------- the PDF reader on hostile files
