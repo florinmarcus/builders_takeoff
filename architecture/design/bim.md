@@ -167,7 +167,7 @@ W1.161 (full circle, step 1).
 
 ```mermaid
 flowchart LR
-    src[("1. reference BIM model<br/>first one: the Duplex<br/>IFC file, public")] --> draw["2. code draws<br/>PDF plans<br/>bim.plans, bim.sheets"]
+    src[("1. reference BIM model<br/>first one: the Duplex<br/>IFC file, public")] --> draw["2. code draws<br/>PDF plans<br/>bim.plans, bim.sheets,<br/>bim.firm_sheet (1:50)"]
     draw --> reader["3. the drawing reader<br/>bim/reader<br/>walls by code"]
     reader -. "part B:<br/>not built" .-> gate{"4. the BIM model validator<br/>add API + checks<br/>bim/bimmodel<br/>part A: built"}
     gate --> ours[("5. our BIM model<br/>always valid")]
@@ -180,7 +180,9 @@ flowchart LR
 
 1. **Reference BIM model (first one: the Duplex).** A public house (buildingSMART, CC BY 4.0). We know every wall,
    door and room in it.
-2. **Code draws PDF plans.** One plan per storey, cut at 1.2 m, printed as an A1 sheet at 1:100. Built.
+2. **Code draws PDF plans.** One plan per storey, cut at 1.2 m, printed as an A1 sheet at 1:100 (black walls, the
+   first test bed). Built. Part B adds the firm-style sheet: 1:50, hatched walls, door swings, dimension chains
+   (`bim.firm_sheet`, [below](#full-circle-step-1-part-b-a-sheet-in-a-firms-style-w1161-increment-2)). Built.
 3. **The drawing reader.** Reads the walls of one storey from a sheet, by code. Built, but today it writes the IFC file
    itself; feeding the BIM model validator is part B.
 4. **The BIM model validator.** One add call per element; plain code checks it and answers accepted or refused. Built for external

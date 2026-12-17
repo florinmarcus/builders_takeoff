@@ -44,6 +44,7 @@ def points(path):
 def cut_openings(model, wall, elevation):
     """(along-wall interval in metres, kind) of each opening of the wall that spans the cut, from the IFC itself."""
     import ifcopenshell.geom
+
     from bim.plans import outline
     s = ifcopenshell.geom.settings()
     s.set("use-world-coords", True)
@@ -75,7 +76,7 @@ def test_every_external_wall_is_on_the_sheet_hatched_not_filled(duplex, drawn, r
         corners = [drawn.to_sheet(x, y) for x, y in w.outline]
         xs, ys = [c[0] for c in corners], [c[1] for c in corners]
         box = (min(xs) - PAPER_TOL, min(ys) - PAPER_TOL, max(xs) + PAPER_TOL, max(ys) + PAPER_TOL)
-        inside = lambda p: box[0] <= p[0] <= box[2] and box[1] <= p[1] <= box[3]   # noqa: E731
+        inside = lambda p, box=box: box[0] <= p[0] <= box[2] and box[1] <= p[1] <= box[3]
         mine = [g for g in pieces if all(inside(p) for path in g.iter(SVG + "path") for p in points(path))]
         assert mine, f"{w.name}: no wall piece on the sheet"
         outlines = [p for g in mine for p in g.iter(SVG + "path") if "outline" in (p.get("class") or "")]
