@@ -180,8 +180,43 @@ def file_diffs(repo: Path, base: str, files: list[str] | None = None,
     """(path, diff) per change. A deleted file shows by name only (--irreversible-delete: its text is gone, not
     reviewed); a moved file shows as a rename with its edits only (W1.152)."""
     ch = changes(repo, base, head)
-    return [(f, git(repo, "diff", "-M", "--irreversible-delete", base, head, "--", *ch[f]))
-            for f in (ch if files is None else files)]
+    out = []
+    for f in (ch if files is None else files):
+        d = git(repo, "diff", "-M", "--irreversible-delete", base, head, "--", *ch[f])
+        out.append((f, collapse_removed(d) if f.endswith(".md") else d))
+    return out
+
+
+def collapse_removed(diff: str) -> str:
+    """A doc's diff with each run of removed lines as one marker line (W1.153): the reviewer reads what the doc
+    now says, not every line it dropped (the clean slate's docs were 616 KB of diff, mostly removed lines).
+    Code files never come here: their removed lines are reviewed in full."""
+    out: list[str] = []
+    run = 0
+    in_hunk = False
+
+    def flush() -> None:
+        nonlocal run
+        if run:
+            out.append(f"-[... {run} line{'s' if run > 1 else ''} removed ...]\n")
+            run = 0
+
+    for line in diff.splitlines(keepends=True):
+        if line.startswith("@@"):
+            flush()
+            in_hunk = True
+        elif line.startswith("diff --git"):
+            flush()
+            in_hunk = False
+        if in_hunk and line.startswith("-"):
+            run += 1
+            continue
+        if in_hunk and line.startswith("\\") and run:
+            continue                                   # "\ No newline" after a removed line: part of the run
+        flush()
+        out.append(line)
+    flush()
+    return "".join(out)
 
 
 # ---------- plan ----------
@@ -250,6 +285,9 @@ def user_prompt(diff_rel: str, files: list[str], briefs: list[str] | None = None
     if briefs:
         lines.append("The brief(s) for this work, one per item ID in the commits: " + ", ".join(briefs)
                      + ". Read them to judge scope; a commit is judged against the brief of its own item ID.")
+    lines.append("In a Markdown (.md) file's diff, each run of removed lines is one marker line, "
+                 "'-[... N lines removed ...]': judge what the doc now says, not what it dropped. "
+                 "Every other file's diff shows its removed lines in full.")
     lines.append(f"You have at most {MAX_TURNS} turns in all. Read only what you need, and give your verdict by turn "
                  f"{MAX_TURNS - 2} at the latest: a review with no verdict blocks the push.")
     lines.append('Answer with the JSON: verdict "ship" or "fix first", and findings.')
