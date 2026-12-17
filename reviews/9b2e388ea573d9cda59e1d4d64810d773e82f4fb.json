@@ -1,0 +1,59 @@
+{
+  "tree": "9b2e388ea573d9cda59e1d4d64810d773e82f4fb",
+  "head": "affa355851ad6c5cc38bac8efba53926d82e72cb",
+  "base": "06ee32e3485b0bca058b20503b9c985bda932314",
+  "branch": "claude/gates-clean-slate-2",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T10:07:53Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tests/test_review_runner.py",
+        "tools/gates.py",
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.4,
+      "tokens": {
+        "input": 58757,
+        "output": 697
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.4,
+      "tokens": {
+        "input": 70333,
+        "output": 608
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 11.8,
+  "tokens": {
+    "input": 129090,
+    "output": 1305
+  }
+}

@@ -2,6 +2,7 @@
 import base64
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -42,10 +43,10 @@ def test_message_ids():
 
 def test_blocked_files():
     for bad in ["drawings/plan.pdf", "x/House.DWG", "samples/notes.md", "context/scan.png", "takeoff.xlsx",
-                "plugin/icon.png", "out/review.v3.json", "jobs/review.md", "review.csv", "data/prices.csv",
+                "plugin/icon.png", "plugin/assets/icon.png", "out/review.v3.json", "jobs/review.md", "review.csv", "data/prices.csv",
                 "evals/lines.csv", "x/evals/scores.csv"]:
         assert gates.file_problem(bad), bad
-    for ok in ["architecture/img/arch.png", "plugin/assets/icon.png", "README.md", "examples/x/review.v1.json",
+    for ok in ["architecture/img/arch.png", "README.md", "examples/x/review.v1.json",
                "examples/x/review.md", "examples/x/review.csv", "tests/data/a.csv", "takeoff/review.py",
                "takeoff/review.schema.v0.json", "evals/scores.csv", "evals/totals.csv"]:
         assert gates.file_problem(ok) is None, ok
@@ -1578,6 +1579,31 @@ def test_review_diff_leaves_out_merged_main(repo):
     assert len(g(repo, "diff", base, "HEAD")) < 1000                              # under any cap
 
 
+def test_review_diff_shows_a_deleted_file_by_name_only(repo):
+    """W1.152: a deleted file's text is not reviewed; its diff is the header alone, so a clean-up that
+    deletes 6 MB of old code fits under the cap."""
+    change(repo, name="old.py", text="dead = 1\n" * 50_000, msg="W1.5: big old file")
+    base = g(repo, "rev-parse", "HEAD")
+    g(repo, "rm", "-q", "old.py")
+    g(repo, "commit", "-q", "-m", "W1.5: delete it")
+    (d,) = [d for f, d in review.file_diffs(repo, base) if f == "old.py"]
+    assert "deleted file" in d and "dead = 1" not in d and len(d) < 500
+    assert sum(len(d.encode()) for _, d in review.file_diffs(repo, base)) < review.HARD_BYTES
+
+
+def test_review_diff_shows_a_move_as_a_rename(repo):
+    """W1.152: a moved file is one change under its new path, with only its edits; not the whole text
+    deleted and added again (a 421 KB data file moved was 842 KB of diff)."""
+    change(repo, name="data.json", text="".join(f'"line {i}"\n' for i in range(20_000)), msg="W1.5: data")
+    base = g(repo, "rev-parse", "HEAD")
+    (repo / "method").mkdir()
+    g(repo, "mv", "data.json", "method/data.json")
+    g(repo, "commit", "-q", "-m", "W1.5: move it")
+    assert review.changed_files(repo, base) == ["method/data.json"]
+    ((f, d),) = review.file_diffs(repo, base)
+    assert f == "method/data.json" and "rename from data.json" in d and '"line 7"' not in d and len(d) < 500
+
+
 def test_review_diff_shows_no_markers_for_a_resolved_conflict(repo):
     """W1.132: a branch and main each add a row at the same place; the branch merges main keeping both. The W1.70
     base kept git's conflict markers, so the diff showed '-<<<<<<<' lines and the reviewer read them as committed
@@ -1617,9 +1643,28 @@ def test_run_pytest_leaves_gate_suite_out_only_when_asked(monkeypatch, tmp_path)
     monkeypatch.setattr(gates.shutil, "which", lambda _: "uv")
     monkeypatch.setattr(gates, "run_bounded", lambda cmd, cwd, timeout: seen.append(cmd) or
                         subprocess.CompletedProcess(cmd, 0, "", ""))
+    (tmp_path / "pyproject.toml").write_text("[tool.pytest.ini_options]\naddopts = \"-m 'not live'\"\n")
     assert gates.run_pytest(tmp_path, 10, gate_suite=False) is None
     assert gates.run_pytest(tmp_path, 10, gate_suite=True) is None
-    assert seen[0][-2:] == gates.NOT_GATE_SUITE and "gate_suite" not in " ".join(seen[1])
+    assert seen[0][-2:] == gates.not_gate_suite(tmp_path) and "gate_suite" not in " ".join(seen[1])
+
+
+def test_gate_suite_filter_is_pyprojects_own_plus_gate_suite():
+    """W1.152: the push gate deselects exactly what a plain pytest deselects (pyproject addopts), plus gate_suite;
+    the hand-copied list had gone stale."""
+    addopts = re.search(r"""addopts\s*=\s*"-m '([^']*)'""", (ROOT / "pyproject.toml").read_text()).group(1)
+    assert gates.not_gate_suite() == ["-m", f"{addopts} and not gate_suite"]
+
+
+def test_gate_suite_filter_refuses_a_missing_or_unreadable_pyproject(tmp_path, monkeypatch):
+    """W1.152, code guidelines rule 7: no silent default. No pyproject or no addopts -m: the push is blocked."""
+    with pytest.raises(ValueError, match="cannot read"):
+        gates.not_gate_suite(tmp_path)
+    (tmp_path / "pyproject.toml").write_text("[tool.pytest.ini_options]\naddopts = \"-q\"\n")
+    with pytest.raises(ValueError, match="no addopts"):
+        gates.not_gate_suite(tmp_path)
+    monkeypatch.setattr(gates.shutil, "which", lambda _: "uv")
+    assert "cannot pick the tests" in gates.run_pytest(tmp_path, 10, gate_suite=False)
 
 
 def test_push_runs_gate_suite_only_for_gate_changes_and_fails_closed(repo, monkeypatch):

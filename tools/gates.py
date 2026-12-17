@@ -69,7 +69,7 @@ Blocked files (the one list; architecture/design/loop.md must agree, tests/test_
   - anything under samples/
   - take-off outputs outside examples/ and tests/: review.v*.json review.md review.csv and any .csv,
     except the score ledgers evals/scores.csv and evals/totals.csv (counts and ratios, no firm lines; ADR 0030)
-  - images (.png .jpg .jpeg .gif .tif .tiff .webp .bmp .heic) outside architecture/img/ and plugin/assets/
+  - images (.png .jpg .jpeg .gif .tif .tiff .webp .bmp .heic) outside architecture/img/
 
 See architecture/design/loop.md.
 """
@@ -94,7 +94,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 ID_RE = re.compile(r"^((W\d+\.\d+[a-z]?|P\d+)(, ?(W\d+\.\d+[a-z]?|P\d+))*: |Merge |Revert |Work plan: |Review: )")
 BLOCKED_EXT = {".pdf", ".dwg", ".dxf", ".xlsx", ".xls", ".doc", ".docx", ".zip"}
 IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".tif", ".tiff", ".webp", ".bmp", ".heic"}
-IMAGE_OK_DIRS = ("architecture/img/", "plugin/assets/")
+IMAGE_OK_DIRS = ("architecture/img/",)
 OUTPUT_OK_DIRS = ("examples/", "tests/")
 LEDGERS = ("evals/scores.csv", "evals/totals.csv")    # score ledgers (ADR 0030): counts and ratios, no firm lines
 OUTPUT_NAMES = ("review.v*.json", "review.md", "review.csv", "*.csv")
@@ -130,7 +130,7 @@ def file_problem(path: str) -> str | None:
     if ext in BLOCKED_EXT:
         return f"{path}: drawings and documents never go in git (AGENTS.md rule 1)"
     if ext in IMAGE_EXT and not p.startswith(IMAGE_OK_DIRS):
-        return f"{path}: images only under architecture/img/ or plugin/assets/ (drawings never go in git)"
+        return f"{path}: images only under architecture/img/ (drawings never go in git)"
     if p in LEDGERS:
         return None
     if not p.startswith(OUTPUT_OK_DIRS) and any(fnmatch.fnmatch(name, pat) for pat in OUTPUT_NAMES):
@@ -893,7 +893,21 @@ PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprov
 # The gate's own tests (marker gate_suite, ~120 tests at up to 70 s each) run at push only when the push changes a
 # gate file or those tests; CI runs everything on every push (12 Dec 2026: full suite 766 s in a fresh worktree).
 GATE_SUITE_FILES = ("tests/test_gates.py", "tests/test_sync.py", "pyproject.toml")
-NOT_GATE_SUITE = ["-m", "not live and not public_data and not golden and not extract and not gate_suite"]
+
+
+def not_gate_suite(root: Path = ROOT) -> list[str]:
+    """pytest -m for a push that changes no gate file: pyproject's addopts -m expression plus `not gate_suite`, so
+    the push gate deselects what a plain pytest and CI deselect (W1.152: the hand-copied list had gone stale). No
+    pyproject.toml or no addopts -m expression: ValueError, never a default (code guidelines rule 7)."""
+    p = Path(root) / "pyproject.toml"
+    try:
+        text = p.read_text(encoding="utf-8")
+    except OSError as e:
+        raise ValueError(f"{p}: cannot read it ({e})") from e
+    m = re.search(r"""addopts\s*=\s*"-m '([^']*)'""", text)
+    if not m:
+        raise ValueError(f"{p}: no addopts \"-m '...'\" expression found")
+    return ["-m", f"{m.group(1)} and not gate_suite"]
 
 
 def touches_gate(paths: list[str]) -> bool:
@@ -974,7 +988,11 @@ def run_pytest(cwd: Path, timeout: float, gate_suite: bool = True) -> str | None
     if not shutil.which("uv"):
         return "uv is not installed, so the push gate cannot run the tests (ADR 0014): install uv, push again"
     try:
-        r = run_bounded(PYTEST_CMD + ([] if gate_suite else NOT_GATE_SUITE), cwd, timeout)
+        select = [] if gate_suite else not_gate_suite(cwd)
+    except ValueError as e:
+        return f"push gate cannot pick the tests: {e}"
+    try:
+        r = run_bounded(PYTEST_CMD + select, cwd, timeout)
     except subprocess.TimeoutExpired:
         return f"pytest took longer than {int(timeout)} s"
     if r.returncode not in (0, 5):                      # 5 = no tests collected
