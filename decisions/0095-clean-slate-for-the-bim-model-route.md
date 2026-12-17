@@ -2,6 +2,8 @@
 
 Date: 2026-12-17. Status: **accepted** (Florin, 16 Dec 2026: clean the repo "as clean as a baby's belly"; 17 Dec:
 "I want everything clean"; the plan CLEANUP-PLAN.md approved with his answers, relayed by the manager, W1.152).
+Rests on [ADR 0094](0094-route-builds-a-bim-model.md), still **proposed**: it is Florin's direction (16 Dec) and the
+only route; its formal acceptance is Florin's to give. If ADR 0094 were dropped, this ADR would need a new one too.
 
 ```mermaid
 flowchart LR
@@ -84,8 +86,9 @@ measure it with code under our NRM-based rules, then draft the take-off.
 | 0090 | A parts stage between inventory and house, its state in SQLite |
 | 0091 | The scan builds pieces of the building, with facts per page |
 
-ADR 0090's one live rule, SQLite keeps the evidence for each BIM object, is decision 3 of ADR 0094; ADR 0091's
-pieces are decision 2 of ADR 0094. With ADR 0039 and 0040 gone, there is no night run: the manager never decides
+ADR 0090 and ADR 0091 are superseded **in full** (ADR 0094 only says it touches them). Their one live rule each
+lives on in ADR 0094: SQLite keeps the evidence for each BIM object (decision 3), and the pieces are BIM objects
+saved as IFC entities (decision 2). With ADR 0039 and 0040 gone, there is no night run: the manager never decides
 alone.
 
 ## Consequences
