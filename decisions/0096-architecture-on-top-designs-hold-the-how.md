@@ -1,7 +1,7 @@
 # 0096. ARCHITECTURE.md on top; designs in levels hold the how, ADRs hold the why
 
-Date: 2026-12-17. Status: **proposed** (the setup Florin agreed on 17 Dec, relayed by the manager, W1.165; Florin
-accepts). Design: [architecture/ARCHITECTURE.md](../architecture/ARCHITECTURE.md); the first page in the new section
+Date: 2026-12-17. Status: **accepted** (Florin, 17 Dec 2026, to the manager: "I approve everything", after reading the
+summary; brief W1.161 part B). The setup Florin agreed on 17 Dec, relayed by the manager, W1.165. Design: [architecture/ARCHITECTURE.md](../architecture/ARCHITECTURE.md); the first page in the new section
 order: [bim-model.md](../architecture/design/bim-model.md).
 
 This shows the choice: one top page, then zoom levels; ADRs link to the design and hold only the why.

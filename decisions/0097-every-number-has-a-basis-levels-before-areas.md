@@ -1,7 +1,7 @@
 # 0097. Every number has a basis; levels before areas; NRM is a mapping layer
 
-Date: 2026-12-17. Status: **proposed** (Florin, 17 Dec: "yes, brief it into the design", relayed by the manager,
-W1.165; Florin accepts). Design: [bim-model.md, part B additions](../architecture/design/bim-model.md#part-b-additions-designed-not-built),
+Date: 2026-12-17. Status: **accepted** (Florin, 17 Dec 2026, to the manager: "I approve everything", after reading the
+summary; brief W1.161 part B). Florin, 17 Dec: "yes, brief it into the design", relayed by the manager, W1.165. Design: [bim-model.md, part B additions](../architecture/design/bim-model.md#part-b-additions-designed-not-built),
 [bim.md](../architecture/design/bim.md), [ARCHITECTURE.md](../architecture/ARCHITECTURE.md).
 
 This shows the choice: the BIM model and its quantities know no standard; NRM is mapped on at the last step.
