@@ -1,0 +1,64 @@
+{
+  "tree": "eed8d5d232f695fea62a5516d332af690f3531a8",
+  "head": "866e440751dcbb364055d68112c910e30d9f6424",
+  "base": "a6ed70cc1066ed59ae8d06a57b028c6ed0781581",
+  "branch": "claude/gates-nav-fixes",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T11:51:38Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tests/test_sync.py",
+        "tools/gates.py",
+        "tools/index.py",
+        "tools/review.py",
+        "tools/review/code.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.4,
+      "tokens": {
+        "input": 90150,
+        "output": 1015
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/merged-pr-cleanup.yml",
+        "AGENTS.md",
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.0,
+      "tokens": {
+        "input": 46404,
+        "output": 505
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 14.4,
+  "tokens": {
+    "input": 136554,
+    "output": 1520
+  }
+}
