@@ -73,7 +73,8 @@ def test_6_degrees_is_not_a_pair_4_is():
     import math
     for deg, paired in ((6.0, False), (4.0, True)):
         a = math.radians(deg)
-        w = Axis("W1", (0.15, 0.15), (0.15 + 9.7 * math.cos(a), 0.15 + 9.7 * math.sin(a)), T)
+        dx, dy = 4.85 * math.cos(a), 4.85 * math.sin(a)                       # turned about its middle
+        w = Axis("W1", (5.0 - dx, 0.15 - dy), (5.0 + dx, 0.15 + dy), T)
         s = score([w], original_axes(BOX))
         assert (s.headline["paired"] == 1) is paired, deg
 
