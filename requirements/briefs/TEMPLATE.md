@@ -26,6 +26,7 @@ What you make and where it goes. Anything from a real job goes outside the repo.
 What not to touch.
 
 ## Design first
+Designs are the source of truth; ADRs are history.
 A change edits its design page, then the code ([ADR 0096](../../decisions/0096-architecture-on-top-designs-hold-the-how.md):
 ADRs hold the why, designs hold the how; top page [ARCHITECTURE.md](../../architecture/ARCHITECTURE.md)). Design page
 sections, in this order (leave out what does not apply, never reorder): purpose; where it sits; interface; runtime

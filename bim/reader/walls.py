@@ -1,4 +1,4 @@
-"""Walls of one storey, read from its plan sheet (ADR 0094, increment 1). Plain code, no model.
+"""Walls of one storey, read from its plan sheet (design: bim-reader.md, increment 1). Plain code, no model.
 
 Method (architecture/design/bim-reader.md, fixed before the first run):
 1. Scale from the sheet's own text (`bim.reader.scale.scale_of`).

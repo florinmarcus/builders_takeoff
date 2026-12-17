@@ -231,3 +231,176 @@ crash. The causes, in order of walls lost: wall styles the drawing reader cannot
 leaf by leaf (P227), dimension rows paired wrongly (P229), no text layer (P228). Traces and per-job results: S3
 `takeoff/bt-cloud/real-run-w1.168/2026-12-17/`.
 
+
+## Design for variation: finders and the resolver (W1.170)
+
+**Purpose:** find walls in any drawing style without a branch per style. Designed, not built. Up:
+[bim.md, variation stage by stage](bim.md#variation-stage-by-stage) (stage 4). History:
+[ADR 0099](../../decisions/0099-design-for-variation.md).
+
+### Interface
+
+This shows the walls stage's parts: finders give candidates; marker finders give not-a-wall marks; the resolver
+reads them all with the printed spans; the labeller (the AI) only names, from a closed set.
+
+```mermaid
+classDiagram
+    direction LR
+    class Drawing {
+        vectors: lines, outlines, fills (paper mm, ids)
+        scale: checked; main_angle
+        style: StyleProfile
+        spans: PrintedSpan list
+    }
+    class StyleProfile {
+        data per sheet
+        fill colours, weight bands
+        hatch angles, layer names
+    }
+    class WallFinder {
+        <<interface>>
+        id
+        find(Drawing) WallCandidate list
+    }
+    class HatchFinder
+    class FillFinder
+    class TwoLineFinder
+    class LayeredFinder
+    class MarkerFinder {
+        door swings, furniture blocks,
+        grid lines, section marks
+        find(Drawing) Marker list
+    }
+    class WallCandidate {
+        id, finder
+        kind: leaf, whole, unknown
+        face_a, face_b: paper mm
+        primitives: vector ids used
+        style: text for the trace only
+    }
+    class PrintedSpan {
+        value: metres
+        span: a line, sheet metres
+    }
+    class Labeller {
+        <<interface>>
+        label(candidate ids, crop) Label list
+    }
+    class Label {
+        <<enumeration>>
+        external
+        internal
+        not_a_wall
+        legend_entry
+    }
+    class Resolver {
+        resolve(candidates, markers, spans) ResolvedWall list
+    }
+    class ResolvedWall {
+        faces (sheet metres), leaves
+        evidence counts
+        printed length or none
+    }
+    WallFinder <|.. HatchFinder
+    WallFinder <|.. FillFinder
+    WallFinder <|.. TwoLineFinder
+    WallFinder <|.. LayeredFinder
+    Drawing --> StyleProfile
+    WallFinder ..> Drawing : reads
+    WallFinder ..> WallCandidate : gives
+    Resolver ..> WallCandidate : reads all
+    Resolver ..> PrintedSpan
+    Resolver ..> Labeller : only on a tie
+    Labeller ..> Label
+    Resolver ..> ResolvedWall : gives
+    ResolvedWall ..> WallIn : to_wall_in()
+```
+
+- A finder reads its thresholds from the style profile and the rules register, never from numbers built into it.
+- The resolver never reads `style`; it is there for the trace. It reads `kind`, the faces and `primitives`.
+- The labeller (the AI) gets ids and a crop and answers labels from the closed set; code checks each label against
+  the geometry (an "external" wall must touch the outer ring). It never returns a coordinate or a number.
+
+### Runtime flow
+
+This shows the resolver, pure code from all candidates to the walls it offers; a tie goes to the labeller, then to a
+question; every loser is traced with its reason.
+
+```mermaid
+flowchart TD
+    all["every finder runs"] --> m["to sheet metres<br/>(scale, main angle)"]
+    m --> merge["merge: same two faces (10 mm, 0.5 deg),<br/>or built from the same lines"]
+    merge --> pair["pair leaves (rules below);<br/>an unpaired leaf is offered as itself + a question"]
+    pair --> grp["largest group of walls<br/>(drops the scale bar, a key plan)"]
+    grp --> ring["outer ring of the union of all wall bands<br/>(never the convex hull)"]
+    ring --> ext["external: bands on the ring,<br/>in the order the ring is walked"]
+    ext --> clash{"candidates that overlap<br/>but disagree?"}
+    clash -- "no" --> corners
+    clash -- "yes" --> rank["rank by counts, in order:<br/>(a) finders agreeing, a marker against it counts -1<br/>(b) a printed span matches (1%)<br/>(c) lies on the outer ring"]
+    rank --> tie{"tie?"}
+    tie -- "no" --> corners["faces to the corners"]
+    tie -- "yes" --> lab["labeller on the crop<br/>(closed labels, code checks each)"]
+    lab -- "settled" --> corners
+    lab -- "not settled" --> q["a question, grouped, with the ids"]
+    rank -. "every loser + its reason" .-> trace[("trace")]
+    corners --> offer["to_wall_in() -> BIM model validator"]
+    offer -- "refused" --> rep["repair table (data):<br/>the refusal's rule -> one repair"]
+    rep -- "up to 3 rounds" --> offer
+```
+
+### Rules and tolerances (first values, set before any finder; each goes into the rules register)
+
+| Rule | Value |
+|---|---|
+| merge | two candidates with the same two faces (within 10 mm and 0.5 degrees), or built from the same vector ids, are one; their evidence adds up |
+| leaf | a candidate of kind `leaf`, or `unknown` 75 to 215 mm thick (UK inner leaves 100, 150, 190, 215 mm) |
+| leaf pairing | two parallel leaves, a gap of 40 to 160 mm, overlapping along at least 80% of the shorter leaf; the gap empty or holding insulation only (no other candidate in it); the whole build-up 600 mm or less. Runs on the output of every finder (hatch, fill, two lines, layered) |
+| unpaired leaf | offered as itself, with a question ("leaf with no partner") |
+| largest group | walls within 1.5 m of each other; the largest group is the building |
+| outer ring | the outline of the union of all wall bands of the group; a band is external when one face lies on it (10 mm); external walls are ordered by walking it |
+| ranking | counts in a fixed order: (a) finders agreeing, a not-a-wall marker against it counts minus one; (b) a printed span matching the wall's length within 1%; (c) on the outer ring. No weights, no score. A tie goes to the labeller, then to a question |
+| losers | every candidate that loses is traced, with the step and the reason |
+
+Repair table (data, not chosen by the round number; at most 3 rounds, then unresolved and a question):
+
+| Refused for | Repair |
+|---|---|
+| `thickness` | try leaf pairing with its neighbour; else the other face pair the finders saw |
+| `printed-length` | drop the printed length, raise a question ("printed length disagrees") |
+| `no-crossing` | trim both walls at their shared corner |
+| `faces-parallel` | the faces of the next-ranked candidate on the same band |
+| `walls-close` (close) | the next-ranked candidate along the gap |
+| anything else | no repair: a question |
+
+### Build order, ranked by the real-plan run's causes
+
+Expected numbers are estimates, written before any build, to be checked by the real-plan run after each row
+(today: found 12 of 118, accepted 5, storeys closed 0 of 8, dimension strings refused 30 of 34).
+
+| Row | What | Answers (first run, 17 Dec) | Expected after the row (estimate) |
+|---|---|---|---|
+| 1 | the outer ring; `FillFinder` and `TwoLineFinder`; the style profile | F-002, F-009, most of F-005: no walls seen (P226); the convex hull fails an L-shaped plan | found about 35-50; accepted about 10-15; storeys closed 0-1 |
+| 2 | leaf pairing, with `LayeredFinder` | F-007, F-008, F-011: leaves refused for thickness (P227) | found about 50-70; accepted about 20-30; storeys closed 2-3 of 8 |
+| 3 | dimension marks before scale; printed spans to the resolver | 30 of 34 dimension strings refused (P229) | dimension strings refused under 10 |
+| 4 | scale voting and the main angle | F-013: no text layer, at 45 degrees (P228) | F-013 found above 0 |
+
+### Tests
+
+| Layer | What it proves | Rule |
+|---|---|---|
+| (a) each finder alone | the finder finds its style and nothing else, on tiny drawings made by code: one wall, a corner, a wall with an opening, a wall among clutter, and a must-find-nothing case of another style | red first; one test file per finder |
+| (b) the Duplex in every style | the same building in each survey style gives the same walls, scored by the frozen score; an L-shaped Duplex variant must close | the style generator is written apart from the finders, from the survey's description, shares no code with them, and randomises hatch angle, spacing and line weight |
+| (c) metamorphic | rotate 0, 45, 90 degrees; 1:50 and 1:100; one wall's style swapped: identical walls | same building, changed drawing |
+| (d) the real plans | the headline: `tools/real_run.py` on the 8 work-set plans, counts frozen | re-run after every row; never tuned on the holdout |
+
+### Code map (planned, not built)
+
+| Box | File |
+|---|---|
+| `Drawing`, `StyleProfile`, `WallCandidate`, `PrintedSpan`, `WallFinder` | `bim/reader/candidates.py` |
+| one finder per file, and the marker finder | `bim/reader/finders/hatch.py`, `fill.py`, `two_line.py`, `layered.py`, `markers.py` |
+| the resolver (merge, leaves, outer ring, ranking) | `bim/reader/resolver.py` |
+| the labeller interface; the AI labeller as one typed call | `bim/reader/labeller.py`, `ai/` |
+| the repair table | `bim/reader/repairs.json` (data) |
+| `to_wall_in()` and the look-again rounds | `bim/reader/offer.py` (today's) |
+| the style generator for tests (b) and (c) | `bim/styles.py`, apart from `bim/reader/` |

@@ -1,7 +1,7 @@
-"""The BIM model: one add API, every add checked by plain code (ADR 0094 decision 5; design: bim-model.md).
+"""The BIM model: one add API, every add checked by plain code (design: architecture/design/bim-model.md).
 
 An add returns `Accepted` with an id, or `Refused` with the rule broken, its numbers, nearby ids and a hint; a
-refused add leaves the BIM model unchanged. Every number carries a basis (ADR 0097). Domain code: no file, no
+refused add leaves the BIM model unchanged. Every number carries a basis (bim-model.md). Domain code: no file, no
 network, no AI.
 """
 from bim.bimmodel.bimmodel import BimModel

@@ -1,4 +1,4 @@
-"""Architect-style sheets from a storey plan (ADR 0094, stage 1 step 2). Plain code, no model.
+"""Architect-style sheets from a storey plan (design: bim.md, stage 1 step 2). Plain code, no model.
 
 One A1 landscape sheet per storey, the plan at 1:100 (as `bim.plans` draws it: 10 paper mm per metre), centred in
 the drawing area, with a title, the printed scale and a 0-5 m scale bar. Sheet style, fixed before any drawing reader ran
