@@ -29,19 +29,23 @@ classDiagram
         face_a: Line
         face_b: Line
         external: bool
-        printed_length: float or None
+        basis: Basis
+        question: id or None
+        printed_length: Value or None
     }
     class DimensionString {
         storey: str
-        overall: float
-        chain: tuple of float
+        overall: Value
+        chain: tuple of Value
     }
     class BimModel {
         add_wall(WallIn) Result
         add_dimensions(DimensionString) Result
+        ask(cause, storey, ids) Result
         close_storey(storey) Result
         walls: dict id to Wall
         dimensions: dict id to DimensionString
+        questions: dict id to Question
         is_closed(storey) bool
         footprint_area(storey) float
         snapshot() tuple
@@ -53,7 +57,8 @@ classDiagram
         end: Pt
         thickness: float
         external: bool
-        printed_length: float or None
+        basis: Basis
+        printed_length: Value or None
         length() float
     }
     class Accepted {
@@ -81,8 +86,10 @@ All geometry is in metres, on the storey's plan: x east, y north, the storey's o
 | Input | Fields | Notes |
 |---|---|---|
 | `Source` | `drawing` (its number or name), `page` (1-based), `how` (how it was measured, in words) | required on every add (rule 4: every quantity has a source) |
-| `WallIn` | `storey`, `face_a` and `face_b` (each a line: two points), `external` (yes/no), `source`, `printed_length` (metres, or none) | the two face lines, as a reader sees them on a plan. Faces may run either way; code turns `face_b` to run as `face_a` does |
-| `DimensionString` | `storey`, `overall` (metres), `chain` (the parts, metres, in order), `source` | one printed overall dimension and the chain of parts printed beside it |
+| `WallIn` | `storey`, `face_a` and `face_b` (each a line: two points), `external` (yes/no), `source`, `basis` and `question` (of the face points), `printed_length` (a `Value` in metres, or none) | the two face lines, as a reader sees them on a plan. Faces may run either way; code turns `face_b` to run as `face_a` does. The eight face coordinates are one measurement, so they share one basis |
+| `DimensionString` | `storey`, `overall` (a `Value`, metres), `chain` (the parts, `Value`s in metres, in order), `source` | one printed overall dimension and the chain of parts printed beside it |
+| `Value` | `number` (or none), `basis`, `question` (id or none) | every number the reader offers (ADR 0097). `missing` has no number; every other basis has a finite one |
+| `ask(cause, storey, ids)` | a cause in words, the storey, the element or candidate ids | one question per cause and storey: asking again answers the same `Q<n>` and adds the new ids, in order, once each |
 
 From the faces code derives the wall's **axis**: each end is the midpoint of the two faces' matching ends (at a
 mitred corner that is the centreline corner), and its **thickness**: the mean distance from `face_b`'s two ends to
@@ -93,7 +100,7 @@ Each call returns one of two answers. It never raises for a bad building; it rai
 
 | Answer | Fields |
 |---|---|
-| `Accepted` | `id`: `W<n>` for a wall, `D<n>` for a dimension string, the storey's name for a closed storey |
+| `Accepted` | `id`: `W<n>` for a wall, `D<n>` for a dimension string, `Q<n>` for a question, the storey's name for a closed storey |
 | `Refused` | `rule` (an id below), `message` (one plain sentence), `numbers` (name to value, metres or m2 or degrees), `nearby` (ids of elements within 1 m, nearest first, at most 5), `hint` (what to look at again) |
 
 - **Unchanged after a refusal.** A refused add leaves every element, id counter and storey state as before
@@ -101,7 +108,7 @@ Each call returns one of two answers. It never raises for a bad building; it rai
 - **Ids are stable.** Counted per BIM model in add order; a refusal uses no number. The same adds in the same order
   give the same ids. An id never changes and is never reused.
 
-### Part B additions (designed, not built)
+### Part B additions (basis and questions built; levels designed, not built)
 
 This shows what part B adds to the interface: a basis on every number, levels as elements, and grouped questions
 ([ADR 0097](../../decisions/0097-every-number-has-a-basis-levels-before-areas.md)).
@@ -152,9 +159,12 @@ classDiagram
   storey, never a default height; a wall quantity is a length (m) until then.
 - **Grouped questions.** One question per cause and storey, listing the element ids, not one per element.
 
+Built (W1.161 part B, increment 1): `Value`, `Basis`, `Question`, `BimModel.ask`, and the rules `basis-unanswered`
+and `bad-question` (in the rules table below). Levels (`LevelIn`, `levels-rise`, `level-agrees`) are not built: out
+of part B's scope.
+
 | Id (not built) | When | Rule | Tolerance |
 |---|---|---|---|
-| `basis-unanswered` | every add | a value with basis `assumed` or `missing` carries a question id | - |
 | `levels-rise` | add level | on one storey, storey level below eaves below ridge; each storey above the one below | - |
 | `level-agrees` | add level | the same level read on two drawings agrees | 10 mm (Florin, 17 Dec, relayed by the manager: brief W1.165, "Decision relayed") |
 
@@ -246,13 +256,15 @@ reason at a time, D9).
 | Id | D17 | When | Rule | Tolerance | Numbers in the refusal |
 |---|---|---|---|---|---|
 | `source-missing` | - | every add | drawing, page (1 or more) and how measured are all given | - | - |
-| `bad-geometry` | - | every add | every number finite; each face at least 10 mm long; thickness above 0; a dimension string has 2 or more parts, all above 0 | - | the bad value |
+| `bad-geometry` | - | every add | every number finite; a `missing` value has no number, any other has one; a wall's faces are not `missing`; each face at least 10 mm long; thickness above 0; a dimension string has 2 or more parts, all above 0 | - | the bad value |
 | `storey-closed` | - | every add | no wall or dimension string is added to a closed storey | - | - |
+| `basis-unanswered` | - | every add | a number with basis `assumed` or `missing` carries the id of a question the BIM model holds (ADR 0097) | - | - (the message names the number) |
+| `bad-question` | - | ask | cause, storey and every id are not blank | - | - |
 | `faces-parallel` | 6 | add wall | the two faces are parallel, and the thickness is steady along the wall | angle 0.5 degrees; thickness at the two ends differs by 5 mm or less | `angle_deg`, `thickness_start`, `thickness_end` |
 | `thickness` | 2 | add wall | thickness 100 to 600 mm, ends included | - | `thickness`, `min`, `max` |
 | `printed-length` | 3 | add wall, when `printed_length` is given | the axis length matches the printed dimension | 1% of the printed length | `measured`, `printed`, `diff_pct` |
 | `no-crossing` | 4 | add wall | the new wall's axis crosses no other wall's axis on the storey, and the new wall does not lie on another (parallel, their bodies overlap) | a point within 10 mm of a wall's end is a join, not a crossing (corner and T joins pass); parallel is within 0.5 degrees; bodies overlap when the axes are closer than half the two thicknesses added, less 1 mm, along more than 10 mm | `x`, `y` (the crossing), or `gap`, `overlap` |
-| `chain-sum` | 7 | add dimension string | the chain's parts add up to the overall dimension | 1 mm per part (each part printed to the mm) | `chain_sum`, `overall`, `diff` |
+| `chain-sum` | 7 | add dimension string, when every number is there | the chain's parts add up to the overall dimension | 1 mm per part (each part printed to the mm) | `chain_sum`, `overall`, `diff` |
 | `walls-close` | 1 | close storey | the storey's external walls make one loop: at least 3 walls, each axis end meets exactly one other external wall's end, and all are in one loop | ends meet within 10 mm | `x`, `y` of a free end and `gap` to the nearest other end, or `loops`, `walls` |
 | `footprint-area` | 5 | close storey | the area inside the loop of external wall axes is positive and sane | 10 to 2,000 m2 | `area`, `min`, `max` |
 
@@ -292,6 +304,13 @@ flowchart TD
 - **Printed length against the axis.** Check 3 compares the axis length. A printed external dimension is often to the
   outer face; the reader must turn it into an axis length (say so in `source.how`) before it adds. Parking lot P222.
 - **Dimension strings are kept** in the BIM model as evidence (ids `D<n>`), not tied to a wall yet. Parking lot P222.
+- **One basis for a wall's face points** (part B). The eight coordinates are read together off one drawing, so they
+  share one basis and one question; the printed length and every dimension are their own `Value`s. A wall's derived
+  numbers (axis length, thickness) take the faces' basis, or `dimensioned` once a printed length matched (check 3).
+- **A question id must be asked first.** `basis-unanswered` refuses an id the BIM model does not hold, so a reader
+  cannot point at a question nobody can see.
+- **A number that is not there waits.** Check 7 runs only when every part has a number; check 3 only when the printed
+  length has one. The missing part's question carries it to the estimator.
 
 ## Tests
 
@@ -303,6 +322,8 @@ every refusal, and stable ids.
 | Rule | Tests (name prefix in `tests/test_bim_model.py`) |
 |---|---|
 | contract: `source-missing`, `bad-geometry`, `storey-closed`, ids, snapshot | `test_contract_` |
+| `basis-unanswered`, value shape (ADR 0097) | `test_basis_` |
+| `bad-question`, grouping one per cause and storey | `test_questions_` |
 | `faces-parallel` (6) | `test_check6_` |
 | `thickness` (2) | `test_check2_` |
 | `printed-length` (3) | `test_check3_` |
@@ -315,8 +336,8 @@ every refusal, and stable ids.
 
 | Box | File |
 |---|---|
-| inputs and answers: `Source`, `WallIn`, `DimensionString`, `Wall`, `Accepted`, `Refused` | `bim/bimmodel/elements.py` |
-| `BimModel`: add calls, contract order, ids, snapshot | `bim/bimmodel/bimmodel.py` |
+| inputs and answers: `Source`, `Basis`, `Value`, `Question`, `WallIn`, `DimensionString`, `Wall`, `Accepted`, `Refused` | `bim/bimmodel/elements.py` |
+| `BimModel`: add calls, `ask`, contract order, ids, snapshot | `bim/bimmodel/bimmodel.py` |
 | the checks, one function per rule id | `bim/bimmodel/rules.py` |
 | plain geometry: distances, angles, crossings | `bim/bimmodel/geometry.py` |
 | the public names | `bim/bimmodel/__init__.py` |

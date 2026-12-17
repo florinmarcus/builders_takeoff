@@ -10,11 +10,14 @@ from collections.abc import Callable, Sequence
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import (
+    UNANSWERED,
+    Basis,
     DimensionString,
     Line,
     Pt,
     Refused,
     Source,
+    Value,
     Wall,
     WallIn,
 )
@@ -41,14 +44,43 @@ def source_missing(source: Source) -> Refused | None:
                    {}, (), "Give the drawing, its page (from 1) and how the element was measured.")
 
 
+def basis_unanswered(measured: Sequence[tuple[str, Basis, str | None]], questions: set[str] | frozenset[str]
+                     ) -> Refused | None:
+    """An assumed or missing number carries the id of a question the BIM model holds (ADR 0097)."""
+    for name, basis, question in measured:
+        if basis in UNANSWERED and (question is None or question not in questions):
+            known = "no question id" if question is None else f"question {question}, which is not asked"
+            return Refused("basis-unanswered", f"The {name} is {basis.value} with {known}.", {}, (),
+                           "Ask the question first (BimModel.ask: cause, storey, ids), then give its id.")
+    return None
+
+
+def _value_shape(name: str, v: Value) -> Refused | None:
+    """A missing value has no number; every other value has a finite one."""
+    if v.basis is Basis.MISSING:
+        if v.number is not None:
+            return _bad(f"The {name} is missing but has a number.", {"value": v.number},
+                        "A missing value has no number: give the number with its basis, or none.")
+        return None
+    if v.number is None or not math.isfinite(v.number):
+        return _bad(f"The {name} has no finite number.", {"value": math.nan if v.number is None else v.number},
+                    "Give the number, or mark it missing with a question.")
+    return None
+
+
 def _bad(message: str, numbers: dict[str, float], hint: str) -> Refused:
     return Refused("bad-geometry", message, numbers, (), hint)
 
 
 def bad_wall_geometry(w: WallIn) -> Refused | None:
-    values = [c for line in (w.face_a, w.face_b) for p in line for c in p]
+    if w.basis is Basis.MISSING:
+        return _bad("A wall's faces cannot be missing: a wall offered has points.", {},
+                    "Offer the wall when its faces are measured; raise a question for a wall not drawn.")
     if w.printed_length is not None:
-        values.append(w.printed_length)
+        bad_value = _value_shape("printed length", w.printed_length)
+        if bad_value:
+            return bad_value
+    values = [c for line in (w.face_a, w.face_b) for p in line for c in p]
     bad = [v for v in values if not math.isfinite(v)]
     if bad:
         return _bad("A wall number is not finite.", {"value": bad[0]}, "Measure the faces again.")
@@ -60,17 +92,19 @@ def bad_wall_geometry(w: WallIn) -> Refused | None:
     if t <= EPS:
         return _bad("The two faces lie on one line: the wall has no thickness.", {"thickness": t},
                     "Give the wall's two faces, one on each side.")
-    if w.printed_length is not None and w.printed_length <= 0:
-        return _bad("The printed length is not above 0.", {"printed": w.printed_length},
+    printed = None if w.printed_length is None else w.printed_length.number
+    if printed is not None and printed <= 0:
+        return _bad("The printed length is not above 0.", {"printed": printed},
                     "Read the printed dimension again, or give none.")
     return None
 
 
 def bad_dimension_geometry(d: DimensionString) -> Refused | None:
-    values = [d.overall, *d.chain]
-    bad = [v for v in values if not math.isfinite(v)]
-    if bad:
-        return _bad("A dimension is not finite.", {"value": bad[0]}, "Read the dimension string again.")
+    for name, v in [("overall dimension", d.overall)] + [(f"chain part {i + 1}", c) for i, c in enumerate(d.chain)]:
+        bad_value = _value_shape(name, v)
+        if bad_value:
+            return bad_value
+    values = [v.number for v in (d.overall, *d.chain) if v.number is not None]
     if len(d.chain) < 2:
         return _bad("A chain needs two parts or more.", {"parts": float(len(d.chain))},
                     "Give every part of the chain, in order.")
@@ -152,14 +186,25 @@ def no_crossing(axis: Line, t: float, others: Sequence[Wall], near: Near) -> Ref
 
 
 def chain_sum(d: DimensionString) -> Refused | None:
-    """(7) The chain's parts sum to the overall dimension, within 1 mm per part."""
-    total = sum(d.chain)
-    diff = total - d.overall
+    """(7) The chain's parts sum to the overall dimension, within 1 mm per part. Runs only when every number is
+    there (a missing part already carries its question)."""
+    numbers = [v.number for v in (d.overall, *d.chain)]
+    if any(n is None for n in numbers):
+        return None
+    overall, total = numbers[0], sum(numbers[1:])
+    diff = total - overall
     if abs(diff) <= CHAIN_PER_PART_M * len(d.chain) + EPS:
         return None
-    return Refused("chain-sum", f"The chain sums to {total:.3f} m; the overall dimension is {d.overall:.3f} m.",
-                   {"chain_sum": total, "overall": d.overall, "diff": diff}, (),
+    return Refused("chain-sum", f"The chain sums to {total:.3f} m; the overall dimension is {overall:.3f} m.",
+                   {"chain_sum": total, "overall": overall, "diff": diff}, (),
                    "Read each part again: a part missed or read twice, or the overall read wrong.")
+
+
+def bad_question(cause: str, storey: str, elements: Sequence[str]) -> Refused | None:
+    if cause.strip() and storey.strip() and all(e.strip() for e in elements):
+        return None
+    return Refused("bad-question", "A question needs a cause, a storey, and ids that are not blank.", {}, (),
+                   "Name the cause in words, the storey, and the ids it covers.")
 
 
 def walls_close(storey: str, walls: Sequence[Wall], near: Near) -> Refused | list[Pt]:
