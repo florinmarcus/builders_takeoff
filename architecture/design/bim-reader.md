@@ -411,6 +411,26 @@ flowchart LR
 | outer ring | the bands drawn, 30 mm wider each side, on a grid of 50 mm cells over the group's box plus 1 m; cells reached from the box's edge without crossing a band are outside; a band is external when at least 60% of points 60 mm beyond one face are outside: that face is its outer face; when both faces are (an open building), the face farther from the middle of all bands |
 | walk | start at the external band with the lowest y, then the lowest x; at its end, the external band whose rectangle lies within 50 mm of that end, not the one just left; on until back at the start, or no band touches (then the walk stops: the rest are offered with their faces as drawn) |
 
+### Second real-plan run (17 Dec 2026, after row 1; counts frozen; stopped by the stop rule)
+
+| job | on plan | found | accepted | refused (thickness) | closed | at least invented / missed |
+|---|---|---|---|---|---|---|
+| F-002 | 18 | 2 | 2 | 0 | no | 16 missed |
+| F-005 | 16 | 73 | 34 | 39 | no | 57 invented |
+| F-007 | 12 | 10 | 7 | 3 | no | 2 missed |
+| F-008 | 14 | 115 | 48 | 67 | no | 101 invented |
+| F-009 | 20 | 96 | 51 | 44 (+1 crossing) | no | 76 invented |
+| F-011 | 8 | 202 | 70 | 132 | no | 194 invented |
+| F-012 | 10 | 161 | 77 | 83 (+1 crossing) | no | 151 invented |
+| F-013 | 20 | 0 | 0 | 0 | no | 20 missed (no scale) |
+
+Against the first run (found 12, accepted 5, closed 0 of 8): found 659, accepted 289, closed 0 of 8. Most found
+walls are invented: found is above the frozen count on 6 of 8 plans. Every miss here is found-wrong (invented or
+missed); with counts only, measured-wrong cannot be split out on real plans. Cause: on real sheets the lightest
+weight band is a hairline (0 mm), so "every band but the lightest" keeps almost every line, and TwoLineFinder pairs
+hundreds of non-wall lines (F-011: 1,417 pairs); the ring then floods between them. The wall-weight rule already
+had two changes in this step; a third is the stop rule's "third special case": stopped, not tuned (P232).
+
 ### Tests
 
 | Layer | What it proves | Rule |
