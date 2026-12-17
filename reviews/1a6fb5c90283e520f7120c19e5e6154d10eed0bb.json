@@ -1,0 +1,74 @@
+{
+  "tree": "1a6fb5c90283e520f7120c19e5e6154d10eed0bb",
+  "head": "439b55cd9329dc7bcb3820593ac27e6c56b29f68",
+  "base": "4381234848a30550dc1cc75f97ac3455a5536a36",
+  "branch": "claude/bim-w1.171",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T22:59:44Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.171.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/firm_sheet.py",
+        "bim/reader/candidates.py",
+        "bim/reader/finders/__init__.py",
+        "bim/reader/finders/fill.py",
+        "bim/reader/finders/geometry.py",
+        "bim/reader/finders/hatch.py",
+        "bim/reader/finders/two_line.py",
+        "bim/reader/resolver.py",
+        "bim/reader/scale.py",
+        "bim/reader/sheet_vectors.py",
+        "bim/reader/tolerances.json",
+        "bim/reader/tolerances.py",
+        "bim/reader/wall_faces.py",
+        "tests/test_finders.py",
+        "tests/test_reader_offer.py",
+        "tests/test_styles_duplex.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.5,
+      "tokens": {
+        "input": 58401,
+        "output": 1147
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "requirements/briefs/W1.171.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 3.6,
+      "tokens": {
+        "input": 26286,
+        "output": 380
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 14.2,
+  "tokens": {
+    "input": 84687,
+    "output": 1527
+  }
+}
