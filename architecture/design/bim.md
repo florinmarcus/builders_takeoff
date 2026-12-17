@@ -2,11 +2,70 @@
 
 **What this page is for:** start here for the BIM-model route. It shows the whole route on one picture, then the one
 life cycle every element follows (wall, door, window, room, roof), then a worked example, then links down to the
-detail pages.
+detail pages. Both route pictures draw code, the AI and the BIM model in separate lanes.
 
 > Where am I: [map](../README.md) → **this page** (the route's entry page). Code: `bim/`. Words: **BIM model** =
 > objects that know what they are; **IFC file** = the format it is saved in ([domain model](domain-model.md),
 > glossary); **the AI** = Claude reading drawings; **the gate** = the BIM model's add API and its checks.
+
+## The route: who does what
+
+This diagram is ADR 0094's diagram, drawn with lanes: code makes every number, the AI only names, and the BIM model
+is its own box with one interface (add calls in, Accepted or Refused out). Solid: built and tested. Dashed: not
+built yet.
+
+```mermaid
+flowchart LR
+    pdf["PDF drawings<br/>of one job"]
+    subgraph code["Code: makes every number"]
+        direction TB
+        job["1. Job<br/>read the title blocks"]
+        page["2. Page<br/>find the drawing boxes<br/>and their scales"]
+        drawing["3. Drawing<br/>pull candidates, each with an id;<br/>label where code can; measure<br/>bim/reader: walls, built"]
+        qty["5. Quantities<br/>from the BIM model,<br/>our NRM-based rules"]
+        draft["6. Draft take-off<br/>format built in takeoff/,<br/>no draft written yet"]
+        job --> page --> drawing
+        qty --> draft
+    end
+    subgraph bimbox["The BIM model: bim/bimmodel, always valid"]
+        direction TB
+        api["4. add calls<br/>add_wall, add_dimensions,<br/>close_storey"]
+        checks{"checks<br/>contract, then rules 1 to 7"}
+        state[("accepted elements<br/>ids W1, D1 ...<br/>in memory")]
+        api --> checks
+        checks -- "Accepted: id" --> state
+    end
+    subgraph ai["The AI: names only, never a number; not used in step 1"]
+        direction TB
+        aijob["unclear or picture<br/>title blocks"]
+        ailabel["stage 2: label a candidate<br/>by id, when code cannot"]
+        review["optional reviewer<br/>raises questions only,<br/>changes no number"]
+    end
+    db[("SQLite evidence<br/>page, mark, crop, how measured<br/>per element")]
+    ifc[("IFC file<br/>saved BIM model, P221")]
+    pdf --> job
+    job -. "code cannot read" .-> aijob
+    drawing -. "code cannot label" .-> ailabel
+    drawing -. "one add call per element<br/>part B" .-> api
+    checks -. "Refused: rule, numbers,<br/>nearby ids, hint" .-> drawing
+    state -.-> qty
+    state -.-> ifc
+    state -.-> db
+    draft -.-> review
+    classDef todo stroke-dasharray: 5 5
+    class job,page,qty,draft,aijob,ailabel,review,db,ifc todo
+```
+
+- **Code lane.** Job, page, drawing, quantities, draft. Everything that makes a number is here (ADR 0094 decision 8).
+  Built today: the drawing level for walls (`bim/reader`), which still writes its own IFC file and does not yet call
+  the BIM model (part B of W1.161).
+- **The BIM model lane.** One interface: `add_wall`, `add_dimensions`, `close_storey`. Every call is checked; the
+  answer is **Accepted** (an id) or **Refused** (rule, numbers, nearby ids, hint), and a refusal leaves the BIM model
+  unchanged. Built: the contract and checks 1 to 7 ([bim model](bim-model.md)).
+- **The AI lane.** Three jobs only: title blocks code cannot read, labels code cannot give (stage 2 below), and the
+  optional reviewer, who raises questions and changes no number. None built; step 1 (walls on generated drawings)
+  uses no AI.
+- **Evidence.** SQLite keeps why we believe each element: page, mark, crop, how measured (ADR 0094 decision 3).
 
 ## The full circle
 
@@ -16,7 +75,7 @@ W1.161 (full circle, step 1).
 
 ```mermaid
 flowchart LR
-    src[("1. Duplex BIM model<br/>IFC file, public")] --> draw["2. code draws<br/>PDF plans<br/>bim.plans, bim.sheets"]
+    src[("1. reference BIM model<br/>first one: the Duplex<br/>IFC file, public")] --> draw["2. code draws<br/>PDF plans<br/>bim.plans, bim.sheets"]
     draw --> reader["3. the reader<br/>bim/reader<br/>walls by code"]
     reader -. "part B:<br/>not built" .-> gate{"4. the gate<br/>add API + checks<br/>bim/bimmodel<br/>part A: built"}
     gate --> ours[("5. our BIM model<br/>always valid")]
@@ -27,7 +86,8 @@ flowchart LR
     class qty todo
 ```
 
-1. **Duplex BIM model.** A public house (buildingSMART, CC BY 4.0). We know every wall, door and room in it.
+1. **Reference BIM model (first one: the Duplex).** A public house (buildingSMART, CC BY 4.0). We know every wall,
+   door and room in it.
 2. **Code draws PDF plans.** One plan per storey, cut at 1.2 m, printed as an A1 sheet at 1:100. Built.
 3. **The reader.** Reads the walls of one storey from a sheet, by code. Built, but today it writes the IFC file
    itself; feeding the gate is part B.
@@ -40,22 +100,39 @@ flowchart LR
 
 ## The life cycle of one element
 
-This diagram shows the seven stages every element goes through, from a shape on a drawing to an element in our BIM
-model or a question for the estimator. It is the same for a wall, a door, a window, a room or a roof; only the rules
-at stage 5 differ (ADR 0094 decisions 5, 8, D9 to D11).
+This diagram shows the seven stages every element goes through, in three lanes (code, the AI, the BIM model), from
+a shape on a drawing to an element in our BIM model or a question; same for every element, only stage 5's rules
+differ (ADR 0094 decisions 5, 8, D9 to D11). Dashed: the AI's box, not built and not used in step 1.
 
 ```mermaid
 flowchart TD
-    s1["1. find candidates<br/>code; each gets an id"] --> s2["2. label<br/>code; the AI only<br/>when code cannot"]
-    s2 --> s3["3. measure<br/>code: metres + source"]
-    s3 --> s4["4. offer to the gate<br/>one add call"]
-    s4 --> s5{"5. check<br/>element rules now;<br/>whole-storey rules<br/>at storey done"}
-    s5 --> s6{"6. answer"}
-    s6 -- "accepted, with an id" --> ok["7. settle: accepted<br/>ready for quantities"]
-    s6 -- "refused: rule, numbers,<br/>nearby ids, hint" --> rounds{"3 rounds used?"}
+    subgraph code["Code: makes every number"]
+        s1["1. find candidates<br/>each gets an id"]
+        s2c["2. label<br/>where code can"]
+        s3["3. measure<br/>metres + source"]
+        s4["4. offer: one add call<br/>add_wall, add_dimensions"]
+    end
+    subgraph ai["The AI: names only; not used in step 1"]
+        s2a["2. label by id<br/>only when code cannot;<br/>never a number"]
+    end
+    subgraph bimbox["The BIM model: the gate"]
+        s5{"5. check<br/>element rules now;<br/>storey rules at close_storey"}
+        s6{"6. answer"}
+    end
+    subgraph settle["Code: settles the answer"]
+        ok["7. settle: accepted<br/>ready for quantities"]
+        rounds{"3 rounds used?"}
+        un["7. settle: unresolved<br/>logged with its trace,<br/>becomes a question;<br/>the run goes on"]
+    end
+    s1 --> s2c --> s3 --> s4 --> s5 --> s6
+    s2c -. "code cannot" .-> s2a -.-> s3
+    s6 -- "Accepted, with an id" --> ok
+    s6 -- "Refused: rule, numbers,<br/>nearby ids, hint" --> rounds
     rounds -- "no: look again" --> s1
     rounds -- "no: measure again" --> s3
-    rounds -- "yes" --> un["7. settle: unresolved<br/>logged with its trace,<br/>becomes a question;<br/>the run goes on"]
+    rounds -- "yes" --> un
+    classDef todo stroke-dasharray: 5 5
+    class s2a todo
 ```
 
 1. **Find candidates.** Code pulls shapes from the drawing's vectors. Each candidate gets an id.
@@ -117,7 +194,7 @@ black wall shape".
 ## The test bed: plans drawn from a BIM model (W1.151)
 
 Box 2 of the full circle. Status: stage 1, step 1. Next: step 1 of the full circle (W1.161; ADR 0094 decision 10):
-code draws the Duplex ground floor as drawings that look like a firm's (D3), the reader reads its external walls,
+code draws the reference BIM model's (first one: the Duplex) ground floor as drawings that look like a firm's (D3), the reader reads its external walls,
 the comparer scores them (D12).
 
 This diagram shows how code draws one plan per storey from a BIM model, and how the test checks every object is on
