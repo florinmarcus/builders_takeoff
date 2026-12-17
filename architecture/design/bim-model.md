@@ -1,14 +1,23 @@
-# BIM model: the add contract and its checks (W1.161, ADR 0094)
+# BIM model: the gate, its add contract and its checks (W1.161, ADR 0094)
 
-> Where am I: [map](../README.md) → **this page**. Code: `bim/bimmodel/`. Status: part A of full-circle step 1
-> (ADR 0094 decision 10, D17, D18): the add contract and hard checks 1 to 7 for the external walls of one storey.
-> Built and tested on tiny buildings drawn by code. Not built yet: the reader feeding it (part B), doors, windows,
-> rooms, internal-wall rules, saving the checked BIM model as an IFC file (P221).
+**What this page is for:** the detail of the gate, stages 4 to 6 of
+[the life cycle of one element](bim.md#the-life-cycle-of-one-element): what a reader offers, what the gate checks,
+what it answers. Read [the route's entry page](bim.md) first.
+
+> Where am I: [map](../README.md) → [bim](bim.md) → **this page**. Code: `bim/bimmodel/`. Status: part A of
+> full-circle step 1 (ADR 0094 decision 10, D17, D18): the add contract and hard checks 1 to 7 for the external walls
+> of one storey. Built and tested on tiny buildings drawn by code. Not built yet: the reader feeding it (part B),
+> doors, windows, rooms, internal-wall rules, saving the checked BIM model as an IFC file (P221).
 
 The BIM model is always valid (ADR 0094 decision 5). Every element goes in through one API. Plain code checks each
 add; an add that breaks a rule is refused with a reason, and the BIM model stays exactly as it was. One validator
 for this state, owned by the BIM model ([ADR 0067](../../decisions/0067-code-guidelines-and-early-validation.md)).
 No AI, no file, no network: domain code only ([code guidelines](code-guidelines.md), layer "Domain").
+
+This diagram shows the inside of the gate: a reader's add call goes through the contract checks, then the element's
+own checks, and comes back accepted (with an id) or refused (with a reason); a refused add changes nothing. From
+`close_storey` on it shows the storey-done call, which runs the whole-storey checks 1 and 5. A worked example with real numbers is
+on [the entry page](bim.md#a-worked-example-three-answers-from-the-gate).
 
 ```mermaid
 flowchart LR

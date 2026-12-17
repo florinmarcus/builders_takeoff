@@ -1,17 +1,127 @@
-# BIM model: plans drawn from a BIM model (W1.151, ADR 0094)
+# The BIM-model route: the full circle and the life cycle of one element (ADR 0094)
 
-> Where am I: [map](../README.md) → **this page**. Code: `bim/`. Status: stage 1, step 1 of
-> the full-circle test. Words: **BIM model** = objects that know what they are; **IFC file** = the format it is
-> saved in ([domain model](domain-model.md), glossary); **the AI** = Claude reading drawings.
->
-> The route (ADR 0094, decisions 5, 8, 9): code first at every level (job, page, drawing, BIM model), the
-> AI only labels what code cannot, and the BIM model is always valid: every add is checked and refused with a
-> reason. This page is the test bed (BIM model to plans to sheets); the reader is [bim reader](bim-reader.md). The BIM
-> model's add contract and wall checks 1 to 7: [bim model](bim-model.md) (W1.161 part A). Not built yet, no design
-> doc: the rest of its validator (W1.159) and quantities from the BIM model (W1.160).
-> Next: step 1 of the full circle (W1.161; ADR 0094 decision 10): code draws the Duplex ground floor as drawings
-> that look like a firm's (D3), the reader reads its external walls, the comparer scores them (D12). What a firm's
-> drawings look like (kinds, scales, wall styles) is in the [drawing survey](drawing-survey.md) (W1.162, D16).
+**What this page is for:** start here for the BIM-model route. It shows the whole route on one picture, then the one
+life cycle every element follows (wall, door, window, room, roof), then a worked example, then links down to the
+detail pages.
+
+> Where am I: [map](../README.md) → **this page** (the route's entry page). Code: `bim/`. Words: **BIM model** =
+> objects that know what they are; **IFC file** = the format it is saved in ([domain model](domain-model.md),
+> glossary); **the AI** = Claude reading drawings; **the gate** = the BIM model's add API and its checks.
+
+## The full circle
+
+This diagram shows the test the route is built against (ADR 0094 decision 10, D2): a known BIM model in, our BIM
+model out, compared. Solid: built and tested. Dashed: not built yet. Part A and part B are the two halves of
+W1.161 (full circle, step 1).
+
+```mermaid
+flowchart LR
+    src[("1. Duplex BIM model<br/>IFC file, public")] --> draw["2. code draws<br/>PDF plans<br/>bim.plans, bim.sheets"]
+    draw --> reader["3. the reader<br/>bim/reader<br/>walls by code"]
+    reader -. "part B:<br/>not built" .-> gate{"4. the gate<br/>add API + checks<br/>bim/bimmodel<br/>part A: built"}
+    gate --> ours[("5. our BIM model<br/>always valid")]
+    ours -. "part B:<br/>not built" .-> cmp["6. compare with<br/>the original<br/>bim.compare"]
+    src --> cmp
+    ours -.-> qty["quantities and<br/>a draft line<br/>part B, W1.160"]
+    classDef todo stroke-dasharray: 5 5
+    class qty todo
+```
+
+1. **Duplex BIM model.** A public house (buildingSMART, CC BY 4.0). We know every wall, door and room in it.
+2. **Code draws PDF plans.** One plan per storey, cut at 1.2 m, printed as an A1 sheet at 1:100. Built.
+3. **The reader.** Reads the walls of one storey from a sheet, by code. Built, but today it writes the IFC file
+   itself; feeding the gate is part B.
+4. **The gate.** One add call per element; plain code checks it and answers accepted or refused. Built for external
+   walls, checks 1 to 7 (part A).
+5. **Our BIM model.** Only what the gate accepted. Always valid. Held in memory; saving it as an IFC file is P221.
+6. **Compare with the original.** Object by object, in bands (within 10, 25, 50%). The comparer is built; the step
+   that feeds it our walls is part B.
+7. **Quantities and a draft line.** One wall quantity and one draft take-off line. Not built (part B, W1.160).
+
+## The life cycle of one element
+
+This diagram shows the seven stages every element goes through, from a shape on a drawing to an element in our BIM
+model or a question for the estimator. It is the same for a wall, a door, a window, a room or a roof; only the rules
+at stage 5 differ (ADR 0094 decisions 5, 8, D9 to D11).
+
+```mermaid
+flowchart TD
+    s1["1. find candidates<br/>code; each gets an id"] --> s2["2. label<br/>code; the AI only<br/>when code cannot"]
+    s2 --> s3["3. measure<br/>code: metres + source"]
+    s3 --> s4["4. offer to the gate<br/>one add call"]
+    s4 --> s5{"5. check<br/>element rules now;<br/>whole-storey rules<br/>at storey done"}
+    s5 --> s6{"6. answer"}
+    s6 -- "accepted, with an id" --> ok["7. settle: accepted<br/>ready for quantities"]
+    s6 -- "refused: rule, numbers,<br/>nearby ids, hint" --> rounds{"3 rounds used?"}
+    rounds -- "no: look again" --> s1
+    rounds -- "no: measure again" --> s3
+    rounds -- "yes" --> un["7. settle: unresolved<br/>logged with its trace,<br/>becomes a question;<br/>the run goes on"]
+```
+
+1. **Find candidates.** Code pulls shapes from the drawing's vectors. Each candidate gets an id.
+2. **Label.** Code says what each candidate is where it can. The AI labels a candidate by its id only when code
+   cannot (a wall or a lining, a door or a window). The AI never makes a number.
+3. **Measure.** Code measures the candidate in metres and records its source: drawing, page, how measured.
+4. **Offer to the gate.** One add call per element.
+5. **Check.** The gate runs the element's own rules at once. Rules about the whole storey (the walls close, the
+   footprint area) run when the reader says the storey is done.
+6. **Answer.** Accepted, with an id (`W1`, `W2` ...). Or refused, with the rule broken, the numbers, the ids of
+   elements nearby and a hint. A refusal leaves the BIM model unchanged. The reader looks again (back to stage 1)
+   or measures again (back to stage 3), at most 3 rounds.
+7. **Settle.** Accepted: ready for quantities. Still refused after 3 rounds: marked unresolved, logged with its whole
+   trace, and it becomes a question for the estimator. The run goes on.
+
+Every stage writes one trace line: run id, stage, inputs (candidate ids), for an AI call its prompt version, request
+and response, the gate's answer, the round, the outcome (D11). Traces of firm drawings stay in S3, never in git.
+
+What is built, by element (17 Dec):
+
+| Element | 1 find | 2 label | 3 measure | 4 offer | 5 check | 6 answer | 7 settle | Trace |
+|---|---|---|---|---|---|---|---|---|
+| External wall | part B | part B | part B | built (part A) | built: checks 1 to 7 (part A) | built (part A) | not built | not built |
+| Internal wall | part B | part B | part B | built | built: element checks 2, 3, 4, 6 (1 and 5 look at external walls only) | built | not built | not built |
+| Door, window, room, roof | not built | not built | not built | not built | not built | not built | not built | not built |
+
+The reader already finds and measures walls by code ([bim reader](bim-reader.md), increments 1 and 2), but it does
+not label them, does not record a source, and does not offer them to the gate. Making it do so is part B.
+
+## A worked example: three answers from the gate
+
+This is the real output of `bim/bimmodel` for a 10 x 8 m box of 300 mm walls on storey "Ground" (wall centrelines:
+corners at (0, 0), (10, 0), (10, 8), (0, 8), in metres). Source on every add: drawing A-100, page 1, "faces of the
+black wall shape".
+
+1. **A good wall is accepted.** The south wall: outer face from (-0.15, -0.15) to (10.15, -0.15), inner face from
+   (0.15, 0.15) to (9.85, 0.15). Faces parallel; thickness 300 mm, inside 100 to 600 mm; it crosses nothing.
+   Answer: **Accepted, id W1**.
+2. **A 50 mm pair is refused.** Two lines 50 mm apart, at y = 0.20 and y = 0.25, from x = 2 to x = 8. Answer:
+   **Refused**, rule `thickness`: "The wall is 50 mm thick (100 to 600 mm)." Numbers: thickness 0.050, min 0.100,
+   max 0.600. Nearby: W1. Hint: "Check the scale, and that both faces are this wall's (not a lining or a frame)."
+   The BIM model is unchanged; no id is used. The reader looks again: most likely a lining on W1's inside face.
+3. **Storey done with 3 of 4 walls is refused.** The east and north walls are added (W2, W3); the west wall is
+   missed. The reader says the storey is done. Answer: **Refused**, rule `walls-close`: "An end of W1 at (0.000,
+   0.000) meets no other wall's end." Numbers: x 0, y 0, ends met 0, gap 8.0 m. Nearby: W1. Hint: "A wall missing,
+   or read too short: look along the gap." The storey stays open. The reader looks along the gap, finds the west
+   wall (W4), and says done again: **Accepted, storey Ground closed**.
+
+## The detail pages
+
+- [bim model](bim-model.md): the gate, stages 4 to 6. What goes in, what comes back, every rule and its tolerance.
+- [bim reader](bim-reader.md): stages 1 to 3, for walls today.
+- [drawing survey](drawing-survey.md): what the firms' drawings look like, so the drawn plans (box 2) copy them.
+- Below on this page: the test bed, box 2 of the full circle (plans and sheets drawn from a BIM model).
+- Not built yet, no design doc: the rest of the gate's rules for doors, windows, rooms (W1.159) and quantities from
+  the BIM model (W1.160).
+- The decisions: [ADR 0094](../../decisions/0094-route-builds-a-bim-model.md) (decision 10 above all).
+
+## The test bed: plans drawn from a BIM model (W1.151)
+
+Box 2 of the full circle. Status: stage 1, step 1. Next: step 1 of the full circle (W1.161; ADR 0094 decision 10):
+code draws the Duplex ground floor as drawings that look like a firm's (D3), the reader reads its external walls,
+the comparer scores them (D12).
+
+This diagram shows how code draws one plan per storey from a BIM model, and how the test checks every object is on
+it.
 
 ```mermaid
 flowchart LR
@@ -55,6 +165,9 @@ Group `bim`: `ifcopenshell==0.8.4` (LGPL-3.0, used as a library). 0.9.0's draw m
 a raw pointer), so the version is pinned.
 
 ## Stage 1, step 2: sheets, the reader, the comparer (16 Dec)
+
+This diagram shows how a plan becomes a printed sheet, what the reader takes from it, and where the comparer
+will score it against the answer key.
 
 ```mermaid
 flowchart LR
