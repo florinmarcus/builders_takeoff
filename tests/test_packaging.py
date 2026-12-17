@@ -1,0 +1,74 @@
+"""uv packaging and the CI workflow (W1.25; ADR 0014). The release of the old take-off core is gone (ADR 0095)."""
+import re
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+import gates  # noqa: E402
+
+
+def _pin():
+    """The uv version pinned in pyproject.toml, after checking the uv set-up."""
+    py = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    pin = py["tool"]["uv"]["required-version"]
+    assert pin.startswith("==")
+    assert "optional-dependencies" not in py["project"]          # one dependency list: the dev group
+    assert any(d.startswith("pytest") for d in py["dependency-groups"]["dev"])
+    assert py["project"]["dependencies"] == []                   # the core stays standard library (ADR 0006)
+    assert py["project"]["name"] == "builders-takeoff-core"
+    assert py["build-system"]["build-backend"] == "setuptools.build_meta"
+    assert (ROOT / "uv.lock").is_file()
+    assert (ROOT / ".python-version").read_text().strip() == "3.12"
+    return pin[2:]
+
+
+def test_uv_pinned_and_locked():
+    assert _pin()
+
+
+def _wf(name):
+    yaml = pytest.importorskip("yaml")
+    return yaml.safe_load((ROOT / ".github" / "workflows" / name).read_text())
+
+
+def _uv_version(steps):
+    return [st["with"]["version"] for st in steps if st.get("uses", "").startswith("astral-sh/setup-uv@")]
+
+
+def test_ci_uses_pinned_uv():
+    pin = _pin()
+    steps = _wf("ci.yml")["jobs"]["test"]["steps"]
+    runs = [st.get("run", "") for st in steps]
+    assert _uv_version(steps) == [pin]
+    assert "uv lock --check" in runs and "uv run --locked pytest -q" in runs
+    assert any("uv run --locked python tools/gates.py ci" in r for r in runs)
+    assert not any("pip install" in r for r in runs)
+
+
+
+
+def test_build_backend_pinned_exactly():
+    py = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    reqs = py["build-system"]["requires"]
+    assert len(reqs) == 1 and re.fullmatch(r"setuptools==\d+\.\d+\.\d+", reqs[0])
+
+
+def test_push_gate_runs_tests_with_uv(monkeypatch, tmp_path):
+    seen = {}
+
+    def fake_run(cmd, cwd, timeout):
+        seen["cmd"] = cmd
+        return subprocess.CompletedProcess(cmd, 0, "1 passed", "")
+    monkeypatch.setattr(gates.shutil, "which", lambda name: "/usr/bin/uv")
+    monkeypatch.setattr(gates, "run_bounded", fake_run)
+    assert gates.run_pytest(tmp_path, 10) is None
+    assert seen["cmd"][:3] == ["uv", "run", "--locked"] and "pytest" in seen["cmd"]
+    c = " ".join(gates.PYTEST_CMD)
+    assert " -x" in c and " -n auto" in c       # stop at the first failure; parallel, or the gate runs out of time (P117)
+    monkeypatch.setattr(gates.shutil, "which", lambda name: None)
+    assert "uv is not installed" in gates.run_pytest(tmp_path, 10)

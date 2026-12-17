@@ -1413,8 +1413,28 @@ def head_record_problem(repo: str, sha: str) -> str | None:
     return None
 
 
+MAX_PR_FILES = 3000                     # GitHub lists at most 3000 files of a pull request
+
+
+def pr_files(repo: str, n: str, changed: int) -> list[str]:
+    """Every file the PR changes, from its file list, 100 a page (W1.152: the compare API stops at 300, so a big
+    clean-up could not be merged). Fails closed: a count over GitHub's 3000, or fewer or more names than the PR's
+    own changed_files, raises Block."""
+    if not isinstance(changed, int) or changed < 0 or changed > MAX_PR_FILES:
+        raise Block(f"PR #{n} changes {changed} files; the gate reads at most {MAX_PR_FILES}")
+    files: list[str] = []
+    for page in range(1, MAX_PR_FILES // 100 + 1):
+        got = gh_get(f"repos/{repo}/pulls/{n}/files?per_page=100&page={page}")
+        files += [f["filename"] for f in got]
+        if len(got) < 100:
+            break
+    if len(files) != changed:
+        raise Block(f"could not read every changed file of PR #{n} ({len(files)} of {changed})")
+    return files
+
+
 def merge_gate(args: list[str]) -> list[str]:
-    """Problems with merging this pull request (empty: allowed, and logged). Reads the PR, its changed files, the
+    """Problems with merging this pull request (empty: allowed, and logged). Reads the PR, its changed files (page by page), the
     check runs on its head sha and the head's push-gate review record with gh api GETs. Fails closed on any error or
     doubt."""
     sha_pin = None
@@ -1443,10 +1463,7 @@ def merge_gate(args: list[str]) -> list[str]:
             return [f"merge refused: PR #{n} has no head sha"]
         if sha_pin and sha_pin != sha:
             return [f"merge refused: the PR head is {sha}, not {sha_pin}"]
-        cmp = gh_get(f"repos/{repo}/compare/{base['sha']}...{sha}")
-        files = [f["filename"] for f in cmp["files"]]
-        if len(files) >= 300:
-            return [f"merge refused: PR #{n} changes 300 files or more; the gate cannot see them all"]
+        files = pr_files(repo, n, pr["changed_files"])
         wf = [f for f in files if f.startswith(".github/")]
         if wf:
             return [f"merge refused: PR #{n} changes {', '.join(wf[:3])}: a PR that changes the checks "

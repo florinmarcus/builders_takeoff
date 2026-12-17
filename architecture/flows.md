@@ -35,7 +35,6 @@ flowchart LR
 | `tools/review/` | `architecture/design/loop.md` |
 | `tools/index.py` | `architecture/design/loop.md` |
 | `tools/where.py` | `architecture/design/loop.md` |
-| `tools/release.py` | `architecture/design/loop.md` |
 | `tools/parking.py` | `architecture/design/loop.md` |
 | `tools/next_id.py` | `architecture/design/loop.md` |
 | `.claude/settings.json` | `architecture/design/loop.md` |

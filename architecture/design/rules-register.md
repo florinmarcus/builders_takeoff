@@ -62,6 +62,7 @@ coordinator's yes (ADR 0052).
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|
 | Main has passed (W1.43) | the push gate and CI judge only commits not on `origin/main` (off `main`); a branch's merge of `main` passes when each gate file it changes equals that file in a parent on `origin/main` | 14 Dec 2026: 808c399 and 762e979, on `main` through gated PRs #11 and #12, refused every branch that merged `main` (gate file off a gates branch) | seen | a way to write `main` other than the gated PR merge |
+| Merge gate reads every file (W1.152) | the merge gate reads the PR's file list 100 a page and needs exactly `changed_files` names; over 3000 (GitHub's list limit) it refuses | 17 Dec: the compare API stops at 300 files, so the clean-slate PR (742 files, mostly deletions) could not be merged by the gate | seen | GitHub lists more than 3000 files |
 
 ## Push review (`tools/review.py`; [loop](loop.md))
 

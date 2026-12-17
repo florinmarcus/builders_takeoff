@@ -248,9 +248,13 @@ def gh(monkeypatch, tmp_path):
             return state["record"]
         if "/check-runs" in path:
             return {"total_count": len(state["runs"]), "check_runs": state["runs"]}
+        m = re.match(r"^repos/o/r/pulls/7/files\?per_page=100&page=(\d+)$", path)
+        if m:
+            k = int(m.group(1))
+            return [{"filename": f} for f in state["files"][(k - 1) * 100:k * 100]]
         if "/compare/" in path:
-            return {"files": [{"filename": f} for f in state["files"]]}
-        return state["pr"]
+            raise gates.Block("the compare API stops at 300 files: never asked")
+        return {**state["pr"], "changed_files": state.get("changed", len(state["files"]))}
     monkeypatch.setattr(gates, "gh_get", fake)
     monkeypatch.setattr(gates, "origin_repo", lambda: "o/r")
     monkeypatch.setattr(gates, "git_dir", lambda: tmp_path)
@@ -260,7 +264,7 @@ def gh(monkeypatch, tmp_path):
 def test_green_pr_merges_and_is_logged(gh, tmp_path):
     assert hook(MERGE) == 0
     assert hook(MERGE + f" -f sha={SHA}") == 0
-    assert gh["calls"][:6] == ["repos/o/r/pulls/7", f"repos/o/r/compare/{'b' * 40}...{SHA}",
+    assert gh["calls"][:6] == ["repos/o/r/pulls/7", "repos/o/r/pulls/7/files?per_page=100&page=1",
                                f"repos/o/r/commits/{SHA}/check-runs?per_page=100", f"repos/o/r/git/commits/{SHA}",
                                f"repos/o/r/git/trees/{'4' * 40}",
                                f"repos/o/r/contents/reviews/{gh['rtree']}.json?ref={SHA}"]
@@ -283,6 +287,25 @@ def test_merge_refused_unless_every_check_green(gh, runs, tmp_path):
     gh["runs"] = runs
     assert hook(MERGE) == 2
     assert not (tmp_path / "bt-loop.log").exists()
+
+
+def test_merge_reads_every_changed_file_past_300(gh):
+    """W1.152: a clean-up PR changed 742 files; the compare API stops at 300, so the gate refused every big PR.
+    The PR's file list, read page by page, sees them all: a workflow file on page 5 still blocks."""
+    gh["files"] = [f"old/f{i}.py" for i in range(742)]
+    assert hook(MERGE) == 0
+    gh["files"] = gh["files"][:450] + [".github/workflows/ci.yml"] + gh["files"][450:]
+    assert hook(MERGE) == 2
+
+
+def test_merge_refused_when_the_file_list_is_short(gh, capsys):
+    """Fails closed: fewer files read than the PR says it changes (a cut page), or more than GitHub lists (3000)."""
+    gh["files"] = [f"f{i}.py" for i in range(250)]
+    gh["changed"] = 260
+    assert hook(MERGE) == 2
+    assert "every changed file" in capsys.readouterr().err
+    gh["changed"] = 3001
+    assert hook(MERGE) == 2
 
 
 def test_merge_takes_a_skipped_record(gh):
@@ -351,10 +374,11 @@ def test_merge_refused_when_pr_changes_workflows_or_too_many_files(gh):
     gh["files"] = ["tools/x.py", ".github/workflows/ci.yml"]
     assert hook(MERGE) == 2
     gh["files"] = [f"f{i}.md" for i in range(300)]
+    gh["changed"] = 3001                                       # over what GitHub lists: fails closed
     assert hook(MERGE) == 2
 
 
-@pytest.mark.parametrize("part", ["pulls/7", "compare", "check-runs", "git/commits", "git/trees"])
+@pytest.mark.parametrize("part", ["pulls/7", "pulls/7/files", "check-runs", "git/commits", "git/trees"])
 def test_merge_fails_closed_when_api_errors(gh, part, capsys):
     gh["fail"] = part
     assert hook(MERGE) == 2
