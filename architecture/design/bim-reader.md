@@ -37,6 +37,17 @@ Where the reader sits in the top-down flow (job, page, drawing, BIM model):
 
 Picture pages (scans, no vectors) give step 2 nothing to read: they need their own way to find candidates (P219).
 
+What changes next (ADR 0094 decision 10, D1 to D18, Florin 17 Dec):
+- **Step 1** (W1.161, no AI): the BIM model's add API and checks 1 to 7 are written and tested first (pass and
+  must-refuse tests); the reader then adds the Duplex ground floor's external walls through it, not by writing the
+  IFC file itself. Then the comparer's score, one wall quantity, one draft line.
+- **Refusals** carry the rule, the numbers, nearby ids and a hint; the reader looks again, at most 3 rounds, then the
+  wall is logged and marked unresolved and the run goes on (D9 to D11).
+- **Traces:** one file per run, one line per step; firm drawings' traces stay in S3 (D11).
+- **Sheets:** the generated sheets must look like the firm's drawings (line styles, hatching, text, dimensions),
+  matched to the work-set survey (D3, D16, W1.162). Increments 1 and 2 used our clean style only.
+- **Stop rule:** if step 1 is not all within 10% on the generated drawings, stop and read the traces (D14).
+
 ## Increment 1: the walls of one storey (16 Dec)
 
 Input: the Duplex Level 1 sheet (stage 1 step 2a: A1, 1:100), printed by PyMuPDF in the test (Chromium is not in CI;

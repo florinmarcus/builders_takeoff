@@ -3,7 +3,8 @@
 Date: 2026-12-16. Status: **proposed** (Florin's direction, 16 Dec 2026; manager's brief W1.151). Florin, 16 Dec, on
 the test plan: the generated-drawing test is the main measure; the real-PDF test scores only a list of elements that
 the BIM model and the drawings agree on, fixed before any score ("Okay, fine. Go for it."). Florin, 17 Dec (brief
-W1.158): code first at every level, a top-down flow, an always-valid BIM model (decisions 1, 5, 8, 9). Research and fail-early checks only;
+W1.158): code first at every level, a top-down flow, an always-valid BIM model (decisions 1, 5, 8, 9); then 18
+answers in a review with the manager, 17 Dec (decision 10, D1 to D18). Research and fail-early checks only;
 nothing built. Touches ADR 0090 (parts in SQLite) and
 ADR 0091 (pieces), both removed by [ADR 0095](0095-clean-slate-for-the-bim-model-route.md) (in git history, b46baac^). Evidence: S3 `takeoff/bt-cloud/ifc-target/` (PROGRESS.md, B1.md,
 B3.md, B4.md, partA.md, scripts/), and W1.145 `ifc-check/`, W1.146 `room-shapes/`.
@@ -122,9 +123,70 @@ written before this rule and keep their wording.
      time.
    - **BIM model:** code measures each labelled candidate and adds it through the checked API (decision 5).
    - **Review:** an optional AI reviewer at the end reads the draft against the drawings and raises questions. It
-     changes no number.
+     changes no number and adds nothing (D7).
    Picture PDFs (scans, pages with no vectors) need their own way to find candidates: on F-008, 13 of 40 pages are
    pictures. Not decided here; parking lot P219.
+10. **Answers D1 to D18** (Florin, review with the manager, 17 Dec). They sharpen decisions 5 to 9; where they differ,
+    these win.
+
+    *Route and full circle*
+    - D1: keep the BIM model; it is only as good as its checks.
+    - D2: the full circle is the test, test first and cheap to run: a public reference BIM model, code draws PDF
+      drawings from it, the reader reads them, our BIM model, compare. Vector drawings first; picture PDFs later.
+    - D3: the generated drawings must look like real firm drawings (line styles, hatching, text, dimensions), so the
+      reader does not learn our clean style only. D16 sets the style to match.
+    - D5: start with the Duplex ground floor, external walls only, full circle to one wall quantity and one draft
+      line. Then one thing at a time (internal walls, doors, windows, rooms, the upper floor), each approved by Florin.
+
+    *Code and the AI*
+    - D4: BIM model to drawings is pure code. Reading stops being code when the answer needs meaning (what a thing
+      is), or a rule needs a third special case, or the combinations blow up: then a small, specific AI call. Code
+      makes every number.
+    - D15: step 1 uses no AI at all (seconds, free). The AI comes in only where code hits its limit (likely on real
+      drawings, such as a wall against a lining); the traces show where. AI calls are typed functions (ADR 0064), run
+      on the laptop or in a cloud session, never on a server.
+
+    *Checks and refusals*
+    - D6: hard checks are code inside the BIM model: anything stated in numbers; each refuses with a reason. Soft
+      checks are the AI with a fixed checklist: one named yes/no item per crop, each item its own test; they raise
+      questions only. No catch-all prompt.
+    - D7: the AI reviewer raises questions; it changes no number and adds nothing.
+    - D8: the estimator (the firm's person who checks the draft) gets only questions about the drawings: something
+      missing or contradicting (no scale, a missing dimension, a plan and a section that disagree). Never our bugs: a
+      door in the middle of a room is refused by a check and never reaches them.
+    - D9: a refusal helps: the rule broken, the numbers, nearby elements with ids, a hint. The reader looks again
+      with it, like a conversation, which may show what it could not see (a wall read too short).
+    - D10: at most 3 rounds; then the element is logged with the whole conversation. While we build, each such log
+      becomes a test case.
+    - D17: step 1's hard checks, each with a pass test and a must-refuse test (a building broken on purpose; the
+      check refuses with the right reason): (1) external walls close: one loop, every end joined; (2) thickness 100
+      to 600 mm; (3) measured length = printed dimension within 1%; (4) no crossing or overlap; (5) footprint area
+      positive and sane, 10 to 2,000 m2; (6) wall faces parallel, thickness steady; (7) chain dimensions sum to the
+      overall dimension. Later, with elevations: plan width = elevation width.
+    - D18: many negative tests. The BIM model's add API is the contract, written and tested first, before any reader
+      code uses it: what goes in, what comes back, and the refusal format (rule, numbers, nearby ids, hint).
+
+    *The loop and traces*
+    - D11: one trace file per run, one line per step: run id, step, inputs (crop, candidate ids), for an AI call its
+      prompt version, exact request, exact response and time, the check's verdict and refusal text, the round, the
+      outcome; plus a simple view per element. Traces of firm drawings stay in S3, never in git. Breaking the loop:
+      the element is not added, it is marked unresolved (it raises a question) and the run goes on. A hard stop per
+      drawing only when the whole drawing fails (no scale, an unreadable page, the AI call fails).
+
+    *Scoring*
+    - D12: score the full circle: pair the walls; length bands by number (within 10, 25, 50%); count missed and
+      invented; the wall quantity from both BIM models compared the same way. Target on generated drawings: all
+      within 10%, none missed, none invented. Florin has big doubts we will ever hit 10%; D14 answers that doubt.
+    - D13: every miss is split: found wrong (missed, invented, wrong kind) or measured wrong (length, convention).
+    - D14: stop rule: after step 1, if the generated drawings are not all within 10%, stop, read the traces and
+      rethink before adding anything.
+    - D16: survey the 8 work-set jobs only (never the holdout): drawing kinds, counts, vector or picture, style (line
+      weights, hatching, dimensions, text). Only numbers and kinds go in git. The generated Duplex set is matched to
+      it.
+
+    *Step 1* (work plan W1.161): the add contract and checks 1 to 7 with pass and must-refuse tests first (D17,
+    D18); then the reader for the Duplex ground floor's external walls, the comparer's score, one wall quantity and
+    one draft line (D5, D12). No AI (D15). The survey is W1.162 (D16).
 
 ## The layer on top (B5): what a take-off needs that a BIM model does not hold
 
@@ -169,4 +231,4 @@ Counted on dictionary v2 (1,007 nodes), implied rows v2 (18) and the 60 rule car
 ## Before accepting
 
 1. Stage 1 harness on one public house, two runs, before any reader work: one small step, its pass mark written
-   first, reported within about an hour (decision 7).
+   first, reported within about an hour (decision 7). Step 1 (decision 10, W1.161) is that harness.

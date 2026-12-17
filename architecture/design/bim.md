@@ -8,6 +8,8 @@
 > AI only labels what code cannot, and the BIM model is always valid: every add is checked and refused with a
 > reason. This page is the test bed (BIM model to plans to sheets); the reader is [bim reader](bim-reader.md). Not
 > built yet, no design doc: the BIM model's validator (W1.159) and quantities from the BIM model (W1.160).
+> Next: step 1 of the full circle (W1.161; ADR 0094 decision 10): code draws the Duplex ground floor as drawings
+> that look like a firm's (D3), the reader reads its external walls, the comparer scores them (D12).
 
 ```mermaid
 flowchart LR
