@@ -1,4 +1,4 @@
-"""Write what the drawing reader found: `walls.json` and `walls.ifc` (ADR 0094, increment 1). Plain code.
+"""Write what the drawing reader found: `walls.json` and `walls.ifc` (design: bim-reader.md, increment 1). Plain code.
 
 IFC: one project, site, building and storey; each wall an IfcWall with an Axis (IfcPolyline) and a FootPrint
 (the rectangle, IfcPolyline) in metres, x along the sheet, y up (the sheet's y down, turned). No body and no height:

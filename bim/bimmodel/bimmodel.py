@@ -1,6 +1,6 @@
-"""The BIM model: one add API, every add checked (ADR 0094 decision 5; design: architecture/design/bim-model.md).
+"""The BIM model: one add API, every add checked (design: architecture/design/bim-model.md).
 
-The one owner of this state (ADR 0067): code outside adds through `add_wall`, `add_dimensions` and `close_storey`
+The one owner of this state (design: code-guidelines.md, one validator per state): code outside adds through `add_wall`, `add_dimensions` and `close_storey`
 only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
 """
 from __future__ import annotations
@@ -93,7 +93,7 @@ class BimModel:
         return Accepted(did)
 
     def ask(self, cause: str, storey: str, elements: tuple[str, ...]) -> Result:
-        """A grouped question: one per cause and storey (ADR 0097). Asking again with the same cause and storey
+        """A grouped question: one per cause and storey (bim-model.md). Asking again with the same cause and storey
         answers the same id and adds the new element ids (in order, no repeats)."""
         refused = rules.bad_question(cause, storey, elements)
         if refused:

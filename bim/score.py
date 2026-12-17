@@ -60,7 +60,7 @@ class Score:
 
 
 def band(ours: float, original: float) -> str:
-    """By number (ADR 0074): abs(ours - original) / original."""
+    """By number (design: bim.md, "The score"): abs(ours - original) / original."""
     off = abs(ours - original) / original
     return next((name for limit, name in BANDS if off <= limit + EPS), OVER)
 

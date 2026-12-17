@@ -19,7 +19,7 @@ class Source:
 
 
 class Basis(str, Enum):
-    """How a number was found (ADR 0097). `assumed` and `missing` need a question id."""
+    """How a number was found (design: bim-model.md). `assumed` and `missing` need a question id."""
     DIMENSIONED = "dimensioned"   # printed on the drawing
     SCALED = "scaled"             # measured off the drawing at its scale
     CALCULATED = "calculated"     # worked out from other numbers

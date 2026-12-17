@@ -299,7 +299,30 @@ flowchart TB
 | 3. walls | wall candidates: two face lines (paper mm), style, evidence | finders, all run; the resolver merges overlaps, pairs cavity leaves, ranks by evidence | one finder: hatched rectangles |
 | 4. dimensions, openings | dimension: value and the span it measures; opening: mark, width, height, host wall | finders for ticks and arrows, number formats, door and window symbols; a schedule as one more source | dimension rows only |
 | 5. BIM model validator | walls and openings in the BIM model, metres, a basis per number | a list of small checks; tolerances as data | walls, checks 1 to 7 |
-| 6. quantities, draft | take-off lines that point at wall ids | rule cards as data; the NRM mapping a table (NRM 2 = a new table) | no (ADR 0098: later) |
+| 6. quantities, draft | take-off lines that point at wall ids | rule cards as data; the NRM mapping a table (NRM 2 = a new table) | no (later: drawing to BIM model first) |
+
+The rules every stage follows:
+
+1. **Fixed hand-overs.** A stage hands the next the shape in the table above. A new drawing style never changes a
+   hand-over shape; it adds a plug-in or data inside one stage.
+2. **Plug-ins: all run, evidence decides.** One interface, many implementations. Every plug-in runs on every drawing
+   and each result carries its evidence (which plug-in, a score, why). The stage's resolver decides by the evidence,
+   never by which plug-in ran first.
+3. **Or data.** A tolerance lives in the [rules register](rules-register.md); a measuring rule is a rule card. Changing
+   either is a data change, one at a time, with a re-run of the real plans.
+4. **A functional core.** Plug-ins and resolvers are pure functions on immutable data. The one stateful object is the
+   BIM model validator, which guards the BIM model ([bim model](bim-model.md)).
+5. **The AI is one more plug-in**, behind the same interface, where code would need a third special case. It names;
+   code measures.
+6. **Three kinds of wall, kept apart:** wall candidate, wall, take-off line ([domain model](domain-model.md#three-kinds-of-wall-kept-apart)).
+
+Options weighed, with their cost:
+
+| Option | Cost | Why not, or why |
+|---|---|---|
+| One path per drawing style, chosen by a style guess | small now | a wrong guess loses the whole drawing; styles mix on one sheet |
+| The first plug-in that matches wins | small | order decides, not evidence; finders become coupled |
+| **Chosen: all plug-ins run, evidence decides; fixed hand-overs** | a resolver and an evidence type per stage; each plug-in tested alone | a new style is a new plug-in, tested alone; nothing else changes |
 
 ## A worked example: three answers from the BIM model validator
 

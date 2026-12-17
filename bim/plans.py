@@ -1,4 +1,4 @@
-"""Floor plans from a BIM model (ADR 0094, stage 1 of the full-circle test). Plain code, no model.
+"""Floor plans from a BIM model (design: bim.md, the test bed). Plain code, no model.
 
 One plan per storey, cut at the architect's height (1.2 m above the storey, IfcOpenShell's default). Each object of
 the storey is marked by how its plan shows it:
