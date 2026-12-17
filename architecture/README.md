@@ -4,13 +4,19 @@
 
 Every design doc is on this tree. Before you read code, run `python tools/where.py <topic>`: it jumps to the leaf.
 
+**The BIM-model route: start at [design/bim.md](design/bim.md).** It shows the full circle, the life cycle every
+element follows, and a worked example, then links down to the reader, the gate and the survey.
+
+This diagram shows every design doc as a tree: the route's entry page first, its detail pages under it, then the
+docs for the AI calls, the take-off format, scoring, the loop, the code rules and the decisions.
+
 ```mermaid
 flowchart TD
     agents["AGENTS.md<br/>route, rules, scoring"] --> map["this map"]
-    map --> reader["design/bim-reader.md<br/>drawings in, BIM model out"]
-    map --> bim["design/bim.md<br/>plans drawn from a BIM model"]
+    map --> bim["design/bim.md: START HERE<br/>the route: full circle,<br/>life cycle of one element"]
+    bim --> reader["design/bim-reader.md<br/>stages 1-3: find, label, measure"]
+    bim --> bm["design/bim-model.md<br/>stages 4-6: the gate,<br/>add contract, checks"]
     bim --> survey["design/drawing-survey.md<br/>what real jobs' drawings hold"]
-    map --> bm["design/bim-model.md<br/>the add contract, checks"]
     map --> calls["design/model-calls.md<br/>the AI: typed, stateless calls"]
     map --> rf["design/review-file.md<br/>the take-off line format"]
     map --> evals["design/evals.md<br/>scorer, expected set, golden set"]
@@ -27,9 +33,9 @@ flowchart TD
 
 | Doc or folder | What | Link |
 |---|---|---|
-| `bim/reader/` | the reader: plan sheet PDF to walls, written as an IFC file | [design/bim-reader.md](design/bim-reader.md) |
-| `bim/bimmodel/` | the BIM model: one add API, every add checked, refused with a reason | [design/bim-model.md](design/bim-model.md) |
-| `bim/` | plans and sheets drawn from a BIM model; the comparer | [design/bim.md](design/bim.md) |
+| `bim/` (start here) | the route's entry page: full circle, life cycle of one element, worked example; plans and sheets drawn from a BIM model; the comparer | [design/bim.md](design/bim.md) |
+| `bim/reader/` | the reader, life-cycle stages 1 to 3: plan sheet PDF to walls, written as an IFC file | [design/bim-reader.md](design/bim-reader.md) |
+| `bim/bimmodel/` | the gate, life-cycle stages 4 to 6: one add API, every add checked, refused with a reason | [design/bim-model.md](design/bim-model.md) |
 | survey | the drawings of the 8 work-set jobs: kinds, scales, style; what the generated set should copy | [design/drawing-survey.md](design/drawing-survey.md) |
 | `ai/` | the AI calls: one typed task per call, checked by code | [design/model-calls.md](design/model-calls.md) |
 | `takeoff/` | the review file: the take-off line format and its checks | [design/review-file.md](design/review-file.md) |

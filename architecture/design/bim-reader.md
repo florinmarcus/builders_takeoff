@@ -1,7 +1,17 @@
 # BIM reader: drawings in, BIM model out (W1.151, ADR 0094)
 
+**What this page is for:** the detail of the reader, stages 1 to 3 of
+[the life cycle of one element](bim.md#the-life-cycle-of-one-element): find candidates, label them, measure them.
+Stages 4 to 6 (the gate) are on [bim model](bim-model.md). Read [the route's entry page](bim.md) first.
+
 > Where am I: [map](../README.md) → [bim](bim.md) → **this page**. Code: `bim/reader/`.
 > The reader of the BIM-model route (ADR 0094); the old route was removed by ADR 0095.
+
+Today the reader does stages 1 and 3 for walls, by code (steps 2 to 5 below); it has no stage 2 (labels), records no
+source, and writes the IFC file itself (step 6) instead of offering each wall to the gate. Changing that is part B of
+W1.161.
+
+This diagram shows the reader's steps today, from a plan sheet PDF to the walls of one storey written as an IFC file.
 
 ```mermaid
 flowchart LR
