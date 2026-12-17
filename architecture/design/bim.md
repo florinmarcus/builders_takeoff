@@ -368,3 +368,44 @@ Step 2 result (S3 `takeoff/bt-cloud/ifc-target/STAGE1-STEP2.md`): 2a sheets pass
 in the text layer, the scale printed, black fills). 2b stopped: the old route's page reader ran (2 drawing pages);
 its wall picture found no walls on either sheet; its wall runs did not run (they needed an AI step this baseline
 left out). The old route was removed by ADR 0095; the drawing reader (`bim/reader/`) replaces it. Stop rule: the room finder and the comparison were not run.
+
+## Full circle step 1, part B: a sheet in a firm's style (W1.161, increment 2)
+
+This shows how code draws the reference storey as a firm would, at 1:50 on A1, straight from the reference BIM
+model's geometry: walls hatched by type, door swings, windows, dimension chains with an overall per side.
+
+```mermaid
+flowchart LR
+    ifc[("reference BIM model<br/>(the Duplex IFC file)")] --> ref["bim.reference<br/>storey_walls, external_walls<br/>outline, openings (m)"]
+    ref --> draw["bim.firm_sheet.firm_sheet<br/>A1, 1:50, plan in sheet mm"]
+    draw --> walls["walls cut at 1.2 m:<br/>outline per piece between openings,<br/>hatch by type"]
+    draw --> open["doors: leaf + quarter arc;<br/>windows: frame + glass line"]
+    draw --> dims["per external side: chain at the<br/>opening edges, then the overall;<br/>tick ends, mm text"]
+    draw --> title["title, SCALE 1:50 @ A1,<br/>0-5 m bar"]
+    walls & open & dims & title --> svg["sheet SVG, printed to a<br/>vector PDF (PyMuPDF in tests)"]
+```
+
+The old 1:100 black-fill sheet (`bim.sheets`) stays for the old tests; the drawing reader moves to this sheet in
+increment 3. Choices, fixed before the code (17 Dec):
+
+| Rule | Value | Why |
+|---|---|---|
+| Scale, paper | 1:50 on A1 landscape (841 x 594 mm): 20 paper mm per metre; plan centred in the area left of a 120 mm wide title panel | [drawing survey](drawing-survey.md): 1:50 on A1, panel on the right |
+| What is cut | a wall, door or window whose body spans 1.2 m above the storey | as `bim.plans` |
+| Wall shape | the wall's minimum rectangle seen from above, cut into pieces at its openings that span the cut height (a door, a window); a wall whose outline is not a rectangle (more than 4 hull points) is drawn whole | walls are straight in step 1 |
+| Hatch by type | wall type name holds "Brick": diagonal lines at 45 degrees, 1.5 mm apart; "CMU" or "Block": cross-hatch at 45 and 135 degrees, 2 mm apart; any other: outline only (studs) | survey: walls hatched by type, never solid black |
+| Line weights | wall outlines 0.35 mm, hatch 0.13 mm, doors and windows 0.18 mm, dimensions 0.13 mm | a firm's heavy cut line, light hatch |
+| Door | leaf as a line from the hinge, square to the wall, as long as the opening; a quarter arc (SVG arc) from the leaf's end back to the far jamb; hinge at the opening's first end, swing to the inside | survey: door swings on 8 of 8 jobs |
+| Window | the opening's outline plus one glass line along the wall's middle | |
+| External walls (the answer key) | walls marked `IsExternal` (Pset_WallCommon) whose outline touches the convex hull of all such walls within 10 mm: the Duplex's party walls are marked external but sit inside | the IFC flag alone would count party walls |
+| Dimension chains | per side of the external walls' outer hull: tier 1, 1.0 m outside: break points at every corner and opening edge on that side; tier 2, 1.6 m outside: the overall. Witness tick: a 45 degree line 2 mm long; text in whole mm, 2.5 mm high, above the line (turned for vertical sides) | survey: tick-ended chains, 2 or 3 tiers outside |
+| Same drawing twice | byte-identical SVG | a test bed with no noise |
+
+Test (`tests/test_firm_sheet.py`, marker `bim`, red first). Pass marks: Duplex Level 1 has 4 external walls (pinned);
+each external wall's cut pieces are on the sheet as closed outlines (corners within 0.5 paper mm) with hatch lines
+inside and no fill; no path on the sheet is filled black; every cut door of the storey has an arc; each of the 4 sides
+has an overall equal to its outer length in mm (within 1 mm) and a chain whose parts sum to it; "SCALE 1:50" is in
+the text; two runs byte-identical; the printed PDF keeps every dimension text in its text layer.
+
+Code map: `bim/reference.py` (the reference storey's walls, openings and external walls, in metres);
+`bim/firm_sheet.py` (the drawing).
