@@ -5,7 +5,7 @@ brief W1.170).
 
 **Decision.** Stages hand each other fixed data shapes; drawing styles and other variation live inside a stage, as
 plug-ins that all run and carry evidence, or as data. Reading is pure functions; the BIM model validator is the one
-stateful object; the AI is one more plug-in.
+stateful object; the AI is a labeller (it names candidates from a closed set), never a finder.
 
 **Why.** The first run on 8 real ground floor plans accepted 5 of 118 external walls: the drawing reader was one path
 for one style, and a branch per style would grow an if-else nobody can test whole.

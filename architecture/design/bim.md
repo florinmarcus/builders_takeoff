@@ -260,60 +260,67 @@ not label them, does not record a source, and does not offer them to the BIM mod
 
 ## Variation, stage by stage
 
-This shows the whole route as six stages: inside each, what varies and how it is handled; between them, the fixed
-shape handed on ([ADR 0099](../../decisions/0099-design-for-variation.md), proposed). Up: [architecture](../ARCHITECTURE.md#containers).
-Zoom into the walls stage: [drawing reader, finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170).
+This shows the route as seven stages: inside each, what varies and how it is handled; on each arrow, the fixed shape
+handed on. Up: [architecture](../ARCHITECTURE.md#containers). Zoom into the walls stage:
+[drawing reader, finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170).
+History: [ADR 0099](../../decisions/0099-design-for-variation.md).
 
 ```mermaid
 flowchart TB
     subgraph s1["1. pages"]
-        v1["varies: title blocks, several<br/>drawings per sheet, revisions"] --> m1["title-block readers (plug-ins),<br/>the AI as fallback"]
+        v1["varies: title blocks, several drawings<br/>per sheet, revisions, line styles"] --> m1["title-block readers (plug-ins);<br/>a style profile per sheet, from its vectors"]
     end
-    subgraph s2["2. scale"]
-        v2["varies: printed text, a bar,<br/>none, text drawn as lines"] --> m2["scale sources vote; accepted only<br/>when a dimension agrees"]
+    subgraph s2["2. dimension marks (paper mm, no scale needed)"]
+        v2["varies: ticks or arrows, 4500 or 4.500,<br/>tiers, a number beside or on the line"] --> m2["mark finders (plug-ins): line, its ticks,<br/>its text, the span it measures"]
     end
-    subgraph s3["3. walls"]
-        v3["varies: hatch, grey fill, two heavy lines,<br/>layered, cavity leaves, angle, clutter"] --> m3["finders (plug-ins), all run;<br/>the resolver pairs leaves, merges, ranks"]
+    subgraph s3["3. scale and main angle"]
+        v3["varies: printed text, a bar, none,<br/>text drawn as lines; a plan at 45 deg"] --> m3["scale sources vote; accepted only when<br/>dimension marks agree; main angle from<br/>the lines' directions"]
     end
-    subgraph s4["4. dimensions, openings"]
-        v4["varies: ticks or arrows, 4500 or 4.500,<br/>symbols, a schedule or none"] --> m4["finders (plug-ins);<br/>the schedule as one more source"]
+    subgraph s4["4. walls"]
+        v4["varies: hatch, grey fill, two heavy lines,<br/>layered, cavity leaves, clutter"] --> m4["finders (plug-ins) read the style profile, all run;<br/>the resolver: leaves, outer ring, evidence;<br/>a labeller (the AI) only on a tie"]
     end
-    subgraph s5["5. BIM model validator"]
-        v5["little varies"] --> m5["each check a small function in a list;<br/>tolerances as data (rules register)"]
+    subgraph s5["5. openings"]
+        v5["varies: symbols, tags, a schedule or none"] --> m5["opening finders (plug-ins);<br/>the schedule as one more source"]
     end
-    subgraph s6["6. quantities, draft"]
-        v6["varies: NRM 1 or NRM 2,<br/>the firm's layout"] --> m6["rule cards as data;<br/>the NRM mapping a table"]
+    subgraph s6["6. BIM model validator"]
+        v6["little varies"] --> m6["each check a small function in a list;<br/>tolerances as data (rules register)"]
     end
-    s1 -- "drawing list: drawing id, page, box, kind, level" --> s2
-    s2 -- "one checked scale per drawing" --> s3
-    s3 -- "wall candidates (paper mm, evidence)" --> s4
-    s4 -- "dimensions: value + span; openings: mark, width, height, host" --> s5
-    s5 -- "walls, openings in the BIM model (metres, basis, source)" --> s6
-    s6 --> out["take-off lines: quantity, unit, NRM code, wall ids"]
+    subgraph s7["7. quantities, draft"]
+        v7["varies: NRM 1 or NRM 2,<br/>the firm's layout"] --> m7["rule cards as data;<br/>the NRM mapping a table"]
+    end
+    s1 -- "drawing list + style profile per sheet" --> s2
+    s2 -- "dimension marks: line, ticks, text, span (paper mm)" --> s3
+    s3 -- "one checked scale + the main angle per drawing; printed spans (metres)" --> s4
+    s4 -- "resolved walls (sheet metres, evidence)" --> s5
+    s5 -- "walls and openings: mark, width, height, host" --> s6
+    s6 -- "the BIM model (metres, basis, source)" --> s7
+    s7 --> out["take-off lines: quantity, unit, NRM code, wall ids"]
 ```
 
 | Stage | Fixed shape it hands on | Mechanism for variation | Built |
 |---|---|---|---|
-| 1. pages | drawing list: drawing id, page, box on the page, kind (plan, section, elevation), level | title-block readers as plug-ins; the AI for a page none can read | no: one page is given |
-| 2. scale | one checked scale per drawing, with its basis | sources (printed text, scale bar, title block) vote; accepted only when a measured span agrees with a printed dimension (1%); none agree: a question | printed text only |
-| 3. walls | wall candidates: two face lines (paper mm), style, evidence | finders, all run; the resolver merges overlaps, pairs cavity leaves, ranks by evidence | one finder: hatched rectangles |
-| 4. dimensions, openings | dimension: value and the span it measures; opening: mark, width, height, host wall | finders for ticks and arrows, number formats, door and window symbols; a schedule as one more source | dimension rows only |
-| 5. BIM model validator | walls and openings in the BIM model, metres, a basis per number | a list of small checks; tolerances as data | walls, checks 1 to 7 |
-| 6. quantities, draft | take-off lines that point at wall ids | rule cards as data; the NRM mapping a table (NRM 2 = a new table) | no (later: drawing to BIM model first) |
+| 1. pages | drawing list (drawing id, page, box on the page, kind, level) and a style profile per sheet (fill colours, line weight bands, hatch angles, layer names: data) | title-block readers as plug-ins; the AI labels a page none can read | no: one page is given |
+| 2. dimension marks | per mark: its line, its ticks or arrows, its text, the span it measures, in paper mm; needs no scale | mark finders as plug-ins | number rows only (wrong on real plans: 30 of 34 refused) |
+| 3. scale, main angle | one checked scale and the drawing's main angle; printed spans (value in metres, the span it measures) | sources (printed text, scale bar, title block) vote; accepted only when spans of dimension marks agree (1%); none agree: a question. Finders measure angles from the main angle | printed text only |
+| 4. walls | resolved walls: faces in sheet metres, leaves, evidence | finders, all run, reading the style profile; the resolver (leaf pairing, outer ring, ranking by evidence); a labeller on a tie | one finder: hatched rectangles |
+| 5. openings | opening: mark, width, height, host wall | finders for door and window symbols and tags; a schedule as one more source | no |
+| 6. BIM model validator | walls and openings in the BIM model, metres, a basis per number | a list of small checks; tolerances as data | walls, checks 1 to 7 |
+| 7. quantities, draft | take-off lines that point at wall ids | rule cards as data; the NRM mapping a table (NRM 2 = a new table) | no (later: drawing to BIM model first) |
 
 The rules every stage follows:
 
 1. **Fixed hand-overs.** A stage hands the next the shape in the table above. A new drawing style never changes a
    hand-over shape; it adds a plug-in or data inside one stage.
 2. **Plug-ins: all run, evidence decides.** One interface, many implementations. Every plug-in runs on every drawing
-   and each result carries its evidence (which plug-in, a score, why). The stage's resolver decides by the evidence,
-   never by which plug-in ran first.
-3. **Or data.** A tolerance lives in the [rules register](rules-register.md); a measuring rule is a rule card. Changing
-   either is a data change, one at a time, with a re-run of the real plans.
+   and each result carries its evidence. The stage's resolver ranks by evidence counts in a fixed order, never by
+   which plug-in ran first; a tie is labelled or becomes a question; every loser is traced with its reason.
+3. **Or data.** A tolerance lives in the [rules register](rules-register.md); a style profile, a repair table and a
+   measuring rule (rule card) are data. Changing one is a data change, one at a time, with a re-run of the real plans.
 4. **A functional core.** Plug-ins and resolvers are pure functions on immutable data. The one stateful object is the
    BIM model validator, which guards the BIM model ([bim model](bim-model.md)).
-5. **The AI is one more plug-in**, behind the same interface, where code would need a third special case. It names;
-   code measures.
+5. **The AI is a labeller, never a finder.** It gets candidate ids and a crop, and answers labels from a closed set
+   (external, internal, not a wall, legend entry). Code checks every label. The AI never returns a coordinate or a
+   number; code measures.
 6. **Three kinds of wall, kept apart:** wall candidate, wall, take-off line ([domain model](domain-model.md#three-kinds-of-wall-kept-apart)).
 
 Options weighed, with their cost:
@@ -322,7 +329,8 @@ Options weighed, with their cost:
 |---|---|---|
 | One path per drawing style, chosen by a style guess | small now | a wrong guess loses the whole drawing; styles mix on one sheet |
 | The first plug-in that matches wins | small | order decides, not evidence; finders become coupled |
-| **Chosen: all plug-ins run, evidence decides; fixed hand-overs** | a resolver and an evidence type per stage; each plug-in tested alone | a new style is a new plug-in, tested alone; nothing else changes |
+| A score from 0 to 1 per candidate | small | invented weights nobody can check; counts of evidence can be checked |
+| **Chosen: all plug-ins run; ranked by evidence counts; fixed hand-overs** | a resolver per stage; each plug-in tested alone | a new style is a new plug-in, tested alone; nothing else changes |
 
 ## A worked example: three answers from the BIM model validator
 

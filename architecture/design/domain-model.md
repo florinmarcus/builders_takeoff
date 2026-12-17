@@ -40,9 +40,10 @@ classDiagram
     class WallCandidate {
         drawing side
         id: C1, C2 ...
+        kind: leaf, whole, unknown
         face_a, face_b: paper mm
-        style: hatch, fill, two lines, layered, leaf
-        evidence: finder, score, why
+        primitives: vector ids used
+        finder; style (trace only)
         many; may overlap
     }
     class Wall {
@@ -68,7 +69,7 @@ classDiagram
 
 | Form | Lives in | Units | How many per real wall | Who makes it | Who may change it |
 |---|---|---|---|---|---|
-| wall candidate | Drawings (`bim/reader/`) | paper mm, the drawing's own frame | 0 to many (finders overlap) | a finder (plug-in), or the AI as one more finder | nobody: immutable; the resolver makes new ones |
+| wall candidate | Drawings (`bim/reader/`) | paper mm, the drawing's own frame | 0 to many (finders overlap; a cavity wall gives two leaves) | a finder (plug-in); never the AI, which only labels | nobody: immutable; the resolver makes new ones |
 | wall | BIM model (`bim/bimmodel/`) | metres, the storey's plan frame | exactly 1 | the BIM model validator, from a resolved candidate | only the BIM model validator |
 | take-off line | Take-off (`takeoff/`) | the rule card's unit | 1 per quantity rule | a quantity rule, from walls | nobody after the draft is written |
 
@@ -87,10 +88,11 @@ One name per thing. New and changed code uses the name in the last column.
 | drawing reader | code that finds and measures elements on a drawing and offers each one to the BIM model validator (Florin, 17 Dec) | Drawings | `bim/reader/` |
 | BIM model validator | the only way into the BIM model: checks each add, accepts it with an id or refuses it with a reason (Florin, 17 Dec) | BIM model | `bim/bimmodel/` (`BimModel`) |
 | element | one BIM object: wall, slab, roof, door, window, stair, covering | BIM model | `IfcWall` ... |
-| wall candidate | a wall as one finder saw it on a drawing: two face lines in paper mm, the style, the evidence; many per wall, may overlap | Drawings | `WallCandidate` (not built) |
+| wall candidate | a wall or a leaf as one finder saw it on a drawing: two face lines in paper mm, its kind (leaf, whole, unknown), the vector ids it used; many per wall, may overlap | Drawings | `WallCandidate` (not built) |
+| labeller | a plug-in that names candidates from a closed set (external, internal, not a wall, legend entry); the AI is one; it never measures | Drawings | `Labeller` (not built) |
 | wall | the one wall in the BIM model: faces and axis in metres, thickness, type, status, source, id | BIM model | `bim.bimmodel.Wall` |
 | finder | a plug-in that turns a drawing's vectors into candidates of one kind; all finders run | Drawings | `WallFinder` (not built) |
-| resolver | pure code that merges, pairs and ranks candidates by their evidence into walls to offer | Drawings | not built |
+| resolver | pure code that merges, pairs leaves, finds the outer ring and ranks candidates by evidence counts into walls to offer | Drawings | not built |
 | storey, space, opening | a level of the building; a room; a hole in a wall that a door or window fills | BIM model | `IfcBuildingStorey`, `IfcSpace`, `IfcOpening` |
 | evidence | why we believe an element: page, mark, crop, printed text, how it was measured | BIM model | SQLite rows per `GlobalId` |
 | the AI | Claude reading drawings, one typed task per call | the AI | `ai.tasks.run_task` |
