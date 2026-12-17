@@ -212,3 +212,22 @@ do not count. The count is by eye, once, before the run, and never changed after
 Re-run: `python tools/real_run.py --jobs s3://.../real-run-w1.168/jobs.json --counts evals/real_plans.json --out
 <dir outside git> --upload s3://.../real-run-w1.168/<date>/` (AWS CLI logged in; the tool refuses the holdout and
 writes only under `takeoff/bt-cloud/real-run-`). Tested on tiny generated PDFs (`tests/test_real_run.py`).
+
+### First run (17 Dec 2026, the drawing reader as it was; counts frozen before)
+
+| job | on plan | found | accepted | after look-again | refused | unresolved | questions | closed | why |
+|---|---|---|---|---|---|---|---|---|---|
+| F-002 | 18 | 0 | 0 | 0 | 0 | 0 | 1 | no | no external walls found (0 hatched shapes: walls in solid grey) |
+| F-005 | 16 | 3 | 1 | 0 | 2 | 2 | 3 | no | refused: crossing 3, bad geometry 2, thickness 1; dimensions refused; walls do not close |
+| F-007 | 12 | 3 | 1 | 1 | 2 | 1 | 3 | no | leaves of a cavity wall (97-102 mm) refused for thickness; 23 of 25 dimension strings refused |
+| F-008 | 14 | 4 | 0 | 0 | 4 | 4 | 2 | no | leaves 100 mm and one 701 mm, all refused for thickness |
+| F-009 | 20 | 0 | 0 | 0 | 0 | 0 | 1 | no | no external walls found (walls as two heavy lines, no hatch) |
+| F-011 | 8 | 2 | 1 | 1 | 1 | 0 | 2 | no | 400 mm wall accepted; a 102 mm leaf accepted after look-again; walls do not close |
+| F-012 | 10 | 0 | 0 | 0 | 0 | 0 | 1 | no | no external walls found (1 hatched shape: hatch not inside one closed outline) |
+| F-013 | 20 | 0 | 0 | 0 | 0 | 0 | 1 | no | no scale (text drawn as outlines, no text layer); plan at 45 degrees |
+
+Across the 8: 118 walls on plan, 12 found, 3 accepted in round 1 and 2 after looking again, 0 storeys closed, no
+crash. The causes, in order of walls lost: wall styles the drawing reader cannot see (P226), cavity walls read
+leaf by leaf (P227), dimension rows paired wrongly (P229), no text layer (P228). Traces and per-job results: S3
+`takeoff/bt-cloud/real-run-w1.168/2026-12-17/`.
+
