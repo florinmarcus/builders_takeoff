@@ -1,0 +1,65 @@
+{
+  "tree": "044c2f7b70abc1952343bc22216208bd4fd9a60c",
+  "head": "c829dac5dab960ac71ee9048672d163f1dc0c00a",
+  "base": "488bf1cb5d59e884e32688302513df394ef0e400",
+  "branch": "claude/gates-clean-slate-3",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T11:07:27Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_gates.py",
+        "tests/test_packaging.py",
+        "tests/test_release.py",
+        "tests/test_review_runner.py",
+        "tools/gates.py",
+        "tools/release.py",
+        "tools/review.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.9,
+      "tokens": {
+        "input": 41880,
+        "output": 532
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".github/workflows/release.yml",
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "pyproject.toml"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.6,
+      "tokens": {
+        "input": 22895,
+        "output": 362
+      },
+      "turns": 3
+    }
+  ],
+  "seconds": 10.6,
+  "tokens": {
+    "input": 64775,
+    "output": 894
+  }
+}
