@@ -170,23 +170,35 @@ def _cut(wall: RefWall, o) -> bool:
     return o.bottom <= wall.elevation + CUT_M <= o.top
 
 
-def _draw_wall(root: ET.Element, sh: _Sheet, wall: RefWall, inside: Pt) -> None:
+STYLES = ("hatch", "fill", "two-line")
+FILL_GREY = "#9a9a9a"
+
+
+def _piece(root: ET.Element, poly: list[Pt], kind: str, style: str) -> None:
+    """One wall piece in a style: 'hatch' (outline + hatch by type), 'fill' (grey filled outline), 'two-line' (its
+    sides as separate lines, no fill, no hatch)."""
+    g = ET.SubElement(root, SVG + "g", {"class": "wall-piece"})
+    if style == "two-line":
+        for a, b in zip(poly, poly[1:] + poly[:1]):
+            _path(g, [a, b], "outline", W_OUTLINE)
+        return
+    p = _path(g, poly, "outline", W_OUTLINE, closed=True)
+    if style == "fill":
+        p.set("style", f"fill:{FILL_GREY};stroke:#000000;stroke-width:{W_OUTLINE}")
+        return
+    for a, b in _hatch(poly, kind):
+        _path(g, [a, b], "hatch", W_HATCH)
+
+
+def _draw_wall(root: ET.Element, sh: _Sheet, wall: RefWall, inside: Pt, style: str = "hatch") -> None:
     kind = hatch_of(wall.name)
     if len(wall.outline) > 4:            # not a rectangle: drawn whole
-        poly = [sh.p(q) for q in wall.outline]
-        g = ET.SubElement(root, SVG + "g", {"class": "wall-piece"})
-        _path(g, poly, "outline", W_OUTLINE, closed=True)
-        for a, b in _hatch(poly, kind):
-            _path(g, [a, b], "hatch", W_HATCH)
+        _piece(root, [sh.p(q) for q in wall.outline], kind, style)
         return
     u, w, s0, s1, t0, t1 = _frame(wall.outline)
     cut = [o for o in wall.openings if _cut(wall, o)]
     for a, b in _pieces(s0, s1, [_span(u, o.outline) for o in cut]):
-        poly = [sh.p(_at(u, w, s, t)) for s, t in ((a, t0), (b, t0), (b, t1), (a, t1))]
-        g = ET.SubElement(root, SVG + "g", {"class": "wall-piece"})
-        _path(g, poly, "outline", W_OUTLINE, closed=True)
-        for p0, p1 in _hatch(poly, kind):
-            _path(g, [p0, p1], "hatch", W_HATCH)
+        _piece(root, [sh.p(_at(u, w, s, t)) for s, t in ((a, t0), (b, t0), (b, t1), (a, t1))], kind, style)
     t_in = t1 if (inside[0] * w[0] + inside[1] * w[1]) > (t0 + t1) / 2 else t0
     t_out = t0 if t_in == t1 else t1
     for o in cut:
@@ -263,8 +275,11 @@ def _dimension(root: ET.Element, sh: _Sheet, a: Pt, b: Pt, breaks: list[float], 
               turn=vertical)
 
 
-def firm_sheet(model: ifcopenshell.file, storey: str) -> FirmSheet:
-    """The storey's A1 sheet at 1:50 as SVG (sizes in mm), and where the model's origin lands on it."""
+def firm_sheet(model: ifcopenshell.file, storey: str, style: str = "hatch") -> FirmSheet:
+    """The storey's A1 sheet at 1:50 as SVG (sizes in mm), and where the model's origin lands on it. Walls in one of
+    STYLES (drawn apart from the drawing reader, from the drawing survey's styles)."""
+    if style not in STYLES:
+        raise ValueError(f"style {style!r}: one of {STYLES}")
     walls = storey_walls(model, storey)
     cut = [w for w in walls if w.bottom <= w.elevation + CUT_M <= w.top]
     ext = external_walls(model, storey)
@@ -284,7 +299,7 @@ def firm_sheet(model: ifcopenshell.file, storey: str) -> FirmSheet:
                                        "style": "fill:none;stroke:#000000;stroke-width:0.5"})
     inside = (sum(xs) / len(xs), sum(ys) / len(ys))
     for wall in cut:
-        _draw_wall(root, sh, wall, inside)
+        _draw_wall(root, sh, wall, inside, style)
     for i, (a, b) in enumerate(zip(hull, hull[1:] + hull[:1])):
         breaks = _side_breaks(a, b, ext)
         _dimension(root, sh, a, b, breaks, TIER_M[0], "dim-chain", i)
