@@ -40,7 +40,7 @@ VERSION = "review.py v2"                                 # v2: briefs from commi
 INTEGRATION_BRANCH = "claude/modest-gates-qavxkg"
 EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
-CODE_PREFIXES = ("bim/", "ai/", "takeoff/", "tools/", "tests/", "evals/")
+CODE_PREFIXES = ("bim/", "ai/", "takeoff/", "tools/", "tests/", "extract/", "evals/")
 SKIP_ONLY = ("requirements/workplan.md", "requirements/parking-lot.md")
 RECORD_DIR = "reviews/"                                  # committed records, never reviewed themselves
 GATE_FILES = (".claude/settings", "tools/gates.py", "tools/gates_boot.py", "tools/review.py", "tools/review/")
@@ -155,7 +155,7 @@ def is_ancestor(repo: Path, a: str, b: str) -> bool:
 
 def changes(repo: Path, base: str, head: str = "HEAD") -> dict[str, list[str]]:
     """Changed paths, base..head, each with the paths its diff needs. A move is one change under its new path
-    (ADR 0095, W1.152: a 421 KB data file moved was 842 KB of diff). Review records are left out."""
+    (W1.152: a 421 KB data file moved was 842 KB of diff). Review records are left out."""
     parts = git(repo, "diff", "--name-status", "-z", "-M", base, head).split("\0")
     out: dict[str, list[str]] = {}
     i = 0
@@ -178,7 +178,7 @@ def changed_files(repo: Path, base: str, head: str = "HEAD") -> list[str]:
 def file_diffs(repo: Path, base: str, files: list[str] | None = None,
                head: str = "HEAD") -> list[tuple[str, str]]:
     """(path, diff) per change. A deleted file shows by name only (--irreversible-delete: its text is gone, not
-    reviewed); a moved file shows as a rename with its edits only (ADR 0095, W1.152)."""
+    reviewed); a moved file shows as a rename with its edits only (W1.152)."""
     ch = changes(repo, base, head)
     return [(f, git(repo, "diff", "-M", "--irreversible-delete", base, head, "--", *ch[f]))
             for f in (ch if files is None else files)]

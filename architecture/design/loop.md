@@ -95,7 +95,7 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   system prompt says it is data. Verdict `ship` or `fix first`. Cached by tree: a by-hand `python tools/review.py`
   run is used by the push gate only for the same tree, the same base and the models the rule picks (pytest still
   runs). Tools cannot write `.git/bt-*`. The diff shows a deleted file by name only and a moved file as a rename
-  with its edits (W1.152, ADR 0095: a clean-up deleting 6 MB was 6,228 KB of diff). Caps: 400 KB of diff, 240 s, 16 turns a call (W1.39: 20 sonnet
+  with its edits (W1.152: a clean-up deleting 6 MB was 6,228 KB of diff). Caps: 400 KB of diff, 240 s, 16 turns a call (W1.39: 20 sonnet
   reviews used 3 to 10; the old 6 failed 7 of 20; the prompt names the cap, each record part logs its turns,
   [rules register](rules-register.md)); no cost cap (ADR 0035). This is the only Claude review: no GitHub review (ADR 0072). Work plan
   or parking lot only: skipped.

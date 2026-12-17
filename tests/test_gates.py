@@ -1580,7 +1580,7 @@ def test_review_diff_leaves_out_merged_main(repo):
 
 
 def test_review_diff_shows_a_deleted_file_by_name_only(repo):
-    """ADR 0095 (W1.152): a deleted file's text is not reviewed; its diff is the header alone, so a clean-up that
+    """W1.152: a deleted file's text is not reviewed; its diff is the header alone, so a clean-up that
     deletes 6 MB of old code fits under the cap."""
     change(repo, name="old.py", text="dead = 1\n" * 50_000, msg="W1.5: big old file")
     base = g(repo, "rev-parse", "HEAD")
@@ -1592,7 +1592,7 @@ def test_review_diff_shows_a_deleted_file_by_name_only(repo):
 
 
 def test_review_diff_shows_a_move_as_a_rename(repo):
-    """ADR 0095 (W1.152): a moved file is one change under its new path, with only its edits; not the whole text
+    """W1.152: a moved file is one change under its new path, with only its edits; not the whole text
     deleted and added again (a 421 KB data file moved was 842 KB of diff)."""
     change(repo, name="data.json", text="".join(f'"line {i}"\n' for i in range(20_000)), msg="W1.5: data")
     base = g(repo, "rev-parse", "HEAD")
@@ -1643,16 +1643,28 @@ def test_run_pytest_leaves_gate_suite_out_only_when_asked(monkeypatch, tmp_path)
     monkeypatch.setattr(gates.shutil, "which", lambda _: "uv")
     monkeypatch.setattr(gates, "run_bounded", lambda cmd, cwd, timeout: seen.append(cmd) or
                         subprocess.CompletedProcess(cmd, 0, "", ""))
+    (tmp_path / "pyproject.toml").write_text("[tool.pytest.ini_options]\naddopts = \"-m 'not live'\"\n")
     assert gates.run_pytest(tmp_path, 10, gate_suite=False) is None
     assert gates.run_pytest(tmp_path, 10, gate_suite=True) is None
-    assert seen[0][-2:] == gates.NOT_GATE_SUITE and "gate_suite" not in " ".join(seen[1])
+    assert seen[0][-2:] == gates.not_gate_suite(tmp_path) and "gate_suite" not in " ".join(seen[1])
 
 
 def test_gate_suite_filter_is_pyprojects_own_plus_gate_suite():
     """W1.152: the push gate deselects exactly what a plain pytest deselects (pyproject addopts), plus gate_suite;
     the hand-copied list had gone stale."""
     addopts = re.search(r"""addopts\s*=\s*"-m '([^']*)'""", (ROOT / "pyproject.toml").read_text()).group(1)
-    assert gates.NOT_GATE_SUITE == ["-m", f"{addopts} and not gate_suite"]
+    assert gates.not_gate_suite() == ["-m", f"{addopts} and not gate_suite"]
+
+
+def test_gate_suite_filter_refuses_a_missing_or_unreadable_pyproject(tmp_path, monkeypatch):
+    """W1.152, code guidelines rule 7: no silent default. No pyproject or no addopts -m: the push is blocked."""
+    with pytest.raises(ValueError, match="cannot read"):
+        gates.not_gate_suite(tmp_path)
+    (tmp_path / "pyproject.toml").write_text("[tool.pytest.ini_options]\naddopts = \"-q\"\n")
+    with pytest.raises(ValueError, match="no addopts"):
+        gates.not_gate_suite(tmp_path)
+    monkeypatch.setattr(gates.shutil, "which", lambda _: "uv")
+    assert "cannot pick the tests" in gates.run_pytest(tmp_path, 10, gate_suite=False)
 
 
 def test_push_runs_gate_suite_only_for_gate_changes_and_fails_closed(repo, monkeypatch):

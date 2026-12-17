@@ -895,17 +895,19 @@ PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprov
 GATE_SUITE_FILES = ("tests/test_gates.py", "tests/test_sync.py", "pyproject.toml")
 
 
-def _default_markers() -> str:
-    """pyproject's addopts -m expression: the push gate deselects the same opt-in tests as a plain pytest and CI
-    (W1.152: the list was copied here by hand and went stale when test markers were removed)."""
+def not_gate_suite(root: Path = ROOT) -> list[str]:
+    """pytest -m for a push that changes no gate file: pyproject's addopts -m expression plus `not gate_suite`, so
+    the push gate deselects what a plain pytest and CI deselect (W1.152: the hand-copied list had gone stale). No
+    pyproject.toml or no addopts -m expression: ValueError, never a default (code guidelines rule 7)."""
+    p = Path(root) / "pyproject.toml"
     try:
-        m = re.search(r"""addopts\s*=\s*"-m '([^']*)'""", (ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    except OSError:
-        m = None
-    return m.group(1) if m else "not live and not public_data"
-
-
-NOT_GATE_SUITE = ["-m", f"{_default_markers()} and not gate_suite"]
+        text = p.read_text(encoding="utf-8")
+    except OSError as e:
+        raise ValueError(f"{p}: cannot read it ({e})") from e
+    m = re.search(r"""addopts\s*=\s*"-m '([^']*)'""", text)
+    if not m:
+        raise ValueError(f"{p}: no addopts \"-m '...'\" expression found")
+    return ["-m", f"{m.group(1)} and not gate_suite"]
 
 
 def touches_gate(paths: list[str]) -> bool:
@@ -986,7 +988,11 @@ def run_pytest(cwd: Path, timeout: float, gate_suite: bool = True) -> str | None
     if not shutil.which("uv"):
         return "uv is not installed, so the push gate cannot run the tests (ADR 0014): install uv, push again"
     try:
-        r = run_bounded(PYTEST_CMD + ([] if gate_suite else NOT_GATE_SUITE), cwd, timeout)
+        select = [] if gate_suite else not_gate_suite(cwd)
+    except ValueError as e:
+        return f"push gate cannot pick the tests: {e}"
+    try:
+        r = run_bounded(PYTEST_CMD + select, cwd, timeout)
     except subprocess.TimeoutExpired:
         return f"pytest took longer than {int(timeout)} s"
     if r.returncode not in (0, 5):                      # 5 = no tests collected
