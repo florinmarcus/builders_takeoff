@@ -1,7 +1,7 @@
 # BIM reader: drawings in, BIM model out (W1.151, ADR 0094 proposed)
 
-> Where am I: [map](../README.md) → [method](method.md) → [bim](bim.md) → **this page**. Code: `bim/reader/`.
-> A new reader for the BIM-model route; the old route (scan, inventory, house) is untouched (Florin, 16 Dec).
+> Where am I: [map](../README.md) → [bim](bim.md) → **this page**. Code: `bim/reader/`.
+> The reader of the BIM-model route (ADR 0094); the old route was removed by ADR 0095.
 
 ```mermaid
 flowchart LR
@@ -34,7 +34,7 @@ Pass marks (written before the code): count exact; each axis end within 20 mm; t
 byte-identical (JSON and IFC).
 
 Method (fixed before the first run):
-1. Scale from the sheet's text (`bim.reader.vectors.scale_of`, moved from `extract/` by ADR 0095).
+1. Scale from the sheet's text (`bim.reader.vectors.scale_of`).
 2. Every black-filled path, split into its closed shapes.
 3. Each shape: its minimum-area rectangle; a wall piece when the shape fills at least 80% of it and its thickness is
    60 to 600 mm.

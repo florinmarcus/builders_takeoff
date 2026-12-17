@@ -15,8 +15,9 @@ The golden folder, one subfolder per job, each named with an opaque id (F-001, F
 
 Contestants, each scored the same way against the firm's take-off:
 
-- loop:   the drafter and reviewer loop, up to 3 rounds (ADR 0018), run with the loop command (--loop-cmd).
-- single: the same, with --single-pass. If the loop command is not there yet, the draft-takeoff skill headless.
+- loop:   our drafter, run with the drafter command (--loop-cmd). There is no default: the BIM route's draft is
+          not built yet (ADR 0094), so without --loop-cmd a live run fails closed; --dry-run scores saved files.
+- single: the same command, with --single-pass.
 - plain:  Claude with the drawings and one plain prompt, as the customer does it (--plain): headless claude -p, the
           prompt from evals/prompts/plain.v1.md, no skill, no plugin, no method files. Its takeoff.csv (columns
           section, description, quantity, unit) is scored on its lines only, like an external spreadsheet.
@@ -57,6 +58,8 @@ JOB_RE = re.compile(r"^F-\d{3,}$")
 TAKEOFF_NAMES = ("takeoff.csv", "takeoff.xlsx")
 PLAIN_PROMPT = Path(__file__).resolve().parent / "prompts" / "plain.v1.md"
 PLAIN_COLUMNS = ("section", "description", "quantity", "unit")     # the columns the plain prompt asks for
+KEY_COLUMNS = ("line_id", "measures", "layer", "node")             # the key from draft to score (ADR 0052, 0055)
+DRAFT_COLUMNS = PLAIN_COLUMNS + KEY_COLUMNS                         # a draft takeoff.csv the scorer reads in full
 PLAIN_TOOLS = "Read,Write,Glob,Bash(python:*),Bash(pdftotext:*)"
 
 
@@ -161,28 +164,9 @@ def firm_takeoff(golden: Path, job_dir: Path, ideal: bool = False) -> tuple[Path
 
 # ---------------------------------------------------------------- drafting
 
-DEFAULT_LOOP = ["python", "-m", "takeoff.loop"]           # the loop command agreed with the take-off builder (W2.7)
-
-
-def loop_available(loop_cmd: list[str]) -> bool:
-    if loop_cmd != DEFAULT_LOOP:
-        return True
-    return (REPO / "takeoff" / "loop.py").exists()
-
-
 def loop_command(loop_cmd: list[str], job_dir: Path, single: bool, budget: float) -> list[str]:
     cmd = [sys.executable if c == "python" else c for c in loop_cmd] + [str(job_dir)]
     return cmd + (["--single-pass"] if single else []) + ["--max-budget-usd", f"{budget:.2f}"]
-
-
-def draft_command(job_id: str, budget: float) -> list[str]:
-    prompt = (f"Use the draft-takeoff skill to draft a take-off for job {job_id}. The drawings and any specifications "
-              "are the PDF files in the current folder. Save review.v1.json, review.md and review.csv in the current "
-              "folder. Work on your own: there is no one to answer questions, so write them into the file.")
-    return ["claude", "-p", "--plugin-dir", str(REPO / "plugin"), "--permission-mode", "acceptEdits",
-            "--allowedTools", "Read,Write,Edit,Glob,Grep,Bash(python:*),Bash(python3:*),Bash(pdftotext:*)",
-            "--disallowedTools", "WebFetch,WebSearch", "--strict-mcp-config",       # no web, no connectors
-            "--output-format", "json", "--max-budget-usd", f"{budget:.2f}", "--no-session-persistence", prompt]
 
 
 def _run(cmd: list[str], cwd: Path, timeout: float) -> tuple[int | None, str]:
@@ -193,24 +177,6 @@ def _run(cmd: list[str], cwd: Path, timeout: float) -> tuple[int | None, str]:
     except OSError as e:
         return None, f"could not start: {type(e).__name__}"
     return r.returncode, r.stdout
-
-
-def draft(job_id: str, work: Path, budget: float, timeout: float) -> dict:
-    """One pass of the skill, headless, in the work folder. {'ok', 'why', 'cost_usd'}"""
-    exe = shutil.which("claude")
-    if not exe:
-        return {"ok": False, "why": "claude CLI not found", "cost_usd": 0.0}
-    code, stdout = _run([exe] + draft_command(job_id, budget)[1:], work, timeout)
-    if code is None:
-        return {"ok": False, "why": stdout, "cost_usd": 0.0}
-    try:
-        out = json.loads(stdout)
-    except json.JSONDecodeError:
-        out = {}
-    cost = float(out.get("total_cost_usd") or 0.0) if isinstance(out, dict) else 0.0
-    if not (work / "review.v1.json").exists():
-        return {"ok": False, "why": f"no review.v1.json (claude exit {code})", "cost_usd": cost}
-    return {"ok": True, "why": "", "cost_usd": cost}
 
 
 def plain_prompt() -> str:
@@ -269,7 +235,7 @@ def plain_lines(csv_path: Path) -> list[dict]:
     if missing:
         raise importer.TakeoffImportError(f"takeoff.csv: no column called {missing[0]!r}")
     lines = importer.import_takeoff(csv_path, {"columns": cols})["lines"]
-    if {"line_id", "measures", "layer", "node"} & set(header):   # the key from draft to score (ADR 0052, 0055)
+    if set(KEY_COLUMNS) & set(header):
         key = {f"R{n}": row for n, row in enumerate(rows[1:], start=2)}
         names = [h.strip().lower() for h in rows[0]]
         for ln in lines:
@@ -329,7 +295,7 @@ def _score_review(work: Path, firm: list[dict]) -> dict:
 
 
 def run_contestant(golden: Path, job_id: str, who: str, firm: list[dict], pdfs: list[Path], out: Path,
-                   dry_run: bool, budget: float, timeout: float, loop_cmd: list[str],
+                   dry_run: bool, budget: float, timeout: float, loop_cmd: list[str] | None,
                    claude: list[str] | None = None) -> dict:
     job_dir = golden / job_id
     work = out / job_id / who
@@ -364,18 +330,14 @@ def run_contestant(golden: Path, job_id: str, who: str, firm: list[dict], pdfs: 
             if not given:
                 return {"status": "failed", "stage": "draft", "why": "dry run: no review.v1.json in the job folder"}
             shutil.copy2(given, work / "review.v1.json")
-        elif loop_available(loop_cmd):
+        elif loop_cmd:
             r = run_loop(loop_cmd, work, who == "single", budget, timeout)
             extra = {"loop": r["loop"]}
             if not r["ok"]:
                 return {"status": "failed", "stage": "draft", "why": r["why"], **extra}
-        elif who == "single":
-            r = draft(job_id, work, budget, timeout)
-            extra = {"cost_usd": round(r["cost_usd"], 4), "drafted_by": "skill, one pass (no loop yet)"}
-            if not r["ok"]:
-                return {"status": "failed", "stage": "draft", "why": r["why"], **extra}
         else:
-            return {"status": "failed", "stage": "draft", "why": "the loop is not there yet (W2.7)"}
+            return {"status": "failed", "stage": "draft", "why": "no drafter command (--loop-cmd); the BIM route's "
+                                                                  "draft is not built yet (ADR 0094)"}
         return {**_score_review(work, firm), **extra}
     ext = job_dir / "external" / who
     if (ext / "review.v1.json").exists():
@@ -399,7 +361,7 @@ def run_contestant(golden: Path, job_id: str, who: str, firm: list[dict], pdfs: 
 
 
 def run_job(golden: Path, job_id: str, out: Path, contestants: list[str], dry_run: bool, budget: float,
-            timeout: float, loop_cmd: list[str], claude: list[str] | None = None) -> dict:
+            timeout: float, loop_cmd: list[str] | None, claude: list[str] | None = None) -> dict:
     job_dir = golden / job_id
     try:
         takeoff_file, colmap = firm_takeoff(golden, job_dir)
@@ -445,7 +407,7 @@ def run(golden: Path, out: Path | None = None, dry_run: bool = False, holdout: b
         loop_cmd: list[str] | None = None, only: list[str] = (), plain: bool = False,
         claude: list[str] | None = None, loop_only: bool = False) -> dict:
     golden = Path(golden).expanduser()
-    loop_cmd = list(loop_cmd or DEFAULT_LOOP)
+    loop_cmd = list(loop_cmd) if loop_cmd else None
     bad = [e for e in externals if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", e) or e in ("loop", "single", "plain")]
     if bad:
         raise RunError(f"external names are letters, digits, - and _ (not loop, single or plain): {', '.join(bad)}")
@@ -471,7 +433,7 @@ def run(golden: Path, out: Path | None = None, dry_run: bool = False, holdout: b
     by_who = {who: {j: results[j][who] for j in chosen} for who in contestants}
     report = {
         "run": {"at": stamp, "repo": _git_head(), "dry_run": dry_run, "set": "holdout" if holdout else "work",
-                "contestants": contestants, "loop_available": loop_available(loop_cmd),
+                "contestants": contestants, "loop_available": bool(loop_cmd),
                 "holdout_file_sha256": _sha(golden / "holdout.json"), "words_version": match.Words.load().version,
                 "tolerance": score.TOLERANCE, "source_min_share": source_check.MIN_SHARE,
                 "jobs_in_set": len(chosen), "only": sorted(only), "jobs_not_in_split": unsplit, "jobs_left_out": len(skipped)},
@@ -495,7 +457,7 @@ PAIR_TITLES = {"loop_vs_single": ("Loop against single pass", "Loop", "Single"),
 
 
 def _meta(j: dict) -> dict:
-    """Cost and seconds of one job's run: from the loop log, the plain run or the skill fallback."""
+    """Cost and seconds of one job's run: from the drafter log or the plain run."""
     m = j.get("loop") or j.get("plain") or {}
     return {"cost_usd": m.get("cost_usd", j.get("cost_usd")), "seconds": m.get("seconds")}
 
@@ -585,7 +547,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="also score F-nnn/external/NAME/ (review.v1.json or a spreadsheet); repeatable")
     ap.add_argument("--job", action="append", default=[], metavar="F-nnn",
                     help="run only this job of the set (repeatable); the report says so")
-    ap.add_argument("--loop-cmd", help=f"the loop command (default: {' '.join(DEFAULT_LOOP)})")
+    ap.add_argument("--loop-cmd", help="our drafter command (no default: the BIM route's draft is not built yet)")
     ap.add_argument("--budget", type=float, default=3.0, help="USD cap per job and contestant (default 3.00)")
     ap.add_argument("--timeout", type=float, default=1800, help="seconds per job and contestant (default 1800)")
     a = ap.parse_args(argv)

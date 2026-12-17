@@ -2,7 +2,7 @@
 
 Each case plants one trap a scorer bug would fall into, runs through the real scorer path (judge_flow.judge_job
 from the judge's saved answers, qty_compare.rescore, money_right, ledger, compare) with no model, and asserts its
-exact numbers. Headline mode: pair judge, count once (method.md); the other modes are asserted beside it.
+exact numbers. Headline mode: pair judge, count once (evals.md); the other modes are asserted beside it.
 """
 import json
 

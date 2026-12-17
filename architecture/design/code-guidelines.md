@@ -10,10 +10,10 @@ follows this page. No mass renames, no rewrite for its own sake.
 
 ```mermaid
 flowchart TB
-    cli["Entry points<br/>CLI mains, runners (rung, night)<br/>parse args, read and write files, exit codes"]
-    stage["Stages<br/>scan, inventory, house, draft, judge<br/>build one state from the one before"]
-    model["Model tasks<br/>one typed function per task (ADR 0064)<br/>prompt, parse, check, fix"]
-    domain["Domain<br/>dictionary, entries, quantities, lines, groups<br/>plain data and pure rules, no I/O"]
+    cli["Entry points<br/>CLI mains, runners<br/>parse args, read and write files, exit codes"]
+    stage["Stages<br/>read, BIM model, quantities, draft, judge<br/>build one state from the one before"]
+    model["AI tasks (ai/)<br/>one typed function per task (ADR 0064)<br/>prompt, parse, check, fix"]
+    domain["Domain<br/>elements, storeys, quantities, lines, groups<br/>plain data and pure rules, no I/O"]
     cli --> stage --> model
     stage --> domain
     model --> domain
@@ -21,18 +21,18 @@ flowchart TB
 
 - A layer calls only the layers below it. Domain code reads no file, calls no model, prints nothing.
 - File and model I/O sit at the edges: entry points read and write; model tasks ask.
-- A stage's output is a state (`keyset.json`, `house.json`, `draft.json`) with a version in its schema field.
+- A stage's output is a state (the BIM model as an IFC file, a draft take-off) with a version in its schema field.
 
 ## 2. Names
 
 - **Domain words**: what the thing is to an estimator or in NRM terms (`entry`, `quantity`, `group`, `storey`,
   `answered_groups`), not how it is coded (`data2`, `tmp_map`, `do_stuff`).
-- **Versions live in files, not names.** A prompt version is `house.v15.md`; a schema version is a field. Not
-  `house8.py`, not `check_v13()`, not `_rung5()`. A new version of a rule is a change to the function, or a new
+- **Versions live in files, not names.** A prompt version is `judge.v2.md`; a schema version is a field. Not
+  `reader8.py`, not `check_v13()`, not `_rung5()`. A new version of a rule is a change to the function, or a new
   function named for what it does differently.
 - Functions are verbs on domain nouns: `validate_house`, `route_of`, `groups_asked`. Booleans read as questions:
   `is_item_entry`, `has_source`.
-- Modules are nouns, one per job: `house/validate.py`, not a 1,200-line `house8.py` holding prompts, parsing,
+- Modules are nouns, one per job: `bim/reader/walls.py`, not a 1,200-line module holding prompts, parsing,
   checks and settling.
 
 ## 3. One job each (single responsibility)
@@ -65,8 +65,8 @@ flowchart LR
 
 ## 4b. Domain model (DDD, ADR 0068 accepted)
 
-The [domain model](domain-model.md) names the contexts (Drawings, NRM dictionary, inventory, house, draft, review
-file, evaluation; model tasks as the wall to the model), the glossary and each aggregate's rules.
+The [domain model](domain-model.md) names the contexts (Drawings, BIM model, quantities, draft, review file,
+evaluation; AI tasks as the wall to the AI), the glossary and each aggregate's rules.
 
 - New code uses the glossary's name for a term; a word with two meanings gets two names (`type_source`, `rung`).
 - A rule lives with the aggregate whose state it judges; the page says which, and where today's code is wrong.
@@ -82,13 +82,12 @@ Every design (a brief, a plan, a work item's step 1) answers, in a line each:
 4. What are the new names, and are they domain words?
 5. Does any module or function now have two jobs?
 
-The push review checks new and changed code against this page (branch `claude/gates-guidelines`: rule 7 of the
-[code rubric](../../tools/review/code.md), and `extract/` and `evals/` reviewed as code). It is live on this branch
-and on `main` once merged.
+The push review checks new and changed code against this page (rule 7 of the
+[code rubric](../../tools/review/code.md); `bim/`, `ai/`, `evals/`, `takeoff/`, `tools/` and `tests/` reviewed as code).
 
 ## 6. Stored state: normal forms, and diagrams of state
 
-Florin, 16 Dec ([ADR 0090](../../decisions/0090-parts-stage-in-sqlite.md)). For a new or changed stored state
+Florin, 16 Dec (the SQLite evidence store of ADR 0094). For a new or changed stored state
 (a database table, or a new state file meant to be queried):
 
 - **Every table is at least in second normal form**: first normal form (one value per cell; no lists in a cell;
@@ -101,11 +100,3 @@ Florin, 16 Dec ([ADR 0090](../../decisions/0090-parts-stage-in-sqlite.md)). For 
 - **A diagram of state shows columns, keys and types**: every table, every column with its type, PK, FK and UK,
   and the cardinality of each link (Mermaid `erDiagram` with attribute blocks; a PNG in `architecture/img/` for
   the phone, with its `.src.sha256`).
-
-## Known debt (not to fix all at once)
-
-| Where | Breaks | When to fix |
-|---|---|---|
-| `extract/house8.py` (about 1,200 lines) | names a version; prompts, parsing, checks and settling in one module | split by job when house code is next changed |
-| `extract/keyed.py` `check_v13` | names a version; about 12 rules in one function | split into named rules: ADR 0068 step 2 |
-| `keyset._rung5`, `rung_layers` | names a rung, not what the rule does | rename when touched |

@@ -1,9 +1,9 @@
 """Where is <topic>? (W1.12, ADR 0005 s4). Run it before reading code.
 
-  python tools/where.py review         # flow docs, doc sections, code lines, tests, ADRs, skills
+  python tools/where.py review         # flow docs, doc sections, code lines, tests, ADRs
   python tools/where.py "sync gate"    # every word must match
   python tools/where.py bim            # a contract topic (TOPICS) lists its files first, under "Start here"
-  python tools/where.py rung           # a method topic: architecture/design/method.md first
+  python tools/where.py bands          # a scoring topic: architecture/design/evals.md first
 
 Reads index.json and rebuilds it first when any indexed file changed (tools/index.py). Plain code, no model.
 
@@ -94,7 +94,7 @@ def hit(words: list[str], *texts: str) -> bool:
 
 def find(idx: dict, topic: str) -> dict[str, list[str]]:
     words = topic.lower().split()
-    out: dict[str, list[str]] = {k: [] for k in ("Start here", "Flow docs", "Doc sections", "Code", "Tests", "ADRs", "Skills",
+    out: dict[str, list[str]] = {k: [] for k in ("Start here", "Flow docs", "Doc sections", "Code", "Tests", "ADRs",
                                                     "Other files")}
     start = list(TOPICS.get(topic.lower().strip(), []))
     for w in words:
@@ -131,9 +131,6 @@ def find(idx: dict, topic: str) -> dict[str, list[str]]:
     for p, a in sorted(idx["adrs"].items()):
         if hit(words, p, a["title"]) or any(hit(words, h["text"]) for h in idx["docs"].get(p, {}).get("headings", [])):
             out["ADRs"].append(f"{p}  ({a['status'] or 'no status'}) {a['title']}")
-    for name, s in sorted(idx["skills"].items()):
-        if hit(words, name, s["description"]):
-            out["Skills"].append(f"{s['path']}  {s['description'][:100]}")
     out["Other files"] = [p for p in idx.get("other", []) if hit(words, p)]
     return out
 

@@ -61,7 +61,7 @@ def _sha(text: str) -> str:
 
 
 def all_nodes() -> list[dict]:
-    """Every node of the data dictionary in use (v2, extract/dictionary.py), flat, with its group."""
+    """Every node of the data dictionary in use (v2, evals/dictionary.py), flat, with its group."""
     return DI.nodes(DI.load())
 
 

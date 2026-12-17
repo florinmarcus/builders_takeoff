@@ -35,7 +35,7 @@ scorers: require(EXP, DRAWN, job) refuses an unapproved, changed or stale expect
     python -m evals.expected_set sum     --golden DRAWN --out EXP --job F-007
     python -m evals.expected_set approve --out EXP --job F-007 --by "Florin 16 Dec"
 
-The model calls run through extract.tasks.run_task and `claude -p` in a Claude session (AGENTS.md rule 5). No firm
+The AI calls run through ai.tasks.run_task and `claude -p` in a Claude session (AGENTS.md rule 5). No firm
 text is written to git (rule 1).
 """
 from __future__ import annotations

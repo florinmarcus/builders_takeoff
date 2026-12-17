@@ -211,7 +211,7 @@ def test_where_rebuilds_when_out_of_date_and_finds(tmp_path):
 
 
 def test_where_contract_topics_point_to_files_that_exist():
-    empty = {"modules": {}, "flows": [], "docs": {}, "tests": {}, "adrs": {}, "skills": {}}
+    empty = {"modules": {}, "flows": [], "docs": {}, "tests": {}, "adrs": {}}
     for topic, files in where.TOPICS.items():
         assert files and all((ROOT / f).is_file() for f in files), topic
         assert where.find(empty, topic)["Start here"] == files

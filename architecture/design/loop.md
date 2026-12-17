@@ -259,8 +259,7 @@ flowchart LR
   first (Bash tool), e.g. `python tools/where.py judge`. It names the flow doc, doc sections, code lines, tests and
   ADRs for the topic: read those, then edit. ..."
 - **Topics resolve through headings.** where.py matches doc headings, so a decision gets a heading with its words
-  (the method doc's headings: inventory, cheap tests, rungs, drawings only, sheet roles, NRM unit, deep dive, pair
-  judge). `tests/test_where_topics.py` checks today's topics resolve.
+  (BIM model, reader, bands, pair judge, expected set). `tests/test_where_topics.py` checks today's topics resolve.
 
 ## Parking lot: priority, ship cap, weekly sweep (W1.37, ADR 0069)
 
@@ -269,8 +268,7 @@ what to pick up.
 
 ```mermaid
 flowchart LR
-    s(["session starts"]) --> b["top open blocker<br/>production/README.md"]
-    b -- "none open or blocked" --> t["top ship row<br/>python tools/parking.py"]
+    s(["session starts"]) --> t["top ship row<br/>python tools/parking.py"]
     r["new parking-lot row"] --> g{"commit gate:<br/>priority set?<br/>ship rows at most 10?"}
     g -- no --> x["refused, reason"]
     w["weekly: parking.py --stale<br/>later rows unchanged 4 weeks"] --> d["Dropped section,<br/>unless someone argues"]
@@ -279,7 +277,7 @@ flowchart LR
 - **Priorities**: `ship` (first customer), `next` (score work), `later` (no rush). Stale or superseded rows move to
   the Dropped section with a reason and date; done rows are removed. IDs are never reused.
 - **Ship cap**: 10, in order, most important first. One in means one done or moved down. Florin approves the list.
-- **Every session**: the top open production blocker, then the top `ship` row.
+- **Every session**: the brief it was given, else the top `ship` row.
 - **Weekly sweep**: `python tools/parking.py --stale [--weeks N]` reads git blame dates of each `later` row's line;
   commits listed in `.git-blame-ignore-revs` (a whole-table reformat) are skipped so they do not reset the clock.
 - **Transition (W1.40)**: the push gate and CI judge a commit's parking lot only if it, or its first parent's, has
@@ -292,8 +290,8 @@ flowchart LR
 ## Rungs and deep dives (the evals loop)
 
 The work loop above builds code; the evals loop decides whether a change to the take-off is better. It lives in
-[the method](method.md): cheap tests on the inventory first, then a rung (one change, two drafts, McNemar), then a deep
-dive by stage, whose findings brief the next fix. Never edit a prompt in place: each change is a new `*.vN.md`.
+[evals](evals.md): a rung (one change, two drafts, McNemar), then a deep dive by stage, whose findings brief the next
+fix; every bug a run finds gets a technical golden case first. Never edit a prompt in place: each change is a new `*.vN.md`.
 
 ## Specs and the sync gate (W1.12)
 
@@ -314,8 +312,8 @@ flowchart LR
 - **Code map**: `python tools/where.py <topic>` before reading code. It rebuilds `index.json` (never committed)
   when any indexed file changed: docs and headings, ADRs and status, modules with functions and line ranges,
   skills, tests and the names they use, the flow map. Same files, same bytes.
-  A contract topic (`TOPICS` in `where.py`: dictionary, keyset, scan, house, draft, judge, score, freeze, query,
-  node, public api) lists its files of the [data dictionary contract](dictionary/README.md) first, under "Start here".
+  A contract topic (`TOPICS` in `where.py`: bim, ifc, reader, score, bands, judge, expected set, model calls, review
+  file, tech golden) lists its contract files first, under "Start here".
 - **Speed (W1.34).** Every session runs where.py first, so it must be quick (timings: experiment E83).
 
     ```mermaid

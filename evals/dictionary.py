@@ -1,4 +1,5 @@
-"""Dictionary v2 checks (W1.34, ADR 0057, architecture/design/dictionary/build.md). Plain code, no model.
+"""Dictionary v2 checks (W1.34): the node names the expected set and the node judge use (ADR 0085, 0056;
+architecture/design/evals.md). Plain code, no model.
 
 ```
 dictionary.v2.json ──► check_schema      enums, groups, elements, axes, nodes, one `<group>.other` per group
