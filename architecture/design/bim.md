@@ -471,6 +471,7 @@ increment 3. Choices, fixed before the code (17 Dec):
 | What is cut | a wall, door or window whose body spans 1.2 m above the storey | as `bim.plans` |
 | Wall shape | the wall's minimum rectangle seen from above, cut into pieces at its openings that span the cut height (a door, a window); a wall whose outline is not a rectangle (more than 4 hull points) is drawn whole | walls are straight in step 1 |
 | Hatch by type | wall type name holds "Brick": diagonal lines at 45 degrees, 1.5 mm apart; "CMU" or "Block": cross-hatch at 45 and 135 degrees, 2 mm apart; any other: outline only (studs) | survey: walls hatched by type, never solid black |
+| Wall style (W1.171) | `firm_sheet(model, storey, style=...)`: `hatch` (above, the default), `fill` (each piece a grey filled outline), `two-line` (each piece's sides as separate lines, no fill, no hatch). Drawn apart from the drawing reader, for its metamorphic test: the same building in each style must give the same walls | survey: solid or grey fill and two heavy lines are the commonest other styles |
 | Line weights | wall outlines 0.35 mm, hatch 0.13 mm, doors and windows 0.18 mm, dimensions 0.13 mm | a firm's heavy cut line, light hatch |
 | Door | leaf as a line from the hinge, square to the wall, as long as the opening; a quarter arc (SVG arc) from the leaf's end back to the far jamb; hinge at the opening's first end, swing to the inside | survey: door swings on 8 of 8 jobs |
 | Window | the opening's outline plus one glass line along the wall's middle | |
