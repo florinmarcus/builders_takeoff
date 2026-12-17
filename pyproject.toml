@@ -1,17 +1,17 @@
-[build-system]                     # uv build makes the wheel with setuptools (ADR 0013, 0014)
-requires = ["setuptools==84.2.1"]   # pinned exactly: uv build runs it
+[build-system]                     # setuptools, so uv can install the project (ADR 0014)
+requires = ["setuptools==84.2.1"]   # pinned exactly
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "builders-takeoff-core"   # ADR 0013: the take-off core, imported by planning-harvest as takeoff.api
+name = "builders-takeoff-core"   # the project; no package is released (ADR 0095)
 version = "0.1.0"
-description = "The take-off core for draft quantity take-offs: review file checks, floor area, summary"
+description = "Draft quantity take-offs from PDF drawings: the BIM-model route, the scorer and the gates"
 requires-python = ">=3.11"
-dependencies = []          # standard library only (ADR 0006)
+dependencies = []          # standard library only; groups below
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-xdist>=3", "pyyaml>=6", "jsonschema>=4"]   # dev only (uv sync installs it): workflow tests parse YAML, schema tests cross-check; xdist runs the push gate's tests in parallel (P117); runtime stays standard library
-bim = ["ifcopenshell==0.8.4", "pymupdf>=1.24"]   # ADR 0094 (proposed): plans from a BIM model and the BIM reader (bim/); ifcopenshell 0.8.4 pinned: 0.9.0's draw module fails on SVG classes (16 Dec); pymupdf reads the sheets (AGPL: parked with the manager)
+bim = ["ifcopenshell==0.8.4", "pymupdf>=1.24"]   # ADR 0094: plans from a BIM model and the BIM reader (bim/); ifcopenshell 0.8.4 pinned: 0.9.0's draw module fails on SVG classes (16 Dec); pymupdf reads the sheets (AGPL: parked with the manager)
 
 [tool.setuptools]
 packages = ["takeoff"]
