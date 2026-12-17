@@ -156,7 +156,7 @@ classDiagram
 |---|---|---|---|
 | `basis-unanswered` | every add | a value with basis `assumed` or `missing` carries a question id | - |
 | `levels-rise` | add level | on one storey, storey level below eaves below ridge; each storey above the one below | - |
-| `level-agrees` | add level | the same level read on two drawings agrees | open: set here before part B codes it |
+| `level-agrees` | add level | the same level read on two drawings agrees | 10 mm (Florin, 17 Dec) |
 
 ## Runtime flow
 
