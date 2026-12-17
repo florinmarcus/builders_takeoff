@@ -425,7 +425,7 @@ flowchart LR
 | F-013 | 20 | 0 | 0 | 0 | no | 20 missed (no scale) |
 
 Against the first run (found 12, accepted 5, closed 0 of 8): found 659, accepted 289, closed 0 of 8. Most found
-walls are invented: found is above the frozen count on 6 of 8 plans. Every miss here is found-wrong (invented or
+walls are invented: found is above the frozen count on 5 of 8 plans (F-005, F-008, F-009, F-011, F-012) and below it on 3 (F-002, F-007, F-013). Every miss here is found-wrong (invented or
 missed); with counts only, measured-wrong cannot be split out on real plans. Cause: on real sheets the lightest
 weight band is a hairline (0 mm), so "every band but the lightest" keeps almost every line, and TwoLineFinder pairs
 hundreds of non-wall lines (F-011: 1,417 pairs); the ring then floods between them. The wall-weight rule already
