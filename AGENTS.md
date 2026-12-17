@@ -29,7 +29,8 @@ drawings). Never "model" alone.
 
 1. `python tools/where.py <topic>` before any code (a hook blocks your first edit until you do; logged in
    `.git/bt-where.log`). Read its **Start here** files, then the **Flow docs** of the code you touch.
-2. [architecture/README.md](architecture/README.md): the map of every design doc. Why the product exists, its
+2. [architecture/ARCHITECTURE.md](architecture/ARCHITECTURE.md): the whole system on one page, then zoom in to each
+   part's design and the doc map (ADR 0096: designs hold the how, ADRs the why). Why the product exists, its
    users and NRM: [context/README.md](context/README.md). What ships to a firm (nothing yet):
    [production/README.md](production/README.md).
 3. Your brief in `requirements/briefs/`, the [work plan](requirements/workplan.md) and the

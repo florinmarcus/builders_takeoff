@@ -27,7 +27,7 @@ import index  # noqa: E402
 CAP = 12
 # Topics with a contract file to read first: any word of the topic that is a key here lists its files under
 # "Start here", before the search results (ADR 0057, kept by ADR 0095 for the BIM-model route).
-MAP, EVALS, TECH = "architecture/README.md", "architecture/design/evals.md", "architecture/design/tech-golden.md"
+MAP, EVALS, TECH = "architecture/ARCHITECTURE.md", "architecture/design/evals.md", "architecture/design/tech-golden.md"
 BIM, READER = "architecture/design/bim.md", "architecture/design/bim-reader.md"
 CALLS, LOOP = "architecture/design/model-calls.md", "architecture/design/loop.md"
 TOPICS: dict[str, list[str]] = {}

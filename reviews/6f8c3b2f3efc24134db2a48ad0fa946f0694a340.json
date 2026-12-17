@@ -1,0 +1,78 @@
+{
+  "tree": "6f8c3b2f3efc24134db2a48ad0fa946f0694a340",
+  "head": "32ff234aa8a7fa6581425d6240971e82994d3aec",
+  "base": "be72bdb61715b0986379a47f4753f9194022eef1",
+  "branch": "claude/docs-w1.165",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T19:14:38Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.165.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_where_topics.py",
+        "tools/where.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.2,
+      "tokens": {
+        "input": 41234,
+        "output": 536
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "README.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/README.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/code-guidelines.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/drawing-survey.md",
+        "architecture/design/evals.md",
+        "architecture/design/loop.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/review-file.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "architecture/flows.md",
+        "decisions/0096-architecture-on-top-designs-hold-the-how.md",
+        "decisions/0097-every-number-has-a-basis-levels-before-areas.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.165.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.2,
+      "tokens": {
+        "input": 84944,
+        "output": 628
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 11.5,
+  "tokens": {
+    "input": 126178,
+    "output": 1164
+  }
+}

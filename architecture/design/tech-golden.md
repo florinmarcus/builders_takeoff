@@ -1,6 +1,6 @@
 # Technical golden set: invented cases with known answers
 
-> Where am I: [map](../README.md) → [evals](evals.md) → **this page**. Decision:
+> Where am I: [architecture](../ARCHITECTURE.md) → [evals](evals.md) → **this page**. Decision:
 > [ADR 0066](../../decisions/0066-every-golden-bug-gets-a-tech-golden-case.md): every bug a golden-set run finds is
 > reproduced here first.
 

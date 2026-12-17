@@ -28,7 +28,7 @@ def test_topic_starts_at_its_contract(idx, topic):
 
 
 def test_start_here_for_the_map_and_the_tech_golden_set(idx):
-    assert where.find(idx, "map")["Start here"][0] == "architecture/README.md"
+    assert where.find(idx, "map")["Start here"][0] == "architecture/ARCHITECTURE.md"
     assert where.find(idx, "tech golden")["Start here"][0] == "architecture/design/tech-golden.md"
 
 
@@ -63,7 +63,7 @@ def test_every_design_doc_says_where_it_is():
 
 def test_agents_md_links_the_map():
     text = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
-    assert "architecture/README.md" in text and "python tools/where.py" in text
+    assert "architecture/ARCHITECTURE.md" in text and "python tools/where.py" in text
 
 
 # ---------------------------------------------------------------- speed (W1.34): same answers, less work

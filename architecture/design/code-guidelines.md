@@ -1,6 +1,6 @@
 # Code guidelines: layers, names, one job, early checks (14 Dec 2026)
 
-> Where am I: [map](../README.md) → **this page**. Read before you design or write code. Florin, 14 Dec: "some common
+> Where am I: [architecture](../ARCHITECTURE.md) → **this page**. Read before you design or write code. Florin, 14 Dec: "some common
 > decent practices of layering an application", not a cathedral. [ADR 0067](../../decisions/0067-code-guidelines-and-early-validation.md).
 
 ```mermaid

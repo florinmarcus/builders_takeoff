@@ -1,6 +1,6 @@
 # Flow map: code path to flow doc
 
-> Where am I: [CLAUDE.md](../CLAUDE.md) → [AGENTS.md](../AGENTS.md) → [map](README.md) → **this page**.
+> Where am I: [CLAUDE.md](../CLAUDE.md) → [AGENTS.md](../AGENTS.md) → [architecture](ARCHITECTURE.md) → **this page**.
 
 Each code path has the flow doc that describes it (ADR 0005 s4). The push gate and CI read this table: a code path
 changed with its flow doc unchanged blocks the push, unless a commit that changes the path says

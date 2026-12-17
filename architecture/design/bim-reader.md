@@ -4,7 +4,7 @@
 [the life cycle of one element](bim.md#the-life-cycle-of-one-element): find candidates, label them, measure them.
 Stages 4 to 6 (the gate) are on [bim model](bim-model.md). Read [the route's entry page](bim.md) first.
 
-> Where am I: [map](../README.md) → [bim](bim.md) → **this page**. Code: `bim/reader/`.
+> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page**. Code: `bim/reader/`.
 > The reader of the BIM-model route (ADR 0094); the old route was removed by ADR 0095.
 
 Today the reader does stages 1 and 3 for walls, by code (steps 2 to 5 below); it has no stage 2 (labels), records no

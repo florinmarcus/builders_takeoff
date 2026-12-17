@@ -1,6 +1,6 @@
 # Drawing survey: what the 8 work-set jobs hold (W1.162, ADR 0094 D16)
 
-> Where am I: [map](../README.md) → [bim](bim.md) → **this page**. No code. Feeds the generated drawings (ADR 0094
+> Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page**. No code. Feeds the generated drawings (ADR 0094
 > D3) and the [reader](bim-reader.md).
 
 What real jobs send us, so our generated drawings can look like them and the reader does not learn only our clean

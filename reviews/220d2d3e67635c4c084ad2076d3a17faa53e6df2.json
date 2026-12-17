@@ -1,0 +1,77 @@
+{
+  "tree": "220d2d3e67635c4c084ad2076d3a17faa53e6df2",
+  "head": "58e4b32e5df4389b9215ba412217df84f564cad6",
+  "base": "be72bdb61715b0986379a47f4753f9194022eef1",
+  "branch": "claude/docs-w1.165",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T18:42:43Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.165.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_where_topics.py",
+        "tools/where.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.8,
+      "tokens": {
+        "input": 40684,
+        "output": 480
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "README.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/README.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/code-guidelines.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/drawing-survey.md",
+        "architecture/design/evals.md",
+        "architecture/design/loop.md",
+        "architecture/design/model-calls.md",
+        "architecture/design/review-file.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/tech-golden.md",
+        "architecture/flows.md",
+        "decisions/0096-architecture-on-top-designs-hold-the-how.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.165.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.4,
+      "tokens": {
+        "input": 108163,
+        "output": 837
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 12.3,
+  "tokens": {
+    "input": 148847,
+    "output": 1317
+  }
+}

@@ -4,7 +4,7 @@
 life cycle every element follows (wall, door, window, room, roof), then a worked example, then links down to the
 detail pages. Both route pictures draw code, the AI and the BIM model in separate lanes.
 
-> Where am I: [map](../README.md) → **this page** (the route's entry page). Code: `bim/`. Words: **BIM model** =
+> Where am I: [architecture](../ARCHITECTURE.md) → **this page** (level 1: the route's entry page). Code: `bim/`. Words: **BIM model** =
 > objects that know what they are; **IFC file** = the format it is saved in ([domain model](domain-model.md),
 > glossary); **the AI** = Claude reading drawings; **the gate** = the BIM model's add API and its checks.
 
@@ -22,10 +22,11 @@ flowchart LR
         job["1. Job<br/>read the title blocks"]
         page["2. Page<br/>find the drawing boxes<br/>and their scales"]
         drawing["3. Drawing<br/>pull candidates, each with an id;<br/>label where code can; measure<br/>bim/reader: walls, built"]
-        qty["5. Quantities<br/>from the BIM model,<br/>our NRM-based rules"]
+        qty["5. Quantities<br/>from the BIM model,<br/>free of any standard"]
+        nrm["NRM mapping<br/>one rule id per line,<br/>cited by section"]
         draft["6. Draft take-off<br/>format built in takeoff/,<br/>no draft written yet"]
         job --> page --> drawing
-        qty --> draft
+        qty --> nrm --> draft
     end
     subgraph bimbox["The BIM model: bim/bimmodel, always valid"]
         direction TB
@@ -53,10 +54,12 @@ flowchart LR
     state -.-> db
     draft -.-> review
     classDef todo stroke-dasharray: 5 5
-    class job,page,qty,draft,aijob,ailabel,review,db,ifc todo
+    class job,page,qty,nrm,draft,aijob,ailabel,review,db,ifc todo
 ```
 
 - **Code lane.** Job, page, drawing, quantities, draft. Everything that makes a number is here (ADR 0094 decision 8).
+  The BIM model and the quantities know no measuring standard; NRM is a thin mapping between quantities and the draft,
+  so NRM 2 needs no rebuild ([ADR 0097](../../decisions/0097-every-number-has-a-basis-levels-before-areas.md)).
   Built today: the drawing level for walls (`bim/reader`), which still writes its own IFC file and does not yet call
   the BIM model (part B of W1.161).
 - **The BIM model lane.** One interface: `add_wall`, `add_dimensions`, `close_storey`. Every call is checked; the
@@ -66,6 +69,95 @@ flowchart LR
   optional reviewer, who raises questions and changes no number. None built; step 1 (walls on generated drawings)
   uses no AI.
 - **Evidence.** SQLite keeps why we believe each element: page, mark, crop, how measured (ADR 0094 decision 3).
+
+## What it holds
+
+This shows the BIM model's elements and how they link, and where each is kept: built ones say "built", the rest are
+not built yet (levels, doors, windows, rooms, questions, the IFC file from the BIM model, evidence, traces).
+Every number will carry its own basis and, when assumed or missing, a question ([bim model, part B](bim-model.md#part-b-additions-designed-not-built)).
+
+```mermaid
+erDiagram
+    STOREY ||--o{ WALL : holds
+    STOREY ||--o{ DIMENSION_STRING : holds
+    STOREY ||--o{ ROOM : holds
+    WALL ||--o{ DOOR : hosts
+    WALL ||--o{ WINDOW : hosts
+    ROOM }o--|{ WALL : "bounded by"
+    DIMENSION_STRING }o--o{ WALL : "measures (P222)"
+    STOREY ||--o{ LEVEL : "has (not built)"
+    QUESTION }o--o{ WALL : "lists ids (not built)"
+    WALL ||--|| EVIDENCE : "why we believe it"
+    WALL ||--o{ TRACE : "each offer and answer"
+    STOREY {
+        string name "built: open or closed"
+        float footprint_area "built: check 5"
+    }
+    WALL {
+        string id "built: W1, W2 ..."
+        line axis "built"
+        float thickness "built"
+        bool external "built"
+    }
+    DIMENSION_STRING {
+        string id "built: D1, D2 ..."
+        float overall "built"
+        floats chain "built"
+    }
+    DOOR {
+        float width "not built"
+    }
+    WINDOW {
+        float width "not built"
+    }
+    ROOM {
+        float area "not built"
+    }
+    LEVEL {
+        string kind "not built: storey, eaves, ridge"
+        float height "not built"
+        string basis "not built"
+    }
+    QUESTION {
+        string id "not built: Q1 ..."
+        string cause "not built: one per cause and storey"
+    }
+    EVIDENCE {
+        string drawing "built in memory: Source"
+        int page "built in memory: Source"
+        string how "built in memory: Source"
+        string crop "not built: SQLite"
+    }
+    TRACE {
+        int round "not built: SQLite"
+        string rule "not built: SQLite"
+        string hint "not built: SQLite"
+    }
+```
+
+| Kept in | What | Built |
+|---|---|---|
+| the BIM model (memory) | storeys, walls, dimension strings, each with its source | yes ([bim model](bim-model.md)) |
+| IFC file | each element as its IFC entity: storey `IfcBuildingStorey`, wall `IfcWall`, door `IfcDoor`, window `IfcWindow`, room `IfcSpace` | the reader writes walls itself (`bim/reader/write.py`); from the BIM model: no (P221) |
+| SQLite evidence and traces | page, mark, crop, how measured; each offer, its answer and round | no (ADR 0094 decision 3) |
+
+## Next elements, in the order builders price (not built)
+
+This shows the elements after walls and levels, a to f in the order builders price, each tied to the route step
+that reads it; one line each, no design
+pages until they are built ([work plan](../../requirements/workplan.md)).
+
+```mermaid
+flowchart LR
+    s3["3. Drawing"] -.-> open["a. openings: plan places, schedule<br/>sizes by mark; gate: mark in the<br/>schedule, width fits the gap;<br/>host wall, rooms either side"]
+    s5["5. Quantities"] -.-> fin["b. room finishes: floor and<br/>perimeter first (no height); then<br/>wall faces gross and net, a shared<br/>opening deducted in both rooms"]
+    s3 -.-> wt["c. wall type and status:<br/>external, loadbearing, partition;<br/>new, existing, demolish, not known<br/>(not known: one grouped question)"]
+    s3 -.-> roof["d. roofs: slopes with printed pitch,<br/>plan and true area; edges by type<br/>with true length; inferred edge:<br/>a question; rainwater goods later"]
+    s1["1. Job"] -.-> scope["e. drawing scope: one drawing per<br/>storey and kind (latest revision),<br/>the rest logged not in scope;<br/>no plan: the job fails early"]
+    s3 -.-> fac["f. facade zones by material<br/>on elevations: later"]
+    classDef todo stroke-dasharray: 5 5
+    class open,fin,wt,roof,scope,fac todo
+```
 
 ## The full circle
 
@@ -96,7 +188,8 @@ flowchart LR
 5. **Our BIM model.** Only what the gate accepted. Always valid. Held in memory; saving it as an IFC file is P221.
 6. **Compare with the original.** Object by object, in bands (within 10, 25, 50%). The comparer is built; the step
    that feeds it our walls is part B.
-7. **Quantities and a draft line.** One wall quantity and one draft take-off line. Not built (part B, W1.160).
+7. **Quantities and a draft line.** One wall quantity (a length in metres, unless a level exists) and one draft
+   take-off line. Not built (part B, W1.160).
 
 ## The life cycle of one element
 
