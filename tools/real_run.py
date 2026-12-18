@@ -88,14 +88,22 @@ def run(jobs_file: Path | str, counts_file: Path, out: Path) -> dict[str, dict]:
     for job, frozen in sorted(counts["jobs"].items()):
         d = out / job
         d.mkdir(parents=True, exist_ok=True)
+        kind = None
         try:
             spec = jobs[job]
             pdf = _one_page(_local(spec["pdf"], out / "_in" / job), int(spec["page"]), d / "page.pdf")
-            row = _row(read_storey(pdf, STOREY, d / "trace.jsonl", run=f"real-{job}"), frozen)
+            kind = page_kind(pdf)
+            if kind != PERFECT:          # left out until OCR and the picture finder: listed, not read
+                row = {"external_walls": frozen["external_walls"], "page": frozen["page"], "scale": None,
+                       "found": 0, "accepted": 0, "accepted_after_look_again": 0, "refused": 0, "unresolved": 0,
+                       "questions": 0, "closed": False, "crash": None, "why": [f"left out: {kind}"], "kind": kind}
+            else:
+                row = {**_row(read_storey(pdf, STOREY, d / "trace.jsonl", run=f"real-{job}"), frozen),
+                       "kind": kind}
         except Exception as e:   # noqa: BLE001  (a crash is a result: recorded, the run goes on)
             row = {"external_walls": frozen["external_walls"], "page": frozen["page"], "scale": None, "found": 0,
                    "accepted": 0, "accepted_after_look_again": 0, "refused": 0, "unresolved": 0, "questions": 0,
-                   "closed": False, "crash": type(e).__name__, "why": [type(e).__name__]}
+                   "closed": False, "crash": type(e).__name__, "why": [type(e).__name__], "kind": kind}
             (d / "crash.txt").write_text(f"{type(e).__name__}: {e}\n")
         (d / "result.json").write_text(json.dumps(row, indent=1, sort_keys=True) + "\n")
         rows[job] = row
@@ -115,6 +123,33 @@ def table(rows: dict[str, dict]) -> str:
     return "\n".join(lines)
 
 
+# ---- which pages the run reads (design: bim-reader.md, "Which pages the real-plan run reads") ------------------
+
+PERFECT, MIXED, PICTURE = "perfect vector", "mixed", "picture"
+LOGO_SHARE = 0.02          # pictures up to 2% of the page (a logo in the title block) still leave a page perfect
+PICTURE_SHARE = 0.5        # pictures over half the page: a picture page
+TEXT_WORDS = 3             # fewer words in the text layer: no text layer (the text is drawn as outlines)
+
+
+def page_kind(pdf: Path, page: int = 0) -> str:
+    """Perfect vector (lines and a text layer, pictures no more than a logo), picture (mostly pictures) or mixed
+    (anything between: a picture over the drawing, or text with no text layer). Decided by code, before any run."""
+    import pymupdf
+    pg = pymupdf.open(pdf)[page]
+    area = pg.rect.width * pg.rect.height
+    shown = 0.0
+    for i in pg.get_image_info():
+        r = pymupdf.Rect(i["bbox"]) & pg.rect
+        if not r.is_empty:
+            shown += r.width * r.height
+    share = min(shown / area, 1.0)
+    if share >= PICTURE_SHARE:
+        return PICTURE
+    if share > LOGO_SHARE or len(pg.get_text("words")) < TEXT_WORDS:
+        return MIXED
+    return PERFECT
+
+
 # ---- the ratchet on the real plans (design: bim-reader.md, "The loop that stops us going in circles") ----------
 
 BASELINE = ROOT / "evals" / "real_baseline.json"
@@ -122,26 +157,30 @@ SHOWN = ("candidates", "labelled_outside", "accepted", "closed", "missed_here")
 
 
 def summary_of(out: Path) -> dict[str, dict]:
-    """Per job, the numbers of its last round in a drawing-expert run folder (`tools/expert_run.py apply`)."""
+    """Per job, the numbers of its last round in a drawing-expert run folder (`tools/expert_run.py apply`), and the
+    kind of its page."""
     rows = {}
     for d in sorted(p for p in Path(out).iterdir() if p.is_dir() and p.name in WORK_SET):
         results = sorted(d.glob("result_r*.json"), key=lambda p: int(p.stem.split("_r")[1]))
         if results:
             r = json.loads(results[-1].read_text())
             rows[d.name] = {k: r[k] for k in SHOWN}
+            rows[d.name]["kind"] = page_kind(d / "page.pdf") if (d / "page.pdf").exists() else r.get("kind", PERFECT)
     return rows
 
 
 def check(baseline: dict, run: dict[str, dict]) -> list[str]:
-    """What got worse, per job: fewer walls accepted, a storey that closed and no longer does, more missed-here
-    tiles, or a job not in the run. Jobs on the skip list count neither way."""
+    """What got worse, per perfect-vector job of the baseline: fewer walls accepted, a storey that closed and no
+    longer does, more missed-here tiles, a job not in the run, or a page no longer read as perfect vector. Jobs left
+    out (another page kind) count neither way."""
     worse = []
     for job, base in sorted(baseline["jobs"].items()):
-        if job in baseline.get("skip", {}):
-            continue
         now = run.get(job)
         if now is None:
             worse.append(f"{job}: not in the run")
+            continue
+        if now.get("kind", PERFECT) != PERFECT:
+            worse.append(f"{job}: now left out: {now['kind']}")
             continue
         if now["accepted"] < base["accepted"]:
             worse.append(f"{job}: accepted {base['accepted']} -> {now['accepted']}")
@@ -153,22 +192,23 @@ def check(baseline: dict, run: dict[str, dict]) -> list[str]:
 
 
 def updated(baseline: dict, run: dict[str, dict]) -> dict:
-    """The new baseline: the run's numbers for every job the baseline holds; refused when anything got worse."""
+    """The new baseline: the run's numbers for every perfect-vector job; refused when anything got worse."""
     worse = check(baseline, run)
     if worse:
         raise ValueError("refused: " + "; ".join(worse))
-    jobs = {j: ({k: run[j][k] for k in SHOWN} if j in run and j not in baseline.get("skip", {}) else b)
-            for j, b in baseline["jobs"].items()}
-    return {**baseline, "jobs": jobs}
+    jobs = {j: {k: r[k] for k in SHOWN} for j, r in run.items() if r.get("kind", PERFECT) == PERFECT}
+    left = {j: r["kind"] for j, r in run.items() if r.get("kind", PERFECT) != PERFECT}
+    return {**baseline, "jobs": jobs, "left_out": {**baseline.get("left_out", {}), **left}}
 
 
 def ratchet_table(baseline: dict, run: dict[str, dict]) -> str:
     lines = ["| job | " + " | ".join(f"{k} (base -> run)" for k in SHOWN) + " |", "|" + "---|" * (len(SHOWN) + 1)]
-    for job, base in sorted(baseline["jobs"].items()):
-        if job in baseline.get("skip", {}):
-            lines.append(f"| {job} | skipped: {baseline['skip'][job]} |" + " |" * (len(SHOWN) - 1))
+    for job in sorted(set(baseline["jobs"]) | set(run)):
+        base, now = baseline["jobs"].get(job), run.get(job, {})
+        if base is None:
+            kind = now.get("kind") or baseline.get("left_out", {}).get(job, "?")
+            lines.append(f"| {job} (left out: {kind}) | " + " | ".join(str(now.get(k, "-")) for k in SHOWN) + " |")
             continue
-        now = run.get(job, {})
         lines.append(f"| {job} | " + " | ".join(f"{base[k]} -> {now.get(k, '-')}" for k in SHOWN) + " |")
     return "\n".join(lines)
 
@@ -185,7 +225,7 @@ def ratchet(mode: str, run_dir: Path, baseline_file: Path = BASELINE) -> int:
         Path(baseline_file).write_text(json.dumps(updated(baseline, run), indent=1, sort_keys=True) + "\n")
         print(f"baseline updated: {baseline_file}")
     else:
-        print("PASS: no job worse than the baseline")
+        print("PASS: no perfect-vector job worse than the baseline")
     return 0
 
 

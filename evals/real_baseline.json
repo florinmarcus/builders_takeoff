@@ -1,14 +1,7 @@
 {
- "_about": "The ratchet on the real plans (design: architecture/design/bim-reader.md, 'The loop that stops us going in circles'). Numbers only per work-set job, last round of a drawing-expert run. tools/real_run.py --check fails if any job not skipped gets worse on accepted, closed or missed-here; --update writes a new baseline only when none got worse.",
+ "_about": "The ratchet on the real plans (design: architecture/design/bim-reader.md, 'The loop that stops us going in circles' and 'Which pages the real-plan run reads'). Numbers only, per perfect-vector work job, last round of a drawing-expert run. tools/real_run.py --check fails if any of these jobs gets worse on accepted, closed or missed-here; --update writes a new baseline only when none got worse. Jobs on other page kinds are left out and count neither way.",
  "from": "W1.172 run 1, 18 Dec",
  "jobs": {
-  "F-002": {
-   "accepted": 0,
-   "candidates": 2,
-   "closed": false,
-   "labelled_outside": 0,
-   "missed_here": 0
-  },
   "F-005": {
    "accepted": 2,
    "candidates": 73,
@@ -43,24 +36,11 @@
    "closed": false,
    "labelled_outside": 8,
    "missed_here": 16
-  },
-  "F-012": {
-   "accepted": 10,
-   "candidates": 161,
-   "closed": false,
-   "labelled_outside": 14,
-   "missed_here": 11
-  },
-  "F-013": {
-   "accepted": 0,
-   "candidates": 0,
-   "closed": false,
-   "labelled_outside": 0,
-   "missed_here": 0
   }
  },
- "skip": {
-  "F-002": "walls in a picture: its own brief",
-  "F-013": "no scale on the drawing"
+ "left_out": {
+  "F-002": "picture",
+  "F-012": "mixed",
+  "F-013": "mixed"
  }
 }

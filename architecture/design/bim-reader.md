@@ -538,6 +538,20 @@ What it says:
 - Also seen, not part of this trace: F-007 reads the first-floor plan (the pages stage is not built); F-013 has no
   scale.
 
+### Which pages the real-plan run reads (W1.173; frozen before the run)
+
+Until there is OCR and a picture finder, the real-plan run and the ratchet read only perfect vector pages. Code sorts
+the chosen page into one of three kinds before anything else (`page_kind` in `tools/real_run.py`):
+
+| Kind | Rule (frozen 18 Dec) | Work set today |
+|---|---|---|
+| perfect vector | pictures cover at most 2% of the page (room for a logo in the title block), and the page has a text layer (3 words or more) | F-005, F-007, F-008, F-009, F-011 |
+| picture | pictures cover half the page or more | F-002 |
+| mixed | anything between: pictures over more than 2% of the page, or no text layer (text drawn as outlines) | F-012 (pictures over 39% of the plan), F-013 (no text layer) |
+
+A page that is not perfect vector is listed as "left out: <kind>", with its numbers, and is not read; it counts
+neither way in the ratchet. Picture area is the pictures' boxes clipped to the page.
+
 ### The loop that stops us going in circles (W1.173)
 
 Every miss on a real plan becomes a tiny generated test before it is fixed, and every fix is checked twice: on all
@@ -559,7 +573,7 @@ flowchart LR
 |---|---|
 | cause tests | `tests/test_reader_causes.py`: one tiny sheet per cause, drawn by code with our own geometry, named after the cause, never the job; red before its fix. A cause not fixed in this step stays red as an expected fail that names its brief or parking row |
 | end to end | `tests/test_reader_variants.py`: one parametrised test, finders + resolver + the BIM model validator, no AI. Cases: box, L, a box turned 45 degrees, clutter, each cause case, in every style; the Duplex in every style (marked `bim`). Expected walls: the walls drawn, or the Duplex's reference BIM model with the frozen score |
-| ratchet | `evals/real_baseline.json` (in git, numbers only per work job: candidates, labelled outside, accepted, closed, missed-here tiles). `tools/real_run.py --check RUN` fails if any job is worse on accepted, closed or missed-here, even if others improve; `--update RUN` writes a new baseline only when none is worse. Skipped jobs (a picture plan; no scale) count neither way. Seeded from W1.172 run 1. Not in CI (the run needs S3 and the AI): run in the session after each step; the check's output goes in the PR |
+| ratchet | `evals/real_baseline.json` (in git, numbers only per perfect-vector work job: candidates, labelled outside, accepted, closed, missed-here tiles). `tools/real_run.py --check RUN` fails if any job is worse on accepted, closed or missed-here, even if others improve, or if a counted page is no longer perfect vector; `--update RUN` writes a new baseline only when none is worse. Jobs on other page kinds are left out and count neither way. Seeded from W1.172 run 1. Not in CI (the run needs S3 and the AI): run in the session after each step; the check's output goes in the PR |
 
 Fixes of W1.173 (each red first):
 - **The pattern rule** (two-line finder): a line with `pattern_min` (8) or more look-alikes within `pattern_radius_m`
@@ -568,6 +582,24 @@ Fixes of W1.173 (each red first):
 - **A tie in distance** (two-line finder, found by the 45-degree case): a face is as far from its other face as from
   the next wall's end on the same line; the longer overlap wins. Before, rounding decided, so a turned sheet paired a
   face with a wall end and the box did not close.
+
+#### Result: the re-run after W1.173's fixes (18 Dec), and the ratchet
+
+Perfect vector work jobs only, final round, against W1.172 run 1 (the baseline). One run of the drawing expert.
+
+| Job | Candidates | Labelled outside | Accepted | Closed | Missed-here tiles |
+|---|---|---|---|---|---|
+| F-005 | 73 -> 39 | 10 -> 11 | 2 -> 5 | no -> no | 2 -> 8 |
+| F-007 | 10 -> 10 | 7 -> 3 | 5 -> 2 | no -> no | 14 -> 6 |
+| F-008 | 115 -> 50 | 17 -> 16 | 10 -> 12 | no -> no | 18 -> 4 |
+| F-009 | 96 -> 97 | 9 -> 9 | 6 -> 7 | no -> no | 6 -> 6 |
+| F-011 | 202 -> 85 | 8 -> 6 | 0 -> 1 | no -> no | 16 -> 16 |
+| left out | F-002 picture; F-012 mixed; F-013 mixed | | | | |
+
+`--check` FAILS: F-005 missed-here 2 -> 8, F-007 accepted 5 -> 2. Neither is the code: F-007's candidates are the same
+10 lines in both runs, and only the drawing expert's labels changed (7 outside walls, then 3); F-005's missed-here
+count moved 15, 5, 8 across the three rounds of this one run. The ratchet as built gates on numbers the AI makes, and
+one run a side cannot tell a code change from the AI's noise. The baseline is not updated.
 
 ### Tests
 

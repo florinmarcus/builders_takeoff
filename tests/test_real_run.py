@@ -72,7 +72,8 @@ def test_the_summary_holds_numbers_and_causes_only(setup):
     summary = json.loads((setup / "out" / "summary.json").read_text())
     for row in summary["jobs"].values():
         assert set(row) == {"external_walls", "found", "accepted", "accepted_after_look_again", "refused",
-                            "unresolved", "questions", "closed", "crash", "why", "page", "scale"}
+                            "unresolved", "questions", "closed", "crash", "why", "page", "scale", "kind"}
+        assert row["kind"] in ("perfect vector", "mixed", "picture", None)     # None: it crashed before the check
 
 
 @pytest.mark.parametrize("job", ["F-003", "F-006", "F-010", "B-004"])

@@ -1,6 +1,6 @@
 """The ratchet on the real plans (design: bim-reader.md, "The loop that stops us going in circles"): tiny fake
 results, no firm files, no PDF. A job worse on accepted, closed or missed-here fails the check even if others improve;
---update writes only when nothing got worse; skipped jobs count neither way.
+--update writes only when nothing got worse; jobs left out (a page that is not perfect vector) count neither way.
 """
 import json
 import sys
@@ -14,13 +14,14 @@ sys.path.insert(0, str(ROOT / "tools"))
 import real_run as rr
 
 
-def row(accepted=5, closed=False, missed=4, candidates=50, labelled=8):
-    return {"accepted": accepted, "candidates": candidates, "closed": closed, "labelled_outside": labelled,
-            "missed_here": missed}
+def row(accepted=5, closed=False, missed=4, candidates=50, labelled=8, kind=None):
+    r = {"accepted": accepted, "candidates": candidates, "closed": closed, "labelled_outside": labelled,
+         "missed_here": missed}
+    return r if kind is None else {**r, "kind": kind}
 
 
-BASE = {"from": "test", "skip": {"F-002": "walls in a picture"},
-        "jobs": {"F-002": row(accepted=0), "F-005": row(), "F-008": row(accepted=3, closed=True)}}
+BASE = {"from": "test", "left_out": {"F-002": "picture"},
+        "jobs": {"F-005": row(), "F-008": row(accepted=3, closed=True)}}
 
 
 def run_dir(tmp_path, rows):
@@ -54,10 +55,15 @@ def test_a_storey_that_no_longer_closes_fails():
     assert rr.check(BASE, {"F-005": row(), "F-008": row(accepted=3)}) == ["F-008: closed -> not closed"]
 
 
-def test_a_missing_job_fails_and_a_skipped_job_counts_neither_way():
+def test_a_missing_job_fails_and_a_left_out_job_counts_neither_way():
     assert rr.check(BASE, {"F-005": row()}) == ["F-008: not in the run"]
-    assert rr.check(BASE, {"F-002": row(accepted=0, missed=99), "F-005": row(),
+    assert rr.check(BASE, {"F-002": row(accepted=0, missed=99, kind="picture"), "F-005": row(),
                            "F-008": row(accepted=3, closed=True)}) == []
+
+
+def test_a_counted_job_whose_page_is_no_longer_perfect_vector_fails():
+    got = rr.check(BASE, {"F-005": row(kind="mixed"), "F-008": row(accepted=3, closed=True)})
+    assert got == ["F-005: now left out: mixed"]
 
 
 def test_fewer_candidates_or_labels_alone_do_not_fail():
@@ -70,8 +76,8 @@ def test_update_writes_only_when_nothing_got_worse(tmp_path):
     better = run_dir(tmp_path / "better", {"F-005": row(accepted=7), "F-008": row(accepted=3, closed=True)})
     assert rr.ratchet("update", better, base) == 0
     new = json.loads(base.read_text())
-    assert new["jobs"]["F-005"]["accepted"] == 7 and new["skip"] == BASE["skip"]
-    assert new["jobs"]["F-002"] == BASE["jobs"]["F-002"]                     # a skipped job keeps its numbers
+    assert new["jobs"]["F-005"]["accepted"] == 7 and new["left_out"] == BASE["left_out"]
+    assert "F-002" not in new["jobs"]                                       # a left-out job is never counted
     worse = run_dir(tmp_path / "worse", {"F-005": row(accepted=1), "F-008": row(accepted=9, closed=True)})
     before = base.read_text()
     assert rr.ratchet("update", worse, base) == 1
@@ -86,8 +92,9 @@ def test_check_reads_the_last_round_of_each_job(tmp_path):
     assert rr.ratchet("check", d, base) == 0
 
 
-def test_the_baseline_in_git_is_numbers_only():
+def test_the_baseline_in_git_is_numbers_only_and_holds_only_perfect_vector_jobs():
     b = json.loads((ROOT / "evals" / "real_baseline.json").read_text())
+    assert set(b["left_out"].values()) <= {rr.MIXED, rr.PICTURE} and not set(b["left_out"]) & set(b["jobs"])
     for job, r in b["jobs"].items():
         assert job.startswith("F-") and set(r) == set(rr.SHOWN)
         assert all(isinstance(v, (int, bool)) for v in r.values())
