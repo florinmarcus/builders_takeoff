@@ -26,7 +26,7 @@ flowchart LR
     bld --> walls[("6. bim.reader.write.write_walls<br/>walls.json + walls.ifc")]
 ```
 
-Code: `bim/reader/scale.py` (step 1), `bim/reader/walls.py` (steps 2 to 5, `read_walls`), `bim/reader/write.py`
+Code (`bim/reader/walls.py`, steps 2 to 5, was removed in W1.180; its `Wall` now lives in `write.py`): `bim/reader/scale.py` (step 1), `bim/reader/write.py`
 (step 6). Not built yet: the BIM model's checks on each add (the drawing reader writes the IFC file itself), openings, rooms,
 heights, and the AI naming what code cannot.
 

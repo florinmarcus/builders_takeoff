@@ -93,7 +93,8 @@ coordinator's yes (ADR 0052).
 | Comparer matches (W1.151, `bim/compare.py`) | room: the found shape holding its label point; wall: share of its axis a parallel run (15 degrees) lies beside within 300 mm; door, window: a door arc within 1 m; bands as ADR 0074 | set before the first run (S3 `ifc-target/STAGE1-STEP2.md`); 300 mm as W1.146's wall check | guess (no run yet) | the first baseline's misses read by eye |
 | Sheet style (W1.151, `bim/sheets.py`) | A1, 1:100, cut walls black, title, "SCALE 1:100 @ A1", 0-5 m bar | fixed before any drawing reader ran: Revit poche as on B-004 | guess | a drawing reader that only works on another style: then sheets in more styles, not a drawing reader tuned to one |
 
-## Drawing reader (`bim/reader/walls.py`; [drawing reader](bim-reader.md); ADR 0094)
+## Drawing reader (`bim/reader/`; [drawing reader](bim-reader.md); ADR 0094; the first reader's rows below were
+for `bim/reader/walls.py`, removed in W1.180)
 
 | Rule | Value | Why (evidence) | Sure | What would change it |
 |---|---|---|---|---|

@@ -39,7 +39,7 @@ flowchart TB
   function named for what it does differently.
 - Functions are verbs on domain nouns: `validate_house`, `route_of`, `groups_asked`. Booleans read as questions:
   `is_item_entry`, `has_source`.
-- Modules are nouns, one per job: `bim/reader/walls.py`, not a 1,200-line module holding prompts, parsing,
+- Modules are nouns, one per job: `bim/reader/wall_faces.py`, not a 1,200-line module holding prompts, parsing,
   checks and settling.
 
 ## 3. One job each (single responsibility)
