@@ -577,21 +577,24 @@ flowchart LR
     open --> ang["main angles from the solid edges"]
     ang --> scan["per angle: scan across, keep runs<br/>thickness_m thick, edges agreeing<br/>from one scan line to the next"]
     scan --> face["both faces drawn: ink along each face<br/>(pixel_face_share): text blobs go"]
-    face --> cand["WallCandidate list (paper mm)"] --> res["the resolver, as for vectors"]
+    face --> fill["filled inside (pixel_fill_share):<br/>two lines with white between go"]
+    fill --> cand["WallCandidate list (paper mm),<br/>each band's end squares too"] --> res["the resolver, as for vectors"]
 ```
 
 | Rule | Value (data in `bim/reader/tolerances.json`) |
 |---|---|
-| the pixels | `bim/reader/sheet_pixels.py` renders the page with its lines and text taken out, so only its pictures (embedded images) are left, at `pixel_dpi` (150), grey, the page unturned: the same frame as the vectors (paper mm, top-left, y down). A page with no picture has blank pixels and the pixel finder finds nothing, so vector pages are unchanged and no ink counts twice. No branch: every finder runs on every page |
-| ink | a pixel darker than `pixel_ink` (0.75 of white) |
+| the pixels | `bim/reader/sheet_pixels.py` renders the page with its lines and text taken out, so only its pictures (embedded images) are left, grey, the page unturned: the same frame as the vectors (paper mm, top-left, y down). Resolution: `pixel_dpi` (150) at 1:50, finer in step with the scale so a pixel is the same size on the building (300 at 1:100), at most `pixel_dpi_max` (400). A page with no picture has blank pixels and the pixel finder finds nothing, so vector pages are unchanged and no ink counts twice. No branch: every finder runs on every page |
+| ink | a pixel darker than `pixel_ink` (0.75 of white); the edge lines: darker than `pixel_line` (0.3) |
 | close | ink grown then shrunk by `pixel_close_mm` (1.2 paper mm): hatch lines up to about twice that apart and a grey fill become one solid area |
-| open | the solid area shrunk then grown by the least wall thickness (`thickness_m`, lower end, at the sheet's scale): lines, text strokes, door swings and furniture outlines thinner than a wall go |
-| main angles | the directions of the solid area's edges, folded to 0-90 degrees; each angle holding at least `pixel_angle_share` (0.1) of the edge is scanned, at its mean within 3 degrees |
-| scan | the solid area turned so the angle runs across; down each column, the runs of solid pixels `thickness_m` thick; a run joins the run of the column before when both edges agree within `pixel_edge_px` (1.5 pixels); a run that agrees at one edge and runs on past the other (a crossing wall, a corner) carries the band on, so a band runs to its corners as a corner piece does for vectors; the same across rows. A band is kept when its two-edge columns are at least as long as it is thick (less `same_line_m`), as for `FillFinder` |
-| faces | each face a straight line fitted to the edges where they agree; kept only when ink lies within `pixel_face_mm` (0.3 paper mm) of the face along at least `pixel_face_share` (0.8) of it: a wall's outline or fill edge is drawn; a word closed into a blob is not |
+| open | the solid area shrunk then grown by the least wall thickness (`thickness_m`, lower end, at the sheet's scale): lines, text strokes, door swings and furniture outlines thinner than a wall go. For a turned angle, close and open are done on the picture as turned, so a wall's corners are not clipped |
+| main angles | the directions of the solid area's edges (smoothed over 5 pixels), folded to 0-90 degrees; each angle holding at least `pixel_angle_share` (0.1) of the edge is scanned, at its mean within 3 degrees |
+| scan | the solid area turned so the angle runs across; down each column, the runs of solid pixels `thickness_m` thick; a run joins a band when both its edges agree with the band's first column within `pixel_edge_px` (1.5 pixels); a run that agrees at one edge and runs on past the other (a crossing wall, a corner) carries the band on, so a band runs to its corners; the same across rows |
+| kept | a band whose two-edge columns are at least as long as it is thick (less `same_line_m`), as for `FillFinder`; at least `min_wall_m` long in all (a letter or a mark is shorter); **filled**: ink on at least `pixel_fill_share` (0.05) of its inside, between its edge lines. Two lines with white between (witness lines, window frames, walls drawn as two thin lines) close into a solid band too, but hold no ink inside: not this style |
+| faces | each face a straight line along the scan at the median edge (the band is scanned along its own angle, so a tilt would only be pixel noise); kept only when ink lies within `pixel_face_mm` (0.3 paper mm) of the face along at least `pixel_face_share` (0.8) of it. The face is the middle of the line drawn along it (the band's edge moved in by half that line, at the sides and the ends); a band dark right through has no such line and does not move |
+| end squares | each end of a band, one thickness long, is also offered as a near-square piece. On a vector sheet a corner is often drawn as its own square, which the resolver joins to both walls; in a picture it runs into one of them. With the end squares, a wall broken by an opening at its corner still reaches the corner, as on the vector sheet |
 | candidate | faces in paper mm, kind `unknown`, primitives: the band's region number, style `pixels <dpi>` (trace only) |
-| convergence | the Duplex ground floor, hatched, printed to a picture by code at 150 and 300 dpi, gives the walls of the vector sheet within the frozen score's bands; turned 45 degrees and at 1:100 too |
-| out of scope | text inside a picture (scale, dimensions): the scale is read from the page's vector text; walls drawn as two thin lines with nothing between them in a picture |
+| convergence | the Duplex ground floor, hatched, printed to a picture by code at 150 and 300 dpi with its text kept as vectors on top (as on F-002), gives the walls of the vector sheet: the 4 external walls closed, all within the frozen score's first band (10%), and each wall's length and thickness within 10% of the vector sheet's own; turned 45 degrees and at 1:100 too (`tests/test_styles_duplex.py`) |
+| out of scope | text inside a picture (scale, dimensions): the scale is read from the page's vector text; walls drawn in a picture as two thin lines with nothing between them; scans and hand sketches (not tested) |
 
 ### Tests
 

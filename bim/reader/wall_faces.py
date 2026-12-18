@@ -15,6 +15,7 @@ from bim.reader.candidates import Drawing, style_profile
 from bim.reader.finders import FINDERS
 from bim.reader.resolver import External, Ring, bands_of, centre_of, largest_group, resolve, walk
 from bim.reader.scale import scale_of
+from bim.reader.sheet_pixels import BLANK, PagePixels
 from bim.reader.sheet_vectors import SheetVectors
 
 Pt = tuple[float, float]
@@ -112,15 +113,16 @@ def dimension_pairs(vec: SheetVectors, centre_mm: Pt) -> list[tuple[_Row, _Row]]
 
 # ---- candidates ----------------------------------------------------------------------------------------------
 
-def candidates_of(vec: SheetVectors, storey: str, only: set[str] | None = None) -> Found:
+def candidates_of(vec: SheetVectors, storey: str, only: set[str] | None = None, pixels: PagePixels = BLANK) -> Found:
     """The external wall candidates C1, C2 ... (the walk, then the rest). With `only`: the same ids, but only those
-    are measured and offered: their own outer ring, walk and corners (the drawing expert's outside walls)."""
+    are measured and offered: their own outer ring, walk and corners (the drawing expert's outside walls). `pixels`:
+    the page's pictures (BLANK: none); every finder runs on every page, the pixel finder reads only these."""
     scale, how = scale_of(vec.texts)
     if scale is None:
         return Found(None, how, 0, 0, [], [], NO_SCALE)
     if not vec.title.strip():
         return Found(scale, how, 0, 0, [], [], NO_TITLE)
-    drawing = Drawing(vec, scale, style_profile(vec, scale))
+    drawing = Drawing(vec, scale, style_profile(vec, scale), pixels)
     found = [c for f in FINDERS for c in f.find(drawing)]
     per = {f.id: sum(c.finder == f.id for c in found) for f in FINDERS}
     bands = bands_of(found, scale)

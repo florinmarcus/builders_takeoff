@@ -21,6 +21,8 @@ from bim.reader.labels import (
     sample_ids,
 )
 from bim.reader.offer import Trace, offer_found
+from bim.reader.scale import scale_of
+from bim.reader.sheet_pixels import read_pixels
 from bim.reader.sheet_vectors import read_vectors
 from bim.reader.wall_faces import candidates_of
 
@@ -64,7 +66,8 @@ def prepare_sheet(pdf: Path, storey: str, out: Path) -> Prepared:
     import pymupdf
     out = Path(out)
     (out / "tiles").mkdir(parents=True, exist_ok=True)
-    found = candidates_of(read_vectors(Path(pdf)), storey)
+    vec = read_vectors(Path(pdf))
+    found = candidates_of(vec, storey, pixels=read_pixels(Path(pdf), scale=scale_of(vec.texts)[0]))
     if found.problem:
         (out / "candidates.json").write_text("[]\n")
         (out / "tiles.json").write_text("[]\n")
@@ -157,11 +160,12 @@ def check_ids_for(out: Path, expert_answer) -> tuple[list[str], list[str]]:
     return sorted(need, key=lambda i: int(i[1:])), []
 
 
-def _measure(vec, storey: str, outside: set[str], trace: Trace, model: BimModel | None = None
+def _measure(page, storey: str, outside: set[str], trace: Trace, model: BimModel | None = None
              ) -> tuple[int, bool, dict | None]:
     """Measure and offer only `outside`: (walls accepted, storey closed, the close's refusal or None)."""
     model = model or BimModel()
-    found = candidates_of(vec, storey, only=outside)
+    vec, pixels = page
+    found = candidates_of(vec, storey, only=outside, pixels=pixels)
     outcomes, _, closed = offer_found(model, found, storey, trace)
     close = next((x["answer"] for x in reversed(trace.lines) if x["step"] == "close"), None)
     return sum(o.id is not None for o in outcomes), closed, (None if closed else close)
@@ -209,13 +213,14 @@ def apply_answers(pdf: Path, storey: str, out: Path, expert_answer, checker, tra
     res.labels, res.missed = got.labels, got.missed
     res.disagree = disagreements(got.labels, chk.labels)
     vec = read_vectors(Path(pdf))
+    page = (vec, read_pixels(Path(pdf), scale=scale_of(vec.texts)[0]))     # the page's vectors and its pictures
     base = {i for i in ids if got.labels.get(i) == OUTSIDE and i not in res.disagree}
     unsettled = list(res.disagree)
     if 0 < len(unsettled) <= SETTLE_MAX:
         closing = []
         for combo in product(*[(got.labels[i], chk.labels[i]) for i in unsettled]):
             pick = base | {i for i, v in zip(unsettled, combo) if v == OUTSIDE}
-            if _measure(vec, storey, pick, Trace("try"))[1]:
+            if _measure(page, storey, pick, Trace("try"))[1]:
                 closing.append(dict(zip(unsettled, combo)))
         if len(closing) == 1:
             res.settled_by_code = list(unsettled)
@@ -239,7 +244,7 @@ def apply_answers(pdf: Path, storey: str, out: Path, expert_answer, checker, tra
         trace.add("question", cause=cause, storey=storey, elements=list(qids))
         res.questions.append((cause, qids))
     if res.outside:
-        res.accepted, res.closed, close = _measure(vec, storey, set(res.outside), trace, model)
+        res.accepted, res.closed, close = _measure(page, storey, set(res.outside), trace, model)
         if not res.closed and close is not None:
             res.ask_again = close
     if trace_path is not None:

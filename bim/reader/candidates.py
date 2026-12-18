@@ -10,6 +10,7 @@ from collections import Counter
 from dataclasses import dataclass
 from typing import Protocol
 
+from bim.reader.sheet_pixels import BLANK, PagePixels
 from bim.reader.sheet_vectors import SheetVectors
 from bim.reader.tolerances import TOL
 
@@ -29,9 +30,12 @@ class StyleProfile:
 
 @dataclass(frozen=True)
 class Drawing:
+    """One page as every finder sees it: its vectors and its pictures as pixels (BLANK: none). A vector finder
+    reads only `vectors`, the pixel finder only `pixels` (design: bim-reader.md, "Picture pages")."""
     vectors: SheetVectors
     scale: int
     profile: StyleProfile
+    pixels: PagePixels = BLANK
 
     def mm(self, metres: float) -> float:
         """Metres on the building as paper mm at this drawing's scale."""

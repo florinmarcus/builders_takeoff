@@ -11,7 +11,7 @@ dependencies = []          # standard library only; groups below
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-xdist>=3", "pyyaml>=6", "jsonschema>=4"]   # dev only (uv sync installs it): workflow tests parse YAML, schema tests cross-check; xdist runs the push gate's tests in parallel (P117); runtime stays standard library
-bim = ["ifcopenshell==0.8.4", "pymupdf>=1.24"]   # ADR 0094: plans from a BIM model and the BIM reader (bim/); ifcopenshell 0.8.4 pinned: 0.9.0's draw module fails on SVG classes (16 Dec); pymupdf reads the sheets (AGPL: parked with the manager)
+bim = ["ifcopenshell==0.8.4", "pymupdf>=1.24", "numpy>=1.26"]   # ADR 0094: plans from a BIM model and the BIM reader (bim/); numpy: the pixel finder (W1.174); ifcopenshell 0.8.4 pinned: 0.9.0's draw module fails on SVG classes (16 Dec); pymupdf reads the sheets (AGPL: parked with the manager)
 
 [tool.setuptools]
 packages = ["takeoff"]
