@@ -1,0 +1,63 @@
+{
+  "tree": "9f640f94228511d7bf49ff9a466424bbe473e8bc",
+  "head": "e9e8c2f473aeef4b31d23c1d296160c7fa16ad26",
+  "base": "2b81eeff951c72b46eb04c03feccff136f27e501",
+  "branch": "claude/bim-w1.172",
+  "reviewer": "review.py v2",
+  "created": "2026-12-18T08:26:25Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.172.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "ai/prompts/drawing_checker.v1.md",
+        "bim/reader/expert.py",
+        "tests/test_checker_tiles.py",
+        "tests/test_expert_run.py",
+        "tools/expert_run.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.4,
+      "tokens": {
+        "input": 52038,
+        "output": 869
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/model-calls.md",
+        "requirements/briefs/W1.172.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.7,
+      "tokens": {
+        "input": 38569,
+        "output": 480
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 14.1,
+  "tokens": {
+    "input": 90607,
+    "output": 1349
+  }
+}

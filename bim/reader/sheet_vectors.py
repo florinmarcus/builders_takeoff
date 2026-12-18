@@ -29,6 +29,7 @@ class Outline:
     corners: tuple[Pt, ...]
     width: float
     path: int
+    fill: tuple[float, float, float] | None = None   # its fill colour (RGB 0..1), or none
 
 
 @dataclass(frozen=True)
@@ -61,19 +62,20 @@ def read_vectors(pdf: Path, page: int = 0) -> SheetVectors:
     segments, outlines = [], []
     for i, d in enumerate(pg.get_drawings()):
         width = (d.get("width") or 0.0) * MM_PER_PT
+        fill = tuple(round(c, 3) for c in d["fill"]) if d.get("fill") else None
         items = d["items"]
         if len(items) == 1 and items[0][0] == "re":
             r = items[0][1]
-            outlines.append(Outline((_pt(r.tl), _pt(r.tr), _pt(r.br), _pt(r.bl)), width, i))
+            outlines.append(Outline((_pt(r.tl), _pt(r.tr), _pt(r.br), _pt(r.bl)), width, i, fill))
             continue
         if len(items) == 1 and items[0][0] == "qu":
             q = items[0][1]
-            outlines.append(Outline((_pt(q.ul), _pt(q.ur), _pt(q.lr), _pt(q.ll)), width, i))
+            outlines.append(Outline((_pt(q.ul), _pt(q.ur), _pt(q.lr), _pt(q.ll)), width, i, fill))
             continue
         lines = [it for it in items if it[0] == "l"]
-        if len(lines) == len(items) and len(lines) >= 3 and d.get("closePath") \
-                or (lines and len(lines) == len(items) and len(lines) >= 3 and _pt(lines[0][1]) == _pt(lines[-1][2])):
-            outlines.append(Outline(tuple(_pt(it[1]) for it in lines), width, i))
+        closed = d.get("closePath") or fill is not None or (lines and _pt(lines[0][1]) == _pt(lines[-1][2]))
+        if len(lines) == len(items) and len(lines) >= 3 and closed:     # a filled path is closed
+            outlines.append(Outline(tuple(_pt(it[1]) for it in lines), width, i, fill))
             continue
         for it in items:
             if it[0] == "l":

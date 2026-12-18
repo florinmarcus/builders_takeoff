@@ -172,3 +172,602 @@ tests red (walls do not close).
 Code map: `bim/reader/sheet_vectors.py` (the PDF's lines, texts and scale), `bim/reader/wall_faces.py` (hatched
 shapes, walls, external walls, faces, dimension strings), `bim/reader/offer.py` (the look-again loop, the trace,
 `read_storey`).
+
+## Real-plan run: the drawing reader on the 8 work-set ground floor plans (W1.168)
+
+**The headline from now on** (Florin, 17 Dec): the drawing reader, unchanged, on each work-set job's proposed ground
+floor plan. The Duplex sheet stays a unit test. Never the holdout (F-003, F-006, F-010).
+
+This shows one re-run: the frozen counts and the job list in, one result per job out; firm files stay in S3.
+
+```mermaid
+flowchart LR
+    counts[("frozen counts (git)<br/>evals/real_plans.json<br/>F-id, page, external walls")] --> run["tools/real_run.py"]
+    jobs[("job list (S3)<br/>F-id: PDF key, page")] --> run
+    run --> page["the chosen page<br/>as a one-page PDF<br/>(outside git)"] --> reader["bim.reader.offer.read_storey<br/>as it is"]
+    reader --> res["per job: found, accepted,<br/>after look-again, refused,<br/>unresolved, questions, why"]
+    res --> s3[("S3 real-run-w1.168/<br/>traces, results")]
+    res --> table["numbers only:<br/>the table below"]
+```
+
+**Counting rule, fixed before any count (17 Dec):** on the proposed ground floor plan, an external wall is one
+straight run of the building's outer wall between two corners of its outer outline. An opening (door, window) does
+not split a run. A change of direction at any angle starts a new run; so does a step in the outer face of 100 mm or
+more (a nib, a recess). Each straight facet of a bay is a run; a curved wall is one run. A wall shared with a
+neighbour on the outline (a party wall) counts. An attached garage or annex on the same plan counts when its walls
+are on the outer outline. Internal walls, garden walls, fences and walls drawn dashed (existing to be removed, above)
+do not count. The count is by eye, once, before the run, and never changed after a run.
+
+| Measure (per job) | Meaning |
+|---|---|
+| external walls on plan | the frozen count |
+| found | candidates the drawing reader made (external walls it offered) |
+| accepted | accepted in round 1 |
+| accepted after look-again | accepted in round 2 or 3 |
+| refused | candidates refused in round 1 |
+| unresolved | refused 3 times, or no other way to look: a question |
+| questions | questions raised, with their causes |
+| why | the questions' causes, a refused close's rule, or the crash's error class |
+
+Re-run: `python tools/real_run.py --jobs s3://.../real-run-w1.168/jobs.json --counts evals/real_plans.json --out
+<dir outside git> --upload s3://.../real-run-w1.168/<date>/` (AWS CLI logged in; the tool refuses the holdout and
+writes only under `takeoff/bt-cloud/real-run-`). Tested on tiny generated PDFs (`tests/test_real_run.py`).
+
+### First run (17 Dec 2026, the drawing reader as it was; counts frozen before)
+
+| job | on plan | found | accepted | after look-again | refused | unresolved | questions | closed | why |
+|---|---|---|---|---|---|---|---|---|---|
+| F-002 | 18 | 0 | 0 | 0 | 0 | 0 | 1 | no | no external walls found (0 hatched shapes: walls in solid grey) |
+| F-005 | 16 | 3 | 1 | 0 | 2 | 2 | 3 | no | refused: crossing 3, bad geometry 2, thickness 1; dimensions refused; walls do not close |
+| F-007 | 12 | 3 | 1 | 1 | 2 | 1 | 3 | no | leaves of a cavity wall (97-102 mm) refused for thickness; 23 of 25 dimension strings refused |
+| F-008 | 14 | 4 | 0 | 0 | 4 | 4 | 2 | no | leaves 100 mm and one 701 mm, all refused for thickness |
+| F-009 | 20 | 0 | 0 | 0 | 0 | 0 | 1 | no | no external walls found (walls as two heavy lines, no hatch) |
+| F-011 | 8 | 2 | 1 | 1 | 1 | 0 | 2 | no | 400 mm wall accepted; a 102 mm leaf accepted after look-again; walls do not close |
+| F-012 | 10 | 0 | 0 | 0 | 0 | 0 | 1 | no | no external walls found (1 hatched shape: hatch not inside one closed outline) |
+| F-013 | 20 | 0 | 0 | 0 | 0 | 0 | 1 | no | no scale (text drawn as outlines, no text layer); plan at 45 degrees |
+
+Across the 8: 118 walls on plan, 12 found, 3 accepted in round 1 and 2 after looking again, 0 storeys closed, no
+crash. The causes, in order of walls lost: wall styles the drawing reader cannot see (P226), cavity walls read
+leaf by leaf (P227), dimension rows paired wrongly (P229), no text layer (P228). Traces and per-job results: S3
+`takeoff/bt-cloud/real-run-w1.168/2026-12-17/`.
+
+
+## Design for variation: finders and the resolver (W1.170)
+
+**Purpose:** find walls in any drawing style without a branch per style. Designed, not built. Up:
+[bim.md, variation stage by stage](bim.md#variation-stage-by-stage) (stage 4). History:
+[ADR 0099](../../decisions/0099-design-for-variation.md).
+
+### Interface
+
+This shows the walls stage's parts: finders give candidates; marker finders give not-a-wall marks; the resolver
+reads them all with the printed spans; the drawing expert (the AI) labels every candidate from a closed set (W1.172).
+
+```mermaid
+classDiagram
+    direction LR
+    class Drawing {
+        vectors: lines, outlines, fills (paper mm, ids)
+        scale: checked; main_angle
+        style: StyleProfile
+        spans: PrintedSpan list
+        pixels: PagePixels (W1.174)
+    }
+    class PagePixels {
+        the page's pictures only, grey,
+        rendered by code; dpi
+        blank on a page with no picture
+    }
+    class StyleProfile {
+        data per sheet
+        fill colours, weight bands
+        hatch angles, layer names
+    }
+    class WallFinder {
+        <<interface>>
+        id
+        find(Drawing) WallCandidate list
+    }
+    class HatchFinder
+    class FillFinder
+    class TwoLineFinder
+    class LayeredFinder
+    class PixelFinder
+    class MarkerFinder {
+        door swings, furniture blocks,
+        grid lines, section marks
+        find(Drawing) Marker list
+    }
+    class WallCandidate {
+        id, finder
+        kind: leaf, whole, unknown
+        face_a, face_b: paper mm
+        primitives: vector ids used
+        style: text for the trace only
+    }
+    class PrintedSpan {
+        value: metres
+        span: a line, sheet metres
+    }
+    class Labeller {
+        <<interface>>
+        label(candidate ids, crop) Label list
+    }
+    class Label {
+        <<enumeration>>
+        external
+        internal
+        not_a_wall
+        legend_entry
+    }
+    class Resolver {
+        resolve(candidates, markers, spans) ResolvedWall list
+    }
+    class ResolvedWall {
+        faces (sheet metres), leaves
+        evidence counts
+        printed length or none
+    }
+    WallFinder <|.. HatchFinder
+    WallFinder <|.. FillFinder
+    WallFinder <|.. TwoLineFinder
+    WallFinder <|.. LayeredFinder
+    WallFinder <|.. PixelFinder
+    Drawing --> StyleProfile
+    Drawing --> PagePixels
+    WallFinder ..> Drawing : reads
+    WallFinder ..> WallCandidate : gives
+    Resolver ..> WallCandidate : reads all
+    Resolver ..> PrintedSpan
+    Resolver ..> Labeller : every candidate (W1.172)
+    Labeller ..> Label
+    Resolver ..> ResolvedWall : gives
+    ResolvedWall ..> WallIn : to_wall_in()
+```
+
+- A finder reads its thresholds from the style profile and the rules register, never from numbers built into it.
+- The resolver never reads `style`; it is there for the trace. It reads `kind`, the faces and `primitives`.
+- The labeller (the AI; from W1.172 the drawing expert, on every candidate, [below](#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie)) gets ids and images and answers labels from the closed set; code checks each label against
+  the geometry (an "external" wall must touch the outer ring). It never returns a coordinate or a number.
+
+### Runtime flow
+
+This shows the resolver, pure code from all candidates to the walls it offers. Since W1.172 the drawing expert labels
+every candidate ([below](#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie)); a tie
+is settled by its labels, else it is a question; every loser is traced with its reason.
+
+```mermaid
+flowchart TD
+    all["every finder runs"] --> m["to sheet metres<br/>(scale, main angle)"]
+    m --> merge["merge: same two faces (10 mm, 0.5 deg),<br/>or built from the same lines"]
+    merge --> pair["pair leaves (rules below);<br/>an unpaired leaf is offered as itself + a question"]
+    pair --> grp["largest group of walls<br/>(drops the scale bar, a key plan)"]
+    grp --> ring["outer ring of the union of all wall bands<br/>(never the convex hull)"]
+    ring --> ext["external: bands on the ring,<br/>in the order the ring is walked"]
+    ext --> clash{"candidates that overlap<br/>but disagree?"}
+    clash -- "no" --> corners
+    clash -- "yes" --> rank["rank by counts, in order:<br/>(a) finders agreeing, a marker against it counts -1<br/>(b) a printed span matches (1%)<br/>(c) lies on the outer ring"]
+    rank --> tie{"tie?"}
+    tie -- "no" --> corners["faces to the corners"]
+    tie -- "yes" --> lab["the drawing expert's labels<br/>(every candidate, W1.172; code checks each)"]
+    lab -- "settled" --> corners
+    lab -- "not settled" --> q["a question, grouped, with the ids"]
+    rank -. "every loser + its reason" .-> trace[("trace")]
+    corners --> offer["to_wall_in() -> BIM model validator"]
+    offer -- "refused" --> rep["repair table (data):<br/>the refusal's rule -> one repair"]
+    rep -- "up to 3 rounds" --> offer
+```
+
+### Rules and tolerances (first values, set before any finder; each goes into the rules register)
+
+| Rule | Value |
+|---|---|
+| merge | two candidates with the same two faces (within 10 mm and 0.5 degrees), or built from the same vector ids, are one; their evidence adds up |
+| leaf | a candidate of kind `leaf`, or `unknown` 75 to 215 mm thick (UK inner leaves 100, 150, 190, 215 mm) |
+| leaf pairing | two parallel leaves, a gap of 40 to 160 mm, overlapping along at least 80% of the shorter leaf; the gap empty or holding insulation only (no other candidate in it); the whole build-up 600 mm or less. Runs on the output of every finder (hatch, fill, two lines, layered) |
+| unpaired leaf | offered as itself, with a question ("leaf with no partner") |
+| largest group | walls within 1.5 m of each other; the largest group is the building |
+| outer ring | the outline of the union of all wall bands of the group; a band is external when one face lies on it (10 mm); external walls are ordered by walking it |
+| ranking | counts in a fixed order: (a) finders agreeing, a not-a-wall marker against it counts minus one; (b) a printed span matching the wall's length within 1%; (c) on the outer ring. No weights, no score. A tie is settled by the drawing expert's labels (W1.172), else it is a question |
+| losers | every candidate that loses is traced, with the step and the reason |
+
+Repair table (data, not chosen by the round number; at most 3 rounds, then unresolved and a question):
+
+| Refused for | Repair |
+|---|---|
+| `thickness` | try leaf pairing with its neighbour; else the other face pair the finders saw |
+| `printed-length` | drop the printed length, raise a question ("printed length disagrees") |
+| `no-crossing` | trim both walls at their shared corner |
+| `faces-parallel` | the faces of the next-ranked candidate on the same band |
+| `walls-close` (close) | the next-ranked candidate along the gap |
+| anything else | no repair: a question |
+
+### Build order, ranked by the real-plan run's causes
+
+Expected numbers are estimates, written before any build, to be checked by the real-plan run after each row
+(today: found 12 of 118, accepted 5, storeys closed 0 of 8, dimension strings refused 30 of 34).
+
+| Row | What | Answers (first run, 17 Dec) | Expected after the row (estimate) |
+|---|---|---|---|
+| 1 | the outer ring; `FillFinder` and `TwoLineFinder`; the style profile | F-002, F-009, most of F-005: no walls seen (P226); the convex hull fails an L-shaped plan | found about 35-50; accepted about 10-15; storeys closed 0-1 |
+| 2 | leaf pairing, with `LayeredFinder` | F-007, F-008, F-011: leaves refused for thickness (P227) | found about 50-70; accepted about 20-30; storeys closed 2-3 of 8 |
+| 3 | dimension marks before scale; printed spans to the resolver | 30 of 34 dimension strings refused (P229) | dimension strings refused under 10 |
+| 4 | scale voting and the main angle | F-013: no text layer, at 45 degrees (P228) | F-013 found above 0 |
+
+### Row 1 as built (W1.171)
+
+This shows row 1: three finders behind one interface, each reading the sheet's style profile and the tolerances
+file; the resolver turns their candidates into wall bands, keeps the largest group, finds the outer ring and walks it.
+
+```mermaid
+flowchart LR
+    vec["sheet vectors<br/>lines, outlines + fill"] --> prof["style_profile()<br/>weight bands, fills,<br/>hatch angles"]
+    tol[("tolerances.json<br/>(data)")] --> f
+    prof --> f["finders, all run:<br/>HatchFinder, FillFinder,<br/>TwoLineFinder"]
+    vec --> f
+    f --> c["WallCandidate list<br/>(paper mm)"] --> r["resolver: bands, clashes,<br/>largest group, outer ring, walk"]
+    r --> o["candidates to offer<br/>(today's look-again loop)"]
+```
+
+| Part | Rule (values in `bim/reader/tolerances.json`) |
+|---|---|
+| style profile | per sheet, from its vectors: stroke widths in bands (widths within 15% are one band) with their total length; fill colours of closed outlines with their total area; the angles of short thin lines (hatch). The wall line weights are the bands holding lines of wall length (at least `min_wall_m` at the sheet's scale), the lightest band left out: a sheet drawn in one weight shows none, and a heavy border is one more weight whose lines find no partner |
+| HatchFinder | today's rule: a closed 4-sided outline holding 3 or more lines at the profile's hatch angles (2 degrees) whose ends lie inside it; kind `unknown` |
+| FillFinder | every closed outline whose fill is not white: each pair of its own opposite edges, parallel (0.5 degrees), `thickness_m` apart at the sheet's scale, overlapping along at least half the shorter and at least as far as apart (less `same_line_m`: a square corner piece counts), with the point midway between them inside the outline; one candidate per rectangle; kind `unknown` |
+| TwoLineFinder | lines of the wall weight bands (not outlines), at least the least thickness long (a corner piece's sides count): each line with its nearest parallel line on either side, `thickness_m` apart, overlapping along at least half the shorter, the two mutual nearest; the faces are the overlap; kind `unknown` |
+| bands (merge) | candidates whose two face lines agree (0.5 degrees, 10 mm) are one band; its extent is the union; its evidence is the set of finders. A near-square candidate (long / short under 1.5) joins every band it fits, in either direction: a corner piece belongs to both walls, so each wall's band runs to the corner and a band spans its openings |
+| clashes | two bands whose rectangles overlap (more than 0.01 m2) clash; ranked by (a) the number of finders, (b) a printed overall matching its outer face within 1%, (c) a face on the outer ring; the first difference decides; a tie: both dropped, a question "wall candidates disagree" with their ids; every loser is traced with its reason |
+| largest group | bands within 1.5 m of each other are one group; the group with the most wall length is the building |
+| outer ring | the bands drawn, 30 mm wider each side, on a grid of 50 mm cells over the group's box plus 1 m; cells reached from the box's edge without crossing a band are outside; a band is external when at least 60% of points 60 mm beyond one face are outside: that face is its outer face; when both faces are (an open building), the face farther from the middle of all bands |
+| walk | start at the external band with the lowest y, then the lowest x; at its end, the external band whose rectangle lies within 50 mm of that end, not the one just left; on until back at the start, or no band touches (then the walk stops: the rest are offered with their faces as drawn) |
+
+### Second real-plan run (17 Dec 2026, after row 1; counts frozen; stopped by the stop rule)
+
+| job | on plan | found | accepted | refused (thickness) | closed | at least invented / missed |
+|---|---|---|---|---|---|---|
+| F-002 | 18 | 2 | 2 | 0 | no | 16 missed |
+| F-005 | 16 | 73 | 34 | 39 | no | 57 invented |
+| F-007 | 12 | 10 | 7 | 3 | no | 2 missed |
+| F-008 | 14 | 115 | 48 | 67 | no | 101 invented |
+| F-009 | 20 | 96 | 51 | 44 (+1 crossing) | no | 76 invented |
+| F-011 | 8 | 202 | 70 | 132 | no | 194 invented |
+| F-012 | 10 | 161 | 77 | 83 (+1 crossing) | no | 151 invented |
+| F-013 | 20 | 0 | 0 | 0 | no | 20 missed (no scale) |
+
+Against the first run (found 12, accepted 5, closed 0 of 8): found 659, accepted 289, closed 0 of 8. Most found
+walls are invented: found is above the frozen count on 5 of 8 plans (F-005, F-008, F-009, F-011, F-012) and below it on 3 (F-002, F-007, F-013). Every miss here is found-wrong (invented or
+missed); with counts only, measured-wrong cannot be split out on real plans. Cause: on real sheets the lightest
+weight band is a hairline (0 mm), so "every band but the lightest" keeps almost every line, and TwoLineFinder pairs
+hundreds of non-wall lines (F-011: 1,417 pairs); the ring then floods between them. The wall-weight rule already
+had two changes in this step; a third is the stop rule's "third special case": stopped, not tuned (P232).
+
+### The drawing expert labels every candidate (W1.172; replaces "a labeller only on a tie")
+
+**Why:** the wall-weight rule needed a third special case, so by the switch rule the judgement goes to the AI. The AI
+recognises; code measures. The second real-plan run made 659 candidates on 8 plans with 118 walls: code proposes
+well, it cannot tell a wall from a pair of lines.
+
+This shows one job: code proposes and draws, the drawing expert (the AI) labels, code checks, a fresh checker
+re-labels a sample and the doubtful ones, code measures only the walls labelled outside.
+
+```mermaid
+flowchart TD
+    cand["code: the candidates on the outer ring,<br/>ids C1, C2 ... (today's finders + resolver)"] --> tiles["code: overlapping tiles, two images each<br/>left: the page as printed, untouched<br/>right: the same, candidates as thin<br/>coloured numbered lines"]
+    tiles --> exp["the drawing expert (the AI), one per job,<br/>memory for the whole job: per id<br/>outside wall / inside wall / not a wall;<br/>missed here: tile ids"]
+    exp --> chk{"code checks the answer:<br/>schema, ids known, labels in the set,<br/>no numbers"}
+    chk -- "refused: re-ask, at most 2 times" --> exp
+    chk --> pick["code picks: every fifth id, and every<br/>doubtful one (below)"]
+    pick --> fresh["the drawing checker, blind: one fresh call<br/>per tile, the same two images, never the<br/>expert's labels"]
+    fresh --> agree{"expert and checker agree?"}
+    agree -- "no" --> s1{"1. code tries both labels:<br/>only one lets the storey close?"}
+    s1 -- "yes" --> meas
+    s1 -- "no" --> s2["2. the drawing expert looks again<br/>with the reason (same 3 rounds)"]
+    s2 -- "still not settled" --> q1["3. a question about the drawing;<br/>the candidate is not measured"]
+    s2 -- "settled" --> meas
+    agree -- "yes" --> meas
+    exp -. "missed here" .-> q2["a question per tile; never a wall"]
+    meas["code measures only the walls labelled outside:<br/>bands, outer faces, the walk, faces to the corners"] --> v{"BIM model validator"}
+    v -- "close refused" --> again["the expert is asked again with the refusal<br/>(at most 3 rounds, traced)"] --> meas
+    v -- "accepted" --> done[("our BIM model")]
+```
+
+| Rule | Value |
+|---|---|
+| candidates | the external candidates of today's finders and resolver (the walk and the rest), ids C1, C2 ... |
+| tiles | 160 x 160 paper mm, overlapping 40 mm, over the box of all walls of the building plus 20 mm; every tile is kept, with or without a candidate, so a missed wall can be seen. Cut in the page's own frame (where its lines are) and turned as the page is shown; numbers drawn upright (4 of the 8 real plans are turned pages) |
+| left image | the page rendered at 150 dpi, cut to the tile: the same pixels as the source render |
+| right image | the same tile with each candidate's axis as a thin coloured line (6 colours in turn) and its id's number at the middle of the part of the line inside each tile, so every tile that shows a line shows its number; nothing else changes |
+| answer | JSON: `{"labels": {"C1": "outside wall", ...}, "missed_here": ["t04", ...]}`. Labels only from the closed set; every id of the job answered once; no number anywhere except inside an id. Anything else is refused with the reason and asked again: at most 2 re-asks (3 answers) per round, then the job gets a question ("the drawing expert's answer is refused") and nothing is measured. These re-asks do not count toward the 3 rounds below |
+| doubtful (code) | labelled outside but outside the BIM model validator's thickness (100-600 mm); labelled outside and overlapping another outside one; labelled not a wall but found by 2 or more finders |
+| drawing checker | a peer of the drawing expert: a second experienced UK estimator checking a colleague's mark-up, sceptical, careful about lines that are not walls (worktops, fences, stairs, furniture). Its own prompt (`ai/prompts/drawing_checker.v1.md`). Blind: the same two images, never the expert's labels. One fresh call per tile, no memory; each checked id is shown in one tile (the first that shows it). It labels every fifth id (C5, C10 ...) and every doubtful id |
+| a disagreement, settled in order | (1) code tries both labels: up to 4 disagreeing ids in all 16 combinations of their two labels; if exactly one combination lets the storey close, its labels win, no question (more than 4: straight to 2). (2) Else the drawing expert looks again with the reason (the checker's label and what failed), within the same 3 rounds as the row below, traced. (3) Else one grouped question about the drawing ("candidate C14, ground floor: a wall or a worktop?"); the candidate is not measured. Nobody answers questions in this step: they are counted per job |
+| missed here | a question per tile ("a wall the code did not propose"); never turned into a wall |
+| measure | only candidates labelled outside and not disputed: their bands, the outer ring of those bands, the walk, faces to the corners, offered as today |
+| rounds | the storey does not close: the expert gets the refusal (rule, numbers, nearby ids) and may change labels. One budget of 3 rounds per job, shared: a look-again for a disagreement and a look-again for a refused close happen in the same round, never in extra ones. Round 3 is final: what is still unsettled becomes a question. Each round traced |
+| where it runs | rule 5: our code calls no model API. `tools/expert_run.py prepare` writes tiles and the candidate list outside git; the expert and the checker are subagents of a Claude session that read them and return the answer; `tools/expert_run.py apply` reads the answer, checks it and measures. Tiles and answers stay out of git; uploads only under `takeoff/bt-cloud/real-run-w1.172/` |
+| persona | "drawing expert": an experienced UK estimator reading drawings (not "estimator": that is the firm's person), the only one with memory for the job (one continued conversation). Prompt: `ai/prompts/drawing_expert.v1.md`, our words, versioned. A persona is just the prompt |
+
+#### Result: first real-plan run (18 Dec), stopped by the stop rule
+
+Work-set ground floors, counts frozen, one run of the drawing expert (run 2 not made: see below). Final round per
+job; "labelled" is the outside walls the expert named in round 1 / in the final round.
+
+| Job | Candidates | Frozen walls | Labelled outside | Measured | Accepted | Closed | Disagree (round 1 / final) | Settled by code | Missed-here tiles | Questions |
+|---|---|---|---|---|---|---|---|---|---|---|
+| F-002 | 2 | 18 | 0 / 0 | 0 | 0 | no | 0 / 0 | 0 | 0 | 0 |
+| F-005 | 73 | 16 | 12 / 10 | 10 | 2 | no | 3 / 0 | 0 | 2 | 1 |
+| F-007 | 10 | 12 | 7 / 7 | 7 | 5 | no | 1 / 1 | 0 | 14 | 2 |
+| F-008 | 115 | 14 | 17 / 17 | 16 | 10 | no | 2 / 2 | 0 | 18 | 2 |
+| F-009 | 96 | 20 | 11 / 9 | 7 | 6 | no | 5 / 4 | 0 | 6 | 2 |
+| F-011 | 202 | 8 | 8 / 8 | 5 | 0 | no | 10 / 10 | 0 | 16 | 2 |
+| F-012 | 161 | 10 | 15 / 14 | 13 | 10 | no | 8 / 2 | 0 | 11 | 2 |
+| F-013 | 0 | 20 | not run: no scale on the drawing | | | | | | | |
+
+Closed 0 of 8. Accepted 33 walls against 118 frozen. Where the misses are:
+
+- **Found wrong** (code did not propose the wall, or proposed lines the expert could not name): F-002 has 2
+  candidates for 18 walls; F-007 reads the first-floor plan on a sheet with both floors (the pages stage is not built);
+  the expert marked 67 tiles "missed here" across 6 jobs. Code proposes too few true walls and too many lines.
+- **Labelled wrong** (the expert and the checker disagree, or the count is off): 19 ids still disputed at the end;
+  F-008 and F-012 have more outside walls labelled than the frozen count (17 vs 14, 14 vs 10).
+- **Measured wrong** (labelled outside but not accepted, or accepted but not closing): 65 walls labelled outside in the final
+  round, 58 measured, 33 accepted; on no job do the accepted walls close the storey.
+- Code settled no disagreement: with walls missing, no label choice closes the storey, so step 1 never decides.
+
+Stop rule: no job closed, the same way on every job, so run 2 was not made (it would show only the expert's noise
+on top of a gap that is in what code proposes). Data: `takeoff/bt-cloud/real-run-w1.172/2026-12-18/` (no drawings).
+
+### Picture pages: walls found from pixels (W1.174)
+
+**Why:** on F-002 the ground floor plan is a picture: its walls are pixels; only its text and dimensions are vectors.
+No line finder can see them (2 candidates for 18 walls). The same pattern, one more flavour: the shared input
+`Drawing` carries the page's pictures as pixels, and one more finder reads them. Hand-overs, resolver, drawing
+expert and tests stay as they are.
+
+This shows the shared input after W1.174: one `Drawing` per page, holding its vectors and its pictures; every finder
+reads it; the vector finders ignore `pixels`, the pixel finder ignores `vectors`.
+
+```mermaid
+classDiagram
+    direction LR
+    class Drawing {
+        vectors: SheetVectors (paper mm)
+        scale: int
+        profile: StyleProfile
+        pixels: PagePixels
+    }
+    class PagePixels {
+        grey: rows x columns, 0-255, or none
+        dpi: int
+        mm(row, column) paper mm
+    }
+    class WallFinder {
+        <<interface>>
+        find(Drawing) WallCandidate list
+    }
+    class HatchFinder
+    class FillFinder
+    class TwoLineFinder
+    class PixelFinder {
+        reads pixels only
+        primitives: pixel-region ids
+    }
+    class WallCandidate {
+        faces: paper mm
+        kind: unknown
+    }
+    Drawing --> PagePixels
+    WallFinder <|.. HatchFinder
+    WallFinder <|.. FillFinder
+    WallFinder <|.. TwoLineFinder
+    WallFinder <|.. PixelFinder
+    WallFinder ..> Drawing : reads
+    WallFinder ..> WallCandidate : gives
+```
+
+This shows how the pixel finder turns the page's pictures into wall candidates, all in code; the candidates join the
+others at the resolver.
+
+```mermaid
+flowchart LR
+    pdf["PDF page"] --> r["code renders the page's pictures only<br/>(lines and text taken out; the page<br/>unturned, so pixels sit where the vectors do)"]
+    r --> ink["ink: pixels darker than pixel_ink"]
+    ink --> close["close small gaps (pixel_close_mm):<br/>a hatched or grey wall becomes solid"]
+    close --> open["open by the least wall thickness:<br/>thin lines, text strokes, door swings go"]
+    open --> ang["main angles from the solid edges"]
+    ang --> scan["per angle: scan across, keep runs<br/>thickness_m thick, edges agreeing<br/>from one scan line to the next"]
+    scan --> face["both faces drawn: ink along each face<br/>(pixel_face_share): text blobs go"]
+    face --> fill["filled inside (pixel_fill_share):<br/>two lines with white between go"]
+    fill --> cand["WallCandidate list (paper mm),<br/>each band's end squares too"] --> res["the resolver, as for vectors"]
+```
+
+| Rule | Value (data in `bim/reader/tolerances.json`) |
+|---|---|
+| the pixels | `bim/reader/sheet_pixels.py` renders the page with its lines and text taken out, so only its pictures (embedded images) are left, grey, the page unturned: the same frame as the vectors (paper mm, top-left, y down). Resolution: `pixel_dpi` (150) at 1:50, finer in step with the scale so a pixel is the same size on the building (300 at 1:100), at most `pixel_dpi_max` (400). A page with no picture has blank pixels and the pixel finder finds nothing, so vector pages are unchanged and no ink counts twice. No branch: every finder runs on every page |
+| ink | a pixel darker than `pixel_ink` (0.75 of white); the edge lines: darker than `pixel_line` (0.3) |
+| close | ink grown then shrunk by `pixel_close_mm` (1.2 paper mm): hatch lines up to about twice that apart and a grey fill become one solid area |
+| open | the solid area shrunk then grown by the least wall thickness (`thickness_m`, lower end, at the sheet's scale): lines, text strokes, door swings and furniture outlines thinner than a wall go. For a turned angle, close and open are done on the picture as turned, so a wall's corners are not clipped |
+| main angles | the directions of the solid area's edges (smoothed over 5 pixels), folded to 0-90 degrees; each angle holding at least `pixel_angle_share` (0.1) of the edge is scanned, at its mean within 3 degrees, then straightened: within 1 degree of it (0.05 steps), the angle at which the edge pixels line up best (fall on the fewest rows across it and across it plus 90). Edge directions alone miss a small turn (a scan put on the glass at 0.5 degrees) |
+| scan | the solid area turned so the angle runs across; down each column, the runs of solid pixels `thickness_m` thick; a run joins a band when both its edges agree with the band's first column within `pixel_edge_px` (1.5 pixels); a run that agrees at one edge and runs on past the other (a crossing wall, a corner) carries the band on, so a band runs to its corners; the same across rows |
+| kept | a band whose two-edge columns are at least as long as it is thick (less `same_line_m`), as for `FillFinder`; at least `min_wall_m` long in all (a letter or a mark is shorter); **filled**: ink on at least `pixel_fill_share` (0.05) of its inside, between its edge lines. Two lines with white between (witness lines, window frames, walls drawn as two thin lines) close into a solid band too, but hold no ink inside: not this style |
+| faces | each face a straight line along the scan at the median edge (the band is scanned along its own angle, so a tilt would only be pixel noise); kept only when ink lies within `pixel_face_mm` (0.3 paper mm) of the face along at least `pixel_face_share` (0.8) of it. The face is the middle of the line drawn along it (the band's edge moved in by half that line, at the sides and the ends); a band dark right through has no such line and does not move |
+| end squares | each end of a band, one thickness long, is also offered as a near-square piece. On a vector sheet a corner is often drawn as its own square, which the resolver joins to both walls; in a picture it runs into one of them. With the end squares, a wall broken by an opening at its corner still reaches the corner, as on the vector sheet |
+| candidate | faces in paper mm, kind `unknown`, primitives: the band's region number, style `pixels <dpi>` (trace only) |
+| convergence | the Duplex ground floor, hatched, printed to a picture by code with its text kept as vectors on top (as on F-002), gives the walls of the vector sheet in the same style: the 4 external walls closed, all within the frozen score's first band (10%), and each wall's length and thickness within 10% of the vector sheet's own. 8 cases: 100, 150 and 300 dpi; JPEG at quality 60; grey fill; turned 45 degrees and 0.5 degrees; 1:100 (`tests/test_styles_duplex.py`) |
+| out of scope | text inside a picture (scale, dimensions): the scale is read from the page's vector text; walls drawn in a picture as two thin lines with nothing between them; scans and hand sketches (not tested) |
+
+### Why code misses walls (W1.173 diagnosis, 18 Dec)
+
+Two work-set plans traced stage by stage (finders, bands, largest group, clashes, outer ring), each missed-here tile
+read on an image of every stage drawn over the plan. F-002 (2 candidates for 18 walls) and F-008 (the worst of the
+two asked: 18 of its 24 tiles missed-here, 75%, against 16 of 30 on F-011; and more outside walls labelled than
+frozen). Counts are walls of the frozen count, read by eye on the stage images.
+
+| Cause (the first stage where the wall is lost) | F-002 | F-008 |
+|---|---|---|
+| not drawn as vectors: the walls are a picture (81 image tiles; only dimensions, text and leaders are vectors) | 18 | 0 |
+| outer ring pushed outside the real wall by lines that are not walls: floor hatch read as wall pairs by the two-line finder (344 of its 817 candidates lie at the hatch's 45/135 degrees), a site line outside the building | 0 | 6 |
+| openings split the wall: found only as short pieces between windows, never as one wall (76 of 115 numbered candidates are under 1 m) | 0 | 3 |
+| offered as a numbered candidate (not a code miss) | 0 | 5 |
+| **frozen walls** | **18** | **14** |
+
+What it says:
+- **A picture, not vectors** (F-002): no finder can see a wall that is not drawn as lines. A finder for pictures
+  needs the page as pixels, which the drawing the finders read (`Drawing`) does not carry today.
+- **Lines that are not walls push the ring out** (F-008): the two-line finder pairs any two parallel lines a wall's
+  thickness apart. A pattern of short dashes (0.1 to 0.25 m, in pairs about 0.08 m apart, at 45 and 135 degrees)
+  gives hundreds of pairs, and merging joins them along their line into long bands that run past the building. The
+  outer ring goes round them, and the real walls fall inside it. A length limit would not do: real wall ends and
+  corners are as short (0.1 to 0.5 m on the Duplex). What tells them apart is the crowd: a dash has many look-alikes
+  close by; a wall end does not.
+- **Openings split the wall** (F-008): an existing wall drawn as two thin lines with an insulation pattern is found
+  only between windows; the pieces are numbered one by one. A clean wall with windows already joins into one wall
+  (pieces on the same faces merge), so the real cause is not reproduced yet (parking lot P233).
+- Also seen, not part of this trace: F-007 reads the first-floor plan (the pages stage is not built); F-013 has no
+  scale.
+
+### Why walls are lost (5 jobs, W1.175)
+
+The 5 perfect vector jobs hold 70 outside walls (frozen). Where each is lost, from the two runs' numbers (run A, run
+B; final round):
+
+| Step | F-005 (16) | F-007 (12) | F-008 (14) | F-009 (20) | F-011 (8) | All (70) |
+|---|---|---|---|---|---|---|
+| accepted by the BIM model validator | 5, 5 | 2, 5 | 12, 14 | 7, 5 | 1, 1 | 27, 30 |
+| labelled outside, not accepted (measured and refused, or not measured) | 6, 7 | 1, 2 | 4, 8 | 2, 1 | 5, 3 | 18, 21 |
+| never labelled outside (not offered, or labelled wrong) | 5, 4 | 9, 5 | 0, 0 | 11, 14 | 2, 4 | 27, 27 |
+| the AI and the checker still disagree at the end | 1, 0 | 1, 0 | 3, 1 | 4, 2 | 4, 4 | 13, 7 |
+| storey closed | no | no | no | no | no | 0 of 5 |
+| lost in one run only (AI noise: accepted in the other run) | 0 | 3 | 2 | 2 | 0 | 7 |
+| lost in both runs | 11 | 7 | 0 | 13 | 7 | 38 |
+
+"Accepted" is not "right": on F-007 the accepted walls run across both plans of the sheet, and on F-008 two of them are
+the kerb outside the building. The drawing habit behind each loss, read on the stage images over the plans:
+
+| Drawing habit | Step where the wall is lost | Jobs | Flavour (code mode) |
+|---|---|---|---|
+| outside wall drawn as layers (render, block, cavity, block), read leaf by leaf | measured on one leaf: refused, or the storey does not close; some leaves not offered | F-005, F-011 | `cavity_leaves`: **red** |
+| two plans on one sheet, their walls lined up | the resolver merges both plans' walls into one band: measured wrong (accepted, but across both plans) | F-007 | `second_plan`: **red** |
+| a kerb or site line outside the building | the outer ring goes round the kerb: the kerb is offered and accepted, the wall falls inside | F-008 | `site_line`: **red** in the hatch style |
+| a floor or material pattern of short dashes | noise that pushes the ring out | F-008 | `floor_pattern`: fixed (W1.173); one corner pair left (expected fail) |
+| openings splitting the wall into pieces whose faces differ (P233) | offered as pieces, refused or not closing | F-008 | a clean wall with windows passes: **not reproduced** |
+| bay windows and short returns, walls as thin double lines | not offered | F-007, F-009 | none yet: not traced to a step |
+| the AI and the checker disagree on a real wall | labelled wrong | F-008, F-009, F-011 | AI mode (the AI is right on every Duplex flavour so far; its missed-here is not) |
+
+Red flavours are committed and not fixed (the rule: [testing.md](testing.md)).
+
+### Which pages the real-plan run reads
+
+Perfect vector pages only, until OCR and a picture finder: the rule and its thresholds are in
+[testing.md, page kinds](testing.md#page-kinds). Today: F-005, F-007, F-008, F-009, F-011 perfect vector; F-002
+picture; F-012 mixed (pictures over 39% of its plan); F-013 mixed (no text layer).
+
+### The loop that stops us going in circles (W1.173, W1.175)
+
+The rule (no fix without a failing flavour), the loop, the two modes and the two gates are development time:
+[testing.md](testing.md). Below: the reader-side detail of each part.
+
+```mermaid
+flowchart LR
+    run["real run<br/>(drawing expert flow,<br/>perfect vector pages)"] --> miss["a miss, traced<br/>to its stage<br/>(Why code misses walls)"]
+    miss --> red["a Duplex flavour<br/>and a tiny sheet,<br/>named after the cause:<br/>red"]
+    red --> fix["fix in a finder,<br/>StyleProfile data<br/>or tolerances.json"]
+    fix --> green["full circle green<br/>in code mode:<br/>every flavour, old and new"]
+    green --> ai["AI mode on the<br/>flavoured Duplex,<br/>two runs"]
+    ai --> ratchet["real run again,<br/>two runs:<br/>real_run.py --check"]
+    ratchet -- "worse" --> miss
+    ratchet -- "none worse" --> update["--update:<br/>the new baselines"]
+    update --> run
+```
+
+| Part | Rule |
+|---|---|
+| cause tests | `tests/test_reader_causes.py`: one tiny sheet per cause, drawn by code with our own geometry, named after the cause, never the job; red before its fix. A cause not fixed in this step stays red as an expected fail that names its brief or parking row |
+| Duplex flavours | `bim/firm_sheet.py` draws the Duplex with switchable flavours that copy what the real plans do: `floor_pattern` (short dashes in pairs at 45 degrees over the whole floor plate and 1 m past it, at the door-leaf weight), `site_line` (a kerb drawn as two lines 0.1 m apart, 2.5 m outside the building), `cavity_leaves` (each outside wall as two leaves, each a third of its thickness, an empty cavity between), `second_plan` (the plan again 3 m to the right, its walls lined up). The base drawing already splits the outside walls at every window and door. Flavours combine; new ones are added as causes are found |
+| end to end, tiny sheets | `tests/test_reader_variants.py`: box, L, a box turned 45 degrees, clutter, each cause case, in every style; the expected walls are the walls drawn |
+| full circle, code mode (every push) | `tests/test_duplex_circle.py`: reference BIM model -> flavoured PDF -> candidates -> a fake expert -> measured walls -> the frozen score against the reference, wall by wall: every flavour alone and all together, in every style; the same 4 walls, all within 10%, closed. The fake expert is a stand-in: it labels each candidate from the reference model's truth (a candidate whose axis lies inside an external wall of the reference is outside, inside another wall inside, else not a wall), so it tests finders, resolver, measuring and the validator, never the AI |
+| full circle, AI mode (session) | `tools/duplex_ai_run.py`: the real drawing expert and drawing checker (subagents, the same prompts as the real run) on each flavour of the Duplex (hatch style). Every candidate's truth is known, so the AI is scored exactly per flavour: noise thrown out (truly not a wall, labelled not a wall / all truly not a wall), real walls kept (truly outside, labelled outside / all truly outside), wrong labels, false missed-here (a flagged tile with no true outside wall left unproposed in it), expert-checker disagreements, and the end result (walls paired within 10% of the reference, closed). Numbers only in `evals/duplex_ai_baseline.json`. Two runs a side |
+| code gate (exact) | numbers code alone makes, deterministic: per real perfect-vector job the page kind, the finders' candidates and the candidates after the resolver; the Duplex code mode in pytest. Any change to a real-plan code number fails `--check` ("code changed"): there is no truth per candidate on a real plan, so neither direction is better, and a code change is accepted only by `--update` with two new AI runs that are not worse. The Duplex code mode may not get worse at all (a failing test) |
+| AI gate (noise band) | numbers the AI makes: per job, accepted, closed, missed-here tiles (labelled outside is shown, not gated: more is not always better). Two runs a side. A job fails only when BOTH new runs are worse than the WORSE of the two base runs: accepted (more is better) fails when max(new) < min(base); missed-here (fewer is better) fails when min(new) > max(base); closed fails when both base runs closed and neither new run does. The same rule for each flavour of the Duplex in AI mode (real walls kept, noise thrown out, paired within 10%: more is better; wrong labels, false missed-here: fewer is better) |
+| baselines | `evals/real_baseline.json` (per perfect-vector job: the code numbers and two AI runs) and `evals/duplex_ai_baseline.json` (per flavour, two AI runs). `tools/real_run.py --check RUN_A RUN_B` and `--update RUN_A RUN_B`; `tools/duplex_ai_run.py --check / --update` the same. `--update` writes only when no gate fails. Jobs on other page kinds are left out and count neither way. Not in CI (the runs need S3 and the AI): run in the session after each step; the checks' output goes in the PR |
+
+Fixes of W1.173 (each red first):
+- **The pattern rule** (two-line finder): a line with `pattern_min` (8) or more look-alikes within `pattern_radius_m`
+  (1.0 m) of its middle, at the same angle (1 degree) and the same length (`pattern_len`, 10%), is a dash of a pattern,
+  not a face.
+- **A tie in distance** (two-line finder, found by the 45-degree case): a face is as far from its other face as from
+  the next wall's end on the same line; the longer overlap wins. Before, rounding decided, so a turned sheet paired a
+  face with a wall end and the box did not close.
+
+#### Result: the re-run after W1.173's fixes (18 Dec), and the ratchet
+
+Perfect vector work jobs only, final round, against W1.172 run 1 (the baseline). One run of the drawing expert.
+
+| Job | Candidates | Labelled outside | Accepted | Closed | Missed-here tiles |
+|---|---|---|---|---|---|
+| F-005 | 73 -> 39 | 10 -> 11 | 2 -> 5 | no -> no | 2 -> 8 |
+| F-007 | 10 -> 10 | 7 -> 3 | 5 -> 2 | no -> no | 14 -> 6 |
+| F-008 | 115 -> 50 | 17 -> 16 | 10 -> 12 | no -> no | 18 -> 4 |
+| F-009 | 96 -> 97 | 9 -> 9 | 6 -> 7 | no -> no | 6 -> 6 |
+| F-011 | 202 -> 85 | 8 -> 6 | 0 -> 1 | no -> no | 16 -> 16 |
+| left out | F-002 picture; F-012 mixed; F-013 mixed | | | | |
+
+`--check` FAILS: F-005 missed-here 2 -> 8, F-007 accepted 5 -> 2. Neither is the code: F-007's candidates are the same
+10 lines in both runs, and only the drawing expert's labels changed (7 outside walls, then 3); F-005's missed-here
+count moved 15, 5, 8 across the three rounds of this one run. The ratchet as built gates on numbers the AI makes, and
+one run a side cannot tell a code change from the AI's noise. The baseline is not updated.
+
+#### Result: W1.175, the two gates seeded, and AI mode on the Duplex (18 Dec)
+
+Real plans, perfect vector jobs, two runs on the same code (run A = the W1.173 re-run, run B new); the baseline
+`evals/real_baseline.json` is seeded from them and `--check` passes. Final round per run (A, B):
+
+| Job | Found (code) | Candidates (code) | Labelled outside | Accepted | Closed | Missed-here |
+|---|---|---|---|---|---|---|
+| F-005 | 473 | 39 | 11, 12 | 5, 5 | no, no | 8, 14 |
+| F-007 | 175 | 10 | 3, 7 | 2, 5 | no, no | 6, 14 |
+| F-008 | 520 | 50 | 16, 22 | 12, 14 | no, no | 4, 16 |
+| F-009 | 310 | 97 | 9, 6 | 7, 5 | no, no | 6, 6 |
+| F-011 | 595 | 85 | 6, 4 | 1, 1 | no, no | 16, 16 |
+| left out | F-002 picture; F-012 mixed; F-013 mixed | | | | | |
+
+The noise band is wide: on the same candidates, F-007 accepted 2 and 5, F-008 missed-here 4 and 16.
+
+AI mode, the Duplex in the hatch style, one round, two runs (A, B); `evals/duplex_ai_baseline.json`:
+
+| Flavour | Candidates | Real walls kept | Noise thrown out | Wrong labels | False missed-here | Paired within 10% | Closed |
+|---|---|---|---|---|---|---|---|
+| plain | 4 | 1.0, 1.0 | 1.0, 1.0 | 0, 0 | 5, 5 | 4, 4 | yes, yes |
+| floor pattern | 5 | 1.0, 1.0 | 1.0, 1.0 | 0, 0 | 6, 7 | 4, 4 | yes, yes |
+| site line | 4 | (none to keep) | 1.0, 1.0 | 0, 0 | 6, 6 | 0, 0 | no, no |
+| all | 4 | (none to keep) | 1.0, 1.0 | 0, 0 | 6, 6 | 0, 0 | no, no |
+
+- The AI labels every candidate right on every flavour; what fails is code: with a site line in the hatch style the
+  only candidates are the kerb's four sides (the real walls fall inside the ring), so nothing is measured. The same
+  as the code-mode test's expected fail.
+- "Missed here" is not to be trusted yet: the AI flags 5 to 7 tiles per flavour where no outside wall is missing.
+- Code mode found an edge of the pattern rule: the dashes at the pattern's corners have 7 look-alikes, under 8, so one
+  pattern pair is still a candidate. Lowering `pattern_min` to 6 clears it on the Duplex (walls have at most 4) but
+  changes the real plans a lot (F-008 candidates 50 -> 114, F-005 39 -> 33): not done, reported.
+
+### Tests
+
+| Layer | What it proves | Rule |
+|---|---|---|
+| (a) each finder alone | the finder finds its style and nothing else, on tiny drawings made by code: one wall, a corner, a wall with an opening, a wall among clutter, and a must-find-nothing case of another style; furniture, door swings and grid lines alone give no wall | red first; `tests/test_finders.py` |
+| (b) the Duplex in every style | the same building in each survey style gives the same walls, scored by the frozen score; an L-shaped Duplex variant must close | the style generator is written apart from the finders, from the survey's description, shares no code with them, and randomises hatch angle, spacing and line weight |
+| (c) metamorphic | rotate 0, 45, 90 degrees; 1:50 and 1:100; one wall's style swapped: identical walls | same building, changed drawing |
+| (d) the real plans | the headline: `tools/real_run.py` on the 8 work-set plans, counts frozen | re-run after every row; never tuned on the holdout |
+
+### Code map (planned, not built)
+
+| Box | File |
+|---|---|
+| `Drawing`, `StyleProfile`, `WallCandidate`, `PrintedSpan`, `WallFinder` | `bim/reader/candidates.py` |
+| one finder per file, and the marker finder | `bim/reader/finders/hatch.py`, `fill.py`, `two_line.py`, `pixels.py` (built, W1.174), `layered.py`, `markers.py` |
+| the page's pictures as pixels | `bim/reader/sheet_pixels.py` (built, W1.174) |
+| the resolver (merge, leaves, outer ring, ranking) | `bim/reader/resolver.py` |
+| the labeller interface; the AI labeller as one typed call | `bim/reader/labeller.py`, `ai/` |
+| the repair table | `bim/reader/repairs.json` (data) |
+| `to_wall_in()` and the look-again rounds | `bim/reader/offer.py` (today's) |
+| the style generator for tests (b) and (c) | `bim/styles.py`, apart from `bim/reader/` |

@@ -1,4 +1,4 @@
-"""The BIM comparer (ADR 0094, stage 1 step 2): what a drawing reader found on a sheet against the BIM model, object by object.
+"""The BIM comparer (design: architecture/design/bim.md, stage 1 step 2): what a drawing reader found on a sheet against the BIM model, object by object.
 
 Everything is in sheet mm at 1:100 (10 mm per metre). Plain code, standard library only. Rules, fixed before the
 first run (S3 `takeoff/bt-cloud/ifc-target/STAGE1-STEP2.md`):
@@ -9,7 +9,7 @@ first run (S3 `takeoff/bt-cloud/ifc-target/STAGE1-STEP2.md`):
   band by that share.
 - door, window: found when a found door arc lies within 1 m of its centre; else not found.
 
-Bands as ADR 0074, by number: |ratio - 1| within 10%, 25%, 50%, else over 50%; no match: not found.
+Bands by number (design: architecture/design/evals.md): |ratio - 1| within 10%, 25%, 50%, else over 50%; no match: not found.
 Flow doc: architecture/design/bim.md.
 """
 from __future__ import annotations

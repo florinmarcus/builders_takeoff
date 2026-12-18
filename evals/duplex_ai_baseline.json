@@ -1,0 +1,76 @@
+{
+ "flavours": {
+  "all": [
+   {
+    "closed": false,
+    "false_missed_here": 6,
+    "noise_thrown_out": 1.0,
+    "paired_within_10": 0,
+    "real_walls_kept": 1.0,
+    "wrong_labels": 0
+   },
+   {
+    "closed": false,
+    "false_missed_here": 6,
+    "noise_thrown_out": 1.0,
+    "paired_within_10": 0,
+    "real_walls_kept": 1.0,
+    "wrong_labels": 0
+   }
+  ],
+  "floor_pattern": [
+   {
+    "closed": true,
+    "false_missed_here": 6,
+    "noise_thrown_out": 1.0,
+    "paired_within_10": 4,
+    "real_walls_kept": 1.0,
+    "wrong_labels": 0
+   },
+   {
+    "closed": true,
+    "false_missed_here": 7,
+    "noise_thrown_out": 1.0,
+    "paired_within_10": 4,
+    "real_walls_kept": 1.0,
+    "wrong_labels": 0
+   }
+  ],
+  "plain": [
+   {
+    "closed": true,
+    "false_missed_here": 5,
+    "noise_thrown_out": 1.0,
+    "paired_within_10": 4,
+    "real_walls_kept": 1.0,
+    "wrong_labels": 0
+   },
+   {
+    "closed": true,
+    "false_missed_here": 5,
+    "noise_thrown_out": 1.0,
+    "paired_within_10": 4,
+    "real_walls_kept": 1.0,
+    "wrong_labels": 0
+   }
+  ],
+  "site_line": [
+   {
+    "closed": false,
+    "false_missed_here": 6,
+    "noise_thrown_out": 1.0,
+    "paired_within_10": 0,
+    "real_walls_kept": 1.0,
+    "wrong_labels": 0
+   },
+   {
+    "closed": false,
+    "false_missed_here": 6,
+    "noise_thrown_out": 1.0,
+    "paired_within_10": 0,
+    "real_walls_kept": 1.0,
+    "wrong_labels": 0
+   }
+  ]
+ }
+}

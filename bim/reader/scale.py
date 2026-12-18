@@ -23,7 +23,7 @@ def scale_of(texts: list[str], page_scales: list[int] | None = None) -> tuple[in
     if len(c) == 1:
         return found[0], f"printed 1:{found[0]}"
     joined = " ".join(texts)
-    m = re.search(r"scale[^0-9]{0,15}1\s*:\s*(\d{1,4})", joined, re.I)
+    m = re.search(r"scale[^0-9]{0,15}1\s*:\s*(\d{1,4})", joined, re.IGNORECASE)
     if m and int(m.group(1)) in SCALES:
         return int(m.group(1)), f"title block 1:{m.group(1)} (also printed: {sorted(c)})"
     return None, f"several scales printed: {sorted(c)}"

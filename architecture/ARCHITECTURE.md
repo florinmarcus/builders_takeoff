@@ -7,6 +7,26 @@
 Zoom in from here: every part links to its design page; every design page links back here.
 `python tools/where.py <topic>` jumps to a leaf.
 
+## Two views
+
+This shows the two halves of the docs: what the product does, and how we build and test it.
+
+```mermaid
+flowchart LR
+    subgraph run["RUNTIME: what the product does"]
+        r1["bim.md, the route"] --> r2["bim-reader.md"] --> r3["bim-model.md"]
+    end
+    subgraph dev["DEVELOPMENT TIME: how we build and test it"]
+        d1["loop.md"] --- d2["code-guidelines.md"] --- d3["testing.md"] --- d4["evals.md, tech-golden.md"]
+    end
+    dev -. "tests and gates" .-> run
+```
+
+Runtime: [bim.md](design/bim.md), [bim-reader.md](design/bim-reader.md), [bim-model.md](design/bim-model.md),
+[model-calls.md](design/model-calls.md), [review-file.md](design/review-file.md). Development time:
+[loop.md](design/loop.md), [code-guidelines.md](design/code-guidelines.md), [testing.md](design/testing.md) (no fix
+without a failing flavour), [evals.md](design/evals.md), [tech-golden.md](design/tech-golden.md).
+
 ## Context
 
 This shows who is involved and what passes between them: we build and test, the firm uses, the estimator checks.
@@ -52,6 +72,9 @@ flowchart LR
     class qty,nrm,ifc todo
 ```
 
+How each stage takes many drawing styles without an if-else per style: [bim.md, variation stage by stage](design/bim.md#variation-stage-by-stage)
+([ADR 0099](../decisions/0099-design-for-variation.md), proposed).
+
 ## Parts
 
 | Part | Folder | Design (zoom in) | Built |
@@ -64,6 +87,7 @@ flowchart LR
 | Draft take-off: the review file | `takeoff/` | [review-file.md](design/review-file.md) | format and checks; no draft written yet |
 | Scorer, expected set, golden set | `evals/`, `method/` | [evals.md](design/evals.md), [tech-golden.md](design/tech-golden.md) | yes |
 | Gates, hooks, where, push review, parking lot | `tools/`, `.claude/`, `.github/` | [loop.md](design/loop.md) | yes |
+| Testing the reader: flavours, full circle, the two gates | `tests/`, `tools/real_run.py`, `tools/duplex_ai_run.py` | [testing.md](design/testing.md) | yes |
 | SQLite evidence and traces; IFC file from the BIM model | none | none: work plan W1.159, parking lot P221 | no |
 
 ## Levels
@@ -95,6 +119,7 @@ flowchart TD
     evals --> tg["design/tech-golden.md"]
     evals --> bsplit["design/second-firm-split.md"]
     arch --> loop["design/loop.md"]
+    arch --> testing["design/testing.md"]
     arch --> cg["design/code-guidelines.md"]
     cg --> ddd["design/domain-model.md"]
     arch --> rr["design/rules-register.md"]

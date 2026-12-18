@@ -100,6 +100,7 @@ coordinator's yes (ADR 0052).
 | Wall piece (W1.151 inc. 1) | black fill, fills 80% of its minimum rectangle, 60-600 mm thick | set before the first run; Duplex walls 124-550 mm; frames under 60 mm or not filled | seen (one generated sheet, 17/17) | a real sheet: hatched walls, thin linings |
 | Pieces join (inc. 1) | same PDF path; parallel 1 degree; midlines 10 mm; thickness 10 mm; a square takes the path's line | Duplex Level 1: each wall one path, pieces split by openings | seen | real sheets where one path holds many walls, or one wall spans paths |
 | Building and short walls (inc. 1) | largest group within 1.5 m; walls under 0.5 m dropped | the scale bar's blocks (1 x 0.2 m) sit 30 m away | guess | a detached garage more than 1.5 m from the house |
+| Pixel finder (W1.174, [picture pages](bim-reader.md#picture-pages-walls-found-from-pixels-w1174)) | `bim/reader/tolerances.json` `pixel_*`: 150 dpi at 1:50 (scaled, max 400); ink 0.75, edge line 0.3; close 1.2 paper mm; angle share 0.1; edges 1.5 px; face ink 0.3 mm on 80%; filled 5%; bands at least `min_wall_m` | set on code-drawn pictures and the Duplex sheet printed to a picture (150, 300 dpi, turned 45 degrees, 1:100) | seen (generated only) | a real picture page (F-002): scanned grey, JPEG noise, walls touching text |
 
 ## The BIM model's checks (`bim/bimmodel/rules.py`; [bim model](bim-model.md); ADR 0094 D17)
 

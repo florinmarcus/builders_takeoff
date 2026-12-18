@@ -170,23 +170,39 @@ def _cut(wall: RefWall, o) -> bool:
     return o.bottom <= wall.elevation + CUT_M <= o.top
 
 
-def _draw_wall(root: ET.Element, sh: _Sheet, wall: RefWall, inside: Pt) -> None:
+STYLES = ("hatch", "fill", "two-line")
+FILL_GREY = "#9a9a9a"
+
+
+def _piece(root: ET.Element, poly: list[Pt], kind: str, style: str) -> None:
+    """One wall piece in a style: 'hatch' (outline + hatch by type), 'fill' (grey filled outline), 'two-line' (its
+    sides as separate lines, no fill, no hatch)."""
+    g = ET.SubElement(root, SVG + "g", {"class": "wall-piece"})
+    if style == "two-line":
+        for a, b in zip(poly, poly[1:] + poly[:1]):
+            _path(g, [a, b], "outline", W_OUTLINE)
+        return
+    p = _path(g, poly, "outline", W_OUTLINE, closed=True)
+    if style == "fill":
+        p.set("style", f"fill:{FILL_GREY};stroke:#000000;stroke-width:{W_OUTLINE}")
+        return
+    for a, b in _hatch(poly, kind):
+        _path(g, [a, b], "hatch", W_HATCH)
+
+
+def _draw_wall(root: ET.Element, sh: _Sheet, wall: RefWall, inside: Pt, style: str = "hatch",
+               leaves: bool = False) -> None:
+    """One wall in a style; with `leaves`, as two leaves with an empty cavity between (each a third of the wall)."""
     kind = hatch_of(wall.name)
     if len(wall.outline) > 4:            # not a rectangle: drawn whole
-        poly = [sh.p(q) for q in wall.outline]
-        g = ET.SubElement(root, SVG + "g", {"class": "wall-piece"})
-        _path(g, poly, "outline", W_OUTLINE, closed=True)
-        for a, b in _hatch(poly, kind):
-            _path(g, [a, b], "hatch", W_HATCH)
+        _piece(root, [sh.p(q) for q in wall.outline], kind, style)
         return
     u, w, s0, s1, t0, t1 = _frame(wall.outline)
     cut = [o for o in wall.openings if _cut(wall, o)]
+    bands = [(t0, t0 + (t1 - t0) / 3), (t1 - (t1 - t0) / 3, t1)] if leaves else [(t0, t1)]
     for a, b in _pieces(s0, s1, [_span(u, o.outline) for o in cut]):
-        poly = [sh.p(_at(u, w, s, t)) for s, t in ((a, t0), (b, t0), (b, t1), (a, t1))]
-        g = ET.SubElement(root, SVG + "g", {"class": "wall-piece"})
-        _path(g, poly, "outline", W_OUTLINE, closed=True)
-        for p0, p1 in _hatch(poly, kind):
-            _path(g, [p0, p1], "hatch", W_HATCH)
+        for ta, tb in bands:
+            _piece(root, [sh.p(_at(u, w, s, t)) for s, t in ((a, ta), (b, ta), (b, tb), (a, tb))], kind, style)
     t_in = t1 if (inside[0] * w[0] + inside[1] * w[1]) > (t0 + t1) / 2 else t0
     t_out = t0 if t_in == t1 else t1
     for o in cut:
@@ -263,8 +279,23 @@ def _dimension(root: ET.Element, sh: _Sheet, a: Pt, b: Pt, breaks: list[float], 
               turn=vertical)
 
 
-def firm_sheet(model: ifcopenshell.file, storey: str) -> FirmSheet:
-    """The storey's A1 sheet at 1:50 as SVG (sizes in mm), and where the model's origin lands on it."""
+FLAVOURS = ("floor_pattern", "site_line", "cavity_leaves", "second_plan")   # what real plans draw (testing.md)
+W_FLAVOUR = W_OPEN                            # the door-leaf weight: it holds lines of wall length, so it is a wall weight
+PATTERN = {"dash_m": 0.15, "gap_m": 0.25, "row_m": 0.6, "pair_m": 0.08, "past_m": 1.0, "deg": 45.0}
+SITE = {"off_m": 2.5, "apart_m": 0.1}
+SECOND_GAP_M = 3.0          # a second plan on the same sheet: this far to the right, its walls lined up
+
+
+def firm_sheet(model: ifcopenshell.file, storey: str, style: str = "hatch", flavours: tuple[str, ...] = ()
+               ) -> FirmSheet:
+    """The storey's A1 sheet at 1:50 as SVG (sizes in mm), and where the model's origin lands on it. Walls in one of
+    STYLES (drawn apart from the drawing reader, from the drawing survey's styles); FLAVOURS draw what real plans draw,
+    each found on a real plan: things that are not walls, walls as two leaves, a second plan on the same sheet."""
+    if style not in STYLES:
+        raise ValueError(f"style {style!r}: one of {STYLES}")
+    bad = [f for f in flavours if f not in FLAVOURS]
+    if bad:
+        raise ValueError(f"flavours {bad}: each one of {FLAVOURS}")
     walls = storey_walls(model, storey)
     cut = [w for w in walls if w.bottom <= w.elevation + CUT_M <= w.top]
     ext = external_walls(model, storey)
@@ -283,14 +314,58 @@ def firm_sheet(model: ifcopenshell.file, storey: str) -> FirmSheet:
                                        "height": f"{h_ - MARGIN:g}",
                                        "style": "fill:none;stroke:#000000;stroke-width:0.5"})
     inside = (sum(xs) / len(xs), sum(ys) / len(ys))
+    ext_ids = {w.guid for w in ext} if "cavity_leaves" in flavours else set()
     for wall in cut:
-        _draw_wall(root, sh, wall, inside)
+        _draw_wall(root, sh, wall, inside, style, leaves=wall.guid in ext_ids)
+    if "second_plan" in flavours:              # the same plan again beside it, as on a sheet with two floors
+        again = _Sheet((round(sh.origin[0] + (max(xs) - min(xs) + SECOND_GAP_M) * MM_PER_M, 3), sh.origin[1]))
+        for wall in cut:
+            _draw_wall(root, again, wall, inside, style, leaves=wall.guid in ext_ids)
     for i, (a, b) in enumerate(zip(hull, hull[1:] + hull[:1])):
         breaks = _side_breaks(a, b, ext)
         _dimension(root, sh, a, b, breaks, TIER_M[0], "dim-chain", i)
         _dimension(root, sh, a, b, [breaks[0], breaks[-1]], TIER_M[1], "dim-overall", i)
+    box = (min(xs), min(ys), max(xs), max(ys))
+    if "floor_pattern" in flavours:
+        _floor_pattern(root, sh, box)
+    if "site_line" in flavours:
+        _site_line(root, sh, box)
     _panel(root, storey)
     return FirmSheet(ET.tostring(root, xml_declaration=True, encoding="utf-8"), sh.origin)
+
+
+def _floor_pattern(root: ET.Element, sh: _Sheet, box: tuple[float, float, float, float]) -> None:
+    """A floor finish drawn as short dashes in pairs at 45 degrees over the floor plate and past it (the real-plan
+    cause: a pattern's dashes read as wall pairs)."""
+    g = ET.SubElement(root, SVG + "g", {"class": "floor-pattern"})
+    p = PATTERN
+    x0, y0, x1, y1 = box[0] - p["past_m"], box[1] - p["past_m"], box[2] + p["past_m"], box[3] + p["past_m"]
+    a = math.radians(p["deg"])
+    u, n = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    reach = math.hypot(x1 - x0, y1 - y0) / 2
+    t = -reach
+    while t <= reach:
+        for side in (0.0, p["pair_m"]):
+            s = -reach
+            while s <= reach:
+                q0 = (cx + u[0] * s + n[0] * (t + side), cy + u[1] * s + n[1] * (t + side))
+                q1 = (q0[0] + u[0] * p["dash_m"], q0[1] + u[1] * p["dash_m"])
+                if all(x0 <= q[0] <= x1 and y0 <= q[1] <= y1 for q in (q0, q1)):
+                    _path(g, [sh.p(q0), sh.p(q1)], "pattern", W_FLAVOUR)
+                s += p["dash_m"] + p["gap_m"]
+        t += p["row_m"]
+
+
+def _site_line(root: ET.Element, sh: _Sheet, box: tuple[float, float, float, float]) -> None:
+    """A kerb outside the building: two lines a short way apart, all round (the real-plan cause: a line outside the
+    building read as a wall pushes the outer ring out)."""
+    g = ET.SubElement(root, SVG + "g", {"class": "site-line"})
+    for off in (SITE["off_m"], SITE["off_m"] + SITE["apart_m"]):
+        c = [(box[0] - off, box[1] - off), (box[2] + off, box[1] - off), (box[2] + off, box[3] + off),
+             (box[0] - off, box[3] + off)]
+        for a, b in zip(c, c[1:] + c[:1]):
+            _path(g, [sh.p(a), sh.p(b)], "kerb", W_FLAVOUR)
 
 
 def _panel(root: ET.Element, storey: str) -> None:

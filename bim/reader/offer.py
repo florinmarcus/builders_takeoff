@@ -21,6 +21,8 @@ from bim.bimmodel import (
     WallIn,
 )
 from bim.bimmodel.elements import Result
+from bim.reader.scale import scale_of
+from bim.reader.sheet_pixels import read_pixels
 from bim.reader.sheet_vectors import read_vectors
 from bim.reader.wall_faces import NO_SCALE, NO_TITLE, NO_WALLS, candidates_of
 
@@ -144,13 +146,20 @@ def read_storey(pdf: Path, storey: str, trace_path: Path, run: str) -> ReadResul
     validator. Writes the run's trace to `trace_path`."""
     model, trace = BimModel(), Trace(run)
     vec = read_vectors(Path(pdf))
-    found = candidates_of(vec, storey)
+    found = candidates_of(vec, storey, pixels=read_pixels(Path(pdf), scale=scale_of(vec.texts)[0]))   # + its pictures
     trace.add("read", page=1, lines=len(vec.segments), shapes=found.shapes, walls=found.walls,
               numbers=len(vec.numbers), scale=found.scale, scale_how=found.scale_how, title=vec.title)
     if found.problem is not None:                 # the drawing stops: a question, never a guess
         _ask(model, found.problem, storey, ("page 1",), trace)
         trace.write(trace_path)
         return ReadResult(model, [], [], False, found.scale)
+    outcomes, dims, closed = offer_found(model, found, storey, trace)
+    trace.write(trace_path)
+    return ReadResult(model, outcomes, dims, closed, found.scale)
+
+
+def offer_found(model: BimModel, found, storey: str, trace: Trace) -> tuple[list[Outcome], list[str], bool]:
+    """Offer every candidate (look-again rounds), the dimension strings, then close the storey."""
     for c in found.candidates:
         trace.add("candidate", candidate=c.id, thickness=c.thickness, outer=c.outer, inner=c.inner,
                   printed_length=c.printed_length)
@@ -161,8 +170,7 @@ def read_storey(pdf: Path, storey: str, trace_path: Path, run: str) -> ReadResul
         if r.accepted:
             dims.append(r.id)
     closed = close_storey(model, storey, tuple(c.id for c in found.candidates), trace).accepted
-    trace.write(trace_path)
-    return ReadResult(model, outcomes, dims, closed, found.scale)
+    return outcomes, dims, closed
 
 
 __all__ = ["DIMENSIONS_REFUSED", "NO_SCALE", "NO_TITLE", "NO_WALLS", "Basis", "Outcome", "ReadResult", "Source", "Trace", "close_storey", "offer_dimensions", "offer_wall",

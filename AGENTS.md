@@ -8,7 +8,7 @@ client. Public repo, open source under MIT ([ADR 0037](decisions/0037-open-sourc
 ```mermaid
 flowchart LR
     pdf["PDF drawings"] --> reader["drawing reader<br/>bim/reader<br/>code first: walls of one storey"] --> ifc[("IFC file<br/>walls.json + walls.ifc<br/>bim/reader/write.py")]
-    ai["the AI names only<br/>what code cannot<br/>not built yet"] -.-> reader
+    ai["the drawing expert (the AI)<br/>labels every candidate;<br/>code measures (W1.172)"] -.-> reader
     reader -.-> bim[("BIM model, always valid:<br/>the BIM model validator checks<br/>every add, refuses with a reason. add contract +<br/>wall checks 1-7 built (bim/bimmodel);<br/>fed by the drawing reader on<br/>generated firm-style sheets")]
     bim -.-> ifc
     bim -.-> qty["quantities<br/>code, NRM rules<br/>not built yet"] -.-> draft["draft take-off<br/>format built: takeoff/<br/>no draft written yet"]
@@ -32,7 +32,8 @@ model validator** (the only way into the BIM model: accepts or refuses each add,
 1. `python tools/where.py <topic>` before any code (a hook blocks your first edit until you do; logged in
    `.git/bt-where.log`). Read its **Start here** files, then the **Flow docs** of the code you touch.
 2. [architecture/ARCHITECTURE.md](architecture/ARCHITECTURE.md): the whole system on one page, then zoom in to each
-   part's design and the doc map (ADR 0096: designs hold the how, ADRs the why). Why the product exists, its
+   part's design and the doc map. **Designs are the source of truth; ADRs are history** (Florin, 17 Dec): a builder
+   never needs an ADR to know how to build, and code cites the design page, never an ADR. Why the product exists, its
    users and NRM: [context/README.md](context/README.md). What ships to a firm (nothing yet):
    [production/README.md](production/README.md).
 3. Your brief in `requirements/briefs/`, the [work plan](requirements/workplan.md) and the

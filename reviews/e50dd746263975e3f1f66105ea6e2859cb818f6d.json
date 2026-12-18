@@ -1,0 +1,45 @@
+{
+  "tree": "e50dd746263975e3f1f66105ea6e2859cb818f6d",
+  "head": "b5a41b090b6c2e9914a7b96ede047f788f04e3fc",
+  "base": "9b8885a41dab34743a0e3d549a1de61050eac289",
+  "branch": "claude/docs-w1.170",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T22:39:50Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.170.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/domain-model.md",
+        "decisions/0099-design-for-variation.md",
+        "requirements/briefs/W1.170.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.0,
+      "tokens": {
+        "input": 55263,
+        "output": 431
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 4.1,
+  "tokens": {
+    "input": 55263,
+    "output": 431
+  }
+}

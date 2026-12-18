@@ -46,7 +46,7 @@ def source_missing(source: Source) -> Refused | None:
 
 def basis_unanswered(measured: Sequence[tuple[str, Basis, str | None]], questions: set[str] | frozenset[str]
                      ) -> Refused | None:
-    """An assumed or missing number carries the id of a question the BIM model holds (ADR 0097)."""
+    """An assumed or missing number carries the id of a question the BIM model holds (bim-model.md)."""
     for name, basis, question in measured:
         if basis in UNANSWERED and (question is None or question not in questions):
             known = "no question id" if question is None else f"question {question}, which is not asked"

@@ -1,0 +1,71 @@
+{
+  "tree": "85f62bdbe896b1f93acb17c947793e531918427d",
+  "head": "67bf82deb9cf1f1fdf82609df5fcf31bee9d0d1b",
+  "base": "01bc8427ca31f63e3f94f7e8a0635984a73d4c53",
+  "branch": "claude/bim-w1.172",
+  "reviewer": "review.py v2",
+  "created": "2026-12-18T08:03:42Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.172.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "ai/prompts/drawing_expert.v1.md",
+        "bim/reader/expert.py",
+        "bim/reader/labels.py",
+        "bim/reader/offer.py",
+        "bim/reader/wall_faces.py",
+        "tests/test_expert_run.py",
+        "tests/test_expert_tool.py",
+        "tests/test_labels.py",
+        "tools/expert_run.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.5,
+      "tokens": {
+        "input": 43451,
+        "output": 1646
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/domain-model.md",
+        "architecture/design/model-calls.md",
+        "architecture/flows.md",
+        "requirements/briefs/W1.172.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.3,
+      "tokens": {
+        "input": 31006,
+        "output": 703
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 21.8,
+  "tokens": {
+    "input": 74457,
+    "output": 2349
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "tree": "dccc7c79de400fb1c7afe121ee75cefbee137c08",
+  "head": "b0af209f9f03ea7c9bdd79b316fefe78a30cc277",
+  "base": "1f1bf865e6e4d05f384187da7ca1c3152001336f",
+  "branch": "claude/bim-w1.171",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T23:06:00Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.171.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-reader.md",
+      "problem": "The text says \"found is above the frozen count on 6 of 8 plans\". The table shows 5 of 8: F-005, F-008, F-009, F-011 and F-012. F-002 (2 vs 18), F-007 (10 vs 12) and F-013 (0 vs 20) are below the frozen count. The doc is wrong against its own table.",
+      "fix": "Change \"6 of 8\" to \"5 of 8\". Optionally name the three plans where found is below the frozen count."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader.md",
+          "problem": "The text says \"found is above the frozen count on 6 of 8 plans\". The table shows 5 of 8: F-005, F-008, F-009, F-011 and F-012. F-002 (2 vs 18), F-007 (10 vs 12) and F-013 (0 vs 20) are below the frozen count. The doc is wrong against its own table.",
+          "fix": "Change \"6 of 8\" to \"5 of 8\". Optionally name the three plans where found is below the frozen count."
+        }
+      ],
+      "seconds": 6.5,
+      "tokens": {
+        "input": 23153,
+        "output": 853
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 6.5,
+  "tokens": {
+    "input": 23153,
+    "output": 853
+  }
+}
