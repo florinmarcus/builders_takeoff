@@ -37,5 +37,6 @@ Users today: the scorer's judges and the expected set (`evals/`, [evals](evals.m
 
 The drawing expert's prompt lives here (`ai/prompts/drawing_expert.v1.md`), but no code of ours calls a model with
 it (rule 5): the expert and its checker are subagents of a Claude session that read the tiles our code wrote and
-hand back a JSON answer, which code checks. How it runs: [bim-reader.md, the drawing expert](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
+hand back a JSON answer, which code checks. The drawing checker (`ai/prompts/drawing_checker.v1.md`) is a
+sceptical peer: blind to the expert's labels, one fresh subagent per tile, no memory. How it runs: [bim-reader.md, the drawing expert](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 

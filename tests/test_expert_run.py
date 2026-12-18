@@ -85,16 +85,30 @@ def test_a_wall_labelled_inside_leaves_the_storey_open_and_says_why(tmp_path):
     assert r.ask_again and r.ask_again["rule"] == "walls-close"
 
 
-def test_expert_and_checker_disagree_the_wall_is_not_measured_and_asked(tmp_path):
+def test_a_disagreement_code_can_settle_is_settled_without_a_question(tmp_path):
     from bim.reader.expert import apply_answers
-    from bim.reader.labels import DISAGREE
     pdf, prep = prepared(tmp_path, L)
     assert "C5" in prep.check_ids                       # every fifth id is checked
     chk = {"labels": {c: "outside wall" for c in prep.check_ids}, "missed_here": []}
     chk["labels"]["C5"] = "inside wall"
     r = apply_answers(pdf, "00", tmp_path / "job", all_outside(prep), checker=chk)
-    assert r.disagree == ["C5"] and r.accepted == 5 and not r.closed
-    assert (DISAGREE, ("C5",)) in r.questions
+    assert r.disagree == ["C5"] and r.settled_by_code == ["C5"]     # only "outside" lets the storey close
+    assert r.closed and r.accepted == 6 and r.questions == [] and r.ask_expert is None
+
+
+def test_a_disagreement_code_cannot_settle_goes_back_to_the_expert_then_becomes_a_question(tmp_path):
+    from bim.reader.expert import apply_answers
+    from bim.reader.labels import DISAGREE
+    pdf, prep = prepared(tmp_path, L)
+    a = all_outside(prep)
+    a["labels"]["C2"] = "inside wall"                   # a wall missing: no label of C5 closes the storey
+    chk = {"labels": {c: a["labels"][c] for c in prep.check_ids}, "missed_here": []}
+    chk["labels"]["C5"] = "inside wall"
+    r = apply_answers(pdf, "00", tmp_path / "job", a, checker=chk, final_round=False)
+    assert r.settled_by_code == [] and r.questions == []
+    assert r.ask_expert["ids"] == ["C5"] and r.ask_expert["checker"] == {"C5": "inside wall"}
+    r3 = apply_answers(pdf, "00", tmp_path / "job", a, checker=chk, final_round=True)
+    assert (DISAGREE, ("C5",)) in r3.questions and "C5" not in r3.outside
 
 
 def test_missed_here_is_a_question_never_a_wall(tmp_path):

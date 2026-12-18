@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
+from itertools import product
 from pathlib import Path
 
 from bim.bimmodel import BimModel
@@ -28,6 +29,7 @@ DPI = 150
 PT_PER_MM = 72 / 25.4
 COLOURS = ((0.85, 0.1, 0.1), (0.1, 0.45, 0.9), (0.1, 0.65, 0.2), (0.85, 0.45, 0.0), (0.6, 0.1, 0.75), (0.0, 0.6, 0.6))
 LINE_PT, TEXT_PT = 0.6, 5.0
+SETTLE_MAX = 4                         # disagreements code tries in all combinations (2^4 = 16 measurements)
 
 
 @dataclass
@@ -46,9 +48,11 @@ class ExpertResult:
     disagree: list[str] = field(default_factory=list)
     missed: list[str] = field(default_factory=list)
     questions: list[tuple[str, tuple[str, ...]]] = field(default_factory=list)
+    settled_by_code: list[str] = field(default_factory=list)   # disagreements only one label could close
     accepted: int = 0
     closed: bool = False
     ask_again: dict | None = None      # the refused close, to ask the drawing expert again
+    ask_expert: dict | None = None     # disagreements code could not settle: ids, the checker's labels, why
 
 
 def _paper(p: tuple[float, float], scale: int) -> tuple[float, float]:
@@ -153,9 +157,31 @@ def check_ids_for(out: Path, expert_answer) -> tuple[list[str], list[str]]:
     return sorted(need, key=lambda i: int(i[1:])), []
 
 
+def _measure(vec, storey: str, outside: set[str], trace: Trace, model: BimModel | None = None
+             ) -> tuple[int, bool, dict | None]:
+    """Measure and offer only `outside`: (walls accepted, storey closed, the close's refusal or None)."""
+    model = model or BimModel()
+    found = candidates_of(vec, storey, only=outside)
+    outcomes, _, closed = offer_found(model, found, storey, trace)
+    close = next((x["answer"] for x in reversed(trace.lines) if x["step"] == "close"), None)
+    return sum(o.id is not None for o in outcomes), closed, (None if closed else close)
+
+
+def checker_tiles(out: Path, need: list[str]) -> dict[str, list[str]]:
+    """{tile id: the ids the drawing checker labels on it}: each id in the first tile that shows it."""
+    tiles = json.loads((Path(out) / "tiles.json").read_text())
+    got: dict[str, list[str]] = {}
+    for i in need:
+        t = next((t for t in tiles if i in t["ids"]), None)
+        if t is not None:
+            got.setdefault(t["id"], []).append(i)
+    return got
+
+
 def apply_answers(pdf: Path, storey: str, out: Path, expert_answer, checker, trace_path: Path | None = None,
-                  run: str = "expert") -> ExpertResult:
-    """Check the answers, keep the outside walls the checker did not dispute, measure and offer them."""
+                  run: str = "expert", final_round: bool = True) -> ExpertResult:
+    """Check the answers; settle each disagreement in order (code tries both labels; else the drawing expert looks
+    again, returned in `ask_expert`; else, in the final round, a question); measure and offer the outside walls."""
     cands, tiles = _load(out)
     ids = [c["id"] for c in cands]
     res = ExpertResult()
@@ -170,22 +196,40 @@ def apply_answers(pdf: Path, storey: str, out: Path, expert_answer, checker, tra
         return res
     res.labels, res.missed = got.labels, got.missed
     res.disagree = disagreements(got.labels, chk.labels)
-    res.outside = [i for i in ids if got.labels.get(i) == OUTSIDE and i not in res.disagree]
-    model, trace = BimModel(), Trace(run)
-    trace.add("labels", labels=got.labels, missed=got.missed, checked=chk.labels, disagree=res.disagree)
-    for cause, qids in questions_of(res.disagree, res.missed):
+    vec = read_vectors(Path(pdf))
+    base = {i for i in ids if got.labels.get(i) == OUTSIDE and i not in res.disagree}
+    unsettled = list(res.disagree)
+    if 0 < len(unsettled) <= SETTLE_MAX:
+        closing = []
+        for combo in product(*[(got.labels[i], chk.labels[i]) for i in unsettled]):
+            pick = base | {i for i, v in zip(unsettled, combo) if v == OUTSIDE}
+            if _measure(vec, storey, pick, Trace("try"))[1]:
+                closing.append(dict(zip(unsettled, combo)))
+        if len(closing) == 1:
+            res.settled_by_code = list(unsettled)
+            for i, v in closing[0].items():
+                res.labels[i] = v
+                if v == OUTSIDE:
+                    base.add(i)
+            unsettled = []
+    res.outside = sorted(base, key=lambda i: int(i[1:]))
+    if unsettled and not final_round:
+        res.ask_expert = {"ids": unsettled, "checker": {i: chk.labels[i] for i in unsettled},
+                          "why": "the checker labels these differently, and code could not tell which label lets "
+                                 "the storey close"}
+    trace = Trace(run)
+    trace.add("labels", labels=res.labels, missed=got.missed, checked=chk.labels, disagree=res.disagree,
+              settled_by_code=res.settled_by_code, unsettled=unsettled)
+    model_q = questions_of(unsettled if final_round else [], res.missed)
+    model = BimModel()
+    for cause, qids in model_q:
         model.ask(cause, storey, qids)
         trace.add("question", cause=cause, storey=storey, elements=list(qids))
         res.questions.append((cause, qids))
     if res.outside:
-        found = candidates_of(read_vectors(Path(pdf)), storey, only=set(res.outside))
-        outcomes, _, closed = offer_found(model, found, storey, trace)
-        res.accepted = sum(o.id is not None for o in outcomes)
-        res.closed = closed
-        if not closed:
-            close = next((x for x in reversed(trace.lines) if x["step"] == "close"), None)
-            if close is not None:
-                res.ask_again = close["answer"]
+        res.accepted, res.closed, close = _measure(vec, storey, set(res.outside), trace, model)
+        if not res.closed and close is not None:
+            res.ask_again = close
     if trace_path is not None:
         trace.write(Path(trace_path))
     return res

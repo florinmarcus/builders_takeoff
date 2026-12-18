@@ -448,9 +448,13 @@ flowchart TD
     exp --> chk{"code checks the answer:<br/>schema, ids known, labels in the set,<br/>no numbers"}
     chk -- "refused: re-ask, at most 2 times" --> exp
     chk --> pick["code picks: every fifth id, and every<br/>doubtful one (below)"]
-    pick --> fresh["a fresh checker (no memory,<br/>the same images) labels them"]
+    pick --> fresh["the drawing checker, blind: one fresh call<br/>per tile, the same two images, never the<br/>expert's labels"]
     fresh --> agree{"expert and checker agree?"}
-    agree -- "no" --> q1["a question; the candidate is not measured"]
+    agree -- "no" --> s1{"1. code tries both labels:<br/>only one lets the storey close?"}
+    s1 -- "yes" --> meas
+    s1 -- "no" --> s2["2. the drawing expert looks again<br/>with the reason (at most 3 rounds)"]
+    s2 -- "still not settled" --> q1["3. a question about the drawing;<br/>the candidate is not measured"]
+    s2 -- "settled" --> meas
     agree -- "yes" --> meas
     exp -. "missed here" .-> q2["a question per tile; never a wall"]
     meas["code measures only the walls labelled outside:<br/>bands, outer faces, the walk, faces to the corners"] --> v{"BIM model validator"}
@@ -466,12 +470,13 @@ flowchart TD
 | right image | the same tile with each candidate's axis as a thin coloured line (6 colours in turn) and its id's number at the middle of the part of the line inside each tile, so every tile that shows a line shows its number; nothing else changes |
 | answer | JSON: `{"labels": {"C1": "outside wall", ...}, "missed_here": ["t04", ...]}`. Labels only from the closed set; every id of the job answered once; no number anywhere except inside an id. Anything else is refused with the reason and asked again: at most 2 re-asks (3 answers) per round, then the job gets a question ("the drawing expert's answer is refused") and nothing is measured. These re-asks do not count toward the 3 rounds below |
 | doubtful (code) | labelled outside but outside the BIM model validator's thickness (100-600 mm); labelled outside and overlapping another outside one; labelled not a wall but found by 2 or more finders |
-| checker | a fresh drawing expert (no memory, the same images, the same prompt) on every fifth id (C5, C10 ...) and every doubtful id; a different label: a question ("the expert and the checker disagree"), not measured |
+| drawing checker | a peer of the drawing expert: a second experienced UK estimator checking a colleague's mark-up, sceptical, careful about lines that are not walls (worktops, fences, stairs, furniture). Its own prompt (`ai/prompts/drawing_checker.v1.md`). Blind: the same two images, never the expert's labels. One fresh call per tile, no memory; each checked id is shown in one tile (the first that shows it). It labels every fifth id (C5, C10 ...) and every doubtful id |
+| a disagreement, settled in order | (1) code tries both labels: up to 4 disagreeing ids in all 16 combinations of their two labels; if exactly one combination lets the storey close, its labels win, no question (more than 4: straight to 2). (2) Else the drawing expert looks again with the reason (the checker's label and what failed), at most 3 rounds, traced. (3) Else one grouped question about the drawing ("candidate C14, ground floor: a wall or a worktop?"); the candidate is not measured. Nobody answers questions in this step: they are counted per job |
 | missed here | a question per tile ("a wall the code did not propose"); never turned into a wall |
 | measure | only candidates labelled outside and not disputed: their bands, the outer ring of those bands, the walk, faces to the corners, offered as today |
 | rounds | the storey does not close: the expert gets the refusal (rule, numbers, nearby ids) and may change labels; at most 3 rounds, each traced |
 | where it runs | rule 5: our code calls no model API. `tools/expert_run.py prepare` writes tiles and the candidate list outside git; the expert and the checker are subagents of a Claude session that read them and return the answer; `tools/expert_run.py apply` reads the answer, checks it and measures. Tiles and answers stay out of git; uploads only under `takeoff/bt-cloud/real-run-w1.172/` |
-| persona | "drawing expert": an experienced UK estimator reading drawings (not "estimator": that is the firm's person). Prompt: `ai/prompts/drawing_expert.v1.md`, our words, versioned |
+| persona | "drawing expert": an experienced UK estimator reading drawings (not "estimator": that is the firm's person), the only one with memory for the job (one continued conversation). Prompt: `ai/prompts/drawing_expert.v1.md`, our words, versioned. A persona is just the prompt |
 
 ### Tests
 

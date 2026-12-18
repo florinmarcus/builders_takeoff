@@ -61,22 +61,23 @@ def apply_job(counts_file: Path, out: Path, job: str, expert_file: Path, checker
     expert = Path(expert_file).read_text()
     checker = Path(checker_file).read_text()
     r = apply_answers(d / "page.pdf", STOREY, d / "job", expert, checker, d / f"trace_r{rnd}.jsonl",
-                      run=f"expert-{job}-r{rnd}")
+                      run=f"expert-{job}-r{rnd}", final_round=rnd >= 3)
     n = len(json.loads((d / "job" / "candidates.json").read_text()))
     row = {"job": job, "round": rnd, "external_walls": frozen["external_walls"], "candidates": n,
            "labelled_outside": sum(v == "outside wall" for v in r.labels.values()), "measured": len(r.outside),
-           "accepted": r.accepted, "closed": r.closed, "disagree": len(r.disagree), "missed_here": len(r.missed),
-           "questions": [c for c, _ in r.questions], "problems": r.problems, "ask_again": r.ask_again}
+           "accepted": r.accepted, "closed": r.closed, "disagree": len(r.disagree), "settled_by_code": len(r.settled_by_code), "missed_here": len(r.missed),
+           "questions": [c for c, _ in r.questions], "problems": r.problems, "ask_again": r.ask_again, "ask_expert": r.ask_expert}
     (d / f"result_r{rnd}.json").write_text(json.dumps(row, indent=1, sort_keys=True) + "\n")
     return row
 
 
-def check_ids(out: Path, job: str, expert_file: Path) -> list[str]:
-    from bim.reader.expert import check_ids_for
+def check_ids(out: Path, job: str, expert_file: Path) -> dict[str, list[str]]:
+    """{tile id: ids} for the drawing checker: one fresh call per tile."""
+    from bim.reader.expert import check_ids_for, checker_tiles
     need, problems = check_ids_for(Path(out) / job / "job", Path(expert_file).read_text())
     if problems:
         raise SystemExit("the expert's answer is refused: " + "; ".join(problems))
-    return need
+    return checker_tiles(Path(out) / job / "job", need)
 
 
 def main(argv: list[str] | None = None) -> int:
