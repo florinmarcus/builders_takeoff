@@ -1,0 +1,62 @@
+{
+  "tree": "447e05f0aa0ef48cbd96379fa370743256f8e6e2",
+  "head": "3443d94fd428e324dbbb4b6808e364e27b3efe2c",
+  "base": "4bef7d02a6b2aaeeafdaa8d9cba8afb8d3efce54",
+  "branch": "claude/bim-w1.174",
+  "reviewer": "review.py v2",
+  "created": "2026-12-18T14:41:44Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.174.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/printer.py",
+        "bim/reader/finders/pixels.py",
+        "evals/duplex_ai.py",
+        "tests/test_duplex_circle.py",
+        "tests/test_styles_duplex.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.8,
+      "tokens": {
+        "input": 31099,
+        "output": 542
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.9,
+      "tokens": {
+        "input": 27684,
+        "output": 513
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 10.8,
+  "tokens": {
+    "input": 58783,
+    "output": 1055
+  }
+}

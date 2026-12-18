@@ -148,9 +148,10 @@ def _runs(col):
 
 
 def _bands(solid, lo: float, hi: float, tol: float):
-    """Horizontal bands in a picture: per column the runs lo..hi pixels long; a run joins the band of the column
-    before when both edges agree within tol (both); a run agreeing at one edge and running on past the other carries
-    the band on (one: a crossing wall or a corner). Returns [(c0, c1, [(c, top, bottom, both)])]."""
+    """Horizontal bands in a picture: per column the runs lo..hi pixels long; a run joins a band when both its edges
+    agree with the band's first column within tol (both); a run that covers the band and runs on past one edge or
+    both (a crossing wall, a corner, something drawn touching the wall) carries the band on, for at most hi columns
+    in a row. Returns [[(column, top, bottom, both)]], one list per band."""
     open_: list[dict] = []
     done = []
     for c in range(solid.shape[1]):
@@ -163,43 +164,40 @@ def _bands(solid, lo: float, hi: float, tol: float):
                 if abs(r0 - t) <= tol and abs(r1 - e) <= tol:
                     got = (r0, r1, True)
                     break
-            if got is None:
+            if got is None and b["carried"] < hi:
                 for r0, r1 in runs:
-                    if (abs(r0 - t) <= tol and r1 > e + tol) or (abs(r1 - e) <= tol and r0 < t - tol):
+                    if r0 <= t + tol and r1 >= e - tol:
                         got = (r0, r1, False)
                         break
             if got is None:
                 done.append(b)
                 continue
             r0, r1, both = got                              # edges compared with the band's first column: no drift
+            b["carried"] = 0 if both else b["carried"] + 1
             b["cols"].append((c, r0, r1, both))
             nxt.append(b)
         for r0, r1 in runs:
             if lo <= r1 - r0 <= hi and not any(b["cols"][-1][0] == c and abs(b["top"] - r0) <= tol
                                                and abs(b["bottom"] - r1) <= tol for b in nxt):
-                nxt.append({"top": r0, "bottom": r1, "cols": [(c, r0, r1, True)]})
+                nxt.append({"top": r0, "bottom": r1, "carried": 0, "cols": [(c, r0, r1, True)]})
         open_ = nxt
     done += open_
-    out = []
-    for b in done:
-        cols = b["cols"]
-        while cols and not cols[-1][3]:                     # trailing one-edge columns: keep only if they reach on
-            break
-        out.append(b)
-    return [_back(solid, b, tol) for b in out]
+    return [_back(solid, b["cols"], tol, hi) for b in done]
 
 
-def _back(solid, b, tol):
-    """Carry a band back over the one-edge columns before its first column (a corner it starts from)."""
-    cols = list(b["cols"])
-    c, t, e = cols[0][0], b["cols"][0][1], b["cols"][0][2]
-    while c - 1 >= 0:
-        runs = _runs(solid[:, c - 1])
-        hit = [(r0, r1) for r0, r1 in runs if (abs(r0 - t) <= tol and r1 >= e - tol)
-               or (abs(r1 - e) <= tol and r0 <= t + tol)]
+def _back(solid, cols, tol, hi):
+    """Carry a band back over the columns before its first one that cover it (a corner it starts from), at most hi."""
+    cols = list(cols)
+    if not cols:
+        return cols
+    c, t, e = cols[0][0], cols[0][1], cols[0][2]
+    n = 0
+    while c - 1 >= 0 and n < hi:
+        hit = [(r0, r1) for r0, r1 in _runs(solid[:, c - 1]) if r0 <= t + tol and r1 >= e - tol]
         if not hit:
             break
         c -= 1
+        n += 1
         r0, r1 = hit[0]
         cols.insert(0, (c, r0, r1, abs(r0 - t) <= tol and abs(r1 - e) <= tol))
     return cols

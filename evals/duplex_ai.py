@@ -89,22 +89,22 @@ def score_ai(truth: dict[str, str], expert: dict[str, str], checker: dict[str, s
 STOREY = "Level 1"
 
 
-def prepare_flavour(model, style: str, flavours: tuple[str, ...], out) -> dict:
-    """Draw the flavoured Duplex, write its tiles and candidates under `out`, and the truth of every candidate
-    (`truth.json`, the reference's, never shown to the AI). Needs PyMuPDF and IfcOpenShell (group bim)."""
+def prepare_flavour(model, style: str, flavours: tuple[str, ...], out, medium: str = "vector") -> dict:
+    """Draw the flavoured Duplex, print it as `medium` (vector, or a picture with its text as vectors: `bim.printer`),
+    write its tiles and candidates under `out`, and the truth of every candidate (`truth.json`, the reference's, never
+    shown to the AI). Needs PyMuPDF and IfcOpenShell (group bim)."""
     import json
     from pathlib import Path
 
-    import pymupdf
-
     from bim.firm_sheet import MM_PER_M, firm_sheet
     from bim.plans import CUT_M
+    from bim.printer import print_pdf
     from bim.reader.expert import prepare_sheet
     from bim.reference import external_walls, storey_walls
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     sheet = firm_sheet(model, STOREY, style=style, flavours=flavours)
-    (out / "page.pdf").write_bytes(pymupdf.open(stream=sheet.svg, filetype="svg").convert_to_pdf())
+    (out / "page.pdf").write_bytes(print_pdf(sheet.svg, medium))
     prep = prepare_sheet(out / "page.pdf", STOREY, out / "job")
     ext = external_walls(model, STOREY)
     ext_ids = {w.guid for w in ext}
