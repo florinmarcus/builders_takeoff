@@ -35,6 +35,7 @@ class Habit(Protocol):
     flavour: str                  # the Duplex flavour that draws it (bim/firm_sheet.py FLAVOURS)
     seam: str                     # "A", "B" or "C"
     media: tuple[str, ...]        # the media it reads: "vector", "picture"
+    after: tuple[str, ...]        # habits that must come before it in the registry
 
     def detect(self, drawing: Drawing) -> Evidence | None: ...
 
@@ -56,6 +57,19 @@ def box_of(points) -> tuple[float, float, float, float]:
     if not pts:
         return (0.0, 0.0, 0.0, 0.0)
     return (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts))
+
+
+def check_order(registry) -> None:
+    """Each habit's `after` names only habits earlier in the registry; seams in order A, B, C."""
+    seen: list[str] = []
+    for h in registry:
+        late = [a for a in h.after if a not in seen]
+        if late:
+            raise ValueError(f"habit {h.id}: after {late}, which are not earlier in the registry")
+        seen.append(h.id)
+    seams = [SEAMS.index(h.seam) for h in registry]
+    if seams != sorted(seams):
+        raise ValueError("the registry lists habits out of seam order (A, B, C)")
 
 
 def run_seam(seam: str, drawing: Drawing, items: Any, registry) -> tuple[Drawing, Any, list[Evidence]]:

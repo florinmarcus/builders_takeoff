@@ -20,6 +20,7 @@ class FloorPattern:
     flavour = "floor_pattern"
     seam = "A"
     media = ("vector",)
+    after = ()
 
     def detect(self, d: Drawing) -> Evidence | None:
         weights = d.profile.wall_weights

@@ -148,3 +148,16 @@ def test_leave_one_out_on_the_duplex_bench(duplex, habit, style, flavours, mediu
     assert habit.detect(drawing_of(vec, pixels)) is None
     got = candidates_of(vec, "Level 1", pixels=pixels).hashes
     assert got == candidates_of(vec, "Level 1", pixels=pixels, habits=without(habit)).hashes
+
+
+def test_the_registry_order_is_checked():
+    from bim.reader.habits.runner import check_order
+
+    class H:
+        def __init__(self, id, seam, after=()):
+            self.id, self.seam, self.after = id, seam, after
+    check_order([H("a", "A"), H("b", "B", ("a",))])
+    with pytest.raises(ValueError, match="not earlier"):
+        check_order([H("b", "B", ("a",)), H("a", "B")])
+    with pytest.raises(ValueError, match="seam order"):
+        check_order([H("b", "B"), H("a", "A")])

@@ -29,15 +29,9 @@ SECOND_OPEN = ("second plan: a second plan on the same sheet with its walls line
                "both (F-007; red, not fixed, W1.175)")
 
 
-FRAME_OPEN = ("frame lines: a window's frame drawn as two lines at a wall weight is read as a thin wall inside the "
-              "real one; ties drop the real walls (F-009; red, W1.177)")
-
-
 def _marks(style, flavours, noise, medium="vector"):
     if medium == "picture":
         return _picture_marks(style, flavours, noise)
-    if "frame_lines" in flavours and (not noise or style == "two-line"):
-        return [pytest.mark.xfail(strict=True, reason=FRAME_OPEN)]
     if "cavity_leaves" in flavours and (not noise or style == "two-line"):
         return [pytest.mark.xfail(strict=True, reason=CAVITY_OPEN)]
     if "second_plan" in flavours:

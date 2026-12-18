@@ -985,7 +985,7 @@ per sheet, before and after each step.
 | 1 ratchet records habits and hashes | none (no habit yet) | none |
 | 2 the runner, empty registry | none | none |
 | 3 `floor_pattern` moved to seam A | none of 60 | `floor_pattern`: the 12 sheets that draw a pattern, no other |
-| 4 `window_frame` at seam B | none of the 54 sheets without frames | `window_frame`: the 9 vector sheets that draw frames, no other |
+| 4 `window_frame` at seam B | none of the 54 sheets without frames | `window_frame`: the 6 vector sheets that draw frames alone (Duplex and tiny, 3 styles each), no other |
 
 - Step 3 first deleted the dashes from the ink: 9 Duplex sheets moved, because the hatch finder had counted the
   dashes as hatch inside filled walls. Marking them not a wall face instead moved none.
@@ -996,6 +996,9 @@ per sheet, before and after each step.
   F-008 went from 50 candidates to 166 (a line feeds several candidates), while F-009 moved 97 to 96. Dropping the
   frame's candidates at seam B, as W1.176 dropped the band, with the frame at most 0.3 of its wall (F-009's are
   about 0.2; the near misses on F-005 and F-008 are 0.28 to 0.49, or under 0.5 m long), fires on F-009 only.
+- Not covered: frames together with cavity leaves (the all-flavours sheet). With the wall drawn as two leaves there
+  is no whole-wall band for a frame to sit in, so the habit is silent and the frames stay as candidates (two-line: 9
+  outside candidates, not 4). Cavity leaves are an open failing flavour; frames there wait for it.
 - Found on the way: the Duplex sheet drew its walls in a different order in every process (a set), so the two-line
   sheet gave 39 or 40 candidates by chance (it was P234). The walls are now drawn in the file's order.
 
