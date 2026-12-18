@@ -18,6 +18,11 @@ flowchart LR
     class core closed
 ```
 
+Since W1.180 the storey's outline is given ([bim-reader.md](bim-reader.md#today-the-outline-is-given-w1180-florin-18-dec)):
+the core picks, per side, the band whose inner face runs along the whole side. Habits still clean the ink (seam A) and
+the candidates (seam B) before that; a habit matters when it changes which inner face a side sees, or makes a wall's
+band whole.
+
 ## Add a drawing habit
 
 | Step | What |

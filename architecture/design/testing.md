@@ -139,11 +139,12 @@ flowchart LR
 
 ### Open failing flavours
 
-Closed: `frame_lines`, the anchor of the layers redesign (W1.177), green with the habit `window_frame`.
+Closed: `frame_lines`, the anchor of the layers redesign (W1.177), green with the habit `window_frame`; `glass_lines`
+(W1.180: a window drawn in several lines near the outer face, F-009), green in every style on vectors with the habit
+`glass_line`.
 
 | Flavour | Red where | Note |
 |---|---|---|
-| `glass_lines` | the full circle on vectors, every style; `tests/test_reader_causes.py` | **anchor of W1.180** (F-009): a window drawn in several lines near the outer face; the face pairs with the window's ink and the wall is lost (about 6 of F-009's 20 walls) |
 | opening between offset faces | not drawn yet | F-009: an outside door between two wall faces on different lines; 1 wall, but it **blocks closing**. Parked for Florin's design call: no invented ink, no core change now |
 | `cavity_leaves` | the full circle on vectors | read leaf by leaf (F-005, F-011) |
 | `second_plan` | the full circle, both media | both plans merge into one band (F-007) |

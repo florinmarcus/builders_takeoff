@@ -58,6 +58,41 @@ What changes next (ADR 0094 decision 10, D1 to D18, Florin 17 Dec):
   matched to the work-set survey (D3, D16, W1.162). Increments 1 and 2 used our clean style only.
 - **Stop rule:** if step 1 is not all within 10% on the generated drawings, stop and read the traces (D14).
 
+## Today: the outline is given (W1.180, Florin 18 Dec)
+
+**The drawing reader no longer decides what the building is.** The storey's outline is given: a closed polygon in
+sheet metres, with its source ("given: test input" for now). Finding the outline is not built (parking lot P238).
+For each side of the outline the reader finds the wall: its outer face on the side, its inner face, its thickness,
+and its length checked against the side.
+
+This shows one storey, from the given outline to the BIM model validator.
+
+```mermaid
+flowchart LR
+    out[("outline (given)<br/>closed polygon, sheet metres<br/>+ its source")] --> core
+    pdf["plan sheet PDF"] --> vec["vectors, scale,<br/>style profile"]
+    vec --> A{{"seam A habits"}} --> f["L2 finders"] --> B{{"seam B habits"}} --> bands["bands (L1)"]
+    bands --> core["L1 core: per side, the band whose<br/>outer face is on the side and whose<br/>inner face runs along the whole side"]
+    core --> corners["corners: each face line meets<br/>the next side's (L1)"]
+    corners --> cand["one candidate per side:<br/>faces, thickness, printed length<br/>= the side's axis length"]
+    cand --> v{"BIM model validator"}
+    out -. "close the storey<br/>from the outline" .-> v
+```
+
+| Rule | Value |
+|---|---|
+| outline | `bim.reader.outline.BuildingOutline`: points (sheet metres, y up, in order round the building) and a source. A parameter of the reader, beside the scale; nothing finds it yet. No outline: the drawing stops with a question ("no outline given") |
+| a side's wall (core) | bands parallel to the side (`parallel_deg`) with one face on the side's line (within `outline_on_m`, 0.05 m) and overlapping it; of those, the one whose inner face runs along most of the side (an inner face only across an opening, a glass line, covers less); a tie: the thicker. None: the side has no wall (lost, a question) |
+| faces | the band's own two face lines; each runs from where it meets the previous side's same face line to where it meets the next side's (corners) |
+| printed length | the side's axis length: the outline side offset inward by half the wall's thickness, between the neighbours' offset lines; basis `calculated`, source the given outline. Always passed to the validator; a candidate with no printed length is never offered (a question) |
+| look again | round 1: faces to the corners; round 2 and 3: the faces as drawn. The printed length is never dropped |
+| closing | the storey is closed from the outline: one wall per side, in the outline's order |
+| dimension strings | still read and offered (check 7); they no longer decide which lines are walls |
+| the AI (later) | a v2 drawing-expert prompt would ask, per side, which numbered line is the inside face. No AI in W1.180; v1 prompts unchanged |
+
+What the outline makes idle: the largest group, the outer ring, the walk and the clash ranking (removed from the core);
+`floor_pattern` and `site_line` noise lies off the outline's sides.
+
 ## Increment 1: the walls of one storey (16 Dec)
 
 Input: the Duplex Level 1 sheet (stage 1 step 2a: A1, 1:100), printed by PyMuPDF in the test (Chromium is not in CI;
@@ -288,6 +323,10 @@ classDiagram
     class PrintedSpan {
         value: metres
         span: a line, sheet metres
+    }
+    class BuildingOutline {
+        points: sheet metres, in order
+        source: given (test input)
     }
     class Labeller {
         <<interface>>
@@ -788,7 +827,7 @@ covers the band now carries it on, past one edge or both.
 | `to_wall_in()` and the look-again rounds | `bim/reader/offer.py` (today's) |
 | the style generator for tests (b) and (c) | `bim/styles.py`, apart from `bim/reader/` |
 | the habit runner, `Evidence`, the registry (W1.177) | `bim/reader/habit_runner.py`, `bim/reader/habits/__init__.py` |
-| one drawing habit per file (W1.177) | `bim/reader/habits/floor_pattern.py`, `window_frame.py` |
+| one drawing habit per file (W1.177) | `bim/reader/habits/floor_pattern.py`, `glass_line.py`, `window_frame.py` |
 | the stage hashes (W1.177) | `bim/reader/hashes.py` |
 
 ## Layers: the core apart from drawing habits (W1.177)
@@ -806,7 +845,7 @@ Grey: closed, do not extend (a change needs a failing test on hand-made `Band` o
 flowchart TB
     l3["L3 habits, change weekly: OPEN<br/>bim/reader/habits/: one file each<br/>floor_pattern, window_frame (built)"]
     l2["L2 style finders, change monthly: OPEN<br/>bim/reader/finders/: hatch, fill,<br/>two-line, pixels"]
-    l1["L1 core, changes rarely: CLOSED<br/>bim/reader/core/: bands, clashes, largest group,<br/>outer ring, walk; corners<br/>reads Band geometry and printed spans only"]
+    l1["L1 core, changes rarely: CLOSED<br/>bim/reader/core/: bands; per side of the<br/>given outline, its wall; corners<br/>reads Band geometry and the outline only"]
     l0["L0 never changes: CLOSED<br/>geometry helpers, the data types<br/>(candidates.py, sheet_vectors.py),<br/>the BIM model validator (bim/bimmodel/)"]
     l3 --> l2 --> l1 --> l0
     l3 --> l1
@@ -820,7 +859,7 @@ flowchart TB
 
 | Layer | Reads | Never reads |
 |---|---|---|
-| L1 core | Band geometry (u, w, t0, t1, s0, s1), printed spans | finder id, style, line weight, medium, primitives (one gap today: clashes rank by the number of finders agreeing, P236) |
+| L1 core | Band geometry (u, w, t0, t1, s0, s1) and the given outline's sides | finder id, style, line weight, medium, primitives |
 | L2 finders | the drawing (vectors or pixels), the style profile, tolerances.json | another finder, a habit |
 | L3 habits | the drawing, the frozen style profile, L2 and L1 functions | another habit |
 
@@ -880,16 +919,17 @@ classDiagram
     class Core {
         <<closed: do not extend>>
         bands_of(WallCandidate list, scale) Band list
-        largest_group(Band list) Band list
-        settle_clashes(Band list, Ring, spans)
-        Ring(Band list).outer_face(Band, centre)
-        walk(External list) order, closed, rest
+        walls_on_outline(sides, Band list) External or None per side
         meet(line, line) corner point
     }
     class Band {
         <<closed: do not extend>>
         u, w, t0, t1, s0, s1
         finders, candidates
+    }
+    class BuildingOutline {
+        points: sheet metres, in order
+        source: given (test input)
     }
     class Labeller {
         <<interface>>
@@ -905,6 +945,7 @@ classDiagram
     Runner --> SeamC
     Core ..> WallCandidate : reads faces only
     Core ..> Band : makes
+    Core ..> BuildingOutline : one wall per side
     Labeller ..> Core : labels its externals
     classDef open fill:#d9f2dc,stroke:#2e7d32
     classDef closed fill:#e0e0e0,stroke:#616161
@@ -935,7 +976,7 @@ This shows where habits run in the walls stage. The style profile is read before
 ```mermaid
 flowchart LR
     vec["sheet vectors,<br/>page pixels"] --> prof["style profile<br/>(frozen)"]
-    prof --> A{{"seam A: ink<br/>floor_pattern;<br/>site_line (later)"}}
+    prof --> A{{"seam A: ink<br/>floor_pattern, glass_line;<br/>site_line (later)"}}
     A --> fnd["L2 finders, all run"]
     fnd --> B{{"seam B: candidates<br/>window_frame;<br/>cavity_leaves, picture_corner (later)"}}
     B --> C{{"seam C: region<br/>second_plan (later)"}}
@@ -946,7 +987,7 @@ flowchart LR
 
 | Seam | Items in and out | Habits |
 |---|---|---|
-| A ink | the drawing (its segments and outlines, and the lines marked not a wall face), before the finders | `floor_pattern` (built, step 3), `site_line` (step 5) |
+| A ink | the drawing (its segments and outlines, and the lines marked not a wall face), before the finders | `floor_pattern` (built, step 3), `glass_line` (built, W1.180), `site_line` (step 5) |
 | B candidates | the finders' candidates, before the core | `window_frame` (built, step 4), `cavity_leaves`, `picture_corner` (step 6) |
 | C region | the candidates of one plan region, before the core | `second_plan` (step 7) |
 
@@ -956,6 +997,7 @@ flowchart LR
 |---|---|---|---|
 | `floor_pattern` | A | lines of the wall weights, at least the least thickness long, with `pattern_min` (8) or more look-alikes within `pattern_radius_m` (1.0 m): same angle (1 degree), same length (`pattern_len`, 10%). Witnesses: their paths | mark those lines not a wall face (`Drawing.not_faces`): the two-line finder skips them; the ink stays for every other finder, so nothing else moves. The rule moved unchanged out of `TwoLineFinder` (W1.173) |
 | `window_frame` | B | the finders' candidates in bands; a band lying inside another band (parallel, between its two faces, within its length), sharing one of its face lines, at most `frame_share` (0.3) of its thickness, at least `min_wall_m` (0.5 m) long, and with `frame_gap` (0.5) of its length over a gap between that band's own candidates (an opening): the wall's window frame (the W1.176 rule, narrowed). Witnesses: the frame's paths | drop the frame's candidates, unless another band also holds one (a corner piece) |
+| `glass_line` | A | face lines of the face weight (the heaviest wall weight with a line of wall length that is not the sheet's border; lines or outline edges), in 2 or more pieces of at least `glass_piece_m` (0.2 m) on one line, with gaps of `glass_gap_m` (0.3 to 6 m) between them; in a gap, `glass_ink_min` (3) or more lines parallel to the face, within `glass_depth_m` (0.41 m) of it, inside the gap widened by `glass_edge_m` (0.15 m) at each end: the window's ink (F-009, W1.180). Witnesses: their paths | mark the ink not a wall face; the face then pairs with the wall's inner face, and the piers join into one band across the windows |
 
 ### Rules that keep the core still
 
@@ -1019,29 +1061,34 @@ The anchor (`frame_lines`) is green; F-009 is the only job that moves.
 
 ## F-009: habits not yet drawn (W1.180, 18 Dec)
 
-F-009's outside walls, read by eye on the plan against the candidates and run B of W1.177 (final round: 12
-accepted, not closed). The frozen count is 20; the runs below are this reading of them (the count is never changed).
-Walls are drawn as heavy outlines with no fill; piers stand between windows; a glass line runs along each window.
+F-009's 20 frozen outside walls, one line each, read by eye on the plan against W1.177's two runs (final round; run A
+accepted 11 candidates, run B 12; not closed). Walls are drawn as heavy lines with no fill; piers stand between the
+windows; each window is drawn in several lines near the outer face. One main cause per lost wall (a second may be
+noted, not counted). "Accepted, measured wrong": accepted by the BIM model validator, but not as this wall's body.
 
-| # | Run (clockwise from the north-west) | What happens | Lost at | Habit |
-|---|---|---|---|---|
-| 1 | north wall, west room | one 20 m band (C64) along the north glazing line, across the projection | accepted, measured across 2 to 5 | glass line read as the face; stepped face |
-| 2-4 | the projection in the middle of the north side: west return, north face, east return | no band of their own | finders: piers and short returns | stepped face |
-| 5 | north wall, east room | inside C64's band | accepted as part of 1 | as 1 |
-| 6 | the 45 degree corner facet | not proposed | finders | 45 degree corner, not traced |
-| 7 | east wall of the east room (C81, 4.7 m) | accepted | | |
-| 8 | the wing's north wall, facing the open canopy (C51) | accepted; its piers C71, C72 also accepted as walls | | piers |
-| 9 | the wing's east end: a WC bay, then an outside door (1.83 m), then the garage corner | no candidate across the door: the faces either side are on different lines. The storey does not close here (the gap of 1.26 m) | finders, then close | **corner opening: a door between offset faces** |
-| 10 | garage east wall (C8) | accepted | | |
-| 11 | garage front, its doors (C35) | accepted (the line under the doors) | | |
-| 12 | the short return from the garage front to the house's south wall | no candidate | finders | stepped face |
-| 13 | south wall, the two middle rooms | only the glass line (C75, 0.10 m, 19 m, accepted) | measured as the glass line | glass line read as the face; piers |
-| 14-15 | the entrance: two posts and the porch steps | posts are not walls; the door recess not proposed | finders | stepped face |
-| 16 | south wall, the west rooms | inside C75 | as 13 | as 13 |
-| 17 | west wall | only a glass line (C68, 0.10 m, accepted) | measured as the glass line | as 13 |
-| 18-20 | the chimney breast on the west wall: two returns and its face | not proposed | finders | chimney / bay, not traced |
+| # | Wall (clockwise from the north-west) | Run A | Run B | Main cause | Note |
+|---|---|---|---|---|---|
+| 1 | north wall, west room | accepted, measured wrong | accepted, measured wrong | | one 20 m band (C64) runs across the projection to wall 5 |
+| 2 | north projection, west return | accepted, measured wrong | accepted, measured wrong | | C32: a 0.10 m band, the window's lines |
+| 3 | north projection, north face | accepted | accepted | | C81 |
+| 4 | north projection, east return | accepted, measured wrong | accepted, measured wrong | | C33: a 0.10 m band, the window's lines |
+| 5 | north wall, east room | lost | lost | stepped face | taken into wall 1's band across the projection |
+| 6 | the 45 degree corner facet | lost | lost | 45 degree corner | |
+| 7 | east wall of the east room | lost | lost | glass line with piers | French doors to the canopy |
+| 8 | the wing's north wall, facing the canopy | accepted | accepted | | C51; its piers C71, C72 also accepted in run B |
+| 9 | the wing's east end: a WC bay, an outside door, the garage corner | lost | lost | opening between offset faces | blocks closing; only a 0.58 m piece (C1) accepted |
+| 10 | garage east wall | accepted | accepted | | C8 |
+| 11 | garage front | accepted | accepted | | C35 |
+| 12 | the return from the garage front to the house's south wall | lost | lost | stepped face | |
+| 13 | south wall, the two middle rooms | accepted, measured wrong | accepted, measured wrong | | C75: a 0.10 m, 19 m band, the windows' lines (also runs across 14 to 16) |
+| 14 | the entrance recess, west return | lost | lost | stepped face | |
+| 15 | the entrance recess, back face with the door | lost | lost | stepped face | |
+| 16 | south wall, the west rooms | lost | lost | glass line with piers | inside wall 13's glass band |
+| 17 | west wall | accepted, measured wrong | accepted, measured wrong | | C68: a 0.10 m band, the windows' lines |
+| 18 | chimney breast, south return | lost | lost | chimney | |
+| 19 | chimney breast, face | lost | lost | chimney | |
+| 20 | chimney breast, north return | lost | lost | chimney | |
 
-Habits, by walls lost or measured wrong: **glass line read as the face, with piers** (1, 5, 13, 16, 17, and the
-stubs C32, C33: about 6); **stepped faces and short returns** (2-4, 12, 14-15: about 6); **chimney or bay** (18-20:
-3); **corner opening** (9: 1 wall, but it alone keeps the storey from closing); **45 degree corner** (6: 1). The
-open canopy (posts and a roof line, no walls) keeps no band off the ring on this run.
+Accepted 9 of 20 in both runs (5 of them measured wrong); lost 11. Main causes of the lost walls: **stepped face 4**
+(5, 12, 14, 15), **chimney 3** (18-20), **glass line with piers 2** (7, 16; and it measures walls 2, 4, 13, 17
+wrong), **opening between offset faces 1** (9; blocks closing), **45 degree corner 1** (6). 4 + 3 + 2 + 1 + 1 = 11.

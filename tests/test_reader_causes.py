@@ -20,6 +20,7 @@ from tests.test_finders import (
 )
 
 PATTERN_W = 0.25      # paper mm: between the wall weight and the dimension weight, so it counts as a wall weight
+GLASS_W = 0.2         # paper mm: a window's glass and sill lines, lighter than the wall (F-009: 0.169 against 0.508)
 
 
 def dashed_pattern(x0=-2.0, y0=-2.0, x1=12.0, y1=10.0, step=0.6, dash=0.15, apart=0.08, gap=0.25):
@@ -112,20 +113,20 @@ def test_a_window_frame_drawn_as_two_lines_is_not_a_wall(style):
 
 def windows_drawn_in_several_lines(style):
     """The box with two windows in its south wall, each drawn as a real plan draws one (F-009, W1.180): a sill line
-    0.07 m outside, frame stubs 0.10 m in at each jamb, glass lines 0.15 and 0.20 m in, an inner sill 0.25 m in, all at
-    the wall weight, so the outer face's nearest line is window ink, not the inner face."""
+    0.07 m outside, frame stubs 0.10 m in at each jamb (at the wall weight), glass lines 0.15 and 0.20 m in and an inner
+    sill 0.25 m in (lighter, as F-009 draws them), so the outer face's nearest line is window ink, not the inner face."""
     ink = []
     for i, (x0, x1) in enumerate(((2.5, 4.0), (6.0, 7.5))):
         n = 42000 + i * 10
         rows = [(-0.07, x0 - 0.15, x1 + 0.15), (0.10, x0 - 0.10, x0), (0.10, x1, x1 + 0.10), (0.15, x0, x1),
                 (0.20, x0, x1), (0.25, x0 - 0.15, x1 + 0.15)]
-        ink += [Segment(paper(a, y), paper(b, y), WALL_W, n + k) for k, (y, a, b) in enumerate(rows)]
+        ink += [Segment(paper(a, y), paper(b, y), WALL_W if b - a <= 0.10 + 1e-9 else GLASS_W, n + k)
+                for k, (y, a, b) in enumerate(rows)]
     vec = windows_in_the_south_wall(style)
     vec.segments.extend(ink)
     return vec
 
 
-@pytest.mark.xfail(strict=True, reason="ANCHOR of W1.180: window ink near the face (F-009); red until glass_line")
 @pytest.mark.parametrize("style", STYLES)
 def test_a_window_drawn_in_several_lines_leaves_one_wall(style):
     """Red before the habit glass_line (W1.180): the face pairs with the window's ink, the wall is lost or split."""

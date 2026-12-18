@@ -29,19 +29,9 @@ SECOND_OPEN = ("second plan: a second plan on the same sheet with its walls line
                "both (F-007; red, not fixed, W1.175)")
 
 
-GLASS_ANCHOR = ("ANCHOR of W1.180: a window drawn in several lines near the outer face (F-009): the face pairs with "
-                "the window's ink and the wall is lost; red until the habit glass_line")
-GLASS_OUTLINE = ("glass lines, walls drawn as outlines (hatch, fill): the window's ink still pairs into thin bands "
-                 "that clash with the wall; the habit glass_line reads faces drawn as lines (open, W1.180)")
-
-
 def _marks(style, flavours, noise, medium="vector"):
     if medium == "picture":
         return _picture_marks(style, flavours, noise)
-    if "glass_lines" in flavours and style in ("hatch", "fill") and not noise:
-        return [pytest.mark.xfail(strict=True, reason=GLASS_OUTLINE)]
-    if "glass_lines" in flavours and style == "two-line":
-        return [pytest.mark.xfail(strict=True, reason=GLASS_ANCHOR)]
     if "cavity_leaves" in flavours and (not noise or style == "two-line"):
         return [pytest.mark.xfail(strict=True, reason=CAVITY_OPEN)]
     if "second_plan" in flavours:
