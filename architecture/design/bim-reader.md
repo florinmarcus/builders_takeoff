@@ -781,7 +781,8 @@ covers the band now carries it on, past one edge or both.
 | one finder per file, and the marker finder | `bim/reader/finders/hatch.py`, `fill.py`, `two_line.py`, `pixels.py` (built, W1.174), `layered.py`, `markers.py` |
 | the page's pictures as pixels | `bim/reader/sheet_pixels.py` (built, W1.174) |
 | printing a drawn sheet as vectors or as a picture (tests and the AI-mode run) | `bim/printer.py` (built, W1.174) |
-| the resolver (merge, leaves, outer ring, ranking) | `bim/reader/resolver.py` |
+| the core: bands, clashes, largest group, outer ring, walk (W1.177: closed) | `bim/reader/core/resolver.py` |
+| the core: corners where face lines meet (W1.177: closed) | `bim/reader/core/corners.py` |
 | the labeller interface; the AI labeller as one typed call | `bim/reader/labeller.py`, `ai/` |
 | the repair table | `bim/reader/repairs.json` (data) |
 | `to_wall_in()` and the look-again rounds | `bim/reader/offer.py` (today's) |
@@ -798,18 +799,23 @@ F-008. History: [ADR 0102](../../decisions/0102-drawing-habits-are-separate-piec
 
 ### The four layers
 
-This shows who may import whom: down only. Habits never import each other.
+This shows who may import whom: down only. Habits never import each other. Green: extension points (add a file).
+Grey: closed, do not extend (a change needs a failing test on hand-made `Band` objects and Florin's merge).
 
 ```mermaid
 flowchart TB
-    l3["L3 habits, change weekly<br/>bim/reader/habits/: one file each<br/>floor_pattern, window_frame (built);<br/>site_line, cavity_leaves, picture_corner,<br/>second_plan (steps 5-7)"]
-    l2["L2 style finders, change monthly<br/>bim/reader/finders/: hatch, fill,<br/>two-line, pixels"]
-    l1["L1 core, changes rarely<br/>bim/reader/resolver.py: bands, clashes,<br/>largest group, outer ring, walk; corners<br/>reads Band geometry and printed spans only"]
-    l0["L0 never changes<br/>geometry helpers, the data types<br/>(candidates.py, sheet_vectors.py),<br/>the BIM model validator (bim/bimmodel/)"]
+    l3["L3 habits, change weekly: OPEN<br/>bim/reader/habits/: one file each<br/>floor_pattern, window_frame (built)"]
+    l2["L2 style finders, change monthly: OPEN<br/>bim/reader/finders/: hatch, fill,<br/>two-line, pixels"]
+    l1["L1 core, changes rarely: CLOSED<br/>bim/reader/core/: bands, clashes, largest group,<br/>outer ring, walk; corners<br/>reads Band geometry and printed spans only"]
+    l0["L0 never changes: CLOSED<br/>geometry helpers, the data types<br/>(candidates.py, sheet_vectors.py),<br/>the BIM model validator (bim/bimmodel/)"]
     l3 --> l2 --> l1 --> l0
     l3 --> l1
     l3 --> l0
     l2 --> l0
+    classDef open fill:#d9f2dc,stroke:#2e7d32
+    classDef closed fill:#e0e0e0,stroke:#616161
+    class l3,l2 open
+    class l1,l0 closed
 ```
 
 | Layer | Reads | Never reads |
@@ -818,48 +824,103 @@ flowchart TB
 | L2 finders | the drawing (vectors or pixels), the style profile, tolerances.json | another finder, a habit |
 | L3 habits | the drawing, the frozen style profile, L2 and L1 functions | another habit |
 
-### The habit interface
+How to add a habit or a finder, step by step (the recipe): [reader-extend.md](reader-extend.md).
 
-This shows one habit: it looks for its evidence; only with evidence does the runner call its pure `apply`.
+### Every interface
+
+This shows every interface of the walls stage and the core's input types. Green: open, add an implementation.
+Grey: closed, do not extend.
 
 ```mermaid
 classDiagram
     direction LR
+    class StyleProfile {
+        weights, wall_weights, fills, hatch_angles
+        read once, before seam A; frozen
+    }
+    class Drawing {
+        vectors, scale, profile, pixels
+        not_faces: segment indices
+    }
+    class WallFinder {
+        <<interface>>
+        id
+        find(Drawing) WallCandidate list
+    }
     class Habit {
         <<interface>>
-        id: the flavour it answers
+        id, flavour
         seam: A, B or C
-        media: vector, picture
+        media: the scope
+        after: habit ids before it
         detect(Drawing) Evidence or None
         apply(items, Evidence) items
     }
     class Evidence {
-        habit: id
-        witnesses: primitive ids
-        box: paper mm
-        marks: item indices
-    }
-    class Drawing {
-        not_faces: segment indices
+        habit, witnesses: primitive ids
+        box: paper mm, marks: item indices
     }
     class Runner {
-        REGISTRY: Habit list, in seam order
-        run(seam, drawing, items) items, Evidence list
+        REGISTRY: Habit list
+        run_seam(seam, Drawing, items)
     }
-    class FloorPattern { seam A }
-    class WindowFrame { seam A }
-    Habit <|.. FloorPattern
-    Habit <|.. WindowFrame
-    Habit ..> Evidence : gives
+    class SeamA {
+        items: Drawing, the ink
+    }
+    class SeamB {
+        items: WallCandidate list
+    }
+    class SeamC {
+        items: WallCandidate list, one region
+    }
+    class WallCandidate {
+        id, finder, kind, face_a, face_b
+        primitives, style
+    }
+    class Core {
+        <<closed: do not extend>>
+        bands_of(WallCandidate list, scale) Band list
+        largest_group(Band list) Band list
+        settle_clashes(Band list, Ring, spans)
+        Ring(Band list).outer_face(Band, centre)
+        walk(External list) order, closed, rest
+        meet(line, line) corner point
+    }
+    class Band {
+        <<closed: do not extend>>
+        u, w, t0, t1, s0, s1
+        finders, candidates
+    }
+    class Labeller {
+        <<interface>>
+        label(candidate ids, tiles) Label list
+    }
+    WallFinder ..> Drawing : reads
+    WallFinder ..> WallCandidate : gives
+    Drawing --> StyleProfile
     Runner ..> Habit : detect, then apply
-    Runner ..> Evidence : into the trace
-    Habit ..> Drawing : seam A marks not_faces
+    Habit ..> Evidence : gives
+    Runner --> SeamA
+    Runner --> SeamB
+    Runner --> SeamC
+    Core ..> WallCandidate : reads faces only
+    Core ..> Band : makes
+    Labeller ..> Core : labels its externals
+    classDef open fill:#d9f2dc,stroke:#2e7d32
+    classDef closed fill:#e0e0e0,stroke:#616161
+    class WallFinder:::open
+    class Habit:::open
+    class Labeller:::open
+    class Core:::closed
+    class Band:::closed
+    class StyleProfile:::closed
 ```
 
-- `detect` is pure and cheap to skip: no evidence, no `apply`, the items pass through untouched.
+- `detect` is pure: no evidence, no `apply`, the items pass through untouched.
 - `apply` is pure: items in, new items out; it changes only what the evidence names (`marks`).
 - Scope is declared (`media`); a habit has no if-else on style or medium inside.
-- The registry is a list; the order inside a seam is the list's order, written down.
+- The registry is a list; the order inside a seam is the list's order, and each habit's `after` names only habits
+  earlier in it (checked when the registry loads).
 - Every evidence goes in the trace (`habits` in `Found`; the `read` line of `read_storey`'s trace and `habits.json`
   beside the drawing expert's candidates): habit id, witness count, marks count, box; with the stage hashes.
 - Seam A: `detect` sees the drawing as the habits before it in the list left it; `apply` returns a new drawing whose
@@ -874,9 +935,9 @@ This shows where habits run in the walls stage. The style profile is read before
 ```mermaid
 flowchart LR
     vec["sheet vectors,<br/>page pixels"] --> prof["style profile<br/>(frozen)"]
-    prof --> A{{"seam A: ink<br/>floor_pattern, window_frame;<br/>site_line (later)"}}
+    prof --> A{{"seam A: ink<br/>floor_pattern;<br/>site_line (later)"}}
     A --> fnd["L2 finders, all run"]
-    fnd --> B{{"seam B: candidates<br/>cavity_leaves, picture_corner<br/>(later)"}}
+    fnd --> B{{"seam B: candidates<br/>window_frame;<br/>cavity_leaves, picture_corner (later)"}}
     B --> C{{"seam C: region<br/>second_plan (later)"}}
     C --> core["L1 core: bands, clashes,<br/>group, ring, walk, corners"]
     core --> offer["candidates to offer"]
@@ -885,8 +946,8 @@ flowchart LR
 
 | Seam | Items in and out | Habits |
 |---|---|---|
-| A ink | the drawing (its segments and outlines, and the lines marked not a wall face), before the finders | `floor_pattern` (built, step 3), `window_frame` (built, step 4), `site_line` (step 5) |
-| B candidates | the finders' candidates, before the core | `cavity_leaves`, `picture_corner` (step 6) |
+| A ink | the drawing (its segments and outlines, and the lines marked not a wall face), before the finders | `floor_pattern` (built, step 3), `site_line` (step 5) |
+| B candidates | the finders' candidates, before the core | `window_frame` (built, step 4), `cavity_leaves`, `picture_corner` (step 6) |
 | C region | the candidates of one plan region, before the core | `second_plan` (step 7) |
 
 ### The habits as built
@@ -894,14 +955,14 @@ flowchart LR
 | Habit | Seam | Detect (evidence) | Apply |
 |---|---|---|---|
 | `floor_pattern` | A | lines of the wall weights, at least the least thickness long, with `pattern_min` (8) or more look-alikes within `pattern_radius_m` (1.0 m): same angle (1 degree), same length (`pattern_len`, 10%). Witnesses: their paths | mark those lines not a wall face (`Drawing.not_faces`): the two-line finder skips them; the ink stays for every other finder, so nothing else moves. The rule moved unchanged out of `TwoLineFinder` (W1.173) |
-| `window_frame` | A | the finders run on the drawing; a band lying inside another band (parallel, between its two faces), sharing one of its face lines, thinner than it, and lying across a gap between that band's own candidates (an opening): the wall's window frame. Witnesses: the frame band's paths | mark the lines that drew the frame band's faces not a wall face |
+| `window_frame` | B | the finders' candidates in bands; a band lying inside another band (parallel, between its two faces, within its length), sharing one of its face lines, at most `frame_share` (0.3) of its thickness, at least `min_wall_m` (0.5 m) long, and with `frame_gap` (0.5) of its length over a gap between that band's own candidates (an opening): the wall's window frame (the W1.176 rule, narrowed). Witnesses: the frame's paths | drop the frame's candidates, unless another band also holds one (a corner piece) |
 
 ### Rules that keep the core still
 
 | Rule | How it is checked |
 |---|---|
 | a core fix needs a failing test on hand-made `Band` objects, no drawing | review; such tests live in `tests/test_core_bands.py` |
-| a commit touches the core or habits, never both | review today; a gate later (P237) |
+| a commit touches the core or habits, never both; a core commit says `Core change: <reason>` | review today; the gates PR (#119, Florin merges) enforces it, and a PR touching `bim/reader/core/` goes to Florin |
 | a habit change moves only jobs where it is detected | `tools/real_run.py --check` and `--update` ([testing.md](testing.md#the-isolation-gates)) |
 | a habit is silent on every bench sheet without its flavour | the leave-one-out test ([testing.md](testing.md#the-isolation-gates)) |
 
@@ -912,3 +973,43 @@ flowchart LR
 | 5 | the site line (a kerb outside the building) | A |
 | 6 | cavity leaves; the picture corner (the pixel finder's row carried past a band's edge) | B |
 | 7 | the second plan on one sheet; then whether the largest group stays core | C |
+
+### Result: steps 1-4 on the bench (W1.177, 18 Dec)
+
+The bench: 6 tiny sheets (7 with the frame sheet) in 3 styles, and the Duplex in 3 styles, printed both ways, with
+7 flavour sets (9 with `frame_lines`): stage hashes (candidates, bands, externals), found and outside candidates,
+per sheet, before and after each step.
+
+| Step | Sheets moved | Habit detected on |
+|---|---|---|
+| 1 ratchet records habits and hashes | none (no habit yet) | none |
+| 2 the runner, empty registry | none | none |
+| 3 `floor_pattern` moved to seam A | none of 60 | `floor_pattern`: the 12 sheets that draw a pattern, no other |
+| 4 `window_frame` at seam B | none of the 54 sheets without frames | `window_frame`: the 9 vector sheets that draw frames, no other |
+
+- Step 3 first deleted the dashes from the ink: 9 Duplex sheets moved, because the hatch finder had counted the
+  dashes as hatch inside filled walls. Marking them not a wall face instead moved none.
+- Step 4, red first: frame lines on vectors turned 4 outside candidates into 7 (hatch), 13 (fill), 17 (two-line),
+  and ties dropped the real walls. With the habit every frame sheet gives the same 4 walls, closed. Pictures: the
+  frames do not change the outside candidates (the habit reads vectors only).
+- Step 4 first sat at seam A, marking the frame's lines not a wall face: on the real plans it fired on 4 jobs and
+  F-008 went from 50 candidates to 166 (a line feeds several candidates), while F-009 moved 97 to 96. Dropping the
+  frame's candidates at seam B, as W1.176 dropped the band, with the frame at most 0.3 of its wall (F-009's are
+  about 0.2; the near misses on F-005 and F-008 are 0.28 to 0.49, or under 0.5 m long), fires on F-009 only.
+- Found on the way: the Duplex sheet drew its walls in a different order in every process (a set), so the two-line
+  sheet gave 39 or 40 candidates by chance (it was P234). The walls are now drawn in the file's order.
+
+### Result: the real plans (W1.177, 18 Dec)
+
+Code numbers on the 5 perfect vector work jobs, `tools/real_run.py` `code_numbers`, before step 1 (= main) and after
+each step. Hashes: candidates, bands, externals.
+
+| Job | Habits detected (after step 4) | Found | Candidates | Hashes, steps 1 to 3 | Hashes, step 4 |
+|---|---|---|---|---|---|
+| F-005 | floor_pattern | 473 | 39 | equal | equal |
+| F-007 | none | 175 | 10 | equal | equal |
+| F-008 | floor_pattern | 520 | 50 | equal | equal |
+| F-009 | floor_pattern, window_frame | 310 -> 306 | 97 -> 81 | equal | all three moved |
+| F-011 | floor_pattern | 595 | 85 | equal | equal |
+
+The anchor (`frame_lines`) is green; F-009 is the only job that moves.

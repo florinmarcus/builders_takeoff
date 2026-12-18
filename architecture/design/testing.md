@@ -109,7 +109,39 @@ flowchart LR
 |---|---|---|
 | leave-one-out | `tests/test_habit_isolation.py`, every push | for each habit H and every bench sheet (the Duplex, every style, both media, every flavour set without H's flavour): `H.detect` is None, and the stage hashes with H registered equal those with H removed. The registry's ids are flavours of `bim/firm_sheet.py` |
 | real plans | `tools/real_run.py --check` / `--update` | the baseline holds per job the habits detected and three stage hashes: candidates (the finders' output), bands, externals; numbers and hashes only. A change under `habits/H.py` since the baseline's commit that moves a job where H was not detected (before or now) fails `--check`, and `--update` refuses it |
-| core growth | review | a core fix comes with a failing test on hand-made `Band` objects (`tests/test_core_bands.py`); a commit touches the core or habits, never both (P237) |
+| core growth | review | a core fix comes with a failing test on hand-made `Band` objects (`tests/test_core_bands.py`); a commit touches the core or habits, never both; a core commit says `Core change: <reason>` (gates PR #119) |
 
 Flavours: `frame_lines` (W1.177) draws each window's frame as two lines at the wall weight, from the outer face to
 `FRAME_M` (0.1 m) inside it, across the opening (the F-009 habit).
+The tiny sheet's frame is 0.07 m in a 0.3 m wall.
+
+## Anchors: one redesign at a time
+
+This shows the two rules: a redesign starts from one failing test (its anchor) and ends with that test green, or
+with "not fixed" said plainly; a new problem met halfway becomes a failing flavour on the open list, never a second
+redesign.
+
+```mermaid
+flowchart LR
+    red["anchor named first:<br/>a failing flavour"] --> work["the redesign,<br/>steps that move nothing"]
+    work --> end1{"anchor green?"}
+    end1 -- "yes" --> done["done"]
+    end1 -- "no" --> say["say: anchor not fixed"]
+    work -. "a new problem" .-> open[("open failing<br/>flavours")]
+```
+
+1. **No redesign without its anchor named first**: the failing test that started it. At the end that test is green,
+   or we say it is not fixed.
+2. **No second redesign until the first anchor is green.** A new problem met halfway becomes a new failing flavour
+   on the list below, not a new redesign.
+
+### Open failing flavours
+
+Closed: `frame_lines`, the anchor of the layers redesign (W1.177), green with the habit `window_frame`.
+
+| Flavour | Red where | Note |
+|---|---|---|
+| `cavity_leaves` | the full circle on vectors | read leaf by leaf (F-005, F-011) |
+| `second_plan` | the full circle, both media | both plans merge into one band (F-007) |
+| `site_line` | the full circle, hatch style on vectors | the kerb pushes the ring out (F-008) |
+| pattern edge | the noise test with `floor_pattern` | the dashes at the pattern's corners have 7 look-alikes, under 8 |
