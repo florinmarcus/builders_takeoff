@@ -1,6 +1,6 @@
 """External walls and dimension strings of one storey, from a plan sheet's vectors (drawing reader).
 
-Every finder runs (`bim.reader.finders`) -> the resolver (`bim.reader.resolver`): bands, clashes, the largest group,
+Every finder runs (`bim.reader.finders`) -> the core (`bim.reader.core`): bands, clashes, the largest group,
 the outer ring, the walk -> faces run to the corners -> candidates the BIM model validator can take; number rows ->
 dimension strings. Plain code, no AI. Design: architecture/design/bim-reader.md, "Row 1 as built". Frame: metres on
 the sheet, origin its top-left corner, y up.
@@ -12,10 +12,8 @@ from dataclasses import dataclass, field
 
 from bim.bimmodel import Basis, DimensionString, Refused, Source, Value, WallIn
 from bim.reader.candidates import Drawing, style_profile
-from bim.reader.finders import FINDERS
-from bim.reader.habits import REGISTRY, run_seam
-from bim.reader.hashes import stage_hashes
-from bim.reader.resolver import (
+from bim.reader.core.corners import meet
+from bim.reader.core.resolver import (
     External,
     Ring,
     bands_of,
@@ -24,6 +22,9 @@ from bim.reader.resolver import (
     resolve,
     walk,
 )
+from bim.reader.finders import FINDERS
+from bim.reader.habits import REGISTRY, run_seam
+from bim.reader.hashes import stage_hashes
 from bim.reader.scale import scale_of
 from bim.reader.sheet_pixels import BLANK, PagePixels
 from bim.reader.sheet_vectors import SheetVectors
@@ -62,14 +63,6 @@ class Found:
     externals: list[tuple[str, External]] = field(default_factory=list)   # every external candidate, by id
     hashes: dict[str, str] = field(default_factory=dict)    # stage hashes: candidates, bands, externals
     habits: list = field(default_factory=list)              # the drawing habits' evidence (trace)
-
-
-def _meet(p: Pt, d: Pt, q: Pt, e: Pt) -> Pt | None:
-    den = d[0] * e[1] - d[1] * e[0]
-    if abs(den) < 1e-9:
-        return None
-    k = ((q[0] - p[0]) * e[1] - (q[1] - p[1]) * e[0]) / den
-    return (p[0] + d[0] * k, p[1] + d[1] * k)
 
 
 # ---- dimension rows ------------------------------------------------------------------------------------------
@@ -195,8 +188,8 @@ def candidates_of(vec: SheetVectors, storey: str, only: set[str] | None = None, 
         qo, e = line(b, b.outer)
         pi, _ = line(a, a.inner)
         qi, _ = line(b, b.inner)
-        corners_out[k] = _meet(po, d, qo, e)
-        corners_in[k] = _meet(pi, d, qi, e)
+        corners_out[k] = meet(po, d, qo, e)
+        corners_in[k] = meet(pi, d, qi, e)
     dims, overall_at = [], []
     source_dims = source
     for chain, one in pairs:

@@ -781,7 +781,7 @@ covers the band now carries it on, past one edge or both.
 | one finder per file, and the marker finder | `bim/reader/finders/hatch.py`, `fill.py`, `two_line.py`, `pixels.py` (built, W1.174), `layered.py`, `markers.py` |
 | the page's pictures as pixels | `bim/reader/sheet_pixels.py` (built, W1.174) |
 | printing a drawn sheet as vectors or as a picture (tests and the AI-mode run) | `bim/printer.py` (built, W1.174) |
-| the core: bands, clashes, largest group, outer ring, walk (W1.177: closed) | `bim/reader/core/resolver.py` |
+| the core: bands, clashes, largest group, outer ring, walk (W1.177: closed) | `bim/reader/core/resolver.py`; tests on hand-made Bands: `tests/test_core_bands.py` |
 | the core: corners where face lines meet (W1.177: closed) | `bim/reader/core/corners.py` |
 | the labeller interface; the AI labeller as one typed call | `bim/reader/labeller.py`, `ai/` |
 | the repair table | `bim/reader/repairs.json` (data) |
