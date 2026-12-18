@@ -1,0 +1,94 @@
+{
+  "tree": "af20639d3d8a7756f11e35b0f4218c478e571285",
+  "head": "b6e57c60b998c0e5a3a0dc6336dd68c92d4ef2e0",
+  "base": "2b81eeff951c72b46eb04c03feccff136f27e501",
+  "branch": "claude/bim-w1.172",
+  "reviewer": "review.py v2",
+  "created": "2026-12-18T08:23:34Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.172.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/expert.py",
+      "problem": "checker_tiles is new and has no test. It also silently skips any id that no tile shows (`if t is not None`). That id then never reaches the checker, so a sampled or doubtful id passes unchecked. This is a fail-open gate.",
+      "fix": "Raise an error, or return it as a problem, when a needed id is in no tile. Add a test for checker_tiles that covers grouping by tile, an id shown in two tiles going to the first one, and the unknown-id case."
+    },
+    {
+      "file": "tests/test_expert_run.py",
+      "problem": "The new settle logic has two untested branches. One is when more than one label combination closes the storey: it must stay unsettled and must not pick one. The other is when there are more than SETTLE_MAX disagreements: code must skip settling. Both decide whether code overrides a disagreement between the expert and the checker, so a regression would pass the tests unseen.",
+      "fix": "Add a test where two combinations both close, and check that settled_by_code is empty and the question is raised in the final round. Add a test with more than 4 disagreements, and check that no measuring happens and the disagreements go to ask_expert or a question."
+    },
+    {
+      "file": "architecture/design/bim-reader.md",
+      "problem": "The brief (W1.172 step 5) says that when the expert and the checker disagree, the result is a question. The new design adds two steps before that question. Code tries all 16 label combinations to see if the storey closes. Then the expert looks again for up to 3 rounds. Neither step is in the brief, and the brief only allows re-asking the expert when the storey does not close (step 6). The first step also lets a closure test pick between labels, so the code settles a disagreement itself. The 3-round limit is also now used twice, here and in the 'rounds' row, and a fresh session could read that as 3 rounds in total or 3 for each.",
+      "fix": "Either cut the disagreement flow back to what the brief says (disagree -> a question, candidate not measured), or get Florin's approval for the extra steps and record it in the brief or a new ADR. If the extra steps stay, state whether the 3 rounds are shared with the 'rounds' row or counted separately."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "ai/prompts/drawing_checker.v1.md",
+        "bim/reader/expert.py",
+        "tests/test_expert_run.py",
+        "tools/expert_run.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/expert.py",
+          "problem": "checker_tiles is new and has no test. It also silently skips any id that no tile shows (`if t is not None`). That id then never reaches the checker, so a sampled or doubtful id passes unchecked. This is a fail-open gate.",
+          "fix": "Raise an error, or return it as a problem, when a needed id is in no tile. Add a test for checker_tiles that covers grouping by tile, an id shown in two tiles going to the first one, and the unknown-id case."
+        },
+        {
+          "file": "tests/test_expert_run.py",
+          "problem": "The new settle logic has two untested branches. One is when more than one label combination closes the storey: it must stay unsettled and must not pick one. The other is when there are more than SETTLE_MAX disagreements: code must skip settling. Both decide whether code overrides a disagreement between the expert and the checker, so a regression would pass the tests unseen.",
+          "fix": "Add a test where two combinations both close, and check that settled_by_code is empty and the question is raised in the final round. Add a test with more than 4 disagreements, and check that no measuring happens and the disagreements go to ask_expert or a question."
+        }
+      ],
+      "seconds": 12.5,
+      "tokens": {
+        "input": 47879,
+        "output": 1394
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/model-calls.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader.md",
+          "problem": "The brief (W1.172 step 5) says that when the expert and the checker disagree, the result is a question. The new design adds two steps before that question. Code tries all 16 label combinations to see if the storey closes. Then the expert looks again for up to 3 rounds. Neither step is in the brief, and the brief only allows re-asking the expert when the storey does not close (step 6). The first step also lets a closure test pick between labels, so the code settles a disagreement itself. The 3-round limit is also now used twice, here and in the 'rounds' row, and a fresh session could read that as 3 rounds in total or 3 for each.",
+          "fix": "Either cut the disagreement flow back to what the brief says (disagree -> a question, candidate not measured), or get Florin's approval for the extra steps and record it in the brief or a new ADR. If the extra steps stay, state whether the 3 rounds are shared with the 'rounds' row or counted separately."
+        }
+      ],
+      "seconds": 10.8,
+      "tokens": {
+        "input": 55581,
+        "output": 1201
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 23.3,
+  "tokens": {
+    "input": 103460,
+    "output": 2595
+  }
+}

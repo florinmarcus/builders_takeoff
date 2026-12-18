@@ -241,7 +241,7 @@ leaf by leaf (P227), dimension rows paired wrongly (P229), no text layer (P228).
 ### Interface
 
 This shows the walls stage's parts: finders give candidates; marker finders give not-a-wall marks; the resolver
-reads them all with the printed spans; the labeller (the AI) only names, from a closed set.
+reads them all with the printed spans; the drawing expert (the AI) labels every candidate from a closed set (W1.172).
 
 ```mermaid
 classDiagram
@@ -310,7 +310,7 @@ classDiagram
     WallFinder ..> WallCandidate : gives
     Resolver ..> WallCandidate : reads all
     Resolver ..> PrintedSpan
-    Resolver ..> Labeller : only on a tie
+    Resolver ..> Labeller : every candidate (W1.172)
     Labeller ..> Label
     Resolver ..> ResolvedWall : gives
     ResolvedWall ..> WallIn : to_wall_in()
@@ -318,13 +318,14 @@ classDiagram
 
 - A finder reads its thresholds from the style profile and the rules register, never from numbers built into it.
 - The resolver never reads `style`; it is there for the trace. It reads `kind`, the faces and `primitives`.
-- The labeller (the AI) gets ids and a crop and answers labels from the closed set; code checks each label against
+- The labeller (the AI; from W1.172 the drawing expert, on every candidate, [below](#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie)) gets ids and images and answers labels from the closed set; code checks each label against
   the geometry (an "external" wall must touch the outer ring). It never returns a coordinate or a number.
 
 ### Runtime flow
 
-This shows the resolver, pure code from all candidates to the walls it offers; a tie goes to the labeller, then to a
-question; every loser is traced with its reason.
+This shows the resolver, pure code from all candidates to the walls it offers. Since W1.172 the drawing expert labels
+every candidate ([below](#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie)); a tie
+is settled by its labels, else it is a question; every loser is traced with its reason.
 
 ```mermaid
 flowchart TD
@@ -339,7 +340,7 @@ flowchart TD
     clash -- "yes" --> rank["rank by counts, in order:<br/>(a) finders agreeing, a marker against it counts -1<br/>(b) a printed span matches (1%)<br/>(c) lies on the outer ring"]
     rank --> tie{"tie?"}
     tie -- "no" --> corners["faces to the corners"]
-    tie -- "yes" --> lab["labeller on the crop<br/>(closed labels, code checks each)"]
+    tie -- "yes" --> lab["the drawing expert's labels<br/>(every candidate, W1.172; code checks each)"]
     lab -- "settled" --> corners
     lab -- "not settled" --> q["a question, grouped, with the ids"]
     rank -. "every loser + its reason" .-> trace[("trace")]
@@ -358,7 +359,7 @@ flowchart TD
 | unpaired leaf | offered as itself, with a question ("leaf with no partner") |
 | largest group | walls within 1.5 m of each other; the largest group is the building |
 | outer ring | the outline of the union of all wall bands of the group; a band is external when one face lies on it (10 mm); external walls are ordered by walking it |
-| ranking | counts in a fixed order: (a) finders agreeing, a not-a-wall marker against it counts minus one; (b) a printed span matching the wall's length within 1%; (c) on the outer ring. No weights, no score. A tie goes to the labeller, then to a question |
+| ranking | counts in a fixed order: (a) finders agreeing, a not-a-wall marker against it counts minus one; (b) a printed span matching the wall's length within 1%; (c) on the outer ring. No weights, no score. A tie is settled by the drawing expert's labels (W1.172), else it is a question |
 | losers | every candidate that loses is traced, with the step and the reason |
 
 Repair table (data, not chosen by the round number; at most 3 rounds, then unresolved and a question):
@@ -430,6 +431,82 @@ missed); with counts only, measured-wrong cannot be split out on real plans. Cau
 weight band is a hairline (0 mm), so "every band but the lightest" keeps almost every line, and TwoLineFinder pairs
 hundreds of non-wall lines (F-011: 1,417 pairs); the ring then floods between them. The wall-weight rule already
 had two changes in this step; a third is the stop rule's "third special case": stopped, not tuned (P232).
+
+### The drawing expert labels every candidate (W1.172; replaces "a labeller only on a tie")
+
+**Why:** the wall-weight rule needed a third special case, so by the switch rule the judgement goes to the AI. The AI
+recognises; code measures. The second real-plan run made 659 candidates on 8 plans with 118 walls: code proposes
+well, it cannot tell a wall from a pair of lines.
+
+This shows one job: code proposes and draws, the drawing expert (the AI) labels, code checks, a fresh checker
+re-labels a sample and the doubtful ones, code measures only the walls labelled outside.
+
+```mermaid
+flowchart TD
+    cand["code: the candidates on the outer ring,<br/>ids C1, C2 ... (today's finders + resolver)"] --> tiles["code: overlapping tiles, two images each<br/>left: the page as printed, untouched<br/>right: the same, candidates as thin<br/>coloured numbered lines"]
+    tiles --> exp["the drawing expert (the AI), one per job,<br/>memory for the whole job: per id<br/>outside wall / inside wall / not a wall;<br/>missed here: tile ids"]
+    exp --> chk{"code checks the answer:<br/>schema, ids known, labels in the set,<br/>no numbers"}
+    chk -- "refused: re-ask, at most 2 times" --> exp
+    chk --> pick["code picks: every fifth id, and every<br/>doubtful one (below)"]
+    pick --> fresh["the drawing checker, blind: one fresh call<br/>per tile, the same two images, never the<br/>expert's labels"]
+    fresh --> agree{"expert and checker agree?"}
+    agree -- "no" --> s1{"1. code tries both labels:<br/>only one lets the storey close?"}
+    s1 -- "yes" --> meas
+    s1 -- "no" --> s2["2. the drawing expert looks again<br/>with the reason (same 3 rounds)"]
+    s2 -- "still not settled" --> q1["3. a question about the drawing;<br/>the candidate is not measured"]
+    s2 -- "settled" --> meas
+    agree -- "yes" --> meas
+    exp -. "missed here" .-> q2["a question per tile; never a wall"]
+    meas["code measures only the walls labelled outside:<br/>bands, outer faces, the walk, faces to the corners"] --> v{"BIM model validator"}
+    v -- "close refused" --> again["the expert is asked again with the refusal<br/>(at most 3 rounds, traced)"] --> meas
+    v -- "accepted" --> done[("our BIM model")]
+```
+
+| Rule | Value |
+|---|---|
+| candidates | the external candidates of today's finders and resolver (the walk and the rest), ids C1, C2 ... |
+| tiles | 160 x 160 paper mm, overlapping 40 mm, over the box of all walls of the building plus 20 mm; every tile is kept, with or without a candidate, so a missed wall can be seen. Cut in the page's own frame (where its lines are) and turned as the page is shown; numbers drawn upright (4 of the 8 real plans are turned pages) |
+| left image | the page rendered at 150 dpi, cut to the tile: the same pixels as the source render |
+| right image | the same tile with each candidate's axis as a thin coloured line (6 colours in turn) and its id's number at the middle of the part of the line inside each tile, so every tile that shows a line shows its number; nothing else changes |
+| answer | JSON: `{"labels": {"C1": "outside wall", ...}, "missed_here": ["t04", ...]}`. Labels only from the closed set; every id of the job answered once; no number anywhere except inside an id. Anything else is refused with the reason and asked again: at most 2 re-asks (3 answers) per round, then the job gets a question ("the drawing expert's answer is refused") and nothing is measured. These re-asks do not count toward the 3 rounds below |
+| doubtful (code) | labelled outside but outside the BIM model validator's thickness (100-600 mm); labelled outside and overlapping another outside one; labelled not a wall but found by 2 or more finders |
+| drawing checker | a peer of the drawing expert: a second experienced UK estimator checking a colleague's mark-up, sceptical, careful about lines that are not walls (worktops, fences, stairs, furniture). Its own prompt (`ai/prompts/drawing_checker.v1.md`). Blind: the same two images, never the expert's labels. One fresh call per tile, no memory; each checked id is shown in one tile (the first that shows it). It labels every fifth id (C5, C10 ...) and every doubtful id |
+| a disagreement, settled in order | (1) code tries both labels: up to 4 disagreeing ids in all 16 combinations of their two labels; if exactly one combination lets the storey close, its labels win, no question (more than 4: straight to 2). (2) Else the drawing expert looks again with the reason (the checker's label and what failed), within the same 3 rounds as the row below, traced. (3) Else one grouped question about the drawing ("candidate C14, ground floor: a wall or a worktop?"); the candidate is not measured. Nobody answers questions in this step: they are counted per job |
+| missed here | a question per tile ("a wall the code did not propose"); never turned into a wall |
+| measure | only candidates labelled outside and not disputed: their bands, the outer ring of those bands, the walk, faces to the corners, offered as today |
+| rounds | the storey does not close: the expert gets the refusal (rule, numbers, nearby ids) and may change labels. One budget of 3 rounds per job, shared: a look-again for a disagreement and a look-again for a refused close happen in the same round, never in extra ones. Round 3 is final: what is still unsettled becomes a question. Each round traced |
+| where it runs | rule 5: our code calls no model API. `tools/expert_run.py prepare` writes tiles and the candidate list outside git; the expert and the checker are subagents of a Claude session that read them and return the answer; `tools/expert_run.py apply` reads the answer, checks it and measures. Tiles and answers stay out of git; uploads only under `takeoff/bt-cloud/real-run-w1.172/` |
+| persona | "drawing expert": an experienced UK estimator reading drawings (not "estimator": that is the firm's person), the only one with memory for the job (one continued conversation). Prompt: `ai/prompts/drawing_expert.v1.md`, our words, versioned. A persona is just the prompt |
+
+#### Result: first real-plan run (18 Dec), stopped by the stop rule
+
+Work-set ground floors, counts frozen, one run of the drawing expert (run 2 not made: see below). Final round per
+job; "labelled" is the outside walls the expert named in round 1 / in the final round.
+
+| Job | Candidates | Frozen walls | Labelled outside | Measured | Accepted | Closed | Disagree (round 1 / final) | Settled by code | Missed-here tiles | Questions |
+|---|---|---|---|---|---|---|---|---|---|---|
+| F-002 | 2 | 18 | 0 / 0 | 0 | 0 | no | 0 / 0 | 0 | 0 | 0 |
+| F-005 | 73 | 16 | 12 / 10 | 10 | 2 | no | 3 / 0 | 0 | 2 | 1 |
+| F-007 | 10 | 12 | 7 / 7 | 7 | 5 | no | 1 / 1 | 0 | 14 | 2 |
+| F-008 | 115 | 14 | 17 / 17 | 16 | 10 | no | 2 / 2 | 0 | 18 | 2 |
+| F-009 | 96 | 20 | 11 / 9 | 7 | 6 | no | 5 / 4 | 0 | 6 | 2 |
+| F-011 | 202 | 8 | 8 / 8 | 5 | 0 | no | 10 / 10 | 0 | 16 | 2 |
+| F-012 | 161 | 10 | 15 / 14 | 13 | 10 | no | 8 / 2 | 0 | 11 | 2 |
+| F-013 | 0 | 20 | not run: no scale on the drawing | | | | | | | |
+
+Closed 0 of 8. Accepted 33 walls against 118 frozen. Where the misses are:
+
+- **Found wrong** (code did not propose the wall, or proposed lines the expert could not name): F-002 has 2
+  candidates for 18 walls; F-007 reads the first-floor plan on a sheet with both floors (the pages stage is not built);
+  the expert marked 67 tiles "missed here" across 6 jobs. Code proposes too few true walls and too many lines.
+- **Labelled wrong** (the expert and the checker disagree, or the count is off): 19 ids still disputed at the end;
+  F-008 and F-012 have more outside walls labelled than the frozen count (17 vs 14, 14 vs 10).
+- **Measured wrong** (labelled outside but not accepted, or accepted but not closing): 65 walls labelled outside in the final
+  round, 58 measured, 33 accepted; on no job do the accepted walls close the storey.
+- Code settled no disagreement: with walls missing, no label choice closes the storey, so step 1 never decides.
+
+Stop rule: no job closed, the same way on every job, so run 2 was not made (it would show only the expert's noise
+on top of a gap that is in what code proposes). Data: `takeoff/bt-cloud/real-run-w1.172/2026-12-18/` (no drawings).
 
 ### Tests
 

@@ -89,7 +89,7 @@ One name per thing. New and changed code uses the name in the last column.
 | BIM model validator | the only way into the BIM model: checks each add, accepts it with an id or refuses it with a reason (Florin, 17 Dec) | BIM model | `bim/bimmodel/` (`BimModel`) |
 | element | one BIM object: wall, slab, roof, door, window, stair, covering | BIM model | `IfcWall` ... |
 | wall candidate | a wall or a leaf as one finder saw it on a drawing: two face lines in paper mm, its kind (leaf, whole, unknown), the vector ids it used; many per wall, may overlap | Drawings | `WallCandidate` (not built) |
-| labeller | a plug-in that names candidates from a closed set (external, internal, not a wall, legend entry); the AI is one; it never measures | Drawings | `Labeller` (not built) |
+| labeller | a plug-in that names candidates from a closed set; since W1.172 the drawing expert (the AI) labels every candidate (outside wall, inside wall, not a wall) on tile pairs; it never measures | Drawings | `bim/reader/labels.py` (checks), `bim/reader/expert.py` |
 | wall | the one wall in the BIM model: faces and axis in metres, thickness, type, status, source, id | BIM model | `bim.bimmodel.Wall` |
 | finder | a plug-in that turns a drawing's vectors into candidates of one kind; all finders run | Drawings | `WallFinder` (not built) |
 | resolver | pure code that merges, pairs leaves, finds the outer ring and ranks candidates by evidence counts into walls to offer | Drawings | not built |

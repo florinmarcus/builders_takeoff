@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from bim.bimmodel import Basis, DimensionString, Refused, Source, Value, WallIn
 from bim.reader.candidates import Drawing, style_profile
 from bim.reader.finders import FINDERS
-from bim.reader.resolver import External, bands_of, centre_of, largest_group, resolve
+from bim.reader.resolver import External, Ring, bands_of, centre_of, largest_group, resolve, walk
 from bim.reader.scale import scale_of
 from bim.reader.sheet_vectors import SheetVectors
 
@@ -48,6 +48,7 @@ class Found:
     losers: list[dict] = field(default_factory=list)
     disagree: list[str] = field(default_factory=list)
     finders: dict[str, int] = field(default_factory=dict)
+    externals: list[tuple[str, External]] = field(default_factory=list)   # every external candidate, by id
 
 
 def _meet(p: Pt, d: Pt, q: Pt, e: Pt) -> Pt | None:
@@ -111,7 +112,9 @@ def dimension_pairs(vec: SheetVectors, centre_mm: Pt) -> list[tuple[_Row, _Row]]
 
 # ---- candidates ----------------------------------------------------------------------------------------------
 
-def candidates_of(vec: SheetVectors, storey: str) -> Found:
+def candidates_of(vec: SheetVectors, storey: str, only: set[str] | None = None) -> Found:
+    """The external wall candidates C1, C2 ... (the walk, then the rest). With `only`: the same ids, but only those
+    are measured and offered: their own outer ring, walk and corners (the drawing expert's outside walls)."""
     scale, how = scale_of(vec.texts)
     if scale is None:
         return Found(None, how, 0, 0, [], [], NO_SCALE)
@@ -130,6 +133,27 @@ def candidates_of(vec: SheetVectors, storey: str) -> Found:
     ext = res.walk + res.rest
     if not ext:
         return Found(scale, how, len(found), res.bands, [], [], NO_WALLS, res.losers, res.disagree, per)
+    named = [(f"C{k + 1}", e) for k, e in enumerate(ext)]
+    externals = list(named)
+    closed = res.closed
+    n_walk = len(res.walk)
+    if only is not None:
+        chosen = [(i, e) for i, e in named if i in only]
+        if not chosen:
+            return Found(scale, how, len(found), res.bands, [], [], NO_WALLS, res.losers, res.disagree, per,
+                         externals)
+        ring = Ring([e.band for _, e in chosen])
+        centre = centre_of([e.band for _, e in chosen])
+        again = []
+        for i, e in chosen:
+            f = ring.outer_face(e.band, centre) or (e.outer, e.inner)
+            again.append(External(e.band, f[0], f[1]))
+        order, closed, rest = walk(again)
+        by_band = {id(x.band): i for (i, _), x in zip(chosen, again)}
+        named = [(by_band[id(x.band)], x) for x in order + rest]
+        n_walk = len(order)
+    ids = [i for i, _ in named]
+    ext = [e for _, e in named]
     source = Source(vec.title, 1,
                     f"faces of the wall shapes found ({', '.join(sorted(k for k, v in per.items() if v))}), "
                     f"scaled at 1:{scale}; corners where face lines meet")
@@ -137,11 +161,10 @@ def candidates_of(vec: SheetVectors, storey: str) -> Found:
     def line(e: External, t: float) -> tuple[Pt, Pt]:
         return (e.band.w[0] * t, e.band.w[1] * t), e.band.u
 
-    n_walk = len(res.walk)
     corners_out: list[Pt | None] = [None] * len(ext)     # corner k: between ext[k] and the next on the walk
     corners_in: list[Pt | None] = [None] * len(ext)
     for k in range(n_walk):
-        if k == n_walk - 1 and not res.closed:
+        if k == n_walk - 1 and not closed:
             break
         a, b = ext[k], ext[(k + 1) % n_walk]
         po, d = line(a, a.outer)
@@ -161,7 +184,7 @@ def candidates_of(vec: SheetVectors, storey: str) -> Found:
     for k, x in enumerate(ext):
         b, to, ti = x.band, x.outer, x.inner
         on_walk = k < n_walk
-        prev = k - 1 if k > 0 else (n_walk - 1 if res.closed else None)
+        prev = k - 1 if k > 0 else (n_walk - 1 if closed else None)
         start_o = corners_out[prev] if on_walk and prev is not None else None
         start_i = corners_in[prev] if on_walk and prev is not None else None
         end_o = corners_out[k] if on_walk else None
@@ -183,7 +206,7 @@ def candidates_of(vec: SheetVectors, storey: str) -> Found:
         outer_at = (b.at(0, to)[0] if vertical else b.at(0, to)[1])
         printed = None
         near = [o for o in overall_at if o[0] == vertical and abs(o[1] - outer_at) <= TIER_MM * scale / 1000.0 + 2]
-        if near and on_walk and res.closed:
+        if near and on_walk and closed:
             near.sort(key=lambda o: abs(o[1] - outer_at))
             tp, tn = ext[(k - 1) % n_walk].band.thickness, ext[(k + 1) % n_walk].band.thickness
             printed = near[0][2] - (tp + tn) / 2
@@ -192,9 +215,9 @@ def candidates_of(vec: SheetVectors, storey: str) -> Found:
             full = False
         outer = (start_o, end_o) if full else drawn_o
         inner = (start_i, end_i) if full else drawn_i
-        cands.append(Candidate(f"C{k + 1}", _looker(storey, source, outer, inner, drawn_o, drawn_i, printed),
+        cands.append(Candidate(ids[k], _looker(storey, source, outer, inner, drawn_o, drawn_i, printed),
                                b.thickness, outer, inner, printed))
-    return Found(scale, how, len(found), res.bands, cands, dims, None, res.losers, res.disagree, per)
+    return Found(scale, how, len(found), res.bands, cands, dims, None, res.losers, res.disagree, per, externals)
 
 
 def _looker(storey: str, source: Source, outer: Line, inner: Line, drawn_o: Line, drawn_i: Line,

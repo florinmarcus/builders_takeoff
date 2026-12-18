@@ -151,6 +151,13 @@ def read_storey(pdf: Path, storey: str, trace_path: Path, run: str) -> ReadResul
         _ask(model, found.problem, storey, ("page 1",), trace)
         trace.write(trace_path)
         return ReadResult(model, [], [], False, found.scale)
+    outcomes, dims, closed = offer_found(model, found, storey, trace)
+    trace.write(trace_path)
+    return ReadResult(model, outcomes, dims, closed, found.scale)
+
+
+def offer_found(model: BimModel, found, storey: str, trace: Trace) -> tuple[list[Outcome], list[str], bool]:
+    """Offer every candidate (look-again rounds), the dimension strings, then close the storey."""
     for c in found.candidates:
         trace.add("candidate", candidate=c.id, thickness=c.thickness, outer=c.outer, inner=c.inner,
                   printed_length=c.printed_length)
@@ -161,8 +168,7 @@ def read_storey(pdf: Path, storey: str, trace_path: Path, run: str) -> ReadResul
         if r.accepted:
             dims.append(r.id)
     closed = close_storey(model, storey, tuple(c.id for c in found.candidates), trace).accepted
-    trace.write(trace_path)
-    return ReadResult(model, outcomes, dims, closed, found.scale)
+    return outcomes, dims, closed
 
 
 __all__ = ["DIMENSIONS_REFUSED", "NO_SCALE", "NO_TITLE", "NO_WALLS", "Basis", "Outcome", "ReadResult", "Source", "Trace", "close_storey", "offer_dimensions", "offer_wall",

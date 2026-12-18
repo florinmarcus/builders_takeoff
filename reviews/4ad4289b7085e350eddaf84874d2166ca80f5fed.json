@@ -1,0 +1,101 @@
+{
+  "tree": "4ad4289b7085e350eddaf84874d2166ca80f5fed",
+  "head": "a843be2d4d2efaf45b264a1e02a74bcf13c27aa2",
+  "base": "01bc8427ca31f63e3f94f7e8a0635984a73d4c53",
+  "branch": "claude/bim-w1.172",
+  "reviewer": "review.py v2",
+  "created": "2026-12-18T08:01:38Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.172.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-reader.md",
+      "problem": "Doc drift. The Interface section and the new W1.172 section now say the drawing expert labels every candidate. The Runtime flow section (about lines 326-349) still says a tie goes to the labeller. Its diagram still has `tie -> labeller on the crop`, and the ranking row in the rules table (about line 361) still says 'A tie goes to the labeller'. These two views of the same stage contradict each other.",
+      "fix": "Update the Runtime flow text, the diagram and the ranking row to match W1.172. The expert labels every candidate and code measures only the outside walls. Alternatively, say clearly that the tie path is the old flow that W1.172 replaces. The new section's own diagram is also the right place to show where the resolver's ranking sits."
+    },
+    {
+      "file": "architecture/design/bim-reader.md",
+      "problem": "The answer rule says a refused answer is 'asked again (the same round)'. The 'rounds' row says at most 3 rounds, counting validator refusals. A fresh session cannot tell whether schema refusals have a retry limit or count toward the 3 rounds. That allows an endless re-ask loop (the `chk -- refused --> exp` edge has no bound).",
+      "fix": "State how many times a schema-refused answer is re-asked, for example 'up to N times, then the job gets a question'. Also state that these retries do not count toward the 3 validator rounds."
+    },
+    {
+      "file": "AGENTS.md",
+      "problem": "The route diagram and its note still say 'the AI names only what code cannot' and describe the AI as not built. This contradicts the design change, where the AI labels every candidate. bim.md rule 5 ('The AI is a labeller, never a finder... crop') and domain-model.md 'labeller' were not updated either.",
+      "fix": "Update the AGENTS.md diagram and note to say the drawing expert labels every candidate (W1.172, design only). Align bim.md rule 5 and the domain-model.md labeller row. Alternatively, add a line to the commit stating why these are left unchanged."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "ai/prompts/drawing_expert.v1.md",
+        "bim/reader/expert.py",
+        "bim/reader/labels.py",
+        "bim/reader/offer.py",
+        "bim/reader/wall_faces.py",
+        "tests/test_expert_run.py",
+        "tests/test_expert_tool.py",
+        "tests/test_labels.py",
+        "tools/expert_run.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.7,
+      "tokens": {
+        "input": 43379,
+        "output": 1408
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/model-calls.md",
+        "architecture/flows.md",
+        "requirements/briefs/W1.172.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader.md",
+          "problem": "Doc drift. The Interface section and the new W1.172 section now say the drawing expert labels every candidate. The Runtime flow section (about lines 326-349) still says a tie goes to the labeller. Its diagram still has `tie -> labeller on the crop`, and the ranking row in the rules table (about line 361) still says 'A tie goes to the labeller'. These two views of the same stage contradict each other.",
+          "fix": "Update the Runtime flow text, the diagram and the ranking row to match W1.172. The expert labels every candidate and code measures only the outside walls. Alternatively, say clearly that the tie path is the old flow that W1.172 replaces. The new section's own diagram is also the right place to show where the resolver's ranking sits."
+        },
+        {
+          "file": "architecture/design/bim-reader.md",
+          "problem": "The answer rule says a refused answer is 'asked again (the same round)'. The 'rounds' row says at most 3 rounds, counting validator refusals. A fresh session cannot tell whether schema refusals have a retry limit or count toward the 3 rounds. That allows an endless re-ask loop (the `chk -- refused --> exp` edge has no bound).",
+          "fix": "State how many times a schema-refused answer is re-asked, for example 'up to N times, then the job gets a question'. Also state that these retries do not count toward the 3 validator rounds."
+        },
+        {
+          "file": "AGENTS.md",
+          "problem": "The route diagram and its note still say 'the AI names only what code cannot' and describe the AI as not built. This contradicts the design change, where the AI labels every candidate. bim.md rule 5 ('The AI is a labeller, never a finder... crop') and domain-model.md 'labeller' were not updated either.",
+          "fix": "Update the AGENTS.md diagram and note to say the drawing expert labels every candidate (W1.172, design only). Align bim.md rule 5 and the domain-model.md labeller row. Alternatively, add a line to the commit stating why these are left unchanged."
+        }
+      ],
+      "seconds": 12.8,
+      "tokens": {
+        "input": 67137,
+        "output": 1444
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 26.6,
+  "tokens": {
+    "input": 110516,
+    "output": 2852
+  }
+}
