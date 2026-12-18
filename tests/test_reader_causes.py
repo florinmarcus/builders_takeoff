@@ -11,6 +11,7 @@ from tests.test_finders import (
     BOX,
     STYLES,
     THIN_W,
+    WALL_W,
     find,
     offer_all,
     paper,
@@ -50,11 +51,22 @@ def long_lines_at_the_pattern_weight():
     return [Segment(paper(20, y), paper(30, y), PATTERN_W, 30000 + i) for i, y in enumerate((0, 1, 2))]
 
 
+def _dash_pairs(cands):
+    return [c for c in cands if c.primitives and min(c.primitives) >= 20000 and max(c.primitives) < 30000]
+
+
 def test_a_dashed_pattern_is_not_a_wall():
+    """The habit floor_pattern (seam A) marks the dashes; the two-line finder then pairs none. Without the habit the
+    finder alone pairs them: the habit, not the finder, holds the rule (W1.177)."""
+    from bim.reader.candidates import Drawing, style_profile
+    from bim.reader.finders.two_line import TwoLineFinder
+    from bim.reader.habits.floor_pattern import HABIT
     vec = vectors([], "two-line", extra_segments=dashed_pattern() + long_lines_at_the_pattern_weight())
-    got = [c for c in run_finder("two-line", vec) if c.primitives and min(c.primitives) >= 20000
-           and max(c.primitives) < 30000]
-    assert got == [], len(got)
+    assert _dash_pairs(run_finder("two-line", vec))
+    d = Drawing(vec, 50, style_profile(vec, 50))
+    ev = HABIT.detect(d)
+    assert ev is not None and ev.habit == "floor_pattern" and len(ev.marks) > 100
+    assert _dash_pairs(TwoLineFinder().find(HABIT.apply(d, ev))) == []
 
 
 @pytest.mark.parametrize("style", STYLES)
@@ -75,6 +87,27 @@ def windows_in_the_south_wall(style):
         glass += [Segment(paper(x0, y), paper(x1, y), THIN_W, 40000 + int(x0 * 10) + i)
                   for i, y in enumerate((0.0, 0.15, 0.3))]
     return vectors(walls, style, extra_segments=glass)
+
+
+def window_frames_drawn_as_lines(style):
+    """The box with two windows in its south wall, each frame also drawn as two lines at the wall weight from the
+    outer face 0.07 m in (under a third of the 0.3 m wall, as real frames are: F-009 about a fifth), across the
+    opening (the frame habit, W1.177)."""
+    frames = []
+    for x0, x1 in ((2.5, 4.0), (6.0, 7.5)):
+        frames += [Segment(paper(x0, y), paper(x1, y), WALL_W, 41000 + int(x0 * 10) + i)
+                   for i, y in enumerate((0.0, 0.07))]
+    vec = windows_in_the_south_wall(style)
+    vec.segments.extend(frames)
+    return vec
+
+
+@pytest.mark.parametrize("style", STYLES)
+def test_a_window_frame_drawn_as_two_lines_is_not_a_wall(style):
+    """Red before the habit window_frame (W1.177): the frame read as a thin wall inside the real one."""
+    m, outs, r = offer_all(find(window_frames_drawn_as_lines(style)))
+    assert r.accepted and len(m.walls) == 4, (style, len(m.walls), len(outs))
+    assert sorted(round(w.length, 3) for w in m.walls.values()) == [7.7, 7.7, 9.7, 9.7]
 
 
 @pytest.mark.parametrize("style", STYLES)

@@ -57,6 +57,8 @@ draft, so the BIM model and the quantities know no measuring standard ([ADR 0097
 ```mermaid
 flowchart LR
     pdf[("PDF drawings")] --> reader["drawing reader<br/>bim/reader/"]
+    habits["reader layers: core/ closed;<br/>finders/ and habits/ open:<br/>one habit piece each, on evidence"] --> reader
+    learn["later: learns new drawing and<br/>take-off styles as habit pieces;<br/>the AI may propose one, the same<br/>gates accept or refuse it"] -.-> habits
     reader -- "add calls, generated<br/>sheets only so far" --> gate["BIM model validator<br/>bim/bimmodel/"]
     gate -. "Refused + hint" .-> reader
     reader -. "names only" .-> ai["the AI calls<br/>ai/"]
@@ -69,11 +71,12 @@ flowchart LR
     scorer --> ai
     gates["gates, hooks,<br/>push review<br/>tools/"] --> repo[("every commit<br/>and push")]
     classDef todo stroke-dasharray: 5 5
-    class qty,nrm,ifc todo
+    class qty,nrm,ifc,learn todo
 ```
 
 How each stage takes many drawing styles without an if-else per style: [bim.md, variation stage by stage](design/bim.md#variation-stage-by-stage)
-([ADR 0099](../decisions/0099-design-for-variation.md), proposed).
+([ADR 0099](../decisions/0099-design-for-variation.md), proposed). How a fix for one drawing habit stays away from
+drawings without it: [bim-reader.md, layers](design/bim-reader.md#layers-the-core-apart-from-drawing-habits-w1177).
 
 ## Parts
 
@@ -111,6 +114,7 @@ This shows every design doc on one tree: the route's pages first, then the other
 flowchart TD
     arch["ARCHITECTURE.md"] --> bim["design/bim.md<br/>the route"]
     bim --> reader["design/bim-reader.md"]
+    reader --> rext["design/reader-extend.md<br/>add a habit or a finder"]
     bim --> bm["design/bim-model.md"]
     bim --> survey["design/drawing-survey.md"]
     arch --> calls["design/model-calls.md"]
@@ -129,6 +133,7 @@ flowchart TD
 
 | Doc | What |
 |---|---|
+| [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
 | [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |
 | [design/second-firm-split.md](design/second-firm-split.md) | the second firm's 4 jobs: profile and the 2 work / 2 holdout rule |
 | [design/code-guidelines.md](design/code-guidelines.md), [design/domain-model.md](design/domain-model.md) | layers, names, one job, early checks; contexts and words |

@@ -1,6 +1,6 @@
 """External walls and dimension strings of one storey, from a plan sheet's vectors (drawing reader).
 
-Every finder runs (`bim.reader.finders`) -> the resolver (`bim.reader.resolver`): bands, clashes, the largest group,
+Every finder runs (`bim.reader.finders`) -> the core (`bim.reader.core`): bands, clashes, the largest group,
 the outer ring, the walk -> faces run to the corners -> candidates the BIM model validator can take; number rows ->
 dimension strings. Plain code, no AI. Design: architecture/design/bim-reader.md, "Row 1 as built". Frame: metres on
 the sheet, origin its top-left corner, y up.
@@ -12,8 +12,19 @@ from dataclasses import dataclass, field
 
 from bim.bimmodel import Basis, DimensionString, Refused, Source, Value, WallIn
 from bim.reader.candidates import Drawing, style_profile
+from bim.reader.core.corners import meet
+from bim.reader.core.resolver import (
+    External,
+    Ring,
+    bands_of,
+    centre_of,
+    largest_group,
+    resolve,
+    walk,
+)
 from bim.reader.finders import FINDERS
-from bim.reader.resolver import External, Ring, bands_of, centre_of, largest_group, resolve, walk
+from bim.reader.habits import REGISTRY, run_seam
+from bim.reader.hashes import stage_hashes
 from bim.reader.scale import scale_of
 from bim.reader.sheet_pixels import BLANK, PagePixels
 from bim.reader.sheet_vectors import SheetVectors
@@ -50,14 +61,8 @@ class Found:
     disagree: list[str] = field(default_factory=list)
     finders: dict[str, int] = field(default_factory=dict)
     externals: list[tuple[str, External]] = field(default_factory=list)   # every external candidate, by id
-
-
-def _meet(p: Pt, d: Pt, q: Pt, e: Pt) -> Pt | None:
-    den = d[0] * e[1] - d[1] * e[0]
-    if abs(den) < 1e-9:
-        return None
-    k = ((q[0] - p[0]) * e[1] - (q[1] - p[1]) * e[0]) / den
-    return (p[0] + d[0] * k, p[1] + d[1] * k)
+    hashes: dict[str, str] = field(default_factory=dict)    # stage hashes: candidates, bands, externals
+    habits: list = field(default_factory=list)              # the drawing habits' evidence (trace)
 
 
 # ---- dimension rows ------------------------------------------------------------------------------------------
@@ -113,37 +118,47 @@ def dimension_pairs(vec: SheetVectors, centre_mm: Pt) -> list[tuple[_Row, _Row]]
 
 # ---- candidates ----------------------------------------------------------------------------------------------
 
-def candidates_of(vec: SheetVectors, storey: str, only: set[str] | None = None, pixels: PagePixels = BLANK) -> Found:
+def candidates_of(vec: SheetVectors, storey: str, only: set[str] | None = None, pixels: PagePixels = BLANK,
+                  habits=None) -> Found:
     """The external wall candidates C1, C2 ... (the walk, then the rest). With `only`: the same ids, but only those
     are measured and offered: their own outer ring, walk and corners (the drawing expert's outside walls). `pixels`:
-    the page's pictures (BLANK: none); every finder runs on every page, the pixel finder reads only these."""
+    the page's pictures (BLANK: none); every finder runs on every page, the pixel finder reads only these. `habits`:
+    the drawing habits to run (default: the registry), at seams A, B and C (design: bim-reader.md, "Layers")."""
     scale, how = scale_of(vec.texts)
     if scale is None:
         return Found(None, how, 0, 0, [], [], NO_SCALE)
     if not vec.title.strip():
         return Found(scale, how, 0, 0, [], [], NO_TITLE)
-    drawing = Drawing(vec, scale, style_profile(vec, scale), pixels)
+    habits = REGISTRY if habits is None else habits
+    drawing = Drawing(vec, scale, style_profile(vec, scale), pixels)      # the style profile: read here, then frozen
+    drawing, _, seen = run_seam("A", drawing, drawing, habits)
     found = [c for f in FINDERS for c in f.find(drawing)]
+    for seam in ("B", "C"):
+        drawing, found, more = run_seam(seam, drawing, found, habits)
+        seen += more
     per = {f.id: sum(c.finder == f.id for c in found) for f in FINDERS}
     bands = bands_of(found, scale)
     if not bands:
-        return Found(scale, how, len(found), 0, [], [], NO_WALLS, finders=per)
+        return Found(scale, how, len(found), 0, [], [], NO_WALLS, finders=per,
+                     hashes=stage_hashes(found, bands, []), habits=seen)
     cm = centre_of(largest_group(bands))                       # the building's middle, not the sheet's
     pairs = dimension_pairs(vec, (cm[0] * 1000.0 / scale, -cm[1] * 1000.0 / scale))
     overalls = [(one.vertical, one.values[0] / 1000.0) for _, one in pairs]
     res = resolve(found, scale, overalls)
     ext = res.walk + res.rest
     if not ext:
-        return Found(scale, how, len(found), res.bands, [], [], NO_WALLS, res.losers, res.disagree, per)
+        return Found(scale, how, len(found), res.bands, [], [], NO_WALLS, res.losers, res.disagree, per,
+                     hashes=stage_hashes(found, bands, []), habits=seen)
     named = [(f"C{k + 1}", e) for k, e in enumerate(ext)]
     externals = list(named)
+    hashes = stage_hashes(found, bands, externals)
     closed = res.closed
     n_walk = len(res.walk)
     if only is not None:
         chosen = [(i, e) for i, e in named if i in only]
         if not chosen:
             return Found(scale, how, len(found), res.bands, [], [], NO_WALLS, res.losers, res.disagree, per,
-                         externals)
+                         externals, hashes, seen)
         ring = Ring([e.band for _, e in chosen])
         centre = centre_of([e.band for _, e in chosen])
         again = []
@@ -173,8 +188,8 @@ def candidates_of(vec: SheetVectors, storey: str, only: set[str] | None = None, 
         qo, e = line(b, b.outer)
         pi, _ = line(a, a.inner)
         qi, _ = line(b, b.inner)
-        corners_out[k] = _meet(po, d, qo, e)
-        corners_in[k] = _meet(pi, d, qi, e)
+        corners_out[k] = meet(po, d, qo, e)
+        corners_in[k] = meet(pi, d, qi, e)
     dims, overall_at = [], []
     source_dims = source
     for chain, one in pairs:
@@ -219,7 +234,8 @@ def candidates_of(vec: SheetVectors, storey: str, only: set[str] | None = None, 
         inner = (start_i, end_i) if full else drawn_i
         cands.append(Candidate(ids[k], _looker(storey, source, outer, inner, drawn_o, drawn_i, printed),
                                b.thickness, outer, inner, printed))
-    return Found(scale, how, len(found), res.bands, cands, dims, None, res.losers, res.disagree, per, externals)
+    return Found(scale, how, len(found), res.bands, cands, dims, None, res.losers, res.disagree, per, externals,
+                 hashes, seen)
 
 
 def _looker(storey: str, source: Source, outer: Line, inner: Line, drawn_o: Line, drawn_i: Line,

@@ -687,7 +687,7 @@ flowchart LR
 | end to end, tiny sheets | `tests/test_reader_variants.py`: box, L, a box turned 45 degrees, clutter, each cause case, in every style; the expected walls are the walls drawn |
 | full circle, code mode (every push) | `tests/test_duplex_circle.py`: reference BIM model -> flavoured drawing, printed both ways by `bim/printer.py` (as vectors; as a picture with its text kept as vectors, W1.174) -> candidates -> a fake expert -> measured walls -> the frozen score against the reference, wall by wall: every flavour alone and all together, in every style; the same 4 walls, all within 10%, closed. The fake expert is a stand-in: it labels each candidate from the reference model's truth (a candidate whose axis lies inside an external wall of the reference is outside, inside another wall inside, else not a wall), so it tests finders, resolver, measuring and the validator, never the AI |
 | full circle, AI mode (session) | `tools/duplex_ai_run.py`: the real drawing expert and drawing checker (subagents, the same prompts as the real run) on each flavour of the Duplex (hatch style). Every candidate's truth is known, so the AI is scored exactly per flavour: noise thrown out (truly not a wall, labelled not a wall / all truly not a wall), real walls kept (truly outside, labelled outside / all truly outside), wrong labels, false missed-here (a flagged tile with no true outside wall left unproposed in it), expert-checker disagreements, and the end result (walls paired within 10% of the reference, closed). Numbers only in `evals/duplex_ai_baseline.json`. Two runs a side |
-| code gate (exact) | numbers code alone makes, deterministic: per real perfect-vector job the page kind, the finders' candidates and the candidates after the resolver; the Duplex code mode in pytest. Any change to a real-plan code number fails `--check` ("code changed"): there is no truth per candidate on a real plan, so neither direction is better, and a code change is accepted only by `--update` with two new AI runs that are not worse. The Duplex code mode may not get worse at all (a failing test) |
+| code gate (exact) | numbers code alone makes, deterministic: per real perfect-vector job the page kind, the finders' candidates and the candidates after the resolver, the habits detected and three stage hashes (candidates, bands, externals: `bim/reader/hashes.py`, W1.177); the Duplex code mode in pytest. Any change to a real-plan code number fails `--check` ("code changed"): there is no truth per candidate on a real plan, so neither direction is better, and a code change is accepted only by `--update` with two new AI runs that are not worse. The Duplex code mode may not get worse at all (a failing test) |
 | AI gate (noise band) | numbers the AI makes: per job, accepted, closed, missed-here tiles (labelled outside is shown, not gated: more is not always better). Two runs a side. A job fails only when BOTH new runs are worse than the WORSE of the two base runs: accepted (more is better) fails when max(new) < min(base); missed-here (fewer is better) fails when min(new) > max(base); closed fails when both base runs closed and neither new run does. The same rule for each flavour of the Duplex in AI mode (real walls kept, noise thrown out, paired within 10%: more is better; wrong labels, false missed-here: fewer is better) |
 | baselines | `evals/real_baseline.json` (per perfect-vector job: the code numbers and two AI runs) and `evals/duplex_ai_baseline.json` (per flavour, two AI runs). `tools/real_run.py --check RUN_A RUN_B` and `--update RUN_A RUN_B`; `tools/duplex_ai_run.py --check / --update` the same. `--update` writes only when no gate fails. Jobs on other page kinds are left out and count neither way. Not in CI (the runs need S3 and the AI): run in the session after each step; the checks' output goes in the PR |
 
@@ -781,8 +781,238 @@ covers the band now carries it on, past one edge or both.
 | one finder per file, and the marker finder | `bim/reader/finders/hatch.py`, `fill.py`, `two_line.py`, `pixels.py` (built, W1.174), `layered.py`, `markers.py` |
 | the page's pictures as pixels | `bim/reader/sheet_pixels.py` (built, W1.174) |
 | printing a drawn sheet as vectors or as a picture (tests and the AI-mode run) | `bim/printer.py` (built, W1.174) |
-| the resolver (merge, leaves, outer ring, ranking) | `bim/reader/resolver.py` |
+| the core: bands, clashes, largest group, outer ring, walk (W1.177: closed) | `bim/reader/core/resolver.py`; tests on hand-made Bands: `tests/test_core_bands.py` |
+| the core: corners where face lines meet (W1.177: closed) | `bim/reader/core/corners.py` |
 | the labeller interface; the AI labeller as one typed call | `bim/reader/labeller.py`, `ai/` |
 | the repair table | `bim/reader/repairs.json` (data) |
 | `to_wall_in()` and the look-again rounds | `bim/reader/offer.py` (today's) |
 | the style generator for tests (b) and (c) | `bim/styles.py`, apart from `bim/reader/` |
+| the habit runner, `Evidence`, the registry (W1.177) | `bim/reader/habit_runner.py`, `bim/reader/habits/__init__.py` |
+| one drawing habit per file (W1.177) | `bim/reader/habits/floor_pattern.py`, `window_frame.py` |
+| the stage hashes (W1.177) | `bim/reader/hashes.py` |
+
+## Layers: the core apart from drawing habits (W1.177)
+
+**Purpose:** a fix for one drawing habit cannot move a drawing that lacks it. Code that changes often (habits) is
+kept apart from code that changes rarely (the core). Why: a window-frame fix for F-009 in the shared resolver moved
+F-008. History: [ADR 0102](../../decisions/0102-drawing-habits-are-separate-pieces.md).
+
+### The four layers
+
+This shows who may import whom: down only. Habits never import each other. Green: extension points (add a file).
+Grey: closed, do not extend (a change needs a failing test on hand-made `Band` objects and Florin's merge).
+
+```mermaid
+flowchart TB
+    l3["L3 habits, change weekly: OPEN<br/>bim/reader/habits/: one file each<br/>floor_pattern, window_frame (built)"]
+    l2["L2 style finders, change monthly: OPEN<br/>bim/reader/finders/: hatch, fill,<br/>two-line, pixels"]
+    l1["L1 core, changes rarely: CLOSED<br/>bim/reader/core/: bands, clashes, largest group,<br/>outer ring, walk; corners<br/>reads Band geometry and printed spans only"]
+    l0["L0 never changes: CLOSED<br/>geometry helpers, the data types<br/>(candidates.py, sheet_vectors.py),<br/>the BIM model validator (bim/bimmodel/)"]
+    l3 --> l2 --> l1 --> l0
+    l3 --> l1
+    l3 --> l0
+    l2 --> l0
+    classDef open fill:#d9f2dc,stroke:#2e7d32
+    classDef closed fill:#e0e0e0,stroke:#616161
+    class l3,l2 open
+    class l1,l0 closed
+```
+
+| Layer | Reads | Never reads |
+|---|---|---|
+| L1 core | Band geometry (u, w, t0, t1, s0, s1), printed spans | finder id, style, line weight, medium, primitives (one gap today: clashes rank by the number of finders agreeing, P236) |
+| L2 finders | the drawing (vectors or pixels), the style profile, tolerances.json | another finder, a habit |
+| L3 habits | the drawing, the frozen style profile, L2 and L1 functions | another habit |
+
+How to add a habit or a finder, step by step (the recipe): [reader-extend.md](reader-extend.md).
+
+### Every interface
+
+This shows every interface of the walls stage and the core's input types. Green: open, add an implementation.
+Grey: closed, do not extend.
+
+```mermaid
+classDiagram
+    direction LR
+    class StyleProfile {
+        weights, wall_weights, fills, hatch_angles
+        read once, before seam A; frozen
+    }
+    class Drawing {
+        vectors, scale, profile, pixels
+        not_faces: segment indices
+    }
+    class WallFinder {
+        <<interface>>
+        id
+        find(Drawing) WallCandidate list
+    }
+    class Habit {
+        <<interface>>
+        id, flavour
+        seam: A, B or C
+        media: the scope
+        after: habit ids before it
+        detect(Drawing) Evidence or None
+        apply(items, Evidence) items
+    }
+    class Evidence {
+        habit, witnesses: primitive ids
+        box: paper mm, marks: item indices
+    }
+    class Runner {
+        REGISTRY: Habit list
+        run_seam(seam, Drawing, items)
+    }
+    class SeamA {
+        items: Drawing, the ink
+    }
+    class SeamB {
+        items: WallCandidate list
+    }
+    class SeamC {
+        items: WallCandidate list, one region
+    }
+    class WallCandidate {
+        id, finder, kind, face_a, face_b
+        primitives, style
+    }
+    class Core {
+        <<closed: do not extend>>
+        bands_of(WallCandidate list, scale) Band list
+        largest_group(Band list) Band list
+        settle_clashes(Band list, Ring, spans)
+        Ring(Band list).outer_face(Band, centre)
+        walk(External list) order, closed, rest
+        meet(line, line) corner point
+    }
+    class Band {
+        <<closed: do not extend>>
+        u, w, t0, t1, s0, s1
+        finders, candidates
+    }
+    class Labeller {
+        <<interface>>
+        label(candidate ids, tiles) Label list
+    }
+    WallFinder ..> Drawing : reads
+    WallFinder ..> WallCandidate : gives
+    Drawing --> StyleProfile
+    Runner ..> Habit : detect, then apply
+    Habit ..> Evidence : gives
+    Runner --> SeamA
+    Runner --> SeamB
+    Runner --> SeamC
+    Core ..> WallCandidate : reads faces only
+    Core ..> Band : makes
+    Labeller ..> Core : labels its externals
+    classDef open fill:#d9f2dc,stroke:#2e7d32
+    classDef closed fill:#e0e0e0,stroke:#616161
+    class WallFinder:::open
+    class Habit:::open
+    class Labeller:::open
+    class Core:::closed
+    class Band:::closed
+    class StyleProfile:::closed
+```
+
+- `detect` is pure: no evidence, no `apply`, the items pass through untouched.
+- `apply` is pure: items in, new items out; it changes only what the evidence names (`marks`).
+- Scope is declared (`media`); a habit has no if-else on style or medium inside.
+- The registry is a list; the order inside a seam is the list's order, and each habit's `after` names only habits
+  earlier in it (checked when the registry loads).
+- Every evidence goes in the trace (`habits` in `Found`; the `read` line of `read_storey`'s trace and `habits.json`
+  beside the drawing expert's candidates): habit id, witness count, marks count, box; with the stage hashes.
+- Seam A: `detect` sees the drawing as the habits before it in the list left it; `apply` returns a new drawing whose
+  `not_faces` holds the lines the evidence marks (never a wall face). The ink itself stays, so a finder that reads
+  it another way (the hatch finder counts short lines inside an outline) sees the same page; the style profile is
+  never touched.
+
+### The three seams
+
+This shows where habits run in the walls stage. The style profile is read before seam A and frozen.
+
+```mermaid
+flowchart LR
+    vec["sheet vectors,<br/>page pixels"] --> prof["style profile<br/>(frozen)"]
+    prof --> A{{"seam A: ink<br/>floor_pattern;<br/>site_line (later)"}}
+    A --> fnd["L2 finders, all run"]
+    fnd --> B{{"seam B: candidates<br/>window_frame;<br/>cavity_leaves, picture_corner (later)"}}
+    B --> C{{"seam C: region<br/>second_plan (later)"}}
+    C --> core["L1 core: bands, clashes,<br/>group, ring, walk, corners"]
+    core --> offer["candidates to offer"]
+    A & B & C -. "evidence" .-> trace[("trace")]
+```
+
+| Seam | Items in and out | Habits |
+|---|---|---|
+| A ink | the drawing (its segments and outlines, and the lines marked not a wall face), before the finders | `floor_pattern` (built, step 3), `site_line` (step 5) |
+| B candidates | the finders' candidates, before the core | `window_frame` (built, step 4), `cavity_leaves`, `picture_corner` (step 6) |
+| C region | the candidates of one plan region, before the core | `second_plan` (step 7) |
+
+### The habits as built
+
+| Habit | Seam | Detect (evidence) | Apply |
+|---|---|---|---|
+| `floor_pattern` | A | lines of the wall weights, at least the least thickness long, with `pattern_min` (8) or more look-alikes within `pattern_radius_m` (1.0 m): same angle (1 degree), same length (`pattern_len`, 10%). Witnesses: their paths | mark those lines not a wall face (`Drawing.not_faces`): the two-line finder skips them; the ink stays for every other finder, so nothing else moves. The rule moved unchanged out of `TwoLineFinder` (W1.173) |
+| `window_frame` | B | the finders' candidates in bands; a band lying inside another band (parallel, between its two faces, within its length), sharing one of its face lines, at most `frame_share` (0.3) of its thickness, at least `min_wall_m` (0.5 m) long, and with `frame_gap` (0.5) of its length over a gap between that band's own candidates (an opening): the wall's window frame (the W1.176 rule, narrowed). Witnesses: the frame's paths | drop the frame's candidates, unless another band also holds one (a corner piece) |
+
+### Rules that keep the core still
+
+| Rule | How it is checked |
+|---|---|
+| a core fix needs a failing test on hand-made `Band` objects, no drawing | review; such tests live in `tests/test_core_bands.py` |
+| a commit touches the core or habits, never both; a core commit says `Core change: <reason>` | review today; the gates PR (#119, Florin merges) enforces it, and a PR touching `bim/reader/core/` goes to Florin |
+| a habit change moves only jobs where it is detected | `tools/real_run.py --check` and `--update` ([testing.md](testing.md#the-isolation-gates)) |
+| a habit is silent on every bench sheet without its flavour | the leave-one-out test ([testing.md](testing.md#the-isolation-gates)) |
+
+### Next steps (not in W1.177)
+
+| Step | Moves into a habit | Seam |
+|---|---|---|
+| 5 | the site line (a kerb outside the building) | A |
+| 6 | cavity leaves; the picture corner (the pixel finder's row carried past a band's edge) | B |
+| 7 | the second plan on one sheet; then whether the largest group stays core | C |
+
+### Result: steps 1-4 on the bench (W1.177, 18 Dec)
+
+The bench: 6 tiny sheets (7 with the frame sheet) in 3 styles, and the Duplex in 3 styles, printed both ways, with
+7 flavour sets (9 with `frame_lines`): stage hashes (candidates, bands, externals), found and outside candidates,
+per sheet, before and after each step.
+
+| Step | Sheets moved | Habit detected on |
+|---|---|---|
+| 1 ratchet records habits and hashes | none (no habit yet) | none |
+| 2 the runner, empty registry | none | none |
+| 3 `floor_pattern` moved to seam A | none of 60 | `floor_pattern`: the 12 sheets that draw a pattern, no other |
+| 4 `window_frame` at seam B | none of the 54 sheets without frames | `window_frame`: the 6 vector sheets that draw frames alone (Duplex and tiny, 3 styles each), no other |
+
+- Step 3 first deleted the dashes from the ink: 9 Duplex sheets moved, because the hatch finder had counted the
+  dashes as hatch inside filled walls. Marking them not a wall face instead moved none.
+- Step 4, red first: frame lines on vectors turned 4 outside candidates into 7 (hatch), 13 (fill), 17 (two-line),
+  and ties dropped the real walls. With the habit every frame sheet gives the same 4 walls, closed. Pictures: the
+  frames do not change the outside candidates (the habit reads vectors only).
+- Step 4 first sat at seam A, marking the frame's lines not a wall face: on the real plans it fired on 4 jobs and
+  F-008 went from 50 candidates to 166 (a line feeds several candidates), while F-009 moved 97 to 96. Dropping the
+  frame's candidates at seam B, as W1.176 dropped the band, with the frame at most 0.3 of its wall (F-009's are
+  about 0.2; the near misses on F-005 and F-008 are 0.28 to 0.49, or under 0.5 m long), fires on F-009 only.
+- Not covered: frames together with cavity leaves (the all-flavours sheet). With the wall drawn as two leaves there
+  is no whole-wall band for a frame to sit in, so the habit is silent and the frames stay as candidates (two-line: 9
+  outside candidates, not 4). Cavity leaves are an open failing flavour; frames there wait for it.
+- Found on the way: the Duplex sheet drew its walls in a different order in every process (a set), so the two-line
+  sheet gave 39 or 40 candidates by chance (it was P234). The walls are now drawn in the file's order.
+
+### Result: the real plans (W1.177, 18 Dec)
+
+Code numbers on the 5 perfect vector work jobs, `tools/real_run.py` `code_numbers`, before step 1 (= main) and after
+each step. Hashes: candidates, bands, externals.
+
+| Job | Habits detected (after step 4) | Found | Candidates | Hashes, steps 1 to 3 | Hashes, step 4 |
+|---|---|---|---|---|---|
+| F-005 | floor_pattern | 473 | 39 | equal | equal |
+| F-007 | none | 175 | 10 | equal | equal |
+| F-008 | floor_pattern | 520 | 50 | equal | equal |
+| F-009 | floor_pattern, window_frame | 310 -> 306 | 97 -> 81 | equal | all three moved |
+| F-011 | floor_pattern | 595 | 85 | equal | equal |
+
+The anchor (`frame_lines`) is green; F-009 is the only job that moves.

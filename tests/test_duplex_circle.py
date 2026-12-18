@@ -15,7 +15,7 @@ MEDIA = ("vector", "picture")
 TWO_LINE_PICTURE = ("two-line style printed as a picture: two thin lines with white between are not a filled wall, "
                     "so the pixel finder reads nothing (P233; red, not fixed, W1.174)")
 FLAVOURS = ((), ("floor_pattern",), ("site_line",), ("floor_pattern", "site_line"), ("cavity_leaves",),
-            ("second_plan",))
+            ("second_plan",), ("frame_lines",))
 
 
 SITE_LINE_OPEN = "site line: a kerb outside the building is still read as walls in the hatch style (reported, W1.175)"
@@ -45,7 +45,7 @@ def _marks(style, flavours, noise, medium="vector"):
 
 def _picture_marks(style, flavours, noise):
     if style == "two-line":                  # no walls read; its noise counts are no baseline either, except where
-        if noise and flavours in ((), ("second_plan",)):            # the flavour adds nothing the plain one lacks
+        if noise and flavours in ((), ("second_plan",), ("frame_lines",)):   # adds nothing the plain one lacks
             return []
         return [pytest.mark.xfail(strict=True, reason=TWO_LINE_PICTURE)]
     if "second_plan" in flavours:                                     # the same cause as for vectors

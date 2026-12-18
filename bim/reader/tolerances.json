@@ -33,5 +33,7 @@
  "pixel_fill_share": 0.05,
  "pattern_radius_m": 1.0,
  "pattern_min": 8,
- "pattern_len": 0.1
+ "pattern_len": 0.1,
+ "frame_share": 0.3,
+ "frame_gap": 0.5
 }

@@ -97,7 +97,7 @@ def sample_ids(ids: list[str]) -> list[str]:
 
 
 def _overlap(p: list, q: list) -> float:
-    from bim.reader.resolver import _area, _ccw, _clip
+    from bim.reader.core.resolver import _area, _ccw, _clip
     inter = _clip(_ccw([tuple(x) for x in p]), _ccw([tuple(x) for x in q]))
     return _area(inter) if inter else 0.0
 

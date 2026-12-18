@@ -1,4 +1,4 @@
-"""The resolver: every finder's candidates in, the external walls to offer out, in the order the outer ring is
+"""The resolver (L1 core, closed): every finder's candidates in, the external walls to offer out, in the order the outer ring is
 walked (design: architecture/design/bim-reader.md, "Row 1 as built"). Pure functions; values from tolerances.json.
 
 Frame: metres on the sheet, origin its top-left corner, y up.

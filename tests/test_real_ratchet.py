@@ -133,6 +133,83 @@ def test_the_baseline_in_git_is_numbers_only_and_holds_only_perfect_vector_jobs(
     b = json.loads((ROOT / "evals" / "real_baseline.json").read_text())
     assert set(b["left_out"].values()) <= {rr.MIXED, rr.PICTURE} and not set(b["left_out"]) & set(b["jobs"])
     for job, r in b["jobs"].items():
-        assert job.startswith("F-") and set(r["code"]) == set(rr.CODE) and len(r["ai"]) == 2
+        assert job.startswith("F-") and set(rr.CODE) <= set(r["code"]) <= {*rr.CODE, "habits", "hashes"}
+        assert len(r["ai"]) == 2
+        assert all(isinstance(h, str) for h in r["code"].get("habits", []))
+        assert all(len(v) == 16 and int(v, 16) >= 0 for v in r["code"].get("hashes", {}).values())
         for run in r["ai"]:
             assert set(run) == set(rr.SHOWN) and all(isinstance(v, (int, bool)) for v in run.values())
+
+
+# ---- the isolation gate (design: testing.md, "The isolation gates") ------------------------------------------------
+
+H0 = {"candidates": "a" * 16, "bands": "b" * 16, "externals": "c" * 16}
+
+
+def hashed(habits=(), **moved_to):
+    return {**code(), "habits": list(habits), "hashes": {**H0, **moved_to}}
+
+
+HBASE = {"from": "test", "commit": "abc", "left_out": {},
+         "jobs": {"F-005": {"code": {"found": 200, "candidates": 50, "habits": [], "hashes": H0},
+                            "ai": [ai(), ai()]},
+                  "F-009": {"code": {"found": 200, "candidates": 50, "habits": ["window_frame"], "hashes": H0},
+                            "ai": [ai(), ai()]}}}
+
+
+def hruns():
+    return [{"F-005": ai(), "F-009": ai()}, {"F-005": ai(), "F-009": ai()}]
+
+
+def test_a_moved_stage_hash_is_a_code_change():
+    got = rr.check(HBASE, hruns(), {"F-005": hashed(bands="d" * 16), "F-009": hashed(["window_frame"])})
+    assert got == ["F-005: code changed: hash bands"]
+
+
+def test_a_habit_change_that_moves_a_job_without_that_habit_fails():
+    codes = {"F-005": hashed(candidates="e" * 16), "F-009": hashed(["window_frame"], candidates="f" * 16)}
+    got = rr.check(HBASE, hruns(), codes, changed={"window_frame"})
+    assert "F-005: habit window_frame changed and moved candidates, but window_frame is not detected here" in got
+    assert not any(g.startswith("F-009: habit") for g in got)          # detected there: only a code change
+    assert "F-009: code changed: hash candidates" in got
+
+
+def test_a_habit_change_that_moves_only_its_own_jobs_passes_the_isolation_check():
+    codes = {"F-005": hashed(), "F-009": hashed(["window_frame"], candidates="f" * 16)}
+    assert rr.habit_leaks(HBASE, codes, {"window_frame"}) == []
+    assert rr.habit_leaks(HBASE, {"F-005": hashed(candidates="e" * 16)}, None) == []    # no commit: off
+
+
+def test_update_refuses_a_habit_leak():
+    codes = {"F-005": hashed(candidates="e" * 16), "F-009": hashed(["window_frame"])}
+    with pytest.raises(ValueError, match="habit window_frame changed"):
+        rr.updated(HBASE, hruns(), codes, changed={"window_frame"})
+    new = rr.updated(HBASE, hruns(), {"F-005": hashed(), "F-009": hashed(["window_frame"], bands="9" * 16)},
+                     changed={"window_frame"}, commit="def")
+    assert new["commit"] == "def" and new["jobs"]["F-009"]["code"]["hashes"]["bands"] == "9" * 16
+    assert new["jobs"]["F-009"]["code"]["habits"] == ["window_frame"]
+
+
+def test_changed_habits_reads_git(tmp_path):
+    import subprocess
+    def git(*a):
+        subprocess.run(["git", "-C", str(tmp_path), *a], check=True, capture_output=True)
+    git("init", "-q")
+    git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "base")
+    habits = tmp_path / "bim" / "reader" / "habits"
+    habits.mkdir(parents=True)
+    for n in ("__init__", "window_frame"):
+        (habits / f"{n}.py").write_text("")
+    assert rr.changed_habits("HEAD", tmp_path) == {"window_frame"}
+    assert rr.changed_habits(None, tmp_path) is None
+
+
+@pytest.mark.parametrize("now", [{}, {"candidates": "a" * 16}])
+def test_baseline_hashes_and_no_or_fewer_current_hashes_is_every_stage_moved(now):
+    """Fail closed: a job that now stops early (no scale, no title: no hashes) is a code change, never 'moved nothing'.
+    Only a baseline with no hashes yet skips the hash check."""
+    c = {**code(), "habits": [], "hashes": now}
+    assert rr.moved(HBASE["jobs"]["F-005"]["code"], c) == list(rr.HASHED)
+    assert rr.moved({"found": 1, "candidates": 1}, c) == []
+    got = rr.check(HBASE, hruns(), {"F-005": c, "F-009": hashed(["window_frame"])})
+    assert [g for g in got if "hash" in g] == [f"F-005: code changed: hash {k}" for k in rr.HASHED]

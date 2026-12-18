@@ -34,7 +34,9 @@ TOPICS: dict[str, list[str]] = {}
 for _t in ("bim", "ifc", "bim model", "ifc file", "storey", "plans", "sheets"):
     TOPICS[_t] = [BIM, READER, "decisions/0094-route-builds-a-bim-model.md"]
 for _t in ("reader", "walls", "scale", "drawing", "pdf"):
-    TOPICS[_t] = [READER, BIM]
+    TOPICS[_t] = [READER, BIM, "architecture/design/reader-extend.md"]
+for _t in ("habit", "habits", "finder", "finders", "extend"):
+    TOPICS[_t] = ["architecture/design/reader-extend.md", READER, "architecture/design/testing.md"]
 for _t in ("score", "scores", "bands", "judge", "pair judge", "node judge", "ledger", "compare", "rung", "mcnemar",
            "drawings only", "headline", "line check", "dictionary"):
     TOPICS[_t] = [EVALS, "decisions/0073-score-on-the-drawings-only-golden-set.md",

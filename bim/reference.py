@@ -66,7 +66,7 @@ def storey_walls(model: ifcopenshell.file, name: str) -> list[RefWall]:
     elev = elevation_of(model, storey)
     s = _settings()
     out = []
-    for obj in ifcopenshell.util.element.get_decomposition(storey):
+    for obj in sorted(ifcopenshell.util.element.get_decomposition(storey), key=lambda o: o.id()):   # a set: file order
         if not obj.is_a("IfcWall"):
             continue
         got = outline(model, obj.GlobalId, s)

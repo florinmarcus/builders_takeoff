@@ -1,0 +1,91 @@
+{
+  "tree": "b609f830319afa61c8170664e079cb5499f5e623",
+  "head": "950acaa90af3df9759e1176aac20f17d304aee92",
+  "base": "e499d8b6ac2700ee0fd524fca92fe381f550e37e",
+  "branch": "claude/bim-w1.179",
+  "reviewer": "review.py v2",
+  "created": "2026-12-18T16:44:26Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.179.md",
+    "requirements/briefs/W1.177.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/firm_sheet.py",
+        "bim/reader/candidates.py",
+        "bim/reader/core/__init__.py",
+        "bim/reader/core/corners.py",
+        "bim/reader/core/resolver.py",
+        "bim/reader/expert.py",
+        "bim/reader/finders/two_line.py",
+        "bim/reader/habit_runner.py",
+        "bim/reader/habits/__init__.py",
+        "bim/reader/habits/floor_pattern.py",
+        "bim/reader/habits/window_frame.py",
+        "bim/reader/hashes.py",
+        "bim/reader/labels.py",
+        "bim/reader/offer.py",
+        "bim/reader/tolerances.json",
+        "bim/reader/wall_faces.py",
+        "bim/reference.py",
+        "evals/real_baseline.json",
+        "tests/test_core_bands.py",
+        "tests/test_duplex_circle.py",
+        "tests/test_habit_isolation.py",
+        "tests/test_reader_causes.py",
+        "tests/test_real_ratchet.py",
+        "tests/test_stage_hashes.py",
+        "tools/real_run.py",
+        "tools/where.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.7,
+      "tokens": {
+        "input": 221096,
+        "output": 1161
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/reader-extend.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/testing.md",
+        "decisions/0102-drawing-habits-are-separate-pieces.md",
+        "requirements/briefs/W1.177.md",
+        "requirements/briefs/W1.179.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.7,
+      "tokens": {
+        "input": 69163,
+        "output": 684
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 18.6,
+  "tokens": {
+    "input": 290259,
+    "output": 1845
+  }
+}

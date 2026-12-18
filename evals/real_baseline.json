@@ -1,6 +1,7 @@
 {
  "_about": "The ratchet on the real plans, two gates (design: architecture/design/bim-reader.md, 'The loop that stops us going in circles' and 'Which pages the real-plan run reads'). Numbers only, per perfect-vector work job: the code numbers (exact) and two drawing-expert runs (the noise band). tools/real_run.py --check RUN_A RUN_B; --update RUN_A RUN_B writes a new baseline only when no gate fails. Jobs on other page kinds are left out and count neither way.",
- "from": "W1.175 seed: run A (W1.173 re-run) and run B, the same code, 18 Dec",
+ "commit": "213ff6ef84160ec00d81f2be7bffdb89ee60e769",
+ "from": "W1.177: F-005, F-007, F-008, F-011 the W1.175 runs A and B (their code and hashes unchanged); F-009 two new runs on the window_frame habit, 18 Dec",
  "jobs": {
   "F-005": {
    "ai": [
@@ -21,7 +22,15 @@
    ],
    "code": {
     "candidates": 39,
-    "found": 473
+    "found": 473,
+    "habits": [
+     "floor_pattern"
+    ],
+    "hashes": {
+     "bands": "a528f46174a1739b",
+     "candidates": "82577bc0487a616d",
+     "externals": "041cc3982a4438fa"
+    }
    }
   },
   "F-007": {
@@ -43,7 +52,13 @@
    ],
    "code": {
     "candidates": 10,
-    "found": 175
+    "found": 175,
+    "habits": [],
+    "hashes": {
+     "bands": "d9b1fb0e74a511ce",
+     "candidates": "e99fedc6d3e75977",
+     "externals": "387e7f556486d6ed"
+    }
    }
   },
   "F-008": {
@@ -65,29 +80,46 @@
    ],
    "code": {
     "candidates": 50,
-    "found": 520
+    "found": 520,
+    "habits": [
+     "floor_pattern"
+    ],
+    "hashes": {
+     "bands": "2f782ab2dc892ed7",
+     "candidates": "df5ee6d28e7a1700",
+     "externals": "e0d9eb6fc47c0f0e"
+    }
    }
   },
   "F-009": {
    "ai": [
     {
-     "accepted": 7,
-     "candidates": 97,
+     "accepted": 11,
+     "candidates": 81,
      "closed": false,
-     "labelled_outside": 9,
+     "labelled_outside": 12,
      "missed_here": 6
     },
     {
-     "accepted": 5,
-     "candidates": 97,
+     "accepted": 12,
+     "candidates": 81,
      "closed": false,
-     "labelled_outside": 6,
-     "missed_here": 6
+     "labelled_outside": 13,
+     "missed_here": 5
     }
    ],
    "code": {
-    "candidates": 97,
-    "found": 310
+    "candidates": 81,
+    "found": 306,
+    "habits": [
+     "floor_pattern",
+     "window_frame"
+    ],
+    "hashes": {
+     "bands": "956388f4e648bb46",
+     "candidates": "d9cda4145ebc5ed1",
+     "externals": "cde086afa9e50420"
+    }
    }
   },
   "F-011": {
@@ -109,7 +141,15 @@
    ],
    "code": {
     "candidates": 85,
-    "found": 595
+    "found": 595,
+    "habits": [
+     "floor_pattern"
+    ],
+    "hashes": {
+     "bands": "331877798c12a08e",
+     "candidates": "81a42a21297c5822",
+     "externals": "f1e09f90f7e5305f"
+    }
    }
   }
  },
