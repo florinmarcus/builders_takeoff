@@ -461,7 +461,7 @@ flowchart TD
 | Rule | Value |
 |---|---|
 | candidates | the external candidates of today's finders and resolver (the walk and the rest), ids C1, C2 ... |
-| tiles | 160 x 160 paper mm, overlapping 40 mm, over the box of all walls of the building plus 20 mm; every tile is kept, with or without a candidate, so a missed wall can be seen |
+| tiles | 160 x 160 paper mm, overlapping 40 mm, over the box of all walls of the building plus 20 mm; every tile is kept, with or without a candidate, so a missed wall can be seen. Cut in the page's own frame (where its lines are) and turned as the page is shown; numbers drawn upright (4 of the 8 real plans are turned pages) |
 | left image | the page rendered at 150 dpi, cut to the tile: the same pixels as the source render |
 | right image | the same tile with each candidate's axis as a thin coloured line (6 colours in turn) and its id's number at the middle of the part of the line inside each tile, so every tile that shows a line shows its number; nothing else changes |
 | answer | JSON: `{"labels": {"C1": "outside wall", ...}, "missed_here": ["t04", ...]}`. Labels only from the closed set; every id of the job answered once; no number anywhere except inside an id. Anything else is refused with the reason and asked again: at most 2 re-asks (3 answers) per round, then the job gets a question ("the drawing expert's answer is refused") and nothing is measured. These re-asks do not count toward the 3 rounds below |

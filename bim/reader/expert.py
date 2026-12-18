@@ -76,7 +76,8 @@ def prepare_sheet(pdf: Path, storey: str, out: Path) -> Prepared:
                       "poly": [[round(v, 4) for v in q] for q in b.corners()]})
     (out / "candidates.json").write_text(json.dumps(cands, indent=1) + "\n")
     src = pymupdf.open(pdf)
-    rect = src[0].rect
+    turn = src[0].rotation_matrix          # the page's own frame (where its lines are) to the frame it is shown in
+    rect = src[0].cropbox                  # the page's own frame: a turned page's lines come back unturned
     w_mm, h_mm = rect.width / PT_PER_MM, rect.height / PT_PER_MM
     xs = [q[0] for c in cands for q in c["axis_mm"]]
     ys = [q[1] for c in cands for q in c["axis_mm"]]
@@ -100,14 +101,14 @@ def prepare_sheet(pdf: Path, storey: str, out: Path) -> Prepared:
                 continue
             ids.append(c["id"])
             at = pymupdf.Point(part[0] * PT_PER_MM + 1.5, part[1] * PT_PER_MM - 1.5)
-            page.insert_text(at, c["id"][1:], fontsize=TEXT_PT, color=colour[c["id"]])
+            page.insert_text(at, c["id"][1:], fontsize=TEXT_PT, color=colour[c["id"]], rotate=page.rotation)
         tid = f"t{n:02d}"
         tiles.append({"id": tid, "box_mm": [round(v, 3) for v in box], "ids": ids,
                       "left": f"tiles/{tid}_left.png", "right": f"tiles/{tid}_right.png"})
     marked.save(out / "marked.pdf")
     marked = pymupdf.open(out / "marked.pdf")
     for t in tiles:
-        clip = pymupdf.Rect(*(v * PT_PER_MM for v in t["box_mm"]))
+        clip = pymupdf.Rect(*(v * PT_PER_MM for v in t["box_mm"])) * turn   # cut where the lines are, as shown
         src[0].get_pixmap(dpi=DPI, clip=clip).save(out / t["left"])
         marked[0].get_pixmap(dpi=DPI, clip=clip).save(out / t["right"])
     (out / "tiles.json").write_text(json.dumps(tiles, indent=1) + "\n")

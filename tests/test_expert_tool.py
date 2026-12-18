@@ -44,3 +44,22 @@ def test_the_holdout_is_refused(setup):
     (setup / "counts.json").write_text(json.dumps(counts))
     with pytest.raises(SystemExit):
         prepare(setup / "jobs.json", setup / "counts.json", setup / "out")
+
+
+def test_on_a_turned_page_the_numbers_land_on_the_tiles(tmp_path):
+    import pymupdf
+    from expert_run import prepare
+    box = tiny_sheet(tmp_path / "box.pdf", texts=[TITLE, SCALE], walls=BOX)
+    doc = pymupdf.open(box)
+    doc[0].set_rotation(90)
+    doc.save(tmp_path / "turned.pdf")
+    (tmp_path / "jobs.json").write_text(json.dumps({"F-002": {"pdf": str(tmp_path / "turned.pdf"), "page": 1}}))
+    (tmp_path / "counts.json").write_text(json.dumps(
+        {"frozen": "2026-12-17", "jobs": {"F-002": {"page": 1, "pages": 1, "external_walls": 4}}}))
+    got = prepare(tmp_path / "jobs.json", tmp_path / "counts.json", tmp_path / "out")
+    assert got["F-002"]["candidates"] == 4
+    tiles = json.loads((tmp_path / "out" / "F-002" / "job" / "tiles.json").read_text())
+    job = tmp_path / "out" / "F-002" / "job"
+    for t in tiles:
+        if t["ids"]:
+            assert pymupdf.Pixmap(str(job / t["left"])).samples != pymupdf.Pixmap(str(job / t["right"])).samples
