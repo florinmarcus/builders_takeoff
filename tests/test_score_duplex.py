@@ -21,7 +21,7 @@ def scored(duplex, tmp_path_factory):  # noqa: F811
     sheet = firm_sheet(duplex, STOREY)
     d = tmp_path_factory.mktemp("circle")
     (d / "sheet.pdf").write_bytes(pymupdf.open(stream=sheet.svg, filetype="svg").convert_to_pdf())
-    read = read_storey(d / "sheet.pdf", STOREY, d / "trace.jsonl", run="duplex-l1")
+    read = read_storey(d / "sheet.pdf", STOREY, d / "trace.jsonl", run="duplex-l1", outline=sheet.given())
     shift = (-sheet.origin[0] / MM_PER_M, sheet.origin[1] / MM_PER_M)
     ours = our_axes([w for w in read.model.walls.values() if w.storey == STOREY], shift)
     orig = original_axes([(w.guid, list(w.outline)) for w in external_walls(duplex, STOREY)])

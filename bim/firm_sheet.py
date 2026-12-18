@@ -35,6 +35,28 @@ FONT = "font-family:Arial, Helvetica, sans-serif"
 class FirmSheet:
     svg: bytes
     origin: Pt                # sheet mm of the model's (0, 0)
+    hull: tuple[Pt, ...] = ()  # the storey's outer outline, model metres (the reader's given outline, W1.180)
+
+    def given(self, turn: float = 0.0, size: float = 1.0, centre: Pt | None = None):
+        """The reader's given outline (`BuildingOutline`) of this sheet, also when the drawing is turned about `centre`
+        (paper mm) by `turn` degrees and drawn at `size` (0.5: 1:100), as the tests turn it."""
+        from bim.reader.outline import BuildingOutline
+        if not turn and size == 1.0:
+            return BuildingOutline(self.outline(), "given: the reference BIM model's outer hull")
+        a = math.radians(-turn)
+        scale = 50.0 / size
+        pts = []
+        for x, y in self.hull:
+            px, py = self.to_sheet(x, y)
+            dx, dy = (px - centre[0]) * size, (py - centre[1]) * size
+            qx, qy = centre[0] + dx * math.cos(a) - dy * math.sin(a), centre[1] + dx * math.sin(a) + dy * math.cos(a)
+            pts.append((round(qx * scale / 1000.0, 6), round(-qy * scale / 1000.0, 6)))
+        return BuildingOutline(tuple(pts), "given: the reference BIM model's outer hull")
+
+    def outline(self) -> tuple[Pt, ...]:
+        """The hull in the drawing reader's frame: sheet metres at 1:50, y up (paper mm x 50 / 1000, y negated)."""
+        return tuple((round(x + self.origin[0] / MM_PER_M, 6), round(y - self.origin[1] / MM_PER_M, 6))
+                     for x, y in self.hull)
 
     def to_sheet(self, x: float, y: float) -> Pt:
         return (self.origin[0] + x * MM_PER_M, self.origin[1] - y * MM_PER_M)
@@ -352,7 +374,7 @@ def firm_sheet(model: ifcopenshell.file, storey: str, style: str = "hatch", flav
     if "site_line" in flavours:
         _site_line(root, sh, box)
     _panel(root, storey)
-    return FirmSheet(ET.tostring(root, xml_declaration=True, encoding="utf-8"), sh.origin)
+    return FirmSheet(ET.tostring(root, xml_declaration=True, encoding="utf-8"), sh.origin, tuple(hull))
 
 
 def _floor_pattern(root: ET.Element, sh: _Sheet, box: tuple[float, float, float, float]) -> None:

@@ -1092,3 +1092,40 @@ noted, not counted). "Accepted, measured wrong": accepted by the BIM model valid
 Accepted 9 of 20 in both runs (5 of them measured wrong); lost 11. Main causes of the lost walls: **stepped face 4**
 (5, 12, 14, 15), **chimney 3** (18-20), **glass line with piers 2** (7, 16; and it measures walls 2, 4, 13, 17
 wrong), **opening between offset faces 1** (9; blocks closing), **45 degree corner 1** (6). 4 + 3 + 2 + 1 + 1 = 11.
+
+### Result: the outline given (W1.180, 18 Dec)
+
+Code mode only; no AI runs in this step.
+
+**The Duplex full circle** (`tests/test_duplex_circle.py`, the walls test, every style and flavour, both media), its
+outline the reference BIM model's footprint:
+
+| | Pass of 42 (7 flavour sets) | glass_lines (6 more) |
+|---|---|---|
+| before (the core found the building) | 25 | |
+| now (the outline given) | 32 | 5 |
+
+Newly green: `site_line` in the hatch style (2), `second_plan` in every style and medium (5). Still red:
+`cavity_leaves` on vectors (3: the outer leaf's inner face is taken as the wall's, the inner-face question) and the
+two-line style printed as a picture (7: two thin lines with white between are not a filled wall, P233). The noise
+test passes in all 48 (the floor pattern's corner pair lies off the outline). `floor_pattern` still fires (its
+dashes cross the walls) but moves nothing on the outline's sides.
+
+**F-009** (code mode, the outline drawn by hand from the plan's outer face lines, in S3 under
+`takeoff/bt-cloud/outlines/F-009.json`, never in git). The true outer outline has 30 sides: the frozen count of 20 was
+made by eye and does not split this way. Right: thickness within 10 mm of the drawn 0.516 m, the faces to the
+corners, accepted by the BIM model validator.
+
+| Sides | What | Result |
+|---|---|---|
+| west wall (2), chimney face, north wall (2), north projection face, the house's east wall, the wing's north face (3), garage front, south wall (2) | 0.516 m, faces to the corners | **right: 13** |
+| chimney returns (2), north projection returns (2) | no band: the returns' outer face pairs with a 0.05 m window reveal 0.1 m in (projection) or is a short stub (chimney) | lost: no wall |
+| pier fronts (2), WC bay front, a 0.225 m step, the entrance step (3) | no band on the side | lost: no wall |
+| pier ends (4) | the pier's own band (0.55 m across) taken as the wall; two refused, lying on each other | wrong |
+| the long east side (garage and WC, 12.1 m) | refused: lies on a pier end's wall | wrong |
+
+**Not fixed: 13 of 30 sides right; the storey does not close** (the chimney returns have no wall). The causes are
+habits (window reveals at short returns, piers, short steps), not the core.
+
+Code (lines): core 418 -> 224 (the largest group, the outer ring, the walk and the clash ranking removed; one
+function per side added), habits 177 -> 322 (glass_line), finders 610 -> 610. `bim/reader/wall_faces.py` 258 -> 218.

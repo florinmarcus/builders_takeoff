@@ -4,6 +4,8 @@
 Input: the public Duplex model (pinned; tests/test_bim_plans.py), its Level 1 drawn by `bim.firm_sheet` and printed to
 a vector PDF by PyMuPDF. No AI.
 """
+import json
+
 import pytest
 
 from tests.test_bim_plans import duplex  # noqa: F401  (the pinned public Duplex model)
@@ -17,17 +19,23 @@ STOREY = "Level 1"
 def sheet_pdf(duplex, tmp_path_factory):  # noqa: F811
     pymupdf = pytest.importorskip("pymupdf")
     from bim.firm_sheet import firm_sheet
-    svg = firm_sheet(duplex, STOREY).svg
+    sheet = firm_sheet(duplex, STOREY)
     path = tmp_path_factory.mktemp("firm") / "sheet.pdf"
-    path.write_bytes(pymupdf.open(stream=svg, filetype="svg").convert_to_pdf())
+    path.write_bytes(pymupdf.open(stream=sheet.svg, filetype="svg").convert_to_pdf())
+    (path.parent / "outline.json").write_text(json.dumps({"points": [list(p) for p in sheet.given().points]}))
     return path
+
+
+def given(sheet_pdf):
+    from bim.reader.outline import BuildingOutline
+    return BuildingOutline.load(sheet_pdf.parent / "outline.json")
 
 
 @pytest.fixture(scope="module")
 def read(sheet_pdf, tmp_path_factory):
     from bim.reader.offer import read_storey
     trace = tmp_path_factory.mktemp("trace") / "trace.jsonl"
-    return read_storey(sheet_pdf, STOREY, trace, run="duplex-l1"), trace
+    return read_storey(sheet_pdf, STOREY, trace, run="duplex-l1", outline=given(sheet_pdf)), trace
 
 
 def test_four_external_candidates_all_accepted_in_round_1(read):
@@ -91,5 +99,5 @@ def test_two_runs_give_the_same_trace(sheet_pdf, read, tmp_path):
     from bim.reader.offer import read_storey
     _, trace = read
     again = tmp_path / "again.jsonl"
-    read_storey(sheet_pdf, STOREY, again, run="duplex-l1")
+    read_storey(sheet_pdf, STOREY, again, run="duplex-l1", outline=given(sheet_pdf))
     assert again.read_bytes() == trace.read_bytes()

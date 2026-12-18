@@ -16,7 +16,7 @@ from bim.reader.scale import scale_of
 from bim.reader.sheet_pixels import BLANK
 from bim.reader.wall_faces import candidates_of
 from tests.test_bim_plans import duplex  # noqa: F401  (the pinned public Duplex model)
-from tests.test_finders import BOX, STYLES, L, clutter, vectors
+from tests.test_finders import BOX, STYLES, L, clutter, outline_of, vectors
 from tests.test_reader_causes import (
     dashed_pattern,
     long_lines_at_the_pattern_weight,
@@ -24,7 +24,7 @@ from tests.test_reader_causes import (
     windows_drawn_in_several_lines,
     windows_in_the_south_wall,
 )
-from tests.test_reader_variants import turned
+from tests.test_reader_variants import turn_of, turned
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -85,6 +85,14 @@ TINY = {   # name: (the flavours it draws, the sheet in a style)
 }
 
 
+def _given(name):
+    if name == "l":
+        return outline_of(L)
+    if name == "box-turned-45":
+        return outline_of(BOX, turn_of(45.0))
+    return outline_of(BOX)
+
+
 def drawing_of(vec, pixels=BLANK) -> Drawing:
     scale = scale_of(vec.texts)[0]
     return Drawing(vec, scale, style_profile(vec, scale), pixels)
@@ -101,17 +109,19 @@ def _tiny_cases():
 
 @pytest.mark.parametrize(("habit", "name", "style"), _tiny_cases())
 def test_leave_one_out_on_the_tiny_bench(habit, name, style):
-    vec = TINY[name][1](style)
-    got = candidates_of(vec, "00")
+    vec, given = TINY[name][1](style), _given(name)
+    got = candidates_of(vec, "00", outline=given)
     assert habit.id not in {e.habit for e in got.habits}       # where the runner calls it, after the habits before it
-    assert got.hashes == candidates_of(vec, "00", habits=without(habit)).hashes
+    assert got.hashes == candidates_of(vec, "00", habits=without(habit), outline=given).hashes
 
 
 @pytest.mark.parametrize("style", STYLES)
 @pytest.mark.parametrize("name", list(TINY))
 def test_the_tiny_bench_gives_the_same_hashes_twice(name, style):
-    vec = TINY[name][1](style)
-    assert candidates_of(vec, "00").hashes == candidates_of(vec, "00").hashes
+    vec, given = TINY[name][1](style), _given(name)
+    got = candidates_of(vec, "00", outline=given)
+    assert got.problem is None and got.candidates            # not idle: the outline gives walls to hash
+    assert got.hashes == candidates_of(vec, "00", outline=given).hashes
 
 
 # ---- the Duplex bench: every style, both media, its flavours (bim) -------------------------------------------------
@@ -133,9 +143,11 @@ def _duplex_sheet(model, style, flavours, medium, tmp_path_factory):
         from bim.reader.sheet_pixels import read_pixels
         from bim.reader.sheet_vectors import read_vectors
         pdf = tmp_path_factory.mktemp("bench") / "page.pdf"
-        pdf.write_bytes(print_pdf(firm_sheet(model, "Level 1", style=style, flavours=flavours).svg, medium))
+        from bim.reader.outline import BuildingOutline
+        sheet = firm_sheet(model, "Level 1", style=style, flavours=flavours)
+        pdf.write_bytes(print_pdf(sheet.svg, medium))
         vec = read_vectors(pdf)
-        _SHEETS[key] = (vec, read_pixels(pdf, scale=scale_of(vec.texts)[0]))
+        _SHEETS[key] = (vec, read_pixels(pdf, scale=scale_of(vec.texts)[0]), BuildingOutline(sheet.outline()))
     return _SHEETS[key]
 
 
@@ -147,10 +159,10 @@ def _duplex_cases():
 @pytest.mark.parametrize(("habit", "style", "flavours", "medium"), _duplex_cases())
 def test_leave_one_out_on_the_duplex_bench(duplex, habit, style, flavours, medium, tmp_path_factory):  # noqa: F811
     pytest.importorskip("pymupdf")
-    vec, pixels = _duplex_sheet(duplex, style, flavours, medium, tmp_path_factory)
-    got = candidates_of(vec, "Level 1", pixels=pixels)
+    vec, pixels, given = _duplex_sheet(duplex, style, flavours, medium, tmp_path_factory)
+    got = candidates_of(vec, "Level 1", pixels=pixels, outline=given)
     assert habit.id not in {e.habit for e in got.habits}       # where the runner calls it, after the habits before it
-    assert got.hashes == candidates_of(vec, "Level 1", pixels=pixels, habits=without(habit)).hashes
+    assert got.hashes == candidates_of(vec, "Level 1", pixels=pixels, habits=without(habit), outline=given).hashes
 
 
 def test_the_registry_order_is_checked():

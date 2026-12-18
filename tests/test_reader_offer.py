@@ -8,6 +8,7 @@ import pytest
 
 from bim.bimmodel import Basis, BimModel, Source, Value, WallIn
 from bim.reader.offer import Trace, close_storey, offer_wall
+from tests.test_finders import outline_of
 
 SRC = Source(drawing="GROUND FLOOR PLAN", page=1, how="made up in a test")
 
@@ -167,7 +168,7 @@ def test_read_a_sheet_with_no_scale_stops_with_a_question(tmp_path):
 def test_read_a_sheet_with_a_scale_but_no_hatched_walls_stops_with_a_question(tmp_path):
     from bim.reader.offer import NO_WALLS, read_storey
     pdf = tiny_sheet(tmp_path / "s.pdf", texts=[TITLE, SCALE])
-    r = read_storey(pdf, "00", tmp_path / "t.jsonl", run="r")
+    r = read_storey(pdf, "00", tmp_path / "t.jsonl", run="r", outline=outline_of(BOX))
     assert r.closed is False and r.outcomes == [] and r.scale == 50
     assert [q.cause for q in r.model.questions.values()] == [NO_WALLS]
     assert (tmp_path / "t.jsonl").read_text().count("\n") == 2
@@ -176,12 +177,19 @@ def test_read_a_sheet_with_a_scale_but_no_hatched_walls_stops_with_a_question(tm
 def test_read_a_sheet_whose_walls_do_not_close_asks_and_stays_open(tmp_path):
     from bim.reader.offer import NOT_CLOSED, read_storey
     pdf = tiny_sheet(tmp_path / "s.pdf", texts=[TITLE, SCALE], walls=U)
-    r = read_storey(pdf, "00", tmp_path / "t.jsonl", run="r")
+    r = read_storey(pdf, "00", tmp_path / "t.jsonl", run="r", outline=outline_of(BOX))   # the west side has no wall
     assert len(r.outcomes) == 3 and r.closed is False
     q = [q for q in r.model.questions.values() if q.cause == NOT_CLOSED]
-    assert len(q) == 1 and q[0].elements == ("C1", "C2", "C3")
+    assert len(q) == 1 and len(q[0].elements) == 3
     steps = [json.loads(x)["step"] for x in (tmp_path / "t.jsonl").read_text().splitlines()]
     assert steps[-2:] == ["close", "question"]
+
+
+def test_no_outline_stops_the_drawing_with_a_question(tmp_path):
+    from bim.reader.offer import NO_OUTLINE, read_storey
+    pdf = tiny_sheet(tmp_path / "s.pdf", texts=[TITLE, SCALE], walls=BOX)
+    r = read_storey(pdf, "00", tmp_path / "t.jsonl", run="r")
+    assert r.outcomes == [] and [q.cause for q in r.model.questions.values()] == [NO_OUTLINE]
 
 
 def test_no_title_is_a_question_never_a_made_up_name():
@@ -207,10 +215,10 @@ def south_dims(chain, overall):
     return out
 
 
-def read_tiny(tmp_path, walls, texts):
+def read_tiny(tmp_path, walls, texts, outline=None):
     from bim.reader.offer import read_storey
     pdf = tiny_sheet(tmp_path / "s.pdf", texts=[TITLE, SCALE, *texts], walls=walls)
-    r = read_storey(pdf, "00", tmp_path / "t.jsonl", run="r")
+    r = read_storey(pdf, "00", tmp_path / "t.jsonl", run="r", outline=outline_of(outline or BOX))
     return r, [json.loads(x) for x in (tmp_path / "t.jsonl").read_text().splitlines()]
 
 
@@ -229,41 +237,44 @@ def flen(face):
     return math.dist(face[0], face[1])
 
 
-def test_round_2_drops_a_printed_length_the_validator_refused(tmp_path):
-    # prints 11000 for a 10 m side: the axis the print gives is 10.7 m, the faces give 9.7 m
-    r, trace = read_tiny(tmp_path, BOX, south_dims([5500, 5500], 11000))
+def test_the_printed_length_is_the_sides_axis_length_always_passed(tmp_path):
+    # a 10 m side of 0.3 m walls: the axis between the neighbours' axes is 9.7 m; it is passed in round 1, accepted
+    r, trace = read_tiny(tmp_path, BOX, [])
     cid = south(trace)
     rounds = offers_of(trace, cid)
-    assert [x["round"] for x in rounds] == [1, 2]
-    assert rounds[0]["answer"]["rule"] == "printed-length"
-    assert rounds[0]["input"]["printed_length"]["number"] == pytest.approx(10.7)
-    assert rounds[1]["input"]["printed_length"] is None
-    assert rounds[1]["input"]["face_a"] == rounds[0]["input"]["face_a"]
-    assert rounds[1]["answer"]["accepted"]
-    assert next(o for o in r.outcomes if o.candidate == cid).rounds == 2
+    assert [x["round"] for x in rounds] == [1] and rounds[0]["answer"]["accepted"]
+    assert rounds[0]["input"]["printed_length"]["number"] == pytest.approx(9.7)
+    assert rounds[0]["input"]["printed_length"]["basis"] == "calculated"
+    assert r.closed
 
 
-def test_an_open_end_keeps_its_drawn_end(tmp_path):
-    # three walls of a box (W1.171: walked along the outer ring, not ordered by angle): south and north meet east at
-    # a corner; their open west ends keep the ends as drawn
-    _, trace = read_tiny(tmp_path, U, [])
-    cands = {x["candidate"]: x for x in trace if x["step"] == "candidate"}
-    lengths = sorted(round(flen(c["outer"]), 3) for c in cands.values())
-    assert lengths == [8.0, 10.0, 10.0]          # east 0 to 8; south and north from x 0 (drawn) to the corner at 10
+def test_a_wall_with_no_printed_length_is_never_offered():
+    # must refuse: a candidate with no printed length is not offered to the validator; it becomes a question
+    from types import SimpleNamespace
+
+    from bim.bimmodel import BimModel
+    from bim.reader.offer import NO_PRINTED, Trace, offer_found
+    from bim.reader.wall_faces import Candidate
+    called = []
+    c = Candidate("C1", lambda rnd, refused: called.append(rnd), 0.3, ((0, 0), (1, 0)), ((0, 0.3), (1, 0.3)), None)
+    m, tr = BimModel(), Trace("t")
+    outs, _, _closed = offer_found(m, SimpleNamespace(candidates=[c], dimensions=[]), "00", tr)
+    assert called == [] and outs[0].id is None and outs[0].rounds == 0
+    assert [q.cause for q in m.questions.values()] == [NO_PRINTED, "external walls do not close"]
+    assert not any(x["step"] == "offer" for x in tr.lines)
 
 
-def test_round_3_takes_the_faces_as_drawn_without_the_printed_length(tmp_path):
+def test_round_3_takes_the_faces_as_drawn_and_keeps_the_printed_length(tmp_path):
     thin = [(0, 0, 10, 0.08), (9.7, 0.08, 10, 8), (0, 7.7, 9.7, 8), (0, 0.08, 0.3, 7.7)]   # an 80 mm south wall
-    r, trace = read_tiny(tmp_path, thin, south_dims([5000, 5000], 10000))
+    r, trace = read_tiny(tmp_path, thin, [], outline=thin)
     cid = south(trace)
     rounds = offers_of(trace, cid)
     assert [x["round"] for x in rounds] == [1, 2, 3]
     assert all(x["answer"]["rule"] == "thickness" for x in rounds)
     one, two, three = (x["input"] for x in rounds)
     assert round(flen(one["face_a"]), 3) == 10.0 and one["printed_length"] is not None   # to the corners
-    assert round(flen(two["face_a"]), 3) == 10.0 and two["printed_length"] is not None   # as drawn
-    assert two["face_b"] != one["face_b"]
-    assert three["face_a"] == two["face_a"] and three["printed_length"] is None
+    assert two["face_b"] != one["face_b"]                                                 # as drawn
+    assert three["face_a"] == two["face_a"] and three["printed_length"] == one["printed_length"]   # never dropped
     o = next(o for o in r.outcomes if o.candidate == cid)
     assert o.id is None and o.rounds == 3 and o.question is not None
 

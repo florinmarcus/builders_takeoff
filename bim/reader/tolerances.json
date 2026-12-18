@@ -21,6 +21,7 @@
  "ring_share": 0.6,
  "ring_margin_m": 1.0,
  "walk_touch_m": 0.05,
+ "outline_on_m": 0.05,
  "pixel_dpi": 150,
  "pixel_dpi_max": 400,
  "pixel_ink": 0.75,

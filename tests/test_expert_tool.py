@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.test_finders import outline_file
 from tests.test_reader_offer import BOX, SCALE, TITLE, tiny_sheet
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,7 +18,8 @@ pytest.importorskip("pymupdf")
 @pytest.fixture
 def setup(tmp_path):
     box = tiny_sheet(tmp_path / "box.pdf", texts=[TITLE, SCALE], walls=BOX)
-    (tmp_path / "jobs.json").write_text(json.dumps({"F-002": {"pdf": str(box), "page": 1}}))
+    (tmp_path / "jobs.json").write_text(json.dumps({"F-002": {"pdf": str(box), "page": 1,
+                                                                        "outline": str(outline_file(tmp_path / "o.json", BOX))}}))
     (tmp_path / "counts.json").write_text(json.dumps(
         {"frozen": "2026-12-17", "jobs": {"F-002": {"page": 1, "pages": 1, "external_walls": 4}}}))
     return tmp_path
@@ -53,7 +55,8 @@ def test_on_a_turned_page_the_numbers_land_on_the_tiles(tmp_path):
     doc = pymupdf.open(box)
     doc[0].set_rotation(90)
     doc.save(tmp_path / "turned.pdf")
-    (tmp_path / "jobs.json").write_text(json.dumps({"F-002": {"pdf": str(tmp_path / "turned.pdf"), "page": 1}}))
+    (tmp_path / "jobs.json").write_text(json.dumps({"F-002": {"pdf": str(tmp_path / "turned.pdf"), "page": 1,
+                                                                        "outline": str(outline_file(tmp_path / "o.json", BOX))}}))
     (tmp_path / "counts.json").write_text(json.dumps(
         {"frozen": "2026-12-17", "jobs": {"F-002": {"page": 1, "pages": 1, "external_walls": 4}}}))
     got = prepare(tmp_path / "jobs.json", tmp_path / "counts.json", tmp_path / "out")

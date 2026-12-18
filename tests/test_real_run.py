@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.test_finders import outline_file
 from tests.test_reader_offer import BOX, SCALE, TITLE, U, tiny_sheet
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,8 +31,9 @@ def setup(tmp_path):
     box = tiny_sheet(tmp_path / "box.pdf", texts=[TITLE, SCALE], walls=BOX)
     u = tiny_sheet(tmp_path / "u.pdf", texts=[TITLE, SCALE], walls=U)
     blank = tiny_sheet(tmp_path / "blank.pdf", texts=[TITLE])
-    jobs = {"F-002": {"pdf": str(two_pages(tmp_path / "two.pdf", blank, box)), "page": 2},
-            "F-005": {"pdf": str(u), "page": 1},
+    given = str(outline_file(tmp_path / "box_outline.json", BOX))
+    jobs = {"F-002": {"pdf": str(two_pages(tmp_path / "two.pdf", blank, box)), "page": 2, "outline": given},
+            "F-005": {"pdf": str(u), "page": 1, "outline": given},
             "F-007": {"pdf": str(tmp_path / "missing.pdf"), "page": 1}}
     (tmp_path / "jobs.json").write_text(json.dumps(jobs))
     counts = {"frozen": "2026-12-17", "jobs": {"F-002": {"page": 2, "pages": 2, "external_walls": 4},
@@ -135,6 +137,7 @@ def test_code_of_reads_the_kind_and_the_code_numbers_from_the_page(tmp_path):
     d = tmp_path / "F-005"
     d.mkdir()
     tiny_sheet(d / "page.pdf", texts=[TITLE, SCALE], walls=BOX)
+    outline_file(d / "outline.json", BOX)
     (d / "result_r1.json").write_text(json.dumps({"accepted": 1, "candidates": 4, "closed": False,
                                                   "labelled_outside": 4, "missed_here": 0}))
     code = real_run.code_of(tmp_path)["F-005"]
