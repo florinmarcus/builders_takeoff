@@ -47,4 +47,35 @@ F-010; ADR 0093).
 
 ## The profile
 
-Filled after the rule above was committed. See ADR 0099 for the result.
+Filled after the rule above was committed (commit `b7f81b2`). Plain code on every PDF page of each job's `input/`
+folder (the W1.162 survey code: paths, images, words, `1:N` in the text), all revisions in the pack. Kinds from file
+names and page text. "Measured" counts quote rows with a number in the quantity column; no value was read.
+
+| | B-001 | B-002 | B-003 | B-004 |
+|---|---|---|---|---|
+| kind of work | refurbishment (private house) | refurbishment, office fit-out (healthcare) | fit-out (healthcare, listed building) | new build (flats, office workspace) |
+| storeys in the drawings | 5 | 3 (part floors) | 8 and roof | 7 and roof |
+| PDF files / pages | 19 / 19 | 13 / 17 | 294 / 829 | 1,183 / 2,359 |
+| drawing pages: vector / picture / text only | 19 / 0 / 0 | 11 / 1 / 0 | 269 / 24 / 41 | 1,687 / 129 / 124 |
+| document pages (A4 text) | 0 | 5 | 495 | 419 |
+| paper, most drawing pages | A1 | A3 | A0, A1 | A1, A3 |
+| scales seen most (pages) | none printed as 1:N | 1:100, 1:50 | 1:50, 1:100, 1:25 | 1:100, 1:50, 1:10, 1:20 |
+| CAD files (DWG) | 0 | 0 | 18 | 279 |
+| the firm's take-off | measured (582 rows with a quantity) | measured (88) | measured (127) | totals only (0 rows with a quantity) |
+| BIM model (IFC) | no | no | no | yes, about 7 months newer than its PDFs (ADR 0094) |
+| already used as a work job | no | yes: expected set; uploaded to a market product (17 Dec) | no | yes: IFC target (ADR 0094) |
+
+## Applied
+
+| Job | Rule | Set |
+|---|---|---|
+| B-004 | 2a: totals only; BIM model | work |
+| B-002 | 2b: expected set built; uploaded to a market product | work |
+| B-001 | 1: measured; 3: one of exactly 2 eligible, no draw | holdout |
+| B-003 | 1: measured; 3: one of exactly 2 eligible, no draw | holdout |
+
+Rule 4: no swap. The holdout is mostly vector (B-001 all vector), and the work side has refurbishment and fit-out
+(B-002) and housing (B-004). Without 2b the seeded draw over B-001, B-002, B-003 would have held out B-002 and B-003.
+
+Limits: the work side has one job with measured quantities (B-002). B-001's sheets print no `1:N` scale in their
+text. Storeys for B-001 were read from its plan titles; the others from the level field of the drawing numbers.
