@@ -1,0 +1,73 @@
+{
+  "tree": "6130ef8ec9115de9a587db54740d7cf7fdb001f7",
+  "head": "980483d77ee1777a2b463b35d5befe30ac5d2be2",
+  "base": "1217245670a8349d9380501b0f5d2bc68b041611",
+  "branch": "claude/bim-w1.175",
+  "reviewer": "review.py v2",
+  "created": "2026-12-18T12:50:31Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.175.md",
+    "requirements/briefs/W1.173.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/firm_sheet.py",
+        "bim/reader/expert.py",
+        "evals/duplex_ai.py",
+        "evals/duplex_ai_baseline.json",
+        "evals/real_baseline.json",
+        "tests/test_duplex_ai.py",
+        "tests/test_duplex_circle.py",
+        "tests/test_page_kind.py",
+        "tests/test_real_ratchet.py",
+        "tests/test_real_run.py",
+        "tools/duplex_ai_run.py",
+        "tools/real_run.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.2,
+      "tokens": {
+        "input": 55231,
+        "output": 1191
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/flows.md",
+        "requirements/briefs/W1.173.md",
+        "requirements/briefs/W1.175.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.7,
+      "tokens": {
+        "input": 71329,
+        "output": 767
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 21.0,
+  "tokens": {
+    "input": 126560,
+    "output": 1958
+  }
+}

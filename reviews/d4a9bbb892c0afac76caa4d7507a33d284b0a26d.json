@@ -1,0 +1,77 @@
+{
+  "tree": "d4a9bbb892c0afac76caa4d7507a33d284b0a26d",
+  "head": "280df089600f56914e90911c765b653971779568",
+  "base": "11bf35c28d54d336c89f653b50008a5dd94c3e46",
+  "branch": "claude/bim-w1.173",
+  "reviewer": "review.py v2",
+  "created": "2026-12-18T11:56:27Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.173.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/real_run.py",
+      "problem": "The change adds a whole ratchet to this file (`--check`, `--update`, `check`, `updated`, `ratchet`, `summary_of`, `ratchet_table`), plus `evals/real_baseline.json` and `tests/test_real_ratchet.py`. Brief W1.173 does not ask for it. The brief covers diagnosing missed walls, one fix inside the finder, tolerance or style-profile pattern, and a re-run of the expert flow. No file under requirements/ mentions a ratchet or a baseline. This is rule 5, out of scope, mixed into a finder fix. `real_run.py` also now has a second job, since it was a run-and-upload tool.",
+      "fix": "Move the ratchet (tools/real_run.py changes, evals/real_baseline.json, tests/test_real_ratchet.py and its design and flow doc text) into its own item with its own brief and commit. Or have the manager add it to the W1.173 brief in writing, then keep it. Push the pattern-dash fix and the `_closer` tie-break on their own."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/finders/two_line.py",
+        "bim/reader/tolerances.json",
+        "evals/real_baseline.json",
+        "tests/test_finders.py",
+        "tests/test_reader_causes.py",
+        "tests/test_reader_variants.py",
+        "tests/test_real_ratchet.py",
+        "tools/real_run.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/real_run.py",
+          "problem": "The change adds a whole ratchet to this file (`--check`, `--update`, `check`, `updated`, `ratchet`, `summary_of`, `ratchet_table`), plus `evals/real_baseline.json` and `tests/test_real_ratchet.py`. Brief W1.173 does not ask for it. The brief covers diagnosing missed walls, one fix inside the finder, tolerance or style-profile pattern, and a re-run of the expert flow. No file under requirements/ mentions a ratchet or a baseline. This is rule 5, out of scope, mixed into a finder fix. `real_run.py` also now has a second job, since it was a run-and-upload tool.",
+          "fix": "Move the ratchet (tools/real_run.py changes, evals/real_baseline.json, tests/test_real_ratchet.py and its design and flow doc text) into its own item with its own brief and commit. Or have the manager add it to the W1.173 brief in writing, then keep it. Push the pattern-dash fix and the `_closer` tie-break on their own."
+        }
+      ],
+      "seconds": 10.9,
+      "tokens": {
+        "input": 61782,
+        "output": 1100
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/flows.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.3,
+      "tokens": {
+        "input": 69146,
+        "output": 1049
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 20.3,
+  "tokens": {
+    "input": 130928,
+    "output": 2149
+  }
+}

@@ -55,6 +55,7 @@ class ExpertResult:
     closed: bool = False
     ask_again: dict | None = None      # the refused close, to ask the drawing expert again
     ask_expert: dict | None = None     # disagreements code could not settle: ids, the checker's labels, why
+    model: BimModel | None = None      # the BIM model the outside walls were offered to (walls, questions)
 
 
 def _paper(p: tuple[float, float], scale: int) -> tuple[float, float]:
@@ -238,7 +239,7 @@ def apply_answers(pdf: Path, storey: str, out: Path, expert_answer, checker, tra
     trace.add("labels", labels=res.labels, missed=got.missed, checked=chk.labels, disagree=res.disagree,
               settled_by_code=res.settled_by_code, unsettled=unsettled)
     model_q = questions_of(unsettled if final_round else [], res.missed)
-    model = BimModel()
+    model = res.model = BimModel()
     for cause, qids in model_q:
         model.ask(cause, storey, qids)
         trace.add("question", cause=cause, storey=storey, elements=list(qids))

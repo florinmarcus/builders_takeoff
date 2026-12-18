@@ -30,5 +30,8 @@
  "pixel_edge_px": 1.5,
  "pixel_face_mm": 0.3,
  "pixel_face_share": 0.8,
- "pixel_fill_share": 0.05
+ "pixel_fill_share": 0.05,
+ "pattern_radius_m": 1.0,
+ "pattern_min": 8,
+ "pattern_len": 0.1
 }
