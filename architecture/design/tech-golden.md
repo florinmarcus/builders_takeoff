@@ -2,7 +2,8 @@
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [evals](evals.md) → **this page**. Decision:
 > [ADR 0066](../../decisions/0066-every-golden-bug-gets-a-tech-golden-case.md): every bug a golden-set run finds is
-> reproduced here first.
+> reproduced here first. For the drawing reader the same rule takes the form of a failing flavour:
+> [testing.md](testing.md).
 
 ```mermaid
 flowchart LR

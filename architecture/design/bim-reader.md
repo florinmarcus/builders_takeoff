@@ -538,25 +538,44 @@ What it says:
 - Also seen, not part of this trace: F-007 reads the first-floor plan (the pages stage is not built); F-013 has no
   scale.
 
-### Which pages the real-plan run reads (W1.173; frozen before the run)
+### Why walls are lost (5 jobs, W1.175)
 
-Until there is OCR and a picture finder, the real-plan run and the ratchet read only perfect vector pages. Code sorts
-the chosen page into one of three kinds before anything else (`page_kind` in `tools/real_run.py`):
+The 5 perfect vector jobs hold 70 outside walls (frozen). Where each is lost, from the two runs' numbers (run A, run
+B; final round):
 
-| Kind | Rule (frozen 18 Dec) | Work set today |
-|---|---|---|
-| perfect vector | pictures cover at most 2% of the page (room for a logo in the title block), the page has a text layer (3 words or more), and 20 drawn paths or more (`MIN_PATHS`; the real pages have 6,000 to 58,000) | F-005, F-007, F-008, F-009, F-011 |
-| picture | pictures cover half the page or more, or fewer than 20 drawn paths (no usable vectors: a scan with a text layer added) | F-002 |
-| mixed | anything between: pictures over more than 2% of the page, or no text layer (text drawn as outlines) | F-012 (pictures over 39% of the plan), F-013 (no text layer) |
+| Step | F-005 (16) | F-007 (12) | F-008 (14) | F-009 (20) | F-011 (8) | All (70) |
+|---|---|---|---|---|---|---|
+| accepted by the BIM model validator | 5, 5 | 2, 5 | 12, 14 | 7, 5 | 1, 1 | 27, 30 |
+| labelled outside, not accepted (measured and refused, or not measured) | 6, 7 | 1, 2 | 4, 8 | 2, 1 | 5, 3 | 18, 21 |
+| never labelled outside (not offered, or labelled wrong) | 5, 4 | 9, 5 | 0, 0 | 11, 14 | 2, 4 | 27, 27 |
+| the AI and the checker still disagree at the end | 1, 0 | 1, 0 | 3, 1 | 4, 2 | 4, 4 | 13, 7 |
+| storey closed | no | no | no | no | no | 0 of 5 |
 
-A page that is not perfect vector is listed as "left out: <kind>", with its numbers, and is not read; it counts
-neither way in the ratchet. Picture area is the pictures' boxes clipped to the page.
+"Accepted" is not "right": on F-007 the accepted walls run across both plans of the sheet, and on F-008 two of them are
+the kerb outside the building. The drawing habit behind each loss, read on the stage images over the plans:
+
+| Drawing habit | Step where the wall is lost | Jobs | Flavour (code mode) |
+|---|---|---|---|
+| outside wall drawn as layers (render, block, cavity, block), read leaf by leaf | measured on one leaf: refused, or the storey does not close; some leaves not offered | F-005, F-011 | `cavity_leaves`: **red** |
+| two plans on one sheet, their walls lined up | the resolver merges both plans' walls into one band: measured wrong (accepted, but across both plans) | F-007 | `second_plan`: **red** |
+| a kerb or site line outside the building | the outer ring goes round the kerb: the kerb is offered and accepted, the wall falls inside | F-008 | `site_line`: **red** in the hatch style |
+| a floor or material pattern of short dashes | noise that pushes the ring out | F-008 | `floor_pattern`: fixed (W1.173); one corner pair left (expected fail) |
+| openings splitting the wall into pieces whose faces differ (P233) | offered as pieces, refused or not closing | F-008 | a clean wall with windows passes: **not reproduced** |
+| bay windows and short returns, walls as thin double lines | not offered | F-007, F-009 | none yet: not traced to a step |
+| the AI and the checker disagree on a real wall | labelled wrong | F-008, F-009, F-011 | AI mode (the AI is right on every Duplex flavour so far; its missed-here is not) |
+
+Red flavours are committed and not fixed (the rule: [testing.md](testing.md)).
+
+### Which pages the real-plan run reads
+
+Perfect vector pages only, until OCR and a picture finder: the rule and its thresholds are in
+[testing.md, page kinds](testing.md#page-kinds). Today: F-005, F-007, F-008, F-009, F-011 perfect vector; F-002
+picture; F-012 mixed (pictures over 39% of its plan); F-013 mixed (no text layer).
 
 ### The loop that stops us going in circles (W1.173, W1.175)
 
-Every miss on a real plan is traced to a cause, and the cause becomes a flavour of drawing the Duplex (and a tiny
-sheet) before it is fixed. Every fix is then checked on every flavour, in code mode on each push and in AI mode in the
-session, and against the real plans.
+The rule (no fix without a failing flavour), the loop, the two modes and the two gates are development time:
+[testing.md](testing.md). Below: the reader-side detail of each part.
 
 ```mermaid
 flowchart LR
@@ -574,7 +593,7 @@ flowchart LR
 | Part | Rule |
 |---|---|
 | cause tests | `tests/test_reader_causes.py`: one tiny sheet per cause, drawn by code with our own geometry, named after the cause, never the job; red before its fix. A cause not fixed in this step stays red as an expected fail that names its brief or parking row |
-| Duplex flavours | `bim/firm_sheet.py` draws the Duplex with switchable flavours that copy what the real plans do: `floor_pattern` (short dashes in pairs at 45 degrees over the whole floor plate and 1 m past it, at the door-leaf weight), `site_line` (a kerb drawn as two lines 0.1 m apart, 2.5 m outside the building). The base drawing already splits the outside walls at every window and door. Flavours combine; new ones are added as causes are found |
+| Duplex flavours | `bim/firm_sheet.py` draws the Duplex with switchable flavours that copy what the real plans do: `floor_pattern` (short dashes in pairs at 45 degrees over the whole floor plate and 1 m past it, at the door-leaf weight), `site_line` (a kerb drawn as two lines 0.1 m apart, 2.5 m outside the building), `cavity_leaves` (each outside wall as two leaves, each a third of its thickness, an empty cavity between), `second_plan` (the plan again 3 m to the right, its walls lined up). The base drawing already splits the outside walls at every window and door. Flavours combine; new ones are added as causes are found |
 | end to end, tiny sheets | `tests/test_reader_variants.py`: box, L, a box turned 45 degrees, clutter, each cause case, in every style; the expected walls are the walls drawn |
 | full circle, code mode (every push) | `tests/test_duplex_circle.py`: reference BIM model -> flavoured PDF -> candidates -> a fake expert -> measured walls -> the frozen score against the reference, wall by wall: every flavour alone and all together, in every style; the same 4 walls, all within 10%, closed. The fake expert is a stand-in: it labels each candidate from the reference model's truth (a candidate whose axis lies inside an external wall of the reference is outside, inside another wall inside, else not a wall), so it tests finders, resolver, measuring and the validator, never the AI |
 | full circle, AI mode (session) | `tools/duplex_ai_run.py`: the real drawing expert and drawing checker (subagents, the same prompts as the real run) on each flavour of the Duplex (hatch style). Every candidate's truth is known, so the AI is scored exactly per flavour: noise thrown out (truly not a wall, labelled not a wall / all truly not a wall), real walls kept (truly outside, labelled outside / all truly outside), wrong labels, false missed-here (a flagged tile with no true outside wall left unproposed in it), expert-checker disagreements, and the end result (walls paired within 10% of the reference, closed). Numbers only in `evals/duplex_ai_baseline.json`. Two runs a side |
