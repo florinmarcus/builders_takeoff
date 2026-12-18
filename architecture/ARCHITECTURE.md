@@ -93,6 +93,7 @@ flowchart TD
     arch --> rf["design/review-file.md"]
     arch --> evals["design/evals.md"]
     evals --> tg["design/tech-golden.md"]
+    evals --> bsplit["design/second-firm-split.md"]
     arch --> loop["design/loop.md"]
     arch --> cg["design/code-guidelines.md"]
     cg --> ddd["design/domain-model.md"]
@@ -104,6 +105,7 @@ flowchart TD
 | Doc | What |
 |---|---|
 | [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |
+| [design/second-firm-split.md](design/second-firm-split.md) | the second firm's 4 jobs: profile and the 2 work / 2 holdout rule |
 | [design/code-guidelines.md](design/code-guidelines.md), [design/domain-model.md](design/domain-model.md) | layers, names, one job, early checks; contexts and words |
 | [design/rules-register.md](design/rules-register.md) | every threshold and its evidence |
 | [flows.md](flows.md) | code path to design page: the table the sync gate reads |
