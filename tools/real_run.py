@@ -165,7 +165,7 @@ def summary_of(out: Path) -> dict[str, dict]:
         if results:
             r = json.loads(results[-1].read_text())
             rows[d.name] = {k: r[k] for k in SHOWN}
-            rows[d.name]["kind"] = page_kind(d / "page.pdf") if (d / "page.pdf").exists() else r.get("kind", PERFECT)
+            rows[d.name]["kind"] = page_kind(d / "page.pdf") if (d / "page.pdf").exists() else r.get("kind")
     return rows
 
 
@@ -179,7 +179,10 @@ def check(baseline: dict, run: dict[str, dict]) -> list[str]:
         if now is None:
             worse.append(f"{job}: not in the run")
             continue
-        if now.get("kind", PERFECT) != PERFECT:
+        if now.get("kind") is None:          # never assumed perfect: an unknown page fails
+            worse.append(f"{job}: page kind unknown")
+            continue
+        if now["kind"] != PERFECT:
             worse.append(f"{job}: now left out: {now['kind']}")
             continue
         if now["accepted"] < base["accepted"]:
@@ -196,9 +199,10 @@ def updated(baseline: dict, run: dict[str, dict]) -> dict:
     worse = check(baseline, run)
     if worse:
         raise ValueError("refused: " + "; ".join(worse))
-    jobs = {j: {k: r[k] for k in SHOWN} for j, r in run.items() if r.get("kind", PERFECT) == PERFECT}
-    left = {j: r["kind"] for j, r in run.items() if r.get("kind", PERFECT) != PERFECT}
-    return {**baseline, "jobs": jobs, "left_out": {**baseline.get("left_out", {}), **left}}
+    jobs = {j: {k: r[k] for k in SHOWN} for j, r in run.items() if r.get("kind") == PERFECT}
+    left = {**baseline.get("left_out", {}), **{j: r["kind"] for j, r in run.items() if r.get("kind") != PERFECT}}
+    left = {j: k for j, k in left.items() if j not in jobs}          # a job now counted is no longer left out
+    return {**baseline, "jobs": jobs, "left_out": left}
 
 
 def ratchet_table(baseline: dict, run: dict[str, dict]) -> str:

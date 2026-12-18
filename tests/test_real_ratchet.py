@@ -14,7 +14,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import real_run as rr
 
 
-def row(accepted=5, closed=False, missed=4, candidates=50, labelled=8, kind=None):
+def row(accepted=5, closed=False, missed=4, candidates=50, labelled=8, kind="perfect vector"):
     r = {"accepted": accepted, "candidates": candidates, "closed": closed, "labelled_outside": labelled,
          "missed_here": missed}
     return r if kind is None else {**r, "kind": kind}
@@ -64,6 +64,20 @@ def test_a_missing_job_fails_and_a_left_out_job_counts_neither_way():
 def test_a_counted_job_whose_page_is_no_longer_perfect_vector_fails():
     got = rr.check(BASE, {"F-005": row(kind="mixed"), "F-008": row(accepted=3, closed=True)})
     assert got == ["F-005: now left out: mixed"]
+
+
+def test_a_counted_job_of_unknown_page_kind_fails_never_counts_as_perfect():
+    got = rr.check(BASE, {"F-005": row(kind=None), "F-008": row(accepted=3, closed=True)})
+    assert got == ["F-005: page kind unknown"]
+
+
+def test_update_moves_a_job_from_left_out_to_counted(tmp_path):
+    base = tmp_path / "base.json"
+    base.write_text(json.dumps(BASE))
+    run = run_dir(tmp_path / "run", {"F-002": row(accepted=2), "F-005": row(), "F-008": row(accepted=3, closed=True)})
+    assert rr.ratchet("update", run, base) == 0
+    new = json.loads(base.read_text())
+    assert "F-002" in new["jobs"] and "F-002" not in new["left_out"]
 
 
 def test_fewer_candidates_or_labels_alone_do_not_fail():
