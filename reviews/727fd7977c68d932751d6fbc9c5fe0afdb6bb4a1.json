@@ -1,0 +1,55 @@
+{
+  "tree": "727fd7977c68d932751d6fbc9c5fe0afdb6bb4a1",
+  "head": "b7f81b211d992e157dab41a698ae3c633717d121",
+  "base": "59df988b51c3e9f844daea1f88e580bd9687eb08",
+  "branch": "claude/evals-w1.169",
+  "reviewer": "review.py v2",
+  "created": "2026-12-18T12:57:30Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.169.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/second-firm-split.md",
+      "problem": "The page says the decision and its why are in ADR 0099, and that the profile result is there too. No decisions/0099-*.md exists at this commit, and no other file mentions it. The page tells a reader to open a file that isn't there. It also says the split is 'fixed' under a rule that no accepted or proposed ADR records. The brief requires the ADR as an output.",
+      "fix": "Add the ADR in this change (get the number from `python tools/next_id.py adr`, status proposed) with the rule, the seed and the profile summary. Otherwise, remove the ADR 0099 references and the 'split is then fixed' claim until the ADR lands."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/evals.md",
+        "architecture/design/second-firm-split.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/second-firm-split.md",
+          "problem": "The page says the decision and its why are in ADR 0099, and that the profile result is there too. No decisions/0099-*.md exists at this commit, and no other file mentions it. The page tells a reader to open a file that isn't there. It also says the split is 'fixed' under a rule that no accepted or proposed ADR records. The brief requires the ADR as an output.",
+          "fix": "Add the ADR in this change (get the number from `python tools/next_id.py adr`, status proposed) with the rule, the seed and the profile summary. Otherwise, remove the ADR 0099 references and the 'split is then fixed' claim until the ADR lands."
+        }
+      ],
+      "seconds": 9.4,
+      "tokens": {
+        "input": 54459,
+        "output": 897
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 9.5,
+  "tokens": {
+    "input": 54459,
+    "output": 897
+  }
+}

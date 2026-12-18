@@ -1,0 +1,45 @@
+{
+  "tree": "fa6767dfba32eed37ae2c9dadd369d4e22d06d42",
+  "head": "898a694ea08b1541ef8910234ea97b82b882c6b6",
+  "base": "59df988b51c3e9f844daea1f88e580bd9687eb08",
+  "branch": "claude/evals-w1.169",
+  "reviewer": "review.py v2",
+  "created": "2026-12-18T13:21:39Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.169.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/evals.md",
+        "architecture/design/second-firm-split.md",
+        "decisions/0099-second-firm-split.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.2,
+      "tokens": {
+        "input": 29470,
+        "output": 778
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 7.3,
+  "tokens": {
+    "input": 29470,
+    "output": 778
+  }
+}
