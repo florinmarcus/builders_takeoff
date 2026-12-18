@@ -15,7 +15,15 @@ from bim.reader.candidates import Drawing, style_profile
 from bim.reader.finders import FINDERS
 from bim.reader.habits import REGISTRY, run_seam
 from bim.reader.hashes import stage_hashes
-from bim.reader.resolver import External, Ring, bands_of, centre_of, largest_group, resolve, walk
+from bim.reader.resolver import (
+    External,
+    Ring,
+    bands_of,
+    centre_of,
+    largest_group,
+    resolve,
+    walk,
+)
 from bim.reader.scale import scale_of
 from bim.reader.sheet_pixels import BLANK, PagePixels
 from bim.reader.sheet_vectors import SheetVectors

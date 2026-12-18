@@ -17,7 +17,11 @@ from bim.reader.sheet_pixels import BLANK
 from bim.reader.wall_faces import candidates_of
 from tests.test_bim_plans import duplex  # noqa: F401  (the pinned public Duplex model)
 from tests.test_finders import BOX, STYLES, L, clutter, vectors
-from tests.test_reader_causes import dashed_pattern, long_lines_at_the_pattern_weight, windows_in_the_south_wall
+from tests.test_reader_causes import (
+    dashed_pattern,
+    long_lines_at_the_pattern_weight,
+    windows_in_the_south_wall,
+)
 from tests.test_reader_variants import turned
 
 ROOT = Path(__file__).resolve().parents[1]

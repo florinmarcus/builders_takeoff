@@ -36,6 +36,7 @@ class Drawing:
     scale: int
     profile: StyleProfile
     pixels: PagePixels = BLANK
+    not_faces: frozenset[int] = frozenset()   # segments a seam-A habit marked as not a wall face (indices)
 
     def mm(self, metres: float) -> float:
         """Metres on the building as paper mm at this drawing's scale."""

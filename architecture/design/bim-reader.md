@@ -839,6 +839,9 @@ classDiagram
         box: paper mm
         marks: item indices
     }
+    class Drawing {
+        not_faces: segment indices
+    }
     class Runner {
         REGISTRY: Habit list, in seam order
         run(seam, drawing, items) items, Evidence list
@@ -850,6 +853,7 @@ classDiagram
     Habit ..> Evidence : gives
     Runner ..> Habit : detect, then apply
     Runner ..> Evidence : into the trace
+    Habit ..> Drawing : seam A marks not_faces
 ```
 
 - `detect` is pure and cheap to skip: no evidence, no `apply`, the items pass through untouched.
@@ -858,8 +862,10 @@ classDiagram
 - The registry is a list; the order inside a seam is the list's order, written down.
 - Every evidence goes in the trace (`habits` in `Found`; the `read` line of `read_storey`'s trace and `habits.json`
   beside the drawing expert's candidates): habit id, witness count, marks count, box; with the stage hashes.
-- Seam A: `detect` sees the drawing as the habits before it in the list left it; `apply` returns a new drawing
-  (its vectors less what the evidence marks), never touching the frozen style profile.
+- Seam A: `detect` sees the drawing as the habits before it in the list left it; `apply` returns a new drawing whose
+  `not_faces` holds the lines the evidence marks (never a wall face). The ink itself stays, so a finder that reads
+  it another way (the hatch finder counts short lines inside an outline) sees the same page; the style profile is
+  never touched.
 
 ### The three seams
 
@@ -879,7 +885,7 @@ flowchart LR
 
 | Seam | Items in and out | Habits |
 |---|---|---|
-| A ink | the drawing (its segments and outlines), before the finders | `floor_pattern` (built, step 3), `window_frame` (built, step 4), `site_line` (step 5) |
+| A ink | the drawing (its segments and outlines, and the lines marked not a wall face), before the finders | `floor_pattern` (built, step 3), `window_frame` (built, step 4), `site_line` (step 5) |
 | B candidates | the finders' candidates, before the core | `cavity_leaves`, `picture_corner` (step 6) |
 | C region | the candidates of one plan region, before the core | `second_plan` (step 7) |
 
@@ -887,8 +893,8 @@ flowchart LR
 
 | Habit | Seam | Detect (evidence) | Apply |
 |---|---|---|---|
-| `floor_pattern` | A | lines of the wall weights, at least the least thickness long, with `pattern_min` (8) or more look-alikes within `pattern_radius_m` (1.0 m): same angle (1 degree), same length (`pattern_len`, 10%). Witnesses: their paths | drop those lines. The rule moved unchanged out of `TwoLineFinder` (W1.173) |
-| `window_frame` | A | the finders run on the drawing; a band lying inside another band (parallel, between its two faces), sharing one of its face lines, thinner than it, and lying across a gap between that band's own candidates (an opening): the wall's window frame. Witnesses: the frame band's paths | drop the lines that drew the frame band's faces |
+| `floor_pattern` | A | lines of the wall weights, at least the least thickness long, with `pattern_min` (8) or more look-alikes within `pattern_radius_m` (1.0 m): same angle (1 degree), same length (`pattern_len`, 10%). Witnesses: their paths | mark those lines not a wall face (`Drawing.not_faces`): the two-line finder skips them; the ink stays for every other finder, so nothing else moves. The rule moved unchanged out of `TwoLineFinder` (W1.173) |
+| `window_frame` | A | the finders run on the drawing; a band lying inside another band (parallel, between its two faces), sharing one of its face lines, thinner than it, and lying across a gap between that band's own candidates (an opening): the wall's window frame. Witnesses: the frame band's paths | mark the lines that drew the frame band's faces not a wall face |
 
 ### Rules that keep the core still
 
