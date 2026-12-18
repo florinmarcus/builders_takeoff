@@ -1,0 +1,63 @@
+{
+  "tree": "dd6ce9a735530e75ba250ca8a8352a42142a8f95",
+  "head": "5353f4cb57f8a32f48642eca0b52a4b691ec2ed1",
+  "base": "078b1e370c5d488bc517ed5b0d702259d47c8879",
+  "branch": "claude/bim-w1.175",
+  "reviewer": "review.py v2",
+  "created": "2026-12-18T12:59:13Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.175.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/firm_sheet.py",
+        "tests/test_duplex_circle.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.9,
+      "tokens": {
+        "input": 61325,
+        "output": 1093
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/tech-golden.md",
+        "architecture/design/testing.md",
+        "decisions/0100-no-fix-without-a-failing-flavour.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.0,
+      "tokens": {
+        "input": 71637,
+        "output": 899
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 18.0,
+  "tokens": {
+    "input": 132962,
+    "output": 1992
+  }
+}

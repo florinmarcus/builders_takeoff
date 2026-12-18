@@ -1,0 +1,41 @@
+{
+  "tree": "5b314cc46d748456df5d1be2f9a6e777673b0ce4",
+  "head": "ff864fd07e6e6b23155ab664809e5e9e1a7f6994",
+  "base": "99e42be4493d1bbd0ce2fdcf9ce8e63e6a5cc80d",
+  "branch": "claude/bim-w1.175",
+  "reviewer": "review.py v2",
+  "created": "2026-12-18T13:00:33Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.175.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.1,
+      "tokens": {
+        "input": 38382,
+        "output": 821
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 8.2,
+  "tokens": {
+    "input": 38382,
+    "output": 821
+  }
+}

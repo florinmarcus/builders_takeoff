@@ -10,7 +10,8 @@ from tests.test_bim_plans import duplex  # noqa: F401  (the pinned public Duplex
 pytestmark = pytest.mark.bim
 
 STYLES = ("hatch", "fill", "two-line")
-FLAVOURS = ((), ("floor_pattern",), ("site_line",), ("floor_pattern", "site_line"))
+FLAVOURS = ((), ("floor_pattern",), ("site_line",), ("floor_pattern", "site_line"), ("cavity_leaves",),
+            ("second_plan",))
 
 
 SITE_LINE_OPEN = "site line: a kerb outside the building is still read as walls in the hatch style (reported, W1.175)"
@@ -18,7 +19,17 @@ PATTERN_EDGE = ("floor pattern: the dashes at the pattern's corners have 7 look-
                 "pair is still a candidate; lowering the threshold changes the real plans a lot (reported, W1.175)")
 
 
+CAVITY_OPEN = ("cavity leaves: an outside wall drawn as two leaves with a cavity is read leaf by leaf (F-005, F-011; "
+               "red, not fixed, W1.175)")
+SECOND_OPEN = ("second plan: a second plan on the same sheet with its walls lined up merges into one band across "
+               "both (F-007; red, not fixed, W1.175)")
+
+
 def _marks(style, flavours, noise):
+    if "cavity_leaves" in flavours and (not noise or style == "two-line"):
+        return [pytest.mark.xfail(strict=True, reason=CAVITY_OPEN)]
+    if "second_plan" in flavours:
+        return [pytest.mark.xfail(strict=True, reason=SECOND_OPEN)]
     if style == "hatch" and "site_line" in flavours:
         return [pytest.mark.xfail(strict=True, reason=SITE_LINE_OPEN)]
     if noise and "floor_pattern" in flavours:
