@@ -191,6 +191,17 @@ def apply_answers(pdf: Path, storey: str, out: Path, expert_answer, checker, tra
         res.problems = got.problems
         return res
     need, _ = check_ids_for(out, expert_answer)
+    if isinstance(checker, str):
+        try:
+            checker = json.loads(checker)
+        except ValueError:
+            pass                        # check_answer refuses it with the reason
+    if isinstance(checker, dict) and isinstance(checker.get("labels"), dict):
+        # an id checked in an earlier round may no longer be doubtful once the expert changes a label: keep only the
+        # ids needed now; an id the job does not have is still refused
+        lab = checker["labels"]
+        unknown = [i for i in lab if i not in ids]
+        checker = {**checker, "labels": {i: v for i, v in lab.items() if i in need or i in unknown}}
     chk = check_answer(checker, need, tiles)
     if chk.problems:
         res.problems = [f"checker: {p}" for p in chk.problems]

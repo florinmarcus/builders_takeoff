@@ -150,3 +150,23 @@ def test_more_than_four_disagreements_are_not_tried_by_code(tmp_path, monkeypatc
     assert len(prep.ids) > ex.SETTLE_MAX
     r = ex.apply_answers(pdf, "00", tmp_path / "job", all_outside(prep), checker=chk, final_round=False)
     assert tries == [] and r.settled_by_code == [] and sorted(r.ask_expert["ids"]) == sorted(prep.ids)
+
+
+def test_a_checker_label_no_longer_needed_after_the_expert_changes_is_ignored_not_refused(tmp_path, monkeypatch):
+    import bim.reader.expert as ex
+    pdf, prep = prepared(tmp_path, L)
+    chk = {"labels": {"C1": "outside wall", "C5": "outside wall"}, "missed_here": []}   # C1 was doubtful in round 1
+    monkeypatch.setattr(ex, "check_ids_for", lambda out, answer: (["C5"], []))       # round 3: no longer doubtful
+    r = ex.apply_answers(pdf, "00", tmp_path / "job", all_outside(prep), checker=chk)
+    assert r.problems == [] and r.closed
+    r = ex.apply_answers(pdf, "00", tmp_path / "job", all_outside(prep), checker=json.dumps(chk))   # as the tool reads it
+    assert r.problems == [] and r.closed
+
+
+def test_a_checker_label_for_an_id_the_job_does_not_have_is_still_refused(tmp_path):
+    from bim.reader.expert import apply_answers
+    pdf, prep = prepared(tmp_path, L)
+    chk = {"labels": {c: "outside wall" for c in prep.check_ids}, "missed_here": []}
+    chk["labels"]["C99"] = "outside wall"
+    r = apply_answers(pdf, "00", tmp_path / "job", all_outside(prep), checker=chk)
+    assert any("C99" in p for p in r.problems) and r.accepted == 0
