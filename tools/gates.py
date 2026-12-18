@@ -33,6 +33,11 @@ What blocks (exit 2, reason on stderr):
               that uses most of its 1200 s leaves no time for a fresh review, so run `python tools/review.py`
               by hand first and the push uses the cached verdict for the same tree.
               Reviewer down blocks, except on claude/gates-* where the push goes through as "unreviewed".
+  layers      (push gate and CI, layer_problems; W1.178, lists in tools/layers.json): bim/reader/core/ importing
+              finders, habits, expert or labels; finders importing habits; a habit importing another habit; a
+              commit changing core without a line 'Core change: <reason>', or changing core and habits together;
+              a range changing core with no added or changed test under tests/ that builds Band objects by hand
+              (no drawing, no PDF). Absent paths pass.
   PowerShell  anything but a short allowlist of reads (Get-ChildItem, Get-Content, Select-String, git log/
               status/diff/show...): the gate reads bash only, so the rest goes through the Bash tool (P117).
               Set-Location too: PowerShell keeps its folder between calls. No >, no & or . call operators.
@@ -51,8 +56,8 @@ What blocks (exit 2, reason on stderr):
   gh api      writes to contents, git/refs, merges or pulls/*/merge; gh pr merge. One exception (ADR 0011):
               gh api -X PUT repos/<owner>/<repo>/pulls/<n>/merge -f merge_method=merge [-f sha=<head sha>]
               alone in its Bash call, for this repo only, when the gate's own gh api reads show: the PR open,
-              base main, head a claude/* branch of this repo, nothing under .github/ and no gate file changed
-              (such a PR changes the checks themselves: Florin merges it), every check
+              base main, head a claude/* branch of this repo, nothing under .github/, no gate file,
+              nothing under bim/reader/core/ and no tools/layers.json changed (Florin merges such a PR), every check
               run on the head sha completed (success or skipped), with test and actionlint each present and
               green, and the head's push-gate record reviews/<review tree>.json saying ship or skipped for that
               tree (ADR 0072). Any error, pending, failed or missing check, or no such record: refused. Logged.
@@ -71,6 +76,7 @@ See architecture/design/loop.md.
 """
 from __future__ import annotations
 
+import ast
 import base64
 import fnmatch
 import json
@@ -1125,6 +1131,171 @@ def sync_problems(base: str, head: str, commits: list[str]) -> list[str]:
     return probs
 
 
+# ---------- the drawing reader's layers (W1.178; architecture/design/testing.md) ----------
+
+LAYERS_FILE = Path(__file__).resolve().parent / "layers.json"   # beside the gates: CI reads the head's own copy
+CORE_LINE = re.compile(r"(?m)^Core change: \S")
+IMPORT_FUNCS = {"import_module", "__import__"}
+
+
+def load_layers() -> dict:
+    """tools/layers.json, the one list of the layers. Missing or bad: raises, and the caller fails closed."""
+    lay = json.loads(LAYERS_FILE.read_text())
+    for k in ("core", "finders", "habits"):
+        if not str(lay[k]["path"]).endswith("/") or not isinstance(lay[k]["may_not_import"], list):
+            raise ValueError(f"layers.json: {k} needs a path ending in / and a may_not_import list")
+    return lay
+
+
+def _module_of(path: str) -> tuple[str, str]:
+    """(module, package) of a .py path: bim/reader/core/x.py -> (bim.reader.core.x, bim.reader.core)."""
+    parts = path[:-3].split("/")
+    if parts[-1] == "__init__":
+        parts = parts[:-1]
+        return ".".join(parts), ".".join(parts)
+    return ".".join(parts), ".".join(parts[:-1])
+
+
+def imported_modules(path: str, text: str) -> list[str]:
+    """Every module a file imports, absolute, anywhere in it: `import a.b`, `from a import b` (a and a.b, since b
+    may be a module), relative imports resolved from the file's package, and importlib.import_module('a.b') or
+    __import__('a.b') with a constant name. A SyntaxError propagates: the caller fails closed."""
+    tree = ast.parse(text, filename=path)
+    _, pkg = _module_of(path)
+    out: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            out += [a.name for a in node.names]
+        elif isinstance(node, ast.ImportFrom):
+            if node.level:
+                up = pkg.split(".")
+                up = up[:len(up) - (node.level - 1)] if node.level > 1 else up
+                mod = ".".join(up + ([node.module] if node.module else []))
+            else:
+                mod = node.module or ""
+            out.append(mod)
+            out += [f"{mod}.{a.name}" for a in node.names if a.name != "*"]
+        elif isinstance(node, ast.Call) and node.args and isinstance(node.args[0], ast.Constant) \
+                and isinstance(node.args[0].value, str):
+            f = node.func
+            name = f.attr if isinstance(f, ast.Attribute) else f.id if isinstance(f, ast.Name) else ""
+            if name in IMPORT_FUNCS:
+                out.append(node.args[0].value)
+    return out
+
+
+def _under(mod: str, prefix: str) -> bool:
+    return mod == prefix or mod.startswith(prefix + ".")
+
+
+def _habit_of(path: str, habits: str) -> str | None:
+    """The habit a file belongs to: the first name under habits/ (a file's stem or a folder). The habits
+    package's own __init__.py belongs to none (it may list them all)."""
+    rest = path[len(habits):]
+    if rest == "__init__.py":
+        return None
+    first = rest.split("/", 1)[0]
+    return first[:-3] if first.endswith(".py") else first
+
+
+def import_problems(head: str) -> list[str]:
+    """The import gate: by AST, on every .py file under the layered paths at head. Absent paths pass."""
+    lay = load_layers()
+    habits = lay["habits"]["path"]
+    habits_mod = habits.rstrip("/").replace("/", ".")
+    probs: list[str] = []
+    for key in ("core", "finders", "habits"):
+        root = lay[key]["path"]
+        files = [f for f in _git("ls-tree", "-r", "--name-only", head, "--", root).splitlines() if f.endswith(".py")]
+        for f in files:
+            try:
+                mods = imported_modules(f, _git("show", f"{head}:{f}"))
+            except (SyntaxError, ValueError) as e:
+                probs.append(f"{f}: the import gate cannot parse it ({type(e).__name__}): fails closed")
+                continue
+            for m in mods:
+                bad = next((x for x in lay[key]["may_not_import"] if _under(m, x)), None)
+                if bad:
+                    probs.append(f"{f}: {key} may not import {bad} (imports {m}; tools/layers.json)")
+                elif key == "habits" and lay["habits"].get("no_imports_between") and _under(m, habits_mod) \
+                        and m != habits_mod:
+                    own, other = _habit_of(f, habits), m[len(habits_mod) + 1:].split(".", 1)[0]
+                    if own is not None and other != own:
+                        probs.append(f"{f}: habit {own} may not import another habit ({m}; tools/layers.json)")
+    return probs
+
+
+def own_changes(c: str) -> list[tuple[str, str]]:
+    """(status, path) a commit changes itself. A merge's own change is a path whose result differs from every
+    parent's: what a merge brings from one side was judged on that side (main's PR, or this branch's commit)."""
+    parents = _git("log", "-1", "--format=%P", c).split()
+    base = parents[0] if parents else EMPTY_TREE
+    rows = [tuple(ln.split("\t", 1)) for ln in
+            _git("diff-tree", "-r", "--no-renames", "--name-status", base, c).splitlines() if "\t" in ln]
+    if len(parents) < 2:
+        return rows
+    blob = lambda rev, p: _git("rev-parse", "-q", "--verify", f"{rev}:{p}").strip()
+    return [(st, p) for st, p in rows if all(blob(c, p) != blob(q, p) for q in parents[1:])]
+
+
+def builds_bands_by_hand(path: str, text: str, ct: dict) -> bool:
+    """A test that calls Band(...) itself and touches no drawing: imports no PDF or sheet code, names no drawing or
+    picture file."""
+    try:
+        tree = ast.parse(text, filename=path)
+    except SyntaxError:
+        return False
+    name = ct["builds"]
+    calls = any(isinstance(n, ast.Call) and ((isinstance(n.func, ast.Name) and n.func.id == name)
+                                             or (isinstance(n.func, ast.Attribute) and n.func.attr == name))
+                for n in ast.walk(tree))
+    drawing = any(_under(m, d) for m in imported_modules(path, text) for d in ct["no_drawing_imports"]) or any(
+        isinstance(n, ast.Constant) and isinstance(n.value, str)
+        and n.value.casefold().endswith(tuple(ct["no_drawing_suffixes"])) for n in ast.walk(tree))
+    return calls and not drawing
+
+
+def layer_problems(commits: list[str], head: str) -> list[str]:
+    """The layer gates, the same in the push gate and CI (W1.178): imports at head; each commit changing
+    bim/reader/core/ says 'Core change: <reason>' and does not also change bim/reader/habits/; and a change to
+    core comes with a test, added or changed in the same range, that builds Band objects by hand."""
+    try:
+        lay = load_layers()
+        core, habits, ct = lay["core"]["path"], lay["habits"]["path"], lay["core_test"]
+        probs = import_problems(head)
+        core_commits, tests = [], set()
+        for c in commits:
+            paths = own_changes(c)
+            short = c[:9]
+            in_core = [p for _, p in paths if p.startswith(core)]
+            if in_core and any(p.startswith(habits) for _, p in paths):
+                probs.append(f"{short}: changes both {core} and {habits}: one commit may touch one of them, not both")
+            if in_core:
+                core_commits.append(c)
+                if not CORE_LINE.search(_git("log", "-1", "--format=%B", c)):
+                    probs.append(f"{short}: changes {in_core[0]}: the commit needs a line "
+                                 f"'Core change: <reason>' (Florin merges core changes)")
+            tests |= {p for st, p in paths if st != "D" and p.startswith("tests/") and p.endswith(".py")}
+        if core_commits:
+            have = set(_git("ls-tree", "-r", "--name-only", head, "--", "tests/").splitlines())
+            if not any(builds_bands_by_hand(t, _git("show", f"{head}:{t}"), ct) for t in sorted(tests & have)):
+                probs.append(f"{core_commits[0][:9]}: a change to {core} needs, in the same change, an added or "
+                             f"changed test under tests/ that builds {ct['builds']} objects by hand (no drawing, "
+                             f"no PDF)")
+        return probs
+    except (OSError, ValueError, KeyError, TypeError, RuntimeError, subprocess.TimeoutExpired) as e:
+        return [f"layer gate fails closed: {type(e).__name__}: {e}"]
+
+
+def florin_paths(files: list[str]) -> list[str]:
+    """Files whose PR Florin merges: .github/, gate files, and the drawing reader's core and layers file."""
+    try:
+        extra = tuple(load_layers()["florin_merges"])
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        raise Block(f"tools/layers.json unreadable: {e}")
+    return [f for f in files if f.startswith(".github/") or is_gate_path(f) or f.startswith(extra)]
+
+
 BRANCH_NAME = re.compile(r"^claude/[A-Za-z0-9._-]+(/[A-Za-z0-9._-]+)*$")
 
 
@@ -1142,7 +1313,7 @@ def push_gate(call: Call, t0: float) -> list[str]:
     base = review.default_base(ROOT, branch)
     commits = _git("rev-list", "--reverse", "HEAD" if base == review.EMPTY_TREE else f"{base}..HEAD",
                    *not_on_main(branch)).split()
-    probs = range_problems(commits, branch) + sync_problems(base, "HEAD", commits)
+    probs = range_problems(commits, branch) + sync_problems(base, "HEAD", commits) + layer_problems(commits, "HEAD")
     if probs:
         return probs
     tree = review.review_tree(ROOT)
@@ -1383,10 +1554,10 @@ def merge_gate(args: list[str]) -> list[str]:
         if sha_pin and sha_pin != sha:
             return [f"merge refused: the PR head is {sha}, not {sha_pin}"]
         files = pr_files(repo, n, pr["changed_files"])
-        wf = [f for f in files if f.startswith(".github/") or is_gate_path(f)]
+        wf = florin_paths(files)
         if wf:
             return [f"merge refused: PR #{n} changes {', '.join(wf[:3])}: a PR that changes the checks "
-                    f"themselves is merged by Florin"]
+                    f"themselves, or the drawing reader's core, is merged by Florin"]
         data = gh_get(f"repos/{repo}/commits/{sha}/check-runs?per_page=100")
         runs = data["check_runs"]
         if not isinstance(runs, list) or data["total_count"] != len(runs):
@@ -1895,6 +2066,7 @@ def ci(rng: str, branch: str) -> int:
     problems = range_problems(commits, branch)
     first = _git("log", "-1", "--format=%P", commits[0]).split() if commits else []
     problems += sync_problems(base or (first[0] if first else EMPTY_TREE), head, commits)
+    problems += layer_problems(commits, head)
     warnings: list[str] = []
     if branch != "main":
         tree = review.review_tree(ROOT, head)

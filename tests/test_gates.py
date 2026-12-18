@@ -1516,3 +1516,174 @@ def test_merge_of_main_that_rewrites_a_gate_file_refused(repo, monkeypatch):
     merge = g(repo, "rev-parse", "HEAD")
     assert not gates.main_merge(merge)
     assert any(merge[:9] in p and "gate file" in p for p in push(repo))
+
+
+# ---------- the drawing reader's layers (W1.178) ----------
+
+CORE, HABITS, FINDERS = "bim/reader/core", "bim/reader/habits", "bim/reader/finders"
+BAND_TEST = ("from bim.reader.core.bands import Band\n\n\ndef test_two_bands_meet():\n"
+             "    a = Band('a', (1, 0), (0, 1), 0, 300, 0, 5000, frozenset({'hatch'}), ('c1',))\n"
+             "    assert a.thickness == 300\n")
+
+
+def put(repo, files: dict, msg: str):
+    """One commit writing each path (None deletes it)."""
+    for name, text in files.items():
+        p = repo / name
+        if text is None:
+            g(repo, "rm", "-q", name)
+            continue
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text)
+    g(repo, "add", "-A")
+    g(repo, "commit", "-q", "-m", msg)
+
+
+def layer_probs(repo, base):
+    commits = g(repo, "rev-list", "--reverse", f"{base}..HEAD").split()
+    return gates.layer_problems(commits, "HEAD")
+
+
+def test_layers_file_is_the_one_list():
+    """The gate reads tools/layers.json; the design names the same paths; the merge gate refuses its paths."""
+    lay = gates.load_layers()
+    assert lay["core"]["path"] == CORE + "/" and lay["habits"]["path"] == HABITS + "/"
+    assert lay["finders"]["path"] == FINDERS + "/"
+    assert {"bim.reader.finders", "bim.reader.habits", "bim.reader.expert", "bim.reader.labels"} <= set(
+        lay["core"]["may_not_import"])
+    assert "bim.reader.habits" in lay["finders"]["may_not_import"]
+    assert set(lay["florin_merges"]) == {CORE + "/", "tools/layers.json"}
+    doc = (ROOT / "architecture" / "design" / "testing.md").read_text()
+    assert "## Gates that enforce the layers" in doc
+    for p in (CORE, HABITS, FINDERS, "tools/layers.json", "Core change: "):
+        assert p in doc, p
+
+
+def test_layers_absent_paths_pass(repo):
+    """Until W1.177 merges there is no core, no habits: the layer gates pass cleanly."""
+    base = g(repo, "rev-parse", "HEAD")
+    put(repo, {"bim/reader/resolver.py": "from bim.reader.labels import x\n"}, "W1.5: outside the layers")
+    assert layer_probs(repo, base) == []
+    assert gates.import_problems("HEAD") == []
+
+
+@pytest.mark.parametrize("path,text", [
+    (f"{CORE}/resolve.py", "import bim.reader.habits.duplex\n"),
+    (f"{CORE}/resolve.py", "from bim.reader.finders.hatch import find\n"),
+    (f"{CORE}/resolve.py", "from bim.reader import labels\n"),
+    (f"{CORE}/resolve.py", "from bim.reader.expert import ask\n"),
+    (f"{CORE}/resolve.py", "from ..habits import duplex\n"),                      # relative
+    (f"{CORE}/sub/deep.py", "from ...finders import hatch\n"),
+    (f"{CORE}/__init__.py", "from ..labels import Label\n"),
+    (f"{CORE}/resolve.py", "import importlib\nm = importlib.import_module('bim.reader.habits.x')\n"),
+    (f"{CORE}/resolve.py", "def f():\n    from bim.reader.finders import two_line\n"),   # inside a function
+    (f"{FINDERS}/hatch.py", "from bim.reader.habits.duplex import tweak\n"),
+    (f"{FINDERS}/hatch.py", "from ..habits import duplex\n"),
+    (f"{HABITS}/duplex.py", "from bim.reader.habits.f005 import tweak\n"),
+    (f"{HABITS}/duplex.py", "from . import f005\n"),
+    (f"{HABITS}/duplex/__init__.py", "from ..f005 import tweak\n"),
+    (f"{CORE}/broken.py", "def (:\n"),                                             # cannot parse: fails closed
+])
+def test_import_gate_refuses(repo, path, text):
+    put(repo, {path: text}, "W1.5: import")
+    probs = gates.import_problems("HEAD")
+    assert probs and path in probs[0], probs
+
+
+@pytest.mark.parametrize("path,text", [
+    (f"{CORE}/resolve.py", "from bim.reader.core.bands import Band\nfrom .bands import Band\nimport math\n"),
+    (f"{CORE}/resolve.py", "from bim.reader import core\nfrom bim.reader.validator import check\n"),
+    (f"{FINDERS}/hatch.py", "from bim.reader.core.bands import Band\nfrom .geometry import x\n"),
+    (f"{HABITS}/duplex.py", "from bim.reader.core.bands import Band\nfrom bim.reader.finders import hatch\n"),
+    (f"{HABITS}/duplex/__init__.py", "from .rules import r\nfrom bim.reader.habits.duplex.rules import r\n"),
+    (f"{HABITS}/__init__.py", "from . import duplex, f005\n"),                     # the habits index may list them
+])
+def test_import_gate_allows(repo, path, text):
+    put(repo, {path: text}, "W1.5: import")
+    assert gates.import_problems("HEAD") == []
+
+
+def test_core_change_needs_the_line_and_a_hand_built_band_test(repo):
+    put(repo, {f"{CORE}/bands.py": "class Band:\n    pass\n", "tests/test_bands.py": BAND_TEST},
+        "W1.5: start the core\n\nCore change: the first core file")
+    base = g(repo, "rev-parse", "HEAD")
+    put(repo, {f"{CORE}/bands.py": "class Band:\n    x = 1\n"}, "W1.5: tweak the core")
+    probs = layer_probs(repo, base)
+    assert any("Core change: <reason>" in p for p in probs), probs                 # no line
+    assert any("builds Band objects by hand" in p for p in probs), probs          # no test
+
+    g(repo, "reset", "-q", "--hard", base)
+    put(repo, {f"{CORE}/bands.py": "class Band:\n    x = 1\n"},
+        "W1.5: tweak the core\n\nCore change: walls under 50 mm are noise")
+    probs = layer_probs(repo, base)
+    assert len(probs) == 1 and "builds Band objects by hand" in probs[0], probs   # the line alone is not enough
+
+    put(repo, {"tests/test_bands.py": BAND_TEST + "\n\ndef test_more():\n    assert True\n"}, "W1.5: its test")
+    assert layer_probs(repo, base) == []                                           # a later commit of the same change
+
+
+@pytest.mark.parametrize("test_text", [
+    "def test_x():\n    assert 1\n",                                               # no Band
+    "import fitz\n" + BAND_TEST,                                                    # reads a PDF
+    BAND_TEST + "\nPLAN = 'tests/data/plan.pdf'\n",                                  # names a drawing
+    "from bim.printer import print_sheet\n" + BAND_TEST,                             # draws a sheet
+])
+def test_core_change_test_must_build_bands_by_hand(repo, test_text):
+    base = g(repo, "rev-parse", "HEAD")
+    put(repo, {f"{CORE}/bands.py": "class Band:\n    pass\n", "tests/test_bands.py": test_text},
+        "W1.5: core\n\nCore change: start")
+    assert any("builds Band objects by hand" in p for p in layer_probs(repo, base))
+
+
+def test_core_and_habits_not_in_one_commit(repo):
+    base = g(repo, "rev-parse", "HEAD")
+    put(repo, {f"{CORE}/bands.py": "class Band:\n    pass\n", f"{HABITS}/duplex.py": "X = 1\n",
+               "tests/test_bands.py": BAND_TEST}, "W1.5: both\n\nCore change: start")
+    probs = layer_probs(repo, base)
+    assert len(probs) == 1 and "both bim/reader/core/ and bim/reader/habits/" in probs[0], probs
+    g(repo, "reset", "-q", "--hard", base)
+    put(repo, {f"{CORE}/bands.py": "class Band:\n    pass\n", "tests/test_bands.py": BAND_TEST},
+        "W1.5: core\n\nCore change: start")
+    put(repo, {f"{HABITS}/duplex.py": "X = 1\n"}, "W1.5: habit")
+    assert layer_probs(repo, base) == []                                           # two commits: fine
+
+
+def test_core_deleted_is_a_core_change(repo):
+    put(repo, {f"{CORE}/old.py": "X = 1\n", "tests/test_bands.py": BAND_TEST}, "W1.5: core\n\nCore change: start")
+    base = g(repo, "rev-parse", "HEAD")
+    put(repo, {f"{CORE}/old.py": None}, "W1.5: drop it")
+    assert any("Core change: <reason>" in p for p in layer_probs(repo, base))
+
+
+def test_ci_runs_the_layer_gates(repo, monkeypatch, capsys):
+    monkeypatch.setattr(gates, "run_review", fake_review(["ship"]))
+    base = g(repo, "rev-parse", "HEAD")
+    put(repo, {f"{CORE}/resolve.py": "from bim.reader.habits import duplex\n"}, "W1.5: core leaks")
+    assert any("may not import" in p for p in push(repo))                          # the push gate refuses it too
+    rec = {"tree": review.review_tree(repo), "branch": "claude/builder-w1.5", "verdict": "ship", "findings": []}
+    gates.commit_record(rec, "claude/builder-w1.5")
+    assert gates.ci(f"{base}..HEAD", "claude/builder-w1.5") == 1
+    err = capsys.readouterr().err
+    assert "may not import" in err and "Core change: <reason>" in err
+
+
+def test_merge_main_bringing_core_is_not_this_branchs_core_change(repo):
+    """A merge of main that brings someone else's core change is judged on main's PR, not again here."""
+    g(repo, "checkout", "-q", "-b", "side", "refs/remotes/origin/main")
+    put(repo, {f"{CORE}/bands.py": "class Band:\n    pass\n", "tests/test_bands.py": BAND_TEST},
+        "W1.6: core\n\nCore change: start")
+    g(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
+    g(repo, "checkout", "-q", "claude/builder-w1.5")
+    base = g(repo, "rev-parse", "HEAD")
+    put(repo, {"b.py": "y = 1\n"}, "W1.5: own")
+    g(repo, "merge", "-q", "--no-edit", "refs/remotes/origin/main")
+    commits = g(repo, "rev-list", "--reverse", f"{base}..HEAD", "--not", "refs/remotes/origin/main").split()
+    assert gates.layer_problems(commits, "HEAD") == []
+
+
+def test_merge_refused_when_pr_touches_core_or_the_layers_file(gh):
+    for f in (f"{CORE}/resolve.py", f"{CORE}/sub/x.py", "tools/layers.json"):
+        gh["files"] = ["tools/x.py", f]
+        assert hook(MERGE) == 2, f
+    gh["files"] = ["tools/x.py", f"{HABITS}/duplex.py", f"{FINDERS}/hatch.py", "bim/reader/corex.py"]
+    assert hook(MERGE) == 0                                    # habits and finders: the manager merges

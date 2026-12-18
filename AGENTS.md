@@ -90,7 +90,7 @@ with `aws login --remote --region eu-west-2`. Read only unless Florin says.
 
 Work on a branch; fetch and merge the remote branch before every push. Then a PR into `main`: the manager merges it
 when its checks are green and its push review says `ship`; a PR that changes the checks (`.github/`, gate files)
-Florin merges. No integration branch. Archive sessions as soon as their work is merged.
+or the drawing reader's core (`bim/reader/core/`, `tools/layers.json`) Florin merges. No integration branch. Archive sessions as soon as their work is merged.
 
 ## Commands
 
