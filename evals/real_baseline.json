@@ -1,6 +1,6 @@
 {
  "_about": "The ratchet on the real plans, two gates (design: architecture/design/bim-reader.md, 'The loop that stops us going in circles' and 'Which pages the real-plan run reads'). Numbers only, per perfect-vector work job: the code numbers (exact) and two drawing-expert runs (the noise band). tools/real_run.py --check RUN_A RUN_B; --update RUN_A RUN_B writes a new baseline only when no gate fails. Jobs on other page kinds are left out and count neither way.",
- "commit": "918082fb386f78898388982928656c2ada87ef22",
+ "commit": "213ff6ef84160ec00d81f2be7bffdb89ee60e769",
  "from": "W1.177: F-005, F-007, F-008, F-011 the W1.175 runs A and B (their code and hashes unchanged); F-009 two new runs on the window_frame habit, 18 Dec",
  "jobs": {
   "F-005": {

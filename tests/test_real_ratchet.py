@@ -202,3 +202,14 @@ def test_changed_habits_reads_git(tmp_path):
         (habits / f"{n}.py").write_text("")
     assert rr.changed_habits("HEAD", tmp_path) == {"window_frame"}
     assert rr.changed_habits(None, tmp_path) is None
+
+
+@pytest.mark.parametrize("now", [{}, {"candidates": "a" * 16}])
+def test_baseline_hashes_and_no_or_fewer_current_hashes_is_every_stage_moved(now):
+    """Fail closed: a job that now stops early (no scale, no title: no hashes) is a code change, never 'moved nothing'.
+    Only a baseline with no hashes yet skips the hash check."""
+    c = {**code(), "habits": [], "hashes": now}
+    assert rr.moved(HBASE["jobs"]["F-005"]["code"], c) == list(rr.HASHED)
+    assert rr.moved({"found": 1, "candidates": 1}, c) == []
+    got = rr.check(HBASE, hruns(), {"F-005": c, "F-009": hashed(["window_frame"])})
+    assert [g for g in got if "hash" in g] == [f"F-005: code changed: hash {k}" for k in rr.HASHED]

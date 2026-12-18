@@ -202,11 +202,15 @@ def head_commit(root: Path = ROOT) -> str | None:
 
 
 def moved(base_code: dict, c: dict) -> list[str]:
-    """The stages whose hash changed; none when the baseline has no hashes yet."""
+    """The stages whose hash changed; none only when the baseline has no hashes yet. Fails closed: a job with
+    baseline hashes and missing or fewer hashes now (it stops early: no scale, no title) has every stage moved."""
     b = base_code.get("hashes")
-    if not b or not c.get("hashes"):
+    if not b:
         return []
-    return [k for k in HASHED if b.get(k) != c["hashes"].get(k)]
+    now = c.get("hashes") or {}
+    if set(now) != set(b):
+        return list(HASHED)
+    return [k for k in HASHED if b.get(k) != now.get(k)]
 
 
 def habit_leaks(baseline: dict, code: dict[str, dict], changed: set[str] | None) -> list[str]:

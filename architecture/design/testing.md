@@ -108,7 +108,7 @@ flowchart LR
 | Gate | Where | Rule |
 |---|---|---|
 | leave-one-out | `tests/test_habit_isolation.py`, every push | for each habit H and every bench sheet (the Duplex, every style, both media, every flavour set without H's flavour): `H.detect` is None, and the stage hashes with H registered equal those with H removed. The registry's ids are flavours of `bim/firm_sheet.py` |
-| real plans | `tools/real_run.py --check` / `--update` | the baseline holds per job the habits detected and three stage hashes: candidates (the finders' output), bands, externals; numbers and hashes only. A change under `habits/H.py` since the baseline's commit that moves a job where H was not detected (before or now) fails `--check`, and `--update` refuses it |
+| real plans | `tools/real_run.py --check` / `--update` | the baseline holds per job the habits detected and three stage hashes: candidates (the finders' output), bands, externals; numbers and hashes only. A change under `habits/H.py` since the baseline's commit that moves a job where H was not detected (before or now) fails `--check`, and `--update` refuses it. Fails closed: a job with baseline hashes and none (or fewer) now, as when it stops early, has every stage moved |
 | core growth | review | a core fix comes with a failing test on hand-made `Band` objects (`tests/test_core_bands.py`); a commit touches the core or habits, never both; a core commit says `Core change: <reason>` (gates PR #119) |
 
 Flavours: `frame_lines` (W1.177) draws each window's frame as two lines at the wall weight, from the outer face to
