@@ -550,6 +550,8 @@ B; final round):
 | never labelled outside (not offered, or labelled wrong) | 5, 4 | 9, 5 | 0, 0 | 11, 14 | 2, 4 | 27, 27 |
 | the AI and the checker still disagree at the end | 1, 0 | 1, 0 | 3, 1 | 4, 2 | 4, 4 | 13, 7 |
 | storey closed | no | no | no | no | no | 0 of 5 |
+| lost in one run only (AI noise: accepted in the other run) | 0 | 3 | 2 | 2 | 0 | 7 |
+| lost in both runs | 11 | 7 | 0 | 13 | 7 | 38 |
 
 "Accepted" is not "right": on F-007 the accepted walls run across both plans of the sheet, and on F-008 two of them are
 the kerb outside the building. The drawing habit behind each loss, read on the stage images over the plans:
