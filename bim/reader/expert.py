@@ -69,6 +69,8 @@ def prepare_sheet(pdf: Path, storey: str, out: Path) -> Prepared:
     (out / "tiles").mkdir(parents=True, exist_ok=True)
     vec = read_vectors(Path(pdf))
     found = candidates_of(vec, storey, pixels=read_pixels(Path(pdf), scale=scale_of(vec.texts)[0]))
+    (out / "habits.json").write_text(json.dumps({"habits": [e.trace() for e in found.habits],
+                                                 "hashes": found.hashes}, indent=1, sort_keys=True) + "\n")
     if found.problem:
         (out / "candidates.json").write_text("[]\n")
         (out / "tiles.json").write_text("[]\n")

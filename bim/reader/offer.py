@@ -148,7 +148,8 @@ def read_storey(pdf: Path, storey: str, trace_path: Path, run: str) -> ReadResul
     vec = read_vectors(Path(pdf))
     found = candidates_of(vec, storey, pixels=read_pixels(Path(pdf), scale=scale_of(vec.texts)[0]))   # + its pictures
     trace.add("read", page=1, lines=len(vec.segments), shapes=found.shapes, walls=found.walls,
-              numbers=len(vec.numbers), scale=found.scale, scale_how=found.scale_how, title=vec.title)
+              numbers=len(vec.numbers), scale=found.scale, scale_how=found.scale_how, title=vec.title,
+              habits=[e.trace() for e in found.habits], hashes=found.hashes)
     if found.problem is not None:                 # the drawing stops: a question, never a guess
         _ask(model, found.problem, storey, ("page 1",), trace)
         trace.write(trace_path)

@@ -786,6 +786,9 @@ covers the band now carries it on, past one edge or both.
 | the repair table | `bim/reader/repairs.json` (data) |
 | `to_wall_in()` and the look-again rounds | `bim/reader/offer.py` (today's) |
 | the style generator for tests (b) and (c) | `bim/styles.py`, apart from `bim/reader/` |
+| the habit runner, `Evidence`, the registry (W1.177) | `bim/reader/habits/runner.py`, `bim/reader/habits/__init__.py` |
+| one drawing habit per file (W1.177) | `bim/reader/habits/floor_pattern.py`, `window_frame.py` |
+| the stage hashes (W1.177) | `bim/reader/hashes.py` |
 
 ## Layers: the core apart from drawing habits (W1.177)
 
@@ -853,7 +856,10 @@ classDiagram
 - `apply` is pure: items in, new items out; it changes only what the evidence names (`marks`).
 - Scope is declared (`media`); a habit has no if-else on style or medium inside.
 - The registry is a list; the order inside a seam is the list's order, written down.
-- Every evidence goes in the trace (`habits` in `Found`): habit id, witness count, box.
+- Every evidence goes in the trace (`habits` in `Found`; the `read` line of `read_storey`'s trace and `habits.json`
+  beside the drawing expert's candidates): habit id, witness count, marks count, box; with the stage hashes.
+- Seam A: `detect` sees the drawing as the habits before it in the list left it; `apply` returns a new drawing
+  (its vectors less what the evidence marks), never touching the frozen style profile.
 
 ### The three seams
 
