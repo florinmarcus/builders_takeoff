@@ -57,6 +57,8 @@ draft, so the BIM model and the quantities know no measuring standard ([ADR 0097
 ```mermaid
 flowchart LR
     pdf[("PDF drawings")] --> reader["drawing reader<br/>bim/reader/"]
+    habits["drawing habits<br/>bim/reader/habits/<br/>one piece each, on evidence"] --> reader
+    learn["later: learns new drawing and<br/>take-off styles as habit pieces;<br/>the AI may propose one, the same<br/>gates accept or refuse it"] -.-> habits
     reader -- "add calls, generated<br/>sheets only so far" --> gate["BIM model validator<br/>bim/bimmodel/"]
     gate -. "Refused + hint" .-> reader
     reader -. "names only" .-> ai["the AI calls<br/>ai/"]
@@ -69,11 +71,12 @@ flowchart LR
     scorer --> ai
     gates["gates, hooks,<br/>push review<br/>tools/"] --> repo[("every commit<br/>and push")]
     classDef todo stroke-dasharray: 5 5
-    class qty,nrm,ifc todo
+    class qty,nrm,ifc,learn todo
 ```
 
 How each stage takes many drawing styles without an if-else per style: [bim.md, variation stage by stage](design/bim.md#variation-stage-by-stage)
-([ADR 0099](../decisions/0099-design-for-variation.md), proposed).
+([ADR 0099](../decisions/0099-design-for-variation.md), proposed). How a fix for one drawing habit stays away from
+drawings without it: [bim-reader.md, layers](design/bim-reader.md#layers-the-core-apart-from-drawing-habits-w1177).
 
 ## Parts
 

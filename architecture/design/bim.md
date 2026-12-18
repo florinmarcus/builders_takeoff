@@ -322,7 +322,10 @@ The rules every stage follows:
    pairs (the page as printed, and the same with numbered candidate lines) and answers per id from a closed set
    (outside wall, inside wall, not a wall), plus the tiles where it sees a wall code missed. Code checks every
    label. The AI never returns a coordinate or a number; code measures ([drawing reader](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie)).
-6. **Three kinds of wall, kept apart:** wall candidate, wall, take-off line ([domain model](domain-model.md#three-kinds-of-wall-kept-apart)).
+6. **Drawing habits are pieces, switched on by evidence.** What one firm's drawings do (a floor pattern, a window
+   frame drawn as lines) is one file in `bim/reader/habits/`, run only where its evidence is found, so it cannot move
+   a drawing without it ([drawing reader, layers](bim-reader.md#layers-the-core-apart-from-drawing-habits-w1177)).
+7. **Three kinds of wall, kept apart:** wall candidate, wall, take-off line ([domain model](domain-model.md#three-kinds-of-wall-kept-apart)).
 
 Options weighed, with their cost:
 
@@ -332,6 +335,19 @@ Options weighed, with their cost:
 | The first plug-in that matches wins | small | order decides, not evidence; finders become coupled |
 | A score from 0 to 1 per candidate | small | invented weights nobody can check; counts of evidence can be checked |
 | **Chosen: all plug-ins run; ranked by evidence counts; fixed hand-overs** | a resolver per stage; each plug-in tested alone | a new style is a new plug-in, tested alone; nothing else changes |
+
+Later, not built (Florin, 18 Dec): the tool learns new drawing and take-off styles by adding habit pieces; later the
+AI may propose a habit, and the same gates accept or refuse it.
+
+```mermaid
+flowchart LR
+    miss["a miss on a new<br/>firm's drawing"] -.-> prop["a habit piece proposed<br/>(a developer; later the AI)"]
+    prop -.-> gates{"the same gates:<br/>red flavour first,<br/>leave-one-out, ratchet"}
+    gates -. "pass" .-> reg["the registry"]
+    gates -. "fail" .-> no["refused, with the reason"]
+    classDef todo stroke-dasharray: 5 5
+    class miss,prop,gates,reg,no todo
+```
 
 ## A worked example: three answers from the BIM model validator
 
