@@ -277,7 +277,7 @@ flowchart TB
         v3["varies: printed text, a bar, none,<br/>text drawn as lines; a plan at 45 deg"] --> m3["scale sources vote; accepted only when<br/>dimension marks agree; main angle from<br/>the lines' directions"]
     end
     subgraph s4["4. walls"]
-        v4["varies: hatch, grey fill, two heavy lines,<br/>layered, cavity leaves, clutter"] --> m4["finders (plug-ins) read the style profile, all run;<br/>the resolver: leaves, outer ring, evidence;<br/>a labeller (the AI) only on a tie"]
+        v4["varies: hatch, grey fill, two heavy lines,<br/>layered, cavity leaves, clutter"] --> m4["finders (plug-ins) read the style profile, all run;<br/>the resolver: leaves, outer ring, evidence;<br/>the drawing expert (the AI) labels every candidate"]
     end
     subgraph s5["5. openings"]
         v5["varies: symbols, tags, a schedule or none"] --> m5["opening finders (plug-ins);<br/>the schedule as one more source"]
@@ -302,7 +302,7 @@ flowchart TB
 | 1. pages | drawing list (drawing id, page, box on the page, kind, level) and a style profile per sheet (fill colours, line weight bands, hatch angles, layer names: data) | title-block readers as plug-ins; the AI labels a page none can read | no: one page is given |
 | 2. dimension marks | per mark: its line, its ticks or arrows, its text, the span it measures, in paper mm; needs no scale | mark finders as plug-ins | number rows only (wrong on real plans: 30 of 34 refused) |
 | 3. scale, main angle | one checked scale and the drawing's main angle; printed spans (value in metres, the span it measures) | sources (printed text, scale bar, title block) vote; accepted only when spans of dimension marks agree (1%); none agree: a question. Finders measure angles from the main angle | printed text only |
-| 4. walls | resolved walls: faces in sheet metres, leaves, evidence | finders, all run, reading the style profile; the resolver (leaf pairing, outer ring, ranking by evidence); a labeller on a tie | one finder: hatched rectangles |
+| 4. walls | resolved walls: faces in sheet metres, leaves, evidence | finders, all run, reading the style profile; the resolver (leaf pairing, outer ring, ranking by evidence); the drawing expert (the AI) labels every candidate, code measures | one finder: hatched rectangles |
 | 5. openings | opening: mark, width, height, host wall | finders for door and window symbols and tags; a schedule as one more source | no |
 | 6. BIM model validator | walls and openings in the BIM model, metres, a basis per number | a list of small checks; tolerances as data | walls, checks 1 to 7 |
 | 7. quantities, draft | take-off lines that point at wall ids | rule cards as data; the NRM mapping a table (NRM 2 = a new table) | no (later: drawing to BIM model first) |

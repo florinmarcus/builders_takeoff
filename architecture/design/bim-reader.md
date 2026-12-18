@@ -241,7 +241,7 @@ leaf by leaf (P227), dimension rows paired wrongly (P229), no text layer (P228).
 ### Interface
 
 This shows the walls stage's parts: finders give candidates; marker finders give not-a-wall marks; the resolver
-reads them all with the printed spans; the labeller (the AI) only names, from a closed set.
+reads them all with the printed spans; the drawing expert (the AI) labels every candidate from a closed set (W1.172).
 
 ```mermaid
 classDiagram
@@ -310,7 +310,7 @@ classDiagram
     WallFinder ..> WallCandidate : gives
     Resolver ..> WallCandidate : reads all
     Resolver ..> PrintedSpan
-    Resolver ..> Labeller : only on a tie
+    Resolver ..> Labeller : every candidate (W1.172)
     Labeller ..> Label
     Resolver ..> ResolvedWall : gives
     ResolvedWall ..> WallIn : to_wall_in()
@@ -318,7 +318,7 @@ classDiagram
 
 - A finder reads its thresholds from the style profile and the rules register, never from numbers built into it.
 - The resolver never reads `style`; it is there for the trace. It reads `kind`, the faces and `primitives`.
-- The labeller (the AI) gets ids and a crop and answers labels from the closed set; code checks each label against
+- The labeller (the AI; from W1.172 the drawing expert, on every candidate, [below](#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie)) gets ids and images and answers labels from the closed set; code checks each label against
   the geometry (an "external" wall must touch the outer ring). It never returns a coordinate or a number.
 
 ### Runtime flow
@@ -430,6 +430,47 @@ missed); with counts only, measured-wrong cannot be split out on real plans. Cau
 weight band is a hairline (0 mm), so "every band but the lightest" keeps almost every line, and TwoLineFinder pairs
 hundreds of non-wall lines (F-011: 1,417 pairs); the ring then floods between them. The wall-weight rule already
 had two changes in this step; a third is the stop rule's "third special case": stopped, not tuned (P232).
+
+### The drawing expert labels every candidate (W1.172; replaces "a labeller only on a tie")
+
+**Why:** the wall-weight rule needed a third special case, so by the switch rule the judgement goes to the AI. The AI
+recognises; code measures. The second real-plan run made 659 candidates on 8 plans with 118 walls: code proposes
+well, it cannot tell a wall from a pair of lines.
+
+This shows one job: code proposes and draws, the drawing expert (the AI) labels, code checks, a fresh checker
+re-labels a sample and the doubtful ones, code measures only the walls labelled outside.
+
+```mermaid
+flowchart TD
+    cand["code: the candidates on the outer ring,<br/>ids C1, C2 ... (today's finders + resolver)"] --> tiles["code: overlapping tiles, two images each<br/>left: the page as printed, untouched<br/>right: the same, candidates as thin<br/>coloured numbered lines"]
+    tiles --> exp["the drawing expert (the AI), one per job,<br/>memory for the whole job: per id<br/>outside wall / inside wall / not a wall;<br/>missed here: tile ids"]
+    exp --> chk{"code checks the answer:<br/>schema, ids known, labels in the set,<br/>no numbers"}
+    chk -- "refused" --> exp
+    chk --> pick["code picks: every fifth id, and every<br/>doubtful one (below)"]
+    pick --> fresh["a fresh checker (no memory,<br/>the same images) labels them"]
+    fresh --> agree{"expert and checker agree?"}
+    agree -- "no" --> q1["a question; the candidate is not measured"]
+    agree -- "yes" --> meas
+    exp -. "missed here" .-> q2["a question per tile; never a wall"]
+    meas["code measures only the walls labelled outside:<br/>bands, outer faces, the walk, faces to the corners"] --> v{"BIM model validator"}
+    v -- "close refused" --> again["the expert is asked again with the refusal<br/>(at most 3 rounds, traced)"] --> meas
+    v -- "accepted" --> done[("our BIM model")]
+```
+
+| Rule | Value |
+|---|---|
+| candidates | the external candidates of today's finders and resolver (the walk and the rest), ids C1, C2 ... |
+| tiles | 160 x 160 paper mm, overlapping 40 mm, over the box of all walls of the building plus 20 mm; every tile is kept, with or without a candidate, so a missed wall can be seen |
+| left image | the page rendered at 150 dpi, cut to the tile: the same pixels as the source render |
+| right image | the same tile with each candidate's axis as a thin coloured line (6 colours in turn) and its id's number beside it; nothing else changes |
+| answer | JSON: `{"labels": {"C1": "outside wall", ...}, "missed_here": ["t04", ...]}`. Labels only from the closed set; every id of the job answered once; no number anywhere except inside an id. Anything else is refused with the reason and asked again (the same round) |
+| doubtful (code) | labelled outside but outside the BIM model validator's thickness (100-600 mm); labelled outside and overlapping another outside one; labelled not a wall but found by 2 or more finders |
+| checker | a fresh drawing expert (no memory, the same images, the same prompt) on every fifth id (C5, C10 ...) and every doubtful id; a different label: a question ("the expert and the checker disagree"), not measured |
+| missed here | a question per tile ("a wall the code did not propose"); never turned into a wall |
+| measure | only candidates labelled outside and not disputed: their bands, the outer ring of those bands, the walk, faces to the corners, offered as today |
+| rounds | the storey does not close: the expert gets the refusal (rule, numbers, nearby ids) and may change labels; at most 3 rounds, each traced |
+| where it runs | rule 5: our code calls no model API. `tools/expert_run.py prepare` writes tiles and the candidate list outside git; the expert and the checker are subagents of a Claude session that read them and return the answer; `tools/expert_run.py apply` reads the answer, checks it and measures. Tiles and answers stay out of git; uploads only under `takeoff/bt-cloud/real-run-w1.172/` |
+| persona | "drawing expert": an experienced UK estimator reading drawings (not "estimator": that is the firm's person). Prompt: `ai/prompts/drawing_expert.v1.md`, our words, versioned |
 
 ### Tests
 
