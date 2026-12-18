@@ -190,15 +190,19 @@ def _piece(root: ET.Element, poly: list[Pt], kind: str, style: str) -> None:
         _path(g, [a, b], "hatch", W_HATCH)
 
 
-def _draw_wall(root: ET.Element, sh: _Sheet, wall: RefWall, inside: Pt, style: str = "hatch") -> None:
+def _draw_wall(root: ET.Element, sh: _Sheet, wall: RefWall, inside: Pt, style: str = "hatch",
+               leaves: bool = False) -> None:
+    """One wall in a style; with `leaves`, as two leaves with an empty cavity between (each a third of the wall)."""
     kind = hatch_of(wall.name)
     if len(wall.outline) > 4:            # not a rectangle: drawn whole
         _piece(root, [sh.p(q) for q in wall.outline], kind, style)
         return
     u, w, s0, s1, t0, t1 = _frame(wall.outline)
     cut = [o for o in wall.openings if _cut(wall, o)]
+    bands = [(t0, t0 + (t1 - t0) / 3), (t1 - (t1 - t0) / 3, t1)] if leaves else [(t0, t1)]
     for a, b in _pieces(s0, s1, [_span(u, o.outline) for o in cut]):
-        _piece(root, [sh.p(_at(u, w, s, t)) for s, t in ((a, t0), (b, t0), (b, t1), (a, t1))], kind, style)
+        for ta, tb in bands:
+            _piece(root, [sh.p(_at(u, w, s, t)) for s, t in ((a, ta), (b, ta), (b, tb), (a, tb))], kind, style)
     t_in = t1 if (inside[0] * w[0] + inside[1] * w[1]) > (t0 + t1) / 2 else t0
     t_out = t0 if t_in == t1 else t1
     for o in cut:
@@ -275,17 +279,18 @@ def _dimension(root: ET.Element, sh: _Sheet, a: Pt, b: Pt, breaks: list[float], 
               turn=vertical)
 
 
-FLAVOURS = ("floor_pattern", "site_line")    # what real plans draw that is not a wall (bim-reader.md, the loop)
+FLAVOURS = ("floor_pattern", "site_line", "cavity_leaves", "second_plan")   # what real plans draw (testing.md)
 W_FLAVOUR = W_OPEN                            # the door-leaf weight: it holds lines of wall length, so it is a wall weight
 PATTERN = {"dash_m": 0.15, "gap_m": 0.25, "row_m": 0.6, "pair_m": 0.08, "past_m": 1.0, "deg": 45.0}
 SITE = {"off_m": 2.5, "apart_m": 0.1}
+SECOND_GAP_M = 3.0          # a second plan on the same sheet: this far to the right, its walls lined up
 
 
 def firm_sheet(model: ifcopenshell.file, storey: str, style: str = "hatch", flavours: tuple[str, ...] = ()
                ) -> FirmSheet:
     """The storey's A1 sheet at 1:50 as SVG (sizes in mm), and where the model's origin lands on it. Walls in one of
-    STYLES (drawn apart from the drawing reader, from the drawing survey's styles); FLAVOURS add what real plans draw
-    that is not a wall, each found on a real plan."""
+    STYLES (drawn apart from the drawing reader, from the drawing survey's styles); FLAVOURS draw what real plans draw,
+    each found on a real plan: things that are not walls, walls as two leaves, a second plan on the same sheet."""
     if style not in STYLES:
         raise ValueError(f"style {style!r}: one of {STYLES}")
     bad = [f for f in flavours if f not in FLAVOURS]
@@ -309,8 +314,13 @@ def firm_sheet(model: ifcopenshell.file, storey: str, style: str = "hatch", flav
                                        "height": f"{h_ - MARGIN:g}",
                                        "style": "fill:none;stroke:#000000;stroke-width:0.5"})
     inside = (sum(xs) / len(xs), sum(ys) / len(ys))
+    ext_ids = {w.guid for w in ext} if "cavity_leaves" in flavours else set()
     for wall in cut:
-        _draw_wall(root, sh, wall, inside, style)
+        _draw_wall(root, sh, wall, inside, style, leaves=wall.guid in ext_ids)
+    if "second_plan" in flavours:              # the same plan again beside it, as on a sheet with two floors
+        again = _Sheet((round(sh.origin[0] + (max(xs) - min(xs) + SECOND_GAP_M) * MM_PER_M, 3), sh.origin[1]))
+        for wall in cut:
+            _draw_wall(root, again, wall, inside, style, leaves=wall.guid in ext_ids)
     for i, (a, b) in enumerate(zip(hull, hull[1:] + hull[:1])):
         breaks = _side_breaks(a, b, ext)
         _dimension(root, sh, a, b, breaks, TIER_M[0], "dim-chain", i)
