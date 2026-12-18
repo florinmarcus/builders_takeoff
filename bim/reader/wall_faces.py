@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 from bim.bimmodel import Basis, DimensionString, Refused, Source, Value, WallIn
 from bim.reader.candidates import Drawing, style_profile
 from bim.reader.finders import FINDERS
+from bim.reader.hashes import stage_hashes
 from bim.reader.resolver import External, Ring, bands_of, centre_of, largest_group, resolve, walk
 from bim.reader.scale import scale_of
 from bim.reader.sheet_pixels import BLANK, PagePixels
@@ -50,6 +51,8 @@ class Found:
     disagree: list[str] = field(default_factory=list)
     finders: dict[str, int] = field(default_factory=dict)
     externals: list[tuple[str, External]] = field(default_factory=list)   # every external candidate, by id
+    hashes: dict[str, str] = field(default_factory=dict)    # stage hashes: candidates, bands, externals
+    habits: list = field(default_factory=list)              # the drawing habits' evidence (trace)
 
 
 def _meet(p: Pt, d: Pt, q: Pt, e: Pt) -> Pt | None:
@@ -127,23 +130,26 @@ def candidates_of(vec: SheetVectors, storey: str, only: set[str] | None = None, 
     per = {f.id: sum(c.finder == f.id for c in found) for f in FINDERS}
     bands = bands_of(found, scale)
     if not bands:
-        return Found(scale, how, len(found), 0, [], [], NO_WALLS, finders=per)
+        return Found(scale, how, len(found), 0, [], [], NO_WALLS, finders=per,
+                     hashes=stage_hashes(found, bands, []))
     cm = centre_of(largest_group(bands))                       # the building's middle, not the sheet's
     pairs = dimension_pairs(vec, (cm[0] * 1000.0 / scale, -cm[1] * 1000.0 / scale))
     overalls = [(one.vertical, one.values[0] / 1000.0) for _, one in pairs]
     res = resolve(found, scale, overalls)
     ext = res.walk + res.rest
     if not ext:
-        return Found(scale, how, len(found), res.bands, [], [], NO_WALLS, res.losers, res.disagree, per)
+        return Found(scale, how, len(found), res.bands, [], [], NO_WALLS, res.losers, res.disagree, per,
+                     hashes=stage_hashes(found, bands, []))
     named = [(f"C{k + 1}", e) for k, e in enumerate(ext)]
     externals = list(named)
+    hashes = stage_hashes(found, bands, externals)
     closed = res.closed
     n_walk = len(res.walk)
     if only is not None:
         chosen = [(i, e) for i, e in named if i in only]
         if not chosen:
             return Found(scale, how, len(found), res.bands, [], [], NO_WALLS, res.losers, res.disagree, per,
-                         externals)
+                         externals, hashes)
         ring = Ring([e.band for _, e in chosen])
         centre = centre_of([e.band for _, e in chosen])
         again = []
@@ -219,7 +225,8 @@ def candidates_of(vec: SheetVectors, storey: str, only: set[str] | None = None, 
         inner = (start_i, end_i) if full else drawn_i
         cands.append(Candidate(ids[k], _looker(storey, source, outer, inner, drawn_o, drawn_i, printed),
                                b.thickness, outer, inner, printed))
-    return Found(scale, how, len(found), res.bands, cands, dims, None, res.losers, res.disagree, per, externals)
+    return Found(scale, how, len(found), res.bands, cands, dims, None, res.losers, res.disagree, per, externals,
+                 hashes)
 
 
 def _looker(storey: str, source: Source, outer: Line, inner: Line, drawn_o: Line, drawn_i: Line,

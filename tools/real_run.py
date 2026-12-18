@@ -157,6 +157,9 @@ def page_kind(pdf: Path, page: int = 0) -> str:
 BASELINE = ROOT / "evals" / "real_baseline.json"
 SHOWN = ("candidates", "labelled_outside", "accepted", "closed", "missed_here")
 CODE = ("found", "candidates")                      # code alone: the finders' candidates, those after the resolver
+HASHED = ("candidates", "bands", "externals")       # stage hashes (bim/reader/hashes.py): any move is a code change
+HABITS_DIR = "bim/reader/habits/"
+NOT_A_HABIT = ("__init__", "runner")
 AI_GATED = {"accepted": 1, "closed": 1, "missed_here": -1}      # +1: more is better; -1: fewer is better
 
 
@@ -175,7 +178,53 @@ def code_numbers(pdf: Path) -> dict:
     from bim.reader.sheet_vectors import read_vectors
     from bim.reader.wall_faces import candidates_of
     f = candidates_of(read_vectors(pdf), STOREY)
-    return {"kind": kind, "found": f.shapes, "candidates": len(f.externals)}
+    return {"kind": kind, "found": f.shapes, "candidates": len(f.externals),
+            "habits": sorted({e.habit for e in f.habits}), "hashes": f.hashes}
+
+
+def changed_habits(since: str | None, root: Path = ROOT) -> set[str] | None:
+    """The habits whose file changed since the baseline's commit (committed or not); None: no commit to compare."""
+    if not since:
+        return None
+    def git(*a):
+        return subprocess.run(["git", "-C", str(root), *a], check=True, capture_output=True, text=True).stdout.split()
+    names = git("diff", "--name-only", since, "--", HABITS_DIR) + git("ls-files", "--others", "--exclude-standard",
+                                                                    HABITS_DIR)
+    return {Path(n).stem for n in names if n.endswith(".py") and Path(n).stem not in NOT_A_HABIT}
+
+
+def head_commit(root: Path = ROOT) -> str | None:
+    try:
+        return subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], check=True, capture_output=True,
+                              text=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def moved(base_code: dict, c: dict) -> list[str]:
+    """The stages whose hash changed; none when the baseline has no hashes yet."""
+    b = base_code.get("hashes")
+    if not b or not c.get("hashes"):
+        return []
+    return [k for k in HASHED if b.get(k) != c["hashes"].get(k)]
+
+
+def habit_leaks(baseline: dict, code: dict[str, dict], changed: set[str] | None) -> list[str]:
+    """A change under habits/H that moves a job where H is not detected (in the baseline or now) is a leak."""
+    if not changed:
+        return []
+    out = []
+    for job, base in sorted(baseline["jobs"].items()):
+        c = code.get(job)
+        if not c or c.get("kind") != PERFECT:
+            continue
+        m = moved(base["code"], c)
+        if not m:
+            continue
+        seen = set(base["code"].get("habits", [])) | set(c.get("habits", []))
+        for h in sorted(changed - seen):
+            out.append(f"{job}: habit {h} changed and moved {', '.join(m)}, but {h} is not detected here")
+    return out
 
 
 def summary_of(out: Path) -> dict[str, dict]:
@@ -202,10 +251,11 @@ def code_of(out: Path) -> dict[str, dict]:
     return rows
 
 
-def check(baseline: dict, runs: list[dict], code: dict[str, dict]) -> list[str]:
-    """Each counted job, both gates. Code gate: the page still perfect vector, the code numbers unchanged. AI gate:
-    accepted, closed, missed-here not worse beyond the noise band of two runs a side. Left-out jobs count neither way."""
-    worse = []
+def check(baseline: dict, runs: list[dict], code: dict[str, dict], changed: set[str] | None = None) -> list[str]:
+    """Each counted job, both gates. Code gate: the page still perfect vector, the code numbers and stage hashes
+    unchanged. AI gate: accepted, closed, missed-here not worse beyond the noise band of two runs a side. Isolation:
+    a change under habits/H moves no job where H is not detected. Left-out jobs count neither way."""
+    worse = habit_leaks(baseline, code, changed)
     for job, base in sorted(baseline["jobs"].items()):
         c = code.get(job)
         if c is None or any(job not in r for r in runs):
@@ -220,6 +270,8 @@ def check(baseline: dict, runs: list[dict], code: dict[str, dict]) -> list[str]:
         for k in CODE:
             if c[k] != base["code"][k]:
                 worse.append(f"{job}: code changed: {k} {base['code'][k]} -> {c[k]}")
+        for k in moved(base["code"], c):
+            worse.append(f"{job}: code changed: hash {k}")
         for k, sign in AI_GATED.items():
             b, n = [r[k] for r in base["ai"]], [r[job][k] for r in runs]
             if worse_in_band(b, n, sign):
@@ -227,18 +279,24 @@ def check(baseline: dict, runs: list[dict], code: dict[str, dict]) -> list[str]:
     return worse
 
 
-def updated(baseline: dict, runs: list[dict], code: dict[str, dict]) -> dict:
-    """The new baseline: code numbers and the two runs for every perfect-vector job. Refused when the AI gate fails
-    or a page kind is unknown; a code change alone is what --update accepts."""
-    worse = [w for w in check(baseline, runs, code) if ": code changed: " not in w]
+def updated(baseline: dict, runs: list[dict], code: dict[str, dict], changed: set[str] | None = None,
+            commit: str | None = None) -> dict:
+    """The new baseline: code numbers, habits detected, stage hashes and the two runs for every perfect-vector job.
+    Refused when the AI gate fails, a habit leaks or a page kind is unknown; a code change alone is what --update
+    accepts. `commit`: the code it was made from (the isolation check's starting point)."""
+    worse = [w for w in check(baseline, runs, code, changed) if ": code changed: " not in w]
     worse += [f"{j}: page kind unknown" for j, c in sorted(code.items())
               if c.get("kind") not in (PERFECT, MIXED, PICTURE) and f"{j}: page kind unknown" not in worse]
     if worse:
         raise ValueError("refused: " + "; ".join(worse))
-    jobs = {j: {"code": {k: c[k] for k in CODE}, "ai": [{k: r[j][k] for k in SHOWN} for r in runs]}
+    jobs = {j: {"code": {k: c[k] for k in (*CODE, "habits", "hashes") if k in c},
+                "ai": [{k: r[j][k] for k in SHOWN} for r in runs]}
             for j, c in sorted(code.items()) if c["kind"] == PERFECT and all(j in r for r in runs)}
     left = {**baseline.get("left_out", {}), **{j: c["kind"] for j, c in code.items() if c["kind"] != PERFECT}}
-    return {**baseline, "jobs": jobs, "left_out": {j: k for j, k in sorted(left.items()) if j not in jobs}}
+    out = {**baseline, "jobs": jobs, "left_out": {j: k for j, k in sorted(left.items()) if j not in jobs}}
+    if commit:
+        out["commit"] = commit
+    return out
 
 
 def ratchet_table(baseline: dict, runs: list[dict], code: dict[str, dict]) -> str:
@@ -269,16 +327,22 @@ def ratchet(mode: str, run_dirs: list[Path], baseline_file: Path = BASELINE) -> 
     runs = [summary_of(d) for d in run_dirs]
     code = code_of(run_dirs[0])
     print(ratchet_table(baseline, runs, code))
+    changed = changed_habits(baseline.get("commit"))
+    if changed is None:
+        print("note: the baseline names no commit, so the habit isolation check is off until the next --update")
+    else:
+        for job in sorted(code):
+            print(f"{job}: habits detected {code[job].get('habits', [])}; moved {moved(baseline['jobs'].get(job, {}).get('code', {}), code[job]) or 'nothing'}")
     if mode == "update":
         try:
-            new = updated(baseline, runs, code)
+            new = updated(baseline, runs, code, changed, head_commit())
         except ValueError as e:
             print(f"FAIL: {e}")
             return 1
         Path(baseline_file).write_text(json.dumps(new, indent=1, sort_keys=True) + "\n")
         print(f"baseline updated: {baseline_file}")
         return 0
-    worse = check(baseline, runs, code)
+    worse = check(baseline, runs, code, changed)
     if worse:
         print("FAIL: " + "; ".join(worse))
         return 1
