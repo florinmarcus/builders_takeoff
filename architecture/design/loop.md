@@ -16,14 +16,15 @@ flowchart LR
     fk -->|"summary"| m
     s --> b[("branch")]
     m --> b
-    b -->|"PR into main"| g{"changes .github/<br/>or a gate file?"}
+    b -->|"PR into main"| g{"changes .github/,<br/>a gate file or<br/>the reader core?"}
     g -- "no: checks green,<br/>push review ship" --> mm["manager merges<br/>(ADR 0011)"] --> main[("main")]
     g -- yes --> fm["Florin merges"] --> main
 ```
 
 **How work reaches `main`** (one story, the same in [AGENTS.md](../../AGENTS.md)): work goes on a `claude/*` branch,
 then a pull request into `main`. The manager merges a PR when its checks are green and its push review says `ship`.
-A PR that changes the checks themselves (`.github/` or a gate file) is merged by Florin. There is no integration
+A PR that changes the checks themselves (`.github/` or a gate file), or the drawing reader's core
+(`bim/reader/core/`, `tools/layers.json`; [the layer gates](testing.md#gates-that-enforce-the-layers)), is merged by Florin. There is no integration
 branch. After the merge, CI deletes the head branch.
 
 - **Florin** owns decisions. The manager says what it will do in a few lines and waits for a yes.

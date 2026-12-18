@@ -1,0 +1,23 @@
+{
+  "_doc": "The drawing reader's layers (W1.178). One list for the design (architecture/design/testing.md, 'Gates that enforce the layers') and the gate (tools/gates.py layer_problems). Paths may be absent: the gate then passes. A PR changing this file or anything under core is merged by Florin.",
+  "core": {
+    "path": "bim/reader/core/",
+    "may_not_import": ["bim.reader.finders", "bim.reader.habits", "bim.reader.expert", "bim.reader.labels"]
+  },
+  "finders": {
+    "path": "bim/reader/finders/",
+    "may_not_import": ["bim.reader.habits"]
+  },
+  "habits": {
+    "path": "bim/reader/habits/",
+    "may_not_import": [],
+    "no_imports_between": true
+  },
+  "core_change_line": "Core change: ",
+  "core_test": {
+    "builds": "Band",
+    "no_drawing_imports": ["fitz", "pymupdf", "pdfplumber", "pypdf", "bim.printer", "bim.reader.sheet_vectors", "bim.reader.sheet_pixels"],
+    "no_drawing_suffixes": [".pdf", ".dwg", ".dxf", ".png", ".jpg", ".jpeg"]
+  },
+  "florin_merges": ["bim/reader/core/", "tools/layers.json"]
+}

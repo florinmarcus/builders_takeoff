@@ -66,3 +66,27 @@ Until OCR and a picture finder, only **perfect vector** pages are run and counte
 page, a text layer (3 words or more), 20 drawn paths or more. **Picture**: pictures over half the page, or under 20
 paths. **Mixed**: the rest. Others are listed as "left out: kind" and count neither way (`page_kind` in
 `tools/real_run.py`).
+
+## Gates that enforce the layers
+
+The drawing reader varies only inside its stages (finders, habits); the core is closed (W1.178). Fixes for one drawing
+landed in the shared resolver before and changed other plans, so plain-code gates now stop it, in the push gate and
+in CI (`layer_problems` in `tools/gates.py`). The layer lists live in one file, `tools/layers.json`, read by the gate
+and named here. A path that does not exist yet passes.
+
+```mermaid
+flowchart TB
+    habits["bim/reader/habits/<br/>one habit never imports another"] --> finders["bim/reader/finders/<br/>never imports habits"]
+    habits --> core
+    finders --> core["bim/reader/core/ (closed)<br/>imports no finders, habits,<br/>expert or labels"]
+    core -. "a change needs" .-> rules["a line 'Core change: reason'<br/>+ a test building Band by hand<br/>(no drawing, no PDF)<br/>+ not with habits in one commit<br/>+ Florin merges the PR"]
+```
+
+| Gate | Refuses |
+|---|---|
+| imports (AST, every file at head) | `bim/reader/core/` importing `bim.reader.finders`, `bim.reader.habits`, `bim.reader.expert` or `bim.reader.labels` (also relative, inside functions, or by `importlib.import_module`); `bim/reader/finders/` importing habits; one habit importing another; a file that does not parse |
+| core change | a commit changing `bim/reader/core/` without a line `Core change: <reason>`; a range changing core with no added or changed test under `tests/` that calls `Band(...)` and imports no PDF or sheet code nor names a drawing file |
+| one or the other | a commit changing both `bim/reader/core/` and `bim/reader/habits/` |
+| merge | the manager's merge of a PR touching `bim/reader/core/` or `tools/layers.json`: Florin merges it, as for `.github/` and gate files |
+
+A merge of `main` is judged only on what it changes itself, so core brought from `main` is not judged twice.
