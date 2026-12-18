@@ -20,6 +20,7 @@ from tests.test_finders import BOX, STYLES, L, clutter, vectors
 from tests.test_reader_causes import (
     dashed_pattern,
     long_lines_at_the_pattern_weight,
+    window_frames_drawn_as_lines,
     windows_in_the_south_wall,
 )
 from tests.test_reader_variants import turned
@@ -78,6 +79,7 @@ TINY = {   # name: (the flavours it draws, the sheet in a style)
     "box-with-clutter": ((), _clutter),
     "box-with-clean-windows": ((), windows_in_the_south_wall),
     "box-under-a-dashed-pattern": (("floor_pattern",), _pattern),
+    "box-with-window-frames-as-lines": (("frame_lines",), window_frames_drawn_as_lines),
 }
 
 

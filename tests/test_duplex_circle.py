@@ -15,7 +15,7 @@ MEDIA = ("vector", "picture")
 TWO_LINE_PICTURE = ("two-line style printed as a picture: two thin lines with white between are not a filled wall, "
                     "so the pixel finder reads nothing (P233; red, not fixed, W1.174)")
 FLAVOURS = ((), ("floor_pattern",), ("site_line",), ("floor_pattern", "site_line"), ("cavity_leaves",),
-            ("second_plan",))
+            ("second_plan",), ("frame_lines",))
 
 
 SITE_LINE_OPEN = "site line: a kerb outside the building is still read as walls in the hatch style (reported, W1.175)"
@@ -29,9 +29,15 @@ SECOND_OPEN = ("second plan: a second plan on the same sheet with its walls line
                "both (F-007; red, not fixed, W1.175)")
 
 
+FRAME_OPEN = ("frame lines: a window's frame drawn as two lines at a wall weight is read as a thin wall inside the "
+              "real one; ties drop the real walls (F-009; red, W1.177)")
+
+
 def _marks(style, flavours, noise, medium="vector"):
     if medium == "picture":
         return _picture_marks(style, flavours, noise)
+    if "frame_lines" in flavours and (not noise or style == "two-line"):
+        return [pytest.mark.xfail(strict=True, reason=FRAME_OPEN)]
     if "cavity_leaves" in flavours and (not noise or style == "two-line"):
         return [pytest.mark.xfail(strict=True, reason=CAVITY_OPEN)]
     if "second_plan" in flavours:
@@ -45,7 +51,7 @@ def _marks(style, flavours, noise, medium="vector"):
 
 def _picture_marks(style, flavours, noise):
     if style == "two-line":                  # no walls read; its noise counts are no baseline either, except where
-        if noise and flavours in ((), ("second_plan",)):            # the flavour adds nothing the plain one lacks
+        if noise and flavours in ((), ("second_plan",), ("frame_lines",)):   # adds nothing the plain one lacks
             return []
         return [pytest.mark.xfail(strict=True, reason=TWO_LINE_PICTURE)]
     if "second_plan" in flavours:                                     # the same cause as for vectors
