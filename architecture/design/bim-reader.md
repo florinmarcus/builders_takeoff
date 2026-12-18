@@ -526,14 +526,48 @@ frozen). Counts are walls of the frozen count, read by eye on the stage images.
 What it says:
 - **A picture, not vectors** (F-002): no finder can see a wall that is not drawn as lines. A finder for pictures
   needs the page as pixels, which the drawing the finders read (`Drawing`) does not carry today.
-- **Lines that are not walls push the ring out** (F-008): the two-line finder takes any two long parallel lines at a
-  wall's thickness as a wall, so a hatched floor (many equally spaced long diagonals) becomes hundreds of bands. The
-  outer ring then goes round the hatch and a site line, and the real walls fall inside it. The style profile already
-  finds hatch from short lines; a floor hatch is long lines that repeat.
+- **Lines that are not walls push the ring out** (F-008): the two-line finder pairs any two parallel lines a wall's
+  thickness apart. A pattern of short dashes (0.1 to 0.25 m, in pairs about 0.08 m apart, at 45 and 135 degrees)
+  gives hundreds of pairs, and merging joins them along their line into long bands that run past the building. The
+  outer ring goes round them, and the real walls fall inside it. A length limit would not do: real wall ends and
+  corners are as short (0.1 to 0.5 m on the Duplex). What tells them apart is the crowd: a dash has many look-alikes
+  close by; a wall end does not.
 - **Openings split the wall** (F-008): an existing wall drawn as two thin lines with an insulation pattern is found
-  only between windows; the pieces are numbered one by one.
+  only between windows; the pieces are numbered one by one. A clean wall with windows already joins into one wall
+  (pieces on the same faces merge), so the real cause is not reproduced yet (parking lot P233).
 - Also seen, not part of this trace: F-007 reads the first-floor plan (the pages stage is not built); F-013 has no
   scale.
+
+### The loop that stops us going in circles (W1.173)
+
+Every miss on a real plan becomes a tiny generated test before it is fixed, and every fix is checked twice: on all
+generated cases, and against the last real run.
+
+```mermaid
+flowchart LR
+    run["real run<br/>(drawing expert flow,<br/>work set, counts frozen)"] --> miss["a miss, traced<br/>to its stage<br/>(Why code misses walls)"]
+    miss --> red["a generated test,<br/>named after the cause:<br/>red"]
+    red --> fix["fix in a finder,<br/>StyleProfile data<br/>or tolerances.json"]
+    fix --> green["all tests green:<br/>cause tests + one end-to-end<br/>test over every case"]
+    green --> ratchet["real run again:<br/>real_run.py --check<br/>no job worse"]
+    ratchet -- "worse on one job" --> miss
+    ratchet -- "none worse" --> update["--update:<br/>the new baseline"]
+    update --> run
+```
+
+| Part | Rule |
+|---|---|
+| cause tests | `tests/test_reader_causes.py`: one tiny sheet per cause, drawn by code with our own geometry, named after the cause, never the job; red before its fix. A cause not fixed in this step stays red as an expected fail that names its brief or parking row |
+| end to end | `tests/test_reader_variants.py`: one parametrised test, finders + resolver + the BIM model validator, no AI. Cases: box, L, a box turned 45 degrees, clutter, each cause case, in every style; the Duplex in every style (marked `bim`). Expected walls: the walls drawn, or the Duplex's reference BIM model with the frozen score |
+| ratchet | `evals/real_baseline.json` (in git, numbers only per work job: candidates, labelled outside, accepted, closed, missed-here tiles). `tools/real_run.py --check RUN` fails if any job is worse on accepted, closed or missed-here, even if others improve; `--update RUN` writes a new baseline only when none is worse. Skipped jobs (a picture plan; no scale) count neither way. Seeded from W1.172 run 1. Not in CI (the run needs S3 and the AI): run in the session after each step; the check's output goes in the PR |
+
+Fixes of W1.173 (each red first):
+- **The pattern rule** (two-line finder): a line with `pattern_min` (8) or more look-alikes within `pattern_radius_m`
+  (1.0 m) of its middle, at the same angle (1 degree) and the same length (`pattern_len`, 10%), is a dash of a pattern,
+  not a face.
+- **A tie in distance** (two-line finder, found by the 45-degree case): a face is as far from its other face as from
+  the next wall's end on the same line; the longer overlap wins. Before, rounding decided, so a turned sheet paired a
+  face with a wall end and the box did not close.
 
 ### Tests
 

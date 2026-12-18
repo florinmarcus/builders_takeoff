@@ -188,3 +188,13 @@ def test_a_tie_drops_both_and_asks():
     found = find(vectors(BOX, "hatch", extra_outlines=[over]))
     assert found.disagree, "a tie must become a question"
     assert all("tie" in x["reason"] for x in found.losers)
+
+
+def test_two_line_a_face_pairs_with_its_other_face_not_a_wall_end_the_same_distance_away():
+    """A tie in distance (the other face, or the next wall's end on the same line) goes to the longer overlap, so a
+    turned sheet pairs the same lines as an upright one."""
+    from tests.test_reader_variants import turned
+    for deg in (0.0, 45.0, 30.0):
+        got = run_finder("two-line", turned(vectors(BOX, "two-line"), deg))
+        long = sorted(round(max(math.dist(*c.face_a), math.dist(*c.face_b)) / K, 1) for c in got)
+        assert long.count(9.7) + long.count(10.0) >= 2 and long.count(7.4) + long.count(7.7) >= 2, (deg, long)

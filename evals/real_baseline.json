@@ -1,0 +1,66 @@
+{
+ "_about": "The ratchet on the real plans (design: architecture/design/bim-reader.md, 'The loop that stops us going in circles'). Numbers only per work-set job, last round of a drawing-expert run. tools/real_run.py --check fails if any job not skipped gets worse on accepted, closed or missed-here; --update writes a new baseline only when none got worse.",
+ "from": "W1.172 run 1, 18 Dec",
+ "jobs": {
+  "F-002": {
+   "accepted": 0,
+   "candidates": 2,
+   "closed": false,
+   "labelled_outside": 0,
+   "missed_here": 0
+  },
+  "F-005": {
+   "accepted": 2,
+   "candidates": 73,
+   "closed": false,
+   "labelled_outside": 10,
+   "missed_here": 2
+  },
+  "F-007": {
+   "accepted": 5,
+   "candidates": 10,
+   "closed": false,
+   "labelled_outside": 7,
+   "missed_here": 14
+  },
+  "F-008": {
+   "accepted": 10,
+   "candidates": 115,
+   "closed": false,
+   "labelled_outside": 17,
+   "missed_here": 18
+  },
+  "F-009": {
+   "accepted": 6,
+   "candidates": 96,
+   "closed": false,
+   "labelled_outside": 9,
+   "missed_here": 6
+  },
+  "F-011": {
+   "accepted": 0,
+   "candidates": 202,
+   "closed": false,
+   "labelled_outside": 8,
+   "missed_here": 16
+  },
+  "F-012": {
+   "accepted": 10,
+   "candidates": 161,
+   "closed": false,
+   "labelled_outside": 14,
+   "missed_here": 11
+  },
+  "F-013": {
+   "accepted": 0,
+   "candidates": 0,
+   "closed": false,
+   "labelled_outside": 0,
+   "missed_here": 0
+  }
+ },
+ "skip": {
+  "F-002": "walls in a picture: its own brief",
+  "F-013": "no scale on the drawing"
+ }
+}

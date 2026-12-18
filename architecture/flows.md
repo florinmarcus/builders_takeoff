@@ -28,6 +28,7 @@ flowchart LR
 | `tools/expert_run.py` | `architecture/design/bim-reader.md` |
 | `ai/prompts/drawing_expert*` | `architecture/design/bim-reader.md` |
 | `evals/real_plans.json` | `architecture/design/bim-reader.md` |
+| `evals/real_baseline.json` | `architecture/design/bim-reader.md` |
 | `bim/bimmodel/` | `architecture/design/bim-model.md` |
 | `bim/` | `architecture/design/bim.md` |
 | `ai/` | `architecture/design/model-calls.md` |

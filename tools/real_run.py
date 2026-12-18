@@ -7,6 +7,8 @@ outside git. Writes to S3 only under `takeoff/bt-cloud/real-run-`.
 
     python tools/real_run.py --jobs s3://.../real-run-w1.168/jobs.json --counts evals/real_plans.json \
         --out /tmp/real-run --upload s3://.../real-run-w1.168/2026-12-17/
+    python tools/real_run.py --check /tmp/expert-run     # the ratchet: fails if any work job got worse
+    python tools/real_run.py --update /tmp/expert-run    # a new baseline, only when none got worse
 """
 from __future__ import annotations
 
@@ -113,13 +115,95 @@ def table(rows: dict[str, dict]) -> str:
     return "\n".join(lines)
 
 
+# ---- the ratchet on the real plans (design: bim-reader.md, "The loop that stops us going in circles") ----------
+
+BASELINE = ROOT / "evals" / "real_baseline.json"
+SHOWN = ("candidates", "labelled_outside", "accepted", "closed", "missed_here")
+
+
+def summary_of(out: Path) -> dict[str, dict]:
+    """Per job, the numbers of its last round in a drawing-expert run folder (`tools/expert_run.py apply`)."""
+    rows = {}
+    for d in sorted(p for p in Path(out).iterdir() if p.is_dir() and p.name in WORK_SET):
+        results = sorted(d.glob("result_r*.json"), key=lambda p: int(p.stem.split("_r")[1]))
+        if results:
+            r = json.loads(results[-1].read_text())
+            rows[d.name] = {k: r[k] for k in SHOWN}
+    return rows
+
+
+def check(baseline: dict, run: dict[str, dict]) -> list[str]:
+    """What got worse, per job: fewer walls accepted, a storey that closed and no longer does, more missed-here
+    tiles, or a job not in the run. Jobs on the skip list count neither way."""
+    worse = []
+    for job, base in sorted(baseline["jobs"].items()):
+        if job in baseline.get("skip", {}):
+            continue
+        now = run.get(job)
+        if now is None:
+            worse.append(f"{job}: not in the run")
+            continue
+        if now["accepted"] < base["accepted"]:
+            worse.append(f"{job}: accepted {base['accepted']} -> {now['accepted']}")
+        if base["closed"] and not now["closed"]:
+            worse.append(f"{job}: closed -> not closed")
+        if now["missed_here"] > base["missed_here"]:
+            worse.append(f"{job}: missed-here tiles {base['missed_here']} -> {now['missed_here']}")
+    return worse
+
+
+def updated(baseline: dict, run: dict[str, dict]) -> dict:
+    """The new baseline: the run's numbers for every job the baseline holds; refused when anything got worse."""
+    worse = check(baseline, run)
+    if worse:
+        raise ValueError("refused: " + "; ".join(worse))
+    jobs = {j: ({k: run[j][k] for k in SHOWN} if j in run and j not in baseline.get("skip", {}) else b)
+            for j, b in baseline["jobs"].items()}
+    return {**baseline, "jobs": jobs}
+
+
+def ratchet_table(baseline: dict, run: dict[str, dict]) -> str:
+    lines = ["| job | " + " | ".join(f"{k} (base -> run)" for k in SHOWN) + " |", "|" + "---|" * (len(SHOWN) + 1)]
+    for job, base in sorted(baseline["jobs"].items()):
+        if job in baseline.get("skip", {}):
+            lines.append(f"| {job} | skipped: {baseline['skip'][job]} |" + " |" * (len(SHOWN) - 1))
+            continue
+        now = run.get(job, {})
+        lines.append(f"| {job} | " + " | ".join(f"{base[k]} -> {now.get(k, '-')}" for k in SHOWN) + " |")
+    return "\n".join(lines)
+
+
+def ratchet(mode: str, run_dir: Path, baseline_file: Path = BASELINE) -> int:
+    baseline = json.loads(Path(baseline_file).read_text())
+    run = summary_of(run_dir)
+    print(ratchet_table(baseline, run))
+    worse = check(baseline, run)
+    if worse:
+        print("FAIL: worse than the baseline: " + "; ".join(worse))
+        return 1
+    if mode == "update":
+        Path(baseline_file).write_text(json.dumps(updated(baseline, run), indent=1, sort_keys=True) + "\n")
+        print(f"baseline updated: {baseline_file}")
+    else:
+        print("PASS: no job worse than the baseline")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--jobs", required=True, help="job list: a local JSON file or an s3:// object")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--check", metavar="RUN_DIR", help="compare a drawing-expert run with evals/real_baseline.json")
+    mode.add_argument("--update", metavar="RUN_DIR", help="as --check; writes the new baseline only if none worse")
+    ap.add_argument("--baseline", default=str(BASELINE))
+    ap.add_argument("--jobs", help="job list: a local JSON file or an s3:// object")
     ap.add_argument("--counts", default=str(ROOT / "evals" / "real_plans.json"))
-    ap.add_argument("--out", required=True, help="a folder outside git")
+    ap.add_argument("--out", help="a folder outside git")
     ap.add_argument("--upload", help="s3:// prefix under takeoff/bt-cloud/real-run-")
     a = ap.parse_args(argv)
+    if a.check or a.update:
+        return ratchet("check" if a.check else "update", Path(a.check or a.update), Path(a.baseline))
+    if not (a.jobs and a.out):
+        ap.error("--jobs and --out are needed for a run")
     if Path(a.out).resolve().is_relative_to(ROOT):
         raise SystemExit("refused: --out must be outside git (firm files)")
     if a.upload and not upload_allowed(a.upload):

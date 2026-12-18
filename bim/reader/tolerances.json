@@ -20,5 +20,8 @@
  "ring_probe_m": 0.06,
  "ring_share": 0.6,
  "ring_margin_m": 1.0,
- "walk_touch_m": 0.05
+ "walk_touch_m": 0.05,
+ "pattern_radius_m": 1.0,
+ "pattern_min": 8,
+ "pattern_len": 0.1
 }
