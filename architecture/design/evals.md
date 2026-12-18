@@ -38,6 +38,8 @@ job ids, NRM codes, units, quantities and counts (ADR 0034). The AI calls in the
 | holdout | F-003, F-006, F-010 | milestones only; never tune on it |
 | left out | 5 jobs | no measured reference (ADR 0020) |
 
+The second firm's jobs (B-001 to B-004) have their own split: [second-firm split](second-firm-split.md).
+
 1. **Ideal set** (laptop only, no module builds it; `evals/run.py` `firm_takeoff` reads it): the firm's take-off cleaned by fixed, logged rules (notes, zero lines, items NRM 1 counts inside
    an element's rate). Wording, splits and quantities stay as written. Every removal is shown to Florin.
 2. **Drawings-only set** (`evals/drawn_set.py`, ADR 0073): only the firm lines of class DRAWN or IMPLIED (ADR 0079);

@@ -1,0 +1,41 @@
+{
+  "tree": "517cad76d7a447a0f508da76c51eb55ec9155fc5",
+  "head": "9f0cd0569e1e33be02ad7f4161e0f4fc0c3bbbdf",
+  "base": "1a2c12987a59cbd7f266becc1c56cbe0ef2c92e3",
+  "branch": "claude/evals-w1.169",
+  "reviewer": "review.py v2",
+  "created": "2026-12-17T21:59:50Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.169.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.169.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.9,
+      "tokens": {
+        "input": 47907,
+        "output": 779
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 6.9,
+  "tokens": {
+    "input": 47907,
+    "output": 779
+  }
+}
