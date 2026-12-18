@@ -72,7 +72,8 @@ def test_the_summary_holds_numbers_and_causes_only(setup):
     summary = json.loads((setup / "out" / "summary.json").read_text())
     for row in summary["jobs"].values():
         assert set(row) == {"external_walls", "found", "accepted", "accepted_after_look_again", "refused",
-                            "unresolved", "questions", "closed", "crash", "why", "page", "scale"}
+                            "unresolved", "questions", "closed", "crash", "why", "page", "scale", "kind"}
+        assert row["kind"] in ("perfect vector", "mixed", "picture", None)     # None: it crashed before the check
 
 
 @pytest.mark.parametrize("job", ["F-003", "F-006", "F-010", "B-004"])
@@ -102,3 +103,40 @@ def test_the_frozen_counts_in_git_are_the_work_set_only():
     for row in counts["jobs"].values():
         assert set(row) == {"page", "pages", "external_walls"}
         assert all(isinstance(v, int) and v >= 1 for v in row.values())
+
+
+@pytest.mark.parametrize(("kind", "make"), [("mixed", "image_part"), ("picture", "image_all")])
+def test_a_page_that_is_not_perfect_vector_is_left_out_and_never_read(tmp_path, monkeypatch, kind, make):
+    import pymupdf
+    import real_run
+
+    from bim.reader import offer
+    pdf = tiny_sheet(tmp_path / "s.pdf", texts=[TITLE, SCALE], walls=BOX)
+    doc = pymupdf.open(pdf)
+    pg = doc[0]
+    pix = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 20, 20), 0)
+    pix.set_rect(pix.irect, (120, 120, 120))
+    r = pg.rect
+    box = pymupdf.Rect(r.x0, r.y0, r.x1, r.y0 + r.height * (0.3 if make == "image_part" else 0.9))
+    pg.insert_image(box, pixmap=pix)
+    doc.save(tmp_path / "with_picture.pdf")
+    (tmp_path / "jobs.json").write_text(json.dumps({"F-005": {"pdf": str(tmp_path / "with_picture.pdf"), "page": 1}}))
+    (tmp_path / "counts.json").write_text(json.dumps(
+        {"frozen": "2026-12-18", "jobs": {"F-005": {"page": 1, "pages": 1, "external_walls": 4}}}))
+    called = []
+    monkeypatch.setattr(offer, "read_storey", lambda *a, **k: called.append(a))
+    row = real_run.run(tmp_path / "jobs.json", tmp_path / "counts.json", tmp_path / "out")["F-005"]
+    assert called == [] and row["kind"] == kind and row["why"] == [f"left out: {kind}"]
+    assert row["found"] == row["accepted"] == 0 and row["crash"] is None
+
+
+def test_code_of_reads_the_kind_and_the_code_numbers_from_the_page(tmp_path):
+    import real_run
+    d = tmp_path / "F-005"
+    d.mkdir()
+    tiny_sheet(d / "page.pdf", texts=[TITLE, SCALE], walls=BOX)
+    (d / "result_r1.json").write_text(json.dumps({"accepted": 1, "candidates": 4, "closed": False,
+                                                  "labelled_outside": 4, "missed_here": 0}))
+    code = real_run.code_of(tmp_path)["F-005"]
+    assert code["kind"] == "perfect vector" and code["found"] >= 4 and code["candidates"] == 4
+    assert json.loads((d / "code.json").read_text()) == code          # kept beside the page once worked out

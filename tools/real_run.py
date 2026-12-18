@@ -7,6 +7,8 @@ outside git. Writes to S3 only under `takeoff/bt-cloud/real-run-`.
 
     python tools/real_run.py --jobs s3://.../real-run-w1.168/jobs.json --counts evals/real_plans.json \
         --out /tmp/real-run --upload s3://.../real-run-w1.168/2026-12-17/
+    python tools/real_run.py --check RUN_A RUN_B         # the ratchet, two runs a side: code gate and AI gate
+    python tools/real_run.py --update RUN_A RUN_B        # a new baseline, only when no gate fails
 """
 from __future__ import annotations
 
@@ -86,14 +88,22 @@ def run(jobs_file: Path | str, counts_file: Path, out: Path) -> dict[str, dict]:
     for job, frozen in sorted(counts["jobs"].items()):
         d = out / job
         d.mkdir(parents=True, exist_ok=True)
+        kind = None
         try:
             spec = jobs[job]
             pdf = _one_page(_local(spec["pdf"], out / "_in" / job), int(spec["page"]), d / "page.pdf")
-            row = _row(read_storey(pdf, STOREY, d / "trace.jsonl", run=f"real-{job}"), frozen)
+            kind = page_kind(pdf)
+            if kind != PERFECT:          # left out until OCR and the picture finder: listed, not read
+                row = {"external_walls": frozen["external_walls"], "page": frozen["page"], "scale": None,
+                       "found": 0, "accepted": 0, "accepted_after_look_again": 0, "refused": 0, "unresolved": 0,
+                       "questions": 0, "closed": False, "crash": None, "why": [f"left out: {kind}"], "kind": kind}
+            else:
+                row = {**_row(read_storey(pdf, STOREY, d / "trace.jsonl", run=f"real-{job}"), frozen),
+                       "kind": kind}
         except Exception as e:   # noqa: BLE001  (a crash is a result: recorded, the run goes on)
             row = {"external_walls": frozen["external_walls"], "page": frozen["page"], "scale": None, "found": 0,
                    "accepted": 0, "accepted_after_look_again": 0, "refused": 0, "unresolved": 0, "questions": 0,
-                   "closed": False, "crash": type(e).__name__, "why": [type(e).__name__]}
+                   "closed": False, "crash": type(e).__name__, "why": [type(e).__name__], "kind": kind}
             (d / "crash.txt").write_text(f"{type(e).__name__}: {e}\n")
         (d / "result.json").write_text(json.dumps(row, indent=1, sort_keys=True) + "\n")
         rows[job] = row
@@ -113,13 +123,184 @@ def table(rows: dict[str, dict]) -> str:
     return "\n".join(lines)
 
 
+# ---- which pages the run reads (design: bim-reader.md, "Which pages the real-plan run reads") ------------------
+
+PERFECT, MIXED, PICTURE = "perfect vector", "mixed", "picture"
+LOGO_SHARE = 0.02          # pictures up to 2% of the page (a logo in the title block) still leave a page perfect
+PICTURE_SHARE = 0.5        # pictures over half the page: a picture page
+TEXT_WORDS = 3             # fewer words in the text layer: no text layer (the text is drawn as outlines)
+MIN_PATHS = 20             # fewer drawn paths: no usable vectors, a picture page (a scan with a text layer added)
+
+
+def page_kind(pdf: Path, page: int = 0) -> str:
+    """Perfect vector (lines and a text layer, pictures no more than a logo), picture (mostly pictures, or no usable
+    vectors) or mixed
+    (anything between: a picture over the drawing, or text with no text layer). Decided by code, before any run."""
+    import pymupdf
+    pg = pymupdf.open(pdf)[page]
+    area = pg.rect.width * pg.rect.height
+    shown = 0.0
+    for i in pg.get_image_info():
+        r = pymupdf.Rect(i["bbox"]) & pg.rect
+        if not r.is_empty:
+            shown += r.width * r.height
+    share = min(shown / area, 1.0)
+    if share >= PICTURE_SHARE or len(pg.get_drawings()) < MIN_PATHS:
+        return PICTURE
+    if share > LOGO_SHARE or len(pg.get_text("words")) < TEXT_WORDS:
+        return MIXED
+    return PERFECT
+
+
+# ---- the ratchet on the real plans: two gates (design: bim-reader.md, "The loop that stops us going in circles") --
+
+BASELINE = ROOT / "evals" / "real_baseline.json"
+SHOWN = ("candidates", "labelled_outside", "accepted", "closed", "missed_here")
+CODE = ("found", "candidates")                      # code alone: the finders' candidates, those after the resolver
+AI_GATED = {"accepted": 1, "closed": 1, "missed_here": -1}      # +1: more is better; -1: fewer is better
+
+
+def worse_in_band(base: list, new: list, sign: int) -> bool:
+    """The noise band: worse only when BOTH new runs are worse than the WORSE of the two base runs."""
+    if sign > 0:
+        return max(new) < min(base)
+    return min(new) > max(base)
+
+
+def code_numbers(pdf: Path) -> dict:
+    """What code alone makes on a page: its kind, the finders' candidates, the candidates after the resolver."""
+    kind = page_kind(pdf)
+    if kind != PERFECT:
+        return {"kind": kind, "found": 0, "candidates": 0}
+    from bim.reader.sheet_vectors import read_vectors
+    from bim.reader.wall_faces import candidates_of
+    f = candidates_of(read_vectors(pdf), STOREY)
+    return {"kind": kind, "found": f.shapes, "candidates": len(f.externals)}
+
+
+def summary_of(out: Path) -> dict[str, dict]:
+    """Per job of a drawing-expert run folder (`tools/expert_run.py apply`): the numbers of its last round."""
+    rows = {}
+    for d in sorted(p for p in Path(out).iterdir() if p.is_dir() and p.name in WORK_SET):
+        results = sorted(d.glob("result_r*.json"), key=lambda p: int(p.stem.split("_r")[1]))
+        if results:
+            r = json.loads(results[-1].read_text())
+            rows[d.name] = {k: r[k] for k in SHOWN}
+    return rows
+
+
+def code_of(out: Path) -> dict[str, dict]:
+    """Per job of a run folder, the code numbers of its page (kept in `code.json` beside the page once worked out)."""
+    rows = {}
+    for d in sorted(p for p in Path(out).iterdir() if p.is_dir() and p.name in WORK_SET):
+        keep = d / "code.json"
+        if keep.exists():
+            rows[d.name] = json.loads(keep.read_text())
+        elif (d / "page.pdf").exists():
+            rows[d.name] = code_numbers(d / "page.pdf")
+            keep.write_text(json.dumps(rows[d.name], sort_keys=True) + "\n")
+    return rows
+
+
+def check(baseline: dict, runs: list[dict], code: dict[str, dict]) -> list[str]:
+    """Each counted job, both gates. Code gate: the page still perfect vector, the code numbers unchanged. AI gate:
+    accepted, closed, missed-here not worse beyond the noise band of two runs a side. Left-out jobs count neither way."""
+    worse = []
+    for job, base in sorted(baseline["jobs"].items()):
+        c = code.get(job)
+        if c is None or any(job not in r for r in runs):
+            worse.append(f"{job}: not in the run")
+            continue
+        if c.get("kind") is None:                    # never assumed perfect: an unknown page fails
+            worse.append(f"{job}: page kind unknown")
+            continue
+        if c["kind"] != PERFECT:
+            worse.append(f"{job}: now left out: {c['kind']}")
+            continue
+        for k in CODE:
+            if c[k] != base["code"][k]:
+                worse.append(f"{job}: code changed: {k} {base['code'][k]} -> {c[k]}")
+        for k, sign in AI_GATED.items():
+            b, n = [r[k] for r in base["ai"]], [r[job][k] for r in runs]
+            if worse_in_band(b, n, sign):
+                worse.append(f"{job}: {k} {b} -> {n}")
+    return worse
+
+
+def updated(baseline: dict, runs: list[dict], code: dict[str, dict]) -> dict:
+    """The new baseline: code numbers and the two runs for every perfect-vector job. Refused when the AI gate fails
+    or a page kind is unknown; a code change alone is what --update accepts."""
+    worse = [w for w in check(baseline, runs, code) if ": code changed: " not in w]
+    worse += [f"{j}: page kind unknown" for j, c in sorted(code.items())
+              if c.get("kind") not in (PERFECT, MIXED, PICTURE) and f"{j}: page kind unknown" not in worse]
+    if worse:
+        raise ValueError("refused: " + "; ".join(worse))
+    jobs = {j: {"code": {k: c[k] for k in CODE}, "ai": [{k: r[j][k] for k in SHOWN} for r in runs]}
+            for j, c in sorted(code.items()) if c["kind"] == PERFECT and all(j in r for r in runs)}
+    left = {**baseline.get("left_out", {}), **{j: c["kind"] for j, c in code.items() if c["kind"] != PERFECT}}
+    return {**baseline, "jobs": jobs, "left_out": {j: k for j, k in sorted(left.items()) if j not in jobs}}
+
+
+def ratchet_table(baseline: dict, runs: list[dict], code: dict[str, dict]) -> str:
+    head = ["job", "kind", "found (base -> run)", "candidates (base -> run)"] + [
+        f"{k} (base a, b -> run a, b)" for k in ("labelled_outside", "accepted", "closed", "missed_here")]
+    lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for job in sorted(set(baseline["jobs"]) | set(code)):
+        base, c = baseline["jobs"].get(job), code.get(job, {})
+        if base is None:
+            kind = c.get("kind") or baseline.get("left_out", {}).get(job, "?")
+            what = "new, not in the baseline" if kind == PERFECT else f"left out: {kind}"
+            lines.append(f"| {job} | {what} |" + " |" * (len(head) - 2))
+            continue
+        cells = [job, c.get("kind", "-")] + [f"{base['code'][k]} -> {c.get(k, '-')}" for k in CODE]
+        for k in ("labelled_outside", "accepted", "closed", "missed_here"):
+            b = ", ".join(str(r[k]) for r in base["ai"])
+            n = ", ".join(str(r.get(job, {}).get(k, "-")) for r in runs)
+            cells.append(f"{b} -> {n}")
+        lines.append("| " + " | ".join(cells) + " |")
+    return "\n".join(lines)
+
+
+def ratchet(mode: str, run_dirs: list[Path], baseline_file: Path = BASELINE) -> int:
+    if len(run_dirs) != 2:
+        print("FAIL: the ratchet needs two runs a side (the noise band)")
+        return 1
+    baseline = json.loads(Path(baseline_file).read_text())
+    runs = [summary_of(d) for d in run_dirs]
+    code = code_of(run_dirs[0])
+    print(ratchet_table(baseline, runs, code))
+    if mode == "update":
+        try:
+            new = updated(baseline, runs, code)
+        except ValueError as e:
+            print(f"FAIL: {e}")
+            return 1
+        Path(baseline_file).write_text(json.dumps(new, indent=1, sort_keys=True) + "\n")
+        print(f"baseline updated: {baseline_file}")
+        return 0
+    worse = check(baseline, runs, code)
+    if worse:
+        print("FAIL: " + "; ".join(worse))
+        return 1
+    print("PASS: both gates, every perfect-vector job")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--jobs", required=True, help="job list: a local JSON file or an s3:// object")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--check", nargs=2, metavar="RUN_DIR", help="two drawing-expert runs against the baseline")
+    mode.add_argument("--update", nargs=2, metavar="RUN_DIR", help="a new baseline from two runs, if no gate fails")
+    ap.add_argument("--baseline", default=str(BASELINE))
+    ap.add_argument("--jobs", help="job list: a local JSON file or an s3:// object")
     ap.add_argument("--counts", default=str(ROOT / "evals" / "real_plans.json"))
-    ap.add_argument("--out", required=True, help="a folder outside git")
+    ap.add_argument("--out", help="a folder outside git")
     ap.add_argument("--upload", help="s3:// prefix under takeoff/bt-cloud/real-run-")
     a = ap.parse_args(argv)
+    if a.check or a.update:
+        return ratchet("check" if a.check else "update", [Path(d) for d in (a.check or a.update)], Path(a.baseline))
+    if not (a.jobs and a.out):
+        ap.error("--jobs and --out are needed for a run")
     if Path(a.out).resolve().is_relative_to(ROOT):
         raise SystemExit("refused: --out must be outside git (firm files)")
     if a.upload and not upload_allowed(a.upload):

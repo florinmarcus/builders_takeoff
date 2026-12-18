@@ -1,0 +1,66 @@
+{
+  "tree": "2e95151cd39e1ec778924802a5b8ff11171de736",
+  "head": "000171100cf5756954e0e9d9461737386e46882a",
+  "base": "11bf35c28d54d336c89f653b50008a5dd94c3e46",
+  "branch": "claude/bim-w1.173",
+  "reviewer": "review.py v2",
+  "created": "2026-12-18T11:57:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.173.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/finders/two_line.py",
+        "bim/reader/tolerances.json",
+        "evals/real_baseline.json",
+        "tests/test_finders.py",
+        "tests/test_reader_causes.py",
+        "tests/test_reader_variants.py",
+        "tests/test_real_ratchet.py",
+        "tools/real_run.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.7,
+      "tokens": {
+        "input": 36943,
+        "output": 503
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/flows.md",
+        "requirements/briefs/W1.173.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.8,
+      "tokens": {
+        "input": 68660,
+        "output": 870
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 13.5,
+  "tokens": {
+    "input": 105603,
+    "output": 1373
+  }
+}

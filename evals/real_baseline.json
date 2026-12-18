@@ -1,0 +1,121 @@
+{
+ "_about": "The ratchet on the real plans, two gates (design: architecture/design/bim-reader.md, 'The loop that stops us going in circles' and 'Which pages the real-plan run reads'). Numbers only, per perfect-vector work job: the code numbers (exact) and two drawing-expert runs (the noise band). tools/real_run.py --check RUN_A RUN_B; --update RUN_A RUN_B writes a new baseline only when no gate fails. Jobs on other page kinds are left out and count neither way.",
+ "from": "W1.175 seed: run A (W1.173 re-run) and run B, the same code, 18 Dec",
+ "jobs": {
+  "F-005": {
+   "ai": [
+    {
+     "accepted": 5,
+     "candidates": 39,
+     "closed": false,
+     "labelled_outside": 11,
+     "missed_here": 8
+    },
+    {
+     "accepted": 5,
+     "candidates": 39,
+     "closed": false,
+     "labelled_outside": 12,
+     "missed_here": 14
+    }
+   ],
+   "code": {
+    "candidates": 39,
+    "found": 473
+   }
+  },
+  "F-007": {
+   "ai": [
+    {
+     "accepted": 2,
+     "candidates": 10,
+     "closed": false,
+     "labelled_outside": 3,
+     "missed_here": 6
+    },
+    {
+     "accepted": 5,
+     "candidates": 10,
+     "closed": false,
+     "labelled_outside": 7,
+     "missed_here": 14
+    }
+   ],
+   "code": {
+    "candidates": 10,
+    "found": 175
+   }
+  },
+  "F-008": {
+   "ai": [
+    {
+     "accepted": 12,
+     "candidates": 50,
+     "closed": false,
+     "labelled_outside": 16,
+     "missed_here": 4
+    },
+    {
+     "accepted": 14,
+     "candidates": 50,
+     "closed": false,
+     "labelled_outside": 22,
+     "missed_here": 16
+    }
+   ],
+   "code": {
+    "candidates": 50,
+    "found": 520
+   }
+  },
+  "F-009": {
+   "ai": [
+    {
+     "accepted": 7,
+     "candidates": 97,
+     "closed": false,
+     "labelled_outside": 9,
+     "missed_here": 6
+    },
+    {
+     "accepted": 5,
+     "candidates": 97,
+     "closed": false,
+     "labelled_outside": 6,
+     "missed_here": 6
+    }
+   ],
+   "code": {
+    "candidates": 97,
+    "found": 310
+   }
+  },
+  "F-011": {
+   "ai": [
+    {
+     "accepted": 1,
+     "candidates": 85,
+     "closed": false,
+     "labelled_outside": 6,
+     "missed_here": 16
+    },
+    {
+     "accepted": 1,
+     "candidates": 85,
+     "closed": false,
+     "labelled_outside": 4,
+     "missed_here": 16
+    }
+   ],
+   "code": {
+    "candidates": 85,
+    "found": 595
+   }
+  }
+ },
+ "left_out": {
+  "F-002": "picture",
+  "F-012": "mixed",
+  "F-013": "mixed"
+ }
+}

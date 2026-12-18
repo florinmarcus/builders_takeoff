@@ -508,6 +508,139 @@ Closed 0 of 8. Accepted 33 walls against 118 frozen. Where the misses are:
 Stop rule: no job closed, the same way on every job, so run 2 was not made (it would show only the expert's noise
 on top of a gap that is in what code proposes). Data: `takeoff/bt-cloud/real-run-w1.172/2026-12-18/` (no drawings).
 
+### Why code misses walls (W1.173 diagnosis, 18 Dec)
+
+Two work-set plans traced stage by stage (finders, bands, largest group, clashes, outer ring), each missed-here tile
+read on an image of every stage drawn over the plan. F-002 (2 candidates for 18 walls) and F-008 (the worst of the
+two asked: 18 of its 24 tiles missed-here, 75%, against 16 of 30 on F-011; and more outside walls labelled than
+frozen). Counts are walls of the frozen count, read by eye on the stage images.
+
+| Cause (the first stage where the wall is lost) | F-002 | F-008 |
+|---|---|---|
+| not drawn as vectors: the walls are a picture (81 image tiles; only dimensions, text and leaders are vectors) | 18 | 0 |
+| outer ring pushed outside the real wall by lines that are not walls: floor hatch read as wall pairs by the two-line finder (344 of its 817 candidates lie at the hatch's 45/135 degrees), a site line outside the building | 0 | 6 |
+| openings split the wall: found only as short pieces between windows, never as one wall (76 of 115 numbered candidates are under 1 m) | 0 | 3 |
+| offered as a numbered candidate (not a code miss) | 0 | 5 |
+| **frozen walls** | **18** | **14** |
+
+What it says:
+- **A picture, not vectors** (F-002): no finder can see a wall that is not drawn as lines. A finder for pictures
+  needs the page as pixels, which the drawing the finders read (`Drawing`) does not carry today.
+- **Lines that are not walls push the ring out** (F-008): the two-line finder pairs any two parallel lines a wall's
+  thickness apart. A pattern of short dashes (0.1 to 0.25 m, in pairs about 0.08 m apart, at 45 and 135 degrees)
+  gives hundreds of pairs, and merging joins them along their line into long bands that run past the building. The
+  outer ring goes round them, and the real walls fall inside it. A length limit would not do: real wall ends and
+  corners are as short (0.1 to 0.5 m on the Duplex). What tells them apart is the crowd: a dash has many look-alikes
+  close by; a wall end does not.
+- **Openings split the wall** (F-008): an existing wall drawn as two thin lines with an insulation pattern is found
+  only between windows; the pieces are numbered one by one. A clean wall with windows already joins into one wall
+  (pieces on the same faces merge), so the real cause is not reproduced yet (parking lot P233).
+- Also seen, not part of this trace: F-007 reads the first-floor plan (the pages stage is not built); F-013 has no
+  scale.
+
+### Which pages the real-plan run reads (W1.173; frozen before the run)
+
+Until there is OCR and a picture finder, the real-plan run and the ratchet read only perfect vector pages. Code sorts
+the chosen page into one of three kinds before anything else (`page_kind` in `tools/real_run.py`):
+
+| Kind | Rule (frozen 18 Dec) | Work set today |
+|---|---|---|
+| perfect vector | pictures cover at most 2% of the page (room for a logo in the title block), the page has a text layer (3 words or more), and 20 drawn paths or more (`MIN_PATHS`; the real pages have 6,000 to 58,000) | F-005, F-007, F-008, F-009, F-011 |
+| picture | pictures cover half the page or more, or fewer than 20 drawn paths (no usable vectors: a scan with a text layer added) | F-002 |
+| mixed | anything between: pictures over more than 2% of the page, or no text layer (text drawn as outlines) | F-012 (pictures over 39% of the plan), F-013 (no text layer) |
+
+A page that is not perfect vector is listed as "left out: <kind>", with its numbers, and is not read; it counts
+neither way in the ratchet. Picture area is the pictures' boxes clipped to the page.
+
+### The loop that stops us going in circles (W1.173, W1.175)
+
+Every miss on a real plan is traced to a cause, and the cause becomes a flavour of drawing the Duplex (and a tiny
+sheet) before it is fixed. Every fix is then checked on every flavour, in code mode on each push and in AI mode in the
+session, and against the real plans.
+
+```mermaid
+flowchart LR
+    run["real run<br/>(drawing expert flow,<br/>perfect vector pages)"] --> miss["a miss, traced<br/>to its stage<br/>(Why code misses walls)"]
+    miss --> red["a Duplex flavour<br/>and a tiny sheet,<br/>named after the cause:<br/>red"]
+    red --> fix["fix in a finder,<br/>StyleProfile data<br/>or tolerances.json"]
+    fix --> green["full circle green<br/>in code mode:<br/>every flavour, old and new"]
+    green --> ai["AI mode on the<br/>flavoured Duplex,<br/>two runs"]
+    ai --> ratchet["real run again,<br/>two runs:<br/>real_run.py --check"]
+    ratchet -- "worse" --> miss
+    ratchet -- "none worse" --> update["--update:<br/>the new baselines"]
+    update --> run
+```
+
+| Part | Rule |
+|---|---|
+| cause tests | `tests/test_reader_causes.py`: one tiny sheet per cause, drawn by code with our own geometry, named after the cause, never the job; red before its fix. A cause not fixed in this step stays red as an expected fail that names its brief or parking row |
+| Duplex flavours | `bim/firm_sheet.py` draws the Duplex with switchable flavours that copy what the real plans do: `floor_pattern` (short dashes in pairs at 45 degrees over the whole floor plate and 1 m past it, at the door-leaf weight), `site_line` (a kerb drawn as two lines 0.1 m apart, 2.5 m outside the building). The base drawing already splits the outside walls at every window and door. Flavours combine; new ones are added as causes are found |
+| end to end, tiny sheets | `tests/test_reader_variants.py`: box, L, a box turned 45 degrees, clutter, each cause case, in every style; the expected walls are the walls drawn |
+| full circle, code mode (every push) | `tests/test_duplex_circle.py`: reference BIM model -> flavoured PDF -> candidates -> a fake expert -> measured walls -> the frozen score against the reference, wall by wall: every flavour alone and all together, in every style; the same 4 walls, all within 10%, closed. The fake expert is a stand-in: it labels each candidate from the reference model's truth (a candidate whose axis lies inside an external wall of the reference is outside, inside another wall inside, else not a wall), so it tests finders, resolver, measuring and the validator, never the AI |
+| full circle, AI mode (session) | `tools/duplex_ai_run.py`: the real drawing expert and drawing checker (subagents, the same prompts as the real run) on each flavour of the Duplex (hatch style). Every candidate's truth is known, so the AI is scored exactly per flavour: noise thrown out (truly not a wall, labelled not a wall / all truly not a wall), real walls kept (truly outside, labelled outside / all truly outside), wrong labels, false missed-here (a flagged tile with no true outside wall left unproposed in it), expert-checker disagreements, and the end result (walls paired within 10% of the reference, closed). Numbers only in `evals/duplex_ai_baseline.json`. Two runs a side |
+| code gate (exact) | numbers code alone makes, deterministic: per real perfect-vector job the page kind, the finders' candidates and the candidates after the resolver; the Duplex code mode in pytest. Any change to a real-plan code number fails `--check` ("code changed"): there is no truth per candidate on a real plan, so neither direction is better, and a code change is accepted only by `--update` with two new AI runs that are not worse. The Duplex code mode may not get worse at all (a failing test) |
+| AI gate (noise band) | numbers the AI makes: per job, accepted, closed, missed-here tiles (labelled outside is shown, not gated: more is not always better). Two runs a side. A job fails only when BOTH new runs are worse than the WORSE of the two base runs: accepted (more is better) fails when max(new) < min(base); missed-here (fewer is better) fails when min(new) > max(base); closed fails when both base runs closed and neither new run does. The same rule for each flavour of the Duplex in AI mode (real walls kept, noise thrown out, paired within 10%: more is better; wrong labels, false missed-here: fewer is better) |
+| baselines | `evals/real_baseline.json` (per perfect-vector job: the code numbers and two AI runs) and `evals/duplex_ai_baseline.json` (per flavour, two AI runs). `tools/real_run.py --check RUN_A RUN_B` and `--update RUN_A RUN_B`; `tools/duplex_ai_run.py --check / --update` the same. `--update` writes only when no gate fails. Jobs on other page kinds are left out and count neither way. Not in CI (the runs need S3 and the AI): run in the session after each step; the checks' output goes in the PR |
+
+Fixes of W1.173 (each red first):
+- **The pattern rule** (two-line finder): a line with `pattern_min` (8) or more look-alikes within `pattern_radius_m`
+  (1.0 m) of its middle, at the same angle (1 degree) and the same length (`pattern_len`, 10%), is a dash of a pattern,
+  not a face.
+- **A tie in distance** (two-line finder, found by the 45-degree case): a face is as far from its other face as from
+  the next wall's end on the same line; the longer overlap wins. Before, rounding decided, so a turned sheet paired a
+  face with a wall end and the box did not close.
+
+#### Result: the re-run after W1.173's fixes (18 Dec), and the ratchet
+
+Perfect vector work jobs only, final round, against W1.172 run 1 (the baseline). One run of the drawing expert.
+
+| Job | Candidates | Labelled outside | Accepted | Closed | Missed-here tiles |
+|---|---|---|---|---|---|
+| F-005 | 73 -> 39 | 10 -> 11 | 2 -> 5 | no -> no | 2 -> 8 |
+| F-007 | 10 -> 10 | 7 -> 3 | 5 -> 2 | no -> no | 14 -> 6 |
+| F-008 | 115 -> 50 | 17 -> 16 | 10 -> 12 | no -> no | 18 -> 4 |
+| F-009 | 96 -> 97 | 9 -> 9 | 6 -> 7 | no -> no | 6 -> 6 |
+| F-011 | 202 -> 85 | 8 -> 6 | 0 -> 1 | no -> no | 16 -> 16 |
+| left out | F-002 picture; F-012 mixed; F-013 mixed | | | | |
+
+`--check` FAILS: F-005 missed-here 2 -> 8, F-007 accepted 5 -> 2. Neither is the code: F-007's candidates are the same
+10 lines in both runs, and only the drawing expert's labels changed (7 outside walls, then 3); F-005's missed-here
+count moved 15, 5, 8 across the three rounds of this one run. The ratchet as built gates on numbers the AI makes, and
+one run a side cannot tell a code change from the AI's noise. The baseline is not updated.
+
+#### Result: W1.175, the two gates seeded, and AI mode on the Duplex (18 Dec)
+
+Real plans, perfect vector jobs, two runs on the same code (run A = the W1.173 re-run, run B new); the baseline
+`evals/real_baseline.json` is seeded from them and `--check` passes. Final round per run (A, B):
+
+| Job | Found (code) | Candidates (code) | Labelled outside | Accepted | Closed | Missed-here |
+|---|---|---|---|---|---|---|
+| F-005 | 473 | 39 | 11, 12 | 5, 5 | no, no | 8, 14 |
+| F-007 | 175 | 10 | 3, 7 | 2, 5 | no, no | 6, 14 |
+| F-008 | 520 | 50 | 16, 22 | 12, 14 | no, no | 4, 16 |
+| F-009 | 310 | 97 | 9, 6 | 7, 5 | no, no | 6, 6 |
+| F-011 | 595 | 85 | 6, 4 | 1, 1 | no, no | 16, 16 |
+| left out | F-002 picture; F-012 mixed; F-013 mixed | | | | | |
+
+The noise band is wide: on the same candidates, F-007 accepted 2 and 5, F-008 missed-here 4 and 16.
+
+AI mode, the Duplex in the hatch style, one round, two runs (A, B); `evals/duplex_ai_baseline.json`:
+
+| Flavour | Candidates | Real walls kept | Noise thrown out | Wrong labels | False missed-here | Paired within 10% | Closed |
+|---|---|---|---|---|---|---|---|
+| plain | 4 | 1.0, 1.0 | 1.0, 1.0 | 0, 0 | 5, 5 | 4, 4 | yes, yes |
+| floor pattern | 5 | 1.0, 1.0 | 1.0, 1.0 | 0, 0 | 6, 7 | 4, 4 | yes, yes |
+| site line | 4 | (none to keep) | 1.0, 1.0 | 0, 0 | 6, 6 | 0, 0 | no, no |
+| all | 4 | (none to keep) | 1.0, 1.0 | 0, 0 | 6, 6 | 0, 0 | no, no |
+
+- The AI labels every candidate right on every flavour; what fails is code: with a site line in the hatch style the
+  only candidates are the kerb's four sides (the real walls fall inside the ring), so nothing is measured. The same
+  as the code-mode test's expected fail.
+- "Missed here" is not to be trusted yet: the AI flags 5 to 7 tiles per flavour where no outside wall is missing.
+- Code mode found an edge of the pattern rule: the dashes at the pattern's corners have 7 look-alikes, under 8, so one
+  pattern pair is still a candidate. Lowering `pattern_min` to 6 clears it on the Duplex (walls have at most 4) but
+  changes the real plans a lot (F-008 candidates 50 -> 114, F-005 39 -> 33): not done, reported.
+
 ### Tests
 
 | Layer | What it proves | Rule |
