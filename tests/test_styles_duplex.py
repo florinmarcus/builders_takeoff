@@ -42,32 +42,10 @@ def _turned(svg: bytes, centre, turn: float, size: float) -> bytes:
     return ET.tostring(root)
 
 
-def _text_only(svg: bytes) -> bytes:
-    root = ET.fromstring(svg)
-
-    def keep(el) -> bool:
-        for child in list(el):
-            if not keep(child):
-                el.remove(child)
-        return el.tag == SVG + "text" or len(el) > 0
-    keep(root)
-    return ET.tostring(root)
-
-
 def picture_pdf(pymupdf, svg: bytes, dpi: int, jpeg: int | None = None) -> bytes:
-    """The whole sheet as one picture (printed by code at `dpi`; saved as JPEG at quality `jpeg` when given), its text
-    again as vectors on top."""
-    drawn = pymupdf.open(stream=svg, filetype="svg")
-    pix = drawn[0].get_pixmap(dpi=dpi, colorspace=pymupdf.csGRAY)
-    out = pymupdf.open()
-    page = out.new_page(width=drawn[0].rect.width, height=drawn[0].rect.height)
-    if jpeg:
-        page.insert_image(page.rect, stream=pix.tobytes("jpeg", jpg_quality=jpeg))
-    else:
-        page.insert_image(page.rect, pixmap=pix)
-    text = pymupdf.open(stream=pymupdf.open(stream=_text_only(svg), filetype="svg").convert_to_pdf(), filetype="pdf")
-    page.show_pdf_page(page.rect, text, 0)
-    return out.tobytes()
+    """The whole sheet as one picture, its text again as vectors on top (`bim.printer`)."""
+    from bim.printer import print_pdf
+    return print_pdf(svg, "picture", dpi, jpeg)
 
 
 def _back(p, centre, turn: float, size: float, scale: int, origin):
