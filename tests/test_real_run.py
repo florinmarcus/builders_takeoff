@@ -130,11 +130,13 @@ def test_a_page_that_is_not_perfect_vector_is_left_out_and_never_read(tmp_path, 
     assert row["found"] == row["accepted"] == 0 and row["crash"] is None
 
 
-def test_summary_of_reads_the_kind_from_the_page(tmp_path):
+def test_code_of_reads_the_kind_and_the_code_numbers_from_the_page(tmp_path):
     import real_run
     d = tmp_path / "F-005"
     d.mkdir()
     tiny_sheet(d / "page.pdf", texts=[TITLE, SCALE], walls=BOX)
     (d / "result_r1.json").write_text(json.dumps({"accepted": 1, "candidates": 4, "closed": False,
                                                   "labelled_outside": 4, "missed_here": 0}))
-    assert real_run.summary_of(tmp_path)["F-005"]["kind"] == "perfect vector"
+    code = real_run.code_of(tmp_path)["F-005"]
+    assert code["kind"] == "perfect vector" and code["found"] >= 4 and code["candidates"] == 4
+    assert json.loads((d / "code.json").read_text()) == code          # kept beside the page once worked out

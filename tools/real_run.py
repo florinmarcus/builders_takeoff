@@ -7,8 +7,8 @@ outside git. Writes to S3 only under `takeoff/bt-cloud/real-run-`.
 
     python tools/real_run.py --jobs s3://.../real-run-w1.168/jobs.json --counts evals/real_plans.json \
         --out /tmp/real-run --upload s3://.../real-run-w1.168/2026-12-17/
-    python tools/real_run.py --check /tmp/expert-run     # the ratchet: fails if any work job got worse
-    python tools/real_run.py --update /tmp/expert-run    # a new baseline, only when none got worse
+    python tools/real_run.py --check RUN_A RUN_B         # the ratchet, two runs a side: code gate and AI gate
+    python tools/real_run.py --update RUN_A RUN_B        # a new baseline, only when no gate fails
 """
 from __future__ import annotations
 
@@ -152,101 +152,145 @@ def page_kind(pdf: Path, page: int = 0) -> str:
     return PERFECT
 
 
-# ---- the ratchet on the real plans (design: bim-reader.md, "The loop that stops us going in circles") ----------
+# ---- the ratchet on the real plans: two gates (design: bim-reader.md, "The loop that stops us going in circles") --
 
 BASELINE = ROOT / "evals" / "real_baseline.json"
 SHOWN = ("candidates", "labelled_outside", "accepted", "closed", "missed_here")
+CODE = ("found", "candidates")                      # code alone: the finders' candidates, those after the resolver
+AI_GATED = {"accepted": 1, "closed": 1, "missed_here": -1}      # +1: more is better; -1: fewer is better
+
+
+def worse_in_band(base: list, new: list, sign: int) -> bool:
+    """The noise band: worse only when BOTH new runs are worse than the WORSE of the two base runs."""
+    if sign > 0:
+        return max(new) < min(base)
+    return min(new) > max(base)
+
+
+def code_numbers(pdf: Path) -> dict:
+    """What code alone makes on a page: its kind, the finders' candidates, the candidates after the resolver."""
+    kind = page_kind(pdf)
+    if kind != PERFECT:
+        return {"kind": kind, "found": 0, "candidates": 0}
+    from bim.reader.sheet_vectors import read_vectors
+    from bim.reader.wall_faces import candidates_of
+    f = candidates_of(read_vectors(pdf), STOREY)
+    return {"kind": kind, "found": f.shapes, "candidates": len(f.externals)}
 
 
 def summary_of(out: Path) -> dict[str, dict]:
-    """Per job, the numbers of its last round in a drawing-expert run folder (`tools/expert_run.py apply`), and the
-    kind of its page."""
+    """Per job of a drawing-expert run folder (`tools/expert_run.py apply`): the numbers of its last round."""
     rows = {}
     for d in sorted(p for p in Path(out).iterdir() if p.is_dir() and p.name in WORK_SET):
         results = sorted(d.glob("result_r*.json"), key=lambda p: int(p.stem.split("_r")[1]))
         if results:
             r = json.loads(results[-1].read_text())
             rows[d.name] = {k: r[k] for k in SHOWN}
-            rows[d.name]["kind"] = page_kind(d / "page.pdf") if (d / "page.pdf").exists() else r.get("kind")
     return rows
 
 
-def check(baseline: dict, run: dict[str, dict]) -> list[str]:
-    """What got worse, per perfect-vector job of the baseline: fewer walls accepted, a storey that closed and no
-    longer does, more missed-here tiles, a job not in the run, or a page no longer read as perfect vector. Jobs left
-    out (another page kind) count neither way."""
+def code_of(out: Path) -> dict[str, dict]:
+    """Per job of a run folder, the code numbers of its page (kept in `code.json` beside the page once worked out)."""
+    rows = {}
+    for d in sorted(p for p in Path(out).iterdir() if p.is_dir() and p.name in WORK_SET):
+        keep = d / "code.json"
+        if keep.exists():
+            rows[d.name] = json.loads(keep.read_text())
+        elif (d / "page.pdf").exists():
+            rows[d.name] = code_numbers(d / "page.pdf")
+            keep.write_text(json.dumps(rows[d.name], sort_keys=True) + "\n")
+    return rows
+
+
+def check(baseline: dict, runs: list[dict], code: dict[str, dict]) -> list[str]:
+    """Each counted job, both gates. Code gate: the page still perfect vector, the code numbers unchanged. AI gate:
+    accepted, closed, missed-here not worse beyond the noise band of two runs a side. Left-out jobs count neither way."""
     worse = []
     for job, base in sorted(baseline["jobs"].items()):
-        now = run.get(job)
-        if now is None:
+        c = code.get(job)
+        if c is None or any(job not in r for r in runs):
             worse.append(f"{job}: not in the run")
             continue
-        if now.get("kind") is None:          # never assumed perfect: an unknown page fails
+        if c.get("kind") is None:                    # never assumed perfect: an unknown page fails
             worse.append(f"{job}: page kind unknown")
             continue
-        if now["kind"] != PERFECT:
-            worse.append(f"{job}: now left out: {now['kind']}")
+        if c["kind"] != PERFECT:
+            worse.append(f"{job}: now left out: {c['kind']}")
             continue
-        if now["accepted"] < base["accepted"]:
-            worse.append(f"{job}: accepted {base['accepted']} -> {now['accepted']}")
-        if base["closed"] and not now["closed"]:
-            worse.append(f"{job}: closed -> not closed")
-        if now["missed_here"] > base["missed_here"]:
-            worse.append(f"{job}: missed-here tiles {base['missed_here']} -> {now['missed_here']}")
+        for k in CODE:
+            if c[k] != base["code"][k]:
+                worse.append(f"{job}: code changed: {k} {base['code'][k]} -> {c[k]}")
+        for k, sign in AI_GATED.items():
+            b, n = [r[k] for r in base["ai"]], [r[job][k] for r in runs]
+            if worse_in_band(b, n, sign):
+                worse.append(f"{job}: {k} {b} -> {n}")
     return worse
 
 
-def updated(baseline: dict, run: dict[str, dict]) -> dict:
-    """The new baseline: the run's numbers for every perfect-vector job; refused when anything got worse."""
-    worse = check(baseline, run)
-    unknown = sorted(j for j, r in run.items() if r.get("kind") not in (PERFECT, MIXED, PICTURE))
-    worse += [f"{j}: page kind unknown" for j in unknown if f"{j}: page kind unknown" not in worse]
+def updated(baseline: dict, runs: list[dict], code: dict[str, dict]) -> dict:
+    """The new baseline: code numbers and the two runs for every perfect-vector job. Refused when the AI gate fails
+    or a page kind is unknown; a code change alone is what --update accepts."""
+    worse = [w for w in check(baseline, runs, code) if ": code changed: " not in w]
+    worse += [f"{j}: page kind unknown" for j, c in sorted(code.items())
+              if c.get("kind") not in (PERFECT, MIXED, PICTURE) and f"{j}: page kind unknown" not in worse]
     if worse:
         raise ValueError("refused: " + "; ".join(worse))
-    jobs = {j: {k: r[k] for k in SHOWN} for j, r in run.items() if r.get("kind") == PERFECT}
-    left = {**baseline.get("left_out", {}), **{j: r["kind"] for j, r in run.items() if r.get("kind") != PERFECT}}
-    left = {j: k for j, k in left.items() if j not in jobs}          # a job now counted is no longer left out
-    return {**baseline, "jobs": jobs, "left_out": left}
+    jobs = {j: {"code": {k: c[k] for k in CODE}, "ai": [{k: r[j][k] for k in SHOWN} for r in runs]}
+            for j, c in sorted(code.items()) if c["kind"] == PERFECT and all(j in r for r in runs)}
+    left = {**baseline.get("left_out", {}), **{j: c["kind"] for j, c in code.items() if c["kind"] != PERFECT}}
+    return {**baseline, "jobs": jobs, "left_out": {j: k for j, k in sorted(left.items()) if j not in jobs}}
 
 
-def ratchet_table(baseline: dict, run: dict[str, dict]) -> str:
-    lines = ["| job | " + " | ".join(f"{k} (base -> run)" for k in SHOWN) + " |", "|" + "---|" * (len(SHOWN) + 1)]
-    for job in sorted(set(baseline["jobs"]) | set(run)):
-        base, now = baseline["jobs"].get(job), run.get(job, {})
+def ratchet_table(baseline: dict, runs: list[dict], code: dict[str, dict]) -> str:
+    head = ["job", "kind", "found (base -> run)", "candidates (base -> run)"] + [
+        f"{k} (base a, b -> run a, b)" for k in ("labelled_outside", "accepted", "closed", "missed_here")]
+    lines = ["| " + " | ".join(head) + " |", "|" + "---|" * len(head)]
+    for job in sorted(set(baseline["jobs"]) | set(code)):
+        base, c = baseline["jobs"].get(job), code.get(job, {})
         if base is None:
-            kind = now.get("kind") or baseline.get("left_out", {}).get(job, "?")
-            lines.append(f"| {job} (left out: {kind}) | " + " | ".join(str(now.get(k, "-")) for k in SHOWN) + " |")
+            kind = c.get("kind") or baseline.get("left_out", {}).get(job, "?")
+            what = "new, not in the baseline" if kind == PERFECT else f"left out: {kind}"
+            lines.append(f"| {job} | {what} |" + " |" * (len(head) - 2))
             continue
-        lines.append(f"| {job} | " + " | ".join(f"{base[k]} -> {now.get(k, '-')}" for k in SHOWN) + " |")
+        cells = [job, c.get("kind", "-")] + [f"{base['code'][k]} -> {c.get(k, '-')}" for k in CODE]
+        for k in ("labelled_outside", "accepted", "closed", "missed_here"):
+            b = ", ".join(str(r[k]) for r in base["ai"])
+            n = ", ".join(str(r.get(job, {}).get(k, "-")) for r in runs)
+            cells.append(f"{b} -> {n}")
+        lines.append("| " + " | ".join(cells) + " |")
     return "\n".join(lines)
 
 
-def ratchet(mode: str, run_dir: Path, baseline_file: Path = BASELINE) -> int:
-    baseline = json.loads(Path(baseline_file).read_text())
-    run = summary_of(run_dir)
-    print(ratchet_table(baseline, run))
-    worse = check(baseline, run)
-    if worse:
-        print("FAIL: worse than the baseline: " + "; ".join(worse))
+def ratchet(mode: str, run_dirs: list[Path], baseline_file: Path = BASELINE) -> int:
+    if len(run_dirs) != 2:
+        print("FAIL: the ratchet needs two runs a side (the noise band)")
         return 1
+    baseline = json.loads(Path(baseline_file).read_text())
+    runs = [summary_of(d) for d in run_dirs]
+    code = code_of(run_dirs[0])
+    print(ratchet_table(baseline, runs, code))
     if mode == "update":
         try:
-            new = updated(baseline, run)
+            new = updated(baseline, runs, code)
         except ValueError as e:
             print(f"FAIL: {e}")
             return 1
         Path(baseline_file).write_text(json.dumps(new, indent=1, sort_keys=True) + "\n")
         print(f"baseline updated: {baseline_file}")
-    else:
-        print("PASS: no perfect-vector job worse than the baseline")
+        return 0
+    worse = check(baseline, runs, code)
+    if worse:
+        print("FAIL: " + "; ".join(worse))
+        return 1
+    print("PASS: both gates, every perfect-vector job")
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     mode = ap.add_mutually_exclusive_group()
-    mode.add_argument("--check", metavar="RUN_DIR", help="compare a drawing-expert run with evals/real_baseline.json")
-    mode.add_argument("--update", metavar="RUN_DIR", help="as --check; writes the new baseline only if none worse")
+    mode.add_argument("--check", nargs=2, metavar="RUN_DIR", help="two drawing-expert runs against the baseline")
+    mode.add_argument("--update", nargs=2, metavar="RUN_DIR", help="a new baseline from two runs, if no gate fails")
     ap.add_argument("--baseline", default=str(BASELINE))
     ap.add_argument("--jobs", help="job list: a local JSON file or an s3:// object")
     ap.add_argument("--counts", default=str(ROOT / "evals" / "real_plans.json"))
@@ -254,7 +298,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--upload", help="s3:// prefix under takeoff/bt-cloud/real-run-")
     a = ap.parse_args(argv)
     if a.check or a.update:
-        return ratchet("check" if a.check else "update", Path(a.check or a.update), Path(a.baseline))
+        return ratchet("check" if a.check else "update", [Path(d) for d in (a.check or a.update)], Path(a.baseline))
     if not (a.jobs and a.out):
         ap.error("--jobs and --out are needed for a run")
     if Path(a.out).resolve().is_relative_to(ROOT):

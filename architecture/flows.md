@@ -29,6 +29,9 @@ flowchart LR
 | `ai/prompts/drawing_expert*` | `architecture/design/bim-reader.md` |
 | `evals/real_plans.json` | `architecture/design/bim-reader.md` |
 | `evals/real_baseline.json` | `architecture/design/bim-reader.md` |
+| `evals/duplex_ai_baseline.json` | `architecture/design/bim-reader.md` |
+| `evals/duplex_ai.py` | `architecture/design/bim-reader.md` |
+| `tools/duplex_ai_run.py` | `architecture/design/bim-reader.md` |
 | `bim/bimmodel/` | `architecture/design/bim-model.md` |
 | `bim/` | `architecture/design/bim.md` |
 | `ai/` | `architecture/design/model-calls.md` |

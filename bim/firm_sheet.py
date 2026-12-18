@@ -275,11 +275,22 @@ def _dimension(root: ET.Element, sh: _Sheet, a: Pt, b: Pt, breaks: list[float], 
               turn=vertical)
 
 
-def firm_sheet(model: ifcopenshell.file, storey: str, style: str = "hatch") -> FirmSheet:
+FLAVOURS = ("floor_pattern", "site_line")    # what real plans draw that is not a wall (bim-reader.md, the loop)
+W_FLAVOUR = W_OPEN                            # the door-leaf weight: it holds lines of wall length, so it is a wall weight
+PATTERN = {"dash_m": 0.15, "gap_m": 0.25, "row_m": 0.6, "pair_m": 0.08, "past_m": 1.0, "deg": 45.0}
+SITE = {"off_m": 2.5, "apart_m": 0.1}
+
+
+def firm_sheet(model: ifcopenshell.file, storey: str, style: str = "hatch", flavours: tuple[str, ...] = ()
+               ) -> FirmSheet:
     """The storey's A1 sheet at 1:50 as SVG (sizes in mm), and where the model's origin lands on it. Walls in one of
-    STYLES (drawn apart from the drawing reader, from the drawing survey's styles)."""
+    STYLES (drawn apart from the drawing reader, from the drawing survey's styles); FLAVOURS add what real plans draw
+    that is not a wall, each found on a real plan."""
     if style not in STYLES:
         raise ValueError(f"style {style!r}: one of {STYLES}")
+    bad = [f for f in flavours if f not in FLAVOURS]
+    if bad:
+        raise ValueError(f"flavours {bad}: each one of {FLAVOURS}")
     walls = storey_walls(model, storey)
     cut = [w for w in walls if w.bottom <= w.elevation + CUT_M <= w.top]
     ext = external_walls(model, storey)
@@ -304,8 +315,47 @@ def firm_sheet(model: ifcopenshell.file, storey: str, style: str = "hatch") -> F
         breaks = _side_breaks(a, b, ext)
         _dimension(root, sh, a, b, breaks, TIER_M[0], "dim-chain", i)
         _dimension(root, sh, a, b, [breaks[0], breaks[-1]], TIER_M[1], "dim-overall", i)
+    box = (min(xs), min(ys), max(xs), max(ys))
+    if "floor_pattern" in flavours:
+        _floor_pattern(root, sh, box)
+    if "site_line" in flavours:
+        _site_line(root, sh, box)
     _panel(root, storey)
     return FirmSheet(ET.tostring(root, xml_declaration=True, encoding="utf-8"), sh.origin)
+
+
+def _floor_pattern(root: ET.Element, sh: _Sheet, box: tuple[float, float, float, float]) -> None:
+    """A floor finish drawn as short dashes in pairs at 45 degrees over the floor plate and past it (the real-plan
+    cause: a pattern's dashes read as wall pairs)."""
+    g = ET.SubElement(root, SVG + "g", {"class": "floor-pattern"})
+    p = PATTERN
+    x0, y0, x1, y1 = box[0] - p["past_m"], box[1] - p["past_m"], box[2] + p["past_m"], box[3] + p["past_m"]
+    a = math.radians(p["deg"])
+    u, n = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    reach = math.hypot(x1 - x0, y1 - y0) / 2
+    t = -reach
+    while t <= reach:
+        for side in (0.0, p["pair_m"]):
+            s = -reach
+            while s <= reach:
+                q0 = (cx + u[0] * s + n[0] * (t + side), cy + u[1] * s + n[1] * (t + side))
+                q1 = (q0[0] + u[0] * p["dash_m"], q0[1] + u[1] * p["dash_m"])
+                if all(x0 <= q[0] <= x1 and y0 <= q[1] <= y1 for q in (q0, q1)):
+                    _path(g, [sh.p(q0), sh.p(q1)], "pattern", W_FLAVOUR)
+                s += p["dash_m"] + p["gap_m"]
+        t += p["row_m"]
+
+
+def _site_line(root: ET.Element, sh: _Sheet, box: tuple[float, float, float, float]) -> None:
+    """A kerb outside the building: two lines a short way apart, all round (the real-plan cause: a line outside the
+    building read as a wall pushes the outer ring out)."""
+    g = ET.SubElement(root, SVG + "g", {"class": "site-line"})
+    for off in (SITE["off_m"], SITE["off_m"] + SITE["apart_m"]):
+        c = [(box[0] - off, box[1] - off), (box[2] + off, box[1] - off), (box[2] + off, box[3] + off),
+             (box[0] - off, box[3] + off)]
+        for a, b in zip(c, c[1:] + c[:1]):
+            _path(g, [sh.p(a), sh.p(b)], "kerb", W_FLAVOUR)
 
 
 def _panel(root: ET.Element, storey: str) -> None:
