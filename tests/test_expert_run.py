@@ -120,3 +120,33 @@ def test_missed_here_is_a_question_never_a_wall(tmp_path):
     a["missed_here"] = [tiles[0]["id"]]
     r = apply_answers(pdf, "00", tmp_path / "job", a, checker={"labels": {}, "missed_here": []})
     assert (MISSED, (tiles[0]["id"],)) in r.questions and r.accepted == 4
+
+
+def test_two_closing_combinations_settle_nothing_and_become_a_question(tmp_path, monkeypatch):
+    import bim.reader.expert as ex
+    from bim.reader.labels import DISAGREE
+    pdf, prep = prepared(tmp_path, L)
+    real = ex._measure
+    monkeypatch.setattr(ex, "_measure", lambda vec, storey, outside, trace, model=None:
+                        (len(outside), True, None) if trace.run == "try" else real(vec, storey, outside, trace, model))
+    chk = {"labels": {c: "outside wall" for c in prep.check_ids}, "missed_here": []}
+    chk["labels"]["C5"] = "inside wall"                 # both labels of C5 "close": code must not pick one
+    r = ex.apply_answers(pdf, "00", tmp_path / "job", all_outside(prep), checker=chk, final_round=True)
+    assert r.settled_by_code == [] and (DISAGREE, ("C5",)) in r.questions and "C5" not in r.outside
+
+
+def test_more_than_four_disagreements_are_not_tried_by_code(tmp_path, monkeypatch):
+    import bim.reader.expert as ex
+    pdf, prep = prepared(tmp_path, L)
+    monkeypatch.setattr(ex, "check_ids_for", lambda out, answer: (list(prep.ids), []))
+    tries = []
+    real = ex._measure
+    def spy(vec, storey, outside, trace, model=None):
+        if trace.run == "try":
+            tries.append(outside)
+        return real(vec, storey, outside, trace, model)
+    monkeypatch.setattr(ex, "_measure", spy)
+    chk = {"labels": {c: "inside wall" for c in prep.ids}, "missed_here": []}
+    assert len(prep.ids) > ex.SETTLE_MAX
+    r = ex.apply_answers(pdf, "00", tmp_path / "job", all_outside(prep), checker=chk, final_round=False)
+    assert tries == [] and r.settled_by_code == [] and sorted(r.ask_expert["ids"]) == sorted(prep.ids)

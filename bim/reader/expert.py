@@ -173,8 +173,9 @@ def checker_tiles(out: Path, need: list[str]) -> dict[str, list[str]]:
     got: dict[str, list[str]] = {}
     for i in need:
         t = next((t for t in tiles if i in t["ids"]), None)
-        if t is not None:
-            got.setdefault(t["id"], []).append(i)
+        if t is None:                   # fail closed: an id the checker cannot see must never pass unchecked
+            raise ValueError(f"{i}: no tile shows this id, so the drawing checker cannot label it")
+        got.setdefault(t["id"], []).append(i)
     return got
 
 

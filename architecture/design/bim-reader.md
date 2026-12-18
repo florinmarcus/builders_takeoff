@@ -452,7 +452,7 @@ flowchart TD
     fresh --> agree{"expert and checker agree?"}
     agree -- "no" --> s1{"1. code tries both labels:<br/>only one lets the storey close?"}
     s1 -- "yes" --> meas
-    s1 -- "no" --> s2["2. the drawing expert looks again<br/>with the reason (at most 3 rounds)"]
+    s1 -- "no" --> s2["2. the drawing expert looks again<br/>with the reason (same 3 rounds)"]
     s2 -- "still not settled" --> q1["3. a question about the drawing;<br/>the candidate is not measured"]
     s2 -- "settled" --> meas
     agree -- "yes" --> meas
@@ -471,10 +471,10 @@ flowchart TD
 | answer | JSON: `{"labels": {"C1": "outside wall", ...}, "missed_here": ["t04", ...]}`. Labels only from the closed set; every id of the job answered once; no number anywhere except inside an id. Anything else is refused with the reason and asked again: at most 2 re-asks (3 answers) per round, then the job gets a question ("the drawing expert's answer is refused") and nothing is measured. These re-asks do not count toward the 3 rounds below |
 | doubtful (code) | labelled outside but outside the BIM model validator's thickness (100-600 mm); labelled outside and overlapping another outside one; labelled not a wall but found by 2 or more finders |
 | drawing checker | a peer of the drawing expert: a second experienced UK estimator checking a colleague's mark-up, sceptical, careful about lines that are not walls (worktops, fences, stairs, furniture). Its own prompt (`ai/prompts/drawing_checker.v1.md`). Blind: the same two images, never the expert's labels. One fresh call per tile, no memory; each checked id is shown in one tile (the first that shows it). It labels every fifth id (C5, C10 ...) and every doubtful id |
-| a disagreement, settled in order | (1) code tries both labels: up to 4 disagreeing ids in all 16 combinations of their two labels; if exactly one combination lets the storey close, its labels win, no question (more than 4: straight to 2). (2) Else the drawing expert looks again with the reason (the checker's label and what failed), at most 3 rounds, traced. (3) Else one grouped question about the drawing ("candidate C14, ground floor: a wall or a worktop?"); the candidate is not measured. Nobody answers questions in this step: they are counted per job |
+| a disagreement, settled in order | (1) code tries both labels: up to 4 disagreeing ids in all 16 combinations of their two labels; if exactly one combination lets the storey close, its labels win, no question (more than 4: straight to 2). (2) Else the drawing expert looks again with the reason (the checker's label and what failed), within the same 3 rounds as the row below, traced. (3) Else one grouped question about the drawing ("candidate C14, ground floor: a wall or a worktop?"); the candidate is not measured. Nobody answers questions in this step: they are counted per job |
 | missed here | a question per tile ("a wall the code did not propose"); never turned into a wall |
 | measure | only candidates labelled outside and not disputed: their bands, the outer ring of those bands, the walk, faces to the corners, offered as today |
-| rounds | the storey does not close: the expert gets the refusal (rule, numbers, nearby ids) and may change labels; at most 3 rounds, each traced |
+| rounds | the storey does not close: the expert gets the refusal (rule, numbers, nearby ids) and may change labels. One budget of 3 rounds per job, shared: a look-again for a disagreement and a look-again for a refused close happen in the same round, never in extra ones. Round 3 is final: what is still unsettled becomes a question. Each round traced |
 | where it runs | rule 5: our code calls no model API. `tools/expert_run.py prepare` writes tiles and the candidate list outside git; the expert and the checker are subagents of a Claude session that read them and return the answer; `tools/expert_run.py apply` reads the answer, checks it and measures. Tiles and answers stay out of git; uploads only under `takeoff/bt-cloud/real-run-w1.172/` |
 | persona | "drawing expert": an experienced UK estimator reading drawings (not "estimator": that is the firm's person), the only one with memory for the job (one continued conversation). Prompt: `ai/prompts/drawing_expert.v1.md`, our words, versioned. A persona is just the prompt |
 
