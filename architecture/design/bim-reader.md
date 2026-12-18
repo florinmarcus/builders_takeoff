@@ -478,6 +478,36 @@ flowchart TD
 | where it runs | rule 5: our code calls no model API. `tools/expert_run.py prepare` writes tiles and the candidate list outside git; the expert and the checker are subagents of a Claude session that read them and return the answer; `tools/expert_run.py apply` reads the answer, checks it and measures. Tiles and answers stay out of git; uploads only under `takeoff/bt-cloud/real-run-w1.172/` |
 | persona | "drawing expert": an experienced UK estimator reading drawings (not "estimator": that is the firm's person), the only one with memory for the job (one continued conversation). Prompt: `ai/prompts/drawing_expert.v1.md`, our words, versioned. A persona is just the prompt |
 
+#### Result: first real-plan run (18 Dec), stopped by the stop rule
+
+Work-set ground floors, counts frozen, one run of the drawing expert (run 2 not made: see below). Final round per
+job; "labelled" is the outside walls the expert named in round 1 / in the final round.
+
+| Job | Candidates | Frozen walls | Labelled outside | Measured | Accepted | Closed | Disagree (round 1 / final) | Settled by code | Missed-here tiles | Questions |
+|---|---|---|---|---|---|---|---|---|---|---|
+| F-002 | 2 | 18 | 0 / 0 | 0 | 0 | no | 0 / 0 | 0 | 0 | 0 |
+| F-005 | 73 | 16 | 12 / 10 | 10 | 2 | no | 3 / 0 | 0 | 2 | 1 |
+| F-007 | 10 | 12 | 7 / 7 | 7 | 5 | no | 1 / 1 | 0 | 14 | 2 |
+| F-008 | 115 | 14 | 17 / 17 | 16 | 10 | no | 2 / 2 | 0 | 18 | 2 |
+| F-009 | 96 | 20 | 11 / 9 | 7 | 6 | no | 5 / 4 | 0 | 6 | 2 |
+| F-011 | 202 | 8 | 8 / 8 | 5 | 0 | no | 10 / 10 | 0 | 16 | 2 |
+| F-012 | 161 | 10 | 15 / 14 | 13 | 10 | no | 8 / 2 | 0 | 11 | 2 |
+| F-013 | 0 | 20 | not run: no scale on the drawing | | | | | | | |
+
+Closed 0 of 8. Accepted 33 walls against 118 frozen. Where the misses are:
+
+- **Found wrong** (code did not propose the wall, or proposed lines the expert could not name): F-002 has 2
+  candidates for 18 walls; F-007 reads the first-floor plan on a sheet with both floors (the pages stage is not built);
+  the expert marked 67 tiles "missed here" across 6 jobs. Code proposes too few true walls and too many lines.
+- **Labelled wrong** (the expert and the checker disagree, or the count is off): 19 ids still disputed at the end;
+  F-008 and F-012 have more outside walls labelled than the frozen count (17 vs 14, 14 vs 10).
+- **Measured wrong** (labelled outside but not accepted, or accepted but not closing): 65 walls labelled outside in the final
+  round, 58 measured, 33 accepted; on no job do the accepted walls close the storey.
+- Code settled no disagreement: with walls missing, no label choice closes the storey, so step 1 never decides.
+
+Stop rule: no job closed, the same way on every job, so run 2 was not made (it would show only the expert's noise
+on top of a gap that is in what code proposes). Data: `takeoff/bt-cloud/real-run-w1.172/2026-12-18/` (no drawings).
+
 ### Tests
 
 | Layer | What it proves | Rule |
