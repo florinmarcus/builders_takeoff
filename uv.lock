@@ -23,6 +23,8 @@ source = { editable = "." }
 [package.dev-dependencies]
 bim = [
     { name = "ifcopenshell" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pymupdf" },
 ]
 dev = [
@@ -37,6 +39,7 @@ dev = [
 [package.metadata.requires-dev]
 bim = [
     { name = "ifcopenshell", specifier = "==0.8.4" },
+    { name = "numpy", specifier = ">=1.26" },
     { name = "pymupdf", specifier = ">=1.24" },
 ]
 dev = [

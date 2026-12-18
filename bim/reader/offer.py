@@ -21,6 +21,8 @@ from bim.bimmodel import (
     WallIn,
 )
 from bim.bimmodel.elements import Result
+from bim.reader.scale import scale_of
+from bim.reader.sheet_pixels import read_pixels
 from bim.reader.sheet_vectors import read_vectors
 from bim.reader.wall_faces import NO_SCALE, NO_TITLE, NO_WALLS, candidates_of
 
@@ -144,7 +146,7 @@ def read_storey(pdf: Path, storey: str, trace_path: Path, run: str) -> ReadResul
     validator. Writes the run's trace to `trace_path`."""
     model, trace = BimModel(), Trace(run)
     vec = read_vectors(Path(pdf))
-    found = candidates_of(vec, storey)
+    found = candidates_of(vec, storey, pixels=read_pixels(Path(pdf), scale=scale_of(vec.texts)[0]))   # + its pictures
     trace.add("read", page=1, lines=len(vec.segments), shapes=found.shapes, walls=found.walls,
               numbers=len(vec.numbers), scale=found.scale, scale_how=found.scale_how, title=vec.title)
     if found.problem is not None:                 # the drawing stops: a question, never a guess

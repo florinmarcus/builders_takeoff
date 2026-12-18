@@ -1,0 +1,71 @@
+{
+  "tree": "ffca59d52cc60cc628f6a53c79d8fc0cfe5bf838",
+  "head": "fc786e0571357e8f766da920b2c87ea1a2ef0845",
+  "base": "d949e390d7638b5543dbaeabbd89ad07035a3742",
+  "branch": "claude/bim-w1.174",
+  "reviewer": "review.py v2",
+  "created": "2026-12-18T13:01:18Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.174.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/candidates.py",
+        "bim/reader/expert.py",
+        "bim/reader/finders/__init__.py",
+        "bim/reader/finders/pixels.py",
+        "bim/reader/offer.py",
+        "bim/reader/sheet_pixels.py",
+        "bim/reader/tolerances.json",
+        "bim/reader/wall_faces.py",
+        "tests/test_pixel_finder.py",
+        "tests/test_styles_duplex.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.6,
+      "tokens": {
+        "input": 45727,
+        "output": 1385
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/rules-register.md",
+        "pyproject.toml",
+        "requirements/briefs/W1.174.md",
+        "uv.lock"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.0,
+      "tokens": {
+        "input": 31535,
+        "output": 486
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 19.7,
+  "tokens": {
+    "input": 77262,
+    "output": 1871
+  }
+}

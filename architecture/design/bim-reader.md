@@ -251,6 +251,12 @@ classDiagram
         scale: checked; main_angle
         style: StyleProfile
         spans: PrintedSpan list
+        pixels: PagePixels (W1.174)
+    }
+    class PagePixels {
+        the page's pictures only, grey,
+        rendered by code; dpi
+        blank on a page with no picture
     }
     class StyleProfile {
         data per sheet
@@ -266,6 +272,7 @@ classDiagram
     class FillFinder
     class TwoLineFinder
     class LayeredFinder
+    class PixelFinder
     class MarkerFinder {
         door swings, furniture blocks,
         grid lines, section marks
@@ -305,7 +312,9 @@ classDiagram
     WallFinder <|.. FillFinder
     WallFinder <|.. TwoLineFinder
     WallFinder <|.. LayeredFinder
+    WallFinder <|.. PixelFinder
     Drawing --> StyleProfile
+    Drawing --> PagePixels
     WallFinder ..> Drawing : reads
     WallFinder ..> WallCandidate : gives
     Resolver ..> WallCandidate : reads all
@@ -508,6 +517,85 @@ Closed 0 of 8. Accepted 33 walls against 118 frozen. Where the misses are:
 Stop rule: no job closed, the same way on every job, so run 2 was not made (it would show only the expert's noise
 on top of a gap that is in what code proposes). Data: `takeoff/bt-cloud/real-run-w1.172/2026-12-18/` (no drawings).
 
+### Picture pages: walls found from pixels (W1.174)
+
+**Why:** on F-002 the ground floor plan is a picture: its walls are pixels; only its text and dimensions are vectors.
+No line finder can see them (2 candidates for 18 walls). The same pattern, one more flavour: the shared input
+`Drawing` carries the page's pictures as pixels, and one more finder reads them. Hand-overs, resolver, drawing
+expert and tests stay as they are.
+
+This shows the shared input after W1.174: one `Drawing` per page, holding its vectors and its pictures; every finder
+reads it; the vector finders ignore `pixels`, the pixel finder ignores `vectors`.
+
+```mermaid
+classDiagram
+    direction LR
+    class Drawing {
+        vectors: SheetVectors (paper mm)
+        scale: int
+        profile: StyleProfile
+        pixels: PagePixels
+    }
+    class PagePixels {
+        grey: rows x columns, 0-255, or none
+        dpi: int
+        mm(row, column) paper mm
+    }
+    class WallFinder {
+        <<interface>>
+        find(Drawing) WallCandidate list
+    }
+    class HatchFinder
+    class FillFinder
+    class TwoLineFinder
+    class PixelFinder {
+        reads pixels only
+        primitives: pixel-region ids
+    }
+    class WallCandidate {
+        faces: paper mm
+        kind: unknown
+    }
+    Drawing --> PagePixels
+    WallFinder <|.. HatchFinder
+    WallFinder <|.. FillFinder
+    WallFinder <|.. TwoLineFinder
+    WallFinder <|.. PixelFinder
+    WallFinder ..> Drawing : reads
+    WallFinder ..> WallCandidate : gives
+```
+
+This shows how the pixel finder turns the page's pictures into wall candidates, all in code; the candidates join the
+others at the resolver.
+
+```mermaid
+flowchart LR
+    pdf["PDF page"] --> r["code renders the page's pictures only<br/>(lines and text taken out; the page<br/>unturned, so pixels sit where the vectors do)"]
+    r --> ink["ink: pixels darker than pixel_ink"]
+    ink --> close["close small gaps (pixel_close_mm):<br/>a hatched or grey wall becomes solid"]
+    close --> open["open by the least wall thickness:<br/>thin lines, text strokes, door swings go"]
+    open --> ang["main angles from the solid edges"]
+    ang --> scan["per angle: scan across, keep runs<br/>thickness_m thick, edges agreeing<br/>from one scan line to the next"]
+    scan --> face["both faces drawn: ink along each face<br/>(pixel_face_share): text blobs go"]
+    face --> fill["filled inside (pixel_fill_share):<br/>two lines with white between go"]
+    fill --> cand["WallCandidate list (paper mm),<br/>each band's end squares too"] --> res["the resolver, as for vectors"]
+```
+
+| Rule | Value (data in `bim/reader/tolerances.json`) |
+|---|---|
+| the pixels | `bim/reader/sheet_pixels.py` renders the page with its lines and text taken out, so only its pictures (embedded images) are left, grey, the page unturned: the same frame as the vectors (paper mm, top-left, y down). Resolution: `pixel_dpi` (150) at 1:50, finer in step with the scale so a pixel is the same size on the building (300 at 1:100), at most `pixel_dpi_max` (400). A page with no picture has blank pixels and the pixel finder finds nothing, so vector pages are unchanged and no ink counts twice. No branch: every finder runs on every page |
+| ink | a pixel darker than `pixel_ink` (0.75 of white); the edge lines: darker than `pixel_line` (0.3) |
+| close | ink grown then shrunk by `pixel_close_mm` (1.2 paper mm): hatch lines up to about twice that apart and a grey fill become one solid area |
+| open | the solid area shrunk then grown by the least wall thickness (`thickness_m`, lower end, at the sheet's scale): lines, text strokes, door swings and furniture outlines thinner than a wall go. For a turned angle, close and open are done on the picture as turned, so a wall's corners are not clipped |
+| main angles | the directions of the solid area's edges (smoothed over 5 pixels), folded to 0-90 degrees; each angle holding at least `pixel_angle_share` (0.1) of the edge is scanned, at its mean within 3 degrees, then straightened: within 1 degree of it (0.05 steps), the angle at which the edge pixels line up best (fall on the fewest rows across it and across it plus 90). Edge directions alone miss a small turn (a scan put on the glass at 0.5 degrees) |
+| scan | the solid area turned so the angle runs across; down each column, the runs of solid pixels `thickness_m` thick; a run joins a band when both its edges agree with the band's first column within `pixel_edge_px` (1.5 pixels); a run that agrees at one edge and runs on past the other (a crossing wall, a corner) carries the band on, so a band runs to its corners; the same across rows |
+| kept | a band whose two-edge columns are at least as long as it is thick (less `same_line_m`), as for `FillFinder`; at least `min_wall_m` long in all (a letter or a mark is shorter); **filled**: ink on at least `pixel_fill_share` (0.05) of its inside, between its edge lines. Two lines with white between (witness lines, window frames, walls drawn as two thin lines) close into a solid band too, but hold no ink inside: not this style |
+| faces | each face a straight line along the scan at the median edge (the band is scanned along its own angle, so a tilt would only be pixel noise); kept only when ink lies within `pixel_face_mm` (0.3 paper mm) of the face along at least `pixel_face_share` (0.8) of it. The face is the middle of the line drawn along it (the band's edge moved in by half that line, at the sides and the ends); a band dark right through has no such line and does not move |
+| end squares | each end of a band, one thickness long, is also offered as a near-square piece. On a vector sheet a corner is often drawn as its own square, which the resolver joins to both walls; in a picture it runs into one of them. With the end squares, a wall broken by an opening at its corner still reaches the corner, as on the vector sheet |
+| candidate | faces in paper mm, kind `unknown`, primitives: the band's region number, style `pixels <dpi>` (trace only) |
+| convergence | the Duplex ground floor, hatched, printed to a picture by code with its text kept as vectors on top (as on F-002), gives the walls of the vector sheet in the same style: the 4 external walls closed, all within the frozen score's first band (10%), and each wall's length and thickness within 10% of the vector sheet's own. 8 cases: 100, 150 and 300 dpi; JPEG at quality 60; grey fill; turned 45 degrees and 0.5 degrees; 1:100 (`tests/test_styles_duplex.py`) |
+| out of scope | text inside a picture (scale, dimensions): the scale is read from the page's vector text; walls drawn in a picture as two thin lines with nothing between them; scans and hand sketches (not tested) |
+
 ### Why code misses walls (W1.173 diagnosis, 18 Dec)
 
 Two work-set plans traced stage by stage (finders, bands, largest group, clashes, outer ring), each missed-here tile
@@ -676,7 +764,8 @@ AI mode, the Duplex in the hatch style, one round, two runs (A, B); `evals/duple
 | Box | File |
 |---|---|
 | `Drawing`, `StyleProfile`, `WallCandidate`, `PrintedSpan`, `WallFinder` | `bim/reader/candidates.py` |
-| one finder per file, and the marker finder | `bim/reader/finders/hatch.py`, `fill.py`, `two_line.py`, `layered.py`, `markers.py` |
+| one finder per file, and the marker finder | `bim/reader/finders/hatch.py`, `fill.py`, `two_line.py`, `pixels.py` (built, W1.174), `layered.py`, `markers.py` |
+| the page's pictures as pixels | `bim/reader/sheet_pixels.py` (built, W1.174) |
 | the resolver (merge, leaves, outer ring, ranking) | `bim/reader/resolver.py` |
 | the labeller interface; the AI labeller as one typed call | `bim/reader/labeller.py`, `ai/` |
 | the repair table | `bim/reader/repairs.json` (data) |
