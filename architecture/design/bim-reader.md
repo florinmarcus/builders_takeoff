@@ -61,7 +61,8 @@ What changes next (ADR 0094 decision 10, D1 to D18, Florin 17 Dec):
 ## Today: the outline is given (W1.180, Florin 18 Dec)
 
 **The drawing reader no longer decides what the building is.** The storey's outline is given: a closed polygon in
-sheet metres, with its source ("given: test input" for now). Finding the outline is not built (parking lot P238).
+sheet metres, with its source ("given: test input" for now). Finding the outline is not built (parking lot P238). History:
+[ADR 0103](../../decisions/0103-the-outline-is-given.md); brief W1.180, part 2.
 For each side of the outline the reader finds the wall: its outer face on the side, its inner face, its thickness,
 and its length checked against the side.
 
@@ -1073,10 +1074,10 @@ noted, not counted). "Accepted, measured wrong": accepted by the BIM model valid
 | 3 | north projection, north face | accepted | accepted | | C81 |
 | 4 | north projection, east return | accepted, measured wrong | accepted, measured wrong | | C33: a 0.10 m band, the window's lines |
 | 5 | north wall, east room | lost | lost | stepped face | taken into wall 1's band across the projection |
-| 6 | the 45 degree corner facet | lost | lost | 45 degree corner | |
+| 6 | the 45 degree corner facet | lost | lost | misread | read wrongly: the outer corner is square; the 45 degree facet is inside the room (found drawing the outline, W1.180) |
 | 7 | east wall of the east room | lost | lost | glass line with piers | French doors to the canopy |
 | 8 | the wing's north wall, facing the canopy | accepted | accepted | | C51; its piers C71, C72 also accepted in run B |
-| 9 | the wing's east end: a WC bay, an outside door, the garage corner | lost | lost | opening between offset faces | blocks closing; only a 0.58 m piece (C1) accepted |
+| 9 | the wing's east end: a WC bay, an outside door, the garage corner | lost | lost | bay returns | the door sits on the same face line as the walls beside it (first read as offset faces: wrong); the WC bay's short returns have no wall; only a 0.58 m piece (C1) accepted |
 | 10 | garage east wall | accepted | accepted | | C8 |
 | 11 | garage front | accepted | accepted | | C35 |
 | 12 | the return from the garage front to the house's south wall | lost | lost | stepped face | |
@@ -1091,7 +1092,7 @@ noted, not counted). "Accepted, measured wrong": accepted by the BIM model valid
 
 Accepted 9 of 20 in both runs (5 of them measured wrong); lost 11. Main causes of the lost walls: **stepped face 4**
 (5, 12, 14, 15), **chimney 3** (18-20), **glass line with piers 2** (7, 16; and it measures walls 2, 4, 13, 17
-wrong), **opening between offset faces 1** (9; blocks closing), **45 degree corner 1** (6). 4 + 3 + 2 + 1 + 1 = 11.
+wrong), **bay returns 1** (9), **misread 1** (6: not an outside wall). 4 + 3 + 2 + 1 + 1 = 11.
 
 ### Result: the outline given (W1.180, 18 Dec)
 
@@ -1119,12 +1120,12 @@ corners, accepted by the BIM model validator.
 | Sides | What | Result |
 |---|---|---|
 | west wall (2), chimney face, north wall (2), north projection face, the house's east wall, the wing's north face (3), garage front, south wall (2) | 0.516 m, faces to the corners | **right: 13** |
-| chimney returns (2), north projection returns (2) | no band: the returns' outer face pairs with a 0.05 m window reveal 0.1 m in (projection) or is a short stub (chimney) | lost: no wall |
-| pier fronts (2), WC bay front, a 0.225 m step, the entrance step (3) | no band on the side | lost: no wall |
-| pier ends (4) | the pier's own band (0.55 m across) taken as the wall; two refused, lying on each other | wrong |
-| the long east side (garage and WC, 12.1 m) | refused: lies on a pier end's wall | wrong |
+| chimney returns (2), north projection returns (2) | no band: the returns' outer face pairs with a 0.05 m window reveal 0.1 m in (projection) or is a short stub (chimney) | lost: no wall: 4 |
+| pier fronts (2), WC bay front, a 0.225 m step, the entrance step (3) | no band on the side | lost: no wall: 7 |
+| pier ends (4), the WC bay's return (1) | the pier's (or bay's) own band, 0.55 m across, taken as the wall; two refused, lying on each other | wrong: 5 |
+| the long east side (garage and WC, 12.1 m) | refused: lies on a pier end's wall | wrong: 1 |
 
-**Not fixed: 13 of 30 sides right; the storey does not close** (the chimney returns have no wall). The causes are
+**Not fixed: 13 of 30 sides right (13 + 4 + 7 + 5 + 1 = 30); the storey does not close** (the chimney returns have no wall). The causes are
 habits (window reveals at short returns, piers, short steps), not the core.
 
 Code (lines): core 418 -> 224 (the largest group, the outer ring, the walk and the clash ranking removed; one

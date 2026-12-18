@@ -143,3 +143,31 @@ def test_code_of_reads_the_kind_and_the_code_numbers_from_the_page(tmp_path):
     code = real_run.code_of(tmp_path)["F-005"]
     assert code["kind"] == "perfect vector" and code["found"] >= 4 and code["candidates"] == 4
     assert json.loads((d / "code.json").read_text()) == code          # kept beside the page once worked out
+
+
+def test_a_job_with_no_outline_is_left_out_and_never_read(tmp_path, monkeypatch):
+    """W1.180: the outline is given; a job whose spec names none is listed as left out, not read."""
+    from bim.reader import offer
+    from real_run import NO_OUTLINE, run
+    called = []
+    monkeypatch.setattr(offer, "read_storey", lambda *a, **k: called.append(a))
+    box = tiny_sheet(tmp_path / "box.pdf", texts=[TITLE, SCALE], walls=BOX)
+    (tmp_path / "jobs.json").write_text(json.dumps({"F-005": {"pdf": str(box), "page": 1}}))
+    (tmp_path / "counts.json").write_text(json.dumps(
+        {"frozen": "2026-12-17", "jobs": {"F-005": {"page": 1, "pages": 1, "external_walls": 4}}}))
+    rows = run(tmp_path / "jobs.json", tmp_path / "counts.json", tmp_path / "out")
+    assert rows["F-005"]["why"] == [f"left out: {NO_OUTLINE}"] and rows["F-005"]["found"] == 0
+    assert called == []
+
+
+def test_a_job_with_no_outline_counts_neither_way_and_keeps_its_baseline(tmp_path):
+    """The decision (W1.180, the manager): a job in the baseline whose outline is not given yet is skipped by --check,
+    never reported worse, and --update keeps its baseline entry as it was."""
+    import real_run as rr
+    code = rr.code_numbers(tiny_sheet(tmp_path / "box.pdf", texts=[TITLE, SCALE], walls=BOX))
+    assert code["no_outline"] is True and code["kind"] == rr.PERFECT
+    ai = {"accepted": 5, "candidates": 50, "closed": False, "labelled_outside": 8, "missed_here": 4}
+    base = {"from": "t", "left_out": {}, "jobs": {"F-005": {"code": {"found": 200, "candidates": 50}, "ai": [ai, ai]}}}
+    runs = [{"F-005": {**ai, "accepted": 0}}, {"F-005": {**ai, "accepted": 0}}]     # would be worse if counted
+    assert rr.check(base, runs, {"F-005": code}) == []
+    assert rr.updated(base, runs, {"F-005": code})["jobs"]["F-005"] == base["jobs"]["F-005"]
