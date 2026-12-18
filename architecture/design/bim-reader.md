@@ -1016,3 +1016,32 @@ each step. Hashes: candidates, bands, externals.
 | F-011 | floor_pattern | 595 | 85 | equal | equal |
 
 The anchor (`frame_lines`) is green; F-009 is the only job that moves.
+
+## F-009: habits not yet drawn (W1.180, 18 Dec)
+
+F-009's outside walls, read by eye on the plan against the candidates and run B of W1.177 (final round: 12
+accepted, not closed). The frozen count is 20; the runs below are this reading of them (the count is never changed).
+Walls are drawn as heavy outlines with no fill; piers stand between windows; a glass line runs along each window.
+
+| # | Run (clockwise from the north-west) | What happens | Lost at | Habit |
+|---|---|---|---|---|
+| 1 | north wall, west room | one 20 m band (C64) along the north glazing line, across the projection | accepted, measured across 2 to 5 | glass line read as the face; stepped face |
+| 2-4 | the projection in the middle of the north side: west return, north face, east return | no band of their own | finders: piers and short returns | stepped face |
+| 5 | north wall, east room | inside C64's band | accepted as part of 1 | as 1 |
+| 6 | the 45 degree corner facet | not proposed | finders | 45 degree corner, not traced |
+| 7 | east wall of the east room (C81, 4.7 m) | accepted | | |
+| 8 | the wing's north wall, facing the open canopy (C51) | accepted; its piers C71, C72 also accepted as walls | | piers |
+| 9 | the wing's east end: a WC bay, then an outside door (1.83 m), then the garage corner | no candidate across the door: the faces either side are on different lines. The storey does not close here (the gap of 1.26 m) | finders, then close | **corner opening: a door between offset faces** |
+| 10 | garage east wall (C8) | accepted | | |
+| 11 | garage front, its doors (C35) | accepted (the line under the doors) | | |
+| 12 | the short return from the garage front to the house's south wall | no candidate | finders | stepped face |
+| 13 | south wall, the two middle rooms | only the glass line (C75, 0.10 m, 19 m, accepted) | measured as the glass line | glass line read as the face; piers |
+| 14-15 | the entrance: two posts and the porch steps | posts are not walls; the door recess not proposed | finders | stepped face |
+| 16 | south wall, the west rooms | inside C75 | as 13 | as 13 |
+| 17 | west wall | only a glass line (C68, 0.10 m, accepted) | measured as the glass line | as 13 |
+| 18-20 | the chimney breast on the west wall: two returns and its face | not proposed | finders | chimney / bay, not traced |
+
+Habits, by walls lost or measured wrong: **glass line read as the face, with piers** (1, 5, 13, 16, 17, and the
+stubs C32, C33: about 6); **stepped faces and short returns** (2-4, 12, 14-15: about 6); **chimney or bay** (18-20:
+3); **corner opening** (9: 1 wall, but it alone keeps the storey from closing); **45 degree corner** (6: 1). The
+open canopy (posts and a roof line, no walls) keeps no band off the ring on this run.
