@@ -2,6 +2,7 @@
 every candidate"). Red first. No AI here: answers are written by hand.
 """
 import pytest
+
 from bim.reader.labels import (
     DISAGREE,
     MISSED,

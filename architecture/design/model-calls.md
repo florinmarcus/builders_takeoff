@@ -32,3 +32,10 @@ Rules:
 
 Users today: the scorer's judges and the expected set (`evals/`, [evals](evals.md)). The drawing reader's naming step
 ([bim-reader](bim-reader.md)) will use the same functions when it is built.
+
+## The drawing expert (W1.172): not a call from our code
+
+The drawing expert's prompt lives here (`ai/prompts/drawing_expert.v1.md`), but no code of ours calls a model with
+it (rule 5): the expert and its checker are subagents of a Claude session that read the tiles our code wrote and
+hand back a JSON answer, which code checks. How it runs: [bim-reader.md, the drawing expert](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
+

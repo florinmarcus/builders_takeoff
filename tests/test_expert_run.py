@@ -41,7 +41,7 @@ def test_tiles_cover_every_candidate_and_the_left_image_is_the_page_untouched(tm
 
 
 def test_the_right_image_names_every_candidate_in_its_tile(tmp_path):
-    _, prep = prepared(tmp_path, BOX)
+    prepared(tmp_path, BOX)
     marked = pymupdf.open(tmp_path / "job" / "marked.pdf")[0]
     tiles = json.loads((tmp_path / "job" / "tiles.json").read_text())
     for t in tiles:

@@ -462,7 +462,7 @@ flowchart TD
 | candidates | the external candidates of today's finders and resolver (the walk and the rest), ids C1, C2 ... |
 | tiles | 160 x 160 paper mm, overlapping 40 mm, over the box of all walls of the building plus 20 mm; every tile is kept, with or without a candidate, so a missed wall can be seen |
 | left image | the page rendered at 150 dpi, cut to the tile: the same pixels as the source render |
-| right image | the same tile with each candidate's axis as a thin coloured line (6 colours in turn) and its id's number beside it; nothing else changes |
+| right image | the same tile with each candidate's axis as a thin coloured line (6 colours in turn) and its id's number at the middle of the part of the line inside each tile, so every tile that shows a line shows its number; nothing else changes |
 | answer | JSON: `{"labels": {"C1": "outside wall", ...}, "missed_here": ["t04", ...]}`. Labels only from the closed set; every id of the job answered once; no number anywhere except inside an id. Anything else is refused with the reason and asked again (the same round) |
 | doubtful (code) | labelled outside but outside the BIM model validator's thickness (100-600 mm); labelled outside and overlapping another outside one; labelled not a wall but found by 2 or more finders |
 | checker | a fresh drawing expert (no memory, the same images, the same prompt) on every fifth id (C5, C10 ...) and every doubtful id; a different label: a question ("the expert and the checker disagree"), not measured |
