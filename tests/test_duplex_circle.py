@@ -15,7 +15,7 @@ MEDIA = ("vector", "picture")
 TWO_LINE_PICTURE = ("two-line style printed as a picture: two thin lines with white between are not a filled wall, "
                     "so the pixel finder reads nothing (P233; red, not fixed, W1.174)")
 FLAVOURS = ((), ("floor_pattern",), ("site_line",), ("floor_pattern", "site_line"), ("cavity_leaves",),
-            ("second_plan",), ("frame_lines",))
+            ("second_plan",), ("frame_lines",), ("glass_lines",))
 
 
 SITE_LINE_OPEN = "site line: a kerb outside the building is still read as walls in the hatch style (reported, W1.175)"
@@ -29,9 +29,19 @@ SECOND_OPEN = ("second plan: a second plan on the same sheet with its walls line
                "both (F-007; red, not fixed, W1.175)")
 
 
+GLASS_ANCHOR = ("ANCHOR of W1.180: a window drawn in several lines near the outer face (F-009): the face pairs with "
+                "the window's ink and the wall is lost; red until the habit glass_line")
+GLASS_OUTLINE = ("glass lines, walls drawn as outlines (hatch, fill): the window's ink still pairs into thin bands "
+                 "that clash with the wall; the habit glass_line reads faces drawn as lines (open, W1.180)")
+
+
 def _marks(style, flavours, noise, medium="vector"):
     if medium == "picture":
         return _picture_marks(style, flavours, noise)
+    if "glass_lines" in flavours and style in ("hatch", "fill") and not noise:
+        return [pytest.mark.xfail(strict=True, reason=GLASS_OUTLINE)]
+    if "glass_lines" in flavours and style == "two-line":
+        return [pytest.mark.xfail(strict=True, reason=GLASS_ANCHOR)]
     if "cavity_leaves" in flavours and (not noise or style == "two-line"):
         return [pytest.mark.xfail(strict=True, reason=CAVITY_OPEN)]
     if "second_plan" in flavours:
@@ -45,7 +55,7 @@ def _marks(style, flavours, noise, medium="vector"):
 
 def _picture_marks(style, flavours, noise):
     if style == "two-line":                  # no walls read; its noise counts are no baseline either, except where
-        if noise and flavours in ((), ("second_plan",), ("frame_lines",)):   # adds nothing the plain one lacks
+        if noise and flavours in ((), ("second_plan",), ("frame_lines",), ("glass_lines",)):   # adds nothing new
             return []
         return [pytest.mark.xfail(strict=True, reason=TWO_LINE_PICTURE)]
     if "second_plan" in flavours:                                     # the same cause as for vectors

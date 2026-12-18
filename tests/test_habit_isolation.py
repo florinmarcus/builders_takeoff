@@ -21,6 +21,7 @@ from tests.test_reader_causes import (
     dashed_pattern,
     long_lines_at_the_pattern_weight,
     window_frames_drawn_as_lines,
+    windows_drawn_in_several_lines,
     windows_in_the_south_wall,
 )
 from tests.test_reader_variants import turned
@@ -80,6 +81,7 @@ TINY = {   # name: (the flavours it draws, the sheet in a style)
     "box-with-clean-windows": ((), windows_in_the_south_wall),
     "box-under-a-dashed-pattern": (("floor_pattern",), _pattern),
     "box-with-window-frames-as-lines": (("frame_lines",), window_frames_drawn_as_lines),
+    "box-with-windows-in-several-lines": (("glass_lines",), windows_drawn_in_several_lines),
 }
 
 
@@ -100,8 +102,9 @@ def _tiny_cases():
 @pytest.mark.parametrize(("habit", "name", "style"), _tiny_cases())
 def test_leave_one_out_on_the_tiny_bench(habit, name, style):
     vec = TINY[name][1](style)
-    assert habit.detect(drawing_of(vec)) is None
-    assert candidates_of(vec, "00").hashes == candidates_of(vec, "00", habits=without(habit)).hashes
+    got = candidates_of(vec, "00")
+    assert habit.id not in {e.habit for e in got.habits}       # where the runner calls it, after the habits before it
+    assert got.hashes == candidates_of(vec, "00", habits=without(habit)).hashes
 
 
 @pytest.mark.parametrize("style", STYLES)
@@ -145,9 +148,9 @@ def _duplex_cases():
 def test_leave_one_out_on_the_duplex_bench(duplex, habit, style, flavours, medium, tmp_path_factory):  # noqa: F811
     pytest.importorskip("pymupdf")
     vec, pixels = _duplex_sheet(duplex, style, flavours, medium, tmp_path_factory)
-    assert habit.detect(drawing_of(vec, pixels)) is None
-    got = candidates_of(vec, "Level 1", pixels=pixels).hashes
-    assert got == candidates_of(vec, "Level 1", pixels=pixels, habits=without(habit)).hashes
+    got = candidates_of(vec, "Level 1", pixels=pixels)
+    assert habit.id not in {e.habit for e in got.habits}       # where the runner calls it, after the habits before it
+    assert got.hashes == candidates_of(vec, "Level 1", pixels=pixels, habits=without(habit)).hashes
 
 
 def test_the_registry_order_is_checked():

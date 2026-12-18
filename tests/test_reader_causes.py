@@ -110,6 +110,30 @@ def test_a_window_frame_drawn_as_two_lines_is_not_a_wall(style):
     assert sorted(round(w.length, 3) for w in m.walls.values()) == [7.7, 7.7, 9.7, 9.7]
 
 
+def windows_drawn_in_several_lines(style):
+    """The box with two windows in its south wall, each drawn as a real plan draws one (F-009, W1.180): a sill line
+    0.07 m outside, frame stubs 0.10 m in at each jamb, glass lines 0.15 and 0.20 m in, an inner sill 0.25 m in, all at
+    the wall weight, so the outer face's nearest line is window ink, not the inner face."""
+    ink = []
+    for i, (x0, x1) in enumerate(((2.5, 4.0), (6.0, 7.5))):
+        n = 42000 + i * 10
+        rows = [(-0.07, x0 - 0.15, x1 + 0.15), (0.10, x0 - 0.10, x0), (0.10, x1, x1 + 0.10), (0.15, x0, x1),
+                (0.20, x0, x1), (0.25, x0 - 0.15, x1 + 0.15)]
+        ink += [Segment(paper(a, y), paper(b, y), WALL_W, n + k) for k, (y, a, b) in enumerate(rows)]
+    vec = windows_in_the_south_wall(style)
+    vec.segments.extend(ink)
+    return vec
+
+
+@pytest.mark.xfail(strict=True, reason="ANCHOR of W1.180: window ink near the face (F-009); red until glass_line")
+@pytest.mark.parametrize("style", STYLES)
+def test_a_window_drawn_in_several_lines_leaves_one_wall(style):
+    """Red before the habit glass_line (W1.180): the face pairs with the window's ink, the wall is lost or split."""
+    m, outs, r = offer_all(find(windows_drawn_in_several_lines(style)))
+    assert r.accepted and len(m.walls) == 4, (style, len(m.walls), len(outs))
+    assert sorted(round(w.length, 3) for w in m.walls.values()) == [7.7, 7.7, 9.7, 9.7]
+
+
 @pytest.mark.parametrize("style", STYLES)
 def test_a_wall_split_by_clean_windows_is_one_wall(style):
     """A guard: pieces on the same faces join across an opening. The split seen on a real plan has another cause,
