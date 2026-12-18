@@ -65,7 +65,7 @@ model validator** (the only way into the BIM model: accepts or refuses each add,
 
 Only on the drawings-only golden set (ADR 0073): firm lines of class DRAWN or IMPLIED (ADR 0079). The split is fixed
 (seed 20261203): work F-002 F-005 F-007 F-008 F-009 F-011 F-012 F-013, holdout F-003 F-006 F-010 (never tune on it). Second
-firm ([ADR 0099](decisions/0099-second-firm-split.md)): work B-002 B-004, holdout B-001 B-003.
+firm ([ADR 0101](decisions/0101-second-firm-split.md)): work B-002 B-004, holdout B-001 B-003.
 Scores are bands, by number only (ADR 0074): within 10%, 25%, 50%; >50%, unit mismatch, not found. Target: 100%
 within 10% (ADR 0083). The expected set is the static answer key (ADR 0085). One change at a time, two runs a side,
 `evals.compare` (ADR 0033, 0036). Every bug a golden run finds gets a technical golden case first (ADR 0066).

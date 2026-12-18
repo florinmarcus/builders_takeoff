@@ -1,4 +1,4 @@
-# 0099. The second firm's split: work B-002, B-004; holdout B-001, B-003
+# 0101. The second firm's split: work B-002, B-004; holdout B-001, B-003
 
 Date: 2026-12-18. Status: **proposed** (Florin accepts). Brief W1.169. Design and profile:
 [second-firm split](../architecture/design/second-firm-split.md). Builds on ADR 0051 (consent), 0034 (numbers only in

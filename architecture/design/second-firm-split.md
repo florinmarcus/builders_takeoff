@@ -1,7 +1,7 @@
 # The second firm's split: 2 work, 2 holdout (W1.169)
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [evals](evals.md) → **this page**. No code in git. The decision
-> and its why: ADR 0099.
+> and its why: ADR 0101.
 
 The second firm's 4 past jobs (B-001 to B-004, consent ADR 0051) are split once: 2 for work, 2 held out. The rule
 below was written and committed **before** it was applied, and before anyone looked at a result. Numbers and kinds
