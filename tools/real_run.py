@@ -105,6 +105,9 @@ def run(jobs_file: Path | str, counts_file: Path, out: Path) -> dict[str, dict]:
             pdf = _one_page(_local(spec["pdf"], out / "_in" / job), int(spec["page"]), d / "page.pdf")
             kind = page_kind(pdf)
             outline = outline_for(spec, out / "_in" / job)
+            if outline is not None:          # kept beside the page, so code_of() reads the same outline
+                (d / "outline.json").write_text(json.dumps({"points": [list(p) for p in outline.points],
+                                                            "source": outline.source}, indent=1) + "\n")
             why = f"left out: {kind}" if kind != PERFECT else (f"left out: {NO_OUTLINE}" if outline is None else None)
             if why:                      # left out until OCR and the picture finder, or until an outline is given
                 row = {"external_walls": frozen["external_walls"], "page": frozen["page"], "scale": None,
@@ -278,6 +281,7 @@ def check(baseline: dict, runs: list[dict], code: dict[str, dict], changed: set[
     unchanged. AI gate: accepted, closed, missed-here not worse beyond the noise band of two runs a side. Isolation:
     a change under habits/H moves no job where H is not detected. Left-out jobs count neither way."""
     worse = habit_leaks(baseline, code, changed)
+    checked = 0
     for job, base in sorted(baseline["jobs"].items()):
         c = code.get(job)
         if c is None or any(job not in r for r in runs):
@@ -291,6 +295,7 @@ def check(baseline: dict, runs: list[dict], code: dict[str, dict], changed: set[
             continue
         if c.get("no_outline"):                     # not read until its outline is given: counts neither way
             continue
+        checked += 1
         for k in CODE:
             if c[k] != base["code"][k]:
                 worse.append(f"{job}: code changed: {k} {base['code'][k]} -> {c[k]}")
@@ -300,6 +305,8 @@ def check(baseline: dict, runs: list[dict], code: dict[str, dict], changed: set[
             b, n = [r[k] for r in base["ai"]], [r[job][k] for r in runs]
             if worse_in_band(b, n, sign):
                 worse.append(f"{job}: {k} {b} -> {n}")
+    if baseline["jobs"] and not checked:            # fail closed: a check that compared nothing never passes
+        worse.append(f"no job checked: every job is left out ({NO_OUTLINE}, or not in the run)")
     return worse
 
 
@@ -353,6 +360,8 @@ def ratchet(mode: str, run_dirs: list[Path], baseline_file: Path = BASELINE) -> 
     runs = [summary_of(d) for d in run_dirs]
     code = code_of(run_dirs[0])
     print(ratchet_table(baseline, runs, code))
+    for job in sorted(j for j, c in code.items() if c.get("no_outline")):
+        print(f"{job}: left out: {NO_OUTLINE}")
     changed = changed_habits(baseline.get("commit"))
     if changed is None:
         print("note: the baseline names no commit, so the habit isolation check is off until the next --update")

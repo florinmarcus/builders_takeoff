@@ -147,8 +147,9 @@ def test_code_of_reads_the_kind_and_the_code_numbers_from_the_page(tmp_path):
 
 def test_a_job_with_no_outline_is_left_out_and_never_read(tmp_path, monkeypatch):
     """W1.180: the outline is given; a job whose spec names none is listed as left out, not read."""
-    from bim.reader import offer
     from real_run import NO_OUTLINE, run
+
+    from bim.reader import offer
     called = []
     monkeypatch.setattr(offer, "read_storey", lambda *a, **k: called.append(a))
     box = tiny_sheet(tmp_path / "box.pdf", texts=[TITLE, SCALE], walls=BOX)
@@ -162,12 +163,39 @@ def test_a_job_with_no_outline_is_left_out_and_never_read(tmp_path, monkeypatch)
 
 def test_a_job_with_no_outline_counts_neither_way_and_keeps_its_baseline(tmp_path):
     """The decision (W1.180, the manager): a job in the baseline whose outline is not given yet is skipped by --check,
-    never reported worse, and --update keeps its baseline entry as it was."""
+    never reported worse, and --update keeps its baseline entry as it was; another job is still checked."""
     import real_run as rr
     code = rr.code_numbers(tiny_sheet(tmp_path / "box.pdf", texts=[TITLE, SCALE], walls=BOX))
     assert code["no_outline"] is True and code["kind"] == rr.PERFECT
     ai = {"accepted": 5, "candidates": 50, "closed": False, "labelled_outside": 8, "missed_here": 4}
+    ok = {"kind": rr.PERFECT, "found": 100, "candidates": 40}
+    base = {"from": "t", "left_out": {}, "jobs": {"F-005": {"code": {"found": 200, "candidates": 50}, "ai": [ai, ai]},
+                                                  "F-009": {"code": {"found": 100, "candidates": 40}, "ai": [ai, ai]}}}
+    runs = [{"F-005": {**ai, "accepted": 0}, "F-009": ai}, {"F-005": {**ai, "accepted": 0}, "F-009": ai}]
+    assert rr.check(base, runs, {"F-005": code, "F-009": ok}) == []
+    assert rr.updated(base, runs, {"F-005": code, "F-009": ok})["jobs"]["F-005"] == base["jobs"]["F-005"]
+
+
+def test_check_fails_closed_when_no_job_was_checked(tmp_path):
+    """Every job left out for want of an outline: --check compared nothing, so it must not pass."""
+    import real_run as rr
+    code = rr.code_numbers(tiny_sheet(tmp_path / "box.pdf", texts=[TITLE, SCALE], walls=BOX))
+    ai = {"accepted": 5, "candidates": 50, "closed": False, "labelled_outside": 8, "missed_here": 4}
     base = {"from": "t", "left_out": {}, "jobs": {"F-005": {"code": {"found": 200, "candidates": 50}, "ai": [ai, ai]}}}
-    runs = [{"F-005": {**ai, "accepted": 0}}, {"F-005": {**ai, "accepted": 0}}]     # would be worse if counted
-    assert rr.check(base, runs, {"F-005": code}) == []
-    assert rr.updated(base, runs, {"F-005": code})["jobs"]["F-005"] == base["jobs"]["F-005"]
+    got = rr.check(base, [{"F-005": ai}, {"F-005": ai}], {"F-005": code})
+    assert len(got) == 1 and got[0].startswith("no job checked") and rr.NO_OUTLINE in got[0]
+
+
+def test_a_run_keeps_the_outline_beside_the_page_so_code_of_reads_it(tmp_path):
+    """run() then code_of(), no outline file written by hand: the job is read on its outline, not 'no outline'."""
+    import real_run as rr
+    box = tiny_sheet(tmp_path / "box.pdf", texts=[TITLE, SCALE], walls=BOX)
+    jobs = {"F-005": {"pdf": str(box), "page": 1, "outline": str(outline_file(tmp_path / "o.json", BOX))}}
+    (tmp_path / "jobs.json").write_text(json.dumps(jobs))
+    (tmp_path / "counts.json").write_text(json.dumps(
+        {"frozen": "2026-12-17", "jobs": {"F-005": {"page": 1, "pages": 1, "external_walls": 4}}}))
+    rr.run(tmp_path / "jobs.json", tmp_path / "counts.json", tmp_path / "out")
+    (tmp_path / "out" / "F-005" / "result_r1.json").write_text(json.dumps(
+        {"accepted": 4, "candidates": 4, "closed": True, "labelled_outside": 4, "missed_here": 0}))
+    code = rr.code_of(tmp_path / "out")["F-005"]
+    assert not code.get("no_outline") and code["candidates"] == 4

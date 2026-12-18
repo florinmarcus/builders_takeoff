@@ -430,22 +430,25 @@ a raw pointer), so the version is pinned.
 
 ## Stage 1, step 2: sheets, the drawing reader, the comparer (16 Dec)
 
-This diagram shows how a plan becomes a printed sheet, what the drawing reader takes from it, and where the comparer
+**History.** The first reader shown here (`bim.reader.read_walls`, `bim/reader/walls.py`) was removed in W1.183: the
+drawing reader is now `bim.reader.wall_faces.candidates_of`, one wall per side of a given outline
+([bim-reader.md](bim-reader.md#today-the-outline-is-given-w1180-florin-18-dec)); `Wall` lives in
+`bim/reader/write.py`, the IFC writer, whose test checks the file only.
+
+This diagram shows how a plan became a printed sheet, what the first reader took from it, and where the comparer
 will score it against the answer key.
 
 ```mermaid
 flowchart LR
     plan["storey plan<br/>(step 1)"] --> sheet["bim.sheets.sheet<br/>A1, 1:100, title,<br/>printed scale, 0-5 m bar"]
-    sheet --> pdf["sheet PDF (vector)<br/>Chromium, or PyMuPDF in tests"] --> reader["bim.reader.read_walls<br/>Wall: axis, thickness (m)"]
+    sheet --> pdf["sheet PDF (vector)<br/>Chromium, or PyMuPDF in tests"] --> reader["bim.reader.read_walls<br/>(removed, W1.183)"]
     plan --> key["bim.sheets.sheet_key<br/>objects on the sheet (mm)"]
     reader -. "Wall to bim.compare.Found<br/>not built yet" .-> cmp["bim.compare<br/>object by object, bands"]
     key --> cmp
 ```
 
-Solid: built and tested. Dashed: not built yet. Nothing makes a `bim.compare.Found` today: the drawing reader returns
-`Wall` objects in sheet metres (y down), the comparer reads wall runs in sheet mm; the step that turns one into the
-other is not written. The drawing reader's own test checks its walls against the answer key directly
-([drawing reader](bim-reader.md)).
+Solid: built and tested. Dashed: not built yet. Nothing makes a `bim.compare.Found` today; the first reader returned
+`Wall` objects in sheet metres (y down) and the step turning them into the comparer's wall runs was never written.
 
 - `bim.sheets.sheet(plan)`: the A1 sheet as SVG. Style fixed before any drawing reader ran: cut walls black (Revit poche,
   as on B-004), room labels as IfcOpenShell prints them, objects above the cut dashed. Changed for the drawing reader
