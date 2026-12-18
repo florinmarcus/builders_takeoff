@@ -233,3 +233,13 @@ def test_vector_finders_ignore_the_pixels():
     for f in FINDERS:
         if f.id != "pixels":
             assert f.find(plain) == f.find(with_pixels), f.id
+
+
+def test_grow_and_shrink_leave_the_picture_edge_alone():
+    from bim.reader.finders.pixels import _grow, _shrink
+    m = np.zeros((20, 30), bool)
+    m[8:12, 10:20] = True
+    assert not _shrink(np.zeros((20, 30), bool), 3).any()           # nothing in, nothing out: no frame at the edge
+    assert (_shrink(_grow(m, 2), 2) == m).all()
+    g = _grow(m, 2)
+    assert g[6:14, 8:22].all() and g.sum() == 8 * 14

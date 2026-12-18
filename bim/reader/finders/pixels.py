@@ -31,18 +31,24 @@ def _shift(m, s: int, axis: int):
 
 
 def _grow(m, r: int):
-    """Grow a boolean picture by a square of half-side r pixels (OR over a window, by doubling)."""
+    """Grow a boolean picture by a square of half-side r pixels: out[j] = any(m[j - r .. j + r]) on each axis, by
+    doubling; beyond the edge counts as no ink."""
     if r <= 0:
         return m
+    import numpy as np
     k = 2 * r + 1
     for axis in (0, 1):
-        out, span = m.copy(), 1
+        pad = [(0, 0), (0, 0)]
+        pad[axis] = (r, r)
+        out, span = np.pad(m, pad), 1
         while span * 2 <= k:
             out = out | _shift(out, span, axis)
             span *= 2
         if span < k:
             out = out | _shift(out, k - span, axis)
-        m = _shift(out, -r, axis)
+        keep = [slice(None), slice(None)]
+        keep[axis] = slice(0, m.shape[axis])
+        m = out[tuple(keep)]
     return m
 
 
@@ -74,8 +80,30 @@ def _angles(solid) -> list[float]:
         used[[(b + d) % 90 for d in range(-3, 4)]] = True
         near = np.abs(((a - b + 45) % 90) - 45) <= 3
         z = np.sum(w[near] * np.exp(4j * np.radians(a[near])))      # mean on the 90 degree circle
-        out.append(float(np.degrees(np.angle(z)) / 4 % 90))
+        out.append(_sharpest(solid, float(np.degrees(np.angle(z)) / 4)) % 90)
     return out
+
+
+def _sharpest(solid, near: float) -> float:
+    """The angle within 1 degree of `near` (0.05 steps) at which the solid area's edge pixels line up best: their
+    positions across the angle, and across the angle plus 90, fall on the fewest rows (most squared counts). Edge
+    directions alone cannot see a small turn; this can (a scan's usual straightening)."""
+    import numpy as np
+    edge = solid & ~_shrink(solid, 1)
+    ys, xs = np.nonzero(edge)
+    if len(xs) < 2:
+        return near
+    best, at = -1.0, near
+    for k in range(-20, 21):
+        t = math.radians(near + k * 0.05)
+        ct, st = math.cos(t), math.sin(t)
+        score = 0.0
+        for v in (-xs * st + ys * ct, xs * ct + ys * st):
+            h = np.bincount(np.round(v - v.min()).astype(np.int64))
+            score += float((h.astype(np.float64) ** 2).sum())
+        if score > best:
+            best, at = score, near + k * 0.05
+    return at
 
 
 def _turned(m, turn: float, px: float):

@@ -17,8 +17,12 @@ pytestmark = pytest.mark.bim
 
 STOREY = "Level 1"
 STYLES = ("hatch", "fill", "two-line")
-PICTURES = {"picture-150": (150, 0.0, 1.0), "picture-300": (300, 0.0, 1.0),     # dpi, turned (degrees), size
-            "picture-150-turned-45": (150, 45.0, 1.0), "picture-150-at-1-100": (150, 0.0, 0.5)}
+PICTURES = {                     # dpi of the picture, turned (degrees), size (0.5: 1:100), wall style, JPEG quality
+    "picture-150": (150, 0.0, 1.0, "hatch", None), "picture-300": (300, 0.0, 1.0, "hatch", None),
+    "picture-150-turned-45": (150, 45.0, 1.0, "hatch", None), "picture-150-at-1-100": (150, 0.0, 0.5, "hatch", None),
+    "picture-100": (100, 0.0, 1.0, "hatch", None), "picture-150-jpeg-60": (150, 0.0, 1.0, "hatch", 60),
+    "picture-150-grey-fill": (150, 0.0, 1.0, "fill", None), "picture-150-turned-half-degree": (150, 0.5, 1.0, "hatch", None),
+}
 SVG = "{http://www.w3.org/2000/svg}"
 
 
@@ -50,13 +54,17 @@ def _text_only(svg: bytes) -> bytes:
     return ET.tostring(root)
 
 
-def picture_pdf(pymupdf, svg: bytes, dpi: int) -> bytes:
-    """The whole sheet as one picture (printed by code at `dpi`), its text again as vectors on top."""
+def picture_pdf(pymupdf, svg: bytes, dpi: int, jpeg: int | None = None) -> bytes:
+    """The whole sheet as one picture (printed by code at `dpi`; saved as JPEG at quality `jpeg` when given), its text
+    again as vectors on top."""
     drawn = pymupdf.open(stream=svg, filetype="svg")
     pix = drawn[0].get_pixmap(dpi=dpi, colorspace=pymupdf.csGRAY)
     out = pymupdf.open()
     page = out.new_page(width=drawn[0].rect.width, height=drawn[0].rect.height)
-    page.insert_image(page.rect, pixmap=pix)
+    if jpeg:
+        page.insert_image(page.rect, stream=pix.tobytes("jpeg", jpg_quality=jpeg))
+    else:
+        page.insert_image(page.rect, pixmap=pix)
     text = pymupdf.open(stream=pymupdf.open(stream=_text_only(svg), filetype="svg").convert_to_pdf(), filetype="pdf")
     page.show_pdf_page(page.rect, text, 0)
     return out.tobytes()
@@ -88,15 +96,17 @@ def scored(duplex, tmp_path_factory):  # noqa: F811
         shift = (-sheet.origin[0] / MM_PER_M, sheet.origin[1] / MM_PER_M)
         out[style] = (read, score(our_axes(list(read.model.walls.values()), shift), orig))
     from bim.score import Axis
-    sheet = firm_sheet(duplex, STOREY, style="hatch")
-    xs = [sheet.to_sheet(x, y) for w in external_walls(duplex, STOREY) for x, y in w.outline]
-    centre = ((min(p[0] for p in xs) + max(p[0] for p in xs)) / 2, (min(p[1] for p in xs) + max(p[1] for p in xs)) / 2)
-    for name, (dpi, turn, size) in PICTURES.items():
+    for name, (dpi, turn, size, style, jpeg) in PICTURES.items():
+        sheet = firm_sheet(duplex, STOREY, style=style)
+        xs = [sheet.to_sheet(x, y) for w in external_walls(duplex, STOREY) for x, y in w.outline]
+        centre = ((min(p[0] for p in xs) + max(p[0] for p in xs)) / 2,
+                  (min(p[1] for p in xs) + max(p[1] for p in xs)) / 2)
         d = tmp_path_factory.mktemp(name)
         svg = _turned(sheet.svg, centre, turn, size) if (turn or size != 1.0) else sheet.svg
-        (d / "sheet.pdf").write_bytes(picture_pdf(pymupdf, svg, dpi))
+        (d / "sheet.pdf").write_bytes(picture_pdf(pymupdf, svg, dpi, jpeg))
         read = read_storey(d / "sheet.pdf", STOREY, d / "trace.jsonl", run=f"duplex-{name}")
-        back = lambda p, read=read, turn=turn, size=size: _back(p, centre, turn, size, read.scale, sheet.origin)
+        back = lambda p, read=read, turn=turn, size=size, centre=centre, sheet=sheet: _back(
+            p, centre, turn, size, read.scale, sheet.origin)
         ours = [Axis(w.id, back(w.start), back(w.end), w.thickness) for w in read.model.walls.values()]
         out[name] = (read, score(ours, orig))
     return out
@@ -129,7 +139,7 @@ def test_a_picture_scores_all_within_10(scored, name):
 def test_a_picture_gives_the_walls_of_the_vector_sheet(scored, name):
     """Convergence: each wall's length and thickness from the picture within the frozen score's first band (10%) of
     the vector sheet's own, wall by wall (paired to the same original wall)."""
-    vec = {p.original: p for p in scored["hatch"][1].pairs}
+    vec = {p.original: p for p in scored[PICTURES[name][3]][1].pairs}       # the vector sheet in the same style
     assert len(scored[name][1].pairs) == len(vec) == 4, name
     for p in scored[name][1].pairs:
         v = vec[p.original]
