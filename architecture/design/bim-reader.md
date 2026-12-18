@@ -508,6 +508,33 @@ Closed 0 of 8. Accepted 33 walls against 118 frozen. Where the misses are:
 Stop rule: no job closed, the same way on every job, so run 2 was not made (it would show only the expert's noise
 on top of a gap that is in what code proposes). Data: `takeoff/bt-cloud/real-run-w1.172/2026-12-18/` (no drawings).
 
+### Why code misses walls (W1.173 diagnosis, 18 Dec)
+
+Two work-set plans traced stage by stage (finders, bands, largest group, clashes, outer ring), each missed-here tile
+read on an image of every stage drawn over the plan. F-002 (2 candidates for 18 walls) and F-008 (the worst of the
+two asked: 18 of its 24 tiles missed-here, 75%, against 16 of 30 on F-011; and more outside walls labelled than
+frozen). Counts are walls of the frozen count, read by eye on the stage images.
+
+| Cause (the first stage where the wall is lost) | F-002 | F-008 |
+|---|---|---|
+| not drawn as vectors: the walls are a picture (81 image tiles; only dimensions, text and leaders are vectors) | 18 | 0 |
+| outer ring pushed outside the real wall by lines that are not walls: floor hatch read as wall pairs by the two-line finder (344 of its 817 candidates lie at the hatch's 45/135 degrees), a site line outside the building | 0 | 6 |
+| openings split the wall: found only as short pieces between windows, never as one wall (76 of 115 numbered candidates are under 1 m) | 0 | 3 |
+| offered as a numbered candidate (not a code miss) | 0 | 5 |
+| **frozen walls** | **18** | **14** |
+
+What it says:
+- **A picture, not vectors** (F-002): no finder can see a wall that is not drawn as lines. A finder for pictures
+  needs the page as pixels, which the drawing the finders read (`Drawing`) does not carry today.
+- **Lines that are not walls push the ring out** (F-008): the two-line finder takes any two long parallel lines at a
+  wall's thickness as a wall, so a hatched floor (many equally spaced long diagonals) becomes hundreds of bands. The
+  outer ring then goes round the hatch and a site line, and the real walls fall inside it. The style profile already
+  finds hatch from short lines; a floor hatch is long lines that repeat.
+- **Openings split the wall** (F-008): an existing wall drawn as two thin lines with an insulation pattern is found
+  only between windows; the pieces are numbered one by one.
+- Also seen, not part of this trace: F-007 reads the first-floor plan (the pages stage is not built); F-013 has no
+  scale.
+
 ### Tests
 
 | Layer | What it proves | Rule |
