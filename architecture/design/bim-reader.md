@@ -323,8 +323,9 @@ classDiagram
 
 ### Runtime flow
 
-This shows the resolver, pure code from all candidates to the walls it offers; a tie goes to the labeller, then to a
-question; every loser is traced with its reason.
+This shows the resolver, pure code from all candidates to the walls it offers. Since W1.172 the drawing expert labels
+every candidate ([below](#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie)); a tie
+is settled by its labels, else it is a question; every loser is traced with its reason.
 
 ```mermaid
 flowchart TD
@@ -339,7 +340,7 @@ flowchart TD
     clash -- "yes" --> rank["rank by counts, in order:<br/>(a) finders agreeing, a marker against it counts -1<br/>(b) a printed span matches (1%)<br/>(c) lies on the outer ring"]
     rank --> tie{"tie?"}
     tie -- "no" --> corners["faces to the corners"]
-    tie -- "yes" --> lab["labeller on the crop<br/>(closed labels, code checks each)"]
+    tie -- "yes" --> lab["the drawing expert's labels<br/>(every candidate, W1.172; code checks each)"]
     lab -- "settled" --> corners
     lab -- "not settled" --> q["a question, grouped, with the ids"]
     rank -. "every loser + its reason" .-> trace[("trace")]
@@ -358,7 +359,7 @@ flowchart TD
 | unpaired leaf | offered as itself, with a question ("leaf with no partner") |
 | largest group | walls within 1.5 m of each other; the largest group is the building |
 | outer ring | the outline of the union of all wall bands of the group; a band is external when one face lies on it (10 mm); external walls are ordered by walking it |
-| ranking | counts in a fixed order: (a) finders agreeing, a not-a-wall marker against it counts minus one; (b) a printed span matching the wall's length within 1%; (c) on the outer ring. No weights, no score. A tie goes to the labeller, then to a question |
+| ranking | counts in a fixed order: (a) finders agreeing, a not-a-wall marker against it counts minus one; (b) a printed span matching the wall's length within 1%; (c) on the outer ring. No weights, no score. A tie is settled by the drawing expert's labels (W1.172), else it is a question |
 | losers | every candidate that loses is traced, with the step and the reason |
 
 Repair table (data, not chosen by the round number; at most 3 rounds, then unresolved and a question):
@@ -445,7 +446,7 @@ flowchart TD
     cand["code: the candidates on the outer ring,<br/>ids C1, C2 ... (today's finders + resolver)"] --> tiles["code: overlapping tiles, two images each<br/>left: the page as printed, untouched<br/>right: the same, candidates as thin<br/>coloured numbered lines"]
     tiles --> exp["the drawing expert (the AI), one per job,<br/>memory for the whole job: per id<br/>outside wall / inside wall / not a wall;<br/>missed here: tile ids"]
     exp --> chk{"code checks the answer:<br/>schema, ids known, labels in the set,<br/>no numbers"}
-    chk -- "refused" --> exp
+    chk -- "refused: re-ask, at most 2 times" --> exp
     chk --> pick["code picks: every fifth id, and every<br/>doubtful one (below)"]
     pick --> fresh["a fresh checker (no memory,<br/>the same images) labels them"]
     fresh --> agree{"expert and checker agree?"}
@@ -463,7 +464,7 @@ flowchart TD
 | tiles | 160 x 160 paper mm, overlapping 40 mm, over the box of all walls of the building plus 20 mm; every tile is kept, with or without a candidate, so a missed wall can be seen |
 | left image | the page rendered at 150 dpi, cut to the tile: the same pixels as the source render |
 | right image | the same tile with each candidate's axis as a thin coloured line (6 colours in turn) and its id's number at the middle of the part of the line inside each tile, so every tile that shows a line shows its number; nothing else changes |
-| answer | JSON: `{"labels": {"C1": "outside wall", ...}, "missed_here": ["t04", ...]}`. Labels only from the closed set; every id of the job answered once; no number anywhere except inside an id. Anything else is refused with the reason and asked again (the same round) |
+| answer | JSON: `{"labels": {"C1": "outside wall", ...}, "missed_here": ["t04", ...]}`. Labels only from the closed set; every id of the job answered once; no number anywhere except inside an id. Anything else is refused with the reason and asked again: at most 2 re-asks (3 answers) per round, then the job gets a question ("the drawing expert's answer is refused") and nothing is measured. These re-asks do not count toward the 3 rounds below |
 | doubtful (code) | labelled outside but outside the BIM model validator's thickness (100-600 mm); labelled outside and overlapping another outside one; labelled not a wall but found by 2 or more finders |
 | checker | a fresh drawing expert (no memory, the same images, the same prompt) on every fifth id (C5, C10 ...) and every doubtful id; a different label: a question ("the expert and the checker disagree"), not measured |
 | missed here | a question per tile ("a wall the code did not propose"); never turned into a wall |

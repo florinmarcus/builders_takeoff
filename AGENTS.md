@@ -8,7 +8,7 @@ client. Public repo, open source under MIT ([ADR 0037](decisions/0037-open-sourc
 ```mermaid
 flowchart LR
     pdf["PDF drawings"] --> reader["drawing reader<br/>bim/reader<br/>code first: walls of one storey"] --> ifc[("IFC file<br/>walls.json + walls.ifc<br/>bim/reader/write.py")]
-    ai["the AI names only<br/>what code cannot<br/>not built yet"] -.-> reader
+    ai["the drawing expert (the AI)<br/>labels every candidate;<br/>code measures (W1.172)"] -.-> reader
     reader -.-> bim[("BIM model, always valid:<br/>the BIM model validator checks<br/>every add, refuses with a reason. add contract +<br/>wall checks 1-7 built (bim/bimmodel);<br/>fed by the drawing reader on<br/>generated firm-style sheets")]
     bim -.-> ifc
     bim -.-> qty["quantities<br/>code, NRM rules<br/>not built yet"] -.-> draft["draft take-off<br/>format built: takeoff/<br/>no draft written yet"]

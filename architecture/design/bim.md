@@ -318,9 +318,10 @@ The rules every stage follows:
    measuring rule (rule card) are data. Changing one is a data change, one at a time, with a re-run of the real plans.
 4. **A functional core.** Plug-ins and resolvers are pure functions on immutable data. The one stateful object is the
    BIM model validator, which guards the BIM model ([bim model](bim-model.md)).
-5. **The AI is a labeller, never a finder.** It gets candidate ids and a crop, and answers labels from a closed set
-   (external, internal, not a wall, legend entry). Code checks every label. The AI never returns a coordinate or a
-   number; code measures.
+5. **The AI is a labeller, never a finder.** As the drawing expert (W1.172) it labels every candidate: it gets tile
+   pairs (the page as printed, and the same with numbered candidate lines) and answers per id from a closed set
+   (outside wall, inside wall, not a wall), plus the tiles where it sees a wall code missed. Code checks every
+   label. The AI never returns a coordinate or a number; code measures ([drawing reader](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie)).
 6. **Three kinds of wall, kept apart:** wall candidate, wall, take-off line ([domain model](domain-model.md#three-kinds-of-wall-kept-apart)).
 
 Options weighed, with their cost:
