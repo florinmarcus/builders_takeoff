@@ -1,4 +1,4 @@
-"""The habit runner (L3; design: architecture/design/bim-reader.md, "Layers: the core apart from drawing habits").
+"""The habit runner (beside L3, outside habits/ so a habit importing it imports no habit; design: architecture/design/bim-reader.md, "Layers: the core apart from drawing habits").
 
 A habit is one drawing habit some firms have (a floor pattern, a window frame drawn as lines), one file in this
 folder. Its `detect(drawing)` looks for evidence; only with evidence does the runner call its pure

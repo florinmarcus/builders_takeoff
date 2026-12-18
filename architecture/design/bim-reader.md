@@ -787,7 +787,7 @@ covers the band now carries it on, past one edge or both.
 | the repair table | `bim/reader/repairs.json` (data) |
 | `to_wall_in()` and the look-again rounds | `bim/reader/offer.py` (today's) |
 | the style generator for tests (b) and (c) | `bim/styles.py`, apart from `bim/reader/` |
-| the habit runner, `Evidence`, the registry (W1.177) | `bim/reader/habits/runner.py`, `bim/reader/habits/__init__.py` |
+| the habit runner, `Evidence`, the registry (W1.177) | `bim/reader/habit_runner.py`, `bim/reader/habits/__init__.py` |
 | one drawing habit per file (W1.177) | `bim/reader/habits/floor_pattern.py`, `window_frame.py` |
 | the stage hashes (W1.177) | `bim/reader/hashes.py` |
 

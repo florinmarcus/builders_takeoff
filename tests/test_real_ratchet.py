@@ -198,7 +198,7 @@ def test_changed_habits_reads_git(tmp_path):
     git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "base")
     habits = tmp_path / "bim" / "reader" / "habits"
     habits.mkdir(parents=True)
-    for n in ("__init__", "runner", "window_frame"):
+    for n in ("__init__", "window_frame"):
         (habits / f"{n}.py").write_text("")
     assert rr.changed_habits("HEAD", tmp_path) == {"window_frame"}
     assert rr.changed_habits(None, tmp_path) is None

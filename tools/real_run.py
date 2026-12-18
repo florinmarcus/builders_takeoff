@@ -159,7 +159,7 @@ SHOWN = ("candidates", "labelled_outside", "accepted", "closed", "missed_here")
 CODE = ("found", "candidates")                      # code alone: the finders' candidates, those after the resolver
 HASHED = ("candidates", "bands", "externals")       # stage hashes (bim/reader/hashes.py): any move is a code change
 HABITS_DIR = "bim/reader/habits/"
-NOT_A_HABIT = ("__init__", "runner")
+NOT_A_HABIT = ("__init__",)
 AI_GATED = {"accepted": 1, "closed": 1, "missed_here": -1}      # +1: more is better; -1: fewer is better
 
 

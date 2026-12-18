@@ -11,7 +11,7 @@ from collections import defaultdict
 from dataclasses import replace
 
 from bim.reader.candidates import Drawing, angle_of
-from bim.reader.habits.runner import Evidence, box_of
+from bim.reader.habit_runner import Evidence, box_of
 from bim.reader.tolerances import TOL
 
 

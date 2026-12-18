@@ -49,7 +49,7 @@ def test_the_registry_is_one_file_per_habit_each_answering_a_flavour():
 
 def test_habits_never_import_each_other_and_import_only_down():
     habits = ROOT / "bim" / "reader" / "habits"
-    names = {p.stem for p in habits.glob("*.py")} - {"__init__", "runner"}
+    names = {p.stem for p in habits.glob("*.py")} - {"__init__"}
     for p in habits.glob("*.py"):
         if p.stem == "__init__":
             continue
@@ -151,7 +151,7 @@ def test_leave_one_out_on_the_duplex_bench(duplex, habit, style, flavours, mediu
 
 
 def test_the_registry_order_is_checked():
-    from bim.reader.habits.runner import check_order
+    from bim.reader.habit_runner import check_order
 
     class H:
         def __init__(self, id, seam, after=()):
