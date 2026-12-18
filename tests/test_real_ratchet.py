@@ -112,3 +112,13 @@ def test_the_baseline_in_git_is_numbers_only_and_holds_only_perfect_vector_jobs(
     for job, r in b["jobs"].items():
         assert job.startswith("F-") and set(r) == set(rr.SHOWN)
         assert all(isinstance(v, (int, bool)) for v in r.values())
+
+
+def test_update_refuses_a_new_job_of_unknown_page_kind_and_leaves_the_baseline(tmp_path):
+    base = tmp_path / "base.json"
+    base.write_text(json.dumps(BASE))
+    before = base.read_text()
+    run = run_dir(tmp_path / "run", {"F-005": row(), "F-008": row(accepted=3, closed=True),
+                                     "F-009": row(kind=None)})
+    assert rr.ratchet("update", run, base) == 1
+    assert base.read_text() == before

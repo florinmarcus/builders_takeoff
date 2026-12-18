@@ -129,10 +129,12 @@ PERFECT, MIXED, PICTURE = "perfect vector", "mixed", "picture"
 LOGO_SHARE = 0.02          # pictures up to 2% of the page (a logo in the title block) still leave a page perfect
 PICTURE_SHARE = 0.5        # pictures over half the page: a picture page
 TEXT_WORDS = 3             # fewer words in the text layer: no text layer (the text is drawn as outlines)
+MIN_PATHS = 20             # fewer drawn paths: no usable vectors, a picture page (a scan with a text layer added)
 
 
 def page_kind(pdf: Path, page: int = 0) -> str:
-    """Perfect vector (lines and a text layer, pictures no more than a logo), picture (mostly pictures) or mixed
+    """Perfect vector (lines and a text layer, pictures no more than a logo), picture (mostly pictures, or no usable
+    vectors) or mixed
     (anything between: a picture over the drawing, or text with no text layer). Decided by code, before any run."""
     import pymupdf
     pg = pymupdf.open(pdf)[page]
@@ -143,7 +145,7 @@ def page_kind(pdf: Path, page: int = 0) -> str:
         if not r.is_empty:
             shown += r.width * r.height
     share = min(shown / area, 1.0)
-    if share >= PICTURE_SHARE:
+    if share >= PICTURE_SHARE or len(pg.get_drawings()) < MIN_PATHS:
         return PICTURE
     if share > LOGO_SHARE or len(pg.get_text("words")) < TEXT_WORDS:
         return MIXED
@@ -197,6 +199,8 @@ def check(baseline: dict, run: dict[str, dict]) -> list[str]:
 def updated(baseline: dict, run: dict[str, dict]) -> dict:
     """The new baseline: the run's numbers for every perfect-vector job; refused when anything got worse."""
     worse = check(baseline, run)
+    unknown = sorted(j for j, r in run.items() if r.get("kind") not in (PERFECT, MIXED, PICTURE))
+    worse += [f"{j}: page kind unknown" for j in unknown if f"{j}: page kind unknown" not in worse]
     if worse:
         raise ValueError("refused: " + "; ".join(worse))
     jobs = {j: {k: r[k] for k in SHOWN} for j, r in run.items() if r.get("kind") == PERFECT}
@@ -226,7 +230,12 @@ def ratchet(mode: str, run_dir: Path, baseline_file: Path = BASELINE) -> int:
         print("FAIL: worse than the baseline: " + "; ".join(worse))
         return 1
     if mode == "update":
-        Path(baseline_file).write_text(json.dumps(updated(baseline, run), indent=1, sort_keys=True) + "\n")
+        try:
+            new = updated(baseline, run)
+        except ValueError as e:
+            print(f"FAIL: {e}")
+            return 1
+        Path(baseline_file).write_text(json.dumps(new, indent=1, sort_keys=True) + "\n")
         print(f"baseline updated: {baseline_file}")
     else:
         print("PASS: no perfect-vector job worse than the baseline")

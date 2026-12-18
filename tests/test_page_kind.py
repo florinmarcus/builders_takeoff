@@ -53,3 +53,7 @@ def test_text_with_no_text_layer_is_mixed(tmp_path):
 
 def test_a_page_that_is_mostly_a_picture_is_a_picture(tmp_path):
     assert rr.page_kind(page(tmp_path, "picture", image_share=0.9, vectors=False)) == "picture"
+
+
+def test_a_page_with_text_but_no_drawing_is_not_a_perfect_vector_page(tmp_path):
+    assert rr.page_kind(page(tmp_path, "text only", vectors=False)) != "perfect vector"

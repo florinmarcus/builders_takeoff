@@ -545,8 +545,8 @@ the chosen page into one of three kinds before anything else (`page_kind` in `to
 
 | Kind | Rule (frozen 18 Dec) | Work set today |
 |---|---|---|
-| perfect vector | pictures cover at most 2% of the page (room for a logo in the title block), and the page has a text layer (3 words or more) | F-005, F-007, F-008, F-009, F-011 |
-| picture | pictures cover half the page or more | F-002 |
+| perfect vector | pictures cover at most 2% of the page (room for a logo in the title block), the page has a text layer (3 words or more), and 20 drawn paths or more (`MIN_PATHS`; the real pages have 6,000 to 58,000) | F-005, F-007, F-008, F-009, F-011 |
+| picture | pictures cover half the page or more, or fewer than 20 drawn paths (no usable vectors: a scan with a text layer added) | F-002 |
 | mixed | anything between: pictures over more than 2% of the page, or no text layer (text drawn as outlines) | F-012 (pictures over 39% of the plan), F-013 (no text layer) |
 
 A page that is not perfect vector is listed as "left out: <kind>", with its numbers, and is not read; it counts
