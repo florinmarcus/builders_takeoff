@@ -1,5 +1,5 @@
-"""The full circle on the flavoured Duplex in code mode (design: bim-reader.md, "The loop that stops us going in
-circles"): reference BIM model -> flavoured PDF -> candidates -> a FAKE expert (a stand-in that answers with the
+"""The full circle on the flavoured Duplex in code mode, its outline given (the reference BIM model's footprint;
+design: bim-reader.md, "The loop that stops us going in circles"): reference BIM model -> flavoured PDF -> candidates -> a FAKE expert (a stand-in that answers with the
 reference's truth, never the AI) -> measured walls -> the frozen score, wall by wall. Every flavour alone and all
 together, in every style, printed both ways (`bim.printer`): as vectors, and as a picture with its text kept as
 vectors (F-002; design: bim-reader.md, "Picture pages"): the same 4 walls, all within 10%, closed.
@@ -15,41 +15,23 @@ MEDIA = ("vector", "picture")
 TWO_LINE_PICTURE = ("two-line style printed as a picture: two thin lines with white between are not a filled wall, "
                     "so the pixel finder reads nothing (P233; red, not fixed, W1.174)")
 FLAVOURS = ((), ("floor_pattern",), ("site_line",), ("floor_pattern", "site_line"), ("cavity_leaves",),
-            ("second_plan",), ("frame_lines",))
+            ("second_plan",), ("frame_lines",), ("glass_lines",))
 
 
-SITE_LINE_OPEN = "site line: a kerb outside the building is still read as walls in the hatch style (reported, W1.175)"
-PATTERN_EDGE = ("floor pattern: the dashes at the pattern's corners have 7 look-alikes, under pattern_min (8), so one "
-                "pair is still a candidate; lowering the threshold changes the real plans a lot (reported, W1.175)")
-
-
-CAVITY_OPEN = ("cavity leaves: an outside wall drawn as two leaves with a cavity is read leaf by leaf (F-005, F-011; "
-               "red, not fixed, W1.175)")
-SECOND_OPEN = ("second plan: a second plan on the same sheet with its walls lined up merges into one band across "
-               "both (F-007; red, not fixed, W1.175)")
+CAVITY_OPEN = ("cavity leaves: an outside wall drawn as two leaves with a cavity: the outer leaf's inner face is "
+               "taken as the wall's (the inner-face question; F-005, F-011; open, W1.180)")
 
 
 def _marks(style, flavours, noise, medium="vector"):
-    if medium == "picture":
-        return _picture_marks(style, flavours, noise)
-    if "cavity_leaves" in flavours and (not noise or style == "two-line"):
-        return [pytest.mark.xfail(strict=True, reason=CAVITY_OPEN)]
-    if "second_plan" in flavours:
-        return [pytest.mark.xfail(strict=True, reason=SECOND_OPEN)]
-    if style == "hatch" and "site_line" in flavours:
-        return [pytest.mark.xfail(strict=True, reason=SITE_LINE_OPEN)]
-    if noise and "floor_pattern" in flavours:
-        return [pytest.mark.xfail(strict=True, reason=PATTERN_EDGE)]
-    return []
-
-
-def _picture_marks(style, flavours, noise):
-    if style == "two-line":                  # no walls read; its noise counts are no baseline either, except where
-        if noise and flavours in ((), ("second_plan",), ("frame_lines",)):   # adds nothing the plain one lacks
-            return []
+    """Since W1.180 the outline is given (bim-reader.md, "Today: the outline is given"): lines off the outline (a
+    site line, a second plan, a floor pattern's edge) are never side walls, so only the inner-face question and the
+    two-line picture stay red."""
+    if noise:
+        return []
+    if medium == "picture" and style == "two-line":
         return [pytest.mark.xfail(strict=True, reason=TWO_LINE_PICTURE)]
-    if "second_plan" in flavours:                                     # the same cause as for vectors
-        return [pytest.mark.xfail(strict=True, reason=SECOND_OPEN)]
+    if medium == "vector" and "cavity_leaves" in flavours:
+        return [pytest.mark.xfail(strict=True, reason=CAVITY_OPEN)]
     return []
 
 

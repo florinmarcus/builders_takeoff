@@ -21,6 +21,7 @@ from bim.reader.labels import (
     sample_ids,
 )
 from bim.reader.offer import Trace, offer_found
+from bim.reader.outline import BuildingOutline
 from bim.reader.scale import scale_of
 from bim.reader.sheet_pixels import read_pixels
 from bim.reader.sheet_vectors import read_vectors
@@ -62,13 +63,17 @@ def _paper(p: tuple[float, float], scale: int) -> tuple[float, float]:
     return (p[0] * 1000.0 / scale, -p[1] * 1000.0 / scale)
 
 
-def prepare_sheet(pdf: Path, storey: str, out: Path) -> Prepared:
-    """Write the candidate list, a marked copy of the page and the tile pairs (left untouched, right numbered)."""
+def prepare_sheet(pdf: Path, storey: str, out: Path, outline: BuildingOutline | None = None) -> Prepared:
+    """Write the candidate list, a marked copy of the page and the tile pairs (left untouched, right numbered), one
+    candidate per side of the given `outline` (kept beside them as outline.json, for `apply_answers`)."""
     import pymupdf
     out = Path(out)
     (out / "tiles").mkdir(parents=True, exist_ok=True)
     vec = read_vectors(Path(pdf))
-    found = candidates_of(vec, storey, pixels=read_pixels(Path(pdf), scale=scale_of(vec.texts)[0]))
+    if outline is not None:
+        (out / "outline.json").write_text(json.dumps({"points": [list(p) for p in outline.points],
+                                                      "source": outline.source}, indent=1) + "\n")
+    found = candidates_of(vec, storey, pixels=read_pixels(Path(pdf), scale=scale_of(vec.texts)[0]), outline=outline)
     (out / "habits.json").write_text(json.dumps({"habits": [e.trace() for e in found.habits],
                                                  "hashes": found.hashes}, indent=1, sort_keys=True) + "\n")
     if found.problem:
@@ -77,13 +82,15 @@ def prepare_sheet(pdf: Path, storey: str, out: Path) -> Prepared:
         return Prepared([], [], [], found.problem)
     scale = found.scale
     cands = []
+    faces = {c.id: c for c in found.candidates}
     for cid, e in found.externals:
-        b = e.band
-        tm = (b.t0 + b.t1) / 2
-        axis = [_paper(b.at(b.s0, tm), scale), _paper(b.at(b.s1, tm), scale)]
+        b, c = e.band, faces[cid]
+        mid = [((o[0] + i[0]) / 2, (o[1] + i[1]) / 2) for o, i in zip(c.outer, c.inner)]   # this side's own stretch
+        axis = [_paper(q, scale) for q in mid]
+        poly = [c.outer[0], c.outer[1], c.inner[1], c.inner[0]]
         cands.append({"id": cid, "axis_mm": [[round(v, 3) for v in q] for q in axis],
                       "thickness": round(b.thickness, 4), "finders": len(b.finders),
-                      "poly": [[round(v, 4) for v in q] for q in b.corners()]})
+                      "poly": [[round(v, 4) for v in q] for q in poly]})
     (out / "candidates.json").write_text(json.dumps(cands, indent=1) + "\n")
     src = pymupdf.open(pdf)
     turn = src[0].rotation_matrix          # the page's own frame (where its lines are) to the frame it is shown in
@@ -167,8 +174,8 @@ def _measure(page, storey: str, outside: set[str], trace: Trace, model: BimModel
              ) -> tuple[int, bool, dict | None]:
     """Measure and offer only `outside`: (walls accepted, storey closed, the close's refusal or None)."""
     model = model or BimModel()
-    vec, pixels = page
-    found = candidates_of(vec, storey, only=outside, pixels=pixels)
+    vec, pixels, outline = page
+    found = candidates_of(vec, storey, only=outside, pixels=pixels, outline=outline)
     outcomes, _, closed = offer_found(model, found, storey, trace)
     close = next((x["answer"] for x in reversed(trace.lines) if x["step"] == "close"), None)
     return sum(o.id is not None for o in outcomes), closed, (None if closed else close)
@@ -216,7 +223,9 @@ def apply_answers(pdf: Path, storey: str, out: Path, expert_answer, checker, tra
     res.labels, res.missed = got.labels, got.missed
     res.disagree = disagreements(got.labels, chk.labels)
     vec = read_vectors(Path(pdf))
-    page = (vec, read_pixels(Path(pdf), scale=scale_of(vec.texts)[0]))     # the page's vectors and its pictures
+    given = Path(out) / "outline.json"
+    outline = BuildingOutline.load(given) if given.exists() else None
+    page = (vec, read_pixels(Path(pdf), scale=scale_of(vec.texts)[0]), outline)   # vectors, pictures, the outline
     base = {i for i in ids if got.labels.get(i) == OUTSIDE and i not in res.disagree}
     unsettled = list(res.disagree)
     if 0 < len(unsettled) <= SETTLE_MAX:

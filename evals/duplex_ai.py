@@ -105,7 +105,9 @@ def prepare_flavour(model, style: str, flavours: tuple[str, ...], out, medium: s
     out.mkdir(parents=True, exist_ok=True)
     sheet = firm_sheet(model, STOREY, style=style, flavours=flavours)
     (out / "page.pdf").write_bytes(print_pdf(sheet.svg, medium))
-    prep = prepare_sheet(out / "page.pdf", STOREY, out / "job")
+    from bim.reader.outline import BuildingOutline
+    given = BuildingOutline(sheet.outline(), "given: the reference BIM model's outer hull")
+    prep = prepare_sheet(out / "page.pdf", STOREY, out / "job", given)
     ext = external_walls(model, STOREY)
     ext_ids = {w.guid for w in ext}
     other = [list(w.outline) for w in storey_walls(model, STOREY)

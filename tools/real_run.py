@@ -59,6 +59,17 @@ def _one_page(pdf: Path, page: int, dest: Path) -> Path:
     return dest
 
 
+NO_OUTLINE = "no outline given"
+
+
+def outline_for(spec: dict, into: Path):
+    """The job's given outline (`spec["outline"]`: a local JSON file or an S3 object under the firm bucket), or None."""
+    from bim.reader.outline import BuildingOutline
+    if not spec.get("outline"):
+        return None
+    return BuildingOutline.load(_local(spec["outline"], into))
+
+
 def _row(read, frozen: dict) -> dict:
     outcomes = read.outcomes
     causes = [q.cause for q in read.model.questions.values()]
@@ -93,13 +104,18 @@ def run(jobs_file: Path | str, counts_file: Path, out: Path) -> dict[str, dict]:
             spec = jobs[job]
             pdf = _one_page(_local(spec["pdf"], out / "_in" / job), int(spec["page"]), d / "page.pdf")
             kind = page_kind(pdf)
-            if kind != PERFECT:          # left out until OCR and the picture finder: listed, not read
+            outline = outline_for(spec, out / "_in" / job)
+            if outline is not None:          # kept beside the page, so code_of() reads the same outline
+                (d / "outline.json").write_text(json.dumps({"points": [list(p) for p in outline.points],
+                                                            "source": outline.source}, indent=1) + "\n")
+            why = f"left out: {kind}" if kind != PERFECT else (f"left out: {NO_OUTLINE}" if outline is None else None)
+            if why:                      # left out until OCR and the picture finder, or until an outline is given
                 row = {"external_walls": frozen["external_walls"], "page": frozen["page"], "scale": None,
                        "found": 0, "accepted": 0, "accepted_after_look_again": 0, "refused": 0, "unresolved": 0,
-                       "questions": 0, "closed": False, "crash": None, "why": [f"left out: {kind}"], "kind": kind}
+                       "questions": 0, "closed": False, "crash": None, "why": [why], "kind": kind}
             else:
-                row = {**_row(read_storey(pdf, STOREY, d / "trace.jsonl", run=f"real-{job}"), frozen),
-                       "kind": kind}
+                row = {**_row(read_storey(pdf, STOREY, d / "trace.jsonl", run=f"real-{job}", outline=outline),
+                              frozen), "kind": kind}
         except Exception as e:   # noqa: BLE001  (a crash is a result: recorded, the run goes on)
             row = {"external_walls": frozen["external_walls"], "page": frozen["page"], "scale": None, "found": 0,
                    "accepted": 0, "accepted_after_look_again": 0, "refused": 0, "unresolved": 0, "questions": 0,
@@ -170,14 +186,17 @@ def worse_in_band(base: list, new: list, sign: int) -> bool:
     return min(new) > max(base)
 
 
-def code_numbers(pdf: Path) -> dict:
-    """What code alone makes on a page: its kind, the finders' candidates, the candidates after the resolver."""
+def code_numbers(pdf: Path, outline=None) -> dict:
+    """What code alone makes on a page: its kind, the finders' candidates, the candidates on the given outline (no
+    outline: left out, `no_outline`)."""
     kind = page_kind(pdf)
     if kind != PERFECT:
         return {"kind": kind, "found": 0, "candidates": 0}
+    if outline is None:
+        return {"kind": kind, "found": 0, "candidates": 0, "no_outline": True}
     from bim.reader.sheet_vectors import read_vectors
     from bim.reader.wall_faces import candidates_of
-    f = candidates_of(read_vectors(pdf), STOREY)
+    f = candidates_of(read_vectors(pdf), STOREY, outline=outline)
     return {"kind": kind, "found": f.shapes, "candidates": len(f.externals),
             "habits": sorted({e.habit for e in f.habits}), "hashes": f.hashes}
 
@@ -250,7 +269,9 @@ def code_of(out: Path) -> dict[str, dict]:
         if keep.exists():
             rows[d.name] = json.loads(keep.read_text())
         elif (d / "page.pdf").exists():
-            rows[d.name] = code_numbers(d / "page.pdf")
+            from bim.reader.outline import BuildingOutline
+            given = next((p for p in (d / "job" / "outline.json", d / "outline.json") if p.exists()), None)
+            rows[d.name] = code_numbers(d / "page.pdf", BuildingOutline.load(given) if given else None)
             keep.write_text(json.dumps(rows[d.name], sort_keys=True) + "\n")
     return rows
 
@@ -260,6 +281,7 @@ def check(baseline: dict, runs: list[dict], code: dict[str, dict], changed: set[
     unchanged. AI gate: accepted, closed, missed-here not worse beyond the noise band of two runs a side. Isolation:
     a change under habits/H moves no job where H is not detected. Left-out jobs count neither way."""
     worse = habit_leaks(baseline, code, changed)
+    checked = 0
     for job, base in sorted(baseline["jobs"].items()):
         c = code.get(job)
         if c is None or any(job not in r for r in runs):
@@ -271,6 +293,9 @@ def check(baseline: dict, runs: list[dict], code: dict[str, dict], changed: set[
         if c["kind"] != PERFECT:
             worse.append(f"{job}: now left out: {c['kind']}")
             continue
+        if c.get("no_outline"):                     # not read until its outline is given: counts neither way
+            continue
+        checked += 1
         for k in CODE:
             if c[k] != base["code"][k]:
                 worse.append(f"{job}: code changed: {k} {base['code'][k]} -> {c[k]}")
@@ -280,6 +305,8 @@ def check(baseline: dict, runs: list[dict], code: dict[str, dict], changed: set[
             b, n = [r[k] for r in base["ai"]], [r[job][k] for r in runs]
             if worse_in_band(b, n, sign):
                 worse.append(f"{job}: {k} {b} -> {n}")
+    if baseline["jobs"] and not checked:            # fail closed: a check that compared nothing never passes
+        worse.append(f"no job checked: every job is left out ({NO_OUTLINE}, or not in the run)")
     return worse
 
 
@@ -295,7 +322,9 @@ def updated(baseline: dict, runs: list[dict], code: dict[str, dict], changed: se
         raise ValueError("refused: " + "; ".join(worse))
     jobs = {j: {"code": {k: c[k] for k in (*CODE, "habits", "hashes") if k in c},
                 "ai": [{k: r[j][k] for k in SHOWN} for r in runs]}
-            for j, c in sorted(code.items()) if c["kind"] == PERFECT and all(j in r for r in runs)}
+            for j, c in sorted(code.items()) if c["kind"] == PERFECT and not c.get("no_outline")
+            and all(j in r for r in runs)}
+    jobs = {**{j: b for j, b in baseline["jobs"].items() if code.get(j, {}).get("no_outline")}, **jobs}
     left = {**baseline.get("left_out", {}), **{j: c["kind"] for j, c in code.items() if c["kind"] != PERFECT}}
     out = {**baseline, "jobs": jobs, "left_out": {j: k for j, k in sorted(left.items()) if j not in jobs}}
     if commit:
@@ -331,6 +360,8 @@ def ratchet(mode: str, run_dirs: list[Path], baseline_file: Path = BASELINE) -> 
     runs = [summary_of(d) for d in run_dirs]
     code = code_of(run_dirs[0])
     print(ratchet_table(baseline, runs, code))
+    for job in sorted(j for j, c in code.items() if c.get("no_outline")):
+        print(f"{job}: left out: {NO_OUTLINE}")
     changed = changed_habits(baseline.get("commit"))
     if changed is None:
         print("note: the baseline names no commit, so the habit isolation check is off until the next --update")

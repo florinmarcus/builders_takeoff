@@ -70,7 +70,7 @@ def scored(duplex, tmp_path_factory):  # noqa: F811
         sheet = firm_sheet(duplex, STOREY, style=style)
         d = tmp_path_factory.mktemp(style)
         (d / "sheet.pdf").write_bytes(pymupdf.open(stream=sheet.svg, filetype="svg").convert_to_pdf())
-        read = read_storey(d / "sheet.pdf", STOREY, d / "trace.jsonl", run=f"duplex-{style}")
+        read = read_storey(d / "sheet.pdf", STOREY, d / "trace.jsonl", run=f"duplex-{style}", outline=sheet.given())
         shift = (-sheet.origin[0] / MM_PER_M, sheet.origin[1] / MM_PER_M)
         out[style] = (read, score(our_axes(list(read.model.walls.values()), shift), orig))
     from bim.score import Axis
@@ -82,7 +82,8 @@ def scored(duplex, tmp_path_factory):  # noqa: F811
         d = tmp_path_factory.mktemp(name)
         svg = _turned(sheet.svg, centre, turn, size) if (turn or size != 1.0) else sheet.svg
         (d / "sheet.pdf").write_bytes(picture_pdf(pymupdf, svg, dpi, jpeg))
-        read = read_storey(d / "sheet.pdf", STOREY, d / "trace.jsonl", run=f"duplex-{name}")
+        read = read_storey(d / "sheet.pdf", STOREY, d / "trace.jsonl", run=f"duplex-{name}",
+                           outline=sheet.given(turn, size, centre))
         back = lambda p, read=read, turn=turn, size=size, centre=centre, sheet=sheet: _back(
             p, centre, turn, size, read.scale, sheet.origin)
         ours = [Axis(w.id, back(w.start), back(w.end), w.thickness) for w in read.model.walls.values()]

@@ -1,0 +1,109 @@
+{
+  "tree": "528841e3c295402babf54e64630d05570c3f7927",
+  "head": "fb55a59e0b9f40f51f15629372a2ed3bd8faa60d",
+  "base": "17a7752e2272bc0134b52b8a6a3d31526e0d4be0",
+  "branch": "claude/bim-w1.183",
+  "reviewer": "review.py v2",
+  "created": "2026-12-19T06:04:20Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.183.md",
+    "requirements/briefs/W1.180.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/firm_sheet.py",
+        "bim/reader/__init__.py",
+        "bim/reader/core/resolver.py",
+        "bim/reader/expert.py",
+        "bim/reader/habits/__init__.py",
+        "bim/reader/habits/glass_line.py",
+        "bim/reader/offer.py",
+        "bim/reader/outline.py",
+        "bim/reader/tolerances.json",
+        "bim/reader/wall_faces.py",
+        "bim/reader/walls.py",
+        "bim/reader/write.py",
+        "evals/duplex_ai.py",
+        "tests/test_bim_reader.py",
+        "tests/test_core_bands.py",
+        "tests/test_duplex_circle.py",
+        "tests/test_expert_run.py",
+        "tests/test_expert_tool.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.6,
+      "tokens": {
+        "input": 139177,
+        "output": 1188
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_finders.py",
+        "tests/test_habit_isolation.py",
+        "tests/test_reader_causes.py",
+        "tests/test_reader_firm_sheet.py",
+        "tests/test_reader_offer.py",
+        "tests/test_reader_variants.py",
+        "tests/test_real_run.py",
+        "tests/test_score_duplex.py",
+        "tests/test_stage_hashes.py",
+        "tests/test_styles_duplex.py",
+        "tools/expert_run.py",
+        "tools/real_run.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 8.9,
+      "tokens": {
+        "input": 44704,
+        "output": 388
+      },
+      "turns": 3
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/code-guidelines.md",
+        "architecture/design/reader-extend.md",
+        "architecture/design/rules-register.md",
+        "architecture/design/testing.md",
+        "decisions/0103-the-outline-is-given.md",
+        "requirements/briefs/W1.180.md",
+        "requirements/briefs/W1.183.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 21.8,
+      "tokens": {
+        "input": 39269,
+        "output": 757
+      },
+      "turns": 4
+    }
+  ],
+  "seconds": 46.5,
+  "tokens": {
+    "input": 223150,
+    "output": 2333
+  }
+}

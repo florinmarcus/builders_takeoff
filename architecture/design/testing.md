@@ -27,7 +27,7 @@ flowchart LR
 
 A flavour is a switch on the drawing generator (`bim/firm_sheet.py` for the Duplex, `vectors()` in the tests for the
 box and the L) that draws one thing real plans draw: today `floor_pattern`, `site_line`, `cavity_leaves`,
-`second_plan` and `frame_lines`, plus the three wall styles (hatch, fill, two-line). Flavours combine. The tiny sheets stay as unit tests (`tests/test_reader_causes.py`).
+`second_plan`, `frame_lines` and `glass_lines`, plus the three wall styles (hatch, fill, two-line). Flavours combine. The tiny sheets stay as unit tests (`tests/test_reader_causes.py`).
 
 ## The full circle, two modes
 
@@ -113,7 +113,9 @@ flowchart LR
 
 Flavours: `frame_lines` (W1.177) draws each window's frame as two lines at the wall weight, from the outer face to
 `FRAME_M` (0.1 m) inside it, across the opening (the F-009 habit).
-The tiny sheet's frame is 0.07 m in a 0.3 m wall.
+The tiny sheet's frame is 0.07 m in a 0.3 m wall. `glass_lines` (W1.180) draws each window as F-009 does
+(`GLASS` in `bim/firm_sheet.py`): a sill line 0.07 m outside, frame stubs 0.10 m in at the jambs, glass lines 0.15
+and 0.20 m in, an inner sill 0.30 m in, all at a wall weight.
 
 ## Anchors: one redesign at a time
 
@@ -137,11 +139,13 @@ flowchart LR
 
 ### Open failing flavours
 
-Closed: `frame_lines`, the anchor of the layers redesign (W1.177), green with the habit `window_frame`.
+Closed: `frame_lines`, the anchor of the layers redesign (W1.177), green with the habit `window_frame`; `glass_lines`
+(W1.180: a window drawn in several lines near the outer face, F-009), green in every style on vectors with the habit
+`glass_line`. Since the outline is given (W1.180): `second_plan`, `site_line` and the pattern edge (lines off the
+outline are never a side's wall).
 
 | Flavour | Red where | Note |
 |---|---|---|
-| `cavity_leaves` | the full circle on vectors | read leaf by leaf (F-005, F-011) |
-| `second_plan` | the full circle, both media | both plans merge into one band (F-007) |
-| `site_line` | the full circle, hatch style on vectors | the kerb pushes the ring out (F-008) |
-| pattern edge | the noise test with `floor_pattern` | the dashes at the pattern's corners have 7 look-alikes, under 8 |
+| short returns and steps | not drawn yet | F-009 with its outline given (W1.180): the chimney and projection returns, pier fronts and ends, the entrance step: 17 of 30 sides not right; the chimney returns keep the storey open. (The "opening between offset faces" first named here was a misreading: that door sits on one face line.) |
+| `cavity_leaves` | the full circle on vectors | the outer leaf's inner face is taken as the wall's: the inner-face question (F-005, F-011) |
+| two-line picture | the full circle, two-line style printed as a picture | two thin lines with white between are not a filled wall (P233) |

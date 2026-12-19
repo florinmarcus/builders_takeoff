@@ -1,4 +1,5 @@
-"""Write what the drawing reader found: `walls.json` and `walls.ifc` (design: bim-reader.md, increment 1). Plain code.
+"""Write walls as `walls.json` and `walls.ifc` (design: bim-reader.md, increment 1; the first reader that fed it,
+`bim/reader/walls.py`, was removed in W1.180). Plain code.
 
 IFC: one project, site, building and storey; each wall an IfcWall with an Axis (IfcPolyline) and a FootPrint
 (the rectangle, IfcPolyline) in metres, x along the sheet, y up (the sheet's y down, turned). No body and no height:
@@ -10,12 +11,26 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+from dataclasses import dataclass
 from pathlib import Path
 
 import ifcopenshell
 import ifcopenshell.guid
 
-from bim.reader.walls import Wall
+Pt = tuple[float, float]
+
+
+@dataclass(frozen=True)
+class Wall:
+    """A wall to write: its axis on the sheet (metres) and its thickness."""
+    storey: str
+    start: Pt                # metres on the sheet
+    end: Pt
+    thickness: float         # metres
+
+    def as_dict(self) -> dict:
+        return {"storey": self.storey, "start": list(self.start), "end": list(self.end),
+                "thickness": self.thickness, "length": round(math.dist(self.start, self.end), 4)}
 
 FIXED_TIME = 1765843200   # 16 Dec 2026 00:00 UTC: a fixed stamp, so the file is the same every run
 

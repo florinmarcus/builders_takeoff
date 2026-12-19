@@ -21,10 +21,18 @@ from bim.bimmodel import (
     WallIn,
 )
 from bim.bimmodel.elements import Result
+from bim.reader.outline import BuildingOutline
 from bim.reader.scale import scale_of
 from bim.reader.sheet_pixels import read_pixels
 from bim.reader.sheet_vectors import read_vectors
-from bim.reader.wall_faces import NO_SCALE, NO_TITLE, NO_WALLS, candidates_of
+from bim.reader.wall_faces import (
+    NO_OUTLINE,
+    NO_PRINTED,
+    NO_SCALE,
+    NO_TITLE,
+    NO_WALLS,
+    candidates_of,
+)
 
 ROUNDS = 3
 UNRESOLVED = "wall not resolved after 3 rounds"
@@ -141,12 +149,15 @@ class ReadResult:
     scale: int | None
 
 
-def read_storey(pdf: Path, storey: str, trace_path: Path, run: str) -> ReadResult:
+def read_storey(pdf: Path, storey: str, trace_path: Path, run: str, outline: BuildingOutline | None = None
+                ) -> ReadResult:
     """Read one storey's external walls from a firm-style plan sheet into a new BIM model, through the BIM model
-    validator. Writes the run's trace to `trace_path`."""
+    validator, one per side of the given `outline` (none: the drawing stops with a question). Writes the run's trace
+    to `trace_path`."""
     model, trace = BimModel(), Trace(run)
     vec = read_vectors(Path(pdf))
-    found = candidates_of(vec, storey, pixels=read_pixels(Path(pdf), scale=scale_of(vec.texts)[0]))   # + its pictures
+    found = candidates_of(vec, storey, pixels=read_pixels(Path(pdf), scale=scale_of(vec.texts)[0]),  # + its pictures
+                          outline=outline)
     trace.add("read", page=1, lines=len(vec.segments), shapes=found.shapes, walls=found.walls,
               numbers=len(vec.numbers), scale=found.scale, scale_how=found.scale_how, title=vec.title,
               habits=[e.trace() for e in found.habits], hashes=found.hashes)
@@ -160,11 +171,17 @@ def read_storey(pdf: Path, storey: str, trace_path: Path, run: str) -> ReadResul
 
 
 def offer_found(model: BimModel, found, storey: str, trace: Trace) -> tuple[list[Outcome], list[str], bool]:
-    """Offer every candidate (look-again rounds), the dimension strings, then close the storey."""
+    """Offer every candidate (look-again rounds), side by side round the given outline, the dimension strings, then
+    close the storey. A candidate with no printed length is never offered: a question."""
     for c in found.candidates:
         trace.add("candidate", candidate=c.id, thickness=c.thickness, outer=c.outer, inner=c.inner,
                   printed_length=c.printed_length)
-    outcomes = [offer_wall(model, c.id, c.look, trace) for c in found.candidates]
+    outcomes = []
+    for c in found.candidates:
+        if c.printed_length is None:
+            outcomes.append(Outcome(c.id, None, 0, _ask(model, NO_PRINTED, storey, (c.id,), trace)))
+        else:
+            outcomes.append(offer_wall(model, c.id, c.look, trace))
     dims = []
     for i, d in enumerate(found.dimensions):
         r = offer_dimensions(model, f"S{i + 1}", d, trace)
@@ -174,5 +191,5 @@ def offer_found(model: BimModel, found, storey: str, trace: Trace) -> tuple[list
     return outcomes, dims, closed
 
 
-__all__ = ["DIMENSIONS_REFUSED", "NO_SCALE", "NO_TITLE", "NO_WALLS", "Basis", "Outcome", "ReadResult", "Source", "Trace", "close_storey", "offer_dimensions", "offer_wall",
+__all__ = ["DIMENSIONS_REFUSED", "NO_OUTLINE", "NO_PRINTED", "NO_SCALE", "NO_TITLE", "NO_WALLS", "Basis", "Outcome", "ReadResult", "Source", "Trace", "close_storey", "offer_dimensions", "offer_wall",
            "read_storey"]

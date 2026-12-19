@@ -35,6 +35,28 @@ FONT = "font-family:Arial, Helvetica, sans-serif"
 class FirmSheet:
     svg: bytes
     origin: Pt                # sheet mm of the model's (0, 0)
+    hull: tuple[Pt, ...] = ()  # the storey's outer outline, model metres (the reader's given outline, W1.180)
+
+    def given(self, turn: float = 0.0, size: float = 1.0, centre: Pt | None = None):
+        """The reader's given outline (`BuildingOutline`) of this sheet, also when the drawing is turned about `centre`
+        (paper mm) by `turn` degrees and drawn at `size` (0.5: 1:100), as the tests turn it."""
+        from bim.reader.outline import BuildingOutline
+        if not turn and size == 1.0:
+            return BuildingOutline(self.outline(), "given: the reference BIM model's outer hull")
+        a = math.radians(-turn)
+        scale = 50.0 / size
+        pts = []
+        for x, y in self.hull:
+            px, py = self.to_sheet(x, y)
+            dx, dy = (px - centre[0]) * size, (py - centre[1]) * size
+            qx, qy = centre[0] + dx * math.cos(a) - dy * math.sin(a), centre[1] + dx * math.sin(a) + dy * math.cos(a)
+            pts.append((round(qx * scale / 1000.0, 6), round(-qy * scale / 1000.0, 6)))
+        return BuildingOutline(tuple(pts), "given: the reference BIM model's outer hull")
+
+    def outline(self) -> tuple[Pt, ...]:
+        """The hull in the drawing reader's frame: sheet metres at 1:50, y up (paper mm x 50 / 1000, y negated)."""
+        return tuple((round(x + self.origin[0] / MM_PER_M, 6), round(y - self.origin[1] / MM_PER_M, 6))
+                     for x, y in self.hull)
 
     def to_sheet(self, x: float, y: float) -> Pt:
         return (self.origin[0] + x * MM_PER_M, self.origin[1] - y * MM_PER_M)
@@ -191,9 +213,11 @@ def _piece(root: ET.Element, poly: list[Pt], kind: str, style: str) -> None:
 
 
 def _draw_wall(root: ET.Element, sh: _Sheet, wall: RefWall, inside: Pt, style: str = "hatch",
-               leaves: bool = False, frames: bool = False) -> None:
+               leaves: bool = False, frames: bool = False, glass: bool = False) -> None:
     """One wall in a style; with `leaves`, as two leaves with an empty cavity between (each a third of the wall);
-    with `frames`, each window's frame also as two lines from the outer face FRAME_M in, across the opening."""
+    with `frames`, each window's frame also as two lines from the outer face FRAME_M in, across the opening; with
+    `glass`, each window's ink as a real plan draws it (GLASS): a sill line outside, frame stubs at the jambs, glass
+    lines and an inner sill, all at a wall weight."""
     kind = hatch_of(wall.name)
     if len(wall.outline) > 4:            # not a rectangle: drawn whole
         _piece(root, [sh.p(q) for q in wall.outline], kind, style)
@@ -228,6 +252,16 @@ def _draw_wall(root: ET.Element, sh: _Sheet, wall: RefWall, inside: Pt, style: s
             _path(g, [sh.p(_at(u, w, s, t)) for s, t in ((a, t0), (b, t0), (b, t1), (a, t1))], "frame",
                   W_OPEN, closed=True)
             _path(g, [sh.p(_at(u, w, a, (t0 + t1) / 2)), sh.p(_at(u, w, b, (t0 + t1) / 2))], "glass", W_OPEN)
+            if glass:                  # the real-plan habit: window ink near the outer face, at a wall weight
+                f = ET.SubElement(root, SVG + "g", {"class": "glass-lines"})
+                inward = 1 if t_in > t_out else -1
+                at_t = lambda d, inward=inward: t_out + d * inward
+                for d, s_a, s_b in ((-GLASS["sill_out_m"], a - GLASS["edge_m"], b + GLASS["edge_m"]),
+                                    (GLASS["stub_m"], a - GLASS["edge_m"] * 2 / 3, a),
+                                    (GLASS["stub_m"], b, b + GLASS["edge_m"] * 2 / 3),
+                                    *((g, a, b) for g in GLASS["glass_m"]),
+                                    (GLASS["sill_in_m"], a - GLASS["edge_m"], b + GLASS["edge_m"])):
+                    _path(f, [sh.p(_at(u, w, s_a, at_t(d))), sh.p(_at(u, w, s_b, at_t(d)))], "glass-line", W_FLAVOUR)
             if frames:                 # the real-plan habit: a frame as two lines at a wall weight
                 f = ET.SubElement(root, SVG + "g", {"class": "frame-lines"})
                 t_f = t_out + FRAME_M * (1 if t_in > t_out else -1)
@@ -285,12 +319,13 @@ def _dimension(root: ET.Element, sh: _Sheet, a: Pt, b: Pt, breaks: list[float], 
               turn=vertical)
 
 
-FLAVOURS = ("floor_pattern", "site_line", "cavity_leaves", "second_plan", "frame_lines")   # real plans' (testing.md)
+FLAVOURS = ("floor_pattern", "site_line", "cavity_leaves", "second_plan", "frame_lines", "glass_lines")   # real plans' (testing.md)
 W_FLAVOUR = W_OPEN                            # the door-leaf weight: it holds lines of wall length, so it is a wall weight
 PATTERN = {"dash_m": 0.15, "gap_m": 0.25, "row_m": 0.6, "pair_m": 0.08, "past_m": 1.0, "deg": 45.0}
 SITE = {"off_m": 2.5, "apart_m": 0.1}
 SECOND_GAP_M = 3.0          # a second plan on the same sheet: this far to the right, its walls lined up
 FRAME_M = 0.1               # a window frame drawn as two lines: this deep from the wall's outer face
+GLASS = {"sill_out_m": 0.07, "stub_m": 0.10, "glass_m": (0.15, 0.20), "sill_in_m": 0.30, "edge_m": 0.15}   # F-009
 
 
 def firm_sheet(model: ifcopenshell.file, storey: str, style: str = "hatch", flavours: tuple[str, ...] = ()
@@ -322,13 +357,13 @@ def firm_sheet(model: ifcopenshell.file, storey: str, style: str = "hatch", flav
                                        "style": "fill:none;stroke:#000000;stroke-width:0.5"})
     inside = (sum(xs) / len(xs), sum(ys) / len(ys))
     ext_ids = {w.guid for w in ext} if "cavity_leaves" in flavours else set()
-    frames = "frame_lines" in flavours
+    frames, glass = "frame_lines" in flavours, "glass_lines" in flavours
     for wall in cut:
-        _draw_wall(root, sh, wall, inside, style, leaves=wall.guid in ext_ids, frames=frames)
+        _draw_wall(root, sh, wall, inside, style, leaves=wall.guid in ext_ids, frames=frames, glass=glass)
     if "second_plan" in flavours:              # the same plan again beside it, as on a sheet with two floors
         again = _Sheet((round(sh.origin[0] + (max(xs) - min(xs) + SECOND_GAP_M) * MM_PER_M, 3), sh.origin[1]))
         for wall in cut:
-            _draw_wall(root, again, wall, inside, style, leaves=wall.guid in ext_ids, frames=frames)
+            _draw_wall(root, again, wall, inside, style, leaves=wall.guid in ext_ids, frames=frames, glass=glass)
     for i, (a, b) in enumerate(zip(hull, hull[1:] + hull[:1])):
         breaks = _side_breaks(a, b, ext)
         _dimension(root, sh, a, b, breaks, TIER_M[0], "dim-chain", i)
@@ -339,7 +374,7 @@ def firm_sheet(model: ifcopenshell.file, storey: str, style: str = "hatch", flav
     if "site_line" in flavours:
         _site_line(root, sh, box)
     _panel(root, storey)
-    return FirmSheet(ET.tostring(root, xml_declaration=True, encoding="utf-8"), sh.origin)
+    return FirmSheet(ET.tostring(root, xml_declaration=True, encoding="utf-8"), sh.origin, tuple(hull))
 
 
 def _floor_pattern(root: ET.Element, sh: _Sheet, box: tuple[float, float, float, float]) -> None:

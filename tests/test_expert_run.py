@@ -5,6 +5,7 @@ import json
 
 import pytest
 
+from tests.test_finders import outline_of
 from tests.test_reader_offer import BOX, SCALE, TITLE, tiny_sheet
 
 pymupdf = pytest.importorskip("pymupdf")
@@ -15,7 +16,7 @@ L = [(0, 0, 12, 0.3), (11.7, 0.3, 12, 5), (6, 4.7, 11.7, 5), (6, 5, 6.3, 9), (0,
 def prepared(tmp_path, walls):
     from bim.reader.expert import prepare_sheet
     pdf = tiny_sheet(tmp_path / "s.pdf", texts=[TITLE, SCALE], walls=walls)
-    return pdf, prepare_sheet(pdf, "00", tmp_path / "job")
+    return pdf, prepare_sheet(pdf, "00", tmp_path / "job", outline_of(walls))
 
 
 def all_outside(prep):
@@ -81,6 +82,7 @@ def test_a_wall_labelled_inside_leaves_the_storey_open_and_says_why(tmp_path):
     a = all_outside(prep)
     a["labels"]["C2"] = "inside wall"
     r = apply_answers(pdf, "00", tmp_path / "job", a, checker={"labels": {}, "missed_here": []})
+    # its neighbours end at the given outline's corners: 3 walls accepted, the storey open
     assert not r.closed and r.accepted == 3
     assert r.ask_again and r.ask_again["rule"] == "walls-close"
 

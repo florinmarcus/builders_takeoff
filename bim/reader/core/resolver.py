@@ -1,12 +1,12 @@
-"""The resolver (L1 core, closed): every finder's candidates in, the external walls to offer out, in the order the outer ring is
-walked (design: architecture/design/bim-reader.md, "Row 1 as built"). Pure functions; values from tolerances.json.
+"""The resolver (L1 core, closed; design: architecture/design/bim-reader.md, "Today: the outline is given"): every
+finder's candidates in as bands; for each side of the given outline, the band that is that side's wall. The core no
+longer decides what the building is. Pure functions; values from tolerances.json.
 
 Frame: metres on the sheet, origin its top-left corner, y up.
 """
 from __future__ import annotations
 
 import math
-from collections import deque
 from dataclasses import dataclass
 
 from bim.reader.candidates import WallCandidate
@@ -49,16 +49,6 @@ class External:
     band: Band
     outer: float               # the t of its outer face
     inner: float
-
-
-@dataclass
-class Resolved:
-    walk: list[External]       # in the order the outer ring is walked
-    closed: bool               # the walk came back to its start
-    rest: list[External]       # external walls the walk did not reach
-    bands: int
-    losers: list[dict]
-    disagree: list[str]        # candidate ids of a tie: a question
 
 
 # ---- geometry ------------------------------------------------------------------------------------------------
@@ -120,23 +110,6 @@ def _ccw(poly: list[Pt]) -> list[Pt]:
     return poly if s >= 0 else list(reversed(poly))
 
 
-def _seg_dist(a: Pt, b: Pt, c: Pt, d: Pt) -> float:
-    def pt_seg(p, x, y):
-        dx, dy = y[0] - x[0], y[1] - x[1]
-        n2 = dx * dx + dy * dy
-        t = 0.0 if n2 == 0 else max(0.0, min(1.0, ((p[0] - x[0]) * dx + (p[1] - x[1]) * dy) / n2))
-        return math.dist(p, (x[0] + dx * t, x[1] + dy * t))
-    return min(pt_seg(a, c, d), pt_seg(b, c, d), pt_seg(c, a, b), pt_seg(d, a, b))
-
-
-def _poly_dist(p: list[Pt], q: list[Pt]) -> float:
-    if _clip(_ccw(p), _ccw(q)):
-        return 0.0
-    return min(_seg_dist(a, b, c, d) for a, b in zip(p, p[1:] + p[:1]) for c, d in zip(q, q[1:] + q[:1]))
-
-
-# ---- bands ---------------------------------------------------------------------------------------------------
-
 def _to_m(p: Pt, scale: int) -> Pt:
     return (p[0] * scale / 1000.0, -p[1] * scale / 1000.0)
 
@@ -187,214 +160,47 @@ def bands_of(cands: list[WallCandidate], scale: int) -> list[Band]:
             for i, b in enumerate(raw)]
 
 
-def largest_group(bands: list[Band]) -> list[Band]:
-    """Bands within group_m of each other are one group; the one with the most wall length is the building."""
-    n = len(bands)
-    parent = list(range(n))
+# ---- the walls on the given outline ----------------------------------------------------------------------------
 
-    def root(i):
-        while parent[i] != i:
-            parent[i] = parent[parent[i]]
-            i = parent[i]
-        return i
-    polys = [b.corners() for b in bands]
-    for i in range(n):
-        for j in range(i + 1, n):
-            if root(i) != root(j) and _poly_dist(polys[i], polys[j]) <= TOL["group_m"]:
-                parent[root(i)] = root(j)
-    groups: dict[int, list[Band]] = {}
-    for i, b in enumerate(bands):
-        groups.setdefault(root(i), []).append(b)
-    return max(groups.values(), key=lambda g: (sum(b.length for b in g), -min(int(b.id[1:]) for b in g)))
+def _signed_area(points: list[Pt]) -> float:
+    return sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(points, points[1:] + points[:1])) / 2
 
 
-# ---- the outer ring --------------------------------------------------------------------------------------------
-
-class Ring:
-    """The outside of the union of the bands, on a grid: cells reached from the box's edge without crossing a band."""
-
-    def __init__(self, bands: list[Band]):
-        cell, grow, margin = TOL["ring_cell_m"], TOL["ring_grow_m"], TOL["ring_margin_m"]
-        pts = [p for b in bands for p in b.corners()]
-        self.x0, self.y0 = min(p[0] for p in pts) - margin, min(p[1] for p in pts) - margin
-        self.nx = int((max(p[0] for p in pts) + margin - self.x0) / cell) + 1
-        self.ny = int((max(p[1] for p in pts) + margin - self.y0) / cell) + 1
-        self.cell = cell
-        wall = bytearray(self.nx * self.ny)
-        step = cell / 2
-        for b in bands:
-            ns, nt = int((b.length + 2 * grow) / step) + 1, int((b.thickness + 2 * grow) / step) + 1
-            for i in range(ns + 1):
-                s = b.s0 - grow + min(i * step, b.length + 2 * grow)
-                for j in range(nt + 1):
-                    t = b.t0 - grow + min(j * step, b.thickness + 2 * grow)
-                    k = self._k(b.at(s, t))
-                    if k is not None:
-                        wall[k] = 1
-        out = bytearray(self.nx * self.ny)
-        q = deque()
-        for ix in range(self.nx):
-            for iy in (0, self.ny - 1):
-                q.append(iy * self.nx + ix)
-        for iy in range(self.ny):
-            for ix in (0, self.nx - 1):
-                q.append(iy * self.nx + ix)
-        while q:
-            k = q.popleft()
-            if out[k] or wall[k]:
+def walls_on_outline(sides: list[tuple[Pt, Pt]], bands: list[Band]) -> list[External | None]:
+    """For each side of the given outline (in order round the building), the band that is its wall: parallel to the
+    side, one face on the side's line (within `outline_on_m`), its body inside the building, overlapping the side;
+    of those, the one whose inner face runs along most of the side (an inner face only across an opening covers
+    less); a tie: the thicker, then the lower id. None: no band on that side."""
+    inward = 1.0 if _signed_area([a for a, _ in sides]) >= 0 else -1.0       # counter-clockwise: inside is on the left
+    on, par = TOL["outline_on_m"], math.cos(math.radians(TOL["parallel_deg"]))
+    out: list[External | None] = []
+    for a, b in sides:
+        n = math.dist(a, b)
+        if n < 1e-9:
+            out.append(None)
+            continue
+        d = ((b[0] - a[0]) / n, (b[1] - a[1]) / n)
+        left = (-d[1] * inward, d[0] * inward)                                   # the side's inward normal
+        best = None
+        for band in bands:
+            if abs(d[0] * band.u[0] + d[1] * band.u[1]) < par:
                 continue
-            out[k] = 1
-            ix, iy = k % self.nx, k // self.nx
-            if ix > 0:
-                q.append(k - 1)
-            if ix < self.nx - 1:
-                q.append(k + 1)
-            if iy > 0:
-                q.append(k - self.nx)
-            if iy < self.ny - 1:
-                q.append(k + self.nx)
-        self.out = out
-
-    def _k(self, p: Pt) -> int | None:
-        ix, iy = int((p[0] - self.x0) / self.cell), int((p[1] - self.y0) / self.cell)
-        if 0 <= ix < self.nx and 0 <= iy < self.ny:
-            return iy * self.nx + ix
-        return None
-
-    def outside(self, p: Pt) -> bool:
-        k = self._k(p)
-        return k is None or bool(self.out[k])
-
-    def share(self, b: Band, t: float, outward: float) -> float:
-        """The share of points just beyond the face at t (on the outward side) that are outside."""
-        probe = TOL["ring_grow_m"] + TOL["ring_probe_m"]
-        inset = 2 * self.cell
-        n = max(5, int((b.length - 2 * inset) / self.cell))
-        pts = [b.at(b.s0 + inset + (b.length - 2 * inset) * (i + 0.5) / n, t + outward * probe) for i in range(n)]
-        return sum(self.outside(p) for p in pts) / len(pts)
-
-    def outer_face(self, b: Band, centre: Pt) -> tuple[float, float] | None:
-        """(outer t, inner t) when one face lies on the ring, else None. Both faces outside (an open building):
-        the face farther from the centre of all bands."""
-        lo, hi = self.share(b, b.t0, -1.0), self.share(b, b.t1, 1.0)
-        need = TOL["ring_share"]
-        if max(lo, hi) < need:
-            return None
-        if lo >= need and hi >= need:
-            tc = centre[0] * b.w[0] + centre[1] * b.w[1]
-            return (b.t0, b.t1) if abs(b.t0 - tc) >= abs(b.t1 - tc) else (b.t1, b.t0)
-        return (b.t0, b.t1) if lo >= hi else (b.t1, b.t0)
-
-
-# ---- clashes ---------------------------------------------------------------------------------------------------
-
-def _printed_match(b: Band, overalls: list[tuple[bool, float]]) -> bool:
-    vertical = abs(b.u[1]) > abs(b.u[0])
-    return any(v == vertical and abs(b.length - o) <= o * TOL["printed_pct"] / 100 for v, o in overalls)
-
-
-def settle_clashes(bands: list[Band], ring: Ring, overalls: list[tuple[bool, float]]
-                   ) -> tuple[list[Band], list[dict], list[str]]:
-    """Parallel bands whose rectangles overlap disagree: ranked by (a) finders agreeing, (b) a printed overall
-    matching, (c) on the outer ring; the first difference decides; a tie drops both and asks."""
-    polys = {b.id: _ccw(b.corners()) for b in bands}
-    keep = {b.id: b for b in bands}
-    centre = centre_of(bands)
-    losers, disagree = [], []
-    for i, a in enumerate(bands):
-        for b in bands[i + 1:]:
-            if a.id not in keep or b.id not in keep:
+            ta, tb = (p[0] * band.w[0] + p[1] * band.w[1] for p in (a, b))
+            t = (ta + tb) / 2
+            if abs(band.t0 - t) <= on:
+                outer, inner = band.t0, band.t1
+            elif abs(band.t1 - t) <= on:
+                outer, inner = band.t1, band.t0
+            else:
                 continue
-            if _diff(_angle(a.u), _angle(b.u)) > TOL["parallel_deg"]:
+            if (inner - outer) * (band.w[0] * left[0] + band.w[1] * left[1]) <= 0:
+                continue                                                          # its body lies outside
+            sa, sb = sorted(p[0] * band.u[0] + p[1] * band.u[1] for p in (a, b))
+            cover = min(sb, band.s1) - max(sa, band.s0)
+            if cover <= 0:
                 continue
-            inter = _clip(polys[a.id], polys[b.id])
-            if not inter or _area(inter) <= TOL["clash_m2"]:
-                continue
-            ka = (len(a.finders), _printed_match(a, overalls), ring.outer_face(a, centre) is not None)
-            kb = (len(b.finders), _printed_match(b, overalls), ring.outer_face(b, centre) is not None)
-            names = ("finders agreeing", "printed overall matching", "outer ring")
-            first = next((k for k in range(3) if ka[k] != kb[k]), None)
-            if first is None:
-                for x in (a, b):
-                    del keep[x.id]
-                    losers.append(_loser(x, "tie with " + (b if x is a else a).id + ": a question"))
-                    disagree += list(x.candidates)
-                continue
-            win, lose = (a, b) if ka[first] > kb[first] else (b, a)
-            del keep[lose.id]
-            losers.append(_loser(lose, f"lost to {win.id} on {names[first]}"))
-    return [b for b in bands if b.id in keep], losers, disagree
-
-
-def centre_of(bands: list[Band]) -> Pt:
-    pts = [p for b in bands for p in b.corners()]
-    return ((min(p[0] for p in pts) + max(p[0] for p in pts)) / 2, (min(p[1] for p in pts) + max(p[1] for p in pts)) / 2)
-
-
-def _loser(b: Band, reason: str) -> dict:
-    return {"band": b.id, "finder": "+".join(sorted(b.finders)), "candidates": list(b.candidates),
-            "thickness": round(b.thickness, 4), "length": round(b.length, 4), "reason": reason}
-
-
-# ---- the walk ----------------------------------------------------------------------------------------------------
-
-def _end(b: Band, s: float) -> tuple[Pt, Pt]:
-    return b.at(s, b.t0), b.at(s, b.t1)
-
-
-def walk(ext: list[External]) -> tuple[list[External], bool, list[External]]:
-    """From the external band lowest on the sheet, along its far end to the band touching it, on round the ring."""
-    if not ext:
-        return [], False, []
-    polys = {e.band.id: e.band.corners() for e in ext}
-    centre = lambda e: e.band.at((e.band.s0 + e.band.s1) / 2, (e.band.t0 + e.band.t1) / 2)
-    start = min(ext, key=lambda e: (round(centre(e)[1], 6), round(centre(e)[0], 6)))
-    order, seen, prev, cur, at_s1 = [start], {start.band.id}, None, start, True
-    closed = False
-    while True:
-        b = cur.band
-        a0, a1 = _end(b, b.s1 if at_s1 else b.s0)
-        near = []
-        for e in ext:
-            if e is cur or e is prev:
-                continue
-            d = min(_seg_dist(a0, a1, c, dd) for c, dd in zip(polys[e.band.id], polys[e.band.id][1:]
-                                                               + polys[e.band.id][:1]))
-            if d <= TOL["walk_touch_m"]:
-                near.append((round(d, 9), e.band.id, e))
-        if not near:
-            break
-        nxt = min(near)[2]
-        if nxt is start:
-            closed = True
-            break
-        if nxt.band.id in seen:
-            break
-        nb = nxt.band
-        d0 = min(_seg_dist(*_end(nb, nb.s0), *_end(b, s)) for s in (b.s0, b.s1))
-        d1 = min(_seg_dist(*_end(nb, nb.s1), *_end(b, s)) for s in (b.s0, b.s1))
-        at_s1 = d0 <= d1                      # it touches at s0: carry on from its s1 end
-        order.append(nxt)
-        seen.add(nb.id)
-        prev, cur = cur, nxt
-    return order, closed, [e for e in ext if e.band.id not in seen]
-
-
-def resolve(cands: list[WallCandidate], scale: int, overalls: list[tuple[bool, float]]) -> Resolved:
-    """Candidates (paper mm) -> bands -> the largest group -> clashes settled -> the outer ring -> the walk."""
-    bands = bands_of(cands, scale)
-    if not bands:
-        return Resolved([], False, [], 0, [], [])
-    group = largest_group(bands)
-    kept, losers, disagree = settle_clashes(group, Ring(group), overalls)
-    if not kept:
-        return Resolved([], False, [], len(bands), losers, disagree)
-    ring = Ring(kept)
-    centre = centre_of(kept)
-    ext = []
-    for b in kept:
-        f = ring.outer_face(b, centre)
-        if f is not None:
-            ext.append(External(b, f[0], f[1]))
-    order, closed, rest = walk(ext)
-    return Resolved(order, closed, rest, len(bands), losers, disagree)
+            key = (round(cover, 6), round(band.thickness, 6), -int(band.id[1:]))
+            if best is None or key > best[0]:
+                best = (key, External(band, outer, inner))
+        out.append(best[1] if best else None)
+    return out

@@ -47,7 +47,8 @@ def prepare(jobs_file, counts_file: Path, out: Path) -> dict[str, dict]:
         d.mkdir(parents=True, exist_ok=True)
         spec = jobs[job]
         pdf = _one_page(_local(spec["pdf"], out / "_in" / job), int(spec["page"]), d / "page.pdf")
-        prep = prepare_sheet(pdf, STOREY, d / "job")
+        from real_run import outline_for
+        prep = prepare_sheet(pdf, STOREY, d / "job", outline_for(spec, out / "_in" / job))
         got[job] = {"candidates": len(prep.ids), "tiles": len(prep.tiles), "sample": prep.check_ids,
                     "problem": prep.problem}
     (out / "prepared.json").write_text(json.dumps(got, indent=1, sort_keys=True) + "\n")

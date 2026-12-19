@@ -21,6 +21,7 @@
  "ring_share": 0.6,
  "ring_margin_m": 1.0,
  "walk_touch_m": 0.05,
+ "outline_on_m": 0.05,
  "pixel_dpi": 150,
  "pixel_dpi_max": 400,
  "pixel_ink": 0.75,
@@ -35,5 +36,10 @@
  "pattern_min": 8,
  "pattern_len": 0.1,
  "frame_share": 0.3,
- "frame_gap": 0.5
+ "frame_gap": 0.5,
+ "glass_gap_m": [0.3, 6.0],
+ "glass_edge_m": 0.15,
+ "glass_depth_m": 0.41,
+ "glass_piece_m": 0.2,
+ "glass_ink_min": 3
 }

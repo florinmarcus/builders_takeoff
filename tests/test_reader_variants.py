@@ -18,14 +18,20 @@ BOX_WALLS = [7.7, 7.7, 9.7, 9.7]
 L_WALLS = [4.0, 4.7, 5.7, 6.0, 8.7, 11.7]   # axis lengths: south 11.7, east 4.7, notch 5.7 and 4.0, north 6.0, west 8.7
 
 
-def turned(vec: SheetVectors, deg: float) -> SheetVectors:
-    """The same sheet turned about a paper point: every line and outline."""
+def turn_of(deg: float):
+    """A paper point turned about a fixed paper point."""
     a = math.radians(deg)
     cx, cy = 140.0, 170.0
 
     def t(p):
         x, y = p[0] - cx, p[1] - cy
         return (round(cx + x * math.cos(a) - y * math.sin(a), 4), round(cy + x * math.sin(a) + y * math.cos(a), 4))
+    return t
+
+
+def turned(vec: SheetVectors, deg: float) -> SheetVectors:
+    """The same sheet turned about a paper point: every line and outline."""
+    t = turn_of(deg)
     segs = [Segment(t(s.a), t(s.b), s.width, s.path) for s in vec.segments]
     outs = [Outline(tuple(t(p) for p in o.corners), o.width, o.path, o.fill) for o in vec.outlines]
     return SheetVectors(segs, outs, vec.numbers, vec.texts, vec.title)
@@ -36,11 +42,11 @@ def case_box(style):
 
 
 def case_l(style):
-    return vectors(L, style), L_WALLS
+    return vectors(L, style), L_WALLS, L
 
 
 def case_box_turned_45(style):
-    return turned(vectors(BOX, style), 45.0), BOX_WALLS
+    return turned(vectors(BOX, style), 45.0), BOX_WALLS, BOX, turn_of(45.0)
 
 
 def case_box_with_clutter(style):
@@ -62,8 +68,8 @@ def test_finders_and_resolver_end_to_end(case, style, request, tmp_path):
     if case is None:
         _duplex(style, request, tmp_path)
         return
-    vec, expected = case(style)
-    m, outs, r = offer_all(find(vec))
+    vec, expected, *given = case(style)
+    m, outs, r = offer_all(find(vec, *given))
     assert all(o.id for o in outs), [o.rounds for o in outs]
     assert r.accepted, getattr(r, "message", "")
     assert sorted(round(w.length, 1) for w in m.walls.values()) == sorted(round(x, 1) for x in expected)
@@ -80,7 +86,8 @@ def _duplex(style, request, tmp_path):
     orig = original_axes([(w.guid, list(w.outline)) for w in external_walls(model, storey)])
     sheet = firm_sheet(model, storey, style=style)
     (tmp_path / "sheet.pdf").write_bytes(pymupdf.open(stream=sheet.svg, filetype="svg").convert_to_pdf())
-    read = read_storey(tmp_path / "sheet.pdf", storey, tmp_path / "trace.jsonl", run=f"duplex-{style}")
+    read = read_storey(tmp_path / "sheet.pdf", storey, tmp_path / "trace.jsonl", run=f"duplex-{style}",
+                       outline=sheet.given())
     shift = (-sheet.origin[0] / MM_PER_M, sheet.origin[1] / MM_PER_M)
     s = score(our_axes(list(read.model.walls.values()), shift), orig)
     assert read.closed

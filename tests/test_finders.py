@@ -1,5 +1,5 @@
 """Row 1 of the drawing reader's build order (design: architecture/design/bim-reader.md, "Row 1 as built"): the style
-profile, the three finders, the resolver (bands, clashes, largest group, outer ring, walk). Red first.
+profile, the three finders, and since W1.180 the walls on a given outline ("Today: the outline is given"). Red first.
 
 Drawings are made by code as the drawing reader's own input (`SheetVectors`, paper mm at 1:50), so these run without
 PyMuPDF. Walls are given as rectangles in plan metres (x0, y0, x1, y1), y up.
@@ -63,9 +63,58 @@ L = [(0, 0, 12, 0.3), (11.7, 0.3, 12, 5), (6, 4.7, 11.7, 5), (6, 5, 6.3, 9), (0,
 STYLES = ("hatch", "fill", "two-line")
 
 
-def find(vec):
+def sheet_m(p):
+    """Paper mm at 1:50 -> the drawing reader's frame: sheet metres, y up."""
+    return (round(p[0] / K, 6), round(-p[1] / K, 6))
+
+
+def outline_of(walls, turn=None):
+    """The given outline of rectangles in plan metres: the outer boundary of their union (the largest loop), as the
+    drawing reader takes it (sheet metres). `turn`: a function turning paper points (a turned sheet)."""
+    from bim.reader.outline import BuildingOutline
+    xs = sorted({v for r in walls for v in (r[0], r[2])})
+    ys = sorted({v for r in walls for v in (r[1], r[3])})
+    full = {(i, j) for i in range(len(xs) - 1) for j in range(len(ys) - 1)
+            if any(r[0] <= xs[i] and xs[i + 1] <= r[2] and r[1] <= ys[j] and ys[j + 1] <= r[3] for r in walls)}
+    edges = {}                                   # directed boundary edges, the union on their left
+    for i, j in full:
+        x0, x1, y0, y1 = xs[i], xs[i + 1], ys[j], ys[j + 1]
+        for (a, b), nb in ((((x0, y0), (x1, y0)), (i, j - 1)), (((x1, y0), (x1, y1)), (i + 1, j)),
+                           (((x1, y1), (x0, y1)), (i, j + 1)), (((x0, y1), (x0, y0)), (i - 1, j))):
+            if nb not in full:
+                edges[a] = b
+    loops, left = [], dict(edges)
+    while left:
+        start, _ = next(iter(left.items()))
+        loop, p = [start], left.pop(start)
+        while p != start:
+            loop.append(p)
+            p = left.pop(p)
+        loops.append(loop)
+
+    def area(lp):
+        return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(lp, lp[1:] + lp[:1])) / 2
+    loop = max(loops, key=area)
+    pts = [loop[k] for k in range(len(loop))
+           if (loop[k - 1][0] - loop[k][0]) * (loop[(k + 1) % len(loop)][1] - loop[k][1])
+           != (loop[k - 1][1] - loop[k][1]) * (loop[(k + 1) % len(loop)][0] - loop[k][0])]   # corners only
+    paper_pts = [paper(*q) for q in pts]
+    if turn is not None:
+        paper_pts = [turn(q) for q in paper_pts]
+    return BuildingOutline(tuple(sheet_m(q) for q in paper_pts))
+
+
+def outline_file(path, walls, turn=None):
+    """The given outline as a JSON file, as a job list names it (`"outline": path`)."""
+    import json
+    o = outline_of(walls, turn)
+    path.write_text(json.dumps({"points": [list(p) for p in o.points], "source": o.source}))
+    return path
+
+
+def find(vec, walls=None, turn=None, **kw):
     from bim.reader.wall_faces import candidates_of
-    return candidates_of(vec, "00")
+    return candidates_of(vec, "00", outline=outline_of(walls or BOX, turn), **kw)
 
 
 def offer_all(found):
@@ -145,7 +194,7 @@ def test_furniture_door_swings_and_grid_lines_give_no_wall():
 
 def test_an_l_shaped_building_closes_in_every_style():
     for style in STYLES:
-        found = find(vectors(L, style))
+        found = find(vectors(L, style), L)
         assert len(found.candidates) == 6, style
         m, outs, r = offer_all(found)
         assert all(o.id for o in outs), (style, [o.rounds for o in outs])
@@ -169,25 +218,21 @@ def test_a_box_with_clutter_still_closes_with_four_walls():
         assert r.accepted and len(m.walls) == 4, style
 
 
-def test_a_small_far_group_is_not_the_building():
+def test_a_small_far_group_is_never_a_side_wall():
     far = [(30, 0, 31, 0.2), (30, 0.6, 31, 0.8)]          # like a scale bar's blocks
     found = find(vectors(BOX + far, "hatch"))
     assert len(found.candidates) == 4
 
 
-def test_a_clash_is_won_by_the_band_on_the_outer_ring_and_the_loser_is_traced():
-    inside = Outline(corners((2, 0.1, 6, 0.25)), WALL_W, 77, fill=(0.6, 0.6, 0.6))   # inside the south wall
-    vec = vectors(BOX, "hatch", extra_outlines=[inside])
-    found = find(vec)
-    assert len(found.candidates) == 4
-    assert any(x["finder"] == "fill" and "outer ring" in x["reason"] for x in found.losers)
+def test_a_thin_band_inside_a_side_wall_is_not_that_sides_wall():
+    inside = Outline(corners((2, 0.0, 6, 0.1)), WALL_W, 77, fill=(0.6, 0.6, 0.6))   # on the south face, 0.1 m, short
+    found = find(vectors(BOX, "hatch", extra_outlines=[inside]))
+    assert len(found.candidates) == 4 and all(abs(c.thickness - 0.3) < 0.01 for c in found.candidates)
 
 
-def test_a_tie_drops_both_and_asks():
-    over = Outline(corners((2, 0, 6, 0.2)), WALL_W, 77, fill=(0.6, 0.6, 0.6))   # 200 mm, its face on the ring too
-    found = find(vectors(BOX, "hatch", extra_outlines=[over]))
-    assert found.disagree, "a tie must become a question"
-    assert all("tie" in x["reason"] for x in found.losers)
+def test_no_outline_stops_the_drawing_with_a_question():
+    from bim.reader.wall_faces import NO_OUTLINE, candidates_of
+    assert candidates_of(vectors(BOX, "hatch"), "00").problem == NO_OUTLINE
 
 
 def test_two_line_a_face_pairs_with_its_other_face_not_a_wall_end_the_same_distance_away():

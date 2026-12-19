@@ -1,9 +1,10 @@
 """External walls and dimension strings of one storey, from a plan sheet's vectors (drawing reader).
 
-Every finder runs (`bim.reader.finders`) -> the core (`bim.reader.core`): bands, clashes, the largest group,
-the outer ring, the walk -> faces run to the corners -> candidates the BIM model validator can take; number rows ->
-dimension strings. Plain code, no AI. Design: architecture/design/bim-reader.md, "Row 1 as built". Frame: metres on
-the sheet, origin its top-left corner, y up.
+The storey's outline is given (`bim.reader.outline`). Every finder runs (`bim.reader.finders`) -> bands -> the core
+(`bim.reader.core`): per side of the outline, its wall -> faces run to the corners -> one candidate per side, its
+printed length the side's axis length; number rows -> dimension strings. Plain code, no AI. Design:
+architecture/design/bim-reader.md, "Today: the outline is given". Frame: metres on the sheet, origin its top-left
+corner, y up.
 """
 from __future__ import annotations
 
@@ -13,18 +14,11 @@ from dataclasses import dataclass, field
 from bim.bimmodel import Basis, DimensionString, Refused, Source, Value, WallIn
 from bim.reader.candidates import Drawing, style_profile
 from bim.reader.core.corners import meet
-from bim.reader.core.resolver import (
-    External,
-    Ring,
-    bands_of,
-    centre_of,
-    largest_group,
-    resolve,
-    walk,
-)
+from bim.reader.core.resolver import External, bands_of, walls_on_outline
 from bim.reader.finders import FINDERS
 from bim.reader.habits import REGISTRY, run_seam
 from bim.reader.hashes import stage_hashes
+from bim.reader.outline import BuildingOutline
 from bim.reader.scale import scale_of
 from bim.reader.sheet_pixels import BLANK, PagePixels
 from bim.reader.sheet_vectors import SheetVectors
@@ -36,6 +30,8 @@ TIER_MM = 20.0
 NO_SCALE = "no scale on the drawing"          # causes of a drawing the reader stops on: each a question
 NO_TITLE = "no drawing title"
 NO_WALLS = "no external walls found"
+NO_OUTLINE = "no outline given"
+NO_PRINTED = "no printed length"
 
 
 @dataclass
@@ -119,16 +115,18 @@ def dimension_pairs(vec: SheetVectors, centre_mm: Pt) -> list[tuple[_Row, _Row]]
 # ---- candidates ----------------------------------------------------------------------------------------------
 
 def candidates_of(vec: SheetVectors, storey: str, only: set[str] | None = None, pixels: PagePixels = BLANK,
-                  habits=None) -> Found:
-    """The external wall candidates C1, C2 ... (the walk, then the rest). With `only`: the same ids, but only those
-    are measured and offered: their own outer ring, walk and corners (the drawing expert's outside walls). `pixels`:
-    the page's pictures (BLANK: none); every finder runs on every page, the pixel finder reads only these. `habits`:
-    the drawing habits to run (default: the registry), at seams A, B and C (design: bim-reader.md, "Layers")."""
+                  habits=None, outline: BuildingOutline | None = None) -> Found:
+    """One candidate per side of the given outline, ids C1, C2 ... by side (a side with no wall has no candidate).
+    With `only`: only those are measured and offered (the drawing expert's outside walls). `pixels`: the page's
+    pictures (BLANK: none); every finder runs on every page, the pixel finder reads only these. `habits`: the drawing
+    habits to run (default: the registry), at seams A, B and C. No outline: the drawing stops with a question."""
     scale, how = scale_of(vec.texts)
     if scale is None:
         return Found(None, how, 0, 0, [], [], NO_SCALE)
     if not vec.title.strip():
         return Found(scale, how, 0, 0, [], [], NO_TITLE)
+    if outline is None:
+        return Found(scale, how, 0, 0, [], [], NO_OUTLINE)
     habits = REGISTRY if habits is None else habits
     drawing = Drawing(vec, scale, style_profile(vec, scale), pixels)      # the style profile: read here, then frozen
     drawing, _, seen = run_seam("A", drawing, drawing, habits)
@@ -138,121 +136,83 @@ def candidates_of(vec: SheetVectors, storey: str, only: set[str] | None = None, 
         seen += more
     per = {f.id: sum(c.finder == f.id for c in found) for f in FINDERS}
     bands = bands_of(found, scale)
-    if not bands:
-        return Found(scale, how, len(found), 0, [], [], NO_WALLS, finders=per,
-                     hashes=stage_hashes(found, bands, []), habits=seen)
-    cm = centre_of(largest_group(bands))                       # the building's middle, not the sheet's
-    pairs = dimension_pairs(vec, (cm[0] * 1000.0 / scale, -cm[1] * 1000.0 / scale))
-    overalls = [(one.vertical, one.values[0] / 1000.0) for _, one in pairs]
-    res = resolve(found, scale, overalls)
-    ext = res.walk + res.rest
-    if not ext:
-        return Found(scale, how, len(found), res.bands, [], [], NO_WALLS, res.losers, res.disagree, per,
-                     hashes=stage_hashes(found, bands, []), habits=seen)
-    named = [(f"C{k + 1}", e) for k, e in enumerate(ext)]
-    externals = list(named)
+    sides = outline.sides()
+    on_side = walls_on_outline(sides, bands)
+    externals = [(f"C{k + 1}", e) for k, e in enumerate(on_side) if e is not None]
     hashes = stage_hashes(found, bands, externals)
-    closed = res.closed
-    n_walk = len(res.walk)
+    if not externals:
+        return Found(scale, how, len(found), len(bands), [], [], NO_WALLS, finders=per, hashes=hashes, habits=seen)
     if only is not None:
-        chosen = [(i, e) for i, e in named if i in only]
-        if not chosen:
-            return Found(scale, how, len(found), res.bands, [], [], NO_WALLS, res.losers, res.disagree, per,
-                         externals, hashes, seen)
-        ring = Ring([e.band for _, e in chosen])
-        centre = centre_of([e.band for _, e in chosen])
-        again = []
-        for i, e in chosen:
-            f = ring.outer_face(e.band, centre) or (e.outer, e.inner)
-            again.append(External(e.band, f[0], f[1]))
-        order, closed, rest = walk(again)
-        by_band = {id(x.band): i for (i, _), x in zip(chosen, again)}
-        named = [(by_band[id(x.band)], x) for x in order + rest]
-        n_walk = len(order)
-    ids = [i for i, _ in named]
-    ext = [e for _, e in named]
+        on_side = [e if e is not None and f"C{k + 1}" in only else None for k, e in enumerate(on_side)]
+        if not any(on_side):
+            return Found(scale, how, len(found), len(bands), [], [], NO_WALLS, [], [], per, externals, hashes, seen)
+    xs, ys = [p[0] for p in outline.points], [p[1] for p in outline.points]
+    cm = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
+    pairs = dimension_pairs(vec, (cm[0] * 1000.0 / scale, -cm[1] * 1000.0 / scale))
+    dims = [DimensionString(storey, Value(one.values[0] / 1000.0, Basis.DIMENSIONED),
+                            tuple(Value(v / 1000.0, Basis.DIMENSIONED) for v in chain.values),
+                            Source(vec.title, 1, "printed dimension string"))
+            for chain, one in pairs]
     source = Source(vec.title, 1,
                     f"faces of the wall shapes found ({', '.join(sorted(k for k, v in per.items() if v))}), "
-                    f"scaled at 1:{scale}; corners where face lines meet")
+                    f"scaled at 1:{scale}, one per side of the outline ({outline.source}); corners where face lines "
+                    f"meet")
+    n = len(sides)
 
     def line(e: External, t: float) -> tuple[Pt, Pt]:
         return (e.band.w[0] * t, e.band.w[1] * t), e.band.u
 
-    corners_out: list[Pt | None] = [None] * len(ext)     # corner k: between ext[k] and the next on the walk
-    corners_in: list[Pt | None] = [None] * len(ext)
-    for k in range(n_walk):
-        if k == n_walk - 1 and not closed:
-            break
-        a, b = ext[k], ext[(k + 1) % n_walk]
-        po, d = line(a, a.outer)
-        qo, e = line(b, b.outer)
-        pi, _ = line(a, a.inner)
-        qi, _ = line(b, b.inner)
-        corners_out[k] = meet(po, d, qo, e)
-        corners_in[k] = meet(pi, d, qi, e)
-    dims, overall_at = [], []
-    source_dims = source
-    for chain, one in pairs:
-        dims.append(DimensionString(storey, Value(one.values[0] / 1000.0, Basis.DIMENSIONED),
-                                    tuple(Value(v / 1000.0, Basis.DIMENSIONED) for v in chain.values), source_dims))
-        at_m = one.at * scale / 1000.0 * (1 if one.vertical else -1)
-        overall_at.append((one.vertical, at_m, one.values[0] / 1000.0))
+    def side_axis(k: int, e: External) -> tuple[Pt, Pt]:
+        """The side offset inward by half the wall's thickness: the axis the printed length is measured on."""
+        a = sides[k][0]
+        mid = (e.outer + e.inner) / 2
+        off = mid - (a[0] * e.band.w[0] + a[1] * e.band.w[1])
+        return (a[0] + e.band.w[0] * off, a[1] + e.band.w[1] * off), e.band.u
+
+    def foot(p: Pt, q: Pt, d: Pt) -> Pt:
+        """Point p dropped on the line through q along d."""
+        k = (p[0] - q[0]) * d[0] + (p[1] - q[1]) * d[1]
+        return (q[0] + d[0] * k, q[1] + d[1] * k)
+
+    def end(k: int, nb_k: int, vertex: Pt, mine: tuple[Pt, Pt], theirs) -> Pt | None:
+        """Where line `mine` stops at side k's neighbour: where it meets the neighbour's same line, or, when that side
+        has no wall, at the given outline's corner."""
+        nb = on_side[nb_k % n]
+        if nb is None:
+            return foot(vertex, *mine)
+        return meet(*mine, *theirs(nb_k % n, nb))
+
     cands = []
-    for k, x in enumerate(ext):
-        b, to, ti = x.band, x.outer, x.inner
-        on_walk = k < n_walk
-        prev = k - 1 if k > 0 else (n_walk - 1 if closed else None)
-        start_o = corners_out[prev] if on_walk and prev is not None else None
-        start_i = corners_in[prev] if on_walk and prev is not None else None
-        end_o = corners_out[k] if on_walk else None
-        end_i = corners_in[k] if on_walk else None
-        drawn_o, drawn_i = (b.at(b.s0, to), b.at(b.s1, to)), (b.at(b.s0, ti), b.at(b.s1, ti))
-        if start_o is not None and end_o is not None:
-            # run the faces the way the walk goes: from the corner with the one before to the corner with the next
-            pass
-        else:
-            # an open end keeps the drawn face's end nearest it
-            if start_o is None and end_o is not None:
-                far = max(drawn_o, key=lambda p: math.dist(p, end_o))
-                start_o = far
-                start_i = max(drawn_i, key=lambda p: math.dist(p, end_i))
-            elif end_o is None and start_o is not None:
-                end_o = max(drawn_o, key=lambda p: math.dist(p, start_o))
-                end_i = max(drawn_i, key=lambda p: math.dist(p, start_i))
-        vertical = abs(b.u[1]) > abs(b.u[0])
-        outer_at = (b.at(0, to)[0] if vertical else b.at(0, to)[1])
-        printed = None
-        near = [o for o in overall_at if o[0] == vertical and abs(o[1] - outer_at) <= TIER_MM * scale / 1000.0 + 2]
-        if near and on_walk and closed:
-            near.sort(key=lambda o: abs(o[1] - outer_at))
-            tp, tn = ext[(k - 1) % n_walk].band.thickness, ext[(k + 1) % n_walk].band.thickness
-            printed = near[0][2] - (tp + tn) / 2
-        full = None not in (start_o, end_o, start_i, end_i)
-        if full and math.dist(start_o, end_o) < math.dist(*drawn_o) / 2:
-            full = False
-        outer = (start_o, end_o) if full else drawn_o
-        inner = (start_i, end_i) if full else drawn_i
-        cands.append(Candidate(ids[k], _looker(storey, source, outer, inner, drawn_o, drawn_i, printed),
+    for k, e in enumerate(on_side):
+        if e is None:
+            continue
+        b = e.band
+        a_v, b_v = sides[k]
+        drawn_o, drawn_i = (b.at(b.s0, e.outer), b.at(b.s1, e.outer)), (b.at(b.s0, e.inner), b.at(b.s1, e.inner))
+        lo, li, ax = line(e, e.outer), line(e, e.inner), side_axis(k, e)
+        outer = (end(k, k - 1, a_v, lo, lambda j, x: line(x, x.outer)),
+                 end(k, k + 1, b_v, lo, lambda j, x: line(x, x.outer)))
+        inner = (end(k, k - 1, a_v, li, lambda j, x: line(x, x.inner)),
+                 end(k, k + 1, b_v, li, lambda j, x: line(x, x.inner)))
+        axis = (end(k, k - 1, a_v, ax, side_axis), end(k, k + 1, b_v, ax, side_axis))
+        if None in (*outer, *inner):
+            outer, inner = drawn_o, drawn_i
+        printed = math.dist(*axis) if None not in axis else None
+        cid = f"C{k + 1}"
+        cands.append(Candidate(cid, _looker(storey, source, outer, inner, drawn_o, drawn_i, printed),
                                b.thickness, outer, inner, printed))
-    return Found(scale, how, len(found), res.bands, cands, dims, None, res.losers, res.disagree, per, externals,
-                 hashes, seen)
+    return Found(scale, how, len(found), len(bands), cands, dims, None, [], [], per, externals, hashes, seen)
 
 
 def _looker(storey: str, source: Source, outer: Line, inner: Line, drawn_o: Line, drawn_i: Line,
             printed: float | None):
-    """The rounds of look-again (design: 'Look again'): faces to the corners with the printed length; then without
-    the printed length, or the faces as drawn; then the faces as drawn without the printed length."""
-    def wall(o: Line, i: Line, with_print: bool) -> WallIn:
-        pl = Value(printed, Basis.CALCULATED) if with_print and printed is not None else None
-        return WallIn(storey=storey, face_a=o, face_b=i, external=True, source=source, basis=Basis.SCALED,
-                      printed_length=pl)
-
+    """The rounds of look-again (design: 'Today: the outline is given'): round 1 the faces to the corners, then the
+    faces as drawn; the printed length (the side's axis length) is always passed and never dropped. No printed
+    length: nothing is offered (None), the reader asks."""
     def look(rnd: int, refused: Refused | None) -> WallIn | None:
-        if rnd == 1:
-            return wall(outer, inner, True)
-        if rnd == 2:
-            if refused is not None and refused.rule == "printed-length":
-                return wall(outer, inner, False)
-            return wall(drawn_o, drawn_i, True)
-        return wall(drawn_o, drawn_i, False)
+        if printed is None:
+            return None
+        o, i = (outer, inner) if rnd == 1 else (drawn_o, drawn_i)
+        return WallIn(storey=storey, face_a=o, face_b=i, external=True, source=source, basis=Basis.SCALED,
+                      printed_length=Value(printed, Basis.CALCULATED))
     return look

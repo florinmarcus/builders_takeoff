@@ -430,22 +430,25 @@ a raw pointer), so the version is pinned.
 
 ## Stage 1, step 2: sheets, the drawing reader, the comparer (16 Dec)
 
-This diagram shows how a plan becomes a printed sheet, what the drawing reader takes from it, and where the comparer
+**History.** The first reader shown here (`bim.reader.read_walls`, `bim/reader/walls.py`) was removed in W1.183: the
+drawing reader is now `bim.reader.wall_faces.candidates_of`, one wall per side of a given outline
+([bim-reader.md](bim-reader.md#today-the-outline-is-given-w1180-florin-18-dec)); `Wall` lives in
+`bim/reader/write.py`, the IFC writer, whose test checks the file only.
+
+This diagram shows how a plan became a printed sheet, what the first reader took from it, and where the comparer
 will score it against the answer key.
 
 ```mermaid
 flowchart LR
     plan["storey plan<br/>(step 1)"] --> sheet["bim.sheets.sheet<br/>A1, 1:100, title,<br/>printed scale, 0-5 m bar"]
-    sheet --> pdf["sheet PDF (vector)<br/>Chromium, or PyMuPDF in tests"] --> reader["bim.reader.read_walls<br/>Wall: axis, thickness (m)"]
+    sheet --> pdf["sheet PDF (vector)<br/>Chromium, or PyMuPDF in tests"] --> reader["bim.reader.read_walls<br/>(removed, W1.183)"]
     plan --> key["bim.sheets.sheet_key<br/>objects on the sheet (mm)"]
     reader -. "Wall to bim.compare.Found<br/>not built yet" .-> cmp["bim.compare<br/>object by object, bands"]
     key --> cmp
 ```
 
-Solid: built and tested. Dashed: not built yet. Nothing makes a `bim.compare.Found` today: the drawing reader returns
-`Wall` objects in sheet metres (y down), the comparer reads wall runs in sheet mm; the step that turns one into the
-other is not written. The drawing reader's own test checks its walls against the answer key directly
-([drawing reader](bim-reader.md)).
+Solid: built and tested. Dashed: not built yet. Nothing makes a `bim.compare.Found` today; the first reader returned
+`Wall` objects in sheet metres (y down) and the step turning them into the comparer's wall runs was never written.
 
 - `bim.sheets.sheet(plan)`: the A1 sheet as SVG. Style fixed before any drawing reader ran: cut walls black (Revit poche,
   as on B-004), room labels as IfcOpenShell prints them, objects above the cut dashed. Changed for the drawing reader
@@ -489,7 +492,8 @@ increment 3. Choices, fixed before the code (17 Dec):
 | Wall shape | the wall's minimum rectangle seen from above, cut into pieces at its openings that span the cut height (a door, a window); a wall whose outline is not a rectangle (more than 4 hull points) is drawn whole | walls are straight in step 1 |
 | Hatch by type | wall type name holds "Brick": diagonal lines at 45 degrees, 1.5 mm apart; "CMU" or "Block": cross-hatch at 45 and 135 degrees, 2 mm apart; any other: outline only (studs) | survey: walls hatched by type, never solid black |
 | Wall style (W1.171) | `firm_sheet(model, storey, style=...)`: `hatch` (above, the default), `fill` (each piece a grey filled outline), `two-line` (each piece's sides as separate lines, no fill, no hatch). Drawn apart from the drawing reader, for its metamorphic test: the same building in each style must give the same walls | survey: solid or grey fill and two heavy lines are the commonest other styles |
-| Flavours (W1.175) | `firm_sheet(..., flavours=(...))`: what real plans draw that is not a wall, one flavour per cause found on a real plan: `floor_pattern` (short dashes in pairs at 45 degrees over the floor plate and 1 m past it), `site_line` (a kerb, two lines 0.1 m apart, 2.5 m outside the building), `cavity_leaves` (each outside wall as two leaves and a cavity), `second_plan` (the plan again beside it, walls lined up). They combine. The full circle runs on every flavour: [bim-reader.md, the loop](bim-reader.md#the-loop-that-stops-us-going-in-circles-w1173-w1175) | real-plan causes (bim-reader.md, "Why code misses walls") |
+| Flavours (W1.175) | `firm_sheet(..., flavours=(...))`: what real plans draw that is not a wall, one flavour per cause found on a real plan: `floor_pattern` (short dashes in pairs at 45 degrees over the floor plate and 1 m past it), `site_line` (a kerb, two lines 0.1 m apart, 2.5 m outside the building), `cavity_leaves` (each outside wall as two leaves and a cavity), `second_plan` (the plan again beside it, walls lined up), `frame_lines` (a window's frame as two lines at a wall weight, W1.177), `glass_lines` (a window drawn as F-009 draws one: sill lines, frame stubs and glass lines near the outer face, W1.180). They combine. The full circle runs on every flavour: [bim-reader.md, the loop](bim-reader.md#the-loop-that-stops-us-going-in-circles-w1173-w1175) | real-plan causes (bim-reader.md, "Why code misses walls") |
+| Given outline (W1.180) | `FirmSheet.given(turn, size, centre)`: the storey's outer hull from the reference BIM model, in the drawing reader's frame (sheet metres, y up), also for a sheet drawn turned or at 1:100. The drawing reader takes it as its given outline ([bim-reader.md](bim-reader.md#today-the-outline-is-given-w1180-florin-18-dec)) | Florin, 18 Dec: the outline is given, not found |
 | Printed as (W1.174) | `bim.printer.print_pdf(svg, medium)`: `vector` (the SVG as it is) or `picture` (the whole sheet printed to one grey picture, its text kept as vectors on top, as F-002's ground floor; dpi and JPEG quality can be set). The drawing does not change, only how it is printed. The full circle runs every style and flavour both ways: [bim-reader.md, picture pages](bim-reader.md#picture-pages-walls-found-from-pixels-w1174) | F-002: walls in a picture, text as vectors; picture pages on other jobs (drawing survey) |
 | Line weights | wall outlines 0.35 mm, hatch 0.13 mm, doors and windows 0.18 mm, dimensions 0.13 mm | a firm's heavy cut line, light hatch |
 | Door | leaf as a line from the hinge, square to the wall, as long as the opening; a quarter arc (SVG arc) from the leaf's end back to the far jamb; hinge at the opening's first end, swing to the inside | survey: door swings on 8 of 8 jobs |
