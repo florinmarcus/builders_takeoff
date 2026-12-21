@@ -138,3 +138,27 @@ def test_the_firm_figure_is_left_to_build_for_a_ref_on_a_scored_line():
 def test_edits_cli_needs_golden_and_job():
     with pytest.raises(SystemExit):
         T.main(["edits", "--items", "i", "--plan", "p", "--compare", "c", "--out", "o"])
+
+
+SPLIT = {"R1": PLAN["R1"] | {"parts": [{"building": "B1", "storey": "gf"}, {"building": "B2", "storey": "gf"}]}}
+
+
+def _sp(method, b1, b2, unit="m2"):
+    return _r(method, b1 + b2, unit=unit) | {"parts": [{"building": "B1", "storey": "gf", "quantity": b1},
+                                                       {"building": "B2", "storey": "gf", "quantity": b2}]}
+
+
+def test_a_split_item_agrees_only_when_every_part_agrees_and_makes_one_line_per_part():
+    c = T.compare(SPLIT, [{"R1": _sp("scaled plan", 400.0, 300.0)}, {"R1": _sp("printed dims", 395.0, 305.0)}])
+    assert c["R1"]["status"] == "agreed"
+    e = T.to_edits(ITEMS[:1], SPLIT, c, None, {"R1": (700.0, "m2")})
+    assert [(o["id"], o["building"], o["quantity"]) for o in e["ours"]] == [("TR1.B1.gf", "B1", 400.0),
+                                                                            ("TR1.B2.gf", "B2", 300.0)]
+    assert all(o["firm_group"] == ["R1"] and len(o["methods"]) == 2 for o in e["ours"])
+    apart = T.compare(SPLIT, [{"R1": _sp("scaled plan", 400.0, 300.0)}, {"R1": _sp("printed dims", 300.0, 400.0)}])
+    assert apart["R1"]["status"] == "apart"                    # same total, parts swapped: not agreed
+    bad = T.compare(SPLIT, [{"R1": _r("scaled plan", 700.0)}, {"R1": _sp("printed dims", 400.0, 300.0)}])
+    assert bad["R1"]["status"] == "apart"                      # a result with no parts does not count
+    assert T.assign(SPLIT, 0)["R1"]["parts"] == SPLIT["R1"]["parts"]
+    with pytest.raises(T.TeamError, match="parts must be"):
+        T.compare({"R1": PLAN["R1"] | {"parts": [{"building": "B1", "storey": "gf"}]}}, [])

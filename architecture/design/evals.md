@@ -97,7 +97,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
        k -.-> ga["(b) gaps: hits, false confidence, noise<br/>not built yet"]
    ```
 
-5. **The estimator team** (`evals/team.py`, prompts `evals/prompts/team_*.v1.md`, W1.200): how our lines are
+5. **The estimator team** (`evals/team.py`, prompts `evals/prompts/team_*.vN.md`, W1.200): how our lines are
    measured for an answer key. A Claude session runs the AI roles as agents that read the pages; our code calls no
    model. Product code (`bim/`, `ai/`) never imports the team (`tests/test_team_isolation.py`, reads imports with
    `ast`).
@@ -107,8 +107,14 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      --golden DRAWN --base EXP --job F-0xx --refs R.. --scope SCOPE.json --out TEAM/F-0xx`: it writes
      `items.json` (ref, node, unit, building, storey, the firm's wording), `scope.json` (the job card's scope,
      copied by the session) and `nodes.json` (our item list). The firm's quantities are not in them.
-   - **The lead** (`team_lead_methods.v1`) decides from `scope.json` which items are in scope and which the
-     drawings show, and writes 2 independent methods per item: `plan.json`.
+   - **The lead** (`team_lead_methods.v2`) decides from `scope.json` which items are in scope and which the
+     drawings show, fixes a wrong node (with the page and reason), and writes 2 independent methods per item:
+     `plan.json`. Where the drawings allow, it splits an item into `parts`: (building, storey) pairs.
+   - **Split items:** each estimator (`team_estimator.v2`) gives a figure for every part, adding up to its total.
+     Two methods agree only when the totals and every part agree within 5%; a result without the plan's parts never
+     counts. An agreed split item becomes one our line per part (`T<ref>.<building>.<storey>`), compared with the
+     firm's figure once, on the sum. A split item still apart after the 4th method keeps the lead's own figure
+     unsplit (`team_lead_compare.v1` has no parts).
    - `team assign --k 0|1` gives each estimator one method; the estimators (`team_estimator.v1`) work blind.
    - `team compare`: two different methods within 5%, in the plan's unit, agree; one method twice, an assumed
      number or a result in another unit never does. Never an average.
@@ -138,7 +144,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
 
    ```mermaid
    flowchart LR
-       scope[("job card scope")] & items[("the firm's weak lines")] --> prep["team prepare"] --> lead["lead: in scope? shown?<br/>2 independent methods<br/>team_lead_methods.v1"]
+       scope[("job card scope")] & items[("the firm's weak lines")] --> prep["team prepare"] --> lead["lead: in scope? shown?<br/>2 independent methods,<br/>parts by block and storey<br/>team_lead_methods.v2"]
        lead --> e1["estimator 1: method 1<br/>blind"] & e2["estimator 2: method 2<br/>blind"]
        e1 & e2 --> cmp["team compare<br/>2 methods within 5%,<br/>same unit: agreed"]
        cmp -- apart --> next["lead: next method<br/>team_lead_compare.v1"] -- "next: plan.json, assign --k 2|3" --> e3["fresh blind estimator"] --> cmp
