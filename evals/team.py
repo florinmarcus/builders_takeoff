@@ -89,9 +89,15 @@ def _agree(a: dict, b: dict, keys: list[tuple] | None) -> bool:
     return all(_close(pa[k], pb[k]) for k in keys)
 
 
-def check_plan(plan: dict) -> None:
-    """Refuse a bad plan: scope exactly in | out; for in, shown a real bool; shown in-scope items need 2+ methods."""
+def check_plan(plan: dict, job: dict | None = None) -> None:
+    """Refuse a bad plan: scope exactly in | out; for in, shown a real bool; shown in-scope items need 2+ methods.
+    With job.json: every part names one of the job's buildings and storeys."""
     for ref, p in plan.items():
+        if job is not None:
+            for x in p.get("parts") or []:
+                if x.get("building") not in (job.get("buildings") or []) or x.get("storey") not in (job.get("storeys") or []):
+                    raise TeamError(f"{ref}: part {_pk(x)} is not one of the job's buildings {job.get('buildings')} "
+                                    f"and storeys {job.get('storeys')}")
         if p.get("scope") not in ("in", "out"):
             raise TeamError(f"{ref}: scope must be 'in' or 'out', not {p.get('scope')!r}")
         if p["scope"] == "in" and not isinstance(p.get("shown"), bool):
@@ -106,9 +112,9 @@ def check_plan(plan: dict) -> None:
                 raise TeamError(f"{ref}: parts must be 2+ distinct (building, storey) pairs")
 
 
-def assign(plan: dict, k: int) -> dict:
+def assign(plan: dict, k: int, job: dict | None = None) -> dict:
     """Estimator k's work: the k-th method (0-based) of each item the lead planned."""
-    check_plan(plan)
+    check_plan(plan, job)
     out = {}
     for ref, p in plan.items():
         ms = p.get("methods") or []
@@ -118,9 +124,9 @@ def assign(plan: dict, k: int) -> dict:
     return out
 
 
-def compare(plan: dict, results: list[dict]) -> dict:
+def compare(plan: dict, results: list[dict], job: dict | None = None) -> dict:
     """Per item: out | not_shown | agreed (two different methods within TOL) | apart | cannot. Never an average."""
-    check_plan(plan)
+    check_plan(plan, job)
     out = {}
     for ref, p in plan.items():
         if p.get("scope") != "in":
@@ -238,9 +244,11 @@ def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None,
 
 
 def prepare(base: dict, refs: list[str], firm: dict[str, dict], scope: dict, nodes: dict[str, dict], out: Path,
-            buildings: dict[str, str] | None = None) -> list[dict]:
-    """TEAM/F-0xx/items.json, scope.json (the job card's scope, the lead's input) and nodes.json (our item list)."""
+            buildings: dict[str, str] | None = None, storeys: list[str] | None = None) -> list[dict]:
+    """TEAM/F-0xx/items.json, scope.json (the job card's scope, the lead's input), nodes.json (our item list) and
+    job.json (the job's buildings and storeys: the only names a split may use)."""
     items = items_of(base, refs, firm, buildings)
+    E._write(out / "job.json", {"buildings": list(base.get("buildings") or []), "storeys": list(storeys or [])})
     E._write(out / "items.json", items)
     E._write(out / "scope.json", scope)
     E._write(out / "nodes.json", {k: {"unit": v.get("unit"), "what": v.get("what")} for k, v in nodes.items()})
@@ -266,10 +274,12 @@ def main(argv: list[str] | None = None) -> int:
     a1.add_argument("--plan", type=Path, required=True)
     a1.add_argument("--k", type=int, required=True)
     a1.add_argument("--out", type=Path, required=True)
+    a1.add_argument("--job-info", type=Path, help="TEAM/F-0xx/job.json (needed when the plan splits items)")
     c1 = sub.add_parser("compare")
     c1.add_argument("--plan", type=Path, required=True)
     c1.add_argument("--results", type=Path, nargs="+", required=True)
     c1.add_argument("--out", type=Path, required=True)
+    c1.add_argument("--job-info", type=Path, help="TEAM/F-0xx/job.json (needed when the plan splits items)")
     e1 = sub.add_parser("edits")
     e1.add_argument("--items", type=Path, required=True)
     e1.add_argument("--plan", type=Path, required=True)
@@ -287,6 +297,7 @@ def main(argv: list[str] | None = None) -> int:
     p1.add_argument("--scope", type=Path, required=True, help="the job's scope from its job card (JSON)")
     p1.add_argument("--out", type=Path, required=True, help="TEAM/F-0xx")
     p1.add_argument("--building", action="append", default=[], help="REF=B2: the building of a ref on no scored line")
+    p1.add_argument("--storeys", nargs="*", default=[], help="the job's storey names (gf ff sf ...), for splits")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "prepare":
@@ -294,13 +305,15 @@ def main(argv: list[str] | None = None) -> int:
             from evals import judge as J
             firm = {f["ref"]: f for f in J.firm_lines(a.golden, a.job)}
             items = prepare(_read(a.base / a.job / E.EXPECTED), a.refs, firm, _read(a.scope),
-                            E.node_table(DI.load()), a.out, dict(x.split("=", 1) for x in a.building))
+                            E.node_table(DI.load()), a.out, dict(x.split("=", 1) for x in a.building), a.storeys)
             print(f"prepare: {len(items)} items in {a.out}")
             return 0
-        if a.cmd == "assign":
-            res = assign(_read(a.plan), a.k)
-        elif a.cmd == "compare":
-            res = compare(_read(a.plan), [_read(p) for p in a.results])
+        if a.cmd in ("assign", "compare"):
+            plan = _read(a.plan)
+            if any(p.get("parts") for p in plan.values()) and not a.job_info:
+                raise TeamError("the plan splits items: give --job-info TEAM/F-0xx/job.json")
+            job = _read(a.job_info) if a.job_info else None
+            res = assign(plan, a.k, job) if a.cmd == "assign" else compare(plan, [_read(p) for p in a.results], job)
         else:
             from evals import judge as J
             fq = {f["ref"]: (f.get("quantity"), f.get("unit")) for f in J.firm_lines(a.golden, a.job)}

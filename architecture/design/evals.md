@@ -106,7 +106,9 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      sits on an `unspecified` node. The session picks the weak refs and runs `python -m evals.team prepare
      --golden DRAWN --base EXP --job F-0xx --refs R.. --scope SCOPE.json --out TEAM/F-0xx`: it writes
      `items.json` (ref, node, unit, building, storey, the firm's wording), `scope.json` (the job card's scope,
-     copied by the session) and `nodes.json` (our item list). The firm's quantities are not in them.
+     copied by the session), `nodes.json` (our item list) and `job.json` (the job's buildings, and the storey
+     names given with `--storeys`: the only names a split may use; `assign` and `compare` check them with
+     `--job-info`). The firm's quantities are not in them.
    - **The lead** (`team_lead_methods.v2`) decides from `scope.json` which items are in scope and which the
      drawings show, fixes a wrong node (with the page and reason), and writes 2 independent methods per item:
      `plan.json`. Where the drawings allow, it splits an item into `parts`: (building, storey) pairs.
@@ -115,7 +117,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      counts. An agreed split item becomes one our line per part (`T<ref>.<building>.<storey>`), compared with the
      firm's figure once, on the sum. A split item still apart after the 4th method keeps the lead's own figure
      unsplit (`team_lead_compare.v1` has no parts).
-   - `team assign --k 0|1` gives each estimator one method; the estimators (`team_estimator.v1`) work blind.
+   - `team assign --k 0|1` gives each estimator one method; the estimators (`team_estimator.v2`) work blind.
    - `team compare`: two different methods within 5%, in the plan's unit, agree; one method twice, an assumed
      number or a result in another unit never does. Never an average.
    - Apart: the lead (`team_lead_compare.v1`) reads `compare.json` and answers per item `{why_apart, next, own}`.

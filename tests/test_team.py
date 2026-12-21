@@ -162,3 +162,28 @@ def test_a_split_item_agrees_only_when_every_part_agrees_and_makes_one_line_per_
     assert T.assign(SPLIT, 0)["R1"]["parts"] == SPLIT["R1"]["parts"]
     with pytest.raises(T.TeamError, match="parts must be"):
         T.compare({"R1": PLAN["R1"] | {"parts": [{"building": "B1", "storey": "gf"}]}}, [])
+
+
+def test_bad_parts_never_count_and_a_zero_part_makes_no_line():
+    def with_parts(method, parts, total):
+        return _r(method, total) | {"parts": [{"building": b, "storey": "gf", "quantity": q} for b, q in parts]}
+    good = with_parts("printed dims", [("B1", 400.0), ("B2", 300.0)], 700.0)
+    for bad in (with_parts("scaled plan", [("B1", 400.0), ("B2", 300.0)], 760.0),     # parts do not add up
+                with_parts("scaled plan", [("B1", 710.0), ("B2", -10.0)], 700.0),      # a negative part
+                with_parts("scaled plan", [("B1", 400.0), ("B2", "300")], 700.0)):     # not a number
+        assert T.compare(SPLIT, [{"R1": bad}, {"R1": good}])["R1"]["status"] == "apart"
+    zero = T.compare(SPLIT, [{"R1": _sp("scaled plan", 700.0, 0.0)}, {"R1": _sp("printed dims", 695.0, 0.0)}])
+    e = T.to_edits(ITEMS[:1], SPLIT, zero)
+    assert [o["id"] for o in e["ours"]] == ["TR1.B1.gf"]
+
+
+def test_parts_must_use_the_jobs_buildings_and_storeys(tmp_path):
+    job = {"buildings": ["B1", "B2", "site"], "storeys": ["gf", "ff"]}
+    T.check_plan(SPLIT, job)
+    with pytest.raises(T.TeamError, match="not one of the job's buildings"):
+        T.check_plan({"R1": SPLIT["R1"] | {"parts": [{"building": "B1", "storey": "gf"},
+                                                     {"building": "B9", "storey": "gf"}]}}, job)
+    E = __import__("evals.expected_set", fromlist=["x"])
+    E._write(tmp_path / "plan.json", SPLIT)
+    assert T.main(["compare", "--plan", str(tmp_path / "plan.json"), "--results", str(tmp_path / "plan.json"),
+                   "--out", str(tmp_path / "c.json")]) == 2           # a split plan without --job-info is refused

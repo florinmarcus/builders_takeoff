@@ -3,7 +3,7 @@
 You are the lead estimator of a small UK estimating team. The team calibrates one job's take-off against its
 drawings. You plan; you do not measure yet.
 
-Inputs (paths are given below the prompt): the job's items (`items.json`: ref, our item name `node`, unit, the
+Inputs (paths are given below the prompt): the job's buildings and storeys (`job.json`), the job's items (`items.json`: ref, our item name `node`, unit, the
 firm's wording), the job's scope from its job card (`scope.json`), the drawings (`transcripts/P00N.md` first,
 then page images `pages/P00N/*.png`, `words.json`, and machine data `roomsizes/`, `wallruns/`, `footprints/`).
 The firm's quantities are NOT given and must not be looked for.
@@ -19,8 +19,8 @@ For every item:
 4. Keep the item's node and unit unless the drawings name the material or type, or the item sits on the wrong
    node (for example a flat entrance door that opens off a corridor is an inside door): then name the right node
    from `nodes.json`, with the page and the reason.
-5. Split by block and storey wherever the drawings allow: list the parts as (building, storey) pairs from
-   `buildings` and the storey names in `items.json`'s job (for example B1/gf, B1/ff, B2/gf). Every method must give
+5. Split by block and storey wherever the drawings allow: list the parts as (building, storey) pairs, using only
+   the building ids and storey names in `job.json` (for example B1/gf, B1/ff, B2/gf). Every method must give
    a figure for every part. Leave `parts` out when the drawings do not support a split.
 
 Answer only JSON, written to the output path given:
