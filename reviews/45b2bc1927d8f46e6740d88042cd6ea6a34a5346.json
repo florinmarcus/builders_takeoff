@@ -1,0 +1,60 @@
+{
+  "tree": "45b2bc1927d8f46e6740d88042cd6ea6a34a5346",
+  "head": "0f370335d51f362aaae649928aa646f3e0057947",
+  "base": "fc6e1a11d9af976274d2c3008d556733cdb635db",
+  "branch": "claude/evals-w1.201",
+  "reviewer": "review.py v2",
+  "created": "2026-12-21T23:23:11Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/nrm2.py",
+        "tests/test_nrm2.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.8,
+      "tokens": {
+        "input": 69076,
+        "output": 1229
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "context/README.md",
+        "decisions/0105-answer-key-holds-firm-and-our-lines.md",
+        "decisions/0107-nrm-1-for-whole-buildings-nrm-2-for-trade-packages.md",
+        "method/nrm2-map.v1.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.6,
+      "tokens": {
+        "input": 82856,
+        "output": 2681
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 29.4,
+  "tokens": {
+    "input": 151932,
+    "output": 3910
+  }
+}
