@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart LR
-    firm[("firm take-off<br/>(laptop, never git)")] --> ideal[("ideal set<br/>fixed cleaning rules, laptop<br/>read by evals.run.firm_takeoff")] --> drawn["drawings-only set<br/>drawn + implied lines<br/>evals.drawn_set"]
+    firm[("firm take-off<br/>(laptop, never git)")] --> ideal[("ideal set<br/>fixed cleaning rules, laptop<br/>copy in S3 ideal-tagged-v2<br/>read by evals.run.firm_takeoff")] --> drawn["drawings-only set<br/>drawn + implied lines<br/>evals.drawn_set"]
     drawn --> exp["expected set<br/>in our terms, approved once<br/>evals.expected_set"]
     exp --> key["answer key v4<br/>firm + our lines by source,<br/>confidence, evidence, gaps<br/>evals.answer_key"]
     key --> plain
@@ -50,6 +50,21 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
 2. **Drawings-only set** (`evals/drawn_set.py`, ADR 0073): only the firm lines of class DRAWN or IMPLIED (ADR 0079);
    NOT SHOWN lines leave, logged and approved. Every scorer refuses any other golden folder. The class of each line:
    the line check (`evals/drawn.py`, `evals/drawn_check.py`, `evals/miss_buckets.py`), run when a job is added.
+   Laptop or cloud (W1.202). The line check reads the job's scan: `transcripts/`, `scrapbook.json`, `specs.json`.
+   The scan code (`extract.pages --render`, `extract.scrapbook`, `extract.transcribe`, `extract.specs`) left main
+   in W1.152; a new job's scan runs from a scratch worktree of commit `d404357`, outside git, and its files stay in
+   S3 under `takeoff/bt-cloud/extract-root/ks-F-0xx/`. Building into an approved set clears its approval (all jobs),
+   so a cloud build never writes over the live set (`takeoff/bt-cloud/drawn-set-v2/`). S3 is read only unless
+   Florin says (AGENTS.md): every upload below waits for his OK, asked by the manager:
+   1. copy the whole live set to scratch, and the job's ideal folder from `takeoff/bt-cloud/ideal-tagged-v2/F-0xx/`
+      (the ideal set's S3 copy; a job not there is not built in the cloud until the manager uploads it from the
+      laptop); run `evals.drawn` on the scratch ideal copy, then
+      `evals.drawn_set --out` the scratch copy, for new jobs only (a job already in the live set is never rebuilt
+      this way: that needs its own brief);
+   2. upload only the new job folders `drawn-set-v2/F-0xx/` (absent before, so nothing live changes: no scorer reads
+      a job the live marker does not list) and the scratch marker as `drawn-set-v2/drawn-set.pending.json`;
+   3. Florin reads the new removal logs; the manager runs `approve --out` on the scratch copy (or a fresh copy with
+      the pending marker as `drawn-set.json`) and replaces `drawn-set.json` with the approved marker.
 3. **Expected set** (`evals/expected_set.py`, ADR 0085, 0086, 0088): the drawings-only lines rewritten once in our
    terms (node, building, storey, unit, quantity), checked twice by the AI and by plain code, approved by Florin, then
    static: the answer key. `evals/expected_judge.py` joins our lines to it on node + building + storey, no model,
@@ -193,7 +208,7 @@ nothing. Say "not yet better", not "dropped". Every bug a run finds gets a case 
 ## Commands
 
 ```
-python -m evals.drawn_set ...                                 # build the drawings-only set (laptop)
+python -m evals.drawn_set ...                                 # build the drawings-only set (laptop or cloud)
 python -m evals.expected_set rewrite|verify|measure|count ...  # build the expected set (laptop or cloud)
 python -m evals.expected_judge ...                            # our lines against the approved expected set
 python -m evals.answer_key build --base EXP --edits E.json --golden DRAWN --out EXP5 --job F-0xx  # answer key v4

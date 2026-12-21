@@ -1,4 +1,4 @@
-"""Line check: the class of every firm line (ADR 0060; classes ADR 0079, Florin 15 Dec 2026). Laptop only: tags
+"""Line check: the class of every firm line (ADR 0060; classes ADR 0079, Florin 15 Dec 2026). Laptop or cloud: tags
 beside the ideal set.
 
 We score only the firm lines the drawings show or plainly point to. Three classes:
