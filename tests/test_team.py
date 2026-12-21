@@ -187,3 +187,20 @@ def test_parts_must_use_the_jobs_buildings_and_storeys(tmp_path):
     E._write(tmp_path / "plan.json", SPLIT)
     assert T.main(["compare", "--plan", str(tmp_path / "plan.json"), "--results", str(tmp_path / "plan.json"),
                    "--out", str(tmp_path / "c.json")]) == 2           # a split plan without --job-info is refused
+
+
+def test_prepare_writes_job_json_and_the_cli_checks_parts_against_it(tmp_path):
+    import json
+    base = {"buildings": ["B1", "B2", "site"], "lines": [{"id": "X1", "node": "n", "building": "B1", "storey": "all",
+                                                          "unit": "m2", "from": ["R1"]}]}
+    T.prepare(base, ["R1"], {"R1": {"ref": "R1", "unit": "m2"}}, {}, {}, tmp_path, storeys=["gf", "ff"])
+    assert json.loads((tmp_path / "job.json").read_text()) == {"buildings": ["B1", "B2", "site"], "storeys": ["gf", "ff"]}
+    bad = {"R1": SPLIT["R1"] | {"parts": [{"building": "B1", "storey": "gf"}, {"building": "B1", "storey": "sf"}]}}
+    (tmp_path / "plan.json").write_text(json.dumps(bad))
+    (tmp_path / "res.json").write_text("{}")
+    for cmd in (["assign", "--k", "0"], ["compare", "--results", str(tmp_path / "res.json")]):
+        assert T.main(cmd + ["--plan", str(tmp_path / "plan.json"), "--out", str(tmp_path / "o.json"),
+                             "--job-info", str(tmp_path / "job.json")]) == 2      # storey sf is not the job's
+    (tmp_path / "plan.json").write_text(json.dumps(SPLIT))
+    assert T.main(["assign", "--k", "0", "--plan", str(tmp_path / "plan.json"), "--out", str(tmp_path / "o.json"),
+                   "--job-info", str(tmp_path / "job.json")]) == 0
