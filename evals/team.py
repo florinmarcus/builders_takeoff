@@ -108,8 +108,9 @@ def check_plan(plan: dict, job: dict | None = None) -> None:
             raise TeamError(f"{ref}: a shown item needs a node from nodes.json in the plan")
         if p.get("parts") is not None:
             keys = [_pk(x) for x in p["parts"]]
-            if len(keys) < 2 or len(set(keys)) != len(keys) or any(not all(k) for k in keys):
-                raise TeamError(f"{ref}: parts must be 2+ distinct (building, storey) pairs")
+            if not keys or len(set(keys)) != len(keys) or any(not all(k) for k in keys):
+                raise TeamError(f"{ref}: parts must be distinct (building, storey) pairs, at least one "
+                                f"(one part places the item on that building and storey)")
 
 
 def assign(plan: dict, k: int, job: dict | None = None) -> dict:
