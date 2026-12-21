@@ -1,0 +1,41 @@
+{
+  "tree": "f3ae87ecd0d4a4d20b4f8eb5467ccc89f8c33d88",
+  "head": "27ec98b703929e776006d84f5f693bfa8b5ed84f",
+  "base": "6361b2b7812d9ca0f2feb23bbc669e8a16834c1c",
+  "branch": "claude/gates-w1.196",
+  "reviewer": "review.py v2",
+  "created": "2026-12-21T04:49:35Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "decisions/0104-firm-take-offs-read-only-by-the-answer-key-builder.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 4.6,
+      "tokens": {
+        "input": 35505,
+        "output": 451
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 4.7,
+  "tokens": {
+    "input": 35505,
+    "output": 451
+  }
+}
