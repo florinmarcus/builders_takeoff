@@ -1,7 +1,8 @@
 # Evals: scoring a draft take-off
 
 > Where am I: [architecture](../ARCHITECTURE.md) → **this page**. Decisions: scores on the drawings-only golden set
-> ([ADR 0073](../../decisions/0073-score-on-the-drawings-only-golden-set.md)), bands by number only
+> ([ADR 0073](../../decisions/0073-score-on-the-drawings-only-golden-set.md); a job with no firm quantities on our
+> full take-off, [ADR 0108](../../decisions/0108-no-firm-quantities-scored-on-our-full-take-off.md)), bands by number only
 > ([ADR 0074](../../decisions/0074-scores-are-bands.md)), target 100% within 10%
 > ([ADR 0083](../../decisions/0083-target-100-within-10.md)), the expected set
 > ([ADR 0085](../../decisions/0085-expected-set-in-our-terms.md)), the answer key with our lines and gaps
@@ -205,7 +206,15 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
 7. **A job with no firm quantities** (`answer_key build-scope`, ADR 0108; B-004): its key has basis `scope`: our
    lines only, measured by the team, its gaps, and the job card's scope (package, in and out, by others), hashed
    into the marker row. Approval covers the key and its scope; `expected_set.require` skips the drawings-only set
-   for it and refuses a key whose scope changed, or that holds a firm line.
+   for it and refuses a key whose scope changed, or that holds a firm line. The scope names the job's buildings
+   (`scope["buildings"]`); a key with no lines of ours is refused.
+   Team route for such a job: there are no firm refs, so the session writes `items.json` by hand from the scope,
+   one item per element in it (ref `S1`, `S2`, ...; node, unit, building, storey; no firm text), plus `scope.json`,
+   `nodes.json` and `job.json`. Lead, estimators and compare run as in step 5. `team edits --scope-job` (no
+   `--golden`) writes our lines with `replaces: []`. Geometry check: every agreed line is checked against its
+   independent geometry figure (as in step 5); there is no firm figure, so a line that fails is taken out of
+   `edits.json` and becomes a gap ("two methods agree but the geometry does not"), `lines: []`, default: the
+   geometry figure, stated as such. Then `answer_key freeze` and `build-scope`.
 
 ### Known blind spots of the estimator team
 

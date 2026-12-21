@@ -25,7 +25,11 @@ to filter, so `expected_set.require` would refuse any key for B-004.
 2. The scope (the package, what is in and out, what is by others) is written into the key, and its hash into the
    key's marker row. Approving the key approves the scope with it; a scope changed after approval is refused.
 3. `require` skips the drawings-only set for such a job; every other check stays: approval, hash, the key's checks.
-4. Geometry checks still apply before freezing (floor areas x storeys, wall lengths x heights), as for any our line.
+4. Geometry checks apply before freezing to EVERY agreed line (there is no firm figure to compare with): walls
+   against perimeter x height less openings, floors and ceilings against the storeys' floor areas. A line that fails
+   is taken out and becomes a gap (default: the geometry figure, stated as such). Our lines replace nothing.
+5. **Widens ADR 0073** for this case only: a job with firm quantities is still scored only on its drawings-only
+   set; a job with none is scored on the approved scope-basis key.
 
 ## Consequences
 

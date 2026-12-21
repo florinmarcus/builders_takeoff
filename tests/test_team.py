@@ -136,8 +136,14 @@ def test_the_firm_figure_is_left_to_build_for_a_ref_on_a_scored_line():
 
 
 def test_edits_cli_needs_golden_and_job():
-    with pytest.raises(SystemExit):
-        T.main(["edits", "--items", "i", "--plan", "p", "--compare", "c", "--out", "o"])
+    assert T.main(["edits", "--items", "i", "--plan", "p", "--compare", "c", "--out", "o"]) == 2
+    assert T.main(["edits", "--items", "i", "--plan", "p", "--compare", "c", "--out", "o", "--scope-job",
+                   "--golden", "g"]) == 2
+
+
+def test_a_scope_job_s_lines_replace_nothing():
+    e = T.to_edits(ITEMS[:1], PLAN, _cmp(), None, None, scope_job=True)
+    assert e["ours"][0]["replaces"] == [] and "firm_quantity" not in e["ours"][0]
 
 
 SPLIT = {"R1": PLAN["R1"] | {"parts": [{"building": "B1", "storey": "gf"}, {"building": "B2", "storey": "gf"}]}}

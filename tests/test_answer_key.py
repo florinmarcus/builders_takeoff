@@ -288,12 +288,13 @@ def test_an_item_line_replacing_firm_item_lines_is_kept_without_the_10_percent_c
     assert o2["firm_quantity"] == 3.0 and o2["headline"] is False and not any("O2" in g["lines"] for g in key["gaps"])
 
 
-SCOPE = {"package": "dry lining", "outside_walls": "inside face only", "by_others": ["outer walls", "structure"]}
+SCOPE = {"package": "dry lining", "outside_walls": "inside face only", "by_others": ["outer walls", "structure"],
+         "buildings": ["B1", "site"]}
 
 
 def _scope_edits(**kw):
     o = _ours(replaces=[])
-    e = {"ours": [o], "gaps": [_gap(lines=["O1"])], "buildings": ["B1", "site"]} | kw
+    e = {"ours": [o], "gaps": [_gap(lines=["O1"])]} | kw
     return {"gaps_frozen": {"date": "2026-12-21", "sha256": AK.gaps_sha(e["gaps"])}} | e
 
 
@@ -323,3 +324,14 @@ def test_a_scope_key_needs_its_scope_and_has_nothing_to_remove():
     key = AK.build_scope(_scope_edits(), SCOPE, "T-AK02")
     firm = {"id": "X1", "source": "firm"}
     assert "our lines only" in AK.check_scope(key | {"lines": key["lines"] + [firm]}, {"scope_sha256": ""})[0]
+
+
+def test_a_scope_key_names_its_buildings_has_lines_and_shows_its_scope():
+    with pytest.raises(AK.NotAnswerKey, match="must name the job's buildings"):
+        AK.build_scope(_scope_edits(), {"package": "dry lining"}, "T-AK02")
+    with pytest.raises(AK.NotAnswerKey, match="no lines of ours"):
+        AK.build_scope(_scope_edits(ours=[], gaps=[]), SCOPE, "T-AK02")
+    with pytest.raises(AK.NotAnswerKey, match="replace nothing"):
+        AK.build_scope(_scope_edits(ours=[_ours(replaces=["R4"])]), SCOPE, "T-AK02")
+    key = AK.build_scope(_scope_edits(), SCOPE, "T-AK02")
+    assert key["buildings"] == ["B1", "site"] and "- package: dry lining" in AK.table(key)

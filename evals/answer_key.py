@@ -251,8 +251,11 @@ def table(key: dict) -> str:
     """expected.md for Florin: numbers, nodes, units, sources and gaps only."""
     out = [f"# {key.get('job')}: answer key ({SCHEMA})", "",
            f"{len(key['lines'])} lines, {key['counts'].get('ours', 0)} ours, {len(key['removed'])} removed, "
-           f"{len(key['gaps'])} gaps", "",
-           "| id | source | node | building | storey | unit | quantity | firm | confidence | headline |",
+           f"{len(key['gaps'])} gaps", ""]
+    if key.get("basis") == "scope":                     # ADR 0108: the approver reads the scope it approves
+        out += ["Basis: scope (no firm quantities; our full take-off). Scope from the job card:", ""]
+        out += [f"- {k}: {v}" for k, v in sorted(key["scope"].items())] + [""]
+    out += ["| id | source | node | building | storey | unit | quantity | firm | confidence | headline |",
            "|---|---|---|---|---|---|---|---|---|---|"]
     for ln in key["lines"]:
         out.append(f"| {ln['id']} | {ln['source']}{' (default)' if ln.get('default') else ''} | {ln['node']} | "
@@ -282,9 +285,16 @@ def build_scope(edits: dict, scope: dict, job: str) -> dict:
     """The key of a job with no firm quantities (ADR 0108): an empty base, our lines only, the job card's scope."""
     if not isinstance(scope, dict) or not scope:
         raise NotAnswerKey(f"{job}: a job with no firm quantities needs its job card scope")
+    blds = scope.get("buildings")
+    if not isinstance(blds, list) or not [b for b in blds if b != "site"]:
+        raise NotAnswerKey(f"{job}: the scope must name the job's buildings (scope['buildings'])")
     if edits.get("removed"):
         raise NotAnswerKey(f"{job}: nothing to remove: the job has no firm lines")
-    key = build({"job": job, "lines": [], "not_scored": [], "buildings": edits.get("buildings") or []}, edits)
+    if not edits.get("ours"):
+        raise NotAnswerKey(f"{job}: no lines of ours: a job with no firm quantities is scored on our take-off only")
+    if any(o.get("replaces") for o in edits["ours"]):
+        raise NotAnswerKey(f"{job}: our lines replace nothing on a job with no firm lines (team edits --scope-job)")
+    key = build({"job": job, "lines": [], "not_scored": [], "buildings": list(blds)}, edits)
     return key | {"scope": scope, "basis": "scope"}
 
 
