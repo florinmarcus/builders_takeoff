@@ -1,0 +1,61 @@
+{
+  "tree": "074f18e759031ddf0725ee50e6e537d180953fc1",
+  "head": "819089d980965f915b1ba01e1dd003b4d624ca35",
+  "base": "fb7c770b2e4db79290c71cd603b15341ad79fefb",
+  "branch": "claude/evals-w1.201",
+  "reviewer": "review.py v2",
+  "created": "2026-12-21T20:11:43Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/answer_key.py",
+        "evals/expected_judge.py",
+        "evals/expected_set.py",
+        "tests/test_answer_key.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 37.6,
+      "tokens": {
+        "input": 131359,
+        "output": 5054
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "decisions/0105-answer-key-holds-firm-and-our-lines.md",
+        "decisions/0106-answer-key-is-opinionated-and-holds-expected-gaps.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 23.9,
+      "tokens": {
+        "input": 114945,
+        "output": 3482
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 61.6,
+  "tokens": {
+    "input": 246304,
+    "output": 8536
+  }
+}
