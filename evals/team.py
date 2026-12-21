@@ -227,6 +227,8 @@ def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None,
             else:
                 ours.append(base | {"quantity": c["quantity"], "confidence": conf, "evidence": a["evidence"],
                                     "methods": [_method(a), _method(b)]})
+        elif st == "not_shown" and scope_job:          # no firm line to remove: the item simply has no line
+            continue
         elif st == "not_shown":
             removed.append({"ref": ref, "why": "not_on_drawings",
                             "evidence": {"pages": c.get("pages_checked") or [], "how": "the lead found it on no page"}})

@@ -211,10 +211,13 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    Team route for such a job: there are no firm refs, so the session writes `items.json` by hand from the scope,
    one item per element in it (ref `S1`, `S2`, ...; node, unit, building, storey; no firm text), plus `scope.json`,
    `nodes.json` and `job.json`. Lead, estimators and compare run as in step 5. `team edits --scope-job` (no
-   `--golden`) writes our lines with `replaces: []`. Geometry check: every agreed line is checked against its
-   independent geometry figure (as in step 5); there is no firm figure, so a line that fails is taken out of
-   `edits.json` and becomes a gap ("two methods agree but the geometry does not"), `lines: []`, default: the
-   geometry figure, stated as such. Then `answer_key freeze` and `build-scope`.
+   `--golden`) writes our lines with `replaces: []`; an item the lead finds on no page gets no line. Geometry
+   check: every agreed line with an independent geometry figure (the per-element figures of step 5) passes when it
+   is within 10% of that figure; there is no firm figure to be nearer to. A line with no applicable geometry figure
+   stands on its two agreeing methods. A line that fails is taken out of `edits.json` and becomes a gap ("two
+   methods agree but the geometry does not"), `lines: []`, default: the geometry figure, stated as such. Then
+   `answer_key freeze` and `build-scope`. `require` refuses a scope-basis key for a job that has a drawings-only
+   set (it has firm quantities).
 
 ### Known blind spots of the estimator team
 

@@ -1115,6 +1115,9 @@ def require(out: Path, golden: Path, job: str) -> dict:
     key = _read(p)
     if j.get("basis") == "scope":                   # ADR 0108: no firm quantities; our full take-off, scope approved
         from evals import answer_key as AK
+        if job in ((_read(Path(golden) / DS.MARKER) or {}).get("jobs") or {}):
+            raise NotExpectedSet(f"{job}: has firm quantities in {Path(golden).name}; a scope-basis key is only for "
+                                 f"a job with none (ADR 0108)")
         problems = AK.check(key) + AK.check_scope(key, j)
         if problems:
             raise NotExpectedSet(f"{job}: answer key refused: {'; '.join(problems)}")

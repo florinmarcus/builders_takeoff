@@ -335,3 +335,14 @@ def test_a_scope_key_names_its_buildings_has_lines_and_shows_its_scope():
         AK.build_scope(_scope_edits(ours=[_ours(replaces=["R4"])]), SCOPE, "T-AK02")
     key = AK.build_scope(_scope_edits(), SCOPE, "T-AK02")
     assert key["buildings"] == ["B1", "site"] and "- package: dry lining" in AK.table(key)
+
+
+def test_a_job_with_a_drawn_set_never_takes_the_scope_basis(tmp_path):
+    from evals import expected_set as E
+    key = AK.build_scope(_scope_edits(), SCOPE, "T-AK02")
+    AK.save(tmp_path, None, "T-AK02", key, {})
+    E.approve(tmp_path, "T-AK02", "test")
+    golden = tmp_path / "drawn"
+    E._write(golden / E.DS.MARKER, {"jobs": {"T-AK02": {}}})
+    with pytest.raises(E.NotExpectedSet, match="has firm quantities"):
+        E.require(tmp_path, golden, "T-AK02")

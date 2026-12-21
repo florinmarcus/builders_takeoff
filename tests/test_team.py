@@ -142,8 +142,8 @@ def test_edits_cli_needs_golden_and_job():
 
 
 def test_a_scope_job_s_lines_replace_nothing():
-    e = T.to_edits(ITEMS[:1], PLAN, _cmp(), None, None, scope_job=True)
-    assert e["ours"][0]["replaces"] == [] and "firm_quantity" not in e["ours"][0]
+    e = T.to_edits(ITEMS[:2], PLAN, _cmp(), None, None, scope_job=True)     # R2 not shown: no line, no removal
+    assert e["ours"][0]["replaces"] == [] and "firm_quantity" not in e["ours"][0] and e["removed"] == []
 
 
 SPLIT = {"R1": PLAN["R1"] | {"parts": [{"building": "B1", "storey": "gf"}, {"building": "B2", "storey": "gf"}]}}
