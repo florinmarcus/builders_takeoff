@@ -29,7 +29,8 @@ the drawings: 19 of 21 agreed within 5%. Six lines were not drawn at all.
 3. The key is built by plain code from the v3 expected set and an `edits.json` kept beside it outside git; the
    firm's text never enters either git or the edits' notes to the manager. A key with any problem is refused, never
    repaired. Florin approves it as before (`expected_set approve`); `expected_set.require` re-checks a v4 key.
-4. **Our line is scored by the plain judge only when 2 or more independent methods agree within 5%** (Florin, 21 Dec;
+4. **Our line is scored by the plain judge only when 2 or more independent methods agree within 5%**, and never
+   in unit `item` (manager review, 21 Dec: "1 item" by two methods is no measurement; kept, unscored, no gap) (Florin, 21 Dec;
    no person checks our lines, and we accept that risk). Independent means a different way of measuring (scaled
    off the plan against summed from printed dimensions, or a different view or page), not two runs of one method.
    Each method is recorded with its quantity and evidence. Methods that disagree make a gap, not a number: the

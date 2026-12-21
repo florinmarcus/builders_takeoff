@@ -267,3 +267,11 @@ def test_a_firm_line_split_into_parts_is_compared_once_on_the_sum():
     assert {ln["id"]: ln["firm_group"] for ln in key["lines"] if ln["id"] in ("O2", "O3")} == {"O2": ["R1"], "O3": ["R1"]}
     with pytest.raises(AK.NotAnswerKey, match="by over 10%: name it in a gap"):
         AK.build(_base(), _edits(ours=[_ours(), gf, ff | {"quantity": 100.0, "methods": m(100.0)}], gaps=[_gap(lines=["X2"])]))
+
+
+def test_an_item_line_of_ours_is_never_scored_and_needs_no_gap():
+    item = _ours(id="O2", node="soffit.unspecified_item", unit="item", quantity=1, replaces=["R5"],
+                 methods=[AGREE[0] | {"quantity": 1}, AGREE[1] | {"quantity": 1}], confidence="low")
+    key = AK.build(_base(), _edits(ours=[_ours(), item], removed=[]))
+    by = {ln["id"]: ln for ln in key["lines"]}
+    assert by["O2"]["headline"] is False and "O2" not in [ln["id"] for ln in AK.scored(key)["lines"]]

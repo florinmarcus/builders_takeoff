@@ -51,7 +51,10 @@ def _evidence_ok(ev) -> bool:
 
 
 def methods_agree(ln: dict) -> bool:
-    """2+ distinct methods, each with evidence, whose quantities and the line's agree within METHOD_TOL."""
+    """2+ distinct methods, each with evidence, whose quantities and the line's agree within METHOD_TOL. An `item`
+    line never agrees: "1 item" by two methods is no measurement (manager review of F-009, 21 Dec)."""
+    if E.unit(ln.get("unit")) == "item":
+        return False
     ms = [m for m in ln.get("methods") or [] if isinstance(m.get("quantity"), (int, float))
           and _evidence_ok(m.get("evidence")) and isinstance(m.get("method"), str) and m["method"].strip()]
     if len({m["method"].strip() for m in ms}) < 2 or not isinstance(ln.get("quantity"), (int, float)):
@@ -139,8 +142,9 @@ def check(key: dict) -> list[str]:
             if not _evidence_ok(ln.get("evidence")):
                 out.append(f"{lid}: our line needs evidence with pages and how")
             if bool(ln.get("headline")) != methods_agree(ln):
-                out.append(f"{lid}: headline must be true exactly when 2+ independent methods agree within 5%")
-            if not ln.get("headline") and not named:
+                out.append(f"{lid}: headline must be true exactly when 2+ independent methods agree within 5% "
+                           f"(never for an item line)")
+            if not ln.get("headline") and not named and E.unit(ln.get("unit")) != "item":
                 out.append(f"{lid}: our line whose methods do not agree is a gap, not a number: name it in a gap")
             if any(not (isinstance(m.get("method"), str) and m["method"].strip()) for m in ln.get("methods") or []):
                 out.append(f"{lid}: every method needs a name")
