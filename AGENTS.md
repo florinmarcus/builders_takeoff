@@ -106,7 +106,7 @@ python tools/gates.py install             # git commit-msg hook for clones outsi
 python tools/gates.py ci BASE..HEAD       # CI checks
 python tools/review.py [--model sonnet]   # headless review of your unpushed change
 /grill-me                                 # a relentless interview: one round of numbered questions with recommended answers
-python -m evals.drawn_set ...             # the drawings-only golden set (laptop)
+python -m evals.drawn_set ...             # the drawings-only golden set (laptop or cloud)
 python -m evals.expected_set ...          # the expected set (laptop or cloud)
 python -m evals.expected_judge ...        # plain judge: our lines against the approved expected set
 python -m evals.judge_flow ...            # pair judge, count once: the headline
