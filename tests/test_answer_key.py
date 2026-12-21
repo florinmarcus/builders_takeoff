@@ -275,3 +275,14 @@ def test_an_item_line_of_ours_is_never_scored_and_needs_no_gap():
     key = AK.build(_base(), _edits(ours=[_ours(), item], removed=[]))
     by = {ln["id"]: ln for ln in key["lines"]}
     assert by["O2"]["headline"] is False and "O2" not in [ln["id"] for ln in AK.scored(key)["lines"]]
+
+
+def test_an_item_line_replacing_firm_item_lines_is_kept_without_the_10_percent_check():
+    base = _base()
+    base["lines"].append({"id": "X3", "node": "soffit.unspecified_item", "building": "B1", "storey": "all",
+                          "unit": "item", "quantity": 3.0, "from": ["R6", "R7"], "how": "agreed", "flags": []})
+    item = _ours(id="O2", node="soffit.unspecified_item", unit="item", quantity=1, replaces=["R6", "R7"],
+                 methods=[AGREE[0] | {"quantity": 1}, AGREE[1] | {"quantity": 1}], confidence="low")
+    key = AK.build(base, _edits(ours=[_ours(), item]))
+    o2 = [ln for ln in key["lines"] if ln["id"] == "O2"][0]
+    assert o2["firm_quantity"] == 3.0 and o2["headline"] is False and not any("O2" in g["lines"] for g in key["gaps"])

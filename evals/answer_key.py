@@ -99,7 +99,8 @@ def _check_firm(lines: list[dict], gaps: list[dict]) -> list[str]:
     storey or block) share its `firm_group` and are compared on their sum."""
     groups: dict = {}
     for ln in lines:
-        if ln.get("source") == "ours" and isinstance(ln.get("firm_quantity"), (int, float)):
+        if ln.get("source") == "ours" and isinstance(ln.get("firm_quantity"), (int, float)) \
+                and E.unit(ln.get("unit")) != "item":        # "1 item" is no measurement: no 10% comparison
             groups.setdefault(tuple(ln.get("firm_group") or [ln.get("id")]), []).append(ln)
     named = {lid for g in gaps for lid in g.get("lines") or []}
     out = []
