@@ -47,11 +47,19 @@ def test_find_jobs_takes_second_firm(tmp_path):
 
 def test_new_split_holds_out_second_firm_holdout(tmp_path):
     sp = R.split(tmp_path, ["B-001", "B-002", "B-003", "B-004"])
-    assert {"B-001", "B-003"} <= set(sp["holdout"]) and not {"B-001", "B-003"} & set(sp["work"])
+    assert sp["holdout"] == ["B-001", "B-003"] and sp["work"] == ["B-002", "B-004"]
     assert json.loads((tmp_path / "holdout.json").read_text())["work"] == sp["work"]
 
 
 def test_saved_split_cannot_put_holdout_in_work(tmp_path):
-    (tmp_path / "holdout.json").write_text(json.dumps({"holdout": ["F-003"], "work": ["B-001", "B-002", "F-002"]}))
+    (tmp_path / "holdout.json").write_text(json.dumps({"holdout": ["F-003", "B-002"], "work": ["B-001", "F-002"]}))
     sp = R.split(tmp_path, [])
     assert sp["holdout"] == ["B-001", "F-003"] and sp["work"] == ["B-002", "F-002"]
+
+
+def test_first_firm_draw_unchanged_by_second_firm_jobs(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    a.mkdir(), b.mkdir()
+    f = [f"F-00{i}" for i in range(1, 9)]
+    sa, sb = R.split(a, f), R.split(b, f + ["B-001", "B-002", "B-003", "B-004"])
+    assert set(sb["holdout"]) - {"B-001", "B-003"} == set(sa["holdout"])

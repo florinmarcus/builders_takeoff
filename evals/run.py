@@ -55,8 +55,10 @@ REPO = Path(__file__).resolve().parents[1]
 SEED = 20261203
 HOLDOUT_SHARE = 0.25
 JOB_RE = re.compile(r"^[FB]-\d{3,}$")             # F-0xx: first firm; B-0xx: second firm (second-firm-split.md)
-HOLDOUT = frozenset({"F-003", "F-006", "F-010",    # the fixed split (seed 20261203), AGENTS.md "Scoring"
-                     "B-001", "B-003"})            # second firm's holdout (second-firm-split.md): never tuned on
+SECOND_FIRM = {"B-001": "holdout", "B-002": "work",  # the second firm's fixed split (second-firm-split.md): split()
+               "B-003": "holdout", "B-004": "work"}  # places these jobs, never the seeded draw
+HOLDOUT = frozenset({"F-003", "F-006", "F-010"}     # the fixed split (seed 20261203), AGENTS.md "Scoring"
+                    | {j for j, s in SECOND_FIRM.items() if s == "holdout"})  # never tuned on
 TAKEOFF_NAMES = ("takeoff.csv", "takeoff.xlsx")
 PLAIN_PROMPT = Path(__file__).resolve().parent / "prompts" / "plain.v1.md"
 PLAIN_COLUMNS = ("section", "description", "quantity", "unit")     # the columns the plain prompt asks for
@@ -132,19 +134,21 @@ def split(golden: Path, jobs: list[str]) -> dict:
     path = golden / "holdout.json"
     if path.exists():
         return fixed(json.loads(path.read_text()))
-    order = sorted(jobs)
+    order = sorted(j for j in jobs if j not in SECOND_FIRM)
     random.Random(SEED).shuffle(order)
     k = round(len(order) * HOLDOUT_SHARE) if len(order) >= 4 else 0
     data = fixed({"version": 1, "seed": SEED, "made": dt.date.today().isoformat(),
-                  "holdout": sorted(order[:k]), "work": sorted(order[k:])})
+                  "holdout": sorted(order[:k]), "work": sorted(order[k:] + [j for j in jobs if j in SECOND_FIRM])})
     path.write_text(json.dumps(data, indent=2) + "\n")
     return data
 
 
 def fixed(data: dict) -> dict:
-    """The split with every HOLDOUT job held out, whatever a file or a draw says (both firms' fixed splits)."""
-    held = set(data.get("holdout") or []) | (HOLDOUT & set(data.get("work") or []))
-    return data | {"holdout": sorted(held), "work": sorted(j for j in data.get("work") or [] if j not in HOLDOUT)}
+    """The split with the second firm's jobs on their fixed side, whatever a file or a draw says."""
+    jobs = set(data.get("holdout") or []) | set(data.get("work") or [])
+    side = {j: ("holdout" if j in data.get("holdout", []) else "work") for j in jobs} | \
+        {j: s for j, s in SECOND_FIRM.items() if j in jobs}
+    return data | {s: sorted(j for j in jobs if side[j] == s) for s in ("holdout", "work")}
 
 
 def drawings_of(job_dir: Path) -> list[Path]:
