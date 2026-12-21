@@ -1,0 +1,159 @@
+{
+ "version": "nrm2-map.v1",
+ "note": "Our nodes for trade-package take-offs mapped to NRM 2 work sections, by section number only, in our own words (AGENTS.md rule 2; ADR 0107). height_banded: the item is measured in height bands; the band edges are taken from NRM 2 in the private repo builders_takeoff_nrm and are not written here.",
+ "sections": {
+  "20": "proprietary linings and partitions",
+  "22": "general joinery",
+  "24": "doors",
+  "28": "floor, wall and ceiling finishings",
+  "29": "decoration",
+  "30": "suspended ceilings"
+ },
+ "nodes": {
+  "alter.make_good_junction_nr": {
+   "section": "28",
+   "item": "making good at a junction",
+   "height_banded": false
+  },
+  "alter.make_good_wall_m2": {
+   "section": "28",
+   "item": "making good a wall finish",
+   "height_banded": false
+  },
+  "ceiling.fibrous_plaster_m": {
+   "section": "28",
+   "item": "cornice or coving",
+   "height_banded": false
+  },
+  "ceiling.moisture_plasterboard_extra_over": {
+   "section": "20",
+   "item": "extra over a ceiling lining for a moisture board",
+   "height_banded": false
+  },
+  "ceiling.paint_extra_over_m": {
+   "section": "29",
+   "item": "extra over ceiling paint, by length",
+   "height_banded": false
+  },
+  "ceiling.paint_paint": {
+   "section": "29",
+   "item": "paint to ceilings",
+   "height_banded": false
+  },
+  "ceiling.plasterboard_board": {
+   "section": "20",
+   "item": "plasterboard ceiling lining fixed to joists",
+   "height_banded": false
+  },
+  "ceiling.suspended_plasterboard_board": {
+   "section": "30",
+   "item": "suspended plasterboard ceiling on a metal frame",
+   "height_banded": false
+  },
+  "ext_window.paint_m": {
+   "section": "29",
+   "item": "paint to a window frame or board, by length",
+   "height_banded": false
+  },
+  "false_ceiling.access_panel_nr": {
+   "section": "30",
+   "item": "access panel in a ceiling",
+   "height_banded": false
+  },
+  "false_ceiling.metal_grid": {
+   "section": "30",
+   "item": "suspended grid ceiling with tiles",
+   "height_banded": false
+  },
+  "false_ceiling.plasterboard": {
+   "section": "30",
+   "item": "suspended plasterboard ceiling",
+   "height_banded": false
+  },
+  "floor_finish.timber_skirting_m": {
+   "section": "22",
+   "item": "timber skirting",
+   "height_banded": false
+  },
+  "int_door.decoration_nr": {
+   "section": "29",
+   "item": "decoration to a door, per door",
+   "height_banded": false
+  },
+  "int_door.general_nr": {
+   "section": "24",
+   "item": "internal door set",
+   "height_banded": false
+  },
+  "int_door.trim_nr": {
+   "section": "22",
+   "item": "architraves to a door, per door",
+   "height_banded": false
+  },
+  "int_wall.boxing_m": {
+   "section": "20",
+   "item": "boxing or casing, by girth",
+   "height_banded": false
+  },
+  "int_wall.door_opening_nr": {
+   "section": "20",
+   "item": "opening formed in a partition",
+   "height_banded": false
+  },
+  "int_wall.fair_end_nr": {
+   "section": "20",
+   "item": "fair end to a partition",
+   "height_banded": false
+  },
+  "int_wall.metal_stud_partition": {
+   "section": "20",
+   "item": "metal stud partition, lined both faces",
+   "height_banded": true
+  },
+  "int_wall.shaft_wall": {
+   "section": "20",
+   "item": "shaft wall",
+   "height_banded": true
+  },
+  "int_wall.stud_partition": {
+   "section": "20",
+   "item": "stud partition, lined both faces",
+   "height_banded": true
+  },
+  "int_wall.twin_frame_wall": {
+   "section": "20",
+   "item": "twin-frame separating wall",
+   "height_banded": true
+  },
+  "wall_finish.paint_paint": {
+   "section": "29",
+   "item": "paint to walls",
+   "height_banded": false
+  },
+  "wall_finish.plaster_skim": {
+   "section": "28",
+   "item": "skim coat to a wall",
+   "height_banded": false
+  },
+  "wall_finish.plasterboard_board": {
+   "section": "20",
+   "item": "plasterboard lining fixed to a wall",
+   "height_banded": true
+  },
+  "wall_finish.plasterboard_extra_over": {
+   "section": "20",
+   "item": "extra over a lining for a special board",
+   "height_banded": false
+  },
+  "wall_finish.stud_lining_finish": {
+   "section": "20",
+   "item": "independent stud lining to a wall",
+   "height_banded": true
+  },
+  "wall_finish.wall_covering_finish": {
+   "section": "28",
+   "item": "wall covering",
+   "height_banded": false
+  }
+ }
+}

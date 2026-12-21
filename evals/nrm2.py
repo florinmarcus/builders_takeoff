@@ -1,0 +1,72 @@
+"""NRM 2 work sections for trade-package take-offs (W1.200, ADR 0107). Plain code, no model.
+
+Whole-building take-offs measure to NRM 1 elements (our nodes carry NRM 1 codes today); trade-package take-offs (a
+dry-lining package and the like) measure to NRM 2 work sections. The job card's scope says which kind a job is.
+`method/nrm2-map.v1.json` maps our nodes to a work section and an item in our own words, by section number only
+(AGENTS.md rule 2: no NRM text here). A height-banded item is measured in height bands; the band edges live in the
+private NRM repo and are passed in, never written in this repo.
+"""
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+
+MAP = Path(__file__).resolve().parents[1] / "method" / "nrm2-map.v1.json"
+KINDS = ("whole_building", "trade_package")
+
+
+class NotMapped(Exception):
+    """A node has no NRM 2 work section, or the map is broken; the message says why."""
+
+
+def load(path: Path | None = None) -> dict:
+    return json.loads(Path(path or MAP).read_text(encoding="utf-8"))
+
+
+def standard(kind: str) -> str:
+    """The measurement standard for a kind of take-off: NRM 1 for a whole building, NRM 2 for a trade package."""
+    if kind not in KINDS:
+        raise NotMapped(f"kind must be one of {KINDS}, not {kind!r}")
+    return "NRM 1" if kind == "whole_building" else "NRM 2"
+
+
+def section_of(node: str, m: dict | None = None) -> dict:
+    """A node's NRM 2 work section and item; refuses a node the map does not hold (never a guess)."""
+    if m is None:
+        m = load()
+    hit = (m.get("nodes") or {}).get(node)
+    if not hit:
+        raise NotMapped(f"{node}: no NRM 2 work section in {Path(MAP).name}; add it before scoring a trade package")
+    return hit
+
+
+def height_band(height_m: float, edges_m: list[float]) -> str:
+    """The band a height falls in, given band edges (from the private NRM repo): 'up to E1', 'E1 to E2', ...,
+    'over En'. Refuses no edges or edges out of order."""
+    if isinstance(height_m, bool) or not isinstance(height_m, (int, float)) or not math.isfinite(height_m) \
+            or height_m <= 0:
+        raise NotMapped(f"height must be a positive measured number, not {height_m!r}: a missing height is a question")
+    if not edges_m or any(b <= a for a, b in zip(edges_m, edges_m[1:])) or edges_m[0] <= 0:
+        raise NotMapped(f"height band edges must be positive and rising, not {edges_m}")
+    if height_m <= edges_m[0]:
+        return f"up to {edges_m[0]:g} m"
+    for a, b in zip(edges_m, edges_m[1:]):
+        if height_m <= b:
+            return f"{a:g} to {b:g} m"
+    return f"over {edges_m[-1]:g} m"
+
+
+def check_map(m: dict, nodes: dict[str, dict]) -> list[str]:
+    """Every mapped node exists in the dictionary; every section is one the map names; every item has our words."""
+    out = []
+    for k, v in (m.get("nodes") or {}).items():
+        if k not in nodes:
+            out.append(f"{k}: not a node in the dictionary")
+        if v.get("section") not in (m.get("sections") or {}):
+            out.append(f"{k}: section {v.get('section')!r} not in the map's sections")
+        if not str(v.get("item") or "").strip():
+            out.append(f"{k}: no item words")
+        if not isinstance(v.get("height_banded"), bool):
+            out.append(f"{k}: height_banded must be true or false")
+    return out

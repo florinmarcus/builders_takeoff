@@ -47,8 +47,10 @@ The layout: [ADR 0004](../decisions/0004-review-file-and-two-steps.md) (proposed
 
 ## NRM: the measurement rules
 
-- RICS NRM 1 (cost estimating and cost planning, by element) is the main basis. NRM 2 (detailed measurement) may
-  apply later for full bills of quantities.
+- RICS NRM 1 (cost estimating and cost planning, by element) is the basis for whole-building take-offs. A
+  trade-package take-off (a dry-lining package and the like) measures to NRM 2 work sections (detailed measurement),
+  from the job card's scope ([ADR 0107](../decisions/0107-nrm-1-for-whole-buildings-nrm-2-for-trade-packages.md),
+  proposed; map: `method/nrm2-map.v1.json`).
 - NRM is RICS copyright. A word-for-word, checked copy (PDF, Markdown, section index) is kept in our private store,
   outside git: `resources/nrm/` next to this repo (`nrm1-v2.md`, `nrm1-v2-index.tsv`), or the folder in `BT_NRM_DIR`.
   Our rules cite NRM section numbers and say things in our own words. Never extract the PDF again.
