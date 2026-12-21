@@ -189,8 +189,10 @@ Measured on real jobs; the product's own take-off must be checked against each.
 
 - **Outside-wall gross areas** (F-008, 21 Dec): two independent methods agreed on outside walls of 831 m2 net, against
   612 m2 in the firm's take-off and about 610 m2 from perimeter x storey height less openings. Both methods
-  overcounted returns and the full height of tall single-storey parts. A wall area is checked against perimeter x
-  height before it counts.
+  overcounted returns and the full height of tall single-storey parts. Today this is a manual step: before an
+  answer key is frozen, the session checks every our line more than 10% from the firm's figure against independent
+  geometry (perimeter x storey height less openings, floor area x floors, the flat count); a line that fails keeps
+  the firm's figure, and the difference goes into a gap (manager rule, 21 Dec). No code does this check yet.
 - **Firm deduction lines** (F-008): openings deducted on separate negative lines; fixed in `team edits` (the sign).
 
 ## Scores
