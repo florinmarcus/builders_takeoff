@@ -323,7 +323,7 @@ def context(golden: Path, run: Path, job: str) -> dict:
             d = json.loads(p.read_text(encoding="utf-8"))
             break
     return {"golden_sha": hashlib.sha256(ideal.read_bytes()).hexdigest()[:12] if ideal else "",
-            "set": "holdout" if job in hold else "work",
+            "set": "holdout" if job in hold or job in R.HOLDOUT else "work",
             "draft_sha": str(d.get("prompt_sha256") or "")[:12], "review_sha": str(d.get("review_prompt_sha256") or "")[:12],
             "draft_usd": round(float(d.get("cost_usd") or 0) + float(d.get("review_cost_usd") or 0), 4)}
 
