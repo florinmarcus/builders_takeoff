@@ -10,7 +10,7 @@
 
 ```mermaid
 flowchart LR
-    firm[("firm take-off<br/>(laptop, never git)")] --> ideal[("ideal set<br/>fixed cleaning rules, laptop<br/>read by evals.run.firm_takeoff")] --> drawn["drawings-only set<br/>drawn + implied lines<br/>evals.drawn_set"]
+    firm[("firm take-off<br/>(laptop, never git)")] --> ideal[("ideal set<br/>fixed cleaning rules, laptop<br/>copy in S3 ideal-tagged-v2<br/>read by evals.run.firm_takeoff")] --> drawn["drawings-only set<br/>drawn + implied lines<br/>evals.drawn_set"]
     drawn --> exp["expected set<br/>in our terms, approved once<br/>evals.expected_set"]
     exp --> key["answer key v4<br/>firm + our lines by source,<br/>confidence, evidence, gaps<br/>evals.answer_key"]
     key --> plain
@@ -55,7 +55,9 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    in W1.152; a new job's scan runs from a scratch worktree of commit `d404357`, outside git, and its files stay in
    S3 under `takeoff/bt-cloud/extract-root/ks-F-0xx/`. Building into an approved set clears its approval (all jobs),
    so a cloud build never writes over the live set (`takeoff/bt-cloud/drawn-set-v2/`):
-   1. copy the whole live set to scratch; run `evals.drawn` on a scratch copy of the ideal set, then
+   1. copy the whole live set to scratch, and the job's ideal folder from `takeoff/bt-cloud/ideal-tagged-v2/F-0xx/`
+      (the ideal set's S3 copy; a job not there is not built in the cloud until the manager uploads it from the
+      laptop); run `evals.drawn` on the scratch ideal copy, then
       `evals.drawn_set --out` the scratch copy, for new jobs only (a job already in the live set is never rebuilt
       this way: that needs its own brief);
    2. upload only the new job folders `drawn-set-v2/F-0xx/` (absent before, so nothing live changes: no scorer reads
