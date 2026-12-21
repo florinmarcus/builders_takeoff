@@ -62,13 +62,20 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    (`firm` or `ours`), `confidence` (high, medium, low) and `evidence` (firm refs; or pages and how). A firm line not
    on the drawings is `removed` with why and evidence; one our line `replaces` stands for is replaced whole. The
    key's `gaps`: id, question to the estimator, why (evidence), lines affected, default. A `default` line is never
-   high and always named by a gap. `check()` lists every problem; `build` and `expected_set.require` refuse a key
-   with any. A new key goes to a new folder; Florin approves it with `expected_set approve`.
+   high and always named by a gap. Our line records its `methods` (each with quantity and evidence) and counts in
+   the headline (`headline: true`) only when 2+ independent methods agree within 5%; else it is a gap, not a number,
+   and `answer_key.scored` (used by `expected_judge`) leaves it out. Ours more than 10% from the firm's figure keeps
+   `firm_quantity` beside it and is named by a gap. Gaps: at most 8, frozen before any run (`answer_key freeze`:
+   date + hash), changed only by a dated `gap_changes` record that says the run results were not seen. We measure
+   to a published standard, never a firm's habits. `check()` lists every problem; `build` and
+   `expected_set.require` refuse a key with any. A new key goes to a new folder; Florin approves it with
+   `expected_set approve`.
 
    ```mermaid
    flowchart LR
-       v3[("expected set v3")] & edits[("edits.json<br/>removed, ours, gaps")] --> b["answer_key build<br/>+ check"] --> k[("answer key v4")]
-       k --> qa["(a) quantity bands"]
+       edits[("edits.json<br/>removed, ours + methods, gaps")] --> fz["answer_key freeze<br/>gaps: date + hash,<br/>before any run"]
+       v3[("expected set v3")] & fz --> b["answer_key build<br/>+ check"] --> k[("answer key v4")]
+       k --> sc["answer_key.scored<br/>ours only when 2+ methods<br/>agree within 5%"] --> qa["(a) quantity bands"]
        k -.-> ga["(b) gaps: hits, false confidence, noise<br/>not built yet"]
    ```
 

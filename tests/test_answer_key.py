@@ -18,9 +18,13 @@ def _base():
             "counts": {"firm_lines": 5}}
 
 
+EV2 = {"pages": ["P003"], "how": "area table printed on the plan"}
+AGREE = [{"method": "scaled", "quantity": 438.0, "evidence": EV}, {"method": "printed", "quantity": 440.0, "evidence": EV2}]
+
+
 def _ours(**kw):
     return {"id": "O1", "node": "low_floor.beam_block", "building": "B1", "storey": "gf", "unit": "m2",
-            "quantity": 440.0, "confidence": "high", "evidence": EV, "replaces": ["R4"]} | kw
+            "quantity": 440.0, "confidence": "high", "evidence": EV, "replaces": ["R4"], "methods": AGREE} | kw
 
 
 def _gap(**kw):
@@ -29,8 +33,8 @@ def _gap(**kw):
 
 
 def _edits(**kw):
-    return {"removed": [{"ref": "R5", "why": "not_on_drawings", "evidence": EV}], "ours": [_ours()],
-            "gaps": [_gap()]} | kw
+    e = {"removed": [{"ref": "R5", "why": "not_on_drawings", "evidence": EV}], "ours": [_ours()], "gaps": [_gap()]} | kw
+    return {"gaps_frozen": {"date": "2026-12-21", "sha256": AK.gaps_sha(e["gaps"])}} | e
 
 
 def test_build_marks_sources_and_keeps_every_firm_line_accounted():
@@ -112,3 +116,41 @@ def test_a_ref_both_removed_and_replaced_and_repeated_ids_are_refused():
         AK.build(_base(), _edits(gaps=[_gap(), _gap()]))
     key = AK.build(_base(), _edits())
     assert "line ids repeat" in AK.check(key | {"lines": key["lines"] + key["lines"][:1]})
+
+
+def test_our_line_counts_only_when_two_independent_methods_agree():
+    key = AK.build(_base(), _edits())
+    assert [ln["id"] for ln in AK.scored(key)["lines"]] == ["X1", "X2", "O1"]
+    one = [AGREE[0], AGREE[0] | {"quantity": 440.0}]                            # two runs of ONE method
+    far = [AGREE[0], AGREE[1] | {"quantity": 480.0}]                            # two methods, 9% apart
+    for methods in (one, far):
+        with pytest.raises(AK.NotAnswerKey, match="is a gap, not a number"):
+            AK.build(_base(), _edits(ours=[_ours(methods=methods)]))
+        key = AK.build(_base(), _edits(ours=[_ours(methods=methods, confidence="low")], gaps=[_gap(lines=["O1"])]))
+        assert [ln["id"] for ln in AK.scored(key)["lines"]] == ["X1", "X2"]
+
+
+def test_ours_far_from_the_firm_needs_agreeing_methods_and_a_gap():
+    with pytest.raises(AK.NotAnswerKey, match="by over 10%: name it in a gap"):
+        AK.build(_base(), _edits(ours=[_ours(firm_quantity=300.0)]))
+    key = AK.build(_base(), _edits(ours=[_ours(firm_quantity=300.0)], gaps=[_gap(lines=["X1", "O1"])]))
+    assert key["lines"][-1]["firm_quantity"] == 300.0 and key["lines"][-1]["headline"]
+
+
+def test_gaps_are_frozen_capped_and_changed_only_by_a_dated_record():
+    with pytest.raises(AK.NotAnswerKey, match="not frozen"):
+        AK.build(_base(), _edits(gaps_frozen={}))
+    old = [_gap()]
+    new = [_gap(question="What are the partitions made of, and how thick?")]
+    with pytest.raises(AK.NotAnswerKey, match="no dated change record"):
+        AK.build(_base(), _edits(gaps=new, gaps_frozen={"date": "2026-12-21", "sha256": AK.gaps_sha(old)}))
+    change = {"date": "2026-12-22", "why": "sharper question", "runs_unseen": True,
+              "sha256_before": AK.gaps_sha(old), "sha256_after": AK.gaps_sha(new)}
+    AK.build(_base(), _edits(gaps=new, gaps_frozen={"date": "2026-12-21", "sha256": AK.gaps_sha(old)},
+                             gap_changes=[change]))
+    with pytest.raises(AK.NotAnswerKey, match="runs_unseen"):
+        AK.build(_base(), _edits(gaps=new, gaps_frozen={"date": "2026-12-21", "sha256": AK.gaps_sha(old)},
+                                 gap_changes=[change | {"runs_unseen": False}]))
+    many = [_gap(id=f"G{i}") for i in range(AK.GAP_CAP + 1)]
+    with pytest.raises(AK.NotAnswerKey, match="more than the cap"):
+        AK.build(_base(), _edits(gaps=many))

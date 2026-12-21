@@ -29,3 +29,7 @@ the drawings support them, and names the points an estimator must be asked.
    as much as a missed gap, because a busy estimator rubber-stamps a long list. Keep gaps few and pointed.
 5. Gap scoring as code is a later item: the drawing route does not yet write questions. The schema, the checks and
    the must-refuse tests (a gap with no question or no evidence; a default with no gap) land now.
+6. **Gaps are frozen per job before any tool run** (Florin, 21 Dec): their hash and date are recorded
+   (`python -m evals.answer_key freeze`); at most 8 per job; a later change needs a dated change record with its
+   reason, stating the run results were not seen, chained hash to hash. A key whose gaps changed without one is
+   refused.

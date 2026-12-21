@@ -13,9 +13,11 @@ EXP_V3/F-0xx/expected.json  (built by evals.expected_set: the firm's drawings-on
   ─► check    every rule below; a key with a problem is refused, never repaired
   ─► EXP_V4/F-0xx/expected.json + expected.md, marker row (not approved)
   ─► approve  python -m evals.expected_set approve --out EXP_V4 --job F-0xx --by "Florin <date>"
-scorers: expected_set.require(EXP_V4, DRAWN, job) also runs check() on a v4 key
+scorers: expected_set.require(EXP_V4, DRAWN, job) also runs check() on a v4 key; answer_key.scored(key) leaves out
+our lines whose 2+ independent methods do not agree within 5% (they are gaps, not numbers)
 ```
 
+    python -m evals.answer_key freeze --edits EDITS.json --date 2026-12-21    # before any run
     python -m evals.answer_key build --base EXP_V3 --edits EDITS.json --golden DRAWN --out EXP_V4 --job F-009
 
 No firm text is written to git (AGENTS.md rule 1): edits.json lives beside the key, outside the repo.
@@ -35,6 +37,9 @@ CONFIDENCE = ("high", "medium", "low")
 HOW_CONFIDENCE = {"agreed": "high", "verified": "medium"}       # a firm line's confidence from the two rewrite runs
 LINE_KEYS = ("id", "node", "building", "storey", "unit", "quantity")
 GAP_KEYS = ("id", "question", "why", "evidence", "lines", "default")
+# Florin, 21 Dec (ADR 0105 rules 3-4, ADR 0106 rule 4): our line counts in the headline only when 2+ independent
+# methods agree within METHOD_TOL; ours against the firm's figure past FIRM_TOL is also a gap; at most GAP_CAP gaps.
+METHOD_TOL, FIRM_TOL, GAP_CAP = 0.05, 0.10, 8
 
 
 class NotAnswerKey(E.NotExpectedSet):
@@ -43,6 +48,45 @@ class NotAnswerKey(E.NotExpectedSet):
 
 def _evidence_ok(ev) -> bool:
     return isinstance(ev, dict) and bool(ev.get("pages")) and bool(str(ev.get("how") or "").strip())
+
+
+def methods_agree(ln: dict) -> bool:
+    """2+ distinct methods, each with evidence, whose quantities and the line's agree within METHOD_TOL."""
+    ms = [m for m in ln.get("methods") or [] if isinstance(m.get("quantity"), (int, float)) and _evidence_ok(m.get("evidence"))]
+    if len({m.get("method") for m in ms}) < 2 or not isinstance(ln.get("quantity"), (int, float)):
+        return False
+    qs = [m["quantity"] for m in ms] + [ln["quantity"]]
+    return min(qs) > 0 and max(qs) / min(qs) - 1 <= METHOD_TOL
+
+
+def gaps_sha(gaps: list[dict]) -> str:
+    return E._sha_text(json.dumps(gaps, sort_keys=True, ensure_ascii=False))
+
+
+def scored(key: dict) -> dict:
+    """The key as the headline scores it: our lines whose methods do not agree are left out (they are gaps)."""
+    if key.get("schema") != SCHEMA:
+        return key
+    return key | {"lines": [ln for ln in key["lines"] if ln.get("source") != "ours" or ln.get("headline")]}
+
+
+def _check_freeze(key: dict, gaps: list[dict]) -> list[str]:
+    """Gaps are frozen before any run (ADR 0106 rule 6): the frozen hash, then each dated change in order."""
+    if not gaps:
+        return []
+    fr = key.get("gaps_frozen") or {}
+    if not fr.get("sha256") or not fr.get("date"):
+        return ["gaps are not frozen (gaps_frozen needs date and sha256)"]
+    out, at = [], fr["sha256"]
+    for c in key.get("gap_changes") or []:
+        if not c.get("date") or not str(c.get("why") or "").strip() or c.get("runs_unseen") is not True:
+            out.append("a gap change needs date, why and runs_unseen: true")
+        if c.get("sha256_before") != at:
+            out.append("a gap change does not follow the frozen gaps")
+        at = c.get("sha256_after")
+    if gaps_sha(gaps) != at:
+        out.append("gaps changed since they were frozen, with no dated change record")
+    return out
 
 
 def check(key: dict) -> list[str]:
@@ -65,8 +109,21 @@ def check(key: dict) -> list[str]:
             out.append(f"{lid}: source must be one of {SOURCES}")
         if ln.get("confidence") not in CONFIDENCE:
             out.append(f"{lid}: confidence must be one of {CONFIDENCE}")
-        if ln.get("source") == "ours" and not _evidence_ok(ln.get("evidence")):
-            out.append(f"{lid}: our line needs evidence with pages and how")
+        named = any(lid in (g.get("lines") or []) for g in gaps)
+        if ln.get("source") == "ours":
+            if not _evidence_ok(ln.get("evidence")):
+                out.append(f"{lid}: our line needs evidence with pages and how")
+            if bool(ln.get("headline")) != methods_agree(ln):
+                out.append(f"{lid}: headline must be true exactly when 2+ independent methods agree within 5%")
+            if not ln.get("headline") and not named:
+                out.append(f"{lid}: our line whose methods do not agree is a gap, not a number: name it in a gap")
+            fq = ln.get("firm_quantity")
+            if isinstance(fq, (int, float)) and fq > 0 and isinstance(ln.get("quantity"), (int, float)) \
+                    and abs(ln["quantity"] / fq - 1) > FIRM_TOL:
+                if not ln.get("headline"):
+                    out.append(f"{lid}: differs from the firm's figure by over 10% and its methods do not agree")
+                if not named:
+                    out.append(f"{lid}: differs from the firm's figure by over 10%: name it in a gap")
         if ln.get("source") == "firm" and not (ln.get("from") or []):
             out.append(f"{lid}: a firm line needs the firm refs it came from")
         if ln.get("default"):
@@ -74,6 +131,9 @@ def check(key: dict) -> list[str]:
                 out.append(f"{lid}: a default line needs a gap that names it (ADR 0106 rule 3)")
             if ln.get("confidence") == "high":
                 out.append(f"{lid}: a default is never high confidence")
+    if len(gaps) > GAP_CAP:
+        out.append(f"{len(gaps)} gaps, more than the cap of {GAP_CAP}: keep them few and pointed")
+    out += _check_freeze(key, gaps)
     known = set(ids)
     for g in gaps:
         gid = g.get("id") or "?"
@@ -124,11 +184,12 @@ def build(base: dict, edits: dict) -> dict:
     for o in ours:
         if o.get("id") in taken:
             raise NotAnswerKey(f"our line {o.get('id')}: id already used by a firm line")
-        lines.append(o | {"source": "ours"})
+        lines.append(o | {"source": "ours", "headline": methods_agree(o)})
     not_scored = [n for n in base.get("not_scored") or [] if n.get("ref") not in gone]
     key = {k: v for k, v in base.items() if k not in ("lines", "not_scored", "schema", "adr", "inputs")}
     key |= {"schema": SCHEMA, "adr": list(ADRS), "lines": lines, "not_scored": not_scored,
             "removed": list(removed.values()), "gaps": edits.get("gaps") or [],
+            "gaps_frozen": edits.get("gaps_frozen") or {}, "gap_changes": edits.get("gap_changes") or [],
             "counts": (base.get("counts") or {}) | {"key_lines": len(lines), "ours": len(ours),
                                                      "removed": len(removed), "gaps": len(edits.get("gaps") or [])}}
     problems = check(key)
@@ -142,11 +203,12 @@ def table(key: dict) -> str:
     out = [f"# {key.get('job')}: answer key ({SCHEMA})", "",
            f"{len(key['lines'])} lines, {key['counts'].get('ours', 0)} ours, {len(key['removed'])} removed, "
            f"{len(key['gaps'])} gaps", "",
-           "| id | source | node | building | storey | unit | quantity | confidence |",
-           "|---|---|---|---|---|---|---|---|"]
+           "| id | source | node | building | storey | unit | quantity | firm | confidence | headline |",
+           "|---|---|---|---|---|---|---|---|---|---|"]
     for ln in key["lines"]:
         out.append(f"| {ln['id']} | {ln['source']}{' (default)' if ln.get('default') else ''} | {ln['node']} | "
-                   f"{ln['building']} | {ln['storey']} | {ln['unit']} | {ln['quantity']} | {ln['confidence']} |")
+                   f"{ln['building']} | {ln['storey']} | {ln['unit']} | {ln['quantity']} | {ln.get('firm_quantity', '')} | "
+                   f"{ln['confidence']} | {'no' if ln['source'] == 'ours' and not ln.get('headline') else 'yes'} |")
     out += ["", "## Gaps", "", "| id | lines | default |", "|---|---|---|"]
     out += [f"| {g['id']} | {', '.join(g['lines'])} | {g['default']} |" for g in key["gaps"]]
     out += ["", "## Removed (not on the drawings)", ""] + [f"- {r['ref']}" for r in key["removed"]]
@@ -177,7 +239,19 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--golden", required=True, type=Path, help="the approved drawings-only set")
     b.add_argument("--out", required=True, type=Path, help="the v4 key folder (outside the repo)")
     b.add_argument("--job", required=True)
+    f = sub.add_parser("freeze", help="freeze the gaps in an edits file before any run: date and hash")
+    f.add_argument("--edits", required=True, type=Path)
+    f.add_argument("--date", required=True, help="the day the gaps were frozen, before any tool run")
     a = ap.parse_args(argv)
+    if a.cmd == "freeze":
+        edits = json.loads(a.edits.read_text(encoding="utf-8"))
+        if edits.get("gaps_frozen"):
+            print("refused: gaps already frozen; a change needs a dated gap_changes record", file=sys.stderr)
+            return 2
+        edits["gaps_frozen"] = {"date": a.date, "sha256": gaps_sha(edits.get("gaps") or [])}
+        a.edits.write_text(json.dumps(edits, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"frozen {len(edits.get('gaps') or [])} gaps on {a.date}")
+        return 0
     try:
         bp = a.base / a.job / E.EXPECTED
         base = E._read(bp)
