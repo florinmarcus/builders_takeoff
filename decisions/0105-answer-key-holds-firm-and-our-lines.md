@@ -39,7 +39,7 @@ the drawings: 19 of 21 agreed within 5%. Six lines were not drawn at all.
    unchanged. Moving the headline to the answer key is later work (P238).
 5. **Ours against the firm's figure:** where they differ by more than 10%, ours stands only under rule 4 and when an
    independent geometry figure (perimeter x height less openings for walls; the storeys' floor areas for floors and
-   ceilings; the roof plan footprint for roofs; the dwelling count)
+   ceilings; the roof plan footprint, x the slope factor for a pitched roof, for roofs; the dwelling count)
    supports it within 10% and is nearer to ours than to the firm's (manager rule, 21 Dec, after F-008's outside
    walls); otherwise the firm's figure is
    kept. Where ours stands, the
