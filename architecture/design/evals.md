@@ -164,8 +164,9 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      compare); its gap, if any, is the session's call.
    - **Geometry check (manual, before freezing; manager rule 21 Dec):** every AGREED our line (two methods within
      5%) more than 10% from the firm's figure is checked against one independent geometry figure, chosen
-     by element: wall areas against perimeter x storey height less openings; floor, ceiling and roof areas against
-     the floor areas x floors; one-per-dwelling counts against the dwelling count. It passes when ours is within
+     by element: wall areas against perimeter x storey height less openings; floor and ceiling areas against the
+     sum of the storeys' floor areas; roof areas against the roof plan's footprint (x the slope factor for a pitched
+     roof); one-per-dwelling counts against the dwelling count. It passes when ours is within
      10% of that figure and nearer to it than the firm's. It fails when it is not, or when no such figure
      applies. A line that fails keeps the firm's figure, exactly as a still-apart default does (next bullet), and
      its gap says why; a line that passes stands, with its gap (`default`: ours). The session records the figure
@@ -183,7 +184,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
        cmp -- apart --> next["lead: next method<br/>team_lead_compare.v1"] -- "next: plan.json, assign --k 2|3" --> e3["fresh blind estimator"] --> cmp
        next -- "own: the 4th method" --> ed
        cmp --> ed["team edits --lead<br/>agreed: our line; not shown: removed;<br/>still apart: the lead's own + gap"]
-       ed --> geo{"geometry check:<br/>agreed ours over 10% from the firm<br/>(still-apart: firm's figure kept)"}
+       ed --> geo{"geometry check:<br/>agreed ours over 10% from the firm<br/>(still-apart over 10%: firm's figure kept)"}
        geo -- "passes: ours stands" --> hand
        geo -- "fails or no geometry: firm's figure kept" --> hand
        hand["session adds gaps:<br/>over 10% from the firm;<br/>whole elements left out"] --> ak["answer_key freeze, build"]
