@@ -183,6 +183,16 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    prints a "firm only" row under each job. `firm_only` scores only the firm lines still in the v4 key: lines our
    lines replaced and lines removed as not on the drawings are not in it, so it is not the v3 score.
 
+### Known blind spots of the estimator team
+
+Measured on real jobs; the product's own take-off must be checked against each.
+
+- **Outside-wall gross areas** (F-008, 21 Dec): two independent methods agreed on outside walls of 831 m2 net, against
+  612 m2 in the firm's take-off and about 610 m2 from perimeter x storey height less openings. Both methods
+  overcounted returns and the full height of tall single-storey parts. A wall area is checked against perimeter x
+  height before it counts.
+- **Firm deduction lines** (F-008): openings deducted on separate negative lines; fixed in `team edits` (the sign).
+
 ## Scores
 
 The scored lines are the firm's DRAWN and IMPLIED lines (ADR 0073, 0079). The plain judge (`evals.expected_judge`)
