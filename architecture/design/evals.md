@@ -95,6 +95,26 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
        k -.-> ga["(b) gaps: hits, false confidence, noise<br/>not built yet"]
    ```
 
+5. **The estimator team** (`evals/team.py`, prompts `evals/prompts/team_*.v1.md`, W1.200): how our lines are
+   measured for an answer key. Plain code prepares the job's items (the firm's weak lines, inside the job card's
+   scope), assigns methods, compares results and writes `edits.json`. A Claude session runs the AI roles as agents
+   that read the pages; our code calls no model. Product code (`bim/`, `ai/`) never imports the team
+   (`tests/test_team_isolation.py`).
+
+   ```mermaid
+   flowchart LR
+       scope[("job card scope")] & items[("the firm's weak lines")] --> lead["lead: 2 independent methods<br/>per item, before anyone measures<br/>team_lead_methods.v1"]
+       lead --> e1["estimator 1: method 1<br/>blind"] & e2["estimator 2: method 2<br/>blind"]
+       e1 & e2 --> cmp["team.compare<br/>2 methods within 5%: agreed"]
+       cmp -- apart --> next["lead: a 3rd, then a 4th method;<br/>at the 4th, its own measure<br/>team_lead_compare.v1"] --> cmp
+       cmp --> ed["team.to_edits<br/>agreed: our line; not shown: removed;<br/>still apart: our line + gap"] --> ak["answer_key freeze, build"]
+   ```
+
+   Rules: a whole element missing from the firm's take-off is not filled; it is one gap ("by others, or left
+   out?", default by others). An assumed number is not a measurement. Never an average: the final number is one
+   measured number with its method named. Every step's file stays beside the key (outside git). The plain judge
+   shows every score twice: the firm's lines alone (`firm_only`), and the firm's plus ours.
+
 ## Scores
 
 The scored lines are the firm's DRAWN and IMPLIED lines (ADR 0073, 0079). The plain judge (`evals.expected_judge`)

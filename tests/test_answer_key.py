@@ -243,6 +243,7 @@ def test_the_plain_judge_scores_our_agreed_line_against_a_keyset_and_a_draft(tmp
     assert out["expected_lines"] == 3
     found = {r["id"]: r["status"] for r in out["keyset"]["rows"]}
     assert found["O1"] == "found" and out["draft"] is not None
+    assert out["firm_only"]["expected_lines"] == 2                # W1.200: the firm's lines alone, shown beside
 
 
 def test_an_unnamed_method_never_counts_as_a_second_method():

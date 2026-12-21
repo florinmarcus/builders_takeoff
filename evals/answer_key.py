@@ -64,11 +64,12 @@ def gaps_sha(gaps: list[dict]) -> str:
     return E._sha_text(json.dumps(gaps, sort_keys=True, ensure_ascii=False))
 
 
-def scored(key: dict) -> dict:
-    """The key as the headline scores it: our lines whose methods do not agree are left out (they are gaps)."""
+def scored(key: dict, ours: bool = True) -> dict:
+    """The key as the plain judge scores it: our lines whose methods do not agree are left out (they are gaps).
+    ours=False: the firm's lines alone (every score is shown both ways, W1.200)."""
     if key.get("schema") != SCHEMA:
         return key
-    return key | {"lines": [ln for ln in key["lines"] if ln.get("source") != "ours" or ln.get("headline")]}
+    return key | {"lines": [ln for ln in key["lines"] if ln.get("source") != "ours" or (ours and ln.get("headline"))]}
 
 
 def _check_freeze(key: dict, gaps: list[dict]) -> list[str]:
