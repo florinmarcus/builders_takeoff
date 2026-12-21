@@ -37,7 +37,12 @@ the drawings: 19 of 21 agreed within 5%. Six lines were not drawn at all.
    line stays in the key, out of the score (`headline: false`), and a gap names it. Our lines and removals apply
    only to the plain judge (`evals.expected_judge`) on a v4 key; the pair judge headline (`evals.judge_flow`) is
    unchanged. Moving the headline to the answer key is later work (P238).
-5. **Ours against the firm's figure:** where they differ by more than 10%, ours stands only under rule 4; the
+5. **Ours against the firm's figure:** where they differ by more than 10%, ours stands only under rule 4 and when an
+   independent geometry figure (perimeter x height less openings for walls; the storeys' floor areas for floors and
+   ceilings; the roof plan footprint, x the slope factor for a pitched roof, for roofs; the dwelling count)
+   supports it within 10% and is nearer to ours than to the firm's (manager rule, 21 Dec, after F-008's outside
+   walls); otherwise the firm's figure is
+   kept. Where ours stands, the
    firm's figure stays beside it in the key (`firm_quantity`) and the difference is a gap for the estimator. Our
    lines that split one firm line (by storey or block) are compared once, on their sum.
    No outside surveyor.

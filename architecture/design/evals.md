@@ -162,6 +162,15 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      `not_scored` ref, `team edits --golden DRAWN --job F-0xx` reads the firm's line only after measuring and sets
      it when the firm's unit is ours (a negative figure too: a deduction line is compared like any other). A line the firm measured in another unit has no 10% check (the units do not
      compare); its gap, if any, is the session's call.
+   - **Geometry check (manual, before freezing; manager rule 21 Dec):** every AGREED our line (two methods within
+     5%) more than 10% from the firm's figure is checked against one independent geometry figure, chosen
+     by element: wall areas against perimeter x storey height less openings; floor and ceiling areas against the
+     sum of the storeys' floor areas; roof areas against the roof plan's footprint (x the slope factor for a pitched
+     roof); one-per-dwelling counts against the dwelling count. It passes when ours is within
+     10% of that figure and nearer to it than the firm's. It fails when it is not, or when no such figure
+     applies. A line that fails keeps the firm's figure, exactly as a still-apart default does (next bullet), and
+     its gap says why; a line that passes stands, with its gap (`default`: ours). The session records the figure
+     used in the gap's `why`. No code does this check yet.
    - A still-apart `default` over 10% from the firm's figure is refused by `build` (ours stands against the firm
      only when methods agree; the trial build shows it). The session then takes our line out of `edits.json` and
      keeps the firm's figure: a ref on a scored line keeps that line, and the item's gap names its id (`X..`); a
@@ -175,13 +184,25 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
        cmp -- apart --> next["lead: next method<br/>team_lead_compare.v1"] -- "next: plan.json, assign --k 2|3" --> e3["fresh blind estimator"] --> cmp
        next -- "own: the 4th method" --> ed
        cmp --> ed["team edits --lead<br/>agreed: our line; not shown: removed;<br/>still apart: the lead's own + gap"]
-       ed --> hand["session adds gaps:<br/>over 10% from the firm;<br/>whole elements left out"] --> ak["answer_key freeze, build"]
+       ed --> geo{"geometry check:<br/>agreed ours over 10% from the firm<br/>(still-apart over 10%: firm's figure kept)"}
+       geo -- "passes: ours stands" --> hand
+       geo -- "fails or no geometry: firm's figure kept" --> hand
+       hand["session adds gaps:<br/>over 10% from the firm;<br/>whole elements left out"] --> ak["answer_key freeze, build"]
    ```
 
    Every step's file stays beside the key (outside git). The plain judge shows every score on a v4 key twice:
    `expected-score.json` holds `firm_only` beside the firm's plus ours, and the report (`expected-score.md`)
    prints a "firm only" row under each job. `firm_only` scores only the firm lines still in the v4 key: lines our
    lines replaced and lines removed as not on the drawings are not in it, so it is not the v3 score.
+
+### Known blind spots of the estimator team
+
+Measured on real jobs; the product's own take-off must be checked against each.
+
+- **Outside-wall gross areas** (F-008, 21 Dec): two independent methods agreed on outside walls of 831 m2 net, against
+  612 m2 in the firm's take-off and about 610 m2 from perimeter x storey height less openings. Both methods
+  overcounted returns and the full height of tall single-storey parts. Hence the geometry check in step 5.
+- **Firm deduction lines** (F-008): openings deducted on separate negative lines; fixed in `team edits` (the sign).
 
 ## Scores
 
