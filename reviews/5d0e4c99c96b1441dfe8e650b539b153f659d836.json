@@ -1,0 +1,114 @@
+{
+  "tree": "5d0e4c99c96b1441dfe8e650b539b153f659d836",
+  "head": "be195196b3ec92bbeaf36028e0a8ccfd1a9cd45f",
+  "base": "fb7c770b2e4db79290c71cd603b15341ad79fefb",
+  "branch": "claude/evals-w1.195",
+  "reviewer": "review.py v2",
+  "created": "2026-12-21T20:04:04Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/answer_key.py",
+      "problem": "The gap freeze fails open. `_check_freeze` returns no problem when `gaps` is empty, even if `gaps_frozen` holds the hash of earlier gaps. Deleting every frozen gap with no `gap_changes` record passes `check`, `build` and `require` whenever no line needs a gap. ADR 0106 rule 6 says a key whose gaps changed without a record is refused.",
+      "fix": "Return early only when there are no gaps AND no `gaps_frozen` and no `gap_changes`. Otherwise compare `gaps_sha(gaps)` with the frozen or chained hash, including for an empty list. Add a test: freeze with one gap, remove it without a change record, and expect a refusal."
+    },
+    {
+      "file": "evals/answer_key.py",
+      "problem": "The check for a difference of more than 10% from the firm (ADR 0105 rule 5) runs only if the hand-written edits include a numeric `firm_quantity`. An our line that `replaces` a scored firm line, say 700 m2 with 440 m2, and omits `firm_quantity` is accepted with no gap and without the firm's figure beside it.",
+      "fix": "In `build`, when an our line replaces scored firm lines in the same unit, set `firm_quantity` from their base quantities and refuse a conflicting hand-written value. Refuse a non-numeric `firm_quantity`. Add a test that replaces X1 with a far-off quantity and no `firm_quantity`, and expects the gap refusal."
+    },
+    {
+      "file": "evals/answer_key.py",
+      "problem": "ADR 0105 rule 7 and evals.md say a new key goes to a new folder and an approved key is never edited. Nothing enforces this: `save` overwrites any existing `<out>/<job>/expected.json` and resets its approval. `build --out` pointed at the v3 `--base` folder, or at an approved key folder, destroys that key.",
+      "fix": "Refuse in `save` (or `build` CLI) when `--out` is the `--base` folder or the job's marker row in `--out` is already approved. Add a test that expects exit 2 and an unchanged file."
+    },
+    {
+      "file": "tests/test_answer_key.py",
+      "problem": "No test covers the change in `evals/expected_judge.py`. Removing `AK.scored(...)` from `score_job` would pass every test, and our unagreed lines would be scored as numbers. The tests call only `AK.scored` directly.",
+      "fix": "Add a `score_job` test on an approved v4 key that has one our line with `headline: false`. Assert that the line is not in the scored lines or counts."
+    },
+    {
+      "file": "decisions/0106-answer-key-is-opinionated-and-holds-expected-gaps.md",
+      "problem": "Rule 6 says a key whose gaps changed without a dated change record is refused, and architecture/design/evals.md says the same. The code does not do this when every gap is deleted. `_check_freeze` in evals/answer_key.py returns no problems when `gaps` is empty, even if `gaps_frozen` holds the hash of a non-empty list. So frozen gaps can be dropped after a run with no record, if no line still needs a gap.",
+      "fix": "In evals/answer_key.py `_check_freeze`, return early only when there are no gaps and also no `gaps_frozen` and no `gap_changes`. Otherwise compare `gaps_sha(gaps)` with the end of the chain. Add a test in tests/test_answer_key.py: freeze gaps, delete them all, and expect the key to be refused."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/answer_key.py",
+        "evals/expected_judge.py",
+        "evals/expected_set.py",
+        "tests/test_answer_key.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/answer_key.py",
+          "problem": "The gap freeze fails open. `_check_freeze` returns no problem when `gaps` is empty, even if `gaps_frozen` holds the hash of earlier gaps. Deleting every frozen gap with no `gap_changes` record passes `check`, `build` and `require` whenever no line needs a gap. ADR 0106 rule 6 says a key whose gaps changed without a record is refused.",
+          "fix": "Return early only when there are no gaps AND no `gaps_frozen` and no `gap_changes`. Otherwise compare `gaps_sha(gaps)` with the frozen or chained hash, including for an empty list. Add a test: freeze with one gap, remove it without a change record, and expect a refusal."
+        },
+        {
+          "file": "evals/answer_key.py",
+          "problem": "The check for a difference of more than 10% from the firm (ADR 0105 rule 5) runs only if the hand-written edits include a numeric `firm_quantity`. An our line that `replaces` a scored firm line, say 700 m2 with 440 m2, and omits `firm_quantity` is accepted with no gap and without the firm's figure beside it.",
+          "fix": "In `build`, when an our line replaces scored firm lines in the same unit, set `firm_quantity` from their base quantities and refuse a conflicting hand-written value. Refuse a non-numeric `firm_quantity`. Add a test that replaces X1 with a far-off quantity and no `firm_quantity`, and expects the gap refusal."
+        },
+        {
+          "file": "evals/answer_key.py",
+          "problem": "ADR 0105 rule 7 and evals.md say a new key goes to a new folder and an approved key is never edited. Nothing enforces this: `save` overwrites any existing `<out>/<job>/expected.json` and resets its approval. `build --out` pointed at the v3 `--base` folder, or at an approved key folder, destroys that key.",
+          "fix": "Refuse in `save` (or `build` CLI) when `--out` is the `--base` folder or the job's marker row in `--out` is already approved. Add a test that expects exit 2 and an unchanged file."
+        },
+        {
+          "file": "tests/test_answer_key.py",
+          "problem": "No test covers the change in `evals/expected_judge.py`. Removing `AK.scored(...)` from `score_job` would pass every test, and our unagreed lines would be scored as numbers. The tests call only `AK.scored` directly.",
+          "fix": "Add a `score_job` test on an approved v4 key that has one our line with `headline: false`. Assert that the line is not in the scored lines or counts."
+        }
+      ],
+      "seconds": 28.1,
+      "tokens": {
+        "input": 111131,
+        "output": 4009
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "decisions/0105-answer-key-holds-firm-and-our-lines.md",
+        "decisions/0106-answer-key-is-opinionated-and-holds-expected-gaps.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0106-answer-key-is-opinionated-and-holds-expected-gaps.md",
+          "problem": "Rule 6 says a key whose gaps changed without a dated change record is refused, and architecture/design/evals.md says the same. The code does not do this when every gap is deleted. `_check_freeze` in evals/answer_key.py returns no problems when `gaps` is empty, even if `gaps_frozen` holds the hash of a non-empty list. So frozen gaps can be dropped after a run with no record, if no line still needs a gap.",
+          "fix": "In evals/answer_key.py `_check_freeze`, return early only when there are no gaps and also no `gaps_frozen` and no `gap_changes`. Otherwise compare `gaps_sha(gaps)` with the end of the chain. Add a test in tests/test_answer_key.py: freeze gaps, delete them all, and expect the key to be refused."
+        }
+      ],
+      "seconds": 23.5,
+      "tokens": {
+        "input": 85521,
+        "output": 3439
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 51.6,
+  "tokens": {
+    "input": 196652,
+    "output": 7448
+  }
+}

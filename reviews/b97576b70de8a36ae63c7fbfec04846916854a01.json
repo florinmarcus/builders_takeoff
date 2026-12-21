@@ -1,0 +1,114 @@
+{
+  "tree": "b97576b70de8a36ae63c7fbfec04846916854a01",
+  "head": "6182c26e98e5ea16c63a913e7653c68a4b4db3b2",
+  "base": "fb7c770b2e4db79290c71cd603b15341ad79fefb",
+  "branch": "claude/evals-w1.195",
+  "reviewer": "review.py v2",
+  "created": "2026-12-21T20:07:44Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/answer_key.py",
+      "problem": "The plain judge crashes on a normal v4 key. `build` writes our lines with no `from` field, but `expected_judge.keyset_found` and `expected_judge.join` read `x[\"from\"]`. Any scored (headline) line of ours raises KeyError as soon as the run has a keyset, house or draft file. The judge test misses this because its only our line is filtered out and its run folder is empty.",
+      "fix": "In `build`, give each of our lines `from` = list(o.get(\"replaces\") or []), so it is an empty list for a line that replaces nothing. Add a test in tests/test_answer_key.py that runs `expected_judge.score_job` on a key with a headline line of ours and a run holding a keyset.json and a draft.json."
+    },
+    {
+      "file": "evals/answer_key.py",
+      "problem": "`methods_agree` counts a missing method name as a distinct method, because the set is {None, \"scaled\"}. Two runs of one method, with one entry unnamed, therefore pass the '2+ independent methods' gate and count in the headline (ADR 0105 rule 4).",
+      "fix": "Count only entries whose `method` is a non-empty string, or have `check` refuse a method entry with no name. Add a must-refuse test with one named and one unnamed method."
+    },
+    {
+      "file": "evals/answer_key.py",
+      "problem": "When one firm line is split into several of our lines (for example a firm 'all' storey line measured as gf and ff, each with the same `replaces`), `build` gives every part the whole firm quantity as `firm_quantity`. Each part then looks more than 10% off the firm's figure even when their sum matches it. This forces false gaps, which count against the cap of 8, and records a wrong firm figure beside each line.",
+      "fix": "Compare the sum of all our lines that replace the same firm lines (same unit) with those lines' total, and record the firm figure once for that group. Alternatively, refuse a firm ref replaced by more than one of our lines, with a clear message. Add a test for the split case."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "problem": "The docs say our measured lines count in \"the headline\", and the new Scores paragraph says the scored lines include them and leave out firm lines not on the drawings. In this repo the headline is the pair judge (`evals.judge_flow`), as AGENTS.md Commands and this page both say. `judge_flow` never reads the answer key; only `expected_judge` calls `answer_key.scored`. So the headline still scores removed firm lines and never scores our lines. A session would quote a headline number believing it follows the v4 key. AGENTS.md's Scoring paragraph has the same problem.",
+      "fix": "In evals.md (item 4 and Scores) and AGENTS.md Scoring, say that our lines and the removals apply only to the plain judge (`evals.expected_judge`) on a v4 key. Say that the pair judge headline, and the ledger rows built from it, still score the drawings-only set. Replace \"counts in the headline\" with \"is scored by the plain judge\". Word ADR 0105 rule 4 the same way while it is still proposed. If the intent is instead that the v4 key becomes the headline, say so and mark the `judge_flow` side as not built."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "problem": "A fresh session cannot write a valid `edits.json` from this page. It says each method has a quantity and evidence, but `answer_key.methods_agree` also requires 2+ distinct values of a `method` name field. Without it, every line of ours silently becomes unagreed. The fields a `gap_changes` record needs (`sha256_before`, `sha256_after`, `runs_unseen: true`) are not named either.",
+      "fix": "Add the field names to item 4: each entry in `methods` is {`method`, `quantity`, `evidence`: {`pages`, `how`}}, and `method` must differ between independent ways of measuring. Each `gap_changes` entry is {`date`, `why`, `runs_unseen: true`, `sha256_before`, `sha256_after`}."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/answer_key.py",
+        "evals/expected_judge.py",
+        "evals/expected_set.py",
+        "tests/test_answer_key.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/answer_key.py",
+          "problem": "The plain judge crashes on a normal v4 key. `build` writes our lines with no `from` field, but `expected_judge.keyset_found` and `expected_judge.join` read `x[\"from\"]`. Any scored (headline) line of ours raises KeyError as soon as the run has a keyset, house or draft file. The judge test misses this because its only our line is filtered out and its run folder is empty.",
+          "fix": "In `build`, give each of our lines `from` = list(o.get(\"replaces\") or []), so it is an empty list for a line that replaces nothing. Add a test in tests/test_answer_key.py that runs `expected_judge.score_job` on a key with a headline line of ours and a run holding a keyset.json and a draft.json."
+        },
+        {
+          "file": "evals/answer_key.py",
+          "problem": "`methods_agree` counts a missing method name as a distinct method, because the set is {None, \"scaled\"}. Two runs of one method, with one entry unnamed, therefore pass the '2+ independent methods' gate and count in the headline (ADR 0105 rule 4).",
+          "fix": "Count only entries whose `method` is a non-empty string, or have `check` refuse a method entry with no name. Add a must-refuse test with one named and one unnamed method."
+        },
+        {
+          "file": "evals/answer_key.py",
+          "problem": "When one firm line is split into several of our lines (for example a firm 'all' storey line measured as gf and ff, each with the same `replaces`), `build` gives every part the whole firm quantity as `firm_quantity`. Each part then looks more than 10% off the firm's figure even when their sum matches it. This forces false gaps, which count against the cap of 8, and records a wrong firm figure beside each line.",
+          "fix": "Compare the sum of all our lines that replace the same firm lines (same unit) with those lines' total, and record the firm figure once for that group. Alternatively, refuse a firm ref replaced by more than one of our lines, with a clear message. Add a test for the split case."
+        }
+      ],
+      "seconds": 27.2,
+      "tokens": {
+        "input": 114093,
+        "output": 3933
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "decisions/0105-answer-key-holds-firm-and-our-lines.md",
+        "decisions/0106-answer-key-is-opinionated-and-holds-expected-gaps.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "problem": "The docs say our measured lines count in \"the headline\", and the new Scores paragraph says the scored lines include them and leave out firm lines not on the drawings. In this repo the headline is the pair judge (`evals.judge_flow`), as AGENTS.md Commands and this page both say. `judge_flow` never reads the answer key; only `expected_judge` calls `answer_key.scored`. So the headline still scores removed firm lines and never scores our lines. A session would quote a headline number believing it follows the v4 key. AGENTS.md's Scoring paragraph has the same problem.",
+          "fix": "In evals.md (item 4 and Scores) and AGENTS.md Scoring, say that our lines and the removals apply only to the plain judge (`evals.expected_judge`) on a v4 key. Say that the pair judge headline, and the ledger rows built from it, still score the drawings-only set. Replace \"counts in the headline\" with \"is scored by the plain judge\". Word ADR 0105 rule 4 the same way while it is still proposed. If the intent is instead that the v4 key becomes the headline, say so and mark the `judge_flow` side as not built."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "problem": "A fresh session cannot write a valid `edits.json` from this page. It says each method has a quantity and evidence, but `answer_key.methods_agree` also requires 2+ distinct values of a `method` name field. Without it, every line of ours silently becomes unagreed. The fields a `gap_changes` record needs (`sha256_before`, `sha256_after`, `runs_unseen: true`) are not named either.",
+          "fix": "Add the field names to item 4: each entry in `methods` is {`method`, `quantity`, `evidence`: {`pages`, `how`}}, and `method` must differ between independent ways of measuring. Each `gap_changes` entry is {`date`, `why`, `runs_unseen: true`, `sha256_before`, `sha256_after`}."
+        }
+      ],
+      "seconds": 30.4,
+      "tokens": {
+        "input": 153288,
+        "output": 4548
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 57.7,
+  "tokens": {
+    "input": 267381,
+    "output": 8481
+  }
+}

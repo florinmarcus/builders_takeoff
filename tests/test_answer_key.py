@@ -1,0 +1,265 @@
+"""W1.199 (ADR 0105, 0106): the answer key v4. Firm lines and our measured lines, each marked by source, with confidence
+and evidence; lines not on the drawings removed with a reason; the job's expected gaps. Invented lines, no firm text."""
+import pytest
+
+from evals import answer_key as AK
+
+EV = {"pages": ["P003"], "how": "room perimeters less door openings, scaled at 1:100"}
+
+
+def _base():
+    return {"job": "T-AK01", "schema": "expected.v3", "adr": "0088",
+            "lines": [{"id": "X1", "node": "int_wall.unspecified", "building": "B1", "storey": "all", "unit": "m2",
+                       "quantity": 700.0, "from": ["R1"], "how": "agreed", "flags": []},
+                      {"id": "X2", "node": "floor_finish.unspecified_skirting_m", "building": "B1", "storey": "all",
+                       "unit": "m", "quantity": 628.0, "from": ["R2", "R3"], "how": "verified", "flags": []}],
+            "not_scored": [{"ref": "R4", "why": "unit_differs", "node": "low_floor.beam_block"},
+                           {"ref": "R5", "why": "no_node"}],
+            "counts": {"firm_lines": 5}}
+
+
+EV2 = {"pages": ["P003"], "how": "area table printed on the plan"}
+AGREE = [{"method": "scaled", "quantity": 438.0, "evidence": EV}, {"method": "printed", "quantity": 440.0, "evidence": EV2}]
+
+
+def _ours(**kw):
+    return {"id": "O1", "node": "low_floor.beam_block", "building": "B1", "storey": "gf", "unit": "m2",
+            "quantity": 440.0, "confidence": "high", "evidence": EV, "replaces": ["R4"], "methods": AGREE} | kw
+
+
+def _gap(**kw):
+    return {"id": "G1", "question": "What are the partitions made of?", "why": "no material on any sheet",
+            "evidence": EV, "lines": ["X1"], "default": "stud partition"} | kw
+
+
+def _edits(**kw):
+    e = {"removed": [{"ref": "R5", "why": "not_on_drawings", "evidence": EV}], "ours": [_ours()], "gaps": [_gap()]} | kw
+    return {"gaps_frozen": {"date": "2026-12-21", "sha256": AK.gaps_sha(e["gaps"])}} | e
+
+
+def test_build_marks_sources_and_keeps_every_firm_line_accounted():
+    key = AK.build(_base(), _edits())
+    by = {ln["id"]: ln for ln in key["lines"]}
+    assert by["X1"]["source"] == "firm" and by["X1"]["confidence"] == "high"
+    assert by["X2"]["confidence"] == "medium"                   # verified, not agreed by both runs
+    assert by["O1"]["source"] == "ours" and by["O1"]["quantity"] == 440.0
+    assert [n["ref"] for n in key["not_scored"]] == []          # R4 replaced by ours, R5 removed
+    assert key["schema"] == "expected.v4" and key["counts"]["removed"] == 1 and AK.check(key) == []
+
+
+def test_a_gap_without_a_question_or_evidence_is_refused():
+    with pytest.raises(AK.NotAnswerKey, match="no question"):
+        AK.build(_base(), _edits(gaps=[_gap(question="")]))
+    with pytest.raises(AK.NotAnswerKey, match="gap G1: needs evidence"):
+        AK.build(_base(), _edits(gaps=[_gap(evidence={"pages": [], "how": ""})]))
+
+
+def test_our_line_without_evidence_is_refused():
+    with pytest.raises(AK.NotAnswerKey, match="our line needs evidence"):
+        AK.build(_base(), _edits(ours=[_ours(evidence={"how": "looked"})]))
+
+
+def test_a_default_needs_its_gap_and_is_never_high():
+    with pytest.raises(AK.NotAnswerKey, match="needs a gap that names it"):
+        AK.build(_base(), _edits(ours=[_ours(default=True, confidence="low")]))
+    with pytest.raises(AK.NotAnswerKey, match="never high"):
+        AK.build(_base(), _edits(ours=[_ours(default=True)], gaps=[_gap(lines=["O1"])]))
+
+
+def test_a_removal_needs_its_reason_and_a_half_removed_line_is_refused():
+    with pytest.raises(AK.NotAnswerKey, match="removed R5: needs why"):
+        AK.build(_base(), _edits(removed=[{"ref": "R5", "why": ""}]))
+    with pytest.raises(AK.NotAnswerKey, match="only some of its firm refs"):
+        AK.build(_base(), _edits(removed=[{"ref": "R2", "why": "not_on_drawings", "evidence": EV}]))
+
+
+def test_a_gap_naming_an_unknown_line_is_refused():
+    with pytest.raises(AK.NotAnswerKey, match="names line X9"):
+        AK.build(_base(), _edits(gaps=[_gap(lines=["X9"])]))
+
+
+def test_require_refuses_a_broken_v4_key_even_when_approved(tmp_path, monkeypatch):
+    from evals import expected_set as E
+    monkeypatch.setattr(E.DS, "require", lambda golden, job: None)
+    monkeypatch.setattr(E, "drawn_sha", lambda golden, job: "d")
+    key = AK.build(_base(), _edits())
+    AK.save(tmp_path, tmp_path, "T-AK01", key, {"base": "b", "edits": "e"})
+    E.approve(tmp_path, "T-AK01", "test")
+    assert E.require(tmp_path, tmp_path, "T-AK01")["schema"] == "expected.v4"
+    p = tmp_path / "T-AK01" / E.EXPECTED                         # broken after approval and re-approved: still refused
+    E._write(p, key | {"gaps": [_gap(question="")]})
+    m = E._read(tmp_path / E.MARKER)
+    m["jobs"]["T-AK01"]["expected_sha256"] = E._sha(p)
+    E._write(tmp_path / E.MARKER, m)
+    E.approve(tmp_path, "T-AK01", "test")
+    with pytest.raises(E.NotExpectedSet, match="answer key refused"):
+        E.require(tmp_path, tmp_path, "T-AK01")
+
+
+def test_unknown_refs_and_an_unknown_how_are_refused():
+    with pytest.raises(AK.NotAnswerKey, match="not in the expected set"):
+        AK.build(_base(), _edits(removed=[{"ref": "R99", "why": "not_on_drawings", "evidence": EV}]))
+    with pytest.raises(AK.NotAnswerKey, match="not in the expected set"):
+        AK.build(_base(), _edits(ours=[_ours(replaces=["R98"])]))
+    base = _base()
+    base["lines"][0]["how"] = "agred"
+    with pytest.raises(AK.NotAnswerKey, match="X1: how 'agred'"):
+        AK.build(base, _edits())
+
+
+def test_a_ref_both_removed_and_replaced_and_repeated_ids_are_refused():
+    with pytest.raises(AK.NotAnswerKey, match="both removed and replaced"):
+        AK.build(_base(), _edits(removed=[{"ref": "R4", "why": "not_on_drawings", "evidence": EV}]))
+    with pytest.raises(AK.NotAnswerKey, match="id already used by a firm line"):
+        AK.build(_base(), _edits(ours=[_ours(id="X1")]))
+    with pytest.raises(AK.NotAnswerKey, match="gap ids repeat"):
+        AK.build(_base(), _edits(gaps=[_gap(), _gap()]))
+    key = AK.build(_base(), _edits())
+    assert "line ids repeat" in AK.check(key | {"lines": key["lines"] + key["lines"][:1]})
+
+
+def test_our_line_counts_only_when_two_independent_methods_agree():
+    key = AK.build(_base(), _edits())
+    assert [ln["id"] for ln in AK.scored(key)["lines"]] == ["X1", "X2", "O1"]
+    one = [AGREE[0], AGREE[0] | {"quantity": 440.0}]                            # two runs of ONE method
+    far = [AGREE[0], AGREE[1] | {"quantity": 480.0}]                            # two methods, 9% apart
+    for methods in (one, far):
+        with pytest.raises(AK.NotAnswerKey, match="is a gap, not a number"):
+            AK.build(_base(), _edits(ours=[_ours(methods=methods)]))
+        key = AK.build(_base(), _edits(ours=[_ours(methods=methods, confidence="low")], gaps=[_gap(lines=["O1"])]))
+        assert [ln["id"] for ln in AK.scored(key)["lines"]] == ["X1", "X2"]
+
+
+def test_ours_far_from_the_firm_needs_agreeing_methods_and_a_gap():
+    with pytest.raises(AK.NotAnswerKey, match="by over 10%: name it in a gap"):
+        AK.build(_base(), _edits(ours=[_ours(firm_quantity=300.0)]))
+    key = AK.build(_base(), _edits(ours=[_ours(firm_quantity=300.0)], gaps=[_gap(lines=["X1", "O1"])]))
+    assert key["lines"][-1]["firm_quantity"] == 300.0 and key["lines"][-1]["headline"]
+
+
+def test_gaps_are_frozen_capped_and_changed_only_by_a_dated_record():
+    with pytest.raises(AK.NotAnswerKey, match="not frozen"):
+        AK.build(_base(), _edits(gaps_frozen={}))
+    old = [_gap()]
+    new = [_gap(question="What are the partitions made of, and how thick?")]
+    with pytest.raises(AK.NotAnswerKey, match="no dated change record"):
+        AK.build(_base(), _edits(gaps=new, gaps_frozen={"date": "2026-12-21", "sha256": AK.gaps_sha(old)}))
+    change = {"date": "2026-12-22", "why": "sharper question", "runs_unseen": True,
+              "sha256_before": AK.gaps_sha(old), "sha256_after": AK.gaps_sha(new)}
+    AK.build(_base(), _edits(gaps=new, gaps_frozen={"date": "2026-12-21", "sha256": AK.gaps_sha(old)},
+                             gap_changes=[change]))
+    with pytest.raises(AK.NotAnswerKey, match="runs_unseen"):
+        AK.build(_base(), _edits(gaps=new, gaps_frozen={"date": "2026-12-21", "sha256": AK.gaps_sha(old)},
+                                 gap_changes=[change | {"runs_unseen": False}]))
+    many = [_gap(id=f"G{i}") for i in range(AK.GAP_CAP + 1)]
+    with pytest.raises(AK.NotAnswerKey, match="more than the cap"):
+        AK.build(_base(), _edits(gaps=many))
+
+
+def test_freeze_cli_records_the_hash_once_and_build_cli_refuses_with_exit_2(tmp_path, capsys):
+    import json
+    p = tmp_path / "edits.json"
+    e = _edits()
+    del e["gaps_frozen"]
+    p.write_text(json.dumps(e))
+    assert AK.main(["freeze", "--edits", str(p), "--date", "2026-12-21"]) == 0
+    fr = json.loads(p.read_text())["gaps_frozen"]
+    assert fr == {"date": "2026-12-21", "sha256": AK.gaps_sha(e["gaps"])}
+    assert AK.main(["freeze", "--edits", str(p), "--date", "2026-12-22"]) == 2
+    assert AK.main(["freeze", "--edits", str(tmp_path / "missing.json"), "--date", "2026-12-22"]) == 2
+    assert AK.main(["build", "--base", str(tmp_path), "--edits", str(p), "--golden", str(tmp_path),
+                    "--out", str(tmp_path / "out"), "--job", "T-AK01"]) == 2       # no base expected set
+    assert "refused:" in capsys.readouterr().err
+
+
+def test_edits_without_ref_or_id_are_refused():
+    with pytest.raises(AK.NotAnswerKey, match="removed entry has no ref"):
+        AK.build(_base(), _edits(removed=[{"why": "x", "evidence": EV}]))
+    with pytest.raises(AK.NotAnswerKey, match="our line has no id"):
+        AK.build(_base(), _edits(ours=[_ours(id=None)]))
+
+
+def test_deleting_every_frozen_gap_without_a_record_is_refused():
+    key = AK.build(_base(), _edits())
+    assert any("no dated change record" in p for p in AK.check(key | {"gaps": []}))
+
+
+def test_firm_quantity_comes_from_the_replaced_lines_and_far_off_needs_a_gap():
+    far = _ours(id="O2", node="int_wall.unspecified", unit="m2", quantity=440.0, replaces=["R1"])
+    with pytest.raises(AK.NotAnswerKey, match="by over 10%: name it in a gap"):
+        AK.build(_base(), _edits(ours=[_ours(), far]))
+    key = AK.build(_base(), _edits(ours=[_ours(), far], gaps=[_gap(lines=["X2", "O2"])]))
+    assert key["lines"][-1]["firm_quantity"] == 700.0
+    with pytest.raises(AK.NotAnswerKey, match="differs from the replaced lines"):
+        AK.build(_base(), _edits(ours=[_ours(), far | {"firm_quantity": 650.0}]))
+    with pytest.raises(AK.NotAnswerKey, match="must be a number"):
+        AK.build(_base(), _edits(ours=[_ours(firm_quantity="700")]))
+
+
+def test_save_never_overwrites_an_approved_or_older_key(tmp_path, monkeypatch):
+    from evals import expected_set as E
+    monkeypatch.setattr(E, "drawn_sha", lambda golden, job: "d")
+    key = AK.build(_base(), _edits())
+    AK.save(tmp_path, tmp_path, "T-AK01", key, {})
+    E.approve(tmp_path, "T-AK01", "test")
+    before = (tmp_path / "T-AK01" / E.EXPECTED).read_bytes()
+    with pytest.raises(AK.NotAnswerKey, match="approved key"):
+        AK.save(tmp_path, tmp_path, "T-AK01", key, {})
+    assert (tmp_path / "T-AK01" / E.EXPECTED).read_bytes() == before
+    v3 = tmp_path / "v3"
+    E._write(v3 / "T-AK01" / E.EXPECTED, _base())
+    with pytest.raises(AK.NotAnswerKey, match="holds a expected.v3 key"):
+        AK.save(v3, tmp_path, "T-AK01", key, {})
+
+
+def test_the_plain_judge_leaves_out_our_unagreed_lines(tmp_path, monkeypatch):
+    from evals import expected_judge as EJ
+    from evals import expected_set as E
+    monkeypatch.setattr(E.DS, "require", lambda golden, job: None)
+    monkeypatch.setattr(E, "drawn_sha", lambda golden, job: "d")
+    loose = [AGREE[0], AGREE[0] | {"quantity": 440.0}]
+    key = AK.build(_base(), _edits(ours=[_ours(methods=loose, confidence="low")], gaps=[_gap(lines=["O1"])]))
+    AK.save(tmp_path, tmp_path, "T-AK01", key, {})
+    E.approve(tmp_path, "T-AK01", "test")
+    monkeypatch.setattr(EJ, "check_buildings", lambda exp, ks, job: None)
+    out = EJ.score_job(tmp_path, tmp_path, tmp_path / "run", "T-AK01")
+    assert out["expected_lines"] == 2                            # X1, X2; O1 is a gap, not a number
+
+
+def test_the_plain_judge_scores_our_agreed_line_against_a_keyset_and_a_draft(tmp_path, monkeypatch):
+    from evals import expected_judge as EJ
+    from evals import expected_set as E
+    monkeypatch.setattr(E.DS, "require", lambda golden, job: None)
+    monkeypatch.setattr(E, "drawn_sha", lambda golden, job: "d")
+    key = AK.build(_base(), _edits())
+    assert key["lines"][-1]["from"] == ["R4"]
+    AK.save(tmp_path, tmp_path, "T-AK01", key, {})
+    E.approve(tmp_path, "T-AK01", "test")
+    plain = tmp_path / "run" / "T-AK01" / "plain"
+    E._write(plain / "keyset.json", {"entries": [{"id": "K1", "node": "low_floor.beam_block", "buildings": ["B1"]}]})
+    E._write(plain / "draft.json", {"lines": [{"line_id": 1, "node": "low_floor.beam_block", "unit": "m2",
+                                               "quantity": 441.0, "key": {"building": "B1", "storey": "gf"}}]})
+    out = EJ.score_job(tmp_path, tmp_path, tmp_path / "run", "T-AK01")
+    assert out["expected_lines"] == 3
+    found = {r["id"]: r["status"] for r in out["keyset"]["rows"]}
+    assert found["O1"] == "found" and out["draft"] is not None
+
+
+def test_an_unnamed_method_never_counts_as_a_second_method():
+    unnamed = [AGREE[0], AGREE[1] | {"method": ""}]
+    with pytest.raises(AK.NotAnswerKey, match="every method needs a name"):
+        AK.build(_base(), _edits(ours=[_ours(methods=unnamed)]))
+    assert not AK.methods_agree(_ours(methods=[AGREE[0], {k: v for k, v in AGREE[1].items() if k != "method"}]))
+
+
+def test_a_firm_line_split_into_parts_is_compared_once_on_the_sum():
+    def m(q):
+        return [AGREE[0] | {"quantity": q}, AGREE[1] | {"quantity": q}]
+    gf = _ours(id="O2", node="int_wall.unspecified", unit="m2", storey="gf", quantity=400.0, replaces=["R1"],
+               methods=m(400.0))
+    ff = gf | {"id": "O3", "storey": "ff", "quantity": 300.0, "methods": m(300.0)}
+    g = [_gap(lines=["O2"])]
+    key = AK.build(_base(), _edits(ours=[_ours(), gf, ff], gaps=g))     # 700 against the firm's 700: no gap needed
+    assert {ln["id"]: ln["firm_group"] for ln in key["lines"] if ln["id"] in ("O2", "O3")} == {"O2": ["R1"], "O3": ["R1"]}
+    with pytest.raises(AK.NotAnswerKey, match="by over 10%: name it in a gap"):
+        AK.build(_base(), _edits(ours=[_ours(), gf, ff | {"quantity": 100.0, "methods": m(100.0)}], gaps=[_gap(lines=["X2"])]))

@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P238 (`python tools/next_id.py p`). IDs are never reused. Remove a row when it
+Shortcuts and open gaps. Next free: P241 (`python tools/next_id.py p`). IDs are never reused. Remove a row when it
 is done; move it to Dropped when it is stale, superseded or no longer wanted.
 
 Every open row has a priority ([ADR 0069](../decisions/0069-parking-lot-priority-and-cap.md); the commit gate checks):
@@ -15,6 +15,7 @@ Each session starts with its brief, else the top `ship` row (`python tools/parki
 
 | ID | Priority | Area | Shortcut or gap | Plan | Why this priority |
 |---|---|---|---|---|---|
+| P240 | next | evals | Spec choices as named variables, grilled with the estimator after the draft (Florin, 21 Dec): partition material, ironmongery spec, tanking extent and similar are open choices, today vague items or gaps. | Each open choice becomes one named answer stored once; every line that depends on it points to it; changing the answer updates every dependent line, and a check lists every line it touched, so the take-off stays consistent and grounded. Builds on the gaps of ADR 0106. | turns the key's gaps into the product's question loop |
 | P224 | next | gates | ADR 0096 decision 5: nothing checks that a design names real code. A box's module or function may not exist; a rule id in a design may have no code or no must-refuse test; a code file may belong to no design; a design page may break the section order. Kept by review only. | A gates worker: plain-code check in `tools/gates.py` (push gate and CI): every rule id in a design's rules table is in code and in a test name; every file under a code path in `flows.md` is in its design's code map; design sections in the ADR 0096 order. | designs drift from code without it |
 | P225 | next | gates | ADR 0096 decision 6, design first: the push review does not ask whether the code follows the design. | A gates worker: add the question "does the code follow the design (boxes, rule ids, code map)?" to the push review's prompt (a new `*.vN.md`), with the design pages of the changed code paths as input. | design first is not checked |
 | P223 | next | bim | W1.162 survey: no work-set job draws walls as a solid black fill, the only wall style the drawing reader reads today (bim-reader.md step 2). 4 of 8 hatch walls by type, the rest use grey fill, layered lines or two heavy lines. The survey read style on one ground floor plan per job only. | Before the drawing reader meets a real job: generated drawings with hatched walls first (drawing-survey.md, recommendation), then teach the drawing reader those styles; read the other sheet kinds' style when they are generated. | the drawing reader reads 0 of 8 work-set jobs' wall style as drawn |

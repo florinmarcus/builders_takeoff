@@ -24,6 +24,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+from evals import answer_key as AK
 from evals import expected_set as E
 from evals import judge_flow as F
 
@@ -180,7 +181,7 @@ def check_buildings(exp: dict, ks: dict | None, job: str) -> None:
 
 def score_job(exp_root: Path, golden: Path, run: Path, job: str) -> dict:
     try:
-        exp = E.require(exp_root, golden, job)
+        exp = AK.scored(E.require(exp_root, golden, job))     # W1.199: unagreed our lines are gaps, not scored
     except E.NotExpectedSet as e:
         raise JudgeError(str(e)) from e
     plain = run / job / "plain"
