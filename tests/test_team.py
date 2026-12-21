@@ -115,3 +115,14 @@ def test_a_bad_plan_or_a_bad_lead_number_is_refused():
                      ({"method": "lead", "quantity": 38, "evidence": EV}, "lead's number is in None")):
         with pytest.raises(T.TeamError, match=msg):
             T.to_edits(ITEMS, PLAN, c, {"R4": {"why_apart": "x", "own": own}})
+
+
+def test_no_node_is_refused_and_the_firm_figure_is_set_only_in_the_same_unit():
+    with pytest.raises(T.TeamError, match="needs a node"):
+        T.compare({"R1": PLAN["R1"] | {"node": None}}, [])
+    c = _cmp()
+    c["R4"]["tried"] += ["sections"]
+    lead = {"R4": {"why_apart": "x", "own": {"method": "lead", "quantity": 38, "unit": "nr", "evidence": EV}}}
+    e = T.to_edits(ITEMS, PLAN, c, lead, {"R1": (700.0, "m2"), "R4": (1.0, "item")})
+    by = {o["id"]: o for o in e["ours"]}
+    assert by["TR1"]["firm_quantity"] == 700.0 and "firm_quantity" not in by["TR4"]

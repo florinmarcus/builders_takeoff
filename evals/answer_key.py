@@ -217,7 +217,7 @@ def build(base: dict, edits: dict) -> dict:
         same = [ln for ln in same.values() if E.unit(ln.get("unit")) == E.unit(o.get("unit"))]
         if same:                                     # the firm's figure, from the lines ours replaces (ADR 0105 rule 5)
             firm_q = round(sum(float(ln.get("quantity") or 0) for ln in same), 6)
-            if fq is not None and abs(fq - firm_q) > 1e-6:
+            if fq is not None and abs(fq - firm_q) > 1e-6:        # team edits may set it from the same lines
                 raise NotAnswerKey(f"our line {o['id']}: firm_quantity {fq} differs from the replaced lines' {firm_q}")
             o = o | {"firm_quantity": firm_q, "firm_group": sorted({r for ln in same for r in ln.get("from") or []})}
         lines.append(o | {"source": "ours", "headline": methods_agree(o), "from": list(o.get("replaces") or [])})

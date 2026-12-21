@@ -68,6 +68,8 @@ def check_plan(plan: dict) -> None:
             raise TeamError(f"{ref}: shown must be true or false, not {p.get('shown')!r}")
         if p["scope"] == "in" and p["shown"] and len(p.get("methods") or []) < 2:
             raise TeamError(f"{ref}: a shown item needs 2 independent methods in the plan")
+        if p["scope"] == "in" and p["shown"] and not str(p.get("node") or "").strip():
+            raise TeamError(f"{ref}: a shown item needs a node from nodes.json in the plan")
 
 
 def assign(plan: dict, k: int) -> dict:
@@ -129,13 +131,15 @@ def own_of(lead: dict | None) -> dict:
     return out
 
 
-def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None) -> dict:
+def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None,
+             firm_q: dict[str, tuple[float, str]] | None = None) -> dict:
     """edits.json for evals.answer_key: agreed -> our line; not shown -> removed; out -> nothing. Still apart, or
     cannot -> our line with the lead's own measured number (`default`, low) named by a gap; the lead may give it
     once 3 methods were tried (it is the 4th). With no own number the item is refused: remove it by hand, with a
     reason. Gaps for agreed lines over 10% from the firm's figure, and for whole elements the firm left out, are
     added by the session before `answer_key freeze` (architecture/design/evals.md, step 5)."""
     own = own_of(lead)
+    firm_q = firm_q or {}
     ours, removed, gaps = [], [], []
     for it in items:
         ref = it["ref"]
@@ -146,8 +150,13 @@ def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None)
         unit = E.unit(p.get("unit") or it["unit"])
         base = {"id": f"T{ref}", "node": p.get("node") or it["node"], "building": it["building"],
                 "storey": it["storey"], "unit": unit, "replaces": [ref]}
+        fq = firm_q.get(ref)          # the firm's figure, read only now, after measuring; only in the same unit
+        if fq and E.unit(fq[1]) == unit and isinstance(fq[0], (int, float)) and fq[0] > 0:
+            base["firm_quantity"] = float(fq[0])
         if st == "out":
             continue
+        if st != "not_shown" and not str(base["node"] or "").strip():
+            raise TeamError(f"{ref}: no node: the lead names one from nodes.json")
         if st == "agreed":
             a, b = c["methods"]
             conf = "high" if all(x.get("status") in GOOD for x in (a, b)) else "medium"
@@ -220,6 +229,8 @@ def main(argv: list[str] | None = None) -> int:
     e1.add_argument("--plan", type=Path, required=True)
     e1.add_argument("--compare", type=Path, required=True)
     e1.add_argument("--lead", type=Path, help="team_lead_compare.v1's answer")
+    e1.add_argument("--golden", type=Path, help="the drawings-only set: the firm's figures, read after measuring")
+    e1.add_argument("--job")
     e1.add_argument("--out", type=Path, required=True)
     p1 = sub.add_parser("prepare", help="items.json, scope.json, nodes.json for one job")
     p1.add_argument("--golden", type=Path, required=True, help="the approved drawings-only set")
@@ -244,7 +255,11 @@ def main(argv: list[str] | None = None) -> int:
         elif a.cmd == "compare":
             res = compare(_read(a.plan), [_read(p) for p in a.results])
         else:
-            res = to_edits(_read(a.items), _read(a.plan), _read(a.compare), _read(a.lead) if a.lead else None)
+            fq = None
+            if a.golden:
+                from evals import judge as J
+                fq = {f["ref"]: (f.get("quantity"), f.get("unit")) for f in J.firm_lines(a.golden, a.job)}
+            res = to_edits(_read(a.items), _read(a.plan), _read(a.compare), _read(a.lead) if a.lead else None, fq)
     except (TeamError, OSError, ValueError, KeyError) as e:
         print(f"refused: {e}", file=sys.stderr)
         return 2

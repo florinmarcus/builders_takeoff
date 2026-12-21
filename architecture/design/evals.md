@@ -122,6 +122,10 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      firm's figure (question, why, evidence, lines, default), and one gap per whole element the firm left out of
      scope ("by others, or left out?", default by others; `lines: []` when no line is named). The cap of 8 gaps
      holds, so keep them pointed. Then `answer_key freeze` and `build`.
+   - The firm's figure: `build` sets `firm_quantity` from replaced scored lines in the same unit; for a
+     `not_scored` ref, `team edits --golden DRAWN --job F-0xx` reads the firm's line only after measuring and sets
+     it when the firm's unit is ours. A line the firm measured in another unit has no 10% check (the units do not
+     compare); its gap, if any, is the session's call.
    - A still-apart `default` over 10% from the firm's figure is refused by `build` (ours stands against the firm
      only when methods agree). The session then takes our line out of `edits.json`, keeps the firm's line, and
      points that item's gap at the firm line's id (`X..`), with the firm's figure as the default.
@@ -138,8 +142,9 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    ```
 
    Every step's file stays beside the key (outside git). The plain judge shows every score on a v4 key twice:
-   `expected-score.json` holds `firm_only` (the firm's lines alone) beside the firm's plus ours, and the report
-   (`expected-score.md`) prints a "firm only" row under each job.
+   `expected-score.json` holds `firm_only` beside the firm's plus ours, and the report (`expected-score.md`)
+   prints a "firm only" row under each job. `firm_only` scores only the firm lines still in the v4 key: lines our
+   lines replaced and lines removed as not on the drawings are not in it, so it is not the v3 score.
 
 ## Scores
 
