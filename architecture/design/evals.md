@@ -14,6 +14,8 @@ flowchart LR
     firm[("firm take-off<br/>(laptop, never git)")] --> ideal[("ideal set<br/>fixed cleaning rules, laptop<br/>copy in S3 ideal-tagged-v2<br/>read by evals.run.firm_takeoff")] --> drawn["drawings-only set<br/>drawn + implied lines<br/>evals.drawn_set"]
     drawn --> exp["expected set<br/>in our terms, approved once<br/>evals.expected_set"]
     exp --> key["answer key v4<br/>firm + our lines by source,<br/>confidence, evidence, gaps<br/>evals.answer_key"]
+    card[("job card scope<br/>(a job with no firm quantities)")] --> skey["answer key v4, basis scope<br/>our lines only<br/>answer_key build-scope"]
+    skey --> plain
     key --> plain
     key -.-> gaps["gap score: hits,<br/>false confidence, noise<br/>(not built yet)"]
     ours[("our draft take-off<br/>(BIM route: not built yet)")] -.-> judge
@@ -49,7 +51,8 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
 1. **Ideal set** (laptop only, no module builds it; `evals/run.py` `firm_takeoff` reads it): the firm's take-off cleaned by fixed, logged rules (notes, zero lines, items NRM 1 counts inside
    an element's rate). Wording, splits and quantities stay as written. Every removal is shown to Florin.
 2. **Drawings-only set** (`evals/drawn_set.py`, ADR 0073): only the firm lines of class DRAWN or IMPLIED (ADR 0079);
-   NOT SHOWN lines leave, logged and approved. Every scorer refuses any other golden folder. The class of each line:
+   NOT SHOWN lines leave, logged and approved. Every scorer refuses any other golden folder (a job with no firm
+   quantities has no drawings-only set: its scope-basis key is checked against the set, to prove it, step 7). The class of each line:
    the line check (`evals/drawn.py`, `evals/drawn_check.py`, `evals/miss_buckets.py`), run when a job is added.
    Laptop or cloud (W1.202). The line check reads the job's scan: `transcripts/`, `scrapbook.json`, `specs.json`.
    The scan code (`extract.pages --render`, `extract.scrapbook`, `extract.transcribe`, `extract.specs`) left main
@@ -230,7 +233,8 @@ Measured on real jobs; the product's own take-off must be checked against each.
 
 ## Scores
 
-The scored lines are the firm's DRAWN and IMPLIED lines (ADR 0073, 0079). The plain judge (`evals.expected_judge`)
+The scored lines are the firm's DRAWN and IMPLIED lines (ADR 0073, 0079); for a job with no firm quantities, our
+full take-off on its approved scope-basis key (ADR 0108, step 7). The plain judge (`evals.expected_judge`)
 on a v4 key also scores our own lines measured from the drawings, only where 2+ independent methods agree within 5%,
 and leaves out firm lines the key removed as not on the drawings (ADR 0105). The pair judge headline and the ledger
 are unchanged (P238 moves them later).

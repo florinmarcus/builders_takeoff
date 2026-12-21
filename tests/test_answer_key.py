@@ -305,7 +305,10 @@ def test_a_job_with_no_firm_quantities_is_scored_on_our_take_off_and_its_scope(t
     assert key["basis"] == "scope" and [ln["source"] for ln in key["lines"]] == ["ours"]
     AK.save(tmp_path, None, "T-AK02", key, {})
     E.approve(tmp_path, "T-AK02", "test")
-    assert E.require(tmp_path, tmp_path / "no-drawn-set", "T-AK02")["scope"] == SCOPE
+    with pytest.raises(E.NotExpectedSet, match="give the drawings-only set"):      # no drawn set: refused
+        E.require(tmp_path, tmp_path / "no-drawn-set", "T-AK02")
+    E._write(tmp_path / "drawn" / E.DS.MARKER, {"jobs": {"F-001": {}}})
+    assert E.require(tmp_path, tmp_path / "drawn", "T-AK02")["scope"] == SCOPE
     p = tmp_path / "T-AK02" / E.EXPECTED                       # the scope changed after approval: refused
     E._write(p, key | {"scope": SCOPE | {"package": "painting"}})
     m = E._read(tmp_path / E.MARKER)
@@ -313,7 +316,7 @@ def test_a_job_with_no_firm_quantities_is_scored_on_our_take_off_and_its_scope(t
     E._write(tmp_path / E.MARKER, m)
     E.approve(tmp_path, "T-AK02", "test")
     with pytest.raises(E.NotExpectedSet, match="the scope changed"):
-        E.require(tmp_path, tmp_path, "T-AK02")
+        E.require(tmp_path, tmp_path / "drawn", "T-AK02")
 
 
 def test_a_scope_key_needs_its_scope_and_has_nothing_to_remove():
