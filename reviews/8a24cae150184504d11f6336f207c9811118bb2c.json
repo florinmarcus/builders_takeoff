@@ -1,0 +1,176 @@
+{
+  "tree": "8a24cae150184504d11f6336f207c9811118bb2c",
+  "head": "b5cd65776b47a36575f22798d0f4757280af9164",
+  "base": "b02f3cfde9b14c6dfea07b50f5773459a5c1ea82",
+  "branch": "claude/evals-w1.201",
+  "reviewer": "review.py v2",
+  "created": "2026-12-21T20:54:49Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/team.py",
+      "problem": "`compare` never looks at units. A result in m and one in m2 (or nr against m), with numbers within 5%, is marked `agreed`. `to_edits` then writes that number under the plan's unit, so a wrong quantity enters the answer key as a two-method line.",
+      "fix": "Count a result as good only when `E.unit(result['unit'])` equals `E.unit(plan[ref]['unit'])`, or raise on a mismatch. Apply the same check to the lead's `own` number in `to_edits`. Add a test."
+    },
+    {
+      "file": "evals/team.py",
+      "problem": "The lead-if-apart step does not connect to the code. `team_lead_compare.v1` answers {ref: {why_apart, next, own: {method, quantity, ...}}}, but `to_edits` reads `own[ref]['quantity']`, `['evidence']` and `['why_apart']` as one flat object, so the prompt's real output is refused with KeyError. The prompt also lets the lead measure as the fourth method after three. `to_edits` still sees 3 tried methods and `next_allowed` true, so it raises 'names the next one first' even when `own` is given.",
+      "fix": "Make `to_edits` read the prompt's shape: the nested `own` plus the sibling `why_apart`, with `next`-only entries treated as no own measurement. Accept the lead's own measurement as the fourth method when three have been tried. Add a test that feeds the prompt's exact output shape."
+    },
+    {
+      "file": "evals/team.py",
+      "problem": "`to_edits` silently drops an item that is missing from the plan or from compare.json: `cmp.get(ref) or {}` matches no branch. The firm line then stays in the key unmeasured and nobody is told. This happens when the lead's plan omits a ref or a stale compare file is used.",
+      "fix": "Raise TeamError when an item has no compare entry or has an unknown status. Handle `out` explicitly as the only status that does nothing. Add a test."
+    },
+    {
+      "file": "tests/test_team_isolation.py",
+      "problem": "The guard fails open. It only looks for 'evals.team', 'evals/team' and the prompt names, so `from evals import team` (or `from evals import team as T`, the form tests/test_team.py uses) in bim/ or ai/ passes.",
+      "fix": "Parse the Python imports with `ast`, or match `from evals import ... team` including parenthesised lists. Add a case showing that this import form is caught."
+    },
+    {
+      "file": "evals/expected_judge.py",
+      "problem": "The docs and docstring say every score is shown twice (firm only, and firm plus ours). `firm_only` is only written to the JSON. `to_markdown`, the report that is printed and saved as .md, shows just the combined score.",
+      "fix": "In `to_markdown`, add rows for `s['firm_only']` (keyset, measured, draft), labelled firm only, when it is present. Assert them in a test."
+    },
+    {
+      "file": "evals/team.py",
+      "problem": "`items_of`, the 'prepare' step in the module's flow and in evals.md, has no test and no caller: the CLI offers only assign, compare and edits. The team cannot produce items.json, scope.json or nodes.json as described.",
+      "fix": "Add a `prepare` subcommand that calls `items_of` and writes the described files, and test it, including the refusal for an unknown ref and the unit and node fallbacks. Otherwise remove the step from the flow and doc."
+    },
+    {
+      "file": "evals/team.py",
+      "problem": "The `to_edits` docstring says a `cannot` or still-apart item is removed when nothing was measured. The code raises TeamError instead and asks for removal by hand.",
+      "fix": "Change the docstring to say it refuses and the item is removed by hand with a reason, or implement the removal."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "problem": "Item 5 says plain code prepares the job's items (the firm's weak lines, inside the job card's scope). `evals/team.py` has no prepare command; the CLI has only `assign`, `compare` and `edits`. `items_of` turns a given list of refs into items and neither picks weak lines nor filters by scope. In `team_lead_methods.v1`, the AI lead decides what is in scope. A fresh session cannot tell how to make `items.json`, `scope.json` or `nodes.json`, or what makes a line weak.",
+      "fix": "Describe what exists. Say who builds `items.json`, `scope.json` and `nodes.json` and how (for example, the session calls `team.items_of` with refs it chooses). Define 'weak line'. Say that the lead decides scope from `scope.json`."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "problem": "The team flow goes from `team.to_edits` ('agreed: our line') straight to `answer_key freeze, build`. `to_edits` makes no gap for an agreed line. `answer_key.check` refuses any of our lines that differs from the firm's figure by over 10% unless a gap names it, as item 4 of this page also says. Following the flow on such a line ends in a refused build, and no step says who adds the gap.",
+      "fix": "Add the step before `freeze`: for each agreed line over 10% from the firm's figure, say who writes the gap into `edits.json` (question, why, evidence, lines, default). Note that the cap of 8 gaps applies. Show the step in the diagram."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "problem": "The rule says a whole element missing from the firm's take-off is one gap (default by others). Nothing in the described flow creates it. `to_edits` only makes gaps for listed items that stay apart or cannot be measured, and the lead prompt says such an element is never an item. A session cannot tell who writes this gap or when.",
+      "fix": "State that the session (or a named role) adds this gap to `edits.json` by hand before `answer_key freeze`, with its question, evidence and default. If it has no line to name, say that `lines` is empty."
+    },
+    {
+      "file": "architecture/design/evals.md",
+      "problem": "'The plain judge shows every score twice' is not true of the report. `expected_judge.score_job` adds `firm_only` only for a v4 key, and only to `expected-score.json`. `to_markdown` never renders it, so `expected-score.md` and the printed output show only the combined score.",
+      "fix": "Say that on a v4 key, `expected-score.json` also holds `firm_only` (the firm's lines alone), and that the Markdown report shows only the firm's plus ours."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/answer_key.py",
+        "evals/expected_judge.py",
+        "evals/prompts/team_estimator.v1.md",
+        "evals/prompts/team_lead_compare.v1.md",
+        "evals/prompts/team_lead_methods.v1.md",
+        "evals/team.py",
+        "tests/test_answer_key.py",
+        "tests/test_team.py",
+        "tests/test_team_isolation.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/team.py",
+          "problem": "`compare` never looks at units. A result in m and one in m2 (or nr against m), with numbers within 5%, is marked `agreed`. `to_edits` then writes that number under the plan's unit, so a wrong quantity enters the answer key as a two-method line.",
+          "fix": "Count a result as good only when `E.unit(result['unit'])` equals `E.unit(plan[ref]['unit'])`, or raise on a mismatch. Apply the same check to the lead's `own` number in `to_edits`. Add a test."
+        },
+        {
+          "file": "evals/team.py",
+          "problem": "The lead-if-apart step does not connect to the code. `team_lead_compare.v1` answers {ref: {why_apart, next, own: {method, quantity, ...}}}, but `to_edits` reads `own[ref]['quantity']`, `['evidence']` and `['why_apart']` as one flat object, so the prompt's real output is refused with KeyError. The prompt also lets the lead measure as the fourth method after three. `to_edits` still sees 3 tried methods and `next_allowed` true, so it raises 'names the next one first' even when `own` is given.",
+          "fix": "Make `to_edits` read the prompt's shape: the nested `own` plus the sibling `why_apart`, with `next`-only entries treated as no own measurement. Accept the lead's own measurement as the fourth method when three have been tried. Add a test that feeds the prompt's exact output shape."
+        },
+        {
+          "file": "evals/team.py",
+          "problem": "`to_edits` silently drops an item that is missing from the plan or from compare.json: `cmp.get(ref) or {}` matches no branch. The firm line then stays in the key unmeasured and nobody is told. This happens when the lead's plan omits a ref or a stale compare file is used.",
+          "fix": "Raise TeamError when an item has no compare entry or has an unknown status. Handle `out` explicitly as the only status that does nothing. Add a test."
+        },
+        {
+          "file": "tests/test_team_isolation.py",
+          "problem": "The guard fails open. It only looks for 'evals.team', 'evals/team' and the prompt names, so `from evals import team` (or `from evals import team as T`, the form tests/test_team.py uses) in bim/ or ai/ passes.",
+          "fix": "Parse the Python imports with `ast`, or match `from evals import ... team` including parenthesised lists. Add a case showing that this import form is caught."
+        },
+        {
+          "file": "evals/expected_judge.py",
+          "problem": "The docs and docstring say every score is shown twice (firm only, and firm plus ours). `firm_only` is only written to the JSON. `to_markdown`, the report that is printed and saved as .md, shows just the combined score.",
+          "fix": "In `to_markdown`, add rows for `s['firm_only']` (keyset, measured, draft), labelled firm only, when it is present. Assert them in a test."
+        },
+        {
+          "file": "evals/team.py",
+          "problem": "`items_of`, the 'prepare' step in the module's flow and in evals.md, has no test and no caller: the CLI offers only assign, compare and edits. The team cannot produce items.json, scope.json or nodes.json as described.",
+          "fix": "Add a `prepare` subcommand that calls `items_of` and writes the described files, and test it, including the refusal for an unknown ref and the unit and node fallbacks. Otherwise remove the step from the flow and doc."
+        },
+        {
+          "file": "evals/team.py",
+          "problem": "The `to_edits` docstring says a `cannot` or still-apart item is removed when nothing was measured. The code raises TeamError instead and asks for removal by hand.",
+          "fix": "Change the docstring to say it refuses and the item is removed by hand with a reason, or implement the removal."
+        }
+      ],
+      "seconds": 32.8,
+      "tokens": {
+        "input": 115266,
+        "output": 4644
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "problem": "Item 5 says plain code prepares the job's items (the firm's weak lines, inside the job card's scope). `evals/team.py` has no prepare command; the CLI has only `assign`, `compare` and `edits`. `items_of` turns a given list of refs into items and neither picks weak lines nor filters by scope. In `team_lead_methods.v1`, the AI lead decides what is in scope. A fresh session cannot tell how to make `items.json`, `scope.json` or `nodes.json`, or what makes a line weak.",
+          "fix": "Describe what exists. Say who builds `items.json`, `scope.json` and `nodes.json` and how (for example, the session calls `team.items_of` with refs it chooses). Define 'weak line'. Say that the lead decides scope from `scope.json`."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "problem": "The team flow goes from `team.to_edits` ('agreed: our line') straight to `answer_key freeze, build`. `to_edits` makes no gap for an agreed line. `answer_key.check` refuses any of our lines that differs from the firm's figure by over 10% unless a gap names it, as item 4 of this page also says. Following the flow on such a line ends in a refused build, and no step says who adds the gap.",
+          "fix": "Add the step before `freeze`: for each agreed line over 10% from the firm's figure, say who writes the gap into `edits.json` (question, why, evidence, lines, default). Note that the cap of 8 gaps applies. Show the step in the diagram."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "problem": "The rule says a whole element missing from the firm's take-off is one gap (default by others). Nothing in the described flow creates it. `to_edits` only makes gaps for listed items that stay apart or cannot be measured, and the lead prompt says such an element is never an item. A session cannot tell who writes this gap or when.",
+          "fix": "State that the session (or a named role) adds this gap to `edits.json` by hand before `answer_key freeze`, with its question, evidence and default. If it has no line to name, say that `lines` is empty."
+        },
+        {
+          "file": "architecture/design/evals.md",
+          "problem": "'The plain judge shows every score twice' is not true of the report. `expected_judge.score_job` adds `firm_only` only for a v4 key, and only to `expected-score.json`. `to_markdown` never renders it, so `expected-score.md` and the printed output show only the combined score.",
+          "fix": "Say that on a v4 key, `expected-score.json` also holds `firm_only` (the firm's lines alone), and that the Markdown report shows only the firm's plus ours."
+        }
+      ],
+      "seconds": 24.9,
+      "tokens": {
+        "input": 135643,
+        "output": 3725
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 57.8,
+  "tokens": {
+    "input": 250909,
+    "output": 8369
+  }
+}
