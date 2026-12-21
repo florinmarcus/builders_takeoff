@@ -25,8 +25,7 @@ the drawings: 19 of 21 agreed within 5%. Six lines were not drawn at all.
    replaced whole or not at all.
 2. **A line not on the drawings comes out, even if the firm priced it** (Florin, 21 Dec): it came from another
    document we cannot see; this is a tool that estimates from drawings. Each removal keeps its ref, why and evidence.
-   Removing a line that the approved drawings-only set kept changes that set's call: the job's drawings-only set
-   gets a new version, approved again; the approved one is never edited.
+   Removals are recorded in the key (ref, why, evidence); the approved drawings-only set stays as it is.
 3. The key is built by plain code from the v3 expected set and an `edits.json` kept beside it outside git; the
    firm's text never enters either git or the edits' notes to the manager. A key with any problem is refused, never
    repaired. Florin approves it as before (`expected_set approve`); `expected_set.require` re-checks a v4 key.
