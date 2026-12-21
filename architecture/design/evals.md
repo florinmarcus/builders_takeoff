@@ -37,7 +37,8 @@ job ids, NRM codes, units, quantities and counts (ADR 0034). The AI calls in the
 
 16 cases, one firm. The split is fixed (seed 20261203) and never redrawn; new jobs are added beside it.
 Job ids: `F-0xx` (first firm) and `B-0xx` (second firm), `evals/run.py` `JOB_RE`. The holdout of both firms is one
-list, `evals/run.py` `HOLDOUT` (F-003, F-006, F-010, B-001, B-003): the tagger refuses it, the ledger refuses it in
+list, `evals/run.py` `HOLDOUT` (F-003, F-006, F-010, B-001, B-003): `split` always holds it out (a new draw or a
+saved `holdout.json` that lists one under work), the tagger refuses it, the ledger refuses it in
 the work set and marks its rows holdout even when a golden folder's `holdout.json` lists only the first firm.
 
 | Set | Jobs | Use |

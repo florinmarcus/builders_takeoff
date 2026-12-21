@@ -131,14 +131,20 @@ def split(golden: Path, jobs: list[str]) -> dict:
     version, made by hand (ADR 0007 item 12)."""
     path = golden / "holdout.json"
     if path.exists():
-        return json.loads(path.read_text())
+        return fixed(json.loads(path.read_text()))
     order = sorted(jobs)
     random.Random(SEED).shuffle(order)
     k = round(len(order) * HOLDOUT_SHARE) if len(order) >= 4 else 0
-    data = {"version": 1, "seed": SEED, "made": dt.date.today().isoformat(),
-            "holdout": sorted(order[:k]), "work": sorted(order[k:])}
+    data = fixed({"version": 1, "seed": SEED, "made": dt.date.today().isoformat(),
+                  "holdout": sorted(order[:k]), "work": sorted(order[k:])})
     path.write_text(json.dumps(data, indent=2) + "\n")
     return data
+
+
+def fixed(data: dict) -> dict:
+    """The split with every HOLDOUT job held out, whatever a file or a draw says (both firms' fixed splits)."""
+    held = set(data.get("holdout") or []) | (HOLDOUT & set(data.get("work") or []))
+    return data | {"holdout": sorted(held), "work": sorted(j for j in data.get("work") or [] if j not in HOLDOUT)}
 
 
 def drawings_of(job_dir: Path) -> list[Path]:
