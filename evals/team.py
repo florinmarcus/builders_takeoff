@@ -199,8 +199,11 @@ def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None,
         base = {"id": f"T{ref}", "node": p.get("node") or it["node"], "building": it["building"],
                 "storey": it["storey"], "unit": unit, "replaces": [ref]}
         fq = firm_q.get(ref)          # the firm's figure, read only now, after measuring; only in the same unit;
+        sign = -1 if fq and isinstance(fq[0], (int, float)) and fq[0] < 0 else 1   # a deduction line (openings)
         if fq and not it.get("on_line") and E.unit(fq[1]) == unit and isinstance(fq[0], (int, float)) and fq[0] > 0:
             base["firm_quantity"] = float(fq[0])
+        if sign < 0:
+            base["deduction"] = True
         if st == "out":
             continue
         if st != "not_shown" and not str(base["node"] or "").strip():
@@ -252,6 +255,10 @@ def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None,
                          "evidence": o["evidence"], "lines": [f"T{ref}"], "default": f"{o['quantity']} {unit}"})
         else:
             raise TeamError(f"{ref}: unknown compare status {st!r}")
+    for o in ours:                    # our measure of a deduction line keeps the firm line's sign
+        if o.get("deduction") and o["quantity"] > 0:
+            o["quantity"] = -o["quantity"]
+            o["methods"] = [m | {"quantity": -abs(m["quantity"])} for m in o["methods"]]
     return {"removed": removed, "ours": ours, "gaps": gaps}
 
 

@@ -60,7 +60,10 @@ def methods_agree(ln: dict) -> bool:
     if len({m["method"].strip() for m in ms}) < 2 or not isinstance(ln.get("quantity"), (int, float)):
         return False
     qs = [m["quantity"] for m in ms] + [ln["quantity"]]
-    return min(qs) > 0 and max(qs) / min(qs) - 1 <= METHOD_TOL
+    if not (all(q > 0 for q in qs) or all(q < 0 for q in qs)):  # a deduction line: every figure negative
+        return False
+    qs = [abs(q) for q in qs]
+    return max(qs) / min(qs) - 1 <= METHOD_TOL
 
 
 def gaps_sha(gaps: list[dict]) -> str:
@@ -110,7 +113,7 @@ def _check_firm(lines: list[dict], gaps: list[dict]) -> list[str]:
             out.append(f"{ids}: one firm group with different firm_quantity")
             continue
         total = sum(ln["quantity"] for ln in lns if isinstance(ln.get("quantity"), (int, float)))
-        if fq > 0 and abs(total / fq - 1) > FIRM_TOL:
+        if fq != 0 and abs(total / fq - 1) > FIRM_TOL:
             if not all(ln.get("headline") for ln in lns):
                 out.append(f"{ids}: differs from the firm's figure by over 10% and its methods do not agree")
             if not named & set(ids):

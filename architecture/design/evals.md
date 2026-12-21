@@ -155,6 +155,9 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    - **Trial build, then freeze:** freeze a scratch copy of `edits.json` (`answer_key freeze --edits COPY`) and
      `build` from it; fix `edits.json` until the trial build passes; only then freeze the real `edits.json` and
      build. After the real freeze, any gap change needs a dated `gap_changes` record.
+   - **Deduction lines:** a firm line with a negative quantity deducts (openings off a wall area). The estimators
+     measure the opening area as a positive number; `team edits` gives our line, and its methods, the firm line's
+     sign, so it subtracts (F-008: brick, render and planted wall openings).
    - The firm's figure: `build` sets `firm_quantity` from replaced scored lines in the same unit; for a
      `not_scored` ref, `team edits --golden DRAWN --job F-0xx` reads the firm's line only after measuring and sets
      it when the firm's unit is ours. A line the firm measured in another unit has no 10% check (the units do not

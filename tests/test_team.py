@@ -220,3 +220,13 @@ def test_one_part_places_the_leads_own_number_too():
     lead = {"R4": {"why_apart": "x", "own": {"method": "lead", "quantity": 38, "unit": "nr", "evidence": EV}}}
     e = T.to_edits([dict(ITEMS[2])], one, c, lead)
     assert [(o["building"], o["storey"]) for o in e["ours"]] == [("B2", "ff")]
+
+
+def test_our_measure_of_a_firm_deduction_line_is_negative():
+    """The firm deducts openings on their own line (a negative quantity); estimators measure the opening area as a
+    positive number. Our line keeps the firm line's sign, so it subtracts instead of adding (F-008 brick)."""
+    e = T.to_edits(ITEMS[:1], PLAN, _cmp(), None, {"R1": (-148.2, "m2")})
+    o = e["ours"][0]
+    assert o["quantity"] == -760.0 and o["deduction"] and all(m["quantity"] < 0 for m in o["methods"])
+    from evals import answer_key as AK
+    assert AK.methods_agree(o) and not AK.methods_agree(o | {"methods": [o["methods"][0], o["methods"][1] | {"quantity": 745.0}]})
