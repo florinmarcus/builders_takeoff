@@ -110,7 +110,11 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    - `team assign --k 0|1` gives each estimator one method; the estimators (`team_estimator.v1`) work blind.
    - `team compare`: two different methods within 5%, in the plan's unit, agree; one method twice, an assumed
      number or a result in another unit never does. Never an average.
-   - Apart: the lead (`team_lead_compare.v1`) names a 3rd method, then measures in its own way as the 4th.
+   - Apart: the lead (`team_lead_compare.v1`) reads `compare.json` and answers per item `{why_apart, next, own}`.
+     A `next` method: the session appends it to that item's `methods` in `plan.json`, a fresh blind estimator
+     measures it (`team assign --k 2`, then `--k 3`), and `team compare` runs again over every result. After 3
+     methods the lead may give `own`: its own measure (method, positive quantity, unit, evidence), the 4th
+     method. `own` never goes back through `compare`: it goes straight to `team edits --lead`.
    - `team edits --lead LEAD.json`: agreed: our line with both methods; not shown: removed; out of scope:
      nothing; still apart: the lead's own number as a `default` with a gap. An item with no plan or compare
      entry is refused.
@@ -118,14 +122,18 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      firm's figure (question, why, evidence, lines, default), and one gap per whole element the firm left out of
      scope ("by others, or left out?", default by others; `lines: []` when no line is named). The cap of 8 gaps
      holds, so keep them pointed. Then `answer_key freeze` and `build`.
+   - A still-apart `default` over 10% from the firm's figure is refused by `build` (ours stands against the firm
+     only when methods agree). The session then takes our line out of `edits.json`, keeps the firm's line, and
+     points that item's gap at the firm line's id (`X..`), with the firm's figure as the default.
 
    ```mermaid
    flowchart LR
        scope[("job card scope")] & items[("the firm's weak lines")] --> prep["team prepare"] --> lead["lead: in scope? shown?<br/>2 independent methods<br/>team_lead_methods.v1"]
        lead --> e1["estimator 1: method 1<br/>blind"] & e2["estimator 2: method 2<br/>blind"]
        e1 & e2 --> cmp["team compare<br/>2 methods within 5%,<br/>same unit: agreed"]
-       cmp -- apart --> next["lead: a 3rd method;<br/>its own measure as the 4th<br/>team_lead_compare.v1"] --> cmp
-       cmp --> ed["team edits<br/>agreed: our line; not shown: removed;<br/>still apart: our line + gap"]
+       cmp -- apart --> next["lead: next method<br/>team_lead_compare.v1"] -- "next: plan.json, assign --k 2|3" --> e3["fresh blind estimator"] --> cmp
+       next -- "own: the 4th method" --> ed
+       cmp --> ed["team edits --lead<br/>agreed: our line; not shown: removed;<br/>still apart: the lead's own + gap"]
        ed --> hand["session adds gaps:<br/>over 10% from the firm;<br/>whole elements left out"] --> ak["answer_key freeze, build"]
    ```
 

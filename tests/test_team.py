@@ -84,8 +84,11 @@ def test_prepare_writes_items_scope_and_nodes(tmp_path):
             "not_scored": [{"ref": "R2", "why": "unit_differs", "node": "low_floor.beam_block", "node_unit": "m2"},
                            {"ref": "R3", "why": "no_node"}]}
     firm = {r: {"ref": r, "description": "invented", "unit": u} for r, u in (("R1", "m2"), ("R2", "item"), ("R3", "m"))}
+    base["buildings"] = ["B1", "B2", "site"]
+    with pytest.raises(T.TeamError, match="R2: no building"):                # two buildings: never a silent B1
+        T.prepare(base, ["R2"], firm, {}, {}, tmp_path)
     items = T.prepare(base, ["R1", "R2", "R3"], firm, {"scope": "whole building"},
-                      {"a.b": {"unit": "m2", "what": "x"}}, tmp_path)
+                      {"a.b": {"unit": "m2", "what": "x"}}, tmp_path, {"R2": "B1", "R3": "B1"})
     assert [(i["node"], i["unit"], i["building"]) for i in items] == [
         ("int_wall.unspecified", "m2", "B2"), ("low_floor.beam_block", "m2", "B1"), (None, "m", "B1")]
     assert (tmp_path / "items.json").exists() and (tmp_path / "scope.json").exists()
@@ -97,3 +100,18 @@ def test_render_appends_paths_and_refuses_an_unknown_role():
     assert "- out: o.json" in T.render("estimator", {"out": "o.json"})
     with pytest.raises(T.TeamError):
         T.render("boss", {})
+
+
+def test_a_bad_plan_or_a_bad_lead_number_is_refused():
+    for bad, msg in (({"scope": "maybe"}, "scope must be"), ({"scope": "in", "shown": "false"}, "shown must be"),
+                     ({"scope": "in", "shown": True, "methods": [{"name": "a", "how": "x"}]}, "2 independent")):
+        with pytest.raises(T.TeamError, match=msg):
+            T.compare({"R1": bad}, [])
+    c = _cmp()
+    c["R4"]["tried"] += ["sections"]
+    for own, msg in (({"method": "lead", "quantity": None, "unit": "nr", "evidence": EV}, "positive number"),
+                     ({"method": "lead", "quantity": True, "unit": "nr", "evidence": EV}, "positive number"),
+                     ({"method": "", "quantity": 38, "unit": "nr", "evidence": EV}, "needs a method name"),
+                     ({"method": "lead", "quantity": 38, "evidence": EV}, "lead's number is in None")):
+        with pytest.raises(T.TeamError, match=msg):
+            T.to_edits(ITEMS, PLAN, c, {"R4": {"why_apart": "x", "own": own}})

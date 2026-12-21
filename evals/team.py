@@ -38,24 +38,41 @@ class TeamError(Exception):
     """The team step cannot go on; the message says why."""
 
 
-def items_of(base: dict, refs: list[str], firm: dict[str, dict]) -> list[dict]:
-    """The items the team measures: one per firm ref, with our current node, unit, building and storey."""
+def items_of(base: dict, refs: list[str], firm: dict[str, dict], buildings: dict[str, str] | None = None) -> list[dict]:
+    """The items the team measures: one per firm ref, with our current node, unit, building and storey. A ref on no
+    scored line takes its building from `buildings`, or the job's only building; on a job of several, it is refused."""
     by_ref = {r: ln for ln in base.get("lines") or [] for r in ln.get("from") or []}
     ns = {n["ref"]: n for n in base.get("not_scored") or []}
+    only = [b for b in base.get("buildings") or [] if b != "site"]
     out = []
     for r in refs:
         if r not in firm:
             raise TeamError(f"{r}: not a firm line of this job")
         ln, n = by_ref.get(r), ns.get(r) or {}
+        b = (ln or {}).get("building") or (buildings or {}).get(r) or (only[0] if len(only) == 1 else None)
+        if not b:
+            raise TeamError(f"{r}: no building: the job has {only}; name it (--building {r}=B..)")
         out.append({"ref": r, "node": (ln or {}).get("node") or n.get("node"),
                     "unit": (ln or {}).get("unit") or n.get("node_unit") or E.unit(firm[r].get("unit")),
-                    "building": (ln or {}).get("building") or "B1", "storey": (ln or {}).get("storey") or "all",
+                    "building": b, "storey": (ln or {}).get("storey") or "all",
                     "firm_text": " ".join(str(firm[r].get("description") or "").split())})
     return out
 
 
+def check_plan(plan: dict) -> None:
+    """Refuse a bad plan: scope exactly in | out; for in, shown a real bool; shown in-scope items need 2+ methods."""
+    for ref, p in plan.items():
+        if p.get("scope") not in ("in", "out"):
+            raise TeamError(f"{ref}: scope must be 'in' or 'out', not {p.get('scope')!r}")
+        if p["scope"] == "in" and not isinstance(p.get("shown"), bool):
+            raise TeamError(f"{ref}: shown must be true or false, not {p.get('shown')!r}")
+        if p["scope"] == "in" and p["shown"] and len(p.get("methods") or []) < 2:
+            raise TeamError(f"{ref}: a shown item needs 2 independent methods in the plan")
+
+
 def assign(plan: dict, k: int) -> dict:
     """Estimator k's work: the k-th method (0-based) of each item the lead planned."""
+    check_plan(plan)
     out = {}
     for ref, p in plan.items():
         ms = p.get("methods") or []
@@ -66,6 +83,7 @@ def assign(plan: dict, k: int) -> dict:
 
 def compare(plan: dict, results: list[dict]) -> dict:
     """Per item: out | not_shown | agreed (two different methods within TOL) | apart | cannot. Never an average."""
+    check_plan(plan)
     out = {}
     for ref, p in plan.items():
         if p.get("scope") != "in":
@@ -147,7 +165,12 @@ def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None)
                                 f"removed by hand with a reason")
             if st == "apart" and len(c.get("tried") or []) < MAX_METHODS - 1:
                 raise TeamError(f"{ref}: the lead's own number is the 4th method; only {len(c['tried'])} tried")
-            if E.unit(o.get("unit") or unit) != unit:
+            q = o.get("quantity")
+            if isinstance(q, bool) or not isinstance(q, (int, float)) or q <= 0:
+                raise TeamError(f"{ref}: the lead's own quantity must be a positive number, not {q!r}")
+            if not str(o.get("method") or "").strip():
+                raise TeamError(f"{ref}: the lead's own measure needs a method name")
+            if not o.get("unit") or E.unit(o["unit"]) != unit:
                 raise TeamError(f"{ref}: the lead's number is in {o.get('unit')!r}, the plan's unit is {unit!r}")
             ours.append(base | {"quantity": o["quantity"], "confidence": "low", "evidence": o["evidence"],
                                 "methods": [_method(o)], "default": True})
@@ -159,9 +182,10 @@ def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None)
     return {"removed": removed, "ours": ours, "gaps": gaps}
 
 
-def prepare(base: dict, refs: list[str], firm: dict[str, dict], scope: dict, nodes: dict[str, dict], out: Path) -> list[dict]:
+def prepare(base: dict, refs: list[str], firm: dict[str, dict], scope: dict, nodes: dict[str, dict], out: Path,
+            buildings: dict[str, str] | None = None) -> list[dict]:
     """TEAM/F-0xx/items.json, scope.json (the job card's scope, the lead's input) and nodes.json (our item list)."""
-    items = items_of(base, refs, firm)
+    items = items_of(base, refs, firm, buildings)
     E._write(out / "items.json", items)
     E._write(out / "scope.json", scope)
     E._write(out / "nodes.json", {k: {"unit": v.get("unit"), "what": v.get("what")} for k, v in nodes.items()})
@@ -204,6 +228,7 @@ def main(argv: list[str] | None = None) -> int:
     p1.add_argument("--refs", nargs="+", required=True, help="the firm refs the team measures")
     p1.add_argument("--scope", type=Path, required=True, help="the job's scope from its job card (JSON)")
     p1.add_argument("--out", type=Path, required=True, help="TEAM/F-0xx")
+    p1.add_argument("--building", action="append", default=[], help="REF=B2: the building of a ref on no scored line")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "prepare":
@@ -211,7 +236,7 @@ def main(argv: list[str] | None = None) -> int:
             from evals import judge as J
             firm = {f["ref"]: f for f in J.firm_lines(a.golden, a.job)}
             items = prepare(_read(a.base / a.job / E.EXPECTED), a.refs, firm, _read(a.scope),
-                            E.node_table(DI.load()), a.out)
+                            E.node_table(DI.load()), a.out, dict(x.split("=", 1) for x in a.building))
             print(f"prepare: {len(items)} items in {a.out}")
             return 0
         if a.cmd == "assign":
