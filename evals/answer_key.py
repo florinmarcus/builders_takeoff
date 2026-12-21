@@ -52,8 +52,9 @@ def _evidence_ok(ev) -> bool:
 
 def methods_agree(ln: dict) -> bool:
     """2+ distinct methods, each with evidence, whose quantities and the line's agree within METHOD_TOL."""
-    ms = [m for m in ln.get("methods") or [] if isinstance(m.get("quantity"), (int, float)) and _evidence_ok(m.get("evidence"))]
-    if len({m.get("method") for m in ms}) < 2 or not isinstance(ln.get("quantity"), (int, float)):
+    ms = [m for m in ln.get("methods") or [] if isinstance(m.get("quantity"), (int, float))
+          and _evidence_ok(m.get("evidence")) and isinstance(m.get("method"), str) and m["method"].strip()]
+    if len({m["method"].strip() for m in ms}) < 2 or not isinstance(ln.get("quantity"), (int, float)):
         return False
     qs = [m["quantity"] for m in ms] + [ln["quantity"]]
     return min(qs) > 0 and max(qs) / min(qs) - 1 <= METHOD_TOL
@@ -89,6 +90,29 @@ def _check_freeze(key: dict, gaps: list[dict]) -> list[str]:
     return out
 
 
+def _check_firm(lines: list[dict], gaps: list[dict]) -> list[str]:
+    """Ours against the firm's figure (ADR 0105 rule 5), once per group: our lines that split one firm line (by
+    storey or block) share its `firm_group` and are compared on their sum."""
+    groups: dict = {}
+    for ln in lines:
+        if ln.get("source") == "ours" and isinstance(ln.get("firm_quantity"), (int, float)):
+            groups.setdefault(tuple(ln.get("firm_group") or [ln.get("id")]), []).append(ln)
+    named = {lid for g in gaps for lid in g.get("lines") or []}
+    out = []
+    for grp, lns in groups.items():
+        fq, ids = lns[0]["firm_quantity"], [ln["id"] for ln in lns]
+        if any(ln["firm_quantity"] != fq for ln in lns):
+            out.append(f"{ids}: one firm group with different firm_quantity")
+            continue
+        total = sum(ln["quantity"] for ln in lns if isinstance(ln.get("quantity"), (int, float)))
+        if fq > 0 and abs(total / fq - 1) > FIRM_TOL:
+            if not all(ln.get("headline") for ln in lns):
+                out.append(f"{ids}: differs from the firm's figure by over 10% and its methods do not agree")
+            if not named & set(ids):
+                out.append(f"{ids}: differs from the firm's figure by over 10%: name it in a gap")
+    return out
+
+
 def check(key: dict) -> list[str]:
     """Every problem in a v4 key, plain words. Empty means usable."""
     out: list[str] = []
@@ -117,13 +141,8 @@ def check(key: dict) -> list[str]:
                 out.append(f"{lid}: headline must be true exactly when 2+ independent methods agree within 5%")
             if not ln.get("headline") and not named:
                 out.append(f"{lid}: our line whose methods do not agree is a gap, not a number: name it in a gap")
-            fq = ln.get("firm_quantity")
-            if isinstance(fq, (int, float)) and fq > 0 and isinstance(ln.get("quantity"), (int, float)) \
-                    and abs(ln["quantity"] / fq - 1) > FIRM_TOL:
-                if not ln.get("headline"):
-                    out.append(f"{lid}: differs from the firm's figure by over 10% and its methods do not agree")
-                if not named:
-                    out.append(f"{lid}: differs from the firm's figure by over 10%: name it in a gap")
+            if any(not (isinstance(m.get("method"), str) and m["method"].strip()) for m in ln.get("methods") or []):
+                out.append(f"{lid}: every method needs a name")
         if ln.get("source") == "firm" and not (ln.get("from") or []):
             out.append(f"{lid}: a firm line needs the firm refs it came from")
         if ln.get("default"):
@@ -131,6 +150,7 @@ def check(key: dict) -> list[str]:
                 out.append(f"{lid}: a default line needs a gap that names it (ADR 0106 rule 3)")
             if ln.get("confidence") == "high":
                 out.append(f"{lid}: a default is never high confidence")
+    out += _check_firm(lines, gaps)
     if len(gaps) > GAP_CAP:
         out.append(f"{len(gaps)} gaps, more than the cap of {GAP_CAP}: keep them few and pointed")
     out += _check_freeze(key, gaps)
@@ -198,8 +218,13 @@ def build(base: dict, edits: dict) -> dict:
             firm_q = round(sum(float(ln.get("quantity") or 0) for ln in same), 6)
             if fq is not None and abs(fq - firm_q) > 1e-6:
                 raise NotAnswerKey(f"our line {o['id']}: firm_quantity {fq} differs from the replaced lines' {firm_q}")
-            o = o | {"firm_quantity": firm_q}
-        lines.append(o | {"source": "ours", "headline": methods_agree(o)})
+            o = o | {"firm_quantity": firm_q, "firm_group": sorted({r for ln in same for r in ln.get("from") or []})}
+        lines.append(o | {"source": "ours", "headline": methods_agree(o), "from": list(o.get("replaces") or [])})
+    seen: dict = {}
+    for o in lines:                                  # a firm line split into parts: every part names the same group
+        for r in o.get("firm_group") or []:
+            if seen.setdefault(r, tuple(o["firm_group"])) != tuple(o["firm_group"]):
+                raise NotAnswerKey(f"firm ref {r}: our lines replacing it name different groups of firm lines")
     not_scored = [n for n in base.get("not_scored") or [] if n.get("ref") not in gone]
     key = {k: v for k, v in base.items() if k not in ("lines", "not_scored", "schema", "adr", "inputs")}
     key |= {"schema": SCHEMA, "adr": list(ADRS), "lines": lines, "not_scored": not_scored,

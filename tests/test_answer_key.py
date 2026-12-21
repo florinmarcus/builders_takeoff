@@ -224,3 +224,42 @@ def test_the_plain_judge_leaves_out_our_unagreed_lines(tmp_path, monkeypatch):
     monkeypatch.setattr(EJ, "check_buildings", lambda exp, ks, job: None)
     out = EJ.score_job(tmp_path, tmp_path, tmp_path / "run", "T-AK01")
     assert out["expected_lines"] == 2                            # X1, X2; O1 is a gap, not a number
+
+
+def test_the_plain_judge_scores_our_agreed_line_against_a_keyset_and_a_draft(tmp_path, monkeypatch):
+    from evals import expected_judge as EJ
+    from evals import expected_set as E
+    monkeypatch.setattr(E.DS, "require", lambda golden, job: None)
+    monkeypatch.setattr(E, "drawn_sha", lambda golden, job: "d")
+    key = AK.build(_base(), _edits())
+    assert key["lines"][-1]["from"] == ["R4"]
+    AK.save(tmp_path, tmp_path, "T-AK01", key, {})
+    E.approve(tmp_path, "T-AK01", "test")
+    plain = tmp_path / "run" / "T-AK01" / "plain"
+    E._write(plain / "keyset.json", {"entries": [{"id": "K1", "node": "low_floor.beam_block", "buildings": ["B1"]}]})
+    E._write(plain / "draft.json", {"lines": [{"line_id": 1, "node": "low_floor.beam_block", "unit": "m2",
+                                               "quantity": 441.0, "key": {"building": "B1", "storey": "gf"}}]})
+    out = EJ.score_job(tmp_path, tmp_path, tmp_path / "run", "T-AK01")
+    assert out["expected_lines"] == 3
+    found = {r["id"]: r["status"] for r in out["keyset"]["rows"]}
+    assert found["O1"] == "found" and out["draft"] is not None
+
+
+def test_an_unnamed_method_never_counts_as_a_second_method():
+    unnamed = [AGREE[0], AGREE[1] | {"method": ""}]
+    with pytest.raises(AK.NotAnswerKey, match="every method needs a name"):
+        AK.build(_base(), _edits(ours=[_ours(methods=unnamed)]))
+    assert not AK.methods_agree(_ours(methods=[AGREE[0], {k: v for k, v in AGREE[1].items() if k != "method"}]))
+
+
+def test_a_firm_line_split_into_parts_is_compared_once_on_the_sum():
+    def m(q):
+        return [AGREE[0] | {"quantity": q}, AGREE[1] | {"quantity": q}]
+    gf = _ours(id="O2", node="int_wall.unspecified", unit="m2", storey="gf", quantity=400.0, replaces=["R1"],
+               methods=m(400.0))
+    ff = gf | {"id": "O3", "storey": "ff", "quantity": 300.0, "methods": m(300.0)}
+    g = [_gap(lines=["O2"])]
+    key = AK.build(_base(), _edits(ours=[_ours(), gf, ff], gaps=g))     # 700 against the firm's 700: no gap needed
+    assert {ln["id"]: ln["firm_group"] for ln in key["lines"] if ln["id"] in ("O2", "O3")} == {"O2": ["R1"], "O3": ["R1"]}
+    with pytest.raises(AK.NotAnswerKey, match="by over 10%: name it in a gap"):
+        AK.build(_base(), _edits(ours=[_ours(), gf, ff | {"quantity": 100.0, "methods": m(100.0)}], gaps=[_gap(lines=["X2"])]))

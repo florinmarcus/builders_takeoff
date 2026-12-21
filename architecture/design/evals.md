@@ -62,11 +62,26 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    (`firm` or `ours`), `confidence` (high, medium, low) and `evidence` (firm refs; or pages and how). A firm line not
    on the drawings is `removed` with why and evidence; one our line `replaces` stands for is replaced whole. The
    key's `gaps`: id, question to the estimator, why (evidence), lines affected, default. A `default` line is never
-   high and always named by a gap. Our line records its `methods` (each with quantity and evidence) and counts in
-   the headline (`headline: true`) only when 2+ independent methods agree within 5%; else it is a gap, not a number,
-   and `answer_key.scored` (used by `expected_judge`) leaves it out. Ours more than 10% from the firm's figure keeps
-   `firm_quantity` beside it and is named by a gap. Gaps: at most 8, frozen before any run (`answer_key freeze`:
-   date + hash), changed only by a dated `gap_changes` record that says the run results were not seen. We measure
+   high and always named by a gap. Our line records its `methods` and is scored by the plain judge
+   (`headline: true`) only when 2+ independent methods agree within 5%; else it is a gap, not a number, and
+   `answer_key.scored` (used by `expected_judge`) leaves it out. Our line carries `from` = the firm refs it
+   `replaces`. Its `firm_quantity` is the sum of the firm lines it replaces (same unit); our lines that split one
+   firm line by storey or block share a `firm_group` and are compared once, on their sum. Over 10% from the firm's
+   figure needs agreeing methods and a gap. **Our lines and removals apply only to the plain judge
+   (`evals.expected_judge`) on a v4 key.** The pair judge headline (`evals.judge_flow`) and the ledger rows built
+   from it are unchanged: they still score the drawings-only set. Moving the headline to the answer key is later
+   work (P238, open PR #122). Gaps: at most 8, frozen before any run (`answer_key freeze`:
+   date + hash), changed only by a dated `gap_changes` record that says the run results were not seen.
+
+   The fields of `edits.json`, exactly:
+   - `removed`: [{`ref`, `why`, `evidence`: {`pages`, `how`}}]
+   - `ours`: [{`id`, `node`, `building`, `storey`, `unit`, `quantity`, `confidence`, `evidence`: {`pages`, `how`},
+     `replaces`: [firm refs], `methods`: [{`method`, `quantity`, `evidence`: {`pages`, `how`}}], `default`
+     (optional), `firm_quantity` (optional; set by `build` when ours replaces scored firm lines)}]. Each `method`
+     is a non-empty name, and the names must differ between independent ways of measuring.
+   - `gaps`: [{`id`, `question`, `why`, `evidence`: {`pages`, `how`}, `lines`: [line ids], `default`}]
+   - `gaps_frozen`: {`date`, `sha256`} (written by `answer_key freeze`)
+   - `gap_changes`: [{`date`, `why`, `runs_unseen`: true, `sha256_before`, `sha256_after`}] We measure
    to a published standard, never a firm's habits. `check()` lists every problem; `build` and
    `expected_set.require` refuse a key with any. A new key goes to a new folder; Florin approves it with
    `expected_set approve`. Names: the schema is `expected.v4`; keys built with it go to the folder `expected-v5/`
@@ -82,9 +97,10 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
 
 ## Scores
 
-The scored lines are the firm's DRAWN and IMPLIED lines (ADR 0073, 0079) and, in a v4 key, our own lines measured
-from the drawings, only where 2+ independent methods agree within 5% (ADR 0105); a firm line not on the drawings is
-removed from the key with its reason.
+The scored lines are the firm's DRAWN and IMPLIED lines (ADR 0073, 0079). The plain judge (`evals.expected_judge`)
+on a v4 key also scores our own lines measured from the drawings, only where 2+ independent methods agree within 5%,
+and leaves out firm lines the key removed as not on the drawings (ADR 0105). The pair judge headline and the ledger
+are unchanged (P238 moves them later).
 
 - **Per firm line:** |ours / firm - 1| on the count-once group totals (`evals/count_once.py`, `evals/qty_groups.py`):
   within 10%, within 25%, within 50% (cumulative), and the counts >50%, unit mismatch, not found. Always a band with
