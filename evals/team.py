@@ -234,6 +234,8 @@ def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None,
                 raise TeamError(f"{ref}: the lead's own measure needs a method name")
             if not o.get("unit") or E.unit(o["unit"]) != unit:
                 raise TeamError(f"{ref}: the lead's number is in {o.get('unit')!r}, the plan's unit is {unit!r}")
+            if len(p.get("parts") or []) == 1:      # one part places the item, whoever measured it
+                base |= {"building": p["parts"][0]["building"], "storey": p["parts"][0]["storey"]}
             ours.append(base | {"quantity": o["quantity"], "confidence": "low", "evidence": o["evidence"],
                                 "methods": [_method(o)], "default": True})
             gaps.append({"id": f"G{ref}", "question": o.get("question") or f"{ref}: the methods disagree; which holds?",

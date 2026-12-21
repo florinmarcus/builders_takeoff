@@ -208,3 +208,11 @@ def test_prepare_writes_job_json_and_the_cli_checks_parts_against_it(tmp_path):
     (tmp_path / "plan.json").write_text(json.dumps(SPLIT))
     assert T.main(["assign", "--k", "0", "--plan", str(tmp_path / "plan.json"), "--out", str(tmp_path / "o.json"),
                    "--job-info", str(tmp_path / "job.json")]) == 0
+
+
+def test_one_part_places_the_leads_own_number_too():
+    one = {"R4": PLAN["R4"] | {"parts": [{"building": "B2", "storey": "ff"}]}}
+    c = {"R4": {"status": "apart", "tried": ["a", "b", "c"], "results": [], "next_allowed": True}}
+    lead = {"R4": {"why_apart": "x", "own": {"method": "lead", "quantity": 38, "unit": "nr", "evidence": EV}}}
+    e = T.to_edits([dict(ITEMS[2])], one, c, lead)
+    assert [(o["building"], o["storey"]) for o in e["ours"]] == [("B2", "ff")]
