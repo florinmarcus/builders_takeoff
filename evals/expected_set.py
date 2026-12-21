@@ -1118,7 +1118,13 @@ def require(out: Path, golden: Path, job: str) -> dict:
         raise NotExpectedSet(str(e)) from e
     if drawn_sha(golden, job) != j.get("drawn_takeoff_sha256"):
         raise NotExpectedSet(f"{job}: the drawings-only take-off changed since the expected set was built; rewrite again")
-    return _read(p)
+    key = _read(p)
+    if key.get("schema") == "expected.v4":                  # W1.199 (ADR 0105, 0106): sources, evidence, gaps
+        from evals import answer_key as AK
+        problems = AK.check(key)
+        if problems:
+            raise NotExpectedSet(f"{job}: answer key refused: {'; '.join(problems)}")
+    return key
 
 
 # ----------------------------------------------------------------------------------------------------------- CLI

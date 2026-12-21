@@ -4,12 +4,17 @@
 > ([ADR 0073](../../decisions/0073-score-on-the-drawings-only-golden-set.md)), bands by number only
 > ([ADR 0074](../../decisions/0074-scores-are-bands.md)), target 100% within 10%
 > ([ADR 0083](../../decisions/0083-target-100-within-10.md)), the expected set
-> ([ADR 0085](../../decisions/0085-expected-set-in-our-terms.md)). Clean slate: [ADR 0095](../../decisions/0095-clean-slate-for-the-bim-model-route.md).
+> ([ADR 0085](../../decisions/0085-expected-set-in-our-terms.md)), the answer key with our lines and gaps
+> ([ADR 0105](../../decisions/0105-answer-key-holds-firm-and-our-lines.md),
+> [ADR 0106](../../decisions/0106-answer-key-is-opinionated-and-holds-expected-gaps.md)). Clean slate: [ADR 0095](../../decisions/0095-clean-slate-for-the-bim-model-route.md).
 
 ```mermaid
 flowchart LR
     firm[("firm take-off<br/>(laptop, never git)")] --> ideal[("ideal set<br/>fixed cleaning rules, laptop<br/>read by evals.run.firm_takeoff")] --> drawn["drawings-only set<br/>drawn + implied lines<br/>evals.drawn_set"]
     drawn --> exp["expected set<br/>in our terms, approved once<br/>evals.expected_set"]
+    exp --> key["answer key v4<br/>firm + our lines by source,<br/>confidence, evidence, gaps<br/>evals.answer_key"]
+    key --> plain
+    key -.-> gaps["gap score: hits,<br/>false confidence, noise<br/>(not built yet)"]
     ours[("our draft take-off<br/>(BIM route: not built yet)")] -.-> judge
     ours -.-> plain
     drawn --> judge["pair judge, count once<br/>evals.judge_flow"]
@@ -18,7 +23,7 @@ flowchart LR
     bands --> ledger[("evals/scores.csv")]
     bands --> cmp["before vs after<br/>evals.compare (McNemar)"]
     classDef todo stroke-dasharray: 5 5
-    class ours todo
+    class ours,gaps todo
 ```
 
 Solid: built and tested. Dashed: not built yet. The judges and bands run today on saved drafts of the old route
@@ -52,6 +57,21 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    Node names come from `method/dictionary.v2.json` (`evals/dictionary.py`). The rewriter's prompts are tried first
    on small invented jobs (`evals/bench_expected.py`, ADR 0080).
 
+4. **Answer key v4** (`evals/answer_key.py`, ADR 0105, 0106): the expected set plus our lines measured from the
+   drawings, built by plain code from an `edits.json` kept beside the key (outside git). Every line: `source`
+   (`firm` or `ours`), `confidence` (high, medium, low) and `evidence` (firm refs; or pages and how). A firm line not
+   on the drawings is `removed` with why and evidence; one our line `replaces` stands for is replaced whole. The
+   key's `gaps`: id, question to the estimator, why (evidence), lines affected, default. A `default` line is never
+   high and always named by a gap. `check()` lists every problem; `build` and `expected_set.require` refuse a key
+   with any. A new key goes to a new folder; Florin approves it with `expected_set approve`.
+
+   ```mermaid
+   flowchart LR
+       v3[("expected set v3")] & edits[("edits.json<br/>removed, ours, gaps")] --> b["answer_key build<br/>+ check"] --> k[("answer key v4")]
+       k --> qa["(a) quantity bands"]
+       k -.-> ga["(b) gaps: hits, false confidence, noise<br/>not built yet"]
+   ```
+
 ## Scores
 
 - **Per firm line:** |ours / firm - 1| on the count-once group totals (`evals/count_once.py`, `evals/qty_groups.py`):
@@ -83,6 +103,7 @@ nothing. Say "not yet better", not "dropped". Every bug a run finds gets a case 
 python -m evals.drawn_set ...                                 # build the drawings-only set (laptop)
 python -m evals.expected_set rewrite|verify|measure|count ...  # build the expected set (laptop or cloud)
 python -m evals.expected_judge ...                            # our lines against the approved expected set
+python -m evals.answer_key build --base EXP --edits E.json --golden DRAWN --out EXP5 --job F-0xx  # answer key v4
 python -m evals.judge_flow ...                                # pair judge, count once: the headline
 python -m evals.judge_node --golden IDEAL --runs RUN [RUN ...] # node judge: a view
 python -m evals.compare --golden IDEAL --a RUN [RUN ...] --b RUN [RUN ...]
