@@ -53,8 +53,15 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    Laptop or cloud (W1.202). The line check reads the job's scan: `transcripts/`, `scrapbook.json`, `specs.json`.
    The scan code (`extract.pages --render`, `extract.scrapbook`, `extract.transcribe`, `extract.specs`) left main
    in W1.152; a new job's scan runs from a scratch worktree of commit `d404357`, outside git, and its files stay in
-   S3 under `takeoff/bt-cloud/extract-root/ks-F-0xx/`. Building into an approved set clears its approval (all jobs):
-   a cloud build uploads the new job folders and a pending marker beside the live one, never over it.
+   S3 under `takeoff/bt-cloud/extract-root/ks-F-0xx/`. Building into an approved set clears its approval (all jobs),
+   so a cloud build never writes over the live set (`takeoff/bt-cloud/drawn-set-v2/`):
+   1. copy the whole live set to scratch; run `evals.drawn` on a scratch copy of the ideal set, then
+      `evals.drawn_set --out` the scratch copy, for new jobs only (a job already in the live set is never rebuilt
+      this way: that needs its own brief);
+   2. upload only the new job folders `drawn-set-v2/F-0xx/` (absent before, so nothing live changes: no scorer reads
+      a job the live marker does not list) and the scratch marker as `drawn-set-v2/drawn-set.pending.json`;
+   3. Florin reads the new removal logs; the manager runs `approve --out` on the scratch copy (or a fresh copy with
+      the pending marker as `drawn-set.json`) and replaces `drawn-set.json` with the approved marker.
 3. **Expected set** (`evals/expected_set.py`, ADR 0085, 0086, 0088): the drawings-only lines rewritten once in our
    terms (node, building, storey, unit, quantity), checked twice by the AI and by plain code, approved by Florin, then
    static: the answer key. `evals/expected_judge.py` joins our lines to it on node + building + storey, no model,
