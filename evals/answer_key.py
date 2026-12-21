@@ -102,6 +102,11 @@ def build(base: dict, edits: dict) -> dict:
     if both:
         raise NotAnswerKey(f"refs both removed and replaced: {sorted(both)}")
     gone = set(removed) | set(replaced)
+    known = {r for ln in base.get("lines") or [] for r in ln.get("from") or []}
+    known |= {n.get("ref") for n in base.get("not_scored") or []}
+    unknown = sorted(gone - known)
+    if unknown:
+        raise NotAnswerKey(f"removed or replaced refs not in the expected set: {unknown}")
     lines = []
     for ln in base.get("lines") or []:
         refs = set(ln.get("from") or [])
@@ -111,7 +116,9 @@ def build(base: dict, edits: dict) -> dict:
                                f"replace the whole line")
         if hit:
             continue
-        lines.append(ln | {"source": "firm", "confidence": HOW_CONFIDENCE.get(ln.get("how"), "medium"),
+        if ln.get("how") not in HOW_CONFIDENCE:
+            raise NotAnswerKey(f"{ln.get('id')}: how {ln.get('how')!r} is not one of {sorted(HOW_CONFIDENCE)}")
+        lines.append(ln | {"source": "firm", "confidence": HOW_CONFIDENCE[ln["how"]],
                            "evidence": {"firm_refs": ln.get("from") or []}})
     taken = {ln["id"] for ln in lines}
     for o in ours:

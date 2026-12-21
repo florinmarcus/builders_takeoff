@@ -90,3 +90,14 @@ def test_require_refuses_a_broken_v4_key_even_when_approved(tmp_path, monkeypatc
     E.approve(tmp_path, "T-AK01", "test")
     with pytest.raises(E.NotExpectedSet, match="answer key refused"):
         E.require(tmp_path, tmp_path, "T-AK01")
+
+
+def test_unknown_refs_and_an_unknown_how_are_refused():
+    with pytest.raises(AK.NotAnswerKey, match="not in the expected set"):
+        AK.build(_base(), _edits(removed=[{"ref": "R99", "why": "not_on_drawings", "evidence": EV}]))
+    with pytest.raises(AK.NotAnswerKey, match="not in the expected set"):
+        AK.build(_base(), _edits(ours=[_ours(replaces=["R98"])]))
+    base = _base()
+    base["lines"][0]["how"] = "agred"
+    with pytest.raises(AK.NotAnswerKey, match="X1: how 'agred'"):
+        AK.build(base, _edits())
