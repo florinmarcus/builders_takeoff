@@ -1,0 +1,58 @@
+{
+  "tree": "64ef2da530ad65f077f4ec70cb557aa4bf569669",
+  "head": "c019a5148f68fcfd4d2e3e71bdb1f60f4c0c02fc",
+  "base": "e2fbd9a8a9ccc28e768c3297ebd3a96e92d356fa",
+  "branch": "claude/evals-w1.201",
+  "reviewer": "review.py v2",
+  "created": "2026-12-21T22:00:08Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/prompts/team_estimator.v2.md",
+        "evals/prompts/team_lead_methods.v2.md",
+        "evals/team.py",
+        "tests/test_team.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.6,
+      "tokens": {
+        "input": 121074,
+        "output": 2656
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.0,
+      "tokens": {
+        "input": 140774,
+        "output": 2787
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 40.7,
+  "tokens": {
+    "input": 261848,
+    "output": 5443
+  }
+}
