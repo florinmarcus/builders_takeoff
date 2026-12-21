@@ -54,7 +54,8 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    The scan code (`extract.pages --render`, `extract.scrapbook`, `extract.transcribe`, `extract.specs`) left main
    in W1.152; a new job's scan runs from a scratch worktree of commit `d404357`, outside git, and its files stay in
    S3 under `takeoff/bt-cloud/extract-root/ks-F-0xx/`. Building into an approved set clears its approval (all jobs),
-   so a cloud build never writes over the live set (`takeoff/bt-cloud/drawn-set-v2/`):
+   so a cloud build never writes over the live set (`takeoff/bt-cloud/drawn-set-v2/`). S3 is read only unless
+   Florin says (AGENTS.md): every upload below waits for his OK, asked by the manager:
    1. copy the whole live set to scratch, and the job's ideal folder from `takeoff/bt-cloud/ideal-tagged-v2/F-0xx/`
       (the ideal set's S3 copy; a job not there is not built in the cloud until the manager uploads it from the
       laptop); run `evals.drawn` on the scratch ideal copy, then
