@@ -63,3 +63,9 @@ def test_first_firm_draw_unchanged_by_second_firm_jobs(tmp_path):
     f = [f"F-00{i}" for i in range(1, 9)]
     sa, sb = R.split(a, f), R.split(b, f + ["B-001", "B-002", "B-003", "B-004"])
     assert set(sb["holdout"]) - {"B-001", "B-003"} == set(sa["holdout"])
+
+
+def test_saved_first_firm_split_places_second_firm_jobs(tmp_path):
+    (tmp_path / "holdout.json").write_text(json.dumps({"holdout": ["F-003"], "work": ["F-002"]}))
+    sp = R.split(tmp_path, ["F-002", "F-003", "B-001", "B-002", "B-003", "B-004", "F-009"])
+    assert sp["holdout"] == ["B-001", "B-003", "F-003"] and sp["work"] == ["B-002", "B-004", "F-002"]

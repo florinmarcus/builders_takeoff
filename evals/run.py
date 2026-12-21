@@ -133,19 +133,20 @@ def split(golden: Path, jobs: list[str]) -> dict:
     version, made by hand (ADR 0007 item 12)."""
     path = golden / "holdout.json"
     if path.exists():
-        return fixed(json.loads(path.read_text()))
+        return fixed(json.loads(path.read_text()), jobs)
     order = sorted(j for j in jobs if j not in SECOND_FIRM)
     random.Random(SEED).shuffle(order)
     k = round(len(order) * HOLDOUT_SHARE) if len(order) >= 4 else 0
     data = fixed({"version": 1, "seed": SEED, "made": dt.date.today().isoformat(),
-                  "holdout": sorted(order[:k]), "work": sorted(order[k:] + [j for j in jobs if j in SECOND_FIRM])})
+                  "holdout": sorted(order[:k]), "work": sorted(order[k:])}, jobs)
     path.write_text(json.dumps(data, indent=2) + "\n")
     return data
 
 
-def fixed(data: dict) -> dict:
-    """The split with the second firm's jobs on their fixed side, whatever a file or a draw says."""
-    jobs = set(data.get("holdout") or []) | set(data.get("work") or [])
+def fixed(data: dict, present: list[str] = ()) -> dict:
+    """The split with the second firm's jobs on their fixed side, whatever a file or a draw says, and placed when the
+    golden folder holds them but the file does not list them (a first-firm holdout.json)."""
+    jobs = set(data.get("holdout") or []) | set(data.get("work") or []) | (set(present) & set(SECOND_FIRM))
     side = {j: ("holdout" if j in data.get("holdout", []) else "work") for j in jobs} | \
         {j: s for j, s in SECOND_FIRM.items() if j in jobs}
     return data | {s: sorted(j for j in jobs if side[j] == s) for s in ("holdout", "work")}

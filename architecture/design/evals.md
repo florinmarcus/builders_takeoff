@@ -40,7 +40,8 @@ Job ids: `F-0xx` (first firm) and `B-0xx` (second firm), `evals/run.py` `JOB_RE`
 list, `evals/run.py` `HOLDOUT` (F-003, F-006, F-010, B-001, B-003): the tagger refuses it, the ledger refuses it in
 the work set and marks its rows holdout even when a golden folder's `holdout.json` lists only the first firm.
 `split` places the second firm's jobs by its fixed split (`SECOND_FIRM`: B-001, B-003 holdout; B-002, B-004 work),
-in a new draw and over a saved `holdout.json`; the seeded draw covers only the other jobs.
+in a new draw and over a saved `holdout.json`, also when the file lists only the first firm; the seeded draw
+covers only the other jobs.
 
 | Set | Jobs | Use |
 |---|---|---|
