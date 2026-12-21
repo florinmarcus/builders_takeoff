@@ -30,7 +30,7 @@ from pathlib import Path
 LEDGER = Path(__file__).with_name("scores.csv")
 SET = "set"                                        # column drawn: scored on the drawings-only set (ADR 0073)
 OLD = {"": " (old: full firm set, not a score)", "yes": " (old: ADR 0060 tag on the full set)"}
-HOLDOUT = ("F-003", "F-006", "F-010")             # AGENTS.md: fixed split, seed 20261203
+from evals.run import HOLDOUT                     # AGENTS.md: fixed split, seed 20261203, and the second firm's
 FIELDS = ["when", "label", "commit", "set", "job", "run", "golden_sha", "judge_sha", "tag_sha", "draft_sha",
           "review_sha", "firm_lines", "ours_lines", "covered", "same", "covers", "qty_comparable", "qty_ok",
           "unpaired_ours", "judge_usd", "draft_usd", "qty_lines", "qty_right", "money_right", "count_mode",

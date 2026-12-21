@@ -54,7 +54,9 @@ from . import importer, match, score, source_check
 REPO = Path(__file__).resolve().parents[1]
 SEED = 20261203
 HOLDOUT_SHARE = 0.25
-JOB_RE = re.compile(r"^F-\d{3,}$")
+JOB_RE = re.compile(r"^[FB]-\d{3,}$")             # F-0xx: first firm; B-0xx: second firm (second-firm-split.md)
+HOLDOUT = frozenset({"F-003", "F-006", "F-010",    # the fixed split (seed 20261203), AGENTS.md "Scoring"
+                     "B-001", "B-003"})            # second firm's holdout (second-firm-split.md): never tuned on
 TAKEOFF_NAMES = ("takeoff.csv", "takeoff.xlsx")
 PLAIN_PROMPT = Path(__file__).resolve().parent / "prompts" / "plain.v1.md"
 PLAIN_COLUMNS = ("section", "description", "quantity", "unit")     # the columns the plain prompt asks for
@@ -96,7 +98,7 @@ def find_jobs(golden: Path) -> list[str]:
         if p.is_dir():
             (jobs if JOB_RE.match(p.name) else bad).append(p.name)
     if bad:
-        raise RunError(f"job folders must be named with an opaque id like F-001; rename: {', '.join(bad)}")
+        raise RunError(f"job folders must be named with an opaque id like F-001 or B-001; rename: {', '.join(bad)}")
     if not jobs:
         raise RunError(f"{golden}: no job folders (F-001, F-002 ...)")
     return jobs
@@ -120,7 +122,7 @@ def left_out(golden: Path) -> list[str]:
         raise RunError(f"{lists[-1][1].name}: left_out must be a list of {{\"id\": \"F-nnn\", \"why\": \"...\"}}")
     bad = [i for i in ids if not isinstance(i, str) or not JOB_RE.match(i)]
     if bad:
-        raise RunError(f"{lists[-1][1].name}: left_out ids must look like F-001: {', '.join(map(str, bad))}")
+        raise RunError(f"{lists[-1][1].name}: left_out ids must look like F-001 or B-001: {', '.join(map(str, bad))}")
     return sorted(set(ids))
 
 
