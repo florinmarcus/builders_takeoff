@@ -1,7 +1,7 @@
 """Gates (W1.1, W1.8; ADR 0005 s3). Plain code, no model. Every gate fails closed: a crash, bad input or a
 timeout exits 2 with a reason, and Claude Code blocks only on exit 2.
 
-  python tools/gates.py hook            # PreToolUse hook (Bash, PowerShell, Edit, Write, MultiEdit, NotebookEdit), JSON on stdin
+  python tools/gates.py hook            # PreToolUse hook (Bash, PowerShell, Edit, Write, MultiEdit, NotebookEdit, Read, Grep, Glob), JSON on stdin
   python tools/gates.py session-start   # SessionStart hook: brief, branch, rules; saves the start HEAD
   python tools/gates.py stop            # Stop hook: own commits unpushed or unreviewed keep the turn going
   python tools/gates.py ci BASE..HEAD   # CI: the plain-code checks on every commit, plus a review record
@@ -38,6 +38,12 @@ What blocks (exit 2, reason on stderr):
               commit changing core without a line 'Core change: <reason>', or changing core and habits together;
               a range changing core with no added or changed test under tests/ that builds Band objects by hand
               (no drawing, no PDF). Absent paths pass.
+  firm take-offs (W1.196; design evals.md "Who reads what"): a Bash call, or a Read, Grep, Glob, Edit, Write or
+              NotebookEdit path or pattern, that names the answer-key prefixes (S3 takeoff/answer-key/, s3://<bucket>/jobs/)
+              or a local answer-key folder, unless every command in the call is python -m evals.expected_set |
+              evals.drawn_set | evals.drawn (also behind uv run), aws s3 cp|sync|ls --profile bt-answer-key, or cd.
+              Push gate and CI (firm_raw_code_problems): code (*.py *.sh *.ps1 *.js *.ts *.mjs) at head naming them,
+              outside those modules and the gate's own files. AWS is the real lock (tools/aws/, Florin applies it).
   PowerShell  anything but a short allowlist of reads (Get-ChildItem, Get-Content, Select-String, git log/
               status/diff/show...): the gate reads bash only, so the rest goes through the Bash tool (P117).
               Set-Location too: PowerShell keeps its folder between calls. No >, no & or . call operators.
@@ -1314,6 +1320,7 @@ def push_gate(call: Call, t0: float) -> list[str]:
     commits = _git("rev-list", "--reverse", "HEAD" if base == review.EMPTY_TREE else f"{base}..HEAD",
                    *not_on_main(branch)).split()
     probs = range_problems(commits, branch) + sync_problems(base, "HEAD", commits) + layer_problems(commits, "HEAD")
+    probs += firm_raw_code_problems("HEAD")
     if probs:
         return probs
     tree = review.review_tree(ROOT)
@@ -1801,6 +1808,86 @@ def powershell_problem(cmd: str) -> str | None:
     return None
 
 
+# ---------- firm take-offs: the answer-key builder only (W1.196, design evals.md "Who reads what") ----------
+# The firm's raw take-offs, the ideal set and the drawings-only set hold firm lines. Everyday sessions and the
+# runtime never read them: they score against the approved expected set (evals.expected_set.require). One named
+# path may: the answer-key build commands below. AWS is the real lock (tools/aws/*.json, Florin applies it);
+# these checks stop a session naming the prefixes by accident.
+ANSWER_KEY_S3 = ("takeoff/answer-key/", "jobs/")            # under the bucket; tools/aws/ policies deny them
+ANSWER_KEY_DIR = "answer-key"                               # the local folder name the builder keeps them in
+ANSWER_KEY_PROFILE = "bt-answer-key"                        # the AWS profile of the answer-key builder role
+ANSWER_KEY_MODULES = ("evals.expected_set", "evals.drawn_set", "evals.drawn")
+ANSWER_KEY_FILES = tuple(m.replace(".", "/") + ".py" for m in ANSWER_KEY_MODULES)
+FIRM_RAW_RE = re.compile(r"(?<![A-Za-z0-9_-])answer-key(/|$|[\s'\"])|s3://[^/\s'\"]+/jobs(/|$|[\s'\"])", re.I)
+FIRM_RAW_ERE = r"(^|[^A-Za-z0-9_-])answer-key(/|$|[[:space:]'\"])|s3://[^/[:space:]'\"]+/jobs(/|$|[[:space:]'\"])"
+FIRM_RAW_CODE_OK = ANSWER_KEY_FILES + ("tools/gates.py", "tests/test_gates.py")
+FIRM_RAW_CODE_EXT = ("*.py", "*.sh", "*.ps1", "*.js", "*.ts", "*.mjs")
+FIRM_RAW_MSG = ("names the firm's raw take-offs (S3 takeoff/answer-key/ or jobs/, or a local answer-key folder): only "
+                "the answer-key builder reads them, through python -m " + " | ".join(ANSWER_KEY_MODULES) +
+                " or aws s3 with --profile " + ANSWER_KEY_PROFILE + ". Everyday work scores against the approved "
+                "expected set (evals.expected_set.require). Design: architecture/design/evals.md, Who reads what")
+
+
+def answer_key_command(cmd: str) -> bool:
+    """True when every command in the Bash call is an answer-key build: python -m <answer-key module>, the same
+    behind uv run, aws s3 cp|sync|ls with --profile bt-answer-key, or a cd. No redirects."""
+    try:
+        cmds = split_commands(cmd)
+    except Block:
+        return False
+    if not cmds:
+        return False
+    for c in cmds:
+        if c.redirects:
+            return False
+        argv = _unwrap(c.argv)
+        if not argv:
+            continue
+        w = _cmd_name(argv[0])
+        if w == "uv" and argv[1:2] == ["run"]:
+            argv = [a for a in argv[2:] if a not in ("--locked", "--frozen", "--no-sync")]
+            w = _cmd_name(argv[0]) if argv else ""
+        if w == "cd" and len(argv) <= 2:
+            continue
+        if w.startswith("python") and len(argv) >= 3 and argv[1] == "-m" and argv[2] in ANSWER_KEY_MODULES:
+            continue
+        if (w == "aws" and argv[1:2] == ["s3"] and argv[2:3] and argv[2] in ("cp", "sync", "ls")
+                and any(a == f"--profile={ANSWER_KEY_PROFILE}" or (a == "--profile" and argv[k + 1:k + 2] ==
+                        [ANSWER_KEY_PROFILE]) for k, a in enumerate(argv))):
+            continue
+        return False
+    return True
+
+
+def firm_raw_bash_problem(cmd: str) -> str | None:
+    if FIRM_RAW_RE.search(cmd) and not answer_key_command(cmd):
+        return "this command " + FIRM_RAW_MSG
+    return None
+
+
+def firm_raw_path_problem(tool_input: dict) -> str | None:
+    """Read, Grep, Glob, Edit, Write, NotebookEdit: no path or pattern into the answer-key folders."""
+    for k in ("file_path", "notebook_path", "path", "pattern", "glob"):
+        v = tool_input.get(k)
+        if isinstance(v, str) and FIRM_RAW_RE.search(v.replace("\\", "/")):
+            return f"{k} {v!r} " + FIRM_RAW_MSG
+    return None
+
+
+def firm_raw_code_problems(head: str) -> list[str]:
+    """Code at head outside the answer-key build modules that names the answer-key prefixes or folder."""
+    r = subprocess.run(["git", "grep", "-n", "-I", "-i", "-E", FIRM_RAW_ERE, head, "--", *FIRM_RAW_CODE_EXT],
+                       cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+    if r.returncode not in (0, 1):
+        return [f"firm take-off gate fails closed: git grep: {r.stderr.strip()[:200]}"]
+    probs = []
+    for line in r.stdout.splitlines():
+        path = line.split(":", 2)[1] if line.count(":") >= 2 else line
+        if path not in FIRM_RAW_CODE_OK:
+            probs.append(f"{path}: {line.split(':', 3)[2] if line.count(':') >= 3 else '?'}: code {FIRM_RAW_MSG}")
+    return probs
+
+
 def hook(stdin: str) -> int:
     t0 = time.monotonic()
     try:
@@ -1816,14 +1903,16 @@ def hook(stdin: str) -> int:
             cmd = ti.get("command")
             if not isinstance(cmd, str):
                 raise ValueError("no command")
-            problems = bash_gate(cmd, t0)
+            problems = [r] if (r := firm_raw_bash_problem(cmd)) else bash_gate(cmd, t0)
             if not problems and sid and WHERE_CALL.search(cmd):
                 st = _load_state(sid)
                 if not st.get("where"):
                     st["where"] = True
                     _save_state(sid, st)
         elif tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
-            problems = edit_gate(ti, sid)
+            problems = [r] if (r := firm_raw_path_problem(ti)) else edit_gate(ti, sid)
+        elif tool in ("Read", "Grep", "Glob"):
+            problems = [r] if (r := firm_raw_path_problem(ti)) else []
         elif tool == "PowerShell":
             cmd = ti.get("command")
             if not isinstance(cmd, str):
@@ -2067,6 +2156,7 @@ def ci(rng: str, branch: str) -> int:
     first = _git("log", "-1", "--format=%P", commits[0]).split() if commits else []
     problems += sync_problems(base or (first[0] if first else EMPTY_TREE), head, commits)
     problems += layer_problems(commits, head)
+    problems += firm_raw_code_problems(head)
     warnings: list[str] = []
     if branch != "main":
         tree = review.review_tree(ROOT, head)

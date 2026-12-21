@@ -1687,3 +1687,96 @@ def test_merge_refused_when_pr_touches_core_or_the_layers_file(gh):
         assert hook(MERGE) == 2, f
     gh["files"] = ["tools/x.py", f"{HABITS}/duplex.py", f"{FINDERS}/hatch.py", "bim/reader/corex.py"]
     assert hook(MERGE) == 0                                    # habits and finders: the manager merges
+
+
+# ---------- firm take-offs: the answer-key builder only (W1.196) ----------
+
+BKT = "s3://builders-estimate-jobs-090536882862"
+AK = "answer-key"                                              # the guarded folder, spelled once here
+
+
+def test_must_refuse_bash_naming_the_raw_take_offs():
+    for cmd in (f"aws s3 ls {BKT}/takeoff/{AK}/",
+                f"aws s3 cp {BKT}/takeoff/{AK}/F-002/takeoff.xlsx /tmp/x",
+                f"aws s3 cp {BKT}/takeoff/{AK}/F-002/ /tmp/x --recursive --profile default",
+                f"aws s3 ls {BKT}/jobs/",
+                f"aws s3 ls {BKT}/jobs",
+                f"cat ~/bt/{AK}/F-002/takeoff.csv",
+                f"ls /home/x/{AK}",
+                f"python -m evals.judge_flow --golden ~/bt/{AK}/drawn --runs r",
+                f"python -m evals.expected_set sum --golden ~/bt/{AK}/drawn --out e --job F-002 > /tmp/leak",
+                f"python -m evals.expected_set sum --golden ~/bt/{AK}/d --out e --job F-002; cat ~/bt/{AK}/d/x",
+                f"aws s3 cp {BKT}/takeoff/{AK}/x /tmp/x --profile bt-answer-key && cat /tmp/x",
+                f"bash -c 'cat ~/bt/{AK}/x'",
+                f"echo $(cat ~/bt/{AK.upper()}/x)"):
+        assert hook(cmd) == 2, cmd
+        assert gates.firm_raw_bash_problem(cmd), cmd
+
+
+def test_the_answer_key_build_commands_may_name_them():
+    for cmd in ((f"python -m evals.expected_set rewrite --golden ~/bt/{AK}/drawn --keyset k.json --out e "
+                 f"--job F-002 --run 1"),
+                f"uv run python -m evals.drawn_set --golden ~/bt/{AK}/ideal --out ~/bt/{AK}/drawn --jobs F-002",
+                f"cd ~/bt && python3 -m evals.drawn --golden {AK}/ideal --extract x --jobs F-002",
+                f"aws s3 sync {BKT}/takeoff/{AK}/ ~/bt/{AK}/ --profile bt-answer-key",
+                f"aws s3 ls {BKT}/jobs/ --profile=bt-answer-key"):
+        assert gates.firm_raw_bash_problem(cmd) is None, cmd
+
+
+def test_everyday_commands_and_words_pass():
+    for cmd in (f"aws s3 ls {BKT}/takeoff/drawings/F-002/", f"aws s3 ls {BKT}/takeoff/expected/",
+                "python -m evals.expected_judge --expected ~/bt/expected --run r --job F-002",
+                "git log --grep 'answer key builder'", "ls jobs/", "echo answer-keys", "cat my-answer-key/x"):
+        assert gates.firm_raw_bash_problem(cmd) is None, cmd
+
+
+def test_must_refuse_read_grep_glob_and_edit_paths_into_them():
+    for tool, ti in (("Read", {"file_path": f"/home/x/bt/{AK}/F-002/takeoff.csv"}),
+                     ("Grep", {"pattern": "x", "path": f"/home/x/bt/{AK}"}),
+                     ("Glob", {"pattern": f"**/{AK}/**"}),
+                     ("Read", {"file_path": f"C:\\bt\\{AK}\\F-002\\t.csv"}),
+                     ("Write", {"file_path": f"/home/x/bt/{AK}/F-002/new.csv", "content": "1"}),
+                     ("Edit", {"file_path": f"/home/x/bt/{AK}/x.json", "old_string": "a", "new_string": "b"})):
+        assert hook(tool_name=tool, tool_input=ti) == 2, (tool, ti)
+    assert hook(tool_name="Read", tool_input={"file_path": str(ROOT / "AGENTS.md")}) == 0
+    assert hook(tool_name="Grep", tool_input={"pattern": "require", "path": str(ROOT / "evals")}) == 0
+
+
+def test_settings_send_read_grep_and_glob_to_the_hook():
+    s = json.loads((ROOT / ".claude" / "settings.json").read_text())
+    m = s["hooks"]["PreToolUse"][0]["matcher"].split("|")
+    assert {"Read", "Grep", "Glob", "Bash", "Edit", "Write"} <= set(m)
+
+
+def test_must_refuse_code_naming_them_outside_the_build_modules(repo):
+    put(repo, {"evals/expected_set.py": f"SRC = '{BKT}/takeoff/{AK}/'\n",
+               "evals/drawn_set.py": f"D = '~/bt/{AK}/ideal'\n", "tools/ok.py": "X = 'takeoff/drawings/'\n"},
+        "W1.196: build modules may")
+    assert gates.firm_raw_code_problems("HEAD") == []
+    put(repo, {"tools/sneak.py": f"P = '{BKT}/jobs/B-001/'\n"}, "W1.196: sneak")
+    probs = gates.firm_raw_code_problems("HEAD")
+    assert len(probs) == 1 and probs[0].startswith("tools/sneak.py: 1:"), probs
+    put(repo, {"tools/sneak.py": "x = 1\n", "evals/score2.sh": f"aws s3 ls {BKT}/takeoff/{AK}/\n"},
+        "W1.196: sneak 2")
+    assert [p.split(":")[0] for p in gates.firm_raw_code_problems("HEAD")] == ["evals/score2.sh"]
+
+
+def test_the_repo_names_them_only_in_the_build_modules():
+    assert gates.firm_raw_code_problems("HEAD") == []
+
+
+def test_the_aws_policies_lock_the_same_prefixes_the_gate_names():
+    """tools/aws/: everyday allows only its list and denies the answer-key prefixes; the builder role reads them."""
+    every = json.loads((ROOT / "tools" / "aws" / "everyday-policy.json").read_text())
+    key = json.loads((ROOT / "tools" / "aws" / "answer-key-policy.json").read_text())
+    bucket = "arn:aws:s3:::builders-estimate-jobs-090536882862"
+    deny = [s for s in every["Statement"] if s["Effect"] == "Deny"]
+    denied = {r for s in deny for r in ([s["Resource"]] if isinstance(s["Resource"], str) else s["Resource"])}
+    for p in gates.ANSWER_KEY_S3:
+        assert f"{bucket}/{p}*" in denied, p
+    allowed = {r for s in every["Statement"] if s["Effect"] == "Allow" and "s3:GetObject" in s["Action"]
+               for r in s["Resource"]}
+    assert allowed and all(not r.startswith(f"{bucket}/{p}") for r in allowed for p in gates.ANSWER_KEY_S3)
+    got = {r for s in key["Statement"] if s["Effect"] == "Allow" and "s3:GetObject" in s["Action"]
+           for r in s["Resource"]}
+    assert {f"{bucket}/{p}*" for p in gates.ANSWER_KEY_S3} <= got

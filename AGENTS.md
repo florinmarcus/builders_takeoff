@@ -84,7 +84,9 @@ report `BLOCKED: <reason>`.
 ## Cloud sessions and S3
 
 Firm files live in `s3://builders-estimate-jobs-090536882862/takeoff/` (ADR 0041, 0042). A cloud session logs in
-with `aws login --remote --region eu-west-2`. Read only unless Florin says.
+with `aws login --remote --region eu-west-2`. Read only unless Florin says. Never the firm's raw take-offs, ideal or
+drawings-only sets: only the answer-key build reads them; score against the approved expected set
+([evals](architecture/design/evals.md), "Who reads what"; the hook blocks it).
 
 ## Branches
 

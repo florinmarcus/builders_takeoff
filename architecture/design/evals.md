@@ -52,6 +52,45 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    Node names come from `method/dictionary.v2.json` (`evals/dictionary.py`). The rewriter's prompts are tried first
    on small invented jobs (`evals/bench_expected.py`, ADR 0080).
 
+## Who reads what: two access levels (W1.196, ADR 0103)
+
+```mermaid
+flowchart LR
+    subgraph key["answer-key builder only<br/>S3 takeoff/answer-key/ and jobs/<br/>AWS role bt-answer-key"]
+        raw[("firm take-offs (raw)")] --> ideal[("ideal set")] --> drawn[("drawings-only set")]
+    end
+    drawn -->|"python -m evals.expected_set<br/>(and evals.drawn_set, evals.drawn)"| exp
+    subgraph everyday["everyday: every other session and the runtime<br/>AWS role bt-everyday"]
+        dwg[("drawings<br/>takeoff/drawings/")]
+        out[("our outputs<br/>takeoff/bt-cloud/")]
+        exp[("approved expected sets<br/>takeoff/expected/")]
+    end
+    exp -->|"evals.expected_set.require(EXP, None, job)"| judge["plain judge<br/>evals.expected_judge"]
+```
+
+| Level | May read | Never reads | How it gets there |
+|---|---|---|---|
+| everyday | drawings (`takeoff/drawings/`), our outputs (`takeoff/bt-cloud/`), approved expected sets (`takeoff/expected/`), logs | raw firm take-offs, ideal set, drawings-only set (`takeoff/answer-key/`), raw second-firm jobs (`jobs/`) | AWS role `bt-everyday` (`tools/aws/everyday-policy.json`); scorers call `require(EXP, None, job)` and `expected_judge` without `--golden` |
+| answer-key builder | the above, plus `takeoff/answer-key/` and `jobs/` | - | AWS profile `bt-answer-key` (`tools/aws/answer-key-policy.json`, only Florin assumes it); only `python -m evals.expected_set`, `evals.drawn_set`, `evals.drawn` |
+
+The firm's raw take-off, the ideal set and the drawings-only set all hold firm lines: they are one level. Locally the
+builder keeps them in a folder named `answer-key`. The approved expected set is the only answer key the rest of the
+system sees; `require` without the drawings-only set still checks the approval and the file hash.
+
+Enforced in two layers:
+
+1. **AWS (the lock).** `tools/aws/`: the everyday policy allows only its prefixes and denies the answer-key ones; the
+   builder role adds them; a bucket statement denies `takeoff/answer-key/` to everyone but the builder role. Florin
+   applies them (steps in ADR 0103).
+2. **Repo (the guard rail).** `tools/gates.py`: the hook blocks a Bash call, or a Read, Grep, Glob, Edit or Write
+   path, naming those prefixes or an `answer-key` folder, unless every command in the call is one of the build
+   commands above (or `aws s3 cp|sync|ls --profile bt-answer-key`). The push gate and CI fail on code outside the
+   build modules that names them (`firm_raw_code_problems`).
+
+The older firm-line scorers (`judge_flow`, `judge_nrm`, `judge_node`, `kinds`, `qty_compare`, `qty_groups`,
+`totals`, `money_right`, `compare`, `miss_buckets`, `run`) read the drawings-only set: they are answer-key level now,
+and the gate blocks them on an `answer-key` folder. Moving them to the expected set: P238.
+
 ## Scores
 
 - **Per firm line:** |ours / firm - 1| on the count-once group totals (`evals/count_once.py`, `evals/qty_groups.py`):

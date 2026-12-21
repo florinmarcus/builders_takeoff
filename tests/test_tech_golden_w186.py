@@ -152,6 +152,19 @@ def test_scorers_refuse_an_unapproved_changed_or_stale_expected_set(exp_dir):
         E.require(out, golden, B.JOB)
 
 
+def test_everyday_sessions_read_the_approved_key_without_the_drawings_only_set(exp_dir):
+    """W1.196: an everyday session passes no drawings-only set; approval and the hash still bind the key."""
+    out, _ = exp_dir
+    with pytest.raises(E.NotExpectedSet, match="not approved"):
+        E.require(out, None, B.JOB)
+    E.approve(out, B.JOB, "Florin 16 Dec")
+    assert E.require(out, None, B.JOB)["job"] == B.JOB
+    p = out / B.JOB / E.EXPECTED
+    p.write_text(p.read_text().replace("26.0", "27.0"))
+    with pytest.raises(E.NotExpectedSet, match="changed since it was approved"):
+        E.require(out, None, B.JOB)
+
+
 # ------------------------------------------------------------------------------------------------ the judge
 def _exp():
     return _expected()[1]

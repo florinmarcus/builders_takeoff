@@ -14,7 +14,10 @@ summed over storeys into one row (storey `all`); else one row per storey. A row'
 `from` refs; each gets the row's band. Ours in another unit than the expected line: unit_mismatch. The run's
 buildings must be the expected set's (ids, `site` aside), else the job is refused.
 
-    python -m evals.expected_judge --golden DRAWN --expected EXP --run RUN --job F-007 [--job F-012] [--out DIR]
+    python -m evals.expected_judge --expected EXP --run RUN --job F-007 [--job F-012] [--out DIR] [--golden DRAWN]
+
+Everyday sessions leave out --golden: they hold only the approved expected set, never the drawings-only set (W1.196,
+design evals.md "Who reads what"). The answer-key builder may pass it to also check the set is not stale.
 """
 from __future__ import annotations
 
@@ -178,7 +181,7 @@ def check_buildings(exp: dict, ks: dict | None, job: str) -> None:
                          f"no join by guess")
 
 
-def score_job(exp_root: Path, golden: Path, run: Path, job: str) -> dict:
+def score_job(exp_root: Path, golden: Path | None, run: Path, job: str) -> dict:
     try:
         exp = E.require(exp_root, golden, job)
     except E.NotExpectedSet as e:
@@ -193,7 +196,7 @@ def score_job(exp_root: Path, golden: Path, run: Path, job: str) -> dict:
             "draft": join(exp, draft_lines(dr)) if dr is not None else None}
 
 
-def score(exp_root: Path, golden: Path, run: Path, jobs: list[str]) -> dict:
+def score(exp_root: Path, golden: Path | None, run: Path, jobs: list[str]) -> dict:
     return {"schema": SCHEMA, "adr": E.ADR, "run": run.name, "expected": Path(exp_root).name,
             "jobs": {j: score_job(exp_root, golden, run, j) for j in sorted(jobs)}}
 
@@ -220,7 +223,7 @@ def to_markdown(res: dict) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m evals.expected_judge", description=__doc__.split("\n")[0])
-    ap.add_argument("--golden", required=True, type=Path, help="the approved drawings-only set")
+    ap.add_argument("--golden", type=Path, help="answer-key builder only: the drawings-only set, for the staleness check")
     ap.add_argument("--expected", required=True, type=Path, help="the expected set folder")
     ap.add_argument("--run", required=True, type=Path)
     ap.add_argument("--job", action="append", required=True)

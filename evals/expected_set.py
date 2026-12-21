@@ -1095,9 +1095,13 @@ def approve(out: Path, job: str, by: str) -> dict:
     return m
 
 
-def require(out: Path, golden: Path, job: str) -> dict:
+def require(out: Path, golden: Path | None, job: str) -> dict:
     """The approved expected set of this job, or NotExpectedSet. Refuses an unapproved job, an expected.json
-    changed since its approval, and one built from a drawings-only take-off that has changed."""
+    changed since its approval, and one built from a drawings-only take-off that has changed.
+
+    golden None: the everyday level (W1.196, design evals.md "Who reads what"). An everyday session has no
+    drawings-only set (it holds firm lines), so the drawn take-off's hash is not checked here; the approval hash
+    still binds expected.json. The answer-key builder passes the drawings-only set and gets the staleness check."""
     out = Path(out)
     m = _read(out / MARKER)
     if not m:
@@ -1112,6 +1116,8 @@ def require(out: Path, golden: Path, job: str) -> dict:
     p = out / job / EXPECTED
     if not p.exists() or _sha(p) != j["expected_sha256"]:
         raise NotExpectedSet(f"{job}: expected.json changed since it was approved; build and approve it again")
+    if golden is None:
+        return _read(p)
     try:
         DS.require(golden, job)
     except DS.NotDrawnSet as e:
