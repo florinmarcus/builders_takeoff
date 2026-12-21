@@ -63,7 +63,9 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    on the drawings is `removed` with why and evidence; one our line `replaces` stands for is replaced whole. The
    key's `gaps`: id, question to the estimator, why (evidence), lines affected, default. A `default` line is never
    high and always named by a gap. Our line records its `methods` and is scored by the plain judge
-   (`headline: true`) only when 2+ independent methods agree within 5%; else it is a gap, not a number, and
+   (`headline: true`) only when 2+ independent methods agree within 5%, never in unit `item` ("1 item" by two
+   methods is no measurement; such a line is kept, unscored, needs no gap and has no 10% check against the firm);
+   else it is a gap, not a number, and
    `answer_key.scored` (used by `expected_judge`) leaves it out. Our line carries `from` = the firm refs it
    `replaces`. Its `firm_quantity` is the sum of the firm lines it replaces (same unit); our lines that split one
    firm line by storey or block share a `firm_group` and are compared once, on their sum. Over 10% from the firm's
