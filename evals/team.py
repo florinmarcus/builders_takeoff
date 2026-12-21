@@ -108,8 +108,9 @@ def check_plan(plan: dict, job: dict | None = None) -> None:
             raise TeamError(f"{ref}: a shown item needs a node from nodes.json in the plan")
         if p.get("parts") is not None:
             keys = [_pk(x) for x in p["parts"]]
-            if len(keys) < 2 or len(set(keys)) != len(keys) or any(not all(k) for k in keys):
-                raise TeamError(f"{ref}: parts must be 2+ distinct (building, storey) pairs")
+            if not keys or len(set(keys)) != len(keys) or any(not all(k) for k in keys):
+                raise TeamError(f"{ref}: parts must be distinct (building, storey) pairs, at least one "
+                                f"(one part places the item on that building and storey)")
 
 
 def assign(plan: dict, k: int, job: dict | None = None) -> dict:
@@ -233,6 +234,8 @@ def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None,
                 raise TeamError(f"{ref}: the lead's own measure needs a method name")
             if not o.get("unit") or E.unit(o["unit"]) != unit:
                 raise TeamError(f"{ref}: the lead's number is in {o.get('unit')!r}, the plan's unit is {unit!r}")
+            if len(p.get("parts") or []) == 1:      # one part places the item, whoever measured it
+                base |= {"building": p["parts"][0]["building"], "storey": p["parts"][0]["storey"]}
             ours.append(base | {"quantity": o["quantity"], "confidence": "low", "evidence": o["evidence"],
                                 "methods": [_method(o)], "default": True})
             gaps.append({"id": f"G{ref}", "question": o.get("question") or f"{ref}: the methods disagree; which holds?",

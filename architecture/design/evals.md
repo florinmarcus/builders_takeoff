@@ -126,7 +126,8 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      `--job-info`). The firm's quantities are not in them.
    - **The lead** (`team_lead_methods.v2`) decides from `scope.json` which items are in scope and which the
      drawings show, fixes a wrong node (with the page and reason), and writes 2 independent methods per item:
-     `plan.json`. Where the drawings allow, it splits an item into `parts`: (building, storey) pairs.
+     `plan.json`. Where the drawings allow, it splits an item into `parts`: (building, storey) pairs; one part
+     places the whole item on that building and storey.
    - **Split items:** each estimator (`team_estimator.v2`) gives a figure for every part, adding up to its total.
      Two methods agree only when the totals and every part agree within 5%; a result without the plan's parts never
      counts. An agreed split item becomes one our line per part (`T<ref>.<building>.<storey>`), compared with the

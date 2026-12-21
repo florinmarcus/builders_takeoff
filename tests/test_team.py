@@ -161,7 +161,11 @@ def test_a_split_item_agrees_only_when_every_part_agrees_and_makes_one_line_per_
     assert bad["R1"]["status"] == "apart"                      # a result with no parts does not count
     assert T.assign(SPLIT, 0)["R1"]["parts"] == SPLIT["R1"]["parts"]
     with pytest.raises(T.TeamError, match="parts must be"):
-        T.compare({"R1": PLAN["R1"] | {"parts": [{"building": "B1", "storey": "gf"}]}}, [])
+        T.compare({"R1": PLAN["R1"] | {"parts": []}}, [])
+    one = {"R1": PLAN["R1"] | {"parts": [{"building": "B2", "storey": "ff"}]}}     # one part places the item
+    c1 = T.compare(one, [{"R1": _r("scaled plan", 70.0) | {"parts": [{"building": "B2", "storey": "ff", "quantity": 70.0}]}},
+                         {"R1": _r("printed dims", 69.0) | {"parts": [{"building": "B2", "storey": "ff", "quantity": 69.0}]}}])
+    assert [(o["building"], o["storey"]) for o in T.to_edits(ITEMS[:1], one, c1)["ours"]] == [("B2", "ff")]
 
 
 def test_bad_parts_never_count_and_a_zero_part_makes_no_line():
@@ -204,3 +208,11 @@ def test_prepare_writes_job_json_and_the_cli_checks_parts_against_it(tmp_path):
     (tmp_path / "plan.json").write_text(json.dumps(SPLIT))
     assert T.main(["assign", "--k", "0", "--plan", str(tmp_path / "plan.json"), "--out", str(tmp_path / "o.json"),
                    "--job-info", str(tmp_path / "job.json")]) == 0
+
+
+def test_one_part_places_the_leads_own_number_too():
+    one = {"R4": PLAN["R4"] | {"parts": [{"building": "B2", "storey": "ff"}]}}
+    c = {"R4": {"status": "apart", "tried": ["a", "b", "c"], "results": [], "next_allowed": True}}
+    lead = {"R4": {"why_apart": "x", "own": {"method": "lead", "quantity": 38, "unit": "nr", "evidence": EV}}}
+    e = T.to_edits([dict(ITEMS[2])], one, c, lead)
+    assert [(o["building"], o["storey"]) for o in e["ours"]] == [("B2", "ff")]
