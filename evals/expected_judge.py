@@ -181,17 +181,23 @@ def check_buildings(exp: dict, ks: dict | None, job: str) -> None:
 
 def score_job(exp_root: Path, golden: Path, run: Path, job: str) -> dict:
     try:
-        exp = AK.scored(E.require(exp_root, golden, job))     # W1.199: unagreed our lines are gaps, not scored
+        key = E.require(exp_root, golden, job)
     except E.NotExpectedSet as e:
         raise JudgeError(str(e)) from e
     plain = run / job / "plain"
     ks, hs = _read(plain / "keyset.json"), _read(plain / "house.json")
     dr = _read(plain / "draft.json") or _read(run / job / "draft.json")
-    check_buildings(exp, ks, job)
-    return {"job": job, "expected_lines": len(exp["lines"]), "not_scored": len(exp.get("not_scored") or []),
-            "keyset": keyset_found(exp, ks) if ks is not None else None,
-            "measured": join(exp, measured_lines(hs, ks or {})) if hs is not None else None,
-            "draft": join(exp, draft_lines(dr)) if dr is not None else None}
+
+    def one(exp: dict) -> dict:
+        check_buildings(exp, ks, job)
+        return {"job": job, "expected_lines": len(exp["lines"]), "not_scored": len(exp.get("not_scored") or []),
+                "keyset": keyset_found(exp, ks) if ks is not None else None,
+                "measured": join(exp, measured_lines(hs, ks or {})) if hs is not None else None,
+                "draft": join(exp, draft_lines(dr)) if dr is not None else None}
+    res = one(AK.scored(key))                            # W1.199: unagreed our lines are gaps, not scored
+    if key.get("schema") == AK.SCHEMA:                   # W1.200: every score also shown on the firm's lines alone
+        res["firm_only"] = one(AK.scored(key, ours=False))
+    return res
 
 
 def score(exp_root: Path, golden: Path, run: Path, jobs: list[str]) -> dict:
@@ -203,19 +209,21 @@ def to_markdown(res: dict) -> str:
     out = [f"# Expected-set score: {res['run']} (ADR 0085, plain join)", "",
            "| Job | Stage | Rows | Within 10% | Within 25% | Within 50% | Over 50% | Unit mismatch | Not found | "
            "Ours only |", "|---|---|---|---|---|---|---|---|---|---|"]
-    for j, s in res["jobs"].items():
-        inv = s.get("keyset")
-        if inv:
-            out.append(f"| {j} | keyset | {inv['rows_n']} | found {inv['counts']['found']}/{inv['rows_n']} | | | | "
-                       f"| {inv['counts']['not_found']} | {len(inv['ours_only'])} |")
-        for st in ("measured", "draft"):
-            v = s.get(st)
-            if not v:
-                continue
-            n, c, cum = v["rows_n"], v["counts"], v["cum"]
-            pct = lambda k: f"{cum[k]}/{n} = {round(100 * cum[k] / n)}%" if n else "-"
-            out.append(f"| {j} | {st} | {n} | {pct('le10')} | {pct('le25')} | {pct('le50')} | {c['over50']} | "
-                       f"{c['unit_mismatch']} | {c['not_found']} | {len(v['ours_only'])} |")
+    for j, s0 in res["jobs"].items():
+        # W1.200: on a v4 key every score is shown twice: the firm's lines plus ours, and the firm's lines alone
+        for label, s in ((j, s0),) + (((f"{j} firm only", s0["firm_only"]),) if s0.get("firm_only") else ()):
+            inv = s.get("keyset")
+            if inv:
+                out.append(f"| {label} | keyset | {inv['rows_n']} | found {inv['counts']['found']}/{inv['rows_n']} "
+                           f"| | | | | {inv['counts']['not_found']} | {len(inv['ours_only'])} |")
+            for st in ("measured", "draft"):
+                v = s.get(st)
+                if not v:
+                    continue
+                n, c, cum = v["rows_n"], v["counts"], v["cum"]
+                pct = lambda k: f"{cum[k]}/{n} = {round(100 * cum[k] / n)}%" if n else "-"
+                out.append(f"| {label} | {st} | {n} | {pct('le10')} | {pct('le25')} | {pct('le50')} | {c['over50']} | "
+                           f"{c['unit_mismatch']} | {c['not_found']} | {len(v['ours_only'])} |")
     return "\n".join(out) + "\n"
 
 
