@@ -1,0 +1,69 @@
+{
+  "tree": "46e2c60f9bc652009d540f7189b696e3ba05cb19",
+  "head": "9f0c5715c2a35e3ccb876d9387255e56ed9a26d5",
+  "base": "b3b4a3166b44e76b36b02a60b16adcdb5f63aa9a",
+  "branch": "claude/evals-w1.201",
+  "reviewer": "review.py v2",
+  "created": "2026-12-21T21:47:21Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "evals/answer_key.py",
+      "problem": "Now that `methods_agree` is always false for `item` lines, `_check_firm` can never accept one of our item lines that differs from `firm_quantity` by more than 10%. This happens, for example, when one '1 item' line of ours replaces two or three firm item lines: `build` sets `firm_quantity` to their sum. The key is refused with 'its methods do not agree', and naming the line in a gap does not help. This contradicts the new rule in this module and in the design that an item line is kept, unscored and needs no gap. The new test misses it because it replaces R5, a ref with no firm figure.",
+      "fix": "In `_check_firm`, leave `item`-unit lines out of the 10% comparison (skip when `E.unit(ln.get(\"unit\")) == \"item\"` while building the groups), since a count of '1 item' is not a measurement. Add a test where our item line replaces scored firm item lines whose sum differs by more than 10%, and assert that `build` keeps it with `headline` false and no gap. If refusing such a line is intended instead, say so in the error message and in evals.md (how the session takes the line out and keeps the firm's lines), and test the refusal."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/answer_key.py",
+        "tests/test_answer_key.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "evals/answer_key.py",
+          "problem": "Now that `methods_agree` is always false for `item` lines, `_check_firm` can never accept one of our item lines that differs from `firm_quantity` by more than 10%. This happens, for example, when one '1 item' line of ours replaces two or three firm item lines: `build` sets `firm_quantity` to their sum. The key is refused with 'its methods do not agree', and naming the line in a gap does not help. This contradicts the new rule in this module and in the design that an item line is kept, unscored and needs no gap. The new test misses it because it replaces R5, a ref with no firm figure.",
+          "fix": "In `_check_firm`, leave `item`-unit lines out of the 10% comparison (skip when `E.unit(ln.get(\"unit\")) == \"item\"` while building the groups), since a count of '1 item' is not a measurement. Add a test where our item line replaces scored firm item lines whose sum differs by more than 10%, and assert that `build` keeps it with `headline` false and no gap. If refusing such a line is intended instead, say so in the error message and in evals.md (how the session takes the line out and keeps the firm's lines), and test the refusal."
+        }
+      ],
+      "seconds": 22.7,
+      "tokens": {
+        "input": 130281,
+        "output": 3191
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0105-answer-key-holds-firm-and-our-lines.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.8,
+      "tokens": {
+        "input": 51208,
+        "output": 1690
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 35.5,
+  "tokens": {
+    "input": 181489,
+    "output": 4881
+  }
+}
