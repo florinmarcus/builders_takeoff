@@ -54,7 +54,7 @@ def items_of(base: dict, refs: list[str], firm: dict[str, dict], buildings: dict
             raise TeamError(f"{r}: no building: the job has {only}; name it (--building {r}=B..)")
         out.append({"ref": r, "node": (ln or {}).get("node") or n.get("node"),
                     "unit": (ln or {}).get("unit") or n.get("node_unit") or E.unit(firm[r].get("unit")),
-                    "building": b, "storey": (ln or {}).get("storey") or "all",
+                    "building": b, "storey": (ln or {}).get("storey") or "all", "on_line": ln is not None,
                     "firm_text": " ".join(str(firm[r].get("description") or "").split())})
     return out
 
@@ -150,8 +150,8 @@ def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None,
         unit = E.unit(p.get("unit") or it["unit"])
         base = {"id": f"T{ref}", "node": p.get("node") or it["node"], "building": it["building"],
                 "storey": it["storey"], "unit": unit, "replaces": [ref]}
-        fq = firm_q.get(ref)          # the firm's figure, read only now, after measuring; only in the same unit
-        if fq and E.unit(fq[1]) == unit and isinstance(fq[0], (int, float)) and fq[0] > 0:
+        fq = firm_q.get(ref)          # the firm's figure, read only now, after measuring; only in the same unit;
+        if fq and not it.get("on_line") and E.unit(fq[1]) == unit and isinstance(fq[0], (int, float)) and fq[0] > 0:
             base["firm_quantity"] = float(fq[0])
         if st == "out":
             continue
@@ -229,8 +229,9 @@ def main(argv: list[str] | None = None) -> int:
     e1.add_argument("--plan", type=Path, required=True)
     e1.add_argument("--compare", type=Path, required=True)
     e1.add_argument("--lead", type=Path, help="team_lead_compare.v1's answer")
-    e1.add_argument("--golden", type=Path, help="the drawings-only set: the firm's figures, read after measuring")
-    e1.add_argument("--job")
+    e1.add_argument("--golden", type=Path, required=True,
+                    help="the drawings-only set: the firm's figures, read after measuring")
+    e1.add_argument("--job", required=True)
     e1.add_argument("--out", type=Path, required=True)
     p1 = sub.add_parser("prepare", help="items.json, scope.json, nodes.json for one job")
     p1.add_argument("--golden", type=Path, required=True, help="the approved drawings-only set")
@@ -255,10 +256,8 @@ def main(argv: list[str] | None = None) -> int:
         elif a.cmd == "compare":
             res = compare(_read(a.plan), [_read(p) for p in a.results])
         else:
-            fq = None
-            if a.golden:
-                from evals import judge as J
-                fq = {f["ref"]: (f.get("quantity"), f.get("unit")) for f in J.firm_lines(a.golden, a.job)}
+            from evals import judge as J
+            fq = {f["ref"]: (f.get("quantity"), f.get("unit")) for f in J.firm_lines(a.golden, a.job)}
             res = to_edits(_read(a.items), _read(a.plan), _read(a.compare), _read(a.lead) if a.lead else None, fq)
     except (TeamError, OSError, ValueError, KeyError) as e:
         print(f"refused: {e}", file=sys.stderr)

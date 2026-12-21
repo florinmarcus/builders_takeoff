@@ -10,7 +10,8 @@ PLAN = {"R1": {"scope": "in", "shown": True, "node": "int_wall.unspecified", "un
         "R3": {"scope": "out"},
         "R4": {"scope": "in", "shown": True, "node": "ext_wall.lintel_nr", "unit": "nr",
                "methods": [{"name": "plans", "how": "x"}, {"name": "elevations", "how": "y"}]}}
-ITEMS = [{"ref": r, "node": "n", "unit": "m2", "building": "B1", "storey": "all"} for r in ("R1", "R2", "R4")]
+ITEMS = [{"ref": r, "node": "n", "unit": "m2", "building": "B1", "storey": "all", "on_line": False}
+         for r in ("R1", "R2", "R4")]
 
 
 def _r(method, q, status="measured", unit="m2"):
@@ -126,3 +127,14 @@ def test_no_node_is_refused_and_the_firm_figure_is_set_only_in_the_same_unit():
     e = T.to_edits(ITEMS, PLAN, c, lead, {"R1": (700.0, "m2"), "R4": (1.0, "item")})
     by = {o["id"]: o for o in e["ours"]}
     assert by["TR1"]["firm_quantity"] == 700.0 and "firm_quantity" not in by["TR4"]
+
+
+def test_the_firm_figure_is_left_to_build_for_a_ref_on_a_scored_line():
+    items = [dict(i, on_line=(i["ref"] == "R1")) for i in ITEMS]
+    e = T.to_edits(items, PLAN, _cmp() | {"R4": {"status": "out"}}, None, {"R1": (700.0, "m2")})
+    assert "firm_quantity" not in e["ours"][0]
+
+
+def test_edits_cli_needs_golden_and_job():
+    with pytest.raises(SystemExit):
+        T.main(["edits", "--items", "i", "--plan", "p", "--compare", "c", "--out", "o"])

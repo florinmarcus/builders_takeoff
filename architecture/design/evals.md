@@ -121,14 +121,18 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    - **Before freezing, the session adds by hand** to `edits.json`: a gap for every agreed line over 10% from the
      firm's figure (question, why, evidence, lines, default), and one gap per whole element the firm left out of
      scope ("by others, or left out?", default by others; `lines: []` when no line is named). The cap of 8 gaps
-     holds, so keep them pointed. Then `answer_key freeze` and `build`.
+     holds, so keep them pointed.
+   - **Trial build, then freeze:** freeze a scratch copy of `edits.json` (`answer_key freeze --edits COPY`) and
+     `build` from it; fix `edits.json` until the trial build passes; only then freeze the real `edits.json` and
+     build. After the real freeze, any gap change needs a dated `gap_changes` record.
    - The firm's figure: `build` sets `firm_quantity` from replaced scored lines in the same unit; for a
      `not_scored` ref, `team edits --golden DRAWN --job F-0xx` reads the firm's line only after measuring and sets
      it when the firm's unit is ours. A line the firm measured in another unit has no 10% check (the units do not
      compare); its gap, if any, is the session's call.
    - A still-apart `default` over 10% from the firm's figure is refused by `build` (ours stands against the firm
-     only when methods agree). The session then takes our line out of `edits.json`, keeps the firm's line, and
-     points that item's gap at the firm line's id (`X..`), with the firm's figure as the default.
+     only when methods agree; the trial build shows it). The session then takes our line out of `edits.json` and
+     keeps the firm's figure: a ref on a scored line keeps that line, and the item's gap names its id (`X..`); a
+     `not_scored` ref stays in `not_scored`, and its gap has `lines: []`. The gap's default is the firm's figure.
 
    ```mermaid
    flowchart LR
