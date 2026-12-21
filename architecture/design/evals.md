@@ -69,7 +69,8 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    date + hash), changed only by a dated `gap_changes` record that says the run results were not seen. We measure
    to a published standard, never a firm's habits. `check()` lists every problem; `build` and
    `expected_set.require` refuse a key with any. A new key goes to a new folder; Florin approves it with
-   `expected_set approve`.
+   `expected_set approve`. Names: the schema is `expected.v4`; keys built with it go to the folder `expected-v5/`
+   (`expected-v4/` holds v3 keys).
 
    ```mermaid
    flowchart LR
@@ -80,6 +81,10 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    ```
 
 ## Scores
+
+The scored lines are the firm's DRAWN and IMPLIED lines (ADR 0073, 0079) and, in a v4 key, our own lines measured
+from the drawings, only where 2+ independent methods agree within 5% (ADR 0105); a firm line not on the drawings is
+removed from the key with its reason.
 
 - **Per firm line:** |ours / firm - 1| on the count-once group totals (`evals/count_once.py`, `evals/qty_groups.py`):
   within 10%, within 25%, within 50% (cumulative), and the counts >50%, unit mismatch, not found. Always a band with

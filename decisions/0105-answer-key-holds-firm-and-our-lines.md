@@ -44,5 +44,8 @@ the drawings: 19 of 21 agreed within 5%. Six lines were not drawn at all.
 ## Consequences
 
 - The key measures what an estimator would take off the drawings, not only what the firm wrote.
-- Our measured lines carry our errors: hence two independent methods, the evidence, and Florin's read of the key
-  before approval; a line the methods do not settle is a question, never a quantity.
+- Our measured lines carry our errors, and no person checks them line by line: hence two independent methods and
+  the evidence; a line the methods do not settle is a question, never a quantity. Florin's approval of a key
+  (`expected_set approve`) is of the key as a whole, not a check of each our line.
+- Names: the key's schema is `expected.v4`; its folder is `expected-v5/`, because `expected-v4/` already holds
+  v3 keys (W1.195).
