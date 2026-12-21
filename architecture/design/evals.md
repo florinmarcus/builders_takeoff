@@ -160,7 +160,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      sign, so it subtracts (F-008: brick, render and planted wall openings).
    - The firm's figure: `build` sets `firm_quantity` from replaced scored lines in the same unit; for a
      `not_scored` ref, `team edits --golden DRAWN --job F-0xx` reads the firm's line only after measuring and sets
-     it when the firm's unit is ours. A line the firm measured in another unit has no 10% check (the units do not
+     it when the firm's unit is ours (a negative figure too: a deduction line is compared like any other). A line the firm measured in another unit has no 10% check (the units do not
      compare); its gap, if any, is the session's call.
    - A still-apart `default` over 10% from the firm's figure is refused by `build` (ours stands against the firm
      only when methods agree; the trial build shows it). The session then takes our line out of `edits.json` and
