@@ -350,6 +350,7 @@ def test_a_job_with_a_drawn_set_never_takes_the_scope_basis(tmp_path):
     AK.save(tmp_path, None, "T-AK02", key, {})
     E.approve(tmp_path, "T-AK02", "test")
     golden = tmp_path / "drawn"
-    E._write(golden / E.DS.MARKER, {"jobs": {"T-AK02": {}}})
+    dm = {"jobs": {"T-AK02": {"log_sha256": "x"}}}
+    E._write(golden / E.DS.MARKER, dm | {"approved": {"logs_sha256": E.DS._logs_sha(golden, dm)}})
     with pytest.raises(E.NotExpectedSet, match="has firm quantities"):
         E.require(tmp_path, golden, "T-AK02")
