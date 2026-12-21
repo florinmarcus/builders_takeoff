@@ -1,15 +1,16 @@
 """The estimator team (W1.200): our calibrated take-off, measured from the drawings by a lead and two blind estimators.
 Plain code only: it prepares each job's items, compares the estimators' results and writes the answer key's edits.
 The estimators are AI agents run by a Claude session (AGENTS.md rule 5: our code calls no model); their prompts are
-the `team_*.v1.md` files beside this module. Evals only: product code (bim/, ai/) never imports this module or its
+the `team_*.vN.md` files beside this module. Evals only: product code (bim/, ai/) never imports this module or its
 prompts (tests/test_team_isolation.py).
 
 ```
 scope (job card) + the firm's weak lines (from the expected set)
   ─► prepare        TEAM/F-0xx/items.json, scope.json, nodes.json (refs chosen by the session) (plain code)
-  ─► lead plans     team_lead_methods.v1: per item in scope + shown, 2 independent methods (AI)   plan.json
+  ─► lead plans     team_lead_methods.v2: per item in scope + shown, 2 independent methods,
+                    and the parts (block, storey) where the drawings allow a split (AI)               plan.json
   ─► assign         one method per estimator                                            (plain code)
-  ─► estimators     team_estimator.v1, blind to each other and to the firm               (AI)  est-1.json, est-2.json
+  ─► estimators     team_estimator.v2 (a figure per part), blind to each other and to the firm               (AI)  est-1.json, est-2.json
   ─► compare        two different methods within 5%: agreed; else apart                 (plain code) compare.json
   ─► lead, if apart team_lead_compare.v1: a 3rd, then a 4th method; at the 4th the lead may measure itself
   ─► edits          agreed: our line (methods, evidence); not shown: removed; still apart: our line + gap
@@ -29,7 +30,7 @@ from pathlib import Path
 from evals import expected_set as E
 
 PROMPTS = Path(__file__).with_name("prompts")
-ROLES = {"lead": "team_lead_methods.v1.md", "estimator": "team_estimator.v1.md", "compare": "team_lead_compare.v1.md"}
+ROLES = {"lead": "team_lead_methods.v2.md", "estimator": "team_estimator.v2.md", "compare": "team_lead_compare.v1.md"}
 TOL, MAX_METHODS = 0.05, 4
 GOOD = ("measured", "counted")
 
@@ -59,9 +60,44 @@ def items_of(base: dict, refs: list[str], firm: dict[str, dict], buildings: dict
     return out
 
 
-def check_plan(plan: dict) -> None:
-    """Refuse a bad plan: scope exactly in | out; for in, shown a real bool; shown in-scope items need 2+ methods."""
+def _pk(x: dict) -> tuple:
+    return (str(x.get("building") or ""), str(x.get("storey") or ""))
+
+
+def _parts_ok(g: dict, keys: list[tuple]) -> bool:
+    """A split result: exactly the plan's parts, each a number >= 0, summing to the total within 0.5%."""
+    ps = g.get("parts")
+    if not isinstance(ps, list) or sorted(_pk(x) for x in ps) != sorted(keys):
+        return False
+    qs = [x.get("quantity") for x in ps]
+    if any(isinstance(q, bool) or not isinstance(q, (int, float)) or q < 0 for q in qs):
+        return False
+    return abs(sum(qs) - g["quantity"]) <= 0.005 * g["quantity"]
+
+
+def _close(a: float, b: float) -> bool:
+    return (a == 0 and b == 0) or (min(a, b) > 0 and max(a, b) / min(a, b) - 1 <= TOL)
+
+
+def _agree(a: dict, b: dict, keys: list[tuple] | None) -> bool:
+    """Two different methods agree: the totals within TOL, and for a split item every part within TOL."""
+    if a["method"] == b["method"] or not _close(a["quantity"], b["quantity"]):
+        return False
+    if not keys:
+        return True
+    pa, pb = ({_pk(x): x["quantity"] for x in g["parts"]} for g in (a, b))
+    return all(_close(pa[k], pb[k]) for k in keys)
+
+
+def check_plan(plan: dict, job: dict | None = None) -> None:
+    """Refuse a bad plan: scope exactly in | out; for in, shown a real bool; shown in-scope items need 2+ methods.
+    With job.json: every part names one of the job's buildings and storeys."""
     for ref, p in plan.items():
+        if job is not None:
+            for x in p.get("parts") or []:
+                if x.get("building") not in (job.get("buildings") or []) or x.get("storey") not in (job.get("storeys") or []):
+                    raise TeamError(f"{ref}: part {_pk(x)} is not one of the job's buildings {job.get('buildings')} "
+                                    f"and storeys {job.get('storeys')}")
         if p.get("scope") not in ("in", "out"):
             raise TeamError(f"{ref}: scope must be 'in' or 'out', not {p.get('scope')!r}")
         if p["scope"] == "in" and not isinstance(p.get("shown"), bool):
@@ -70,22 +106,27 @@ def check_plan(plan: dict) -> None:
             raise TeamError(f"{ref}: a shown item needs 2 independent methods in the plan")
         if p["scope"] == "in" and p["shown"] and not str(p.get("node") or "").strip():
             raise TeamError(f"{ref}: a shown item needs a node from nodes.json in the plan")
+        if p.get("parts") is not None:
+            keys = [_pk(x) for x in p["parts"]]
+            if len(keys) < 2 or len(set(keys)) != len(keys) or any(not all(k) for k in keys):
+                raise TeamError(f"{ref}: parts must be 2+ distinct (building, storey) pairs")
 
 
-def assign(plan: dict, k: int) -> dict:
+def assign(plan: dict, k: int, job: dict | None = None) -> dict:
     """Estimator k's work: the k-th method (0-based) of each item the lead planned."""
-    check_plan(plan)
+    check_plan(plan, job)
     out = {}
     for ref, p in plan.items():
         ms = p.get("methods") or []
         if p.get("scope") == "in" and p.get("shown") and len(ms) > k:
-            out[ref] = {"node": p.get("node"), "unit": p.get("unit"), "method": ms[k]}
+            out[ref] = {"node": p.get("node"), "unit": p.get("unit"), "method": ms[k]} | (
+                {"parts": p["parts"]} if p.get("parts") else {})
     return out
 
 
-def compare(plan: dict, results: list[dict]) -> dict:
+def compare(plan: dict, results: list[dict], job: dict | None = None) -> dict:
     """Per item: out | not_shown | agreed (two different methods within TOL) | apart | cannot. Never an average."""
-    check_plan(plan)
+    check_plan(plan, job)
     out = {}
     for ref, p in plan.items():
         if p.get("scope") != "in":
@@ -99,11 +140,10 @@ def compare(plan: dict, results: list[dict]) -> dict:
         wrong = [g for g in got if g.get("status") in GOOD and E.unit(g.get("unit")) != unit]
         if wrong:
             raise TeamError(f"{ref}: a result in {wrong[0].get('unit')!r}, the plan's unit is {unit!r}")
+        keys = [_pk(x) for x in p["parts"]] if p.get("parts") else None
         good = [g for g in got if g.get("status") in GOOD and isinstance(g.get("quantity"), (int, float))
-                and g["quantity"] > 0 and str(g.get("method") or "").strip()]
-        pair = next(((a, b) for i, a in enumerate(good) for b in good[i + 1:]
-                     if a["method"] != b["method"] and max(a["quantity"], b["quantity"])
-                     / min(a["quantity"], b["quantity"]) - 1 <= TOL), None)
+                and g["quantity"] > 0 and str(g.get("method") or "").strip() and (not keys or _parts_ok(g, keys))]
+        pair = next(((a, b) for i, a in enumerate(good) for b in good[i + 1:] if _agree(a, b, keys)), None)
         tried = sorted({str(g.get("method")) for g in got if g.get("method")})
         if pair:
             out[ref] = {"status": "agreed", "quantity": pair[0]["quantity"], "method": pair[0]["method"],
@@ -160,8 +200,20 @@ def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None,
         if st == "agreed":
             a, b = c["methods"]
             conf = "high" if all(x.get("status") in GOOD for x in (a, b)) else "medium"
-            ours.append(base | {"quantity": c["quantity"], "confidence": conf, "evidence": a["evidence"],
-                                "methods": [_method(a), _method(b)]})
+            if p.get("parts"):                       # one line per part, each with both methods' part figures
+                pa, pb = ({_pk(x): x["quantity"] for x in g["parts"]} for g in (a, b))
+                for k in [_pk(x) for x in p["parts"]]:
+                    if pa[k] == 0:
+                        continue
+                    line = base | {"id": f"T{ref}.{k[0]}.{k[1]}", "building": k[0], "storey": k[1],
+                                   "quantity": pa[k], "confidence": conf, "evidence": a["evidence"],
+                                   "methods": [_method(a) | {"quantity": pa[k]}, _method(b) | {"quantity": pb[k]}]}
+                    if "firm_quantity" in base:      # off a scored line: the parts are compared once, on their sum
+                        line["firm_group"] = [ref]
+                    ours.append(line)
+            else:
+                ours.append(base | {"quantity": c["quantity"], "confidence": conf, "evidence": a["evidence"],
+                                    "methods": [_method(a), _method(b)]})
         elif st == "not_shown":
             removed.append({"ref": ref, "why": "not_on_drawings",
                             "evidence": {"pages": c.get("pages_checked") or [], "how": "the lead found it on no page"}})
@@ -192,9 +244,11 @@ def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None,
 
 
 def prepare(base: dict, refs: list[str], firm: dict[str, dict], scope: dict, nodes: dict[str, dict], out: Path,
-            buildings: dict[str, str] | None = None) -> list[dict]:
-    """TEAM/F-0xx/items.json, scope.json (the job card's scope, the lead's input) and nodes.json (our item list)."""
+            buildings: dict[str, str] | None = None, storeys: list[str] | None = None) -> list[dict]:
+    """TEAM/F-0xx/items.json, scope.json (the job card's scope, the lead's input), nodes.json (our item list) and
+    job.json (the job's buildings and storeys: the only names a split may use)."""
     items = items_of(base, refs, firm, buildings)
+    E._write(out / "job.json", {"buildings": list(base.get("buildings") or []), "storeys": list(storeys or [])})
     E._write(out / "items.json", items)
     E._write(out / "scope.json", scope)
     E._write(out / "nodes.json", {k: {"unit": v.get("unit"), "what": v.get("what")} for k, v in nodes.items()})
@@ -220,10 +274,12 @@ def main(argv: list[str] | None = None) -> int:
     a1.add_argument("--plan", type=Path, required=True)
     a1.add_argument("--k", type=int, required=True)
     a1.add_argument("--out", type=Path, required=True)
+    a1.add_argument("--job-info", type=Path, help="TEAM/F-0xx/job.json (needed when the plan splits items)")
     c1 = sub.add_parser("compare")
     c1.add_argument("--plan", type=Path, required=True)
     c1.add_argument("--results", type=Path, nargs="+", required=True)
     c1.add_argument("--out", type=Path, required=True)
+    c1.add_argument("--job-info", type=Path, help="TEAM/F-0xx/job.json (needed when the plan splits items)")
     e1 = sub.add_parser("edits")
     e1.add_argument("--items", type=Path, required=True)
     e1.add_argument("--plan", type=Path, required=True)
@@ -241,6 +297,7 @@ def main(argv: list[str] | None = None) -> int:
     p1.add_argument("--scope", type=Path, required=True, help="the job's scope from its job card (JSON)")
     p1.add_argument("--out", type=Path, required=True, help="TEAM/F-0xx")
     p1.add_argument("--building", action="append", default=[], help="REF=B2: the building of a ref on no scored line")
+    p1.add_argument("--storeys", nargs="*", default=[], help="the job's storey names (gf ff sf ...), for splits")
     a = ap.parse_args(argv)
     try:
         if a.cmd == "prepare":
@@ -248,13 +305,15 @@ def main(argv: list[str] | None = None) -> int:
             from evals import judge as J
             firm = {f["ref"]: f for f in J.firm_lines(a.golden, a.job)}
             items = prepare(_read(a.base / a.job / E.EXPECTED), a.refs, firm, _read(a.scope),
-                            E.node_table(DI.load()), a.out, dict(x.split("=", 1) for x in a.building))
+                            E.node_table(DI.load()), a.out, dict(x.split("=", 1) for x in a.building), a.storeys)
             print(f"prepare: {len(items)} items in {a.out}")
             return 0
-        if a.cmd == "assign":
-            res = assign(_read(a.plan), a.k)
-        elif a.cmd == "compare":
-            res = compare(_read(a.plan), [_read(p) for p in a.results])
+        if a.cmd in ("assign", "compare"):
+            plan = _read(a.plan)
+            if any(p.get("parts") for p in plan.values()) and not a.job_info:
+                raise TeamError("the plan splits items: give --job-info TEAM/F-0xx/job.json")
+            job = _read(a.job_info) if a.job_info else None
+            res = assign(plan, a.k, job) if a.cmd == "assign" else compare(plan, [_read(p) for p in a.results], job)
         else:
             from evals import judge as J
             fq = {f["ref"]: (f.get("quantity"), f.get("unit")) for f in J.firm_lines(a.golden, a.job)}
