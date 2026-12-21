@@ -131,7 +131,8 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    - **Split items:** each estimator (`team_estimator.v2`) gives a figure for every part, adding up to its total.
      Two methods agree only when the totals and every part agree within 5%; a result without the plan's parts never
      counts. An agreed split item becomes one our line per part (`T<ref>.<building>.<storey>`), compared with the
-     firm's figure once, on the sum. A split item still apart after the 4th method keeps the lead's own figure
+     firm's figure once, on the sum. When two methods agree on the total but not on the parts, the item is agreed
+     `unsplit`: one line at the total, on the item's own building and storey. A split item still apart after the 4th method keeps the lead's own figure
      unsplit (`team_lead_compare.v1` has no parts).
    - `team assign --k 0|1` gives each estimator one method; the estimators (`team_estimator.v2`) work blind.
    - `team compare`: two different methods within 5%, in the plan's unit, agree; one method twice, an assumed
@@ -144,6 +145,9 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    - `team edits --lead LEAD.json`: agreed: our line with both methods; not shown: removed; out of scope:
      nothing; still apart: the lead's own number as a `default` with a gap. An item with no plan or compare
      entry is refused.
+   - Gaps are grouped by cause: `team edits` writes one gap per still-apart item; when there are more than the
+     cap, the session merges gaps of one cause (for example "which rooms get which floor finish?") into one gap
+     naming all their lines, before freezing.
    - **Before freezing, the session adds by hand** to `edits.json`: a gap for every agreed line over 10% from the
      firm's figure (question, why, evidence, lines, default), and one gap per whole element the firm left out of
      scope ("by others, or left out?", default by others; `lines: []` when no line is named). The cap of 8 gaps

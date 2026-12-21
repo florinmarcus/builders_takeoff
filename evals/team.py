@@ -126,7 +126,8 @@ def assign(plan: dict, k: int, job: dict | None = None) -> dict:
 
 
 def compare(plan: dict, results: list[dict], job: dict | None = None) -> dict:
-    """Per item: out | not_shown | agreed (two different methods within TOL) | apart | cannot. Never an average."""
+    """Per item: out | not_shown | agreed (two different methods within TOL) | apart | cannot. Never an average.
+    A split item whose totals agree but whose parts do not is agreed `unsplit`: one line at the total."""
     check_plan(plan, job)
     out = {}
     for ref, p in plan.items():
@@ -146,9 +147,15 @@ def compare(plan: dict, results: list[dict], job: dict | None = None) -> dict:
                 and g["quantity"] > 0 and str(g.get("method") or "").strip() and (not keys or _parts_ok(g, keys))]
         pair = next(((a, b) for i, a in enumerate(good) for b in good[i + 1:] if _agree(a, b, keys)), None)
         tried = sorted({str(g.get("method")) for g in got if g.get("method")})
+        whole = None
+        if not pair and keys:                        # the totals agree, the parts do not: one line, unsplit
+            whole = next(((a, b) for i, a in enumerate(good) for b in good[i + 1:] if _agree(a, b, None)), None)
         if pair:
             out[ref] = {"status": "agreed", "quantity": pair[0]["quantity"], "method": pair[0]["method"],
                         "methods": [pair[0], pair[1]], "tried": tried}
+        elif whole:
+            out[ref] = {"status": "agreed", "unsplit": True, "quantity": whole[0]["quantity"],
+                        "method": whole[0]["method"], "methods": [whole[0], whole[1]], "tried": tried}
         elif got and all(g.get("status") == "cannot" for g in got):
             out[ref] = {"status": "cannot", "tried": tried, "results": got}
         else:
@@ -201,7 +208,9 @@ def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None,
         if st == "agreed":
             a, b = c["methods"]
             conf = "high" if all(x.get("status") in GOOD for x in (a, b)) else "medium"
-            if p.get("parts"):                       # one line per part, each with both methods' part figures
+            if len(p.get("parts") or []) == 1:       # one part places the item
+                base |= {"building": p["parts"][0]["building"], "storey": p["parts"][0]["storey"]}
+            if p.get("parts") and not c.get("unsplit"):  # one line per part, each with both methods' part figures
                 pa, pb = ({_pk(x): x["quantity"] for x in g["parts"]} for g in (a, b))
                 for k in [_pk(x) for x in p["parts"]]:
                     if pa[k] == 0:
