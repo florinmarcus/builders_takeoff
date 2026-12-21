@@ -286,3 +286,71 @@ def test_an_item_line_replacing_firm_item_lines_is_kept_without_the_10_percent_c
     key = AK.build(base, _edits(ours=[_ours(), item]))
     o2 = [ln for ln in key["lines"] if ln["id"] == "O2"][0]
     assert o2["firm_quantity"] == 3.0 and o2["headline"] is False and not any("O2" in g["lines"] for g in key["gaps"])
+
+
+SCOPE = {"package": "dry lining", "outside_walls": "inside face only", "by_others": ["outer walls", "structure"],
+         "buildings": ["B1", "site"]}
+
+
+def _scope_edits(**kw):
+    o = _ours(replaces=[])
+    e = {"ours": [o], "gaps": [_gap(lines=["O1"])]} | kw
+    return {"gaps_frozen": {"date": "2026-12-21", "sha256": AK.gaps_sha(e["gaps"])}} | e
+
+
+def test_a_job_with_no_firm_quantities_is_scored_on_our_take_off_and_its_scope(tmp_path):
+    """ADR 0108 (B-004): no drawn set; the key holds our lines only and the job card's scope, approved together."""
+    from evals import expected_set as E
+    key = AK.build_scope(_scope_edits(), SCOPE, "T-AK02")
+    assert key["basis"] == "scope" and [ln["source"] for ln in key["lines"]] == ["ours"]
+    AK.save(tmp_path, None, "T-AK02", key, {})
+    E.approve(tmp_path, "T-AK02", "test")
+    with pytest.raises(E.NotExpectedSet, match="give the drawings-only set"):      # no drawn set: refused
+        E.require(tmp_path, tmp_path / "no-drawn-set", "T-AK02")
+    E._write(tmp_path / "drawn" / E.DS.MARKER, {"jobs": {"F-001": {"log_sha256": "x"}}})
+    with pytest.raises(E.NotExpectedSet, match="not an approved drawings-only set"):   # unapproved set: refused
+        E.require(tmp_path, tmp_path / "drawn", "T-AK02")
+    dm = {"jobs": {"F-001": {"log_sha256": "x"}}}
+    E._write(tmp_path / "drawn" / E.DS.MARKER, dm | {"approved": {"logs_sha256": E.DS._logs_sha(tmp_path / "drawn", dm)}})
+    assert E.require(tmp_path, tmp_path / "drawn", "T-AK02")["scope"] == SCOPE
+    p = tmp_path / "T-AK02" / E.EXPECTED                       # the scope changed after approval: refused
+    E._write(p, key | {"scope": SCOPE | {"package": "painting"}})
+    m = E._read(tmp_path / E.MARKER)
+    m["jobs"]["T-AK02"]["expected_sha256"] = E._sha(p)
+    E._write(tmp_path / E.MARKER, m)
+    E.approve(tmp_path, "T-AK02", "test")
+    with pytest.raises(E.NotExpectedSet, match="the scope changed"):
+        E.require(tmp_path, tmp_path / "drawn", "T-AK02")
+
+
+def test_a_scope_key_needs_its_scope_and_has_nothing_to_remove():
+    with pytest.raises(AK.NotAnswerKey, match="needs its job card scope"):
+        AK.build_scope(_scope_edits(), {}, "T-AK02")
+    with pytest.raises(AK.NotAnswerKey, match="nothing to remove"):
+        AK.build_scope(_scope_edits(removed=[{"ref": "R1", "why": "x", "evidence": EV}]), SCOPE, "T-AK02")
+    key = AK.build_scope(_scope_edits(), SCOPE, "T-AK02")
+    firm = {"id": "X1", "source": "firm"}
+    assert "our lines only" in AK.check_scope(key | {"lines": key["lines"] + [firm]}, {"scope_sha256": ""})[0]
+
+
+def test_a_scope_key_names_its_buildings_has_lines_and_shows_its_scope():
+    with pytest.raises(AK.NotAnswerKey, match="must name the job's buildings"):
+        AK.build_scope(_scope_edits(), {"package": "dry lining"}, "T-AK02")
+    with pytest.raises(AK.NotAnswerKey, match="no lines of ours"):
+        AK.build_scope(_scope_edits(ours=[], gaps=[]), SCOPE, "T-AK02")
+    with pytest.raises(AK.NotAnswerKey, match="replace nothing"):
+        AK.build_scope(_scope_edits(ours=[_ours(replaces=["R4"])]), SCOPE, "T-AK02")
+    key = AK.build_scope(_scope_edits(), SCOPE, "T-AK02")
+    assert key["buildings"] == ["B1", "site"] and "- package: dry lining" in AK.table(key)
+
+
+def test_a_job_with_a_drawn_set_never_takes_the_scope_basis(tmp_path):
+    from evals import expected_set as E
+    key = AK.build_scope(_scope_edits(), SCOPE, "T-AK02")
+    AK.save(tmp_path, None, "T-AK02", key, {})
+    E.approve(tmp_path, "T-AK02", "test")
+    golden = tmp_path / "drawn"
+    dm = {"jobs": {"T-AK02": {"log_sha256": "x"}}}
+    E._write(golden / E.DS.MARKER, dm | {"approved": {"logs_sha256": E.DS._logs_sha(golden, dm)}})
+    with pytest.raises(E.NotExpectedSet, match="has firm quantities"):
+        E.require(tmp_path, golden, "T-AK02")

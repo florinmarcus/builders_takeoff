@@ -180,7 +180,7 @@ def own_of(lead: dict | None) -> dict:
 
 
 def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None,
-             firm_q: dict[str, tuple[float, str]] | None = None) -> dict:
+             firm_q: dict[str, tuple[float, str]] | None = None, scope_job: bool = False) -> dict:
     """edits.json for evals.answer_key: agreed -> our line; not shown -> removed; out -> nothing. Still apart, or
     cannot -> our line with the lead's own measured number (`default`, low) named by a gap; the lead may give it
     once 3 methods were tried (it is the 4th). With no own number the item is refused: remove it by hand, with a
@@ -197,7 +197,7 @@ def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None,
         st = c.get("status")
         unit = E.unit(p.get("unit") or it["unit"])
         base = {"id": f"T{ref}", "node": p.get("node") or it["node"], "building": it["building"],
-                "storey": it["storey"], "unit": unit, "replaces": [ref]}
+                "storey": it["storey"], "unit": unit, "replaces": [] if scope_job else [ref]}
         fq = firm_q.get(ref)          # the firm's figure, read only now, after measuring; only in the same unit;
         sign = -1 if fq and isinstance(fq[0], (int, float)) and fq[0] < 0 else 1   # a deduction line (openings)
         if fq and not it.get("on_line") and E.unit(fq[1]) == unit and isinstance(fq[0], (int, float)) and fq[0] != 0:
@@ -227,6 +227,8 @@ def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None,
             else:
                 ours.append(base | {"quantity": c["quantity"], "confidence": conf, "evidence": a["evidence"],
                                     "methods": [_method(a), _method(b)]})
+        elif st == "not_shown" and scope_job:          # no firm line to remove: the item simply has no line
+            continue
         elif st == "not_shown":
             removed.append({"ref": ref, "why": "not_on_drawings",
                             "evidence": {"pages": c.get("pages_checked") or [], "how": "the lead found it on no page"}})
@@ -304,9 +306,10 @@ def main(argv: list[str] | None = None) -> int:
     e1.add_argument("--plan", type=Path, required=True)
     e1.add_argument("--compare", type=Path, required=True)
     e1.add_argument("--lead", type=Path, help="team_lead_compare.v1's answer")
-    e1.add_argument("--golden", type=Path, required=True,
-                    help="the drawings-only set: the firm's figures, read after measuring")
-    e1.add_argument("--job", required=True)
+    e1.add_argument("--golden", type=Path, help="the drawings-only set: the firm's figures, read after measuring")
+    e1.add_argument("--job")
+    e1.add_argument("--scope-job", action="store_true",
+                    help="a job with no firm quantities (ADR 0108): items written from the scope; no firm figures")
     e1.add_argument("--out", type=Path, required=True)
     p1 = sub.add_parser("prepare", help="items.json, scope.json, nodes.json for one job")
     p1.add_argument("--golden", type=Path, required=True, help="the approved drawings-only set")
@@ -334,9 +337,17 @@ def main(argv: list[str] | None = None) -> int:
             job = _read(a.job_info) if a.job_info else None
             res = assign(plan, a.k, job) if a.cmd == "assign" else compare(plan, [_read(p) for p in a.results], job)
         else:
-            from evals import judge as J
-            fq = {f["ref"]: (f.get("quantity"), f.get("unit")) for f in J.firm_lines(a.golden, a.job)}
-            res = to_edits(_read(a.items), _read(a.plan), _read(a.compare), _read(a.lead) if a.lead else None, fq)
+            if a.scope_job:
+                if a.golden:
+                    raise TeamError("a scope job has no firm lines: no --golden")
+                fq = None
+            else:
+                if not (a.golden and a.job):
+                    raise TeamError("edits needs --golden and --job (or --scope-job for a job with no firm quantities)")
+                from evals import judge as J
+                fq = {f["ref"]: (f.get("quantity"), f.get("unit")) for f in J.firm_lines(a.golden, a.job)}
+            res = to_edits(_read(a.items), _read(a.plan), _read(a.compare), _read(a.lead) if a.lead else None, fq,
+                           a.scope_job)
     except (TeamError, OSError, ValueError, KeyError) as e:
         print(f"refused: {e}", file=sys.stderr)
         return 2

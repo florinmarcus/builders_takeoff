@@ -31,7 +31,7 @@ from pathlib import Path
 
 from evals import expected_set as E
 
-SCHEMA, ADRS = "expected.v4", ("0105", "0106")
+SCHEMA, ADRS = "expected.v4", ("0105", "0106", "0108")
 SOURCES = ("firm", "ours")
 CONFIDENCE = ("high", "medium", "low")
 HOW_CONFIDENCE = {"agreed": "high", "verified": "medium"}       # a firm line's confidence from the two rewrite runs
@@ -251,8 +251,11 @@ def table(key: dict) -> str:
     """expected.md for Florin: numbers, nodes, units, sources and gaps only."""
     out = [f"# {key.get('job')}: answer key ({SCHEMA})", "",
            f"{len(key['lines'])} lines, {key['counts'].get('ours', 0)} ours, {len(key['removed'])} removed, "
-           f"{len(key['gaps'])} gaps", "",
-           "| id | source | node | building | storey | unit | quantity | firm | confidence | headline |",
+           f"{len(key['gaps'])} gaps", ""]
+    if key.get("basis") == "scope":                     # ADR 0108: the approver reads the scope it approves
+        out += ["Basis: scope (no firm quantities; our full take-off). Scope from the job card:", ""]
+        out += [f"- {k}: {v}" for k, v in sorted(key["scope"].items())] + [""]
+    out += ["| id | source | node | building | storey | unit | quantity | firm | confidence | headline |",
            "|---|---|---|---|---|---|---|---|---|---|"]
     for ln in key["lines"]:
         out.append(f"| {ln['id']} | {ln['source']}{' (default)' if ln.get('default') else ''} | {ln['node']} | "
@@ -264,7 +267,38 @@ def table(key: dict) -> str:
     return "\n".join(out) + "\n"
 
 
-def save(out: Path, golden: Path, job: str, key: dict, inputs: dict) -> Path:
+def check_scope(key: dict, row: dict) -> list[str]:
+    """A job with no firm quantities (ADR 0108): every line is ours, and the key holds the job card's scope, the one
+    its marker row was built and approved with."""
+    out = []
+    if any(ln.get("source") != "ours" for ln in key.get("lines") or []):
+        out.append("a scope-basis key holds our lines only (the job has no firm quantities)")
+    sc = key.get("scope")
+    if not isinstance(sc, dict) or not sc:
+        out.append("a scope-basis key needs the job card's scope")
+    elif E._sha_text(json.dumps(sc, sort_keys=True, ensure_ascii=False)) != row.get("scope_sha256"):
+        out.append("the scope changed since the key was built")
+    return out
+
+
+def build_scope(edits: dict, scope: dict, job: str) -> dict:
+    """The key of a job with no firm quantities (ADR 0108): an empty base, our lines only, the job card's scope."""
+    if not isinstance(scope, dict) or not scope:
+        raise NotAnswerKey(f"{job}: a job with no firm quantities needs its job card scope")
+    blds = scope.get("buildings")
+    if not isinstance(blds, list) or not [b for b in blds if b != "site"]:
+        raise NotAnswerKey(f"{job}: the scope must name the job's buildings (scope['buildings'])")
+    if edits.get("removed"):
+        raise NotAnswerKey(f"{job}: nothing to remove: the job has no firm lines")
+    if not edits.get("ours"):
+        raise NotAnswerKey(f"{job}: no lines of ours: a job with no firm quantities is scored on our take-off only")
+    if any(o.get("replaces") for o in edits["ours"]):
+        raise NotAnswerKey(f"{job}: our lines replace nothing on a job with no firm lines (team edits --scope-job)")
+    key = build({"job": job, "lines": [], "not_scored": [], "buildings": list(blds)}, edits)
+    return key | {"scope": scope, "basis": "scope"}
+
+
+def save(out: Path, golden: Path | None, job: str, key: dict, inputs: dict) -> Path:
     """Write expected.json and expected.md, and the job's marker row, not approved; the marker carries the v4 schema."""
     jd = Path(out) / job
     row = ((E._read(Path(out) / E.MARKER) or {}).get("jobs") or {}).get(job) or {}
@@ -279,8 +313,13 @@ def save(out: Path, golden: Path, job: str, key: dict, inputs: dict) -> Path:
     mp = Path(out) / E.MARKER
     m = E._read(mp) or {"jobs": {}}
     m["schema"], m["adr"] = SCHEMA, list(ADRS)
-    m["jobs"][job] = {"expected_sha256": E._sha(jd / E.EXPECTED), "drawn_takeoff_sha256": E.drawn_sha(golden, job),
-                      "drawn_set": Path(golden).name, "approved": None}
+    if key.get("basis") == "scope":              # ADR 0108: no drawn set; the scope is the basis
+        m["jobs"][job] = {"expected_sha256": E._sha(jd / E.EXPECTED), "basis": "scope", "drawn_set": None,
+                          "scope_sha256": E._sha_text(json.dumps(key["scope"], sort_keys=True, ensure_ascii=False)),
+                          "approved": None}
+    else:
+        m["jobs"][job] = {"expected_sha256": E._sha(jd / E.EXPECTED), "drawn_takeoff_sha256": E.drawn_sha(golden, job),
+                          "drawn_set": Path(golden).name, "approved": None}
     E._write(mp, m)
     return jd / E.EXPECTED
 
@@ -294,6 +333,11 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--golden", required=True, type=Path, help="the approved drawings-only set")
     b.add_argument("--out", required=True, type=Path, help="the v4 key folder (outside the repo)")
     b.add_argument("--job", required=True)
+    bs = sub.add_parser("build-scope", help="the key of a job with no firm quantities (ADR 0108)")
+    bs.add_argument("--edits", required=True, type=Path)
+    bs.add_argument("--scope", required=True, type=Path, help="the job card's scope (JSON)")
+    bs.add_argument("--out", required=True, type=Path)
+    bs.add_argument("--job", required=True)
     f = sub.add_parser("freeze", help="freeze the gaps in an edits file before any run: date and hash")
     f.add_argument("--edits", required=True, type=Path)
     f.add_argument("--date", required=True, help="the day the gaps were frozen, before any tool run")
@@ -306,6 +350,12 @@ def main(argv: list[str] | None = None) -> int:
             edits["gaps_frozen"] = {"date": a.date, "sha256": gaps_sha(edits.get("gaps") or [])}
             a.edits.write_text(json.dumps(edits, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
             print(f"frozen {len(edits.get('gaps') or [])} gaps on {a.date}")
+            return 0
+        if a.cmd == "build-scope":
+            edits = json.loads(a.edits.read_text(encoding="utf-8"))
+            key = build_scope(edits, json.loads(a.scope.read_text(encoding="utf-8")), a.job)
+            p = save(a.out, None, a.job, key, {"edits": E._sha(a.edits), "scope": E._sha(a.scope)})
+            print(f"{a.job}: {key['counts']}; not counted until approved: {p.parent / E.TABLE}")
             return 0
         bp = a.base / a.job / E.EXPECTED
         base = E._read(bp)

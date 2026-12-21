@@ -1,7 +1,8 @@
 # Evals: scoring a draft take-off
 
 > Where am I: [architecture](../ARCHITECTURE.md) → **this page**. Decisions: scores on the drawings-only golden set
-> ([ADR 0073](../../decisions/0073-score-on-the-drawings-only-golden-set.md)), bands by number only
+> ([ADR 0073](../../decisions/0073-score-on-the-drawings-only-golden-set.md); a job with no firm quantities on our
+> full take-off, [ADR 0108](../../decisions/0108-no-firm-quantities-scored-on-our-full-take-off.md)), bands by number only
 > ([ADR 0074](../../decisions/0074-scores-are-bands.md)), target 100% within 10%
 > ([ADR 0083](../../decisions/0083-target-100-within-10.md)), the expected set
 > ([ADR 0085](../../decisions/0085-expected-set-in-our-terms.md)), the answer key with our lines and gaps
@@ -13,6 +14,8 @@ flowchart LR
     firm[("firm take-off<br/>(laptop, never git)")] --> ideal[("ideal set<br/>fixed cleaning rules, laptop<br/>copy in S3 ideal-tagged-v2<br/>read by evals.run.firm_takeoff")] --> drawn["drawings-only set<br/>drawn + implied lines<br/>evals.drawn_set"]
     drawn --> exp["expected set<br/>in our terms, approved once<br/>evals.expected_set"]
     exp --> key["answer key v4<br/>firm + our lines by source,<br/>confidence, evidence, gaps<br/>evals.answer_key"]
+    card[("job card scope<br/>(a job with no firm quantities)")] --> skey["answer key v4, basis scope<br/>our lines only<br/>answer_key build-scope"]
+    skey --> plain
     key --> plain
     key -.-> gaps["gap score: hits,<br/>false confidence, noise<br/>(not built yet)"]
     ours[("our draft take-off<br/>(BIM route: not built yet)")] -.-> judge
@@ -54,7 +57,8 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
 1. **Ideal set** (laptop only, no module builds it; `evals/run.py` `firm_takeoff` reads it): the firm's take-off cleaned by fixed, logged rules (notes, zero lines, items NRM 1 counts inside
    an element's rate). Wording, splits and quantities stay as written. Every removal is shown to Florin.
 2. **Drawings-only set** (`evals/drawn_set.py`, ADR 0073): only the firm lines of class DRAWN or IMPLIED (ADR 0079);
-   NOT SHOWN lines leave, logged and approved. Every scorer refuses any other golden folder. The class of each line:
+   NOT SHOWN lines leave, logged and approved. Every scorer refuses any other golden folder (a job with no firm
+   quantities has no drawings-only set: its scope-basis key is refused if the approved set lists it, step 7). The class of each line:
    the line check (`evals/drawn.py`, `evals/drawn_check.py`, `evals/miss_buckets.py`), run when a job is added.
    Laptop or cloud (W1.202). The line check reads the job's scan: `transcripts/`, `scrapbook.json`, `specs.json`.
    The scan code (`extract.pages --render`, `extract.scrapbook`, `extract.transcribe`, `extract.specs`) left main
@@ -208,6 +212,22 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    repo. A node not in the map is refused for a trade package. **Built: the map and these helpers only; no scorer
    or judge calls them yet.**
 
+7. **A job with no firm quantities** (`answer_key build-scope`, ADR 0108; B-004): its key has basis `scope`: our
+   lines only, measured by the team, its gaps, and the job card's scope (package, in and out, by others), hashed
+   into the marker row. Approval covers the key and its scope; `expected_set.require` skips the drawings-only set
+   for it and refuses a key whose scope changed, or that holds a firm line. The scope names the job's buildings
+   (`scope["buildings"]`); a key with no lines of ours is refused.
+   Team route for such a job: there are no firm refs, so the session writes `items.json` by hand from the scope,
+   one item per element in it (ref `S1`, `S2`, ...; node, unit, building, storey; no firm text), plus `scope.json`,
+   `nodes.json` and `job.json`. Lead, estimators and compare run as in step 5. `team edits --scope-job` (no
+   `--golden`) writes our lines with `replaces: []`; an item the lead finds on no page gets no line. Geometry
+   check: every agreed line with an independent geometry figure (the per-element figures of step 5) passes when it
+   is within 10% of that figure; there is no firm figure to be nearer to. A line with no applicable geometry figure
+   stands on its two agreeing methods. A line that fails is taken out of `edits.json` and becomes a gap ("two
+   methods agree but the geometry does not"), `lines: []`, default: the geometry figure, stated as such. Then
+   `answer_key freeze` and `build-scope`. `require` refuses a scope-basis key when the approved drawings-only set
+   it is given lists the job, or when that set is not approved.
+
 ### Known blind spots of the estimator team
 
 Measured on real jobs; the product's own take-off must be checked against each.
@@ -219,7 +239,8 @@ Measured on real jobs; the product's own take-off must be checked against each.
 
 ## Scores
 
-The scored lines are the firm's DRAWN and IMPLIED lines (ADR 0073, 0079). The plain judge (`evals.expected_judge`)
+The scored lines are the firm's DRAWN and IMPLIED lines (ADR 0073, 0079); for a job with no firm quantities, our
+full take-off on its approved scope-basis key (ADR 0108, step 7). The plain judge (`evals.expected_judge`)
 on a v4 key also scores our own lines measured from the drawings, only where 2+ independent methods agree within 5%,
 and leaves out firm lines the key removed as not on the drawings (ADR 0105). The pair judge headline and the ledger
 are unchanged (P238 moves them later).

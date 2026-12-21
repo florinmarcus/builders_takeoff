@@ -1,0 +1,61 @@
+{
+  "tree": "61243a5d7ecd1ccee3c0cf299af1f4db4b29fab8",
+  "head": "13fba8f8ec7ed733691c70fef6f70ebdd24b64be",
+  "base": "7c10bb780fadfdd9f3724c91febba89ae9c2f5ba",
+  "branch": "claude/evals-w1.201",
+  "reviewer": "review.py v2",
+  "created": "2026-12-21T23:46:52Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/answer_key.py",
+        "evals/expected_set.py",
+        "evals/team.py",
+        "tests/test_answer_key.py",
+        "tests/test_team.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.7,
+      "tokens": {
+        "input": 116494,
+        "output": 3570
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "decisions/0108-no-firm-quantities-scored-on-our-full-take-off.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.9,
+      "tokens": {
+        "input": 278147,
+        "output": 4131
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 57.6,
+  "tokens": {
+    "input": 394641,
+    "output": 7701
+  }
+}
