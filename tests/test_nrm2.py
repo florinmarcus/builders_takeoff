@@ -36,3 +36,11 @@ def test_height_bands_come_from_given_edges_only():
 def test_a_broken_map_is_reported():
     m = {"sections": {"20": "x"}, "nodes": {"no.such_node": {"section": "99", "item": "", "height_banded": "yes"}}}
     assert len(N.check_map(m, {})) == 4
+
+
+def test_a_bad_height_or_an_empty_map_is_refused():
+    for h in (float("nan"), 0, -1.0, None, True):
+        with pytest.raises(N.NotMapped):
+            N.height_band(h, [3.0])
+    with pytest.raises(N.NotMapped):
+        N.section_of("int_wall.stud_partition", {})

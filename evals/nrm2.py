@@ -9,6 +9,7 @@ private NRM repo and are passed in, never written in this repo.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 MAP = Path(__file__).resolve().parents[1] / "method" / "nrm2-map.v1.json"
@@ -32,7 +33,8 @@ def standard(kind: str) -> str:
 
 def section_of(node: str, m: dict | None = None) -> dict:
     """A node's NRM 2 work section and item; refuses a node the map does not hold (never a guess)."""
-    m = m or load()
+    if m is None:
+        m = load()
     hit = (m.get("nodes") or {}).get(node)
     if not hit:
         raise NotMapped(f"{node}: no NRM 2 work section in {Path(MAP).name}; add it before scoring a trade package")
@@ -42,6 +44,9 @@ def section_of(node: str, m: dict | None = None) -> dict:
 def height_band(height_m: float, edges_m: list[float]) -> str:
     """The band a height falls in, given band edges (from the private NRM repo): 'up to E1', 'E1 to E2', ...,
     'over En'. Refuses no edges or edges out of order."""
+    if isinstance(height_m, bool) or not isinstance(height_m, (int, float)) or not math.isfinite(height_m) \
+            or height_m <= 0:
+        raise NotMapped(f"height must be a positive measured number, not {height_m!r}: a missing height is a question")
     if not edges_m or any(b <= a for a, b in zip(edges_m, edges_m[1:])) or edges_m[0] <= 0:
         raise NotMapped(f"height band edges must be positive and rising, not {edges_m}")
     if height_m <= edges_m[0]:

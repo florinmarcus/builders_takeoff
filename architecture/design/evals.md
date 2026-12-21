@@ -199,7 +199,8 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    measures to NRM 1 elements (our nodes' codes); a trade-package take-off (a dry-lining package and the like)
    measures to NRM 2 work sections, from the job card's scope. The map gives each node a work section and an item
    in our own words, by section number only; height-banded items take band edges passed in from the private NRM
-   repo. A node not in the map is refused for a trade package.
+   repo. A node not in the map is refused for a trade package. **Built: the map and these helpers only; no scorer
+   or judge calls them yet.**
 
 ### Known blind spots of the estimator team
 

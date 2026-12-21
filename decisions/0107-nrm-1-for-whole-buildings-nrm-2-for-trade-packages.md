@@ -3,6 +3,10 @@
 Date: 2026-12-21. Status: **proposed** (Florin accepts; the manager adopted it on his agreement in principle).
 Brief W1.200. Design: [evals](../architecture/design/evals.md). Builds on ADR 0105 rule 6 (a published standard,
 never a firm's habits) and AGENTS.md rule 2 (NRM is RICS copyright: section numbers and our own words only).
+**Narrows ADR 0030** (accepted: "NRM 1 is the procedure"): NRM 1 stays the procedure for every whole-building
+take-off; a trade-package take-off follows NRM 2, the published standard for measuring a package of work. Still
+one published standard per kind of take-off, never a person's style (0030's point). **Settles the question ADR 0105
+rule 6 left open** (which NRM for trade take-offs).
 
 ```mermaid
 flowchart LR
@@ -30,5 +34,6 @@ firm prices.
 
 ## Consequences
 
-- B-002 and B-004 (dry-lining packages) are scored on NRM 2 work-section items.
+- B-002 and B-004 (dry-lining packages) are to be scored on NRM 2 work-section items. **Built so far:** the map
+  and its helpers only; no scorer or judge calls `evals/nrm2.py` yet, and B-004 has no firm quantities.
 - The map grows with each trade package; a new node needs its section before a trade package can score it.

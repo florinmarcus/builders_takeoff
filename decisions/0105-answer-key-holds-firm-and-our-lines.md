@@ -47,7 +47,7 @@ the drawings: 19 of 21 agreed within 5%. Six lines were not drawn at all.
    lines that split one firm line (by storey or block) are compared once, on their sum.
    No outside surveyor.
 6. **We measure to a published standard, not to a firm's habits.** No per-firm measuring record. Which NRM
-   applies to trade take-offs is still open with Florin and is not encoded.
+   applies to trade take-offs was open; ADR 0107 settles it (NRM 2 for trade packages).
 7. A new key goes to a new folder (`expected-v5/`); an approved key is never edited.
 
 ## Consequences
