@@ -155,8 +155,12 @@ def test_a_split_item_agrees_only_when_every_part_agrees_and_makes_one_line_per_
     assert [(o["id"], o["building"], o["quantity"]) for o in e["ours"]] == [("TR1.B1.gf", "B1", 400.0),
                                                                             ("TR1.B2.gf", "B2", 300.0)]
     assert all(o["firm_group"] == ["R1"] and len(o["methods"]) == 2 for o in e["ours"])
-    apart = T.compare(SPLIT, [{"R1": _sp("scaled plan", 400.0, 300.0)}, {"R1": _sp("printed dims", 300.0, 400.0)}])
-    assert apart["R1"]["status"] == "apart"                    # same total, parts swapped: not agreed
+    swapped = T.compare(SPLIT, [{"R1": _sp("scaled plan", 400.0, 300.0)}, {"R1": _sp("printed dims", 300.0, 400.0)}])
+    assert swapped["R1"]["status"] == "agreed" and swapped["R1"]["unsplit"]     # same total, parts swapped:
+    e2 = T.to_edits(ITEMS[:1], SPLIT, swapped)                                  # one line at the total, unsplit
+    assert [(o["id"], o["quantity"], o["storey"]) for o in e2["ours"]] == [("TR1", 700.0, "all")]
+    apart = T.compare(SPLIT, [{"R1": _sp("scaled plan", 400.0, 300.0)}, {"R1": _sp("printed dims", 500.0, 400.0)}])
+    assert apart["R1"]["status"] == "apart"                    # totals 700 against 900: apart
     bad = T.compare(SPLIT, [{"R1": _r("scaled plan", 700.0)}, {"R1": _sp("printed dims", 400.0, 300.0)}])
     assert bad["R1"]["status"] == "apart"                      # a result with no parts does not count
     assert T.assign(SPLIT, 0)["R1"]["parts"] == SPLIT["R1"]["parts"]
