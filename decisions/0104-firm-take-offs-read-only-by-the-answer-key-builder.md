@@ -1,4 +1,4 @@
-# 0103. Firm take-offs are read only by the answer-key builder
+# 0104. Firm take-offs are read only by the answer-key builder
 
 Date: 2026-12-21. Status: **proposed** (Florin accepts). Brief W1.196. Design:
 [evals](../architecture/design/evals.md), "Who reads what". Builds on ADR 0042 (cloud sessions read firm files in S3),

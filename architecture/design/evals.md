@@ -52,7 +52,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    Node names come from `method/dictionary.v2.json` (`evals/dictionary.py`). The rewriter's prompts are tried first
    on small invented jobs (`evals/bench_expected.py`, ADR 0080).
 
-## Who reads what: two access levels (W1.196, ADR 0103)
+## Who reads what: two access levels (W1.196, ADR 0104)
 
 ```mermaid
 flowchart LR
@@ -81,7 +81,7 @@ Enforced in two layers:
 
 1. **AWS (the lock).** `tools/aws/`: the everyday policy allows only its prefixes and denies the answer-key ones; the
    builder role adds them; a bucket statement denies `takeoff/answer-key/` to everyone but the builder role. Florin
-   applies them (steps in ADR 0103).
+   applies them (steps in ADR 0104).
 2. **Repo (the guard rail).** `tools/gates.py`: the hook blocks a Bash or PowerShell call, or a Read, Grep, Glob, Edit or Write
    path, naming those prefixes or an `answer-key` folder, unless every command in the call is one of the build
    commands above (or `aws s3 cp|sync|ls --profile bt-answer-key`). The push gate and CI fail on code outside the

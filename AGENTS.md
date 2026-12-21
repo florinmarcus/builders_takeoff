@@ -53,7 +53,7 @@ model validator** (the only way into the BIM model: accepts or refuses each add,
    dimension is a question, not a guess; a guess is marked as a guess.
 5. **No model on our server.** Plain code only on any server; our code calls no model API. Claude sessions (cloud
    or the firm's) may read firm drawings, our outputs and approved expected sets from the `takeoff/` prefix in S3,
-   never the firm's take-offs: only the answer-key build reads those (ADR 0042, 0103).
+   never the firm's take-offs: only the answer-key build reads those (ADR 0042, 0104).
 6. **No personal data** in git or stored records. 7. **Secrets never printed**: keys live in AWS Parameter Store.
 8. **Plain English**, short sentences, diagrams first (Mermaid). **Replies to Florin: caveman style** (tiny words,
    facts, numbers and asks first; never drop a fact, risk or ask). Code, commits and docs stay plain English.
