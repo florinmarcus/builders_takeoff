@@ -177,3 +177,50 @@ def test_edits_without_ref_or_id_are_refused():
         AK.build(_base(), _edits(removed=[{"why": "x", "evidence": EV}]))
     with pytest.raises(AK.NotAnswerKey, match="our line has no id"):
         AK.build(_base(), _edits(ours=[_ours(id=None)]))
+
+
+def test_deleting_every_frozen_gap_without_a_record_is_refused():
+    key = AK.build(_base(), _edits())
+    assert any("no dated change record" in p for p in AK.check(key | {"gaps": []}))
+
+
+def test_firm_quantity_comes_from_the_replaced_lines_and_far_off_needs_a_gap():
+    far = _ours(id="O2", node="int_wall.unspecified", unit="m2", quantity=440.0, replaces=["R1"])
+    with pytest.raises(AK.NotAnswerKey, match="by over 10%: name it in a gap"):
+        AK.build(_base(), _edits(ours=[_ours(), far]))
+    key = AK.build(_base(), _edits(ours=[_ours(), far], gaps=[_gap(lines=["X2", "O2"])]))
+    assert key["lines"][-1]["firm_quantity"] == 700.0
+    with pytest.raises(AK.NotAnswerKey, match="differs from the replaced lines"):
+        AK.build(_base(), _edits(ours=[_ours(), far | {"firm_quantity": 650.0}]))
+    with pytest.raises(AK.NotAnswerKey, match="must be a number"):
+        AK.build(_base(), _edits(ours=[_ours(firm_quantity="700")]))
+
+
+def test_save_never_overwrites_an_approved_or_older_key(tmp_path, monkeypatch):
+    from evals import expected_set as E
+    monkeypatch.setattr(E, "drawn_sha", lambda golden, job: "d")
+    key = AK.build(_base(), _edits())
+    AK.save(tmp_path, tmp_path, "T-AK01", key, {})
+    E.approve(tmp_path, "T-AK01", "test")
+    before = (tmp_path / "T-AK01" / E.EXPECTED).read_bytes()
+    with pytest.raises(AK.NotAnswerKey, match="approved key"):
+        AK.save(tmp_path, tmp_path, "T-AK01", key, {})
+    assert (tmp_path / "T-AK01" / E.EXPECTED).read_bytes() == before
+    v3 = tmp_path / "v3"
+    E._write(v3 / "T-AK01" / E.EXPECTED, _base())
+    with pytest.raises(AK.NotAnswerKey, match="holds a expected.v3 key"):
+        AK.save(v3, tmp_path, "T-AK01", key, {})
+
+
+def test_the_plain_judge_leaves_out_our_unagreed_lines(tmp_path, monkeypatch):
+    from evals import expected_judge as EJ
+    from evals import expected_set as E
+    monkeypatch.setattr(E.DS, "require", lambda golden, job: None)
+    monkeypatch.setattr(E, "drawn_sha", lambda golden, job: "d")
+    loose = [AGREE[0], AGREE[0] | {"quantity": 440.0}]
+    key = AK.build(_base(), _edits(ours=[_ours(methods=loose, confidence="low")], gaps=[_gap(lines=["O1"])]))
+    AK.save(tmp_path, tmp_path, "T-AK01", key, {})
+    E.approve(tmp_path, "T-AK01", "test")
+    monkeypatch.setattr(EJ, "check_buildings", lambda exp, ks, job: None)
+    out = EJ.score_job(tmp_path, tmp_path, tmp_path / "run", "T-AK01")
+    assert out["expected_lines"] == 2                            # X1, X2; O1 is a gap, not a number

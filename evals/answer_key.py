@@ -72,9 +72,9 @@ def scored(key: dict) -> dict:
 
 def _check_freeze(key: dict, gaps: list[dict]) -> list[str]:
     """Gaps are frozen before any run (ADR 0106 rule 6): the frozen hash, then each dated change in order."""
-    if not gaps:
-        return []
     fr = key.get("gaps_frozen") or {}
+    if not gaps and not fr and not key.get("gap_changes"):
+        return []
     if not fr.get("sha256") or not fr.get("date"):
         return ["gaps are not frozen (gaps_frozen needs date and sha256)"]
     out, at = [], fr["sha256"]
@@ -185,9 +185,20 @@ def build(base: dict, edits: dict) -> dict:
         lines.append(ln | {"source": "firm", "confidence": HOW_CONFIDENCE[ln["how"]],
                            "evidence": {"firm_refs": ln.get("from") or []}})
     taken = {ln["id"] for ln in lines}
+    base_by_ref = {r: ln for ln in base.get("lines") or [] for r in ln.get("from") or []}
     for o in ours:
         if o.get("id") in taken:
             raise NotAnswerKey(f"our line {o.get('id')}: id already used by a firm line")
+        fq = o.get("firm_quantity")
+        if fq is not None and not isinstance(fq, (int, float)):
+            raise NotAnswerKey(f"our line {o['id']}: firm_quantity must be a number")
+        same = {id(base_by_ref[r]): base_by_ref[r] for r in o.get("replaces") or [] if r in base_by_ref}
+        same = [ln for ln in same.values() if E.unit(ln.get("unit")) == E.unit(o.get("unit"))]
+        if same:                                     # the firm's figure, from the lines ours replaces (ADR 0105 rule 5)
+            firm_q = round(sum(float(ln.get("quantity") or 0) for ln in same), 6)
+            if fq is not None and abs(fq - firm_q) > 1e-6:
+                raise NotAnswerKey(f"our line {o['id']}: firm_quantity {fq} differs from the replaced lines' {firm_q}")
+            o = o | {"firm_quantity": firm_q}
         lines.append(o | {"source": "ours", "headline": methods_agree(o)})
     not_scored = [n for n in base.get("not_scored") or [] if n.get("ref") not in gone]
     key = {k: v for k, v in base.items() if k not in ("lines", "not_scored", "schema", "adr", "inputs")}
@@ -222,6 +233,12 @@ def table(key: dict) -> str:
 def save(out: Path, golden: Path, job: str, key: dict, inputs: dict) -> Path:
     """Write expected.json and expected.md, and the job's marker row, not approved; the marker carries the v4 schema."""
     jd = Path(out) / job
+    row = ((E._read(Path(out) / E.MARKER) or {}).get("jobs") or {}).get(job) or {}
+    if row.get("approved"):
+        raise NotAnswerKey(f"{job}: an approved key is in {Path(out).name}; a new key goes to a new folder")
+    old = E._read(jd / E.EXPECTED)
+    if old and old.get("schema") != SCHEMA:
+        raise NotAnswerKey(f"{job}: {Path(out).name} holds a {old.get('schema')} key; a new key goes to a new folder")
     key = key | {"inputs": inputs}
     E._write(jd / E.EXPECTED, key)
     (jd / E.TABLE).write_text(table(key), encoding="utf-8")
