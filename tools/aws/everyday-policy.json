@@ -8,9 +8,17 @@
       "Resource": "arn:aws:s3:::builders-estimate-jobs-090536882862",
       "Condition": {
         "StringLike": {
-          "s3:prefix": ["", "takeoff/", "takeoff/drawings/*", "takeoff/bt-cloud/*", "takeoff/expected/*",
-                        "takeoff/logs/*"]
+          "s3:prefix": ["takeoff/drawings/*", "takeoff/bt-cloud/*", "takeoff/expected/*", "takeoff/logs/*"]
         }
+      }
+    },
+    {
+      "Sid": "ListTopFoldersOnlyNotKeys",
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket"],
+      "Resource": "arn:aws:s3:::builders-estimate-jobs-090536882862",
+      "Condition": {
+        "StringEquals": {"s3:prefix": ["", "takeoff/"], "s3:delimiter": "/"}
       }
     },
     {

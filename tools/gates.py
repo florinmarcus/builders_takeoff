@@ -38,7 +38,7 @@ What blocks (exit 2, reason on stderr):
               commit changing core without a line 'Core change: <reason>', or changing core and habits together;
               a range changing core with no added or changed test under tests/ that builds Band objects by hand
               (no drawing, no PDF). Absent paths pass.
-  firm take-offs (W1.196; design evals.md "Who reads what"): a Bash call, or a Read, Grep, Glob, Edit, Write or
+  firm take-offs (W1.196; design evals.md "Who reads what"): a Bash or PowerShell call, or a Read, Grep, Glob, Edit, Write or
               NotebookEdit path or pattern, that names the answer-key prefixes (S3 takeoff/answer-key/, s3://<bucket>/jobs/)
               or a local answer-key folder, unless every command in the call is python -m evals.expected_set |
               evals.drawn_set | evals.drawn (also behind uv run), aws s3 cp|sync|ls --profile bt-answer-key, or cd.
@@ -1818,8 +1818,10 @@ ANSWER_KEY_DIR = "answer-key"                               # the local folder n
 ANSWER_KEY_PROFILE = "bt-answer-key"                        # the AWS profile of the answer-key builder role
 ANSWER_KEY_MODULES = ("evals.expected_set", "evals.drawn_set", "evals.drawn")
 ANSWER_KEY_FILES = tuple(m.replace(".", "/") + ".py" for m in ANSWER_KEY_MODULES)
-FIRM_RAW_RE = re.compile(r"(?<![A-Za-z0-9_-])answer-key(/|$|[\s'\"])|s3://[^/\s'\"]+/jobs(/|$|[\s'\"])", re.I)
-FIRM_RAW_ERE = r"(^|[^A-Za-z0-9_-])answer-key(/|$|[[:space:]'\"])|s3://[^/[:space:]'\"]+/jobs(/|$|[[:space:]'\"])"
+# the folder as a path: answer-key/..., or .../answer-key at the end; prose ("the answer-key builder") passes
+FIRM_RAW_RE = re.compile(r"(?<![A-Za-z0-9_-])answer-key/|/answer-key($|[\s'\"])|s3://[^/\s'\"]+/jobs(/|$|[\s'\"])",
+                         re.IGNORECASE)
+FIRM_RAW_ERE = r"(^|[^A-Za-z0-9_-])answer-key/|/answer-key($|[[:space:]'\"])|s3://[^/[:space:]'\"]+/jobs(/|$|[[:space:]'\"])"
 FIRM_RAW_CODE_OK = ANSWER_KEY_FILES + ("tools/gates.py", "tests/test_gates.py")
 FIRM_RAW_CODE_EXT = ("*.py", "*.sh", "*.ps1", "*.js", "*.ts", "*.mjs")
 FIRM_RAW_MSG = ("names the firm's raw take-offs (S3 takeoff/answer-key/ or jobs/, or a local answer-key folder): only "
@@ -1917,7 +1919,9 @@ def hook(stdin: str) -> int:
             cmd = ti.get("command")
             if not isinstance(cmd, str):
                 raise ValueError("no command")
-            problems = [r] if (r := powershell_problem(cmd)) else []
+            r = ("this PowerShell command " + FIRM_RAW_MSG if FIRM_RAW_RE.search(cmd.replace("\\", "/"))
+                 else powershell_problem(cmd))        # the build commands run through Bash only
+            problems = [r] if r else []
         else:
             return 0
     except Block as e:

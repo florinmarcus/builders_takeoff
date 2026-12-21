@@ -1726,7 +1726,7 @@ def test_the_answer_key_build_commands_may_name_them():
 def test_everyday_commands_and_words_pass():
     for cmd in (f"aws s3 ls {BKT}/takeoff/drawings/F-002/", f"aws s3 ls {BKT}/takeoff/expected/",
                 "python -m evals.expected_judge --expected ~/bt/expected --run r --job F-002",
-                "git log --grep 'answer key builder'", "ls jobs/", "echo answer-keys", "cat my-answer-key/x"):
+                "git log --grep 'answer key builder'", "echo the answer-key builder", "ls jobs/", "echo answer-keys", "cat my-answer-key/x"):
         assert gates.firm_raw_bash_problem(cmd) is None, cmd
 
 
@@ -1738,6 +1738,9 @@ def test_must_refuse_read_grep_glob_and_edit_paths_into_them():
                      ("Write", {"file_path": f"/home/x/bt/{AK}/F-002/new.csv", "content": "1"}),
                      ("Edit", {"file_path": f"/home/x/bt/{AK}/x.json", "old_string": "a", "new_string": "b"})):
         assert hook(tool_name=tool, tool_input=ti) == 2, (tool, ti)
+    for cmd in (f"Get-Content C:\\bt\\{AK}\\F-002\\t.csv", f"Get-ChildItem ~/bt/{AK}",
+                f"Select-String -Path ~/bt/{AK}/*.csv -Pattern x"):
+        assert hook(tool_name="PowerShell", tool_input={"command": cmd}) == 2, cmd
     assert hook(tool_name="Read", tool_input={"file_path": str(ROOT / "AGENTS.md")}) == 0
     assert hook(tool_name="Grep", tool_input={"pattern": "require", "path": str(ROOT / "evals")}) == 0
 
@@ -1745,7 +1748,7 @@ def test_must_refuse_read_grep_glob_and_edit_paths_into_them():
 def test_settings_send_read_grep_and_glob_to_the_hook():
     s = json.loads((ROOT / ".claude" / "settings.json").read_text())
     m = s["hooks"]["PreToolUse"][0]["matcher"].split("|")
-    assert {"Read", "Grep", "Glob", "Bash", "Edit", "Write"} <= set(m)
+    assert {"Read", "Grep", "Glob", "Bash", "PowerShell", "Edit", "Write", "MultiEdit", "NotebookEdit"} <= set(m)
 
 
 def test_must_refuse_code_naming_them_outside_the_build_modules(repo):
@@ -1777,6 +1780,12 @@ def test_the_aws_policies_lock_the_same_prefixes_the_gate_names():
     allowed = {r for s in every["Statement"] if s["Effect"] == "Allow" and "s3:GetObject" in s["Action"]
                for r in s["Resource"]}
     assert allowed and all(not r.startswith(f"{bucket}/{p}") for r in allowed for p in gates.ANSWER_KEY_S3)
+    for s in every["Statement"]:                               # a bare list shows every key name: folders only
+        pre = s.get("Condition", {}).get("StringLike", {}).get("s3:prefix", []) + \
+            s.get("Condition", {}).get("StringEquals", {}).get("s3:prefix", [])
+        if s["Effect"] == "Allow" and ("" in pre or "takeoff/" in pre):
+            assert s["Condition"]["StringEquals"].get("s3:delimiter") == "/", s["Sid"]
+            assert "StringLike" not in s["Condition"], s["Sid"]
     got = {r for s in key["Statement"] if s["Effect"] == "Allow" and "s3:GetObject" in s["Action"]
            for r in s["Resource"]}
     assert {f"{bucket}/{p}*" for p in gates.ANSWER_KEY_S3} <= got

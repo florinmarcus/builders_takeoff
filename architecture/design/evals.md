@@ -82,7 +82,7 @@ Enforced in two layers:
 1. **AWS (the lock).** `tools/aws/`: the everyday policy allows only its prefixes and denies the answer-key ones; the
    builder role adds them; a bucket statement denies `takeoff/answer-key/` to everyone but the builder role. Florin
    applies them (steps in ADR 0103).
-2. **Repo (the guard rail).** `tools/gates.py`: the hook blocks a Bash call, or a Read, Grep, Glob, Edit or Write
+2. **Repo (the guard rail).** `tools/gates.py`: the hook blocks a Bash or PowerShell call, or a Read, Grep, Glob, Edit or Write
    path, naming those prefixes or an `answer-key` folder, unless every command in the call is one of the build
    commands above (or `aws s3 cp|sync|ls --profile bt-answer-key`). The push gate and CI fail on code outside the
    build modules that names them (`firm_raw_code_problems`).
