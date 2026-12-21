@@ -101,3 +101,14 @@ def test_unknown_refs_and_an_unknown_how_are_refused():
     base["lines"][0]["how"] = "agred"
     with pytest.raises(AK.NotAnswerKey, match="X1: how 'agred'"):
         AK.build(base, _edits())
+
+
+def test_a_ref_both_removed_and_replaced_and_repeated_ids_are_refused():
+    with pytest.raises(AK.NotAnswerKey, match="both removed and replaced"):
+        AK.build(_base(), _edits(removed=[{"ref": "R4", "why": "not_on_drawings", "evidence": EV}]))
+    with pytest.raises(AK.NotAnswerKey, match="id already used by a firm line"):
+        AK.build(_base(), _edits(ours=[_ours(id="X1")]))
+    with pytest.raises(AK.NotAnswerKey, match="gap ids repeat"):
+        AK.build(_base(), _edits(gaps=[_gap(), _gap()]))
+    key = AK.build(_base(), _edits())
+    assert "line ids repeat" in AK.check(key | {"lines": key["lines"] + key["lines"][:1]})

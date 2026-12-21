@@ -12,7 +12,7 @@ flowchart LR
 
 ## Context
 
-Drawings are often incomplete: one of six houses detailed, no finishes schedule, a wall build-up not printed. A key
+Drawings are often incomplete: one unit of several detailed, no finishes schedule, a build-up not printed. A key
 that only lists quantities rewards a run that guesses quietly. Florin (21 Dec): the key states answers firmly where
 the drawings support them, and names the points an estimator must be asked.
 

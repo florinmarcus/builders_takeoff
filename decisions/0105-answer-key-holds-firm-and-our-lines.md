@@ -15,7 +15,7 @@ flowchart LR
 The expected set holds only the firm's lines. On F-009, 21 of 75 firm lines were weak: priced as one lump sum, in a
 unit our item list does not have, or on an item that does not name the material. Florin (21 Dec): "get some numbers
 in, based on drawings". Two independent estimator runs per group, blind to the firm's quantities, measured them from
-the drawings: 19 of 21 agreed within 5%. Six lines were not drawn at all (a heat pump, a fire alarm, a gate).
+the drawings: 19 of 21 agreed within 5%. Six lines were not drawn at all.
 
 ## Decision
 
