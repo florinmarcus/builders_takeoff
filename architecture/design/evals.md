@@ -195,6 +195,12 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    prints a "firm only" row under each job. `firm_only` scores only the firm lines still in the v4 key: lines our
    lines replaced and lines removed as not on the drawings are not in it, so it is not the v3 score.
 
+6. **Which standard** (`evals/nrm2.py`, `method/nrm2-map.v1.json`, ADR 0107): a whole-building take-off
+   measures to NRM 1 elements (our nodes' codes); a trade-package take-off (a dry-lining package and the like)
+   measures to NRM 2 work sections, from the job card's scope. The map gives each node a work section and an item
+   in our own words, by section number only; height-banded items take band edges passed in from the private NRM
+   repo. A node not in the map is refused for a trade package.
+
 ### Known blind spots of the estimator team
 
 Measured on real jobs; the product's own take-off must be checked against each.
