@@ -154,3 +154,26 @@ def test_gaps_are_frozen_capped_and_changed_only_by_a_dated_record():
     many = [_gap(id=f"G{i}") for i in range(AK.GAP_CAP + 1)]
     with pytest.raises(AK.NotAnswerKey, match="more than the cap"):
         AK.build(_base(), _edits(gaps=many))
+
+
+def test_freeze_cli_records_the_hash_once_and_build_cli_refuses_with_exit_2(tmp_path, capsys):
+    import json
+    p = tmp_path / "edits.json"
+    e = _edits()
+    del e["gaps_frozen"]
+    p.write_text(json.dumps(e))
+    assert AK.main(["freeze", "--edits", str(p), "--date", "2026-12-21"]) == 0
+    fr = json.loads(p.read_text())["gaps_frozen"]
+    assert fr == {"date": "2026-12-21", "sha256": AK.gaps_sha(e["gaps"])}
+    assert AK.main(["freeze", "--edits", str(p), "--date", "2026-12-22"]) == 2
+    assert AK.main(["freeze", "--edits", str(tmp_path / "missing.json"), "--date", "2026-12-22"]) == 2
+    assert AK.main(["build", "--base", str(tmp_path), "--edits", str(p), "--golden", str(tmp_path),
+                    "--out", str(tmp_path / "out"), "--job", "T-AK01"]) == 2       # no base expected set
+    assert "refused:" in capsys.readouterr().err
+
+
+def test_edits_without_ref_or_id_are_refused():
+    with pytest.raises(AK.NotAnswerKey, match="removed entry has no ref"):
+        AK.build(_base(), _edits(removed=[{"why": "x", "evidence": EV}]))
+    with pytest.raises(AK.NotAnswerKey, match="our line has no id"):
+        AK.build(_base(), _edits(ours=[_ours(id=None)]))

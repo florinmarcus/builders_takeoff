@@ -155,6 +155,10 @@ def check(key: dict) -> list[str]:
 
 def build(base: dict, edits: dict) -> dict:
     """The v4 key from a v3 expected set and the edits. Refuses a firm line only partly removed or replaced."""
+    if any(not r.get("ref") for r in edits.get("removed") or []):
+        raise NotAnswerKey("a removed entry has no ref")
+    if any(not o.get("id") for o in edits.get("ours") or []):
+        raise NotAnswerKey("an our line has no id")
     removed = {r["ref"]: r for r in edits.get("removed") or []}
     ours = edits.get("ours") or []
     replaced = {ref: o["id"] for o in ours for ref in o.get("replaces") or []}
@@ -243,16 +247,15 @@ def main(argv: list[str] | None = None) -> int:
     f.add_argument("--edits", required=True, type=Path)
     f.add_argument("--date", required=True, help="the day the gaps were frozen, before any tool run")
     a = ap.parse_args(argv)
-    if a.cmd == "freeze":
-        edits = json.loads(a.edits.read_text(encoding="utf-8"))
-        if edits.get("gaps_frozen"):
-            print("refused: gaps already frozen; a change needs a dated gap_changes record", file=sys.stderr)
-            return 2
-        edits["gaps_frozen"] = {"date": a.date, "sha256": gaps_sha(edits.get("gaps") or [])}
-        a.edits.write_text(json.dumps(edits, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-        print(f"frozen {len(edits.get('gaps') or [])} gaps on {a.date}")
-        return 0
     try:
+        if a.cmd == "freeze":
+            edits = json.loads(a.edits.read_text(encoding="utf-8"))
+            if edits.get("gaps_frozen"):
+                raise NotAnswerKey("gaps already frozen; a change needs a dated gap_changes record")
+            edits["gaps_frozen"] = {"date": a.date, "sha256": gaps_sha(edits.get("gaps") or [])}
+            a.edits.write_text(json.dumps(edits, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+            print(f"frozen {len(edits.get('gaps') or [])} gaps on {a.date}")
+            return 0
         bp = a.base / a.job / E.EXPECTED
         base = E._read(bp)
         if not base:
