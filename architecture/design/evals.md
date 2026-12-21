@@ -110,6 +110,61 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
        k -.-> ga["(b) gaps: hits, false confidence, noise<br/>not built yet"]
    ```
 
+5. **The estimator team** (`evals/team.py`, prompts `evals/prompts/team_*.v1.md`, W1.200): how our lines are
+   measured for an answer key. A Claude session runs the AI roles as agents that read the pages; our code calls no
+   model. Product code (`bim/`, `ai/`) never imports the team (`tests/test_team_isolation.py`, reads imports with
+   `ast`).
+
+   - **Weak line:** a firm line of the job's v3 expected set that is `not_scored` (unit differs, or no node), or
+     sits on an `unspecified` node. The session picks the weak refs and runs `python -m evals.team prepare
+     --golden DRAWN --base EXP --job F-0xx --refs R.. --scope SCOPE.json --out TEAM/F-0xx`: it writes
+     `items.json` (ref, node, unit, building, storey, the firm's wording), `scope.json` (the job card's scope,
+     copied by the session) and `nodes.json` (our item list). The firm's quantities are not in them.
+   - **The lead** (`team_lead_methods.v1`) decides from `scope.json` which items are in scope and which the
+     drawings show, and writes 2 independent methods per item: `plan.json`.
+   - `team assign --k 0|1` gives each estimator one method; the estimators (`team_estimator.v1`) work blind.
+   - `team compare`: two different methods within 5%, in the plan's unit, agree; one method twice, an assumed
+     number or a result in another unit never does. Never an average.
+   - Apart: the lead (`team_lead_compare.v1`) reads `compare.json` and answers per item `{why_apart, next, own}`.
+     A `next` method: the session appends it to that item's `methods` in `plan.json`, a fresh blind estimator
+     measures it (`team assign --k 2`, then `--k 3`), and `team compare` runs again over every result. After 3
+     methods the lead may give `own`: its own measure (method, positive quantity, unit, evidence), the 4th
+     method. `own` never goes back through `compare`: it goes straight to `team edits --lead`.
+   - `team edits --lead LEAD.json`: agreed: our line with both methods; not shown: removed; out of scope:
+     nothing; still apart: the lead's own number as a `default` with a gap. An item with no plan or compare
+     entry is refused.
+   - **Before freezing, the session adds by hand** to `edits.json`: a gap for every agreed line over 10% from the
+     firm's figure (question, why, evidence, lines, default), and one gap per whole element the firm left out of
+     scope ("by others, or left out?", default by others; `lines: []` when no line is named). The cap of 8 gaps
+     holds, so keep them pointed.
+   - **Trial build, then freeze:** freeze a scratch copy of `edits.json` (`answer_key freeze --edits COPY`) and
+     `build` from it; fix `edits.json` until the trial build passes; only then freeze the real `edits.json` and
+     build. After the real freeze, any gap change needs a dated `gap_changes` record.
+   - The firm's figure: `build` sets `firm_quantity` from replaced scored lines in the same unit; for a
+     `not_scored` ref, `team edits --golden DRAWN --job F-0xx` reads the firm's line only after measuring and sets
+     it when the firm's unit is ours. A line the firm measured in another unit has no 10% check (the units do not
+     compare); its gap, if any, is the session's call.
+   - A still-apart `default` over 10% from the firm's figure is refused by `build` (ours stands against the firm
+     only when methods agree; the trial build shows it). The session then takes our line out of `edits.json` and
+     keeps the firm's figure: a ref on a scored line keeps that line, and the item's gap names its id (`X..`); a
+     `not_scored` ref stays in `not_scored`, and its gap has `lines: []`. The gap's default is the firm's figure.
+
+   ```mermaid
+   flowchart LR
+       scope[("job card scope")] & items[("the firm's weak lines")] --> prep["team prepare"] --> lead["lead: in scope? shown?<br/>2 independent methods<br/>team_lead_methods.v1"]
+       lead --> e1["estimator 1: method 1<br/>blind"] & e2["estimator 2: method 2<br/>blind"]
+       e1 & e2 --> cmp["team compare<br/>2 methods within 5%,<br/>same unit: agreed"]
+       cmp -- apart --> next["lead: next method<br/>team_lead_compare.v1"] -- "next: plan.json, assign --k 2|3" --> e3["fresh blind estimator"] --> cmp
+       next -- "own: the 4th method" --> ed
+       cmp --> ed["team edits --lead<br/>agreed: our line; not shown: removed;<br/>still apart: the lead's own + gap"]
+       ed --> hand["session adds gaps:<br/>over 10% from the firm;<br/>whole elements left out"] --> ak["answer_key freeze, build"]
+   ```
+
+   Every step's file stays beside the key (outside git). The plain judge shows every score on a v4 key twice:
+   `expected-score.json` holds `firm_only` beside the firm's plus ours, and the report (`expected-score.md`)
+   prints a "firm only" row under each job. `firm_only` scores only the firm lines still in the v4 key: lines our
+   lines replaced and lines removed as not on the drawings are not in it, so it is not the v3 score.
+
 ## Scores
 
 The scored lines are the firm's DRAWN and IMPLIED lines (ADR 0073, 0079). The plain judge (`evals.expected_judge`)

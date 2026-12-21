@@ -1,0 +1,63 @@
+{
+  "tree": "b29c49be5ed5794fde81e87898bf1c7e51e7c95d",
+  "head": "bc62b3ebeb9e804ed79d22f7c7a198b2c8253265",
+  "base": "b02f3cfde9b14c6dfea07b50f5773459a5c1ea82",
+  "branch": "claude/evals-w1.201",
+  "reviewer": "review.py v2",
+  "created": "2026-12-21T21:08:45Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/answer_key.py",
+        "evals/expected_judge.py",
+        "evals/prompts/team_estimator.v1.md",
+        "evals/prompts/team_lead_compare.v1.md",
+        "evals/prompts/team_lead_methods.v1.md",
+        "evals/team.py",
+        "tests/test_answer_key.py",
+        "tests/test_team.py",
+        "tests/test_team_isolation.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 37.0,
+      "tokens": {
+        "input": 140387,
+        "output": 5051
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.7,
+      "tokens": {
+        "input": 111180,
+        "output": 4661
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 68.8,
+  "tokens": {
+    "input": 251567,
+    "output": 9712
+  }
+}

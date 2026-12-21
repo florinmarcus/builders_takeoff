@@ -64,11 +64,12 @@ def gaps_sha(gaps: list[dict]) -> str:
     return E._sha_text(json.dumps(gaps, sort_keys=True, ensure_ascii=False))
 
 
-def scored(key: dict) -> dict:
-    """The key as the headline scores it: our lines whose methods do not agree are left out (they are gaps)."""
+def scored(key: dict, ours: bool = True) -> dict:
+    """The key as the plain judge scores it: our lines whose methods do not agree are left out (they are gaps).
+    ours=False: the firm's lines alone (every score is shown both ways, W1.200)."""
     if key.get("schema") != SCHEMA:
         return key
-    return key | {"lines": [ln for ln in key["lines"] if ln.get("source") != "ours" or ln.get("headline")]}
+    return key | {"lines": [ln for ln in key["lines"] if ln.get("source") != "ours" or (ours and ln.get("headline"))]}
 
 
 def _check_freeze(key: dict, gaps: list[dict]) -> list[str]:
@@ -216,7 +217,7 @@ def build(base: dict, edits: dict) -> dict:
         same = [ln for ln in same.values() if E.unit(ln.get("unit")) == E.unit(o.get("unit"))]
         if same:                                     # the firm's figure, from the lines ours replaces (ADR 0105 rule 5)
             firm_q = round(sum(float(ln.get("quantity") or 0) for ln in same), 6)
-            if fq is not None and abs(fq - firm_q) > 1e-6:
+            if fq is not None and abs(fq - firm_q) > 1e-6:        # team edits may set it from the same lines
                 raise NotAnswerKey(f"our line {o['id']}: firm_quantity {fq} differs from the replaced lines' {firm_q}")
             o = o | {"firm_quantity": firm_q, "firm_group": sorted({r for ln in same for r in ln.get("from") or []})}
         lines.append(o | {"source": "ours", "headline": methods_agree(o), "from": list(o.get("replaces") or [])})
