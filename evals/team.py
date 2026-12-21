@@ -6,13 +6,14 @@ prompts (tests/test_team_isolation.py).
 
 ```
 scope (job card) + the firm's weak lines (from the expected set)
-  ─► prepare        TEAM/F-0xx/items.json, scope.json, nodes.json                       (plain code)
+  ─► prepare        TEAM/F-0xx/items.json, scope.json, nodes.json (refs chosen by the session) (plain code)
   ─► lead plans     team_lead_methods.v1: per item in scope + shown, 2 independent methods (AI)   plan.json
   ─► assign         one method per estimator                                            (plain code)
   ─► estimators     team_estimator.v1, blind to each other and to the firm               (AI)  est-1.json, est-2.json
   ─► compare        two different methods within 5%: agreed; else apart                 (plain code) compare.json
   ─► lead, if apart team_lead_compare.v1: a 3rd, then a 4th method; at the 4th the lead may measure itself
-  ─► edits          agreed: our line (methods, evidence); not shown: removed; apart or assumed: our line + gap
+  ─► edits          agreed: our line (methods, evidence); not shown: removed; still apart: our line + gap
+  ─► the session adds gaps: agreed lines over 10% from the firm; whole elements the firm left out (lines: [])
                     ─► python -m evals.answer_key freeze / build                       (plain code) edits.json
 ```
 
@@ -74,6 +75,10 @@ def compare(plan: dict, results: list[dict]) -> dict:
             out[ref] = {"status": "not_shown", "pages_checked": p.get("pages_checked") or []}
             continue
         got = [r[ref] for r in results if ref in r]
+        unit = E.unit(p.get("unit"))
+        wrong = [g for g in got if g.get("status") in GOOD and E.unit(g.get("unit")) != unit]
+        if wrong:
+            raise TeamError(f"{ref}: a result in {wrong[0].get('unit')!r}, the plan's unit is {unit!r}")
         good = [g for g in got if g.get("status") in GOOD and isinstance(g.get("quantity"), (int, float))
                 and g["quantity"] > 0 and str(g.get("method") or "").strip()]
         pair = next(((a, b) for i, a in enumerate(good) for b in good[i + 1:]
@@ -95,36 +100,72 @@ def _method(g: dict) -> dict:
     return {"method": g["method"], "quantity": g["quantity"], "evidence": g["evidence"]}
 
 
-def to_edits(items: list[dict], plan: dict, cmp: dict, own: dict | None = None) -> dict:
-    """edits.json for evals.answer_key: agreed -> our line; not shown -> removed; apart at the end or cannot -> our
-    line (the lead's own measured number, `default`) named by a gap, or removed when nothing was measured."""
-    own = own or {}
+def own_of(lead: dict | None) -> dict:
+    """The lead's own measurements from team_lead_compare.v1's answer {ref: {why_apart, next, own}}: only refs whose
+    `own` is set (a `next`-only entry is no measurement yet)."""
+    out = {}
+    for ref, a in (lead or {}).items():
+        o = a.get("own")
+        if o:
+            out[ref] = o | {"why_apart": a.get("why_apart")}
+    return out
+
+
+def to_edits(items: list[dict], plan: dict, cmp: dict, lead: dict | None = None) -> dict:
+    """edits.json for evals.answer_key: agreed -> our line; not shown -> removed; out -> nothing. Still apart, or
+    cannot -> our line with the lead's own measured number (`default`, low) named by a gap; the lead may give it
+    once 3 methods were tried (it is the 4th). With no own number the item is refused: remove it by hand, with a
+    reason. Gaps for agreed lines over 10% from the firm's figure, and for whole elements the firm left out, are
+    added by the session before `answer_key freeze` (architecture/design/evals.md, step 5)."""
+    own = own_of(lead)
     ours, removed, gaps = [], [], []
     for it in items:
-        ref, c, p = it["ref"], cmp.get(it["ref"]) or {}, plan.get(it["ref"]) or {}
+        ref = it["ref"]
+        if ref not in cmp or ref not in plan:
+            raise TeamError(f"{ref}: not in the plan or in compare.json; plan and compare every item")
+        c, p = cmp[ref], plan[ref]
+        st = c.get("status")
+        unit = E.unit(p.get("unit") or it["unit"])
         base = {"id": f"T{ref}", "node": p.get("node") or it["node"], "building": it["building"],
-                "storey": it["storey"], "unit": p.get("unit") or it["unit"], "replaces": [ref]}
-        if c.get("status") == "agreed":
+                "storey": it["storey"], "unit": unit, "replaces": [ref]}
+        if st == "out":
+            continue
+        if st == "agreed":
             a, b = c["methods"]
             conf = "high" if all(x.get("status") in GOOD for x in (a, b)) else "medium"
             ours.append(base | {"quantity": c["quantity"], "confidence": conf, "evidence": a["evidence"],
                                 "methods": [_method(a), _method(b)]})
-        elif c.get("status") == "not_shown":
+        elif st == "not_shown":
             removed.append({"ref": ref, "why": "not_on_drawings",
-                            "evidence": {"pages": p.get("pages_checked") or [], "how": "the lead found it on no page"}})
-        elif c.get("status") in ("apart", "cannot"):
+                            "evidence": {"pages": c.get("pages_checked") or [], "how": "the lead found it on no page"}})
+        elif st in ("apart", "cannot"):
             o = own.get(ref)
-            if c.get("status") == "apart" and c.get("next_allowed"):
-                raise TeamError(f"{ref}: apart after {len(c['tried'])} methods; the lead names the next one first")
             if not o:
-                raise TeamError(f"{ref}: {c['status']}: the lead measures it in its own way (with evidence) or the "
-                                f"item is removed by hand with a reason")
+                if st == "apart" and c.get("next_allowed"):
+                    raise TeamError(f"{ref}: apart after {len(c['tried'])} methods; the lead names the next one first")
+                raise TeamError(f"{ref}: {st}: the lead measures it in its own way (with evidence) or the item is "
+                                f"removed by hand with a reason")
+            if st == "apart" and len(c.get("tried") or []) < MAX_METHODS - 1:
+                raise TeamError(f"{ref}: the lead's own number is the 4th method; only {len(c['tried'])} tried")
+            if E.unit(o.get("unit") or unit) != unit:
+                raise TeamError(f"{ref}: the lead's number is in {o.get('unit')!r}, the plan's unit is {unit!r}")
             ours.append(base | {"quantity": o["quantity"], "confidence": "low", "evidence": o["evidence"],
                                 "methods": [_method(o)], "default": True})
             gaps.append({"id": f"G{ref}", "question": o.get("question") or f"{ref}: the methods disagree; which holds?",
                          "why": o.get("why_apart") or "independent methods disagree by more than 5%",
-                         "evidence": o["evidence"], "lines": [f"T{ref}"], "default": f"{o['quantity']} {base['unit']}"})
+                         "evidence": o["evidence"], "lines": [f"T{ref}"], "default": f"{o['quantity']} {unit}"})
+        else:
+            raise TeamError(f"{ref}: unknown compare status {st!r}")
     return {"removed": removed, "ours": ours, "gaps": gaps}
+
+
+def prepare(base: dict, refs: list[str], firm: dict[str, dict], scope: dict, nodes: dict[str, dict], out: Path) -> list[dict]:
+    """TEAM/F-0xx/items.json, scope.json (the job card's scope, the lead's input) and nodes.json (our item list)."""
+    items = items_of(base, refs, firm)
+    E._write(out / "items.json", items)
+    E._write(out / "scope.json", scope)
+    E._write(out / "nodes.json", {k: {"unit": v.get("unit"), "what": v.get("what")} for k, v in nodes.items()})
+    return items
 
 
 def render(role: str, paths: dict[str, str]) -> str:
@@ -154,16 +195,31 @@ def main(argv: list[str] | None = None) -> int:
     e1.add_argument("--items", type=Path, required=True)
     e1.add_argument("--plan", type=Path, required=True)
     e1.add_argument("--compare", type=Path, required=True)
-    e1.add_argument("--own", type=Path)
+    e1.add_argument("--lead", type=Path, help="team_lead_compare.v1's answer")
     e1.add_argument("--out", type=Path, required=True)
+    p1 = sub.add_parser("prepare", help="items.json, scope.json, nodes.json for one job")
+    p1.add_argument("--golden", type=Path, required=True, help="the approved drawings-only set")
+    p1.add_argument("--base", type=Path, required=True, help="the expected set folder (v3)")
+    p1.add_argument("--job", required=True)
+    p1.add_argument("--refs", nargs="+", required=True, help="the firm refs the team measures")
+    p1.add_argument("--scope", type=Path, required=True, help="the job's scope from its job card (JSON)")
+    p1.add_argument("--out", type=Path, required=True, help="TEAM/F-0xx")
     a = ap.parse_args(argv)
     try:
+        if a.cmd == "prepare":
+            from evals import dictionary as DI
+            from evals import judge as J
+            firm = {f["ref"]: f for f in J.firm_lines(a.golden, a.job)}
+            items = prepare(_read(a.base / a.job / E.EXPECTED), a.refs, firm, _read(a.scope),
+                            E.node_table(DI.load()), a.out)
+            print(f"prepare: {len(items)} items in {a.out}")
+            return 0
         if a.cmd == "assign":
             res = assign(_read(a.plan), a.k)
         elif a.cmd == "compare":
             res = compare(_read(a.plan), [_read(p) for p in a.results])
         else:
-            res = to_edits(_read(a.items), _read(a.plan), _read(a.compare), _read(a.own) if a.own else None)
+            res = to_edits(_read(a.items), _read(a.plan), _read(a.compare), _read(a.lead) if a.lead else None)
     except (TeamError, OSError, ValueError, KeyError) as e:
         print(f"refused: {e}", file=sys.stderr)
         return 2

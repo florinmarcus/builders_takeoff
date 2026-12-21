@@ -13,8 +13,8 @@ PLAN = {"R1": {"scope": "in", "shown": True, "node": "int_wall.unspecified", "un
 ITEMS = [{"ref": r, "node": "n", "unit": "m2", "building": "B1", "storey": "all"} for r in ("R1", "R2", "R4")]
 
 
-def _r(method, q, status="measured"):
-    return {"method": method, "quantity": q, "unit": "m2", "status": status, "evidence": EV}
+def _r(method, q, status="measured", unit="m2"):
+    return {"method": method, "quantity": q, "unit": unit, "status": status, "evidence": EV}
 
 
 def test_assign_gives_each_estimator_one_method_and_skips_out_and_not_shown():
@@ -23,8 +23,7 @@ def test_assign_gives_each_estimator_one_method_and_skips_out_and_not_shown():
 
 
 def test_compare_needs_two_different_methods_within_5_percent_and_never_averages():
-    c = T.compare(PLAN, [{"R1": _r("scaled plan", 760.0), "R4": _r("plans", 40)},
-                         {"R1": _r("printed dims", 745.0), "R4": _r("elevations", 34)}])
+    c = _cmp()
     assert c["R1"]["status"] == "agreed" and c["R1"]["quantity"] == 760.0        # a measured number, not 752.5
     assert c["R4"]["status"] == "apart" and c["R4"]["next_allowed"]
     assert c["R2"]["status"] == "not_shown" and c["R3"]["status"] == "out"
@@ -34,20 +33,64 @@ def test_compare_needs_two_different_methods_within_5_percent_and_never_averages
     assert assumed["R1"]["status"] == "apart"                                    # an assumed number is not measured
 
 
+def _cmp():
+    return T.compare(PLAN, [{"R1": _r("scaled plan", 760.0), "R4": _r("plans", 40, unit="nr")},
+                            {"R1": _r("printed dims", 745.0), "R4": _r("elevations", 34, unit="nr")}])
+
+
 def test_edits_agreed_is_our_line_not_shown_is_removed_apart_needs_the_lead():
-    c = T.compare(PLAN, [{"R1": _r("scaled plan", 760.0), "R4": _r("plans", 40)},
-                         {"R1": _r("printed dims", 745.0), "R4": _r("elevations", 34)}])
+    c = _cmp()
     with pytest.raises(T.TeamError, match="names the next one first"):
         T.to_edits(ITEMS, PLAN, c)
-    c["R4"]["next_allowed"] = False
-    with pytest.raises(T.TeamError, match="measures it in its own way"):
-        T.to_edits(ITEMS, PLAN, c)
-    own = {"R4": {"method": "lead: count openings on plans and elevations", "quantity": 38, "evidence": EV,
-                  "why_apart": "3 windows hidden on one elevation"}}
-    e = T.to_edits(ITEMS, PLAN, c, own)
+    # the lead's answer, exactly as team_lead_compare.v1 shapes it
+    lead = {"R4": {"why_apart": "3 windows hidden on one elevation", "next": None,
+                   "own": {"method": "lead: openings on plans and elevations", "quantity": 38, "unit": "nr",
+                           "evidence": EV}}}
+    with pytest.raises(T.TeamError, match="is the 4th method; only 2 tried"):
+        T.to_edits(ITEMS, PLAN, c, lead)
+    c["R4"]["tried"] += ["sections"]                                    # a 3rd method tried, still apart
+    e = T.to_edits(ITEMS, PLAN, c, lead)
     assert [o["id"] for o in e["ours"]] == ["TR1", "TR4"] and e["ours"][0]["quantity"] == 760.0
     assert len(e["ours"][0]["methods"]) == 2 and e["ours"][1]["default"] and e["ours"][1]["confidence"] == "low"
     assert [r["ref"] for r in e["removed"]] == ["R2"] and e["gaps"][0]["lines"] == ["TR4"]
+    assert e["gaps"][0]["why"] == "3 windows hidden on one elevation"
+    nxt = {"R4": {"why_apart": "x", "next": {"name": "sections", "how": "y"}, "own": None}}
+    with pytest.raises(T.TeamError, match="measures it in its own way"):           # next only: no own number yet
+        T.to_edits(ITEMS, PLAN, c | {"R4": c["R4"] | {"next_allowed": False}}, nxt)
+
+
+def test_units_must_match_the_plan():
+    with pytest.raises(T.TeamError, match="the plan's unit is 'nr'"):
+        T.compare(PLAN, [{"R4": _r("plans", 40, unit="m")}, {"R4": _r("elevations", 40, unit="nr")}])
+    c = _cmp()
+    c["R4"]["tried"] += ["sections"]
+    lead = {"R4": {"why_apart": "x", "own": {"method": "lead", "quantity": 38, "unit": "m", "evidence": EV}}}
+    with pytest.raises(T.TeamError, match="lead's number is in 'm'"):
+        T.to_edits(ITEMS, PLAN, c, lead)
+
+
+def test_an_item_missing_from_plan_or_compare_is_refused():
+    c = _cmp()
+    del c["R1"]
+    with pytest.raises(T.TeamError, match="R1: not in the plan or in compare.json"):
+        T.to_edits(ITEMS, PLAN, c)
+    with pytest.raises(T.TeamError, match="unknown compare status"):
+        T.to_edits(ITEMS[:1], PLAN, {"R1": {"status": "maybe"}})
+
+
+def test_prepare_writes_items_scope_and_nodes(tmp_path):
+    base = {"lines": [{"id": "X1", "node": "int_wall.unspecified", "building": "B2", "storey": "gf", "unit": "m2",
+                       "from": ["R1"]}],
+            "not_scored": [{"ref": "R2", "why": "unit_differs", "node": "low_floor.beam_block", "node_unit": "m2"},
+                           {"ref": "R3", "why": "no_node"}]}
+    firm = {r: {"ref": r, "description": "invented", "unit": u} for r, u in (("R1", "m2"), ("R2", "item"), ("R3", "m"))}
+    items = T.prepare(base, ["R1", "R2", "R3"], firm, {"scope": "whole building"},
+                      {"a.b": {"unit": "m2", "what": "x"}}, tmp_path)
+    assert [(i["node"], i["unit"], i["building"]) for i in items] == [
+        ("int_wall.unspecified", "m2", "B2"), ("low_floor.beam_block", "m2", "B1"), (None, "m", "B1")]
+    assert (tmp_path / "items.json").exists() and (tmp_path / "scope.json").exists()
+    with pytest.raises(T.TeamError, match="R9: not a firm line"):
+        T.prepare(base, ["R9"], firm, {}, {}, tmp_path)
 
 
 def test_render_appends_paths_and_refuses_an_unknown_role():

@@ -209,19 +209,21 @@ def to_markdown(res: dict) -> str:
     out = [f"# Expected-set score: {res['run']} (ADR 0085, plain join)", "",
            "| Job | Stage | Rows | Within 10% | Within 25% | Within 50% | Over 50% | Unit mismatch | Not found | "
            "Ours only |", "|---|---|---|---|---|---|---|---|---|---|"]
-    for j, s in res["jobs"].items():
-        inv = s.get("keyset")
-        if inv:
-            out.append(f"| {j} | keyset | {inv['rows_n']} | found {inv['counts']['found']}/{inv['rows_n']} | | | | "
-                       f"| {inv['counts']['not_found']} | {len(inv['ours_only'])} |")
-        for st in ("measured", "draft"):
-            v = s.get(st)
-            if not v:
-                continue
-            n, c, cum = v["rows_n"], v["counts"], v["cum"]
-            pct = lambda k: f"{cum[k]}/{n} = {round(100 * cum[k] / n)}%" if n else "-"
-            out.append(f"| {j} | {st} | {n} | {pct('le10')} | {pct('le25')} | {pct('le50')} | {c['over50']} | "
-                       f"{c['unit_mismatch']} | {c['not_found']} | {len(v['ours_only'])} |")
+    for j, s0 in res["jobs"].items():
+        # W1.200: on a v4 key every score is shown twice: the firm's lines plus ours, and the firm's lines alone
+        for label, s in ((j, s0),) + (((f"{j} firm only", s0["firm_only"]),) if s0.get("firm_only") else ()):
+            inv = s.get("keyset")
+            if inv:
+                out.append(f"| {label} | keyset | {inv['rows_n']} | found {inv['counts']['found']}/{inv['rows_n']} "
+                           f"| | | | | {inv['counts']['not_found']} | {len(inv['ours_only'])} |")
+            for st in ("measured", "draft"):
+                v = s.get(st)
+                if not v:
+                    continue
+                n, c, cum = v["rows_n"], v["counts"], v["cum"]
+                pct = lambda k: f"{cum[k]}/{n} = {round(100 * cum[k] / n)}%" if n else "-"
+                out.append(f"| {label} | {st} | {n} | {pct('le10')} | {pct('le25')} | {pct('le50')} | {c['over50']} | "
+                           f"{c['unit_mismatch']} | {c['not_found']} | {len(v['ours_only'])} |")
     return "\n".join(out) + "\n"
 
 
