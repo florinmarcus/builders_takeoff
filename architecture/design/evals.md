@@ -202,6 +202,11 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    repo. A node not in the map is refused for a trade package. **Built: the map and these helpers only; no scorer
    or judge calls them yet.**
 
+7. **A job with no firm quantities** (`answer_key build-scope`, ADR 0108; B-004): its key has basis `scope`: our
+   lines only, measured by the team, its gaps, and the job card's scope (package, in and out, by others), hashed
+   into the marker row. Approval covers the key and its scope; `expected_set.require` skips the drawings-only set
+   for it and refuses a key whose scope changed, or that holds a firm line.
+
 ### Known blind spots of the estimator team
 
 Measured on real jobs; the product's own take-off must be checked against each.

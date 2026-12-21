@@ -1112,13 +1112,19 @@ def require(out: Path, golden: Path, job: str) -> dict:
     p = out / job / EXPECTED
     if not p.exists() or _sha(p) != j["expected_sha256"]:
         raise NotExpectedSet(f"{job}: expected.json changed since it was approved; build and approve it again")
+    key = _read(p)
+    if j.get("basis") == "scope":                   # ADR 0108: no firm quantities; our full take-off, scope approved
+        from evals import answer_key as AK
+        problems = AK.check(key) + AK.check_scope(key, j)
+        if problems:
+            raise NotExpectedSet(f"{job}: answer key refused: {'; '.join(problems)}")
+        return key
     try:
         DS.require(golden, job)
     except DS.NotDrawnSet as e:
         raise NotExpectedSet(str(e)) from e
     if drawn_sha(golden, job) != j.get("drawn_takeoff_sha256"):
         raise NotExpectedSet(f"{job}: the drawings-only take-off changed since the expected set was built; rewrite again")
-    key = _read(p)
     if key.get("schema") == "expected.v4":                  # W1.199 (ADR 0105, 0106): sources, evidence, gaps
         from evals import answer_key as AK
         problems = AK.check(key)
