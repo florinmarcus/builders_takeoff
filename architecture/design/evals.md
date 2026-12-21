@@ -84,7 +84,9 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    on the drawings is `removed` with why and evidence; one our line `replaces` stands for is replaced whole. The
    key's `gaps`: id, question to the estimator, why (evidence), lines affected, default. A `default` line is never
    high and always named by a gap. Our line records its `methods` and is scored by the plain judge
-   (`headline: true`) only when 2+ independent methods agree within 5%; else it is a gap, not a number, and
+   (`headline: true`) only when 2+ independent methods agree within 5%, never in unit `item` ("1 item" by two
+   methods is no measurement; such a line is kept, unscored, needs no gap and has no 10% check against the firm);
+   else it is a gap, not a number, and
    `answer_key.scored` (used by `expected_judge`) leaves it out. Our line carries `from` = the firm refs it
    `replaces`. Its `firm_quantity` is the sum of the firm lines it replaces (same unit); our lines that split one
    firm line by storey or block share a `firm_group` and are compared once, on their sum. Over 10% from the firm's
@@ -116,7 +118,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
        k -.-> ga["(b) gaps: hits, false confidence, noise<br/>not built yet"]
    ```
 
-5. **The estimator team** (`evals/team.py`, prompts `evals/prompts/team_*.v1.md`, W1.200): how our lines are
+5. **The estimator team** (`evals/team.py`, prompts `evals/prompts/team_*.vN.md`, W1.200): how our lines are
    measured for an answer key. A Claude session runs the AI roles as agents that read the pages; our code calls no
    model. Product code (`bim/`, `ai/`) never imports the team (`tests/test_team_isolation.py`, reads imports with
    `ast`).
@@ -125,10 +127,20 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      sits on an `unspecified` node. The session picks the weak refs and runs `python -m evals.team prepare
      --golden DRAWN --base EXP --job F-0xx --refs R.. --scope SCOPE.json --out TEAM/F-0xx`: it writes
      `items.json` (ref, node, unit, building, storey, the firm's wording), `scope.json` (the job card's scope,
-     copied by the session) and `nodes.json` (our item list). The firm's quantities are not in them.
-   - **The lead** (`team_lead_methods.v1`) decides from `scope.json` which items are in scope and which the
-     drawings show, and writes 2 independent methods per item: `plan.json`.
-   - `team assign --k 0|1` gives each estimator one method; the estimators (`team_estimator.v1`) work blind.
+     copied by the session), `nodes.json` (our item list) and `job.json` (the job's buildings, and the storey
+     names given with `--storeys`: the only names a split may use; `assign` and `compare` check them with
+     `--job-info`). The firm's quantities are not in them.
+   - **The lead** (`team_lead_methods.v2`) decides from `scope.json` which items are in scope and which the
+     drawings show, fixes a wrong node (with the page and reason), and writes 2 independent methods per item:
+     `plan.json`. Where the drawings allow, it splits an item into `parts`: (building, storey) pairs; one part
+     places the whole item on that building and storey.
+   - **Split items:** each estimator (`team_estimator.v2`) gives a figure for every part, adding up to its total.
+     Two methods agree only when the totals and every part agree within 5%; a result without the plan's parts never
+     counts. An agreed split item becomes one our line per part (`T<ref>.<building>.<storey>`), compared with the
+     firm's figure once, on the sum. When two methods agree on the total but not on the parts, the item is agreed
+     `unsplit`: one line at the total, on the item's own building and storey. A split item still apart after the 4th method keeps the lead's own figure
+     unsplit (`team_lead_compare.v1` has no parts).
+   - `team assign --k 0|1` gives each estimator one method; the estimators (`team_estimator.v2`) work blind.
    - `team compare`: two different methods within 5%, in the plan's unit, agree; one method twice, an assumed
      number or a result in another unit never does. Never an average.
    - Apart: the lead (`team_lead_compare.v1`) reads `compare.json` and answers per item `{why_apart, next, own}`.
@@ -139,6 +151,9 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    - `team edits --lead LEAD.json`: agreed: our line with both methods; not shown: removed; out of scope:
      nothing; still apart: the lead's own number as a `default` with a gap. An item with no plan or compare
      entry is refused.
+   - Gaps are grouped by cause: `team edits` writes one gap per still-apart item; when there are more than the
+     cap, the session merges gaps of one cause (for example "which rooms get which floor finish?") into one gap
+     naming all their lines, before freezing.
    - **Before freezing, the session adds by hand** to `edits.json`: a gap for every agreed line over 10% from the
      firm's figure (question, why, evidence, lines, default), and one gap per whole element the firm left out of
      scope ("by others, or left out?", default by others; `lines: []` when no line is named). The cap of 8 gaps
@@ -146,10 +161,22 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    - **Trial build, then freeze:** freeze a scratch copy of `edits.json` (`answer_key freeze --edits COPY`) and
      `build` from it; fix `edits.json` until the trial build passes; only then freeze the real `edits.json` and
      build. After the real freeze, any gap change needs a dated `gap_changes` record.
+   - **Deduction lines:** a firm line with a negative quantity deducts (openings off a wall area). The estimators
+     measure the opening area as a positive number; `team edits` gives our line, and its methods, the firm line's
+     sign, so it subtracts (F-008: brick, render and planted wall openings).
    - The firm's figure: `build` sets `firm_quantity` from replaced scored lines in the same unit; for a
      `not_scored` ref, `team edits --golden DRAWN --job F-0xx` reads the firm's line only after measuring and sets
-     it when the firm's unit is ours. A line the firm measured in another unit has no 10% check (the units do not
+     it when the firm's unit is ours (a negative figure too: a deduction line is compared like any other). A line the firm measured in another unit has no 10% check (the units do not
      compare); its gap, if any, is the session's call.
+   - **Geometry check (manual, before freezing; manager rule 21 Dec):** every AGREED our line (two methods within
+     5%) more than 10% from the firm's figure is checked against one independent geometry figure, chosen
+     by element: wall areas against perimeter x storey height less openings; floor and ceiling areas against the
+     sum of the storeys' floor areas; roof areas against the roof plan's footprint (x the slope factor for a pitched
+     roof); one-per-dwelling counts against the dwelling count. It passes when ours is within
+     10% of that figure and nearer to it than the firm's. It fails when it is not, or when no such figure
+     applies. A line that fails keeps the firm's figure, exactly as a still-apart default does (next bullet), and
+     its gap says why; a line that passes stands, with its gap (`default`: ours). The session records the figure
+     used in the gap's `why`. No code does this check yet.
    - A still-apart `default` over 10% from the firm's figure is refused by `build` (ours stands against the firm
      only when methods agree; the trial build shows it). The session then takes our line out of `edits.json` and
      keeps the firm's figure: a ref on a scored line keeps that line, and the item's gap names its id (`X..`); a
@@ -157,19 +184,38 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
 
    ```mermaid
    flowchart LR
-       scope[("job card scope")] & items[("the firm's weak lines")] --> prep["team prepare"] --> lead["lead: in scope? shown?<br/>2 independent methods<br/>team_lead_methods.v1"]
+       scope[("job card scope")] & items[("the firm's weak lines")] --> prep["team prepare"] --> lead["lead: in scope? shown?<br/>2 independent methods,<br/>parts by block and storey<br/>team_lead_methods.v2"]
        lead --> e1["estimator 1: method 1<br/>blind"] & e2["estimator 2: method 2<br/>blind"]
        e1 & e2 --> cmp["team compare<br/>2 methods within 5%,<br/>same unit: agreed"]
        cmp -- apart --> next["lead: next method<br/>team_lead_compare.v1"] -- "next: plan.json, assign --k 2|3" --> e3["fresh blind estimator"] --> cmp
        next -- "own: the 4th method" --> ed
        cmp --> ed["team edits --lead<br/>agreed: our line; not shown: removed;<br/>still apart: the lead's own + gap"]
-       ed --> hand["session adds gaps:<br/>over 10% from the firm;<br/>whole elements left out"] --> ak["answer_key freeze, build"]
+       ed --> geo{"geometry check:<br/>agreed ours over 10% from the firm<br/>(still-apart over 10%: firm's figure kept)"}
+       geo -- "passes: ours stands" --> hand
+       geo -- "fails or no geometry: firm's figure kept" --> hand
+       hand["session adds gaps:<br/>over 10% from the firm;<br/>whole elements left out"] --> ak["answer_key freeze, build"]
    ```
 
    Every step's file stays beside the key (outside git). The plain judge shows every score on a v4 key twice:
    `expected-score.json` holds `firm_only` beside the firm's plus ours, and the report (`expected-score.md`)
    prints a "firm only" row under each job. `firm_only` scores only the firm lines still in the v4 key: lines our
    lines replaced and lines removed as not on the drawings are not in it, so it is not the v3 score.
+
+6. **Which standard** (`evals/nrm2.py`, `method/nrm2-map.v1.json`, ADR 0107): a whole-building take-off
+   measures to NRM 1 elements (our nodes' codes); a trade-package take-off (a dry-lining package and the like)
+   measures to NRM 2 work sections, from the job card's scope. The map gives each node a work section and an item
+   in our own words, by section number only; height-banded items take band edges passed in from the private NRM
+   repo. A node not in the map is refused for a trade package. **Built: the map and these helpers only; no scorer
+   or judge calls them yet.**
+
+### Known blind spots of the estimator team
+
+Measured on real jobs; the product's own take-off must be checked against each.
+
+- **Outside-wall gross areas** (F-008, 21 Dec): two independent methods agreed on outside walls of 831 m2 net, against
+  612 m2 in the firm's take-off and about 610 m2 from perimeter x storey height less openings. Both methods
+  overcounted returns and the full height of tall single-storey parts. Hence the geometry check in step 5.
+- **Firm deduction lines** (F-008): openings deducted on separate negative lines; fixed in `team edits` (the sign).
 
 ## Scores
 

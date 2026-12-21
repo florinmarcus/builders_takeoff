@@ -138,3 +138,110 @@ def test_the_firm_figure_is_left_to_build_for_a_ref_on_a_scored_line():
 def test_edits_cli_needs_golden_and_job():
     with pytest.raises(SystemExit):
         T.main(["edits", "--items", "i", "--plan", "p", "--compare", "c", "--out", "o"])
+
+
+SPLIT = {"R1": PLAN["R1"] | {"parts": [{"building": "B1", "storey": "gf"}, {"building": "B2", "storey": "gf"}]}}
+
+
+def _sp(method, b1, b2, unit="m2"):
+    return _r(method, b1 + b2, unit=unit) | {"parts": [{"building": "B1", "storey": "gf", "quantity": b1},
+                                                       {"building": "B2", "storey": "gf", "quantity": b2}]}
+
+
+def test_a_split_item_agrees_only_when_every_part_agrees_and_makes_one_line_per_part():
+    c = T.compare(SPLIT, [{"R1": _sp("scaled plan", 400.0, 300.0)}, {"R1": _sp("printed dims", 395.0, 305.0)}])
+    assert c["R1"]["status"] == "agreed"
+    e = T.to_edits(ITEMS[:1], SPLIT, c, None, {"R1": (700.0, "m2")})
+    assert [(o["id"], o["building"], o["quantity"]) for o in e["ours"]] == [("TR1.B1.gf", "B1", 400.0),
+                                                                            ("TR1.B2.gf", "B2", 300.0)]
+    assert all(o["firm_group"] == ["R1"] and len(o["methods"]) == 2 for o in e["ours"])
+    swapped = T.compare(SPLIT, [{"R1": _sp("scaled plan", 400.0, 300.0)}, {"R1": _sp("printed dims", 300.0, 400.0)}])
+    assert swapped["R1"]["status"] == "agreed" and swapped["R1"]["unsplit"]     # same total, parts swapped:
+    e2 = T.to_edits(ITEMS[:1], SPLIT, swapped)                                  # one line at the total, unsplit
+    assert [(o["id"], o["quantity"], o["storey"]) for o in e2["ours"]] == [("TR1", 700.0, "all")]
+    apart = T.compare(SPLIT, [{"R1": _sp("scaled plan", 400.0, 300.0)}, {"R1": _sp("printed dims", 500.0, 400.0)}])
+    assert apart["R1"]["status"] == "apart"                    # totals 700 against 900: apart
+    bad = T.compare(SPLIT, [{"R1": _r("scaled plan", 700.0)}, {"R1": _sp("printed dims", 400.0, 300.0)}])
+    assert bad["R1"]["status"] == "apart"                      # a result with no parts does not count
+    assert T.assign(SPLIT, 0)["R1"]["parts"] == SPLIT["R1"]["parts"]
+    with pytest.raises(T.TeamError, match="parts must be"):
+        T.compare({"R1": PLAN["R1"] | {"parts": []}}, [])
+    one = {"R1": PLAN["R1"] | {"parts": [{"building": "B2", "storey": "ff"}]}}     # one part places the item
+    c1 = T.compare(one, [{"R1": _r("scaled plan", 70.0) | {"parts": [{"building": "B2", "storey": "ff", "quantity": 70.0}]}},
+                         {"R1": _r("printed dims", 69.0) | {"parts": [{"building": "B2", "storey": "ff", "quantity": 69.0}]}}])
+    assert [(o["building"], o["storey"]) for o in T.to_edits(ITEMS[:1], one, c1)["ours"]] == [("B2", "ff")]
+
+
+def test_bad_parts_never_count_and_a_zero_part_makes_no_line():
+    def with_parts(method, parts, total):
+        return _r(method, total) | {"parts": [{"building": b, "storey": "gf", "quantity": q} for b, q in parts]}
+    good = with_parts("printed dims", [("B1", 400.0), ("B2", 300.0)], 700.0)
+    for bad in (with_parts("scaled plan", [("B1", 400.0), ("B2", 300.0)], 760.0),     # parts do not add up
+                with_parts("scaled plan", [("B1", 710.0), ("B2", -10.0)], 700.0),      # a negative part
+                with_parts("scaled plan", [("B1", 400.0), ("B2", "300")], 700.0)):     # not a number
+        assert T.compare(SPLIT, [{"R1": bad}, {"R1": good}])["R1"]["status"] == "apart"
+    zero = T.compare(SPLIT, [{"R1": _sp("scaled plan", 700.0, 0.0)}, {"R1": _sp("printed dims", 695.0, 0.0)}])
+    e = T.to_edits(ITEMS[:1], SPLIT, zero)
+    assert [o["id"] for o in e["ours"]] == ["TR1.B1.gf"]
+
+
+def test_parts_must_use_the_jobs_buildings_and_storeys(tmp_path):
+    job = {"buildings": ["B1", "B2", "site"], "storeys": ["gf", "ff"]}
+    T.check_plan(SPLIT, job)
+    with pytest.raises(T.TeamError, match="not one of the job's buildings"):
+        T.check_plan({"R1": SPLIT["R1"] | {"parts": [{"building": "B1", "storey": "gf"},
+                                                     {"building": "B9", "storey": "gf"}]}}, job)
+    E = __import__("evals.expected_set", fromlist=["x"])
+    E._write(tmp_path / "plan.json", SPLIT)
+    assert T.main(["compare", "--plan", str(tmp_path / "plan.json"), "--results", str(tmp_path / "plan.json"),
+                   "--out", str(tmp_path / "c.json")]) == 2           # a split plan without --job-info is refused
+
+
+def test_prepare_writes_job_json_and_the_cli_checks_parts_against_it(tmp_path):
+    import json
+    base = {"buildings": ["B1", "B2", "site"], "lines": [{"id": "X1", "node": "n", "building": "B1", "storey": "all",
+                                                          "unit": "m2", "from": ["R1"]}]}
+    T.prepare(base, ["R1"], {"R1": {"ref": "R1", "unit": "m2"}}, {}, {}, tmp_path, storeys=["gf", "ff"])
+    assert json.loads((tmp_path / "job.json").read_text()) == {"buildings": ["B1", "B2", "site"], "storeys": ["gf", "ff"]}
+    bad = {"R1": SPLIT["R1"] | {"parts": [{"building": "B1", "storey": "gf"}, {"building": "B1", "storey": "sf"}]}}
+    (tmp_path / "plan.json").write_text(json.dumps(bad))
+    (tmp_path / "res.json").write_text("{}")
+    for cmd in (["assign", "--k", "0"], ["compare", "--results", str(tmp_path / "res.json")]):
+        assert T.main(cmd + ["--plan", str(tmp_path / "plan.json"), "--out", str(tmp_path / "o.json"),
+                             "--job-info", str(tmp_path / "job.json")]) == 2      # storey sf is not the job's
+    (tmp_path / "plan.json").write_text(json.dumps(SPLIT))
+    assert T.main(["assign", "--k", "0", "--plan", str(tmp_path / "plan.json"), "--out", str(tmp_path / "o.json"),
+                   "--job-info", str(tmp_path / "job.json")]) == 0
+
+
+def test_one_part_places_the_leads_own_number_too():
+    one = {"R4": PLAN["R4"] | {"parts": [{"building": "B2", "storey": "ff"}]}}
+    c = {"R4": {"status": "apart", "tried": ["a", "b", "c"], "results": [], "next_allowed": True}}
+    lead = {"R4": {"why_apart": "x", "own": {"method": "lead", "quantity": 38, "unit": "nr", "evidence": EV}}}
+    e = T.to_edits([dict(ITEMS[2])], one, c, lead)
+    assert [(o["building"], o["storey"]) for o in e["ours"]] == [("B2", "ff")]
+
+
+def test_our_measure_of_a_firm_deduction_line_is_negative():
+    """The firm deducts openings on their own line (a negative quantity); estimators measure the opening area as a
+    positive number. Our line keeps the firm line's sign, so it subtracts instead of adding (F-008 brick)."""
+    e = T.to_edits(ITEMS[:1], PLAN, _cmp(), None, {"R1": (-148.2, "m2")})
+    o = e["ours"][0]
+    assert o["quantity"] == -760.0 and o["deduction"] and all(m["quantity"] < 0 for m in o["methods"])
+    from evals import answer_key as AK
+    assert AK.methods_agree(o) and not AK.methods_agree(o | {"methods": [o["methods"][0], o["methods"][1] | {"quantity": 745.0}]})
+
+
+def test_a_deduction_off_a_scored_line_gets_the_firm_figure_and_its_gap_default_is_negative():
+    c = _cmp()
+    c["R4"]["tried"] += ["sections"]
+    lead = {"R4": {"why_apart": "x", "own": {"method": "lead", "quantity": 38, "unit": "nr", "evidence": EV}}}
+    plan = PLAN | {"R4": PLAN["R4"] | {"unit": "m2"}}
+    lead["R4"]["own"]["unit"] = "m2"
+    e = T.to_edits(ITEMS, plan, c, lead, {"R1": (-700.0, "m2"), "R4": (-40.0, "m2")})
+    by = {o["id"]: o for o in e["ours"]}
+    assert by["TR1"]["firm_quantity"] == -700.0 and by["TR4"]["quantity"] == -38
+    assert e["gaps"][0]["default"] == "-38 m2"
+    from evals import answer_key as AK
+    far = [{"id": "O1", "source": "ours", "unit": "m2", "headline": True, "quantity": -500.0, "firm_quantity": -700.0}]
+    assert AK._check_firm(far, []) and not AK._check_firm([far[0] | {"quantity": -690.0}], [])
