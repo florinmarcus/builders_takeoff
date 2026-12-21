@@ -307,7 +307,11 @@ def test_a_job_with_no_firm_quantities_is_scored_on_our_take_off_and_its_scope(t
     E.approve(tmp_path, "T-AK02", "test")
     with pytest.raises(E.NotExpectedSet, match="give the drawings-only set"):      # no drawn set: refused
         E.require(tmp_path, tmp_path / "no-drawn-set", "T-AK02")
-    E._write(tmp_path / "drawn" / E.DS.MARKER, {"jobs": {"F-001": {}}})
+    E._write(tmp_path / "drawn" / E.DS.MARKER, {"jobs": {"F-001": {"log_sha256": "x"}}})
+    with pytest.raises(E.NotExpectedSet, match="not an approved drawings-only set"):   # unapproved set: refused
+        E.require(tmp_path, tmp_path / "drawn", "T-AK02")
+    dm = {"jobs": {"F-001": {"log_sha256": "x"}}}
+    E._write(tmp_path / "drawn" / E.DS.MARKER, dm | {"approved": {"logs_sha256": E.DS._logs_sha(tmp_path / "drawn", dm)}})
     assert E.require(tmp_path, tmp_path / "drawn", "T-AK02")["scope"] == SCOPE
     p = tmp_path / "T-AK02" / E.EXPECTED                       # the scope changed after approval: refused
     E._write(p, key | {"scope": SCOPE | {"package": "painting"}})

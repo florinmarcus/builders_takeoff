@@ -1116,6 +1116,9 @@ def require(out: Path, golden: Path, job: str) -> dict:
     if j.get("basis") == "scope":                   # ADR 0108: no firm quantities; our full take-off, scope approved
         from evals import answer_key as AK
         dm = _read(Path(golden) / DS.MARKER)
+        if dm and (not dm.get("jobs") or not dm.get("approved")
+                   or dm["approved"].get("logs_sha256") != DS._logs_sha(Path(golden), dm)):
+            raise NotExpectedSet(f"{job}: {Path(golden).name} is not an approved drawings-only set with jobs")
         if not dm:
             raise NotExpectedSet(f"{job}: give the drawings-only set ({Path(golden).name} has no {DS.MARKER}): a "
                                  f"scope-basis key is checked against it, to prove the job has no firm quantities")

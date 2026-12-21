@@ -52,7 +52,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    an element's rate). Wording, splits and quantities stay as written. Every removal is shown to Florin.
 2. **Drawings-only set** (`evals/drawn_set.py`, ADR 0073): only the firm lines of class DRAWN or IMPLIED (ADR 0079);
    NOT SHOWN lines leave, logged and approved. Every scorer refuses any other golden folder (a job with no firm
-   quantities has no drawings-only set: its scope-basis key is checked against the set, to prove it, step 7). The class of each line:
+   quantities has no drawings-only set: its scope-basis key is refused if the approved set lists it, step 7). The class of each line:
    the line check (`evals/drawn.py`, `evals/drawn_check.py`, `evals/miss_buckets.py`), run when a job is added.
    Laptop or cloud (W1.202). The line check reads the job's scan: `transcripts/`, `scrapbook.json`, `specs.json`.
    The scan code (`extract.pages --render`, `extract.scrapbook`, `extract.transcribe`, `extract.specs`) left main
@@ -219,8 +219,8 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    is within 10% of that figure; there is no firm figure to be nearer to. A line with no applicable geometry figure
    stands on its two agreeing methods. A line that fails is taken out of `edits.json` and becomes a gap ("two
    methods agree but the geometry does not"), `lines: []`, default: the geometry figure, stated as such. Then
-   `answer_key freeze` and `build-scope`. `require` refuses a scope-basis key for a job that has a drawings-only
-   set (it has firm quantities).
+   `answer_key freeze` and `build-scope`. `require` refuses a scope-basis key when the approved drawings-only set
+   it is given lists the job, or when that set is not approved.
 
 ### Known blind spots of the estimator team
 

@@ -30,7 +30,7 @@ to filter, so `expected_set.require` would refuse any key for B-004.
    storeys' floor areas; roofs against the roof plan footprint x the slope factor; one-per-dwelling counts against
    the dwelling count. It passes within 10% of that figure. A line with no applicable figure stands on its two
    agreeing methods. A line that fails is taken out and becomes a gap (default: the geometry figure, stated as
-   such). Our lines replace nothing. `require` checks the drawings-only set to prove the job has no firm lines.
+   such). Our lines replace nothing. `require` refuses the key when the job is in the approved drawings-only set it is given (a job with firm lines), and when that set is not approved. This checks the job is not a firm-line job; it cannot prove a firm has no take-off elsewhere.
 5. **Widens ADR 0073** for this case only: a job with firm quantities is still scored only on its drawings-only
    set; a job with none is scored on the approved scope-basis key.
 
