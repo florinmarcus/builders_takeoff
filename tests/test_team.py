@@ -220,3 +220,28 @@ def test_one_part_places_the_leads_own_number_too():
     lead = {"R4": {"why_apart": "x", "own": {"method": "lead", "quantity": 38, "unit": "nr", "evidence": EV}}}
     e = T.to_edits([dict(ITEMS[2])], one, c, lead)
     assert [(o["building"], o["storey"]) for o in e["ours"]] == [("B2", "ff")]
+
+
+def test_our_measure_of_a_firm_deduction_line_is_negative():
+    """The firm deducts openings on their own line (a negative quantity); estimators measure the opening area as a
+    positive number. Our line keeps the firm line's sign, so it subtracts instead of adding (F-008 brick)."""
+    e = T.to_edits(ITEMS[:1], PLAN, _cmp(), None, {"R1": (-148.2, "m2")})
+    o = e["ours"][0]
+    assert o["quantity"] == -760.0 and o["deduction"] and all(m["quantity"] < 0 for m in o["methods"])
+    from evals import answer_key as AK
+    assert AK.methods_agree(o) and not AK.methods_agree(o | {"methods": [o["methods"][0], o["methods"][1] | {"quantity": 745.0}]})
+
+
+def test_a_deduction_off_a_scored_line_gets_the_firm_figure_and_its_gap_default_is_negative():
+    c = _cmp()
+    c["R4"]["tried"] += ["sections"]
+    lead = {"R4": {"why_apart": "x", "own": {"method": "lead", "quantity": 38, "unit": "nr", "evidence": EV}}}
+    plan = PLAN | {"R4": PLAN["R4"] | {"unit": "m2"}}
+    lead["R4"]["own"]["unit"] = "m2"
+    e = T.to_edits(ITEMS, plan, c, lead, {"R1": (-700.0, "m2"), "R4": (-40.0, "m2")})
+    by = {o["id"]: o for o in e["ours"]}
+    assert by["TR1"]["firm_quantity"] == -700.0 and by["TR4"]["quantity"] == -38
+    assert e["gaps"][0]["default"] == "-38 m2"
+    from evals import answer_key as AK
+    far = [{"id": "O1", "source": "ours", "unit": "m2", "headline": True, "quantity": -500.0, "firm_quantity": -700.0}]
+    assert AK._check_firm(far, []) and not AK._check_firm([far[0] | {"quantity": -690.0}], [])
