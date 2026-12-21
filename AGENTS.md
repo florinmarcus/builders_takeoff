@@ -103,6 +103,7 @@ python tools/parking.py [--stale]         # the ship list; --stale: later rows u
 python tools/gates.py install             # git commit-msg hook for clones outside Claude Code
 python tools/gates.py ci BASE..HEAD       # CI checks
 python tools/review.py [--model sonnet]   # headless review of your unpushed change
+/grill-me                                 # a relentless interview: one round of numbered questions with recommended answers
 python -m evals.drawn_set ...             # the drawings-only golden set (laptop)
 python -m evals.expected_set ...          # the expected set (laptop or cloud)
 python -m evals.expected_judge ...        # plain judge: our lines against the approved expected set
