@@ -1,6 +1,6 @@
 # W1.206 outside-wall prototype (scratch, not product)
 
-Kept here so the work survives the session (W1.206 wrap-up, 22 Dec). Not imported by product code. CI runs only `heights.py`, through `tests/test_proto_w1206_heights.py`; the other scripts are not run.
+Kept here so the work survives the session (W1.206 wrap-up, 22 Dec). Not imported by product code. CI runs only the plain-code modules: `heights.py` and `openings.py` through `tests/test_proto_w1206_heights.py`, `storeys.py` through `tests/test_proto_w1206_storeys.py`; the other scripts are not run.
 Paths inside the scripts point at the session scratchpad; adjust `S` before running elsewhere. Inputs not in git: the job cards (`cards.json`, S3 `takeoff/bt-cloud/job-cards/`; `prog.py` reads `{S}/w194/cards.json`), the plan, grid and section pages per job (firm drawings, S3 `takeoff/drawings/`), the calibrated keys (see "Answer keys" below), and the F-009 hand outline (30 sides, 105.5 m) at S3 `takeoff/bt-cloud/outlines/F-009.json`, which `measure.py` reads from `{S}/w184/in/F-009_outline.json`. `grid.json` (the F-009 grid spec that `measure.py` loads on import, no firm text) is committed here; copy it to `{S}/w187/grid.json` or point `measure.py` at this folder. No firm text, no
 raw AI answers in git: results, traces and scores are in S3 `takeoff/bt-cloud/proto-w1.206/` (W1.206 runs, `scores.json`, `bim_add*.json`; the W1.193 100-run baseline under `w193-noise/`).
 
@@ -275,6 +275,91 @@ Two things that went wrong on the way, kept here so they are not repeated:
 
 Rerun: `openfind.py`, then `replay4.py`; their docstrings give the environment. The sheet list per job is a JSON
 file outside git (firm file names stay there).
+
+## Walls per storey (W1.213, 22 Dec): one change against the openings step
+
+Before, only the ground floor plan was traced and each wall was stretched to its part's full height. Now each
+storey that has a floor plan brings its own traced walls. Held fixed and not read again: the ground-floor walls
+(the first run's traces), the parts and their storey heights (W1.209), the openings (W1.210). Stand-in heights stay
+as they were: that is the next change.
+
+```mermaid
+flowchart LR
+    g["ground floor (fixed):<br/>first run's walls, parts"] --> m
+    u["upper floor plans<br/>upper_inputs.py: page + grid picture"] --> t["uppertrace.py, AI<br/>stage 2 v3: this floor's outside face;<br/>wall-to-part only where 2+ parts reach it"]
+    t --> o["replay3.outline_of<br/>measured by proto3, as the ground floor"]
+    o --> r["storeys.register<br/>the upper plan moved onto<br/>the ground floor's frame"]
+    r --> m["storeys.to_storey_model<br/>ONE BIM model: a stack of storeys<br/>per part, a wall on its own storey"]
+    m --> h["storeys.hang<br/>saved openings on the storey<br/>their height says"]
+    h --> c["openings.check, net<br/>(beside the BIM model, as W1.210)"]
+    c --> s["replay5.py: 13 lines,<br/>W1.210 beside now; scores5.json"]
+```
+
+| File | Role |
+|---|---|
+| `upper_inputs.py` | An upper floor plan as its own plan key `<job>.<storey>`: the page alone and its grid picture, drawn by `proto3` at the sheet's scale. Which sheet holds which floor is a JSON file outside git |
+| `prompt_stage2_v3.txt`, `uppertrace.py` | The one new reading: the ground floor's stage 2 prompt, naming the floor. Where more than one part reaches the storey, `prompt_wallpart_v1.txt` (unchanged) names each wall's part; else code does |
+| `storeys.py` | Plain code, tested on a made-up building in `tests/test_proto_w1206_storeys.py`: `to_storey_model`, `register`, `stands_on`, `hang`, `group_net` |
+| `replay3.py` (`outline_of`, `fixed`), `replay4.py` (`read_openings`) | Split out so the same code measures a ground and an upper trace and sizes the openings; their own results do not change |
+| `replay5.py` | The glue and the score table |
+
+Rules in `storeys.py`:
+
+- **One BIM model** (`bim/bimmodel` with storeys per part, W1.211). Each part has its own stack of storeys; a wall
+  sits on its own part's storey and takes that storey's height; the ground floor closes across the parts. Checked
+  on every run: with the ground floor alone, every wall stretched as before, this one model gives the W1.209
+  replay's area to the centimetre (`same_as_replay`), so using it is not a second change in the numbers.
+- **A storey with no traced plan is carried by the walls below it** (the old stretch, kept only there). A storey
+  read under 1.0 m to the eaves (a roof storey) has no outside wall and is not traced.
+- **An upper wall whose part is not named** takes the main part's height for that storey, ASSUMED with a question.
+- **A wall the AI traced but code cannot measure** keeps its traced line, ASSUMED with a question (`ai_point`):
+  counted, never dropped. That was already so for areas; the scored length lines are still the first run's.
+- **`register`**: an upper plan is on its own page, so its walls are shifted onto the ground floor's frame by the
+  shift that lays most upper wall length on ground-floor wall lines. `stands_on` then says how much of each upper
+  wall stands on a ground-floor wall; the rest is a set-back stretch.
+- **`hang`**: an opening the AI gave a fixed ground-floor wall goes, by its height above the ground floor, to the
+  wall of its storey that stands over that wall. An opening the AI could give no fixed wall (it sits in a set-back
+  wall) cannot be put on one wall by plain code: it is taken off its storey's set-back stretches as a group, a
+  marked guess with a question, counted apart. Placing it on its own wall needs a new openings reading.
+
+Result, 5 jobs (F-007, F-008, F-009, F-012, F-013), 2 runs each, 18 AI calls (12 traces, 6 wall-to-part), 0
+failures, every call read the PDF; 13 scored lines, 26 scores, net or gross per line as W1.210:
+
+| Band | W1.210 | Walls per storey |
+|---|---|---|
+| within 10% | 8 | 12 |
+| within 25% | 10 | 6 |
+| within 50% | 4 | 3 |
+| over 50% | 4 | 5 |
+
+| Job | Storeys traced | Upper walls, m | Upper area, m2 | Of it set back, m | Gross before, now | Openings hung on upper walls | as a group | Refused walls |
+|---|---|---|---|---|---|---|---|---|
+| F-007 | ground, first | 48.2 | 112 | 3.6 | 254, 262 | 11 | 1, 0 | 0 |
+| F-008 | ground, first, second | 190, 217 | 615, 705 | 5.3, 8.3 | 931 and 947, 996 and 1103 | 31, 34 | 0 | 8, 4 |
+| F-009 | ground, first | 78.0 | 234, 242 | 17.3 | 533 and 540, 585 and 594 | 16 | 4 | 3 |
+| F-012 | ground, first | 64.5 | 174 | 30.1 | 370, 462 and 456 | 8 | 8 | 0 |
+| F-013 | ground, first | 71.8 | 183, 189 | 6.7 | 393 and 398, 409 and 415 | 23 | 2 | 0 |
+
+No upper wall was dropped: 4 and 10 of F-008's first-floor traced walls and 1 and 2 of its second-floor ones were
+not measured by code and stay as the AI's line, ASSUMED. The ground floor closes in one BIM model on F-007, F-012
+and F-013 (centre line 49.43, 80.33 and 74.45 m from the model). F-008 is refused at the close (`floor-levels`: its
+two blocks' ground floors are 850 mm apart) and F-009 by its three pier nibs, as before.
+
+What it shows:
+
+- **The missing upper walls are found.** F-012's first floor measures 64.5 m, 30.1 m of it standing on no
+  ground-floor wall; all 33 of its openings now have a wall or a set-back stretch (25 before).
+- **Noise between the 2 runs is up on F-008: 10% on the net area** (1.5% before); at most 2.4% on the other four.
+  On F-008 the BIM model refused 2 second-floor walls of one run (`no-crossing`, 21 m), and code measured 17 of 21
+  first-floor walls in one run and 11 in the other from nearly the same points.
+- **The side check** (other measures of the same walls, not scored) says the scores still hide errors:
+  F-012 gross 462 and 456 against 410, because 3 ground-floor walls still take the stand-in height (111 and 100 m2,
+  about 40 to 48 too much); F-013 gross 409 and 415 against 437, storey heights judged low and the bays' stand-in
+  now counted with the first-floor wall above them; F-008 gross 996 and 1103 against 930 to 975.
+- Not in any storey: gable walls above the eaves. Unchanged: the lines that compare unlike things.
+
+Rerun (needs `aws` logged in, `uv sync --group bim`, `--with pillow`, the `claude` CLI): `upper_inputs.py`, then
+`uppertrace.py`, then `replay5.py`; their docstrings give the environment.
 
 ## Next step (as written at the first wrap-up)
 

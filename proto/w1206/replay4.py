@@ -60,16 +60,11 @@ def near(lines, box, pad=1.0):
     return [l for l in lines if x0 <= l[0][0] <= x1 and x0 <= l[1][0] <= x1 and y0 <= l[0][1] <= y1 and y0 <= l[1][1] <= y1]
 
 
-def run(job, n, cache):
-    rid = f"{job}-S{n}"; x = R3.run(job, n)
-    faces = {int(k): v for k, v in x["wall_faces"].items()}
+def read_openings(job, n, cache):
+    """The saved openings of one run, each with its size (openings.size) and its foot above the ground floor. Plain
+    code. Returns (ops, the AI's answer, {sheet: scale ratios})."""
+    rid = f"{job}-S{n}"
     ans = json.load(open(f"{OUT}/runs/{rid}/openings.json"))
-    walls = {}
-    for i, idx in enumerate(x["fixed_to_outline"], 1):
-        fs = [faces[k] for k in idx if k in faces]
-        hs = [f["height"] for f in fs if f["height"] is not None]
-        walls[i] = dict(length=x["fixed_len"][i - 1], height=max(hs) if hs else None, in_model=bool(fs),
-                        outline=max((k for k in idx if k in faces), key=lambda k: faces[k]["area"] or 0, default=None))
     ops, ratios = [], {}
     for o in ans["openings"]:
         sid = o["sheet"]
@@ -85,6 +80,19 @@ def run(job, n, cache):
         w, h, basis, how = O.size(o, near(cache[sid], o["box"]), cache.get(("text", pf)))
         ops.append(dict(id=o["id"], kind=o["kind"], mark=o.get("mark"), wall=o["wall"], width=w, height=h, basis=basis, how=how,
                         along=o.get("along_m"), base=round(o["ground_y"] - max(o["box"][1], o["box"][3]), 3)))
+    return ops, ans, ratios
+
+
+def run(job, n, cache):
+    x = R3.run(job, n)
+    faces = {int(k): v for k, v in x["wall_faces"].items()}
+    walls = {}
+    for i, idx in enumerate(x["fixed_to_outline"], 1):
+        fs = [faces[k] for k in idx if k in faces]
+        hs = [f["height"] for f in fs if f["height"] is not None]
+        walls[i] = dict(length=x["fixed_len"][i - 1], height=max(hs) if hs else None, in_model=bool(fs),
+                        outline=max((k for k in idx if k in faces), key=lambda k: faces[k]["area"] or 0, default=None))
+    ops, ans, ratios = read_openings(job, n, cache)
     acc, ref = O.check(ops, walls)
     areas = {k: f["area"] for k, f in faces.items()}
     res = O.net(areas, [{**o, "wall": walls[o["wall"]]["outline"]} for o in acc])

@@ -55,16 +55,13 @@ def on_outline(seg, outer):
     return out
 
 
-def run(job, n):
+def outline_of(key, walls, wp, t):
+    """Traced walls (grid points) with their wall-to-part answers into an outline: measured by proto3 on the plan
+    `key` (proto3.S and proto3.OUT say where it is), walls in line joined within a part, a split wall as two walls on
+    the same line. Returns dict(outer, inner, basis, parts, segs, splits, dropped, m)."""
     import proto3, pymupdf
-    proto3.S = S; proto3.OUT = f"{S}/w193/inputs"
-    rid = f"{job}-S{n}"; cwd = f"{W}/runs/{rid}"; fr = FIRST[job]["runs"][n - 1]
-    walls = json.load(open(f"{cwd}/walls.json"))["walls"]            # the first run's walls, numbered
-    wp = json.load(open(f"{cwd}/wallparts.json"))["walls"]
-    parts = (json.load(open(f"{PARTS}/runs/{rid}/result.json")).get("stage1") or {}).get("parts", [])
-    m = proto3.measure(job, walls); k = proto3.m_per_mm(job)
-    assert abs(m["total_m"] - fr["outer"]) < 0.011, f"{rid}: the fixed walls measure {m['total_m']} m, the first run {fr['outer']} m"
-    G = json.load(open(f"{proto3.OUT}/{job}_grid.json")); der = pymupdf.Matrix(*G["derot"])
+    m = proto3.measure(key, walls); k = proto3.m_per_mm(key)
+    G = json.load(open(f"{proto3.OUT}/{key}_grid.json")); der = pymupdf.Matrix(*G["derot"])
     def g2mm(p):
         pt = pymupdf.Point(G["clip"][0] + p[0] * G["px_m"] * 72 / G["dpi"], G["clip"][1] + p[1] * G["px_m"] * 72 / G["dpi"]) * der
         return (pt.x / proto3.MM, pt.y / proto3.MM)
@@ -75,8 +72,8 @@ def run(job, n):
             p, q = g2mm(w["start"]), g2mm(w["end"]); segs.append([(p[0] * k, -p[1] * k), (q[0] * k, -q[1] * k)]); basis.append("ai_point")
         f = frac(w, a["split_at"]) if a.get("split_at") else None
         label.append((a["part"], round(f, 4), a["part_after"]) if f is not None and 0.02 < f < 0.98 and a["part_after"] != a["part"] else (a["part"],))
-    t = fr["t"]
-    oc, ic, basis, label, dropped = B.outline(segs, basis, label, [t] * len(segs))
+    t = t if t is not None else m["thickness_m"]
+    oc, ic, basis, label, dropped = B.outline([list(s) for s in segs], list(basis), label, [t] * len(segs))
     outer, inner, fb, wparts, splits = [], [], [], [], 0
     for i, lab in enumerate(label):                                  # a split wall becomes two walls on the same line
         j = (i + 1) % len(oc)
@@ -86,10 +83,28 @@ def run(job, n):
             outer.append((oc[i][0] + (oc[j][0] - oc[i][0]) * f, oc[i][1] + (oc[j][1] - oc[i][1]) * f))
             inner.append((ic[i][0] + (ic[j][0] - ic[i][0]) * f, ic[i][1] + (ic[j][1] - ic[i][1]) * f))
             fb.append(basis[i]); wparts.append(lab[2])
-    x = H.to_part_models(outer, inner, fb, wparts, parts, fr["t_src"] != "printed", fr["height_total"] or None)
+    return dict(outer=outer, inner=inner, basis=fb, parts=wparts, segs=segs, splits=splits, dropped=dropped, m=m)
+
+
+def fixed(job, n):
+    """The first run's ground-floor walls as an outline (checked against the first run's length), with the parts."""
+    import proto3
+    proto3.S = S; proto3.OUT = f"{S}/w193/inputs"
+    rid = f"{job}-S{n}"; cwd = f"{W}/runs/{rid}"; fr = FIRST[job]["runs"][n - 1]
+    walls = json.load(open(f"{cwd}/walls.json"))["walls"]            # the first run's walls, numbered
+    wp = json.load(open(f"{cwd}/wallparts.json"))["walls"]
+    parts = (json.load(open(f"{PARTS}/runs/{rid}/result.json")).get("stage1") or {}).get("parts", [])
+    o = outline_of(job, walls, wp, fr["t"])
+    assert abs(o["m"]["total_m"] - fr["outer"]) < 0.011, f"{rid}: the fixed walls measure {o['m']['total_m']} m, the first run {fr['outer']} m"
+    return dict(o, walls=walls, parts_read=parts, fr=fr)
+
+
+def run(job, n):
+    o = fixed(job, n); fr, outer, segs = o["fr"], o["outer"], o["segs"]
+    x = H.to_part_models(outer, o["inner"], o["basis"], o["parts"], o["parts_read"], fr["t_src"] != "printed", fr["height_total"] or None)
     x["fixed_to_outline"] = [on_outline(s, outer) for s in segs]     # W1.210: fixed wall number - 1 -> outline walls
     x["fixed_len"] = [round(math.dist(*s), 3) for s in segs]
-    x.update(run=f"S{n}", walls=len(walls), dropped_kinks=dropped, splits=splits, outer=fr["outer"], centre=fr["centre"], t=t,
+    x.update(run=f"S{n}", walls=len(o["walls"]), dropped_kinks=o["dropped"], splits=o["splits"], outer=fr["outer"], centre=fr["centre"], t=fr["t"],
              one_height=fr["height_total"], gross=x["gross_from_model"], first_gross=fr["gross"],
              outer_from_corners=round(sum(math.dist(outer[i], outer[(i + 1) % len(outer)]) for i in range(len(outer))), 2))
     return x
