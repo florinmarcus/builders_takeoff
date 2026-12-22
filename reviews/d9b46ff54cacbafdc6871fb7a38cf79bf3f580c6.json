@@ -1,0 +1,73 @@
+{
+  "tree": "d9b46ff54cacbafdc6871fb7a38cf79bf3f580c6",
+  "head": "460f95bf921dc5417c2c30a5e9b1fb7dad8021fa",
+  "base": "9de291b8d2b570447579d655f4056f3a39e1983d",
+  "branch": "claude/evals-w1.204",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T09:02:00Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_dictionary_v28.py",
+      "problem": "Code guidelines rule 7 (versions live in files, not names): the new test module name `test_dictionary_v28.py` and the new function names `test_v28_holds_the_new_nodes_in_existing_elements_and_passes_its_checks` and `test_the_list_as_of_2_7_leaves_out_exactly_the_new_nodes` carry dictionary versions.",
+      "fix": "Rename by behaviour, for example `tests/test_dictionary_since.py`, with `test_the_added_nodes_sit_in_existing_elements_and_pass_the_checks` and `test_the_list_as_of_an_older_version_leaves_out_exactly_the_later_nodes`. The version strings stay inside the test bodies."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/bench_expected.py",
+        "evals/dictionary.py",
+        "tests/fixtures/prompt-bench/expected_rewrite.v3/T-EX02.run-1.json",
+        "tests/fixtures/prompt-bench/expected_rewrite.v3/T-EX02.run-2.json",
+        "tests/test_dictionary_v28.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_dictionary_v28.py",
+          "problem": "Code guidelines rule 7 (versions live in files, not names): the new test module name `test_dictionary_v28.py` and the new function names `test_v28_holds_the_new_nodes_in_existing_elements_and_passes_its_checks` and `test_the_list_as_of_2_7_leaves_out_exactly_the_new_nodes` carry dictionary versions.",
+          "fix": "Rename by behaviour, for example `tests/test_dictionary_since.py`, with `test_the_added_nodes_sit_in_existing_elements_and_pass_the_checks` and `test_the_list_as_of_an_older_version_leaves_out_exactly_the_later_nodes`. The version strings stay inside the test bodies."
+        }
+      ],
+      "seconds": 22.3,
+      "tokens": {
+        "input": 108377,
+        "output": 3174
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "method/dictionary.v2.json",
+        "method/nrm2-map.v1.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.9,
+      "tokens": {
+        "input": 74999,
+        "output": 1701
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 36.2,
+  "tokens": {
+    "input": 183376,
+    "output": 4875
+  }
+}
