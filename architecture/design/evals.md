@@ -89,11 +89,15 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    key's `gaps`: id, question to the estimator, why (evidence), lines affected, default. An optional `basis_note`
    (plain words, never empty) says which standard the take-off follows, e.g. a trade package measured by NRM 2 work
    sections (ADR 0107); `expected.md` prints it for the approver. A `default` line is never
-   high and always named by a gap. Our line records its `methods` and is scored by the plain judge
-   (`headline: true`) only when 2+ independent methods agree within 5%, never in unit `item` ("1 item" by two
-   methods is no measurement; such a line is kept, unscored, needs no gap and has no 10% check against the firm);
-   else it is a gap, not a number, and
-   `answer_key.scored` (used by `expected_judge`) leaves it out. Our line carries `from` = the firm refs it
+   high and always named by a gap. Our line records its `methods`; `headline: true` tags it when 2+ independent
+   methods agree within 5% (never in unit `item`), else it is a gap with a default. **No holes
+   ([ADR 0110](../../decisions/0110-no-holes-every-line-with-a-number-is-scored.md), Florin 22 Dec):** every line
+   with a number is scored by the plain judge (`answer_key.scored`, used by `expected_judge`), defaults and low
+   confidence included; each line carries `scored`, the key carries `score_rule` and `holes` (lines with no number,
+   and the firm lines it could not place: no node, unit differs). The judge compares `item` and `nr` as one unit.
+   `headline` stays as the tag for a high-confidence view. An approved key from before ADR 0110 is converted with
+   `python -m evals.answer_key convert --src OLD --out NEW --golden DRAWN --job J`: only `scored`, `score_rule`
+   and `holes` may change (`flags_only` proves it), into a new folder, approved again there. Our line carries `from` = the firm refs it
    `replaces`. Its `firm_quantity` is the sum of the firm lines it replaces (same unit); our lines that split one
    firm line by storey or block share a `firm_group` and are compared once, on their sum. Over 10% from the firm's
    figure needs agreeing methods and a gap. **Our lines and removals apply only to the plain judge
@@ -124,7 +128,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    flowchart LR
        edits[("edits.json<br/>removed, ours + methods, gaps")] --> fz["answer_key freeze<br/>gaps: date + hash,<br/>before any run"]
        v3[("expected set v3")] & fz --> b["answer_key build<br/>+ check"] --> k[("answer key v4")]
-       k --> sc["answer_key.scored<br/>ours only when 2+ methods<br/>agree within 5%"] --> qa["(a) quantity bands"]
+       k --> sc["answer_key.scored<br/>every line with a number<br/>(ADR 0110: no holes)"] --> qa["(a) quantity bands"]
        k -.-> ga["(b) gaps: hits, false confidence, noise<br/>not built yet"]
    ```
 
@@ -188,6 +192,10 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      applies. A line that fails keeps the firm's figure, exactly as a still-apart default does (next bullet), and
      its gap says why; a line that passes stands, with its gap (`default`: ours). The session records the figure
      used in the gap's `why`. No code does this check yet.
+     Also (manager rule 22 Dec, F-013): our biggest scored lines with no firm figure in the same unit get the same
+     check against an independent figure (an agent that sees no team files): wall areas, roof slope areas, eaves
+     and similar. Within 10% passes; a fail makes the line a default (low, not scored) under an existing gap,
+     the gap cap of 8 kept.
    - A still-apart `default` over 10% from the firm's figure is refused by `build` (ours stands against the firm
      only when methods agree; the trial build shows it). The session then takes our line out of `edits.json` and
      keeps the firm's figure: a ref on a scored line keeps that line, and the item's gap names its id (`X..`); a
@@ -248,8 +256,8 @@ Measured on real jobs; the product's own take-off must be checked against each.
 
 The scored lines are the firm's DRAWN and IMPLIED lines (ADR 0073, 0079); for a job with no firm quantities, our
 full take-off on its approved scope-basis key (ADR 0108, step 7). The plain judge (`evals.expected_judge`)
-on a v4 key also scores our own lines measured from the drawings, only where 2+ independent methods agree within 5%,
-and leaves out firm lines the key removed as not on the drawings (ADR 0105). The pair judge headline and the ledger
+on a v4 key also scores our own lines measured from the drawings: every line with a number (ADR 0110; before it,
+only where 2+ independent methods agreed within 5%), and leaves out firm lines the key removed as not on the drawings (ADR 0105). The pair judge headline and the ledger
 are unchanged (P238 moves them later).
 
 - **Per firm line:** |ours / firm - 1| on the count-once group totals (`evals/count_once.py`, `evals/qty_groups.py`):

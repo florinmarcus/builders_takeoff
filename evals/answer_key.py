@@ -40,6 +40,11 @@ GAP_KEYS = ("id", "question", "why", "evidence", "lines", "default")
 # Florin, 21 Dec (ADR 0105 rules 3-4, ADR 0106 rule 4): our line counts in the headline only when 2+ independent
 # methods agree within METHOD_TOL; ours against the firm's figure past FIRM_TOL is also a gap; at most GAP_CAP gaps.
 METHOD_TOL, FIRM_TOL, GAP_CAP = 0.05, 0.10, 8
+# Florin, 22 Dec (ADR 0110, superseding the scoring parts of 0105 rules 3-4 and 0106 rule 4): no holes. Every line
+# with a number is scored, ours too, defaults and low confidence included; `headline` stays as a tag ("2+ methods
+# agree") for a high-confidence view. An item line with a number scores as a count. A line with no number, and every
+# firm line the key could not place (`not_scored`), is a hole, listed per job.
+SCORE_ALL = "all lines with a number (ADR 0110)"
 
 
 class NotAnswerKey(E.NotExpectedSet):
@@ -66,15 +71,60 @@ def methods_agree(ln: dict) -> bool:
     return max(qs) / min(qs) - 1 <= METHOD_TOL
 
 
+def hole_why(ln: dict) -> str | None:
+    """Why a key line cannot be scored (ADR 0110), or None: only a line with no number is a hole."""
+    q = ln.get("quantity")
+    return None if isinstance(q, (int, float)) and not isinstance(q, bool) else "no quantity"
+
+
+def holes(key: dict) -> list[dict]:
+    """Every hole of a key: lines with no number, then the firm lines it could not place (no node, unit differs)."""
+    return ([{"id": ln.get("id"), "why": hole_why(ln)} for ln in key.get("lines") or [] if hole_why(ln)]
+            + [{"ref": n.get("ref"), "why": n.get("why")} for n in key.get("not_scored") or []])
+
+
+def score_all(key: dict) -> dict:
+    """The key under ADR 0110: every line flagged `scored`, the holes listed, the rule named. Nothing else changes."""
+    lines = [ln | {"scored": hole_why(ln) is None} for ln in key["lines"]]
+    out = key | {"lines": lines, "score_rule": SCORE_ALL}
+    return out | {"holes": holes(out)}
+
+
+def flags_only(old: dict, new: dict) -> list[str]:
+    """What differs between a key and its ADR 0110 conversion beyond `scored`, `score_rule` and `holes` (empty: only
+    the scoring flags changed). The proof for a converted approved key."""
+    def bare(k: dict) -> dict:
+        out = {x: v for x, v in k.items() if x not in ("score_rule", "holes", "inputs")}
+        return out | {"lines": [{x: v for x, v in ln.items() if x != "scored"} for ln in k.get("lines") or []]}
+    a, b = bare(old), bare(new)
+    return sorted(x for x in set(a) | set(b) if json.dumps(a.get(x), sort_keys=True) != json.dumps(b.get(x), sort_keys=True))
+
+
+def convert(src: Path, out: Path, golden: Path | None, job: str) -> tuple[dict, dict]:
+    """An approved key re-flagged under ADR 0110 into a new folder, not approved there; refuses any other change."""
+    E.require(src, golden, job)                            # only an approved, unchanged key is converted
+    old = E._read(Path(src) / job / E.EXPECTED)
+    new = score_all({k: v for k, v in old.items() if k != "inputs"})
+    diff = flags_only(old, new)
+    if diff:
+        raise NotAnswerKey(f"{job}: the conversion changed more than the scoring flags: {diff}")
+    save(out, golden, job, new, (old.get("inputs") or {}) | {"converted_from": E._sha(Path(src) / job / E.EXPECTED)})
+    return old, new
+
+
 def gaps_sha(gaps: list[dict]) -> str:
     return E._sha_text(json.dumps(gaps, sort_keys=True, ensure_ascii=False))
 
 
 def scored(key: dict, ours: bool = True) -> dict:
-    """The key as the plain judge scores it: our lines whose methods do not agree are left out (they are gaps).
-    ours=False: the firm's lines alone (every score is shown both ways, W1.200)."""
+    """The key as the plain judge scores it. Under ADR 0110 (`score_rule`): every line flagged `scored`. Before it:
+    our lines whose methods do not agree are left out (they are gaps). ours=False: the firm's lines alone (every
+    score is shown both ways, W1.200)."""
     if key.get("schema") != SCHEMA:
         return key
+    if key.get("score_rule") == SCORE_ALL:
+        return key | {"lines": [ln for ln in key["lines"] if ln.get("scored")
+                                and (ours or ln.get("source") != "ours")]}
     return key | {"lines": [ln for ln in key["lines"] if ln.get("source") != "ours" or (ours and ln.get("headline"))]}
 
 
@@ -134,8 +184,13 @@ def check(key: dict) -> list[str]:
         out.append("basis_note must be plain words (the standard the take-off follows), not empty")
     if len(set(gap_ids)) != len(gap_ids):
         out.append("gap ids repeat")
+    rule = key.get("score_rule")
+    if rule not in (None, SCORE_ALL):
+        out.append(f"unknown score_rule {rule!r}")
     for ln in lines:
         lid = ln.get("id")
+        if rule == SCORE_ALL and ln.get("scored") is not (hole_why(ln) is None):
+            out.append(f"{lid}: scored must be true exactly when the line has a number (ADR 0110)")
         for k in LINE_KEYS:
             if k not in ln:
                 out.append(f"{lid}: no {k}")
@@ -244,6 +299,7 @@ def build(base: dict, edits: dict) -> dict:
             **({"basis_note": edits["basis_note"]} if "basis_note" in edits else {}),
             "counts": (base.get("counts") or {}) | {"key_lines": len(lines), "ours": len(ours),
                                                      "removed": len(removed), "gaps": len(edits.get("gaps") or [])}}
+    key = score_all(key)                             # ADR 0110: no holes; every line with a number is scored
     problems = check(key)
     if problems:
         raise NotAnswerKey("; ".join(problems))
@@ -343,6 +399,11 @@ def main(argv: list[str] | None = None) -> int:
     bs.add_argument("--scope", required=True, type=Path, help="the job card's scope (JSON)")
     bs.add_argument("--out", required=True, type=Path)
     bs.add_argument("--job", required=True)
+    cv = sub.add_parser("convert", help="an approved key re-flagged under ADR 0110 (no holes) into a new folder")
+    cv.add_argument("--src", required=True, type=Path, help="the approved key folder")
+    cv.add_argument("--out", required=True, type=Path, help="the new folder")
+    cv.add_argument("--golden", required=True, type=Path, help="the approved drawings-only set")
+    cv.add_argument("--job", required=True)
     f = sub.add_parser("freeze", help="freeze the gaps in an edits file before any run: date and hash")
     f.add_argument("--edits", required=True, type=Path)
     f.add_argument("--date", required=True, help="the day the gaps were frozen, before any tool run")
@@ -355,6 +416,12 @@ def main(argv: list[str] | None = None) -> int:
             edits["gaps_frozen"] = {"date": a.date, "sha256": gaps_sha(edits.get("gaps") or [])}
             a.edits.write_text(json.dumps(edits, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
             print(f"frozen {len(edits.get('gaps') or [])} gaps on {a.date}")
+            return 0
+        if a.cmd == "convert":
+            old, new = convert(a.src, a.out, a.golden, a.job)
+            before = len(scored({k: v for k, v in old.items()})["lines"])
+            print(f"{a.job}: lines {len(new['lines'])}, scored {before} -> {len(scored(new)['lines'])}, "
+                  f"holes {len(new['holes'])}; only the scoring flags changed; not counted until approved")
             return 0
         if a.cmd == "build-scope":
             edits = json.loads(a.edits.read_text(encoding="utf-8"))
