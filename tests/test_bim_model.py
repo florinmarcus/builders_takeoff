@@ -1596,3 +1596,15 @@ def test_opening_in_a_gable_has_no_rectangle_net_area():
     assert qty.opening_area(m, "O1").number == pytest.approx(0.72)
     with pytest.raises(ValueError):
         qty.wall_areas(m, "W1")
+
+
+def test_foot_a_missing_foot_on_a_storey_with_one_below_allows_nothing_below_the_floor():
+    m = new()                                                # 00 at 0.000 and 01 at 2.700, one part: no foot on 01
+    q = m.ask("threshold level not read", "01", ("C1",)).id
+    gone = Value(None, Basis.MISSING, q)
+    assert isinstance(m.add_wall(wall((0, 0), (6, 0), storey="01", foot=gone)), Accepted)
+    r = refuse(m, put(door("W1", 1.0, 2.4, 2.1, sill_value=Value(-0.5, Basis.SCALED))), "opening-in-height")
+    assert r.numbers == {"sill": -0.5, "wall_foot": 0.0}
+    r = refuse(m, put(door("W1", 1.0, 2.4, 2.9, sill_value=gone)), "opening-in-height")    # taller than the 2.7 m wall
+    assert r.numbers == {"height": 2.9, "wall_height": 2.7, "wall_foot": 0.0}
+    assert isinstance(m.add_opening(door("W1", 1.0, 2.4, 2.1)), Accepted)

@@ -217,6 +217,19 @@ def wall_taller(height: float | None, storey_h: float | None, spans: str | None,
                    "Say spans 'storeys' or 'gable' if it is taller; else check the height and the storey.")
 
 
+def storeys_under(storey: StoreyIn, storeys: Sequence[StoreyIn]) -> list[str]:
+    """The storeys of the same part with a known floor level below this storey's (by more than 10 mm)."""
+    level = storey.floor_level.number
+    return [s.name for s in storeys if s.part == storey.part and s.name != storey.name and level is not None
+            and s.floor_level.number is not None and s.floor_level.number < level - STACK_M - EPS]
+
+
+def deepest_foot(storey: StoreyIn, storeys: Sequence[StoreyIn]) -> float:
+    """The deepest foot `wall-foot` allows a wall on this storey: 0 where a storey of its part lies below, else
+    1.0 m. A foot not read yet is taken at this depth by `opening-in-height`."""
+    return 0.0 if storeys_under(storey, storeys) else FOOT_BELOW_M
+
+
 def wall_foot(foot: float | None, storey: StoreyIn, storeys: Sequence[StoreyIn], axis: Line, near: Near
               ) -> Refused | None:
     """A wall's foot is at its storey's floor level or up to 1.0 m below it (a garage door's threshold, a step down
@@ -228,9 +241,7 @@ def wall_foot(foot: float | None, storey: StoreyIn, storeys: Sequence[StoreyIn],
                        {"foot_below": foot, "min": 0.0, "max": FOOT_BELOW_M}, near(axis),
                        "Give how far the foot is below the floor level, 0 or more; a deeper wall is a wall of the "
                        "storey below or a wall below ground, not this one.")
-    level = storey.floor_level.number
-    under = [s.name for s in storeys if s.part == storey.part and s.name != storey.name and level is not None
-             and s.floor_level.number is not None and s.floor_level.number < level - STACK_M - EPS]
+    under = storeys_under(storey, storeys)
     if foot > EPS and under:
         return Refused("wall-foot", f"The wall's foot is {foot:.3f} m below the floor of storey {storey.name}, but "
                        f"storey {under[0]} lies below it: that strip is a wall of the storey below.",
@@ -533,17 +544,19 @@ def opening_in_wall(o: OpeningIn, w: Wall) -> Refused | None:
                    "across two walls is two openings or a question.")
 
 
-def opening_in_height(o: OpeningIn, wall_h: float | None, w: Wall) -> Refused | None:
+def opening_in_height(o: OpeningIn, wall_h: float | None, w: Wall, deepest: float = FOOT_BELOW_M
+                      ) -> Refused | None:
     """The sill is at or above the wall's foot and the head at or below the wall's head, within 10 mm. Sill and head
     are above the storey's floor level; the wall's foot is at it, or `foot_below` it (W1.219), so a sill may be
     below 0 down to the foot. Each number that is there is checked on its own: a sill above the wall's head or a
     height taller than the wall's face is refused even while the other is missing. A wall height that is missing
-    waits. A foot that is missing is taken at the deepest `wall-foot` allows (1.0 m), so what could fit waits and
-    what cannot fit any foot is refused."""
+    waits. A foot that is missing is taken at `deepest`, the deepest `wall-foot` allows on the wall's storey
+    (`deepest_foot`: 1.0 m, or 0 where a storey of its part lies below), so what could fit waits and what cannot fit
+    any allowed foot is refused."""
     sill, height = o.sill.number, o.height.number
     foot = 0.0 if w.foot_below is None else w.foot_below.number
     if foot is None:
-        foot = FOOT_BELOW_M          # a foot not read yet: nothing may sit below the deepest foot `wall-foot` allows
+        foot = deepest               # a foot not read yet: nothing may sit below the deepest foot `wall-foot` allows
     if sill is not None and sill < -foot - OPENING_FIT_M - EPS:
         numbers = {"sill": sill} if w.foot_below is None else {"sill": sill, "wall_foot": -foot}
         return Refused("opening-in-height", f"The opening's sill is {-foot - sill:.3f} m below the foot of wall "

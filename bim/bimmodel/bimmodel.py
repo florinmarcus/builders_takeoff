@@ -136,7 +136,8 @@ class BimModel:
         refused = (rules.storey_closed(w.storey, self._closed) or rules.bad_opening_geometry(o)
                    or rules.size_judged(o) or rules.basis_unanswered(_measured_opening(o), questions)
                    or rules.arched_head(o, questions) or rules.opening_size(o) or rules.opening_in_wall(o, w)
-                   or rules.opening_in_height(o, self._wall_height(w), w)
+                   or rules.opening_in_height(o, self._wall_height(w), w, rules.deepest_foot(
+                       self._storeys[w.storey], list(self._storeys.values())))
                    or rules.openings_overlap(o, [p for p in self._openings.values() if p.wall == o.wall]))
         if refused:
             return refused
