@@ -1,0 +1,52 @@
+{
+  "tree": "d48eabffe37d9c88fc6cc4f0bba9dc502134a8b0",
+  "head": "db54b05fbb777ddc80394e747029dd9264507431",
+  "base": "04fd7b6ba79cd00dfccbb04384b8e43cc350db1d",
+  "branch": "claude/proto-w1.206c",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T12:07:42Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1206/README.md",
+        "proto/w1206/bim_add.py",
+        "proto/w1206/cropcheck.py",
+        "proto/w1206/evaluate.py",
+        "proto/w1206/grid.json",
+        "proto/w1206/measure.py",
+        "proto/w1206/pdflog.py",
+        "proto/w1206/prog.py",
+        "proto/w1206/prompt_stage1_v5.txt",
+        "proto/w1206/prompt_stage2.txt",
+        "proto/w1206/proto.py",
+        "proto/w1206/proto3.py",
+        "proto/w1206/recrop.py",
+        "proto/w1206/score.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 30.5,
+      "tokens": {
+        "input": 176624,
+        "output": 4249
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 30.5,
+  "tokens": {
+    "input": 176624,
+    "output": 4249
+  }
+}
