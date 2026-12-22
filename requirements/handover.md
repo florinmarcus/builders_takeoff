@@ -24,8 +24,10 @@ Dashed: done only in the scratch prototype (W1.206), not product code. No draft 
    holes, each explained (9 wait on NRM 1 text, P245; 2 rows name a room but no work); 60 gaps, each with a
    default. Built by the estimator team (evals/team.py: a lead, 2 blind estimators, a 3rd and 4th method, a
    geometry check). Where they live: see "S3" below.
-2. **Rules this stretch** (read the ADRs). Status: 0110 is accepted. 0098, 0099, 0101, 0102 and 0105 to 0109 are
+2. **Rules this stretch** (read the ADRs). Status: 0110 is accepted. 0098, 0099, 0101 and 0105 to 0109 are
    **proposed, waiting for Florin to accept**: the work follows them, but ask him before treating them as settled.
+   0102 is proposed too, but Florin agreed the layering on 18 Dec and its status says the manager accepts it: that
+   one is the manager's to accept, not an ask for Florin.
    - NRM 1 for whole buildings, NRM 2 for trade packages, by job kind from the job card (ADR 0107).
    - A job with no firm quantities is scored on our full take-off (ADR 0108; B-004).
    - Job discovery is the first stage, run later by its own manager and team (ADR 0109, proposed; P244).
@@ -56,7 +58,9 @@ Dashed: done only in the scratch prototype (W1.206), not product code. No draft 
    faces, F-008's unmeasured spot left as a question. Then, one change each: openings from the elevations; a leaf
    rule per item; blocks measured apart. Stop rule: if per-wall heights don't move F-009 and F-012 close, stop and
    look at the reading, not the BIM model.
-   State of the prototype: branch claude/proto-w1.206 and S3 takeoff/bt-cloud/proto-w1.206/ (if saved; see below).
+   State of the prototype: not known to be saved. Branch claude/proto-w1.206 is not on GitHub (checked 22 Dec), and
+   S3 takeoff/bt-cloud/proto-w1.206/ was not checked from here. Before the rerun, look in that S3 prefix; if it is
+   empty too, rebuild the prototype from this section's description.
 2. **Inside walls, rooms and doors** come after outside walls. They are what the second firm's jobs (B-002, B-004:
    dry lining, partitions, decoration in existing buildings) need. The BIM model must then hold existing walls with
    new linings ("wall type and status", not built).
@@ -96,6 +100,6 @@ Dashed: done only in the scratch prototype (W1.206), not product code. No draft 
 ## Open asks for Florin
 
 1. Merge gate PRs #121 and #122 (#122 brings ADR 0104 and the lock).
-2. Accept, or change, the proposed ADRs 0098, 0099, 0101, 0102, 0105, 0106, 0107, 0108, 0109.
+2. Accept, or change, the proposed ADRs 0098, 0099, 0101, 0105, 0106, 0107, 0108, 0109 (not 0102: the manager's).
 3. The full NRM 1 text, if the client has it, into builders_takeoff_nrm (unblocks P245's NRM 1 codes).
 4. Confirm the calibrated take-offs are in the one S3 folder, and the old ones moved (if not done by 22 Dec).
