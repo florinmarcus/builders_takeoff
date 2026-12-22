@@ -37,8 +37,8 @@ calibrated take-off loaded through `evals.expected_set.require` (which refuses a
 and its result written to `key-<job>.json`. The scripts here do not call `require`, so the loader's check does not
 run when scoring. This run read S3 `takeoff/bt-cloud/expected-v6/` (checked against `drawn-set-v2/`; F-013's
 approved key was there too). Since 22 Dec the approved calibrated take-offs, all 10 work jobs including F-013, live
-at `takeoff/bt-cloud/calibrated/` with the same quantities (the pointer `expected-CURRENT.md` says so); see the data
-map once W1.208 merges. A rerun repeats the export from `calibrated/` first.
+at `takeoff/bt-cloud/calibrated/` with the same quantities (the pointer `expected-CURRENT.md` says so); see the
+[data map](../../architecture/design/data-map.md). A rerun repeats the export from `calibrated/` first.
 
 ## State at wrap-up (22 Dec)
 
@@ -88,7 +88,9 @@ the first run saved under S3 `takeoff/bt-cloud/proto-w1.206/` and the cards from
 An input not saved there cannot be rebuilt with these scripts as they stand, and the rerun is blocked on it:
 `recrop.py` is a record of the first session (it ignores `W1206_S`, hard-codes that session's scratchpad and reads a
 `w190a` folder that no step here creates), and `proto3.py render` writes its grid to `R/w188`, not `R/w193/inputs`.
-Which inputs the first run saved in S3 has not been checked yet (no S3 access when this was written).
+Checked 22 Dec (W1.209): S3 `takeoff/bt-cloud/proto-w1.206/` holds results only (`run/runs/<job>-S1|S2`,
+`run/trace.jsonl`, `scores.json`, `bim_add*.json`), none of the inputs. So the inputs are rebuilt by hand from
+`takeoff/drawings/<job>/` before a rerun; that is the first step of W1.209 ([brief](../../requirements/briefs/W1.209.md)).
 
 ```
 export W1206_S=$R W206_OUT=$R/w206/run2

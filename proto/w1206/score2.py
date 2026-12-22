@@ -7,7 +7,7 @@ the calibrated take-offs through evals.expected_set.require (README, "Answer key
     W1206_S=<root> W206_OUT=<root>/w206/run2 python proto/w1206/score2.py
 """
 import glob, json, math, os, sys
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "..", ".."))
 import heights as H, proto3
 S = os.environ.get("W1206_S", "/tmp/claude-0/s/488757438815/scratchpad"); W = os.environ.get("W206_OUT", f"{S}/w206/run2")
 proto3.S = S; proto3.OUT = f"{S}/w193/inputs"

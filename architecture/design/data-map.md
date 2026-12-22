@@ -38,7 +38,7 @@ flowchart LR
     cal --> req["evals.expected_set.require<br/>default: s3paths.CALIBRATED"] --> pj["evals.expected_judge<br/>(plain judge)"]
     drawn --> hj["evals.judge_flow, evals.ledger<br/>(pair judge headline)"]
     drw --> rd["tools/real_run.py,<br/>tools/expert_run.py"] --> rr
-    drw & cards & out --> pr["prototype sessions<br/>(scratch branch)"] --> proto
+    drw & cards & out --> pr["prototype sessions<br/>(scratch code in proto/w1206/,<br/>not product code)"] --> proto
 ```
 
 | Prefix (under `takeoff/`) | What is in it | Who writes it | Who reads it | Code in git that reads it |
@@ -49,7 +49,7 @@ flowchart LR
 | `bt-cloud/drawn-set-v2/` | the drawings-only lists: firm lines the drawings show (9 jobs) | `evals/drawn_set.py` | the pair judge headline, the ledger, the estimator team, the plain judge and `evals.expected_set.require` (every job) | `evals.drawn_set.require`, `evals.run.firm_takeoff` and `evals.judge` (under `evals.judge_flow` and `evals.ledger`), `evals.expected_set`, `evals.expected_judge` and `evals/team.py` (`--golden`) |
 | `bt-cloud/job-cards/` | one job card per job: kind, scope, buildings | manager and team sessions | the estimator team, the prototype | none in product code |
 | `bt-cloud/outlines/<job>.json` | hand outlines of a building (one job so far) | a session, by hand | the prototype | none in product code |
-| `bt-cloud/proto-w1.206/` | the outside-wall prototype: runs, scores, BIM model add files, and the 100-run noise baseline (`w193-noise/`) | prototype sessions (scratch code on a branch, no PR) | the next manager | none in product code |
+| `bt-cloud/proto-w1.206/` | the outside-wall prototype: runs, scores, BIM model add files, and the 100-run noise baseline (`w193-noise/`) | prototype sessions (scratch code in `proto/w1206/`, not product code) | the next manager | none in product code |
 | `bt-cloud/real-run-*` | drawing reader runs on real plans: traces and summaries | `tools/real_run.py --upload`, `tools/expert_run.py` | the manager | `tools/real_run.py` (`s3paths.uri("real_run")`) |
 | `bt-cloud/old/` | older versions of the take-offs, copied there; history only, **never scored** | the manager, with Florin's yes | nobody, unless tracing history | none |
 | `drawings/<job>/` | the firms' drawings (PDF) | the firm, through its upload | the drawing reader runs, the estimator team, the prototype | `tools/real_run.py` (a job list names the files) |
