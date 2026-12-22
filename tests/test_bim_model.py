@@ -908,3 +908,159 @@ def test_quantity_a_wall_spanning_storeys_is_a_rectangle():
     m.add_wall(wall((0, 0), (10, 0), height=Value(5.4, Basis.SCALED), spans="storeys"))
     a, b = qty.face_areas(m, "W1")
     assert sorted([a.number, b.number]) == pytest.approx([9.7 * 5.4, 10.3 * 5.4])
+
+
+# ---- parts of a building: each part its own stack of storeys (W1.211) --------------------------------------------
+# A 10 x 8 m two-storey block (storeys 2.7 m) with a 4 x 3 m one-storey wing on its east side, the wing 3.1 m high:
+# taller than the block's ground storey. Ground-floor loop, on the axes:
+# (0,0) (10,0) (10,2) (14,2) (14,5) (10,5) (10,8) (0,8).
+
+BLOCK_00 = [((0, 0), (10, 0)), ((10, 0), (10, 2)), ((10, 5), (10, 8)), ((10, 8), (0, 8)), ((0, 8), (0, 0))]
+WING_00 = [((10, 2), (14, 2)), ((14, 2), (14, 5)), ((14, 5), (10, 5))]
+
+
+def wing_storey(level=0.0, height=3.1, name="wing 00", part="wing"):
+    return StoreyIn(name, Value(level, Basis.DIMENSIONED), Value(height, Basis.DIMENSIONED), SRC, part)
+
+
+def block_and_wing(wing=None):
+    """The block's storeys 00 and 01 and the wing's storey, with the ground-floor walls of both; nothing closed."""
+    m = new()
+    assert isinstance(m.add_storey(wing or wing_storey()), Accepted)
+    for p, q in BLOCK_00:
+        assert isinstance(m.add_wall(wall(p, q)), Accepted)
+    for p, q in WING_00:
+        assert isinstance(m.add_wall(wall(p, q, storey="wing 00")), Accepted)
+    return m
+
+
+def test_parts_a_storey_of_another_part_may_share_a_floor_level():
+    m = new()
+    assert m.add_storey(wing_storey()) == Accepted("wing 00")
+    assert m.storeys["wing 00"].part == "wing" and m.storeys["00"].part is None
+
+
+def test_parts_refuses_two_storeys_of_one_named_part_on_one_floor_level():
+    m = new()
+    m.add_storey(wing_storey())
+    r = refuse(m, lambda m: m.add_storey(wing_storey(name="wing 00b")), "storeys-stack")
+    assert r.nearby == ("wing 00",)
+
+
+def test_parts_each_part_stacks_on_its_own():
+    m = new()
+    for s in (wing_storey(0.0, 3.1), wing_storey(3.1, 3.0, name="wing 01")):
+        assert isinstance(m.add_storey(s), Accepted)       # 3.1 m is inside the block's 01, another part: no matter
+    refuse(m, lambda m: m.add_storey(wing_storey(6.0, 3.0, name="wing 02")), "storeys-stack")
+
+
+def test_parts_refuses_a_blank_part_name():
+    refuse(BimModel(), lambda m: m.add_storey(wing_storey(part="  ")), "bad-geometry")
+
+
+def test_parts_a_wall_is_checked_against_its_own_parts_storey():
+    m = new()
+    m.add_storey(wing_storey())
+    tall = Value(3.1, Basis.SCALED)
+    assert isinstance(m.add_wall(wall((10, 2), (14, 2), storey="wing 00", height=tall)), Accepted)
+    r = refuse(m, lambda m: m.add_wall(wall((0, 0), (10, 0), height=tall)), "wall-taller")
+    assert r.numbers == {"height": 3.1, "storey_height": 2.7}
+
+
+def test_parts_refuses_a_wall_taller_than_its_own_parts_storey():
+    m = new()
+    m.add_storey(wing_storey())
+    r = refuse(m, lambda m: m.add_wall(wall((10, 2), (14, 2), storey="wing 00", height=Value(3.4, Basis.SCALED))),
+               "wall-taller")
+    assert r.numbers == {"height": 3.4, "storey_height": 3.1}
+
+
+def test_parts_refuses_a_wall_on_a_storey_of_a_part_not_added():
+    refuse(new(), lambda m: m.add_wall(wall((10, 2), (14, 2), storey="wing 00")), "storey-unknown")
+
+
+def test_parts_one_floor_of_two_parts_closes_as_one_loop():
+    m = block_and_wing()
+    assert m.close_storey("00", ("wing 00",)) == Accepted("00")
+    assert m.is_closed("00") and m.is_closed("wing 00") and not m.is_closed("01")
+    assert m.footprint_area("00") == m.footprint_area("wing 00") == pytest.approx(92.0)      # 10 x 8 + 4 x 3
+    assert m.loop("00") == m.loop("wing 00") and len(m.loop("00")) == 8
+    for name in ("00", "wing 00"):
+        assert qty.centre_line(m, name) == Value(pytest.approx(44.0), Basis.CALCULATED)       # 36 + 2 x 4
+        assert qty.outer_girth(m, name) == Value(pytest.approx(45.2), Basis.CALCULATED)       # 6 out, 2 in: + 4 x 0.3
+    refuse(m, lambda m: m.add_wall(wall((11, 2), (11, 5), storey="wing 00", external=False)), "storey-closed")
+
+
+def test_parts_the_wing_keeps_its_own_height_in_the_face_areas():
+    m = block_and_wing()
+    for p, q in ((0, 0), (10, 0)), ((10, 0), (10, 8)), ((10, 8), (0, 8)), ((0, 8), (0, 0)):
+        assert isinstance(m.add_wall(wall(p, q, storey="01")), Accepted)
+    assert isinstance(m.close_storey("00", ("wing 00",)), Accepted)
+    assert isinstance(m.close_storey("01"), Accepted)
+    a, b = qty.face_areas(m, "W7")                          # the wing's end wall (14,2)-(14,5): faces 3.3 and 2.7 m
+    assert sorted([a.number, b.number]) == pytest.approx([2.7 * 3.1, 3.3 * 3.1])
+    both = {s: sum(v.number for w in m.walls.values() if w.storey == s for v in qty.face_areas(m, w.id))
+            for s in m.storeys}
+    # a wall's two mitred faces add up to twice its axis: block ground 33 m, wing 11 m, first floor 36 m
+    assert both == {"00": pytest.approx(2 * 33 * 2.7), "wing 00": pytest.approx(2 * 11 * 3.1),
+                    "01": pytest.approx(2 * 36 * 2.7)}
+    one_height = 2 * (33 + 11 + 36) * 2.7
+    assert sum(both.values()) - one_height == pytest.approx(2 * 11 * 0.4)    # the wing's 11 m, 0.4 m taller
+    assert qty.centre_line(m, "01").number == pytest.approx(36.0)
+
+
+def test_parts_closing_one_part_alone_is_refused_and_leaves_both_open():
+    m = block_and_wing()
+    r = refuse(m, lambda m: m.close_storey("00"), "walls-close")
+    assert (r.numbers["x"], r.numbers["y"]) == (10.0, 2.0)  # the free end where the wing's wall would meet
+    assert r.numbers["ends_met"] == 0.0
+    assert not m.is_closed("00") and not m.is_closed("wing 00")
+
+
+def test_parts_refuses_a_close_naming_a_storey_not_added_or_closed():
+    refuse(block_and_wing(), lambda m: m.close_storey("00", ("annexe 00",)), "storey-unknown")
+    m = block_and_wing()
+    m.close_storey("00", ("wing 00",))
+    for p, q in ((0, 0), (10, 0)), ((10, 0), (10, 8)), ((10, 8), (0, 8)), ((0, 8), (0, 0)):
+        m.add_wall(wall(p, q, storey="01"))
+    refuse(m, lambda m: m.close_storey("01", ("wing 00",)), "storey-closed")
+
+
+def test_parts_refuses_a_close_of_two_storeys_of_one_part_or_one_named_twice():
+    r = refuse(block_and_wing(), lambda m: m.close_storey("00", ("01",)), "parts-apart")
+    assert r.nearby == ("00", "01")
+    refuse(block_and_wing(), lambda m: m.close_storey("00", ("wing 00", "wing 00")), "parts-apart")
+    refuse(block_and_wing(), lambda m: m.close_storey("00", ("00",)), "parts-apart")
+
+
+def test_parts_refuses_a_close_across_floor_levels_that_differ():
+    m = block_and_wing(wing_storey(level=0.3))
+    r = refuse(m, lambda m: m.close_storey("00", ("wing 00",)), "floor-levels")
+    assert r.numbers == {"low": 0.0, "high": 0.3, "diff": pytest.approx(0.3)}
+    assert r.nearby == ("00", "wing 00")
+
+
+def test_parts_floor_levels_8_mm_apart_close_and_a_missing_level_waits():
+    m = block_and_wing(wing_storey(level=0.008))
+    assert isinstance(m.close_storey("00", ("wing 00",)), Accepted)
+    m = new()
+    q = m.ask("floor level not read", "wing 00", ("wing 00",)).id
+    m.add_storey(StoreyIn("wing 00", Value(None, Basis.MISSING, q), Value(3.1, Basis.DIMENSIONED), SRC, "wing"))
+    for p, q_ in BLOCK_00:
+        m.add_wall(wall(p, q_))
+    for p, q_ in WING_00:
+        m.add_wall(wall(p, q_, storey="wing 00"))
+    assert isinstance(m.close_storey("00", ("wing 00",)), Accepted)
+
+
+def test_parts_refuses_a_close_where_a_wall_of_one_part_lies_on_a_wall_of_another():
+    m = block_and_wing()
+    assert isinstance(m.add_wall(wall((10, 0), (10, 2), storey="wing 00", external=False)), Accepted)
+    r = refuse(m, lambda m: m.close_storey("00", ("wing 00",)), "no-crossing")
+    assert r.numbers["gap"] == pytest.approx(0.0) and r.numbers["overlap"] == pytest.approx(2.0)
+
+
+def test_parts_a_building_with_no_parts_named_closes_as_before():
+    m = built(box())
+    assert m.close_storey("00") == Accepted("00")
+    assert qty.centre_line(m, "00").number == pytest.approx(36.0)

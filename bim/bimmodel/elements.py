@@ -52,11 +52,14 @@ class Question:
 @dataclass(frozen=True)
 class StoreyIn:
     """A storey of the building (W1.207): added before any wall on it. `floor_level` is metres above the job's
-    datum; `height` is floor to floor, metres. Each a `Value`: a number not read is missing, with a question."""
+    datum; `height` is floor to floor, metres. Each a `Value`: a number not read is missing, with a question.
+    `part` names the part of the building the storey belongs to (main block, wing; W1.211): each part has its own
+    stack of storeys. None is the one unnamed part, a building read as a whole."""
     name: str
     floor_level: Value
     height: Value
     source: Source
+    part: str | None = None
 
 
 SPANS = ("storeys", "gable")   # why a wall may be taller than its storey

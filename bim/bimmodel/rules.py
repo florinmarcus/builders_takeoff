@@ -129,6 +129,9 @@ def bad_dimension_geometry(d: DimensionString) -> Refused | None:
 def bad_storey_geometry(s: StoreyIn) -> Refused | None:
     if not s.name.strip():
         return _bad("A storey needs a name.", {}, "Name the storey as the drawings do (00, 01, Ground floor).")
+    if s.part is not None and not s.part.strip():
+        return _bad("A storey's part has a blank name.", {},
+                    "Name the part as the drawings do (main block, wing), or give none.")
     return _value_shape("floor level", s.floor_level) or _value_shape("storey height", s.height)
 
 
@@ -157,9 +160,11 @@ def storey_height(height: float | None) -> Refused | None:
 
 
 def storeys_stack(new: StoreyIn, storeys: Sequence[StoreyIn]) -> Refused | None:
-    """Sorted by floor level, each floor is at or above the floor below plus that storey's height, within 10 mm.
+    """Within one part of the building: sorted by floor level, each floor is at or above the floor below plus that
+    storey's height, within 10 mm. Each part has its own stack, so storeys of other parts are not looked at.
     Storeys whose level or height is missing wait."""
-    known = [s for s in (*storeys, new) if s.floor_level.number is not None and s.height.number is not None]
+    known = [s for s in (*storeys, new) if s.part == new.part
+             and s.floor_level.number is not None and s.height.number is not None]
     if not any(s is new for s in known):
         return None
     known.sort(key=lambda s: s.floor_level.number)
@@ -204,6 +209,44 @@ def wall_taller(height: float | None, storey_h: float | None, spans: str | None,
     return Refused("wall-taller", f"The wall is {height:.3f} m high; its storey is {storey_h:.3f} m.",
                    {"height": height, "storey_height": storey_h}, near(axis),
                    "Say spans 'storeys' or 'gable' if it is taller; else check the height and the storey.")
+
+
+def parts_apart(group: Sequence[StoreyIn]) -> Refused | None:
+    """Storeys that close together are one floor of the building: each named once, each of another part."""
+    names = [s.name for s in group]
+    twice = next((n for n in names if names.count(n) > 1), None)
+    if twice is not None:
+        return Refused("parts-apart", f"Storey {twice} is named twice in one close.", {}, (),
+                       "Name each storey of the floor once.")
+    seen: dict[str | None, str] = {}
+    for s in group:
+        if s.part in seen:
+            part = "the unnamed part" if s.part is None else f"part '{s.part}'"
+            return Refused("parts-apart", f"Storeys {seen[s.part]} and {s.name} are both of {part}; one floor has "
+                           "one storey of each part.", {}, (seen[s.part], s.name),
+                           "Two storeys of one part stack; they close apart. Check each storey's part.")
+        seen[s.part] = s.name
+    return None
+
+
+def floor_levels(group: Sequence[StoreyIn]) -> Refused | None:
+    """Storeys that close together sit on one floor level, within 10 mm. A level that is missing waits (it carries
+    its own question)."""
+    known = [s for s in group if s.floor_level.number is not None]
+    if len(known) < 2:
+        return None
+    low = min(known, key=lambda s: s.floor_level.number)
+    high = max(known, key=lambda s: s.floor_level.number)
+    diff = high.floor_level.number - low.floor_level.number
+    if diff <= STACK_M + EPS:
+        return None
+    return Refused("floor-levels", f"Storey {high.name}'s floor at {high.floor_level.number:.3f} m is "
+                   f"{diff * 1000:.0f} mm above storey {low.name}'s ({low.floor_level.number:.3f} m); storeys that "
+                   "close together sit on one floor level.",
+                   {"low": low.floor_level.number, "high": high.floor_level.number, "diff": diff},
+                   (low.name, high.name),
+                   "Check both floor levels on the sections. A part on another level is another floor of its part; "
+                   "a stepped floor is not held yet.")
 
 
 def storey_closed(storey: str, closed: frozenset[str] | set[str]) -> Refused | None:

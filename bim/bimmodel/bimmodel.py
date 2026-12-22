@@ -58,7 +58,8 @@ class BimModel:
         return storey in self._closed
 
     def footprint_area(self, storey: str) -> float:
-        """The area inside the external walls' axes, m2; only for a closed storey (raises KeyError else)."""
+        """The area inside the external walls' axes, m2; only for a closed storey (raises KeyError else). Storeys
+        closed together (one floor, several parts) share the one area and the one loop."""
         return self._areas[storey]
 
     def loop(self, storey: str) -> tuple[tuple[Pt, str], ...]:
@@ -141,23 +142,38 @@ class BimModel:
         self._questions[qid] = Question(qid, cause, storey, tuple(dict.fromkeys(elements)))
         return Accepted(qid)
 
-    def close_storey(self, storey: str) -> Result:
-        """Checks 1 and 5 on the storey's external walls; once closed, the storey takes no more elements."""
-        refused = rules.storey_unknown(storey, self._storeys) or rules.storey_closed(storey, self._closed)
+    def close_storey(self, storey: str, with_parts: tuple[str, ...] = ()) -> Result:
+        """Checks 1 and 5 on the storey's external walls; once closed, the storey takes no more elements.
+        `with_parts` names the storeys of the building's other parts on the same floor (W1.211): their external
+        walls and this storey's make the one loop, and all of them close together."""
+        group = (storey, *with_parts)
+        refused = None
+        for name in group:
+            refused = refused or rules.storey_unknown(name, self._storeys) or rules.storey_closed(name, self._closed)
+        held = [self._storeys[n] for n in group] if refused is None else []
+        refused = refused or rules.parts_apart(held) or rules.floor_levels(held)
         if refused:
             return refused
-        near = self._near(storey)
-        loop = rules.walls_close(storey, [w for w in self._on(storey) if w.external], near)
+        near = self._near(*group)
+        walls = [w for w in self._walls.values() if w.storey in group]
+        for i, w in enumerate(walls):                      # rule 4 across the parts: on add it ran per storey
+            others = [o for o in walls[:i] if o.storey != w.storey]
+            refused = rules.no_crossing((w.start, w.end), w.thickness, others, near)
+            if refused:
+                return refused
+        label = " + ".join(group)
+        loop = rules.walls_close(label, [w for w in walls if w.external], near)
         if isinstance(loop, Refused):
             return loop
         corners = [c for c, _ in loop]
         area = g.shoelace_area(corners)
-        refused = rules.footprint_area(storey, area, near, corners[0])
+        refused = rules.footprint_area(label, area, near, corners[0])
         if refused:
             return refused
-        self._closed.add(storey)
-        self._areas[storey] = area
-        self._loops[storey] = tuple((c, w.id) for c, w in loop)
+        for name in group:
+            self._closed.add(name)
+            self._areas[name] = area
+            self._loops[name] = tuple((c, w.id) for c, w in loop)
         return Accepted(storey)
 
     # ---- helpers --------------------------------------------------------------------------------------------
@@ -169,8 +185,8 @@ class BimModel:
     def _on(self, storey: str) -> list[Wall]:
         return [w for w in self._walls.values() if w.storey == storey]
 
-    def _near(self, storey: str) -> rules.Near:
-        walls = self._on(storey)
+    def _near(self, *storeys: str) -> rules.Near:
+        walls = [w for w in self._walls.values() if w.storey in storeys]
 
         def near(focus: Pt | Line) -> tuple[str, ...]:
             def dist(w: Wall) -> float:
