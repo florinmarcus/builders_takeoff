@@ -1,0 +1,55 @@
+{
+  "tree": "85dd56d86a9698efd4e90a939188241e18d6a521",
+  "head": "21a0a83b2a83637051447e0a04ffec96427627be",
+  "base": "fbfec26e6909b75e905f6a6944f515e850401d6e",
+  "branch": "claude/evals-w1.205",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T10:40:47Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_nrm2.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 7.6,
+      "tokens": {
+        "input": 49966,
+        "output": 818
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "method/nrm2-map.v1.json"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 19.1,
+      "tokens": {
+        "input": 72572,
+        "output": 2915
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 26.8,
+  "tokens": {
+    "input": 122538,
+    "output": 3733
+  }
+}
