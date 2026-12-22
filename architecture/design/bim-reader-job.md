@@ -72,7 +72,7 @@ A step hands on only these shapes. A new drawing style adds a plug-in inside a s
 | From step | Shape | Fields (every number a `Value`: number, basis, question) |
 |---|---|---|
 | 1 | drawing list row | drawing id (D1 ...); file and page; box on the page (paper mm); kind; storey (for a floor plan); building (where a job holds more than one); page kind (vector, vector with no readable text, picture, mixed); stated scale (text id, or none); how the row was known (title block, text rule, the AI's label); revision; question |
-| 2 | checked scale | drawing id; scale; how it was known (printed dimensions; another drawing; none); the stated scale where it differs; question |
+| 2 | drawing scale | drawing id; scale; how it was known (`checked`, `given`, `stated`, `from the plan`, `none`); the stated scale where it differs; question |
 | 3 | storey walls | storey; frame (the shift that puts this plan in the ground plan's frame, or "not placed"); walls as the one-sheet reader hands them (faces in sheet metres, evidence, candidate ids); per wall: its label, and which lower wall it stands on and for how much of its length; walls from a gap candidate, marked; candidates not offered (pier, refused gap), with their lengths; tiles with a missed wall |
 | 4 | parts | part id, name and number; its patch of the footprint; the storeys over it; per wall of every storey: its part; the junctions a patch could be split at (ids) |
 | 5 | heights | per part and storey: floor level, storey height, wall head, each with the candidate ids and the drawing id it came from; per wall on a lowest storey: `foot_below`, or none; the split made, if any; picks that disagreed between drawings; sides of the building with no elevation |
@@ -84,25 +84,43 @@ A step hands on only these shapes. A new drawing style adds a plug-in inside a s
 The drawing expert answers every step in one shape. Code checks it before anything is measured.
 
 ```json
-{"labels": {"<id>": "<label>"}, "picks": {"<id>": {"<slot>": "<id>"}}, "missed_here": ["<tile id>"]}
+{
+  "labels": {"C4": "outside wall", "G1": "open side", "D3": {"kind": "floor plan", "storey": "first"}, "P2": "wing"},
+  "picks": {
+    "PS5": {"floor": "L2", "head": "H7", "foot": "none here"},
+    "P2": {"split at": "J4"},
+    "D9": {"shows": "S3"},
+    "K12": {"size": "R6"}
+  },
+  "missed_here": ["t04"]
+}
 ```
+
+- **`labels`** maps an id to one label of its kind's closed set. A drawing box D has two closed sets, so its value is
+  the pair `kind` and `storey` (`storey` only for a floor plan).
+- **`picks`** maps an id to its slots; a slot's value is an id, or the words `none here`. The slot names are fixed
+  words with no digit.
+- **A storey of a part has its own id, PS**, made by code (`PS5` is one part's one storey; the tile shows its name).
+  So the expert picks a floor and a head for a storey without writing which storey: the id says it.
+- **`missed_here`** lists tile ids, as today.
 
 | Id | What code proposed | Closed set, or what a pick may name | Step |
 |---|---|---|---|
 | D | a drawing box on a page | kind: floor plan, elevation, section, schedule, sketch not to scale, other. Storey (a floor plan only): basement, ground, first, second, third, attic, roof. Also `more than one drawing here` | 1 |
 | C | a wall candidate | outside wall, inside wall, not a wall, pier, party wall, existing wall | 3 |
 | G | a gap candidate | wall line through an opening, open side, not sure | 3 |
-| P | a part candidate | name: main block, wing, bay, porch, garage, store, link, chimney, oversail, other. Picks (step 5), per storey: `floor`, `head`, `foot` naming an L, V or H id of one drawing, or `none here`; `split at` naming one J id | 4, 5 |
+| P | a part candidate | name: main block, wing, bay, porch, garage, store, link, chimney, oversail, other. Pick (step 5): `split at` naming one J id | 4, 5 |
+| PS | one storey of one part | picks (step 5): `floor`, `head`, `foot`, each naming an L, V or H id of one drawing, or `none here` | 5 |
 | J | a junction a patch may be split at | named only inside a pick | 5 |
 | L, V, H | a level mark, a vertical dimension, a level line | named only inside a pick | 5 |
-| S | a side of the building (a stretch of the footprint's outline) | picks: an elevation's D id names the S id it shows, where code's own match is a tie | 5 |
+| S | a side of the building (a stretch of the footprint's outline) | named only inside a pick: an elevation's D id picks `shows`, naming the S id, where code's own match is a tie | 5 |
 | K | an opening candidate on a plan | window, outside door, garage door, not an opening. Picks: `size` naming an R or E id, where code's match is not one to one | 6 |
 | R | a schedule row | named only inside a pick | 6 |
 | E | a box on an elevation | rectangle, arched | 6 |
 
 - **Code's check, for every kind:** valid JSON; every id known and of the right kind; every label from that kind's
-  set; every id of the step answered once; a pick names ids of one drawing; no digit anywhere outside an id or a
-  tile id. A refused answer is asked again, at most 2 times, as today.
+  set; every id of the step answered once; a slot holds an id of the kind it allows, or `none here`; the ids in one
+  PS pick are of one drawing; no digit anywhere outside an id or a tile id. A refused answer is asked again, at most 2 times, as today.
 - **What must change in code:** `bim/reader/labels.py` accepts only C ids and three labels today. It gets the id
   kinds and their sets as data, and the `picks` block. The three old labels keep their meaning.
 - **The drawing checker applies to every kind.** The blind second labeller re-labels every fifth id of each kind and
@@ -113,7 +131,7 @@ The drawing expert answers every step in one shape. Code checks it before anythi
   |---|---|
   | C | as today; and every candidate labelled pier, party wall or existing wall |
   | G | every one (there are few, and each makes or leaves out a wall) |
-  | P picks | a pick that gives a storey height outside 2.0 to 6.0 m; a pick that disagrees with another drawing's; every `split at` |
+  | PS and P picks | a pick that gives a storey height outside 2.0 to 6.0 m; a pick that disagrees with another drawing's; every `split at` |
   | K | labelled an opening and wider than its wall; labelled not an opening and carrying a tag; every pair pick |
   | D, E, P names | the fifth-id sample only: a wrong name moves no number, and a wrong kind fails the drawing list's checks |
 
@@ -165,19 +183,25 @@ one scale and are drawn at twice that size.
 
 **This step depends on work that is not built.** Checking a stated scale needs dimension marks: a line, its ticks,
 its text, the span it measures ([bim.md](bim.md#variation-stage-by-stage), stages 2 and 3). Today the reader has
-number rows only, and they were wrong on real plans. Until the mark finders and the vote are built, a drawing's
-scale is "stated, not checked", and the build order below keeps this step late.
+number rows only, and they were wrong on real plans. So the check comes late in the build order, and until it is
+built a drawing is measured at its stated scale, said so, as the one-sheet reader does today.
 
-| Case | The drawing's scale | Basis of what is measured on it |
-|---|---|---|
-| dimension marks agree with a scale source within 1% (plans: horizontal marks; elevations and sections: vertical marks, or two printed levels against the distance between their lines) | checked | `scaled` |
-| the stated scale fails that check | the scale the marks give; the row keeps both, with a question | `scaled` |
-| no mark code can read (no dimension printed, lettering drawn as outlines, a picture) | taken from another drawing: the building's overall width on this drawing, in paper mm, against the same width on a plan whose scale is checked. Accepted only when the ratio lands on a standard scale (1:20, 1:25, 1:50, 1:100, 1:200) within 2%; the row says "from the plan's width" and carries one question | `scaled` |
-| the ratio lands on no standard scale, or no plan has a checked scale | none | nothing on this drawing is measured; what it would give is `missing` |
+How a drawing's scale is known is one of five words, kept in its row:
 
-- **A job with no checked scale anywhere** (every plan's lettering drawn as outlines, or picture pages with no
-  schedule): nothing is measured. The job gets one question that an estimator can answer in a minute: "give one
-  known dimension on drawing D". With it, that drawing's scale is `dimensioned` from the answer and the rest follows.
+| How known | When | What is measured on it | The drawing's question |
+|---|---|---|---|
+| `checked` | dimension marks agree with a scale source within 1% (plans: horizontal marks; elevations and sections: vertical marks, or two printed levels against the distance between their lines). Where the stated scale fails this, the scale is the one the marks give and the row keeps both | `scaled` | only where the stated scale was wrong |
+| `given` | the scale is in a hand-given drawing list (build steps 1 to 8), or an estimator answered the job's question below | `scaled` | none |
+| `stated` | a scale is printed, and no check is possible yet (the check is not built) or no mark can be read on this drawing | `scaled` | one: "scale stated, not checked" |
+| `from the plan` | no scale is printed that code can read (lettering drawn as outlines, a picture). The building's overall width on this drawing, in paper mm, against the same width on a plan whose scale is `checked` or `given`. Accepted only when the ratio lands on a standard scale (1:20, 1:25, 1:50, 1:100, 1:200) within 2% | `scaled` | one: "scale taken from the plan's width" |
+| `none` | none of the above | nothing: what the drawing would give is `missing` | one |
+
+A `stated` scale is the weak one: it is what failed on the work jobs. Once the check is built, a drawing that could
+be checked and was not is a fault, and `stated` is left only for drawings with no readable mark.
+
+- **A job where no plan has a scale** (every plan's lettering drawn as outlines, or picture pages): every drawing
+  is `none` and nothing is measured. The job gets one question that an estimator can answer in a minute: "give one
+  known dimension on drawing D". With it, that drawing's scale is `given` and the rest follows.
 - **Plans at different scales** (a ground plan at 1:50, an upper plan at 1:100) are no trouble: everything after
   this step is in sheet metres.
 
@@ -307,7 +331,7 @@ This shows how one height gets into the BIM model.
 
 ```mermaid
 flowchart LR
-    sheet["an elevation or section drawing<br/>(a scale from step 2)"] --> lf["level finders (code, plug-ins):<br/>level marks L (a number text on a level line),<br/>vertical dimensions V,<br/>long level lines H (ground, floors, eaves, parapet)"]
+    sheet["an elevation or section drawing<br/>(any scale from step 2 but none)"] --> lf["level finders (code, plug-ins):<br/>level marks L (a number text on a level line),<br/>vertical dimensions V,<br/>long level lines H (ground, floors, eaves, parapet)"]
     lf --> side["code: which side S of the building<br/>this drawing shows, and so which part<br/>each stretch of it lies in front of"]
     side --> pick{"the drawing expert picks by id,<br/>for each part and storey:<br/>floor, wall head, foot"}
     pick -- "a level mark or a dimension" --> pr["the number is the text item's,<br/>parsed by code: dimensioned"]
@@ -494,7 +518,7 @@ today (no OCR).
 | Step | A picture page | A vector page with no readable text |
 |---|---|---|
 | 1. drawing list | the whole page is one box; the AI labels kind and storey | boxes by code; the AI labels kind and storey |
-| 2. scale | from the plan's width, if it lands on a standard scale; else none | the same |
+| 2. scale | `from the plan`, if the ratio lands on a standard scale; else `none` | the same |
 | 3. walls | candidates from pixels (hatched and filled walls; not two thin lines, P233); the same resolver, labels and measuring | candidates from lines, as usual |
 | 3. frame | the wall-line fit, or "not placed" | the wall-line fit; grid tags cannot be read |
 | 4. parts | from the rings | from the rings |
@@ -534,7 +558,7 @@ written before the code. Every case is a made-up building; no firm's name, title
 | Step | Named cases from the real jobs, in made-up form |
 |---|---|
 | 1. drawing list | a sheet with two drawings; a combined set beside its single sheets; a later revision of one sheet; a box with no text; two plans that both say "first floor"; a hand sketch not to scale beside the real plan (must not compete) |
-| 2. scale | "stated one scale, drawn at twice the size"; an elevation with no text, scaled from the plan's width; the same where the ratio lands on no standard scale (must be no scale); a job with no checked scale anywhere (must measure nothing and ask for one dimension) |
+| 2. scale | "stated one scale, drawn at twice the size"; an elevation with no text, scaled from the plan's width; the same where the ratio lands on no standard scale (must be no scale); a printed scale with no mark to check it (must be `stated`, with its question); a job where no plan has a scale (must measure nothing and ask for one dimension) |
 | 3. walls | "first floor set back over a garage"; "upper outline longer than the ground one"; "a wall that is all sliding door" (faces must be assumed, with a question; one opening over the whole wall); "the same between a thick and a thin wall" (must not be offered; its length listed); "an open car port side"; "an open corner" (two gap walls); "pier nibs on the ring"; "a party wall on the ring" (held, listed); "an existing wall kept"; an upper plan that cannot be placed |
 | 4. parts | "a wing taller than the block's ground storey"; "a store beside a three-storey block"; "a wall that runs along two parts"; "a room over a passage" (a part with no ground storey); "two wings" (code numbers them); "two blocks, floors a step apart" (must end as a question) |
 | 5. heights | "levels printed to another datum on one sheet"; "lettering drawn as outlines"; "the elevation is a picture" (heights must be missing); "a roof storey with no outside wall"; "a part with no height on any sheet" (must be missing, never a stand-in); "a wing whose floor is tied to the block's on no drawing" (floor level missing; walls keep their areas; the floor still closes); "two printed heights that disagree" (must be missing); "a printed height against a measured one" (the printed one, with a question); "a flat-roofed part with a parapet" (accepted); "rooms in the roof behind a low knee wall"; "a masonry gable through a roof storey" (listed, not measured); "a garage door foot below the floor"; a second `split at` on one part (must be a question) |
