@@ -97,14 +97,16 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    and the firm lines it could not place: no node, unit differs). The judge compares `item` and `nr` as one unit.
    `headline` stays as the tag for a high-confidence view. An approved key from before ADR 0110 is converted with
    `python -m evals.answer_key convert --src OLD --out NEW --golden DRAWN --job J`: only `scored`, `score_rule`
-   and `holes` may change (`flags_only` proves it), into a new folder, approved again there. Our line carries `from` = the firm refs it
+   and `holes` may change (`flags_only` proves it), into a working folder, approved again there. Our line carries `from` = the firm refs it
    `replaces`. Its `firm_quantity` is the sum of the firm lines it replaces (same unit); our lines that split one
    firm line by storey or block share a `firm_group` and are compared once, on their sum. Over 10% from the firm's
    figure needs agreeing methods and a gap. **Our lines and removals apply only to the plain judge
    (`evals.expected_judge`) on a v4 key.** The pair judge headline (`evals.judge_flow`) and the ledger rows built
    from it are unchanged: they still score the drawings-only set. Moving the headline to the answer key is later
    work (P238, open PR #122). Gaps: at most 8, frozen before any run (`answer_key freeze`:
-   date + hash), changed only by a dated `gap_changes` record that says the run results were not seen.
+   date + hash), changed only by a dated `gap_changes` record that says truthfully whether run results had been
+   seen: not seen (`runs_unseen: true`), or seen and passed by a red team (`runs_unseen: false` with a `red_team`
+   pass record; see "Changing an approved calibrated take-off" below).
 
    The fields of `edits.json`, exactly:
    - `removed`: [{`ref`, `why`, `evidence`: {`pages`, `how`}}]
@@ -114,19 +116,61 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      is a non-empty name, and the names must differ between independent ways of measuring.
    - `gaps`: [{`id`, `question`, `why`, `evidence`: {`pages`, `how`}, `lines`: [line ids], `default`}]
    - `gaps_frozen`: {`date`, `sha256`} (written by `answer_key freeze`)
-   - `gap_changes`: [{`date`, `why`, `runs_unseen`: true, `sha256_before`, `sha256_after`}]
+   - `gap_changes`: [{`date`, `why`, `runs_unseen`: true, `sha256_before`, `sha256_after`}], or after scores were
+     seen: [{`date`, `why`, `runs_unseen`: false, `red_team`: {`verdict`: "pass", `report`: a reference to the red
+     team's report or its hash, `lines`: [line ids or firm refs of this key]}, `sha256_before`, `sha256_after`}]
    - `basis_note` (optional): plain words, never empty; the standard the take-off follows (ADR 0107); `build`
      copies it into the key. We measure
    to a published standard, never a firm's habits. `check()` lists every problem; `build` and
-   `expected_set.require` refuse a key with any. A new key goes to a new folder; Florin approves it with
-   `expected_set approve`. Names: the schema is `expected.v4`. **The folder scorers use is `calibrated/`**
-   (`takeoff/bt-cloud/calibrated/`, [data map](data-map.md); 22 Dec: all 10 work jobs approved: F-002, F-005,
-   F-007, F-008, F-009, F-011, F-012, F-013, B-002, B-004). It is the default: `evals.expected_judge` without
-   `--expected`, and `expected_set.require(None, ...)`, read it through `evals.s3paths.CALIBRATED`. An approved key
-   is still never edited: a changed key is built in a new folder and approved there, as above. How a new version
-   then enters `calibrated/` (Florin wants one folder, the version inside the files) is not decided yet: the
-   manager settles it, with a decision record if it changes the new-folder rule. The older folders (`expected-v4/`
-   to `expected-v6/` and before) are history, copied to `old/`; never score from them.
+   `expected_set.require` refuse a key with any. A key is built into a working folder outside `calibrated/`; a
+   job's first key is approved by Florin with `expected_set approve`. Names: the schema is `expected.v4`.
+
+   **The one place is `calibrated/`** (`takeoff/bt-cloud/calibrated/`, [data map](data-map.md)): our calibrated
+   take-offs for the 10 work jobs (F-002, F-005, F-007, F-008, F-009, F-011, F-012, F-013, B-002, B-004), always
+   the latest runnable version. It is the default: `evals.expected_judge` without `--expected`, and
+   `expected_set.require(None, ...)`, read it through `evals.s3paths.CALIBRATED`. Scorers read nothing else. There
+   are two things only: the firms' take-offs and our calibrated take-offs (Florin, 22 Dec). No side folder holds
+   another version. The older top-level folders (`expected/`, `expected-v2/` to `expected-v6/`) and `old/` are
+   history that nothing reads; never score from them.
+
+   **Changing an approved calibrated take-off**
+   ([ADR 0111](../../decisions/0111-a-calibrated-take-off-changes-only-through-a-red-team.md), Florin 22 Dec: "I'd
+   rather trust Red Team than myself"). A line changes only by this route:
+
+   1. **A fresh measure from the drawings.** Two measures are independent only if they come from separate
+      sources: shared dimensions, one schedule reading, or one worker's file count as one measure.
+   2. **A scope check before calling a firm's figure wrong:** read the specification for the same build-up
+      elsewhere in the building, and the firm's rows behind the line. Is our label narrower or wider than the
+      rows? Only the calibration side (the estimator team's role) reads the firm's rows, and only for this; the
+      runtime, the drawing reader and the prototype never do.
+   3. **A red team** (a fresh reviewer session) tries to defend the current number. Only its **pass** changes the
+      line. A fail or "not proven" leaves the line, with the one check that would settle it.
+   4. **The manager applies a pass**: the change goes into the job's `edits.json` as an `ours` line that
+      `replaces` the firm line (the firm's figure stays beside it as `firm_quantity`); a label that was too narrow
+      is fixed by splitting the line onto the right nodes, never by wording (the judge joins on node, building,
+      storey). `build`, `check`, then `expected_set approve` with an approval text that names the red-team pass.
+      Florin is told, not asked: that covers the change and its write into `calibrated/` (point 6).
+   5. **A gap that must change** carries the red-team record (the `gap_changes` fields above); `check` refuses a
+      change made after scores were seen without a pass. The cap of 8 gaps stands: name the changed line in an
+      existing gap of the same cause, or merge gaps of one cause.
+   6. **The new files replace the job's files in `calibrated/`** (`expected.json`, `expected.md`, the job's row in
+      the marker; the edits they were built from go beside them under `team/`, under a new name). The bucket keeps
+      the replaced files as S3 object versions. One entry goes on top of `calibrated/HISTORY.md`: date, item, jobs
+      changed, line counts before and after, why, who approved, and the version ids of the replaced files.
+      Scores of a job before and after a change are not one series. **On a red-team pass the manager writes the
+      change into `calibrated/` and tells Florin after**, with the `HISTORY.md` entry (Florin, 22 Dec 2026, asked
+      whether a pass may be written without asking him first: "that's exactly the case. You need to tell me. To
+      tell me only after."). This standing yes covers `takeoff/bt-cloud/calibrated/` only, and only a change a red
+      team passed. Every other S3 write, and every delete, still needs Florin's own words (AGENTS.md).
+
+   ```mermaid
+   flowchart LR
+       sus["a line looks wrong<br/>(geometry check, a run, a sweep)"] --> ms["fresh measure<br/>(separate sources)"] --> scp["scope check:<br/>spec + the firm's rows"]
+       scp --> rt{"red team<br/>defends the current number"}
+       rt -- pass --> ap["manager: edits, build,<br/>check, approve"] -- "write, then<br/>tell Florin" --> cal[("calibrated/<br/>the one place, the latest")]
+       rt -- "fail or not proven" --> st["line stands"]
+       ap --> hi["HISTORY.md entry;<br/>old files stay as S3 versions"]
+   ```
 
    ```mermaid
    flowchart LR
@@ -197,6 +241,12 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      key as the scored default (as for a still-apart default, next bullet); its gap names it and says why. A line
      that passes stands, with its gap (`default`: ours). Every line kept is scored (ADR 0110). The session records
      the figure used in the gap's `why`. No code does this check yet.
+     **The firm's figures are checked too** (ADR 0111, 22 Dec). Which lines: every scored firm line for which one
+     of the geometry figures above applies (wall, floor, ceiling and roof areas; one-per-dwelling counts). It is
+     suspect when it is more than 10% from that figure. A firm line with no such figure stands and is not
+     reported. A suspect line is a suspicion, not a verdict: the firm's figure is neither kept on trust nor replaced
+     on the spot. It is reported to the manager and goes the route in "Changing an approved calibrated take-off"
+     (step 4): fresh measure, scope check, red team, then the change. No code does this check yet either.
      Also (manager rule 22 Dec, F-013): our biggest scored lines with no firm figure in the same unit get the same
      check against an independent figure (an agent that sees no team files): wall areas, roof slope areas, eaves
      and similar. Within 10% passes. A fail keeps the line as a default (low confidence, still scored, ADR 0110
@@ -262,6 +312,14 @@ Measured on real jobs; the product's own take-off must be checked against each.
 - **Outside-wall gross areas** (F-008, 21 Dec): two independent methods agreed on outside walls of 831 m2 net, against
   612 m2 in the firm's take-off and about 610 m2 from perimeter x storey height less openings. Both methods
   overcounted returns and the full height of tall single-storey parts. Hence the geometry check in step 5.
+  22 Dec: that geometry figure used a wall height of about 8 m; printed levels give 9.2 to 11.0 m, and a red team
+  then passed a change of the brick and render lines. A geometry figure is itself a measure: check its inputs.
+- **The firm's figure taken on trust** (22 Dec sweep, 10 jobs): 660 of 1,203 lines carried the firm's figure with
+  no measure of ours. Of about 50 suspect lines measured, the causes were: our label narrower than the firm's rows
+  (outside-wall block that also held inside cavity walls), a firm measuring gross where our rule is net, a firm
+  multiplying every wall length by a fixed 2.4 m, and parts of a building left out.
+- **Shared blind spots**: two measurers read "outside wall" the same narrow way; a second measure reused the
+  first's dimensions. Hence the scope check and the red team in step 4.
 - **Firm deduction lines** (F-008): openings deducted on separate negative lines; fixed in `team edits` (the sign).
 
 ## Scores
