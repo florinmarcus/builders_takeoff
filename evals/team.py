@@ -12,7 +12,7 @@ scope (job card) + the firm's weak lines (from the expected set)
   ─► assign         one method per estimator                                            (plain code)
   ─► estimators     team_estimator.v2 (a figure per part), blind to each other and to the firm               (AI)  est-1.json, est-2.json
   ─► compare        two different methods within 5%: agreed; else apart                 (plain code) compare.json
-  ─► lead, if apart team_lead_compare.v1: a 3rd, then a 4th method; at the 4th the lead may measure itself
+  ─► lead, if apart team_lead_compare.v2: a 3rd, then a 4th method; at the 4th the lead may measure itself
   ─► edits          agreed: our line (methods, evidence); not shown: removed; still apart: our line + gap
   ─► the session adds gaps: agreed lines over 10% from the firm; whole elements the firm left out (lines: [])
                     ─► python -m evals.answer_key freeze / build                       (plain code) edits.json
@@ -30,7 +30,7 @@ from pathlib import Path
 from evals import expected_set as E
 
 PROMPTS = Path(__file__).with_name("prompts")
-ROLES = {"lead": "team_lead_methods.v2.md", "estimator": "team_estimator.v2.md", "compare": "team_lead_compare.v1.md"}
+ROLES = {"lead": "team_lead_methods.v2.md", "estimator": "team_estimator.v2.md", "compare": "team_lead_compare.v2.md"}
 TOL, MAX_METHODS = 0.05, 4
 GOOD = ("measured", "counted")
 
@@ -169,13 +169,14 @@ def _method(g: dict) -> dict:
 
 
 def own_of(lead: dict | None) -> dict:
-    """The lead's own measurements from team_lead_compare.v1's answer {ref: {why_apart, next, own}}: only refs whose
+    """The lead's own measurements from team_lead_compare.v2's answer {ref: {why_apart, question, cause, next, own}}:
+    only refs whose
     `own` is set (a `next`-only entry is no measurement yet)."""
     out = {}
     for ref, a in (lead or {}).items():
         o = a.get("own")
         if o:
-            out[ref] = o | {"why_apart": a.get("why_apart")}
+            out[ref] = o | {"why_apart": a.get("why_apart"), "question": o.get("question") or a.get("question")}
     return out
 
 
@@ -305,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
     e1.add_argument("--items", type=Path, required=True)
     e1.add_argument("--plan", type=Path, required=True)
     e1.add_argument("--compare", type=Path, required=True)
-    e1.add_argument("--lead", type=Path, help="team_lead_compare.v1's answer")
+    e1.add_argument("--lead", type=Path, help="team_lead_compare.v2's answer")
     e1.add_argument("--golden", type=Path, help="the drawings-only set: the firm's figures, read after measuring")
     e1.add_argument("--job")
     e1.add_argument("--scope-job", action="store_true",

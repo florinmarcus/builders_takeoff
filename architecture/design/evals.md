@@ -143,11 +143,12 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      counts. An agreed split item becomes one our line per part (`T<ref>.<building>.<storey>`), compared with the
      firm's figure once, on the sum. When two methods agree on the total but not on the parts, the item is agreed
      `unsplit`: one line at the total, on the item's own building and storey. A split item still apart after the 4th method keeps the lead's own figure
-     unsplit (`team_lead_compare.v1` has no parts).
+     unsplit (`team_lead_compare.v2` has no parts).
    - `team assign --k 0|1` gives each estimator one method; the estimators (`team_estimator.v2`) work blind.
    - `team compare`: two different methods within 5%, in the plan's unit, agree; one method twice, an assumed
      number or a result in another unit never does. Never an average.
-   - Apart: the lead (`team_lead_compare.v1`) reads `compare.json` and answers per item `{why_apart, next, own}`.
+   - Apart: the lead (`team_lead_compare.v2`) reads `compare.json` and answers per item `{why_apart, question, cause, next,
+     own}`; `question` becomes the gap's question, `cause` groups gaps.
      A `next` method: the session appends it to that item's `methods` in `plan.json`, a fresh blind estimator
      measures it (`team assign --k 2`, then `--k 3`), and `team compare` runs again over every result. After 3
      methods the lead may give `own`: its own measure (method, positive quantity, unit, evidence), the 4th
@@ -191,7 +192,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
        scope[("job card scope")] & items[("the firm's weak lines")] --> prep["team prepare"] --> lead["lead: in scope? shown?<br/>2 independent methods,<br/>parts by block and storey<br/>team_lead_methods.v2"]
        lead --> e1["estimator 1: method 1<br/>blind"] & e2["estimator 2: method 2<br/>blind"]
        e1 & e2 --> cmp["team compare<br/>2 methods within 5%,<br/>same unit: agreed"]
-       cmp -- apart --> next["lead: next method<br/>team_lead_compare.v1"] -- "next: plan.json, assign --k 2|3" --> e3["fresh blind estimator"] --> cmp
+       cmp -- apart --> next["lead: next method<br/>team_lead_compare.v2"] -- "next: plan.json, assign --k 2|3" --> e3["fresh blind estimator"] --> cmp
        next -- "own: the 4th method" --> ed
        cmp --> ed["team edits --lead<br/>agreed: our line; not shown: removed;<br/>still apart: the lead's own + gap"]
        ed --> geo{"geometry check:<br/>agreed ours over 10% from the firm<br/>(still-apart over 10%: firm's figure kept)"}
