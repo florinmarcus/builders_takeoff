@@ -28,8 +28,10 @@ a hole that hides it.
 2. The `headline` tag still says "2+ independent methods agree within 5%", so a report can also show a
    high-confidence-only view. The headline score counts all scored lines.
 3. A line in unit `item` that has a number scores as a count: the judge compares `item` and `nr` as one unit.
-4. A geometry-check fail no longer means "not scored": the line keeps a gap, and its default (the geometry figure,
-   or ours where that is better argued) is scored.
+4. A geometry-check fail no longer means "not scored". Where the firm has a figure in the same unit, our line comes
+   out and the firm's line stays as the scored default, named in a gap (ADR 0105 rule 5 stands). Where there is no
+   firm figure (scope-basis jobs too), the line stays as a low-confidence default, its quantity the geometry figure
+   or ours where better argued, named in a gap, and it is scored.
 5. A line with no number, and every firm line the key could not place (no node, unit differs), is a hole. Each
    key lists its holes, with why. No-node lines are closed by adding nodes to the item list (parking row P241).
 6. In the key: each line carries `scored`; the key carries `score_rule` and `holes`. A key from before this
