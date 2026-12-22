@@ -73,7 +73,8 @@ flowchart LR
 ## What it holds
 
 This shows the BIM model's elements and how they link, and where each is kept: built ones say "built", the rest are
-not built yet (eaves and ridge levels, rooms, the IFC file from the BIM model, evidence, traces).
+not built yet (levels, rooms, questions, the IFC file from the BIM model, evidence, traces). A door and a window are
+one element, an opening, with its kind (built, W1.216).
 Every number will carry its own basis and, when assumed or missing, a question ([bim model, part B](bim-model.md#part-b-additions-designed-not-built)).
 
 ```mermaid
@@ -81,8 +82,7 @@ erDiagram
     STOREY ||--o{ WALL : holds
     STOREY ||--o{ DIMENSION_STRING : holds
     STOREY ||--o{ ROOM : holds
-    WALL ||--o{ DOOR : hosts
-    WALL ||--o{ WINDOW : hosts
+    WALL ||--o{ OPENING : hosts
     ROOM }o--|{ WALL : "bounded by"
     DIMENSION_STRING }o--o{ WALL : "measures (P222)"
     STOREY ||--o{ LEVEL : "has (not built)"
@@ -104,11 +104,14 @@ erDiagram
         float overall "built"
         floats chain "built"
     }
-    DOOR {
-        float width "not built"
-    }
-    WINDOW {
-        float width "not built"
+    OPENING {
+        string id "built: O1, O2 ..."
+        string kind "built: window or door"
+        float offset "built: along the wall"
+        float sill "built: above the wall's foot"
+        float width "built"
+        float height "built"
+        string shape "built: rectangle or arched"
     }
     ROOM {
         float area "not built"
@@ -137,7 +140,7 @@ erDiagram
 
 | Kept in | What | Built |
 |---|---|---|
-| the BIM model (memory) | storeys, walls, dimension strings, each with its source | yes ([bim model](bim-model.md)) |
+| the BIM model (memory) | storeys, walls, openings (windows and doors), dimension strings, each with its source | yes ([bim model](bim-model.md)) |
 | IFC file | each element as its IFC entity: storey `IfcBuildingStorey`, wall `IfcWall`, door `IfcDoor`, window `IfcWindow`, room `IfcSpace` | the drawing reader writes walls itself (`bim/reader/write.py`); from the BIM model: no (P221) |
 | SQLite evidence and traces | page, mark, crop, how measured; each offer, its answer and round | no (ADR 0094 decision 3) |
 
