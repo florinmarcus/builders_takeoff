@@ -1,0 +1,43 @@
+{
+  "tree": "3cdf1778e725926fdf8ceccccbdcdcaeeefb1c04",
+  "head": "431f704ef7adf13cb6545267525a03bbdc04b8d3",
+  "base": "b96197d912313ca400154eefa608ce8daf9d423f",
+  "branch": "claude/proto-w1.209",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T13:50:25Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.209.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1206/README.md",
+        "proto/w1206/rebuild_inputs.py",
+        "proto/w1206/recrop.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.1,
+      "tokens": {
+        "input": 88682,
+        "output": 2832
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 20.1,
+  "tokens": {
+    "input": 88682,
+    "output": 2832
+  }
+}
