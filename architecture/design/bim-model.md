@@ -242,7 +242,7 @@ Quantities, `bim/bimmodel/quantities.py`: plain code, read only, each answer a `
 | Quantity | How | Basis of the answer |
 |---|---|---|
 | `wall_height(model, id)` | the wall's own height, else its storey's | as given |
-| `face_areas(model, id)` | for face a and face b: the face's length (as measured, mitred ends) x the wall's height, m2 | `calculated`; `assumed` with the question when an input is assumed; `missing` (no number) with the question when an input is missing |
+| `face_areas(model, id)` | for face a and face b: the face's length (as measured, mitred ends) x the wall's height, m2. A gable (`spans` `gable`) is not a rectangle: its area waits for roofs (eaves and ridge), so it raises `ValueError`, never a rectangle that overstates it | `calculated`; `assumed` with the question when an input is assumed; `missing` (no number) with the question when an input is missing |
 | `centre_line(model, storey)` | the perimeter of the closed loop of external wall axes, m | as above, from the walls' face basis |
 | `outer_girth(model, storey)` | the perimeter of the loop moved out by each wall's half thickness (offset lines meet at the corners; where two walls run on in line, parallel within 0.5 degrees as check 4, a step between their thicknesses), m. A 10 x 8 m box of 300 mm walls: centre line 36.0 m, outer girth 37.2 m | as above, from the walls' face basis and thickness |
 

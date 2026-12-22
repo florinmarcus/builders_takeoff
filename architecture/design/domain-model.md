@@ -11,15 +11,17 @@
 flowchart LR
     dr["Drawings<br/>PDF pages, text, scale<br/>(bim/reader: walls today)"] --> bm["BIM model<br/>walls in an IFC file today;<br/>always valid: add contract,<br/>wall checks 1-7 (bim/bimmodel)"]
     ai["the AI (ai/)<br/>names what code cannot"] -. "a typed answer, checked by code<br/>not built yet" .-> bm
-    bm -.-> q["Quantities<br/>code, our NRM rules<br/>(method/ rule cards)<br/>not built yet"]
+    bm -.-> q["Quantities<br/>code, our NRM rules<br/>(method/ rule cards)<br/>not built yet; plain wall<br/>quantities built (W1.207)"]
     q -.-> t["Take-off<br/>draft lines: format built (takeoff/)"]
     t --> ev["Evaluation<br/>golden sets, judges, bands (evals/)"]
     classDef todo stroke-dasharray: 5 5
     class q todo
 ```
 
-Solid: built. Dashed: not built yet. The BIM model validator has its add contract and wall checks 1 to 7 ([bim model](bim-model.md)); the quantities
-have no code today.
+Solid: built. Dashed: not built yet. The BIM model validator has its add contract and wall checks 1 to 7 ([bim model](bim-model.md)), storeys and
+wall heights; plain wall quantities (wall height, face areas, centre line, outer girth) are read from it
+(`bim/bimmodel/quantities.py`, [storeys and wall heights](bim-model.md#storeys-and-wall-heights-w1207)). The NRM
+quantities (rule cards) have no code today.
 
 - Each context owns its state and its validator; another context never fixes that state, it refuses it with a
   reason (ADR 0067).

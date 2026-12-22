@@ -21,8 +21,11 @@ def wall_height(model: BimModel, wid: str) -> Value:
 
 
 def face_areas(model: BimModel, wid: str) -> tuple[Value, Value]:
-    """Face a's and face b's area: the face's length as measured x the wall's height."""
+    """Face a's and face b's area: the face's length as measured x the wall's height. A gable is not a rectangle:
+    its area waits for roofs (eaves and ridge levels), so it raises ValueError rather than overstate it."""
     w = model.walls[wid]
+    if w.spans == "gable":
+        raise ValueError(f"{wid} is a gable: its face is not a rectangle; its area needs the eaves and ridge (roofs)")
     h = wall_height(model, wid)
     faces_basis = Value(0.0, w.basis, w.question)
 

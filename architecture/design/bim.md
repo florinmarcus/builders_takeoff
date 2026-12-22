@@ -374,8 +374,10 @@ black wall shape".
 - [drawing reader](bim-reader.md): stages 1 to 3, for walls today.
 - [drawing survey](drawing-survey.md): what the firms' drawings look like, so the drawn plans (box 2) copy them.
 - Below on this page: the test bed, box 2 of the full circle (plans and sheets drawn from a BIM model).
-- Not built yet, no design doc: the rest of the BIM model validator's rules for doors, windows, rooms (W1.159) and quantities from
-  the BIM model (W1.160).
+- Built (W1.207): storeys, wall heights and plain wall quantities read from the BIM model: [bim model, storeys and wall
+  heights](bim-model.md#storeys-and-wall-heights-w1207).
+- Not built yet, no design doc: the rest of the BIM model validator's rules for doors, windows, rooms (W1.159) and the
+  NRM quantities from the BIM model (W1.160).
 - The decisions: [ADR 0094](../../decisions/0094-route-builds-a-bim-model.md) (decision 10 above all).
 
 ## The test bed: plans drawn from a BIM model (W1.151)

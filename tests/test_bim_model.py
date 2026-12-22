@@ -894,3 +894,17 @@ def test_quantity_outer_girth_steps_where_a_straight_run_changes_thickness(joint
     assert isinstance(m.close_storey("00"), Accepted)
     # outer: 4.15 + step 0.1 + 6.15 along the front, 8.4 right, 10.3 back, 8.3 left
     assert qty.outer_girth(m, "00").number == pytest.approx(37.4, abs=0.01)
+
+
+def test_quantity_a_gable_has_no_rectangle_area():
+    m = new()
+    m.add_wall(wall((0, 0), (10, 0), height=Value(5.4, Basis.SCALED), spans="gable"))
+    with pytest.raises(ValueError, match="gable"):
+        qty.face_areas(m, "W1")
+
+
+def test_quantity_a_wall_spanning_storeys_is_a_rectangle():
+    m = new()
+    m.add_wall(wall((0, 0), (10, 0), height=Value(5.4, Basis.SCALED), spans="storeys"))
+    a, b = qty.face_areas(m, "W1")
+    assert sorted([a.number, b.number]) == pytest.approx([9.7 * 5.4, 10.3 * 5.4])
