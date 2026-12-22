@@ -172,13 +172,14 @@ def _mean(pair: tuple[Value, Value]) -> Value:
 
 
 def _held_walls(model: BimModel, wall_ids: Iterable[str] | None) -> list[str]:
-    """The wall ids named (all when none); one not held raises KeyError, never a made-up zero."""
+    """The wall ids named, each once, in order (all when none); one not held raises KeyError, never a made-up
+    zero."""
     walls = model.walls
     if wall_ids is None:
         return list(walls)
     if isinstance(wall_ids, str):
         raise KeyError(f"wall ids come as a list, not the one string {wall_ids!r}")
-    ids = list(wall_ids)
+    ids = list(dict.fromkeys(wall_ids))
     for i in ids:
         if i not in walls:
             raise KeyError(f"wall {i} is not in the BIM model")

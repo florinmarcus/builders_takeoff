@@ -1353,6 +1353,25 @@ def test_opening_as_big_as_its_wall_leaves_no_face_below_zero():
     assert qty.total_wall_areas(m, ["W7"]).net.number == pytest.approx(0.15 * 3.1)
 
 
+def test_opening_two_that_fill_a_face_and_share_10_mm_raise_rather_than_go_below_zero():
+    m = two_storeys_and_wing()                               # W7's inner face is 2.7 m; the two share 10 mm, allowed
+    assert isinstance(m.add_opening(door("W7", 0.0, 1.505, 3.1)), Accepted)
+    assert isinstance(m.add_opening(door("W7", 1.495, 1.505, 3.1)), Accepted)
+    with pytest.raises(ValueError):                          # 2 x 1.355 m on a 2.7 m face
+        qty.wall_areas(m, "W7")
+    with pytest.raises(ValueError):
+        qty.total_wall_areas(m, ["W7"])
+    assert qty.opening_totals(m, ["W7"]).count == {"window": 0, "door": 2}
+
+
+def test_opening_totals_count_a_wall_named_twice_once():
+    m = two_storeys_and_wing()
+    m.add_opening(opening())
+    once, twice = qty.total_wall_areas(m, ["W1"]), qty.total_wall_areas(m, ["W1", "W1"])
+    assert twice == once and once.openings.number == pytest.approx(1.44)
+    assert qty.opening_totals(m, ["W1", "W1"]) == qty.opening_totals(m, ["W1"])
+
+
 def test_opening_totals_refuse_a_wall_id_not_held():
     m = two_storeys_and_wing()
     m.add_opening(opening())

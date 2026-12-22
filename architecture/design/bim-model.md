@@ -403,8 +403,8 @@ rule above (`missing` wins, then `assumed`).
 |---|---|---|
 | `opening_area(model, id)` | width x height, m2 | arched: of the rectangle, `assumed` with the arch's question |
 | `opening_perimeter(model, id)` | twice the width plus twice the height, m | all four sides; an item measured on three sides (jambs and head) is for the NRM quantities (W1.160) |
-| `wall_areas(model, wall id)` | `gross`: the two face areas of `face_areas`, unchanged; `openings`: the sum of the wall's opening areas (0 when it has none); `deducted`: for each face, the part of the openings that lies on that face; `net`: each face's gross less its `deducted`; `count`; `sources`: the wall's, then each opening's | an opening goes through the wall, so it comes off both faces. A face mitred short at a corner is shorter than the wall's axis: an opening as long as the wall takes off only what lies on that face (a 3.0 m door in a wall whose inner face is 2.7 m takes 2.7 m off it), so a net area is never below 0. A gable raises `ValueError`, as `face_areas` does |
-| `total_wall_areas(model, wall ids or all)` | `gross`, `openings` (whole), `deducted` and `net` over the walls named, each wall on its **mean face**: the mean of its two faces, which is its axis length x its height | the BIM model does not hold which face is the outside one, so there is no outer-face total yet (P249). A wall id not held raises `KeyError`, never a zero |
+| `wall_areas(model, wall id)` | `gross`: the two face areas of `face_areas`, unchanged; `openings`: the sum of the wall's opening areas (0 when it has none); `deducted`: for each face, the part of the openings that lies on that face; `net`: each face's gross less its `deducted`; `count`; `sources`: the wall's, then each opening's | an opening goes through the wall, so it comes off both faces. A face mitred short at a corner is shorter than the wall's axis: an opening as long as the wall takes off only what lies on that face (a 3.0 m door in a wall whose inner face is 2.7 m takes 2.7 m off it), so a net area is never below 0. A gable raises `ValueError`, as `face_areas` does. So does a face whose openings still come to more than the face: two openings that fill a face and share the 10 mm `openings-overlap` allows |
+| `total_wall_areas(model, wall ids or all)` | `gross`, `openings` (whole), `deducted` and `net` over the walls named, each wall on its **mean face**: the mean of its two faces, which is its axis length x its height | the BIM model does not hold which face is the outside one, so there is no outer-face total yet (P249). A wall id not held raises `KeyError`, never a zero; one named twice counts once |
 | `opening_totals(model, wall ids or all)` | count by kind, area by kind, and the length round every opening | the count needs no size, so it is whole even when an area is missing. A wall id not held raises `KeyError` |
 
 **The deduction rule, in our words:** a wall's net area is its gross face area less the area of every window and
@@ -419,7 +419,8 @@ This shows one add going through the BIM model validator: contract checks, then 
 
 ```mermaid
 flowchart LR
-    reader["a drawing reader<br/>(bim/reader/offer.py)"] -- "StoreyIn / WallIn / OpeningIn /<br/>DimensionString<br/>geometry in metres + source" --> add["BimModel.add_storey<br/>BimModel.add_wall<br/>BimModel.add_opening<br/>BimModel.add_dimensions"]
+    reader["a drawing reader<br/>(bim/reader/offer.py)"] -- "StoreyIn / WallIn / DimensionString<br/>geometry in metres + source" --> add["BimModel.add_storey<br/>BimModel.add_wall<br/>BimModel.add_opening<br/>BimModel.add_dimensions"]
+    finder["an opening finder<br/>(not built yet: no drawing<br/>reader offers openings)"] -. "OpeningIn" .-> add
     add --> contract{"contract checks<br/>source, numbers,<br/>storey added and open<br/>(an opening: its wall held)"}
     contract -- "fails" --> refused["Refused<br/>rule id, numbers,<br/>nearby ids, hint"]
     contract --> rules{"element checks<br/>storey height, stack (storeys)<br/>6, 2, 3, 4, wall height (walls)<br/>fits its wall, no overlap (openings)<br/>7 (dimensions)"}
