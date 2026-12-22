@@ -225,14 +225,20 @@ def score3(m: dict) -> dict:
     return out
 
 
-def nodes(job: str = JOB) -> dict[str, dict]:
+# A record replays against the item list it was made with: the current prompt uses the current dictionary;
+# the records of older prompts (v1, v2) were made with dictionary 2.7 and keep it (W1.204).
+OLD_PROMPTS_DICTIONARY = "2.7"
+
+
+def nodes(job: str = JOB, prompt_file: Path = E.REWRITE) -> dict[str, dict]:
     from evals import dictionary as DI
     els = ELEMENTS3 if job == JOB3 else JOBS[job][1]
-    return {k: n for k, n in E.node_table(DI.load()).items() if n.get("element") in els}
+    dic = DI.load() if prompt_file == E.REWRITE else DI.as_of(DI.load(), OLD_PROMPTS_DICTIONARY)
+    return {k: n for k, n in E.node_table(dic).items() if n.get("element") in els}
 
 
 def prompt(run: int, job: str = JOB, prompt_file: Path = E.REWRITE) -> str:
-    return E.render_rewrite(JOBS[job][0], nodes(job), BUILDINGS, STOREYS, job, run, prompt_file)
+    return E.render_rewrite(JOBS[job][0], nodes(job, prompt_file), BUILDINGS, STOREYS, job, run, prompt_file)
 
 
 def record_path(run: int, prompt_file: Path = E.REWRITE, job: str = JOB) -> Path:
@@ -278,7 +284,7 @@ def found_none(lines: list[dict], d: dict, ver: dict | None, nodes: dict[str, di
 
 
 def run_one(model, run: int, job: str = JOB, prompt_file: Path = E.REWRITE) -> dict:
-    return E.rewrite(model, JOBS[job][0], nodes(job), BUILDINGS, STOREYS, job, run, prompt_file, workers=1)
+    return E.rewrite(model, JOBS[job][0], nodes(job, prompt_file), BUILDINGS, STOREYS, job, run, prompt_file, workers=1)
 
 
 def truth(job: str = JOB) -> dict[str, tuple]:

@@ -79,7 +79,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    terms (node, building, storey, unit, quantity), checked twice by the AI and by plain code, approved by Florin, then
    static: the answer key. `evals/expected_judge.py` joins our lines to it on node + building + storey, no model,
    per stage of a saved run: key set (`keyset.json`), measured quantities (`house.json`), draft.
-   Node names come from `method/dictionary.v2.json` (`evals/dictionary.py`). The rewriter's prompts are tried first
+   Node names come from `method/dictionary.v2.json` (`evals/dictionary.py`). Since version 2.8 (W1.204) a node added later carries `since`; `dictionary.as_of(dic, "2.7")` gives an older list back, so an older prompt-bench record replays against the nodes it saw. The rewriter's prompts are tried first
    on small invented jobs (`evals/bench_expected.py`, ADR 0080).
 
 4. **Answer key v4** (`evals/answer_key.py`, ADR 0105, 0106): the expected set plus our lines measured from the
