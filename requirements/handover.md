@@ -58,9 +58,10 @@ Dashed: done only in the scratch prototype (W1.206), not product code. No draft 
    faces, F-008's unmeasured spot left as a question. Then, one change each: openings from the elevations; a leaf
    rule per item; blocks measured apart. Stop rule: if per-wall heights don't move F-009 and F-012 close, stop and
    look at the reading, not the BIM model.
-   State of the prototype: not known to be saved. Branch claude/proto-w1.206 is not on GitHub (checked 22 Dec), and
-   S3 takeoff/bt-cloud/proto-w1.206/ was not checked from here. Before the rerun, look in that S3 prefix; if it is
-   empty too, rebuild the prototype from this section's description.
+   State of the prototype: code on branch claude/proto-w1.206c (head b51a78e, pushed, scratch,
+   no PR); results in S3
+   takeoff/bt-cloud/proto-w1.206/ (W1.206 runs, scores, bim_add files, and the W1.193 100-run noise baseline under
+   w193-noise/).
 2. **Inside walls, rooms and doors** come after outside walls. They are what the second firm's jobs (B-002, B-004:
    dry lining, partitions, decoration in existing buildings) need. The BIM model must then hold existing walls with
    new linings ("wall type and status", not built).
@@ -69,10 +70,12 @@ Dashed: done only in the scratch prototype (W1.206), not product code. No draft 
 
 ## S3 (eu-west-2, bucket builders-estimate-jobs-090536882862, prefix takeoff/)
 
-- Calibrated take-offs: the folder the pointer file `takeoff/bt-cloud/expected-CURRENT.md` names. Florin wants one
-  folder, `takeoff/bt-cloud/calibrated/<job>/`, version inside the files; older numbered folders moved to
-  `takeoff/bt-cloud/old/` with his yes. Check the pointer before scoring; `evals.expected_set.require` refuses a
-  set that isn't approved.
+- Calibrated take-offs: takeoff/bt-cloud/calibrated/<job>/ for all 10 (expected.json, expected.md, team/ traces,
+  base/), marker calibrated/expected-set.json; expected-CURRENT.md points there. Older versions are copied to
+  takeoff/bt-cloud/old/ (checked); the originals at the top level (expected, expected-v2 to v6) stay as history
+  (Florin, 22 Dec: "Old can stay"). Never score from them. `evals.expected_set.require` refuses a set that isn't
+  approved, and reads calibrated/ by default. Every prefix, who writes and reads it, and the code that reads it:
+  [data map](../architecture/design/data-map.md) (`evals/s3paths.py`).
 - Drawings-only lists: `takeoff/bt-cloud/drawn-set-v2/` (9 jobs). Job cards: `takeoff/bt-cloud/job-cards/`.
 - Firm drawings: `takeoff/drawings/<job>/`.
 - The firms' own take-offs: the lock (ADR 0104, and the AWS steps) is in PR #122, **not merged, not in place**.
@@ -102,4 +105,3 @@ Dashed: done only in the scratch prototype (W1.206), not product code. No draft 
 1. Merge gate PRs #121 and #122 (#122 brings ADR 0104 and the lock).
 2. Accept, or change, the proposed ADRs 0098, 0099, 0101, 0105, 0106, 0107, 0108, 0109 (not 0102: the manager's).
 3. The full NRM 1 text, if the client has it, into builders_takeoff_nrm (unblocks P245's NRM 1 codes).
-4. Confirm the calibrated take-offs are in the one S3 folder, and the old ones moved (if not done by 22 Dec).

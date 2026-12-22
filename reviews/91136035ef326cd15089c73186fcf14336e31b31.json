@@ -1,0 +1,65 @@
+{
+  "tree": "91136035ef326cd15089c73186fcf14336e31b31",
+  "head": "f762f22f96b0fc62794cb716b1157ded3f9d0bd6",
+  "base": "46ca3aa4043a1546b8b65a826beeca5391055040",
+  "branch": "claude/docs-w1.208",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T12:23:20Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/expected_judge.py",
+        "evals/expected_set.py",
+        "evals/s3paths.py",
+        "tests/test_s3paths.py",
+        "tools/real_run.py",
+        "tools/where.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 14.6,
+      "tokens": {
+        "input": 55930,
+        "output": 1826
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "architecture/flows.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 22.2,
+      "tokens": {
+        "input": 120568,
+        "output": 2907
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 36.8,
+  "tokens": {
+    "input": 176498,
+    "output": 4733
+  }
+}

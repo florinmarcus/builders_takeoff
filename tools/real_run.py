@@ -21,10 +21,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from evals import s3paths  # after the path insert
 
 WORK_SET = ("F-002", "F-005", "F-007", "F-008", "F-009", "F-011", "F-012", "F-013")
-BUCKET = "s3://builders-estimate-jobs-090536882862/"
-UPLOAD_UNDER = BUCKET + "takeoff/bt-cloud/real-run-"
+BUCKET = f"s3://{s3paths.BUCKET}/"
+UPLOAD_UNDER = s3paths.uri("real_run")
 STOREY = "ground floor"
 AWS = os.environ.get("AWS_CLI", "aws")
 
@@ -34,14 +35,14 @@ def upload_allowed(prefix: str) -> bool:
 
 
 def _aws(*args: str) -> None:
-    subprocess.run([AWS, *args, "--region", "eu-west-2", "--only-show-errors"], check=True)
+    subprocess.run([AWS, *args, "--region", s3paths.REGION, "--only-show-errors"], check=True)
 
 
 def _local(path_or_s3: str, into: Path) -> Path:
     """A local copy of a job file: S3 objects are copied into `into`; local paths are used as they are."""
     if path_or_s3.startswith("s3://"):
-        if not path_or_s3.startswith(BUCKET):
-            raise SystemExit(f"refused: {path_or_s3} is not in the firm bucket")
+        if not s3paths.in_bucket(path_or_s3):
+            raise SystemExit(f"refused: {path_or_s3} is not under takeoff/ in the firm bucket")
         into.mkdir(parents=True, exist_ok=True)
         dest = into / Path(path_or_s3).name
         _aws("s3", "cp", path_or_s3, str(dest))

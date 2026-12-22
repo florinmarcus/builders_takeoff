@@ -1,0 +1,39 @@
+{
+  "tree": "7bf8d62db3f6f0cbb5c3e4c020fc14df2a6c3a94",
+  "head": "d525eb5846e21a70d3be517187bda31db9f7d864",
+  "base": "02834f262d3ce790f9a29de9f5982fc1272dfd10",
+  "branch": "claude/docs-w1.208",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T12:25:12Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.4,
+      "tokens": {
+        "input": 44056,
+        "output": 635
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 6.4,
+  "tokens": {
+    "input": 44056,
+    "output": 635
+  }
+}

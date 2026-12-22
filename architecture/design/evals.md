@@ -119,10 +119,14 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      copies it into the key. We measure
    to a published standard, never a firm's habits. `check()` lists every problem; `build` and
    `expected_set.require` refuse a key with any. A new key goes to a new folder; Florin approves it with
-   `expected_set approve`. Names: the schema is `expected.v4`. **The folder scorers use is `expected-v6/`**
-   (22 Dec: F-002, F-007, F-008, F-009, F-012, B-004, B-002, all approved; new jobs are added as rows); pass it as `--expected`. A key changed after approval
-   goes to a new folder with the unchanged keys carried over byte for byte, approval rows included, so scorers
-   always point at one complete folder. `expected-v5/` holds the first approvals; `expected-v4/` holds v3 keys.
+   `expected_set approve`. Names: the schema is `expected.v4`. **The folder scorers use is `calibrated/`**
+   (`takeoff/bt-cloud/calibrated/`, [data map](data-map.md); 22 Dec: all 10 work jobs approved: F-002, F-005,
+   F-007, F-008, F-009, F-011, F-012, F-013, B-002, B-004). It is the default: `evals.expected_judge` without
+   `--expected`, and `expected_set.require(None, ...)`, read it through `evals.s3paths.CALIBRATED`. An approved key
+   is still never edited: a changed key is built in a new folder and approved there, as above. How a new version
+   then enters `calibrated/` (Florin wants one folder, the version inside the files) is not decided yet: the
+   manager settles it, with a decision record if it changes the new-folder rule. The older folders (`expected-v4/`
+   to `expected-v6/` and before) are history, copied to `old/`; never score from them.
 
    ```mermaid
    flowchart LR
