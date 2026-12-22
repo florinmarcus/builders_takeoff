@@ -129,12 +129,14 @@ flowchart TD
     arch --> cg["design/code-guidelines.md"]
     cg --> ddd["design/domain-model.md"]
     arch --> rr["design/rules-register.md"]
+    arch --> dm["design/data-map.md<br/>S3: what, who, which code"]
     arch --> flows["flows.md"]
     arch --> adr[("decisions/")]
 ```
 
 | Doc | What |
 |---|---|
+| [design/data-map.md](design/data-map.md) | where the firms' files live in S3: each prefix, who writes and reads it, the code that reads it (`evals/s3paths.py`) |
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
 | [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |
 | [design/second-firm-split.md](design/second-firm-split.md) | the second firm's 4 jobs: profile and the 2 work / 2 holdout rule |

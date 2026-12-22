@@ -1095,10 +1095,12 @@ def approve(out: Path, job: str, by: str) -> dict:
     return m
 
 
-def require(out: Path, golden: Path, job: str) -> dict:
+def require(out: Path | str | None, golden: Path, job: str) -> dict:
     """The approved expected set of this job, or NotExpectedSet. Refuses an unapproved job, an expected.json
-    changed since its approval, and one built from a drawings-only take-off that has changed."""
-    out = Path(out)
+    changed since its approval, and one built from a drawings-only take-off that has changed. `out`: a local folder,
+    an s3:// folder (copied first), or None: the calibrated take-offs (evals.s3paths.CALIBRATED, data-map.md)."""
+    from evals import s3paths
+    out = s3paths.local_dir(out)
     m = _read(out / MARKER)
     if not m:
         raise NotExpectedSet(f"{out.name}: not an expected set (no {MARKER}); build it (python -m evals.expected_set)")

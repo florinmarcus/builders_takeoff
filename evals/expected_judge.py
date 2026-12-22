@@ -14,7 +14,8 @@ summed over storeys into one row (storey `all`); else one row per storey. A row'
 `from` refs; each gets the row's band. Ours in another unit than the expected line: unit_mismatch. The run's
 buildings must be the expected set's (ids, `site` aside), else the job is refused.
 
-    python -m evals.expected_judge --golden DRAWN --expected EXP --run RUN --job F-007 [--job F-012] [--out DIR]
+    python -m evals.expected_judge --golden DRAWN [--expected EXP] --run RUN --job F-007 [--job F-012] [--out DIR]
+    (no --expected: the calibrated take-offs in S3, evals.s3paths.CALIBRATED)
 """
 from __future__ import annotations
 
@@ -27,6 +28,7 @@ from pathlib import Path
 from evals import answer_key as AK
 from evals import expected_set as E
 from evals import judge_flow as F
+from evals import s3paths
 
 OUT_JSON, OUT_MD = "expected-score.json", "expected-score.md"
 SCHEMA = "expected-score.v2"            # v2 (W1.156): stages keyset, measured, draft
@@ -235,13 +237,15 @@ def to_markdown(res: dict) -> str:
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m evals.expected_judge", description=__doc__.split("\n")[0])
     ap.add_argument("--golden", required=True, type=Path, help="the approved drawings-only set")
-    ap.add_argument("--expected", required=True, type=Path, help="the expected set folder")
+    ap.add_argument("--expected", default=None,
+                    help="the expected set folder: local or s3://; default: the calibrated take-offs "
+                         "(evals.s3paths.CALIBRATED, data-map.md)")
     ap.add_argument("--run", required=True, type=Path)
     ap.add_argument("--job", action="append", required=True)
     ap.add_argument("--out", type=Path, help="folder for expected-score.json and .md (default: the run)")
     a = ap.parse_args(argv)
     try:
-        res = score(a.expected, a.golden, a.run, a.job)
+        res = score(s3paths.local_dir(a.expected), a.golden, a.run, a.job)   # copied once, then local
     except JudgeError as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return 2
