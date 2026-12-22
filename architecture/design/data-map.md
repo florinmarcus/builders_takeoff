@@ -32,6 +32,8 @@ flowchart LR
     firm --> ds["evals/drawn_set.py"] --> drawn
     drw & cards & drawn --> team["evals/team.py,<br/>evals/expected_set.py<br/>(estimator team sessions)"] --> cal
     firm --> team
+    drawn --> req
+    drawn --> pj
     ptr -.-> cal
     cal --> req["evals.expected_set.require<br/>default: s3paths.CALIBRATED"] --> pj["evals.expected_judge<br/>(plain judge)"]
     drawn --> hj["evals.judge_flow, evals.ledger<br/>(pair judge headline)"]
@@ -44,7 +46,7 @@ flowchart LR
 | `bt-cloud/calibrated/<job>/` | our calibrated take-off for each of the 10 work jobs: `expected.json`, `expected.md`, `team/` traces, `base/` | estimator team sessions (`evals/team.py`, `evals/expected_set.py build`), approved with `expected_set approve` | the plain judge; the next manager | `evals.expected_set.require` (default `s3paths.CALIBRATED`), `evals.expected_judge` (no `--expected`: this folder) |
 | `bt-cloud/calibrated/expected-set.json` | the marker: each job's approval and the hash of its `expected.json` | `evals/expected_set.py approve` | `require`, which refuses a job not approved or changed since | `evals.expected_set.require` |
 | `bt-cloud/expected-CURRENT.md` | the pointer: names the folder scorers use (`calibrated/`) | the manager | people and sessions, before scoring | none (read by hand); `s3paths.POINTER` names it |
-| `bt-cloud/drawn-set-v2/` | the drawings-only lists: firm lines the drawings show (9 jobs) | `evals/drawn_set.py` | the pair judge headline, the ledger, the estimator team, `require` for a scope-basis job | `evals.drawn_set.require`, `evals.run.firm_takeoff` and `evals.judge` (under `evals.judge_flow` and `evals.ledger`), `evals.expected_set` and `evals/team.py` (`--golden`) |
+| `bt-cloud/drawn-set-v2/` | the drawings-only lists: firm lines the drawings show (9 jobs) | `evals/drawn_set.py` | the pair judge headline, the ledger, the estimator team, the plain judge and `evals.expected_set.require` (every job) | `evals.drawn_set.require`, `evals.run.firm_takeoff` and `evals.judge` (under `evals.judge_flow` and `evals.ledger`), `evals.expected_set`, `evals.expected_judge` and `evals/team.py` (`--golden`) |
 | `bt-cloud/job-cards/` | one job card per job: kind, scope, buildings | manager and team sessions | the estimator team, the prototype | none in product code |
 | `bt-cloud/outlines/<job>.json` | hand outlines of a building (one job so far) | a session, by hand | the prototype | none in product code |
 | `bt-cloud/proto-w1.206/` | the outside-wall prototype: runs, scores, BIM model add files, and the 100-run noise baseline (`w193-noise/`) | prototype sessions (scratch code on a branch, no PR) | the next manager | none in product code |
