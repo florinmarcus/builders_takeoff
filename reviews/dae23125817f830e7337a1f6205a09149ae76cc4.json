@@ -1,0 +1,39 @@
+{
+  "tree": "dae23125817f830e7337a1f6205a09149ae76cc4",
+  "head": "eb52cc3672c47ab5e8d256449341c21a21cf43f4",
+  "base": "25145cf990bf8cfcdc5369d0d8fbd20659c1e577",
+  "branch": "claude/evals-w1.201",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T07:57:02Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0109-job-discovery-is-the-first-stage.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.7,
+      "tokens": {
+        "input": 62316,
+        "output": 2023
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 15.8,
+  "tokens": {
+    "input": 62316,
+    "output": 2023
+  }
+}
