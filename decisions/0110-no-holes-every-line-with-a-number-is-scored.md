@@ -1,9 +1,9 @@
 # 0110. No holes: every line with a number is scored
 
-Date: 2026-12-22. Status: **accepted** (Florin decided, 22 Dec, through the manager). Brief W1.200.
-Supersedes the scoring parts of ADR 0105 rules 3-4 ("our line counts only when 2+ independent methods agree") and
-ADR 0106 rule 4 (an unagreed line is a gap, not a number), and the W1.200 rule "an item line is never scored".
-Those ADRs are not edited. Design: [evals](../architecture/design/evals.md).
+Date: 2026-12-22. Status: **accepted** (Florin decided, 22 Dec, through the manager). Brief W1.203.
+Supersedes only the scoring parts of ADR 0105 rule 4: our line counts only when 2+ independent methods agree,
+an "item" line is never scored, and an unagreed line is "a gap, not a number". ADR 0106 rule 4 (the two-part
+score: quantities, and gap hits, false confidence and noise) stands. Those ADRs are not edited. Design: [evals](../architecture/design/evals.md).
 
 ```mermaid
 flowchart LR
@@ -16,7 +16,7 @@ flowchart LR
 
 ## Context
 
-Under ADR 0105 and 0106, our lines counted in the score only when two independent methods agreed within 5%. The
+Under ADR 0105 rule 4, our lines counted in the score only when two independent methods agreed within 5%. The
 others were gaps with a default, left out of the score, and "item" lines were never scored. On F-013 that left 26
 of our 48 lines unscored. Florin: an opinionated default that is wrong gets exposed and fixed; an unscored line is
 a hole that hides it.

@@ -42,7 +42,7 @@ GAP_KEYS = ("id", "question", "why", "evidence", "lines", "default")
 # Florin, 21 Dec (ADR 0105 rules 3-4, ADR 0106 rule 4): our line counts in the headline only when 2+ independent
 # methods agree within METHOD_TOL; ours against the firm's figure past FIRM_TOL is also a gap; at most GAP_CAP gaps.
 METHOD_TOL, FIRM_TOL, GAP_CAP = 0.05, 0.10, 8
-# Florin, 22 Dec (ADR 0110, superseding the scoring parts of 0105 rules 3-4 and 0106 rule 4): no holes. Every line
+# Florin, 22 Dec (ADR 0110, superseding the scoring parts of 0105 rule 4; 0106 rule 4, gap scoring, stands): no holes. Every line
 # with a number is scored, ours too, defaults and low confidence included; `headline` stays as a tag ("2+ methods
 # agree") for a high-confidence view. An item line with a number scores as a count. A line with no number, and every
 # firm line the key could not place (`not_scored`), is a hole, listed per job.
