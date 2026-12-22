@@ -883,3 +883,14 @@ def test_quantity_girth_needs_a_closed_storey():
         qty.outer_girth(built(box()), "00")
     with pytest.raises(KeyError):
         qty.centre_line(built(box()), "00")
+
+
+@pytest.mark.parametrize("joint_y", [0.0, 0.002, -0.004])
+def test_quantity_outer_girth_steps_where_a_straight_run_changes_thickness(joint_y):
+    # the front wall in two parts, 300 then 500 mm, joined on the line or a few mm off it: a step, never a far corner
+    walls = [wall((0, 0), (4, joint_y), 0.3), wall((4, joint_y), (10, 0), 0.5), wall((10, 0), (10, 8)),
+             wall((10, 8), (0, 8)), wall((0, 8), (0, 0))]
+    m = built(walls)
+    assert isinstance(m.close_storey("00"), Accepted)
+    # outer: 4.15 + step 0.1 + 6.15 along the front, 8.4 right, 10.3 back, 8.3 left
+    assert qty.outer_girth(m, "00").number == pytest.approx(37.4, abs=0.01)

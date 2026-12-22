@@ -244,7 +244,7 @@ Quantities, `bim/bimmodel/quantities.py`: plain code, read only, each answer a `
 | `wall_height(model, id)` | the wall's own height, else its storey's | as given |
 | `face_areas(model, id)` | for face a and face b: the face's length (as measured, mitred ends) x the wall's height, m2 | `calculated`; `assumed` with the question when an input is assumed; `missing` (no number) with the question when an input is missing |
 | `centre_line(model, storey)` | the perimeter of the closed loop of external wall axes, m | as above, from the walls' face basis |
-| `outer_girth(model, storey)` | the perimeter of the loop moved out by each wall's half thickness (offset lines meet at the corners), m. A 10 x 8 m box of 300 mm walls: centre line 36.0 m, outer girth 37.2 m | as above, from the walls' face basis and thickness |
+| `outer_girth(model, storey)` | the perimeter of the loop moved out by each wall's half thickness (offset lines meet at the corners; where two walls run on in line, parallel within 0.5 degrees as check 4, a step between their thicknesses), m. A 10 x 8 m box of 300 mm walls: centre line 36.0 m, outer girth 37.2 m | as above, from the walls' face basis and thickness |
 
 `centre_line` and `outer_girth` need a closed storey (the loop); on an open storey they raise `KeyError`, as
 `footprint_area` does. When two answers disagree on basis, `missing` wins, then `assumed`; the question is the first

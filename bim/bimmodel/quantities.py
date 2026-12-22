@@ -9,10 +9,9 @@ from __future__ import annotations
 import math
 
 from bim.bimmodel import geometry as g
+from bim.bimmodel import rules
 from bim.bimmodel.bimmodel import BimModel
 from bim.bimmodel.elements import Basis, Pt, Value
-
-PARALLEL = 1e-9          # two loop edges this close to parallel meet in a straight run, not a corner
 
 
 def wall_height(model: BimModel, wid: str) -> Value:
@@ -84,12 +83,12 @@ def _outer(loop, thick: dict[str, float]) -> list[Pt]:
     pts: list[Pt] = []
     for i in range(n):
         (a, da, oa, ha), (b, db, ob, hb) = edges[i - 1], edges[i]
-        den = g.cross(da, db)
         c = corners[i]
-        if abs(den) <= PARALLEL * math.hypot(*da) * math.hypot(*db):      # a straight run: a step if thicknesses differ
+        # a straight run (parallel within rule 4's 0.5 degrees): a step if the thicknesses differ, never a far corner
+        if g.angle_between_deg(((0.0, 0.0), da), ((0.0, 0.0), db)) <= rules.PARALLEL_DEG + rules.EPS:
             pts += [(c[0] + oa[0] * ha, c[1] + oa[1] * ha), (c[0] + ob[0] * hb, c[1] + ob[1] * hb)]
             continue
-        t = g.cross(g.sub(b, a), db) / den
+        t = g.cross(g.sub(b, a), db) / g.cross(da, db)
         pts.append((a[0] + da[0] * t, a[1] + da[1] * t))
     return pts
 
