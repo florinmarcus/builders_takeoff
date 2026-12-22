@@ -23,7 +23,7 @@ The pixel finder is built and tested on code-made pictures only, never on a real
 vector pages only and does not use the finders or the resolver: the gap, step by step, is in
 [the same page](../architecture/design/bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
 What the prototype does that the reader had no design for (walls on every storey, parts, heights, openings) is
-designed, not built, with 10 open questions for Florin:
+designed, not built, with a build order and 6 questions for Florin:
 [drawing reader, a whole job](../architecture/design/bim-reader-job.md) (W1.222).
 
 ## Done (merged or saved)
