@@ -149,7 +149,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
       `replaces` the firm line (the firm's figure stays beside it as `firm_quantity`); a label that was too narrow
       is fixed by splitting the line onto the right nodes, never by wording (the judge joins on node, building,
       storey). `build`, `check`, then `expected_set approve` with an approval text that names the red-team pass.
-      Florin is told, not asked.
+      Florin is told, not asked: that covers whether the line changes, not the S3 write (point 6).
    5. **A gap that must change** carries the red-team record (the `gap_changes` fields above); `check` refuses a
       change made after scores were seen without a pass. The cap of 8 gaps stands: name the changed line in an
       existing gap of the same cause, or merge gaps of one cause.
@@ -157,13 +157,15 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
       the marker; the edits they were built from go beside them under `team/`, under a new name). The bucket keeps
       the replaced files as S3 object versions. One entry goes on top of `calibrated/HISTORY.md`: date, item, jobs
       changed, line counts before and after, why, who approved, and the version ids of the replaced files.
-      Scores of a job before and after a change are not one series.
+      Scores of a job before and after a change are not one series. **The write into `calibrated/` is an S3
+      write and still needs Florin's own words** (AGENTS.md: read only unless Florin says). On 22 Dec he gave
+      them for the W1.214 batch (F-008, F-011, F-013); there is no standing yes for later batches.
 
    ```mermaid
    flowchart LR
        sus["a line looks wrong<br/>(geometry check, a run, a sweep)"] --> ms["fresh measure<br/>(separate sources)"] --> scp["scope check:<br/>spec + the firm's rows"]
        scp --> rt{"red team<br/>defends the current number"}
-       rt -- pass --> ap["manager: edits, build,<br/>check, approve"] --> cal[("calibrated/<br/>the one place, the latest")]
+       rt -- pass --> ap["manager: edits, build,<br/>check, approve"] -- "S3 write:<br/>Florin's own words" --> cal[("calibrated/<br/>the one place, the latest")]
        rt -- "fail or not proven" --> st["line stands"]
        ap --> hi["HISTORY.md entry;<br/>old files stay as S3 versions"]
    ```
@@ -237,9 +239,12 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      key as the scored default (as for a still-apart default, next bullet); its gap names it and says why. A line
      that passes stands, with its gap (`default`: ours). Every line kept is scored (ADR 0110). The session records
      the figure used in the gap's `why`. No code does this check yet.
-     **The firm's figures are checked too** (ADR 0111, 22 Dec): a firm figure that fails the same check is not
-     kept on trust and not replaced on the spot. It is reported to the manager and goes the route in "Changing an
-     approved calibrated take-off" (step 4): scope check, red team, then the change.
+     **The firm's figures are checked too** (ADR 0111, 22 Dec). Which lines: every scored firm line for which one
+     of the geometry figures above applies (wall, floor, ceiling and roof areas; one-per-dwelling counts). It is
+     suspect when it is more than 10% from that figure. A firm line with no such figure stands and is not
+     reported. A suspect line is a suspicion, not a verdict: the firm's figure is neither kept on trust nor replaced
+     on the spot. It is reported to the manager and goes the route in "Changing an approved calibrated take-off"
+     (step 4): fresh measure, scope check, red team, then the change. No code does this check yet either.
      Also (manager rule 22 Dec, F-013): our biggest scored lines with no firm figure in the same unit get the same
      check against an independent figure (an agent that sees no team files): wall areas, roof slope areas, eaves
      and similar. Within 10% passes. A fail keeps the line as a default (low confidence, still scored, ADR 0110

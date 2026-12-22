@@ -15,7 +15,7 @@ flowchart LR
     scope --> rt["red team: tries to defend<br/>the current number"]
     rt -- "pass" --> ch["manager applies the change:<br/>edits, build, approve.<br/>The firm's figure stays beside the line"]
     rt -- "fail / not proven" --> keep2["line stands,<br/>with the check that would settle it"]
-    ch --> cal[("calibrated/<br/>the one place, the latest")]
+    ch -- "S3 write: Florin's own words" --> cal[("calibrated/<br/>the one place, the latest")]
     cal --> hist["HISTORY.md + S3 object versions"]
     ch --> fl["Florin is told, not asked"]
 ```
@@ -37,12 +37,16 @@ want the calibrated to represent the latest runnable"; history may be kept like 
 
 ## Decision
 
-1. **The geometry check runs on the firm's figures too**, not only on our lines.
+1. **The geometry check runs on the firm's figures too**, not only on our lines: every scored firm line for
+   which a geometry figure applies (wall, floor, ceiling, roof areas; one-per-dwelling counts). More than 10% from
+   that figure makes it suspect, no more. A line with no such figure stands.
 2. **A line of an approved calibrated take-off changes only by this route:** a fresh measure from the drawings; a
    check of the line's scope against the specification and the firm's rows (is our label narrower or wider than
    the rows?); a red team that tries to defend the current number. Only a red-team **pass** changes the line. The
    manager applies it and approves the rebuilt key; Florin is told, not asked. A fail or "not proven" leaves the
-   line as it is, with the one check that would settle it.
+   line as it is, with the one check that would settle it. "Told, not asked" covers whether a line changes. The
+   S3 write that puts the new files into `calibrated/` still needs Florin's own words (AGENTS.md); on 22 Dec he
+   gave them for the first batch (F-008, F-011, F-013) only. A standing yes would be a new decision.
 3. **Independent means separate sources.** Two measures that share dimensions, a schedule reading or one worker's
    file count as one.
 4. **The firm's figure stays beside every changed line** (`firm_quantity`), and a label that was too narrow is
