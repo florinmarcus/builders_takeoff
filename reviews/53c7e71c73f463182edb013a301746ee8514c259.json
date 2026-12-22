@@ -1,0 +1,63 @@
+{
+  "tree": "53c7e71c73f463182edb013a301746ee8514c259",
+  "head": "eb51cf7ee88a828c3d117402d1d01275e8574644",
+  "base": "11659b92bbaaed8404bd4d14c458ca8bb80f0ea2",
+  "branch": "claude/proto-w1.220",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T16:45:19Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.220.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_proto_w1206_planopen.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 16.0,
+      "tokens": {
+        "input": 93455,
+        "output": 2084
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1206/README.md",
+        "proto/w1206/modelopen.py",
+        "proto/w1206/planfind.py",
+        "proto/w1206/planopen.py",
+        "proto/w1206/prompt_planopen_v1.txt",
+        "proto/w1206/replay8.py",
+        "requirements/briefs/W1.220.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 32.1,
+      "tokens": {
+        "input": 97343,
+        "output": 4730
+      },
+      "turns": 5
+    }
+  ],
+  "seconds": 48.3,
+  "tokens": {
+    "input": 190798,
+    "output": 6814
+  }
+}
