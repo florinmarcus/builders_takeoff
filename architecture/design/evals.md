@@ -111,8 +111,10 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    - `gap_changes`: [{`date`, `why`, `runs_unseen`: true, `sha256_before`, `sha256_after`}] We measure
    to a published standard, never a firm's habits. `check()` lists every problem; `build` and
    `expected_set.require` refuse a key with any. A new key goes to a new folder; Florin approves it with
-   `expected_set approve`. Names: the schema is `expected.v4`; keys built with it go to the folder `expected-v5/`
-   (`expected-v4/` holds v3 keys).
+   `expected_set approve`. Names: the schema is `expected.v4`. **The folder scorers use is `expected-v6/`**
+   (22 Dec: F-002, F-007, F-008, F-009, F-012, all approved); pass it as `--expected`. A key changed after approval
+   goes to a new folder with the unchanged keys carried over byte for byte, approval rows included, so scorers
+   always point at one complete folder. `expected-v5/` holds the first approvals; `expected-v4/` holds v3 keys.
 
    ```mermaid
    flowchart LR
