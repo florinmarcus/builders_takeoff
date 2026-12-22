@@ -382,6 +382,18 @@ def walls_close(storey: str, walls: Sequence[Wall], near: Near) -> Refused | lis
     return corners
 
 
+def each_part_in_loop(group: Sequence[str], loop: Sequence[tuple[Pt, Wall]]) -> Refused | None:
+    """(1) Every storey named in one close has an external wall in the floor's loop: a part that adds no wall to
+    the loop is not part of that floor's outline, and must not close on another part's walls."""
+    owners = {w.storey for _, w in loop}
+    for name in group:
+        if name not in owners:
+            return Refused("walls-close", f"Storey {name} has no external wall in the loop of {' + '.join(group)}.",
+                           {"walls": float(len(loop))}, (),
+                           "Add the part's external walls first, or close the floor without this storey.")
+    return None
+
+
 def footprint_area(storey: str, area: float, near: Near, corner: Pt) -> Refused | None:
     """(5) The area inside the external walls' axes is 10 to 2,000 m2."""
     lo, hi = AREA_M2

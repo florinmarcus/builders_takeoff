@@ -165,6 +165,9 @@ class BimModel:
         loop = rules.walls_close(label, [w for w in walls if w.external], near)
         if isinstance(loop, Refused):
             return loop
+        refused = rules.each_part_in_loop(group, loop)
+        if refused:
+            return refused
         corners = [c for c, _ in loop]
         area = g.shoelace_area(corners)
         refused = rules.footprint_area(label, area, near, corners[0])

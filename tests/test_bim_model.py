@@ -1060,6 +1060,18 @@ def test_parts_refuses_a_close_where_a_wall_of_one_part_lies_on_a_wall_of_anothe
     assert r.numbers["gap"] == pytest.approx(0.0) and r.numbers["overlap"] == pytest.approx(2.0)
 
 
+def test_parts_refuses_a_close_with_a_part_that_has_no_wall_in_the_loop():
+    m = built(box())                                        # the block's walls close on their own
+    m.add_storey(wing_storey())
+    r = refuse(m, lambda m: m.close_storey("00", ("wing 00",)), "walls-close")      # the wing has no walls
+    assert r.numbers == {"walls": 4.0} and "wing 00" in r.message
+    refuse(m, lambda m: m.close_storey("wing 00", ("00",)), "walls-close")          # named first: the same
+    assert isinstance(m.add_wall(wall((11, 2), (11, 5), storey="wing 00", external=False)), Accepted)
+    refuse(m, lambda m: m.close_storey("00", ("wing 00",)), "walls-close")          # only an internal wall
+    assert not m.is_closed("00") and not m.is_closed("wing 00")
+    assert m.close_storey("00") == Accepted("00")           # the block alone still closes
+
+
 def test_parts_a_building_with_no_parts_named_closes_as_before():
     m = built(box())
     assert m.close_storey("00") == Accepted("00")

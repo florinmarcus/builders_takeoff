@@ -285,7 +285,9 @@ flowchart LR
     that is missing waits: it already carries its question.
   - `no-crossing` (check 4) between walls of different parts. Why: on `add_wall` check 4 looks at the wall's own
     storey only, so a wing wall read again as a block wall would pass until the parts meet.
-  - then `walls-close` and `footprint-area`, on the external walls of all the named storeys.
+  - then `walls-close` and `footprint-area`, on the external walls of all the named storeys. `walls-close` also
+    refuses a storey named that has no external wall in the loop. Why: a part with no wall read (or only internal
+    walls) would close on another part's walls and answer that part's centre line as its own.
 - **Choice: floor levels that differ are refused, not accepted with a question.** A stepped floor (a wing 150 mm or
   300 mm down) is a real building, and its plan outline still closes. But the BIM model would then say one floor
   level for a loop that has two, and every later number from that floor (wall heights from a level, floor areas)
@@ -420,7 +422,7 @@ reason at a time, D9).
 | `parts-apart` | - | close storey | the storeys named in one close are each named once, and each is of another part | - | - (nearby: the two storeys of one part) |
 | `floor-levels` | - | close storey, for the floor levels that have numbers | the storeys named in one close sit on one floor level | 10 mm | `low`, `high`, `diff` |
 | `no-crossing` | 4 | close storey with other parts | as on add wall, between walls of different storeys named in the close | as on add wall | as on add wall |
-| `walls-close` | 1 | close storey | the external walls of the storeys named make one loop: at least 3 walls, each axis end meets exactly one other external wall's end, and all are in one loop | ends meet within 10 mm | `x`, `y` of a free end and `gap` to the nearest other end, or `loops`, `walls` |
+| `walls-close` | 1 | close storey | the external walls of the storeys named make one loop, and each storey named has a wall in it: at least 3 walls, each axis end meets exactly one other external wall's end, and all are in one loop | ends meet within 10 mm | `x`, `y` of a free end and `gap` to the nearest other end, or `loops`, `walls` |
 | `footprint-area` | 5 | close storey | the area inside the loop of external wall axes (of the storeys named) is positive and sane | 10 to 2,000 m2 | `area`, `min`, `max` |
 
 Why checks 1 and 5 wait for `close_storey`: one wall cannot close a loop, and the walls arrive one by one. The drawing
