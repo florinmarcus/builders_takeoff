@@ -122,10 +122,11 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    `expected_set approve`. Names: the schema is `expected.v4`. **The folder scorers use is `calibrated/`**
    (`takeoff/bt-cloud/calibrated/`, [data map](data-map.md); 22 Dec: all 10 work jobs approved: F-002, F-005,
    F-007, F-008, F-009, F-011, F-012, F-013, B-002, B-004). It is the default: `evals.expected_judge` without
-   `--expected`, and `expected_set.require(None, ...)`, read it through `evals.s3paths.CALIBRATED`. One folder, the
-   version inside the files: a key changed after approval is approved again there, so scorers always point at one
-   complete folder. The older folders (`expected-v4/` to `expected-v6/` and before) are history, copied to `old/`;
-   never score from them.
+   `--expected`, and `expected_set.require(None, ...)`, read it through `evals.s3paths.CALIBRATED`. An approved key
+   is still never edited: a changed key is built in a new folder and approved there, as above. How a new version
+   then enters `calibrated/` (Florin wants one folder, the version inside the files) is not decided yet: the
+   manager settles it, with a decision record if it changes the new-folder rule. The older folders (`expected-v4/`
+   to `expected-v6/` and before) are history, copied to `old/`; never score from them.
 
    ```mermaid
    flowchart LR

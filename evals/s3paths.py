@@ -48,16 +48,17 @@ def _sync(address: str, into: Path) -> None:
 
 
 def local_dir(where: Path | str | None) -> Path:
-    """A local folder for `where`: a local path as it is; an s3:// folder copied (synced) into a temp folder outside
-    the repo; None means the calibrated take-offs (CALIBRATED). Refuses an address outside takeoff/ in the bucket."""
+    """A local folder for `where`: a local path as it is; an s3:// folder copied into a new, empty temp folder
+    outside the repo on every call (so a file withdrawn in S3 is never read from an old copy); None means the
+    calibrated take-offs (CALIBRATED). Refuses an address outside takeoff/ in the bucket."""
     where = CALIBRATED if where is None else where
     if not str(where).startswith("s3://"):
         return Path(where)
     address = str(where).rstrip("/") + "/"
     if not in_bucket(address):
         raise ValueError(f"refused: {address} is not under s3://{BUCKET}/{ROOT}")
-    into = Path(tempfile.gettempdir()) / "bt-s3" / address[len("s3://"):].rstrip("/")
-    into.mkdir(parents=True, exist_ok=True)
+    into = Path(tempfile.mkdtemp(prefix="bt-s3-")) / address.rstrip("/").rsplit("/", 1)[-1]
+    into.mkdir()
     _sync(address, into)
     return into
 

@@ -59,10 +59,12 @@ copies are in `old/`. Never score from them.
 
 ## Rules
 
-- **One constant.** Bucket, region and prefixes live in `evals/s3paths.py`; code reads S3 only through it
-  (`s3paths.uri(name, ...)`, `s3paths.local_dir(...)`). `tests/test_s3paths.py` checks it matches this table.
-- **Copies stay outside the repo.** `s3paths.local_dir` copies an `s3://` folder into the temp folder
-  (`<tmp>/bt-s3/...`), never into git, and refuses an address outside `takeoff/` in the bucket.
+- **One constant.** Bucket, region and prefix names live in `evals/s3paths.py`; no other code holds the bucket name.
+  `tests/test_s3paths.py` checks the constant matches this table. The scorers copy through `s3paths.local_dir`;
+  `tools/real_run.py` (also used by `tools/expert_run.py`) copies the files its job list names with its own
+  `aws s3 cp`, and refuses any address outside `takeoff/` (`s3paths.in_bucket`), as `local_dir` does.
+- **Copies are fresh and stay outside the repo.** `s3paths.local_dir` copies an `s3://` folder into a new, empty temp
+  folder (`<tmp>/bt-s3-*/`) on every call, so a file withdrawn in S3 is never read from an old copy; never into git.
 - **The calibrated take-offs are the default.** `evals.expected_set.require(None, ...)` and
   `python -m evals.expected_judge` without `--expected` read `calibrated/`; an unapproved or changed job is refused.
 - **Holdout never read:** F-003, F-006, F-010, B-001, B-003.

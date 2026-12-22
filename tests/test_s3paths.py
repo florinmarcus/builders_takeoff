@@ -74,3 +74,27 @@ def test_the_copy_goes_outside_the_repo(monkeypatch):
     root = Path(__file__).resolve().parents[1]
     got = S.local_dir(S.uri("calibrated", "F-002"))
     assert root not in got.resolve().parents and got.name == "F-002"
+
+
+def test_each_copy_is_fresh_so_a_withdrawn_file_is_not_read(monkeypatch):
+    calls = []
+
+    def fake(address, into):
+        calls.append(into)
+        if len(calls) == 1:
+            (into / "expected-set.json").write_text("{}")
+    monkeypatch.setattr(S, "_sync", fake)
+    first = S.local_dir(None)
+    second = S.local_dir(None)
+    assert (first / "expected-set.json").exists()
+    assert first != second and not (second / "expected-set.json").exists()
+    assert second.name == "calibrated"
+
+
+def test_real_run_refuses_an_address_outside_takeoff(tmp_path):
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+    pytest.importorskip("pymupdf")
+    from real_run import _local
+    with pytest.raises(SystemExit, match="refused"):
+        _local(f"s3://{S.BUCKET}/private/jobs.json", tmp_path)

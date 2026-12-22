@@ -41,8 +41,8 @@ def _aws(*args: str) -> None:
 def _local(path_or_s3: str, into: Path) -> Path:
     """A local copy of a job file: S3 objects are copied into `into`; local paths are used as they are."""
     if path_or_s3.startswith("s3://"):
-        if not path_or_s3.startswith(BUCKET):
-            raise SystemExit(f"refused: {path_or_s3} is not in the firm bucket")
+        if not s3paths.in_bucket(path_or_s3):
+            raise SystemExit(f"refused: {path_or_s3} is not under takeoff/ in the firm bucket")
         into.mkdir(parents=True, exist_ok=True)
         dest = into / Path(path_or_s3).name
         _aws("s3", "cp", path_or_s3, str(dest))
