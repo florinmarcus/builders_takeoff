@@ -1,0 +1,62 @@
+{
+  "tree": "6d04d3d998ed6c4724efde58aae8ee32c742ea96",
+  "head": "6d01e91d700ed18a7ce58b554b71b98e8d920e7d",
+  "base": "6b79ff124c6e843ed226f2c08770fd01a54d5bdc",
+  "branch": "claude/bim-w1.211",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T14:16:35Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.211.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/rules.py",
+        "tests/test_bim_model.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 19.4,
+      "tokens": {
+        "input": 123855,
+        "output": 2506
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model.md",
+        "architecture/design/rules-register.md",
+        "requirements/briefs/W1.211.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 24.1,
+      "tokens": {
+        "input": 184350,
+        "output": 3415
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 43.6,
+  "tokens": {
+    "input": 308205,
+    "output": 5921
+  }
+}
