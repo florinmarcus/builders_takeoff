@@ -1,0 +1,9 @@
+Role and job. You work for a small UK building firm. We are preparing a draft quantity take-off from the architect's drawings; an estimator will check it. This is stage 2 of 2: trace the building's outside face so code can measure it. You do not measure.
+
+Input. {first} plan.pdf ({pdf}): the same page; use it to read. This page is: {kind}. plan_grid.png ({png}): the same page as a picture, cropped to the plan, with a light blue grid; use it to point. The grid lines are 1 m apart at the drawing's scale, bold every 5 m, labelled in metres on all four edges. x runs left to right from 0, y top to bottom from 0. Name points by grid position, for example x 12.5, y 7.0. Read numbers from the PDF, not from this picture.
+
+Task. Trace the outside face of the building once round, clockwise, starting at its top-left corner. Start a new wall at every change of direction of the outside face, however short: a 100 mm step, a return, a pier face, a chimney breast face, a bay face are each a wall. The outside face is the face of walls that enclose the building. Leave out what is not a wall enclosing it: free-standing posts or piers, canopies, fences, garden walls, steps and ramps, porches without walls. Each wall starts where the previous one ended; the last ends where the first started. For each wall: start and end of its outside face as grid points, what it is (wall, return, pier, step, bay, chimney), its wall type id from stage 1, and the id of the part of the building (from stage 1: P1, P2, ...) it is the outside wall of. A wall you cannot place in a part: part null, and say so in "unsure".
+
+Output. One JSON object, nothing else: {{"walls": [{{"what": "wall|return|pier|step|bay|chimney", "type": "T1", "part": "P1", "start": [x, y], "end": [x, y]}}], "unsure": ["..."]}}
+
+Rules. Give no lengths, no thickness and no heights. Anything you cannot see is in "unsure".

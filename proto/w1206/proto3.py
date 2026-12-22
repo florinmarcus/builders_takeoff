@@ -2,11 +2,11 @@
 page's vector lines. Paper mm throughout; real metres = paper mm * scale / 1000. Not product."""
 import json, math, sys
 from collections import Counter
-sys.path.insert(0, "/home/user/builders_takeoff")
+sys.path.insert(0, __import__("os").path.abspath(__import__("os").path.join(__import__("os").path.dirname(__file__), "..", "..")))
 import pymupdf
 from bim.reader.sheet_vectors import read_vectors
 
-S = "/tmp/claude-0/s/488757438815/scratchpad"
+S = __import__("os").environ.get("W1206_S", "/tmp/claude-0/s/488757438815/scratchpad")
 OUT = f"{S}/w188"
 MM = 72 / 25.4
 SCALES = {"F-009": 100, "F-005": 50, "F-007": 50, "F-008": 50, "F-011": 50, "F-012": 50, "F-013": 50, "B-002": 100, "B-004": 100}

@@ -53,7 +53,54 @@ map once W1.208 merges. A rerun repeats the export from `calibrated/` first.
 - Three open causes: (1) height: one main-stack height on the whole outline, wings are lower; (2) openings not
   measured; (3) convention: which leaf (F-013 block = both leaves), cavity barriers include opening perimeters.
 
-## Next step
+## Step 2: storeys and a height per wall (code ready 22 Dec, not yet run on the jobs)
+
+One change against the first runs: the wall area comes from the BIM model, each wall with its own height.
+
+```mermaid
+flowchart LR
+    s1["stage 1 v6, AI<br/>parts of the building (main, wing, ...)<br/>each with its storey heights"] --> s2["stage 2 v2, AI<br/>the trace; each wall names its part"]
+    s2 --> m["code: proto3.measure<br/>(unchanged)"]
+    m --> o["bim_add2.outline<br/>walls in line joined<br/>only within one part"]
+    o --> h["heights.to_model<br/>add_storey (main stack), add_wall<br/>with the wall's own height"]
+    h --> q["bim/bimmodel/quantities<br/>face_areas per wall, centre line,<br/>outer girth"]
+    q --> sc["score2.py: bands, with the<br/>one-height figure beside each area"]
+```
+
+| File | Role |
+|---|---|
+| `prompt_stage1_v6.txt`, `prompt_stage2_v2.txt` | New prompt versions: parts with heights; a part id on every wall |
+| `prog2.py` | `prog.py` run with the two new prompt files and their shape checks |
+| `heights.py` | Plain code, no files: storeys and per-wall heights into the BIM model; areas read back. Tested on a made-up building in `tests/test_proto_w1206_heights.py` |
+| `bim_add2.py` | A run's saved walls, measured by `proto3`, through `heights.to_model`; writes `bim_add2.json` |
+| `score2.py` | The 13-line table; area lines show the old one-height figure beside the new one; writes `scores2.json` |
+
+Rules in `heights.py`: the BIM model's storeys are the main part's (most storeys); every traced wall is on the ground
+storey with its own height (the sum of its part's storey heights) and `spans` "storeys" when its part has more than
+one; a judged height is assumed with a question; a wall with no part has a missing height and no area (counted in
+`walls_without_area`, never guessed); a top storey the BIM model refuses as a storey (under 2.0 m to the eaves) is
+added with a missing height and a question, and the walls keep their own height.
+
+Rerun (needs `aws` logged in, `uv sync --group bim`, the `claude` CLI). `R` is a scratch root laid out as the first
+runs' (`prog.py` reads it): `R/w193/inputs/<job>/plan.pdf`, `plan_grid.png`, `grid.json`, `R/w193/inputs/<job>_grid.json`,
+`R/w206/inputs/<job>/section.pdf`, `R/w194/cards.json`, `R/w186/pages/<job>.pdf`, `R/w206/key-<job>.json`. Fetch what
+the first run saved under S3 `takeoff/bt-cloud/proto-w1.206/` and the cards from `takeoff/bt-cloud/job-cards/`; an
+input not saved there is rebuilt from `takeoff/drawings/<job>/` with `proto3.py render` and `recrop.py`.
+
+```
+export W1206_S=$R W206_OUT=$R/w206/run2
+uv run --group bim python proto/w1206/prog2.py 4 F-007 F-008 F-009 F-012 F-013     # 2 runs a job, 20 AI calls
+uv run --group bim python proto/w1206/bim_add2.py F-007 F-008 F-009 F-012 F-013   # writes $W206_OUT/bim_add2.json
+uv run --group bim python proto/w1206/score2.py                                    # writes $W206_OUT/scores2.json
+```
+
+Not done in this step: F-009's piers (option `W206_PIER_T=1` in `bim_add2.py` gives a pier the thickness code measured
+from its own faces; off by default, not yet tried on the job; taking a nib out of the loop is not built). F-008's
+unmeasured spot needs no code: the wall stays assumed with a question, the storey stays open (no centre line), and its
+measured walls still give areas. Openings, the leaf rule and blocks measured apart come after, one at a time.
+
+## Next step (as written at the first wrap-up)
+
 
 W1.207 (storeys, wall heights, a judged thickness is ASSUMED) is merged (PR #146), so the rerun can start now.
 `bim_add.py` ran against the BIM model as it was before W1.207 (origin/main at b3f281a): it adds walls on "GF"

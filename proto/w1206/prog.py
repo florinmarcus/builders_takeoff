@@ -1,10 +1,10 @@
 """W1.191 scratch program: stage 1 (building) and stage 2 (trace) as headless `claude -p` calls; code measures.
 Flavour S: stage 2 is a new session given building.json. Flavour C: stage 2 resumes stage 1's session.
 Inputs are Run A's (w190a). Measuring: proto.measure, unchanged."""
-import sys; sys.path.insert(0, "/tmp/claude-0/s/488757438815/scratchpad/w193"); import pdflog
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import pdflog
 import hashlib, json, math, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
-S = "/tmp/claude-0/s/488757438815/scratchpad"; W = os.environ.get("W206_OUT", f"{S}/w206/run"); A = f"{S}/w193/inputs"; SEC = f"{S}/w206/inputs"
+S = __import__("os").environ.get("W1206_S", "/tmp/claude-0/s/488757438815/scratchpad"); W = os.environ.get("W206_OUT", f"{S}/w206/run"); A = f"{S}/w193/inputs"; SEC = f"{S}/w206/inputs"
 TRACE = f"{W}/trace.jsonl"
 CARDS = json.load(open(f"{S}/w194/cards.json"))["cards"]   # W1.197: the job card is the first input
 CARD_LINE = "Read job_card.json ({card}) first: what this job is, from its drawings (kind of work, building, drawings, outside_walls). "
@@ -35,6 +35,7 @@ Task. Trace the outside face of the building once round, clockwise, starting at 
 Output. One JSON object, nothing else: {{"walls": [{{"what": "wall|return|pier|step|bay|chimney", "type": "T1", "start": [x, y], "end": [x, y]}}], "unsure": ["..."]}}
 
 Rules. Give no lengths and no thickness. Anything you cannot see is in "unsure"."""
+PROMPT_ID = "v5-card-heights"
 REASK = "Your answer did not fit the required JSON shape ({why}). Answer again with one JSON object only, in the shape asked."
 
 def h(p): return hashlib.sha256(open(p, "rb").read()).hexdigest()[:16] if os.path.exists(p) else None
@@ -48,7 +49,7 @@ def call(run, job, fl, step, prompt, cwd, files, resume=None):
         out = json.loads(r.stdout) if r.stdout.strip() else {}; code = r.returncode
     except Exception as e:
         out, code = {"error": str(e)}, -1
-    rec = {"run": run, "job": job, "flavour": fl, "step": step, "prompt": "v5-card-heights", "inputs": {f: h(f) for f in files},
+    rec = {"run": run, "job": job, "flavour": fl, "step": step, "prompt": PROMPT_ID, "inputs": {f: h(f) for f in files},
            "session_id": out.get("session_id"), "start": round(t0, 1), "end": round(time.time(), 1), "exit": code,
            "is_error": out.get("is_error"), "turns": out.get("num_turns"), "tools": "Read only (--tools Read)"}
     x = pdflog.pdf_read(out.get("session_id")) if out.get("session_id") else None
