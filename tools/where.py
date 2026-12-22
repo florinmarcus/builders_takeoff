@@ -41,6 +41,8 @@ for _t in ("score", "scores", "bands", "judge", "pair judge", "node judge", "led
            "drawings only", "headline", "line check", "dictionary"):
     TOPICS[_t] = [EVALS, "decisions/0073-score-on-the-drawings-only-golden-set.md",
                   "decisions/0074-scores-are-bands.md"]
+for _t in ("s3", "calibrated", "calibrated take-off", "data map", "bucket", "s3 paths"):
+    TOPICS[_t] = ["architecture/design/data-map.md", "evals/s3paths.py", "requirements/handover.md"]
 for _t in ("expected set", "plain judge", "answer key"):
     TOPICS[_t] = [EVALS, "decisions/0085-expected-set-in-our-terms.md", "decisions/0073-score-on-the-drawings-only-golden-set.md",
                   "decisions/0074-scores-are-bands.md"]

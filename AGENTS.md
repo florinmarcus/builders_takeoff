@@ -93,6 +93,8 @@ report `BLOCKED: <reason>`.
 
 Firm files live in `s3://builders-estimate-jobs-090536882862/takeoff/` (ADR 0041, 0042). A cloud session logs in
 with `aws login --remote --region eu-west-2`. Read only unless Florin says.
+What each prefix holds, who writes and reads it, and the code that reads it: [data map](architecture/design/data-map.md)
+(`evals/s3paths.py`).
 
 ## Branches
 
