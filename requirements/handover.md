@@ -17,6 +17,12 @@ flowchart LR
 
 Dashed: done only in the scratch prototype (W1.206), not product code. No draft take-off is written yet.
 
+Vector pages and picture pages (22 Dec): a page is lines (vector) or a picture (a scan, an image PDF). The design is
+one flow with two ways in, joined at the resolver ([drawing reader](../architecture/design/bim-reader.md#vector-pages-and-picture-pages-scans-image-pdfs-one-flow)).
+The pixel finder is built and tested on code-made pictures only, never on a real scan. The outside-wall prototype reads
+vector pages only and does not use the finders or the resolver: the gap, step by step, is in
+[the same page](../architecture/design/bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
+
 ## Done (merged or saved)
 
 1. **Calibrated take-offs, all 10 work jobs**, approved "Manager for Florin 22 Dec 2026": F-002, F-005, F-007,

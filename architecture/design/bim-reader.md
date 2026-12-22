@@ -45,7 +45,8 @@ Where the drawing reader sits in the top-down flow (job, page, drawing, BIM mode
 | Drawing | code pulls candidate shapes with ids; the AI labels them per crop | walls only, by code (steps 2 to 5); no AI labelling |
 | BIM model | code measures and adds through a checked API; every add refused with a reason when it fails | no: the drawing reader writes the IFC file itself (step 6); the add contract and wall checks 1 to 7 are built ([bim model](bim-model.md)), the drawing reader does not use them yet (W1.161 part B) |
 
-Picture pages (scans, no vectors) give step 2 nothing to read: they need their own way to find candidates (P219).
+Picture pages (scans, no vectors) give step 2 nothing to read: since W1.174 the pixel finder reads them
+([vector pages and picture pages](#vector-pages-and-picture-pages-scans-image-pdfs-one-flow)).
 
 What changes next (ADR 0094 decision 10, D1 to D18, Florin 17 Dec):
 - **Step 1** (W1.161, no AI): the BIM model's add API and checks 1 to 7 are written and tested first (pass and
@@ -57,6 +58,48 @@ What changes next (ADR 0094 decision 10, D1 to D18, Florin 17 Dec):
 - **Sheets:** the generated sheets must look like the firm's drawings (line styles, hatching, text, dimensions),
   matched to the work-set survey (D3, D16, W1.162). Increments 1 and 2 used our clean style only.
 - **Stop rule:** if step 1 is not all within 10% on the generated drawings, stop and read the traces (D14).
+
+## Vector pages and picture pages (scans, image PDFs): one flow
+
+Florin, 22 Dec 2026: "When PDF are images, we have one implementation. When PDF are vector, other implementation,
+then converge." That is this design. It is stated here, near the top, so nobody has to dig for it.
+
+This shows the two ways into the drawing reader and the one place where they meet.
+
+```mermaid
+flowchart LR
+    page["one PDF page"] --> d["Drawing: the page as every finder sees it<br/>vectors (lines, texts, scale) + pixels (its pictures)<br/>bim/reader/candidates.py"]
+    d --> vf["vector finders read the lines<br/>HatchFinder, FillFinder, TwoLineFinder"]
+    d --> pf["the pixel finder reads the pictures<br/>PixelFinder (W1.174)"]
+    vf --> res["the resolver (core): merge, pair leaves,<br/>outer ring, rank by evidence"]
+    pf --> res
+    res --> ai["the drawing expert (the AI)<br/>labels every candidate (W1.172)"]
+    ai --> m["code measures"] --> bim["add calls to the<br/>BIM model validator"]
+```
+
+- **No fork in the code.** Every finder runs on every page (`FINDERS` in `bim/reader/finders/__init__.py`). A page with
+  no picture has blank pixels, so the pixel finder finds nothing; a picture page has few lines, so the vector finders
+  find little. A page that is both (a picture with vector text on top) is read both ways.
+- **They converge at the resolver.** From there on, a wall found from pixels and a wall found from lines are the same
+  thing: same labels, same measuring, same adds.
+- **Detail:** [picture pages: walls found from pixels](#picture-pages-walls-found-from-pixels-w1174). Which jobs hold
+  picture pages: [drawing survey](drawing-survey.md) (floor plans are vector in 7 of the 8 work jobs of the first firm;
+  picture pages on F-002, F-013 and F-005). Which pages a run reads: [testing.md, page kinds](testing.md#page-kinds).
+
+What is built for the picture way in, and what is not (checked against the code and tests on 22 Dec 2026):
+
+| Part | Built | Tested on | Not built or not tested |
+|---|---|---|---|
+| The page's pictures as pixels (`bim/reader/sheet_pixels.py`, `Drawing.pixels`) | yes | pictures made by code | |
+| `PixelFinder` (`bim/reader/finders/pixels.py`), in `FINDERS`, runs on every page | yes | 12 tests on tiny pictures drawn by code (`tests/test_pixel_finder.py`): a wall, a corner, an opening, turned 45 degrees, clutter, and must-find-nothing cases | walls drawn in a picture as two thin lines with white between (P233) |
+| Convergence: the same building printed as a picture gives the walls of the vector sheet | yes | the Duplex ground floor printed by code to a picture, 8 cases (`tests/test_styles_duplex.py`), and every style both ways (`tests/test_duplex_circle.py`) | |
+| The reader that offers walls to the BIM model validator reads the pixels too (`bim/reader/offer.py`) | yes | generated firm-style sheets | |
+| A picture page of a real job | **no** | none: the real-plan run (`tools/real_run.py`, `page_kind`) reads perfect vector pages only and lists the rest as "left out" (F-002 picture; F-012 and F-013 mixed) | a real scan, a hand sketch, a photographed sheet: never run |
+| Text inside a picture (scale, dimensions, levels, schedules): OCR | **no** | | the scale is read from the page's vector text only; a page with no text layer gives code no number to check |
+| Elevations, sections and schedules that are pictures | **no** | | no finder for openings or levels on either way in |
+
+Where the outside-wall prototype stands against this design:
+[below](#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
 
 ## Increment 1: the walls of one storey (16 Dec)
 
@@ -1018,3 +1061,53 @@ each step. Hashes: candidates, bands, externals.
 | F-011 | floor_pattern | 595 | 85 | equal | equal |
 
 The anchor (`frame_lines`) is green; F-009 is the only job that moves.
+
+## Where the outside-wall prototype (W1.206 to W1.220) stands against this design
+
+**Purpose:** an honest side-by-side, so the prototype's lessons come into the design and the two converge. The
+prototype is scratch code on branches (`proto/w1206/` on `claude/proto-w1.217` and after; not on `main`, not product,
+not imported by product code). It was built to learn what real drawings need, fast. It did not follow the flow above.
+Read on 22 Dec 2026 from its README and code at `claude/proto-w1.217`; W1.220 (openings placed from the floor plans)
+was still running and is not described.
+
+This shows the two flows side by side: where they are the same thing and where they are not.
+
+```mermaid
+flowchart TB
+    subgraph design["The design (product code, bim/reader)"]
+        direction LR
+        dp["page: vector, picture or both"] --> df["finders propose candidates, each with an id<br/>(vector finders + pixel finder)"]
+        df --> dr["resolver"] --> da["the AI labels every candidate by id"] --> dm["code measures"] --> db["BIM model validator"]
+    end
+    subgraph proto["The prototype (scratch, proto/w1206)"]
+        direction LR
+        pp["vector plan pages only,<br/>with a 1 m grid picture"] --> pa["the AI traces the outside face<br/>as grid points (no candidates, no ids)"]
+        pa --> pm["code measures on the page's vector lines<br/>near those points (sheet_vectors only)"] --> pb["BIM model validator"]
+        pe["every elevation and section,<br/>schedules"] --> ph["the AI reads parts, heights, openings;<br/>code checks printed numbers in the page's text"] --> pb
+    end
+    db --> same["one BIM model, the same add calls,<br/>the same quantities"]
+    pb --> same
+```
+
+| Step of the designed flow | The design | The prototype today | The gap | To converge |
+|---|---|---|---|---|
+| Job and pages: which sheet is which | code reads title blocks; the AI only where code cannot; a drawing list with kind and level | the sheet list per job (which page is the ground plan, each upper plan, each elevation, section, schedule) is a hand-made file outside git | no code and no AI step picks the sheets; not designed beyond one row in [bim.md](bim.md#variation-stage-by-stage) (stage 1), not built | design and build the drawing list; the prototype's sheet lists are its first test data |
+| Page class: vector, picture, both | every finder runs on every page; no fork | vector pages only: it needs the page's lines to measure and its text to check numbers. A picture page gives it nothing | the prototype cannot read a picture page at all. Its 5 jobs were chosen for the firm's outside-wall scope, not by page kind; their floor plans hold vector lines (two of them are classed mixed in [testing.md](testing.md#page-kinds)). Where a sheet had no text layer (F-013) or a picture elevation (F-009), its numbers are the AI's reading, marked assumed | use the reader's `Drawing` (vectors and pixels) as the one input; keep "assumed, with a question" where code cannot check |
+| Find candidates | finders propose wall candidates with ids from the lines or the pixels | none. The AI proposes: it traces the outside face as points on a grid picture | the direction is turned round: the AI goes first and gives positions; in the design code goes first and the AI only names. The finders are not used | run the finders on the same pages and compare their candidates with the walls the prototype accepted; where the finders miss, that is a finder gap with a real case |
+| The resolver | merges, pairs leaves, outer ring, ranks by evidence | not used. The outside ring is whatever the AI traced; leaves are not paired (one wall, one face) | no evidence ranking; "which leaf" is still open in the prototype (a line that counts both leaves scores at half) | the resolver's leaf pairing is the designed answer; the prototype's cases (cavity wall, block both leaves) are its tests |
+| The AI labels every candidate | labels by id, code checks each label; the AI never makes a number | the AI gives points, part names, storey counts, and where nothing is printed a judged height or size (kept as assumed, with a question) | a wall code cannot measure keeps the AI's traced length as assumed (one wall that is all sliding door on F-012) | keep the rule "judged = assumed with a question"; move positions to code candidates so the AI picks an id, not a point |
+| Code measures | code measures the labelled candidates | code measures length and thickness on the vector lines near the AI's points; refuses a wall it measures under half the AI's length | same principle (code makes the number), different input | once candidates carry ids, this step is the same code |
+| Adds to the BIM model validator | one add call per element; refused with a reason; look again up to 3 rounds | yes: walls, storeys per part, openings, all through the add API; refusals are counted and listed. No look-again rounds | the prototype is ahead here: it drove storeys per part (W1.211), openings (W1.216) and their fixes (W1.219) into the BIM model from real cases | none for the adds; add the look-again loop when the reader replaces the prototype |
+| Parts of a building (main block, wing, store) | **no place in the reader design.** The BIM model holds parts (W1.211); nothing in the reader says how a part is found | the AI names the parts and says which wall belongs to which | design work owed | a design section: how parts are found and checked |
+| Storeys: one set of walls per floor plan | **no place in the reader design**: it reads the walls of one storey from one sheet | the AI traces each floor plan; code fits upper plans onto the ground plan's frame | design work owed: reading several floor plans of one building and registering them | a design section: storeys from floor plans, registration, walls above walls |
+| Heights: storey and wall heights | **no place in the reader design**: "heights" is listed as not built | the AI points at printed levels and dimensions on every elevation and section; code finds the number in the page's own text; else assumed with a question | design work owed: the reader has no elevation or section reading at all | a design section: levels and heights from elevations and sections, printed first |
+| Openings | stage 5 in [bim.md](bim.md#variation-stage-by-stage): finders for door and window symbols and tags, a schedule as one more source. Not built | the AI finds each opening on the elevations and reads its printed size from the schedule; code checks the size in the page's text; placement on the wall is from the AI's box (W1.220 moves it to the plan) | design is one table row; no finder exists; the prototype has the real cases (schedules, arched heads, doors below floor level, bay windows) | a design section for openings with the prototype's cases as tests |
+| Jobs it has run on | the real-plan run: 5 perfect vector ground floor plans (F-005, F-007, F-008, F-009, F-011), walls found and offered, counts only | F-007, F-008, F-009, F-012, F-013: outside walls, storeys, heights, openings, scored against the calibrated take-offs | different job sets; only F-007, F-008, F-009 are in both | run both on the same jobs before the reader replaces the prototype |
+
+**Said plainly.**
+- The prototype proves the back half (BIM model, storeys, heights, openings, quantities) on real jobs. It does not
+  prove the front half of this design (finders, resolver, labels by id), because it does not use it.
+- Four of the prototype's steps have no place in this design yet: parts of a building, storeys traced per floor plan,
+  heights from elevations and sections, and openings. That design is owed before any of it becomes product code.
+- A picture page is still out of reach on real jobs both ways: the reader's pixel finder has never run on a real scan,
+  and the prototype cannot read one at all.

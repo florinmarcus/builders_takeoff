@@ -8,6 +8,12 @@ detail pages. Both route pictures draw code, the AI and the BIM model in separat
 > objects that know what they are; **IFC file** = the format it is saved in ([domain model](domain-model.md),
 > glossary); **the AI** = Claude reading drawings; **the BIM model validator** = the BIM model's add API and its checks.
 
+**Vector pages and picture pages.** A PDF page is drawn as lines (vector), is a picture (a scan, an image PDF), or
+both. The route does not fork: vector finders read the lines, the pixel finder reads the pictures, every finder runs on
+every page, and all candidates meet at the resolver before the drawing expert (the AI) labels and code measures
+(stage 4 in [variation, stage by stage](#variation-stage-by-stage)). The picture, what is built, and where the
+outside-wall prototype stands against it: [bim-reader.md, vector pages and picture pages](bim-reader.md#vector-pages-and-picture-pages-scans-image-pdfs-one-flow).
+
 ## The route: who does what
 
 This diagram is ADR 0094's diagram, drawn with lanes: code makes every number, the AI only names, and the BIM model
