@@ -176,10 +176,15 @@ stand-in height): F-007 3 walls 31 m2, F-008 12 and 4 walls 114 and 129 m2, F-01
 walls 57 m2 take the stand-in height; F-009 none. Refused walls: F-009 3 pier nibs (as in the first run), F-008 6 and
 3 (crossing at the unmeasured spot, faces not parallel).
 
-What is left outside 10% is not height: openings (F-009 render, F-013 render, F-012 masonry in part), which leaf or
-face a line counts (F-013 blockwork and cavity insulation; F-012 cavity barrier), a part with no height on these two
-sheets (F-012's second one-storey part, F-008's fourth part), and F-008's walls (two blocks: the read-height walls
-alone are already over).
+What is left outside 10% is not all height, and height is not closed. Of the lines still outside 10%:
+
+- **Still height, in part**: a part with no height on these two sheets took the stand-in height. It touches F-012's
+  wall area (3 walls, 111 and 100 of 370 m2), F-008's (114 and 129 of 931 and 947 m2) and F-013's three area lines
+  outside 10% (10 walls, 57 of 393 and 398 m2). How much of each miss that is was not measured: the true heights
+  of those parts were not read.
+- **Openings** (not measured yet): F-009 render, F-013 render, F-012 wall area in part.
+- **Which leaf or face a line counts**: F-013 blockwork and cavity insulation; F-012 cavity barrier (a length).
+- **F-008's walls** (two blocks on one plan): the walls with a read height alone are already over; cause not split.
 
 Rerun: `wallpart.py` then `replay3.py`; their docstrings give the environment. `--with pillow` for the overlay.
 
