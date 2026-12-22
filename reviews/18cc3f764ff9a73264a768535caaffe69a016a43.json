@@ -1,0 +1,96 @@
+{
+  "tree": "18cc3f764ff9a73264a768535caaffe69a016a43",
+  "head": "27cf02947ddf4581ac87036fda709476a484afe3",
+  "base": "9ecd2bf9807915f24eaf52b8036c9f27de2fbfa5",
+  "branch": "claude/evals-w1.205",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T10:28:59Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tests/test_nrm2.py",
+      "problem": "Several new rejection rules in `check_map` (evals/nrm2.py) have no test that would fail if they were removed: a non-bool `width_banded` or `girth_banded`; an `nrm2_item` other than 'none'; `nrm2_item: none` with a missing or blank `nearest`; and `nrm2_unit` whose `use` is missing, unknown or not mapped. The tests for the real map only show that valid entries pass. The only bad inputs tried are two band kinds and a `use` in the wrong unit.",
+      "fix": "Add a parametrized test that gives `check_map` one broken entry for each of these cases and asserts the matching problem message: \"must be true or false\", \"nrm2_item is only 'none'\" (both for another value and for a blank `nearest`), and \"`use` must name a mapped node\" (for an absent `use` and for a node in the dictionary but not in the map)."
+    },
+    {
+      "file": "method/dictionary.v2.json",
+      "problem": "Version 2.9 adds the live nodes `int_door.trim_m` and `floor_finish.skirting_paint_m`, but the `merged` map still lists both as retired aliases: `int_door.trim_m` -> `int_door.trim_nr` and `floor_finish.skirting_paint_m` -> `floor_finish.skirting_paint_m2`. The file contradicts itself and the NRM 2 map, which says to use `int_door.trim_m` in place of `int_door.trim_nr`. Anything that follows merges would send the new metre nodes back to the old nr and m2 nodes.",
+      "fix": "Remove those two entries from `merged`. Add a check, in `check_schema` or `tests/test_dictionary_since.py`, that no `merged` key is also a live node id."
+    },
+    {
+      "file": "requirements/parking-lot.md",
+      "problem": "Row P243 still says the section 29 text is missing from the private NRM copy, and tells a session to add `floor_finish.skirting_paint_m` to the dictionary and the NRM 2 map. This change adds that node and map entry, and `architecture/design/evals.md` says it was checked against the NRM 2 text. A session following the row would redo finished work.",
+      "fix": "Update P243 to leave only the work still open: settle B-002 GSK and GR34 through a new version of its answer key. If the section 29 text really is still missing, say so and remove the claim that the girth banding was checked against it."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/nrm2.py",
+        "tests/fixtures/prompt-bench/expected_rewrite.v3/T-EX01.run-1.json",
+        "tests/fixtures/prompt-bench/expected_rewrite.v3/T-EX01.run-2.json",
+        "tests/fixtures/prompt-bench/expected_rewrite.v3/T-EX02.run-1.json",
+        "tests/fixtures/prompt-bench/expected_rewrite.v3/T-EX02.run-2.json",
+        "tests/test_dictionary_since.py",
+        "tests/test_nrm2.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_nrm2.py",
+          "problem": "Several new rejection rules in `check_map` (evals/nrm2.py) have no test that would fail if they were removed: a non-bool `width_banded` or `girth_banded`; an `nrm2_item` other than 'none'; `nrm2_item: none` with a missing or blank `nearest`; and `nrm2_unit` whose `use` is missing, unknown or not mapped. The tests for the real map only show that valid entries pass. The only bad inputs tried are two band kinds and a `use` in the wrong unit.",
+          "fix": "Add a parametrized test that gives `check_map` one broken entry for each of these cases and asserts the matching problem message: \"must be true or false\", \"nrm2_item is only 'none'\" (both for another value and for a blank `nearest`), and \"`use` must name a mapped node\" (for an absent `use` and for a node in the dictionary but not in the map)."
+        }
+      ],
+      "seconds": 21.9,
+      "tokens": {
+        "input": 136018,
+        "output": 3039
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "method/dictionary.v2.json",
+        "method/nrm2-map.v1.json"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "method/dictionary.v2.json",
+          "problem": "Version 2.9 adds the live nodes `int_door.trim_m` and `floor_finish.skirting_paint_m`, but the `merged` map still lists both as retired aliases: `int_door.trim_m` -> `int_door.trim_nr` and `floor_finish.skirting_paint_m` -> `floor_finish.skirting_paint_m2`. The file contradicts itself and the NRM 2 map, which says to use `int_door.trim_m` in place of `int_door.trim_nr`. Anything that follows merges would send the new metre nodes back to the old nr and m2 nodes.",
+          "fix": "Remove those two entries from `merged`. Add a check, in `check_schema` or `tests/test_dictionary_since.py`, that no `merged` key is also a live node id."
+        },
+        {
+          "file": "requirements/parking-lot.md",
+          "problem": "Row P243 still says the section 29 text is missing from the private NRM copy, and tells a session to add `floor_finish.skirting_paint_m` to the dictionary and the NRM 2 map. This change adds that node and map entry, and `architecture/design/evals.md` says it was checked against the NRM 2 text. A session following the row would redo finished work.",
+          "fix": "Update P243 to leave only the work still open: settle B-002 GSK and GR34 through a new version of its answer key. If the section 29 text really is still missing, say so and remove the claim that the girth banding was checked against it."
+        }
+      ],
+      "seconds": 31.4,
+      "tokens": {
+        "input": 183101,
+        "output": 4493
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 53.4,
+  "tokens": {
+    "input": 319119,
+    "output": 7532
+  }
+}

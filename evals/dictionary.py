@@ -114,6 +114,8 @@ def check_schema(dic: dict) -> list[str]:
                 types.add(json.dumps(t, sort_keys=True))
             if types != {json.dumps(t, sort_keys=True) for t in e.get("types") or []}:
                 out.append(f"element {e['nrm']}: types list is not the node types")
+    live = {n["id"] for g in dic["groups"] for e in g["elements"] for n in e["nodes"]}
+    out += [f"merged alias {k} is also a live node" for k in dic.get("merged") or {} if k in live]
     return out + check_marks(dic)
 
 

@@ -3,8 +3,8 @@
  "run": 1,
  "prompt": "expected_rewrite.v3.md",
  "model": "opus",
- "prompt_sha256": "0ee064052d25b701baa2fce68156c06d283f32fbf4d9504c3788ac9c44034510",
+ "prompt_sha256": "7e537aa96888d7e3458b3dcd03d4e2c9eff63afffdb20f1b89ce258a0aa21058",
  "text": "{\"answers\": [\n  {\"ref\": \"R2\", \"outcome\": \"node\", \"node\": \"balustrade.juliet_guard_nr\", \"building\": \"B1\", \"storey\": \"ff\"},\n  {\"ref\": \"R3\", \"outcome\": \"node\", \"node\": \"balustrade.juliet_guard_nr\", \"building\": \"B1\", \"storey\": \"ff\", \"part_of\": \"R2\"},\n  {\"ref\": \"R5\", \"outcome\": \"node\", \"node\": \"fence.timber_gate_nr\", \"building\": \"site\"},\n  {\"ref\": \"R6\", \"outcome\": \"node\", \"node\": \"fence.timber_gate_nr\", \"building\": \"site\", \"part_of\": \"R5\"},\n  {\"ref\": \"R8\", \"outcome\": \"node\", \"node\": \"paving.resin_bound_gravel_m2\", \"building\": \"site\"},\n  {\"ref\": \"R9\", \"outcome\": \"node\", \"node\": \"paving.asphalt_surface_m2\", \"building\": \"site\", \"alternative_of\": \"R8\"},\n  {\"ref\": \"R11\", \"outcome\": \"node\", \"node\": \"int_door.room_fd30\", \"building\": \"B1\", \"storey\": \"gf\"},\n  {\"ref\": \"R12\", \"outcome\": \"node\", \"node\": \"int_door.room_pair_fd30\", \"building\": \"B1\", \"storey\": \"gf\"},\n  {\"ref\": \"R13\", \"outcome\": \"node\", \"node\": \"int_door.room_none\", \"building\": \"B1\", \"storey\": \"ff\"},\n  {\"ref\": \"R15\", \"outcome\": \"node\", \"node\": \"fnd_wall.cavity_m\", \"building\": \"B1\"},\n  {\"ref\": \"R16\", \"outcome\": \"node\", \"node\": \"int_wall.block\", \"building\": \"B1\", \"storey\": \"gf\"},\n  {\"ref\": \"R18\", \"outcome\": \"node\", \"node\": \"wall_finish.plasterboard_board\", \"building\": \"B1\", \"storey\": \"gf\"},\n  {\"ref\": \"R19\", \"outcome\": \"node\", \"node\": \"wall_finish.plasterboard_extra_over\", \"building\": \"B1\", \"storey\": \"ff\"},\n  {\"ref\": \"R20\", \"outcome\": \"node\", \"node\": \"ceiling.moisture_plasterboard_board\", \"building\": \"B1\", \"storey\": \"ff\"},\n  {\"ref\": \"R22\", \"outcome\": \"node\", \"node\": \"fnd.concrete_m\", \"building\": \"B1\", \"dimension\": \"600 x 225mm\"}\n]}",
- "cost_usd": 0.1617018,
- "seconds": 10.306071062999763
+ "cost_usd": 0.1544894,
+ "seconds": 10.541758478000006
 }
