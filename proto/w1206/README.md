@@ -132,6 +132,57 @@ Three causes, none of them a reading of a height:
    run's: noise between the 2 runs is up to 7.4% (1.9% before), F-007 gained a wall, F-012 lost length, and some
    walls come out with faces not parallel (refused). So this run changed two things, not one.
 
+## Replay (W1.209 step 2, 22 Dec): the height per part alone
+
+The second run changed two things. This replay changes one: the walls are the first run's saved traces (checked: they
+measure the first run's length to the centimetre), the parts and their storey heights are the second run's stage 1
+answers, and one small AI call per job-run says only which part each fixed wall belongs to.
+
+```mermaid
+flowchart LR
+    w["first run's walls<br/>(fixed, numbered)"] --> a["wallpart.py, AI<br/>wall n: part<br/>(one split point allowed on a wall)"]
+    p["second run's stage 1<br/>parts + storey heights"] --> a
+    a --> r["replay3.py<br/>same outline code; a split wall<br/>becomes two on the same line"]
+    r --> m["heights.to_part_models<br/>one BIM model per part,<br/>its own storeys"]
+    m --> s["sum over parts;<br/>13 lines, three columns<br/>scores3.json"]
+```
+
+| File | Role |
+|---|---|
+| `prompt_wallpart_v1.txt`, `wallpart.py` | The wall-to-part call: the plan with the fixed walls drawn and numbered; the answer is (wall number, part), with at most one split point on a wall that runs along two parts. It cannot move a wall |
+| `heights.py`, `to_part_models` | One BIM model per part, each with its own storeys, through the normal add API. A wall with no part or no height read takes the first run's one height as ASSUMED with a question (`fallback_walls`, `fallback_area`) |
+| `replay3.py` | Fixed walls + parts + links into the part models; scores the 13 lines beside the first and second runs |
+
+Why one model per part: a part's own storeys make its walls fit (no `wall-taller` refusal for a one-storey part taller
+than the main block's ground storey). The price: a part's outside walls are not a loop, so no part model closes and
+the BIM model gives no centre line or outer girth; `axis_sum` is a plain sum of wall axes. The length lines are the
+first run's, unchanged, because the walls are.
+
+Found on the way: a traced wall can run along two parts (a straight wall along a wing and on along the main block).
+One part per wall is not enough, so the call may give one split point; code puts it on the fixed wall (F-007 1,
+F-008 1, F-012 2 splits a run).
+
+Result, 5 jobs, 2 runs each, 10 AI calls, 0 failures, every call read the PDF; 13 scored lines, 26 scores:
+
+| Band | First run | Second run | Replay |
+|---|---|---|---|
+| within 10% | 8 | 6 | 12 |
+| within 25% | 4 | 8 | 6 |
+| within 50% | 8 | 6 | 2 |
+| over 50% | 6 | 6 | 6 |
+
+Noise between the 2 runs: at most 1.8% (F-008 area). Every wall area is ASSUMED (judged heights or thickness, or the
+stand-in height): F-007 3 walls 31 m2, F-008 12 and 4 walls 114 and 129 m2, F-012 3 walls 111 and 100 m2, F-013 10
+walls 57 m2 take the stand-in height; F-009 none. Refused walls: F-009 3 pier nibs (as in the first run), F-008 6 and
+3 (crossing at the unmeasured spot, faces not parallel).
+
+What is left outside 10% is not height: openings (F-009 render, F-013 render, F-012 masonry in part), which leaf or
+face a line counts (F-013 blockwork and cavity insulation; F-012 cavity barrier), a part with no height on these two
+sheets (F-012's second one-storey part, F-008's fourth part), and F-008's walls (two blocks: the read-height walls
+alone are already over).
+
+Rerun: `wallpart.py` then `replay3.py`; their docstrings give the environment. `--with pillow` for the overlay.
+
 ## Next step (as written at the first wrap-up)
 
 

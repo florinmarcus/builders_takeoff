@@ -146,3 +146,83 @@ def to_model(outer: list, inner: list, face_basis: list[str], wall_parts: list[s
                 centre_from_model=centre and centre.number and round(centre.number, 2),
                 girth_from_model=girth and girth.number and round(girth.number, 2),
                 questions=[(x.id, x.cause, len(x.elements)) for x in bm.questions.values()])
+
+
+# ---- W1.209 step 2: one BIM model per part -------------------------------------------------------------------
+
+Q_FALLBACK = "wall's part or its height not read: the building's one height stands in, a marked guess"
+NO_PART = "(no part)"
+
+
+def to_part_models(outer: list, inner: list, face_basis: list[str], wall_parts: list[str | None], parts: list[dict],
+                   t_judged: bool = False, fallback_m: float | None = None) -> dict:
+    """As `to_model`, but one BIM model per part of the building (blocks apart), each with its own storeys, so a
+    one-storey part taller than the main block's ground storey is not refused. The walls are the same walls: only
+    the model they go into and their height differ. A wall with no part, or of a part with no height read, takes
+    `fallback_m` (the building's one height) as ASSUMED with a question: counted in `fallback_walls`, never dropped.
+    A part's outside walls are not a closed loop on their own, so only a building of one part closes; `axis_sum` is
+    the plain sum of the accepted walls' axis lengths over all parts."""
+    import math
+    by_id = {p.get("id"): p for p in parts}
+    n, models, groups = len(outer), {}, {}
+    for i in range(n):
+        if math.dist(outer[i], outer[(i + 1) % n]) >= 0.01:
+            pid = wall_parts[i] if wall_parts[i] in by_id else NO_PART
+            groups.setdefault(pid, []).append(i)
+    skipped = n - sum(len(g) for g in groups.values())
+    out_parts, refused, questions = {}, [], []
+    total, worst, fallback_walls, fallback_area, no_area, axis_sum, accepted = 0.0, Basis.CALCULATED, 0, 0.0, 0, 0.0, 0
+    for pid, idx in groups.items():
+        bm = models[pid] = BimModel()
+        part = by_id.get(pid)
+        storeys = add_storeys(bm, [part] if part else [])
+        ph = part_height(part) if part else None
+        area, ok = 0.0, 0
+        for i in idx:
+            cand = f"cand{i}"
+            basis, ask = Basis.SCALED, None
+            if t_judged:
+                basis, ask = Basis.ASSUMED, bm.ask(Q_THICK, GROUND, (cand,)).id
+            if face_basis[i] == "ai_point":
+                basis, ask = Basis.ASSUMED, bm.ask(Q_FACE, GROUND, (cand,)).id
+            guess = ph is None
+            if ph is not None:
+                height, spans = wall_height(bm, by_id, pid, cand)
+            elif fallback_m is not None:
+                height, spans = Value(fallback_m, Basis.ASSUMED, bm.ask(Q_FALLBACK, GROUND, (cand,)).id), None
+            else:
+                height, spans = Value(None, Basis.MISSING, bm.ask(Q_PART, GROUND, (cand,)).id), None
+            a, b = outer[i], outer[(i + 1) % n]
+            r = bm.add_wall(WallIn(GROUND, (a, b), (inner[i], inner[(i + 1) % n]), True,
+                                   Source("ground floor plan (plan.pdf)", 1, PLAN_HOW), basis, None, ask, height, spans))
+            if not r.accepted:
+                refused.append(f"{pid} {cand}: {r.rule}: {r.message}")
+                continue
+            ok += 1
+            w = bm.walls[r.id]
+            axis_sum += (math.dist(*w.face_a) + math.dist(*w.face_b)) / 2
+            v = q.face_areas(bm, r.id)[0]
+            if v.number is None:
+                no_area += 1
+                continue
+            area += v.number
+            if v.basis is Basis.ASSUMED:
+                worst = Basis.ASSUMED
+            if guess:
+                fallback_walls += 1
+                fallback_area += v.number
+        accepted += ok
+        total += area
+        close = bm.close_storey(GROUND) if len(groups) == 1 else None
+        out_parts[pid] = dict(storeys=storeys, walls=len(idx), accepted=ok, area=round(area, 2),
+                              height=ph[0] if ph else None, closed=bool(close and close.accepted))
+        questions += [(pid, x.cause, len(x.elements)) for x in bm.questions.values()]
+    one = next(iter(models.values())) if len(models) == 1 else None
+    closed = bool(one and out_parts[next(iter(out_parts))]["closed"])
+    centre = q.centre_line(one, GROUND) if closed else None
+    girth = q.outer_girth(one, GROUND) if closed else None
+    return dict(parts=out_parts, offered=n - skipped, accepted=accepted, refused=refused, skipped=skipped,
+                gross_from_model=round(total, 2), gross_basis=worst.value, fallback_walls=fallback_walls,
+                fallback_area=round(fallback_area, 2), walls_without_area=no_area, axis_sum=round(axis_sum, 2),
+                closed=closed, centre_from_model=centre and centre.number and round(centre.number, 2),
+                girth_from_model=girth and girth.number and round(girth.number, 2), questions=questions)

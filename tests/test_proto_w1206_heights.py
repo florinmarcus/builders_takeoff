@@ -82,3 +82,43 @@ def test_outline_joins_walls_in_line_only_within_one_part():
     r = H.to_model(oc, ic, basis, wall_parts, [MAIN, WING])
     assert r["closed"] and r["gross_from_model"] == 198.0
     assert (r["centre_from_model"], r["girth_from_model"]) == (42.8, 44.0)   # outer face 44.0 m less 4 x 0.3 m
+
+
+# ---- W1.209 step 2: one BIM model per part -------------------------------------------------------------------
+
+def test_part_models_give_the_same_area_as_one_model_when_the_wing_is_lower():
+    r = H.to_part_models(OUTER, INNER, MEASURED, PARTS_OF, [MAIN, WING])
+    assert r["accepted"] == 8 and not r["refused"] and r["gross_from_model"] == 198.0
+    assert r["parts"]["P1"]["area"] == round(33 * 5.2, 2) and r["parts"]["P2"]["area"] == round(11 * 2.4, 2)
+    assert r["fallback_walls"] == 0 and r["gross_basis"] == "calculated"
+    assert r["axis_sum"] == round(44 - 4 * T, 2)   # 6 outward corners less 2 inward: 4 x T off the outer 44 m
+    assert not r["closed"]                    # a part's outside walls are not a loop on their own
+
+
+def test_a_one_storey_wing_taller_than_the_main_ground_storey_is_kept():
+    tall = {**WING, "heights": [h("ground", 3065, to="parapet top")]}      # taller than the main block's 2.7 m ground storey
+    one = H.to_model(OUTER, INNER, MEASURED, PARTS_OF, [MAIN, tall])
+    assert len(one["refused"]) == 3 and all(x.startswith("wall-taller") for x in one["refused"])   # the single model loses them
+    r = H.to_part_models(OUTER, INNER, MEASURED, PARTS_OF, [MAIN, tall])
+    assert not r["refused"] and r["gross_from_model"] == round(33 * 5.2 + 11 * 3.065, 2)
+
+
+def test_a_wall_with_no_part_takes_the_one_height_as_a_marked_guess():
+    parts_of = PARTS_OF[:3] + [None] + PARTS_OF[4:]                         # the wing's 3 m east wall
+    r = H.to_part_models(OUTER, INNER, MEASURED, parts_of, [MAIN, WING], fallback_m=5.2)
+    assert r["accepted"] == 8 and r["fallback_walls"] == 1 and r["fallback_area"] == round(3 * 5.2, 2)
+    assert r["gross_from_model"] == round(33 * 5.2 + 8 * 2.4 + 3 * 5.2, 2) and r["gross_basis"] == "assumed"
+    assert (H.NO_PART, H.Q_FALLBACK, 1) in r["questions"]
+
+
+def test_a_part_with_no_height_takes_the_one_height_and_without_one_has_no_area():
+    wing = {**WING, "heights": []}
+    r = H.to_part_models(OUTER, INNER, MEASURED, PARTS_OF, [MAIN, wing], fallback_m=5.2)
+    assert r["fallback_walls"] == 3 and r["gross_from_model"] == round(44 * 5.2, 2)
+    r = H.to_part_models(OUTER, INNER, MEASURED, PARTS_OF, [MAIN, wing])
+    assert r["walls_without_area"] == 3 and r["gross_from_model"] == round(33 * 5.2, 2)
+
+
+def test_one_part_alone_closes_and_gives_the_centre_line():
+    r = H.to_part_models(OUTER, INNER, MEASURED, ["P1"] * 8, [MAIN, WING])
+    assert r["closed"] and r["centre_from_model"] == round(44 - 4 * T, 2) == r["axis_sum"]
