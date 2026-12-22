@@ -1,6 +1,6 @@
 # W1.206 outside-wall prototype (scratch, not product)
 
-Kept here so the work survives the session (W1.206 wrap-up, 22 Dec). Not run by CI, not imported by product code.
+Kept here so the work survives the session (W1.206 wrap-up, 22 Dec). Not imported by product code. CI runs only `heights.py`, through `tests/test_proto_w1206_heights.py`; the other scripts are not run.
 Paths inside the scripts point at the session scratchpad; adjust `S` before running elsewhere. Inputs not in git: the job cards (`cards.json`, S3 `takeoff/bt-cloud/job-cards/`; `prog.py` reads `{S}/w194/cards.json`), the plan, grid and section pages per job (firm drawings, S3 `takeoff/drawings/`), the calibrated keys (see "Answer keys" below), and the F-009 hand outline (30 sides, 105.5 m) at S3 `takeoff/bt-cloud/outlines/F-009.json`, which `measure.py` reads from `{S}/w184/in/F-009_outline.json`. `grid.json` (the F-009 grid spec that `measure.py` loads on import, no firm text) is committed here; copy it to `{S}/w187/grid.json` or point `measure.py` at this folder. No firm text, no
 raw AI answers in git: results, traces and scores are in S3 `takeoff/bt-cloud/proto-w1.206/` (W1.206 runs, `scores.json`, `bim_add*.json`; the W1.193 100-run baseline under `w193-noise/`).
 
@@ -84,8 +84,11 @@ added with a missing height and a question, and the walls keep their own height.
 Rerun (needs `aws` logged in, `uv sync --group bim`, the `claude` CLI). `R` is a scratch root laid out as the first
 runs' (`prog.py` reads it): `R/w193/inputs/<job>/plan.pdf`, `plan_grid.png`, `grid.json`, `R/w193/inputs/<job>_grid.json`,
 `R/w206/inputs/<job>/section.pdf`, `R/w194/cards.json`, `R/w186/pages/<job>.pdf`, `R/w206/key-<job>.json`. Fetch what
-the first run saved under S3 `takeoff/bt-cloud/proto-w1.206/` and the cards from `takeoff/bt-cloud/job-cards/`; an
-input not saved there is rebuilt from `takeoff/drawings/<job>/` with `proto3.py render` and `recrop.py`.
+the first run saved under S3 `takeoff/bt-cloud/proto-w1.206/` and the cards from `takeoff/bt-cloud/job-cards/`.
+An input not saved there cannot be rebuilt with these scripts as they stand, and the rerun is blocked on it:
+`recrop.py` is a record of the first session (it ignores `W1206_S`, hard-codes that session's scratchpad and reads a
+`w190a` folder that no step here creates), and `proto3.py render` writes its grid to `R/w188`, not `R/w193/inputs`.
+Which inputs the first run saved in S3 has not been checked yet (no S3 access when this was written).
 
 ```
 export W1206_S=$R W206_OUT=$R/w206/run2
