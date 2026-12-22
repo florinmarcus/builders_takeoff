@@ -306,7 +306,7 @@ def main(argv: list[str] | None = None) -> int:
     e1.add_argument("--items", type=Path, required=True)
     e1.add_argument("--plan", type=Path, required=True)
     e1.add_argument("--compare", type=Path, required=True)
-    e1.add_argument("--lead", type=Path, help="team_lead_compare.v1's answer")
+    e1.add_argument("--lead", type=Path, help="team_lead_compare.v2's answer")
     e1.add_argument("--golden", type=Path, help="the drawings-only set: the firm's figures, read after measuring")
     e1.add_argument("--job")
     e1.add_argument("--scope-job", action="store_true",
