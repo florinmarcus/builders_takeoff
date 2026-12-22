@@ -1,0 +1,68 @@
+{
+  "tree": "e750d5a399349478705d15413aa24404a88fdc70",
+  "head": "48621cce7b96080ee41b6172aa308d2a66fd6bd8",
+  "base": "59b04b495856987a0f00744d976123688d752604",
+  "branch": "claude/evals-w1.201",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T07:28:35Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/evals.md",
+      "problem": "The list headed \"The fields of `edits.json`, exactly:\" leaves out `basis_note`. `answer_key.build` reads it from edits.json (`edits[\"basis_note\"]`), so the list is now false. The new paragraph mentions `basis_note` only among the key's fields and does not say it is set in edits.json. A session writing edits.json from the \"exactly\" list would omit it or think it is not allowed.",
+      "fix": "Add a bullet to the edits.json field list, for example: \"- `basis_note` (optional): plain words, never empty; the standard the take-off follows (ADR 0107); `build` copies it into the key.\""
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/answer_key.py",
+        "tests/test_answer_key.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.4,
+      "tokens": {
+        "input": 84365,
+        "output": 1301
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/evals.md",
+          "problem": "The list headed \"The fields of `edits.json`, exactly:\" leaves out `basis_note`. `answer_key.build` reads it from edits.json (`edits[\"basis_note\"]`), so the list is now false. The new paragraph mentions `basis_note` only among the key's fields and does not say it is set in edits.json. A session writing edits.json from the \"exactly\" list would omit it or think it is not allowed.",
+          "fix": "Add a bullet to the edits.json field list, for example: \"- `basis_note` (optional): plain words, never empty; the standard the take-off follows (ADR 0107); `build` copies it into the key.\""
+        }
+      ],
+      "seconds": 9.4,
+      "tokens": {
+        "input": 49687,
+        "output": 1240
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 20.9,
+  "tokens": {
+    "input": 134052,
+    "output": 2541
+  }
+}
