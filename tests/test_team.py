@@ -254,7 +254,7 @@ def test_a_deduction_off_a_scored_line_gets_the_firm_figure_and_its_gap_default_
 
 
 def test_the_leads_question_reaches_the_gap():
-    """team_lead_compare.v1 puts `question` beside `own`, not inside it; the gap must carry the lead's words."""
+    """team_lead_compare.v2 puts `question` beside `own`, not inside it; the gap must carry the lead's words."""
     c = _cmp()
     c["R4"]["tried"] += ["sections"]
     lead = {"R4": {"why_apart": "x", "question": "Are the 3 west windows in?",
@@ -262,3 +262,7 @@ def test_the_leads_question_reaches_the_gap():
     plan = PLAN | {"R4": PLAN["R4"] | {"unit": "nr"}}
     e = T.to_edits(ITEMS, plan, c, lead)
     assert e["gaps"][0]["question"] == "Are the 3 west windows in?"
+
+
+def test_the_compare_prompt_asks_for_the_question():
+    assert '"question"' in T.render("compare", {})
