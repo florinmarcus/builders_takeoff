@@ -90,7 +90,7 @@ def run(job, n, cache):
     res = O.net(areas, [{**o, "wall": walls[o["wall"]]["outline"]} for o in acc])
     def tot(sel): return round(sum(o["width"] * o["height"] for o in sel), 2)
     by = {b: {"nr": sum(o["basis"] == b for o in acc), "m2": tot([o for o in acc if o["basis"] == b])} for b in ("printed", "scaled", "assumed")}
-    sized = [o for o in ops if o["width"] and o["height"] and o["wall"] is not None]
+    sized = [o for o in ops if o["width"] and o["height"]]       # every found opening with a size, also one with no fixed wall
     rules = {}
     for _, rule, _ in ref: rules[rule] = rules.get(rule, 0) + 1
     return dict(run=f"S{n}", gross=x["gross"], net=res["net"], openings_off=res["openings"], over=res["over"], found=len(ops),

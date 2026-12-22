@@ -245,10 +245,11 @@ lines, 26 scores:
 
 Noise between the 2 runs: at most 2.2% (F-009 net area). Both runs of every job found the same number of openings.
 
-The separate check, our window area against the calibrated take-off's window area line: F-009 within 10% (68.1 and
-67.1 against 65.22 m2), F-013 within 10% (51.95 against 57.28 m2), F-012 over 50% (43.73 against 99.16 m2; with our
-outside doors, 86.93 m2: the large sliding sets are doors on the schedule we read). F-007 and F-008 have no window or
-outside-door area line. No job has an outside-door area line.
+The separate check, every opening found with a size (also one with no fixed wall, or refused), our window area
+against the calibrated take-off's window area line: F-009 within 10% (68.42 and 67.37 against 65.22 m2), F-013 within
+10% (51.95 against 57.28 m2), F-012 over 50% (49.4 against 99.16 m2). On F-012 our windows and outside doors together
+are 105.87 m2, within 10% of that line: the large sliding sets are doors on the schedule we read, so the line seems
+to hold them. F-007 and F-008 have no window or outside-door area line. No job has an outside-door area line.
 
 What it shows. The openings were found and mostly sized from print, and where there is a window area to check
 against, ours agrees on 2 of 3 jobs. But 6 area scores left the 10% band, because the wall area before openings
