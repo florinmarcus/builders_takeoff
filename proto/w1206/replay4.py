@@ -78,7 +78,7 @@ def read_openings(job, n, cache):
         if pf and ("text", pf) not in cache:
             cache[("text", pf)] = pdf_text(f"{R3.S}/w193/inputs/{job}/plan.pdf" if pf == "plan" else f"{OUT}/elev/{job}/{pf}.pdf")
         w, h, basis, how = O.size(o, near(cache[sid], o["box"]), cache.get(("text", pf)))
-        ops.append(dict(id=o["id"], kind=o["kind"], mark=o.get("mark"), wall=o["wall"], width=w, height=h, basis=basis, how=how,
+        ops.append(dict(id=o["id"], kind=o["kind"], mark=o.get("mark"), wall=o["wall"], sheet=sid, width=w, height=h, basis=basis, how=how,
                         along=o.get("along_m"), base=round(o["ground_y"] - max(o["box"][1], o["box"][3]), 3)))
     return ops, ans, ratios
 

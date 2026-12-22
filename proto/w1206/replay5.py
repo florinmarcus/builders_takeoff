@@ -35,9 +35,38 @@ def upper(job, s, n, t):
     return dict(R3.outline_of(f"{job}.{s}", walls, wp, t), traced=len(walls))
 
 
-def run(job, n, cache, parts=None, stand_in=True):
+def tables(g, floors, faces, on, by_id):
+    """The walls as the saved openings name them: the fixed ground-floor walls by their number (`ground`), the upper
+    storeys' walls (`uppers`), and what openings.check needs of each (`check_walls`). `faces` is what the BIM model
+    holds (storeys.to_storey_model). Each ground entry lists every BIM model wall on that fixed wall (`faces`)."""
+    ground, check_walls = {}, {}
+    for i, seg in enumerate(g["segs"], 1):
+        idx = [k for k in R3.on_outline(seg, g["outer"]) if (0, k) in faces]
+        fs = [faces[(0, k)] for k in idx]; hs = [f["height"] for f in fs if f["height"] is not None]
+        best = max(idx, key=lambda k: faces[(0, k)]["area"] or 0, default=None)
+        pid = faces[(0, best)]["part"] if best is not None else None
+        top = not any(s in floors and ST.reaches(by_id[pid], s) for s in floors if s > 0) if pid in by_id else True
+        ground[i] = dict(key=("g", i), a=seg[0], b=seg[1], part=pid, height=max(hs) if hs else None, in_model=bool(fs), top=top,
+                         face=(0, best), faces=[(0, k) for k in idx])
+        check_walls[("g", i)] = dict(length=round(math.dist(*seg), 3), height=max(hs) if hs else None, in_model=bool(fs))
+    uppers = {}
+    for s in floors:
+        if s == 0: continue
+        outer = floors[s]["outer"]; uppers[s] = {}
+        for i in range(len(outer)):
+            a, b = outer[i], outer[(i + 1) % len(outer)]
+            if math.dist(a, b) < 0.05: continue
+            f = faces.get((s, i))
+            uppers[s][i] = dict(key=("u", s, i), a=a, b=b, height=f and f["height"], in_model=f is not None, on=on[s].get(i, (None, 0.0))[1])
+            check_walls[("u", s, i)] = dict(length=round(math.dist(a, b), 3), height=f and f["height"], in_model=f is not None)
+    return ground, check_walls, uppers
+
+
+def run(job, n, cache, parts=None, stand_in=True, hook=None):
     """`parts` (W1.215): the parts with another height reading, in place of the saved one; `stand_in` False: no
-    height is borrowed from the building or another part."""
+    height is borrowed from the building or another part. `hook` (W1.217): called before the BIM model's floor
+    closes with (bm, faces, ground, check_walls, uppers, by_id, parts, job, n, cache); with a hook the result also
+    holds `w1217`: the BIM model, the hook's answer, the walls, and the openings this scratch check accepted."""
     g = R3.fixed(job, n); fr = g["fr"]; parts = g["parts_read"] if parts is None else parts; by_id = {p.get("id"): p for p in parts}
     t_judged = fr["t_src"] != "printed"; fallback = (fr["height_total"] or None) if stand_in else None
     floors = {0: dict(outer=g["outer"], inner=g["inner"], basis=g["basis"], parts=g["parts"])}
@@ -53,27 +82,10 @@ def run(job, n, cache, parts=None, stand_in=True):
         reg[s] = dict(shift=shift, share_on_ground_walls=share); on[s] = ST.stands_on(floors[s]["outer"], g["outer"])
         traced[s] = dict(traced=o["traced"], not_measured=o["m"]["not_measured"], dropped_kinks=o["dropped"], splits=o["splits"],
                          measured_m=o["m"]["total_m"])
-    x = ST.to_storey_model(parts, floors, fallback, t_judged, stand_in); faces = x["faces"]
-    # the fixed ground-floor walls, by their number, as the openings name them
-    ground, check_walls = {}, {}
-    for i, seg in enumerate(g["segs"], 1):
-        idx = [k for k in R3.on_outline(seg, g["outer"]) if (0, k) in faces]
-        fs = [faces[(0, k)] for k in idx]; hs = [f["height"] for f in fs if f["height"] is not None]
-        best = max(idx, key=lambda k: faces[(0, k)]["area"] or 0, default=None)
-        pid = faces[(0, best)]["part"] if best is not None else None
-        top = not any(s in floors and ST.reaches(by_id[pid], s) for s in floors if s > 0) if pid in by_id else True
-        ground[i] = dict(key=("g", i), a=seg[0], b=seg[1], part=pid, height=max(hs) if hs else None, in_model=bool(fs), top=top, face=(0, best))
-        check_walls[("g", i)] = dict(length=round(math.dist(*seg), 3), height=max(hs) if hs else None, in_model=bool(fs))
-    uppers = {}
-    for s in floors:
-        if s == 0: continue
-        outer = floors[s]["outer"]; uppers[s] = {}
-        for i in range(len(outer)):
-            a, b = outer[i], outer[(i + 1) % len(outer)]
-            if math.dist(a, b) < 0.05: continue
-            f = faces.get((s, i))
-            uppers[s][i] = dict(key=("u", s, i), a=a, b=b, height=f and f["height"], in_model=f is not None, on=on[s].get(i, (None, 0.0))[1])
-            check_walls[("u", s, i)] = dict(length=round(math.dist(a, b), 3), height=f and f["height"], in_model=f is not None)
+    def before_close(bm, faces):                      # W1.217: the openings go into the BIM model before the floor closes
+        return hook(bm, faces, *tables(g, floors, faces, on, by_id), by_id, parts, job, n, cache) if hook else None
+    x = ST.to_storey_model(parts, floors, fallback, t_judged, stand_in, before_close); faces = x["faces"]
+    ground, check_walls, uppers = tables(g, floors, faces, on, by_id)
     ops, ans, ratios = R4.read_openings(job, n, cache)
     placed, group, ref = ST.hang(ops, ground, uppers, by_id, H.main_part(parts))
     acc, ref2 = O.check(placed, check_walls)
@@ -101,7 +113,8 @@ def run(job, n, cache, parts=None, stand_in=True):
                 centre_from_model=x["centre_from_model"], girth_from_model=x["girth_from_model"],
                 found=len(ops), accepted=len(acc) + len(group) - len(ref3), on_upper_walls=len(up_acc), on_upper_m2=tot(up_acc),
                 on_setback_group=len(group) - len(ref3), on_setback_group_m2=goff, refused=len(refused), refused_rules=rules, refused_list=refused,
-                centre=fr["centre"], outer=fr["outer"], questions=x["questions"])
+                centre=fr["centre"], outer=fr["outer"], questions=x["questions"],
+                **(dict(w1217=dict(model=x["model"], extra=x["extra"], faces=faces, uppers=uppers, scratch_accepted=acc)) if hook else {}))
 
 
 def band(o, k): return R3.S2.band(o, k).replace(">50%", "over 50%")

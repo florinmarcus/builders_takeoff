@@ -107,7 +107,7 @@ def add_part_storeys(bm: BimModel, pid: str, part: dict | None) -> dict[int, str
 
 
 def to_storey_model(parts: list[dict], floors: dict[int, dict], fallback_m: float | None, t_judged: bool = False,
-                    stand_in: bool = True) -> dict:
+                    stand_in: bool = True, before_close=None) -> dict:
     """All traced storeys into one BIM model. `floors[s]` is one storey's outline (ground is 0): `outer`, `inner`
     (corners, metres, wall i runs corner i to i + 1), `basis` ("measured" or "ai_point" per wall) and `parts` (the
     part id per wall). Returns the areas read back from the BIM model, per wall (`faces[(s, i)]`), per storey and in
@@ -115,7 +115,10 @@ def to_storey_model(parts: list[dict], floors: dict[int, dict], fallback_m: floa
     has no height read takes no height from the building or from another part; its height is missing, it has no
     area, and it is listed in `not_measured` with its length. And where a part has storeys left off above its last
     known one (`missing_above`, from levels.parts_for_model) with no traced plan of their own, the wall below keeps
-    its own area but gets a question, and the wall above it is listed in `above_not_measured` with its length."""
+    its own area but gets a question, and the wall above it is listed in `above_not_measured` with its length.
+    `before_close` (W1.217): called as before_close(bm, faces) once every wall is in and before the floor closes (a
+    closed storey takes no more elements, so openings go in here); what it returns comes back as `extra`, and the
+    BIM model itself as `model`."""
     by_id = {p.get("id"): p for p in parts}
     traced = set(floors)
     main = H.main_part(parts)
@@ -198,6 +201,7 @@ def to_storey_model(parts: list[dict], floors: dict[int, dict], fallback_m: floa
                 fallback_walls += 1
                 fallback_area += v.number
                 st["fallback_walls"] += 1
+    extra = before_close(bm, faces) if before_close else None
     grounds = [storey_name(pid, 0) for pid in storeys
                if any(w.storey == storey_name(pid, 0) for w in bm.walls.values())]
     close = bm.close_storey(grounds[0], tuple(grounds[1:])) if grounds else None
@@ -215,7 +219,7 @@ def to_storey_model(parts: list[dict], floors: dict[int, dict], fallback_m: floa
                 close_reason=None if closed or close is None else f"{close.rule}: {close.message}",
                 centre_from_model=centre and centre.number and round(centre.number, 2),
                 girth_from_model=girth and girth.number and round(girth.number, 2),
-                questions=[(x.cause, x.storey, len(x.elements)) for x in bm.questions.values()])
+                questions=[(x.cause, x.storey, len(x.elements)) for x in bm.questions.values()], model=bm, extra=extra)
 
 
 # ---- plan geometry: an upper plan onto the ground floor's frame -------------------------------------------------

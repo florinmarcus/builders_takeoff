@@ -475,6 +475,133 @@ What it shows:
 Rerun (needs `aws` logged in, `uv sync --group bim`, `--with pillow`, the `claude` CLI): `heightfind.py`, then
 `replay6.py`; their docstrings give the environment.
 
+## Openings through the BIM model (W1.217, 22 Dec): one change against the heights step
+
+Until here the openings were taken off the wall areas beside the BIM model, by scratch code with its own checks
+(`openings.check`, `openings.net`). The BIM model now holds windows and doors (W1.216), so:
+
+```mermaid
+flowchart LR
+    saved["saved readings (W1.215):<br/>walls of every storey, parts,<br/>heights, openings"] --> hang["storeys.hang<br/>each opening onto its<br/>storey's wall (plain code)"]
+    hang --> add["modelopen.add<br/>BimModel.add_opening<br/>before the floor closes"]
+    add -->|accepted| bim[("BIM model")]
+    add -->|refused, with rule and reason| list["listed, nothing taken off"]
+    bim --> q["quantities.py:<br/>gross, deducted, net per wall,<br/>length round the openings"]
+    hang -.->|no wall named in the reading| group["group deduction on set-back walls<br/>(marked guess, counted apart)"]
+```
+
+- `modelopen.py` (plain code): one opening into the BIM model, and the areas read back. Width and height keep their
+  basis (printed and found by code: dimensioned; measured on drawn lines: scaled; the AI's: assumed, with a
+  question). The offset along the wall and the sill are worked out by code from the AI's box on the elevation, so
+  both are assumed, with a question. So every net area is assumed.
+- `replay7.py`: the run. The scratch check still runs beside it, only to show what moved. `replay5.run` takes a
+  `hook` and `storeys.to_storey_model` a `before_close`, because a closed storey takes no more elements.
+- Scored area: the sum of each wall's net area on its outer face (face a), as the earlier steps summed outer faces.
+  The BIM model's own total is on each wall's mean face and is printed beside it (it does not hold which face is the
+  outside one, parking lot P249).
+- The saved reading holds no head shape, so an arched head goes in as a plain rectangle. All sizes on the one job
+  with arched garage doors (F-009) are the AI's and assumed already.
+- Nothing read again, no AI call. `replay6.py` run again after the refactor gives W1.215's numbers on all 10 runs.
+
+Result, 5 jobs, 2 runs each, 13 lines, 26 scores, scored as W1.215:
+
+| Band | W1.215 | Now |
+|---|---|---|
+| within 10% | 12 | 14 |
+| within 25% | 6 | 4 |
+| within 50% | 3 | 3 |
+| over 50% | 5 | 5 |
+
+**The two scores that moved into 10% are not progress.** Gross did not change on any run. Net went up because the
+BIM model refuses openings the scratch check had let through, and a refused opening takes nothing off. The whole
+move is that, to 0.1 m2 on every run:
+
+| Job | Net before | Net now | Openings the scratch check took and the BIM model refuses |
+|---|---|---|---|
+| F-007 | 197.5, 199.3 | 223.1, 225.1 | 9 and 9 (25.5 and 25.8 m2) |
+| F-008 | 850.2, 918.7 | 854.3, 922.9 | 1 and 1 (4.1 m2) |
+| F-009 | 421.2, 423.2 | 439.6, 441.3 | 2 and 2 (18.4 and 18.2 m2) |
+| F-012 | 308.0, 307.2 | 321.5, 318.7 | 2 and 1 (13.4 and 11.5 m2) |
+| F-013 | 352.3, 352.4 | 359.6, 357.0 | 3 and 3 (7.3 and 4.5 m2) |
+
+The area lines (run 1, run 2; the 4 length lines did not move):
+
+| Job | Line | W1.215 | Now |
+|---|---|---|---|
+| F-007 | X8+X9 | -22%, -22% | -12%, -12% |
+| F-008 | X8+X9+X10 | +45%, +56% | +45%, +57% |
+| F-009 | X11 | -18%, -18% | -14%, -14% |
+| F-009 | X15 | -13%, -13% | -9%, -9% (within 10%) |
+| F-012 | X16 | -4%, -4% | 0%, -1% |
+| F-013 | X40 | -69%, -69% | -69%, -69% |
+| F-013 | X49 | -1%, -1% | +1%, +1% |
+| F-013 | X43 | -40%, -40% | -39%, -39% |
+| F-013 | TR81 | -6%, -6% | -4%, -5% |
+
+Openings per job (run 1, run 2):
+
+| Job | Found | Offered to the BIM model | Accepted | Size assumed | Refused by the BIM model | No wall named: group | Not placed |
+|---|---|---|---|---|---|---|---|
+| F-007 | 25 | 24, 25 | 15, 15 | 1 | 9, 10 | 1, 0 | 0 |
+| F-008 | 70 | 68 | 48, 56 | 10, 12 | 20, 12 | 0 | 2 |
+| F-009 | 40 | 36 | 32 | 32 | 4 | 4 | 0 |
+| F-012 | 33 | 25 | 23, 24 | 0 | 2, 1 | 8 | 0 |
+| F-013 | 58 | 56 | 52 | 0 | 4 | 2 | 0 |
+
+Why the BIM model refused (run 1; run 2 is alike unless given):
+
+| Cause | Rule | F-007 | F-008 | F-009 | F-012 | F-013 |
+|---|---|---|---|---|---|---|
+| Fits the wall's outer face, but not its axis | `opening-in-wall` | 4 (4.2 m2) | 1 (4.1) | 0 | 1 (11.5) | 2 (3.9) |
+| Foot up to 0.15 m below the wall's foot | `opening-in-height` | 4 (19.5) | 0 | 2 (18.4) | 0 | 0 |
+| Past the wall's end by 0.3 m or less | `opening-in-wall` | 1 (1.8) | 0 | 0 | 1 (1.9), run 1 only | 1 (3.3) |
+| Past the wall by more than 0.3 m, or above its head | both | 0; 1 in run 2 | 7; 2 in run 2 | 0 | 0 | 1 |
+| Its wall is not in the BIM model | `wall-unknown` (said by the prototype) | 0 | 12; 9 in run 2 | 2 | 0 | 0 |
+
+The first three rows are real openings. The last two the scratch check refused as well.
+
+Findings for the BIM model (not worked round here):
+
+1. **`opening-in-wall` measures against the wall's axis, and the axis is shorter than the outer face at an outside
+   corner** (it ends at the middle of the wall it meets). A window that fills a bay face, or a wide door close to a
+   corner, lies within the outer face it is drawn on and is refused. 8 openings a run, 21 to 24 m2. A made-up case is in
+   `tests/test_proto_w1206_modelopen.py`: a 2.9 m door in a wall whose outer face is 3.0 m and whose axis is 2.7 m.
+2. **A wall's foot is its storey's floor, so an opening whose foot is below the floor is refused.** Garage doors
+   and outside doors stand at ground level, 30 to 150 mm below the floor level. 6 openings on two jobs, 38 m2. The
+   BIM model holds no wall face below the floor level.
+3. **The fit is 10 mm; a place worked out from the AI's box is good to a few centimetres.** 2 to 3 openings a run are
+   refused for running 20 to 230 mm past the wall's end. The BIM model is right to refuse a judged place that does
+   not fit; the reading has to give a better place (the plan shows where each opening sits in its wall).
+4. **No outer-face total** (already parked, P249). The BIM model's own net total, each wall on its mean face, is
+   6 to 18 m2 (1.0 to 2.6%) below the outer-face sum scored here.
+5. **An opening with no wall cannot be held.** 14 to 15 openings a run (F-012 8, F-009 4, F-013 2, F-007 1 in run 1) are
+   in the reading with no fixed wall. They stay a group deduction on their storey's set-back walls, a marked guess:
+   2.2, 9.5, 19.0 and 6.7 m2. They are in no BIM model quantity, so they are missing from the length round the
+   openings too.
+
+How the group openings of W1.213 are handled now: unchanged in area (the same 2.2 / 0, 9.5 / 9.3, 19.0 and 6.7 m2),
+taken from what the BIM model leaves on the set-back walls, and counted apart from the BIM model's own deduction.
+
+Side check, not scored (other measures of the same walls):
+
+| Job | Other gross | Ours | Other net | Ours before | Ours now |
+|---|---|---|---|---|---|
+| F-012 | 410.3 | 414, 413 | 304 to 317 | 308, 307 | 321, 319 |
+| F-013 | 437.4 | 428, 428 | 362.1 | 352, 352 | 360, 357 |
+| F-008 | 930 to 1,066 | 989, 1088 | 723 to 857 | 850, 919 | 854, 923 |
+
+F-012's net is now a little above the other measure's range, because two real openings (13.4 m2) are refused.
+
+A new measure, a side check only: the length round the openings of F-012's ground floor, from the BIM model, is
+116.8 m and 122.8 m (15 and 16 openings). The calibrated line TR10.B1.gf holds 137.22 m for it. The two openings the
+BIM model refused in run 1 (findings 1 and 3) are 14.40 m and 6.02 m round: with them it would be 137.22 m.
+
+Noise between the 2 runs: F-008 net 7.7% (W1.213's traces, as before); the other four at most 0.9%. One BIM model
+closes on F-007, F-012 and F-013, as before.
+
+Rerun (plain code, no AI call; needs the saved folders of the earlier steps): `replay7.py`; its docstring gives the
+environment.
+
 ## Next step (as written at the first wrap-up)
 
 
