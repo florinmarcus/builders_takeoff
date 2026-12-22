@@ -1,0 +1,92 @@
+{
+  "tree": "8cf445e82f5d0f86557025b2e5b4154342a39df0",
+  "head": "fd3b84f0aef915d230abdfec3330ed7e1a3a8eaf",
+  "base": "6b79ff124c6e843ed226f2c08770fd01a54d5bdc",
+  "branch": "claude/proto-w1.209",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T13:32:16Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.209.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_proto_w1206_heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 5.7,
+      "tokens": {
+        "input": 27280,
+        "output": 692
+      },
+      "turns": 4
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "proto/w1206/README.md",
+        "proto/w1206/bim_add.py",
+        "proto/w1206/bim_add2.py",
+        "proto/w1206/cropcheck.py",
+        "proto/w1206/evaluate.py",
+        "proto/w1206/grid.json",
+        "proto/w1206/heights.py",
+        "proto/w1206/measure.py",
+        "proto/w1206/pdflog.py",
+        "proto/w1206/prog.py",
+        "proto/w1206/prog2.py",
+        "proto/w1206/prompt_stage1_v5.txt",
+        "proto/w1206/prompt_stage1_v6.txt",
+        "proto/w1206/prompt_stage2.txt",
+        "proto/w1206/prompt_stage2_v2.txt"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.5,
+      "tokens": {
+        "input": 116784,
+        "output": 2565
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1206/proto.py",
+        "proto/w1206/proto3.py",
+        "proto/w1206/recrop.py",
+        "proto/w1206/score.py",
+        "proto/w1206/score2.py",
+        "requirements/briefs/W1.209.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.9,
+      "tokens": {
+        "input": 187882,
+        "output": 3487
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 50.3,
+  "tokens": {
+    "input": 331946,
+    "output": 6744
+  }
+}
