@@ -34,7 +34,7 @@ def dims(overall, chain, *, storey="00", source=SRC):
 
 
 def wall(p, q, t=T, *, storey="00", external=True, printed=None, source=SRC, swing=0.0, t_end=None,
-         basis=Basis.SCALED, question=None, height=None, spans=None, thickness=None, judged=False):
+         basis=Basis.SCALED, question=None, height=None, spans=None, thickness=None, judged=False, foot=None):
     """A wall on axis p-q, thickness t, its faces mitred so their end midpoints are p and q.
     swing: turn face_b about its start by this many degrees. t_end: thickness at q, if not t (a taper)."""
     t_end = t if t_end is None else t_end
@@ -53,7 +53,7 @@ def wall(p, q, t=T, *, storey="00", external=True, printed=None, source=SRC, swi
     printed_value = None if printed is None else Value(printed, Basis.DIMENSIONED)
     return WallIn(storey=storey, face_a=face_a, face_b=(b0, b1), external=external, source=source, basis=basis,
                   printed_length=printed_value, question=question, height=height, spans=spans,
-                  thickness=thickness, thickness_judged=judged)
+                  thickness=thickness, thickness_judged=judged, foot_below=foot)
 
 
 def box(w=10.0, d=8.0, t=T, origin=(0.0, 0.0)):
@@ -1208,14 +1208,16 @@ def test_opening_refuses_a_width_or_height_not_above_zero(kw, name):
 
 
 def test_opening_refuses_one_that_starts_before_the_walls_start():
-    r = refuse(two_storeys_and_wing(), put(opening(offset=-0.5)), "opening-in-wall")
-    assert r.numbers == {"offset": -0.5, "width": 1.2, "end": pytest.approx(0.7), "wall_length": pytest.approx(10.0)}
+    r = refuse(two_storeys_and_wing(), put(opening(offset=-0.5)), "opening-in-wall")     # the longer face starts at -0.15
+    assert r.numbers == {"offset": -0.5, "width": 1.2, "end": pytest.approx(0.7), "wall_length": pytest.approx(10.0),
+                         "reach_from": pytest.approx(-0.15), "reach_to": pytest.approx(10.15)}
     assert r.nearby == ("W1",)
 
 
 def test_opening_refuses_one_that_runs_past_the_walls_end():
-    r = refuse(two_storeys_and_wing(), put(opening(offset=9.5)), "opening-in-wall")       # ends at 10.7 on 10 m
-    assert r.numbers == {"offset": 9.5, "width": 1.2, "end": pytest.approx(10.7), "wall_length": pytest.approx(10.0)}
+    r = refuse(two_storeys_and_wing(), put(opening(offset=9.5)), "opening-in-wall")       # ends at 10.7; faces to 10.15
+    assert r.numbers == {"offset": 9.5, "width": 1.2, "end": pytest.approx(10.7), "wall_length": pytest.approx(10.0),
+                         "reach_from": pytest.approx(-0.15), "reach_to": pytest.approx(10.15)}
 
 
 def test_opening_refuses_a_number_that_cannot_fit_while_the_other_is_missing():
@@ -1223,9 +1225,9 @@ def test_opening_refuses_a_number_that_cannot_fit_while_the_other_is_missing():
     q = m.ask("opening not fully read", "00", ("C3",)).id
     gone = Value(None, Basis.MISSING, q)
     r = refuse(m, put(opening(offset_value=gone, width=12.0)), "opening-in-wall")           # 12 m in a 10 m wall
-    assert r.numbers == {"width": 12.0, "wall_length": pytest.approx(10.0)}
+    assert r.numbers == {"width": 12.0, "wall_length": pytest.approx(10.0), "reach_from": pytest.approx(-0.15), "reach_to": pytest.approx(10.15)}
     r = refuse(m, put(opening(offset=50.0, width_value=gone)), "opening-in-wall")
-    assert r.numbers == {"offset": 50.0, "wall_length": pytest.approx(10.0)}
+    assert r.numbers == {"offset": 50.0, "wall_length": pytest.approx(10.0), "reach_from": pytest.approx(-0.15), "reach_to": pytest.approx(10.15)}
     r = refuse(m, put(opening(sill_value=gone, height=3.0)), "opening-in-height")           # 3.0 m in a 2.7 m wall
     assert r.numbers == {"height": 3.0, "wall_height": 2.7}
     r = refuse(m, put(opening(sill=2.9, height_value=gone)), "opening-in-height")
@@ -1238,10 +1240,171 @@ def test_opening_one_exactly_as_long_as_its_wall_is_accepted():
     assert m.add_opening(door("W7", 0.0, 3.0, 2.4)) == Accepted("O1")
 
 
-def test_opening_8_mm_over_the_walls_end_fits_and_12_mm_does_not():
+def test_opening_8_mm_over_the_faces_end_fits_and_12_mm_does_not():
+    m = two_storeys_and_wing()                                    # W7's longer face runs from -0.15 to 3.15 m
+    refuse(m, put(door("W7", 0.0, 3.162, 2.4)), "opening-in-wall")
+    refuse(m, put(door("W7", -0.162, 3.0, 2.4)), "opening-in-wall")
+    assert isinstance(m.add_opening(door("W7", 0.0, 3.158, 2.4)), Accepted)
+
+
+# ---- openings on a face that runs past the axis, and walls whose foot is below the floor (W1.219) -------------
+
+def skew_wall(storey="00"):
+    """A 10 m wall cut the same way at both ends: face a runs from -0.2 to 9.8 m along the axis, face b from 0.2 to
+    10.2 m. Its axis runs (0, 0) to (10, 0); no one face holds the whole axis."""
+    return WallIn(storey=storey, face_a=((-0.2, 0.15), (9.8, 0.15)), face_b=((0.2, -0.15), (10.2, -0.15)),
+                  external=True, source=SRC, basis=Basis.SCALED)
+
+
+def test_opening_a_window_that_fills_a_bay_face_longer_than_the_axis_is_accepted():
+    m = two_storeys_and_wing()                               # a made-up bay face: W7, axis 3.0 m, longer face 3.3 m
+    assert m.add_opening(opening("W7", -0.15, 3.3, 1.5, 0.9)) == Accepted("O1")
+    a = qty.wall_areas(m, "W7")                              # faces 3.3 and 2.7 m x 3.1 m; the window is 3.3 x 1.5 m
+    assert a.openings.number == pytest.approx(4.95)
+    assert sorted(v.number for v in a.deducted) == pytest.approx([2.7 * 1.5, 3.3 * 1.5])   # each face: what lies on it
+    assert sorted(v.number for v in a.net) == pytest.approx([2.7 * 1.6, 3.3 * 1.6])
+
+
+def test_opening_a_wide_door_near_an_outside_corner_fits_the_face_it_is_drawn_on():
     m = two_storeys_and_wing()
-    refuse(m, put(door("W7", 0.0, 3.012, 2.4)), "opening-in-wall")
-    assert isinstance(m.add_opening(door("W7", 0.0, 3.008, 2.4)), Accepted)
+    assert isinstance(m.add_opening(door("W7", 2.2, 0.9, 2.1)), Accepted)      # ends at 3.1: past the axis, on the face
+    a = qty.wall_areas(m, "W7")                              # the shorter face ends at 2.85: 0.65 m of the door on it
+    assert sorted(v.number for v in a.deducted) == pytest.approx([0.65 * 2.1, 0.9 * 2.1])
+
+
+def test_opening_refuses_one_past_the_end_of_the_longest_face():
+    m = two_storeys_and_wing()
+    r = refuse(m, put(opening("W7", -0.15, 3.312, 1.5, 0.9)), "opening-in-wall")           # 12 mm wider than the face
+    assert r.numbers["reach_from"] == pytest.approx(-0.15) and r.numbers["reach_to"] == pytest.approx(3.15)
+    refuse(m, put(door("W7", 2.2, 0.962, 2.1)), "opening-in-wall")                         # ends 12 mm past the face
+    refuse(m, put(door("W7", -0.2, 0.9, 2.1)), "opening-in-wall")                          # starts 50 mm before it
+    assert isinstance(m.add_opening(opening("W7", -0.15, 3.308, 1.5, 0.9)), Accepted)      # 8 mm over still fits
+
+
+def test_opening_lies_within_the_axis_or_one_face_whole_not_across_two():
+    m = new()
+    assert m.add_wall(skew_wall()) == Accepted("W1")
+    assert isinstance(m.add_opening(opening(offset=0.0, width=10.0, sill=0.0, height=0.5)), Accepted)   # the axis
+    assert isinstance(m.add_opening(opening(offset=-0.2, width=10.0, sill=0.6, height=0.5)), Accepted)  # face a
+    assert isinstance(m.add_opening(opening(offset=0.2, width=10.0, sill=1.2, height=0.5)), Accepted)   # face b
+    r = refuse(m, put(opening(offset=-0.2, width=10.4, sill=1.8, height=0.5)), "opening-in-wall")       # a's start to b's end
+    assert r.numbers["width"] == 10.4 and r.numbers["reach_to"] == pytest.approx(10.2)
+    refuse(m, put(opening(offset=-0.1, width=10.2, sill=1.8, height=0.5)), "opening-in-wall")           # in none whole
+
+
+def test_opening_a_number_alone_is_checked_against_the_faces_while_the_other_is_missing():
+    m = two_storeys_and_wing()
+    q = m.ask("opening not fully read", "wing 00", ("C3",)).id
+    gone = Value(None, Basis.MISSING, q)
+    refuse(m, put(opening("W7", width=3.32, offset_value=gone)), "opening-in-wall")        # wider than the longest face
+    refuse(m, put(opening("W7", offset=-0.2, width_value=gone)), "opening-in-wall")        # before every face
+    refuse(m, put(opening("W7", offset=3.2, width_value=gone)), "opening-in-wall")         # after every face
+    assert isinstance(m.add_opening(opening("W7", width=3.3, offset_value=gone)), Accepted)
+
+
+def garage(foot=0.15, **kw):
+    """Storey 00 (floor 0.000, 2.7 m) with one 6 m garage wall whose foot is `foot` below the floor level."""
+    m = BimModel()
+    assert isinstance(m.add_storey(storey("00", 0.0)), Accepted)
+    value = foot if isinstance(foot, Value) or foot is None else Value(foot, Basis.DIMENSIONED)
+    assert m.add_wall(wall((0, 0), (6, 0), foot=value, **kw)) == Accepted("W1")
+    return m
+
+
+def test_foot_a_garage_door_below_the_floor_level_is_accepted_and_its_strip_is_wall():
+    m = garage()                                             # faces 6.3 and 5.7 m; foot 0.15 m below the floor
+    assert m.walls["W1"].foot_below == Value(0.15, Basis.DIMENSIONED)
+    assert m.add_opening(door("W1", 1.0, 2.4, 2.25, sill_value=Value(-0.15, Basis.SCALED))) == Accepted("O1")
+    assert qty.wall_height(m, "W1").number == 2.7            # the wall's height is still floor to head
+    assert qty.face_height(m, "W1") == Value(pytest.approx(2.85), Basis.CALCULATED)
+    a = qty.wall_areas(m, "W1")
+    assert sorted(v.number for v in a.gross) == pytest.approx([5.7 * 2.85, 6.3 * 2.85])
+    assert [v.number for v in a.deducted] == pytest.approx([5.4, 5.4])        # 2.4 x 2.25, all of it on the wall
+    assert sorted(v.number for v in a.net) == pytest.approx([5.7 * 2.85 - 5.4, 6.3 * 2.85 - 5.4])
+    assert qty.total_wall_areas(m).gross.number == pytest.approx(6.0 * 2.85)
+
+
+def test_foot_refuses_a_sill_below_the_walls_foot():
+    m = garage()
+    r = refuse(m, put(door("W1", 1.0, 2.4, 2.25, sill_value=Value(-0.3, Basis.SCALED))), "opening-in-height")
+    assert r.numbers == {"sill": -0.3, "wall_foot": -0.15}
+    assert isinstance(m.add_opening(door("W1", 1.0, 2.4, 2.25, sill_value=Value(-0.158, Basis.SCALED))), Accepted)
+
+
+def test_foot_a_wall_with_no_foot_given_still_refuses_a_sill_below_the_floor():
+    m = garage(foot=None)
+    refuse(m, put(door("W1", 1.0, 2.4, 2.25, sill_value=Value(-0.1, Basis.SCALED))), "opening-in-height")
+    assert qty.face_height(m, "W1") == qty.wall_height(m, "W1")              # no foot: the same Value as before
+    assert sorted(v.number for v in qty.face_areas(m, "W1")) == pytest.approx([5.7 * 2.7, 6.3 * 2.7])
+
+
+def test_foot_the_head_is_still_checked_from_the_floor_and_the_height_against_the_whole_face():
+    m = garage()
+    q = m.ask("door not fully read", "00", ("C1",)).id
+    gone = Value(None, Basis.MISSING, q)
+    refuse(m, put(door("W1", 1.0, 2.4, 2.9, sill_value=Value(-0.15, Basis.SCALED))), "opening-in-height")  # head 2.75
+    r = refuse(m, put(door("W1", 1.0, 2.4, 2.9, sill_value=gone)), "opening-in-height")    # taller than the 2.85 face
+    assert r.numbers == {"height": 2.9, "wall_height": 2.7, "wall_foot": -0.15}
+    assert isinstance(m.add_opening(door("W1", 1.0, 2.4, 2.8, sill_value=gone)), Accepted)  # fits the face: waits
+
+
+def test_foot_refuses_an_assumed_foot_with_no_question_and_takes_it_with_one():
+    m = BimModel()
+    m.add_storey(storey("00", 0.0))
+    refuse(m, lambda m: m.add_wall(wall((0, 0), (6, 0), foot=Value(0.15, Basis.ASSUMED))), "basis-unanswered")
+    q = m.ask("garage threshold level not printed", "00", ("C1",)).id
+    assert isinstance(m.add_wall(wall((0, 0), (6, 0), foot=Value(0.15, Basis.ASSUMED, q))), Accepted)
+    assert qty.face_areas(m, "W1")[0] == Value(pytest.approx(6.3 * 2.85), Basis.ASSUMED, q)
+
+
+def test_foot_refuses_a_wall_with_a_foot_and_no_full_source():
+    m = BimModel()
+    m.add_storey(storey("00", 0.0))
+    bare = Source(drawing="", page=1, how="threshold level read off the section")
+    refuse(m, lambda m: m.add_wall(wall((0, 0), (6, 0), foot=Value(0.15, Basis.DIMENSIONED), source=bare)),
+           "source-missing")
+
+
+@pytest.mark.parametrize("foot,rule", [(-0.1, "wall-foot"), (1.2, "wall-foot"), (math.nan, "bad-geometry")])
+def test_foot_refuses_a_foot_above_the_floor_deeper_than_1_m_or_not_a_number(foot, rule):
+    m = BimModel()
+    m.add_storey(storey("00", 0.0))
+    refuse(m, lambda m: m.add_wall(wall((0, 0), (6, 0), foot=Value(foot, Basis.DIMENSIONED))), rule)
+
+
+def test_foot_refuses_a_foot_below_the_floor_where_a_storey_of_its_part_lies_below():
+    m = new()                                                # 00 at 0.000 and 01 at 2.700, one part
+    r = refuse(m, lambda m: m.add_wall(wall((0, 0), (6, 0), storey="01", foot=Value(0.15, Basis.DIMENSIONED))),
+               "wall-foot")
+    assert r.numbers == {"foot_below": 0.15}
+    assert isinstance(m.add_wall(wall((0, 0), (6, 0), storey="01", foot=Value(0.0, Basis.DIMENSIONED))), Accepted)
+    assert isinstance(m.add_storey(wing_storey()), Accepted)                 # the wing is its own part: its lowest
+    assert isinstance(m.add_wall(wall((14, 2), (14, 5), storey="wing 00", foot=Value(0.15, Basis.DIMENSIONED))),
+                      Accepted)
+
+
+def test_foot_does_not_change_the_wall_taller_check_or_the_loop():
+    m = BimModel()
+    m.add_storey(storey("00", 0.0))
+    own = Value(2.7, Basis.DIMENSIONED)                      # as tall as its storey, floor to head: fits
+    for i, w in enumerate(box()):
+        foot = Value(0.15, Basis.DIMENSIONED) if i == 0 else None
+        assert isinstance(m.add_wall(WallIn(**{**w.__dict__, "height": own, "foot_below": foot})), Accepted)
+    refuse(m, lambda m: m.add_wall(wall((2, 2), (6, 2), external=False, height=Value(2.8, Basis.DIMENSIONED),
+                                        foot=Value(0.15, Basis.DIMENSIONED))), "wall-taller")
+    assert isinstance(m.close_storey("00"), Accepted)
+    assert qty.centre_line(m, "00").number == pytest.approx(36.0)
+    assert qty.total_wall_areas(m).gross.number == pytest.approx(36.0 * 2.7 + 10.0 * 0.15)
+
+
+def test_foot_a_missing_foot_waits_and_the_face_area_is_missing():
+    m = BimModel()
+    m.add_storey(storey("00", 0.0))
+    q = m.ask("garage threshold level not read", "00", ("C1",)).id
+    assert isinstance(m.add_wall(wall((0, 0), (6, 0), foot=Value(None, Basis.MISSING, q))), Accepted)
+    assert isinstance(m.add_opening(door("W1", 1.0, 2.4, 2.25, sill_value=Value(-0.1, Basis.SCALED))), Accepted)
+    assert qty.face_areas(m, "W1")[0] == Value(None, Basis.MISSING, q)
+    assert qty.wall_areas(m, "W1").net[0].basis is Basis.MISSING
 
 
 def test_opening_refuses_a_sill_below_the_walls_foot():

@@ -43,6 +43,7 @@ STOREY_H_M = (2.0, 6.0)      # storey-height: floor to floor (bim-model.md, "Sto
 STACK_M = 0.010              # storeys-stack: a floor this far into the storey below still stacks
 WALL_H_M = (0.0, 15.0)       # wall-height: above 0, at most 15 m
 TALLER_M = 0.010             # wall-taller: a wall this much taller than its storey still fits
+FOOT_BELOW_M = 1.0           # wall-foot: a wall's foot is at most this far below its storey's floor level
 OPENING_FIT_M = 0.010        # opening-in-wall, opening-in-height, openings-overlap: this much over still fits
 EPS = 1e-9                   # float noise on every tolerance
 
@@ -88,7 +89,7 @@ def bad_wall_geometry(w: WallIn) -> Refused | None:
     if w.basis is Basis.MISSING:
         return _bad("A wall's faces cannot be missing: a wall offered has points.", {},
                     "Offer the wall when its faces are measured; raise a question for a wall not drawn.")
-    for name, v in (("printed length", w.printed_length), ("wall's height", w.height),
+    for name, v in (("printed length", w.printed_length), ("wall's height", w.height), ("wall's foot", w.foot_below),
                     ("wall's thickness", w.thickness)):
         if v is not None:
             bad_value = _value_shape(name, v)
@@ -214,6 +215,28 @@ def wall_taller(height: float | None, storey_h: float | None, spans: str | None,
     return Refused("wall-taller", f"The wall is {height:.3f} m high; its storey is {storey_h:.3f} m.",
                    {"height": height, "storey_height": storey_h}, near(axis),
                    "Say spans 'storeys' or 'gable' if it is taller; else check the height and the storey.")
+
+
+def wall_foot(foot: float | None, storey: StoreyIn, storeys: Sequence[StoreyIn], axis: Line, near: Near
+              ) -> Refused | None:
+    """A wall's foot is at its storey's floor level or up to 1.0 m below it (a garage door's threshold, a step down
+    at an outside door), and only where no storey of its part lies below: there the strip is that storey's wall."""
+    if foot is None:
+        return None
+    if foot < -EPS or foot > FOOT_BELOW_M + EPS:
+        return Refused("wall-foot", f"The wall's foot is {foot:.3f} m below its storey's floor level (0 to 1.0 m).",
+                       {"foot_below": foot, "min": 0.0, "max": FOOT_BELOW_M}, near(axis),
+                       "Give how far the foot is below the floor level, 0 or more; a deeper wall is a wall of the "
+                       "storey below or a wall below ground, not this one.")
+    level = storey.floor_level.number
+    under = [s.name for s in storeys if s.part == storey.part and s.name != storey.name and level is not None
+             and s.floor_level.number is not None and s.floor_level.number < level - STACK_M - EPS]
+    if foot > EPS and under:
+        return Refused("wall-foot", f"The wall's foot is {foot:.3f} m below the floor of storey {storey.name}, but "
+                       f"storey {under[0]} lies below it: that strip is a wall of the storey below.",
+                       {"foot_below": foot}, near(axis),
+                       "Give a foot below the floor level only on the lowest storey of its part.")
+    return None
 
 
 def parts_apart(group: Sequence[StoreyIn]) -> Refused | None:
@@ -468,48 +491,73 @@ def opening_size(o: OpeningIn) -> Refused | None:
     return None
 
 
+def wall_runs(w: Wall) -> list[tuple[float, float]]:
+    """Where an opening may lie along the wall, metres from `Wall.start` along its axis: the axis itself, then each
+    face as measured. A face that runs past the axis at an outside corner starts below 0 or ends past the length."""
+    runs = [(0.0, w.length)]
+    ux, uy = (w.end[0] - w.start[0]) / w.length, (w.end[1] - w.start[1]) / w.length
+    for face in (w.face_a, w.face_b):
+        if face is not None:
+            s = sorted((p[0] - w.start[0]) * ux + (p[1] - w.start[1]) * uy for p in face)
+            runs.append((s[0], s[1]))
+    return runs
+
+
 def opening_in_wall(o: OpeningIn, w: Wall) -> Refused | None:
-    """The opening lies within the wall's length (its axis), within 10 mm. One as long as its wall fits. Each number
-    that is there is checked on its own: an offset past the wall's end or a width longer than the wall is refused
-    even while the other is missing."""
+    """The opening lies within the wall's axis or within one of its two faces, within 10 mm (W1.219): the offset is
+    along the axis from the wall's start, so an opening on a face that runs past the axis at an outside corner
+    starts below 0 or ends past the wall's length. It lies within one of the three whole; one as long as its wall
+    or its face fits. Each number that is there is checked on its own: an offset outside every face or a width
+    longer than the longest of them is refused even while the other is missing."""
     start, width = o.offset.number, o.width.number
     end = None if start is None or width is None else start + width
-    fit = w.length + OPENING_FIT_M + EPS
+    runs = wall_runs(w)
+    lo, hi = min(a for a, _ in runs), max(b for _, b in runs)
+    longest = max(b - a for a, b in runs)
+    fit = OPENING_FIT_M + EPS
     numbers = {k: v for k, v in (("offset", start), ("width", width), ("end", end)) if v is not None}
-    numbers["wall_length"] = w.length
-    if start is not None and start < -OPENING_FIT_M - EPS:
-        where = f"starts {-start:.3f} m before the wall's start"
-    elif start is not None and start > fit:
-        where = f"starts at {start:.3f} m; the wall is {w.length:.3f} m long"
-    elif width is not None and width > fit:
-        where = f"is {width:.3f} m wide; the wall is {w.length:.3f} m long"
-    elif end is not None and end > fit:
-        where = f"ends at {end:.3f} m; the wall is {w.length:.3f} m long"
+    numbers.update({"wall_length": w.length, "reach_from": lo, "reach_to": hi})
+    reach = f"the wall's faces reach from {lo:.3f} to {hi:.3f} m"
+    if start is not None and start < lo - fit:
+        where = f"starts at {start:.3f} m; {reach}"
+    elif start is not None and start > hi + fit:
+        where = f"starts at {start:.3f} m; {reach}"
+    elif width is not None and width > longest + fit:
+        where = f"is {width:.3f} m wide; the wall's longest face is {longest:.3f} m"
+    elif end is not None and not any(a - fit <= start and end <= b + fit for a, b in runs):
+        where = f"runs from {start:.3f} to {end:.3f} m, within neither the axis nor one face; {reach}"
     else:
         return None
     return Refused("opening-in-wall", f"The opening is not within wall {w.id}: it {where}.", numbers, (w.id,),
-                   "Check which wall it sits in, and the offset from the wall's start; an opening across two walls "
-                   "is two openings or a question.")
+                   "Check which wall it sits in, and the offset along the axis from the wall's start; an opening "
+                   "across two walls is two openings or a question.")
 
 
 def opening_in_height(o: OpeningIn, wall_h: float | None, w: Wall) -> Refused | None:
-    """The sill is at or above the wall's foot and the head at or below the wall's head, within 10 mm. Each number
-    that is there is checked on its own: a sill above the wall's head or a height taller than the wall is refused
-    even while the other is missing. A wall height that is missing waits; the foot is always known."""
+    """The sill is at or above the wall's foot and the head at or below the wall's head, within 10 mm. Sill and head
+    are above the storey's floor level; the wall's foot is at it, or `foot_below` it (W1.219), so a sill may be
+    below 0 down to the foot. Each number that is there is checked on its own: a sill above the wall's head or a
+    height taller than the wall's face is refused even while the other is missing. A wall height or a foot that is
+    missing waits."""
     sill, height = o.sill.number, o.height.number
-    if sill is not None and sill < -OPENING_FIT_M - EPS:
-        return Refused("opening-in-height", f"The opening's sill is {-sill:.3f} m below the foot of wall {w.id}.",
-                       {"sill": sill}, (w.id,),
-                       "Check the sill level and the storey: the opening may sit on the storey below.")
+    foot = 0.0 if w.foot_below is None else w.foot_below.number
+    if sill is not None and foot is not None and sill < -foot - OPENING_FIT_M - EPS:
+        numbers = {"sill": sill} if w.foot_below is None else {"sill": sill, "wall_foot": -foot}
+        return Refused("opening-in-height", f"The opening's sill is {-foot - sill:.3f} m below the foot of wall "
+                       f"{w.id}.", numbers, (w.id,),
+                       "Check the sill level and the storey: the opening may sit on the storey below, or the wall's "
+                       "foot may be below the floor level (give it on the wall).")
     if wall_h is None:
         return None
     head = None if sill is None or height is None else sill + height
     fit = wall_h + OPENING_FIT_M + EPS
     numbers = {k: v for k, v in (("sill", sill), ("height", height), ("head", head)) if v is not None}
     numbers["wall_height"] = wall_h
+    if w.foot_below is not None and foot is not None:
+        numbers["wall_foot"] = -foot
     if sill is not None and sill > fit:
         what = f"sill at {sill:.3f} m is"
-    elif height is not None and height > fit:
+    elif height is not None and foot is not None and height > fit + foot:
         what = f"height of {height:.3f} m is"
     elif head is not None and head > fit:
         what = f"head at {head:.3f} m is"

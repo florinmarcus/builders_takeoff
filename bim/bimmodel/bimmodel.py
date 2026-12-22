@@ -114,18 +114,20 @@ class BimModel:
                    or rules.no_crossing(axis, t, self._on(w.storey), near)
                    or rules.wall_height(_number(w.height), axis, near)
                    or rules.wall_taller(_number(w.height), self._storeys[w.storey].height.number, w.spans, axis,
-                                        near))
+                                        near)
+                   or rules.wall_foot(_number(w.foot_below), self._storeys[w.storey],
+                                      list(self._storeys.values()), axis, near))
         if refused:
             return refused
         wid = self._take("W")
         tv = w.thickness if w.thickness is not None else Value(t, w.basis, w.question)
         self._walls[wid] = Wall(wid, w.storey, axis[0], axis[1], t, w.external, w.source, w.basis,
-                                 w.printed_length, w.question, face_a, face_b, w.height, w.spans, tv)
+                                 w.printed_length, w.question, face_a, face_b, w.height, w.spans, tv, w.foot_below)
         return Accepted(wid)
 
     def add_opening(self, o: OpeningIn) -> Result:
-        """A window or a door in a wall held (bim-model.md, "Openings in walls"): it lies within the wall's length
-        and height and overlaps no other opening in that wall."""
+        """A window or a door in a wall held (bim-model.md, "Openings in walls"): it lies within the wall's axis or
+        one of its faces, between the wall's foot and head, and overlaps no other opening in that wall."""
         refused = rules.source_missing(o.source) or rules.wall_unknown(o.wall, self._walls)
         if refused:
             return refused
@@ -240,7 +242,7 @@ def _number(v: Value | None) -> float | None:
 def _measured_wall(w: WallIn) -> list[tuple[str, Basis, str | None]]:
     out = [("wall's faces", w.basis, w.question)]
     for name, v in (("printed length", w.printed_length), ("wall's height", w.height),
-                    ("wall's thickness", w.thickness)):
+                    ("wall's foot", w.foot_below), ("wall's thickness", w.thickness)):
         if v is not None:
             out.append((name, v.basis, v.question))
     return out
