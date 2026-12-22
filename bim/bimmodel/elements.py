@@ -1,6 +1,7 @@
 """What goes into the BIM model and what comes back (design: architecture/design/bim-model.md).
 
-Geometry in metres on the storey's plan: x east, y north, the storey's own origin.
+Geometry in metres on the storey's plan: x east, y north, the storey's own origin. Storeys that close together (one
+floor, several parts of the building) share one origin and axes.
 """
 from __future__ import annotations
 

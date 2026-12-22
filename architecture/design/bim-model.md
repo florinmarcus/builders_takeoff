@@ -55,7 +55,7 @@ classDiagram
         add_wall(WallIn) Result
         add_dimensions(DimensionString) Result
         ask(cause, storey, ids) Result
-        close_storey(storey) Result
+        close_storey(storey, with_parts) Result
         storeys: dict name to StoreyIn
         walls: dict id to Wall
         dimensions: dict id to DimensionString
@@ -103,7 +103,8 @@ classDiagram
     BimModel ..> Refused : answers
 ```
 
-All geometry is in metres, on the storey's plan: x east, y north, the storey's own origin.
+All geometry is in metres, on the storey's plan: x east, y north, the storey's own origin. Storeys that close
+together (one floor, several parts) share one origin and one pair of axes.
 
 | Input | Fields | Notes |
 |---|---|---|
@@ -272,7 +273,8 @@ flowchart LR
 - **One floor closes as one loop.** `close_storey(storey, with_parts)` names the storeys of the other parts on the
   same floor. Their external walls and this storey's must make the one loop (checks 1 and 5); all the named storeys
   close together and share the loop and the footprint, so `centre_line` and `outer_girth` of any of them is the
-  floor's. With no other part named it is the close of before. A part closed alone, when its walls are open where
+  floor's. The storeys named must be on one plan frame (one origin, the same axes): walls of different parts meet
+  end to end only then. With no other part named it is the close of before. A part closed alone, when its walls are open where
   the other part joins, is refused (`walls-close`) and nothing closes.
 - **Refused at such a close**, in this order:
   - `storey-unknown`, `storey-closed`: for each storey named.
