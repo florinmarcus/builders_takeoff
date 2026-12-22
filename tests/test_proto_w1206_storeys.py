@@ -132,3 +132,11 @@ def test_group_openings_cannot_take_more_than_the_set_back_walls_hold():
     group = [dict(id="O1", storey=1, width=2.0, height=2.0), dict(id="O2", storey=1, width=2.0, height=2.0)]
     off, refused = ST.group_net({1: 7.5}, group)
     assert off == 4.0 and [(i, rule) for i, rule, _ in refused] == [("O2", "opening-overlap")]
+
+
+def test_a_wall_the_bim_model_refuses_is_counted_with_its_length_not_hidden():
+    skew = [(T, T), (10 - T, T + 0.2), (10 - T, 8 - T), (T, 8 - T)]         # the north wall's faces are not parallel
+    r = ST.to_storey_model([MAIN, WING], {0: G, 1: floor(FIRST, skew, ["P1"] * 4)}, None)
+    assert len(r["refused"]) == 1 and "faces-parallel" in r["refused"][0]
+    assert r["per_storey"][1]["refused"] == 1 and r["per_storey"][1]["refused_m"] == 10.0
+    assert r["per_storey"][1]["area"] == round(26 * 2.5, 2)                 # the refused 10 m adds no area

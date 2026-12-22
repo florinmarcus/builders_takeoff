@@ -340,8 +340,13 @@ failures, every call read the PDF; 13 scored lines, 26 scores, net or gross per 
 | F-012 | ground, first | 64.5 | 174 | 30.1 | 370, 462 and 456 | 8 | 8 | 0 |
 | F-013 | ground, first | 71.8 | 183, 189 | 6.7 | 393 and 398, 409 and 415 | 23 | 2 | 0 |
 
-No upper wall was dropped: 4 and 10 of F-008's first-floor traced walls and 1 and 2 of its second-floor ones were
-not measured by code and stay as the AI's line, ASSUMED. The ground floor closes in one BIM model on F-007, F-012
+Two kinds of wall, kept apart. **A wall code could not measure is not dropped**: 4 and 10 of F-008's first-floor
+traced walls and 1 and 2 of its second-floor ones stay as the AI's line, ASSUMED with a question. **A wall the BIM
+model refused is left out of the areas and the scores**, and is counted with its length (`refused`, `refused_m` per
+storey in `scores5.json`). Upper-storey walls refused: F-008 run 1, 2 second-floor walls, 21.6 m (`no-crossing`);
+F-008 run 2, 1 first-floor wall, 8.1 m (`no-crossing`); none on the other four jobs. Ground-floor walls refused, as
+in the earlier steps: F-008 6 and 3 walls (13.1 and 9.2 m), F-009 3 walls (13.3 m).
+The ground floor closes in one BIM model on F-007, F-012
 and F-013 (centre line 49.43, 80.33 and 74.45 m from the model). F-008 is refused at the close (`floor-levels`: its
 two blocks' ground floors are 850 mm apart) and F-009 by its three pier nibs, as before.
 
@@ -350,7 +355,7 @@ What it shows:
 - **The missing upper walls are found.** F-012's first floor measures 64.5 m, 30.1 m of it standing on no
   ground-floor wall; all 33 of its openings now have a wall or a set-back stretch (25 before).
 - **Noise between the 2 runs is up on F-008: 10% on the net area** (1.5% before); at most 2.4% on the other four.
-  On F-008 the BIM model refused 2 second-floor walls of one run (`no-crossing`, 21 m), and code measured 17 of 21
+  On F-008 the BIM model refused 2 second-floor walls of one run (`no-crossing`, 21.6 m), and code measured 17 of 21
   first-floor walls in one run and 11 in the other from nearly the same points.
 - **The side check** (other measures of the same walls, not scored) says the scores still hide errors:
   F-012 gross 462 and 456 against 410, because 3 ground-floor walls still take the stand-in height (111 and 100 m2,

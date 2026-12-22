@@ -127,7 +127,7 @@ def to_storey_model(parts: list[dict], floors: dict[int, dict], fallback_m: floa
     for s in sorted(floors):
         f = floors[s]
         outer, inner, n = f["outer"], f["inner"], len(f["outer"])
-        st = per_storey[s] = dict(walls=0, accepted=0, area=0.0, length=0.0, fallback_walls=0, ai_point=0)
+        st = per_storey[s] = dict(walls=0, accepted=0, area=0.0, length=0.0, fallback_walls=0, ai_point=0, refused=0, refused_m=0.0)
         for i in range(n):
             a, b = outer[i], outer[(i + 1) % n]
             if math.dist(a, b) < 0.01:
@@ -162,6 +162,8 @@ def to_storey_model(parts: list[dict], floors: dict[int, dict], fallback_m: floa
             r = bm.add_wall(WallIn(name, (a, b), (inner[i], inner[(i + 1) % n]), True, src, basis, None, ask, height, spans))
             if not r.accepted:
                 refused.append(f"storey {s} {pid} {cand}: {r.rule}: {r.message}")
+                st["refused"] += 1                                # left out of the areas: said, with its length
+                st["refused_m"] = round(st["refused_m"] + math.dist(a, b), 2)
                 continue
             st["accepted"] += 1
             w = bm.walls[r.id]
