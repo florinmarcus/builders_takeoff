@@ -1,0 +1,121 @@
+{
+  "tree": "b8a3dcd2583bae09b59b1f0805f217e19afb5604",
+  "head": "1ed8254d69490a96007df8c4101d9daf06603444",
+  "base": "6b79ff124c6e843ed226f2c08770fd01a54d5bdc",
+  "branch": "claude/proto-w1.206d",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T13:23:04Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "proto/w1206/README.md",
+      "problem": "It says the folder is \"Not run by CI, not imported by product code\". The first half is false: tests/test_proto_w1206_heights.py imports proto.w1206.heights, so the repo's tests run heights.py. A session could change it thinking no check covers it. The same README also says heights.py is tested there.",
+      "fix": "Say instead: \"Not imported by product code. CI runs only heights.py, through tests/test_proto_w1206_heights.py; the other scripts are not run.\""
+    },
+    {
+      "file": "proto/w1206/README.md",
+      "problem": "The rerun recipe says a missing input \"is rebuilt from takeoff/drawings/<job>/ with proto3.py render and recrop.py\" under the scratch root R. That does not work as written. proto3.py render writes its grid to R/w188, not R/w193/inputs. recrop.py ignores W1206_S: it hard-codes the old session scratchpad and /w187 import path, and it reads from w190a, which is not in the listed layout. A fresh session would have to guess how to build the inputs.",
+      "fix": "Either give the exact rebuild steps (which files to put where, what to copy from R/w188 to R/w193/inputs, and which paths in recrop.py to edit, including the w190a inputs it needs), or remove the claim and say that an input not saved in S3 cannot be rebuilt with these scripts as they stand."
+    },
+    {
+      "file": "proto/w1206/recrop.py",
+      "problem": "The README rerun steps say a missing input is rebuilt under the scratch root R with `proto3.py render` and `recrop.py`, using `W1206_S=$R`. That cannot work. `recrop.py` ignores `W1206_S` and hard-codes the old session scratchpad. It reads `w190a/<job>/plan.pdf`, `plan_grid.png` and `grid.json`, which the README layout does not list and no step creates. `proto3.py render` writes to `$R/w188`, not `$R/w193/inputs`. A fresh session would have to guess how to build the inputs.",
+      "fix": "Make `recrop.py` take its root from `W1206_S`, import `proto3`, and read what `proto3.py render` writes, writing to `$R/w193/inputs` in the layout the README lists. If you keep the script as a historical record, change the rerun text in `proto/w1206/README.md` instead. It should say that `recrop.py` cannot rebuild inputs, then give the exact steps and file paths that do, or say the rerun is blocked if a saved input is missing."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_proto_w1206_heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 15.6,
+      "tokens": {
+        "input": 93895,
+        "output": 2058
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1206/README.md",
+        "proto/w1206/bim_add.py",
+        "proto/w1206/bim_add2.py",
+        "proto/w1206/cropcheck.py",
+        "proto/w1206/evaluate.py",
+        "proto/w1206/grid.json",
+        "proto/w1206/heights.py",
+        "proto/w1206/measure.py",
+        "proto/w1206/pdflog.py",
+        "proto/w1206/prog.py",
+        "proto/w1206/prog2.py",
+        "proto/w1206/prompt_stage1_v5.txt",
+        "proto/w1206/prompt_stage1_v6.txt",
+        "proto/w1206/prompt_stage2.txt",
+        "proto/w1206/prompt_stage2_v2.txt",
+        "proto/w1206/proto.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "proto/w1206/README.md",
+          "problem": "It says the folder is \"Not run by CI, not imported by product code\". The first half is false: tests/test_proto_w1206_heights.py imports proto.w1206.heights, so the repo's tests run heights.py. A session could change it thinking no check covers it. The same README also says heights.py is tested there.",
+          "fix": "Say instead: \"Not imported by product code. CI runs only heights.py, through tests/test_proto_w1206_heights.py; the other scripts are not run.\""
+        },
+        {
+          "file": "proto/w1206/README.md",
+          "problem": "The rerun recipe says a missing input \"is rebuilt from takeoff/drawings/<job>/ with proto3.py render and recrop.py\" under the scratch root R. That does not work as written. proto3.py render writes its grid to R/w188, not R/w193/inputs. recrop.py ignores W1206_S: it hard-codes the old session scratchpad and /w187 import path, and it reads from w190a, which is not in the listed layout. A fresh session would have to guess how to build the inputs.",
+          "fix": "Either give the exact rebuild steps (which files to put where, what to copy from R/w188 to R/w193/inputs, and which paths in recrop.py to edit, including the w190a inputs it needs), or remove the claim and say that an input not saved in S3 cannot be rebuilt with these scripts as they stand."
+        }
+      ],
+      "seconds": 28.7,
+      "tokens": {
+        "input": 176557,
+        "output": 4062
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1206/proto3.py",
+        "proto/w1206/recrop.py",
+        "proto/w1206/score.py",
+        "proto/w1206/score2.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "proto/w1206/recrop.py",
+          "problem": "The README rerun steps say a missing input is rebuilt under the scratch root R with `proto3.py render` and `recrop.py`, using `W1206_S=$R`. That cannot work. `recrop.py` ignores `W1206_S` and hard-codes the old session scratchpad. It reads `w190a/<job>/plan.pdf`, `plan_grid.png` and `grid.json`, which the README layout does not list and no step creates. `proto3.py render` writes to `$R/w188`, not `$R/w193/inputs`. A fresh session would have to guess how to build the inputs.",
+          "fix": "Make `recrop.py` take its root from `W1206_S`, import `proto3`, and read what `proto3.py render` writes, writing to `$R/w193/inputs` in the layout the README lists. If you keep the script as a historical record, change the rerun text in `proto/w1206/README.md` instead. It should say that `recrop.py` cannot rebuild inputs, then give the exact steps and file paths that do, or say the rerun is blocked if a saved input is missing."
+        }
+      ],
+      "seconds": 22.3,
+      "tokens": {
+        "input": 75110,
+        "output": 3133
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 66.6,
+  "tokens": {
+    "input": 345562,
+    "output": 9253
+  }
+}
