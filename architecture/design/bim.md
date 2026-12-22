@@ -382,6 +382,9 @@ black wall shape".
 
 - [bim model](bim-model.md): the BIM model validator, stages 4 to 6. What goes in, what comes back, every rule and its tolerance.
 - [drawing reader](bim-reader.md): stages 1 to 3, for walls today.
+- [drawing reader, a whole job](bim-reader-job.md): designed, not built (W1.222): the drawing list of a job, the
+  walls of every storey, parts of a building, heights from elevations and sections, openings; what a picture page
+  changes in each step.
 - [drawing survey](drawing-survey.md): what the firms' drawings look like, so the drawn plans (box 2) copy them.
 - Below on this page: the test bed, box 2 of the full circle (plans and sheets drawn from a BIM model).
 - Built (W1.207): storeys, wall heights and plain wall quantities read from the BIM model: [bim model, storeys and wall

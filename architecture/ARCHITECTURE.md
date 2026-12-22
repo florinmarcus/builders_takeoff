@@ -127,6 +127,7 @@ flowchart TD
     arch["ARCHITECTURE.md"] --> bim["design/bim.md<br/>the route"]
     bim --> reader["design/bim-reader.md"]
     reader --> rext["design/reader-extend.md<br/>add a habit or a finder"]
+    reader --> rjob["design/bim-reader-job.md<br/>a whole job: storeys, parts,<br/>heights, openings (designed, not built)"]
     bim --> bm["design/bim-model.md"]
     bim --> survey["design/drawing-survey.md"]
     arch --> calls["design/model-calls.md"]
@@ -148,6 +149,7 @@ flowchart TD
 |---|---|
 | [design/data-map.md](design/data-map.md) | where the firms' files live in S3: each prefix, who writes and reads it, the code that reads it (`evals/s3paths.py`) |
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
+| [design/bim-reader-job.md](design/bim-reader-job.md) | designed, not built (W1.222): reading a whole job's outside walls into the BIM model: the drawing list, walls on every storey, parts, heights, openings; written from the outside-wall prototype |
 | [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |
 | [design/second-firm-split.md](design/second-firm-split.md) | the second firm's 4 jobs: profile and the 2 work / 2 holdout rule |
 | [design/code-guidelines.md](design/code-guidelines.md), [design/domain-model.md](design/domain-model.md) | layers, names, one job, early checks; contexts and words |
