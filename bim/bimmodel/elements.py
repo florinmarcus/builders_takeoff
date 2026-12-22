@@ -50,6 +50,19 @@ class Question:
 
 
 @dataclass(frozen=True)
+class StoreyIn:
+    """A storey of the building (W1.207): added before any wall on it. `floor_level` is metres above the job's
+    datum; `height` is floor to floor, metres. Each a `Value`: a number not read is missing, with a question."""
+    name: str
+    floor_level: Value
+    height: Value
+    source: Source
+
+
+SPANS = ("storeys", "gable")   # why a wall may be taller than its storey
+
+
+@dataclass(frozen=True)
 class WallIn:
     """A wall as a drawing reader sees it: its two face lines. The face points are one measurement: `basis` (and
     `question`, when assumed) covers all eight coordinates."""
@@ -61,6 +74,10 @@ class WallIn:
     basis: Basis
     printed_length: Value | None = None   # the printed dimension of its axis, metres
     question: str | None = None
+    height: Value | None = None           # the wall's own height, metres; None: its storey's
+    spans: str | None = None              # "storeys" or "gable": the wall may be taller than its storey
+    thickness: Value | None = None        # a thickness given apart from the faces (printed, or judged)
+    thickness_judged: bool = False        # the AI judged the thickness: basis assumed, with a question
 
 
 @dataclass(frozen=True)
@@ -85,6 +102,11 @@ class Wall:
     basis: Basis                     # of the face points, so of the axis and thickness
     printed_length: Value | None
     question: str | None = None
+    face_a: Line | None = None            # the faces as measured, face_b run as face_a does
+    face_b: Line | None = None
+    height: Value | None = None           # the wall's own height; None: its storey's (quantities.wall_height)
+    spans: str | None = None
+    thickness_value: Value | None = None  # the given thickness, else the measured one with the faces' basis
 
     @property
     def length(self) -> float:

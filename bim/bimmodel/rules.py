@@ -6,10 +6,12 @@ a line, nearest first. D17 numbers in brackets.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
+from itertools import pairwise
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import (
+    SPANS,
     UNANSWERED,
     Basis,
     DimensionString,
@@ -17,6 +19,7 @@ from bim.bimmodel.elements import (
     Pt,
     Refused,
     Source,
+    StoreyIn,
     Value,
     Wall,
     WallIn,
@@ -32,6 +35,10 @@ CLEAR_M = 0.001              # rule 4: bodies overlap when closer than half the 
 OVERLAP_M = 0.010            # rule 4: along more than this
 CHAIN_PER_PART_M = 0.001     # rule 7
 AREA_M2 = (10.0, 2000.0)     # rule 5
+STOREY_H_M = (2.0, 6.0)      # storey-height: floor to floor (bim-model.md, "Storeys and wall heights")
+STACK_M = 0.010              # storeys-stack: a floor this far into the storey below still stacks
+WALL_H_M = (0.0, 15.0)       # wall-height: above 0, at most 15 m
+TALLER_M = 0.010             # wall-taller: a wall this much taller than its storey still fits
 EPS = 1e-9                   # float noise on every tolerance
 
 Near = Callable[[Pt | Line], tuple[str, ...]]
@@ -76,10 +83,15 @@ def bad_wall_geometry(w: WallIn) -> Refused | None:
     if w.basis is Basis.MISSING:
         return _bad("A wall's faces cannot be missing: a wall offered has points.", {},
                     "Offer the wall when its faces are measured; raise a question for a wall not drawn.")
-    if w.printed_length is not None:
-        bad_value = _value_shape("printed length", w.printed_length)
-        if bad_value:
-            return bad_value
+    for name, v in (("printed length", w.printed_length), ("wall's height", w.height),
+                    ("wall's thickness", w.thickness)):
+        if v is not None:
+            bad_value = _value_shape(name, v)
+            if bad_value:
+                return bad_value
+    if w.spans is not None and (w.spans not in SPANS or w.height is None):
+        return _bad(f"The wall spans '{w.spans}' needs a height and is 'storeys' or 'gable'.", {},
+                    "Say spans only for a wall taller than its storey, and give the wall's height.")
     values = [c for line in (w.face_a, w.face_b) for p in line for c in p]
     bad = [v for v in values if not math.isfinite(v)]
     if bad:
@@ -112,6 +124,86 @@ def bad_dimension_geometry(d: DimensionString) -> Refused | None:
     if low:
         return _bad("A dimension is not above 0.", {"value": low[0]}, "Read the dimension string again.")
     return None
+
+
+def bad_storey_geometry(s: StoreyIn) -> Refused | None:
+    if not s.name.strip():
+        return _bad("A storey needs a name.", {}, "Name the storey as the drawings do (00, 01, Ground floor).")
+    return _value_shape("floor level", s.floor_level) or _value_shape("storey height", s.height)
+
+
+def storey_unknown(storey: str, storeys: Collection[str]) -> Refused | None:
+    if storey in storeys:
+        return None
+    return Refused("storey-unknown", f"Storey {storey} is not in the BIM model; add it first.", {}, (),
+                   "Add the storey (BimModel.add_storey: name, floor level, height), then its elements.")
+
+
+def storey_twice(name: str, storeys: Collection[str]) -> Refused | None:
+    if name not in storeys:
+        return None
+    return Refused("storey-twice", f"Storey {name} is already in the BIM model.", {}, (),
+                   "Each storey is added once: check its name, or that it was read twice.")
+
+
+def storey_height(height: float | None) -> Refused | None:
+    """A storey is 2.0 to 6.0 m floor to floor (bim-model.md gives why)."""
+    lo, hi = STOREY_H_M
+    if height is None or lo - EPS <= height <= hi + EPS:
+        return None
+    return Refused("storey-height", f"The storey is {height:.3f} m floor to floor (2.0 to 6.0 m).",
+                   {"height": height, "min": lo, "max": hi}, (),
+                   "Check the level marks and the scale: a ceiling void, a mm-for-m slip, or two storeys read as one.")
+
+
+def storeys_stack(new: StoreyIn, storeys: Sequence[StoreyIn]) -> Refused | None:
+    """Sorted by floor level, each floor is at or above the floor below plus that storey's height, within 10 mm.
+    Storeys whose level or height is missing wait."""
+    known = [s for s in (*storeys, new) if s.floor_level.number is not None and s.height.number is not None]
+    if not any(s is new for s in known):
+        return None
+    known.sort(key=lambda s: s.floor_level.number)
+    for below, above in pairwise(known):
+        top = below.floor_level.number + below.height.number
+        overlap = top - above.floor_level.number
+        if overlap > STACK_M + EPS and (new is below or new is above):
+            other = above if new is below else below
+            return Refused("storeys-stack", f"Storey {above.name}'s floor at {above.floor_level.number:.3f} m is "
+                           f"{overlap * 1000:.0f} mm inside storey {below.name} (top {top:.3f} m).",
+                           {"floor_level": above.floor_level.number, "below_top": top, "overlap": overlap}, (other.name,),
+                           "Check both storeys' floor levels and heights on the elevations and sections.")
+    return None
+
+
+def thickness_judged(w: WallIn) -> Refused | None:
+    """A thickness the AI judged (not printed, not measured) is assumed, with a question; never scaled."""
+    if not w.thickness_judged:
+        return None
+    if w.thickness is not None and w.thickness.basis is Basis.ASSUMED:
+        return None
+    got = "no thickness" if w.thickness is None else f"basis {w.thickness.basis.value}"
+    return Refused("thickness-judged", f"A thickness the AI judged is assumed, with a question; this one has {got}.",
+                   {}, (), "Give the judged thickness as assumed and ask its question; scaled means measured.")
+
+
+def wall_height(height: float | None, axis: Line, near: Near) -> Refused | None:
+    """A wall's own height is above 0 and at most 15 m."""
+    lo, hi = WALL_H_M
+    if height is None or lo + EPS < height <= hi + EPS:
+        return None
+    return Refused("wall-height", f"The wall is {height:.3f} m high (above 0, at most 15 m).",
+                   {"height": height, "min": lo, "max": hi}, near(axis),
+                   "Check the level marks and the scale on the elevation or section.")
+
+
+def wall_taller(height: float | None, storey_h: float | None, spans: str | None, axis: Line, near: Near
+                ) -> Refused | None:
+    """A wall is not taller than its storey, unless it spans storeys or is a gable."""
+    if height is None or storey_h is None or spans is not None or height <= storey_h + TALLER_M + EPS:
+        return None
+    return Refused("wall-taller", f"The wall is {height:.3f} m high; its storey is {storey_h:.3f} m.",
+                   {"height": height, "storey_height": storey_h}, near(axis),
+                   "Say spans 'storeys' or 'gable' if it is taller; else check the height and the storey.")
 
 
 def storey_closed(storey: str, closed: frozenset[str] | set[str]) -> Refused | None:
@@ -207,9 +299,9 @@ def bad_question(cause: str, storey: str, elements: Sequence[str]) -> Refused | 
                    "Name the cause in words, the storey, and the ids it covers.")
 
 
-def walls_close(storey: str, walls: Sequence[Wall], near: Near) -> Refused | list[Pt]:
+def walls_close(storey: str, walls: Sequence[Wall], near: Near) -> Refused | list[tuple[Pt, Wall]]:
     """(1) The external walls make one loop: 3 or more, each end meets exactly one other end, one loop.
-    Returns the loop's corners when they do."""
+    Returns the loop when they do: each corner, in order, with the wall that runs from it to the next corner."""
     if len(walls) < 3:
         return Refused("walls-close", f"Storey {storey} has {len(walls)} external walls; a loop needs 3 or more.",
                        {"walls": float(len(walls))}, (), "Add every external wall of the storey, then close it.")
@@ -238,7 +330,7 @@ def walls_close(storey: str, walls: Sequence[Wall], near: Near) -> Refused | lis
         while i not in seen:
             seen.add(i)
             if loops == 1:
-                corners.append((walls[i].start, walls[i].end)[k])
+                corners.append(((walls[i].start, walls[i].end)[k], walls[i]))
             i, k = met[(i, 1 - k)]
     if loops > 1:
         return Refused("walls-close", f"Storey {storey}'s external walls make {loops} loops; one is expected.",

@@ -62,7 +62,8 @@ flowchart LR
     reader -- "add calls, generated<br/>sheets only so far" --> gate["BIM model validator<br/>bim/bimmodel/"]
     gate -. "Refused + hint" .-> reader
     reader -. "names only" .-> ai["the AI calls<br/>ai/"]
-    gate -.-> qty["quantities<br/>free of any standard"]
+    gate --> wq["wall quantities<br/>bim/bimmodel/quantities.py<br/>face areas, girth (W1.207)"]
+    wq -.-> qty["quantities<br/>free of any standard"]
     gate -.-> ifc[("IFC file")]
     reader --> ifcr[("IFC file<br/>(drawing reader's own, today)")]
     qty -.-> nrm["NRM mapping<br/>one rule id per line"]
@@ -84,9 +85,10 @@ drawings without it: [bim-reader.md, layers](design/bim-reader.md#layers-the-cor
 |---|---|---|---|
 | The route: full circle, runtime in lanes, what it holds (level 1) | `bim/` | [bim.md](design/bim.md) | plans, sheets, comparer |
 | Reader: plan sheet PDF to walls | `bim/reader/` | [bim-reader.md](design/bim-reader.md) | walls of one storey; writes its own IFC file |
-| BIM model validator (level 2, with a level 3 example) | `bim/bimmodel/` | [bim-model.md](design/bim-model.md) | add contract, wall checks 1 to 7; the drawing reader feeds it external walls from generated firm-style sheets |
+| BIM model validator (level 2, with a level 3 example) | `bim/bimmodel/` | [bim-model.md](design/bim-model.md) | add contract, wall checks 1 to 7, storeys and wall heights (W1.207); the drawing reader feeds it external walls from generated firm-style sheets |
 | The AI calls: typed, stateless | `ai/` | [model-calls.md](design/model-calls.md) | yes; used by the scorer only |
-| Quantities from the BIM model, then the NRM mapping | none | none: work plan W1.160 | no |
+| Plain wall quantities from the BIM model: wall height, face areas, centre line, outer girth | `bim/bimmodel/quantities.py` | [bim-model.md, storeys and wall heights](design/bim-model.md#storeys-and-wall-heights-w1207) | yes, on buildings drawn by code |
+| The rest of the quantities, then the NRM mapping | none | none: work plan W1.160 | no |
 | Draft take-off: the review file | `takeoff/` | [review-file.md](design/review-file.md) | format and checks; no draft written yet |
 | Scorer, expected set, golden set | `evals/`, `method/` | [evals.md](design/evals.md), [tech-golden.md](design/tech-golden.md) | yes |
 | Gates, hooks, where, push review, parking lot | `tools/`, `.claude/`, `.github/` | [loop.md](design/loop.md) | yes |

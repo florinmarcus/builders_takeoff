@@ -16,9 +16,11 @@ from bim.bimmodel import (
     DimensionString,
     Refused,
     Source,
+    StoreyIn,
     Value,
     WallIn,
 )
+from bim.bimmodel import quantities as qty
 
 SRC = Source(drawing="A-100", page=1, how="faces read from the plan's vectors")
 T = 0.3
@@ -31,7 +33,7 @@ def dims(overall, chain, *, storey="00", source=SRC):
 
 
 def wall(p, q, t=T, *, storey="00", external=True, printed=None, source=SRC, swing=0.0, t_end=None,
-         basis=Basis.SCALED, question=None):
+         basis=Basis.SCALED, question=None, height=None, spans=None, thickness=None, judged=False):
     """A wall on axis p-q, thickness t, its faces mitred so their end midpoints are p and q.
     swing: turn face_b about its start by this many degrees. t_end: thickness at q, if not t (a taper)."""
     t_end = t if t_end is None else t_end
@@ -49,7 +51,8 @@ def wall(p, q, t=T, *, storey="00", external=True, printed=None, source=SRC, swi
         b1 = (b0[0] + dx * math.cos(a) - dy * math.sin(a), b0[1] + dx * math.sin(a) + dy * math.cos(a))
     printed_value = None if printed is None else Value(printed, Basis.DIMENSIONED)
     return WallIn(storey=storey, face_a=face_a, face_b=(b0, b1), external=external, source=source, basis=basis,
-                  printed_length=printed_value, question=question)
+                  printed_length=printed_value, question=question, height=height, spans=spans,
+                  thickness=thickness, thickness_judged=judged)
 
 
 def box(w=10.0, d=8.0, t=T, origin=(0.0, 0.0)):
@@ -58,8 +61,24 @@ def box(w=10.0, d=8.0, t=T, origin=(0.0, 0.0)):
     return [wall(c[i], c[(i + 1) % 4], t) for i in range(4)]
 
 
-def built(walls):
+def storey(name="00", level=0.0, height=2.7, *, basis=Basis.DIMENSIONED, question=None, source=SRC,
+            level_basis=Basis.DIMENSIONED, level_question=None):
+    """A storey of printed numbers (or another basis for its height)."""
+    lv = Value(level, level_basis, level_question)
+    h = Value(height, basis, question)
+    return StoreyIn(name=name, floor_level=lv, height=h, source=source)
+
+
+def new():
+    """A BIM model holding storeys 00 (floor 0.000, 2.7 m) and 01 (floor 2.700, 2.7 m)."""
     m = BimModel()
+    for s in (storey("00", 0.0), storey("01", 2.7)):
+        assert isinstance(m.add_storey(s), Accepted)
+    return m
+
+
+def built(walls):
+    m = new()
     for w in walls:
         r = m.add_wall(w)
         assert isinstance(r, Accepted), r
@@ -86,7 +105,7 @@ def add(w):
 # ---- contract ------------------------------------------------------------------------------------------------
 
 def test_contract_accepts_and_numbers_walls_in_order():
-    m = BimModel()
+    m = new()
     ids = [m.add_wall(w) for w in box()]
     assert all(isinstance(r, Accepted) and r.accepted for r in ids)
     assert [r.id for r in ids] == ["W1", "W2", "W3", "W4"]
@@ -110,7 +129,7 @@ def test_contract_faces_running_opposite_ways_are_turned():
 
 
 def test_contract_a_refusal_uses_no_id():
-    m = BimModel()
+    m = new()
     assert m.add_wall(wall((0, 0), (10, 0))).id == "W1"
     refuse(m, add(wall((0, 3), (10, 3), t=0.05)), "thickness")
     assert m.add_wall(wall((10, 0), (10, 8))).id == "W2"
@@ -136,39 +155,39 @@ def test_contract_ids_do_not_change_when_more_is_added():
     Source(drawing="A-100", page=1, how=" "),
 ])
 def test_contract_refuses_a_wall_without_a_full_source(source):
-    refuse(BimModel(), add(wall((0, 0), (10, 0), source=source)), "source-missing")
+    refuse(new(), add(wall((0, 0), (10, 0), source=source)), "source-missing")
 
 
 def test_contract_refuses_dimensions_without_a_source():
     d = dims(10.0, (5.0, 5.0), source=Source("", 1, "x"))
-    refuse(BimModel(), lambda m: m.add_dimensions(d), "source-missing")
+    refuse(new(), lambda m: m.add_dimensions(d), "source-missing")
 
 
 def test_contract_refuses_numbers_that_are_not_finite():
     w = wall((0, 0), (10, 0))
     bad = WallIn(storey="00", face_a=((math.nan, 0.15), w.face_a[1]), face_b=w.face_b, external=True, source=SRC,
                  basis=Basis.SCALED)
-    refuse(BimModel(), add(bad), "bad-geometry")
+    refuse(new(), add(bad), "bad-geometry")
 
 
 def test_contract_refuses_a_face_shorter_than_10_mm():
     bad = WallIn(storey="00", face_a=((0, 0.15), (0.005, 0.15)), face_b=((0, -0.15), (0.005, -0.15)),
                  external=True, source=SRC,
                  basis=Basis.SCALED)
-    r = refuse(BimModel(), add(bad), "bad-geometry")
+    r = refuse(new(), add(bad), "bad-geometry")
     assert r.numbers["face_length"] == pytest.approx(0.005)
 
 
 def test_contract_refuses_faces_on_one_line():
     bad = WallIn(storey="00", face_a=((0, 0), (10, 0)), face_b=((0, 0), (10, 0)), external=True, source=SRC,
                  basis=Basis.SCALED)
-    refuse(BimModel(), add(bad), "bad-geometry")
+    refuse(new(), add(bad), "bad-geometry")
 
 
 @pytest.mark.parametrize("chain", [(10.0,), (5.0, 0.0, 5.0), (6.0, -1.0, 5.0)])
 def test_contract_refuses_a_chain_of_fewer_than_two_parts_or_a_part_not_above_zero(chain):
     d = dims(10.0, chain)
-    refuse(BimModel(), lambda m: m.add_dimensions(d), "bad-geometry")
+    refuse(new(), lambda m: m.add_dimensions(d), "bad-geometry")
 
 
 def test_contract_refuses_walls_on_a_closed_storey():
@@ -195,7 +214,7 @@ def test_contract_a_refused_close_leaves_the_storey_open_and_it_can_close_later(
 
 
 def test_contract_closing_an_unknown_storey_is_refused():
-    refuse(built(box()), lambda m: m.close_storey("99"), "walls-close")
+    refuse(built(box()), lambda m: m.close_storey("99"), "storey-unknown")
 
 
 def test_contract_snapshot_is_a_value_not_a_view():
@@ -212,37 +231,37 @@ def test_check6_parallel_faces_pass():
 
 
 def test_check6_a_face_0_3_degrees_off_passes():
-    m = BimModel()
+    m = new()
     # 0.3 degrees on a 10 m wall moves the far end 51 mm (not steady), so a short wall: 1 mm
     assert isinstance(m.add_wall(wall((0, 0), (0.5, 0), swing=0.3)), Accepted)
 
 
 def test_check6_refuses_faces_2_degrees_apart():
-    r = refuse(BimModel(), add(wall((0, 0), (10, 0), swing=2.0)), "faces-parallel")
+    r = refuse(new(), add(wall((0, 0), (10, 0), swing=2.0)), "faces-parallel")
     assert r.numbers["angle_deg"] == pytest.approx(2.0, abs=0.01)
 
 
 def test_check6_refuses_a_tapered_wall():
     # 300 mm at one end, 320 mm at the other: 0.11 degrees, under the angle tolerance, but not steady
-    r = refuse(BimModel(), add(wall((0, 0), (10, 0), t=0.30, t_end=0.32)), "faces-parallel")
+    r = refuse(new(), add(wall((0, 0), (10, 0), t=0.30, t_end=0.32)), "faces-parallel")
     assert r.numbers["thickness_start"] == pytest.approx(0.30, abs=0.001)
     assert r.numbers["thickness_end"] == pytest.approx(0.32, abs=0.001)
 
 
 def test_check6_a_taper_of_4_mm_passes():
-    assert isinstance(BimModel().add_wall(wall((0, 0), (10, 0), t=0.300, t_end=0.304)), Accepted)
+    assert isinstance(new().add_wall(wall((0, 0), (10, 0), t=0.300, t_end=0.304)), Accepted)
 
 
 # ---- check 2: thickness 100 to 600 mm ------------------------------------------------------------------------
 
 @pytest.mark.parametrize("t", [0.100, 0.215, 0.600])
 def test_check2_thickness_in_range_passes(t):
-    assert isinstance(BimModel().add_wall(wall((0, 0), (10, 0), t=t)), Accepted)
+    assert isinstance(new().add_wall(wall((0, 0), (10, 0), t=t)), Accepted)
 
 
 @pytest.mark.parametrize("t", [0.050, 0.099, 0.601, 0.900])
 def test_check2_refuses_thickness_out_of_range(t):
-    r = refuse(BimModel(), add(wall((0, 0), (10, 0), t=t)), "thickness")
+    r = refuse(new(), add(wall((0, 0), (10, 0), t=t)), "thickness")
     assert r.numbers["thickness"] == pytest.approx(t)
     assert r.numbers["min"] == 0.100 and r.numbers["max"] == 0.600
 
@@ -251,23 +270,23 @@ def test_check2_refuses_thickness_out_of_range(t):
 
 @pytest.mark.parametrize("printed", [10.0, 10.09, 9.91])
 def test_check3_printed_length_within_1_percent_passes(printed):
-    assert isinstance(BimModel().add_wall(wall((0, 0), (10, 0), printed=printed)), Accepted)
+    assert isinstance(new().add_wall(wall((0, 0), (10, 0), printed=printed)), Accepted)
 
 
 def test_check3_no_printed_length_is_not_checked():
-    assert isinstance(BimModel().add_wall(wall((0, 0), (10, 0), printed=None)), Accepted)
+    assert isinstance(new().add_wall(wall((0, 0), (10, 0), printed=None)), Accepted)
 
 
 @pytest.mark.parametrize("printed", [10.2, 9.8, 12.0])
 def test_check3_refuses_a_length_off_the_printed_dimension(printed):
-    r = refuse(BimModel(), add(wall((0, 0), (10, 0), printed=printed)), "printed-length")
+    r = refuse(new(), add(wall((0, 0), (10, 0), printed=printed)), "printed-length")
     assert r.numbers["measured"] == pytest.approx(10.0)
     assert r.numbers["printed"] == pytest.approx(printed)
     assert r.numbers["diff_pct"] == pytest.approx(abs(10.0 - printed) / printed * 100)
 
 
 def test_check3_refuses_a_printed_length_not_above_zero():
-    refuse(BimModel(), add(wall((0, 0), (10, 0), printed=0.0)), "bad-geometry")
+    refuse(new(), add(wall((0, 0), (10, 0), printed=0.0)), "bad-geometry")
 
 
 # ---- check 4: no crossing or overlap -------------------------------------------------------------------------
@@ -329,7 +348,7 @@ def test_check4_refuses_a_wall_running_on_along_another():
 # ---- check 7: chain dimensions sum to the overall -----------------------------------------------------------
 
 def test_check7_chain_that_sums_passes():
-    m = BimModel()
+    m = new()
     r = m.add_dimensions(dims(10.0, (3.0, 4.0, 3.0)))
     assert isinstance(r, Accepted) and r.id == "D1"
     assert m.dimensions["D1"].overall.number == 10.0
@@ -337,13 +356,13 @@ def test_check7_chain_that_sums_passes():
 
 def test_check7_rounding_of_1_mm_per_part_passes():
     d = dims(10.0, (3.001, 4.001, 3.001))
-    assert isinstance(BimModel().add_dimensions(d), Accepted)
+    assert isinstance(new().add_dimensions(d), Accepted)
 
 
 @pytest.mark.parametrize("overall,chain", [(10.5, (3.0, 4.0, 3.0)), (10.0, (3.0, 4.0, 3.004)), (8.0, (4.0, 4.1))])
 def test_check7_refuses_a_chain_that_does_not_sum(overall, chain):
     d = dims(overall, chain)
-    r = refuse(BimModel(), lambda m: m.add_dimensions(d), "chain-sum")
+    r = refuse(new(), lambda m: m.add_dimensions(d), "chain-sum")
     assert r.numbers["chain_sum"] == pytest.approx(sum(chain))
     assert r.numbers["overall"] == pytest.approx(overall)
     assert r.numbers["diff"] == pytest.approx(sum(chain) - overall)
@@ -474,7 +493,7 @@ def test_basis_the_list_is_fixed():
 
 @pytest.mark.parametrize("basis", [Basis.DIMENSIONED, Basis.SCALED, Basis.CALCULATED, Basis.SCHEDULE, Basis.INFERRED])
 def test_basis_answered_bases_need_no_question(basis):
-    m = BimModel()
+    m = new()
     assert isinstance(m.add_wall(wall((0, 0), (10, 0), basis=basis)), Accepted)
     assert m.walls["W1"].basis is basis and m.walls["W1"].question is None
 
@@ -487,24 +506,24 @@ def test_basis_is_kept_on_the_wall_and_its_printed_length():
 
 
 def test_basis_refuses_assumed_faces_without_a_question():
-    r = refuse(BimModel(), add(wall((0, 0), (10, 0), basis=Basis.ASSUMED)), "basis-unanswered")
+    r = refuse(new(), add(wall((0, 0), (10, 0), basis=Basis.ASSUMED)), "basis-unanswered")
     assert "wall's faces" in r.message
 
 
 def test_basis_refuses_a_question_id_that_was_never_asked():
-    r = refuse(BimModel(), add(wall((0, 0), (10, 0), basis=Basis.ASSUMED, question="Q9")), "basis-unanswered")
+    r = refuse(new(), add(wall((0, 0), (10, 0), basis=Basis.ASSUMED, question="Q9")), "basis-unanswered")
     assert "Q9" in r.message
 
 
 def test_basis_assumed_faces_with_an_asked_question_pass():
-    m = BimModel()
+    m = new()
     q = m.ask("wall face hidden by a hatch", "00", ("C3",)).id
     assert isinstance(m.add_wall(wall((0, 0), (10, 0), basis=Basis.ASSUMED, question=q)), Accepted)
     assert m.walls["W1"].question == "Q1"
 
 
 def test_basis_refuses_faces_marked_missing():
-    refuse(BimModel(), add(wall((0, 0), (10, 0), basis=Basis.MISSING, question=None)), "bad-geometry")
+    refuse(new(), add(wall((0, 0), (10, 0), basis=Basis.MISSING, question=None)), "bad-geometry")
 
 
 def _printed(v: Value):
@@ -514,39 +533,39 @@ def _printed(v: Value):
 
 
 def test_basis_refuses_a_missing_printed_length_without_a_question():
-    refuse(BimModel(), add(_printed(Value(None, Basis.MISSING))), "basis-unanswered")
+    refuse(new(), add(_printed(Value(None, Basis.MISSING))), "basis-unanswered")
 
 
 def test_basis_a_missing_printed_length_with_a_question_passes_and_check3_does_not_run():
-    m = BimModel()
+    m = new()
     q = m.ask("no printed dimension", "00", ("C1",)).id
     assert isinstance(m.add_wall(_printed(Value(None, Basis.MISSING, q))), Accepted)
 
 
 def test_basis_refuses_an_assumed_printed_length_without_a_question():
-    refuse(BimModel(), add(_printed(Value(10.0, Basis.ASSUMED))), "basis-unanswered")
+    refuse(new(), add(_printed(Value(10.0, Basis.ASSUMED))), "basis-unanswered")
 
 
 def test_basis_refuses_a_missing_value_with_a_number():
-    m = BimModel()
+    m = new()
     q = m.ask("no printed dimension", "00", ("C1",)).id
     refuse(m, add(_printed(Value(10.0, Basis.MISSING, q))), "bad-geometry")
 
 
 @pytest.mark.parametrize("number", [None, math.nan, math.inf])
 def test_basis_refuses_an_answered_value_without_a_finite_number(number):
-    refuse(BimModel(), add(_printed(Value(number, Basis.DIMENSIONED))), "bad-geometry")
+    refuse(new(), add(_printed(Value(number, Basis.DIMENSIONED))), "bad-geometry")
 
 
 def test_basis_refuses_a_chain_part_assumed_without_a_question():
     d = DimensionString(storey="00", overall=Value(10.0, Basis.DIMENSIONED),
                         chain=(Value(5.0, Basis.DIMENSIONED), Value(5.0, Basis.ASSUMED)), source=SRC)
-    r = refuse(BimModel(), lambda m: m.add_dimensions(d), "basis-unanswered")
+    r = refuse(new(), lambda m: m.add_dimensions(d), "basis-unanswered")
     assert "chain part 2" in r.message
 
 
 def test_basis_a_missing_chain_part_with_a_question_passes_and_check7_waits():
-    m = BimModel()
+    m = new()
     q = m.ask("chain part not legible", "00", ("C8",)).id
     d = DimensionString(storey="00", overall=Value(10.0, Basis.DIMENSIONED),
                         chain=(Value(3.0, Basis.DIMENSIONED), Value(None, Basis.MISSING, q)), source=SRC)
@@ -556,11 +575,11 @@ def test_basis_a_missing_chain_part_with_a_question_passes_and_check7_waits():
 def test_basis_refuses_an_overall_missing_without_a_question():
     d = DimensionString(storey="00", overall=Value(None, Basis.MISSING),
                         chain=(Value(5.0, Basis.DIMENSIONED), Value(5.0, Basis.DIMENSIONED)), source=SRC)
-    refuse(BimModel(), lambda m: m.add_dimensions(d), "basis-unanswered")
+    refuse(new(), lambda m: m.add_dimensions(d), "basis-unanswered")
 
 
 def test_questions_one_per_cause_and_storey_listing_ids():
-    m = BimModel()
+    m = new()
     assert m.ask("no storey height", "00", ("W1", "W2")).id == "Q1"
     assert m.ask("no storey height", "00", ("W2", "W3")).id == "Q1"
     assert m.questions["Q1"].elements == ("W1", "W2", "W3")
@@ -570,7 +589,7 @@ def test_questions_one_per_cause_and_storey_listing_ids():
 
 
 def test_questions_repeated_ids_are_listed_once():
-    m = BimModel()
+    m = new()
     m.ask("no storey height", "00", ("W1", "W1", "W2"))
     assert m.questions["Q1"].elements == ("W1", "W2")
 
@@ -578,7 +597,7 @@ def test_questions_repeated_ids_are_listed_once():
 @pytest.mark.parametrize("cause,storey,ids", [("", "00", ("W1",)), (" ", "00", ()), ("x", "", ("W1",)),
                                               ("x", "00", ("W1", " "))])
 def test_questions_refuse_a_blank_cause_storey_or_id(cause, storey, ids):
-    refuse(BimModel(), lambda m: m.ask(cause, storey, ids), "bad-question")
+    refuse(new(), lambda m: m.ask(cause, storey, ids), "bad-question")
 
 
 def test_questions_can_be_asked_on_a_closed_storey():
@@ -588,14 +607,304 @@ def test_questions_can_be_asked_on_a_closed_storey():
 
 
 def test_questions_are_part_of_the_state():
-    m = BimModel()
+    m = new()
     before = m.snapshot()
     m.ask("no storey height", "00", ("W1",))
     assert m.snapshot() != before
 
 
 def test_questions_a_refused_add_leaves_its_question_unchanged():
-    m = BimModel()
+    m = new()
     q = m.ask("wall face hidden", "00", ("C3",)).id
     refuse(m, add(wall((0, 0), (10, 0), t=0.05, basis=Basis.ASSUMED, question=q)), "thickness")
     assert m.questions[q].elements == ("C3",)
+
+
+# ---- storeys (W1.207): added first, height 2.0 to 6.0 m, they stack -----------------------------------------
+
+def test_storey_added_answers_its_name_and_is_kept():
+    m = BimModel()
+    r = m.add_storey(storey("00", 0.0, 2.7))
+    assert isinstance(r, Accepted) and r.id == "00"
+    assert m.storeys["00"].height == Value(2.7, Basis.DIMENSIONED)
+    assert m.storeys["00"].floor_level == Value(0.0, Basis.DIMENSIONED)
+
+
+def test_storey_refuses_a_wall_on_a_storey_not_added():
+    refuse(new(), add(wall((0, 0), (10, 0), storey="02")), "storey-unknown")
+    refuse(BimModel(), add(wall((0, 0), (10, 0))), "storey-unknown")
+
+
+def test_storey_refuses_dimensions_on_a_storey_not_added():
+    d = dims(10.0, (5.0, 5.0), storey="02")
+    refuse(new(), lambda m: m.add_dimensions(d), "storey-unknown")
+
+
+def test_storey_refuses_the_same_name_twice():
+    refuse(new(), lambda m: m.add_storey(storey("00", 10.0)), "storey-twice")
+
+
+def test_storey_refuses_a_blank_name_or_no_source():
+    refuse(BimModel(), lambda m: m.add_storey(storey(" ")), "bad-geometry")
+    refuse(BimModel(), lambda m: m.add_storey(storey(source=Source("A-100", 0, "x"))), "source-missing")
+
+
+@pytest.mark.parametrize("h", [2.0, 2.4, 3.0, 6.0])
+def test_storey_height_in_range_passes(h):
+    assert isinstance(BimModel().add_storey(storey(height=h)), Accepted)
+
+
+@pytest.mark.parametrize("h", [0.0, -2.7, 1.99, 6.01, 27.0, 2700.0])
+def test_storey_refuses_a_height_out_of_range(h):
+    r = refuse(BimModel(), lambda m: m.add_storey(storey(height=h)), "storey-height")
+    assert r.numbers == {"height": h, "min": 2.0, "max": 6.0}
+
+
+def test_storey_refuses_a_height_that_is_not_finite():
+    refuse(BimModel(), lambda m: m.add_storey(storey(height=math.inf)), "bad-geometry")
+
+
+def test_storey_stacked_floors_pass_in_any_order():
+    m = BimModel()
+    for s in (storey("01", 2.7), storey("00", 0.0), storey("-1", -2.5, 2.5), storey("02", 5.4)):
+        assert isinstance(m.add_storey(s), Accepted)
+
+
+def test_storey_a_floor_8_mm_low_passes_and_a_gap_passes():
+    m = new()
+    assert isinstance(m.add_storey(storey("02", 5.392)), Accepted)
+    assert isinstance(m.add_storey(storey("03", 9.0)), Accepted)
+
+
+def test_storey_refuses_a_floor_inside_the_storey_below():
+    r = refuse(new(), lambda m: m.add_storey(storey("02", 5.3)), "storeys-stack")
+    assert r.numbers["floor_level"] == pytest.approx(5.3)
+    assert r.numbers["below_top"] == pytest.approx(5.4)
+    assert r.numbers["overlap"] == pytest.approx(0.1)
+
+
+def test_storey_refuses_a_storey_whose_height_reaches_into_the_one_above():
+    refuse(new(), lambda m: m.add_storey(storey("-1", -2.5, 3.0)), "storeys-stack")
+
+
+def test_storey_refuses_two_storeys_on_one_floor_level():
+    refuse(new(), lambda m: m.add_storey(storey("00b", 0.0)), "storeys-stack")
+
+
+def test_storey_refuses_an_assumed_height_without_a_question():
+    refuse(BimModel(), lambda m: m.add_storey(storey(basis=Basis.ASSUMED)), "basis-unanswered")
+    refuse(BimModel(), lambda m: m.add_storey(storey(level_basis=Basis.ASSUMED)), "basis-unanswered")
+
+
+def test_storey_a_missing_height_with_a_question_passes_and_waits():
+    m = BimModel()
+    q = m.ask("storey height not read", "00", ("00",)).id
+    s = StoreyIn("00", Value(None, Basis.MISSING, q), Value(None, Basis.MISSING, q), SRC)
+    assert isinstance(m.add_storey(s), Accepted)
+    assert isinstance(m.add_storey(storey("01", 2.7)), Accepted)      # stacking waits for the numbers
+    assert isinstance(m.add_wall(wall((0, 0), (10, 0))), Accepted)
+
+
+def test_storey_refuses_a_missing_height_with_a_number():
+    m = BimModel()
+    q = m.ask("storey height not read", "00", ("00",)).id
+    refuse(m, lambda mm: mm.add_storey(storey(height=2.7, basis=Basis.MISSING, question=q)), "bad-geometry")
+
+
+def test_storey_is_part_of_the_state():
+    m = BimModel()
+    s = m.snapshot()
+    m.add_storey(storey())
+    assert s != m.snapshot()
+
+
+# ---- a wall's height (W1.207): the storey's, or its own -----------------------------------------------------
+
+def test_height_a_wall_takes_its_storeys_height():
+    m = built(box())
+    assert qty.wall_height(m, "W1") == Value(2.7, Basis.DIMENSIONED)
+
+
+def test_height_a_lower_wing_wall_keeps_its_own():
+    m = new()
+    h = Value(2.4, Basis.SCALED)
+    m.add_wall(wall((0, 0), (10, 0), height=h))
+    assert m.walls["W1"].height == h and qty.wall_height(m, "W1") == h
+
+
+@pytest.mark.parametrize("h", [0.0, -1.0, 15.01])
+def test_height_refuses_a_wall_height_out_of_range(h):
+    r = refuse(new(), add(wall((0, 0), (10, 0), height=Value(h, Basis.SCALED), spans="storeys")), "wall-height")
+    assert r.numbers == {"height": h, "min": 0.0, "max": 15.0}
+
+
+def test_height_a_wall_8_mm_taller_than_its_storey_passes():
+    assert isinstance(new().add_wall(wall((0, 0), (10, 0), height=Value(2.708, Basis.SCALED))), Accepted)
+
+
+def test_height_refuses_a_wall_taller_than_its_storey():
+    r = refuse(new(), add(wall((0, 0), (10, 0), height=Value(3.2, Basis.SCALED))), "wall-taller")
+    assert r.numbers == {"height": 3.2, "storey_height": 2.7}
+
+
+@pytest.mark.parametrize("spans", ["storeys", "gable"])
+def test_height_a_taller_wall_that_spans_storeys_or_is_a_gable_passes(spans):
+    assert isinstance(new().add_wall(wall((0, 0), (10, 0), height=Value(5.4, Basis.SCALED), spans=spans)), Accepted)
+
+
+def test_height_refuses_spans_that_is_not_a_known_word_or_has_no_height():
+    refuse(new(), add(wall((0, 0), (10, 0), height=Value(5.4, Basis.SCALED), spans="tall")), "bad-geometry")
+    refuse(new(), add(wall((0, 0), (10, 0), spans="gable")), "bad-geometry")
+
+
+def test_height_refuses_an_assumed_wall_height_without_a_question():
+    refuse(new(), add(wall((0, 0), (10, 0), height=Value(2.4, Basis.ASSUMED))), "basis-unanswered")
+
+
+def test_height_a_wall_on_a_storey_of_missing_height_is_not_compared():
+    m = BimModel()
+    q = m.ask("storey height not read", "00", ("00",)).id
+    m.add_storey(StoreyIn("00", Value(0.0, Basis.DIMENSIONED), Value(None, Basis.MISSING, q), SRC))
+    assert isinstance(m.add_wall(wall((0, 0), (10, 0), height=Value(9.0, Basis.SCALED))), Accepted)
+
+
+# ---- thickness judged by the AI (W1.207) ---------------------------------------------------------------------
+
+def test_judged_an_assumed_thickness_with_a_question_passes_and_is_kept():
+    m = new()
+    q = m.ask("thickness judged, not printed", "00", ("C1",)).id
+    t = Value(0.3, Basis.ASSUMED, q)
+    assert isinstance(m.add_wall(wall((0, 0), (10, 0), thickness=t, judged=True)), Accepted)
+    assert m.walls["W1"].thickness_value == t
+
+
+@pytest.mark.parametrize("basis", [Basis.SCALED, Basis.DIMENSIONED, Basis.INFERRED, Basis.CALCULATED])
+def test_judged_refuses_a_judged_thickness_not_assumed(basis):
+    refuse(new(), add(wall((0, 0), (10, 0), thickness=Value(0.3, basis), judged=True)), "thickness-judged")
+
+
+def test_judged_refuses_judged_with_no_thickness_given():
+    refuse(new(), add(wall((0, 0), (10, 0), judged=True)), "thickness-judged")
+
+
+def test_judged_refuses_an_assumed_thickness_without_a_question():
+    refuse(new(), add(wall((0, 0), (10, 0), thickness=Value(0.3, Basis.ASSUMED), judged=True)), "basis-unanswered")
+
+
+def test_judged_a_given_thickness_is_checked_against_100_to_600_mm():
+    m = new()
+    q = m.ask("thickness judged, not printed", "00", ("C1",)).id
+    refuse(m, add(wall((0, 0), (10, 0), thickness=Value(0.8, Basis.ASSUMED, q), judged=True)), "thickness")
+
+
+def test_judged_no_thickness_given_keeps_the_measured_one_with_the_faces_basis():
+    m = built(box()[:1])
+    tv = m.walls["W1"].thickness_value
+    assert tv.basis is Basis.SCALED and tv.number == pytest.approx(0.3)
+
+
+# ---- quantities read from the BIM model (W1.207) -------------------------------------------------------------
+
+def test_quantity_face_areas_are_face_length_times_height():
+    m = built(box())
+    a, b = qty.face_areas(m, "W1")              # (0,0)-(10,0), 300 mm, mitred: faces 10.3 and 9.7 m
+    assert sorted([a.number, b.number]) == pytest.approx([9.7 * 2.7, 10.3 * 2.7])
+    assert a.basis is Basis.CALCULATED and a.question is None
+
+
+def test_quantity_face_areas_use_the_walls_own_height():
+    m = new()
+    m.add_wall(wall((0, 0), (10, 0), height=Value(2.4, Basis.SCALED)))
+    a, b = qty.face_areas(m, "W1")
+    assert sorted([a.number, b.number]) == pytest.approx([9.7 * 2.4, 10.3 * 2.4])
+
+
+def test_quantity_face_area_is_missing_while_the_height_is():
+    m = BimModel()
+    q = m.ask("storey height not read", "00", ("00",)).id
+    m.add_storey(StoreyIn("00", Value(0.0, Basis.DIMENSIONED), Value(None, Basis.MISSING, q), SRC))
+    m.add_wall(wall((0, 0), (10, 0)))
+    a, _ = qty.face_areas(m, "W1")
+    assert a == Value(None, Basis.MISSING, q)
+
+
+def test_quantity_face_area_is_assumed_when_the_height_is():
+    m = new()
+    q = m.ask("wing height assumed", "00", ("C1",)).id
+    m.add_wall(wall((0, 0), (10, 0), height=Value(2.4, Basis.ASSUMED, q)))
+    a, b = qty.face_areas(m, "W1")
+    assert a.basis is b.basis is Basis.ASSUMED and a.question == b.question == q
+    assert sorted([a.number, b.number]) == pytest.approx([9.7 * 2.4, 10.3 * 2.4])
+
+
+def test_quantity_centre_line_and_outer_girth_of_a_box():
+    m = built(box())
+    m.close_storey("00")
+    assert qty.centre_line(m, "00") == Value(pytest.approx(36.0), Basis.CALCULATED)
+    assert qty.outer_girth(m, "00") == Value(pytest.approx(37.2), Basis.CALCULATED)
+
+
+def test_quantity_outer_girth_either_direction_and_an_l_shape():
+    c = [(0, 0), (0, 8), (10, 8), (10, 0)]
+    m = built([wall(c[i], c[(i + 1) % 4]) for i in range(4)])
+    m.close_storey("00")
+    assert qty.outer_girth(m, "00").number == pytest.approx(37.2)
+    pts = [(0, 0), (12, 0), (12, 5), (6, 5), (6, 9), (0, 9)]
+    m = built([wall(pts[i], pts[(i + 1) % 6]) for i in range(6)])
+    m.close_storey("00")
+    assert qty.centre_line(m, "00").number == pytest.approx(42.0)
+    assert qty.outer_girth(m, "00").number == pytest.approx(43.2)      # 5 corners out, 1 in: 42 + (5 - 1) x 0.3
+
+
+def test_quantity_outer_girth_with_two_thicknesses_and_a_wall_split_in_two():
+    c = [(0, 0), (10, 0), (10, 8), (0, 8)]
+    walls = [wall((0, 0), (4, 0), 0.3), wall((4, 0), (10, 0), 0.3), wall(c[1], c[2], 0.3), wall(c[2], c[3], 0.5),
+             wall(c[3], c[0], 0.3)]
+    m = built(walls)
+    m.close_storey("00")
+    assert qty.centre_line(m, "00").number == pytest.approx(36.0)
+    # outer corners: (-0.15,-0.15), (10.15,-0.15), (10.15,8.25), (-0.15,8.25): 2 x (10.3 + 8.4)
+    assert qty.outer_girth(m, "00").number == pytest.approx(37.4)
+
+
+def test_quantity_girth_is_assumed_when_a_wall_is():
+    m = new()
+    q = m.ask("wall face hidden", "00", ("C1",)).id
+    walls = box()
+    walls[0] = wall((0, 0), (10, 0), basis=Basis.ASSUMED, question=q)
+    for w in walls:
+        m.add_wall(w)
+    m.close_storey("00")
+    assert qty.outer_girth(m, "00").basis is Basis.ASSUMED and qty.outer_girth(m, "00").question == q
+
+
+def test_quantity_girth_needs_a_closed_storey():
+    with pytest.raises(KeyError):
+        qty.outer_girth(built(box()), "00")
+    with pytest.raises(KeyError):
+        qty.centre_line(built(box()), "00")
+
+
+@pytest.mark.parametrize("joint_y", [0.0, 0.002, -0.004])
+def test_quantity_outer_girth_steps_where_a_straight_run_changes_thickness(joint_y):
+    # the front wall in two parts, 300 then 500 mm, joined on the line or a few mm off it: a step, never a far corner
+    walls = [wall((0, 0), (4, joint_y), 0.3), wall((4, joint_y), (10, 0), 0.5), wall((10, 0), (10, 8)),
+             wall((10, 8), (0, 8)), wall((0, 8), (0, 0))]
+    m = built(walls)
+    assert isinstance(m.close_storey("00"), Accepted)
+    # outer: 4.15 + step 0.1 + 6.15 along the front, 8.4 right, 10.3 back, 8.3 left
+    assert qty.outer_girth(m, "00").number == pytest.approx(37.4, abs=0.01)
+
+
+def test_quantity_a_gable_has_no_rectangle_area():
+    m = new()
+    m.add_wall(wall((0, 0), (10, 0), height=Value(5.4, Basis.SCALED), spans="gable"))
+    with pytest.raises(ValueError, match="gable"):
+        qty.face_areas(m, "W1")
+
+
+def test_quantity_a_wall_spanning_storeys_is_a_rectangle():
+    m = new()
+    m.add_wall(wall((0, 0), (10, 0), height=Value(5.4, Basis.SCALED), spans="storeys"))
+    a, b = qty.face_areas(m, "W1")
+    assert sorted([a.number, b.number]) == pytest.approx([9.7 * 5.4, 10.3 * 5.4])
