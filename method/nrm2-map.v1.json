@@ -217,6 +217,35 @@
    "item": "painting a general surface in the narrow girth band: skirtings (NRM 2 section 29 item 1)",
    "height_banded": false,
    "girth_banded": true
+  },
+  "false_ceiling.paint_paint_m": {
+   "section": "29",
+   "item": "painting a narrow ceiling surface such as a bulkhead face, by length (NRM 2 section 29 item 1)",
+   "height_banded": false,
+   "girth_banded": true
+  },
+  "false_ceiling.upstand_m": {
+   "section": "20",
+   "item": "lining to a bulkhead, by length, girth banded (NRM 2 section 20 items 14-16)",
+   "height_banded": false,
+   "girth_banded": true
+  },
+  "floor_finish.skirting_paint_m2": {
+   "section": "29",
+   "item": "paint to skirtings measured by area",
+   "height_banded": false,
+   "nrm2_unit": "m",
+   "use": "floor_finish.skirting_paint_m"
+  },
+  "int_door.decoration_item": {
+   "section": "29",
+   "item": "decoration to doors and frames as one sum; NRM 2 measures frames by girth band (section 29 item 1, notes 2-3)",
+   "height_banded": false
+  },
+  "int_wall.stud_partition_extra_over": {
+   "section": "20",
+   "item": "extra over a partition for a different lining or finish (NRM 2 section 20 item 4)",
+   "height_banded": false
   }
  }
 }

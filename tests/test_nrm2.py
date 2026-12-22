@@ -86,3 +86,14 @@ def test_items_with_no_nrm2_item_name_the_nearest_work_and_stay_mapped():
 def test_a_broken_map_entry_is_named(entry, problem):
     m = {"sections": {"20": "s"}, "nodes": {"x": {"section": "20", "item": "w", "height_banded": False} | entry}}
     assert any(problem in p for p in N.check_map(m, {"x": {}, "dict.only_m": {"unit": "m"}}))
+
+
+def test_the_nodes_the_trade_package_keys_use_are_mapped():
+    """W1.205 (d): the nodes of B-002's and B-004's answer keys have NRM 2 entries; soffit insulation waits for
+    the NRM 2 insulation text (P245)."""
+    m = N.load()["nodes"]
+    for k in ("false_ceiling.paint_paint_m", "false_ceiling.upstand_m", "floor_finish.skirting_paint_m2",
+              "int_door.decoration_item", "int_wall.stud_partition_extra_over"):
+        assert N.section_of(k, N.load()) and m[k]["section"] in ("20", "29")
+    assert m["floor_finish.skirting_paint_m2"]["use"] == "floor_finish.skirting_paint_m"
+    assert "upper_floor.rigid_insulation" not in m
