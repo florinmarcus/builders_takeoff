@@ -98,3 +98,12 @@ def test_real_run_refuses_an_address_outside_takeoff(tmp_path):
     from real_run import _local
     with pytest.raises(SystemExit, match="refused"):
         _local(f"s3://{S.BUCKET}/private/jobs.json", tmp_path)
+
+
+def test_the_plain_judge_without_expected_reads_the_calibrated_take_offs(monkeypatch, tmp_path):
+    from evals import expected_judge as J
+    seen = []
+    monkeypatch.setattr(S, "_sync", lambda address, into: seen.append(address))
+    code = J.main(["--golden", str(tmp_path), "--run", str(tmp_path), "--job", "F-002"])
+    assert seen == [S.CALIBRATED]
+    assert code == 2                          # the empty copy has no approved set: refused

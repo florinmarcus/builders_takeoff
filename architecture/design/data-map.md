@@ -60,7 +60,7 @@ copies are in `old/`. Never score from them.
 ## Rules
 
 - **One constant.** Bucket, region and prefix names live in `evals/s3paths.py`; no other code holds the bucket name.
-  `tests/test_s3paths.py` checks the constant matches this table. The scorers copy through `s3paths.local_dir`;
+  `tests/test_s3paths.py` checks the constant matches this table. The plain judge's expected set (`--expected`) and `expected_set.require` copy through `s3paths.local_dir`; the pair judge, the ledger and every `--golden` take a local folder, so copy it from S3 first;
   `tools/real_run.py` (also used by `tools/expert_run.py`) copies the files its job list names with its own
   `aws s3 cp`, and refuses any address outside `takeoff/` (`s3paths.in_bucket`), as `local_dir` does.
 - **Copies are fresh and stay outside the repo.** `s3paths.local_dir` copies an `s3://` folder into a new, empty temp
