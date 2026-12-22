@@ -54,7 +54,11 @@ from . import importer, match, score, source_check
 REPO = Path(__file__).resolve().parents[1]
 SEED = 20261203
 HOLDOUT_SHARE = 0.25
-JOB_RE = re.compile(r"^F-\d{3,}$")
+JOB_RE = re.compile(r"^[FB]-\d{3,}$")             # F-0xx: first firm; B-0xx: second firm (second-firm-split.md)
+SECOND_FIRM = {"B-001": "holdout", "B-002": "work",  # the second firm's fixed split (second-firm-split.md): split()
+               "B-003": "holdout", "B-004": "work"}  # places these jobs, never the seeded draw
+HOLDOUT = frozenset({"F-003", "F-006", "F-010"}     # the fixed split (seed 20261203), AGENTS.md "Scoring"
+                    | {j for j, s in SECOND_FIRM.items() if s == "holdout"})  # never tuned on
 TAKEOFF_NAMES = ("takeoff.csv", "takeoff.xlsx")
 PLAIN_PROMPT = Path(__file__).resolve().parent / "prompts" / "plain.v1.md"
 PLAIN_COLUMNS = ("section", "description", "quantity", "unit")     # the columns the plain prompt asks for
@@ -96,7 +100,7 @@ def find_jobs(golden: Path) -> list[str]:
         if p.is_dir():
             (jobs if JOB_RE.match(p.name) else bad).append(p.name)
     if bad:
-        raise RunError(f"job folders must be named with an opaque id like F-001; rename: {', '.join(bad)}")
+        raise RunError(f"job folders must be named with an opaque id like F-001 or B-001; rename: {', '.join(bad)}")
     if not jobs:
         raise RunError(f"{golden}: no job folders (F-001, F-002 ...)")
     return jobs
@@ -120,7 +124,7 @@ def left_out(golden: Path) -> list[str]:
         raise RunError(f"{lists[-1][1].name}: left_out must be a list of {{\"id\": \"F-nnn\", \"why\": \"...\"}}")
     bad = [i for i in ids if not isinstance(i, str) or not JOB_RE.match(i)]
     if bad:
-        raise RunError(f"{lists[-1][1].name}: left_out ids must look like F-001: {', '.join(map(str, bad))}")
+        raise RunError(f"{lists[-1][1].name}: left_out ids must look like F-001 or B-001: {', '.join(map(str, bad))}")
     return sorted(set(ids))
 
 
@@ -129,14 +133,23 @@ def split(golden: Path, jobs: list[str]) -> dict:
     version, made by hand (ADR 0007 item 12)."""
     path = golden / "holdout.json"
     if path.exists():
-        return json.loads(path.read_text())
-    order = sorted(jobs)
+        return fixed(json.loads(path.read_text()), jobs)
+    order = sorted(j for j in jobs if j not in SECOND_FIRM)
     random.Random(SEED).shuffle(order)
     k = round(len(order) * HOLDOUT_SHARE) if len(order) >= 4 else 0
-    data = {"version": 1, "seed": SEED, "made": dt.date.today().isoformat(),
-            "holdout": sorted(order[:k]), "work": sorted(order[k:])}
+    data = fixed({"version": 1, "seed": SEED, "made": dt.date.today().isoformat(),
+                  "holdout": sorted(order[:k]), "work": sorted(order[k:])}, jobs)
     path.write_text(json.dumps(data, indent=2) + "\n")
     return data
+
+
+def fixed(data: dict, present: list[str] = ()) -> dict:
+    """The split with the second firm's jobs on their fixed side, whatever a file or a draw says, and placed when the
+    golden folder holds them but the file does not list them (a first-firm holdout.json)."""
+    jobs = set(data.get("holdout") or []) | set(data.get("work") or []) | (set(present) & set(SECOND_FIRM))
+    side = {j: ("holdout" if j in data.get("holdout", []) else "work") for j in jobs} | \
+        {j: s for j, s in SECOND_FIRM.items() if j in jobs}
+    return data | {s: sorted(j for j in jobs if side[j] == s) for s in ("holdout", "work")}
 
 
 def drawings_of(job_dir: Path) -> list[Path]:

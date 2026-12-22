@@ -44,7 +44,7 @@ CLASS = {"drawn": "drawn", "implied": "implied", "not_shown": "not_shown",
          "unsure": "implied", "not_drawn": "not_shown"}         # v1 tags read as their class (ADR 0079)
 KEEP = ("drawn", "implied")
 BATCH, PAGES, PAGE_CHARS, SPECS, WORKERS = 8, 6, 25000, 12, 4
-HOLDOUT = {"F-003", "F-006", "F-010"}
+from evals.run import HOLDOUT                     # F-003 F-006 F-010 B-001 B-003: never tagged
 
 
 def _sha(text: str) -> str:
