@@ -108,7 +108,7 @@ erDiagram
         string id "built: O1, O2 ..."
         string kind "built: window or door"
         float offset "built: along the wall"
-        float sill "built: above the wall's foot"
+        float sill "built: above the floor level"
         float width "built"
         float height "built"
         string shape "built: rectangle or arched"
