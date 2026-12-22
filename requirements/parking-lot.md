@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P241 (`python tools/next_id.py p`). IDs are never reused. Remove a row when it
+Shortcuts and open gaps. Next free: P242 (`python tools/next_id.py p`). IDs are never reused. Remove a row when it
 is done; move it to Dropped when it is stale, superseded or no longer wanted.
 
 Every open row has a priority ([ADR 0069](../decisions/0069-parking-lot-priority-and-cap.md); the commit gate checks):
@@ -15,6 +15,7 @@ Each session starts with its brief, else the top `ship` row (`python tools/parki
 
 | ID | Priority | Area | Shortcut or gap | Plan | Why this priority |
 |---|---|---|---|---|---|
+| P241 | next | evals | Item-list gap (W1.200, F-012): 9 firm lines the drawings show have no node in `method/dictionary.v2.json` that fits, so they stay unscored: scaffold (m2 of elevation face), kitchen, utility, wardrobe and media-wall joinery (m of units), and 4 more of the same kinds. | Add nodes for scaffold (m2 face) and fitted joinery runs (m, by kind), with NRM 1 codes and NRM 2 sections (`method/nrm2-map.v1.json`); then re-run the team on those F-012 refs only, as a dated new version. | 9 of F-012's 11 unscored lines |
 | P240 | next | evals | Spec choices as named variables, grilled with the estimator after the draft (Florin, 21 Dec): partition material, ironmongery spec, tanking extent and similar are open choices, today vague items or gaps. | Each open choice becomes one named answer stored once; every line that depends on it points to it; changing the answer updates every dependent line, and a check lists every line it touched, so the take-off stays consistent and grounded. Builds on the gaps of ADR 0106. | turns the key's gaps into the product's question loop |
 | P224 | next | gates | ADR 0096 decision 5: nothing checks that a design names real code. A box's module or function may not exist; a rule id in a design may have no code or no must-refuse test; a code file may belong to no design; a design page may break the section order. Kept by review only. | A gates worker: plain-code check in `tools/gates.py` (push gate and CI): every rule id in a design's rules table is in code and in a test name; every file under a code path in `flows.md` is in its design's code map; design sections in the ADR 0096 order. | designs drift from code without it |
 | P225 | next | gates | ADR 0096 decision 6, design first: the push review does not ask whether the code follows the design. | A gates worker: add the question "does the code follow the design (boxes, rule ids, code map)?" to the push review's prompt (a new `*.vN.md`), with the design pages of the changed code paths as input. | design first is not checked |
