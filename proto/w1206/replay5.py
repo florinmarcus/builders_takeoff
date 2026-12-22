@@ -35,12 +35,14 @@ def upper(job, s, n, t):
     return dict(R3.outline_of(f"{job}.{s}", walls, wp, t), traced=len(walls))
 
 
-def run(job, n, cache):
-    g = R3.fixed(job, n); fr = g["fr"]; parts = g["parts_read"]; by_id = {p.get("id"): p for p in parts}
-    t_judged = fr["t_src"] != "printed"; fallback = fr["height_total"] or None
+def run(job, n, cache, parts=None, stand_in=True):
+    """`parts` (W1.215): the parts with another height reading, in place of the saved one; `stand_in` False: no
+    height is borrowed from the building or another part."""
+    g = R3.fixed(job, n); fr = g["fr"]; parts = g["parts_read"] if parts is None else parts; by_id = {p.get("id"): p for p in parts}
+    t_judged = fr["t_src"] != "printed"; fallback = (fr["height_total"] or None) if stand_in else None
     floors = {0: dict(outer=g["outer"], inner=g["inner"], basis=g["basis"], parts=g["parts"])}
     # the BIM model with the ground floor alone, every wall stretched as before: must give the replay's area
-    same = ST.to_storey_model(parts, floors, fallback, t_judged)
+    same = ST.to_storey_model(parts, floors, fallback, t_judged, stand_in)
     replay_gross = REPLAY3[job]["runs"][n - 1]["gross"]
     reg, on, traced = {}, {}, {}
     for s in sorted(int(k) for k in CFG.get(job, {})):
@@ -51,7 +53,7 @@ def run(job, n, cache):
         reg[s] = dict(shift=shift, share_on_ground_walls=share); on[s] = ST.stands_on(floors[s]["outer"], g["outer"])
         traced[s] = dict(traced=o["traced"], not_measured=o["m"]["not_measured"], dropped_kinks=o["dropped"], splits=o["splits"],
                          measured_m=o["m"]["total_m"])
-    x = ST.to_storey_model(parts, floors, fallback, t_judged); faces = x["faces"]
+    x = ST.to_storey_model(parts, floors, fallback, t_judged, stand_in); faces = x["faces"]
     # the fixed ground-floor walls, by their number, as the openings name them
     ground, check_walls = {}, {}
     for i, seg in enumerate(g["segs"], 1):
@@ -93,7 +95,9 @@ def run(job, n, cache):
                 ground_alone_gross=same["gross"], replay_gross=replay_gross, same_as_replay=abs(same["gross"] - replay_gross) < 0.05,
                 per_storey=x["per_storey"], setback=setback, register=reg, traced=traced, storeys=x["storeys"],
                 walls_refused=x["refused"], ai_point_walls=x["ai_point_walls"], fallback_walls=x["fallback_walls"], fallback_area=x["fallback_area"],
-                walls_without_area=x["walls_without_area"], closed=x["closed"], close_reason=x["close_reason"],
+                walls_without_area=x["walls_without_area"], not_measured=x["not_measured"], not_measured_m=x["not_measured_m"],
+                above_not_measured=x["above_not_measured"], above_not_measured_m=x["above_not_measured_m"],
+                closed=x["closed"], close_reason=x["close_reason"],
                 centre_from_model=x["centre_from_model"], girth_from_model=x["girth_from_model"],
                 found=len(ops), accepted=len(acc) + len(group) - len(ref3), on_upper_walls=len(up_acc), on_upper_m2=tot(up_acc),
                 on_setback_group=len(group) - len(ref3), on_setback_group_m2=goff, refused=len(refused), refused_rules=rules, refused_list=refused,

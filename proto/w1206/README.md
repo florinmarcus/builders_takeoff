@@ -366,6 +366,115 @@ What it shows:
 Rerun (needs `aws` logged in, `uv sync --group bim`, `--with pillow`, the `claude` CLI): `upper_inputs.py`, then
 `uppertrace.py`, then `replay5.py`; their docstrings give the environment.
 
+## Heights from every elevation and section (W1.215, 22 Dec): one change against walls per storey
+
+Before, a part's storey heights were the W1.209 reading, made with the ground floor plan and one section in view; a
+part with no height took the building's one height as a stand-in. Now the heights are read again with every
+elevation and every section of the job in view, and code checks the printed numbers. Held fixed and not read again:
+the traced walls of every storey (W1.213), the wall-to-part links, the openings and their placing (W1.210, W1.213).
+
+```mermaid
+flowchart LR
+    sh["every elevation and section sheet<br/>heightfind.py: page, its text,<br/>larger pictures"] --> ai["heightfind.py, AI<br/>prompt_heights_v1: each fixed part,<br/>each storey: height + the printed<br/>numbers it used"]
+    ai --> c{"levels.confirm<br/>numbers in the sheet's text,<br/>and they give the height?"}
+    c -->|yes| p["PRINTED<br/>height from the printed numbers"]
+    c -->|no, or nothing printed| a["ASSUMED<br/>the AI's reading, a question"]
+    c -->|no sheet shows it| m["MISSING<br/>no stand-in: walls not measured,<br/>listed with their length"]
+    p --> r["replay6.py: replay5.run with these parts,<br/>stand_in off; 13 lines, W1.213 beside now;<br/>scores6.json"]
+    a --> r
+    m --> r
+```
+
+| File | Role |
+|---|---|
+| `prompt_heights_v1.txt`, `heightfind.py` | The one new reading. The parts are given by id, name and place only (no earlier height or storey count). Each sheet goes in as its PDF page and as larger pictures, so small level text can be read |
+| `levels.py` | Plain code, tested on made-up input in `tests/test_proto_w1206_levels.py`: `confirm` (one height), `parts_for_model` (the saved parts with the new heights), `tally` |
+| `storeys.py` (`to_storey_model(..., stand_in=False)`) | No height is borrowed: a wall whose part or storey has no height is MISSING, has no area and is listed in `not_measured` |
+| `replay5.py` (`run(..., parts, stand_in)`), `replay6.py` | The same downstream code with the new parts; the heights table, the scores and the side check |
+
+Rules in `levels.py`:
+
+- **PRINTED** needs both: every number the AI pointed at stands in that sheet's own text as a whole number (a
+  thousands comma and a sign are ignored), and the numbers give the AI's height within 5 mm (dimensions add up; of
+  two levels the upper less the lower). The height is then the printed numbers'.
+- **ASSUMED**, with the reason kept: nothing is printed and the AI scaled it; or the height is printed but the sheet
+  has no text for code to look in (a scan, or lettering drawn as outlines); or a number is not in the text; or the
+  numbers do not give the height.
+- **MISSING**: no sheet shows the height. Never a stand-in. A storey above a missing storey of the same part is not
+  used, since its foot is not known. Where such a storey has a traced plan, its walls have no area and are listed
+  (`not_measured`). Where it has none, the wall below keeps its own area, gets a question, and the wall above it
+  is listed with its length (`above_not_measured`): never left out without a word.
+- A level below the datum keeps its minus sign in the arithmetic; the sign is dropped only to look the digits up.
+- A weak spot: a small number such as a level of 0 is found in almost any text, so the check is only as strong as
+  its longest number.
+
+Result, 5 jobs (F-007, F-008, F-009, F-012, F-013), 2 runs each, 10 AI calls, 0 failures and no re-ask; 13 scored
+lines, 26 scores, scored exactly as W1.213. (A first set of 10 calls was thrown away: the prompt's worked example
+held numbers printed on one job's own drawings, found by the review before the push. The example is now made up,
+all 10 calls were made again, and the numbers below are from those. The heights came out the same within 20 mm.)
+
+| Band | W1.213 | Heights from all sheets |
+|---|---|---|
+| within 10% | 12 | 12 |
+| within 25% | 6 | 6 |
+| within 50% | 3 | 3 |
+| over 50% | 5 | 5 |
+
+The totals are the same, but the lines behind them moved (run 1, run 2; the 4 length lines did not move):
+
+| Job | Line | W1.213 | Now |
+|---|---|---|---|
+| F-007 | X8+X9 | -16%, -16% | -22%, -22% |
+| F-008 | X8+X9+X10 | +44%, +59% | +45%, +56% |
+| F-009 | X11 | -14%, -12% | -18%, -18% |
+| F-009 | X15 | -9%, -6% | -13%, -13% |
+| F-012 | X16 | +11%, +9% | -4%, -4% |
+| F-013 | X40 | -71%, -70% | -69%, -69% |
+| F-013 | X49 | -6%, -4% | -1%, -1% |
+| F-013 | X43 | -43%, -42% | -40%, -40% |
+| F-013 | TR81 | -11%, -9% | -6%, -6% |
+
+Heights read, per run (a storey of a part is one height): 61 in all over the 10 runs; 40 PRINTED, 20 ASSUMED (16
+scaled by the AI because nothing is printed, 4 printed but on a sheet with no text for code to check), 1 MISSING (a
+part of one F-009 run that holds no wall). Stand-in walls: 28 and 20 before (312 and 317 m2), none now. Walls not
+measured for want of a height: none, 0 m; wall above a known storey not measured: none, 0 m.
+
+| Job | Heights PRINTED | ASSUMED | What changed |
+|---|---|---|---|
+| F-007 | 5 of 5 | 0 | The garage part had no height and took the house's; its own printed wall head is lower. Gross 262 to 246 |
+| F-008 | 8 of 12 | 4 (top storeys: no parapet level is printed) | The fourth part (12 and 4 stand-in walls) has printed levels; the main part's top storey was judged about 1.2 m too low. Gross 996 and 1103 to 989 and 1088 |
+| F-009 | 3 of 4 | 1 (a wing with nothing printed) | The first storey was judged 250 to 350 mm too high against the printed dimension. Gross 585 and 594 to 563 and 563 |
+| F-012 | 4 of 5 | 1 (the wing no height is printed on) | The 3 stand-in walls now take their own part's scaled height. Gross 462 and 456 to 414 and 413 |
+| F-013 | 0 of 4 | 4 (2 printed levels on sheets with no text, 2 bays scaled) | Both storey heights were judged about 300 mm low. Gross 409 and 415 to 428 and 428 |
+
+Side check, not scored (other measures of the same walls):
+
+| Job | Other gross | Ours before | Ours now | Other net | Ours before | Ours now |
+|---|---|---|---|---|---|---|
+| F-012 | 410.3 | 462, 456 | 414, 413 | 304 to 317 | 356, 350 | 308, 307 |
+| F-013 | 437.4 | 409, 415 | 428, 428 | 362.1 | 334, 340 | 352, 352 |
+| F-008 | 930 to 1,066 | 996, 1103 | 989, 1088 | 723 to 857 | 844, 933 | 850, 918 |
+
+What it shows:
+
+- **On F-012 and F-013 our gross is now within 3% of the other measure** (+0.8% and -2.3%). On F-008 run 1 is
+  inside the other measures' range, which is itself wide; run 2 is above it (gross 1,088 against a top of 1,066,
+  about 2% over; net 918 against a top of 857, about 7% over).
+- **F-007 and F-009 moved away from their calibrated lines** although their heights are now printed ones. Their
+  area lines are under review on the calibration side; nothing was tuned here.
+- **Noise between the 2 runs**: F-008 net 8.1% (10% before), the others at most 0.9%. The heights are the same in
+  both F-008 runs; the noise is W1.213's traces (2 second-floor walls refused in one run only, 17 against 11
+  first-floor walls measured by code).
+- **One BIM model closes** on F-007, F-012 and F-013, as before. F-008 is refused at the close (`floor-levels`, its
+  parts' ground floors are at different levels) and F-009 by its three pier nibs.
+- **Parts the reading named that are not in the saved parts** (saved links kept, nothing added): chimney stacks
+  above the eaves (F-007, F-009), open porches and a pergola with no outside wall.
+- Still not in any storey: gable walls above the eaves, and wall above the top floor level up to the wall plate
+  where the AI stopped at a printed ceiling or eaves dimension. The AI's own doubts are kept per run (`unsure`).
+
+Rerun (needs `aws` logged in, `uv sync --group bim`, `--with pillow`, the `claude` CLI): `heightfind.py`, then
+`replay6.py`; their docstrings give the environment.
+
 ## Next step (as written at the first wrap-up)
 
 

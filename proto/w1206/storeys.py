@@ -32,6 +32,7 @@ NO_PART = "(no part)"
 MIN_STOREY = 1.0            # a storey read under this (a roof storey measured to the eaves) has no outside wall to trace
 Q_UP = "upper wall's part or its storey height not read: the main part's storey height stands in, a marked guess"
 Q_GROUP = "opening placed on the storey's set-back walls as a group, not on one wall"
+Q_ABOVE = "a storey above this wall has no height read and no traced plan: the wall above it is not measured"
 ON = 0.30                   # an upper wall stands on a ground-floor wall when their outer faces are this close in plan
 EDGE = 0.30                 # slack along a wall and at its foot and head: the position is the AI's judgement
 FREE = 0.50                 # a stretch of upper wall this long on no ground-floor wall is a set-back stretch
@@ -105,11 +106,16 @@ def add_part_storeys(bm: BimModel, pid: str, part: dict | None) -> dict[int, str
     return out
 
 
-def to_storey_model(parts: list[dict], floors: dict[int, dict], fallback_m: float | None, t_judged: bool = False) -> dict:
+def to_storey_model(parts: list[dict], floors: dict[int, dict], fallback_m: float | None, t_judged: bool = False,
+                    stand_in: bool = True) -> dict:
     """All traced storeys into one BIM model. `floors[s]` is one storey's outline (ground is 0): `outer`, `inner`
     (corners, metres, wall i runs corner i to i + 1), `basis` ("measured" or "ai_point" per wall) and `parts` (the
     part id per wall). Returns the areas read back from the BIM model, per wall (`faces[(s, i)]`), per storey and in
-    total, with what was refused and what is a marked guess."""
+    total, with what was refused and what is a marked guess. `stand_in` False (W1.215): a wall whose part or storey
+    has no height read takes no height from the building or from another part; its height is missing, it has no
+    area, and it is listed in `not_measured` with its length. And where a part has storeys left off above its last
+    known one (`missing_above`, from levels.parts_for_model) with no traced plan of their own, the wall below keeps
+    its own area but gets a question, and the wall above it is listed in `above_not_measured` with its length."""
     by_id = {p.get("id"): p for p in parts}
     traced = set(floors)
     main = H.main_part(parts)
@@ -120,7 +126,7 @@ def to_storey_model(parts: list[dict], floors: dict[int, dict], fallback_m: floa
             storeys[pid] = add_part_storeys(bm, pid, by_id.get(pid))
         return storeys[pid]
 
-    faces, refused, per_storey = {}, [], {}
+    faces, refused, per_storey, not_measured, above = {}, [], {}, [], []
     total = fallback_area = axis0 = 0.0
     fallback_walls = no_area = ai_point = skipped = 0
     worst = Basis.CALCULATED
@@ -151,10 +157,14 @@ def to_storey_model(parts: list[dict], floors: dict[int, dict], fallback_m: floa
             if c is not None:
                 metres, hb, k = c
                 hask = bm.ask(H.Q_HEIGHT, name, (cand,)).id if hb is Basis.ASSUMED else None
+                top = len(heights_of(by_id.get(pid)))             # the first storey of this part with no height
+                if not stand_in and by_id[pid].get("missing_above") and s + k == top and top not in traced:
+                    bm.ask(Q_ABOVE, name, (cand,))
+                    above.append(dict(storey=top, below=(s, i), part=pid, length=round(math.dist(a, b), 3)))
                 height, spans = Value(metres, hb, hask), ("storeys" if k > 1 else None)
-            elif s == 0 and fallback_m is not None:           # the stand-in, as before: the building's one height
+            elif stand_in and s == 0 and fallback_m is not None:   # the stand-in, as before: the building's one height
                 height, spans = Value(fallback_m, Basis.ASSUMED, bm.ask(H.Q_FALLBACK, name, (cand,)).id), None
-            elif s > 0 and main is not None and carried(main, s, traced) is not None:
+            elif stand_in and s > 0 and main is not None and carried(main, s, traced) is not None:
                 height, spans = Value(carried(main, s, traced)[0], Basis.ASSUMED, bm.ask(Q_UP, name, (cand,)).id), None
             else:
                 height, spans = Value(None, Basis.MISSING, bm.ask(H.Q_PART, name, (cand,)).id), None
@@ -177,6 +187,7 @@ def to_storey_model(parts: list[dict], floors: dict[int, dict], fallback_m: floa
                 st["ai_point"] += 1
             if v.number is None:
                 no_area += 1
+                not_measured.append(dict(storey=s, wall=i, part=pid, length=round(math.dist(a, b), 3)))
                 continue
             total += v.number
             st["area"] += v.number
@@ -197,7 +208,9 @@ def to_storey_model(parts: list[dict], floors: dict[int, dict], fallback_m: floa
         st["area"], st["length"] = round(st["area"], 2), round(st["length"], 2)
     return dict(faces=faces, per_storey=per_storey, storeys=storeys, refused=refused, skipped=skipped,
                 gross=round(total, 2), gross_basis=worst.value, fallback_walls=fallback_walls,
-                fallback_area=round(fallback_area, 2), walls_without_area=no_area, ai_point_walls=ai_point,
+                fallback_area=round(fallback_area, 2), walls_without_area=no_area, not_measured=not_measured,
+                not_measured_m=round(sum(w["length"] for w in not_measured), 2), above_not_measured=above,
+                above_not_measured_m=round(sum(w["length"] for w in above), 2), ai_point_walls=ai_point,
                 axis_sum=round(axis0, 2), closed=closed,
                 close_reason=None if closed or close is None else f"{close.rule}: {close.message}",
                 centre_from_model=centre and centre.number and round(centre.number, 2),
