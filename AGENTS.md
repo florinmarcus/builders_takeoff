@@ -20,7 +20,7 @@ flowchart LR
 Solid: built and tested. Dashed: **not built yet** (what is next: the [work plan](requirements/workplan.md)). Today
 the drawing reader writes the IFC file itself; the BIM model's add contract and wall checks 1 to 7 are built
 ([bim model](architecture/design/bim-model.md)) and the drawing reader feeds them external walls from generated firm-style sheets
-(`bim/reader/offer.py`), not yet from real drawings. Storeys, wall heights and plain wall quantities (face areas, centre line, outer girth)
+(`bim/reader/offer.py`), not yet from real drawings. Storeys, wall heights, openings in walls and plain wall quantities (face areas gross and net of openings, centre line, outer girth)
 are built ([bim model](architecture/design/bim-model.md#storeys-and-wall-heights-w1207)); NRM quantities have no code
 and no design doc.
 

@@ -73,7 +73,7 @@ flowchart LR
 ## What it holds
 
 This shows the BIM model's elements and how they link, and where each is kept: built ones say "built", the rest are
-not built yet (levels, doors, windows, rooms, questions, the IFC file from the BIM model, evidence, traces).
+not built yet (eaves and ridge levels, rooms, the IFC file from the BIM model, evidence, traces).
 Every number will carry its own basis and, when assumed or missing, a question ([bim model, part B](bim-model.md#part-b-additions-designed-not-built)).
 
 ```mermaid
@@ -376,8 +376,10 @@ black wall shape".
 - Below on this page: the test bed, box 2 of the full circle (plans and sheets drawn from a BIM model).
 - Built (W1.207): storeys, wall heights and plain wall quantities read from the BIM model: [bim model, storeys and wall
   heights](bim-model.md#storeys-and-wall-heights-w1207).
-- Not built yet, no design doc: the rest of the BIM model validator's rules for doors, windows, rooms (W1.159) and the
-  NRM quantities from the BIM model (W1.160).
+- Built (W1.216): openings (a window or a door in a wall) and wall areas net of them: [bim model, openings in
+  walls](bim-model.md#openings-in-walls-w1216).
+- Not built yet, no design doc: the rest of the BIM model validator's rules for doors and rooms (which rooms a door
+  joins, room areas; W1.159) and the NRM quantities from the BIM model (W1.160).
 - The decisions: [ADR 0094](../../decisions/0094-route-builds-a-bim-model.md) (decision 10 above all).
 
 ## The test bed: plans drawn from a BIM model (W1.151)

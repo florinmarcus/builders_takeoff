@@ -1,7 +1,7 @@
 """The BIM model: one add API, every add checked (design: architecture/design/bim-model.md).
 
 The one owner of this state (design: code-guidelines.md, one validator per state): code outside adds through
-`add_storey`, `add_wall`, `add_dimensions` and `close_storey` only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
+`add_storey`, `add_wall`, `add_opening`, `add_dimensions` and `close_storey` only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
 """
 from __future__ import annotations
 
@@ -12,6 +12,8 @@ from bim.bimmodel.elements import (
     Basis,
     DimensionString,
     Line,
+    Opening,
+    OpeningIn,
     Pt,
     Question,
     Refused,
@@ -31,11 +33,12 @@ class BimModel:
         self._storeys: dict[str, StoreyIn] = {}
         self._walls: dict[str, Wall] = {}
         self._dimensions: dict[str, DimensionString] = {}
+        self._openings: dict[str, Opening] = {}
         self._closed: set[str] = set()
         self._areas: dict[str, float] = {}
         self._loops: dict[str, tuple[tuple[Pt, str], ...]] = {}
         self._questions: dict[str, Question] = {}
-        self._next = {"W": 1, "D": 1, "Q": 1}
+        self._next = {"W": 1, "D": 1, "Q": 1, "O": 1}
 
     # ---- reads ----------------------------------------------------------------------------------------------
     @property
@@ -45,6 +48,10 @@ class BimModel:
     @property
     def walls(self) -> dict[str, Wall]:
         return dict(self._walls)
+
+    @property
+    def openings(self) -> dict[str, Opening]:
+        return dict(self._openings)
 
     @property
     def dimensions(self) -> dict[str, DimensionString]:
@@ -70,7 +77,7 @@ class BimModel:
     def snapshot(self) -> tuple:
         """The whole state as a value: equal snapshots, equal BIM models."""
         return (tuple(self._storeys.items()), tuple(self._walls.items()), tuple(self._dimensions.items()),
-                tuple(sorted(self._closed)), tuple(sorted(self._areas.items())), tuple(sorted(self._loops.items())),
+                tuple(self._openings.items()), tuple(sorted(self._closed)), tuple(sorted(self._areas.items())), tuple(sorted(self._loops.items())),
                 tuple(self._questions.items()), tuple(sorted(self._next.items())))
 
     # ---- adds -----------------------------------------------------------------------------------------------
@@ -115,6 +122,26 @@ class BimModel:
         self._walls[wid] = Wall(wid, w.storey, axis[0], axis[1], t, w.external, w.source, w.basis,
                                  w.printed_length, w.question, face_a, face_b, w.height, w.spans, tv)
         return Accepted(wid)
+
+    def add_opening(self, o: OpeningIn) -> Result:
+        """A window or a door in a wall held (bim-model.md, "Openings in walls"): it lies within the wall's length
+        and height and overlaps no other opening in that wall."""
+        refused = rules.source_missing(o.source) or rules.wall_unknown(o.wall, self._walls)
+        if refused:
+            return refused
+        w = self._walls[o.wall]
+        questions = set(self._questions)
+        refused = (rules.storey_closed(w.storey, self._closed) or rules.bad_opening_geometry(o)
+                   or rules.size_judged(o) or rules.basis_unanswered(_measured_opening(o), questions)
+                   or rules.arched_head(o, questions) or rules.opening_size(o) or rules.opening_in_wall(o, w)
+                   or rules.opening_in_height(o, self._wall_height(w), w)
+                   or rules.openings_overlap(o, [p for p in self._openings.values() if p.wall == o.wall]))
+        if refused:
+            return refused
+        oid = self._take("O")
+        self._openings[oid] = Opening(oid, w.storey, o.wall, o.kind, o.offset, o.sill, o.width, o.height, o.source,
+                                      o.size_judged, o.shape, o.shape_question)
+        return Accepted(oid)
 
     def add_dimensions(self, d: DimensionString) -> Result:
         refused = (rules.source_missing(d.source) or rules.storey_unknown(d.storey, self._storeys)
@@ -185,6 +212,10 @@ class BimModel:
         self._next[kind] = n + 1
         return f"{kind}{n}"
 
+    def _wall_height(self, w: Wall) -> float | None:
+        """The wall's own height, else its storey's; None while it is missing."""
+        return _number(w.height if w.height is not None else self._storeys[w.storey].height)
+
     def _on(self, storey: str) -> list[Wall]:
         return [w for w in self._walls.values() if w.storey == storey]
 
@@ -213,6 +244,10 @@ def _measured_wall(w: WallIn) -> list[tuple[str, Basis, str | None]]:
         if v is not None:
             out.append((name, v.basis, v.question))
     return out
+
+
+def _measured_opening(o: OpeningIn) -> list[tuple[str, Basis, str | None]]:
+    return [(name, v.basis, v.question) for name, v in rules.opening_values(o)]
 
 
 def _measured_dimensions(d: DimensionString) -> list[tuple[str, Basis, str | None]]:
