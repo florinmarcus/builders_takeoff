@@ -13,12 +13,14 @@ EXP_V3/F-0xx/expected.json  (built by evals.expected_set: the firm's drawings-on
   ─► check    every rule below; a key with a problem is refused, never repaired
   ─► EXP_V4/F-0xx/expected.json + expected.md, marker row (not approved)
   ─► approve  python -m evals.expected_set approve --out EXP_V4 --job F-0xx --by "Florin <date>"
-scorers: expected_set.require(EXP_V4, DRAWN, job) also runs check() on a v4 key; answer_key.scored(key) leaves out
-our lines whose 2+ independent methods do not agree within 5% (they are gaps, not numbers)
+scorers: expected_set.require(EXP_V4, DRAWN, job) also runs check() on a v4 key; answer_key.scored(key) scores every
+line with a number (ADR 0110, `score_rule`: no holes; defaults and low confidence too); a key without `score_rule`
+keeps the old rule (our lines count only when 2+ independent methods agree within 5%)
 ```
 
     python -m evals.answer_key freeze --edits EDITS.json --date 2026-12-21    # before any run
     python -m evals.answer_key build --base EXP_V3 --edits EDITS.json --golden DRAWN --out EXP_V4 --job F-009
+    python -m evals.answer_key convert --src EXP_OLD --out EXP_NEW --golden DRAWN --job F-009   # ADR 0110 flags only
 
 No firm text is written to git (AGENTS.md rule 1): edits.json lives beside the key, outside the repo.
 """
@@ -104,6 +106,8 @@ def convert(src: Path, out: Path, golden: Path | None, job: str) -> tuple[dict, 
     """An approved key re-flagged under ADR 0110 into a new folder, not approved there; refuses any other change."""
     E.require(src, golden, job)                            # only an approved, unchanged key is converted
     old = E._read(Path(src) / job / E.EXPECTED)
+    if old.get("schema") != SCHEMA:
+        raise NotAnswerKey(f"{job}: a {old.get('schema')} set is not an answer key; only a {SCHEMA} key is converted")
     new = score_all({k: v for k, v in old.items() if k != "inputs"})
     diff = flags_only(old, new)
     if diff:

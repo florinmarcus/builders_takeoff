@@ -418,3 +418,25 @@ def test_an_approved_key_converts_to_no_holes_and_only_the_flags_change(tmp_path
     assert AK.flags_only(before, after | {"gaps": []}) == ["gaps"]
     with pytest.raises(E.NotExpectedSet, match="not approved"):
         AK.convert(v7, tmp_path / "v8", tmp_path, "T-AK01")           # v7 is not approved yet
+
+
+def test_only_an_answer_key_is_converted_and_nothing_is_written_otherwise(tmp_path, monkeypatch):
+    from evals import expected_set as E
+    monkeypatch.setattr(E, "require", lambda exp, golden, job: None)
+    (tmp_path / "v3" / "T-AK01").mkdir(parents=True)
+    E._write(tmp_path / "v3" / "T-AK01" / E.EXPECTED, _base())                    # an expected.v3 set
+    with pytest.raises(AK.NotAnswerKey, match="only a expected.v4 key is converted"):
+        AK.convert(tmp_path / "v3", tmp_path / "v7", tmp_path, "T-AK01")
+    assert not (tmp_path / "v7").exists()
+
+
+def test_the_judge_scores_an_item_line_against_a_count_and_keeps_other_units_apart():
+    from evals import expected_judge as EJ
+    x = {"id": "X1", "node": "door.ironmongery", "building": "B1", "storey": "all", "unit": "item", "quantity": 8.0,
+         "from": ["R1"]}
+    q = {"id": "Q1", "node": "door.ironmongery", "building": "B1", "storey": None, "unit": "nr", "value": 8.0}
+    for xu, qu in (("item", "nr"), ("nr", "item")):
+        row = EJ.join({"lines": [x | {"unit": xu}]}, [q | {"unit": qu}])["rows"][0]
+        assert row["band"] != "unit_mismatch" and row["ours"] == 8.0
+    row = EJ.join({"lines": [x | {"unit": "m2"}]}, [q])["rows"][0]
+    assert row["band"] == "unit_mismatch"
