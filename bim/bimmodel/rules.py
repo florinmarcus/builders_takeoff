@@ -469,39 +469,54 @@ def opening_size(o: OpeningIn) -> Refused | None:
 
 
 def opening_in_wall(o: OpeningIn, w: Wall) -> Refused | None:
-    """The opening lies within the wall's length (its axis), within 10 mm. One as long as its wall fits."""
-    if o.offset.number is None:
+    """The opening lies within the wall's length (its axis), within 10 mm. One as long as its wall fits. Each number
+    that is there is checked on its own: an offset past the wall's end or a width longer than the wall is refused
+    even while the other is missing."""
+    start, width = o.offset.number, o.width.number
+    end = None if start is None or width is None else start + width
+    fit = w.length + OPENING_FIT_M + EPS
+    numbers = {k: v for k, v in (("offset", start), ("width", width), ("end", end)) if v is not None}
+    numbers["wall_length"] = w.length
+    if start is not None and start < -OPENING_FIT_M - EPS:
+        where = f"starts {-start:.3f} m before the wall's start"
+    elif start is not None and start > fit:
+        where = f"starts at {start:.3f} m; the wall is {w.length:.3f} m long"
+    elif width is not None and width > fit:
+        where = f"is {width:.3f} m wide; the wall is {w.length:.3f} m long"
+    elif end is not None and end > fit:
+        where = f"ends at {end:.3f} m; the wall is {w.length:.3f} m long"
+    else:
         return None
-    start = o.offset.number
-    end = None if o.width.number is None else start + o.width.number
-    if start >= -OPENING_FIT_M - EPS and (end is None or end <= w.length + OPENING_FIT_M + EPS):
-        return None
-    numbers = {"offset": start, "wall_length": w.length}
-    if end is not None:
-        numbers["end"] = end
-    where = f"starts {-start:.3f} m before the wall's start" if start < 0 else \
-        f"ends at {end:.3f} m; the wall is {w.length:.3f} m long"
     return Refused("opening-in-wall", f"The opening is not within wall {w.id}: it {where}.", numbers, (w.id,),
                    "Check which wall it sits in, and the offset from the wall's start; an opening across two walls "
                    "is two openings or a question.")
 
 
 def opening_in_height(o: OpeningIn, wall_h: float | None, w: Wall) -> Refused | None:
-    """The sill is at or above the wall's foot and the head at or below the wall's head, within 10 mm. A wall
-    height that is missing waits."""
-    sill = o.sill.number
-    if sill is None:
-        return None
-    if sill < -OPENING_FIT_M - EPS:
+    """The sill is at or above the wall's foot and the head at or below the wall's head, within 10 mm. Each number
+    that is there is checked on its own: a sill above the wall's head or a height taller than the wall is refused
+    even while the other is missing. A wall height that is missing waits; the foot is always known."""
+    sill, height = o.sill.number, o.height.number
+    if sill is not None and sill < -OPENING_FIT_M - EPS:
         return Refused("opening-in-height", f"The opening's sill is {-sill:.3f} m below the foot of wall {w.id}.",
                        {"sill": sill}, (w.id,),
                        "Check the sill level and the storey: the opening may sit on the storey below.")
-    head = None if o.height.number is None else sill + o.height.number
-    if head is None or wall_h is None or head <= wall_h + OPENING_FIT_M + EPS:
+    if wall_h is None:
         return None
-    return Refused("opening-in-height", f"The opening's head at {head:.3f} m is above the head of wall {w.id} "
-                   f"({wall_h:.3f} m).", {"sill": sill, "head": head, "wall_height": wall_h}, (w.id,),
-                   "Check the sill and the height, the drawing's scale, and the wall's height.")
+    head = None if sill is None or height is None else sill + height
+    fit = wall_h + OPENING_FIT_M + EPS
+    numbers = {k: v for k, v in (("sill", sill), ("height", height), ("head", head)) if v is not None}
+    numbers["wall_height"] = wall_h
+    if sill is not None and sill > fit:
+        what = f"sill at {sill:.3f} m is"
+    elif height is not None and height > fit:
+        what = f"height of {height:.3f} m is"
+    elif head is not None and head > fit:
+        what = f"head at {head:.3f} m is"
+    else:
+        return None
+    return Refused("opening-in-height", f"The opening's {what} above the head of wall {w.id} ({wall_h:.3f} m).",
+                   numbers, (w.id,), "Check the sill and the height, the drawing's scale, and the wall's height.")
 
 
 def openings_overlap(o: OpeningIn, others: Sequence[Opening]) -> Refused | None:

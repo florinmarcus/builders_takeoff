@@ -378,6 +378,10 @@ flowchart LR
     exactly as long as its wall is accepted (a wall that is all sliding door).
   - `opening-in-height`: sill at or above the wall's foot, sill plus height at or below the wall's head. A wall
     height that is missing waits; the foot is always known.
+  - **Each number that is there is checked on its own.** With the offset missing, a width longer than the wall is
+    still refused; with the width missing, an offset past the wall's end is; the same for a height taller than
+    the wall and a sill above its head. Why: a missing number must not let a number that cannot fit go in and be
+    taken off in full.
   - `openings-overlap`: it overlaps no other opening in that wall by more than 10 mm both along the wall and up it.
     A fanlight above a door passes; two doors with touching jambs pass. When a sill or a height is missing, overlap
     along the wall alone refuses. Why: the common slip is one opening read twice, and it must not pass because a
@@ -399,12 +403,12 @@ rule above (`missing` wins, then `assumed`).
 |---|---|---|
 | `opening_area(model, id)` | width x height, m2 | arched: of the rectangle, `assumed` with the arch's question |
 | `opening_perimeter(model, id)` | twice the width plus twice the height, m | all four sides; an item measured on three sides (jambs and head) is for the NRM quantities (W1.160) |
-| `wall_areas(model, wall id)` | `gross`: the two face areas of `face_areas`, unchanged; `openings`: the sum of the wall's opening areas (0 when it has none); `net`: each face's gross less the openings; `count`; `sources`: the wall's, then each opening's | every opening is taken off each face in full: it goes through the wall. A gable raises `ValueError`, as `face_areas` does |
-| `total_wall_areas(model, wall ids or all)` | gross, openings and net over the walls named, each wall on its **mean face**: the mean of its two faces, which is its axis length x its height | the BIM model does not hold which face is the outside one, so there is no outer-face total yet (P249) |
-| `opening_totals(model, wall ids or all)` | count by kind, area by kind, and the length round every opening | the count needs no size, so it is whole even when an area is missing |
+| `wall_areas(model, wall id)` | `gross`: the two face areas of `face_areas`, unchanged; `openings`: the sum of the wall's opening areas (0 when it has none); `deducted`: for each face, the part of the openings that lies on that face; `net`: each face's gross less its `deducted`; `count`; `sources`: the wall's, then each opening's | an opening goes through the wall, so it comes off both faces. A face mitred short at a corner is shorter than the wall's axis: an opening as long as the wall takes off only what lies on that face (a 3.0 m door in a wall whose inner face is 2.7 m takes 2.7 m off it), so a net area is never below 0. A gable raises `ValueError`, as `face_areas` does |
+| `total_wall_areas(model, wall ids or all)` | `gross`, `openings` (whole), `deducted` and `net` over the walls named, each wall on its **mean face**: the mean of its two faces, which is its axis length x its height | the BIM model does not hold which face is the outside one, so there is no outer-face total yet (P249). A wall id not held raises `KeyError`, never a zero |
+| `opening_totals(model, wall ids or all)` | count by kind, area by kind, and the length round every opening | the count needs no size, so it is whole even when an area is missing. A wall id not held raises `KeyError` |
 
-**The deduction rule, in our words:** a wall's net area is its gross face area less the full area of every window
-and door opening held in it. This follows NRM 2 work section 14 (masonry), where walls are measured by area with
+**The deduction rule, in our words:** a wall's net area is its gross face area less the area of every window and
+door opening held in it, as far as the opening lies on that face. This follows NRM 2 work section 14 (masonry), where walls are measured by area with
 openings taken off. NRM gives a least size below which a void is not taken off; that limit is not applied here:
 every opening held is deducted. It is an open question, parking lot P248, not a guess.
 
@@ -516,8 +520,8 @@ reason at a time, D9).
 | `size-judged` | - | add opening, when `size_judged` | a width and a height judged by the AI from a picture each have basis `assumed` (so a question, `basis-unanswered`) | - | - (nearby: the wall) |
 | `arched-head` | - | add opening, when `shape` is `arched` | it carries `shape_question`, a question the BIM model holds | - | - (nearby: the wall) |
 | `opening-size` | - | add opening, for the numbers given | width above 0, height above 0 | - | `width` or `height` |
-| `opening-in-wall` | - | add opening, when the offset has a number | the offset is at or after the wall's start; offset plus width is at or before the wall's end (its axis length) | 10 mm | `offset`, `wall_length`, `end` |
-| `opening-in-height` | - | add opening, when the sill has a number | the sill is at or above the wall's foot; sill plus height is at or below the wall's head (its own height, else its storey's; a missing height waits) | 10 mm | `sill`; or `sill`, `head`, `wall_height` |
+| `opening-in-wall` | - | add opening, for each of offset and width that has a number | the offset is at or after the wall's start and not past its end; the width is not longer than the wall; offset plus width is at or before the wall's end (its axis length) | 10 mm | `wall_length`, and those of `offset`, `width`, `end` that have numbers |
+| `opening-in-height` | - | add opening, for each of sill and height that has a number | the sill is at or above the wall's foot and not above its head; the height is not taller than the wall; sill plus height is at or below the wall's head (its own height, else its storey's; a missing wall height waits, the foot does not) | 10 mm | `sill` (below the foot); or `wall_height` and those of `sill`, `height`, `head` that have numbers |
 | `openings-overlap` | - | add opening, when offset and width have numbers | it does not overlap another opening in the same wall along the wall and up it; when a sill or height is missing, overlap along the wall alone refuses | more than 10 mm each way | `overlap_along`, `overlap_up` (nearby: the other opening, the wall) |
 | `chain-sum` | 7 | add dimension string, when every number is there | the chain's parts add up to the overall dimension | 1 mm per part (each part printed to the mm) | `chain_sum`, `overall`, `diff` |
 | `parts-apart` | - | close storey | the storeys named in one close are each named once, and each is of another part | - | - (nearby: the two storeys of one part) |

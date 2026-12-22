@@ -250,13 +250,14 @@ flowchart TD
 Every stage writes one trace line: run id, stage, inputs (candidate ids), for an AI call its prompt version, request
 and response, the BIM model validator's answer, the round, the outcome (D11). Traces of firm drawings stay in S3, never in git.
 
-What is built, by element (17 Dec):
+What is built, by element (22 Dec):
 
 | Element | 1 find | 2 label | 3 measure | 4 offer | 5 check | 6 answer | 7 settle | Trace |
 |---|---|---|---|---|---|---|---|---|
 | External wall | part B | part B | part B | built (part A) | built: checks 1 to 7 (part A) | built (part A) | not built | not built |
 | Internal wall | part B | part B | part B | built | built: element checks 2, 3, 4, 6 (1 and 5 look at external walls only) | built | not built | not built |
-| Door, window, room, roof | not built | not built | not built | not built | not built | not built | not built | not built |
+| Door, window | not built | not built | not built | built: `add_opening` (W1.216); the drawing reader does not offer openings yet | built: `opening-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap` | built | not built | not built |
+| Room, roof | not built | not built | not built | not built | not built | not built | not built | not built |
 
 The drawing reader already finds and measures walls by code ([drawing reader](bim-reader.md), increments 1 and 2), but it does
 not label them, does not record a source, and does not offer them to the BIM model validator. Making it do so is part B.
@@ -307,7 +308,7 @@ flowchart TB
 | 3. scale, main angle | one checked scale and the drawing's main angle; printed spans (value in metres, the span it measures) | sources (printed text, scale bar, title block) vote; accepted only when spans of dimension marks agree (1%); none agree: a question. Finders measure angles from the main angle | printed text only |
 | 4. walls | resolved walls: faces in sheet metres, leaves, evidence | finders, all run, reading the style profile (a picture page: one more finder reads its pixels, W1.174); the resolver (leaf pairing, outer ring, ranking by evidence); the drawing expert (the AI) labels every candidate, code measures | one finder: hatched rectangles |
 | 5. openings | opening: mark, width, height, host wall | finders for door and window symbols and tags; a schedule as one more source | no |
-| 6. BIM model validator | walls and openings in the BIM model, metres, a basis per number | a list of small checks; tolerances as data | walls, checks 1 to 7 |
+| 6. BIM model validator | walls and openings in the BIM model, metres, a basis per number | a list of small checks; tolerances as data | walls, checks 1 to 7; openings in walls (W1.216) |
 | 7. quantities, draft | take-off lines that point at wall ids | rule cards as data; the NRM mapping a table (NRM 2 = a new table) | no (later: drawing to BIM model first) |
 
 The rules every stage follows:
