@@ -226,7 +226,7 @@ flowchart LR
     pr --> agree{"code: the same height from<br/>two drawings agrees (10 mm)?"}
     sc --> agree
     agree -- "yes" --> st["StoreyIn (per part): floor_level, height;<br/>WallIn: height, foot_below"]
-    agree -- "no" --> q["a question; the printed one is used"]
+    agree -- "no" --> q["a question; which value is used,<br/>or none: the table below"]
 ```
 
 - **Candidates come from code.** A level mark is a text item on the page that parses as a level, tied to its line.
@@ -239,6 +239,27 @@ flowchart LR
 - **Heights are differences on one drawing.** A storey height is one level less another on the same drawing, or one
   vertical dimension. Levels from two drawings are never mixed: seen, one elevation printing every level to a
   different datum while its storey heights stayed the same.
+- **One datum for the BIM model.** `floor_level` is metres above the job's datum, and the BIM model compares it
+  across storeys and parts. The datum is the lowest floor of the part with the most storeys: its `floor_level` is
+  0.000, by definition. Every other floor level is built from differences, each read on one drawing:
+  - a storey above in the same part: the floor below plus the storey height below;
+  - another part's lowest floor: 0.000 plus the step between the two floors, read on one drawing that shows both
+    (two level marks on it, a vertical dimension between the two floor lines, or the two floor lines measured);
+    a drawing that shows the two floors on one line gives a step of 0.
+  Where no drawing shows a part's floor together with a floor already tied to the datum, that part's `floor_level`
+  is `missing`, with a question. Its storey heights and wall heights are still good, so its walls have areas; its
+  floor does not close with the others until the level is known. A printed level is never copied into `floor_level`
+  as it stands.
+- **When two drawings disagree** (beyond 10 mm) on the same height or step:
+
+  | The two values | Used | And |
+  |---|---|---|
+  | one printed, one measured by code | the printed one | a question |
+  | two printed, on drawings of different revisions | the later revision's | a question |
+  | two printed, same revision or none stated | none: `missing` | a question naming both drawings and both values |
+  | two measured by code | none: `missing` | a question; a measured height is only good to its drawing's scale check |
+
+  A third drawing does not out-vote: two printed values that differ are a fault on the drawings, for the estimator.
 - **Which part a level belongs to.** Code ties each elevation to a side of the building by its title words and by
   matching its overall width to the plan's. A stretch of the elevation then lies in front of known walls, so of
   known parts. A tie is a label for the AI (which side, by id); no match is a question. See "could not design".
@@ -341,7 +362,7 @@ written before the code. Every case is a made-up building; no firm's name, title
 | 2. scale | an elevation with a printed vertical dimension, printed at the stated scale and at half of it | "stated 1:100, drawn 1:50"; an elevation with no text, scaled from the plan's width; a drawing with no way to check |
 | 3. walls | the box and the L on two storeys, printed as vector and as picture | "first floor set back over a garage"; "upper outline longer than the ground one"; "a wall that is all sliding door"; "an open car port side"; "pier nibs on the ring"; an upper plan on a page shifted from the ground plan's; an upper plan that cannot be placed |
 | 4. parts | a two-storey block with a one-storey wing | "a wing taller than the block's ground storey"; "a store beside a three-storey block"; "a wall that runs along two parts"; "two blocks, floors a step apart" (must end as a question) |
-| 5. heights | an elevation with level marks; one with vertical dimensions; one with level lines only | "levels printed to another datum on one sheet"; "a sheet with no text layer"; "the elevation is a picture"; "a roof storey with no outside wall"; "a part with no height on any sheet" (must be missing, never a stand-in); "a garage door foot below the floor" |
+| 5. heights | an elevation with level marks; one with vertical dimensions; one with level lines only | "levels printed to another datum on one sheet"; "a sheet with no text layer"; "the elevation is a picture"; "a roof storey with no outside wall"; "a part with no height on any sheet" (must be missing, never a stand-in); "a garage door foot below the floor"; "a wing whose floor is tied to the block's on no drawing" (floor level must be missing, with a question; its walls keep their areas); "two printed heights that disagree" (must be missing, with a question); "a printed height against a measured one" (the printed one, with a question) |
 | 6. openings | a wall with a tagged window and a schedule row; a wall with an untagged door and an elevation box | "a window that fills a bay face"; "an arched head"; "in the schedule, not on the plan"; "on the plan, no size anywhere"; "a schedule row whose numbers disagree"; "plan width and printed width 80 mm apart"; "an opening on a set-back upper wall" |
 | whole job | the Duplex, every storey, both ways in | the run report must list every opening found but not held and every wall with no height |
 
