@@ -171,6 +171,7 @@ def to_part_models(outer: list, inner: list, face_basis: list[str], wall_parts: 
             groups.setdefault(pid, []).append(i)
     skipped = n - sum(len(g) for g in groups.values())
     out_parts, refused, questions = {}, [], []
+    wall_faces = {}
     total, worst, fallback_walls, fallback_area, no_area, axis_sum, accepted = 0.0, Basis.CALCULATED, 0, 0.0, 0, 0.0, 0
     for pid, idx in groups.items():
         bm = models[pid] = BimModel()
@@ -202,6 +203,8 @@ def to_part_models(outer: list, inner: list, face_basis: list[str], wall_parts: 
             w = bm.walls[r.id]
             axis_sum += (math.dist(*w.face_a) + math.dist(*w.face_b)) / 2
             v = q.face_areas(bm, r.id)[0]
+            wall_faces[i] = dict(part=pid, length=round(math.dist(a, b), 3), height=q.wall_height(bm, r.id).number,
+                                 area=v.number)                      # W1.210: per wall, for openings beside the model
             if v.number is None:
                 no_area += 1
                 continue
@@ -225,4 +228,5 @@ def to_part_models(outer: list, inner: list, face_basis: list[str], wall_parts: 
                 gross_from_model=round(total, 2), gross_basis=worst.value, fallback_walls=fallback_walls,
                 fallback_area=round(fallback_area, 2), walls_without_area=no_area, axis_sum=round(axis_sum, 2),
                 closed=closed, centre_from_model=centre and centre.number and round(centre.number, 2),
-                girth_from_model=girth and girth.number and round(girth.number, 2), questions=questions)
+                girth_from_model=girth and girth.number and round(girth.number, 2), questions=questions,
+                wall_faces=wall_faces)

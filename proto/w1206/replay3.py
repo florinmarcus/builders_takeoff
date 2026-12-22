@@ -40,6 +40,21 @@ def frac(w, p):
     return ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / L2
 
 
+def on_outline(seg, outer):
+    """The outline walls (corner i to i + 1) that a fixed wall's measured face lies on: its middle, or either
+    quarter point, is on the wall's line and inside its span, within 0.05 m. A split wall gives two."""
+    out = []
+    for f in (0.25, 0.5, 0.75):
+        m = (seg[0][0] + (seg[1][0] - seg[0][0]) * f, seg[0][1] + (seg[1][1] - seg[0][1]) * f)
+        for i in range(len(outer)):
+            a, b = outer[i], outer[(i + 1) % len(outer)]; L = math.dist(a, b)
+            if L < 0.01: continue
+            u = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); d = (m[0] - a[0], m[1] - a[1])
+            if abs(d[0] * u[1] - d[1] * u[0]) < 0.05 and -0.05 < d[0] * u[0] + d[1] * u[1] < L + 0.05 and i not in out:
+                out.append(i); break
+    return out
+
+
 def run(job, n):
     import proto3, pymupdf
     proto3.S = S; proto3.OUT = f"{S}/w193/inputs"
@@ -72,6 +87,8 @@ def run(job, n):
             inner.append((ic[i][0] + (ic[j][0] - ic[i][0]) * f, ic[i][1] + (ic[j][1] - ic[i][1]) * f))
             fb.append(basis[i]); wparts.append(lab[2])
     x = H.to_part_models(outer, inner, fb, wparts, parts, fr["t_src"] != "printed", fr["height_total"] or None)
+    x["fixed_to_outline"] = [on_outline(s, outer) for s in segs]     # W1.210: fixed wall number - 1 -> outline walls
+    x["fixed_len"] = [round(math.dist(*s), 3) for s in segs]
     x.update(run=f"S{n}", walls=len(walls), dropped_kinks=dropped, splits=splits, outer=fr["outer"], centre=fr["centre"], t=t,
              one_height=fr["height_total"], gross=x["gross_from_model"], first_gross=fr["gross"],
              outer_from_corners=round(sum(math.dist(outer[i], outer[(i + 1) % len(outer)]) for i in range(len(outer))), 2))

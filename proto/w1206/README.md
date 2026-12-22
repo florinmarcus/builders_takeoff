@@ -188,6 +188,93 @@ What is left outside 10% is not all height, and height is not closed. Of the lin
 
 Rerun: `wallpart.py` then `replay3.py`; their docstrings give the environment. `--with pillow` for the overlay.
 
+## Openings (W1.210, 22 Dec): one change against the replay
+
+Walls, parts and heights are the replay's, reused from its saved files. The one new reading: windows and outside
+doors. **The BIM model has no add for windows or doors yet, so the openings are taken off beside the BIM model**, on
+the per-wall face areas read from it (`to_part_models` now returns `wall_faces`). Nothing here is product code.
+
+```mermaid
+flowchart LR
+    r["replay (fixed):<br/>walls, parts, heights,<br/>one BIM model per part"] --> f["wall_faces<br/>per wall: length, height,<br/>face area from the BIM model"]
+    e["elevation sheets<br/>PDF + 1 m grid pictures"] --> a["openfind.py, AI<br/>each opening: wall number,<br/>box on the elevation, printed size"]
+    r --> a
+    a --> s["openings.size (code)<br/>printed and found in the text,<br/>else drawn lines, else ASSUMED"]
+    s --> c["openings.check (code)<br/>in a wall, narrower, between foot<br/>and head, no overlap; else refused"]
+    f --> c
+    c --> n["openings.net<br/>face area less its openings"]
+    n --> sc["replay4.py: 13 lines,<br/>replay beside now<br/>scores4.json"]
+```
+
+| File | Role |
+|---|---|
+| `prompt_openings_v1.txt`, `openfind.py` | The one AI call per job-run: every window and outside door on the elevations, the fixed wall it sits in, its box on the elevation grid, the ground floor level in that view, a printed size where one is printed. It cannot move a wall |
+| `openings.py` | Plain code, tested on made-up input in `tests/test_proto_w1206_heights.py`: `size`, `check`, `net` |
+| `replay4.py` | The replay's walls and areas, the openings sized, checked and taken off; scores the 13 lines beside the replay |
+
+How a size is found, in this order: (1) a printed size the AI points at **and code finds in that sheet's own text**
+(a schedule, or the plan sheet when the schedule is on it): PRINTED; (2) the outermost drawn lines around the AI's
+box on the elevation, at the sheet's scale: SCALED; not tried when the box is much narrower than the read width (a
+splayed bay face seen at an angle); (3) the AI's read size: ASSUMED, a question, counted. What the checks stand in
+for: the BIM model validator's later checks on a window or door add. Their tolerances (0.3 m slack on the wall's ends,
+foot and head; an overlap is more than 0.3 m both ways) are loose because the position along the wall is the AI's
+judgement, not a measure.
+
+Which lines are net (decided from the rule, before scoring): all 9 outside-wall area lines. The item list gives
+these items the face `ext_wall`, and `method/qty-map.v5.json` says outside-wall areas are net of window and door
+openings, each facing apart. The item list itself (`method/dictionary.v2.json`) has no net-or-gross field per item.
+The 4 length lines do not change.
+
+Result, 5 jobs, 2 runs each, 10 AI calls (F-007's two were run again: see below), every call read the PDFs; 13 scored
+lines, 26 scores:
+
+| Band | Replay | With openings |
+|---|---|---|
+| within 10% | 12 | 8 |
+| within 25% | 6 | 10 |
+| within 50% | 2 | 4 |
+| over 50% | 6 | 4 |
+
+| Job | Found | Accepted | Printed | Scaled | Assumed | Refused, why | Taken off, m2 |
+|---|---|---|---|---|---|---|---|
+| F-007 | 25 | 24, 25 | 18, 19 | 0 | 6 | 1, 0: no fixed wall (a first-floor wall set back above the garage) | 46.1, 48.6 |
+| F-008 | 70 | 57, 58 | 15, 16 | 30 | 12 | 13, 12: 9 in walls the BIM model refused, 3 past the wall's end, 1 below the foot | 170.3, 175.0 |
+| F-009 | 40 | 34 | 0 | 0 | 34 | 6: 4 no fixed wall, 2 in a refused wall | 132.5, 130.6 |
+| F-012 | 33 | 25 | 25 | 0 | 0 | 8: no fixed wall (first-floor walls set back above one-storey parts) | 86.9 |
+| F-013 | 58 | 54 | 54 | 0 | 0 | 4: 2 no fixed wall, 1 past the wall's end, 1 above the wall head | 67.5 |
+
+Noise between the 2 runs: at most 2.2% (F-009 net area). Both runs of every job found the same number of openings.
+
+The separate check, our window area against the calibrated take-off's window area line: F-009 within 10% (68.1 and
+67.1 against 65.22 m2), F-013 within 10% (51.95 against 57.28 m2), F-012 over 50% (43.73 against 99.16 m2; with our
+outside doors, 86.93 m2: the large sliding sets are doors on the schedule we read). F-007 and F-008 have no window or
+outside-door area line. No job has an outside-door area line.
+
+What it shows. The openings were found and mostly sized from print, and where there is a window area to check
+against, ours agrees on 2 of 3 jobs. But 6 area scores left the 10% band, because the wall area before openings
+was already short in places and the openings had been hiding it:
+
+- **Upper walls that stand on no traced ground-floor wall are not in the BIM model** (a first floor set back above a
+  garage, a bay or a one-storey part). 15 openings in 4 jobs had no fixed wall to sit in; the walls they sit in are
+  missing from the area too. This is the trace's limit (one storey's outline), not a reading error.
+- **F-009**: every size is the AI's reading by eye (the elevations are pictures, nothing printed), and half the area
+  taken off is doors (garage doors with arched heads, glazed screens).
+- **F-008**: still over; 9 openings sit in walls the BIM model refused, so neither wall nor opening counts.
+- Unchanged: the leaf or face a line counts (F-013 blockwork and insulation), F-012's cavity barrier length.
+
+Two things that went wrong on the way, kept here so they are not repeated:
+
+1. F-007's first two calls failed the answer shape twice: the AI named the plan sheet as the place of the printed
+   sizes (the schedule is on it), and the shape check allowed only elevation and schedule ids. The check now allows
+   `plan`; the two calls were run again with the same prompt.
+2. F-013's elevation sheets say 1:100 but this PDF is drawn at 1:50, and the grid pictures were made at 1:100. The AI
+   said so in its answer, and code confirmed it (box height over printed height: 1.99 on all four sheets, 1.0 on every
+   other job). The AI's points are places on the page, so code re-reads them at the true scale (`W1210_TRUE`); no
+   new AI call. `scale_check` in `scores4.json` shows the ratio per sheet. A sheet's printed scale is not proof.
+
+Rerun: `openfind.py`, then `replay4.py`; their docstrings give the environment. The sheet list per job is a JSON
+file outside git (firm file names stay there).
+
 ## Next step (as written at the first wrap-up)
 
 

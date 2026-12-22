@@ -122,3 +122,83 @@ def test_a_part_with_no_height_takes_the_one_height_and_without_one_has_no_area(
 def test_one_part_alone_closes_and_gives_the_centre_line():
     r = H.to_part_models(OUTER, INNER, MEASURED, ["P1"] * 8, [MAIN, WING])
     assert r["closed"] and r["centre_from_model"] == round(44 - 4 * T, 2) == r["axis_sum"]
+
+
+# ---- W1.210: openings beside the BIM model (plain code, made-up numbers) --------------------------------------
+
+from proto.w1206 import openings as OP
+
+WALLS = {1: {"length": 10.0, "height": 5.2, "in_model": True}, 2: {"length": 3.0, "height": 2.4, "in_model": True},
+         3: {"length": 4.0, "height": None, "in_model": True}, 4: {"length": 2.0, "height": 2.4, "in_model": False}}
+
+
+def op(i, wall, w, h, along, base):
+    return {"id": i, "wall": wall, "width": w, "height": h, "along": along, "base": base}
+
+
+def test_an_opening_in_its_wall_is_taken_off_that_wall_only():
+    r = H.to_part_models(OUTER, INNER, MEASURED, PARTS_OF, [MAIN, WING])
+    faces = r["wall_faces"]
+    assert faces[0] == {"part": "P1", "length": 10.0, "height": 5.2, "area": 52.0} and round(faces[3]["area"], 6) == 7.2
+    acc, ref = OP.check([op("O1", 0, 1.2, 1.35, 2.0, 0.9), op("O2", 0, 1.2, 1.35, 2.0, 3.6), op("O3", 3, 0.9, 2.1, 1.5, 0.0)],
+                        {k: {"length": f["length"], "height": f["height"], "in_model": True} for k, f in faces.items()})
+    assert len(acc) == 3 and not ref                       # O2 is above O1 on the upper storey: no overlap
+    n = OP.net({k: round(f["area"], 6) for k, f in faces.items()}, acc)
+    assert n["per_wall"][0] == round(52.0 - 2 * 1.2 * 1.35, 3) and n["per_wall"][3] == round(7.2 - 0.9 * 2.1, 3)
+    assert n["openings"] == round(2 * 1.2 * 1.35 + 0.9 * 2.1, 2) and n["net"] == round(198.0 - n["openings"], 2) and n["over"] == 0
+
+
+def test_openings_that_cannot_be_in_the_wall_are_refused_with_a_reason():
+    ops = [op("ok", 1, 1.2, 1.35, 5.0, 0.9),
+           op("wide", 2, 3.6, 1.0, 1.5, 0.9),              # wider than its 3 m wall
+           op("high", 2, 1.0, 1.2, 1.5, 1.6),              # head at 2.8 m in a 2.4 m wall: a roof window
+           op("low", 1, 1.0, 1.0, 8.0, -0.8),
+           op("off", 1, 2.0, 1.0, 9.6, 0.9),               # runs 0.6 m past the wall's end
+           op("lap", 1, 1.2, 1.35, 5.5, 1.0),              # over "ok"
+           op("nowall", 9, 1.0, 1.0, 1.0, 0.9), op("refused", 4, 1.0, 1.0, 1.0, 0.9), op("noheight", 3, 1.0, 1.0, 1.0, 0.9),
+           op("nosize", 1, None, 1.0, 1.0, 0.9), op("noplace", 1, 1.0, 1.0, None, 0.9)]
+    acc, ref = OP.check(ops, WALLS)
+    assert [o["id"] for o in acc] == ["ok"]
+    assert [(i, rule) for i, rule, _ in ref] == [
+        ("wide", "opening-wider"), ("high", "opening-above-wall"), ("low", "opening-below-wall"), ("off", "opening-off-wall"),
+        ("lap", "opening-overlap"), ("nowall", "opening-no-wall"), ("refused", "opening-wall-refused"),
+        ("noheight", "opening-wall-no-height"), ("nosize", "opening-no-size"), ("noplace", "opening-no-place")]
+    assert all(reason for _, _, reason in ref)             # never dropped silently
+
+
+def test_side_by_side_openings_do_not_overlap_and_a_wall_cannot_go_below_zero():
+    acc, ref = OP.check([op("a", 1, 1.2, 1.35, 2.0, 0.9), op("b", 1, 1.2, 1.35, 3.3, 0.9)], WALLS)   # 0.1 m apart
+    assert len(acc) == 2 and not ref
+    n = OP.net({2: 7.2}, [op("big", 2, 3.0, 2.6, 1.5, 0.0)])
+    assert n["per_wall"][2] == 0 and n["over"] == round(7.8 - 7.2, 2) and n["openings"] == 7.2
+
+
+def rect(x0, y0, x1, y1):
+    c = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    return [(c[i], c[(i + 1) % 4]) for i in range(4)]
+
+
+def test_size_is_measured_on_the_drawn_lines_around_the_ais_box():
+    drawn = rect(10.0, 5.0, 11.2, 6.35) + rect(10.07, 5.07, 11.13, 6.28)        # the opening and its frame inside
+    courses = [((0.0, y / 10), (30.0, y / 10)) for y in range(40, 80)]         # brick courses run long: not edges
+    o = {"box": [10.1, 5.1, 11.1, 6.3], "width_mm": 1000, "height_mm": 1200}
+    assert OP.snap(o["box"], drawn + courses) == (1.2, 1.35)                    # the outermost drawn edge, not the frame
+    assert OP.size(o, drawn + courses)[:3] == (1.2, 1.35, "scaled")
+    assert OP.snap(o["box"], courses) is None
+    assert OP.size(o, courses)[:3] == (1.0, 1.2, "assumed")                     # not measured: the AI's size, a question
+    assert OP.size({"box": [10.1, 5.1, 11.1, 6.3]}, [])[2] == "assumed" and OP.size({}, [])[2] == "missing"
+
+
+def test_a_printed_size_counts_only_when_code_finds_it_in_the_sheets_text():
+    o = {"box": [10.1, 5.1, 11.1, 6.3], "width_mm": 1200, "height_mm": 1300,
+         "printed": {"file": "S1", "width_mm": 1210, "height_mm": 1350, "text": "1210 x 1350"}}
+    assert OP.size(o, [], "W01  Bedroom  1210 x 1350  uPVC")[:3] == (1.21, 1.35, "printed")
+    assert OP.size(o, [], "W01  Bedroom  1210 x 2350  uPVC")[:3] == (1.2, 1.3, "assumed")     # 1350 is not printed there
+    assert not OP.printed_ok("12100 x 1350", 1210, 1350) and not OP.printed_ok("", 1210, 1350)
+
+
+def test_a_foreshortened_view_is_not_measured():
+    drawn = rect(10.0, 5.0, 10.43, 6.35)                       # a splayed bay face seen at 45 degrees
+    o = {"box": [10.0, 5.0, 10.43, 6.35], "width_mm": 600, "height_mm": 1350}
+    assert OP.skew(o) and OP.size(o, drawn)[:3] == (0.6, 1.35, "assumed")
+    assert not OP.skew({"box": [10.0, 5.0, 10.58, 6.35], "width_mm": 600})
