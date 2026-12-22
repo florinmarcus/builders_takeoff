@@ -1407,6 +1407,20 @@ def test_foot_a_missing_foot_waits_and_the_face_area_is_missing():
     assert qty.wall_areas(m, "W1").net[0].basis is Basis.MISSING
 
 
+def test_foot_a_missing_foot_still_refuses_what_fits_no_foot_the_rule_allows():
+    m = BimModel()
+    m.add_storey(storey("00", 0.0))
+    q = m.ask("garage threshold level not read", "00", ("C1",)).id
+    gone = Value(None, Basis.MISSING, q)
+    assert isinstance(m.add_wall(wall((0, 0), (6, 0), foot=gone)), Accepted)       # 2.7 m high; foot at most 1.0 m
+    r = refuse(m, put(door("W1", 1.0, 2.4, 9.0, sill_value=Value(-7.0, Basis.SCALED))), "opening-in-height")
+    assert r.numbers == {"sill": -7.0, "wall_foot": -1.0}
+    r = refuse(m, put(door("W1", 1.0, 2.4, 9.0, sill_value=gone)), "opening-in-height")    # taller than 2.7 + 1.0
+    assert r.numbers == {"height": 9.0, "wall_height": 2.7, "wall_foot": -1.0}
+    refuse(m, put(door("W1", 1.0, 2.4, 2.25, sill_value=Value(-1.02, Basis.SCALED))), "opening-in-height")
+    assert isinstance(m.add_opening(door("W1", 1.0, 2.4, 3.6, sill_value=Value(-0.95, Basis.SCALED))), Accepted)
+
+
 def test_opening_refuses_a_sill_below_the_walls_foot():
     r = refuse(two_storeys_and_wing(), put(opening(sill=-0.3)), "opening-in-height")
     assert r.numbers == {"sill": -0.3}

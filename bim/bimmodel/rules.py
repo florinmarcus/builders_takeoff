@@ -537,11 +537,14 @@ def opening_in_height(o: OpeningIn, wall_h: float | None, w: Wall) -> Refused | 
     """The sill is at or above the wall's foot and the head at or below the wall's head, within 10 mm. Sill and head
     are above the storey's floor level; the wall's foot is at it, or `foot_below` it (W1.219), so a sill may be
     below 0 down to the foot. Each number that is there is checked on its own: a sill above the wall's head or a
-    height taller than the wall's face is refused even while the other is missing. A wall height or a foot that is
-    missing waits."""
+    height taller than the wall's face is refused even while the other is missing. A wall height that is missing
+    waits. A foot that is missing is taken at the deepest `wall-foot` allows (1.0 m), so what could fit waits and
+    what cannot fit any foot is refused."""
     sill, height = o.sill.number, o.height.number
     foot = 0.0 if w.foot_below is None else w.foot_below.number
-    if sill is not None and foot is not None and sill < -foot - OPENING_FIT_M - EPS:
+    if foot is None:
+        foot = FOOT_BELOW_M          # a foot not read yet: nothing may sit below the deepest foot `wall-foot` allows
+    if sill is not None and sill < -foot - OPENING_FIT_M - EPS:
         numbers = {"sill": sill} if w.foot_below is None else {"sill": sill, "wall_foot": -foot}
         return Refused("opening-in-height", f"The opening's sill is {-foot - sill:.3f} m below the foot of wall "
                        f"{w.id}.", numbers, (w.id,),
@@ -553,11 +556,11 @@ def opening_in_height(o: OpeningIn, wall_h: float | None, w: Wall) -> Refused | 
     fit = wall_h + OPENING_FIT_M + EPS
     numbers = {k: v for k, v in (("sill", sill), ("height", height), ("head", head)) if v is not None}
     numbers["wall_height"] = wall_h
-    if w.foot_below is not None and foot is not None:
+    if w.foot_below is not None:
         numbers["wall_foot"] = -foot
     if sill is not None and sill > fit:
         what = f"sill at {sill:.3f} m is"
-    elif height is not None and foot is not None and height > fit + foot:
+    elif height is not None and height > fit + foot:
         what = f"height of {height:.3f} m is"
     elif head is not None and head > fit:
         what = f"head at {head:.3f} m is"

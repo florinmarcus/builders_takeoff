@@ -399,7 +399,9 @@ flowchart LR
       neighbour's thickness. On 4 of 5 real jobs (W1.217) 8 openings a run, 21 to 24 m2, fitted the face they
       were drawn on and were refused. The 10 mm is not loosened.
   - `opening-in-height`: sill at or above the wall's foot, sill plus height at or below the wall's head. The foot
-    is the floor level, or `foot_below` it. A wall height or a foot that is missing waits.
+    is the floor level, or `foot_below` it. A wall height that is missing waits. A foot that is missing is
+    taken at the deepest `wall-foot` allows, 1.0 m: what could still fit waits, and what fits no allowed foot (a
+    sill 7 m below the floor, a door taller than the wall plus 1.0 m) is refused.
   - **Each number that is there is checked on its own.** With the offset missing, a width longer than the wall's
     longest face is still refused; with the width missing, an offset outside every face is; the same for a height
     taller than the wall's face (foot to head) and a sill above its head. Why: a missing number must not let a number that cannot fit go in and be
@@ -551,7 +553,7 @@ reason at a time, D9).
 | `arched-head` | - | add opening, when `shape` is `arched` | it carries `shape_question`, a question the BIM model holds | - | - (nearby: the wall) |
 | `opening-size` | - | add opening, for the numbers given | width above 0, height above 0 | - | `width` or `height` |
 | `opening-in-wall` | - | add opening, for each of offset and width that has a number | the offset is not before the first face's start nor past the last face's end; the width is not longer than the longest of the axis and the two faces; offset to offset plus width lies whole within the axis or within one face | 10 mm | `wall_length`, `reach_from`, `reach_to` (where the faces start and end along the axis), and those of `offset`, `width`, `end` that have numbers |
-| `opening-in-height` | - | add opening, for each of sill and height that has a number | the sill is at or above the wall's foot (the floor level, or `foot_below` it) and not above its head; the height is not taller than the wall's face, foot to head; sill plus height is at or below the wall's head (its own height, else its storey's; a missing wall height or foot waits) | 10 mm | `sill` (below the foot), with `wall_foot` when the wall gives a foot; or `wall_height`, `wall_foot` when given, and those of `sill`, `height`, `head` that have numbers |
+| `opening-in-height` | - | add opening, for each of sill and height that has a number | the sill is at or above the wall's foot (the floor level, or `foot_below` it) and not above its head; the height is not taller than the wall's face, foot to head; sill plus height is at or below the wall's head (its own height, else its storey's; a missing wall height waits; a missing foot is taken as 1.0 m, the deepest `wall-foot` allows) | 10 mm | `sill` (below the foot), with `wall_foot` when the wall gives a foot; or `wall_height`, `wall_foot` when given, and those of `sill`, `height`, `head` that have numbers |
 | `openings-overlap` | - | add opening, when offset and width have numbers | it does not overlap another opening in the same wall along the wall and up it; when a sill or height is missing, overlap along the wall alone refuses | more than 10 mm each way | `overlap_along`, `overlap_up` (nearby: the other opening, the wall) |
 | `chain-sum` | 7 | add dimension string, when every number is there | the chain's parts add up to the overall dimension | 1 mm per part (each part printed to the mm) | `chain_sum`, `overall`, `diff` |
 | `parts-apart` | - | close storey | the storeys named in one close are each named once, and each is of another part | - | - (nearby: the two storeys of one part) |
