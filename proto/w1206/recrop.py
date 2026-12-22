@@ -1,7 +1,7 @@
 """Fix 1: extend a job's grid crop (grid metres of the W1.191 picture, same origin unless it must move), same dpi.
 
 A record of the first session only: it ignores W1206_S, hard-codes that session's scratchpad and reads a w190a
-folder that no script here creates. It cannot rebuild inputs elsewhere as it stands (see README, "Rerun")."""
+folder that no script here creates. It cannot rebuild inputs elsewhere as it stands (see README, "Rerun"; rebuild_inputs.py does that job)."""
 import json, shutil, sys, os
 sys.path.insert(0, "/tmp/claude-0/s/488757438815/scratchpad/w187")
 import proto, pymupdf

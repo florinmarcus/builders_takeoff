@@ -53,7 +53,7 @@ at `takeoff/bt-cloud/calibrated/` with the same quantities (the pointer `expecte
 - Three open causes: (1) height: one main-stack height on the whole outline, wings are lower; (2) openings not
   measured; (3) convention: which leaf (F-013 block = both leaves), cavity barriers include opening perimeters.
 
-## Step 2: storeys and a height per wall (code ready 22 Dec, not yet run on the jobs)
+## Step 2: storeys and a height per wall (run 22 Dec: see "Second run")
 
 One change against the first runs: the wall area comes from the BIM model, each wall with its own height.
 
@@ -74,6 +74,7 @@ flowchart LR
 | `heights.py` | Plain code, no files: storeys and per-wall heights into the BIM model; areas read back. Tested on a made-up building in `tests/test_proto_w1206_heights.py` |
 | `bim_add2.py` | A run's saved walls, measured by `proto3`, through `heights.to_model`; writes `bim_add2.json` |
 | `score2.py` | The 13-line table; area lines show the old one-height figure beside the new one; writes `scores2.json` |
+| `rebuild_inputs.py` | W1.209: the first runs' inputs made again under a scratch root, each grid picture checked against the first run's hash |
 
 Rules in `heights.py`: the BIM model's storeys are the main part's (most storeys); every traced wall is on the ground
 storey with its own height (the sum of its part's storey heights) and `spans` "storeys" when its part has more than
@@ -83,14 +84,14 @@ added with a missing height and a question, and the walls keep their own height.
 
 Rerun (needs `aws` logged in, `uv sync --group bim`, the `claude` CLI). `R` is a scratch root laid out as the first
 runs' (`prog.py` reads it): `R/w193/inputs/<job>/plan.pdf`, `plan_grid.png`, `grid.json`, `R/w193/inputs/<job>_grid.json`,
-`R/w206/inputs/<job>/section.pdf`, `R/w194/cards.json`, `R/w186/pages/<job>.pdf`, `R/w206/key-<job>.json`. Fetch what
-the first run saved under S3 `takeoff/bt-cloud/proto-w1.206/` and the cards from `takeoff/bt-cloud/job-cards/`.
-An input not saved there cannot be rebuilt with these scripts as they stand, and the rerun is blocked on it:
-`recrop.py` is a record of the first session (it ignores `W1206_S`, hard-codes that session's scratchpad and reads a
-`w190a` folder that no step here creates), and `proto3.py render` writes its grid to `R/w188`, not `R/w193/inputs`.
+`R/w206/inputs/<job>/section.pdf`, `R/w194/cards.json`, `R/w186/pages/<job>.pdf`, `R/w206/key-<job>.json`. The first session's `recrop.py` cannot make these (it is a record: it hard-codes that session's scratchpad and
+reads a `w190a` folder no step here creates).
 Checked 22 Dec (W1.209): S3 `takeoff/bt-cloud/proto-w1.206/` holds results only (`run/runs/<job>-S1|S2`,
-`run/trace.jsonl`, `scores.json`, `bim_add*.json`), none of the inputs. So the inputs are rebuilt by hand from
-`takeoff/drawings/<job>/` before a rerun; that is the first step of W1.209 ([brief](../../requirements/briefs/W1.209.md)).
+`run/trace.jsonl`, `scores.json`, `bim_add*.json`), none of the inputs. `rebuild_inputs.py` (W1.209) makes them again
+from the drawings; its docstring lists what to fetch first. Run on the 5 jobs it gave grid pictures with the same
+hash as the first run's, and the first run's saved traces measured on them gave the first run's lengths to the
+centimetre. `plan.pdf` is the plan page alone, not the first run's bytes (how the first session wrote it is not
+recorded). `pillow` is needed for the grid pictures and is not in the `bim` group: add `--with pillow`.
 
 ```
 export W1206_S=$R W206_OUT=$R/w206/run2
@@ -103,6 +104,33 @@ Not done in this step: F-009's piers (option `W206_PIER_T=1` in `bim_add2.py` gi
 from its own faces; off by default, not yet tried on the job; taking a nib out of the loop is not built). F-008's
 unmeasured spot needs no code: the wall stays assumed with a question, the storey stays open (no centre line), and its
 measured walls still give areas. Openings, the leaf rule and blocks measured apart come after, one at a time.
+
+## Second run (W1.209, 22 Dec): what a height per part did
+
+5 jobs (F-007, F-008, F-009, F-012, F-013), 2 runs each, 20 AI calls, 0 failures, every call read the PDF. Same pages,
+crops, section sheets and calibrated take-offs as the first run. 17 lines, 13 scored, 4 not measured (below DPC, an
+inner-leaf part). Counted per run (26 scores): within 10% 8 before, 6 now; within 25% 4, 8; within 50% 8, 6; over
+50% 6, 6. The stop rule fired: F-012's wall area went from within 50% to over 50%. Nothing was tuned.
+
+| Job | Line | Before | Now | Why |
+|---|---|---|---|---|
+| F-007 | wall area | within 10% | within 50% | 2 walls refused (faces not parallel), 3 walls of a part with no height read |
+| F-008 | wall area | over 50% | within 50% | parts lower than the main block now have their own height |
+| F-009 | 2 wall areas | within 50% | within 25% (one run within 10% on one line) | lower parts; but 13 and 16 of 30 walls refused |
+| F-012 | wall area | within 50% | over 50% | 10 of 16 walls refused; 3 more with no height |
+| F-012 | 3 lengths | 2 within 10%, 1 over 50% | 2 within 25%, 1 over 50% | the new trace is shorter (71.6 m and 67.1 m; 76.2 m before) |
+| F-013 | 4 wall areas | 2 within 25%, 1 within 50%, 1 over 50% | 1 within 10%, 1 within 10% and 25%, 1 within 50%, 1 over 50% | 10 of 26 walls have no height (their part was not named) |
+
+Three causes, none of them a reading of a height:
+
+1. **A one-storey part taller than the main block's ground storey is refused** (`wall-taller`: F-009, F-012).
+   `heights.py` puts every wall on the ground storey, and the BIM model's storeys are the main part's. A wing 3.07 m
+   high against a 2.69 m ground storey is refused, so its area is lost.
+2. **A wall with no height has no area** (F-007, F-012, F-013): the AI named a part and gave it no heights (the
+   section does not cut it), or gave the wall no part. These are questions; before, the one height covered them.
+3. **The trace changed.** The stage 2 prompt now also asks for each wall's part, and the traces differ from the first
+   run's: noise between the 2 runs is up to 7.4% (1.9% before), F-007 gained a wall, F-012 lost length, and some
+   walls come out with faces not parallel (refused). So this run changed two things, not one.
 
 ## Next step (as written at the first wrap-up)
 
