@@ -47,7 +47,8 @@ def test_a_clean_box_on_page_2_is_read_in_full(setup):
     r = rows["F-002"]
     assert r["external_walls"] == 4 and r["found"] == 4 and r["accepted"] == 4
     assert r["accepted_after_look_again"] == 0 and r["refused"] == 0 and r["unresolved"] == 0
-    assert r["closed"] is True and r["questions"] == 0 and r["why"] == []
+    # a plan gives no storey height: one question per storey, never a default (bim-model.md, W1.207)
+    assert r["closed"] is True and r["questions"] == 1 and r["why"] == ["storey height not read"]
     assert (setup / "out" / "F-002" / "trace.jsonl").exists()
 
 

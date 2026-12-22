@@ -17,6 +17,7 @@ from bim.bimmodel import (
     DimensionString,
     Refused,
     Source,
+    StoreyIn,
     Value,
     WallIn,
 )
@@ -30,6 +31,7 @@ ROUNDS = 3
 UNRESOLVED = "wall not resolved after 3 rounds"
 NOT_CLOSED = "external walls do not close"
 DIMENSIONS_REFUSED = "dimension string refused"
+NO_HEIGHT = "storey height not read"
 PLACES = 6                    # decimals kept in the trace
 
 Look = Callable[[int, Refused | None], WallIn | None]
@@ -89,6 +91,18 @@ def _ask(model: BimModel, cause: str, storey: str, ids: tuple[str, ...], trace: 
         raise ValueError(f"question refused: {r.message}")
     trace.add("question", question=r.id, cause=cause, storey=storey, elements=list(ids))
     return r.id
+
+
+def open_storey(model: BimModel, storey: str, source: Source, trace: Trace) -> None:
+    """Add the storey before its walls (bim-model.md, "Storeys and wall heights"). A plan gives no floor level or
+    height: both are missing, under one question for the storey, never a default height. Already held: nothing."""
+    if storey in model.storeys:
+        return
+    q = _ask(model, NO_HEIGHT, storey, (storey,), trace)
+    r = model.add_storey(StoreyIn(storey, Value(None, Basis.MISSING, q), Value(None, Basis.MISSING, q), source))
+    trace.add("storey", storey=storey, answer=answer_of(r), outcome="accepted" if r.accepted else "refused")
+    if not r.accepted:                     # a programming error: a missing storey with its question always passes
+        raise ValueError(f"storey refused: {r.message}")
 
 
 def offer_wall(model: BimModel, cid: str, look: Look, trace: Trace) -> Outcome:
@@ -160,7 +174,9 @@ def read_storey(pdf: Path, storey: str, trace_path: Path, run: str) -> ReadResul
 
 
 def offer_found(model: BimModel, found, storey: str, trace: Trace) -> tuple[list[Outcome], list[str], bool]:
-    """Offer every candidate (look-again rounds), the dimension strings, then close the storey."""
+    """Add the storey, offer every candidate (look-again rounds), the dimension strings, then close the storey."""
+    if found.drawing.strip():          # a drawing that stopped (no title) has no source: its close is refused
+        open_storey(model, storey, Source(found.drawing, 1, "storey named on the plan; no level marks read"), trace)
     for c in found.candidates:
         trace.add("candidate", candidate=c.id, thickness=c.thickness, outer=c.outer, inner=c.inner,
                   printed_length=c.printed_length)
@@ -174,5 +190,5 @@ def offer_found(model: BimModel, found, storey: str, trace: Trace) -> tuple[list
     return outcomes, dims, closed
 
 
-__all__ = ["DIMENSIONS_REFUSED", "NO_SCALE", "NO_TITLE", "NO_WALLS", "Basis", "Outcome", "ReadResult", "Source", "Trace", "close_storey", "offer_dimensions", "offer_wall",
-           "read_storey"]
+__all__ = ["DIMENSIONS_REFUSED", "NO_HEIGHT", "NO_SCALE", "NO_TITLE", "NO_WALLS", "Basis", "Outcome", "ReadResult",
+           "Source", "Trace", "close_storey", "offer_dimensions", "offer_wall", "open_storey", "read_storey"]

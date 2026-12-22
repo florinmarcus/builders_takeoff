@@ -12,10 +12,11 @@ from bim.bimmodel.elements import (
     Question,
     Refused,
     Source,
+    StoreyIn,
     Value,
     Wall,
     WallIn,
 )
 
-__all__ = ["Accepted", "Basis", "BimModel", "DimensionString", "Question", "Refused", "Source", "Value", "Wall",
-           "WallIn"]
+__all__ = ["Accepted", "Basis", "BimModel", "DimensionString", "Question", "Refused", "Source", "StoreyIn", "Value",
+           "Wall", "WallIn"]

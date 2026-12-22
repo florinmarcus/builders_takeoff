@@ -128,7 +128,8 @@ flowchart LR
     vec --> dims["dimension strings: number rows;<br/>a row of 2+ beside a row of 1<br/>farther out: chain + overall"]
     faces --> cand["candidates C1, C2 ...<br/>WallIn, basis scaled"]
     dims --> cand
-    cand --> loop["bim.reader.offer<br/>add_wall, up to 3 rounds,<br/>then unresolved + a question"]
+    cand --> storey["open_storey: add_storey,<br/>floor level and height missing,<br/>one question (W1.207)"]
+    storey --> loop["bim.reader.offer<br/>add_wall, up to 3 rounds,<br/>then unresolved + a question"]
     dims --> addd["add_dimensions"]
     loop --> close["close_storey"]
     loop & addd & close --> trace[("trace: one JSON line per step")]
@@ -150,9 +151,10 @@ Rules, fixed before the code (17 Dec):
 | Printed length | the overall on a wall's outer side, less half the thickness of each wall it meets: the axis length the print gives; basis `calculated` (a printed number turned by code); none found: no printed length | check 3 compares the axis (bim-model.md, P222) |
 | Look again | round 1: faces run to the corners, with the printed length. Round 2: refused for `printed-length`: the same faces, no printed length; refused for anything else: the faces as drawn (the hatched shapes' own ends, no corner extension), with the printed length. Round 3: the faces as drawn, no printed length. Still refused: unresolved, `ask("wall not resolved after 3 rounds", storey, ids)` | D9, D10: at most 3 rounds, then a question |
 | Dimension string refused | the BIM model validator refuses it (check 7, or a bad number): `ask("dimension string refused", storey, ids)`, never dropped silently | a refusal becomes a question |
+| Storey added (W1.207) | before the first candidate: `open_storey` adds the storey with its floor level and height `missing`, under `ask("storey height not read", storey, (storey,))`; source: the sheet's title, page 1 | a plan has no level marks; a wall on a storey not added is refused ([bim model](bim-model.md#storeys-and-wall-heights-w1207)); never a default height |
 | Storey | after every candidate: `close_storey`; refused: `ask("external walls do not close", storey, ids)` | checks 1 and 5 |
 | Source | drawing: the sheet's title text, page 1, how: "faces of the hatched wall shapes, scaled at 1:N; corners where face lines meet" | rule 4 |
-| Trace | one JSON line per step: run, step (read, candidate, offer, dimensions, close, question), candidate id, round, the input numbers, the answer (accepted id, or rule, message, numbers, hint), the outcome. Generated drawings only; firm drawings' traces stay in S3 | D11 |
+| Trace | one JSON line per step: run, step (read, candidate, question, storey, offer, dimensions, close), candidate id, round, the input numbers, the answer (accepted id, or rule, message, numbers, hint), the outcome. Generated drawings only; firm drawings' traces stay in S3 | D11 |
 | Frame | metres on the sheet, origin its top-left corner, y up (paper y down, flipped) | the BIM model validator's plan frame |
 
 Tests, red first: `tests/test_reader_offer.py` (default suite: the look-again loop with made-up candidates:

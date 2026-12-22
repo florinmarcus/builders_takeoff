@@ -6,8 +6,10 @@ is always valid (ADR 0094 decision 5). Stages 4 to 6 of [the life cycle of one e
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → **this page** (level 2: one part, zoomed in).
 > Code: `bim/bimmodel/`. Status: part A of full-circle step 1 (ADR 0094 decision 10, D17, D18): the add contract and
 > hard checks 1 to 7 for the external walls of one storey. Built and tested on tiny buildings drawn by code. Not
-> built yet: the drawing reader feeding it (part B), doors, windows, rooms, internal-wall rules, saving the checked BIM model
-> as an IFC file (P221). Sections in the order of [ADR 0096](../../decisions/0096-architecture-on-top-designs-hold-the-how.md).
+> built yet: doors, windows, rooms, internal-wall rules, saving the checked BIM model as an IFC file (P221). W1.207 adds
+> storeys (name, floor level, floor-to-floor height), a wall's height and the first quantities read from the BIM model
+> ([storeys and wall heights](#storeys-and-wall-heights-w1207)). Sections in the order of
+> [ADR 0096](../../decisions/0096-architecture-on-top-designs-hold-the-how.md).
 
 One validator for this state, owned by the BIM model ([ADR 0067](../../decisions/0067-code-guidelines-and-early-validation.md)).
 No AI, no file, no network: domain code only ([code guidelines](code-guidelines.md), layer "Domain").
@@ -24,6 +26,11 @@ classDiagram
         page: int
         how: str
     }
+    class StoreyIn {
+        name: str
+        floor_level: Value
+        height: Value
+    }
     class WallIn {
         storey: str
         face_a: Line
@@ -32,6 +39,10 @@ classDiagram
         basis: Basis
         question: id or None
         printed_length: Value or None
+        height: Value or None
+        spans: storeys, gable or None
+        thickness: Value or None
+        thickness_judged: bool
     }
     class DimensionString {
         storey: str
@@ -39,15 +50,18 @@ classDiagram
         chain: tuple of Value
     }
     class BimModel {
+        add_storey(StoreyIn) Result
         add_wall(WallIn) Result
         add_dimensions(DimensionString) Result
         ask(cause, storey, ids) Result
         close_storey(storey) Result
+        storeys: dict name to StoreyIn
         walls: dict id to Wall
         dimensions: dict id to DimensionString
         questions: dict id to Question
         is_closed(storey) bool
         footprint_area(storey) float
+        loop(storey) corners and wall ids
         snapshot() tuple
     }
     class Wall {
@@ -59,6 +73,10 @@ classDiagram
         external: bool
         basis: Basis
         printed_length: Value or None
+        face_a, face_b: Line
+        height: Value or None
+        spans: str or None
+        thickness_value: Value
         length() float
     }
     class Accepted {
@@ -71,10 +89,13 @@ classDiagram
         nearby: ids
         hint: str
     }
+    StoreyIn --> Source
     WallIn --> Source
     DimensionString --> Source
     Wall --> Source
     BimModel ..> WallIn : takes
+    BimModel "1" o-- "*" StoreyIn : keeps, by name
+    Wall --> StoreyIn : on one
     BimModel "1" o-- "*" Wall : keeps
     BimModel "1" o-- "*" DimensionString : keeps, ids D1 ...
     BimModel ..> Accepted : answers
@@ -85,8 +106,9 @@ All geometry is in metres, on the storey's plan: x east, y north, the storey's o
 
 | Input | Fields | Notes |
 |---|---|---|
+| `StoreyIn` | `name`, `floor_level` (a `Value`: metres above the job's datum), `height` (a `Value`: floor to floor, metres), `source` | added before any wall, dimension string or close on it ([storeys](#storeys-and-wall-heights-w1207)) |
 | `Source` | `drawing` (its number or name), `page` (1-based), `how` (how it was measured, in words) | required on every add (rule 4: every quantity has a source) |
-| `WallIn` | `storey`, `face_a` and `face_b` (each a line: two points), `external` (yes/no), `source`, `basis` and `question` (of the face points), `printed_length` (a `Value` in metres, or none) | the two face lines, as a drawing reader sees them on a plan. Faces may run either way; code turns `face_b` to run as `face_a` does. The eight face coordinates are one measurement, so they share one basis |
+| `WallIn` | `storey`, `face_a` and `face_b` (each a line: two points), `external` (yes/no), `source`, `basis` and `question` (of the face points), `printed_length` (a `Value` in metres, or none), `height` (a `Value`, or none: the storey's), `spans` (`storeys`, `gable` or none), `thickness` (a `Value`, or none: measured from the faces), `thickness_judged` (yes when the AI judged the thickness) | the two face lines, as a drawing reader sees them on a plan. Faces may run either way; code turns `face_b` to run as `face_a` does. The eight face coordinates are one measurement, so they share one basis |
 | `DimensionString` | `storey`, `overall` (a `Value`, metres), `chain` (the parts, `Value`s in metres, in order), `source` | one printed overall dimension and the chain of parts printed beside it |
 | `Value` | `number` (or none), `basis`, `question` (id or none) | every number the drawing reader offers (ADR 0097). `missing` has no number; every other basis has a finite one |
 | `ask(cause, storey, ids)` | a cause in words, the storey, the element or candidate ids | one question per cause and storey: asking again answers the same `Q<n>` and adds the new ids, in order, once each |
@@ -100,7 +122,7 @@ Each call returns one of two answers. It never raises for a bad building; it rai
 
 | Answer | Fields |
 |---|---|
-| `Accepted` | `id`: `W<n>` for a wall, `D<n>` for a dimension string, `Q<n>` for a question, the storey's name for a closed storey |
+| `Accepted` | `id`: `W<n>` for a wall, `D<n>` for a dimension string, `Q<n>` for a question, the storey's name for an added or closed storey |
 | `Refused` | `rule` (an id below), `message` (one plain sentence), `numbers` (name to value, metres or m2 or degrees), `nearby` (ids of elements within 1 m, nearest first, at most 5), `hint` (what to look at again) |
 
 - **Unchanged after a refusal.** A refused add leaves every element, id counter and storey state as before
@@ -110,7 +132,7 @@ Each call returns one of two answers. It never raises for a bad building; it rai
 
 <a id="part-b-additions-designed-not-built"></a>
 
-### Part B additions (basis and questions built; levels designed, not built)
+### Part B additions (basis and questions built; storeys built by W1.207; eaves and ridge designed, not built)
 
 This shows what part B adds to the interface: a basis on every number, levels as elements, and grouped questions
 ([ADR 0097](../../decisions/0097-every-number-has-a-basis-levels-before-areas.md)).
@@ -162,13 +184,76 @@ classDiagram
 - **Grouped questions.** One question per cause and storey, listing the element ids, not one per element.
 
 Built (W1.161 part B, increment 1): `Value`, `Basis`, `Question`, `BimModel.ask`, and the rules `basis-unanswered`
-and `bad-question` (in the rules table below). Levels (`LevelIn`, `levels-rise`, `level-agrees`) are not built: out
-of part B's scope.
+and `bad-question` (in the rules table below). W1.207 builds the storey level as `StoreyIn` (its floor level and
+floor-to-floor height); its stacking rule `storeys-stack` replaces the storey part of `levels-rise`. Eaves and ridge
+(`LevelIn` kinds `eaves`, `ridge`), the rest of `levels-rise` and `level-agrees` are not built.
 
 | Id (not built) | When | Rule | Tolerance |
 |---|---|---|---|
 | `levels-rise` | add level | on one storey, storey level below eaves below ridge; each storey above the one below | - |
 | `level-agrees` | add level | the same level read on two drawings agrees | 10 mm (Florin, 17 Dec, relayed by the manager: brief W1.165, "Decision relayed") |
+
+<a id="storeys-and-wall-heights-w1207"></a>
+
+### Storeys and wall heights (W1.207)
+
+A run on 5 real jobs put outside walls into the BIM model and found it had no height, so no wall area could come
+from it. W1.207 adds storeys as elements, a height on every wall, and the first quantities read from the BIM model.
+This shows how a wall gets its height and what code reads from it.
+
+```mermaid
+flowchart LR
+    storey["StoreyIn<br/>name, floor_level, height<br/>(each number a Value)"] -- "add_storey:<br/>storey-height, storeys-stack" --> held[("storeys,<br/>by name")]
+    wall["WallIn<br/>faces, storey,<br/>height or none, spans"] -- "add_wall:<br/>storey-unknown ...<br/>wall-height, wall-taller" --> walls[("walls")]
+    held --> h{"wall's own<br/>height?"}
+    walls --> h
+    h -- "none" --> sh["the storey's height<br/>(its Value, its basis)"]
+    h -- "given" --> wh["the wall's height<br/>(its own basis, source)"]
+    sh --> q["quantities.py (plain code)<br/>wall_height, face_areas<br/>centre_line, outer_girth"]
+    wh --> q
+    walls -- "closed storey:<br/>the loop" --> q
+```
+
+- **A storey is added first.** `add_storey(StoreyIn)` answers `Accepted(name)`. A wall, a dimension string or a
+  close on a storey not added is refused (`storey-unknown`). The BIM model holds one building: all its storeys stack.
+- **Floor level and height are `Value`s.** `floor_level` is metres above the job's datum (the ground floor's finished
+  floor level is often 0.000). `height` is floor to floor. A number not read is `missing` with a question (one per
+  storey: "storey height not read"), never a default height. The drawing reader adds each storey so, until it reads
+  level marks from elevations and sections.
+- **Height range 2.0 to 6.0 m** (`storey-height`). Why: a UK house storey is about 2.4 to 3.0 m floor to floor; 2.0 m
+  is the least headroom a stair needs, so a storey lower than that is a misread (a ceiling void, a scale slip);
+  6.0 m leaves room for a double-height hall or a small commercial unit. A taller number is more likely a mm-for-m
+  slip or two storeys read as one. Each end included.
+- **Storeys stack** (`storeys-stack`). Sorted by floor level, each storey's floor is at or above the floor below plus
+  the lower storey's height, within 10 mm (as `level-agrees`). Two storeys on one floor level overlap. A gap is not
+  refused: a storey may not be read yet (a basement not drawn). A storey whose level or height is missing waits.
+- **A wall's height**: none means the storey's height, with the storey's basis and question. A wall may give its own
+  `height` (a `Value`, with its own basis; its source is the wall's `source`): a single-storey wing lower than the
+  main building, a parapet, a gable. It is above 0 and at most 15 m (`wall-height`; 15 m: three storeys of 5 m, or a
+  tall gable). It is not taller than its storey within 10 mm (`wall-taller`) unless `spans` says `storeys` (a wall
+  that runs up two storeys, as in a double-height hall) or `gable` (the triangle above the eaves).
+- **A thickness the AI judged** (not printed, not measured off the faces) is `assumed`, with a question, never
+  `scaled` (`thickness-judged`). A thickness given apart from the faces is kept as `Wall.thickness_value` and checked
+  against 100 to 600 mm (check 2); without one, `thickness_value` is the faces' measured thickness, with the faces'
+  basis.
+
+Quantities, `bim/bimmodel/quantities.py`: plain code, read only, each answer a `Value`.
+
+| Quantity | How | Basis of the answer |
+|---|---|---|
+| `wall_height(model, id)` | the wall's own height, else its storey's | as given |
+| `face_areas(model, id)` | for face a and face b: the face's length (as measured, mitred ends) x the wall's height, m2 | `calculated`; `assumed` with the question when an input is assumed; `missing` (no number) with the question when an input is missing |
+| `centre_line(model, storey)` | the perimeter of the closed loop of external wall axes, m | as above, from the walls' face basis |
+| `outer_girth(model, storey)` | the perimeter of the loop moved out by each wall's half thickness (offset lines meet at the corners), m. A 10 x 8 m box of 300 mm walls: centre line 36.0 m, outer girth 37.2 m | as above, from the walls' face basis and thickness |
+
+`centre_line` and `outer_girth` need a closed storey (the loop); on an open storey they raise `KeyError`, as
+`footprint_area` does. When two answers disagree on basis, `missing` wins, then `assumed`; the question is the first
+input's that carries one.
+
+Next steps, not built (W1.207 leaves them out): openings (doors and windows cut out of a face's area), leaves and
+build-ups (a cavity wall as two leaves and their layers), roofs (eaves, ridge, gables), rooms. The IFC file does not
+carry storey or wall heights yet: the drawing reader writes its own IFC file from its own walls, not from the BIM
+model (P221, P246).
 
 ## Runtime flow
 
@@ -177,12 +262,12 @@ This shows one add going through the BIM model validator: contract checks, then 
 
 ```mermaid
 flowchart LR
-    reader["a drawing reader<br/>(part B, not built)"] -- "WallIn / DimensionString<br/>geometry in metres + source" --> add["BimModel.add_wall<br/>BimModel.add_dimensions"]
-    add --> contract{"contract checks<br/>source, numbers,<br/>storey open"}
+    reader["a drawing reader<br/>(bim/reader/offer.py)"] -- "StoreyIn / WallIn / DimensionString<br/>geometry in metres + source" --> add["BimModel.add_storey<br/>BimModel.add_wall<br/>BimModel.add_dimensions"]
+    add --> contract{"contract checks<br/>source, numbers,<br/>storey added and open"}
     contract -- "fails" --> refused["Refused<br/>rule id, numbers,<br/>nearby ids, hint"]
-    contract --> rules{"element checks<br/>6, 2, 3, 4 (walls)<br/>7 (dimensions)"}
+    contract --> rules{"element checks<br/>storey height, stack (storeys)<br/>6, 2, 3, 4, wall height (walls)<br/>7 (dimensions)"}
     rules -- "fails" --> refused
-    rules -- "passes" --> accepted["Accepted<br/>id: W1, W2 ... / D1 ..."]
+    rules -- "passes" --> accepted["Accepted<br/>id: storey name / W1 ... / D1 ..."]
     accepted --> state[("BIM model<br/>always valid")]
     refused -. "BIM model unchanged;<br/>the drawing reader looks again (D9, D10)" .-> reader
     state --> close["BimModel.close_storey"] --> storey{"storey checks<br/>1 loop, 5 area"}
@@ -239,11 +324,12 @@ stateDiagram-v2
     unresolved --> [*]: logged, becomes a question
 ```
 
-This shows a storey's states: walls go in while it is open; `close_storey` runs checks 1 and 5 once.
+This shows a storey's states: it is added first (a wall on a storey not added is refused, `storey-unknown`); walls
+go in while it is open; `close_storey` runs checks 1 and 5 once.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> open: first add on the storey
+    [*] --> open: add_storey accepted
     open --> open: add_wall, add_dimensions
     open --> open: close_storey refused (walls-close, footprint-area)
     open --> closed: close_storey accepted
@@ -258,14 +344,21 @@ reason at a time, D9).
 | Id | D17 | When | Rule | Tolerance | Numbers in the refusal |
 |---|---|---|---|---|---|
 | `source-missing` | - | every add | drawing, page (1 or more) and how measured are all given | - | - |
-| `bad-geometry` | - | every add | every number finite; a `missing` value has no number, any other has one; a wall's faces are not `missing`; each face at least 10 mm long; thickness above 0; a dimension string has 2 or more parts, all above 0 | - | the bad value |
+| `bad-geometry` | - | every add | every number finite; a `missing` value has no number, any other has one; a wall's faces are not `missing`; each face at least 10 mm long; thickness above 0; a dimension string has 2 or more parts, all above 0; a storey has a name; `spans` is `storeys`, `gable` or none, and comes with a height | - | the bad value |
+| `storey-unknown` | - | add wall, add dimensions, close storey | the storey was added first (`add_storey`) | - | - |
 | `storey-closed` | - | every add | no wall or dimension string is added to a closed storey | - | - |
 | `basis-unanswered` | - | every add | a number with basis `assumed` or `missing` carries the id of a question the BIM model holds (ADR 0097) | - | - (the message names the number) |
 | `bad-question` | - | ask | cause, storey and every id are not blank | - | - |
+| `storey-twice` | - | add storey | no storey of that name is held already | - | - |
+| `storey-height` | - | add storey, when the height has a number | floor to floor 2.0 to 6.0 m, ends included | - | `height`, `min`, `max` |
+| `storeys-stack` | - | add storey, when its floor level and height have numbers | sorted by floor level, each storey's floor is at or above the floor below plus that storey's height | 10 mm | `floor_level`, `below_top`, `overlap` |
+| `thickness-judged` | - | add wall, when `thickness_judged` | a thickness judged by the AI (not printed, not measured) is given, with basis `assumed` (so with a question, `basis-unanswered`), never `scaled` or any other | - | - |
 | `faces-parallel` | 6 | add wall | the two faces are parallel, and the thickness is steady along the wall | angle 0.5 degrees; thickness at the two ends differs by 5 mm or less | `angle_deg`, `thickness_start`, `thickness_end` |
 | `thickness` | 2 | add wall | thickness 100 to 600 mm, ends included | - | `thickness`, `min`, `max` |
 | `printed-length` | 3 | add wall, when `printed_length` is given | the axis length matches the printed dimension | 1% of the printed length | `measured`, `printed`, `diff_pct` |
 | `no-crossing` | 4 | add wall | the new wall's axis crosses no other wall's axis on the storey, and the new wall does not lie on another (parallel, their bodies overlap) | a point within 10 mm of a wall's end is a join, not a crossing (corner and T joins pass); parallel is within 0.5 degrees; bodies overlap when the axes are closer than half the two thicknesses added, less 1 mm, along more than 10 mm | `x`, `y` (the crossing), or `gap`, `overlap` |
+| `wall-height` | - | add wall, when its `height` has a number | above 0 and at most 15 m | - | `height`, `min`, `max` |
+| `wall-taller` | - | add wall, when its `height` and the storey's height have numbers | the wall is not taller than its storey, unless `spans` says it spans storeys or is a gable | 10 mm | `height`, `storey_height` |
 | `chain-sum` | 7 | add dimension string, when every number is there | the chain's parts add up to the overall dimension | 1 mm per part (each part printed to the mm) | `chain_sum`, `overall`, `diff` |
 | `walls-close` | 1 | close storey | the storey's external walls make one loop: at least 3 walls, each axis end meets exactly one other external wall's end, and all are in one loop | ends meet within 10 mm | `x`, `y` of a free end and `gap` to the nearest other end, or `loops`, `walls` |
 | `footprint-area` | 5 | close storey | the area inside the loop of external wall axes is positive and sane | 10 to 2,000 m2 | `area`, `min`, `max` |
@@ -274,6 +367,11 @@ Why checks 1 and 5 wait for `close_storey`: one wall cannot close a loop, and th
 reader adds every external wall of a storey, then closes it. A refused close leaves the storey open and unchanged,
 so the drawing reader can add a missing wall and close again. Rule 4 runs on every wall of the storey, external or not;
 rules 1 and 5 look at external walls only.
+
+Order on `add_storey`: `source-missing`, `bad-geometry`, `storey-twice`, `basis-unanswered`, `storey-height`,
+`storeys-stack`. Order on `add_wall`: `source-missing`, `storey-unknown`, `storey-closed`, `bad-geometry`,
+`thickness-judged`, `basis-unanswered`, `faces-parallel`, `thickness` (on the given thickness too), `printed-length`,
+`no-crossing`, `wall-height`, `wall-taller`.
 
 ### Check 1, walls-close, step by step (level 3)
 
@@ -333,12 +431,17 @@ every refusal, and stable ids.
 | `chain-sum` (7) | `test_check7_` |
 | `walls-close` (1) | `test_check1_` |
 | `footprint-area` (5) | `test_check5_` |
+| `storey-unknown`, `storey-twice`, `storey-height`, `storeys-stack` | `test_storey_` |
+| `wall-height`, `wall-taller`, a wall's height | `test_height_` |
+| `thickness-judged` | `test_judged_` |
+| quantities: face areas, centre line, outer girth | `test_quantity_` |
 
 ## Code map
 
 | Box | File |
 |---|---|
-| inputs and answers: `Source`, `Basis`, `Value`, `Question`, `WallIn`, `DimensionString`, `Wall`, `Accepted`, `Refused` | `bim/bimmodel/elements.py` |
+| inputs and answers: `Source`, `Basis`, `Value`, `Question`, `StoreyIn`, `WallIn`, `DimensionString`, `Wall`, `Accepted`, `Refused` | `bim/bimmodel/elements.py` |
+| quantities read from the BIM model: wall height, face areas, centre line, outer girth | `bim/bimmodel/quantities.py` |
 | `BimModel`: add calls, `ask`, contract order, ids, snapshot | `bim/bimmodel/bimmodel.py` |
 | the checks, one function per rule id | `bim/bimmodel/rules.py` |
 | plain geometry: distances, angles, crossings | `bim/bimmodel/geometry.py` |

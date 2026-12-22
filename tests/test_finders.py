@@ -10,6 +10,15 @@ from bim.bimmodel import BimModel
 from bim.reader.offer import Trace, close_storey, offer_wall
 from bim.reader.sheet_vectors import Outline, Segment, SheetVectors
 
+
+def with_storey(name="00"):
+    """A BIM model holding one storey of printed numbers, so walls can go on it (bim-model.md, W1.207)."""
+    from bim.bimmodel import Basis, Source, StoreyIn, Value
+    m = BimModel()
+    src = Source("A-100", 1, "storey from the level marks")
+    m.add_storey(StoreyIn(name, Value(0.0, Basis.DIMENSIONED), Value(2.7, Basis.DIMENSIONED), src))
+    return m
+
 K = 20.0                      # paper mm per metre at 1:50
 TEXTS = ["GROUND FLOOR PLAN", "SCALE 1:50"]
 WALL_W, THIN_W = 0.35, 0.13   # paper mm
@@ -69,7 +78,7 @@ def find(vec):
 
 
 def offer_all(found):
-    m, tr = BimModel(), Trace("t")
+    m, tr = with_storey(), Trace("t")
     outs = [offer_wall(m, c.id, c.look, tr) for c in found.candidates]
     r = close_storey(m, "00", tuple(c.id for c in found.candidates), tr)
     return m, outs, r

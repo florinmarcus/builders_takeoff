@@ -63,6 +63,7 @@ class Found:
     externals: list[tuple[str, External]] = field(default_factory=list)   # every external candidate, by id
     hashes: dict[str, str] = field(default_factory=dict)    # stage hashes: candidates, bands, externals
     habits: list = field(default_factory=list)              # the drawing habits' evidence (trace)
+    drawing: str = ""                                       # the drawing's title: the source of the storey added
 
 
 # ---- dimension rows ------------------------------------------------------------------------------------------
@@ -235,7 +236,7 @@ def candidates_of(vec: SheetVectors, storey: str, only: set[str] | None = None, 
         cands.append(Candidate(ids[k], _looker(storey, source, outer, inner, drawn_o, drawn_i, printed),
                                b.thickness, outer, inner, printed))
     return Found(scale, how, len(found), res.bands, cands, dims, None, res.losers, res.disagree, per, externals,
-                 hashes, seen)
+                 hashes, seen, vec.title)
 
 
 def _looker(storey: str, source: Source, outer: Line, inner: Line, drawn_o: Line, drawn_i: Line,
