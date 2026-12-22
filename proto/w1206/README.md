@@ -599,8 +599,35 @@ BIM model refused in run 1 (findings 1 and 3) are 14.40 m and 6.02 m round: with
 Noise between the 2 runs: F-008 net 7.7% (W1.213's traces, as before); the other four at most 0.9%. One BIM model
 closes on F-007, F-012 and F-013, as before.
 
-Rerun (plain code, no AI call; needs the saved folders of the earlier steps): `replay7.py`; its docstring gives the
-environment.
+### The same run against the calibrated take-offs as changed on 22 Dec (a second table, apart)
+
+The table above is like for like with W1.215: the calibrated files that step used. During this step the calibrated
+take-offs of F-008 and F-013 changed (W1.214). `score7b.py` scores the same run again, against a fresh copy loaded
+through `evals.expected_set.require`. Nothing of ours changes. F-008's three facing lines hold new numbers (588.0
+becomes 845.19 together). F-013's block line and insulation line were each split; the outside-wall line takes the
+old line's place (TR60.out 692.868 for X40, TR78.out 347.392 for X43). F-007, F-009 and F-012 are unchanged.
+
+| Band | Saved calibrated files | Fresh calibrated files |
+|---|---|---|
+| within 10% | 14 | 18 |
+| within 25% | 4 | 4 |
+| within 50% | 3 | 2 |
+| over 50% | 5 | 2 |
+
+| Job | Line | Saved | Fresh |
+|---|---|---|---|
+| F-008 | X8+X9+X10 | +45%, +57% | +1%, +9% |
+| F-013 | block: X40, now TR60.out | -69%, -69% | -48%, -48% |
+| F-013 | insulation: X43, now TR78.out | -39%, -39% | +4%, +3% |
+
+- F-013's block line counts both leaves; ours is one face, reported as it is, not doubled. So it sits at about half.
+- The 2 scores left over 50% are F-012's TR10.B1.gf, a line that is mostly length round openings, scored against our
+  wall length (unchanged here).
+- W1.215's own nets against the fresh files, for the same three lines: F-008 +1% and +9%; F-013 block -49%;
+  insulation +1%. So the change of calibrated files moves these lines, not this step.
+
+Rerun (plain code, no AI call; needs the saved folders of the earlier steps): `replay7.py`, then `score7b.py`; their docstrings
+give the environment.
 
 ## Next step (as written at the first wrap-up)
 
