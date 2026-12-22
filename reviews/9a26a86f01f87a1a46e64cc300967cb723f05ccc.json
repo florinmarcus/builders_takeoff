@@ -1,0 +1,56 @@
+{
+  "tree": "9a26a86f01f87a1a46e64cc300967cb723f05ccc",
+  "head": "cbb5e569837b7363628c667525022289c45a8309",
+  "base": "59b04b495856987a0f00744d976123688d752604",
+  "branch": "claude/evals-w1.201",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T07:29:33Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/answer_key.py",
+        "tests/test_answer_key.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 6.7,
+      "tokens": {
+        "input": 50390,
+        "output": 658
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 9.9,
+      "tokens": {
+        "input": 84793,
+        "output": 1213
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 16.6,
+  "tokens": {
+    "input": 135183,
+    "output": 1871
+  }
+}
