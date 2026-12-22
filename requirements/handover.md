@@ -58,8 +58,8 @@ Dashed: done only in the scratch prototype (W1.206), not product code. No draft 
    faces, F-008's unmeasured spot left as a question. Then, one change each: openings from the elevations; a leaf
    rule per item; blocks measured apart. Stop rule: if per-wall heights don't move F-009 and F-012 close, stop and
    look at the reading, not the BIM model.
-   State of the prototype: code on branch claude/proto-w1.206b (scratch, no PR; not on GitHub
-   when checked on 22 Dec, so it lives in the worker's session); results in S3
+   State of the prototype: code on branch claude/proto-w1.206c (head b51a78e, pushed, scratch,
+   no PR); results in S3
    takeoff/bt-cloud/proto-w1.206/ (W1.206 runs, scores, bim_add files, and the W1.193 100-run noise baseline under
    w193-noise/).
 2. **Inside walls, rooms and doors** come after outside walls. They are what the second firm's jobs (B-002, B-004:
