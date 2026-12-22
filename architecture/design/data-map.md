@@ -31,6 +31,7 @@ flowchart LR
     end
     firm --> ds["evals/drawn_set.py"] --> drawn
     drw & cards & drawn --> team["evals/team.py,<br/>evals/expected_set.py<br/>(estimator team sessions)"] --> cal
+    firm --> team
     ptr -.-> cal
     cal --> req["evals.expected_set.require<br/>default: s3paths.CALIBRATED"] --> pj["evals.expected_judge<br/>(plain judge)"]
     drawn --> hj["evals.judge_flow, evals.ledger<br/>(pair judge headline)"]
