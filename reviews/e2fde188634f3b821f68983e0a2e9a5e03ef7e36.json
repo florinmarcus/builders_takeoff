@@ -1,0 +1,62 @@
+{
+  "tree": "e2fde188634f3b821f68983e0a2e9a5e03ef7e36",
+  "head": "8807b5e5b4c449623f811fc8a12ee713a2555706",
+  "base": "0644da282556f6505a755c0a3c27b958f098b7a6",
+  "branch": "claude/proto-w1.209",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T14:03:58Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.209.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_proto_w1206_heights.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.0,
+      "tokens": {
+        "input": 53315,
+        "output": 1324
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1206/README.md",
+        "proto/w1206/heights.py",
+        "proto/w1206/prompt_wallpart_v1.txt",
+        "proto/w1206/replay3.py",
+        "proto/w1206/wallpart.py",
+        "requirements/briefs/W1.209.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.6,
+      "tokens": {
+        "input": 82471,
+        "output": 2518
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 29.6,
+  "tokens": {
+    "input": 135786,
+    "output": 3842
+  }
+}
