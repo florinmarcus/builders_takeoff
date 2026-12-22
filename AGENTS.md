@@ -64,8 +64,9 @@ model validator** (the only way into the BIM model: accepts or refuses each add,
 ## Scoring ([evals](architecture/design/evals.md))
 
 Only on the drawings-only golden set (ADR 0073): firm lines of class DRAWN or IMPLIED (ADR 0079), and, in the plain
-judge on a v4 answer key only, our own lines where 2+ independent methods agree within 5%
-([ADR 0105](decisions/0105-answer-key-holds-firm-and-our-lines.md), proposed); the pair judge headline is unchanged. A
+judge on a v4 answer key only, our own lines ([ADR 0105](decisions/0105-answer-key-holds-firm-and-our-lines.md));
+every line with a number is scored, no holes ([ADR 0110](decisions/0110-no-holes-every-line-with-a-number-is-scored.md));
+the pair judge headline is unchanged. A
 job with no firm quantities (B-004) is scored on our full take-off, its scope from the job card
 ([ADR 0108](decisions/0108-no-firm-quantities-scored-on-our-full-take-off.md), proposed). The split is fixed
 (seed 20261203): work F-002 F-005 F-007 F-008 F-009 F-011 F-012 F-013, holdout F-003 F-006 F-010 (never tune on it). Second

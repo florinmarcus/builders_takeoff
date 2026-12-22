@@ -38,6 +38,11 @@ class JudgeError(ValueError):
     """The inputs cannot be judged; the message says why."""
 
 
+
+def _count_unit(u: str) -> str:
+    """ADR 0110: an `item` line with a number scores as a count, so `item` and `nr` compare as one unit."""
+    return "nr" if u in ("item", "nr") else u
+
 def _read(p: Path):
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
 
@@ -148,7 +153,7 @@ def join(exp: dict, ours: list[dict]) -> dict:
                                       "unit": c["q"][0]["unit"]})
                 continue
             u = c["x"][0]["unit"]
-            mine = [q for q in c["q"] if q["unit"] == u]
+            mine = [q for q in c["q"] if _count_unit(q["unit"]) == _count_unit(u)]
             ours = round(sum(q["value"] for q in mine), 3)
             want = round(sum(x["quantity"] for x in c["x"]), 3)
             if mine:

@@ -127,7 +127,8 @@ def test_our_line_counts_only_when_two_independent_methods_agree():
         with pytest.raises(AK.NotAnswerKey, match="is a gap, not a number"):
             AK.build(_base(), _edits(ours=[_ours(methods=methods)]))
         key = AK.build(_base(), _edits(ours=[_ours(methods=methods, confidence="low")], gaps=[_gap(lines=["O1"])]))
-        assert [ln["id"] for ln in AK.scored(key)["lines"]] == ["X1", "X2"]
+        assert [ln["id"] for ln in AK.scored(key)["lines"]] == ["X1", "X2", "O1"]     # ADR 0110: scored, a default
+        assert key["lines"][-1]["headline"] is False                                   # the tag still says so
 
 
 def test_ours_far_from_the_firm_needs_agreeing_methods_and_a_gap():
@@ -223,7 +224,7 @@ def test_the_plain_judge_leaves_out_our_unagreed_lines(tmp_path, monkeypatch):
     E.approve(tmp_path, "T-AK01", "test")
     monkeypatch.setattr(EJ, "check_buildings", lambda exp, ks, job: None)
     out = EJ.score_job(tmp_path, tmp_path, tmp_path / "run", "T-AK01")
-    assert out["expected_lines"] == 2                            # X1, X2; O1 is a gap, not a number
+    assert out["expected_lines"] == 3                            # ADR 0110: O1's default is scored too
 
 
 def test_the_plain_judge_scores_our_agreed_line_against_a_keyset_and_a_draft(tmp_path, monkeypatch):
@@ -269,12 +270,12 @@ def test_a_firm_line_split_into_parts_is_compared_once_on_the_sum():
         AK.build(_base(), _edits(ours=[_ours(), gf, ff | {"quantity": 100.0, "methods": m(100.0)}], gaps=[_gap(lines=["X2"])]))
 
 
-def test_an_item_line_of_ours_is_never_scored_and_needs_no_gap():
+def test_an_item_line_of_ours_with_a_number_is_scored_and_needs_no_gap():
     item = _ours(id="O2", node="soffit.unspecified_item", unit="item", quantity=1, replaces=["R5"],
                  methods=[AGREE[0] | {"quantity": 1}, AGREE[1] | {"quantity": 1}], confidence="low")
     key = AK.build(_base(), _edits(ours=[_ours(), item], removed=[]))
     by = {ln["id"]: ln for ln in key["lines"]}
-    assert by["O2"]["headline"] is False and "O2" not in [ln["id"] for ln in AK.scored(key)["lines"]]
+    assert by["O2"]["headline"] is False and "O2" in [ln["id"] for ln in AK.scored(key)["lines"]]   # ADR 0110
 
 
 def test_an_item_line_replacing_firm_item_lines_is_kept_without_the_10_percent_check():
@@ -365,3 +366,77 @@ def test_a_basis_note_is_kept_shown_to_the_approver_and_never_empty():
     assert "basis_note" not in AK.build(_base(), _edits()) and "Basis note" not in AK.table(AK.build(_base(), _edits()))
     with pytest.raises(AK.NotAnswerKey, match="basis_note must be plain words"):
         AK.build(_base(), _edits(basis_note="  "))
+
+
+def test_no_holes_every_line_with_a_number_is_scored_and_holes_are_listed():
+    """ADR 0110 (Florin, 22 Dec): every line with a number is scored; a line with none, and every firm line the key
+    could not place, is a hole listed per job. The headline tag stays for a high-confidence view."""
+    key = AK.build(_base(), _edits())
+    assert key["score_rule"] == AK.SCORE_ALL and all(ln["scored"] for ln in key["lines"])
+    assert key["holes"] == [] and AK.check(key) == []
+    bare = AK.score_all(_base() | {"schema": AK.SCHEMA, "lines": _base()["lines"] + [
+        {"id": "X9", "node": "soffit.unspecified_item", "building": "B1", "storey": "all", "unit": "item",
+         "quantity": None, "from": ["R9"], "how": "agreed", "flags": []}]})
+    assert [h.get("id") or h.get("ref") for h in bare["holes"]] == ["X9", "R4", "R5"]
+    assert "X9" not in [ln["id"] for ln in AK.scored(bare)["lines"]]
+
+
+def test_a_scored_flag_that_disagrees_with_the_line_is_refused():
+    key = AK.build(_base(), _edits())
+    key["lines"][0]["scored"] = False
+    assert any("scored must be true exactly" in p for p in AK.check(key))
+    assert any("unknown score_rule" in p for p in AK.check(key | {"score_rule": "some"}))
+
+
+def test_a_key_from_before_adr_0110_keeps_its_old_scoring():
+    key = AK.build(_base(), _edits(ours=[_ours(methods=[AGREE[0]], confidence="low")], gaps=[_gap(lines=["O1"])]))
+    old = {k: v for k, v in key.items() if k not in ("score_rule", "holes")}
+    old["lines"] = [{k: v for k, v in ln.items() if k != "scored"} for ln in key["lines"]]
+    assert [ln["id"] for ln in AK.scored(old)["lines"]] == ["X1", "X2"]
+
+
+def test_the_judge_compares_an_item_line_as_a_count():
+    from evals import expected_judge as EJ
+    assert EJ._count_unit("item") == EJ._count_unit("nr") == "nr" and EJ._count_unit("m2") == "m2"
+
+
+def test_an_approved_key_converts_to_no_holes_and_only_the_flags_change(tmp_path, monkeypatch):
+    """ADR 0110 rule 6: an approved key goes to a new folder; only scored, score_rule and holes may differ."""
+    from evals import expected_set as E
+    monkeypatch.setattr(E.DS, "require", lambda golden, job: None)
+    monkeypatch.setattr(E, "drawn_sha", lambda golden, job: "d")
+    key = AK.build(_base(), _edits(ours=[_ours(methods=[AGREE[0]], confidence="low")], gaps=[_gap(lines=["O1"])]))
+    old = {k: v for k, v in key.items() if k not in ("score_rule", "holes")}
+    old["lines"] = [{k: v for k, v in ln.items() if k != "scored"} for ln in key["lines"]]
+    v6, v7 = tmp_path / "v6", tmp_path / "v7"
+    AK.save(v6, tmp_path, "T-AK01", old, {"base": "b"})
+    E.approve(v6, "T-AK01", "test")
+    before, after = AK.convert(v6, v7, tmp_path, "T-AK01")
+    assert len(AK.scored(before)["lines"]) == 2 and len(AK.scored(after)["lines"]) == 3
+    saved = E._read(v7 / "T-AK01" / E.EXPECTED)
+    assert AK.flags_only(before, saved) == [] and saved["inputs"]["base"] == "b"
+    assert AK.flags_only(before, after | {"gaps": []}) == ["gaps"]
+    with pytest.raises(E.NotExpectedSet, match="not approved"):
+        AK.convert(v7, tmp_path / "v8", tmp_path, "T-AK01")           # v7 is not approved yet
+
+
+def test_only_an_answer_key_is_converted_and_nothing_is_written_otherwise(tmp_path, monkeypatch):
+    from evals import expected_set as E
+    monkeypatch.setattr(E, "require", lambda exp, golden, job: None)
+    (tmp_path / "v3" / "T-AK01").mkdir(parents=True)
+    E._write(tmp_path / "v3" / "T-AK01" / E.EXPECTED, _base())                    # an expected.v3 set
+    with pytest.raises(AK.NotAnswerKey, match="only a expected.v4 key is converted"):
+        AK.convert(tmp_path / "v3", tmp_path / "v7", tmp_path, "T-AK01")
+    assert not (tmp_path / "v7").exists()
+
+
+def test_the_judge_scores_an_item_line_against_a_count_and_keeps_other_units_apart():
+    from evals import expected_judge as EJ
+    x = {"id": "X1", "node": "door.ironmongery", "building": "B1", "storey": "all", "unit": "item", "quantity": 8.0,
+         "from": ["R1"]}
+    q = {"id": "Q1", "node": "door.ironmongery", "building": "B1", "storey": None, "unit": "nr", "value": 8.0}
+    for xu, qu in (("item", "nr"), ("nr", "item")):
+        row = EJ.join({"lines": [x | {"unit": xu}]}, [q | {"unit": qu}])["rows"][0]
+        assert row["band"] != "unit_mismatch" and row["ours"] == 8.0
+    row = EJ.join({"lines": [x | {"unit": "m2"}]}, [q])["rows"][0]
+    assert row["band"] == "unit_mismatch"
