@@ -59,6 +59,15 @@ def test_a_sill_end_or_a_frame_line_is_not_the_end_of_the_wall():
     assert PO.jamb_lines(A, B, T, sill_ends + frame) == []
 
 
+def test_a_slanted_line_across_the_wall_is_not_a_jamb_line():
+    assert PO.jamb_lines(A, B, T, [((4.0, 0.0), (4.1, T))]) == []      # about 18 degrees off square
+
+
+def test_a_wall_traced_the_other_way_round_finds_its_jambs_too():
+    p = PO.place([(4.0, 0.0), (5.2, 0.0)], B, A, T, [jamb(4.0), jamb(5.2)])   # from B to A the inside is on the other side
+    assert p["measured"] and p["width"] == pytest.approx(1.2) and p["along"] == pytest.approx(5.4)
+
+
 def test_one_jamb_line_only_is_not_a_measure():
     p = PO.place([(4.0, 0.0), (5.2, 0.0)], A, B, T, [jamb(4.0)])
     assert not p["measured"] and p["jambs"] == (4.0, 5.2)
@@ -137,6 +146,12 @@ def test_an_opening_with_no_wall_named_pairs_by_size_alone_only_when_one_fits():
     assert not pairs and sl == ["O1"] and pl == ["P1", "P2"]
     other_storey = [s("P1", None, ("g", 1), 3.0, width=1.8, storey=0)]
     assert not PO.match(saved, other_storey)[0]
+
+
+def test_two_saved_openings_that_fit_one_plan_opening_by_size_are_not_guessed():
+    saved = [s("O1", None, None, None, width=1.8, storey=1), s("O2", None, None, None, width=1.8, storey=1)]
+    pairs, sl, pl = PO.match(saved, [s("P1", None, ("u", 1, 0), 3.0, width=1.8, storey=1)])
+    assert not pairs and sl == ["O1", "O2"] and pl == ["P1"]
 
 
 def test_a_printed_width_stays_and_a_plan_width_far_from_it_is_a_question():
