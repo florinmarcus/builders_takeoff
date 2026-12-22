@@ -130,6 +130,8 @@ def check(key: dict) -> list[str]:
         out.append("line ids repeat")
     gaps = key.get("gaps") or []
     gap_ids = [g.get("id") for g in gaps]
+    if "basis_note" in key and not (isinstance(key["basis_note"], str) and key["basis_note"].strip()):
+        out.append("basis_note must be plain words (the standard the take-off follows), not empty")
     if len(set(gap_ids)) != len(gap_ids):
         out.append("gap ids repeat")
     for ln in lines:
@@ -239,6 +241,7 @@ def build(base: dict, edits: dict) -> dict:
     key |= {"schema": SCHEMA, "adr": list(ADRS), "lines": lines, "not_scored": not_scored,
             "removed": list(removed.values()), "gaps": edits.get("gaps") or [],
             "gaps_frozen": edits.get("gaps_frozen") or {}, "gap_changes": edits.get("gap_changes") or [],
+            **({"basis_note": edits["basis_note"]} if "basis_note" in edits else {}),
             "counts": (base.get("counts") or {}) | {"key_lines": len(lines), "ours": len(ours),
                                                      "removed": len(removed), "gaps": len(edits.get("gaps") or [])}}
     problems = check(key)
@@ -252,6 +255,8 @@ def table(key: dict) -> str:
     out = [f"# {key.get('job')}: answer key ({SCHEMA})", "",
            f"{len(key['lines'])} lines, {key['counts'].get('ours', 0)} ours, {len(key['removed'])} removed, "
            f"{len(key['gaps'])} gaps", ""]
+    if key.get("basis_note"):                           # e.g. a trade package measured to NRM 2 (ADR 0107)
+        out += [f"Basis note: {key['basis_note']}", ""]
     if key.get("basis") == "scope":                     # ADR 0108: the approver reads the scope it approves
         out += ["Basis: scope (no firm quantities; our full take-off). Scope from the job card:", ""]
         out += [f"- {k}: {v}" for k, v in sorted(key["scope"].items())] + [""]

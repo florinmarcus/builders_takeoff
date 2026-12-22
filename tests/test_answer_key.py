@@ -354,3 +354,14 @@ def test_a_job_with_a_drawn_set_never_takes_the_scope_basis(tmp_path):
     E._write(golden / E.DS.MARKER, dm | {"approved": {"logs_sha256": E.DS._logs_sha(golden, dm)}})
     with pytest.raises(E.NotExpectedSet, match="has firm quantities"):
         E.require(tmp_path, golden, "T-AK02")
+
+
+def test_a_basis_note_is_kept_shown_to_the_approver_and_never_empty():
+    """W1.200: a trade package's key says which standard it follows (NRM 2, ADR 0107); empty words are refused."""
+    note = "trade package: measured and reported by NRM 2 work sections; NRM 1 tags feed only the sub-element check"
+    key = AK.build(_base(), _edits(basis_note=note))
+    assert key["basis_note"] == note and AK.check(key) == []
+    assert f"Basis note: {note}" in AK.table(key)
+    assert "basis_note" not in AK.build(_base(), _edits()) and "Basis note" not in AK.table(AK.build(_base(), _edits()))
+    with pytest.raises(AK.NotAnswerKey, match="basis_note must be plain words"):
+        AK.build(_base(), _edits(basis_note="  "))

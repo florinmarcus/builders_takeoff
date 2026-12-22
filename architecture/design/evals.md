@@ -86,7 +86,9 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    drawings, built by plain code from an `edits.json` kept beside the key (outside git). Every line: `source`
    (`firm` or `ours`), `confidence` (high, medium, low) and `evidence` (firm refs; or pages and how). A firm line not
    on the drawings is `removed` with why and evidence; one our line `replaces` stands for is replaced whole. The
-   key's `gaps`: id, question to the estimator, why (evidence), lines affected, default. A `default` line is never
+   key's `gaps`: id, question to the estimator, why (evidence), lines affected, default. An optional `basis_note`
+   (plain words, never empty) says which standard the take-off follows, e.g. a trade package measured by NRM 2 work
+   sections (ADR 0107); `expected.md` prints it for the approver. A `default` line is never
    high and always named by a gap. Our line records its `methods` and is scored by the plain judge
    (`headline: true`) only when 2+ independent methods agree within 5%, never in unit `item` ("1 item" by two
    methods is no measurement; such a line is kept, unscored, needs no gap and has no 10% check against the firm);
@@ -108,11 +110,13 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
      is a non-empty name, and the names must differ between independent ways of measuring.
    - `gaps`: [{`id`, `question`, `why`, `evidence`: {`pages`, `how`}, `lines`: [line ids], `default`}]
    - `gaps_frozen`: {`date`, `sha256`} (written by `answer_key freeze`)
-   - `gap_changes`: [{`date`, `why`, `runs_unseen`: true, `sha256_before`, `sha256_after`}] We measure
+   - `gap_changes`: [{`date`, `why`, `runs_unseen`: true, `sha256_before`, `sha256_after`}]
+   - `basis_note` (optional): plain words, never empty; the standard the take-off follows (ADR 0107); `build`
+     copies it into the key. We measure
    to a published standard, never a firm's habits. `check()` lists every problem; `build` and
    `expected_set.require` refuse a key with any. A new key goes to a new folder; Florin approves it with
    `expected_set approve`. Names: the schema is `expected.v4`. **The folder scorers use is `expected-v6/`**
-   (22 Dec: F-002, F-007, F-008, F-009, F-012, all approved); pass it as `--expected`. A key changed after approval
+   (22 Dec: F-002, F-007, F-008, F-009, F-012, B-004, B-002, all approved; new jobs are added as rows); pass it as `--expected`. A key changed after approval
    goes to a new folder with the unchanged keys carried over byte for byte, approval rows included, so scorers
    always point at one complete folder. `expected-v5/` holds the first approvals; `expected-v4/` holds v3 keys.
 
