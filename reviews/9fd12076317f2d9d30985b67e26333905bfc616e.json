@@ -1,0 +1,87 @@
+{
+  "tree": "9fd12076317f2d9d30985b67e26333905bfc616e",
+  "head": "c9da01ffd3a0bcbcc089530465c3f1483c7c5c8b",
+  "base": "793410bef47e6abc44f174ef8ef32459e13e6a5e",
+  "branch": "claude/proto-w1.213",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T15:11:36Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.213.md",
+    "requirements/briefs/W1.211.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/rules.py",
+        "tests/test_bim_model.py",
+        "tests/test_proto_w1206_storeys.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.7,
+      "tokens": {
+        "input": 146647,
+        "output": 2594
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model.md",
+        "architecture/design/rules-register.md",
+        "proto/w1206/README.md",
+        "proto/w1206/prompt_stage2_v3.txt",
+        "proto/w1206/replay3.py",
+        "proto/w1206/replay4.py",
+        "proto/w1206/replay5.py",
+        "proto/w1206/storeys.py",
+        "proto/w1206/upper_inputs.py",
+        "proto/w1206/uppertrace.py",
+        "requirements/briefs/W1.211.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.2,
+      "tokens": {
+        "input": 177028,
+        "output": 3912
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "requirements/briefs/W1.213.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.9,
+      "tokens": {
+        "input": 81769,
+        "output": 1511
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 56.9,
+  "tokens": {
+    "input": 405444,
+    "output": 8017
+  }
+}
