@@ -14,6 +14,7 @@ from bim.bimmodel import (
     Basis,
     BimModel,
     DimensionString,
+    OpeningIn,
     Refused,
     Source,
     StoreyIn,
@@ -1076,3 +1077,345 @@ def test_parts_a_building_with_no_parts_named_closes_as_before():
     m = built(box())
     assert m.close_storey("00") == Accepted("00")
     assert qty.centre_line(m, "00").number == pytest.approx(36.0)
+
+
+# ---- openings in walls (W1.216; bim-model.md, "Openings in walls") --------------------------------------------
+# The block and wing above, with the block's first floor. Wall ids: W1 (0,0)-(10,0) and W5 (0,8)-(0,0) on 00;
+# W7 the wing's end wall (14,2)-(14,5), 3 m long on a 3.1 m storey; W9 (0,0)-(10,0) on 01.
+
+SCHED = Source(drawing="A-600", page=1, how="size from the window and door schedule, place from the plan")
+
+
+def opening(wall_id="W1", offset=1.0, width=1.2, height=1.2, sill=0.9, *, kind="window", basis=Basis.SCHEDULE,
+            question=None, judged=False, shape="rectangle", shape_question=None, source=SCHED,
+            offset_value=None, sill_value=None, width_value=None, height_value=None):
+    """An opening of schedule sizes, its place scaled off the plan (or another basis for its size)."""
+    return OpeningIn(wall=wall_id, kind=kind,
+                     offset=offset_value or Value(offset, Basis.SCALED),
+                     sill=sill_value or Value(sill, Basis.SCALED),
+                     width=width_value or Value(width, basis, question),
+                     height=height_value or Value(height, basis, question),
+                     source=source, size_judged=judged, shape=shape, shape_question=shape_question)
+
+
+def door(wall_id="W1", offset=4.0, width=0.9, height=2.1, **kw):
+    return opening(wall_id, offset, width, height, 0.0, kind="door", **kw)
+
+
+def two_storeys_and_wing():
+    """block_and_wing plus the block's first-floor walls (W9 to W12); nothing closed."""
+    m = block_and_wing()
+    for p, q in ((0, 0), (10, 0)), ((10, 0), (10, 8)), ((10, 8), (0, 8)), ((0, 8), (0, 0)):
+        assert isinstance(m.add_wall(wall(p, q, storey="01")), Accepted)
+    return m
+
+
+def put(o):
+    return lambda m: m.add_opening(o)
+
+
+def test_opening_accepts_and_numbers_openings_in_order():
+    m = two_storeys_and_wing()
+    assert m.add_opening(opening()) == Accepted("O1")
+    assert m.add_opening(door()) == Accepted("O2")
+    assert m.add_opening(opening("W9", 2.0, 1.5)) == Accepted("O3")
+    o = m.openings["O2"]
+    assert (o.wall, o.storey, o.kind, o.width, o.sill) == ("W1", "00", "door", Value(0.9, Basis.SCHEDULE),
+                                                           Value(0.0, Basis.SCALED))
+    assert m.openings["O3"].storey == "01" and o.source == SCHED
+
+
+def test_opening_a_refusal_uses_no_id():
+    m = two_storeys_and_wing()
+    refuse(m, put(opening("W99")), "wall-unknown")
+    assert m.add_opening(opening()) == Accepted("O1")
+
+
+def test_opening_refuses_no_source():
+    m = two_storeys_and_wing()
+    refuse(m, put(opening(source=Source("", 1, "read"))), "source-missing")
+
+
+def test_opening_refuses_a_wall_not_held():
+    r = refuse(two_storeys_and_wing(), put(opening("W13")), "wall-unknown")
+    assert "W13" in r.message
+
+
+def test_opening_refuses_a_wall_on_a_closed_storey():
+    m = two_storeys_and_wing()
+    assert isinstance(m.close_storey("01"), Accepted)
+    refuse(m, put(opening("W9")), "storey-closed")
+    assert m.add_opening(opening("W1")) == Accepted("O1")          # storey 00 is still open
+
+
+@pytest.mark.parametrize("o", [
+    opening(kind="rooflight"),
+    opening(shape="round"),
+    opening(width_value=Value(math.inf, Basis.SCHEDULE)),
+    opening(height_value=Value(None, Basis.SCHEDULE)),
+    opening(sill_value=Value(0.9, Basis.MISSING)),
+    opening(offset_value=Value(math.nan, Basis.SCALED)),
+])
+def test_opening_refuses_a_bad_kind_shape_or_number(o):
+    refuse(two_storeys_and_wing(), put(o), "bad-geometry")
+
+
+def test_opening_refuses_a_judged_size_that_is_not_assumed():
+    m = two_storeys_and_wing()
+    r = refuse(m, put(opening(judged=True, basis=Basis.SCALED)), "size-judged")
+    assert "width" in r.message and r.nearby == ("W1",)
+    q = m.ask("opening size judged from a picture", "00", ("C1",)).id
+    half = opening(judged=True, width_value=Value(1.2, Basis.ASSUMED, q), height_value=Value(1.2, Basis.SCHEDULE))
+    assert "height" in refuse(m, put(half), "size-judged").message
+
+
+def test_opening_refuses_a_judged_size_with_no_question_and_accepts_it_with_one():
+    m = two_storeys_and_wing()
+    refuse(m, put(opening(judged=True, basis=Basis.ASSUMED)), "basis-unanswered")
+    refuse(m, put(opening(judged=True, basis=Basis.ASSUMED, question="Q9")), "basis-unanswered")
+    q = m.ask("opening size judged from a picture", "00", ("C1",)).id
+    assert m.add_opening(opening(judged=True, basis=Basis.ASSUMED, question=q)) == Accepted("O1")
+    assert qty.opening_area(m, "O1") == Value(pytest.approx(1.44), Basis.ASSUMED, q)
+
+
+def test_opening_refuses_an_assumed_offset_with_no_question():
+    m = two_storeys_and_wing()
+    refuse(m, put(opening(offset_value=Value(1.0, Basis.ASSUMED))), "basis-unanswered")
+
+
+def test_opening_refuses_an_arched_head_with_no_question_held():
+    m = two_storeys_and_wing()
+    refuse(m, put(door(width=2.4, height=2.4, shape="arched")), "arched-head")
+    r = refuse(m, put(door(width=2.4, height=2.4, shape="arched", shape_question="Q7")), "arched-head")
+    assert "Q7" in r.message
+
+
+def test_opening_an_arched_head_is_its_rectangle_assumed_with_its_question():
+    m = two_storeys_and_wing()
+    q = m.ask("arched head: held as the rectangle to its crown", "00", ("C4",)).id
+    assert m.add_opening(door(width=2.4, height=2.4, shape="arched", shape_question=q)) == Accepted("O1")
+    assert qty.opening_area(m, "O1") == Value(pytest.approx(5.76), Basis.ASSUMED, q)
+    assert qty.opening_perimeter(m, "O1") == Value(pytest.approx(9.6), Basis.ASSUMED, q)
+    net_a, _ = qty.wall_areas(m, "W1").net
+    assert net_a.basis is Basis.ASSUMED and net_a.question == q
+
+
+@pytest.mark.parametrize("kw, name", [({"width": 0.0}, "width"), ({"width": -1.2}, "width"),
+                                      ({"height": 0.0}, "height"), ({"height": -0.5}, "height")])
+def test_opening_refuses_a_width_or_height_not_above_zero(kw, name):
+    r = refuse(two_storeys_and_wing(), put(opening(**kw)), "opening-size")
+    assert list(r.numbers) == [name]
+
+
+def test_opening_refuses_one_that_starts_before_the_walls_start():
+    r = refuse(two_storeys_and_wing(), put(opening(offset=-0.5)), "opening-in-wall")
+    assert r.numbers == {"offset": -0.5, "width": 1.2, "end": pytest.approx(0.7), "wall_length": pytest.approx(10.0)}
+    assert r.nearby == ("W1",)
+
+
+def test_opening_refuses_one_that_runs_past_the_walls_end():
+    r = refuse(two_storeys_and_wing(), put(opening(offset=9.5)), "opening-in-wall")       # ends at 10.7 on 10 m
+    assert r.numbers == {"offset": 9.5, "width": 1.2, "end": pytest.approx(10.7), "wall_length": pytest.approx(10.0)}
+
+
+def test_opening_refuses_a_number_that_cannot_fit_while_the_other_is_missing():
+    m = two_storeys_and_wing()
+    q = m.ask("opening not fully read", "00", ("C3",)).id
+    gone = Value(None, Basis.MISSING, q)
+    r = refuse(m, put(opening(offset_value=gone, width=12.0)), "opening-in-wall")           # 12 m in a 10 m wall
+    assert r.numbers == {"width": 12.0, "wall_length": pytest.approx(10.0)}
+    r = refuse(m, put(opening(offset=50.0, width_value=gone)), "opening-in-wall")
+    assert r.numbers == {"offset": 50.0, "wall_length": pytest.approx(10.0)}
+    r = refuse(m, put(opening(sill_value=gone, height=3.0)), "opening-in-height")           # 3.0 m in a 2.7 m wall
+    assert r.numbers == {"height": 3.0, "wall_height": 2.7}
+    r = refuse(m, put(opening(sill=2.9, height_value=gone)), "opening-in-height")
+    assert r.numbers == {"sill": 2.9, "wall_height": 2.7}
+    assert isinstance(m.add_opening(opening(offset_value=gone, width=1.2)), Accepted)       # what is there fits
+
+
+def test_opening_one_exactly_as_long_as_its_wall_is_accepted():
+    m = two_storeys_and_wing()                                    # the wing's end wall W7 is 3 m: a sliding door
+    assert m.add_opening(door("W7", 0.0, 3.0, 2.4)) == Accepted("O1")
+
+
+def test_opening_8_mm_over_the_walls_end_fits_and_12_mm_does_not():
+    m = two_storeys_and_wing()
+    refuse(m, put(door("W7", 0.0, 3.012, 2.4)), "opening-in-wall")
+    assert isinstance(m.add_opening(door("W7", 0.0, 3.008, 2.4)), Accepted)
+
+
+def test_opening_refuses_a_sill_below_the_walls_foot():
+    r = refuse(two_storeys_and_wing(), put(opening(sill=-0.3)), "opening-in-height")
+    assert r.numbers == {"sill": -0.3}
+
+
+def test_opening_refuses_a_head_above_the_wall_head():
+    r = refuse(two_storeys_and_wing(), put(opening(sill=1.6, height=1.2)), "opening-in-height")   # 2.8 on 2.7 m
+    assert r.numbers == {"sill": 1.6, "height": 1.2, "head": pytest.approx(2.8), "wall_height": 2.7}
+
+
+def test_opening_height_is_checked_against_the_walls_own_storey_and_own_height():
+    m = two_storeys_and_wing()
+    assert isinstance(m.add_opening(opening("W7", 0.2, 1.0, 2.0, 1.0)), Accepted)   # head 3.0 on the wing's 3.1 m
+    refuse(m, put(opening("W1", 6.0, 1.0, 2.0, 1.0)), "opening-in-height")          # head 3.0 on the block's 2.7 m
+    low = new()
+    low.add_wall(wall((0, 0), (10, 0), height=Value(2.2, Basis.SCALED)))            # a wall with its own height
+    r = refuse(low, put(door(height=2.3)), "opening-in-height")
+    assert r.numbers["wall_height"] == 2.2
+
+
+def test_opening_a_missing_wall_height_waits():
+    m = BimModel()
+    q = m.ask("storey height not read", "00", ("00",)).id
+    m.add_storey(StoreyIn("00", Value(0.0, Basis.DIMENSIONED), Value(None, Basis.MISSING, q), SRC))
+    m.add_wall(wall((0, 0), (10, 0)))
+    assert m.add_opening(opening(sill=1.6, height=4.0)) == Accepted("O1")
+    refuse(m, put(opening(offset=5.0, sill=-0.3)), "opening-in-height")             # the foot is known all the same
+    assert qty.wall_areas(m, "W1").net[0] == Value(None, Basis.MISSING, q)
+
+
+def test_opening_refuses_the_same_opening_read_twice():
+    m = two_storeys_and_wing()
+    m.add_opening(opening())
+    r = refuse(m, put(opening()), "openings-overlap")
+    assert r.numbers == {"overlap_along": pytest.approx(1.2), "overlap_up": pytest.approx(1.2)}
+    assert r.nearby == ("O1", "W1")
+
+
+def test_opening_refuses_two_that_overlap_in_part():
+    m = two_storeys_and_wing()
+    m.add_opening(opening(offset=1.0, width=1.2))
+    r = refuse(m, put(opening(offset=2.0, width=1.2)), "openings-overlap")           # 2.0 to 2.2 shared
+    assert r.numbers["overlap_along"] == pytest.approx(0.2)
+
+
+def test_opening_side_by_side_and_one_above_another_are_accepted():
+    m = two_storeys_and_wing()
+    assert isinstance(m.add_opening(door(offset=4.0, width=0.9, height=2.1)), Accepted)
+    assert isinstance(m.add_opening(door(offset=4.9, width=0.9, height=2.1)), Accepted)      # touching jambs
+    assert isinstance(m.add_opening(opening(offset=4.0, width=0.9, height=0.4, sill=2.2)), Accepted)   # a fanlight
+    assert isinstance(m.add_opening(opening("W5", 1.0)), Accepted)                           # the same place, another wall
+
+
+def test_opening_overlap_along_the_wall_refuses_when_a_height_is_not_there():
+    m = two_storeys_and_wing()
+    q = m.ask("window height not on the schedule", "00", ("C2",)).id
+    assert isinstance(m.add_opening(opening(height_value=Value(None, Basis.MISSING, q))), Accepted)
+    r = refuse(m, put(opening(offset=1.5, sill=2.0, height=0.5)), "openings-overlap")
+    assert "overlap_up" not in r.numbers
+
+
+def test_opening_quantities_of_a_block_and_wing_by_hand():
+    m = two_storeys_and_wing()
+    for o in (opening("W1", 1.0, 1.2, 1.2, 0.9),             # window 1.44 m2, round it 4.8 m
+              door("W1", 4.0, 0.9, 2.1),                     # door 1.89 m2, 6.0 m
+              door("W7", 0.0, 3.0, 2.4),                     # sliding door, the wing's whole end wall: 7.2 m2, 10.8 m
+              opening("W9", 2.0, 1.5, 1.2, 0.9)):            # first-floor window 1.8 m2, 5.4 m
+        assert isinstance(m.add_opening(o), Accepted)
+    assert isinstance(m.close_storey("00", ("wing 00",)), Accepted) and isinstance(m.close_storey("01"), Accepted)
+    w1 = qty.wall_areas(m, "W1")                             # faces 10.3 and 9.7 m x 2.7 m, less 3.33 m2
+    assert sorted(v.number for v in w1.gross) == pytest.approx([26.19, 27.81])
+    assert w1.openings == Value(pytest.approx(3.33), Basis.CALCULATED) and w1.count == 2
+    assert sorted(v.number for v in w1.net) == pytest.approx([22.86, 24.48])
+    assert w1.sources == (SRC, SCHED)
+    assert [v.number for v in w1.deducted] == pytest.approx([3.33, 3.33])     # both openings lie on both faces
+    w7 = qty.wall_areas(m, "W7")                             # faces 3.3 and 2.7 m x 3.1 m; the door is 3.0 x 2.4 m
+    assert w7.openings.number == pytest.approx(7.2)
+    # the mitred inner face is 2.7 m: only 2.7 m of the door lies on it (6.48 m2); all 3.0 m on the outer (7.2 m2)
+    assert sorted(v.number for v in w7.deducted) == pytest.approx([6.48, 7.2])
+    assert sorted(v.number for v in w7.net) == pytest.approx([2.7 * 3.1 - 6.48, 3.3 * 3.1 - 7.2])     # 1.89, 3.03
+    plain = qty.wall_areas(m, "W5")
+    assert plain.count == 0 and plain.openings == Value(0, Basis.CALCULATED) and plain.net == plain.gross
+    assert plain.deducted == (Value(0, Basis.CALCULATED), Value(0, Basis.CALCULATED))
+    assert plain.gross == qty.face_areas(m, "W5")            # the gross figures are the ones of before
+    total = qty.total_wall_areas(m)                          # axes: block ground 33 m, wing 11 m, first floor 36 m
+    assert total.gross == Value(pytest.approx(33 * 2.7 + 11 * 3.1 + 36 * 2.7), Basis.CALCULATED)      # 220.4
+    assert total.openings.number == pytest.approx(12.33)     # 1.44 + 1.89 + 7.2 + 1.8
+    assert total.deducted.number == pytest.approx(11.97)     # the sliding door on its mean face: (6.48 + 7.2) / 2
+    assert total.net == Value(pytest.approx(208.43), Basis.CALCULATED)
+    ground = qty.total_wall_areas(m, [w.id for w in m.walls.values() if w.storey != "01"])
+    assert (ground.gross.number, ground.openings.number, ground.net.number) == pytest.approx((123.2, 10.53, 113.03))
+    t = qty.opening_totals(m)
+    assert t.count == {"window": 2, "door": 2}
+    assert t.area["window"].number == pytest.approx(3.24) and t.area["door"].number == pytest.approx(9.09)
+    assert t.perimeter == Value(pytest.approx(27.0), Basis.CALCULATED) and t.sources == (SCHED,)
+    assert qty.opening_totals(m, ["W9"]).count == {"window": 1, "door": 0}
+    assert qty.centre_line(m, "00").number == pytest.approx(44.0)       # openings leave the loop as it was
+
+
+def test_opening_as_big_as_its_wall_leaves_no_face_below_zero():
+    m = two_storeys_and_wing()                               # the wing's end wall, 3.0 m on its axis, 3.1 m high
+    assert isinstance(m.add_opening(door("W7", 0.0, 3.0, 3.1)), Accepted)
+    a = qty.wall_areas(m, "W7")
+    assert a.openings.number == pytest.approx(9.3)
+    assert sorted(v.number for v in a.net) == pytest.approx([0.0, 0.3 * 3.1])    # inner face all door; outer 0.3 m left
+    assert all(v.number >= -1e-9 for v in a.net)
+    assert qty.total_wall_areas(m, ["W7"]).net.number == pytest.approx(0.15 * 3.1)
+
+
+def test_opening_two_that_fill_a_face_and_share_10_mm_take_the_shared_strip_off_once():
+    m = two_storeys_and_wing()                               # W7's inner face is 2.7 m; the two share 10 mm, allowed
+    assert isinstance(m.add_opening(door("W7", 0.0, 1.505, 3.1)), Accepted)
+    assert isinstance(m.add_opening(door("W7", 1.495, 1.505, 3.1)), Accepted)
+    a = qty.wall_areas(m, "W7")                              # every accepted BIM model answers: nothing raises
+    assert a.openings.number == pytest.approx(2 * 1.505 * 3.1)                  # the two doors' own areas, 9.331
+    # together they cover 0 to 3.0 m: all of the 2.7 m inner face, 3.0 m of the 3.3 m outer face
+    assert sorted(v.number for v in a.deducted) == pytest.approx([2.7 * 3.1, 3.0 * 3.1])
+    assert sorted(v.number for v in a.net) == pytest.approx([0.0, 0.3 * 3.1])
+    assert all(v.number >= 0 and v.basis is Basis.CALCULATED for v in a.net)
+    total = qty.total_wall_areas(m, ["W7"])
+    assert total.deducted.number == pytest.approx(2.85 * 3.1) and total.net.number == pytest.approx(0.15 * 3.1)
+    assert qty.opening_totals(m, ["W7"]).count == {"window": 0, "door": 2}
+
+
+def test_opening_a_fanlight_above_a_door_and_a_door_beside_come_off_once_each():
+    m = two_storeys_and_wing()
+    for o in (door(offset=4.0, width=0.9, height=2.1), door(offset=4.9, width=0.9, height=2.1),
+              opening(offset=4.0, width=0.9, height=0.4, sill=2.2)):
+        assert isinstance(m.add_opening(o), Accepted)
+    a = qty.wall_areas(m, "W1")
+    assert [v.number for v in a.deducted] == pytest.approx([4.14, 4.14])        # 1.89 + 1.89 + 0.36, no overlap
+    assert a.openings.number == pytest.approx(4.14)
+
+
+def test_opening_totals_count_a_wall_named_twice_once():
+    m = two_storeys_and_wing()
+    m.add_opening(opening())
+    once, twice = qty.total_wall_areas(m, ["W1"]), qty.total_wall_areas(m, ["W1", "W1"])
+    assert twice == once and once.openings.number == pytest.approx(1.44)
+    assert qty.opening_totals(m, ["W1", "W1"]) == qty.opening_totals(m, ["W1"])
+
+
+def test_opening_totals_refuse_a_wall_id_not_held():
+    m = two_storeys_and_wing()
+    m.add_opening(opening())
+    for ids in (["W99"], ["W1", "W99"], "W1"):               # a bare string is not a list of ids
+        with pytest.raises(KeyError):
+            qty.opening_totals(m, ids)
+        with pytest.raises(KeyError):
+            qty.total_wall_areas(m, ids)
+    assert qty.opening_totals(m, ["W1"]).count == {"window": 1, "door": 0}
+
+
+def test_opening_quantities_are_missing_while_a_size_is():
+    m = two_storeys_and_wing()
+    q = m.ask("window height not on the schedule", "00", ("C2",)).id
+    m.add_opening(opening(height_value=Value(None, Basis.MISSING, q)))
+    m.add_opening(door())
+    assert qty.opening_area(m, "O1") == Value(None, Basis.MISSING, q)
+    assert qty.wall_areas(m, "W1").openings == Value(None, Basis.MISSING, q)
+    assert qty.wall_areas(m, "W1").deducted[0] == Value(None, Basis.MISSING, q)
+    assert qty.total_wall_areas(m).net == Value(None, Basis.MISSING, q)
+    t = qty.opening_totals(m)
+    assert t.count == {"window": 1, "door": 1}                          # the count needs no size
+    assert t.area["window"].basis is Basis.MISSING and t.area["door"].number == pytest.approx(1.89)
+    assert t.perimeter.basis is Basis.MISSING
+
+
+def test_opening_in_a_gable_has_no_rectangle_net_area():
+    m = new()
+    m.add_wall(wall((0, 0), (10, 0), height=Value(4.0, Basis.SCALED), spans="gable"))
+    assert isinstance(m.add_opening(opening(sill=2.8, height=0.6)), Accepted)
+    assert qty.opening_area(m, "O1").number == pytest.approx(0.72)
+    with pytest.raises(ValueError):
+        qty.wall_areas(m, "W1")

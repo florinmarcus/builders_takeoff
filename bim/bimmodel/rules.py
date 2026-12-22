@@ -11,11 +11,15 @@ from itertools import pairwise
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import (
+    OPENING_KINDS,
+    OPENING_SHAPES,
     SPANS,
     UNANSWERED,
     Basis,
     DimensionString,
     Line,
+    Opening,
+    OpeningIn,
     Pt,
     Refused,
     Source,
@@ -39,6 +43,7 @@ STOREY_H_M = (2.0, 6.0)      # storey-height: floor to floor (bim-model.md, "Sto
 STACK_M = 0.010              # storeys-stack: a floor this far into the storey below still stacks
 WALL_H_M = (0.0, 15.0)       # wall-height: above 0, at most 15 m
 TALLER_M = 0.010             # wall-taller: a wall this much taller than its storey still fits
+OPENING_FIT_M = 0.010        # opening-in-wall, opening-in-height, openings-overlap: this much over still fits
 EPS = 1e-9                   # float noise on every tolerance
 
 Near = Callable[[Pt | Line], tuple[str, ...]]
@@ -402,3 +407,145 @@ def footprint_area(storey: str, area: float, near: Near, corner: Pt) -> Refused 
     return Refused("footprint-area", f"Storey {storey}'s footprint is {area:.1f} m2 (10 to 2,000 m2).",
                    {"area": area, "min": lo, "max": hi}, near(corner),
                    "Check the scale first; then that the loop is the building, not a detail.")
+
+
+# ---- openings in walls (W1.216; bim-model.md, "Openings in walls") -------------------------------------------
+
+def wall_unknown(wall: str, walls: Collection[str]) -> Refused | None:
+    if wall in walls:
+        return None
+    return Refused("wall-unknown", f"Wall {wall} is not in the BIM model; an opening sits in a wall held.", {}, (),
+                   "Add the wall first and give its id; an opening whose wall was refused is a question.")
+
+
+def bad_opening_geometry(o: OpeningIn) -> Refused | None:
+    if o.kind not in OPENING_KINDS:
+        return _bad(f"An opening is a window or a door, not '{o.kind}'.", {}, "Say window or door.")
+    if o.shape not in OPENING_SHAPES:
+        return _bad(f"An opening's shape is rectangle or arched, not '{o.shape}'.", {},
+                    "Say arched for an arched head; any other shape is a question.")
+    for name, v in opening_values(o):
+        bad_value = _value_shape(name, v)
+        if bad_value:
+            return bad_value
+    return None
+
+
+def opening_values(o: OpeningIn | Opening) -> list[tuple[str, Value]]:
+    return [("opening's offset", o.offset), ("opening's sill", o.sill), ("opening's width", o.width),
+            ("opening's height", o.height)]
+
+
+def size_judged(o: OpeningIn) -> Refused | None:
+    """A size the AI judged from a picture (not printed, not measured) is assumed, with a question."""
+    if not o.size_judged:
+        return None
+    for name, v in (("width", o.width), ("height", o.height)):
+        if v.basis is not Basis.ASSUMED:
+            return Refused("size-judged", f"An opening size the AI judged is assumed, with a question; the {name} "
+                           f"has basis {v.basis.value}.", {}, (o.wall,),
+                           "Give the judged width and height as assumed and ask their question; scaled means "
+                           "measured.")
+    return None
+
+
+def arched_head(o: OpeningIn, questions: set[str] | frozenset[str]) -> Refused | None:
+    """An arched opening is held as its rectangle to the crown, so it carries a question the BIM model holds."""
+    if o.shape != "arched" or (o.shape_question is not None and o.shape_question in questions):
+        return None
+    known = "no question" if o.shape_question is None else f"question {o.shape_question}, which is not asked"
+    return Refused("arched-head", f"An arched opening is held as a rectangle to its crown, with a question; this "
+                   f"one has {known}.", {}, (o.wall,),
+                   "Ask the question first (BimModel.ask: arched head, the storey, ids), then give its id.")
+
+
+def opening_size(o: OpeningIn) -> Refused | None:
+    """Width and height are above 0."""
+    for name, v in (("width", o.width), ("height", o.height)):
+        if v.number is not None and v.number <= EPS:
+            return Refused("opening-size", f"The opening's {name} is {v.number:.3f} m; it must be above 0.",
+                           {name: v.number}, (o.wall,), "Read the size again, on the schedule or the elevation.")
+    return None
+
+
+def opening_in_wall(o: OpeningIn, w: Wall) -> Refused | None:
+    """The opening lies within the wall's length (its axis), within 10 mm. One as long as its wall fits. Each number
+    that is there is checked on its own: an offset past the wall's end or a width longer than the wall is refused
+    even while the other is missing."""
+    start, width = o.offset.number, o.width.number
+    end = None if start is None or width is None else start + width
+    fit = w.length + OPENING_FIT_M + EPS
+    numbers = {k: v for k, v in (("offset", start), ("width", width), ("end", end)) if v is not None}
+    numbers["wall_length"] = w.length
+    if start is not None and start < -OPENING_FIT_M - EPS:
+        where = f"starts {-start:.3f} m before the wall's start"
+    elif start is not None and start > fit:
+        where = f"starts at {start:.3f} m; the wall is {w.length:.3f} m long"
+    elif width is not None and width > fit:
+        where = f"is {width:.3f} m wide; the wall is {w.length:.3f} m long"
+    elif end is not None and end > fit:
+        where = f"ends at {end:.3f} m; the wall is {w.length:.3f} m long"
+    else:
+        return None
+    return Refused("opening-in-wall", f"The opening is not within wall {w.id}: it {where}.", numbers, (w.id,),
+                   "Check which wall it sits in, and the offset from the wall's start; an opening across two walls "
+                   "is two openings or a question.")
+
+
+def opening_in_height(o: OpeningIn, wall_h: float | None, w: Wall) -> Refused | None:
+    """The sill is at or above the wall's foot and the head at or below the wall's head, within 10 mm. Each number
+    that is there is checked on its own: a sill above the wall's head or a height taller than the wall is refused
+    even while the other is missing. A wall height that is missing waits; the foot is always known."""
+    sill, height = o.sill.number, o.height.number
+    if sill is not None and sill < -OPENING_FIT_M - EPS:
+        return Refused("opening-in-height", f"The opening's sill is {-sill:.3f} m below the foot of wall {w.id}.",
+                       {"sill": sill}, (w.id,),
+                       "Check the sill level and the storey: the opening may sit on the storey below.")
+    if wall_h is None:
+        return None
+    head = None if sill is None or height is None else sill + height
+    fit = wall_h + OPENING_FIT_M + EPS
+    numbers = {k: v for k, v in (("sill", sill), ("height", height), ("head", head)) if v is not None}
+    numbers["wall_height"] = wall_h
+    if sill is not None and sill > fit:
+        what = f"sill at {sill:.3f} m is"
+    elif height is not None and height > fit:
+        what = f"height of {height:.3f} m is"
+    elif head is not None and head > fit:
+        what = f"head at {head:.3f} m is"
+    else:
+        return None
+    return Refused("opening-in-height", f"The opening's {what} above the head of wall {w.id} ({wall_h:.3f} m).",
+                   numbers, (w.id,), "Check the sill and the height, the drawing's scale, and the wall's height.")
+
+
+def openings_overlap(o: OpeningIn, others: Sequence[Opening]) -> Refused | None:
+    """Two openings in one wall do not overlap (by more than 10 mm each way). When a number up the wall is not
+    there, overlap along the wall alone refuses: the same opening read twice is the common slip."""
+    a = _span(o.offset, o.width)
+    if a is None:
+        return None
+    for p in others:
+        b = _span(p.offset, p.width)
+        if b is None:
+            continue
+        along = min(a[1], b[1]) - max(a[0], b[0])
+        if along <= OPENING_FIT_M + EPS:
+            continue
+        va, vb = _span(o.sill, o.height), _span(p.sill, p.height)
+        up = None if va is None or vb is None else min(va[1], vb[1]) - max(va[0], vb[0])
+        if up is not None and up <= OPENING_FIT_M + EPS:
+            continue
+        numbers = {"overlap_along": along}
+        if up is not None:
+            numbers["overlap_up"] = up
+        return Refused("openings-overlap", f"The opening overlaps {p.id} in wall {o.wall} along {along:.3f} m.",
+                       numbers, (p.id, o.wall), "One opening read twice, or a wrong offset: keep one, or measure "
+                       "the offsets again.")
+    return None
+
+
+def _span(start: Value, size: Value) -> tuple[float, float] | None:
+    if start.number is None or size.number is None:
+        return None
+    return start.number, start.number + size.number
