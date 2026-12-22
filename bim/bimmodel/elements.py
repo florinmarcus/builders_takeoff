@@ -84,6 +84,28 @@ class WallIn:
     thickness_judged: bool = False        # the AI judged the thickness: basis assumed, with a question
 
 
+OPENING_KINDS = ("window", "door")
+OPENING_SHAPES = ("rectangle", "arched")
+
+
+@dataclass(frozen=True)
+class OpeningIn:
+    """An opening in a wall (W1.216): a window or a door. Every number is a `Value`, metres. `offset` runs along the
+    wall's axis from `Wall.start` to the opening's near edge; `sill` is the opening's foot above the wall's foot
+    (its storey's floor; 0 for a door). `shape` `arched`: `width` and `height` are the rectangle to the crown of
+    the arch, held with `shape_question`."""
+    wall: str                             # the id of the wall it sits in (W1 ...)
+    kind: str                             # "window" or "door"
+    offset: Value
+    sill: Value
+    width: Value
+    height: Value
+    source: Source
+    size_judged: bool = False             # the AI judged the size from a picture: width and height assumed
+    shape: str = "rectangle"              # "rectangle" or "arched"
+    shape_question: str | None = None     # the question an arched head raises
+
+
 @dataclass(frozen=True)
 class DimensionString:
     """One printed overall dimension and the chain of parts printed beside it."""
@@ -115,6 +137,23 @@ class Wall:
     @property
     def length(self) -> float:
         return ((self.end[0] - self.start[0]) ** 2 + (self.end[1] - self.start[1]) ** 2) ** 0.5
+
+
+@dataclass(frozen=True)
+class Opening:
+    """An accepted opening: what was offered, its id and its wall's storey."""
+    id: str
+    storey: str
+    wall: str
+    kind: str
+    offset: Value
+    sill: Value
+    width: Value
+    height: Value
+    source: Source
+    size_judged: bool = False
+    shape: str = "rectangle"
+    shape_question: str | None = None
 
 
 @dataclass(frozen=True)
