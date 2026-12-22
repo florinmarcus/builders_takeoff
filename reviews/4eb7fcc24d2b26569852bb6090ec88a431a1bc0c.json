@@ -1,0 +1,64 @@
+{
+  "tree": "4eb7fcc24d2b26569852bb6090ec88a431a1bc0c",
+  "head": "bd3927f08e1334f38eccb9f4ef9756031de77564",
+  "base": "70a5cddd2fb2057e713846ec3b0df49c70618871",
+  "branch": "claude/proto-w1.215",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T15:46:56Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.215.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_proto_w1206_levels.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 12.8,
+      "tokens": {
+        "input": 59520,
+        "output": 1624
+      },
+      "turns": 6
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1206/README.md",
+        "proto/w1206/heightfind.py",
+        "proto/w1206/levels.py",
+        "proto/w1206/prompt_heights_v1.txt",
+        "proto/w1206/replay5.py",
+        "proto/w1206/replay6.py",
+        "proto/w1206/storeys.py",
+        "requirements/briefs/W1.215.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 25.4,
+      "tokens": {
+        "input": 85716,
+        "output": 3406
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 38.3,
+  "tokens": {
+    "input": 145236,
+    "output": 5030
+  }
+}
