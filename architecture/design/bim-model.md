@@ -99,6 +99,7 @@ classDiagram
         height: Value or None
         spans: str or None
         thickness_value: Value
+        foot_below: Value or None
         length() float
     }
     class Accepted {
