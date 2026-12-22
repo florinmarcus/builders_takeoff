@@ -154,6 +154,41 @@
    "section": "28",
    "item": "wall covering",
    "height_banded": false
+  },
+  "fittings.wardrobe_m": {
+   "section": "22",
+   "item": "fitted wardrobe, by length",
+   "height_banded": false
+  },
+  "fittings.media_wall_m": {
+   "section": "22",
+   "item": "media wall joinery, by length",
+   "height_banded": false
+  },
+  "ext_window.decoration_nr": {
+   "section": "29",
+   "item": "decoration to a window, per window",
+   "height_banded": false
+  },
+  "ext_wall.dressing_paint_m": {
+   "section": "29",
+   "item": "paint to external dressings, by length",
+   "height_banded": false
+  },
+  "int_trim.paint_m": {
+   "section": "29",
+   "item": "paint to internal trim, by length",
+   "height_banded": false
+  },
+  "int_wall.niche_nr": {
+   "section": "20",
+   "item": "forming a niche in a partition, per niche",
+   "height_banded": false
+  },
+  "int_wall.false_chimney_breast_nr": {
+   "section": "20",
+   "item": "false chimney breast in linings, per breast",
+   "height_banded": false
   }
  }
 }
