@@ -149,7 +149,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
       `replaces` the firm line (the firm's figure stays beside it as `firm_quantity`); a label that was too narrow
       is fixed by splitting the line onto the right nodes, never by wording (the judge joins on node, building,
       storey). `build`, `check`, then `expected_set approve` with an approval text that names the red-team pass.
-      Florin is told, not asked: that covers whether the line changes, not the S3 write (point 6).
+      Florin is told, not asked: that covers the change and its write into `calibrated/` (point 6).
    5. **A gap that must change** carries the red-team record (the `gap_changes` fields above); `check` refuses a
       change made after scores were seen without a pass. The cap of 8 gaps stands: name the changed line in an
       existing gap of the same cause, or merge gaps of one cause.
@@ -157,15 +157,17 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
       the marker; the edits they were built from go beside them under `team/`, under a new name). The bucket keeps
       the replaced files as S3 object versions. One entry goes on top of `calibrated/HISTORY.md`: date, item, jobs
       changed, line counts before and after, why, who approved, and the version ids of the replaced files.
-      Scores of a job before and after a change are not one series. **The write into `calibrated/` is an S3
-      write and still needs Florin's own words** (AGENTS.md: read only unless Florin says). On 22 Dec he gave
-      them for the W1.214 batch (F-008, F-011, F-013); there is no standing yes for later batches.
+      Scores of a job before and after a change are not one series. **On a red-team pass the manager writes the
+      change into `calibrated/` and tells Florin after**, with the `HISTORY.md` entry (Florin, 22 Dec 2026, asked
+      whether a pass may be written without asking him first: "that's exactly the case. You need to tell me. To
+      tell me only after."). This standing yes covers `takeoff/bt-cloud/calibrated/` only, and only a change a red
+      team passed. Every other S3 write, and every delete, still needs Florin's own words (AGENTS.md).
 
    ```mermaid
    flowchart LR
        sus["a line looks wrong<br/>(geometry check, a run, a sweep)"] --> ms["fresh measure<br/>(separate sources)"] --> scp["scope check:<br/>spec + the firm's rows"]
        scp --> rt{"red team<br/>defends the current number"}
-       rt -- pass --> ap["manager: edits, build,<br/>check, approve"] -- "S3 write:<br/>Florin's own words" --> cal[("calibrated/<br/>the one place, the latest")]
+       rt -- pass --> ap["manager: edits, build,<br/>check, approve"] -- "write, then<br/>tell Florin" --> cal[("calibrated/<br/>the one place, the latest")]
        rt -- "fail or not proven" --> st["line stands"]
        ap --> hi["HISTORY.md entry;<br/>old files stay as S3 versions"]
    ```
