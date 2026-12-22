@@ -98,8 +98,9 @@ def opening_perimeter(model: BimModel, oid: str) -> Value:
 def wall_areas(model: BimModel, wid: str) -> WallAreas:
     """The wall's gross face areas, its openings' area, and each face's deduction and net area. An opening is taken
     off a face only where it lies on that face: a face mitred short at a corner is shorter than the wall's axis, so
-    an opening as long as the wall takes less off it. A gable raises ValueError, as `face_areas` does; so does a
-    face whose openings come to more than the face (they cannot, but for the 10 mm the checks allow)."""
+    an opening as long as the wall takes less off it. Where two openings share the 10 mm `openings-overlap` allows,
+    the shared strip comes off once. So a net area is never below 0. A gable raises ValueError, as `face_areas`
+    does."""
     w = model.walls[wid]
     gross = face_areas(model, wid)
     h = wall_height(model, wid)
@@ -108,13 +109,11 @@ def wall_areas(model: BimModel, wid: str) -> WallAreas:
     deducted, net = [], []
     for face, g_area in zip((w.face_a, w.face_b), gross, strict=True):
         lo, hi = _along(w, face)
-        d = _sum([_of([o.offset, o.sill, o.width, o.height, h, *_shape(o)],
-                      lambda o=o: _lap(o.offset.number, o.width.number, lo, hi)
-                      * _lap(o.sill.number, o.height.number, 0.0, h.number)) for o in held])
-        n = _of([g_area, d], lambda g_area=g_area, d=d: g_area.number - d.number)
-        if n.number is not None and n.number < -1e-6:
-            raise ValueError(f"{wid}: its openings ({d.number:.3f} m2) come to more than a face "
-                             f"({g_area.number:.3f} m2)")
+        inputs = [v for o in held for v in (o.offset, o.sill, o.width, o.height, *_shape(o))]
+        d = _of([*inputs, h] if held else [], lambda lo=lo, hi=hi: _covered(
+            [(_clip(o.offset.number, o.width.number, lo, hi), _clip(o.sill.number, o.height.number, 0.0, h.number))
+             for o in held]))
+        n = _of([g_area, d], lambda g_area=g_area, d=d: max(0.0, g_area.number - d.number))   # float noise only
         deducted.append(d)
         net.append(n)
     return WallAreas(gross, openings, (deducted[0], deducted[1]), (net[0], net[1]), len(held),
@@ -195,9 +194,24 @@ def _along(w, face) -> tuple[float, float]:
     return s[0], s[1]
 
 
-def _lap(start: float, size: float, lo: float, hi: float) -> float:
-    """How much of the run from `start`, `size` long, lies between `lo` and `hi`."""
-    return max(0.0, min(start + size, hi) - max(start, lo))
+def _clip(start: float, size: float, lo: float, hi: float) -> tuple[float, float]:
+    """The part of the run from `start`, `size` long, that lies between `lo` and `hi` (empty: both ends equal)."""
+    a, b = max(start, lo), min(start + size, hi)
+    return (a, max(a, b))
+
+
+def _covered(rects: list[tuple[tuple[float, float], tuple[float, float]]]) -> float:
+    """The area the rectangles cover together, m2: a strip two of them share counts once."""
+    xs = sorted({x for (x0, x1), _ in rects for x in (x0, x1)})
+    area = 0.0
+    for x0, x1 in zip(xs, xs[1:], strict=False):
+        spans = sorted(y for (a, b), y in rects if a <= x0 and b >= x1 and y[1] > y[0])
+        up, top = 0.0, -math.inf
+        for y0, y1 in spans:
+            up += max(0.0, y1 - max(y0, top))
+            top = max(top, y1)
+        area += (x1 - x0) * up
+    return area
 
 
 def _shape(o) -> list[Value]:

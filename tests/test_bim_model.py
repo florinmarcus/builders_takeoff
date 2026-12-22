@@ -1353,15 +1353,29 @@ def test_opening_as_big_as_its_wall_leaves_no_face_below_zero():
     assert qty.total_wall_areas(m, ["W7"]).net.number == pytest.approx(0.15 * 3.1)
 
 
-def test_opening_two_that_fill_a_face_and_share_10_mm_raise_rather_than_go_below_zero():
+def test_opening_two_that_fill_a_face_and_share_10_mm_take_the_shared_strip_off_once():
     m = two_storeys_and_wing()                               # W7's inner face is 2.7 m; the two share 10 mm, allowed
     assert isinstance(m.add_opening(door("W7", 0.0, 1.505, 3.1)), Accepted)
     assert isinstance(m.add_opening(door("W7", 1.495, 1.505, 3.1)), Accepted)
-    with pytest.raises(ValueError):                          # 2 x 1.355 m on a 2.7 m face
-        qty.wall_areas(m, "W7")
-    with pytest.raises(ValueError):
-        qty.total_wall_areas(m, ["W7"])
+    a = qty.wall_areas(m, "W7")                              # every accepted BIM model answers: nothing raises
+    assert a.openings.number == pytest.approx(2 * 1.505 * 3.1)                  # the two doors' own areas, 9.331
+    # together they cover 0 to 3.0 m: all of the 2.7 m inner face, 3.0 m of the 3.3 m outer face
+    assert sorted(v.number for v in a.deducted) == pytest.approx([2.7 * 3.1, 3.0 * 3.1])
+    assert sorted(v.number for v in a.net) == pytest.approx([0.0, 0.3 * 3.1])
+    assert all(v.number >= 0 and v.basis is Basis.CALCULATED for v in a.net)
+    total = qty.total_wall_areas(m, ["W7"])
+    assert total.deducted.number == pytest.approx(2.85 * 3.1) and total.net.number == pytest.approx(0.15 * 3.1)
     assert qty.opening_totals(m, ["W7"]).count == {"window": 0, "door": 2}
+
+
+def test_opening_a_fanlight_above_a_door_and_a_door_beside_come_off_once_each():
+    m = two_storeys_and_wing()
+    for o in (door(offset=4.0, width=0.9, height=2.1), door(offset=4.9, width=0.9, height=2.1),
+              opening(offset=4.0, width=0.9, height=0.4, sill=2.2)):
+        assert isinstance(m.add_opening(o), Accepted)
+    a = qty.wall_areas(m, "W1")
+    assert [v.number for v in a.deducted] == pytest.approx([4.14, 4.14])        # 1.89 + 1.89 + 0.36, no overlap
+    assert a.openings.number == pytest.approx(4.14)
 
 
 def test_opening_totals_count_a_wall_named_twice_once():
