@@ -86,7 +86,9 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    drawings, built by plain code from an `edits.json` kept beside the key (outside git). Every line: `source`
    (`firm` or `ours`), `confidence` (high, medium, low) and `evidence` (firm refs; or pages and how). A firm line not
    on the drawings is `removed` with why and evidence; one our line `replaces` stands for is replaced whole. The
-   key's `gaps`: id, question to the estimator, why (evidence), lines affected, default. A `default` line is never
+   key's `gaps`: id, question to the estimator, why (evidence), lines affected, default. An optional `basis_note`
+   (plain words, never empty) says which standard the take-off follows, e.g. a trade package measured by NRM 2 work
+   sections (ADR 0107); `expected.md` prints it for the approver. A `default` line is never
    high and always named by a gap. Our line records its `methods` and is scored by the plain judge
    (`headline: true`) only when 2+ independent methods agree within 5%, never in unit `item` ("1 item" by two
    methods is no measurement; such a line is kept, unscored, needs no gap and has no 10% check against the firm);
