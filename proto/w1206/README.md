@@ -774,14 +774,19 @@ question.
 
 ### Why the BIM model still refuses (run 1, run 2)
 
-| Cause | Rule | F-007 | F-008 | F-009 | F-012 | F-013 |
+One row a job, so no number can be read under the wrong job. Each cell is run 1, run 2.
+
+| Job | Fits the outer face (within 55 mm), not the axis | Foot up to 0.15 m below the wall's foot | Foot 1.5 m below the foot | Head 0.2 to 0.8 m above the wall's head | 0.21 m past the outer face | Own wall not in the BIM model (apart) |
 |---|---|---|---|---|---|---|
-| Fits the wall's outer face (within 55 mm), not its axis | `opening-in-wall` | 2, 4 | 0 | 0 | 2, 2 | 3, 4 |
-| Foot up to 0.15 m below the wall's foot | `opening-in-height` | 4, 4 | 0 | 2, 2 | 0 | 0 |
-| Foot 1.5 m below the wall's foot | `opening-in-height` | 0 | 1, 0 | 0 | 0 | 0 |
-| Head 0.2 to 0.8 m above the wall's head | `opening-in-height` | 0 | 0, 6 | 0 | 0 | 0 |
-| 0.21 m past the end of the outer face | `opening-in-wall` | 0 | 0 | 0 | 1, 0 | 0 |
-| Its wall is not in the BIM model (counted apart) | `wall-unknown` | 0 | 8, 3 | 2, 2 | 0 | 0 |
+| F-007 | 2, 4 | 4, 4 | 0 | 0 | 0 | 0 |
+| F-008 | 0 | 0 | 1, 0 | 0, 6 | 0 | 8, 3 |
+| F-009 | 0 | 2, 2 | 0 | 0 | 0 | 2, 2 |
+| F-012 | 2, 2 | 0 | 0 | 0 | 1, 0 | 0 |
+| F-013 | 3, 4 | 0 | 0 | 0 | 0 | 0 |
+
+The first and the fifth column are rule `opening-in-wall`, the second to fourth `opening-in-height`, the last
+`wall-unknown`. Check against the tables above: F-009 has 40 found, 32 held, 4 on no plan opening, 2 below the
+foot and 2 apart; F-012 has 33 found and 30, 31 held, so 3, 2 refused.
 
 Findings for the BIM model and for the reading (nothing worked round):
 

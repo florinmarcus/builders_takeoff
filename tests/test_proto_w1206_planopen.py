@@ -101,6 +101,21 @@ def test_alike_marks_on_one_wall_pair_in_order_along_it():
     assert sorted(pairs) == [("O1", "P2", "wall and mark"), ("O2", "P1", "wall and mark")]
 
 
+def test_a_mark_printed_on_two_storeys_pairs_each_opening_on_its_own_storey():
+    saved = [s("O1", "W1", None, None, width=1.2, storey=0), s("O2", "W1", None, None, width=1.2, storey=1)]   # no wall named
+    plan = [s("P1", "W1", ("u", 1, 0), 3.0, width=1.2 + PO.WTOL + 0.2, storey=1),                               # so size alone cannot pair them
+            s("P2", "W1", ("g", 2), 3.0, width=1.2 + PO.WTOL + 0.2, storey=0)]
+    pairs, sl, pl = PO.match(saved, plan)
+    assert sorted(pairs) == [("O1", "P2", "storey and mark"), ("O2", "P1", "storey and mark")] and not sl and not pl
+
+
+def test_two_of_one_mark_on_one_storey_with_no_wall_named_are_not_guessed():
+    saved = [s("O1", "W1", None, None, storey=1), s("O2", "W1", None, None, storey=1)]
+    plan = [s("P1", "W1", ("u", 1, 0), 3.0, storey=1, width=2.0), s("P2", "W1", ("u", 1, 2), 3.0, storey=1, width=2.0)]
+    pairs, sl, pl = PO.match(saved, plan)
+    assert not pairs and sl == ["O1", "O2"] and pl == ["P1", "P2"]
+
+
 def test_no_marks_pair_by_wall_and_place_and_the_rest_is_listed():
     saved = [s("O1", None, ("g", 1), 2.0), s("O2", None, ("g", 1), 6.0), s("O3", None, ("g", 2), 3.0, width=2.4)]
     plan = [s("P1", None, ("g", 1), 6.3), s("P2", None, ("g", 1), 2.2), s("P3", None, ("g", 3), 3.0, width=0.6)]
