@@ -629,6 +629,208 @@ old line's place (TR60.out 692.868 for X40, TR78.out 347.392 for X43). F-007, F-
 Rerun (plain code, no AI call; needs the saved folders of the earlier steps): `replay7.py`, then `score7b.py`; their docstrings
 give the environment.
 
+## Openings placed from the floor plans (W1.220, 22 Dec): one change against openings through the BIM model
+
+W1.217 took each opening's place in its wall from the AI's box on the elevation. 14 to 15 openings a run named no
+wall at all and stayed a group deduction outside the BIM model. Here the place comes from the floor plan:
+
+```mermaid
+flowchart LR
+    plan["floor plan of each storey,<br/>fixed walls numbered"] --> ai["planfind.py: the AI marks each<br/>window and outside door:<br/>wall number, two jamb points"]
+    ai --> code["planopen.py (plain code):<br/>which wall the points lie on,<br/>middle and width along it"]
+    saved["saved sizes and sills<br/>(W1.210: schedule, elevation)"] --> match["planopen.match:<br/>by printed mark, else by<br/>wall and place"]
+    code --> match --> add["modelopen.add<br/>BimModel.add_opening<br/>before the floor closes"]
+    match -.->|left over, either side| list["listed, not dropped,<br/>not guessed"]
+    add -->|accepted| bim[("BIM model")]
+    add -->|refused, with rule and reason| nh["found, not held"]
+```
+
+- `prompt_planopen_v1.txt`, `planfind.py`: the one new reading, one AI call per storey with a traced plan and per
+  run (22 calls: 0 failures, 0 re-asks, every call read the PDF, 15 to 40 seconds each). The AI gives no width, no
+  height and no area.
+- `planopen.py` (plain code): `wall_of` puts the two jamb points on a wall (the named one when they lie on it, else
+  the one wall of that storey they lie on); `place` gives the middle and the width along the wall; `match` pairs
+  each plan opening with its saved size and sill: a mark printed once on each side; else the same wall, by mark in
+  order, then by place; else the same mark on the same storey; last, one of a kind by storey and width (marked
+  "size alone"). `width_for`: a printed width stays; where it differs from a width code measured on the plan by
+  more than 0.10 m a question is asked and both are kept.
+- A place counts as **measured by code** only when a drawn line crosses the whole wall (outer face to inner face)
+  within 0.15 m of each jamb point. Else the place is the AI's two points: assumed, with a question. The sill is
+  still worked out from the elevation: assumed.
+- `replay8.py`: the run and the scores. `modelopen.add` takes the plan's place (three optional keys); without them
+  it behaves as in W1.217, and `replay7.py` still gives W1.217's numbers.
+- Held fixed: walls of every storey, parts, heights, the saved sizes, the BIM model as on main. `bim/bimmodel` is
+  not edited.
+
+### Two nets, and which one is scored
+
+An opening the BIM model refuses is still a hole in the real wall. So from this step on:
+
+- **net (a)**: from the BIM model alone, accepted openings only (each wall's net on its outer face);
+- **net (b)**: (a) less the read area of every opening that was found but is not held (refused by the BIM model
+  validator, or found on the elevations and matched to no plan opening). That part is assumed. Openings whose own
+  wall is not in the BIM model are counted apart and not taken off: their wall is not in the gross either.
+
+**Net (b) is scored.** W1.217's saved run is scored again the same way, so before and after are like for like.
+W1.217's own table scored its net with the refused openings left in the wall; that column is shown too.
+
+Scored against a fresh copy of the calibrated take-offs, loaded through `evals.expected_set.require` (F-008's
+facing lines 845.19 together; F-013's block line is TR60.out 692.868, both leaves, and its insulation line
+TR78.out 347.392). One face is not doubled for the block line.
+
+### Result: the scores do not move; what the BIM model holds does
+
+5 jobs, 2 runs each, 13 lines, 26 scores:
+
+| Band | W1.217, net (b) | Now, net (b) | W1.217 as it was scored then | Now, net (a) |
+|---|---|---|---|---|
+| within 10% | 16 | 16 | 18 | 18 |
+| within 25% | 6 | 6 | 4 | 4 |
+| within 50% | 2 | 2 | 2 | 2 |
+| over 50% | 2 | 2 | 2 | 2 |
+
+Net (b) takes every found opening off, held or not, so by its making it hardly depends on where an opening is
+placed. The two scores that W1.217 had gained (F-009 X15 inside 10%) came from refused openings left in the wall;
+with net (b) they go back to where W1.215 had them.
+
+The area lines, net (b) (run 1, run 2; the 4 length lines are unchanged):
+
+| Job | Line | Calibrated | W1.217 | Now |
+|---|---|---|---|---|
+| F-007 | X8+X9 | 254.24 | -22.3%, -22.5% | -22.3%, -22.5% |
+| F-008 | X8+X9+X10 | 845.19 | -2.4%, +7.8% | -4.4%, +5.2% |
+| F-009 | X11 | 513.0 | -17.9%, -17.5% | -17.9%, -17.5% |
+| F-009 | X15 | 484.11 | -13.0%, -12.6% | -13.0%, -12.6% |
+| F-012 | X16 | 321.485 | -4.2%, -4.4% | -4.2%, -4.4% |
+| F-013 | block, TR60.out (both leaves; ours is one face) | 692.868 | -49.3%, -49.3% | -49.3%, -49.3% |
+| F-013 | X49 | 355.387 | -1.2%, -1.1% | -1.1%, -1.1% |
+| F-013 | insulation, TR78.out | 347.392 | +1.1%, +1.2% | +1.1%, +1.2% |
+| F-013 | TR81 | 374.4 | -6.2%, -6.1% | -6.2%, -6.1% |
+
+Length lines, as before: F-007 TR10 +0.1%; F-012 TR29.B1.gf -6.7%, X17 -8.2%, TR10.B1.gf -58.6% (the 2 scores
+over 50%).
+
+What changed is how much of the deduction the BIM model itself holds (run 1, run 2):
+
+| Job | Found on elevations | Found on plans | Held before | Held now | Found, not held: before, m2 | Now, m2 | No wall named: before | Now |
+|---|---|---|---|---|---|---|---|---|
+| F-007 | 25 | 25 | 15, 15 | 19, 17 | 27.7, 28.0 | 23.2, 24.9 | 1, 0 | 0 |
+| F-008 | 70 | 73 | 48, 56 | 59, 59 | 29.8, 12.0 | 12.0, 27.7 | 0 | 0 |
+| F-009 | 40 | 40 | 32, 32 | 32, 32 | 27.9, 27.4 | 27.9, 27.4 | 4 | 4 |
+| F-012 | 33 | 33 | 23, 24 | 30, 31 | 32.4, 30.5 | 25.5, 23.6 | 8 | 0 |
+| F-013 | 58 | 57 | 52, 52 | 54, 53 | 15.1, 12.3 | 8.4, 9.0 | 2 | 0 |
+
+Nets (run 1, run 2):
+
+| Job | Gross | Net (a) before | Net (a) now | Net (b) before | Net (b) now | Counted apart now (own wall not in the BIM model) |
+|---|---|---|---|---|---|---|
+| F-007 | 245.8, 245.7 | 225.2, 225.1 | 220.7, 222.1 | 197.5, 197.2 | 197.5, 197.2 | 0 |
+| F-008 | 989.2, 1088.1 | 854.3, 922.9 | 819.8, 916.5 | 824.6, 911.0 | 807.8, 888.9 | 8 (28.5 m2), 3 (9.6 m2) |
+| F-009 | 563.1, 563.1 | 449.0, 450.6 | 449.0, 450.6 | 421.2, 423.2 | 421.2, 423.2 | 2 (4.5 m2), 2 (4.4 m2) |
+| F-012 | 413.9, 413.1 | 340.4, 337.7 | 333.5, 330.8 | 308.0, 307.2 | 308.0, 307.2 | 0 |
+| F-013 | 427.5, 427.7 | 366.3, 363.7 | 359.7, 360.4 | 351.3, 351.4 | 351.3, 351.5 | 0 |
+
+F-008's net (b) moved because the plans put 8 to 12 openings on another wall than the elevation reading had named,
+and more of them now sit in walls the BIM model holds.
+
+### The matching and the places
+
+| Job | Plan openings on a wall | Matched to a saved size, and how | Wall changed against the elevation reading | Saved, on no plan opening | Plan, no saved size |
+|---|---|---|---|---|---|
+| F-007 | 25 of 25 | 25: 19 by mark, 6 by wall and mark | 1 | 0 | 0 |
+| F-008 | 72 of 73 | 68: 67 by mark, 1 by size alone | 12, 8 | 2 | 4 |
+| F-009 | 40 of 40 | 36: all by wall and place (no marks printed) | 0 | 4 | 4 |
+| F-012 | 33 of 33 | 33: all by mark | 8 | 0 | 0 |
+| F-013 | 57 of 57 | 57: all by mark | 2 | 1 | 0 |
+
+- **F-012's 8 and F-013's 2 openings with no wall are now each on their own wall**, by their printed marks. The
+  group deduction is gone on four jobs.
+- **F-009's 4 are still on no wall.** Its drawings print no marks, and the four found on the elevations and the
+  four left on the first-floor plan do not pair by size alone: the wide door is 3.75 to 3.80 m on the elevation
+  and 3.64 to 3.68 m on the plan, 0.11 to 0.12 m apart against a 0.10 m tolerance (not widened); the three
+  high-cill windows are alike, so none is one of a kind. Those three have no height on the elevation (0.1 m2
+  each as read). All are listed on both sides and their read area (9.5 m2) is in net (b).
+- F-013: the one saved opening left is the gable window of the attic; no attic plan is traced.
+- F-008: one plan opening lies on no traced wall; 4 plan openings have no saved size (three windows of one mark
+  on three floors, one door), so they have no height and no area: listed, nothing taken off for them.
+
+**Places measured by code: 7 of 219 (run 1).** F-007 0 of 25, F-008 2 of 68, F-009 3 of 36, F-012 2 of 33, F-013 0
+of 57. These plans do not draw a line across the whole wall at the edge of the hole (hatching, sill ends and frame
+lines instead; two plans are part picture). So nearly every place is still the AI's two points: assumed, with a
+question. How good those points are, where a width is printed (plan width from the points against the printed
+width):
+
+| Job | Printed widths | Within 50 mm | Median apart | Worst |
+|---|---|---|---|---|
+| F-007 | 19 | 19 | 3 mm | 7 mm |
+| F-012 | 33 | 33 | 2 mm | 40 mm |
+| F-013 | 57 | 52, 56 | 10 mm | 434 mm |
+| F-008 | 18 | 6, 10 | 62, 49 mm | 900 mm |
+
+Widths in the BIM model: F-007 19 printed and 6 the AI's; F-008 18 printed, 38 measured on the elevation, 12 the
+AI's; F-009 33 the AI's and 3 measured on the plan; F-012 and F-013 all printed. A printed width and a plan width
+measured by code differ by more than 0.10 m twice a run (F-008: 0.91 m printed, 1.81 m on the plan), each a
+question.
+
+### Why the BIM model still refuses (run 1, run 2)
+
+| Cause | Rule | F-007 | F-008 | F-009 | F-012 | F-013 |
+|---|---|---|---|---|---|---|
+| Fits the wall's outer face (within 55 mm), not its axis | `opening-in-wall` | 2, 4 | 0 | 0 | 2, 2 | 3, 4 |
+| Foot up to 0.15 m below the wall's foot | `opening-in-height` | 4, 4 | 0 | 2, 2 | 0 | 0 |
+| Foot 1.5 m below the wall's foot | `opening-in-height` | 0 | 1, 0 | 0 | 0 | 0 |
+| Head 0.2 to 0.8 m above the wall's head | `opening-in-height` | 0 | 0, 6 | 0 | 0 | 0 |
+| 0.21 m past the end of the outer face | `opening-in-wall` | 0 | 0 | 0 | 1, 0 | 0 |
+| Its wall is not in the BIM model (counted apart) | `wall-unknown` | 0 | 8, 3 | 2, 2 | 0 | 0 |
+
+Findings for the BIM model and for the reading (nothing worked round):
+
+1. **The axis against the outer face is now the main refusal** (W1.217's finding 1, sharper): 7 to 10 openings a
+   run. The two widest are F-012's sliding doors, 16 and 25 mm past the end of their wall's axis and inside its
+   outer face: 23.6 m2 not held. One of them was accepted in W1.217 by luck of the elevation's box.
+2. **A foot below the floor** (W1.217's finding 2): 6 openings, 37.9 m2, unchanged. The plan does not help: the
+   sill comes from the elevation.
+3. **F-008's sills do not fit its storeys.** Its parts' ground floors stand at different levels, and the saved
+   sill is measured from one ground line. On an upper storey the opening then stands 0.2 to 0.8 m too high
+   (run 2), or 1.5 m too low on the lower ground floor (run 1). The sill has to be read against the floor of the
+   opening's own storey. This is the reading's, not the BIM model's.
+4. **A place measured on the plan needs more than a jamb line.** 7 of 219. To measure a place by code the gap in
+   the wall's own lines (its hatching or its two face lines) has to be found, or the printed dimension chain
+   along the wall read.
+5. **An opening found on an elevation only, or on a plan only, cannot be held**: 7 and 8 across the five jobs.
+
+### Side checks, not scored
+
+| Job | Other gross | Ours | Other net | Ours, net (a) | Ours, net (b) |
+|---|---|---|---|---|---|
+| F-007 | | 245.8, 245.7 | 190 to 206 | 220.7, 222.1 | 197.5, 197.2 |
+| F-008 | 930 to 1,066 | 989, 1088 | 723 to 857 | 820, 917 | 808, 889 |
+| F-009 | | 563.1, 563.1 | 463 to 480 | 449.0, 450.6 | 421.2, 423.2 |
+| F-012 | 410.3 | 414, 413 | 304 to 317 | 333.5, 330.8 | 308.0, 307.2 |
+| F-013 | 437.4 | 428, 428 | 362.1 | 359.7, 360.4 | 351.3, 351.5 |
+
+- F-009's net (b) is 9 to 12% under the other measure: walls not traced (as found before), not openings.
+- The length round the openings of F-012's ground floor, from the BIM model: 102.0 m and 108.0 m (14 and 15
+  openings held), against 137.22 m in the calibrated line. It was 116.8 m and 122.8 m in W1.217. All 17 are found
+  and matched; the three not held in run 1 are 14.85, 14.40 and 6.02 m round, which makes 137.2 m. So the length
+  is right when the openings are held, and finding 1 is what stands between.
+- Opening counts: F-012 ground floor 17 found on the plan, 17 on the schedule. F-013 57 on the two plans and 58 on
+  the elevations, 58 on the schedule (the 58th is the attic gable window). F-009 40 and 40. F-007 25 on the plans
+  and 25 on the elevations, against 21 on the schedule (15 windows, 6 outside doors); the bays' faces look entered
+  one a face, not checked.
+- Noise between the 2 runs, net (b): F-008 9.6% (W1.213's traces, as before); the other four at most 0.5%.
+- One BIM model closes on F-007, F-012 and F-013, as before.
+
+### One thing changed after a trial, before the full run
+
+The first jamb-line rule took any drawn line across part of the wall near a jamb point. A trial on one job
+(F-012) gave 4 "measured" widths that were 100 to 185 mm from their own printed widths: the rule had taken sill
+ends. The rule was tightened to lines that cross the whole wall, before the five jobs were run and scored. The
+check was against widths printed on the drawings, not against a calibrated number.
+
+Rerun: `planfind.py` (the AI calls), then `replay8.py` (plain code); their docstrings give the environment. The
+fresh calibrated files are written first by a few lines that call `evals.expected_set.require` per job.
+
 ## Next step (as written at the first wrap-up)
 
 

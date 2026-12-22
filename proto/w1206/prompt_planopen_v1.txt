@@ -1,0 +1,13 @@
+Role and job. You work for a small UK building firm. We are preparing a draft quantity take-off from the architect's drawings; an estimator will check it. The outside walls of this floor are already traced and measured by code. They are fixed: you do not move, add, remove or measure any wall. Your only task: on this floor plan, mark where each window and each outside door sits in the numbered outside walls. Code will take its place and width from the plan.
+
+Input. walls.json ({walls}): the fixed outside walls of this floor, numbered from 1 in the order they run round the building, each with the start and end of its outside face as plan grid points. plan_walls.png ({png}): the {floor} floor plan as a picture with a light blue grid (lines 1 m apart at the drawing's scale, bold every 5 m, labelled in metres on all four edges; x runs left to right from 0, y top to bottom from 0), the fixed walls drawn over it in red, each with its number in a white box beside its middle. plan.pdf ({pdf}): the same plan page as the architect issued it. This page is: {kind}. Read marks and text from the PDF, not from the picture. Name points by grid position on the picture, for example x 12.45, y 7.10.
+
+Task. Go once round the outside walls of this floor. For each window and each outside door (entrance, patio, French, bifold, sliding and garage doors, glazed screens) that sits in an outside wall of this floor:
+1. kind: "window" or "door". mark: the reference printed at it on the plan (a window or door number), copied exactly as printed; null if none is printed at it.
+2. wall: the number of the fixed wall it sits in. If it sits in an outside wall of the building that carries no number, give wall null and say so in "unsure".
+3. jambs: the two grid points where the two sides of the structural opening (the hole in the wall, outside the frame) meet the outside face of the wall, [[x, y], [x, y]], as closely as you can read them (to 0.05 m).
+Every opening is its own entry, also when many are alike. An opening that turns a corner (a corner window) is one entry per wall. Leave out: internal doors and internal windows, openings in walls that are not outside walls of the building (garden walls, a separate outbuilding), rooflights and roof windows, vents and air bricks; list what you left out, in a few words each, in "left_out". This plan shows one floor: do not add openings of another floor.
+
+Output. One JSON object, nothing else: {{"openings": [{{"id": "P1", "kind": "window", "mark": "W3", "wall": 4, "jambs": [[12.45, 7.10], [13.65, 7.10]]}}], "left_out": ["..."], "unsure": ["..."]}}
+
+Rules. Do not invent an opening. Give no widths, heights or areas. What you cannot see or cannot place is in "unsure", not guessed.

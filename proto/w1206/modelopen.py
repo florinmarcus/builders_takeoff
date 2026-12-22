@@ -27,6 +27,8 @@ from bim.bimmodel.elements import Basis, OpeningIn, Source, Value
 
 Q_SIZE = "opening size judged by the AI from the elevation, not printed and not measured by code"
 Q_PLACE = "opening's place in its wall (how far along, sill level) worked out from the AI's box on the elevation"
+Q_SILL = "opening's sill level worked out from the AI's box on the elevation"
+Q_WIDTH = "opening's printed width and its width measured on the floor plan differ; the printed one is held"
 SIZE_BASIS = {"printed": Basis.DIMENSIONED, "scaled": Basis.SCALED, "assumed": Basis.ASSUMED}
 
 
@@ -61,22 +63,31 @@ def add(bm: BimModel, o: dict, wall_ids: list[str], a, b) -> dict:
     """One opening into the BIM model. `o`: id, kind, width, height (m), basis (printed, scaled, assumed), how,
     along (m, its middle from `a` along the wall a to b that the reading names) and base (m, its foot above that
     wall's foot). `wall_ids`: the BIM model walls on that wall. Returns dict(id, accepted, wall, model_id) or
-    dict(id, accepted False, wall, rule, reason, numbers)."""
+    dict(id, accepted False, wall, rule, reason, numbers).
+
+    W1.220, optional keys of `o`: `width_basis` (the width's own basis when it differs from the height's: a width
+    code measured on the floor plan beside a height the AI read), `place_measured` True (its place along the wall
+    was measured by code on the floor plan: the offset is scaled and carries no question; the sill is still worked
+    out from the elevation and assumed), `width_differs` True (a question is asked: printed and plan width differ),
+    `source` (the sheet named as its source)."""
     hit = pick(bm, wall_ids, middle(a, b, o["along"]))
     if hit is None:
         return dict(id=o["id"], accepted=False, wall=None, rule="wall-unknown",
                     reason="the wall the opening names is not in the BIM model (refused or not measured)", numbers={})
     wid, t = hit
     storey = bm.walls[wid].storey
-    place = bm.ask(Q_PLACE, storey, (o["id"],)).id
-    judged = o["basis"] == "assumed"
-    size_q = bm.ask(Q_SIZE, storey, (o["id"],)).id if judged else None
-    sb = SIZE_BASIS[o["basis"]]
+    measured = bool(o.get("place_measured"))
+    place = bm.ask(Q_SILL if measured else Q_PLACE, storey, (o["id"],)).id
+    hb, wb = SIZE_BASIS[o["basis"]], SIZE_BASIS[o.get("width_basis", o["basis"])]
+    size_q = bm.ask(Q_SIZE, storey, (o["id"],)).id if Basis.ASSUMED in (hb, wb) else None
+    if o.get("width_differs"):
+        bm.ask(Q_WIDTH, storey, (o["id"],))
+    offset = Value(round(t - o["width"] / 2, 4), Basis.SCALED if measured else Basis.ASSUMED, None if measured else place)
     r = bm.add_opening(OpeningIn(
-        wid, o["kind"], Value(round(t - o["width"] / 2, 4), Basis.ASSUMED, place), Value(o["base"], Basis.ASSUMED, place),
-        Value(o["width"], sb, size_q), Value(o["height"], sb, size_q),
-        Source(f"elevation {o.get('sheet') or ''}".strip(), 1, o.get("how") or "size and place read on the elevation"),
-        size_judged=judged))
+        wid, o["kind"], offset, Value(o["base"], Basis.ASSUMED, place),
+        Value(o["width"], wb, size_q if wb is Basis.ASSUMED else None), Value(o["height"], hb, size_q if hb is Basis.ASSUMED else None),
+        Source(o.get("source") or f"elevation {o.get('sheet') or ''}".strip(), 1, o.get("how") or "size and place read on the elevation"),
+        size_judged=hb is Basis.ASSUMED and wb is Basis.ASSUMED))
     if r.accepted:
         return dict(id=o["id"], accepted=True, wall=wid, model_id=r.id)
     return dict(id=o["id"], accepted=False, wall=wid, rule=r.rule, reason=r.message,
