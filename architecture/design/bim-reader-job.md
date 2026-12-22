@@ -284,6 +284,12 @@ flowchart LR
 - **The top storey of a part.** A storey's `height` is floor to floor. A part's top storey has no floor above it,
   so the reader gives its `height` as floor to that part's highest wall head (eaves, wall plate or parapet). A
   parapet wall then stands exactly as high as its storey and passes `wall-taller`. No BIM model rule changes.
+- **A top storey with a low wall head** (rooms in the roof behind a knee wall). The BIM model accepts a storey
+  height of 2.0 to 6.0 m only (`storey-height`). So where the highest wall head is 1.0 m or more and under 2.0 m
+  above the floor, the storey is added with its `height` `missing` and one question ("top storey: no floor above,
+  wall head under 2.0 m"), and every wall on it carries its own `height`. The walls have areas; the checks against
+  the storey's height wait. Whether the BIM model should hold a roof storey's height some other way is not designed
+  here (see "could not design").
 - **A wall's own height.** Where a wall's head is below its storey's top (eaves below the ceiling of a room in the
   roof; a lower wall beside a parapet), the wall carries its own `height`. It is never above its storey's.
 - **A storey with no outside wall.** Where the wall head is less than 1.0 m above the floor (a roof storey), no
@@ -372,7 +378,7 @@ written before the code. Every case is a made-up building; no firm's name, title
 | 2. scale | an elevation with a printed vertical dimension, printed at the stated scale and at half of it | "stated 1:100, drawn 1:50"; an elevation with no text, scaled from the plan's width; a drawing with no way to check |
 | 3. walls | the box and the L on two storeys, printed as vector and as picture | "first floor set back over a garage"; "upper outline longer than the ground one"; "a wall that is all sliding door" (thickness must be assumed, with a question); "the same between a thick and a thin wall" (must not be offered); "an open car port side"; "pier nibs on the ring"; an upper plan on a page shifted from the ground plan's; an upper plan that cannot be placed |
 | 4. parts | a two-storey block with a one-storey wing | "a wing taller than the block's ground storey"; "a store beside a three-storey block"; "a wall that runs along two parts"; "two blocks, floors a step apart" (must end as a question) |
-| 5. heights | an elevation with level marks; one with vertical dimensions; one with level lines only | "levels printed to another datum on one sheet"; "a sheet with no text layer"; "the elevation is a picture"; "a roof storey with no outside wall"; "a part with no height on any sheet" (must be missing, never a stand-in); "a garage door foot below the floor"; "a wing whose floor is tied to the block's on no drawing" (floor level must be missing, with a question; its walls keep their areas and the floor still closes); "a flat-roofed part with a parapet" (the parapet wall must be accepted); "two printed heights that disagree" (must be missing, with a question); "a printed height against a measured one" (the printed one, with a question) |
+| 5. heights | an elevation with level marks; one with vertical dimensions; one with level lines only | "levels printed to another datum on one sheet"; "a sheet with no text layer"; "the elevation is a picture"; "a roof storey with no outside wall"; "a part with no height on any sheet" (must be missing, never a stand-in); "a garage door foot below the floor"; "a wing whose floor is tied to the block's on no drawing" (floor level must be missing, with a question; its walls keep their areas and the floor still closes); "a flat-roofed part with a parapet" (the parapet wall must be accepted); "rooms in the roof behind a low knee wall" (the storey's height must be missing with a question, each wall with its own height, accepted); "two printed heights that disagree" (must be missing, with a question); "a printed height against a measured one" (the printed one, with a question) |
 | 6. openings | a wall with a tagged window and a schedule row; a wall with an untagged door and an elevation box | "a window that fills a bay face"; "an arched head"; "in the schedule, not on the plan"; "on the plan, no size anywhere"; "a schedule row whose numbers disagree"; "plan width and printed width 80 mm apart"; "an opening on a set-back upper wall" |
 | whole job | the Duplex, every storey, both ways in | the run report must list every opening found but not held and every wall with no height |
 
@@ -422,6 +428,8 @@ Each has a recommended answer. None is decided here.
 - **Tying an elevation to a side of the building.** Title words and a width match are a first rule. Two sides of
   the same width, or an elevation of a turned wing, are not answered.
 - **Title blocks.** Nothing beyond the drawing survey's file-name rules is known about how title blocks vary.
+- **A roof storey's height.** The BIM model's 2.0 to 6.0 m range was written for full storeys. A top storey with a
+  low wall head goes in with its height missing. A better rule belongs to the BIM model and has no evidence yet.
 - **Text in pictures.** No OCR is designed. On a picture page every printed number is out of reach.
 - **Every tolerance on this page** (50 mm, 60%, 10 points, 1.0 m) is a first value with no run behind it.
 
