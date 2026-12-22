@@ -175,7 +175,7 @@ def own_of(lead: dict | None) -> dict:
     for ref, a in (lead or {}).items():
         o = a.get("own")
         if o:
-            out[ref] = o | {"why_apart": a.get("why_apart")}
+            out[ref] = o | {"why_apart": a.get("why_apart"), "question": o.get("question") or a.get("question")}
     return out
 
 
