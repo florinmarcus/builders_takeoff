@@ -44,7 +44,7 @@ flowchart TB
     s5 -. "candidates L, lines H" .-> a5["the AI picks by id: this part's<br/>floor level, wall head, foot"]
     a5 -.-> s5
     s5 --> s6["6. openings (code)<br/>gaps and symbols in each outside wall on the plan:<br/>place and width; schedule rows and elevation<br/>boxes: size and sill"]
-    s6 -. "candidates K, rows R, boxes E" .-> a6["the AI labels by id: window, outside door,<br/>not an opening; rectangle or arched"]
+    s6 -. "candidates K, rows R, boxes E" .-> a6["the AI labels by id: window, outside door,<br/>garage door, not an opening;<br/>rectangle or arched"]
     a6 -.-> s6
     s6 --> add["adds, in order: storeys (per part), walls,<br/>openings, then close each floor<br/>BIM model validator: accepts or refuses with a reason;<br/>look again, at most 3 rounds"]
     add --> bim[("the BIM model<br/>+ a list of questions<br/>+ what was found but not held")]
@@ -202,7 +202,7 @@ flowchart LR
 - **Into the BIM model:** each part's storeys are added with `StoreyIn.part`. A building read as one part uses no
   part name, as before W1.211. Where there are several, every part is named. A floor closes across its parts
   (`close_storey`, `with_parts`).
-- **Parts whose floors are a step apart** (seen: two blocks 850 mm apart): the BIM model validator refuses the close
+- **Parts whose floors are a step apart** (seen on one work job: two blocks): the BIM model validator refuses the close
   (`floor-levels`, parking lot P247). The walls are held and give face areas; the floor has no centre line and no
   outer girth; one question. See open question 9.
 
@@ -257,7 +257,7 @@ flowchart LR
   the roof; a parapet above it), the wall carries its own `height`.
 - **A storey with no outside wall.** Where the wall head is less than 1.0 m above the floor (a roof storey), no
   outside wall is offered for that part on that storey.
-- **A foot below the floor.** A garage door or an outside door stands 30 to 150 mm below the floor. The wall carries
+- **A foot below the floor.** A garage door or an outside door can stand a small step below the floor. The wall carries
   `foot_below`, picked the same way. This is in review (W1.219), not merged; until it is, such a wall is offered
   without it and its door raises a question.
 - **Gables.** The triangle above the eaves needs the ridge. The picks may name a ridge level, but the BIM model's
@@ -293,7 +293,10 @@ flowchart LR
   no schedule, a printed size on the elevation (`dimensioned`), else the elevation box measured by code (`scaled`).
 - **Plan width against printed width.** They are two measures of one thing. The printed size is used for the area;
   the plan gives the place. More than 50 mm apart is a question and both are kept. See open question 5.
-- **The AI labels.** Kind, per plan candidate, from a closed set. Shape, per elevation box: rectangle or arched. An
+- **The AI labels.** Kind, per plan candidate, from one closed set: window, outside door, garage door, not an
+  opening. Into the BIM model: window is `OpeningIn` kind `window`; outside door and garage door are kind `door`
+  (the label is kept in the run report, since a garage door is priced apart); not an opening adds nothing and is
+  traced. Shape, per elevation box: rectangle or arched. An
   arched head goes in as `arched` and the BIM model holds it as its rectangle to the crown, assumed, with a question
   (parking lot P250). Where the match is not one to one, the AI picks the pair by ids.
 - **A row with numbers that disagree** (sill plus height is not the head) keeps what is printed, with a question.
