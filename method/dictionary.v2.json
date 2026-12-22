@@ -5884,6 +5884,19 @@
        "line_at": "building",
        "what": "framed and boarded false chimney breast to house an inset fire, per breast",
        "since": "2.8"
+      },
+      {
+       "id": "int_wall.fair_end_m",
+       "type": {
+        "material": "any"
+       },
+       "layer": "whole",
+       "unit": "m",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "finished free end of a partition, by length of the end",
+       "since": "2.9"
       }
      ]
     },
@@ -6393,6 +6406,23 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "plaster skim over sliding door wall cavity frame, area"
+      },
+      {
+       "id": "int_door.trim_m",
+       "type": {
+        "location": "any",
+        "fire": "any"
+       },
+       "layer": "whole",
+       "unit": "m",
+       "faces": "wall_trim",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "architraves and trim around door openings, by length",
+       "also_units": [
+        "m"
+       ],
+       "since": "2.9"
       }
      ]
     }
@@ -7418,6 +7448,22 @@
        "measured_at": "room",
        "line_at": "storey",
        "what": "timber framed floor steps lined with plywood boarding, area"
+      },
+      {
+       "id": "floor_finish.skirting_paint_m",
+       "type": {
+        "material": "paint"
+       },
+       "layer": "paint",
+       "unit": "m",
+       "faces": "skirting",
+       "measured_at": "room",
+       "line_at": "storey",
+       "what": "paint system to skirtings, by length, girth stated",
+       "also_units": [
+        "m"
+       ],
+       "since": "2.9"
       }
      ]
     }
@@ -16149,7 +16195,7 @@
    "not_takeoff": []
   }
  },
- "version": "2.8",
+ "version": "2.9",
  "merged": {
   "fnd.backfill_item": "fnd.backfill_m3",
   "fnd.earthwork_support_m2": "fnd.earthwork_support_m",

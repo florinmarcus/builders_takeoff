@@ -226,8 +226,12 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
 6. **Which standard** (`evals/nrm2.py`, `method/nrm2-map.v1.json`, ADR 0107): a whole-building take-off
    measures to NRM 1 elements (our nodes' codes); a trade-package take-off (a dry-lining package and the like)
    measures to NRM 2 work sections, from the job card's scope. The map gives each node a work section and an item
-   in our own words, by section number only; height-banded items take band edges passed in from the private NRM
-   repo. A node not in the map is refused for a trade package. **Built: the map and these helpers only; no scorer
+   in our own words, by section number only; banded items (by height for partitions, by width on face for wall
+   linings, by girth for decoration; `nrm2.band`) take band edges passed in from the private NRM repo. W1.205,
+   checked against the NRM 2 text there: where NRM 2 measures an item in another unit, the map entry says
+   `nrm2_unit` and `use` names our node in that unit (fair ends and architraves by length, dictionary 2.9); where
+   NRM 2 has no item (a niche, a false chimney breast, making good at a junction), the entry says `nrm2_item: none`
+   and names the `nearest` work. A node not in the map is refused for a trade package. **Built: the map and these helpers only; no scorer
    or judge calls them yet.**
 
 7. **A job with no firm quantities** (`answer_key build-scope`, ADR 0108; B-004): its key has basis `scope`: our

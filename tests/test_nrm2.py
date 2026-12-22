@@ -44,3 +44,32 @@ def test_a_bad_height_or_an_empty_map_is_refused():
             N.height_band(h, [3.0])
     with pytest.raises(N.NotMapped):
         N.section_of("int_wall.stud_partition", {})
+
+
+def test_linings_band_by_width_skirting_paint_by_girth_and_one_band_kind_only():
+    """W1.205, checked against the NRM 2 text in the private repo: wall linings are banded by width on face
+    (section 20), decoration of skirtings by girth (section 29); partitions keep their height bands."""
+    m = N.load()["nodes"]
+    for k in ("wall_finish.plasterboard_board", "wall_finish.stud_lining_finish"):
+        assert m[k]["width_banded"] and not m[k]["height_banded"]
+    assert m["floor_finish.skirting_paint_m"]["girth_banded"] and m["floor_finish.skirting_paint_m"]["section"] == "29"
+    bad = {"nodes": {"x": {"section": "20", "item": "w", "height_banded": True, "width_banded": True}},
+           "sections": {"20": "s"}}
+    assert any("one band kind" in p for p in N.check_map(bad, {"x": {}}))
+    assert N.band(0.25, [0.3], "girth") == "up to 0.3 m" and N.band(1.2, [0.3], "width") == "over 0.3 m"
+    with pytest.raises(N.NotMapped, match="a missing girth is a question"):
+        N.band(None, [0.3], "girth")
+
+
+def test_a_node_nrm2_measures_in_another_unit_points_to_the_node_to_use():
+    m, nodes = N.load(), {n["id"]: n for n in DI.nodes(DI.load())}
+    for old, new in (("int_wall.fair_end_nr", "int_wall.fair_end_m"), ("int_door.trim_nr", "int_door.trim_m")):
+        assert m["nodes"][old]["nrm2_unit"] == "m" and m["nodes"][old]["use"] == new and nodes[new]["unit"] == "m"
+    broken = m | {"nodes": m["nodes"] | {"int_door.trim_nr": m["nodes"]["int_door.trim_nr"] | {"use": "int_door.trim_nr"}}}
+    assert any("is not in m" in p for p in N.check_map(broken, nodes))
+
+
+def test_items_with_no_nrm2_item_name_the_nearest_work_and_stay_mapped():
+    m = N.load()["nodes"]
+    for k in ("int_wall.niche_nr", "int_wall.false_chimney_breast_nr", "alter.make_good_junction_nr"):
+        assert m[k]["nrm2_item"] == "none" and m[k]["nearest"].strip() and N.section_of(k)

@@ -1,6 +1,6 @@
 {
  "version": "nrm2-map.v1",
- "note": "Our nodes for trade-package take-offs mapped to NRM 2 work sections, by section number only, in our own words (AGENTS.md rule 2; ADR 0107). height_banded: the item is measured in height bands; the band edges are taken from NRM 2 in the private repo builders_takeoff_nrm and are not written here.",
+ "note": "Our nodes for trade-package take-offs mapped to NRM 2 work sections, by section number only, in our own words (AGENTS.md rule 2; ADR 0107). height_banded: the item is measured in height bands; the band edges are taken from NRM 2 in the private repo builders_takeoff_nrm and are not written here. width_banded / girth_banded: measured in width or girth bands (band edges, like height edges, are in the private repo). nrm2_unit + use: NRM 2 measures the item in another unit; use the named node. nrm2_item none + nearest: NRM 2 has no item for it; the nearest work is named.",
  "sections": {
   "20": "proprietary linings and partitions",
   "22": "general joinery",
@@ -13,7 +13,9 @@
   "alter.make_good_junction_nr": {
    "section": "28",
    "item": "making good at a junction",
-   "height_banded": false
+   "height_banded": false,
+   "nrm2_item": "none",
+   "nearest": "section 28 finishings: making good is part of the finish item next to it"
   },
   "alter.make_good_wall_m2": {
    "section": "28",
@@ -88,7 +90,9 @@
   "int_door.trim_nr": {
    "section": "22",
    "item": "architraves to a door, per door",
-   "height_banded": false
+   "height_banded": false,
+   "nrm2_unit": "m",
+   "use": "int_door.trim_m"
   },
   "int_wall.boxing_m": {
    "section": "20",
@@ -103,7 +107,9 @@
   "int_wall.fair_end_nr": {
    "section": "20",
    "item": "fair end to a partition",
-   "height_banded": false
+   "height_banded": false,
+   "nrm2_unit": "m",
+   "use": "int_wall.fair_end_m"
   },
   "int_wall.metal_stud_partition": {
    "section": "20",
@@ -137,8 +143,9 @@
   },
   "wall_finish.plasterboard_board": {
    "section": "20",
-   "item": "plasterboard lining fixed to a wall",
-   "height_banded": true
+   "item": "plasterboard lining fixed to a wall (NRM 2 section 20 item 11: banded by width on face)",
+   "height_banded": false,
+   "width_banded": true
   },
   "wall_finish.plasterboard_extra_over": {
    "section": "20",
@@ -147,8 +154,9 @@
   },
   "wall_finish.stud_lining_finish": {
    "section": "20",
-   "item": "independent stud lining to a wall",
-   "height_banded": true
+   "item": "independent stud lining to a wall (NRM 2 section 20 item 11: banded by width on face)",
+   "height_banded": false,
+   "width_banded": true
   },
   "wall_finish.wall_covering_finish": {
    "section": "28",
@@ -183,12 +191,32 @@
   "int_wall.niche_nr": {
    "section": "20",
    "item": "forming a niche in a partition, per niche",
-   "height_banded": false
+   "height_banded": false,
+   "nrm2_item": "none",
+   "nearest": "section 20 linings: forming the niche is part of the lining work around it"
   },
   "int_wall.false_chimney_breast_nr": {
    "section": "20",
    "item": "false chimney breast in linings, per breast",
+   "height_banded": false,
+   "nrm2_item": "none",
+   "nearest": "section 20 linings and partitions measured as the parts that make the breast"
+  },
+  "int_wall.fair_end_m": {
+   "section": "20",
+   "item": "fair end to a partition, by length (NRM 2 section 20 item 10)",
    "height_banded": false
+  },
+  "int_door.trim_m": {
+   "section": "22",
+   "item": "architraves and trim, by length (NRM 2 section 22 item 2)",
+   "height_banded": false
+  },
+  "floor_finish.skirting_paint_m": {
+   "section": "29",
+   "item": "painting a general surface in the narrow girth band: skirtings (NRM 2 section 29 item 1)",
+   "height_banded": false,
+   "girth_banded": true
   }
  }
 }
