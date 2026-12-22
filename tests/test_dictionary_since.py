@@ -11,7 +11,7 @@ NEW = {"fnd.steel_encasement_m3": ("1.1.1", "m3"), "kitchen.units_m": ("4.1.2", 
        "int_wall.niche_nr": ("2.7.1", "nr"), "int_wall.false_chimney_breast_nr": ("2.7.1", "nr")}
 
 
-def test_v28_holds_the_new_nodes_in_existing_elements_and_passes_its_checks():
+def test_the_added_nodes_sit_in_existing_elements_and_pass_the_checks():
     dic = DI.load()
     assert dic["version"] == "2.8" and DI.check_schema(dic) == []
     by = {n["id"]: n for n in DI.nodes(dic)}
@@ -19,7 +19,7 @@ def test_v28_holds_the_new_nodes_in_existing_elements_and_passes_its_checks():
         assert by[nid]["element"] == el and by[nid]["unit"] == unit, nid
 
 
-def test_the_list_as_of_2_7_leaves_out_exactly_the_new_nodes():
+def test_the_list_as_of_an_older_version_leaves_out_exactly_the_later_nodes():
     now = DI.load()
     old = DI.as_of(now, "2.7")
     assert old["version"] == "2.7" and DI.check_schema(old) == []
