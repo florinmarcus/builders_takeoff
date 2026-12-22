@@ -43,3 +43,9 @@ def test_nodes_whose_nrm2_unit_differs_are_added_beside_the_old_ones():
     for old, new in (("int_wall.fair_end_nr", "int_wall.fair_end_m"), ("int_door.trim_nr", "int_door.trim_m"),
                      ("floor_finish.skirting_paint_m2", "floor_finish.skirting_paint_m")):
         assert by[new]["unit"] == "m" and by[new]["element"] == by[old]["element"] and by[new]["since"] == "2.9"
+
+
+def test_no_retired_alias_is_also_a_live_node():
+    dic = DI.load()
+    assert DI.check_schema(dic) == []
+    assert any("is also a live node" in p for p in DI.check_schema(dic | {"merged": {"int_door.trim_m": "x"}}))

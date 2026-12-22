@@ -73,3 +73,16 @@ def test_items_with_no_nrm2_item_name_the_nearest_work_and_stay_mapped():
     m = N.load()["nodes"]
     for k in ("int_wall.niche_nr", "int_wall.false_chimney_breast_nr", "alter.make_good_junction_nr"):
         assert m[k]["nrm2_item"] == "none" and m[k]["nearest"].strip() and N.section_of(k)
+
+
+@pytest.mark.parametrize("entry,problem", [
+    ({"width_banded": "yes"}, "must be true or false"),
+    ({"girth_banded": 1}, "must be true or false"),
+    ({"nrm2_item": "some"}, "nrm2_item is only 'none'"),
+    ({"nrm2_item": "none", "nearest": " "}, "nrm2_item is only 'none'"),
+    ({"nrm2_unit": "m"}, "`use` must name a mapped node"),
+    ({"nrm2_unit": "m", "use": "dict.only_m"}, "`use` must name a mapped node"),
+])
+def test_a_broken_map_entry_is_named(entry, problem):
+    m = {"sections": {"20": "s"}, "nodes": {"x": {"section": "20", "item": "w", "height_banded": False} | entry}}
+    assert any(problem in p for p in N.check_map(m, {"x": {}, "dict.only_m": {"unit": "m"}}))
