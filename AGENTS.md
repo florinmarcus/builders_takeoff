@@ -31,6 +31,7 @@ model validator** (the only way into the BIM model: accepts or refuses each add,
 
 ## Read first
 
+0. [requirements/handover.md](requirements/handover.md): where the last manager stopped, what is in flight, open asks.
 1. `python tools/where.py <topic>` before any code (a hook blocks your first edit until you do; logged in
    `.git/bt-where.log`). Read its **Start here** files, then the **Flow docs** of the code you touch.
 2. [architecture/ARCHITECTURE.md](architecture/ARCHITECTURE.md): the whole system on one page, then zoom in to each
