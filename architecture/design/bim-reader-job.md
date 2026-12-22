@@ -155,13 +155,19 @@ flowchart LR
     open["the outer ring is open between<br/>two accepted wall ends"] --> gap["code: a gap candidate, id G1:<br/>the straight join of the two ends<br/>(on one line, or meeting at a corner)"]
     gap --> ev["code: evidence in the gap<br/>(frame lines, a door symbol, a tag,<br/>a printed span across it)"]
     ev --> lab{"the drawing expert labels G1"}
-    lab -- "wall line through an opening" --> meas["code measures: length = between the two ends<br/>(scaled); thickness = the neighbours',<br/>or missing with a question where they differ"]
+    lab -- "wall line through an opening" --> th{"the two neighbours have<br/>the same thickness (10 mm)?"}
+    th -- "yes" --> meas["code: length = between the two ends (scaled);<br/>faces drawn at the neighbours' thickness:<br/>thickness assumed, with a question"]
+    th -- "no" --> q1
     lab -- "open side (car port, canopy)" --> q1["no wall; a question;<br/>the storey does not close"]
     lab -- "not sure" --> q1
     meas --> offer["offered as a wall, marked<br/>'from a gap candidate'"]
 ```
 
 - The length is code's (the distance between two measured wall ends). The AI chose between labels; it gave no number.
+- The thickness is neither printed nor measured: nothing draws this wall's faces. Where its two neighbours agree,
+  the faces are drawn at their thickness and the thickness is `assumed`, with a question ("thickness taken from the
+  walls beside it"). Where they differ, there are no faces to offer: no wall is offered, one question, and the storey
+  stays open.
 - Where no straight join exists, no candidate is made. The BIM model validator refuses the close, the repair table
   runs its 3 rounds, and what is left is a question. Never a length from the AI.
 - A tile where the expert sees a wall that code did not propose stays a question ("missed here"), as designed.
@@ -247,9 +253,10 @@ flowchart LR
     (two level marks on it, a vertical dimension between the two floor lines, or the two floor lines measured);
     a drawing that shows the two floors on one line gives a step of 0.
   Where no drawing shows a part's floor together with a floor already tied to the datum, that part's `floor_level`
-  is `missing`, with a question. Its storey heights and wall heights are still good, so its walls have areas; its
-  floor does not close with the others until the level is known. A printed level is never copied into `floor_level`
-  as it stands.
+  is `missing`, with a question. Its storey heights and wall heights are still good, so its walls have areas. Its
+  storey is still named in `close_storey(..., with_parts)`: the BIM model's `floor-levels` check compares only
+  levels that have numbers, a missing one waits, so the floor closes and the level carries its question. A printed
+  level is never copied into `floor_level` as it stands.
 - **When two drawings disagree** (beyond 10 mm) on the same height or step:
 
   | The two values | Used | And |
@@ -274,8 +281,11 @@ flowchart LR
 
 - **Never a stand-in.** A part with a missing height has walls with no area. They are listed with their length as
   "not measured: no height". The part is never given the main block's height.
-- **A wall's own height.** Where a part's wall head is not its storey's top (eaves below the ceiling of a room in
-  the roof; a parapet above it), the wall carries its own `height`.
+- **The top storey of a part.** A storey's `height` is floor to floor. A part's top storey has no floor above it,
+  so the reader gives its `height` as floor to that part's highest wall head (eaves, wall plate or parapet). A
+  parapet wall then stands exactly as high as its storey and passes `wall-taller`. No BIM model rule changes.
+- **A wall's own height.** Where a wall's head is below its storey's top (eaves below the ceiling of a room in the
+  roof; a lower wall beside a parapet), the wall carries its own `height`. It is never above its storey's.
 - **A storey with no outside wall.** Where the wall head is less than 1.0 m above the floor (a roof storey), no
   outside wall is offered for that part on that storey.
 - **A foot below the floor.** A garage door or an outside door can stand a small step below the floor. The wall carries
@@ -360,9 +370,9 @@ written before the code. Every case is a made-up building; no firm's name, title
 |---|---|---|
 | 1. drawing list | a set of pages with title blocks: plans of three storeys, two elevations, a section, a schedule | a sheet with two drawings; a combined set beside its single sheets; a later revision of one sheet; a page with no text; two plans that both say "first floor" |
 | 2. scale | an elevation with a printed vertical dimension, printed at the stated scale and at half of it | "stated 1:100, drawn 1:50"; an elevation with no text, scaled from the plan's width; a drawing with no way to check |
-| 3. walls | the box and the L on two storeys, printed as vector and as picture | "first floor set back over a garage"; "upper outline longer than the ground one"; "a wall that is all sliding door"; "an open car port side"; "pier nibs on the ring"; an upper plan on a page shifted from the ground plan's; an upper plan that cannot be placed |
+| 3. walls | the box and the L on two storeys, printed as vector and as picture | "first floor set back over a garage"; "upper outline longer than the ground one"; "a wall that is all sliding door" (thickness must be assumed, with a question); "the same between a thick and a thin wall" (must not be offered); "an open car port side"; "pier nibs on the ring"; an upper plan on a page shifted from the ground plan's; an upper plan that cannot be placed |
 | 4. parts | a two-storey block with a one-storey wing | "a wing taller than the block's ground storey"; "a store beside a three-storey block"; "a wall that runs along two parts"; "two blocks, floors a step apart" (must end as a question) |
-| 5. heights | an elevation with level marks; one with vertical dimensions; one with level lines only | "levels printed to another datum on one sheet"; "a sheet with no text layer"; "the elevation is a picture"; "a roof storey with no outside wall"; "a part with no height on any sheet" (must be missing, never a stand-in); "a garage door foot below the floor"; "a wing whose floor is tied to the block's on no drawing" (floor level must be missing, with a question; its walls keep their areas); "two printed heights that disagree" (must be missing, with a question); "a printed height against a measured one" (the printed one, with a question) |
+| 5. heights | an elevation with level marks; one with vertical dimensions; one with level lines only | "levels printed to another datum on one sheet"; "a sheet with no text layer"; "the elevation is a picture"; "a roof storey with no outside wall"; "a part with no height on any sheet" (must be missing, never a stand-in); "a garage door foot below the floor"; "a wing whose floor is tied to the block's on no drawing" (floor level must be missing, with a question; its walls keep their areas and the floor still closes); "a flat-roofed part with a parapet" (the parapet wall must be accepted); "two printed heights that disagree" (must be missing, with a question); "a printed height against a measured one" (the printed one, with a question) |
 | 6. openings | a wall with a tagged window and a schedule row; a wall with an untagged door and an elevation box | "a window that fills a bay face"; "an arched head"; "in the schedule, not on the plan"; "on the plan, no size anywhere"; "a schedule row whose numbers disagree"; "plan width and printed width 80 mm apart"; "an opening on a set-back upper wall" |
 | whole job | the Duplex, every storey, both ways in | the run report must list every opening found but not held and every wall with no height |
 
@@ -380,8 +390,9 @@ Each has a recommended answer. None is decided here.
    candidate, `wall line through an opening` and `open side`)? **Recommended: yes.** A pier is counted and
    questioned, not offered, until the BIM model holds piers.
 2. **A wall no finder offers.** Is a wall whose length code takes between two measured wall ends, and whose
-   thickness comes from its neighbours, honest enough to offer? **Recommended: yes**, marked "from a gap candidate";
-   where the neighbours' thicknesses differ, the thickness is missing with a question.
+   thickness comes from its neighbours, honest enough to offer? **Recommended: yes**, marked "from a gap candidate",
+   its thickness `assumed` with a question; where the neighbours' thicknesses differ, no wall is offered and the
+   storey stays open with a question.
 3. **A height code measures between lines the AI picked.** Is it `scaled`, like a wall's faces, or `assumed`,
    because nothing is printed? **Recommended: `scaled`** on a drawing whose scale is checked; `assumed` otherwise.
 4. **A drawing scaled from another drawing.** May an elevation with no readable dimension take its scale from the
