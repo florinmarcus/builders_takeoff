@@ -351,7 +351,8 @@ Quantities, `bim/bimmodel/quantities.py`: plain code, read only, each answer a `
 input's that carries one.
 
 Next steps, not built: leaves and build-ups (a cavity wall as two leaves and their layers), roofs (eaves, ridge,
-gables), rooms. The IFC file does not carry storey or wall heights yet: the drawing reader writes its own IFC file
+gables). Inside walls with a type and a status, linings, inside doors and rooms are designed, not built:
+[inside the building](bim-model-inside.md) (W1.227). The IFC file does not carry storey or wall heights yet: the drawing reader writes its own IFC file
 from its own walls, not from the BIM model (P221, P246).
 
 <a id="openings-in-walls-w1216"></a>
