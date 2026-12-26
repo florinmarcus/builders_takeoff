@@ -84,7 +84,21 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   outside `architecture/img/`; anything that looks like a key or a password.
 - **Push alone**: `git push` gets its own Bash call; only read-only commands (`git log`, `tail`...) may sit beside
   it. The hook runs before the call, so it checks the HEAD it sees then: a `commit && push` in one call pushed
-  309bc5a with no review. Commit and merge first, then push in a new call. No `git -C`, `--git-dir` or `GIT_DIR=` with a push.
+  309bc5a with no review. Commit and merge first, then push in a new call. No change of folder with a push (`cd`, `git -C`, `--git-dir`,
+  `env -C`, `GIT_DIR=`), but for one `cd /full/path` at the very start.
+- **Which checkout is judged** (W4.3, `bash_gates`, `checkout`, `judging`): the one the command acts on. A helper agent
+  works in its own worktree, while its live hook runs from the main checkout; until W4.3 its push was judged on the main
+  checkout's branch, so an unreviewed branch went out.
+  - **Push**: the checkout of the hook's `cwd`, or of one leading `cd /full/path`. To another checkout it must read
+    `cd /full/path && git push`, so the push cannot run if the `cd` fails. Checks, pytest, review, record and the
+    two-"fix first" cap are all that branch's. The reviewer is the `review.py` beside the running gate, never one the
+    branch brings.
+  - **Commit**: the `cwd`'s checkout, and also the one of a leading `cd`.
+  - **Gate files, `reviews/`, where first**: the checkout the file is in, with that checkout's branch. A shell path is
+    looked at from the `cwd`, the leading `cd` and both checkouts' tops; beside any other change of folder, from every
+    checkout's top.
+  - **Stop**: the main checkout, and the `cwd`'s. It runs for the main agent only: there is no Stop hook for a helper agent.
+  - No `cwd`, or a `cwd` in no repo or another repo: the main checkout, as before.
 - **Push**: only HEAD, to the current branch. Every commit in the push passes the commit checks. Then pytest and the
   headless review run in a git worktree at HEAD. pytest gets 1200 s; the gate's own tests (marker gate_suite) run only when the push changes a gate file or their test files; otherwise the gate deselects what pyproject's addopts deselects, plus gate_suite (W1.152) (a git error or an empty file list counts as a change: fail closed), CI runs all (the full suite took 364 s on a 12-core laptop, 766 s in a fresh worktree under load;
   12 Dec 2026; 300 s killed it), and the whole push 1770 s (hook 1800 s; 12 Dec 2026: checks before pytest took about 180 s). A suite near its limit leaves no time for a fresh review:
@@ -274,8 +288,7 @@ flowchart LR
 - **What it cannot do**: it proves a page was opened, not that it was read to the end or understood. It does not see a
   worker started by a scheduled task or by `claude -p` in the shell (P261), nor a commit made by `git merge`,
   `cherry-pick` or `rebase` (the push gate still judges those briefs), nor one inside a script it cannot find.
-  The live hook is the main checkout's `gates.py`, so the gate is on once that checkout holds it; the page check follows
-  a helper agent into its worktree, the push gate does not (P262).
+  The live hook is the main checkout's `gates.py`, so the gate is on once that checkout holds it.
 
 **Live trial, 26 Dec 2026** (22 headless `claude -p` sessions, one model, normal permissions; small numbers, marked by
 the agent that built the gate against a list written first: 7 facts from principles 1 to 4):

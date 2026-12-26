@@ -635,16 +635,12 @@ def test_gates_branch_real_reviewer_failures_go_through_unreviewed(repo, monkeyp
     tools = tmp_path / "tools"
     tools.mkdir()
     (tools / "review.py").write_text(script)
-    real_root = repo
+    monkeypatch.setattr(gates, "REVIEWER", tools / "review.py")
     orig = gates.run_review
     monkeypatch.setattr(gates, "REVIEW_TIMEOUT", 3)
 
     def run_review(cwd, branch, base, timeout):
-        monkeypatch.setattr(gates, "ROOT", tmp_path)
-        try:
-            return orig(cwd, branch, base, timeout)
-        finally:
-            monkeypatch.setattr(gates, "ROOT", real_root)
+        return orig(cwd, branch, base, timeout)
     monkeypatch.setattr(gates, "run_review", run_review)
     g(repo, "checkout", "-q", "-b", "claude/gates-w9.9")
     change(repo, msg="W9.9: fix runner")
@@ -657,7 +653,7 @@ def test_timed_out_reviewer_is_unavailable(repo, monkeypatch, tmp_path):
     slow = tmp_path / "tools"
     slow.mkdir()
     (slow / "review.py").write_text("import time\ntime.sleep(30)\n")
-    monkeypatch.setattr(gates, "ROOT", tmp_path)                            # run_review runs ROOT/tools/review.py
+    monkeypatch.setattr(gates, "REVIEWER", slow / "review.py")
     rec = gates.run_review(repo, "claude/x", "HEAD", timeout=1)
     assert rec["verdict"] == "unavailable" and "longer than" in rec["reason"]
 
@@ -666,7 +662,7 @@ def test_review_crash_is_unavailable(repo, monkeypatch, tmp_path):
     bad = tmp_path / "tools"
     bad.mkdir()
     (bad / "review.py").write_text("print('reviewer: no blockers')\n")
-    monkeypatch.setattr(gates, "ROOT", tmp_path)
+    monkeypatch.setattr(gates, "REVIEWER", bad / "review.py")
     assert gates.run_review(repo, "claude/x", "HEAD", timeout=10)["verdict"] == "unavailable"
 
 
