@@ -63,7 +63,9 @@ walls, windows and outside doors: 50 of 170 are the firm's. A miss on such a lin
    ([ADR 0115](../decisions/0115-rooms-next-inside-the-outside-walls.md), after a red team on 26 Dec).
 2. Rooms, inside doors and finishes on B-002, steps 2 to 4 of [inside the building](../architecture/design/bim-model-inside.md#build-order),
    with the floor check: outside walls fix the space, the rooms check them.
-3. An estimator at each firm sees the rough lists: nobody has yet. The red team calls this the biggest risk.
+3. **Nobody at either firm sees a list until we have something functional** (Florin, 26 Dec). Do not ask him for
+   estimator time before that. What counts as functional is put to him, not settled. The risk the red team named stays:
+   we do not know yet whether the lists are what the firms need.
 4. **Wall tables, blind, by hand, from printed numbers only** (W1.231; Florin's idea of an expected BIM model, cut down by
    the red team: lengths are a real second opinion, heights and opening sizes are the same printed numbers, and a clash is
    a question, not our miss). About 3 minutes a job. Compared on totals only: the prototype saved no upper walls one by one.
@@ -113,6 +115,6 @@ walls, windows and outside doors: 50 of 170 are the firm's. A miss on such a lin
 ## Open asks for Florin
 
 1. The AWS steps of the lock (ADR 0104): untested; the manager walks him through them.
-2. An estimator at each firm for half an hour with the rough lists; what score is good enough to ship.
+2. What counts as functional: which parts, on which jobs, at what score. Only then an estimator at each firm.
 3. Accept, or change, the proposed ADRs 0098, 0099, 0101, 0104 to 0109, 0111, and the proposed points of 0113.
 4. The full NRM 1 text, if the client has it, into builders_takeoff_nrm (P245).
