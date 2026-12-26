@@ -54,17 +54,17 @@ walls, windows and outside doors: 50 of 170 are the firm's. A miss on such a lin
 
 ## In flight
 
-1. **Heights found by code** (W1.230): the level finders for elevations and sections, then 5 real jobs.
+1. **Rooms** (W1.233) and the **blind count of all 10 jobs** (W1.234): see Next.
 2. **The prototype** (W1.226b) is not on GitHub: its change is over the review's size limit. It is in S3 (below).
 
 ## Next
 
-1. Heights found by code (W1.230, in flight). Then outside walls pause: gables, walls below ground and cavity layers wait
-   ([ADR 0115](../decisions/0115-rooms-next-inside-the-outside-walls.md), after a red team on 26 Dec).
-2. Rooms, inside doors and finishes on B-002, steps 2 to 4 of [inside the building](../architecture/design/bim-model-inside.md#build-order),
-   with the floor check: outside walls fix the space, the rooms check them.
+1. **One loop for every piece, and a grid of what ran on which job**: [ADR 0116](../decisions/0116-what-functional-means-and-one-loop-for-every-piece.md),
+   [work plan, the grid](workplan.md#the-grid-every-piece-on-every-practice-job). Read the grid first.
+2. Now: rooms (W1.233 fixes the open review findings of W1.232; W1.234 freezes a blind count of all 10 jobs). Then rooms on
+   B-004 and the first firm's jobs, code unchanged. Outside walls pause ([ADR 0115](../decisions/0115-rooms-next-inside-the-outside-walls.md)).
 3. **Nobody at either firm sees a list until we have something functional** (Florin, 26 Dec). Do not ask him for
-   estimator time before that. What counts as functional is put to him, not settled. The risk the red team named stays:
+   estimator time before that. What counts as functional: ADR 0116, point 1. The risk the red team named stays:
    we do not know yet whether the lists are what the firms need.
 4. **Wall tables, blind, by hand, from printed numbers only** (W1.231; Florin's idea of an expected BIM model, cut down by
    the red team: lengths are a real second opinion, heights and opening sizes are the same printed numbers, and a clash is
@@ -115,6 +115,6 @@ walls, windows and outside doors: 50 of 170 are the firm's. A miss on such a lin
 ## Open asks for Florin
 
 1. The AWS steps of the lock (ADR 0104): untested; the manager walks him through them.
-2. What counts as functional: which parts, on which jobs, at what score. Only then an estimator at each firm.
+2. An estimator at each firm, only once something is functional (ADR 0116).
 3. Accept, or change, the proposed ADRs 0098, 0099, 0101, 0104 to 0109, 0111, and the proposed points of 0113.
 4. The full NRM 1 text, if the client has it, into builders_takeoff_nrm (P245).

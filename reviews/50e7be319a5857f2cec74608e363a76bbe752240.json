@@ -1,0 +1,40 @@
+{
+  "tree": "50e7be319a5857f2cec74608e363a76bbe752240",
+  "head": "998de4bafcefd4a7e5e7ed489c4792f75dbd9c6e",
+  "base": "11eb6ccc376614a61365c592a02ebd9c04b00562",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T12:10:17Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "decisions/0116-what-functional-means-and-one-loop-for-every-piece.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.9,
+      "tokens": {
+        "input": 76674,
+        "output": 3145
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 20.9,
+  "tokens": {
+    "input": 76674,
+    "output": 3145
+  }
+}
