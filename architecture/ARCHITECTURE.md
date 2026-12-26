@@ -7,6 +7,22 @@
 Zoom in from here: every part links to its design page; every design page links back here.
 `python tools/where.py <topic>` jumps to a leaf.
 
+## Principles
+
+The one list, taken from the designs. Every session starts with it, and every brief names the ones its task must keep
+([how it is enforced](design/loop.md#big-picture-first-w42)).
+
+The route: PDF drawings -> drawing reader -> BIM model validator -> BIM model -> quantities -> NRM mapping -> draft take-off.
+
+1. **The BIM model is always valid.** The validator is the only way in: it accepts or refuses every add ([bim-model.md](design/bim-model.md#interface)).
+2. **Every quantity is read from the BIM model**, never straight from a drawing ([bim.md, the route](design/bim.md#the-route-who-does-what)).
+3. **Code finds, the AI labels by id, code measures.** The AI never gives a number or a position ([bim-reader-job.md](design/bim-reader-job.md)).
+4. **Every number has a basis.** A missing one is a question, never a guess ([bim-model.md, basis and questions](design/bim-model.md#part-b-additions-basis-and-questions-built-storeys-built-by-w1207-eaves-and-ridge-designed-not-built)).
+5. **A new drawing style is a plug-in or data; the core stays closed** ([bim.md, variation](design/bim.md#variation-stage-by-stage), [layers](design/bim-reader.md#layers-the-core-apart-from-drawing-habits-w1177)).
+6. **Vector pages and picture pages are one flow**, with two ways in ([bim-reader.md](design/bim-reader.md#vector-pages-and-picture-pages-scans-image-pdfs-one-flow)).
+7. **NRM is a thin mapping at the end.** The BIM model and the quantities know no standard ([bim.md, the route](design/bim.md#the-route-who-does-what)).
+8. **Prove it by the full circle, and fail early** ([the full circle](design/bim.md#the-full-circle), [early checks](design/code-guidelines.md)).
+
 ## Two views
 
 This shows the two halves of the docs: what the product does, and how we build and test it.

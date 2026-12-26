@@ -35,15 +35,18 @@ model validator** (the only way into the BIM model: accepts or refuses each add,
 ## Read first
 
 0. [requirements/handover.md](requirements/handover.md): where the last manager stopped, what is in flight, open asks.
-1. `python tools/where.py <topic>` before any code (a hook blocks your first edit until you do; logged in
+1. **The [principles](architecture/ARCHITECTURE.md#principles)**, printed at every start. Edits and commits are blocked
+   until you have opened ARCHITECTURE.md and the design page of the file; starting a worker, until ARCHITECTURE.md,
+   `design/bim.md` and `design/bim-model.md` ([loop](architecture/design/loop.md#big-picture-first-w42)).
+2. `python tools/where.py <topic>` before any code (a hook blocks your first edit until you do; logged in
    `.git/bt-where.log`). Read its **Start here** files, then the **Flow docs** of the code you touch.
-2. [architecture/ARCHITECTURE.md](architecture/ARCHITECTURE.md): the whole system on one page, then zoom in to each
+3. [architecture/ARCHITECTURE.md](architecture/ARCHITECTURE.md): the whole system on one page, then zoom in to each
    part's design and the doc map. **Designs are the source of truth; ADRs are history** (Florin, 17 Dec): a builder
    never needs an ADR to know how to build, and code cites the design page, never an ADR. Why the product exists, its
    users and NRM: [context/README.md](context/README.md). What ships to a firm (nothing yet):
    [production/README.md](production/README.md).
-3. Your brief in `requirements/briefs/`, the [work plan](requirements/workplan.md) and the
-   [parking lot](requirements/parking-lot.md) (`python tools/parking.py`; every row has a priority: `ship`, `next`
+4. Your brief in `requirements/briefs/` (it names the principles that apply, or a code commit is refused), the
+   [work plan](requirements/workplan.md) and the [parking lot](requirements/parking-lot.md) (`python tools/parking.py`; every row has a priority: `ship`, `next`
    or `later`, at most 10 `ship` rows, Florin approves them; ADR 0069).
 
 ## Rules

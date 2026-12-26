@@ -73,6 +73,18 @@ What blocks (exit 2, reason on stderr):
   where first Edit, Write, MultiEdit or NotebookEdit of a file in the repo, until this session has asked
               tools/where.py once (its line in .git/bt-where.log, or a Bash call to where.py seen here). W1.34.
               Not checked: files outside the repo; hook input without a session_id.
+  big picture first (W4.2; big_picture) until this session, or this helper agent by its own agent_id, has opened the
+              pages (Read, or a plain cat, sed, head; noted in .git/bt-opened.log by the `opened` hook, which never
+              blocks): an edit of a repo file waits for architecture/ARCHITECTURE.md and the design page of its row in
+              architecture/flows.md; a git commit, for the pages of every file in it, in the checkout it runs in
+              (refused beside any change of folder but one leading `cd /full/path`: commit in its own call);
+              starting a worker (Agent, Task, Workflow, create_session), for ARCHITECTURE.md, design/bim.md and
+              design/bim-model.md, except the read-only helpers Explore, web-fetch, claude-code-guide,
+              statusline-setup. It proves a page was opened, not that it was understood.
+  brief       (git commit-msg hook, push gate and CI, not on main; brief_problem) a commit that changes code
+              (review.CODE_PREFIXES) whose item has no brief, or a brief without '## Principles that apply' naming a
+              principle by number and how the task keeps it. Briefs on main before this rule are exempt; so are
+              merges and git's own reverts.
 
 Blocked files (the one list; architecture/design/loop.md must agree, tests/test_gates.py checks):
   - drawings and documents: .pdf .dwg .dxf .xlsx .xls .doc .docx .zip
@@ -547,9 +559,13 @@ def _git_aliases() -> dict[str, str]:
 
 
 class Call:
-    """One git, gh or file-writing call found in a Bash command."""
+    """One git, gh or file-writing call found in a Bash command. For the page gate (W4.2) also a plain read (cat, sed,
+    head of a file) and a "move": anything that makes a command run in another folder or repo."""
     def __init__(self, kind: str, args: list[str], cfg: list[str] | None = None) -> None:
         self.kind, self.args, self.cfg = kind, args, cfg or []
+
+
+READERS = {"cat", "sed", "head", "tail", "less", "more", "nl"}
 
 
 GIT_RISKY_LONG = ("--output", "--open-files-in-pager", "--ext-diff", "--textconv")
@@ -579,6 +595,16 @@ def _cmd_name(word: str) -> str:
     return w[:-4] if w.endswith(".exe") else w
 
 
+def moves(words: list[str], argv: list[str]) -> bool:
+    """Does this command (all its words; argv: without its wrappers) change folder or repo: cd, pushd, popd, a wrapper's
+    -C, -D or --chdir (env, sudo), or GIT_DIR and its like set in any word? Yes or no only: nothing is followed. git's
+    own -C, --git-dir and --work-tree are seen where find_calls reads git's options."""
+    lead = words[:len(words) - len(argv)]
+    return (any(re.match(r"GIT_(DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|NAMESPACE)=", a) for a in words)
+            or any(a.startswith(("-C", "-D", "--chdir")) for a in lead)
+            or bool(argv) and _cmd_name(argv[0]) in ("cd", "pushd", "popd"))
+
+
 def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
     """(calls, problems) for a whole Bash command string."""
     calls: list[Call] = []
@@ -588,6 +614,8 @@ def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
         argv = _unwrap(c.argv)
         for t in c.redirects:
             calls.append(Call("write", [t]))
+        if moves(c.argv, argv):
+            calls.append(Call("move", []))
         if not argv:
             continue
         w = _cmd_name(argv[0])
@@ -630,6 +658,8 @@ def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
             i, cfg = 0, []
             while i < len(rest):
                 a = rest[i]
+                if a.startswith(("-C", "--git-dir", "--work-tree")):
+                    calls.append(Call("move", []))
                 if a in GIT_VALUE_OPTS:
                     if a == "-c" and i + 1 < len(rest):
                         cfg.append(rest[i + 1])
@@ -670,6 +700,8 @@ def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
             calls.append(Call("write", rest))
         elif w in ("sed", "perl") and any(re.match(r"^-[a-zA-Z]*i", a) or a.startswith("--in-place") for a in rest):
             calls.append(Call("write", rest))
+        elif w in READERS and not c.redirects and any(not a.startswith("-") for a in rest):
+            calls.append(Call("read", rest))
     return calls, problems
 
 
@@ -850,7 +882,106 @@ def range_problems(commits: list[str], branch: str) -> list[str]:
             if not (main_merge(c) or (branch == "main" and pr_brought(c, first_parent))):
                 problems += [p + " (gate files change only on a claude/gates-* branch, and reach main only by "
                              "its pull request)" for p in probs]
+    if branch != "main":                                # a pull request's own CI judged its commits (as W1.157)
+        problems += brief_problems(commits)
     return problems
+
+
+# ---------- the brief names the principles its task keeps (W4.2; architecture/design/loop.md) ----------
+
+ARCH_PAGE = "architecture/ARCHITECTURE.md"
+BRIEFS = "requirements/briefs/"
+BRIEF_SECTION = "Principles that apply"
+BRIEF_LINE = re.compile(r"^\s*[-*]\s+\**Principle (\d+)\**\s*:\**\s*(.*)$")
+BRIEF_WORDS = 5                                          # a sentence, not a bare number (rules register)
+BRIEF_RULE_LANDED = "decisions/0113-big-picture-first.md"     # the commit that brought it to main started the rule
+
+
+def section(text: str, title: str) -> str | None:
+    """The body under a Markdown heading, up to the next heading of the same or a higher level."""
+    m = re.search(rf"(?m)^(#+)\s+{re.escape(title)}\s*$", text)
+    if not m:
+        return None
+    body = text[m.end():]
+    end = re.search(rf"(?m)^#{{1,{len(m.group(1))}}}\s", body)
+    return body[:end.start()] if end else body
+
+
+def principle_numbers(arch: str) -> set[int]:
+    """The numbers of the list under "Principles" in ARCHITECTURE.md."""
+    return {int(n) for n in re.findall(r"(?m)^(\d+)\. ", section(arch, "Principles") or "")}
+
+
+def brief_text_problem(text: str, known: set[int]) -> str | None:
+    """What is wrong with a brief's "Principles that apply" section, else None."""
+    body = section(text, BRIEF_SECTION)
+    if body is None:
+        return f"has no section '## {BRIEF_SECTION}'"
+    lines = [m for ln in body.splitlines() if (m := BRIEF_LINE.match(ln))]
+    if not lines:
+        return f"'{BRIEF_SECTION}' names no principle by number"
+    for m in lines:
+        if int(m.group(1)) not in known:
+            return f"'{BRIEF_SECTION}' names Principle {m.group(1)}, which is not in {ARCH_PAGE}"
+        if len(m.group(2).split()) < BRIEF_WORDS:
+            return f"'{BRIEF_SECTION}' does not say in a sentence how the task keeps Principle {m.group(1)}"
+    return None
+
+
+def grandfathered(brief: str) -> bool:
+    """The brief was on main before this rule was. The rule starts with the oldest commit on main's first-parent chain
+    that touches BRIEF_RULE_LANDED (the merge that brought it); until then, with origin/main as it is now."""
+    main = "refs/remotes/origin/main"
+    landed = _git("log", "--first-parent", "--format=%H", main, "--", BRIEF_RULE_LANDED).split()
+    return _rc("cat-file", "-e", f"{landed[-1] + '^1' if landed else main}:{brief}") == 0
+
+
+def brief_of(item: str, ref: str) -> str | None:
+    """review.brief_path, but in a commit (ref), or in the index (ref "")."""
+    names = (_git("ls-tree", "--name-only", ref, BRIEFS) if ref else _git("ls-files", BRIEFS)).splitlines()
+    exact = f"{BRIEFS}{item}.md"
+    return exact if exact in names else next((n for n in sorted(names) if item in Path(n).stem.split("-")), None)
+
+
+def brief_problem(subject: str, paths: list[str], ref: str) -> str | None:
+    """A commit that changes code needs a brief for each W item it names (for its P items when it names no W item),
+    and each brief says which principles apply and how the task keeps them. ref: where the brief is read, a commit or
+    "" for the index. git's own revert needs none. Repos that never had an ARCHITECTURE.md (tests) are not judged."""
+    import review
+    code = [p for p in paths if p.startswith(review.CODE_PREFIXES) and p not in LEDGERS]
+    if not code or subject.startswith('Revert "'):
+        return None
+    arch = _git("show", f"{ref}:{ARCH_PAGE}")
+    if not arch and not _git("log", "-1", "--format=%H", ref or "HEAD", "--", ARCH_PAGE).strip():
+        return None
+    m = review.SUBJECT_IDS.match(subject)
+    ids = re.split(r"\s*,\s*", m.group(1)) if m else []
+    ids = [i for i in ids if i.startswith("W")] or ids
+    how = (f"Add '## {BRIEF_SECTION}' to the brief, with a line like '- Principle 4: <how this task keeps it>' "
+           f"(the list: {ARCH_PAGE}, Principles)")
+    if not ids:
+        return f"changes code ({code[0]}) but names no item ID, so it has no brief. {how}"
+    for i in ids:
+        brief = brief_of(i, ref)
+        if brief is None:
+            return f"changes code ({code[0]}) but {i} has no brief {BRIEFS}{i}.md in git. {how}"
+        if not grandfathered(brief) and (r := brief_text_problem(_git("show", f"{ref}:{brief}"), principle_numbers(arch))):
+            return f"changes code ({code[0]}) but {brief} {r}. {how}"
+    return None
+
+
+def brief_problems(commits: list[str]) -> list[str]:
+    """brief_problem for each commit of a range (merges aside), with the briefs as they are at its last commit: a
+    brief put right by a later commit is right."""
+    probs = []
+    for c in commits:
+        if len(_git("log", "-1", "--format=%P", c).split()) > 1:
+            continue
+        paths = _git("diff-tree", "-r", "--root", "--no-renames", "--no-commit-id", "--name-only", "-z", c,
+                     check=True).split("\0")
+        if (r := brief_problem(_git("log", "-1", "--format=%s", c).strip(), paths, commits[-1])):
+            probs.append(f"{c[:9]}: {r}")
+    return probs
 
 
 def record_for(tree: str, commit: str = "HEAD") -> dict | None:
@@ -892,7 +1023,7 @@ def commit_record(rec: dict, branch: str) -> str:
 PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprovider", "-n", "auto"]   # ADR 0014; -n: xdist (P117)
 # The gate's own tests (marker gate_suite, ~120 tests at up to 70 s each) run at push only when the push changes a
 # gate file or those tests; CI runs everything on every push (12 Dec 2026: full suite 766 s in a fresh worktree).
-GATE_SUITE_FILES = ("tests/test_gates.py", "tests/test_sync.py", "pyproject.toml")
+GATE_SUITE_FILES = ("tests/test_gates.py", "tests/test_big_picture.py", "tests/test_sync.py", "pyproject.toml")
 
 
 def not_gate_suite(root: Path = ROOT) -> list[str]:
@@ -1768,6 +1899,194 @@ def edit_gate(tool_input: dict, sid: str | None = None) -> list[str]:
     return [r] if r else []
 
 
+# ---------- big picture first (W4.2): pages opened before an edit, a commit or a worker ----------
+
+OPENED_LOG = "bt-opened.log"                                # one JSON line per page a session or a helper agent opened
+WORKER_PAGES = (ARCH_PAGE, "architecture/design/bim.md", "architecture/design/bim-model.md")
+WORKER_TOOL = re.compile(r"Agent|Task|Workflow|mcp__.+__create_session")
+READ_ONLY_HELPERS = {"Explore", "web-fetch", "claude-code-guide", "statusline-setup"}
+EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
+
+
+def checkouts() -> list[Path]:
+    """This repo's checkouts: the main one and every worktree. The hook runs from the main one, also for a helper agent
+    that works in a worktree, so a path is judged by the checkout it is in."""
+    out = _git("worktree", "list", "--porcelain")
+    return [Path(ln[9:]) for ln in out.splitlines() if ln.startswith("worktree ")] or [ROOT]
+
+
+def step(at: Path, path: str) -> Path | None:
+    """`path` as seen from the folder `at`; None when plain code cannot tell (a variable in it)."""
+    if re.search(r"[$`]", path):
+        return None
+    if os.name == "nt" and (m := re.match(r"^/([A-Za-z])(/|$)", path)):
+        path = f"{m.group(1)}:/{path[3:]}"                  # Git Bash writes C:/x as /c/x
+    return at / Path(path).expanduser()                     # a full path replaces `at`
+
+
+def locate(path: str, at: Path) -> tuple[Path, str] | None:
+    """(checkout, path in it) of a path, or None outside this repo. The innermost checkout wins: worktrees lie inside
+    the main one."""
+    p = step(at, path)
+    if p is None:
+        return None
+    full = os.path.normcase(os.path.realpath(p))
+    best = None
+    for top in checkouts():
+        root = os.path.normcase(os.path.realpath(top)).rstrip(os.sep)
+        if (full == root or full.startswith(root + os.sep)) and (best is None or len(root) > len(best[2])):
+            best = (top, full[len(root) + 1:].replace(os.sep, "/"), root)
+    return best[:2] if best else None
+
+
+def opened_pages(sid: str, agent: str) -> set[str]:
+    """The pages this session opened, or this helper agent: an agent does not inherit its parent's reading."""
+    pages = set()
+    try:
+        with open(git_dir() / OPENED_LOG, encoding="utf-8") as f:
+            for line in f:
+                if sid in line:
+                    try:
+                        row = json.loads(line)
+                        if row.get("session") == sid and row.get("agent") == agent:
+                            pages.add(str(row.get("page")))
+                    except (ValueError, AttributeError):
+                        continue
+    except OSError:
+        pass
+    return pages
+
+
+def note_opened(paths: list[str], at: Path, sid: str, agent: str) -> None:
+    """Log each path that is a page under architecture/. It only takes notes: any failure is a warning, never a
+    block, so reading is always open and nobody can be locked out."""
+    try:
+        for p in paths:
+            hit = locate(p, at)
+            page = hit[1].casefold() if hit else ""
+            if (not re.fullmatch(r"architecture/.+\.md", page) or not (hit[0] / hit[1]).is_file()
+                    or page in opened_pages(sid, agent)):
+                continue
+            row = {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "session": sid, "agent": agent,
+                   "page": page}
+            with open(git_dir() / OPENED_LOG, "a", encoding="utf-8") as f:
+                f.write(json.dumps(row) + "\n")
+    except Exception as e:
+        print(f"page not noted as opened: {type(e).__name__}: {e}", file=sys.stderr)
+
+
+def design_pages(top: Path, rel: str) -> list[str]:
+    """The pages to open before changing rel: ARCHITECTURE.md, then the design page of its row in flows.md. A file row
+    beats a folder row and the longest row wins (bim/reader/ over bim/). A page not written yet is not asked for."""
+    fm = top / FLOW_MAP
+    rows = flow_rows(fm.read_text(encoding="utf-8")) if fm.is_file() else []
+    rel = rel.casefold()
+    hits = [(not p.endswith("/"), len(p), d) for p, d in rows
+            if fnmatch.fnmatchcase(rel, p.casefold() + ("*" if p.endswith("/") else ""))]
+    best = max(hits)[2] if hits else None
+    return [ARCH_PAGE] + ([best] if best and (top / best).is_file() else [])
+
+
+def commit_files(top: Path, amend: bool) -> list[str]:
+    """Every file the commit in checkout `top` may hold: each changed or untracked one, since a git add may run in the
+    same call; with --amend, the last commit's too. A merge leaves out what it takes unchanged from the other side."""
+    rows = [e for e in _git("status", "--porcelain", "-z", "-uall", "--no-renames", cwd=top, check=True).split("\0") if e]
+    files = [e[3:] for e in rows]
+    if _git("rev-parse", "-q", "--verify", "MERGE_HEAD", cwd=top).strip():
+        ours = set(_git("diff", "--name-only", "-z", "MERGE_HEAD", cwd=top, check=True).split("\0"))
+        files = [e[3:] for e in rows if e.startswith("??") or e[3:] in ours]
+    if amend:
+        files += _git("show", "--format=", "--name-only", "-z", "HEAD", cwd=top, check=True).strip("\0\n").split("\0")
+    return sorted({f for f in files if f})
+
+
+def unopened(what: str, need: dict[str, str], sid: str, agent: str) -> list[str]:
+    """The block message for the pages in `need` (page: a file that asks for it) that are not opened yet."""
+    have = opened_pages(sid, agent)
+    missing = {p: why for p, why in need.items() if p.casefold() not in have}
+    if not missing:
+        return []
+    _log(f"big-picture-first {sid} {agent}: {what[:80]} blocked, not opened: {', '.join(missing)}")
+    who = "this helper agent (its parent's reading does not count)" if agent else "this session"
+    return [f"{what}: {who} has not opened " + ", ".join(p + (f" (for {w})" if w else "") for p, w in missing.items())
+            + ". Open each with the Read tool, or a plain cat with no pipe, then try again "
+              "(architecture/design/loop.md, Big picture first)."]
+
+
+def big_picture(tool: str, tool_input: dict, data: dict) -> list[str]:
+    """Big picture first (W4.2). An edit or a commit waits until ARCHITECTURE.md and the file's design page have been
+    opened, a worker until WORKER_PAGES have. Hook input without a session_id (not Claude Code) is not checked, as in
+    where_problem. It proves a page was opened, not that it was understood."""
+    sid, agent = data.get("session_id"), str(data.get("agent_id") or "")
+    if not isinstance(sid, str) or not sid:
+        return []
+    at = Path(data["cwd"]) if isinstance(data.get("cwd"), str) and data["cwd"] else ROOT
+    if WORKER_TOOL.fullmatch(tool):
+        if tool in ("Agent", "Task") and tool_input.get("subagent_type") in READ_ONLY_HELPERS:
+            return []
+        return unopened("start a worker", dict.fromkeys(WORKER_PAGES, ""), sid, agent)
+    if tool in EDIT_TOOLS:
+        hit = locate(str(tool_input.get("file_path") or tool_input.get("notebook_path")), at)
+        return unopened(f"edit {hit[1]}", dict.fromkeys(design_pages(*hit), ""), sid, agent) if hit else []
+    if tool != "Bash":
+        return []
+    return bash_pages(tool_input["command"], at, sid, agent)
+
+
+FULL_PATH = re.compile(r"/|[A-Za-z]:[/\\]")
+LEADING_CD = re.compile(r"""\s*cd\s+("[^"$`\\]+"|'[^']+'|[^\s"'$`\\;&|()<>*?\[{]+)\s*(?:&&|;|\n)""")
+COMMIT_ALONE = ("git commit: commit in its own call, from the folder. This call also changes folder (cd, pushd, git -C, "
+                "--git-dir, env -C, GIT_DIR=, also in ( ) or bash -c), and the gate does not follow that. Allowed: one "
+                "'cd /full/path &&' at the very start")
+
+
+def leading_cd(cmd: str) -> tuple[str | None, str]:
+    """(folder, the rest) when the call starts with a cd to a full path with no .. in it, else (None, cmd)."""
+    m = LEADING_CD.match(cmd)
+    folder = m.group(1).strip("'\"") if m else ""
+    return (folder, cmd[m.end():]) if FULL_PATH.match(folder) and ".." not in folder else (None, cmd)
+
+
+def bash_pages(cmd: str, at: Path, sid: str, agent: str) -> list[str]:
+    """The Bash half of big_picture. No cd is followed through a shell line (two tries at that failed review): a commit
+    is judged in the folder the call starts in, and also in the folder of one leading cd to a full path, so it does not
+    matter which of the two it runs in; any other change of folder beside a commit is refused. Without a commit this
+    never blocks, and it notes the pages read whose path is plain from there."""
+    folder, rest = leading_cd(cmd)
+    calls = find_calls(rest)[0]
+    moved = any(c.kind == "move" for c in calls)
+    commits = [c for c in calls if c.kind == "git:commit"]
+    if commits:
+        if moved:
+            return [COMMIT_ALONE]
+        amend = any(a.startswith("--am") for c in commits for a in c.args)      # git takes --am for --amend
+        need: dict[str, str] = {}
+        for where in [str(at)] + ([folder] if folder else []):
+            hit = locate(where, at)
+            for f in commit_files(hit[0], amend) if hit else []:
+                for page in design_pages(hit[0], f):
+                    need.setdefault(page, f)
+        if (r := unopened("git commit", need, sid, agent)):
+            return r                                        # the call does not run, so its reads do not count
+    if "|" not in cmd:
+        paths = [a for c in calls if c.kind == "read" for a in c.args if not a.startswith("-")]
+        if moved:
+            paths = [p for p in paths if FULL_PATH.match(p)]    # from which folder, plain code cannot tell
+        note_opened(paths, step(at, folder) if folder else at, sid, agent)
+    return []
+
+
+def opened(stdin: str) -> int:
+    """The note-taking hook on Read: logs a page under architecture/ as opened. Always 0: it never blocks a read."""
+    try:
+        data = json.loads(stdin)
+        path, sid = data["tool_input"]["file_path"], data["session_id"]
+        note_opened([path], Path(data.get("cwd") or ROOT), sid, str(data.get("agent_id") or ""))
+    except Exception as e:
+        print(f"page not noted as opened: {type(e).__name__}: {e}", file=sys.stderr)
+    return 0
+
+
 PS_READ = {c.casefold() for c in (
     "Get-ChildItem", "gci", "ls", "dir", "Get-Content", "gc", "cat", "type", "Select-String", "sls", "Get-Item", "gi",
     "Get-Location", "pwd", "Test-Path", "Measure-Object", "measure", "Select-Object", "select", "Where-Object",
@@ -1991,6 +2310,8 @@ def hook(stdin: str) -> int:
         ti = data.get("tool_input")
         if not isinstance(ti, dict):
             raise ValueError("no tool_input")
+        if WORKER_TOOL.fullmatch(tool) and (hire := big_picture(tool, ti, data)):
+            raise Block(hire[0])
         if tool == "Bash":
             cmd = ti.get("command")
             if not isinstance(cmd, str):
@@ -2012,6 +2333,7 @@ def hook(stdin: str) -> int:
             problems = [r] if (r := firm_raw_powershell_problem(cmd) or powershell_problem(cmd)) else []
         else:
             return 0
+        problems = problems or big_picture(tool, ti, data)
     except Block as e:
         problems = [str(e)]
     except (ValueError, json.JSONDecodeError) as e:
@@ -2028,6 +2350,19 @@ RULES_DIGEST = """Rules digest (AGENTS.md): no firm files, drawings or NRM text 
 quantity; no model on our server; no personal data; secrets never printed; plain English; small steps, the manager
 says yes. Commit messages start with the item ID. Every push runs pytest and a headless review: verdict 'ship' or
 'fix first'. Blocked? Say 'BLOCKED: <reason>' and stop."""
+
+
+def principles_digest() -> str:
+    """The route in one line and the principles, read from ARCHITECTURE.md: its links are cut to their text."""
+    page = ROOT / ARCH_PAGE
+    body = section(page.read_text(encoding="utf-8"), "Principles") if page.is_file() else None
+    lines = [ln for ln in (body or "").splitlines() if re.match(r"The route: |\d+\. ", ln)]
+    if not lines:
+        return f"Big picture: {ARCH_PAGE} has no 'Principles' section. Tell the manager."
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", "\n".join(lines)).replace("**", "")
+    return (f"Big picture ({ARCH_PAGE}, Principles):\n{text}\nBefore an edit or a commit, open that page and the "
+            f"design page of the code you touch; before starting a worker, that page, design/bim.md and "
+            f"design/bim-model.md. The gate blocks until you have.").encode("ascii", "replace").decode()
 
 
 def _session_file(sid: str) -> Path:
@@ -2077,7 +2412,7 @@ def session_start(stdin: str) -> int:
         out.append(f"Brief {iid} ({rel}):\n" + (ROOT / rel).read_text())
     else:
         out.append(f"No brief found for this branch ({iid or 'no item ID in the branch name'}).")
-    out.append(RULES_DIGEST)
+    out += [principles_digest(), RULES_DIGEST]
     print("\n\n".join(out))
     _log(f"session-start {sid} {branch} {head[:12]}")
     return 0
@@ -2294,6 +2629,8 @@ def main(argv: list[str]) -> int:
     cmd = argv[0]
     if cmd == "hook":
         return hook(sys.stdin.read())
+    if cmd == "opened":
+        return opened(sys.stdin.read())
     if cmd == "session-start":
         return session_start(sys.stdin.read())
     if cmd == "stop":
@@ -2316,6 +2653,10 @@ def main(argv: list[str]) -> int:
         msg = Path(argv[1]).read_text()
         msg = "\n".join(ln for ln in msg.splitlines() if not ln.startswith("#"))
         r = message_ok(msg)
+        if not r and not _git("rev-parse", "-q", "--verify", "MERGE_HEAD").strip():   # a merge is judged by its parts
+            staged = _git("diff", "--cached", "--name-only", "--no-renames", "-z", check=True).split("\0")
+            if (r := brief_problem(msg.strip().splitlines()[0], staged, "")):
+                r = f"this commit {r}"
         if r:
             print(r, file=sys.stderr)
         return 1 if r else 0

@@ -20,6 +20,7 @@ flowchart LR
   If several rows of the same kind match, changing any one of their docs is enough.
 - Paths not in the table are not checked. A new part gets a flow doc and a row here.
 - Before editing any path here, run `python tools/where.py <topic>`: the edit hook blocks until you have (W1.34).
+- The same row names the design page to open before an edit or a commit of that path; the longest row wins ([big picture first](design/loop.md#big-picture-first-w42)).
 
 | Code path | Flow doc |
 |---|---|
