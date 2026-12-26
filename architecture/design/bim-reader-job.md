@@ -2,17 +2,18 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for eight pieces: the level finders
+openings. **Designed, not built, but for nine pieces: the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
 ([as built](#pieces-and-traces-settled), W1.237), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
 their corners** ([as built](#outside-corners), W1.247), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
+**thin glass screens as edges** ([as built](#glass-screens), W1.249)
 and **the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240). It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py` and `room_names.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py` and `room_names.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -497,6 +498,33 @@ flowchart TD
 
 Result on nine floors, three of them jobs never run before: [rooms](bim-model-inside.md#result-of-two-looks).
 
+<a id="glass-screens"></a>
+### Glass screens (built, W1.249)
+
+A thin glass screen parts two rooms, but it is no wall the BIM model can hold: it is thinner than any (P272), and the first look is told not to trace it. So two rooms ran together. The BIM model has a place for it already: an
+edge of kind `other` with the screen's id. This step finds such screens. Used today by the rough [rooms reading](bim-model-inside.md#result-of-the-fresh-run), once, after the look again.
+
+```mermaid
+flowchart TD
+    room["a room held with two names or more,<br/>or larger than its printed area"] --> code["code: every straight line drawn across it,<br/>from side to side"]
+    code --> ids["each one line S1, S2 ... on a picture;<br/>lines close together are one"]
+    ids --> ai{"the AI, by id:<br/>glass screen?"}
+    ai -- "not a screen" --> none["nothing"]
+    ai -- "not sure" --> ask["a question"]
+    ai -- "glass screen" --> edge["an edge down its middle:<br/>no wall, no thickness"]
+    edge --> named{"a room named on both sides?"}
+    named -- "yes" --> sure["both rooms measured as any other"]
+    named -- "no" --> area{"does the room fit<br/>its printed area?"}
+    area -- "yes" --> sure
+    area -- "no, or none printed" --> marked["held as assumed, with a question:<br/>the glass may stand inside the room"]
+```
+
+- **Only where something says a side is missing.** Looked for everywhere, a shower's glass would cut a bathroom in two. A named room open to a space with no name, with no area printed, is not looked at: nothing on the sheet says a side is missing.
+- **What code calls a line across:** it starts and ends within 50 mm of a side (the slit of [ends run on](#ends-run-on)). A hole in it is no wider than 2 m, two door leaves. Lines within 150 mm of the next are one screen; a band wider than 200 mm
+  is a floor pattern. A line within 300 mm of the wall beside it all along cuts off no space, and one shorter than 0.5 m closes no way through.
+- **The AI gives only the word.** Code has the place and the length.
+- **Limits.** A curved screen, one that turns a corner, and one that ends on nothing are not found. Glass between a room and the open outside is not looked for: that space is no room yet. A screen's length and area are in no quantity (P272).
+
 <a id="room-names"></a>
 ### Room names, areas and sizes (built, W1.240, W1.241)
 
@@ -961,7 +989,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders, `faces.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py` and `room_names.py`)
+## Code map (planned, not built, but for the level finders, `faces.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py`, `screens.py` and `room_names.py`)
 
 | Planned | What |
 |---|---|
@@ -973,6 +1001,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246); tests in `tests/test_wall_ends.py` |
 | `bim/reader/job/corners.py` | step 3: outside walls run to where their middle lines cross, and scraps a longer one covers left out, **built** (W1.247); tests in `tests/test_outside_corners.py` |
 | `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245); tests in `tests/test_open_lines.py` |
+| `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
 | `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |

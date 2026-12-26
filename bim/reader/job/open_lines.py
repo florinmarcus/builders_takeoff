@@ -63,14 +63,14 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
             if said[i].names:
                 continue
             beside = {k: e for e in sum(r.loops, ()) if e.kind == "open"
-                      and (k := _across(e, regions)) is not None and k != i
+                      and (k := across(e, regions)) is not None and k != i
                       and said[k].names and said[k].area is not None and not _fits(regions[k].area, said[k].area)}
             whole += [(i, k) for k in beside if _fits(regions[k].area + r.area, said[k].area)]
         sure = next(((i, k) for i, k in whole if sum(i == a or k == b for a, b in whole) == 1), None)
         if sure is None:
             return Opened(tuple(regions), tuple(gone))
         cut = [(e.start, e.end) for loop in regions[sure[0]].loops for e in loop
-               if e.kind == "open" and _across(e, regions) == sure[1]]
+               if e.kind == "open" and across(e, regions) == sure[1]]
         gone += cut
         lines = [piece for c in lines for piece in _without(c, cut)]
 
@@ -88,7 +88,7 @@ def splits(regions: Sequence[Region], outlines: Sequence[Sequence[Sequence[Edge]
             raise ValueError("an open line needs its own id: it is asked about by it")
         beside.setdefault(e.id, set()).add(i)
     unsure = {i for i, loops in enumerate(outlines) for loop in loops for e in loop if e.kind == "assumed" or (
-        e.kind == "open" and _across(e, regions) is None) or (
+        e.kind == "open" and across(e, regions) is None) or (
             e.kind in ("wall", "end") and basis[e.id or ""] is Basis.ASSUMED)}
     unsure |= {i for i, a in enumerate(given) if a is not None and not _fits(regions[i].area, a)}
     out = []
@@ -109,7 +109,7 @@ def _fits(area: float, printed: float) -> bool:
     return abs(area - printed) <= printed * AREA_PCT / 100
 
 
-def _across(e: Edge, regions: Sequence[Region]) -> int | None:
+def across(e: Edge, regions: Sequence[Region]) -> int | None:
     """The space on the other side of an edge: a region's edges run with the region on their left."""
     m, d = g.midpoint(e.start, e.end), g.sub(e.end, e.start)
     n = math.hypot(*d)
@@ -177,4 +177,4 @@ def _point(line: Line, t: float) -> Pt:
     return (line[0][0] + d[0] / n * t, line[0][1] + d[1] / n * t)
 
 
-__all__ = ["Opened", "Printed", "Split", "along_walls", "open_lines", "splits"]
+__all__ = ["across", "Opened", "Printed", "Split", "along_walls", "open_lines", "splits"]
