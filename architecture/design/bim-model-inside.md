@@ -546,6 +546,10 @@ tolerance or prompt changed. Same scorer, same frozen counts. The code was froze
 - **A wrong area can stand with no flag.** 3 rooms of 15 and 5 of 28 on the unseen floors are held, not assumed, and are 11% to 52% off the printed
   area. The reading took no name and no area off those sheets (P281), so there was nothing to check them against.
 - **The outside walls close on none of the readings.**
+- **The first review of the push found three slips in `faces.py`**: a cut past a wall's end, a dot read as a line, and plaster pieces up to 10 mm apart
+  added together. They were repaired after the runs, so the numbers here are the frozen code's. The repaired code on all 30 readings gives every
+  room the same result. A few B-004 walls move 2 mm, one on the F-012 first floor 15 mm, and one per reading of the B-004 ground floor loses
+  a cut at its very end.
 
 **Unseen floors**, chosen by rule after the freeze: the ground floor of B-004 (the next number of rooms below its middle plan) and the first
 floor of F-012. Two readings each, nothing changed after. Each cell is reading 1 / reading 2.

@@ -288,15 +288,16 @@ flowchart LR
 <a id="faces-on-one-drawn-line"></a>
 ### Faces on one drawn line (built, W1.239)
 
-A rough face (traced by the AI, or a found strip's) says which wall is meant. Code then measures it on the page's lines. Until W1.239 it
+The AI's trace of a wall gives two rough faces: they say which wall is meant. Code then measures them on the page's lines. Until W1.239 it
 fitted one line through everything drawn near the face. A door-frame stub, a line crossing the wall, or an 80 mm and a 100 mm partition
 end to end pulled that fit, so the two faces came out leaning and `faces-parallel` refused the wall. None of the walls looked at tapers.
 
-This shows how a face is measured.
+This shows how a traced wall's face is measured. A strip that code found keeps the faces its finder measured: it is not measured again and
+not cut at a step, only moved out to its plaster line (below).
 
 ```mermaid
 flowchart TD
-    rough["a rough face"] --> lines["the lines drawn along it,<br/>each put together from its pieces;<br/>a line that crosses it is left out"]
+    rough["a traced wall's rough face"] --> lines["the lines drawn along it,<br/>each put together from its pieces;<br/>a line that crosses it is left out"]
     lines --> pick["the nearest line that covers at least<br/>half as much as the best one beside it:<br/>so a stub does not win"]
     pick --> step{"does it stop for good, and another<br/>start there, 5 to 25 mm to the side?"}
     step -- "no" --> one["one wall, each face on<br/>one drawn line"]
@@ -311,11 +312,11 @@ flowchart TD
 - **A short line takes the direction of the longest line of the same face**, when that moves its own ends by no more than 0.02 mm on paper. Run
   on over a long wall, a short line's rounding would lean.
 - **The plaster of a found strip** (`moved_out`): the strip's face moves out to a line drawn along it within 0.7 mm on paper, when the plaster
-  covers at least 40% of the face. On a surveyed plan that line is drawn in pieces, some 2 mm apart, and no one piece covers 40%. So pieces within
-  5 mm count as one place, and the face goes on the longest of them.
+  covers at least 40% of the face. On a surveyed plan that line is drawn in pieces, some 2 mm apart, and no one piece covers 40%. So pieces that
+  all lie within one 5 mm band count as one place, and the face goes on the longest of them.
 - **Why 5 mm is right for that.** 5 mm is `STEADY_M`: how far the BIM model lets a wall's thickness run and still calls it one thickness.
-  The only thing the plaster line decides is where the wall's face is, so its thickness. Two pieces within 5 mm give thicknesses the BIM model
-  calls the same, so they are one face to it. More than 5 mm apart, they would be two thicknesses, and must not be added up. The face
+  The only thing the plaster line decides is where the wall's face is, so its thickness. Pieces within one 5 mm band give thicknesses the BIM model
+  calls the same, so they are one face to it. Pieces more than 5 mm apart would be two thicknesses, and are never added up. The face
   still lies on one drawn line, never on an average.
 - **Limits.** Too few or wrong lines still give no answer: a face with no line near it is `not measured`. The ends of a wall are still found by the
   scratch reading. The BIM model holds no curved wall.

@@ -18,6 +18,7 @@ END_MM = 1.6                  # a line starts where another stops when this clos
 ALONG_DEG = 1.5               # a drawn line that runs along a rough face, at most this far out of its direction
 GRAIN_MM = 0.1                # a rough face is given to this grain, so a short one may be turned by it
 ONE_LINE_MM = 0.02            # pieces are one drawn line when both their ends lie this close to it
+DOT_MM = 0.001                # a drawn piece shorter than this is a dot, with no direction
 THIN_MM = 0.6                 # two faces closer than this are not a wall's
 COVER = 0.05                  # a line covers at least this part of a rough face, which may be nearly all door
 PLASTER_COVER = 0.4
@@ -88,7 +89,7 @@ def faces(face_a: Line, face_b: Line, drawn: Sequence[Line], scale: float) -> li
     cuts_b = [runs[0].seen(runs[1].on(s, 0.0))[0] for s, _ in parts[1][1:]]
     cuts: list[float] = []
     for c in sorted([s for s, _ in parts[0][1:]] + cuts_b):
-        if not cuts or c - cuts[-1] > END_MM:
+        if END_MM < c < runs[0].n - END_MM and (not cuts or c - cuts[-1] > END_MM):   # the other face may run on past this one
             cuts.append(c)
     stops = [0.0, *cuts, runs[0].n]
     out = []
@@ -110,7 +111,7 @@ def moved_out(face: Line, other: Line, drawn: Sequence[Line], scale: float) -> L
     out = -1.0 if run.seen(other[0])[1] > 0 else 1.0
     mid, same = run.n / 2, STEADY_M * 1000 / scale              # pieces that close are one place, as for a steady thickness
     lines = [d for d in _lines(run, drawn, PLASTER_MM) if out * d.t(mid) > same]
-    places = [[d for d in lines if abs(d.t(mid) - e.t(mid)) <= same] for e in lines]
+    places = [[d for d in lines if 0 <= out * (d.t(mid) - e.t(mid)) <= same] for e in lines]     # from e outwards
     places = [p for p in places if _union(s for d in p for s in d.spans) >= PLASTER_COVER * run.n]
     if not places:
         return face
@@ -170,7 +171,7 @@ def _lines(run: _Run, drawn: Sequence[Line], reach: float) -> list[_Drawn]:
     pieces = set()
     for p, q in drawn:
         (s0, t0), (s1, t1) = sorted((run.seen(p), run.seen(q)))
-        if s1 <= 0 or s0 >= run.n or s1 - s0 <= 0:
+        if s1 <= 0 or s0 >= run.n or s1 - s0 <= DOT_MM:
             continue
         lean = (t1 - t0) / (s1 - s0)
         a, b = max(s0, 0.0), min(s1, run.n)

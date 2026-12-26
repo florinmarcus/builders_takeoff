@@ -186,3 +186,23 @@ def test_a_plaster_line_drawn_in_pieces_a_hair_apart_is_still_the_plaster():
     plaster = [across(-0.59, 0, 16), across(-0.55, 18, 48), across(-0.508, 50, 76), across(-0.466, 88, 98)]
     assert f.moved_out(core, other, [core, other, *plaster], 50) == across(-0.55, 0, 100)
     assert f.moved_out(core, other, [core, other, *plaster[:1], *plaster[3:]], 50) == core        # a quarter of it: not its plaster
+
+
+def test_a_step_past_the_end_of_the_shorter_face_cuts_nothing():
+    """One face runs on round a corner, and steps there: the wall itself ends before the step."""
+    a, b = across(0.0, 0, 50), across(5.0, -12, 50)
+    walls = faces(a, b, [a, across(5.0, -5, 50), across(5.2, -12, -5)])
+    assert answers(walls) == [500]
+    assert all(la[1][0] > la[0][0] and lb[1][0] > lb[0][0] for la, lb in walls)
+
+
+def test_a_dot_beside_a_face_is_no_line():
+    a, b = across(0.0, 0, 50), across(5.0, 0, 50)
+    assert answers(faces(a, b, [a, b, ((20.0, 0.5), (20.00001, 0.5))])) == [500]
+
+
+def test_plaster_pieces_more_than_5_mm_apart_are_not_added_up():
+    """At 1:50: 6 mm between the outer two, 3 mm from each to the short one between them. No 5 mm holds 40% of the wall."""
+    core, other = across(0.0, 0, 100), across(9.0, 0, 100)
+    plaster = [across(-0.44, 0, 20), across(-0.5, 20, 25), across(-0.56, 25, 45)]
+    assert f.moved_out(core, other, [core, other, *plaster], 50) == core
