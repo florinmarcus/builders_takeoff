@@ -128,23 +128,33 @@ def room_edge(r: RoomIn, walls: dict[str, Wall]) -> Refused | None:
             return Refused("room-edge", f"{where} is 'other' and does not say what.", {}, (),
                            "Give the candidate id of the pier or column.")
         if e.kind in ("open", "assumed", "other"):
-            on = next((i for i, w in mine.items() for face in (w.face_a, w.face_b) if _runs_along(e, face)), None)
-            if on:
-                return Refused("room-edge", f"{where} is {e.kind}, but it runs along {on}.", {}, (on,),
-                               "Name the wall and its face: an open or assumed edge carries no finish.")
-            continue
+            continue                                     # that it runs along no wall: edge_along_wall
         if e.id not in mine or (e.kind == "wall" and e.face not in ("a", "b")):
             return Refused("room-edge", f"{where} names {e.kind} {e.id} face {e.face}, which is not held on "
                            f"{', '.join(r.storeys)}.", {}, (), "Give a wall held on the room's floor, and its face a or b.")
         w = mine[e.id]
-        faces = [w.face_a if e.face == "a" else w.face_b] if e.kind == "wall" else [
-            (w.face_a[0], w.face_b[0]), (w.face_a[1], w.face_b[1])]
+        faces = [w.face_a if e.face == "a" else w.face_b] if e.kind == "wall" else _ends(w)
         off = min(max(g.distance_to_segment(p, face) for p in (e.start, e.end)) for face in faces)
         if off > FIT_M + EPS:
             return Refused("room-edge", f"{where} is {off * 1000:.0f} mm off {e.id}'s "
                            f"{'face ' + e.face if e.kind == 'wall' else 'end'}.", {"off": off}, (e.id,),
                            "Measure the outline on the wall's face; past its end the edge is another thing.")
+    return edge_along_wall(r, list(mine.values()))
+
+
+def edge_along_wall(r: RoomIn | Room, walls: Sequence[Wall]) -> Refused | None:
+    """An edge that names no wall (open, assumed, other) runs along no face and no end of one."""
+    for e in (e for loop in r.loops for e in loop if e.kind in ("open", "assumed", "other")):
+        on = next((w.id for w in walls for side in (w.face_a, w.face_b, *_ends(w)) if _runs_along(e, side)), None)
+        if on:
+            return Refused("room-edge", f"The edge from ({e.start[0]:.3f}, {e.start[1]:.3f}) to ({e.end[0]:.3f}, "
+                           f"{e.end[1]:.3f}) is {e.kind}, but it runs along {on}.", {}, (on,),
+                           "Name the wall and its face, or its end: an open or assumed edge carries no finish.")
     return None
+
+
+def _ends(w: Wall) -> list:
+    return [(w.face_a[0], w.face_b[0]), (w.face_a[1], w.face_b[1])]
 
 
 def _runs_along(e: Edge, face) -> bool:
@@ -253,7 +263,7 @@ def rooms_across(rooms: Sequence[Room], walls: Sequence[Wall]) -> Refused | None
     """The rooms of storeys that close together, against all their walls and each other: on add each room was judged
     on the storeys it names."""
     for n, r in enumerate(rooms):
-        refused = room_hides_wall(r, walls) or labels_apart(r, rooms[:n]) or rooms_overlap(r, rooms[:n])
+        refused = edge_along_wall(r, walls) or room_hides_wall(r, walls) or labels_apart(r, rooms[:n]) or rooms_overlap(r, rooms[:n])
         if refused:
             return refused
     return None

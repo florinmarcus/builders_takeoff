@@ -51,8 +51,9 @@ def floor_check(model: BimModel, storey: str, with_parts: Sequence[str] = (),
                 names_read: Sequence[tuple[str, Pt]] = (), piers: Sequence[Pier] = ()) -> FloorCheck:
     """Compare one floor's rooms with its walls. `names_read`: every room name the reading found, with its place, so a
     name that ended in no room is asked about. `piers`: what the rooms were found round that is no wall held. What
-    needs no closed ring of outside walls runs without one."""
-    group = (storey, *with_parts)
+    needs no closed ring of outside walls runs without one. A closed floor is always looked at whole, with every part it
+    was closed with. Raises KeyError on a storey the BIM model does not hold, or one not of that closed floor."""
+    group = _floor(model, storey, with_parts)
     walls = [w for w in model.walls.values() if w.storey in group]
     rooms = [r for r in model.rooms.values() if set(r.storeys) & set(group)]
     outlines = [r.points for r in rooms if r.loops]
@@ -67,6 +68,20 @@ def floor_check(model: BimModel, storey: str, with_parts: Sequence[str] = (),
     return FloorCheck(group, why_not is None, why_not, space, covered, bodies, len(rooms), len(printed),
                       sum(len(r.names) == 1 for r in rooms),
                       sum(any(e.id in measured for loop in r.loops for e in loop) for r in rooms), tuple(asks))
+
+
+def _floor(model: BimModel, storey: str, with_parts: Sequence[str]) -> tuple[str, ...]:
+    named = tuple(dict.fromkeys((storey, *with_parts)))
+    for name in named:
+        if name not in model.storeys:
+            raise KeyError(f"no storey {name}")
+    if not model.is_closed(storey):
+        return named
+    ring = tuple(dict.fromkeys(model.walls[w].storey for _, w in model.loop(storey)))
+    other = [name for name in named if name not in ring]
+    if other:
+        raise KeyError(f"storey {storey} was not closed with {', '.join(other)}")
+    return named + tuple(name for name in ring if name not in named)
 
 
 def _fill(model: BimModel, storey: str, walls: Sequence[Wall], outlines, piers: Sequence[Pier]

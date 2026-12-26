@@ -34,7 +34,7 @@ def main(config: Path, run: Path, out: Path) -> None:
     picture(cfg, a, json.loads((run / "found.json").read_text())["scale"] / 1000, out)
     t = a["totals"][0]
     floor, ceil = t["floor"], t["ceiling"]
-    named = [r for r in a["rooms"].values() if r["names"]]
+    named = [r for i, r in a["rooms"].items() if r["names"] and i not in t["no_floor"]]
     m = {n: sum(w["length_m"] for w in a["walls"].values() if w["how_found"] == n) for n in ("found", "traced")}
     share = f"{100 * m['traced'] / sum(m.values()):.0f}%"
     banner = (f"ROUGH DRAFT for an estimator to check. Not a price. One plan only: {cfg['plan_number']}. Areas run to the "

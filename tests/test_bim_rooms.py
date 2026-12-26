@@ -208,6 +208,18 @@ def test_room_edge_refuses_open_or_assumed_along_a_held_wall():
                        outline_question=q)), "room-edge")
 
 
+@pytest.mark.parametrize("kind,more", [("open", {}), ("other", {"id": "C9"}), ("assumed", {})])
+def test_room_edge_refuses_open_other_or_assumed_along_a_walls_end(kind, more):
+    m = new(*shell(), body(3.0, 0.0, 3.1, 3.0))
+    q = m.ask("edge assumed", "00", ("Office",)).id
+    loop = ring(((0, 0), "wall", "W1", "b"), ((3, 0), "wall", "W5", "a"), ((3, 3), "end", "W5", None),
+                ((3.1, 3), "wall", "W5", "b"), ((3.1, 0), "wall", "W1", "b"), ((6, 0), "wall", "W2", "a"),
+                ((6, 4), "wall", "W3", "a"), ((0, 4), "wall", "W4", "b"))
+    hidden = loop[:2] + (Edge((3, 3), (3.1, 3), kind, **more),) + loop[3:]
+    refuse(m, add(room(hidden, basis=Basis.ASSUMED, outline_question=q)), "room-edge")
+    held(m, room(loop))
+
+
 # ---- room-assumed --------------------------------------------------------------------------------------------
 
 def nib_model():
@@ -412,6 +424,14 @@ def test_close_judges_rooms_of_two_parts_against_each_other():
     refuse(m, lambda m: m.close_storey("00", ("00w",)), "rooms-overlap")
 
 
+def test_close_refuses_an_open_edge_along_a_wall_of_the_other_part():
+    """The wall between the two halves is the wing's, so the block's room does not see it before the close."""
+    m = mitred_parts()
+    assert m.add_wall(body(3.0, 0.0, 3.1, 4.0, storey="00w")).accepted
+    held(m, block_half())
+    refuse(m, lambda m: m.close_storey("00", ("00w",)), "room-edge")
+
+
 def test_close_takes_a_floor_whose_rooms_agree():
     m = mitred_parts()
     held(m, block_half())
@@ -612,6 +632,25 @@ def test_floor_check_a_pier_drawn_is_no_patch():
     assert [round(a.area, 6) for a in floor_check(m, "00").asks] == [0.2]
     c = floor_check(m, "00", piers=[pier])
     assert c.asks == () and c.bodies == pytest.approx(0.6)
+
+
+@pytest.mark.parametrize("storey,with_parts", [("00", ()), ("00w", ()), ("00", ("00w",))])
+def test_floor_check_looks_at_every_part_the_floor_was_closed_with(storey, with_parts):
+    m = mitred_parts()
+    held(m, block_half())
+    assert m.close_storey("00", ("00w",)).accepted
+    c = floor_check(m, storey, with_parts)
+    assert set(c.storeys) == {"00", "00w"}
+    assert (c.space, c.rooms) == (pytest.approx(24.0), pytest.approx(12.0))
+    assert [(a.kind, round(a.area, 6)) for a in c.asks] == [("patch", 12.0)]
+
+
+def test_floor_check_raises_on_a_storey_not_held_or_not_of_that_floor():
+    m = closed(PARTITION)
+    assert m.close_storey("00").accepted
+    for storey, more in (("07", ()), ("00", ("07",)), ("00", ("01",))):
+        with pytest.raises(KeyError):
+            floor_check(m, storey, more)
 
 
 def test_floor_check_is_not_run_where_the_walls_do_not_close_and_says_so():

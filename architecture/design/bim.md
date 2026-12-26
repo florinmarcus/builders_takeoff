@@ -120,7 +120,10 @@ erDiagram
         string shape "built: rectangle or arched"
     }
     ROOM {
-        float area "not built"
+        string id "built: R1, R2 ..."
+        rings outline "built: each edge names a wall's face"
+        float area "built: inside the outline (W1.232)"
+        float height "built: floor to ceiling"
     }
     LEVEL {
         string kind "not built: storey, eaves, ridge"
@@ -146,19 +149,20 @@ erDiagram
 
 | Kept in | What | Built |
 |---|---|---|
-| the BIM model (memory) | storeys, walls, openings (windows and doors), dimension strings, each with its source | yes ([bim model](bim-model.md)) |
+| the BIM model (memory) | storeys, walls, openings (windows and doors), rooms (W1.232), dimension strings, each with its source | yes ([bim model](bim-model.md)) |
 | IFC file | each element as its IFC entity: storey `IfcBuildingStorey`, wall `IfcWall`, door `IfcDoor`, window `IfcWindow`, room `IfcSpace` | the drawing reader writes walls itself (`bim/reader/write.py`); from the BIM model: no (P221) |
 | SQLite evidence and traces | page, mark, crop, how measured; each offer, its answer and round | no (ADR 0094 decision 3) |
 
 ## Next elements, in the order builders price (not built)
 
 This shows the elements after walls and levels, a to f in the order builders price, each tied to the route step
-that reads it; one line each ([work plan](../../requirements/workplan.md)). b and c, and the inside doors of a, are designed, not built: [inside the building](bim-model-inside.md) (W1.227).
+that reads it; one line each ([work plan](../../requirements/workplan.md)). Of b, rooms with their floor and ceiling area are built (W1.232); of c, type and status of inside walls (W1.228). The rest of b and c, wall finish and
+skirting above all, and the inside doors of a are designed, not built: [inside the building](bim-model-inside.md) (W1.227).
 
 ```mermaid
 flowchart LR
     s3["3. Drawing"] -.-> open["a. openings: plan places, schedule<br/>sizes by mark; validator: mark in the<br/>schedule, width fits the gap;<br/>host wall, rooms either side"]
-    s5["5. Quantities"] -.-> fin["b. room finishes: floor and<br/>perimeter first (no height); then<br/>wall faces gross and net, a shared<br/>opening deducted in both rooms"]
+    s5["5. Quantities"] -.-> fin["b. room finishes: floor and ceiling<br/>area built (W1.232); then perimeter,<br/>wall faces gross and net, a shared<br/>opening deducted in both rooms"]
     s3 -.-> wt["c. wall type and status:<br/>external, loadbearing, partition;<br/>new, existing, demolish, not known<br/>(not known: one grouped question)"]
     s3 -.-> roof["d. roofs: slopes with printed pitch,<br/>plan and true area; edges by type<br/>with true length; inferred edge:<br/>a question; rainwater goods later"]
     s1["1. Job"] -.-> scope["e. drawing scope: one drawing per<br/>storey and kind (latest revision),<br/>the rest logged not in scope;<br/>no plan: the job fails early"]

@@ -171,7 +171,8 @@ flowchart TD
   round each empty space. A gap of 10 mm or less between two walls is a join; a slit that narrow is no room. Each edge
   names the wall and the face, or the end, it lies on.
 - **A pier or a thin glazed screen is not a wall held.** A screen under 50 mm thick would be refused as a wall, so it is
-  a line of kind `other`, with its id, and so is a pier's side. An `other`, `open` or `assumed` edge that runs along a wall held is refused (`room-edge`).
+  a line of kind `other`, with its id, and so is a pier's side. An `other`, `open` or `assumed` edge that runs along a face or an end of a wall held is
+  refused (`room-edge`).
 - **Order of adds on a storey:** types, existing and outside walls, new walls, linings and openings, rooms, then the close where there is one. A wall
   found after the rooms means the whole job is rebuilt, as the job design says.
 
@@ -201,6 +202,7 @@ flowchart TD
   Built so: only the space comparison is "not run"; names, areas and sides are still checked, since they need no ring.
 - **What it cannot see without a ring:** a space with no printed name that runs out between the walls. Nothing says a room
   is there (P273).
+- **A closed floor is looked at whole:** all the parts it was closed with, named or not.
 - Built in `bim/bimmodel/floor_check.py`, read only. It answers `Ask`s (leak, patch, two names, larger or smaller than
   printed, wall out of place); the caller raises them with `ask`. A patch is 0.1 m2 or more; a wall is asked about when
   two or more rooms along it are off by 25 mm or more the same way.
@@ -251,8 +253,8 @@ On add it looks at the wall's own storey; when parts of a floor close together i
 How the room checks are built, where the rows leave it open (W1.232). They measure the room against the walls held and do
 not use the region finder, so they can catch its slips. `room-closed` also refuses edges that touch: two spaces that meet
 in a point are two rooms. `room-hides-wall` lets a body be 10 mm inside. `room-label`: no two rooms use one printed name,
-whichever comes first. When parts of a floor close together, `room-hides-wall`, `room-label` and `rooms-overlap` run
-again over all their rooms and walls.
+whichever comes first. When parts of a floor close together, `room-hides-wall`, `room-label`, `rooms-overlap`
+and "an `open`, `assumed` or `other` edge runs along no wall" run again over all their rooms and walls.
 
 ## What is held as a question
 
