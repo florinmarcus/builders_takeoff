@@ -8,7 +8,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
 from bim.bimmodel import geometry as g
-from bim.bimmodel.elements import Edge, Line, Pt, Wall
+from bim.bimmodel.elements import Basis, Edge, Line, Pt, Wall
 from bim.bimmodel.regions import (
     REACH_M,
     ClosingLine,
@@ -30,11 +30,22 @@ class Printed:
 
 
 @dataclass(frozen=True)
+class Split:
+    """An open line that nothing printed settles. Rooms are places in the list of spaces. `sides`: the rooms on both sides (one,
+    where the other side is no closed space; more, where others end at the line); `marked`: those with nothing printed to check them. `whole`: the rooms joined
+    to these by open lines, and `area` what they measure together, m2; none where another edge of theirs is not sure,
+    or one of them does not fit its printed area."""
+    line: str
+    sides: tuple[int, ...]
+    marked: tuple[int, ...]
+    whole: tuple[int, ...]
+    area: float | None
+
+
+@dataclass(frozen=True)
 class Opened:
-    """`doubted`: places in `regions` of the spaces with no name beside a room that does not fit its printed area.
-    `gone`: the stretches of open lines taken away."""
+    """`gone`: the stretches of open lines taken away."""
     regions: tuple[Region, ...]
-    doubted: tuple[int, ...]
     gone: tuple[Line, ...]
 
 
@@ -47,24 +58,49 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
     while True:
         regions = empty_regions(walls, lines, piers)
         said = [printed(r) for r in regions]
-        doubted, whole = [], []
+        whole = []
         for i, r in enumerate(regions):
             if said[i].names:
                 continue
             beside = {k: e for e in sum(r.loops, ()) if e.kind == "open"
                       and (k := _across(e, regions)) is not None and k != i
                       and said[k].names and said[k].area is not None and not _fits(regions[k].area, said[k].area)}
-            if not beside:
-                continue
-            doubted.append(i)
             whole += [(i, k) for k in beside if _fits(regions[k].area + r.area, said[k].area)]
         sure = next(((i, k) for i, k in whole if sum(i == a or k == b for a, b in whole) == 1), None)
         if sure is None:
-            return Opened(tuple(regions), tuple(doubted), tuple(gone))
+            return Opened(tuple(regions), tuple(gone))
         cut = [(e.start, e.end) for loop in regions[sure[0]].loops for e in loop
                if e.kind == "open" and _across(e, regions) == sure[1]]
         gone += cut
         lines = [piece for c in lines for piece in _without(c, cut)]
+
+
+def splits(regions: Sequence[Region], outlines: Sequence[Sequence[Sequence[Edge]]], walls: Sequence[Wall],
+           printed: Callable[[Region], Printed]) -> tuple[Split, ...]:
+    """Each open line on the edge of a room with no printed area: where it stands is a judgement, so what the room measures
+    is one too. `outlines`: the same spaces' edges once those along a wall name it. Each open
+    line needs its own id; one that lies along a wall all the way, or was taken away, is on no edge and is left out."""
+    basis = {w.id: w.basis for w in walls}
+    given = [printed(r).area for r in regions]
+    beside: dict[str, set[int]] = {}
+    for i, e in ((i, e) for i, loops in enumerate(outlines) for loop in loops for e in loop if e.kind == "open"):
+        beside.setdefault(e.id or "", set()).add(i)
+    unsure = {i for i, loops in enumerate(outlines) for loop in loops for e in loop if e.kind == "assumed" or (
+        e.kind == "open" and _across(e, regions) is None) or (
+            e.kind in ("wall", "end") and basis[e.id or ""] is Basis.ASSUMED)}
+    unsure |= {i for i, a in enumerate(given) if a is not None and not _fits(regions[i].area, a)}
+    out = []
+    for line, at in beside.items():
+        sides = tuple(sorted(at))
+        marked = tuple(i for i in sides if given[i] is None)
+        if not marked:
+            continue
+        whole = set(sides)
+        while more := {i for rooms in beside.values() if whole & rooms for i in rooms} - whole:
+            whole |= more
+        out.append(Split(line, sides, marked, tuple(sorted(whole)),
+                         None if whole & unsure else sum(regions[i].area for i in whole)))
+    return tuple(out)
 
 
 def _fits(area: float, printed: float) -> bool:
@@ -139,4 +175,4 @@ def _point(line: Line, t: float) -> Pt:
     return (line[0][0] + d[0] / n * t, line[0][1] + d[1] / n * t)
 
 
-__all__ = ["Opened", "Printed", "along_walls", "open_lines"]
+__all__ = ["Opened", "Printed", "Split", "along_walls", "open_lines", "splits"]
