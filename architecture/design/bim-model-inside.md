@@ -253,6 +253,31 @@ The list says "rough" and how much of it is traced. Found against traced is also
 bulkheads, boxing and suspended ceiling types; reveals; finishes chosen room by room from a finishes schedule; status by
 laying the existing plan over the proposed one; curved walls; picture pages; the IFC file.
 
+<a id="result-of-step-1"></a>
+### Result of step 1 (W1.228, 26 Dec 2026)
+
+One wall types plan of B-002, vector, 1:50. Both marks passed. The count is an AI count (a fresh session that saw only
+the plan), frozen first; a first count was set aside unread because its prompt let a door end a run.
+
+| | Count | BIM model | Off |
+|---|---|---|---|
+| partition runs | 17 | 17 held, no lining among them | mark 1: 100% |
+| type 1, length | 20.58 m | 20.55 m | 0.1% |
+| type 2, length | 1.91 m | 1.90 m | 1.0% |
+| type 3, length | 0.98 m | 0.95 m | 2.9% (mark 2: all within 10%) |
+| linings | 1 | 1, refused by `lining-is-wall` and listed | |
+
+- **All found, none traced.** The fill finder found every new run: this plan paints each type in its own solid colour. It
+  says little about plans that do not.
+- **Refusals:** `type-thickness` 11 (the finder gave the stud layer without the boards; code looked again at the
+  touching board strips and all 11 were then held), `lining-is-wall` 1.
+- **Heights:** printed on the sections for 3 of the 17 runs, all of type 1, so its gross area is "at least" 22.91 m2.
+  Our calibrated take-off has one partition line for the whole job, all floors (103.34 m2), so the two do not compare.
+- **Two runs of the AI labels gave the same totals**, wall by wall.
+- **What step 6 needs, seen here:** the reader ignores clip paths, so one strip ran on through its glazed screens (P255);
+  it takes the stud layer for the wall (P256). **What this design needs:** one mark can mean two build-ups on two
+  drawings of one job, which `type-twice` would refuse (P257).
+
 ## What the documents in git cannot tell us
 
 The drawing survey covers the first firm's jobs only, one plan each; for the second firm git holds only
