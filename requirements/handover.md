@@ -74,7 +74,7 @@ designed, not built, with a build order and 6 questions for Florin:
 2. **Inside walls, rooms and doors** come after outside walls. They are what the second firm's jobs (B-002, B-004:
    dry lining, partitions, decoration in existing buildings) need. The BIM model must then hold existing walls with
    new linings ("wall type and status", not built).
-3. **Gate PRs for Florin to merge:** #121 (bim/reader core) and #122 (lock away the firms' own take-offs, ADR 0104,
+3. **Gate PRs for Florin to merge:** #121 (bim/reader core) and the W1.224 PR, in place of #122 (lock away the firms' own take-offs, ADR 0104,
    plus the AWS lock steps).
 
 ## S3 (eu-west-2, bucket builders-estimate-jobs-090536882862, prefix takeoff/)
@@ -87,13 +87,12 @@ designed, not built, with a build order and 6 questions for Florin:
   [data map](../architecture/design/data-map.md) (`evals/s3paths.py`).
 - Drawings-only lists: `takeoff/bt-cloud/drawn-set-v2/` (9 jobs). Job cards: `takeoff/bt-cloud/job-cards/`.
 - Firm drawings: `takeoff/drawings/<job>/`.
-- The firms' own take-offs: the lock (ADR 0104, and the AWS steps) is in PR #122, **not merged, not in place**.
-  What holds today: the runtime and the prototype never read the firms' take-offs. The plain judge
-  (`evals.expected_judge`) uses our calibrated take-offs through `evals.expected_set.require`. The pair judge
-  headline (`evals.judge_flow`) and the ledger still score the drawings-only set (ADR 0073, through
-  `evals.run.firm_takeoff` and `drawn_set.require`), and the drawn-set and take-off builders
-  (`evals/drawn_set.py`, `evals/expected_set.py`, `evals/team.py`) still read the firms' take-offs. Florin has not
-  ordered those stopped; AGENTS.md and evals.md stay as written until PR #122 merges.
+- The firms' own take-offs: ADR 0104. With the W1.224 PR (in place of #122) merged, the repo guard is in place: only the answer-key builder
+  (`evals/drawn.py`, `evals/drawn_set.py`, `evals/expected_set.py`, `evals/answer_key.py`, `evals/team.py`) may name
+  the drawings-only set, the ideal set or the raw take-offs. The AWS lock is in place only once Florin has done the
+  steps in ADR 0104. The plain judge (`evals.expected_judge`, no `--golden`) uses our calibrated take-offs. The pair
+  judge headline (`evals.judge_flow`) and the ledger still score the drawings-only set (ADR 0073), so a Claude
+  session cannot run them; they run only from Florin's own terminal until P238.
 - Holdout, never tuned on or read: F-003, F-006, F-010, B-001, B-003.
 
 ## How we work with Florin (from his own words)
@@ -111,6 +110,6 @@ designed, not built, with a build order and 6 questions for Florin:
 
 ## Open asks for Florin
 
-1. Merge gate PRs #121 and #122 (#122 brings ADR 0104 and the lock).
+1. Merge gate PR #121 and the W1.224 PR, in place of #122 (it brings ADR 0104 and the lock).
 2. Accept, or change, the proposed ADRs 0098, 0099, 0101, 0105, 0106, 0107, 0108, 0109 (not 0102: the manager's).
 3. The full NRM 1 text, if the client has it, into builders_takeoff_nrm (unblocks P245's NRM 1 codes).

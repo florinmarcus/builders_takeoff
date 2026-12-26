@@ -1,0 +1,77 @@
+{
+  "tree": "fe34e60872d6a2108af0477cee60b1b9631de5e3",
+  "head": "0636464bbb22c0103baf42dc4701d3ec0833cd89",
+  "base": "6eb818eca377054d6a79698b3662788e274ed40d",
+  "branch": "claude/gates-w1.224",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T09:41:25Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.224.md",
+    "requirements/briefs/W1.223.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/expected_judge.py",
+        "evals/expected_set.py",
+        "tests/test_answer_key.py",
+        "tests/test_gates.py",
+        "tests/test_s3paths.py",
+        "tests/test_tech_golden_w186.py",
+        "tools/aws/answer-key-policy.json",
+        "tools/aws/answer-key-trust.json",
+        "tools/aws/bucket-policy-statement.json",
+        "tools/aws/everyday-policy.json",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 27.2,
+      "tokens": {
+        "input": 105628,
+        "output": 3867
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        "AGENTS.md",
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "architecture/design/loop.md",
+        "architecture/flows.md",
+        "decisions/0104-firm-take-offs-read-only-by-the-answer-key-builder.md",
+        "requirements/briefs/W1.223.md",
+        "requirements/briefs/W1.224.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.7,
+      "tokens": {
+        "input": 86950,
+        "output": 3782
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 54.0,
+  "tokens": {
+    "input": 192578,
+    "output": 7649
+  }
+}

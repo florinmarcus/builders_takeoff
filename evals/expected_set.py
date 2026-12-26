@@ -1095,10 +1095,14 @@ def approve(out: Path, job: str, by: str) -> dict:
     return m
 
 
-def require(out: Path | str | None, golden: Path, job: str) -> dict:
+def require(out: Path | str | None, golden: Path | None, job: str) -> dict:
     """The approved expected set of this job, or NotExpectedSet. Refuses an unapproved job, an expected.json
     changed since its approval, and one built from a drawings-only take-off that has changed. `out`: a local folder,
-    an s3:// folder (copied first), or None: the calibrated take-offs (evals.s3paths.CALIBRATED, data-map.md)."""
+    an s3:// folder (copied first), or None: the calibrated take-offs (evals.s3paths.CALIBRATED, data-map.md).
+
+    golden None: the everyday level (W1.196, design evals.md "Who reads what"). An everyday session has no
+    drawings-only set (it holds firm lines), so only the check against it (staleness) is not made; approval, the
+    hash and the key's own checks still are. A scope-basis key (ADR 0108) cannot be proven without it: refused."""
     from evals import s3paths
     out = s3paths.local_dir(out)
     m = _read(out / MARKER)
@@ -1117,6 +1121,9 @@ def require(out: Path | str | None, golden: Path, job: str) -> dict:
     key = _read(p)
     if j.get("basis") == "scope":                   # ADR 0108: no firm quantities; our full take-off, scope approved
         from evals import answer_key as AK
+        if golden is None:
+            raise NotExpectedSet(f"{job}: give the drawings-only set: a scope-basis key is checked against it, to "
+                                 f"prove the job has no firm quantities (ADR 0108); answer-key builder only")
         dm = _read(Path(golden) / DS.MARKER)
         if dm and (not dm.get("jobs") or not dm.get("approved")
                    or dm["approved"].get("logs_sha256") != DS._logs_sha(Path(golden), dm)):
@@ -1131,12 +1138,14 @@ def require(out: Path | str | None, golden: Path, job: str) -> dict:
         if problems:
             raise NotExpectedSet(f"{job}: answer key refused: {'; '.join(problems)}")
         return key
-    try:
-        DS.require(golden, job)
-    except DS.NotDrawnSet as e:
-        raise NotExpectedSet(str(e)) from e
-    if drawn_sha(golden, job) != j.get("drawn_takeoff_sha256"):
-        raise NotExpectedSet(f"{job}: the drawings-only take-off changed since the expected set was built; rewrite again")
+    if golden is not None:
+        try:
+            DS.require(golden, job)
+        except DS.NotDrawnSet as e:
+            raise NotExpectedSet(str(e)) from e
+        if drawn_sha(golden, job) != j.get("drawn_takeoff_sha256"):
+            raise NotExpectedSet(f"{job}: the drawings-only take-off changed since the expected set was built; "
+                                 f"rewrite again")
     if key.get("schema") == "expected.v4":                  # W1.199 (ADR 0105, 0106): sources, evidence, gaps
         from evals import answer_key as AK
         problems = AK.check(key)

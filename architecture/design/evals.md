@@ -54,27 +54,28 @@ covers only the other jobs.
 
 The second firm's jobs (B-001 to B-004) have their own split: [second-firm split](second-firm-split.md).
 
-1. **Ideal set** (laptop only, no module builds it; `evals/run.py` `firm_takeoff` reads it): the firm's take-off cleaned by fixed, logged rules (notes, zero lines, items NRM 1 counts inside
+1. **Ideal set** (by hand from Florin's own terminal with the `bt-answer-key` profile, no module builds it; `evals/run.py` `firm_takeoff` reads it): the firm's take-off cleaned by fixed, logged rules (notes, zero lines, items NRM 1 counts inside
    an element's rate). Wording, splits and quantities stay as written. Every removal is shown to Florin.
 2. **Drawings-only set** (`evals/drawn_set.py`, ADR 0073): only the firm lines of class DRAWN or IMPLIED (ADR 0079);
    NOT SHOWN lines leave, logged and approved. Every scorer refuses any other golden folder (a job with no firm
    quantities has no drawings-only set: its scope-basis key is refused if the approved set lists it, step 7). The class of each line:
    the line check (`evals/drawn.py`, `evals/drawn_check.py`, `evals/miss_buckets.py`), run when a job is added.
-   Laptop or cloud (W1.202). The line check reads the job's scan: `transcripts/`, `scrapbook.json`, `specs.json`.
+   Laptop or cloud (W1.202), by the answer-key builder only ("Who reads what", below). The line check reads the job's scan: `transcripts/`, `scrapbook.json`, `specs.json`.
    The scan code (`extract.pages --render`, `extract.scrapbook`, `extract.transcribe`, `extract.specs`) left main
    in W1.152; a new job's scan runs from a scratch worktree of commit `d404357`, outside git, and its files stay in
    S3 under `takeoff/bt-cloud/extract-root/ks-F-0xx/`. Building into an approved set clears its approval (all jobs),
    so a cloud build never writes over the live set (`takeoff/bt-cloud/drawn-set-v2/`). S3 is read only unless
-   Florin says (AGENTS.md): every upload below waits for his OK, asked by the manager:
+   Florin says (AGENTS.md): every upload below waits for his OK, asked by the manager. Every step runs with the answer-key builder's login
+   (profile `bt-answer-key`), never in an everyday session:
    1. copy the whole live set to scratch, and the job's ideal folder from `takeoff/bt-cloud/ideal-tagged-v2/F-0xx/`
-      (the ideal set's S3 copy; a job not there is not built in the cloud until the manager uploads it from the
-      laptop); run `evals.drawn` on the scratch ideal copy, then
+      (the ideal set's S3 copy; a job not there is not built in the cloud until it is uploaded from
+      Florin's own terminal); run `evals.drawn` on the scratch ideal copy, then
       `evals.drawn_set --out` the scratch copy, for new jobs only (a job already in the live set is never rebuilt
       this way: that needs its own brief);
    2. upload only the new job folders `drawn-set-v2/F-0xx/` (absent before, so nothing live changes: no scorer reads
       a job the live marker does not list) and the scratch marker as `drawn-set-v2/drawn-set.pending.json`;
-   3. Florin reads the new removal logs; the manager runs `approve --out` on the scratch copy (or a fresh copy with
-      the pending marker as `drawn-set.json`) and replaces `drawn-set.json` with the approved marker.
+   3. Florin reads the new removal logs; the builder session runs `approve --out` on the scratch copy (or a fresh
+      copy with the pending marker as `drawn-set.json`) and replaces `drawn-set.json` with the approved marker.
 3. **Expected set** (`evals/expected_set.py`, ADR 0085, 0086, 0088): the drawings-only lines rewritten once in our
    terms (node, building, storey, unit, quantity), checked twice by the AI and by plain code, approved by Florin, then
    static: the answer key. `evals/expected_judge.py` joins our lines to it on node + building + storey, no model,
@@ -103,7 +104,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    figure needs agreeing methods and a gap. **Our lines and removals apply only to the plain judge
    (`evals.expected_judge`) on a v4 key.** The pair judge headline (`evals.judge_flow`) and the ledger rows built
    from it are unchanged: they still score the drawings-only set. Moving the headline to the answer key is later
-   work (P238, open PR #122). Gaps: at most 8, frozen before any run (`answer_key freeze`:
+   work (P238). Gaps: at most 8, frozen before any run (`answer_key freeze`:
    date + hash), changed only by a dated `gap_changes` record that says truthfully whether run results had been
    seen: not seen (`runs_unseen: true`), or seen and passed by a red team (`runs_unseen: false` with a `red_team`
    pass record; see "Changing an approved calibrated take-off" below).
@@ -141,7 +142,8 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
       sources: shared dimensions, one schedule reading, or one worker's file count as one measure.
    2. **A scope check before calling a firm's figure wrong:** read the specification for the same build-up
       elsewhere in the building, and the firm's rows behind the line. Is our label narrower or wider than the
-      rows? Only the calibration side (the estimator team's role) reads the firm's rows, and only for this; the
+      rows? Only the calibration side (the estimator team's role, with the answer-key
+      builder's login) reads the firm's rows, and only for this; the
       runtime, the drawing reader and the prototype never do.
    3. **A red team** (a fresh reviewer session) tries to defend the current number. Only its **pass** changes the
       line. A fail or "not proven" leaves the line, with the one check that would settle it.
@@ -149,6 +151,8 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
       `replaces` the firm line (the firm's figure stays beside it as `firm_quantity`); a label that was too narrow
       is fixed by splitting the line onto the right nodes, never by wording (the judge joins on node, building,
       storey). `build`, `check`, then `expected_set approve` with an approval text that names the red-team pass.
+      The manager decides and writes; **the build step runs only in a session Florin has logged in with the
+      builder profile**, because `answer_key build` reads the drawings-only set (ADR 0104).
       Florin is told, not asked: that covers the change and its write into `calibrated/` (point 6).
    5. **A gap that must change** carries the red-team record (the `gap_changes` fields above); `check` refuses a
       change made after scores were seen without a pass. The cap of 8 gaps stands: name the changed line in an
@@ -167,7 +171,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    flowchart LR
        sus["a line looks wrong<br/>(geometry check, a run, a sweep)"] --> ms["fresh measure<br/>(separate sources)"] --> scp["scope check:<br/>spec + the firm's rows"]
        scp --> rt{"red team<br/>defends the current number"}
-       rt -- pass --> ap["manager: edits, build,<br/>check, approve"] -- "write, then<br/>tell Florin" --> cal[("calibrated/<br/>the one place, the latest")]
+       rt -- pass --> ap["manager: edits, check, approve;<br/>build in a session with<br/>the builder login"] -- "write, then<br/>tell Florin" --> cal[("calibrated/<br/>the one place, the latest")]
        rt -- "fail or not proven" --> st["line stands"]
        ap --> hi["HISTORY.md entry;<br/>old files stay as S3 versions"]
    ```
@@ -322,6 +326,53 @@ Measured on real jobs; the product's own take-off must be checked against each.
   first's dimensions. Hence the scope check and the red team in step 4.
 - **Firm deduction lines** (F-008): openings deducted on separate negative lines; fixed in `team edits` (the sign).
 
+## Who reads what: two access levels (W1.196, ADR 0104)
+
+```mermaid
+flowchart LR
+    subgraph key["answer-key builder only (AWS role bt-answer-key)"]
+        raw[("firm take-offs (raw)<br/>takeoff/answer-key/, jobs/")] --> ideal[("ideal set<br/>bt-cloud/ideal-tagged-v2/")] --> drawn[("drawings-only set<br/>bt-cloud/drawn-set-v2/")]
+    end
+    drawn -->|"python -m evals.expected_set, answer_key, team<br/>(and evals.drawn_set, evals.drawn)"| cal
+    subgraph everyday["everyday: every other session and the runtime (AWS user bt-session)"]
+        dwg[("drawings<br/>takeoff/drawings/")]
+        out[("our other outputs<br/>takeoff/bt-cloud/")]
+        cal[("our calibrated take-offs, approved<br/>bt-cloud/calibrated/")]
+    end
+    cal -->|"evals.expected_set.require(None, None, job)"| judge["plain judge<br/>evals.expected_judge<br/>(no --golden)"]
+```
+
+| Level | May read | Never reads | How it gets there |
+|---|---|---|---|
+| everyday | drawings (`takeoff/drawings/`), our outputs (`takeoff/bt-cloud/`, our calibrated take-offs in it), logs | the ideal set and the drawings-only set (inside `takeoff/bt-cloud/`), raw firm take-offs (`takeoff/answer-key/`), raw second-firm jobs (`jobs/`), and any other folder under `takeoff/` | AWS user `bt-session` (`tools/aws/everyday-policy.json`); `expected_judge` without `--golden` |
+| answer-key builder | the above, plus the four guarded folders | - | AWS profile `bt-answer-key` (`tools/aws/answer-key-policy.json`, only Florin's login may use it); only `python -m evals.expected_set`, `evals.answer_key`, `evals.team`, `evals.drawn_set`, `evals.drawn`, or by hand from Florin's own terminal with that profile (cleaning the ideal set; a scope check, ADR 0111) |
+
+The firm's raw take-off, the ideal set and the drawings-only set all hold firm lines: they are one level. The folders
+stay where the [data map](data-map.md) has them; nothing moves. The builder keeps local copies under the same folder
+names, or in a folder named `answer-key`. Our calibrated take-offs keep firm refs, the firm's figures beside ours and,
+in `team/`, the firm's wording of the lines the team measured; they are approved and stay readable.
+
+Without the drawings-only set, `require` still checks the approval, the file hash and the key's own checks. It cannot
+check that the drawings-only take-off changed since (the plain judge's report says so), and it refuses a scope-basis
+job (B-004, ADR 0108), which is proven against that set (P252).
+
+Enforced in two layers:
+
+1. **AWS (the lock).** `tools/aws/`: the everyday policy allows only its folders and denies the guarded ones; the
+   builder role adds them; a bucket statement denies the guarded folders under `takeoff/` to everyone but the builder
+   role. A folder nobody listed is closed to everyday sessions. Florin applies them (steps in ADR 0104).
+2. **Repo (the guard rail).** `tools/gates.py`: the hook blocks a Bash or PowerShell call, or a Read, Grep, Glob, Edit or Write
+   path, naming a guarded folder in S3 or a local folder of that name, a `cd` into one, or a copy of a whole folder
+   above them (`takeoff/`, `takeoff/bt-cloud/`), unless every command in the call is one of the build commands above
+   (or `aws s3 cp|sync|ls --profile bt-answer-key`). The push gate and CI fail on code outside the build modules and
+   `evals/s3paths.py` that names them (`firm_raw_code_problems`).
+
+The older firm-line scorers (`judge_flow` and the ledger rows built from it, `judge_nrm`, `judge_node`, `kinds`,
+`qty_compare`, `qty_groups`, `totals`, `money_right`, `compare`, `miss_buckets`, `run`) read the drawings-only set:
+they are answer-key level now. The hook refuses them on a guarded folder, so a Claude session cannot run them; they
+run only from Florin's own terminal until P238 moves them onto our calibrated take-offs. `evals.expected_judge`
+without `--golden` is the scorer a Claude session runs.
+
 ## Scores
 
 The scored lines are the firm's DRAWN and IMPLIED lines (ADR 0073, 0079); for a job with no firm quantities, our
@@ -339,7 +390,7 @@ are unchanged (P238 moves them later).
   (`evals/judge_node.py`, ADR 0056) is a view.
 - **Totals** (`evals/totals.py`): final sums by job, NRM group and element. **Quantity bands before vs after:**
   `evals/qty_compare.py`. **Second units** (nr or m2, m or m3): `evals/alt_units.py`.
-- **Ledger** (`evals/ledger.py`): one row per job per judge run in `evals/scores.csv`; after every ledger run the new
+- **Ledger** (`evals/ledger.py`, from Florin's terminal until P238): one row per job per judge run in `evals/scores.csv`; after every ledger run the new
   file goes to Florin's private page "Take-off scores".
 - **Older pieces still used by the above:** the word matcher (`match.py`, `words.json`), the importer for firm
   spreadsheets (`importer.py`), the source check (`source_check.py`, `pdftext.py`), job scores (`score.py`), the
@@ -347,7 +398,8 @@ are unchanged (P238 moves them later).
 
 ## One change at a time (a rung)
 
-Change one thing, run the jobs twice, compare with `python -m evals.compare` (ADR 0033, 0036): two drafts a side, a
+Change one thing, run the jobs twice, compare with `python -m evals.compare` (ADR 0033, 0036; from Florin's own
+terminal until P238, so a session's change waits there for its verdict): two drafts a side, a
 line covered only when both cover it, a job worse only beyond its own measured noise. Keep the change only if McNemar
 on the firm lines says better (pooled p < 0.05, no job significantly worse), or it fixes a named failure and harms
 nothing. Say "not yet better", not "dropped". Every bug a run finds gets a case in the technical golden set first
@@ -356,10 +408,11 @@ nothing. Say "not yet better", not "dropped". Every bug a run finds gets a case 
 ## Commands
 
 ```
-python -m evals.drawn_set ...                                 # build the drawings-only set (laptop or cloud)
-python -m evals.expected_set rewrite|verify|measure|count ...  # build the expected set (laptop or cloud)
-python -m evals.expected_judge ...                            # our lines against the approved expected set
-python -m evals.answer_key build --base EXP --edits E.json --golden DRAWN --out EXP5 --job F-0xx  # answer key v4
+python -m evals.drawn_set ...                                 # build the drawings-only set (answer-key builder only)
+python -m evals.expected_set rewrite|verify|measure|count ...  # build the expected set (answer-key builder only)
+python -m evals.expected_judge ...                            # our lines against our calibrated take-offs: the one a session runs
+python -m evals.answer_key build --base EXP --edits E.json --golden DRAWN --out EXP5 --job F-0xx  # answer key v4 (builder only)
+# the rest read the firm's lines: from Florin's own terminal only, until P238
 python -m evals.judge_flow ...                                # pair judge, count once: the headline
 python -m evals.judge_node --golden IDEAL --runs RUN [RUN ...] # node judge: a view
 python -m evals.compare --golden IDEAL --a RUN [RUN ...] --b RUN [RUN ...]

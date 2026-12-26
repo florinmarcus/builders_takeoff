@@ -152,6 +152,28 @@ def test_scorers_refuse_an_unapproved_changed_or_stale_expected_set(exp_dir):
         E.require(out, golden, B.JOB)
 
 
+def test_everyday_sessions_read_the_approved_key_without_the_drawings_only_set(exp_dir):
+    """W1.196: an everyday session passes no drawings-only set; approval and the hash still bind the key."""
+    out, _ = exp_dir
+    with pytest.raises(E.NotExpectedSet, match="not approved"):
+        E.require(out, None, B.JOB)
+    E.approve(out, B.JOB, "Florin 16 Dec")
+    assert E.require(out, None, B.JOB)["job"] == B.JOB
+    p = out / B.JOB / E.EXPECTED
+    p.write_text(p.read_text().replace("26.0", "27.0"))
+    with pytest.raises(E.NotExpectedSet, match="changed since it was approved"):
+        E.require(out, None, B.JOB)
+
+
+def test_the_plain_judge_says_when_the_drawings_only_check_was_not_made(monkeypatch):
+    """W1.196: the everyday judge has no drawings-only set; its report must say the staleness check was not made."""
+    from pathlib import Path
+    monkeypatch.setattr(J, "score_job", lambda *a: {})
+    for golden, said in ((None, True), (Path("d"), False)):
+        res = J.score(Path("e"), golden, Path("r"), [B.JOB])
+        assert res["stale_checked"] is not said and ("Not checked" in J.to_markdown(res)) is said
+
+
 # ------------------------------------------------------------------------------------------------ the judge
 def _exp():
     return _expected()[1]

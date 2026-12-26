@@ -14,8 +14,13 @@ summed over storeys into one row (storey `all`); else one row per storey. A row'
 `from` refs; each gets the row's band. Ours in another unit than the expected line: unit_mismatch. The run's
 buildings must be the expected set's (ids, `site` aside), else the job is refused.
 
-    python -m evals.expected_judge --golden DRAWN [--expected EXP] --run RUN --job F-007 [--job F-012] [--out DIR]
+    python -m evals.expected_judge [--expected EXP] --run RUN --job F-007 [--job F-012] [--out DIR] [--golden DRAWN]
     (no --expected: the calibrated take-offs in S3, evals.s3paths.CALIBRATED)
+
+Everyday sessions leave out --golden: they hold only the approved calibrated take-offs, never the drawings-only set
+(W1.196, design evals.md "Who reads what"). With --golden the set is also checked against the drawings-only take-off it
+was built from (stale: refused); without it the report says that check was not made. A scope-basis job (ADR 0108)
+always needs --golden.
 """
 from __future__ import annotations
 
@@ -186,7 +191,7 @@ def check_buildings(exp: dict, ks: dict | None, job: str) -> None:
                          f"no join by guess")
 
 
-def score_job(exp_root: Path, golden: Path, run: Path, job: str) -> dict:
+def score_job(exp_root: Path, golden: Path | None, run: Path, job: str) -> dict:
     try:
         key = E.require(exp_root, golden, job)
     except E.NotExpectedSet as e:
@@ -207,8 +212,9 @@ def score_job(exp_root: Path, golden: Path, run: Path, job: str) -> dict:
     return res
 
 
-def score(exp_root: Path, golden: Path, run: Path, jobs: list[str]) -> dict:
+def score(exp_root: Path, golden: Path | None, run: Path, jobs: list[str]) -> dict:
     return {"schema": SCHEMA, "adr": E.ADR, "run": run.name, "expected": Path(exp_root).name,
+            "stale_checked": golden is not None,             # W1.196: only with the drawings-only set
             "jobs": {j: score_job(exp_root, golden, run, j) for j in sorted(jobs)}}
 
 
@@ -231,12 +237,14 @@ def to_markdown(res: dict) -> str:
                 pct = lambda k: f"{cum[k]}/{n} = {round(100 * cum[k] / n)}%" if n else "-"
                 out.append(f"| {label} | {st} | {n} | {pct('le10')} | {pct('le25')} | {pct('le50')} | {c['over50']} | "
                            f"{c['unit_mismatch']} | {c['not_found']} | {len(v['ours_only'])} |")
+    if not res.get("stale_checked", True):
+        out += ["", "Not checked: whether the drawings-only take-off changed since these were built (no --golden)."]
     return "\n".join(out) + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m evals.expected_judge", description=__doc__.split("\n")[0])
-    ap.add_argument("--golden", required=True, type=Path, help="the approved drawings-only set")
+    ap.add_argument("--golden", type=Path, help="answer-key builder only: the drawings-only set, for the staleness check")
     ap.add_argument("--expected", default=None,
                     help="the expected set folder: local or s3://; default: the calibrated take-offs "
                          "(evals.s3paths.CALIBRATED, data-map.md)")
