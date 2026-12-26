@@ -129,7 +129,7 @@ flowchart TD
     reader --> rext["design/reader-extend.md<br/>add a habit or a finder"]
     reader --> rjob["design/bim-reader-job.md<br/>a whole job: storeys, parts,<br/>heights, openings (designed, not built)"]
     bim --> bm["design/bim-model.md"]
-    bm --> bmi["design/bim-model-inside.md<br/>partitions, linings, inside doors,<br/>rooms (designed, not built)"]
+    bm --> bmi["design/bim-model-inside.md<br/>partitions, linings, inside doors,<br/>rooms (partitions built, rest designed)"]
     bim --> survey["design/drawing-survey.md"]
     arch --> calls["design/model-calls.md"]
     arch --> rf["design/review-file.md"]
@@ -151,7 +151,7 @@ flowchart TD
 | [design/data-map.md](design/data-map.md) | where the firms' files live in S3: each prefix, who writes and reads it, the code that reads it (`evals/s3paths.py`) |
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
 | [design/bim-reader-job.md](design/bim-reader-job.md) | designed, not built (W1.222): reading a whole job's outside walls into the BIM model: the drawing list, walls on every storey, parts, heights, openings; written from the outside-wall prototype |
-| [design/bim-model-inside.md](design/bim-model-inside.md) | designed, not built (W1.227): inside walls with a type and a status, linings, inside doors and rooms in the BIM model, the quantities read from them, and a build order that starts on a real job |
+| [design/bim-model-inside.md](design/bim-model-inside.md) | inside walls with a type and a status, their length and gross area by type (built, W1.228); linings, inside doors and rooms in the BIM model (designed, not built, W1.227), the quantities read from them, and a build order that starts on a real job |
 | [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |
 | [design/second-firm-split.md](design/second-firm-split.md) | the second firm's 4 jobs: profile and the 2 work / 2 holdout rule |
 | [design/code-guidelines.md](design/code-guidelines.md), [design/domain-model.md](design/domain-model.md) | layers, names, one job, early checks; contexts and words |

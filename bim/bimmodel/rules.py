@@ -11,9 +11,12 @@ from itertools import pairwise
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import (
+    FRAMES,
     OPENING_KINDS,
     OPENING_SHAPES,
     SPANS,
+    STATUSES,
+    TYPE_USES,
     UNANSWERED,
     Basis,
     DimensionString,
@@ -27,13 +30,22 @@ from bim.bimmodel.elements import (
     Value,
     Wall,
     WallIn,
+    WallType,
+    WallTypeIn,
 )
 
 JOIN_M = 0.010               # ends this close meet (rules 1 and 4)
 MIN_FACE_M = 0.010
 PARALLEL_DEG = 0.5           # rules 4 and 6
 STEADY_M = 0.005             # rule 6: thickness at the two ends
-THICK_M = (0.100, 0.600)     # rule 2
+THICK_M = (0.100, 0.600)     # rule 2: a new outside wall, or one whose status is not said
+THICK_INSIDE_M = (0.050, 0.600)     # rule 2: a new inside wall, or one whose status is not said (W1.228)
+THICK_EXISTING_M = (0.050, 1.000)   # rule 2: an existing wall, inside or outside (W1.228)
+TYPE_THICK_M = 0.025         # type-thickness: one drawn line at 1:100
+BESIDE_GAP_M = 0.150         # lining-is-wall: body to body
+OWN_WALL_GAP_M = 0.010       # lining-is-wall: up to this gap `own_wall` does not help
+BESIDE_SHARE = 0.5           # lining-is-wall: along more than this share of the new wall
+BESIDE_DEG = 5.0             # lining-is-wall: a rough trace is seldom exactly parallel
 PRINTED_PCT = 1.0            # rule 3
 CLEAR_M = 0.001              # rule 4: bodies overlap when closer than half the thicknesses less this
 OVERLAP_M = 0.010            # rule 4: along more than this
@@ -95,6 +107,9 @@ def bad_wall_geometry(w: WallIn) -> Refused | None:
             bad_value = _value_shape(name, v)
             if bad_value:
                 return bad_value
+    if w.status is not None and w.status not in STATUSES:
+        return _bad(f"The wall's status is '{w.status}'; it is 'new' or 'existing', or none.", {},
+                    "A wall to be removed is not held: list it in the run report. Not told: none, with a question.")
     if w.spans is not None and (w.spans not in SPANS or w.height is None):
         return _bad(f"The wall spans '{w.spans}' needs a height and is 'storeys' or 'gable'.", {},
                     "Say spans only for a wall taller than its storey, and give the wall's height.")
@@ -310,12 +325,20 @@ def faces_parallel(face_a: Line, face_b: Line, near: Near) -> Refused | None:
     return None
 
 
-def thickness(t: float, axis: Line, near: Near) -> Refused | None:
-    """(2) Thickness 100 to 600 mm."""
-    lo, hi = THICK_M
+def thickness_range(w: WallIn) -> tuple[float, float]:
+    """(2) The range depends on where the wall is and on its status: thin stud partitions and thick old walls are
+    real."""
+    if w.status == "existing":
+        return THICK_EXISTING_M
+    return THICK_M if w.external else THICK_INSIDE_M
+
+
+def thickness(t: float, limits: tuple[float, float], axis: Line, near: Near) -> Refused | None:
+    """(2) Thickness within the range for this kind of wall (`thickness_range`)."""
+    lo, hi = limits
     if lo - EPS <= t <= hi + EPS:
         return None
-    return Refused("thickness", f"The wall is {t * 1000:.0f} mm thick (100 to 600 mm).",
+    return Refused("thickness", f"The wall is {t * 1000:.0f} mm thick ({lo * 1000:.0f} to {hi * 1000:.0f} mm).",
                    {"thickness": t, "min": lo, "max": hi}, near(axis),
                    "Check the scale, and that both faces are this wall's (not a lining or a frame).")
 
@@ -357,6 +380,136 @@ def no_crossing(axis: Line, t: float, others: Sequence[Wall], near: Near) -> Ref
                            f"{overlap:.3f} m.", {"gap": gap, "overlap": overlap}, near(axis),
                            "One wall read twice, or a wall and its lining: keep one.")
     return None
+
+
+def _is_new_inside(w: WallIn | Wall) -> bool:
+    return w.status == "new" and not w.external
+
+
+def _is_lining_host(w: WallIn | Wall) -> bool:
+    """A wall a new lining may stand against: existing, outside, or not said."""
+    return w.external or w.status != "new"
+
+
+def _run_beside(partition: Line, pt: float, host: Line, ht: float) -> tuple[float, tuple[float, float]] | None:
+    """The gap between the two bodies, and the part of the partition (metres from its start) that lies beside the
+    host, when the two run the same way with a gap of 150 mm or less; None when they do not."""
+    if g.angle_between_deg(partition, host) > BESIDE_DEG + EPS:
+        return None
+    d, plen = g.sub(partition[1], partition[0]), g.length(partition)
+    u = (d[0] / plen, d[1] / plen)
+    ends = sorted((g.dot(g.sub(e, partition[0]), u), g.cross(u, g.sub(e, partition[0]))) for e in host)
+    (s0, off0), (s1, off1) = ends
+    lo, hi = max(s0, 0.0), min(s1, plen)
+    if hi <= lo:
+        return None
+    off = off0 + (off1 - off0) * ((lo + hi) / 2 - s0) / (s1 - s0)      # how far apart, halfway along the shared run
+    gap = abs(off) - (pt + ht) / 2
+    return (gap, (lo, hi)) if gap <= BESIDE_GAP_M + EPS else None
+
+
+def lining_is_wall(w: WallIn, axis: Line, t: float, others: Sequence[Wall]) -> Refused | None:
+    """A new inside wall does not run beside an existing, outside or not-said wall along more than half its length
+    with a gap of 150 mm or less: it is that wall's lining. Over 10 mm it passes when either of the two says
+    `own_wall`. Both orders: also when such a wall comes after the new one. A host read in pieces counts as one."""
+    def judge(partition: WallIn | Wall, p_axis: Line, pt: float, hosts, added: Wall | None) -> Refused | None:
+        runs = []
+        for h, h_axis, ht in hosts:
+            run = _run_beside(p_axis, pt, h_axis, ht)
+            if run and (run[0] <= OWN_WALL_GAP_M + EPS or not (partition.own_wall or h.own_wall)):
+                runs.append((run[0], run[1], getattr(h, "id", None)))
+        along, top = 0.0, -math.inf
+        for lo, hi in sorted(r[1] for r in runs):
+            along += max(0.0, hi - max(lo, top))
+            top = max(top, hi)
+        length = g.length(p_axis)
+        if along <= length * BESIDE_SHARE + EPS:
+            return None
+        gap = min(r[0] for r in runs)
+        ids = (added.id,) if added is not None else tuple(r[2] for r in sorted(runs, key=lambda r: r[0]))
+        return Refused("lining-is-wall", f"A new inside wall runs beside {', '.join(ids[:5])} along {along:.3f} m of "
+                       f"its {length:.3f} m, {gap * 1000:.0f} mm off: it reads as a lining.",
+                       {"gap": gap, "along": along, "length": length}, ids[:5],
+                       "Offer it as a lining of that wall. If it is a wall of its own with a space behind it, look "
+                       "at it twice and say own_wall.")
+    held = [(o, (o.start, o.end), o.thickness) for o in others]
+    if _is_new_inside(w):
+        return judge(w, axis, t, [h for h in held if _is_lining_host(h[0])], None)
+    if not _is_lining_host(w):
+        return None
+    for o, o_axis, ot in held:                       # the wall offered may be the last piece of a held wall's host
+        if not _is_new_inside(o) or _run_beside(o_axis, ot, axis, t) is None:
+            continue
+        refused = judge(o, o_axis, ot, [h for h in held if _is_lining_host(h[0])] + [(w, axis, t)], o)
+        if refused:
+            return refused
+    return None
+
+
+def bad_wall_type(t: WallTypeIn) -> Refused | None:
+    if not t.mark.strip():
+        return _bad("A wall type needs a mark.", {}, "Give the mark as printed, or the legend row's number (row 1).")
+    if t.use not in TYPE_USES or t.frame not in FRAMES:
+        return _bad(f"The wall type's use is '{t.use}' and its frame '{t.frame}'.", {},
+                    f"Use: {', '.join(TYPE_USES)}. Frame: {', '.join(FRAMES)}.")
+    if t.thickness is None:
+        return None
+    bad_value = _value_shape("type's thickness", t.thickness)
+    if bad_value is None and t.thickness.number is not None and t.thickness.number <= 0:
+        return _bad("The wall type's thickness is not above 0.", {"thickness": t.thickness.number},
+                    "Read the legend row again, or give no thickness.")
+    return bad_value
+
+
+def type_twice(t: WallTypeIn, held: Sequence[WallType]) -> Refused | None:
+    """One type for each mark and use; case and outer spaces do not make a new mark."""
+    for o in held:
+        if (o.mark.strip().casefold(), o.use) == (t.mark.strip().casefold(), t.use):
+            return Refused("type-twice", f"Wall type '{t.mark}' ({t.use}) is already held as {o.id}.", {}, (o.id,),
+                           "The same legend read from two drawings: use the type held. If the two rows differ, ask.")
+    return None
+
+
+def type_unknown(w: WallIn, held: dict[str, WallType]) -> Refused | None:
+    if w.type is None or (w.type in held and held[w.type].use == "partition"):
+        return None
+    why = "is not in the BIM model" if w.type not in held else "is a lining's type"
+    return Refused("type-unknown", f"Wall type {w.type} {why}.", {}, (),
+                   "Add the type first (BimModel.add_wall_type), or pick a partition's type; a lining is no wall.")
+
+
+def type_unanswered(w: WallIn, questions: Collection[str]) -> Refused | None:
+    """A new inside wall says its type, or carries the question that it has none."""
+    if not _is_new_inside(w) or w.type is not None or w.type_question in questions:
+        return None
+    return Refused("type-unanswered", "A new inside wall has no type and no question about it.", {}, (),
+                   "Give its type (T id), or ask the question (BimModel.ask) and give its id.")
+
+
+def status_unanswered(w: WallIn, questions: Collection[str]) -> Refused | None:
+    """An inside wall says whether it is new or existing, or carries the question that it does not."""
+    if w.external or w.status is not None or w.status_question in questions:
+        return None
+    return Refused("status-unanswered", "An inside wall is neither new nor existing, with no question about it.", {},
+                   (), "Give its status, or ask the question (BimModel.ask) and give its id.")
+
+
+def inside_height(w: WallIn) -> Refused | None:
+    """An inside wall gives its own height, or `missing` with a question; never its storey's by default: a partition
+    seldom stops where the storey does."""
+    if w.external or w.height is not None:
+        return None
+    return Refused("inside-height", "An inside wall gives no height of its own.", {}, (),
+                   "Give the printed height, or a missing Value with its question; the storey's height is not used.")
+
+
+def type_thickness(t: float | None, type_t: float | None, axis: Line, near: Near) -> Refused | None:
+    """The wall's thickness is within 25 mm of its type's; waits when either is not there."""
+    if t is None or type_t is None or abs(t - type_t) <= TYPE_THICK_M + EPS:
+        return None
+    return Refused("type-thickness", f"The wall is {t * 1000:.0f} mm thick; its type is {type_t * 1000:.0f} mm "
+                   "(most 25 mm apart).", {"thickness": t, "type_thickness": type_t, "diff": abs(t - type_t)},
+                   near(axis), "Check the tag, the faces and the scale: another type, or a wall and its lining.")
 
 
 def chain_sum(d: DimensionString) -> Refused | None:

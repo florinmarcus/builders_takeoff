@@ -63,7 +63,35 @@ class StoreyIn:
     part: str | None = None
 
 
+TYPE_USES = ("partition", "lining")
+FRAMES = ("metal stud", "timber stud", "twin frame", "shaft wall", "block or brick", "glazed", "board on wall",
+          "not said")
+
+
+@dataclass(frozen=True)
+class WallTypeIn:
+    """One row of the drawing's wall legend or type schedule (W1.228; bim-model-inside.md). `mark` is as printed; a
+    row with no mark gets one from code ("row 1"). `thickness` is overall, boards included, or none."""
+    mark: str
+    use: str                              # "partition" or "lining"
+    frame: str                            # one of FRAMES
+    source: Source
+    thickness: Value | None = None
+
+
+@dataclass(frozen=True)
+class WallType:
+    """An accepted wall type: the row offered and its id."""
+    id: str
+    mark: str
+    use: str
+    frame: str
+    source: Source
+    thickness: Value | None = None
+
+
 SPANS = ("storeys", "gable")   # why a wall may be taller than its storey
+STATUSES = ("new", "existing")   # a wall to be removed is not held (bim-model-inside.md)
 
 
 @dataclass(frozen=True)
@@ -83,6 +111,11 @@ class WallIn:
     thickness: Value | None = None        # a thickness given apart from the faces (printed, or judged)
     thickness_judged: bool = False        # the AI judged the thickness: basis assumed, with a question
     foot_below: Value | None = None       # metres the wall's foot is below its storey's floor level; None: at it
+    type: str | None = None               # the id of its wall type (T1 ...); None: not said
+    type_question: str | None = None      # the question a new inside wall with no type raises
+    status: str | None = None             # "new" or "existing"; None: not said
+    status_question: str | None = None    # the question an inside wall with no status raises
+    own_wall: bool = False                # it runs close beside another wall, was looked at twice and is no lining
 
 
 OPENING_KINDS = ("window", "door")
@@ -137,6 +170,11 @@ class Wall:
     spans: str | None = None
     thickness_value: Value | None = None  # the given thickness, else the measured one with the faces' basis
     foot_below: Value | None = None       # metres its foot is below its storey's floor level; None: at it (W1.219)
+    type: str | None = None               # its wall type's id, status and questions, as offered (W1.228)
+    type_question: str | None = None
+    status: str | None = None
+    status_question: str | None = None
+    own_wall: bool = False
 
     @property
     def length(self) -> float:

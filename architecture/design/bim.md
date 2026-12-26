@@ -390,7 +390,8 @@ black wall shape".
   heights](bim-model.md#storeys-and-wall-heights-w1207).
 - Built (W1.216): openings (a window or a door in a wall) and wall areas net of them: [bim model, openings in
   walls](bim-model.md#openings-in-walls-w1216).
-- Designed, not built: partitions, linings, inside doors and rooms ([inside the building](bim-model-inside.md), W1.227).
+- Built (W1.228): inside walls with a type, a status and their own height, and their length and gross area by type.
+- Designed, not built: linings, inside doors and rooms ([inside the building](bim-model-inside.md), W1.227).
 - Not built yet, no design doc: the NRM quantities from the BIM model (W1.160).
 - The decisions: [ADR 0094](../../decisions/0094-route-builds-a-bim-model.md) (decision 10 above all).
 
