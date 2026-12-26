@@ -679,8 +679,9 @@ def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
                                                                  code):
                         problems.append(f"run git directly in Bash, not from inside {w} {a}: the gates must see it")
                     if any(g in code for g in GATE_PATHS + (RECORDS,)):
-                        calls.append(Call("write", [m for g in GATE_PATHS + (RECORDS,)     # with the folder before it
-                                                    for m in re.findall(r"[^\s'\"()]*" + re.escape(g), code)]))
+                        # each name, and each time it stands in the code with the folder written before it
+                        calls.append(Call("code", [m for g in GATE_PATHS + (RECORDS,) if g in code
+                                                   for m in (g, *re.findall(r"[^\s'\"()]*" + re.escape(g), code))]))
         elif w == "git":
             i, cfg = 0, []
             while i < len(rest):
@@ -1879,13 +1880,14 @@ def bash_gate(cmd: str, rest: str, froms: list[Path], t0: float, push: bool = Tr
         return problems
     if any(c.kind == "git:push" for c in calls) and (r := push_alone_problem(rest)):
         return [r]
-    tops = checkouts() if any(c.kind == "write" or c.kind.startswith("git:") for c in calls) else []
+    tops = checkouts() if any(c.kind in ("write", "code") or c.kind.startswith("git:") for c in calls) else []
     if any(c.kind == "move" for c in find_calls(rest)[0]):
         froms = [*froms, *tops]                             # which folder, plain code cannot tell: any checkout counts
     merges: list[Call] = []
     for c in calls:
-        if c.kind == "write" or (c.kind.startswith("git:") and c.kind[4:] in GIT_WRITE_SUBS):
-            if (r := writes_problem([a for a in c.args if not a.startswith("-")], froms, tops)):
+        if c.kind in ("write", "code") or (c.kind.startswith("git:") and c.kind[4:] in GIT_WRITE_SUBS):
+            at = [*froms, tops[0]] if c.kind == "code" else froms       # code can build any folder: the main checkout too
+            if (r := writes_problem([a for a in c.args if not a.startswith("-")], at, tops)):
                 problems.append(r)
         elif c.kind == "gh":
             if is_merge_request(c.args):

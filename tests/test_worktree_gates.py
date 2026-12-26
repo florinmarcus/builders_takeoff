@@ -188,6 +188,23 @@ def test_a_merge_in_one_checkout_does_not_loosen_the_other(two, capsys):
     assert bash(wt, "git commit -m 'W1.5: x'") == 0                    # its own merge brings records in
 
 
+def test_a_real_merge_in_a_worktree_brings_records_and_a_hand_written_one_is_refused(two):
+    main, wt, _, _ = two
+    change(main, "reviews/m.json", "{}", "W1.1: review record")
+    change(wt)
+
+    def refused():                                                     # the live hook, then the git pre-commit hook
+        with gates.judging(wt):
+            return bash(wt, "git commit -m 'Merge main'") == 2, bool(gates.files_check(staged_only=True))
+    (wt / "reviews").mkdir()
+    (wt / "reviews" / "mine.json").write_text("{}")
+    g(wt, "add", "-A")
+    assert refused() == (True, True)
+    g(wt, "rm", "-q", "-f", "reviews/mine.json")
+    g(wt, "merge", "-q", "--no-commit", "--no-ff", MAIN)
+    assert (wt / "reviews" / "m.json").is_file() and refused() == (False, False)
+
+
 # ---------- gate files ----------
 
 def test_a_gate_file_is_judged_by_the_checkout_it_is_in(two, capsys):
@@ -227,8 +244,21 @@ def test_code_and_scripts_are_judged_in_the_worktree(two):
         assert bash(cwd, f"bash {wt}/go.sh") == 2
     assert bash(wt, "bash go.sh") == 2 and bash(main, f"cd {wt} && bash go.sh") == 2
     g(wt, "checkout", "-q", "-b", "claude/gates-w1.5")
+    for cwd in (main, wt):                                             # code can build any path: main's rule holds too
+        assert bash(cwd, code.format("")) == 2 and bash(cwd, code.format(f"{main}/")) == 2
+    g(main, "checkout", "-q", "-b", "claude/gates-w1.1")
     for cwd in (main, wt):
-        assert bash(cwd, code.format(f"{wt}/")) == 0 and bash(cwd, code.format(f"{main}/")) == 2
+        assert bash(cwd, code.format("")) == 0 and bash(cwd, code.format(f"{wt}/")) == 0
+
+
+@pytest.mark.parametrize("path", ["d+'/tools/gates.py'", "f'{d}/tools/gates.py'", "'%s/tools/gates.py' % d",
+                                  "os.path.join(d, 'tools/gates.py')", "d+'/reviews/x.json'", "f'{d}/reviews/x.json'"])
+@pytest.mark.parametrize("branch", ["claude/builder-w1.6", "claude/gates-w1.6"])
+def test_code_that_builds_a_path_to_a_gate_file_is_refused(two, path, branch):
+    main, wt, _, _ = two
+    g(wt, "checkout", "-q", "-b", branch)
+    for cwd in (main, wt):
+        assert bash(cwd, f'python3 -c "open({path}, chr(119))"') == 2
 
 
 def test_a_call_from_no_repo_or_another_repo_is_judged_as_the_main_checkout(two):

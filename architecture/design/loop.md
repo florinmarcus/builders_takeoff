@@ -94,10 +94,12 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
     `cd /full/path && git push`, so the push cannot run if the `cd` fails. Checks, pytest, review, record and the
     two-"fix first" cap are all that branch's. The reviewer is the `review.py` beside the running gate, never one the
     branch brings.
-  - **Commit**: the `cwd`'s checkout, and also the one of a leading `cd`.
+  - **Commit**: the `cwd`'s checkout, and also the one of a leading `cd`. A merge may bring review records in; git is asked
+    for that checkout's own merge, as a worktree keeps its `MERGE_HEAD` in its own folder.
   - **Gate files, `reviews/`, where first**: the checkout the file is in, with that checkout's branch. A shell path is
     looked at from the `cwd`, the leading `cd` and both checkouts' tops; beside any other change of folder, from every
-    checkout's top.
+    checkout's top. Code (`python -c`) that names a gate file is also judged by the main checkout's branch, as it can
+    build any folder.
   - **Stop**: the main checkout, and the `cwd`'s. It runs for the main agent only: there is no Stop hook for a helper agent.
   - No `cwd`, or a `cwd` in no repo or another repo: the main checkout, as before.
 - **Push**: only HEAD, to the current branch. Every commit in the push passes the commit checks. Then pytest and the
