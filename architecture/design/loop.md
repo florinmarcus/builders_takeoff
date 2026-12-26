@@ -103,7 +103,7 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
   - **Stop**: the main checkout, and the `cwd`'s. It runs for the main agent only: there is no Stop hook for a helper agent.
   - No `cwd`, or a `cwd` in no repo or another repo: the main checkout, as before.
 - **Push**: only HEAD, to the current branch. Every commit in the push passes the commit checks. Then pytest and the
-  headless review run in a git worktree at HEAD. pytest gets 1200 s; the gate's own tests (marker gate_suite) run only when the push changes a gate file or their test files; otherwise the gate deselects what pyproject's addopts deselects, plus gate_suite (W1.152) (a git error or an empty file list counts as a change: fail closed), CI runs all (the full suite took 364 s on a 12-core laptop, 766 s in a fresh worktree under load;
+  headless review run in a git worktree at HEAD. pytest gets 1200 s; the gate's own tests (marker gate_suite) run only when the push changes a gate file or their test files (`GATE_SUITE_FILES`; a marked file missing from it fails a test that every push runs, W4.3b); otherwise the gate deselects what pyproject's addopts deselects, plus gate_suite (W1.152) (a git error or an empty file list counts as a change: fail closed), CI runs all (the full suite took 364 s on a 12-core laptop, 766 s in a fresh worktree under load;
   12 Dec 2026; 300 s killed it), and the whole push 1770 s (hook 1800 s; 12 Dec 2026: checks before pytest took about 180 s). A suite near its limit leaves no time for a fresh review:
   run `python tools/review.py` by hand first, and the push uses that cached verdict for the same tree.
 - **Push base** (what the remote already has; commit checks, drift and the review cover base..HEAD): the

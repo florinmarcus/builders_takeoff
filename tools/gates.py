@@ -1051,7 +1051,8 @@ def commit_record(rec: dict, branch: str) -> str:
 PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprovider", "-n", "auto"]   # ADR 0014; -n: xdist (P117)
 # The gate's own tests (marker gate_suite, ~120 tests at up to 70 s each) run at push only when the push changes a
 # gate file or those tests; CI runs everything on every push (12 Dec 2026: full suite 766 s in a fresh worktree).
-GATE_SUITE_FILES = ("tests/test_gates.py", "tests/test_big_picture.py", "tests/test_sync.py", "pyproject.toml")
+GATE_SUITE_FILES = ("tests/test_gates.py", "tests/test_big_picture.py", "tests/test_sync.py",
+                    "tests/test_worktree_gates.py", "pyproject.toml")     # tests/test_packaging.py: none is forgotten
 
 
 def not_gate_suite(root: Path = ROOT) -> list[str]:
