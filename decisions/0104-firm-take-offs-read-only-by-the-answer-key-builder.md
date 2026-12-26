@@ -116,7 +116,8 @@ and `bt-answer-key-s3`. Sessions then log in as you again. No file is moved or d
 ## Consequences
 
 - The older firm-line scorers (the pair judge headline `judge_flow`, the ledger and the rest) read the drawings-only
-  set: a Claude session cannot run them until they move to our calibrated take-offs (P238). The plain judge
+  set: a Claude session cannot run them; they run only from Florin's own terminal, with the builder profile, until
+  they move to our calibrated take-offs (P238). The plain judge
   (`evals.expected_judge`, no `--golden`) is the everyday scorer, except for B-004 (P252).
 - Our calibrated take-offs stay readable, with the firm's refs and figures in them and the firm's wording in `team/`.
 - The repo guard works by name (P239); the AWS policies close what it misses once applied, and only for sessions

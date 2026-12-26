@@ -365,8 +365,9 @@ Enforced in two layers:
 
 The older firm-line scorers (`judge_flow` and the ledger rows built from it, `judge_nrm`, `judge_node`, `kinds`,
 `qty_compare`, `qty_groups`, `totals`, `money_right`, `compare`, `miss_buckets`, `run`) read the drawings-only set:
-they are answer-key level now, and the hook blocks them on a guarded folder. Moving them to our calibrated
-take-offs: P238.
+they are answer-key level now. The hook refuses them on a guarded folder, so a Claude session cannot run them; they
+run only from Florin's own terminal until P238 moves them onto our calibrated take-offs. `evals.expected_judge`
+without `--golden` is the scorer a Claude session runs.
 
 ## Scores
 
@@ -385,7 +386,7 @@ are unchanged (P238 moves them later).
   (`evals/judge_node.py`, ADR 0056) is a view.
 - **Totals** (`evals/totals.py`): final sums by job, NRM group and element. **Quantity bands before vs after:**
   `evals/qty_compare.py`. **Second units** (nr or m2, m or m3): `evals/alt_units.py`.
-- **Ledger** (`evals/ledger.py`): one row per job per judge run in `evals/scores.csv`; after every ledger run the new
+- **Ledger** (`evals/ledger.py`, from Florin's terminal until P238): one row per job per judge run in `evals/scores.csv`; after every ledger run the new
   file goes to Florin's private page "Take-off scores".
 - **Older pieces still used by the above:** the word matcher (`match.py`, `words.json`), the importer for firm
   spreadsheets (`importer.py`), the source check (`source_check.py`, `pdftext.py`), job scores (`score.py`), the
@@ -393,7 +394,8 @@ are unchanged (P238 moves them later).
 
 ## One change at a time (a rung)
 
-Change one thing, run the jobs twice, compare with `python -m evals.compare` (ADR 0033, 0036): two drafts a side, a
+Change one thing, run the jobs twice, compare with `python -m evals.compare` (ADR 0033, 0036; from Florin's own
+terminal until P238, so a session's change waits there for its verdict): two drafts a side, a
 line covered only when both cover it, a job worse only beyond its own measured noise. Keep the change only if McNemar
 on the firm lines says better (pooled p < 0.05, no job significantly worse), or it fixes a named failure and harms
 nothing. Say "not yet better", not "dropped". Every bug a run finds gets a case in the technical golden set first
@@ -402,10 +404,11 @@ nothing. Say "not yet better", not "dropped". Every bug a run finds gets a case 
 ## Commands
 
 ```
-python -m evals.drawn_set ...                                 # build the drawings-only set (laptop or cloud)
-python -m evals.expected_set rewrite|verify|measure|count ...  # build the expected set (laptop or cloud)
-python -m evals.expected_judge ...                            # our lines against the approved expected set
-python -m evals.answer_key build --base EXP --edits E.json --golden DRAWN --out EXP5 --job F-0xx  # answer key v4
+python -m evals.drawn_set ...                                 # build the drawings-only set (answer-key builder only)
+python -m evals.expected_set rewrite|verify|measure|count ...  # build the expected set (answer-key builder only)
+python -m evals.expected_judge ...                            # our lines against our calibrated take-offs: the one a session runs
+python -m evals.answer_key build --base EXP --edits E.json --golden DRAWN --out EXP5 --job F-0xx  # answer key v4 (builder only)
+# the rest read the firm's lines: from Florin's own terminal only, until P238
 python -m evals.judge_flow ...                                # pair judge, count once: the headline
 python -m evals.judge_node --golden IDEAL --runs RUN [RUN ...] # node judge: a view
 python -m evals.compare --golden IDEAL --a RUN [RUN ...] --b RUN [RUN ...]
