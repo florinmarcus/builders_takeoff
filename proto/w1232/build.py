@@ -36,7 +36,7 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, free_ends
-from bim.reader.job.ends import run_on
+from bim.reader.job.ends import run_on, strips_of
 from bim.reader.job.faces import faces, moved_out
 from bim.reader.job.open_lines import Printed, along_walls, open_lines, splits
 from bim.reader.job.room_names import Text, area_to_check, room_names, rooms_among
@@ -253,8 +253,7 @@ def main(config: Path, run: Path) -> None:
             own[r.id] = s.id
     gaps, gap_of = gaps_of(first.walls)
     said_of = {(own[w], at): word_at(words["G"], i, gaps[int(i[1:]) - 1]["start"]).get("what") for (w, at), i in gap_of.items()}
-    ends = run_on([Strip(own[i], w.face_a, w.face_b, kept=own[i] in new_walls) for i, w in first.walls.items()],
-                  lambda w, at: said_of.get((w, at)))
+    ends = run_on(strips_of(first.walls, own), lambda w, at: said_of.get((w, at)))
     longer = {s.id: s for s in ends.walls if s.id in {r.wall for r in ends.ran}}
     for s in settled:
         s = longer.get(s.id, s)

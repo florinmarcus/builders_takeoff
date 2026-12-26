@@ -6,11 +6,19 @@ import math
 
 import pytest
 
-from bim.bimmodel import Basis, BimModel, Source, StoreyIn, Value, WallIn
+from bim.bimmodel import (
+    Basis,
+    BimModel,
+    Source,
+    StoreyIn,
+    Value,
+    WallIn,
+    WallTypeIn,
+)
 from bim.bimmodel import geometry as g
 from bim.bimmodel.regions import empty_regions
 from bim.bimmodel.rules import THICK_EXISTING_M, THICK_INSIDE_M
-from bim.reader.job.ends import CLOSED, SLIT_M, run_on
+from bim.reader.job.ends import CLOSED, SLIT_M, run_on, strips_of
 from bim.reader.job.settle import Strip
 
 
@@ -31,13 +39,15 @@ def all_closed(wall, at):
     return CLOSED
 
 
-def held(strips):
+def held(strips, new=()):
     model = BimModel()
     q = model.ask("not printed", "00", ("00",)).id
     source, missing = Source("made up", 1, "drawn by code"), Value(None, Basis.MISSING, q)
     model.add_storey(StoreyIn("00", missing, missing, source))
-    answers = [model.add_wall(WallIn(storey="00", face_a=s.face_a, face_b=s.face_b, external=False, status="existing",
-                                     height=missing, basis=Basis.SCALED, source=source)) for s in strips]
+    row = model.add_wall_type(WallTypeIn("P1", "partition", "not said", source)).id
+    answers = [model.add_wall(WallIn(storey="00", face_a=s.face_a, face_b=s.face_b, external=False, height=missing, basis=Basis.SCALED,
+                                     source=source, status="new" if s.id in new else "existing", type=row if s.id in new else None))
+               for s in strips]
     assert all(a.accepted for a in answers), answers
     return list(model.walls.values())
 
@@ -110,6 +120,20 @@ def test_a_gap_said_to_be_anything_else_stays_open(word):
     assert done.walls == tuple(read) and done.ran == () and done.left == ()
 
 
+@pytest.mark.parametrize("word, why", [("glazed screen", []), ("open between rooms", []), (None, ["no word for an end"])])
+def test_at_a_tee_one_word_decides_and_nothing_is_said_to_disagree(word, why):
+    read = [*DRAWN, upright("T5", 0.03, 3, 2, 2.1)]
+    done = run_on(read, says(T5_0=word))
+    assert done.ran == () and [s.why for s in done.left] == why
+
+
+def test_a_doorway_stays_open_even_when_every_word_says_closed():
+    # one wall with a door 0.9 m wide in it, and a door between the end of a wall and the wall it would meet
+    read = [*DRAWN, across("T5", 0, 1.2, 1.5, 1.6), across("T6", 2.1, 3.1, 1.5, 1.6)]
+    done = run_on(read, all_closed)
+    assert done.walls == tuple(read) and done.ran == () and done.left == ()
+
+
 def test_no_word_for_the_end_is_asked_about():
     read = [*DRAWN[:3], upright("T4", 0.03, 3, 4, 4.1)]
     done = run_on(read, says())
@@ -163,6 +187,9 @@ def test_an_end_that_meets_a_wall_already_is_not_moved():
 
 
 def test_a_new_wall_held_with_its_type_keeps_its_end():
-    new = Strip("W1", ((4, 0.03), (4, 3)), ((4.1, 0.03), (4.1, 3)), kept=True)
-    done = run_on([*DRAWN[:3], new], all_closed)
+    # the reading calls it C5, the BIM model W4: what keeps it is that it is new, whatever its id
+    walls = held([*DRAWN[:3], upright("C5", 0.03, 3, 4, 4.1)], new=("C5",))
+    strips = strips_of({w.id: w for w in walls}, {"W1": "T1", "W2": "T2", "W3": "T3", "W4": "C5"})
+    assert [(s.id, s.kept) for s in strips] == [("T1", False), ("T2", False), ("T3", False), ("C5", True)]
+    done = run_on(strips, all_closed)
     assert done.ran == () and [s.why for s in done.left] == ["a new wall, held with its type"]

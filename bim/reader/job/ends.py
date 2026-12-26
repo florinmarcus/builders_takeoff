@@ -3,11 +3,11 @@ the AI only said, for the gap at that end, "already closed" (design: architectur
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 
 from bim.bimmodel import geometry as g
-from bim.bimmodel.elements import Line, Pt
+from bim.bimmodel.elements import Line, Pt, Wall
 from bim.bimmodel.rules import CLEAR_M, EPS, JOIN_M, THICK_EXISTING_M
 from bim.reader.job.settle import Strip
 
@@ -44,6 +44,11 @@ class Ends:
     left: tuple[Slit, ...]
 
 
+def strips_of(walls: Mapping[str, Wall], own: Mapping[str, str]) -> list[Strip]:
+    """The walls a BIM model holds, each under the reading's own id for it; a new wall is held with its type, so it is kept."""
+    return [Strip(own[i], w.face_a, w.face_b, kept=w.status == "new") for i, w in walls.items()]
+
+
 def run_on(walls: Sequence[Strip], word: Callable[[str, int], str | None]) -> Ends:
     """`word`: what the AI said of the gap at a wall's end (0 or 1: which end of its faces). An end is run on only where its
     word is "already closed", and so is that of the other wall's end where that one stands open at the same slit. Only the
@@ -56,7 +61,7 @@ def run_on(walls: Sequence[Strip], word: Callable[[str, int], str | None]) -> En
         for gap, i, at, (_, to, side) in slits:
             w = out[i]
             mine, other = word(i, at), _other_end(w, at, out[to], list(out.values()))
-            theirs = CLOSED if other is None else word(to, other)
+            theirs = mine if other is None else word(to, other)          # a T: one end, one word
             cap = g.midpoint(w.face_a[at], w.face_b[at])
             if w.kept:
                 left.append(Slit(i, to, cap, gap, "a new wall, held with its type"))
@@ -170,4 +175,4 @@ def _clear(w: Strip, at: int, longer: Strip, others: Sequence[Strip]) -> bool:
     return not inside or all(g.shared_area([inside], [_body(o)]) <= EPS for o in others)
 
 
-__all__ = ["CLOSED", "SLIT_M", "Ends", "Ran", "Slit", "run_on"]
+__all__ = ["CLOSED", "SLIT_M", "Ends", "Ran", "Slit", "run_on", "strips_of"]

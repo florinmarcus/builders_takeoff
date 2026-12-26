@@ -385,11 +385,11 @@ flowchart TD
 - **The AI gives only the word.** Code finds the wall, its side and the distance.
 - **Only the end moves.** Each face stays on its drawn line, so no thickness and no face position changes. At a slope one face runs further than the other, and may run further than
   50 mm: then it must land on the other wall, not in the open beside it.
-- **The words of two ends.** At a corner the end of the other wall may stand free too. Its word counts as well. That word was given for the gap straight ahead of *that* end, which may lead to
+- **The words of two ends.** At a T one end is free, and its word alone decides. At a corner the end of the other wall may stand free too. Its word counts as well. That word was given for the gap straight ahead of *that* end, which may lead to
   a wall far away; the two then "disagree" though both may be right (P288). They are asked about.
 - **Nothing goes in silence.** Each end moved is listed with its wall, the wall it meets, where it was, where it is now and how far (`ends_run_on`), with the total length added. The wall's source
   says it too. Each end asked about is listed with the reason, and is a question.
-- **A new wall held with its type keeps its end:** it is asked about.
+- **A new wall held with its type keeps its end:** it is asked about. Drawn cases only: none of the 18 saved readings holds one.
 - **No check and no tolerance changed.** Every wall is still offered and may be refused.
 - **Limits.** A corner where each wall misses the other's line, by a slit both ways, is met by neither end and stays open. A pier no wall holds is not run on to.
 
