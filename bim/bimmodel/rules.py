@@ -80,80 +80,80 @@ def basis_unanswered(measured: Sequence[tuple[str, Basis, str | None]], question
     return None
 
 
-def _value_shape(name: str, v: Value) -> Refused | None:
+def value_shape(name: str, v: Value) -> Refused | None:
     """A missing value has no number; every other value has a finite one."""
     if v.basis is Basis.MISSING:
         if v.number is not None:
-            return _bad(f"The {name} is missing but has a number.", {"value": v.number},
+            return bad_geometry(f"The {name} is missing but has a number.", {"value": v.number},
                         "A missing value has no number: give the number with its basis, or none.")
         return None
     if v.number is None or not math.isfinite(v.number):
-        return _bad(f"The {name} has no finite number.", {"value": math.nan if v.number is None else v.number},
+        return bad_geometry(f"The {name} has no finite number.", {"value": math.nan if v.number is None else v.number},
                     "Give the number, or mark it missing with a question.")
     return None
 
 
-def _bad(message: str, numbers: dict[str, float], hint: str) -> Refused:
+def bad_geometry(message: str, numbers: dict[str, float], hint: str) -> Refused:
     return Refused("bad-geometry", message, numbers, (), hint)
 
 
 def bad_wall_geometry(w: WallIn) -> Refused | None:
     if w.basis is Basis.MISSING:
-        return _bad("A wall's faces cannot be missing: a wall offered has points.", {},
+        return bad_geometry("A wall's faces cannot be missing: a wall offered has points.", {},
                     "Offer the wall when its faces are measured; raise a question for a wall not drawn.")
     for name, v in (("printed length", w.printed_length), ("wall's height", w.height), ("wall's foot", w.foot_below),
                     ("wall's thickness", w.thickness)):
         if v is not None:
-            bad_value = _value_shape(name, v)
+            bad_value = value_shape(name, v)
             if bad_value:
                 return bad_value
     if w.status is not None and w.status not in STATUSES:
-        return _bad(f"The wall's status is '{w.status}'; it is 'new' or 'existing', or none.", {},
+        return bad_geometry(f"The wall's status is '{w.status}'; it is 'new' or 'existing', or none.", {},
                     "A wall to be removed is not held: list it in the run report. Not told: none, with a question.")
     if w.spans is not None and (w.spans not in SPANS or w.height is None):
-        return _bad(f"The wall spans '{w.spans}' needs a height and is 'storeys' or 'gable'.", {},
+        return bad_geometry(f"The wall spans '{w.spans}' needs a height and is 'storeys' or 'gable'.", {},
                     "Say spans only for a wall taller than its storey, and give the wall's height.")
     values = [c for line in (w.face_a, w.face_b) for p in line for c in p]
     bad = [v for v in values if not math.isfinite(v)]
     if bad:
-        return _bad("A wall number is not finite.", {"value": bad[0]}, "Measure the faces again.")
+        return bad_geometry("A wall number is not finite.", {"value": bad[0]}, "Measure the faces again.")
     for face in (w.face_a, w.face_b):
         if g.length(face) < MIN_FACE_M:
-            return _bad("A wall face is shorter than 10 mm.", {"face_length": g.length(face)},
+            return bad_geometry("A wall face is shorter than 10 mm.", {"face_length": g.length(face)},
                         "A face is two different points; measure it again.")
     t = (g.distance_to_line(w.face_b[0], w.face_a) + g.distance_to_line(w.face_b[1], w.face_a)) / 2
     if t <= EPS:
-        return _bad("The two faces lie on one line: the wall has no thickness.", {"thickness": t},
+        return bad_geometry("The two faces lie on one line: the wall has no thickness.", {"thickness": t},
                     "Give the wall's two faces, one on each side.")
     printed = None if w.printed_length is None else w.printed_length.number
     if printed is not None and printed <= 0:
-        return _bad("The printed length is not above 0.", {"printed": printed},
+        return bad_geometry("The printed length is not above 0.", {"printed": printed},
                     "Read the printed dimension again, or give none.")
     return None
 
 
 def bad_dimension_geometry(d: DimensionString) -> Refused | None:
     for name, v in [("overall dimension", d.overall)] + [(f"chain part {i + 1}", c) for i, c in enumerate(d.chain)]:
-        bad_value = _value_shape(name, v)
+        bad_value = value_shape(name, v)
         if bad_value:
             return bad_value
     values = [v.number for v in (d.overall, *d.chain) if v.number is not None]
     if len(d.chain) < 2:
-        return _bad("A chain needs two parts or more.", {"parts": float(len(d.chain))},
+        return bad_geometry("A chain needs two parts or more.", {"parts": float(len(d.chain))},
                     "Give every part of the chain, in order.")
     low = [v for v in values if v <= 0]
     if low:
-        return _bad("A dimension is not above 0.", {"value": low[0]}, "Read the dimension string again.")
+        return bad_geometry("A dimension is not above 0.", {"value": low[0]}, "Read the dimension string again.")
     return None
 
 
 def bad_storey_geometry(s: StoreyIn) -> Refused | None:
     if not s.name.strip():
-        return _bad("A storey needs a name.", {}, "Name the storey as the drawings do (00, 01, Ground floor).")
+        return bad_geometry("A storey needs a name.", {}, "Name the storey as the drawings do (00, 01, Ground floor).")
     if s.part is not None and not s.part.strip():
-        return _bad("A storey's part has a blank name.", {},
+        return bad_geometry("A storey's part has a blank name.", {},
                     "Name the part as the drawings do (main block, wing), or give none.")
-    return _value_shape("floor level", s.floor_level) or _value_shape("storey height", s.height)
+    return value_shape("floor level", s.floor_level) or value_shape("storey height", s.height)
 
 
 def storey_unknown(storey: str, storeys: Collection[str]) -> Refused | None:
@@ -498,15 +498,15 @@ def lining_is_wall_across(walls: Sequence[Wall]) -> Refused | None:
 
 def bad_wall_type(t: WallTypeIn) -> Refused | None:
     if not t.mark.strip():
-        return _bad("A wall type needs a mark.", {}, "Give the mark as printed, or the legend row's number (row 1).")
+        return bad_geometry("A wall type needs a mark.", {}, "Give the mark as printed, or the legend row's number (row 1).")
     if t.use not in TYPE_USES or t.frame not in FRAMES:
-        return _bad(f"The wall type's use is '{t.use}' and its frame '{t.frame}'.", {},
+        return bad_geometry(f"The wall type's use is '{t.use}' and its frame '{t.frame}'.", {},
                     f"Use: {', '.join(TYPE_USES)}. Frame: {', '.join(FRAMES)}.")
     if t.thickness is None:
         return None
-    bad_value = _value_shape("type's thickness", t.thickness)
+    bad_value = value_shape("type's thickness", t.thickness)
     if bad_value is None and t.thickness.number is not None and t.thickness.number <= 0:
-        return _bad("The wall type's thickness is not above 0.", {"thickness": t.thickness.number},
+        return bad_geometry("The wall type's thickness is not above 0.", {"thickness": t.thickness.number},
                     "Read the legend row again, or give no thickness.")
     return bad_value
 
@@ -657,12 +657,12 @@ def wall_unknown(wall: str, walls: Collection[str]) -> Refused | None:
 
 def bad_opening_geometry(o: OpeningIn) -> Refused | None:
     if o.kind not in OPENING_KINDS:
-        return _bad(f"An opening is a window or a door, not '{o.kind}'.", {}, "Say window or door.")
+        return bad_geometry(f"An opening is a window or a door, not '{o.kind}'.", {}, "Say window or door.")
     if o.shape not in OPENING_SHAPES:
-        return _bad(f"An opening's shape is rectangle or arched, not '{o.shape}'.", {},
+        return bad_geometry(f"An opening's shape is rectangle or arched, not '{o.shape}'.", {},
                     "Say arched for an arched head; any other shape is a question.")
     for name, v in opening_values(o):
-        bad_value = _value_shape(name, v)
+        bad_value = value_shape(name, v)
         if bad_value:
             return bad_value
     return None
@@ -732,9 +732,7 @@ def opening_in_wall(o: OpeningIn, w: Wall) -> Refused | None:
     numbers = {k: v for k, v in (("offset", start), ("width", width), ("end", end)) if v is not None}
     numbers.update({"wall_length": w.length, "reach_from": lo, "reach_to": hi})
     reach = f"the wall's faces reach from {lo:.3f} to {hi:.3f} m"
-    if start is not None and start < lo - fit:
-        where = f"starts at {start:.3f} m; {reach}"
-    elif start is not None and start > hi + fit:
+    if start is not None and start < lo - fit or start is not None and start > hi + fit:
         where = f"starts at {start:.3f} m; {reach}"
     elif width is not None and width > longest + fit:
         where = f"is {width:.3f} m wide; the wall's longest face is {longest:.3f} m"

@@ -206,6 +206,50 @@ def partitions_by_type(model: BimModel) -> tuple[PartitionTotals, ...]:
         _unique([walls[i].source for i in ids])) for (storey, type_, status), ids in groups.items())
 
 
+# ---- floors and ceilings by room (W1.232) -------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class RoomTotals:
+    """The rooms of one storey. Linings are not held yet: each area is to the walls' faces."""
+    storey: str
+    rooms: tuple[str, ...]
+    floor: Covered
+    ceiling: Covered                    # flat ceilings only; the others are left out by name
+    no_floor: tuple[str, ...]           # a stair or a void: neither floor nor ceiling
+    sources: tuple[Source, ...]
+
+
+def floor_area(model: BimModel, rid: str) -> Value:
+    """The room's floor, m2: the area inside its outline; the printed area where the outline is missing, or assumed.
+    Assumed, with the question, when the outline or a wall it runs along is assumed and nothing is printed."""
+    r = model.rooms[rid]
+    walls = model.walls
+    along = dict.fromkeys(e.id for loop in r.loops for e in loop if e.kind in ("wall", "end"))
+    outline = _of([Value(0.0, r.outline_basis, r.outline_question), *(v for i in along for v in _faces(walls[i]))],
+                  lambda: r.outline_area)
+    if outline.basis is not Basis.CALCULATED and r.printed_area is not None and r.printed_area.number is not None:
+        return r.printed_area
+    return outline
+
+
+def rooms_by_storey(model: BimModel) -> tuple[RoomTotals, ...]:
+    """Floor and ceiling area over the rooms of each storey, in the order first held. A room across two parts of a floor
+    is counted once, on the storey it was offered on."""
+    groups: dict[str, list] = {}
+    for r in model.rooms.values():
+        groups.setdefault(r.storey, []).append(r)
+    out = []
+    for storey, rooms in groups.items():
+        has = [r for r in rooms if r.ceiling != "none"]
+        floor = {r.id: floor_area(model, r.id) for r in has}
+        out.append(RoomTotals(
+            storey, tuple(r.id for r in rooms), _cover([(i, v, "no outline and no printed area") for i, v in floor.items()]),
+            _cover([(r.id, floor[r.id], "no outline and no printed area") if r.ceiling == "flat" else
+                    (r.id, Value(None, Basis.MISSING), f"ceiling {r.ceiling}") for r in has]),
+            tuple(r.id for r in rooms if r.ceiling == "none"), _unique([r.source for r in rooms])))
+    return tuple(out)
+
+
 # ---- helpers ------------------------------------------------------------------------------------------------
 
 def _faces(w) -> list[Value]:
@@ -333,6 +377,6 @@ def _outer(loop, thick: dict[str, float]) -> list[Pt]:
     return pts
 
 
-__all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "PartitionTotals", "WallAreas", "centre_line", "face_areas", "face_height", "opening_area",
-           "opening_perimeter", "opening_totals", "outer_girth", "partitions_by_type", "total_wall_areas", "wall_areas",
+__all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "PartitionTotals", "RoomTotals", "WallAreas", "centre_line", "face_areas", "face_height", "floor_area", "opening_area",
+           "opening_perimeter", "opening_totals", "outer_girth", "partitions_by_type", "rooms_by_storey", "total_wall_areas", "wall_areas",
            "wall_height"]
