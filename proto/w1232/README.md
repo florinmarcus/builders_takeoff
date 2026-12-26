@@ -5,7 +5,7 @@ Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#bu
 
 1. `find.py`: the drawing reader's finders, as they are; the long hatched strips become H1 ...; pictures for the AI.
 2. `trace_walls.py`: a fresh AI session says what each H is and traces the walls and piers no finder found.
-3. `build.py`: measures each trace on the page's drawn lines, settles pieces and traces (W1.237), offers the walls, finds the empty spaces, offers the
+3. `build.py`: measures each trace on the page's drawn lines, each face on one line (W1.239, `bim/reader/job/faces.py`), settles pieces and traces (W1.237), offers the walls, finds the empty spaces, offers the
    rooms, runs the floor check. Writes every wall and room one by one (`answers.json`).
 4. `label.py`: a fresh AI session names each gap, then each room's ceiling, by id. `build.py` runs again after each.
 5. `compare.py`: the rooms against the frozen count. `sheet.py`: the list and the coloured plan.

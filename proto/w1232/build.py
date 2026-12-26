@@ -36,12 +36,12 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, empty_regions, free_ends
+from bim.reader.job.faces import faces, moved_out
 from bim.reader.job.settle import Strip, settle
 from bim.reader.sheet_vectors import read_vectors
 
-FACE_MM = 1.2                   # a traced face snaps to a drawn line this close on paper
+FACE_MM = 1.2                   # a pier's side snaps to a drawn line this close on paper
 END_MM = 1.6                    # a traced end snaps to a line drawn across it this close
-PLASTER_MM = 0.7                # a hatched wall's face moves out to a line drawn along it this close: its plaster
 BESIDE_MM = 0.4
 # what the AI may say stands in a gap, and the edge it makes; anything else closes nothing
 KINDS = {"open between rooms": "open", "glazed screen": "other", "not sure": "assumed",
@@ -116,39 +116,28 @@ def meet(s, t):
     return (s[0][0] + d[0] * k, s[0][1] + d[1] * k)
 
 
-def foot(p, line):
-    d = g.sub(line[1], line[0])
-    k = g.dot(g.sub(p, line[0]), d) / g.dot(d, d)
-    return (line[0][0] + d[0] * k, line[0][1] + d[1] * k)
+def stem(i: str) -> str:
+    """The found or traced wall a part came from: T3.2/1 is of T3."""
+    return i.split("/")[0].split(".")[0]
 
 
-def widened(face, other, lines: Lines):
-    """A hatched wall's face, moved out to the plaster line drawn along it."""
-    side = g.cross(g.sub(face[1], face[0]), g.sub(other[0], face[0])) > 0
-    out = [ln for off, ln in lines.along(face, PLASTER_MM, 0.4) if (off > 0) != side and abs(off) > 0.05]
-    return tuple(foot(p, out[-1]) for p in face) if out else face
-
-
-def traced(t, lines: Lines, bodies):
-    """The traced wall measured on drawn lines: each face on the line nearest to it, each end on the line drawn across
-    there, or on the face of a wall held that it runs up to. Says what it could not find."""
+def traced(t, lines: Lines, bodies, scale):
+    """The traced wall measured on drawn lines, as walls end to end where a face steps (W1.239): each face on one line, each
+    end on the line drawn across there, or on the face of a wall held that it runs up to. Says what it could not find."""
     a, b = [((f[0] / 10, f[1] / 10), (f[2] / 10, f[3] / 10)) for f in (t["face_a"], t["face_b"])]
     if g.dot(g.sub(a[1], a[0]), g.sub(b[1], b[0])) < 0:
         b = (b[1], b[0])
-    got = []
-    for f, o in ((a, b), (b, a)):
-        near = [ln for off, ln in lines.along(f, FACE_MM, 0.05) if g.distance_to_line(o[0], ln) > 0.6]
-        if not near:
-            return None, "no drawn line along a face"
-        got.append(near[0])
-    la, lb = got
-    ends, loose = [], 0
-    for at in (0, 1):
-        mid = g.midpoint(foot(a[at], la), foot(b[at], lb))
+    walls = faces(a, b, lines.all, scale)
+    if not walls:
+        return None, "no drawn line along a face"
+    loose = 0
+    for i, at in ((0, 0), (-1, 1)):
+        la, lb = walls[i]
+        mid = g.midpoint(la[at], lb[at])
         cut = lines.across(la, lb, mid, END_MM)
         for body in bodies:                                   # up to a wall held, or into it: stop at its face
-            for i, p in enumerate(body):
-                q = body[(i + 1) % len(body)]
+            for k, p in enumerate(body):
+                q = body[(k + 1) % len(body)]
                 if g.angle_between_deg(la, (p, q)) > 30:
                     pa, pb = meet(la, (p, q)), meet(lb, (p, q))
                     if g.distance_to_segment(g.midpoint(pa, pb), (p, q)) < 0.2 and math.dist(
@@ -157,10 +146,9 @@ def traced(t, lines: Lines, bodies):
                         cut = (pa, pb)
         if cut is None:
             loose += 1
-            cut = (foot(a[at], la), foot(b[at], lb))
-        ends.append(cut)
-    return ((ends[0][0], ends[1][0]), (ends[0][1], ends[1][1])), ("" if not loose else f"{loose} end(s) as traced: no "
-                                                                  "line drawn across there")
+        else:
+            walls[i] = tuple((c, f[1]) if at == 0 else (f[0], c) for f, c in zip((la, lb), cut, strict=True))
+    return walls, "" if not loose else f"{loose} end(s) as traced: no line drawn across there"
 
 
 def main(config: Path, run: Path) -> None:
@@ -214,7 +202,7 @@ def main(config: Path, run: Path) -> None:
     for s in found["strips"]:
         if trace["H"].get(s["id"]) in ("outside wall", "inside wall"):
             a, b = [tuple(map(tuple, s[f])) for f in ("face_a", "face_b")]
-            a, b = widened(a, b, lines), widened(b, a, lines)
+            a, b = moved_out(a, b, lines.all, found["scale"]), moved_out(b, a, lines.all, found["scale"])
             strips.append((s, a, b, trace["H"][s["id"]] == "outside wall"))
     strips.sort(key=lambda s: -math.dist(*s[1]))
     # pieces and traces that are one wall become one set before any of them is offered (W1.237); a strip whose own shape
@@ -238,24 +226,25 @@ def main(config: Path, run: Path) -> None:
         (pieces if tried(deepcopy(empty), strip.face_a, strip.face_b, outside) else alone).append(strip)
     for t in trace["walls"]:
         now = settle(pieces, traces)
-        faces, note = traced(t, lines, [list(map(down, body_of(w))) for w in (*now.pieces, *now.traces)])
-        if faces is None:
+        measured, note = traced(t, lines, [list(map(down, body_of(w))) for w in (*now.pieces, *now.traces)], found["scale"])
+        if measured is None:
             not_held.append({"id": t["id"], "what": "wall", "rule": "not measured", "message": note, "where": t["where"]})
             continue
-        strip = Strip(t["id"], *(tuple(map(up, f)) for f in faces))
-        how[strip.id] = ("traced", f"traced by the AI, both faces measured on drawn lines at 1:{found['scale']}"
+        how[t["id"]] = ("traced", f"traced by the AI, both faces measured on drawn lines at 1:{found['scale']}"
                          + (f"; {note}" if note else ""), t["side"] == "outside", note)
-        (traces if tried(deepcopy(empty), strip.face_a, strip.face_b, t["side"] == "outside") else alone).append(strip)
+        for n, wall in enumerate(measured, 1):                # a wall cut at a step: T3.1, T3.2
+            strip = Strip(t["id"] + (f".{n}" if len(measured) > 1 else ""), *(tuple(map(up, f)) for f in wall))
+            (traces if tried(deepcopy(empty), strip.face_a, strip.face_b, t["side"] == "outside") else alone).append(strip)
     done = settle(pieces, traces)
     where = {t["id"]: t["where"] for t in trace["walls"]}
-    for s in sorted((x for x in (*done.pieces, *alone) if x.id not in new_walls and how[x.id.split("/")[0]][0] == "found"),
-                    key=lambda x: -g.length(x.face_a)) + [*done.traces, *(x for x in alone if how[x.id][0] == "traced")]:
-        kind, said, outside, note = how[s.id.split("/")[0]]
+    for s in sorted((x for x in (*done.pieces, *alone) if x.id not in new_walls and how[stem(x.id)][0] == "found"),
+                    key=lambda x: -g.length(x.face_a)) + [*done.traces, *(x for x in alone if how[stem(x.id)][0] == "traced")]:
+        kind, said, outside, note = how[stem(s.id)]
         r = offer(s.id, kind, said, external=outside, status="existing", height=Value(None, Basis.MISSING, ask(
             "existing wall's height not printed", s.id)), face_a=s.face_a, face_b=s.face_b)
         if kind == "traced":
             (held[r.id] if r.accepted else not_held[-1]).update(
-                {"note": note} if r.accepted else {"where": where[s.id.split("/")[0]]})
+                {"note": note} if r.accepted else {"where": where[stem(s.id)]})
 
     walls = model.walls
     bodies = [list(map(down, body_of(w))) for w in walls.values()]
