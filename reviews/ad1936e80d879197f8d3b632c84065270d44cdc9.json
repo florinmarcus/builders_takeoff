@@ -1,0 +1,73 @@
+{
+  "tree": "ad1936e80d879197f8d3b632c84065270d44cdc9",
+  "head": "6bddb92ca675ef35a9a6fb587ea9ed41efde4c03",
+  "base": "ef41bb1bb4b8be6de5f920e624232a980ccc731f",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T10:07:54Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.228.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/rules.py",
+        "tests/test_bim_model.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 44.7,
+      "tokens": {
+        "input": 171748,
+        "output": 5800
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim.md",
+        "architecture/design/rules-register.md",
+        "proto/w1228/README.md",
+        "proto/w1228/build.py",
+        "proto/w1228/label.py",
+        "proto/w1228/measure.py",
+        "proto/w1228/plan_picture.py",
+        "proto/w1228/sheet.py",
+        "requirements/briefs/W1.228.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.9,
+      "tokens": {
+        "input": 154052,
+        "output": 5117
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 80.7,
+  "tokens": {
+    "input": 325800,
+    "output": 10917
+  }
+}

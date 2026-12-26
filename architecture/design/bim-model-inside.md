@@ -1,8 +1,9 @@
 # BIM model, inside the building: partitions, linings, inside doors, rooms (W1.227)
 
 **What this page is for:** what the BIM model must hold so that code can read partition and lining areas by type,
-door counts by size, and floor, ceiling, wall finish and skirting quantities by room. **Designed, not built**, unless
-a line says "built". Both pilot firms need it ([ADR 0112](../../decisions/0112-both-pilot-firms-first.md)): the first
+door counts by size, and floor, ceiling, wall finish and skirting quantities by room. **Built (W1.228): step 1's part**
+(wall types; type, status and own height on inside walls; their checks; length and gross area by type). **The rest is
+designed, not built**: linings, inside doors and rooms. Both pilot firms need it ([ADR 0112](../../decisions/0112-both-pilot-firms-first.md)): the first
 prices whole buildings, the second prices dry lining, partitions and decoration inside existing ones.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [bim model](bim-model.md) → **this page**.
@@ -31,7 +32,8 @@ flowchart LR
 **Reused as built:** `BimModel` and its refusals; `Value`, `Basis`, `ask`; `WallIn` faces, own `height`; `add_opening`
 and its checks (it already takes a door in an inside wall); `wall_areas` (gross, deducted and net for each face).
 
-**What the built code gets wrong inside a building** (each run on 26 Dec against `bim/bimmodel`):
+**What the code got wrong inside a building** (each run on 26 Dec against `bim/bimmodel`; the first three are fixed
+by W1.228, the fourth for gross area; net waits for step 2):
 
 | Today | Why it matters | Here |
 |---|---|---|
@@ -46,8 +48,8 @@ Every add also has a `Source`. "V" is a `Value`: a number, its basis, its questi
 
 | Object | Fields | Notes |
 |---|---|---|
-| `WallTypeIn` (new; id `T1` ...) | `mark` (as printed; a legend row with no mark, only a hatch, gets "row 1", "row 2" from code); `use`: partition, lining; `frame`: metal stud, timber stud, twin frame, shaft wall, block or brick, glazed, board on wall, not said; `thickness` V or none (overall, boards included) | one row of the drawing's wall legend or type schedule. Layers and fire rating can wait |
-| `WallIn` (built, + 5 fields) | `type`: a T id or none; `type_question`; `status`: new, existing or none; `status_question`; `own_wall`: yes when a wall close beside another was looked at twice and is no lining | none means "not said". Outside walls added as today say neither and are listed as "not said" |
+| `WallTypeIn` (built; id `T1` ...) | `mark` (as printed; a legend row with no mark, only a hatch, gets "row 1", "row 2" from code); `use`: partition, lining; `frame`: metal stud, timber stud, twin frame, shaft wall, block or brick, glazed, board on wall, not said; `thickness` V or none (overall, boards included) | one row of the drawing's wall legend or type schedule. Layers and fire rating can wait |
+| `WallIn` (built, with its 5 new fields) | `type`: a T id or none; `type_question`; `status`: new, existing or none; `status_question`; `own_wall`: yes when a wall close beside another was looked at twice and is no lining | none means "not said". Outside walls added as today say neither and are listed as "not said" |
 | `LiningIn` (new; id `L1` ...) | `wall`: a W id; `face`: a or b; `start` V, `length` V (along the wall's axis, as an opening's `offset`); `height` V (from the floor); `depth` V (host's face to the lining's room face, any gap included); `type`, `type_question` | always new work. `start` and `length` are on the host's face, so at a corner each lining is as long as the face it covers. An old lining is part of the existing wall. The host may be an inside or an outside wall |
 | `OpeningIn` (built, + 6 fields) | `kind` gains `opening` (no door in it); `mark` or none; `leaf`: single, pair, sliding, not said; `leaf_size`: width V and height V (a pair: both leaves together), or none; `fire`: the printed rating, none, or not said; `status` and `status_question` as a wall's | `width` and `height` stay the hole in the wall, used for areas. A schedule may print the leaf: that goes in `leaf_size` ([the hole from the leaf](#the-hole-from-the-leaf)) |
 | `RoomIn` (new; id `R1` ...) | `storey`, `with_parts` (the other parts' storeys on that floor, as in `close_storey`); `names` (one, or more when open plan; none when not read) and `names_question`; `label_at` (where the name is printed); `loops` (the outline; a second loop round anything standing free inside); `outline_basis`, `outline_question`; `height` V (floor to ceiling); `ceiling`: flat, sloping or stepped, none (a stair or a void), not said; `printed_area` V or none | each loop is a ring of edges |
@@ -78,8 +80,9 @@ moves by 0.03 m2. With no height printed at all it is missing.
 
 ## The quantities
 
-Plain code, read only, in `bim/bimmodel/quantities.py`. Each total is a `Covered`: the sum over the elements with
-every number, plus the ids left out and why. It is printed as "at least", never as the total, while anything is left out.
+Plain code, read only, in `bim/bimmodel/quantities.py`. Built: `partitions_by_type`, length and gross area by storey, type and status; the other
+rows are not. Each total is a `Covered`: the sum over the elements with
+every number, plus the ids left out and why. It is printed as "at least", never as the total, while anything is left out; with nothing in it the total is missing, never 0.
 
 | Quantity | How | Later used for (our item; NRM 1; NRM 2) |
 |---|---|---|
@@ -165,7 +168,8 @@ flowchart TD
 ## The checks
 
 Contract checks first, as today, on every new object. Numbers are first values with no run behind them; each goes into
-the [rules register](rules-register.md) when built. All fits are within 10 mm unless said.
+the [rules register](rules-register.md) when built. All fits are within 10 mm unless said. Built (W1.228): the first
+nine rows down to `wall-taller`, and `lining-is-wall`.
 
 | Id | On | Rule | Must refuse |
 |---|---|---|---|
@@ -196,6 +200,10 @@ the [rules register](rules-register.md) when built. All fits are within 10 mm un
 After three refusals on `room-area` alone, the room is held with its outline `assumed` and a question that gives both
 areas. So its finishes are kept, marked. An area may be printed to another rule than ours: the first job's refusals are
 counted before the 5% is trusted.
+
+How `lining-is-wall` is built, where the row above leaves it open (W1.228): "beside" is within 5 degrees, since a traced
+wall is seldom exactly parallel; the gap is measured body to body, halfway along the shared run; an existing wall read in
+pieces counts as one, its pieces added up; `own_wall` may stand on either of the two walls. It runs after `no-crossing`.
 
 ## What is held as a question
 
@@ -245,6 +253,31 @@ The list says "rough" and how much of it is traced. Found against traced is also
 bulkheads, boxing and suspended ceiling types; reveals; finishes chosen room by room from a finishes schedule; status by
 laying the existing plan over the proposed one; curved walls; picture pages; the IFC file.
 
+<a id="result-of-step-1"></a>
+### Result of step 1 (W1.228, 26 Dec 2026)
+
+One wall types plan of B-002, vector, 1:50. Both marks passed. The count is an AI count (a fresh session that saw only
+the plan), frozen first; a first count was set aside unread because its prompt let a door end a run.
+
+| | Count | BIM model | Off |
+|---|---|---|---|
+| partition runs | 17 | 17 held, no lining among them | mark 1: 100% |
+| type 1, length | 20.58 m | 20.55 m | 0.1% |
+| type 2, length | 1.91 m | 1.90 m | 1.0% |
+| type 3, length | 0.98 m | 0.95 m | 2.9% (mark 2: all within 10%) |
+| linings | 1 | 1, refused by `lining-is-wall` and listed | |
+
+- **All found, none traced.** The fill finder found every new run: this plan paints each type in its own solid colour. It
+  says little about plans that do not.
+- **Refusals:** `type-thickness` 11 (the finder gave the stud layer without the boards; code looked again at the
+  touching board strips and all 11 were then held), `lining-is-wall` 1.
+- **Heights:** printed on the sections for 3 of the 17 runs, all of type 1, so its gross area is "at least" 22.91 m2.
+  Our calibrated take-off has one partition line for the whole job, all floors (103.34 m2), so the two do not compare.
+- **Two runs of the AI labels gave the same totals**, wall by wall.
+- **What step 6 needs, seen here:** the reader ignores clip paths, so one strip ran on through its glazed screens (P255);
+  it takes the stud layer for the wall (P256). **What this design needs:** one mark can mean two build-ups on two
+  drawings of one job, which `type-twice` would refuse (P257).
+
 ## What the documents in git cannot tell us
 
 The drawing survey covers the first firm's jobs only, one plan each; for the second firm git holds only
@@ -271,13 +304,17 @@ the refusal. The worked example is one test, every number. Also: a door shared b
 that stops short of a window deducts nothing for it; one wall with no height leaves the total as "at least" and is named;
 two linings in an inside and an outside corner; a nib; a room across two parts; a low lining under a high ceiling; a
 blocked doorway under a lining.
-Existing tests that add an inside wall with no height or status gain both.
+Existing tests that add an inside wall with no height or status gain both (done, W1.228). Built: the tests of step 1's
+checks and of `partitions_by_type`.
 
-## Code map (planned, not built)
+## Code map
+
+Built (W1.228): `WallTypeIn`, `WallType`, `add_wall_type`, the wall's new fields and step 1's checks; `Covered`,
+`partitions_by_type`. Planned, not built:
 
 | Planned | What |
 |---|---|
-| `bim/bimmodel/elements.py`, `bimmodel.py`, `rules.py` | the objects, `add_wall_type`, `add_lining`, `add_room`, the checks |
-| `bim/bimmodel/quantities.py` | the quantities, `Covered` |
+| `bim/bimmodel/elements.py`, `bimmodel.py`, `rules.py` | `add_lining`, `add_room`, the opening's new fields, their checks |
+| `bim/bimmodel/quantities.py` | net areas, linings, doors, rooms |
 | `bim/bimmodel/regions.py` | step 4: the empty regions between wall bodies, standard library only. The checks do not reuse it, so they can catch its slips |
 | `bim/reader/labels.py` | step 6: the closed sets above; one thickness range shared with the BIM model, not its own copy |

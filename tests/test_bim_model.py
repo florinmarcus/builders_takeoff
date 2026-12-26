@@ -20,6 +20,7 @@ from bim.bimmodel import (
     StoreyIn,
     Value,
     WallIn,
+    WallTypeIn,
 )
 from bim.bimmodel import quantities as qty
 
@@ -54,6 +55,17 @@ def wall(p, q, t=T, *, storey="00", external=True, printed=None, source=SRC, swi
     return WallIn(storey=storey, face_a=face_a, face_b=(b0, b1), external=external, source=source, basis=basis,
                   printed_length=printed_value, question=question, height=height, spans=spans,
                   thickness=thickness, thickness_judged=judged, foot_below=foot)
+
+
+M27 = Value(2.7, Basis.DIMENSIONED)
+
+
+def inside(p, q, t=0.1, *, status="existing", type_=None, height=M27, type_question=None,
+           status_question=None, own=False, **more):
+    """An inside wall: its own height always said (W1.228); existing unless the test says new."""
+    w = wall(p, q, t, external=False, height=height, **more)
+    return WallIn(**{**w.__dict__, "status": status, "type": type_, "type_question": type_question,
+                     "status_question": status_question, "own_wall": own})
 
 
 def box(w=10.0, d=8.0, t=T, origin=(0.0, 0.0)):
@@ -194,7 +206,7 @@ def test_contract_refuses_a_chain_of_fewer_than_two_parts_or_a_part_not_above_ze
 def test_contract_refuses_walls_on_a_closed_storey():
     m = built(box())
     assert isinstance(m.close_storey("00"), Accepted)
-    refuse(m, add(wall((2, 2), (6, 2), external=False)), "storey-closed")
+    refuse(m, add(inside((2, 2), (6, 2), t=T)), "storey-closed")
     d = dims(10.0, (5.0, 5.0))
     refuse(m, lambda mm: mm.add_dimensions(d), "storey-closed")
 
@@ -298,7 +310,7 @@ def test_check4_corner_joins_pass():
 
 def test_check4_a_t_join_passes():
     m = built(box())
-    assert isinstance(m.add_wall(wall((5, 0), (5, 8), t=0.1, external=False)), Accepted)
+    assert isinstance(m.add_wall(inside((5, 0), (5, 8), t=0.1)), Accepted)
 
 
 def test_check4_walls_on_another_storey_do_not_clash():
@@ -308,14 +320,14 @@ def test_check4_walls_on_another_storey_do_not_clash():
 
 def test_check4_refuses_a_wall_crossing_another():
     m = built(box())
-    r = refuse(m, add(wall((5, -2), (5, 3), external=False)), "no-crossing")
+    r = refuse(m, add(inside((5, -2), (5, 3), t=T)), "no-crossing")
     assert r.numbers["x"] == pytest.approx(5.0) and r.numbers["y"] == pytest.approx(0.0)
     assert r.nearby[0] == "W1"
 
 
 def test_check4_refuses_an_end_15_mm_past_the_other_axis():
     m = built(box())
-    r = refuse(m, add(wall((5, -0.015), (5, 4), t=0.1, external=False)), "no-crossing")
+    r = refuse(m, add(inside((5, -0.015), (5, 4), t=0.1)), "no-crossing")
     assert r.numbers["y"] == pytest.approx(0.0, abs=1e-9)
 
 
@@ -329,7 +341,7 @@ def test_check4_refuses_the_same_wall_twice():
 
 def test_check4_refuses_a_parallel_wall_lying_on_another():
     m = built(box())
-    r = refuse(m, add(wall((2, 0.1), (6, 0.1), t=0.2, external=False)), "no-crossing")
+    r = refuse(m, add(inside((2, 0.1), (6, 0.1), t=0.2)), "no-crossing")
     assert r.numbers["gap"] == pytest.approx(0.1)
     assert r.numbers["overlap"] == pytest.approx(4.0)
 
@@ -337,7 +349,7 @@ def test_check4_refuses_a_parallel_wall_lying_on_another():
 def test_check4_a_parallel_wall_just_clear_passes():
     m = built(box())
     # axes 0.30 apart; half thicknesses 0.15 + 0.10 = 0.25: clear
-    assert isinstance(m.add_wall(wall((2, 0.30), (6, 0.30), t=0.2, external=False)), Accepted)
+    assert isinstance(m.add_wall(inside((2, 0.30), (6, 0.30), t=0.2)), Accepted)
 
 
 def test_check4_refuses_a_wall_running_on_along_another():
@@ -392,7 +404,7 @@ def test_check1_an_l_shaped_house_passes():
 
 
 def test_check1_internal_walls_are_not_in_the_loop():
-    m = built(box() + [wall((5, 0), (5, 8), t=0.1, external=False)])
+    m = built(box() + [inside((5, 0), (5, 8), t=0.1)])
     assert isinstance(m.close_storey("00"), Accepted)
 
 
@@ -443,7 +455,7 @@ def test_check1_refuses_three_ends_at_one_corner():
 
 
 def test_check1_refuses_a_storey_with_no_external_walls():
-    m = built([wall((0, 0), (10, 0), external=False)])
+    m = built([inside((0, 0), (10, 0), t=T)])
     r = refuse(m, lambda mm: mm.close_storey("00"), "walls-close")
     assert r.numbers["walls"] == 0
 
@@ -989,7 +1001,7 @@ def test_parts_one_floor_of_two_parts_closes_as_one_loop():
     for name in ("00", "wing 00"):
         assert qty.centre_line(m, name) == Value(pytest.approx(44.0), Basis.CALCULATED)       # 36 + 2 x 4
         assert qty.outer_girth(m, name) == Value(pytest.approx(45.2), Basis.CALCULATED)       # 6 out, 2 in: + 4 x 0.3
-    refuse(m, lambda m: m.add_wall(wall((11, 2), (11, 5), storey="wing 00", external=False)), "storey-closed")
+    refuse(m, lambda m: m.add_wall(inside((11, 2), (11, 5), storey="wing 00", t=T)), "storey-closed")
 
 
 def test_parts_the_wing_keeps_its_own_height_in_the_face_areas():
@@ -1056,7 +1068,7 @@ def test_parts_floor_levels_8_mm_apart_close_and_a_missing_level_waits():
 
 def test_parts_refuses_a_close_where_a_wall_of_one_part_lies_on_a_wall_of_another():
     m = block_and_wing()
-    assert isinstance(m.add_wall(wall((10, 0), (10, 2), storey="wing 00", external=False)), Accepted)
+    assert isinstance(m.add_wall(inside((10, 0), (10, 2), storey="wing 00", t=T)), Accepted)
     r = refuse(m, lambda m: m.close_storey("00", ("wing 00",)), "no-crossing")
     assert r.numbers["gap"] == pytest.approx(0.0) and r.numbers["overlap"] == pytest.approx(2.0)
 
@@ -1067,7 +1079,7 @@ def test_parts_refuses_a_close_with_a_part_that_has_no_wall_in_the_loop():
     r = refuse(m, lambda m: m.close_storey("00", ("wing 00",)), "walls-close")      # the wing has no walls
     assert r.numbers == {"walls": 4.0} and "wing 00" in r.message
     refuse(m, lambda m: m.close_storey("wing 00", ("00",)), "walls-close")          # named first: the same
-    assert isinstance(m.add_wall(wall((11, 2), (11, 5), storey="wing 00", external=False)), Accepted)
+    assert isinstance(m.add_wall(inside((11, 2), (11, 5), storey="wing 00", t=T)), Accepted)
     refuse(m, lambda m: m.close_storey("00", ("wing 00",)), "walls-close")          # only an internal wall
     assert not m.is_closed("00") and not m.is_closed("wing 00")
     assert m.close_storey("00") == Accepted("00")           # the block alone still closes
@@ -1390,8 +1402,8 @@ def test_foot_does_not_change_the_wall_taller_check_or_the_loop():
     for i, w in enumerate(box()):
         foot = Value(0.15, Basis.DIMENSIONED) if i == 0 else None
         assert isinstance(m.add_wall(WallIn(**{**w.__dict__, "height": own, "foot_below": foot})), Accepted)
-    refuse(m, lambda m: m.add_wall(wall((2, 2), (6, 2), external=False, height=Value(2.8, Basis.DIMENSIONED),
-                                        foot=Value(0.15, Basis.DIMENSIONED))), "wall-taller")
+    refuse(m, lambda m: m.add_wall(inside((2, 2), (6, 2), t=T, height=Value(2.8, Basis.DIMENSIONED),
+                                          foot=Value(0.15, Basis.DIMENSIONED))), "wall-taller")
     assert isinstance(m.close_storey("00"), Accepted)
     assert qty.centre_line(m, "00").number == pytest.approx(36.0)
     assert qty.total_wall_areas(m).gross.number == pytest.approx(36.0 * 2.7 + 10.0 * 0.15)
@@ -1608,3 +1620,287 @@ def test_foot_a_missing_foot_on_a_storey_with_one_below_allows_nothing_below_the
     r = refuse(m, put(door("W1", 1.0, 2.4, 2.9, sill_value=gone)), "opening-in-height")    # taller than the 2.7 m wall
     assert r.numbers == {"height": 2.9, "wall_height": 2.7, "wall_foot": 0.0}
     assert isinstance(m.add_opening(door("W1", 1.0, 2.4, 2.1)), Accepted)
+
+
+# ---- inside the building: wall types, status, own height (W1.228; architecture/design/bim-model-inside.md) ------
+
+def wall_type(mark="P1", use="partition", frame="metal stud", thickness=0.1, source=SRC):
+    """A row of the wall legend, its overall thickness printed (or none)."""
+    t = None if thickness is None else Value(thickness, Basis.DIMENSIONED)
+    return WallTypeIn(mark=mark, use=use, frame=frame, source=source, thickness=t)
+
+
+def typed(*types, walls=()):
+    """A BIM model with the types held (T1 ...), then the walls."""
+    m = new()
+    for t in types or (wall_type(),):
+        assert isinstance(m.add_wall_type(t), Accepted)
+    for w in walls:
+        r = m.add_wall(w)
+        assert isinstance(r, Accepted), r
+    return m
+
+
+def fresh(p=(2, 4), q=(6, 4), t=0.1, **more):
+    """A new partition of type T1, clear of everything."""
+    return inside(p, q, t, **{"status": "new", "type_": "T1", **more})
+
+
+def test_type_is_held_with_its_id_and_a_refusal_uses_none():
+    m = new()
+    assert m.add_wall_type(wall_type("P1")) == Accepted("T1")
+    refuse(m, lambda m: m.add_wall_type(wall_type("P1")), "type-twice")
+    assert m.add_wall_type(wall_type("P2", thickness=None)) == Accepted("T2")
+    t = m.wall_types["T1"]
+    assert (t.id, t.mark, t.use, t.frame, t.thickness) == ("T1", "P1", "partition", "metal stud", Value(0.1, Basis.DIMENSIONED))
+
+
+def test_type_the_same_mark_for_another_use_passes():
+    m = typed(wall_type("P1"))
+    assert m.add_wall_type(wall_type("P1", use="lining")) == Accepted("T2")
+
+
+@pytest.mark.parametrize("mark", ["P1", " p1 "])
+def test_type_twice_refuses_the_same_mark_from_two_legends(mark):
+    other = Source("A-200", 1, "wall legend, row 1")
+    refuse(typed(wall_type("P1")), lambda m: m.add_wall_type(wall_type(mark, source=other)), "type-twice")
+
+
+@pytest.mark.parametrize("bad", [{"mark": " "}, {"use": "ceiling"}, {"frame": "straw"}, {"thickness": 0.0},
+                                 {"thickness": math.nan}])
+def test_type_refuses_a_bad_row(bad):
+    refuse(new(), lambda m: m.add_wall_type(wall_type(**bad)), "bad-geometry")
+
+
+def test_type_refuses_no_source_and_an_unasked_thickness():
+    refuse(new(), lambda m: m.add_wall_type(wall_type(source=Source("", 1, "legend"))), "source-missing")
+    t = WallTypeIn(mark="P1", use="partition", frame="not said", source=SRC, thickness=Value(None, Basis.MISSING))
+    refuse(new(), lambda m: m.add_wall_type(t), "basis-unanswered")
+
+
+def test_inside_a_new_partition_is_held_with_its_type_status_and_height():
+    m = typed(walls=[fresh()])
+    w = m.walls["W1"]
+    assert (w.type, w.status, w.height, w.own_wall) == ("T1", "new", M27, False)
+
+
+def test_type_unknown_refuses_a_type_not_held():
+    refuse(new(), add(fresh(type_="T9")), "type-unknown")
+
+
+def test_type_unknown_refuses_a_partition_given_a_linings_type():
+    refuse(typed(wall_type("L1", use="lining")), add(fresh()), "type-unknown")
+
+
+def test_type_unanswered_refuses_a_new_partition_with_no_type_and_no_question():
+    m = typed()
+    refuse(m, add(fresh(type_=None)), "type-unanswered")
+    refuse(m, add(fresh(type_=None, type_question="Q9")), "type-unanswered")
+    q = m.ask("type not told by the drawing", "00", ("C1",)).id
+    assert isinstance(m.add_wall(fresh(type_=None, type_question=q)), Accepted)
+
+
+def test_type_unanswered_an_existing_wall_needs_no_type():
+    assert isinstance(typed().add_wall(inside((2, 4), (6, 4))), Accepted)
+
+
+def test_status_unanswered_refuses_an_inside_wall_with_neither():
+    m = typed()
+    refuse(m, add(fresh(status=None)), "status-unanswered")
+    refuse(m, add(fresh(status=None, status_question="Q9")), "status-unanswered")
+    q = m.ask("status not told by the drawing", "00", ("C1",)).id
+    assert isinstance(m.add_wall(fresh(status=None, status_question=q)), Accepted)
+
+
+def test_status_off_the_list_is_refused():
+    refuse(typed(), add(fresh(status="to be removed")), "bad-geometry")
+
+
+def test_status_an_outside_wall_says_neither_as_before():
+    m = built(box())
+    assert m.walls["W1"].status is None and m.walls["W1"].type is None
+
+
+@pytest.mark.parametrize("status,external,t,fits", [
+    ("new", False, 0.05, True), ("new", False, 0.075, True), ("new", False, 0.6, True),
+    ("new", False, 0.04, False), ("new", False, 0.61, False),
+    ("existing", False, 0.05, True), ("existing", False, 1.0, True), ("existing", True, 0.9, True),
+    ("existing", False, 0.04, False), ("existing", False, 1.01, False),
+    ("new", True, 0.1, True), ("new", True, 0.075, False), (None, True, 0.075, False), (None, True, 0.61, False)])
+def test_thickness_range_follows_where_the_wall_is(status, external, t, fits):
+    m = typed(wall_type(thickness=None))
+    w = fresh(t=t, status=status) if status == "new" and not external else inside((2, 4), (6, 4), t, status=status)
+    w = WallIn(**{**w.__dict__, "external": external})
+    if fits:
+        assert isinstance(m.add_wall(w), Accepted)
+    else:
+        assert refuse(m, add(w), "thickness").numbers["thickness"] == pytest.approx(t)
+
+
+def test_thickness_an_inside_wall_not_said_is_50_to_600_mm():
+    m = new()
+    q = m.ask("status not told by the drawing", "00", ("C1",)).id
+    assert isinstance(m.add_wall(inside((2, 4), (6, 4), 0.05, status=None, status_question=q)), Accepted)
+    refuse(m, add(inside((2, 6), (6, 6), 0.7, status=None, status_question=q)), "thickness")
+
+
+@pytest.mark.parametrize("t", [0.075, 0.1, 0.125])
+def test_type_thickness_within_25_mm_passes(t):
+    assert isinstance(typed().add_wall(fresh(t=t)), Accepted)
+
+
+def test_type_thickness_refuses_a_200_mm_wall_tagged_as_a_100_mm_type():
+    r = refuse(typed(), add(fresh(t=0.2)), "type-thickness")
+    assert r.numbers == pytest.approx({"thickness": 0.2, "type_thickness": 0.1, "diff": 0.1})
+
+
+def test_type_thickness_refuses_a_given_thickness_far_from_its_type():
+    refuse(typed(), add(fresh(thickness=Value(0.15, Basis.DIMENSIONED))), "type-thickness")
+
+
+def test_type_thickness_waits_when_the_type_prints_none():
+    assert isinstance(typed(wall_type(thickness=None)).add_wall(fresh(t=0.2)), Accepted)
+
+
+def test_inside_height_refuses_an_inside_wall_that_says_none():
+    m = typed()
+    refuse(m, add(fresh(height=None)), "inside-height")
+    refuse(m, add(inside((2, 4), (6, 4), height=None)), "inside-height")
+    refuse(m, add(fresh(height=Value(None, Basis.MISSING))), "basis-unanswered")
+    q = m.ask("partition height not printed", "00", ("C1",)).id
+    assert isinstance(m.add_wall(fresh(height=Value(None, Basis.MISSING, q))), Accepted)
+
+
+def test_inside_a_partition_taller_than_its_storey_is_refused():
+    refuse(typed(), add(fresh(height=Value(3.4, Basis.DIMENSIONED))), "wall-taller")
+
+
+HOST = inside((0, 0), (6, 0), 0.2)                           # its face is at y = 0.1
+
+
+def beside(gap, t=0.12, p=1.0, q=5.0, **more):
+    """A new wall beside HOST with this gap between the two bodies."""
+    y = 0.1 + gap + t / 2
+    return fresh((p, y), (q, y), t, **more)
+
+
+def test_lining_is_wall_refuses_the_120_mm_lining_against_the_wall_even_as_own_wall():
+    for own in (False, True):
+        r = refuse(typed(walls=[HOST]), add(beside(0.0, own=own)), "lining-is-wall")
+        assert r.numbers == pytest.approx({"gap": 0.0, "along": 4.0, "length": 4.0}, abs=1e-9)
+        assert r.nearby[0] == "W1"
+
+
+def test_lining_is_wall_a_stud_lining_40_mm_off_passes_only_when_looked_at_twice():
+    m = typed(walls=[HOST])
+    refuse(m, add(beside(0.04)), "lining-is-wall")
+    assert isinstance(m.add_wall(beside(0.04, own=True)), Accepted)
+
+
+def test_lining_is_wall_runs_in_the_other_order_too():
+    m = typed(walls=[beside(0.04)])
+    refuse(m, add(HOST), "lining-is-wall")
+    assert isinstance(m.add_wall(WallIn(**{**HOST.__dict__, "own_wall": True})), Accepted)
+    m = typed(walls=[beside(0.0)])
+    refuse(m, add(WallIn(**{**HOST.__dict__, "own_wall": True})), "lining-is-wall")
+
+
+def test_lining_is_wall_own_wall_on_the_held_partition_also_answers():
+    m = typed(walls=[beside(0.04, own=True)])
+    assert isinstance(m.add_wall(HOST), Accepted)
+
+
+@pytest.mark.parametrize("host", [
+    WallIn(**{**HOST.__dict__, "external": True, "status": "new"}),
+    WallIn(**{**HOST.__dict__, "external": True, "status": None, "height": None})])
+def test_lining_is_wall_the_host_may_be_an_outside_wall(host):
+    refuse(typed(walls=[host]), add(beside(0.04)), "lining-is-wall")
+
+
+def test_lining_is_wall_the_host_may_be_a_wall_not_said():
+    m = typed()
+    q = m.ask("status not told by the drawing", "00", ("C1",)).id
+    assert isinstance(m.add_wall(inside((0, 0), (6, 0), 0.2, status=None, status_question=q)), Accepted)
+    refuse(m, add(beside(0.04)), "lining-is-wall")
+
+
+def test_lining_is_wall_counts_a_host_read_in_pieces():
+    m = typed(walls=[inside((0, 0), (2.4, 0), 0.2), inside((3.6, 0), (6, 0), 0.2)])
+    r = refuse(m, add(beside(0.04)), "lining-is-wall")       # 1.4 m on each piece, of 4.0
+    assert r.numbers["along"] == pytest.approx(2.8)
+
+
+@pytest.mark.parametrize("w", [
+    beside(0.151),                                           # a corridor or a duct behind it
+    beside(0.04, p=5.0, q=9.0),                              # a quarter of its length beside
+    beside(0.04, p=4.0, q=8.0),                              # exactly half: not more than half
+    fresh((3, 0.1), (3, 4)),                                 # square to it
+    fresh((6.0, 0.0), (9.0, 0.0)),                           # runs on from its end
+])
+def test_lining_is_wall_lets_a_real_partition_pass(w):
+    assert isinstance(typed(walls=[HOST]).add_wall(w), Accepted)
+
+
+def test_lining_is_wall_two_new_partitions_close_together_pass():
+    m = typed(walls=[fresh((0, 2), (6, 2))])
+    assert isinstance(m.add_wall(fresh((0, 2.2), (6, 2.2))), Accepted)
+
+
+# ---- length and gross area by type, and what a total covers (W1.228) ----------------------------------------
+
+def test_partitions_by_type_the_worked_example():
+    m = typed(walls=[inside((0, 0), (6, 0), 0.2), fresh((3.05, 0.1), (3.05, 4.1))])
+    [new_p, old] = sorted(qty.partitions_by_type(m), key=lambda p: p.status != "new")
+    assert (new_p.type, new_p.status, new_p.storey, new_p.walls) == ("T1", "new", "00", ("W2",))
+    assert new_p.length.total == Value(pytest.approx(4.0), Basis.CALCULATED)
+    assert new_p.gross.total == Value(pytest.approx(10.8), Basis.CALCULATED)
+    assert new_p.gross.is_whole and new_p.gross.covered == ("W2",)
+    assert (old.type, old.status, old.walls) == (None, "existing", ("W1",))
+
+
+def test_partitions_by_type_one_wall_with_no_height_leaves_the_area_at_least():
+    m = typed()
+    q = m.ask("partition height not printed", "00", ("C1",)).id
+    m.add_wall(fresh((2, 2), (6, 2)))
+    m.add_wall(fresh((2, 4), (5, 4), height=Value(None, Basis.MISSING, q)))
+    [p] = qty.partitions_by_type(m)
+    assert p.length.total.number == pytest.approx(7.0) and p.length.is_whole
+    assert p.gross.total == Value(pytest.approx(10.8), Basis.CALCULATED)
+    assert not p.gross.is_whole and p.gross.covered == ("W1",)
+    assert [(o.id, o.question) for o in p.gross.left_out] == [("W2", q)]
+
+
+def test_partitions_by_type_with_no_height_at_all_the_area_is_missing_never_nought():
+    m = typed()
+    q = m.ask("partition height not printed", "00", ("C1",)).id
+    m.add_wall(fresh(height=Value(None, Basis.MISSING, q)))
+    [p] = qty.partitions_by_type(m)
+    assert p.gross.total == Value(None, Basis.MISSING, q)
+    assert p.length.total.number == pytest.approx(4.0)
+
+
+def test_partitions_by_type_an_assumed_height_marks_the_total():
+    m = typed()
+    q = m.ask("partition height not printed", "00", ("C1",)).id
+    m.add_wall(fresh((2, 2), (6, 2)))
+    m.add_wall(fresh((2, 4), (6, 4), height=Value(2.7, Basis.ASSUMED, q)))
+    [p] = qty.partitions_by_type(m)
+    assert p.gross.total == Value(pytest.approx(21.6), Basis.ASSUMED, q) and p.gross.is_whole
+
+
+def test_partitions_by_type_no_type_storey_and_status_are_groups_of_their_own():
+    m = typed(wall_type("P1"), wall_type("P2"))
+    qt, qs = m.ask("type not told", "00", ("C1",)).id, m.ask("status not told", "00", ("C1",)).id
+    for w in (fresh((2, 1), (4, 1)), fresh((2, 2), (4, 2), type_="T2"), fresh((2, 3), (4, 3), storey="01"),
+              fresh((2, 4), (4, 4), type_=None, type_question=qt),
+              fresh((2, 5), (4, 5), status=None, status_question=qs), wall((0, 0), (8, 0))):
+        assert isinstance(m.add_wall(w), Accepted)
+    groups = [(p.storey, p.type, p.status) for p in qty.partitions_by_type(m)]
+    assert groups == [("00", "T1", "new"), ("00", "T2", "new"), ("01", "T1", "new"), ("00", None, "new"),
+                      ("00", "T1", None)]                    # the outside wall is no partition
+
+
+def test_partitions_by_type_a_gable_is_left_out_and_named():
+    m = typed(walls=[fresh(height=Value(4.0, Basis.SCALED), spans="gable")])
+    [p] = qty.partitions_by_type(m)
+    assert p.gross.total.number is None and "gable" in p.gross.left_out[0].why
