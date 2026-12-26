@@ -49,10 +49,10 @@ def strips_of(walls: Mapping[str, Wall], own: Mapping[str, str]) -> list[Strip]:
     return [Strip(own[i], w.face_a, w.face_b, kept=w.status == "new") for i, w in walls.items()]
 
 
-def run_on(walls: Sequence[Strip], word: Callable[[str, int], str | None]) -> Ends:
-    """`word`: what the AI said of the gap at a wall's end (0 or 1: which end of its faces). An end is run on only where its
-    word is "already closed", and so is that of the other wall's end where that one stands open at the same slit. Only the
-    end moves, along the wall's own faces: each face stays on its line. Narrowest slit first."""
+def run_on(walls: Sequence[Strip], word: Callable[[str, int], str | None], leads: Callable[[str, int], str | None]) -> Ends:
+    """`word`: what the AI said of the gap at a wall's end (0 or 1: which end of its faces); `leads`: the wall that gap leads to. An end is
+    run on only where its word is "already closed". Where the other wall's end stands open at the same slit, and its own word was given
+    for the gap back to this wall, that word must say so too; given for a gap that leads elsewhere, it is no word on this slit. Only the end moves, along the wall's own faces: each face stays on its line. Narrowest slit first."""
     out, ran = {w.id: _one_way(w) for w in walls}, []
     while True:
         slits = sorted(((s[0], w.id, at, s) for w in out.values() for at in (0, 1)
@@ -61,11 +61,11 @@ def run_on(walls: Sequence[Strip], word: Callable[[str, int], str | None]) -> En
         for gap, i, at, (_, to, side) in slits:
             w = out[i]
             mine, other = word(i, at), _other_end(w, at, out[to], list(out.values()))
-            theirs = mine if other is None else word(to, other)          # a T: one end, one word
+            theirs = word(to, other) if other is not None and leads(to, other) == i else None
             cap = g.midpoint(w.face_a[at], w.face_b[at])
             if w.kept:
                 left.append(Slit(i, to, cap, gap, "a new wall, held with its type"))
-            elif mine == CLOSED and theirs == CLOSED:
+            elif mine == CLOSED and theirs in (CLOSED, None):
                 longer = _run_to(w, at, side)
                 if not _lands(w, at, longer, side):
                     left.append(Slit(i, to, cap, gap, "the wall it meets stops part way across its end"))
@@ -76,8 +76,8 @@ def run_on(walls: Sequence[Strip], word: Callable[[str, int], str | None]) -> En
                     out[i] = longer
                     ran.append(Ran(i, at, to, cap, now, g.length((cap, now))))
                     break
-            elif {mine, theirs} <= {CLOSED, None}:
-                left.append(Slit(i, to, cap, gap, "no word for an end"))
+            elif mine is None:
+                left.append(Slit(i, to, cap, gap, "no word for this end"))
             elif CLOSED in (mine, theirs):
                 left.append(Slit(i, to, cap, gap, "the two ends' words disagree"))
         else:

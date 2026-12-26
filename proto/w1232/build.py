@@ -253,8 +253,12 @@ def main(config: Path, run: Path) -> None:
         if (r := tried(first, s.face_a, s.face_b, how[stem(s.id)][2])).accepted:
             own[r.id] = s.id
     gaps, gap_of = gaps_of(first.walls)
-    said_of = {(own[w], at): word_at(words["G"], i, gaps[int(i[1:]) - 1]["start"]).get("what") for (w, at), i in gap_of.items()}
-    ends = run_on(strips_of(first.walls, own), lambda w, at: said_of.get((w, at)))
+    said_of, leads = {}, {}                                   # for each wall's end: the word, and the wall its gap leads to
+    for (w, at), i in gap_of.items():
+        gap = gaps[int(i[1:]) - 1]
+        said_of[own[w], at] = word_at(words["G"], i, gap["start"]).get("what")
+        leads[own[w], at] = own.get(gap["to"] if gap["from"] == w else gap["from"])
+    ends = run_on(strips_of(first.walls, own), lambda w, at: said_of.get((w, at)), lambda w, at: leads.get((w, at)))
     # W1.247: outside walls run to where their middle lines cross; a scrap a longer one covers is not offered
     outer = {s.id for s in ends.walls if not s.kept and how[stem(s.id)][2]}
     ring = corners([s for s in ends.walls if s.id in outer], [s for s in ends.walls if s.id not in outer])
