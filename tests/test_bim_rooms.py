@@ -23,7 +23,14 @@ from bim.bimmodel import (
 )
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
-from bim.bimmodel.regions import ClosingLine, Pier, empty_regions, free_ends, region_at
+from bim.bimmodel.regions import (
+    ClosingLine,
+    Pier,
+    empty_regions,
+    free_ends,
+    open_spaces,
+    region_at,
+)
 from tests.test_bim_model import refuse
 
 SRC = Source("A-100", 1, "found between the wall faces")
@@ -703,7 +710,9 @@ def test_floor_check_a_name_read_in_no_room_leaks_or_is_a_patch():
     m = new(*shell()[:3], PARTITION)
     c = floor_check(m, "00", names_read=(("Office", (1, 1)), ("Store", (5, 1))))
     by = {a.kind: a for a in c.asks if a.names}
-    assert by["leak"].names == ("Office",) and by["patch"].names == ("Store",)
+    assert by["open space"].names == ("Office",) and by["patch"].names == ("Store",)
+    [ask] = [a for a in floor_check(m, "00", names_read=(("Post", (9, 9)),)).asks if a.names]
+    assert ask.kind == "leak"                             # out in the open, in no space at all
 
 
 def test_floor_check_two_names_in_one_room_ask_for_a_missed_wall():
@@ -777,3 +786,115 @@ def test_floor_check_rooms_along_one_wall_that_are_all_short_ask_about_that_wall
     assert {a.ids[0] for a in asks} == {"W1", "W3"}
     m = fill(split(), {"Office": 12.3, "Store": 11.4}, Office=(1, 1), Store=(5, 1))     # one short, one long
     assert not [a for a in floor_check(m, "00").asks if a.kind == "wall out of place"]
+
+
+# ---- the floor check: a space open where a wall is missing (W1.235) ------------------------------------------
+
+def open_east(*more):
+    """The west room is held; the east one is open to the north, 2.9 m wide: that outside wall is not held."""
+    return held(new(*shell()[:2], body(-0.3, 4.0, 3.1, 4.3, external=True), shell()[3], PARTITION, *more), room())
+
+
+def spaces(c):
+    return [a for a in c.asks if a.kind == "open space"]
+
+
+def test_floor_check_an_unnamed_room_open_where_its_outside_wall_was_refused_asks():
+    m = open_east()
+    leaning = WallIn("00", ((3.1, 4.0), (6.3, 4.0)), ((3.1, 4.3), (6.3, 4.36)), True, SRC, Basis.SCALED)
+    assert new(*shell()[:2]).add_wall(leaning).rule == "faces-parallel"
+    before = m.snapshot()
+    c = floor_check(m, "00", refused=(("H5", leaning), ("H9", body(20, 0, 24, 0.3, external=True))))
+    [ask] = spaces(c)
+    assert ask.area == pytest.approx(11.6, abs=0.1) and 3.1 < ask.at[0] < 6.0 and 0 < ask.at[1] < 4.0
+    assert "H5" in ask.ids and "H5" in ask.cause and "H9" not in ask.ids and "W5" in ask.ids
+    assert ask.gaps == (pytest.approx(2.9, abs=0.05),) and "2.9 m" in ask.cause
+    assert m.snapshot() == before
+    [t] = qty.rooms_by_storey(m)
+    assert t.floor.total.number == pytest.approx(12.0)    # no area of the open space is in a total
+
+
+def test_floor_check_an_unnamed_room_open_where_a_wall_was_never_offered_asks():
+    c = floor_check(open_east(), "00")
+    assert len(spaces(c)) == 1 and c.open_checked and not c.space_checked
+
+
+def test_floor_check_one_open_room_with_outside_walls_only_asks():
+    c = floor_check(new(*shell()[:2], shell()[3]), "00")
+    [ask] = spaces(c)
+    assert ask.area == pytest.approx(24.0, abs=0.1) and ask.gaps == (pytest.approx(6.0, abs=0.05),)
+
+
+def yard(*more, leave_out=()):
+    """A building round three sides of a 4 x 4 m yard, each wing one room; its walls enclose but do not close."""
+    return new(*(body(*w, external=True) for i, w in enumerate((
+        (-0.3, -0.3, 10.3, 0.0), (-0.3, 0.0, 0.0, 6.3), (0.0, 6.0, 2.7, 6.3), (2.7, 2.0, 3.0, 6.3), (3.0, 2.0, 7.0, 2.3),
+        (7.0, 2.0, 7.3, 6.3), (7.3, 6.0, 10.0, 6.3), (10.0, 0.0, 10.3, 6.3))) if i not in leave_out), *more)
+
+
+def test_floor_check_an_open_yard_outside_the_building_does_not_ask():
+    m = yard()
+    assert len(open_spaces(m.walls.values())) == 1        # the yard is seen, and known to be outside
+    [inside] = empty_regions(m.walls.values())
+    held(m, as_room(inside))
+    c = floor_check(m, "00")
+    assert c.open_checked and c.asks == ()
+
+
+def test_floor_check_a_yard_beside_an_open_wing_asks_about_the_building_only():
+    c = floor_check(yard(body(7.3, 3.0, 9.0, 3.1), leave_out=(6,)), "00")
+    [ask] = spaces(c)
+    x, y = ask.at
+    assert not (3.0 < x < 7.0 and y > 2.3)                # the yard is there
+
+
+def test_floor_check_a_wall_refused_on_another_storey_is_not_named():
+    up = replace(shell()[2], storey="01")
+    [ask] = spaces(floor_check(open_east(), "00", refused=(("H5", up),)))
+    assert "H5" not in ask.ids and "is a wall missed there?" in ask.cause
+
+
+def test_floor_check_with_no_outside_wall_says_the_open_spaces_did_not_run():
+    c = floor_check(new(PARTITION, body(0.0, 0.0, 3.0, 0.1), body(0.0, 3.9, 3.0, 4.0)), "00")
+    assert not c.open_checked and "no outside wall" in c.why_not and spaces(c) == []
+    m = fill(closed(PARTITION), {}, Office=(1, 1), Store=(5, 1))
+    assert m.close_storey("00").accepted
+    assert floor_check(m, "00").open_checked              # closed all round: nothing is open
+
+
+def test_floor_check_an_open_space_held_as_a_room_does_not_ask():
+    m = open_east()
+    held(m, room(EAST[:2] + (Edge((6, 4), (3.1, 4), "open"),) + EAST[3:], names=("Store",), label=((5, 1),)))
+    assert spaces(floor_check(m, "00")) == []
+
+
+def test_floor_check_a_name_in_an_open_space_is_asked_about_once():
+    read = (("Office", (1, 1)), ("Store", (5, 1)), ("Store", (9, 9)))
+    ask, far = floor_check(open_east(), "00", names_read=read).asks
+    assert ask.kind == "open space" and ask.names == ("Store",)
+    assert far.kind == "leak" and far.at == (9, 9)        # the same name elsewhere is another room
+
+
+def test_open_spaces_run_to_the_gap_and_not_along_a_wall_outside():
+    """A step in the outside face leaves a strip under the line round the building: it is no part of the room."""
+    m = new(body(-0.3, 0.0, 0.0, 4.0, external=True), body(-0.3, -0.3, 9.0, 0.0, external=True),
+            body(9.0, -0.3, 9.3, 4.4, external=True), body(0.0, 3.7, 5.0, 4.0, external=True), body(5.0, 0.0, 5.1, 3.7))
+    [space] = [s for s in open_spaces(m.walls.values()) if region_at([s], (7, 1))]
+    [gap] = [e for loop in space.loops for e in loop if e.kind == "open"]
+    assert abs(gap.start[0] - gap.end[0]) == pytest.approx(4.0, abs=0.11)
+
+
+def test_open_spaces_of_two_gaps_has_both():
+    m = new(*shell()[:2], body(-0.3, 4.0, 1.0, 4.3, external=True), body(2.0, 4.0, 3.0, 4.3, external=True),
+            body(5.0, 4.0, 6.3, 4.3, external=True), shell()[3])
+    [ask] = spaces(floor_check(m, "00"))
+    assert sorted(round(g, 2) for g in ask.gaps) == [1.0, 2.0]
+
+
+def test_floor_check_every_room_open_along_one_missing_wall_asks():
+    """Three unlike rooms side by side; the outside wall over all three is missing, so they open into one strip."""
+    m = new(body(-0.3, -0.3, 10.3, 0.0, external=True), body(-0.3, 0.0, 0.0, 4.3, external=True),
+            body(10.0, 0.0, 10.3, 4.3, external=True), body(2.0, 0.0, 2.1, 4.0), body(5.0, 0.0, 5.1, 4.0))
+    asks = spaces(floor_check(m, "00"))
+    assert sorted(round(a.area) for a in asks) == [8, 32]           # one question may cover two rooms; none is left out
+    assert {i for a in asks for i in a.ids} == {"W1", "W2", "W3", "W4", "W5"}

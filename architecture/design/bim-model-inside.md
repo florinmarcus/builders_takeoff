@@ -177,7 +177,7 @@ flowchart TD
   found after the rooms means the whole job is rebuilt, as the job design says.
 
 <a id="the-floor-check"></a>
-### The floor check: the rooms check the walls (built, W1.232)
+### The floor check: the rooms check the walls (built, W1.232, W1.235)
 
 The outside walls fix the space, and the rooms must fill it ([ADR 0115](../../decisions/0115-rooms-next-inside-the-outside-walls.md)).
 This shows what each kind of misfit says about the walls.
@@ -193,6 +193,8 @@ flowchart TD
     cmp -- "a room lies outside<br/>the outside walls" --> out["another building's room, or an<br/>outside wall in the wrong place"]
     cmp -- "rooms along one side all differ<br/>from their printed size the same way" --> off["that outside wall<br/>is in the wrong place"]
     cmp -- "yes" --> ok["the floor's walls and rooms agree"]
+    noring["outside walls that<br/>do not close"] --> pull["code: a line pulled tight<br/>round everything held"]
+    pull -- "a space inside the building,<br/>held as no room" --> open["a wall is missed, or was<br/>refused: size, place, gap"]
 ```
 
 - **It asks, it never fixes.** Each misfit is a question naming the walls and the rooms; nothing is moved to make it fit.
@@ -202,14 +204,21 @@ flowchart TD
 - **Where the outside walls do not close**, or the plan shows part of a floor, there is no space to fill: the check is
   "not run", said in the list, and the rooms stand on their own checks.
   Built so: only the space comparison is "not run"; names, areas and sides are still checked, since they need no ring.
-- **What it cannot see without a ring:** a space with no printed name that runs out between the walls. Nothing says a room
-  is there (P273).
+- **An open space is asked about, named or not (W1.235).** Where the ring does not close, code pulls a line tight round
+  everything held, as a string round pegs. What it closes off and no room holds is asked about: its rough size, its
+  place, its gaps, and any refused wall beside it. The size is measured to the shortest straight line that leaves most of the
+  space inside. It is in the question only, never in a total.
+  - Not asked: a space that meets outside walls only, each with the inside of the building on its other face. That is a
+    yard, or a step in the outside face.
+  - With no outside wall held, inside and outside cannot be told apart: "not run", said in the result.
+  - Limits: one question may cover two rooms open into one another; at the edge of a part plan it may ask about the building
+    next door (P275); a room among outside walls only, with rooms behind each, reads as a yard.
 - **A closed floor is looked at whole:** all the parts it was closed with, named or not.
 - **Every name the reading found is accounted for:** a room holds it, or the check asks. A name inside a held room that
   does not hold it is "two names", or "name left out" when the room is held with none. The result says how many
   names it was given: with 0, no leak and no left-out name can be seen (W1.233).
-- Built in `bim/bimmodel/floor_check.py`, read only. It answers `Ask`s (leak, patch, two names, name left out, outside,
-  larger or smaller than printed, wall out of place); the caller raises them with `ask`. A patch, or a part of a room
+- Built in `bim/bimmodel/floor_check.py`, read only. It answers `Ask`s (leak, patch, open space, two names, name left out, outside,
+  larger or smaller than printed, wall out of place); the caller raises them with `ask`. A patch, an open space, or a part of a room
   outside the ring, is asked about from 0.1 m2; a patch with a name in it, however small. A wall is asked about when
   two or more rooms along it are off by 25 mm or more the same way.
 
@@ -350,8 +359,8 @@ AI count (a fresh session that saw only the plan's picture), frozen with a hash 
 
 - **The floor check did not run on the whole floor.** The outside walls do not close on this plan, so nobody compared the
   rooms with the space inside them. Only names, areas and sides were checked.
-- **The floor check was silent about a large room that is not held.** Its thin outside wall was refused (`faces-parallel`,
-  0.68 degrees), the plan prints no name in it, and nothing asked (P273).
+- **A large room is not held.** Its thin outside wall was refused (`faces-parallel`, 0.68 degrees) and the plan prints no
+  name in it. The floor check was silent about it; since W1.235 it asks: about 46 m2, naming the refused wall.
 - **Both fix rounds used the printed areas.** The code was mended while they were in view, on this one plan. So 9 of 9 is
   not a blind result and says nothing yet about another drawing.
 - **The repeat reading held 8 of 9**, not 9.
@@ -379,8 +388,11 @@ flowchart LR
   between the walls and one empty patch. The causes were three walls refused or not measured, and four gaps not yet
   named. Every slip became a small failing case first (`proto/w1232/cases.py`): a face
   drawn in pieces, a wall that is nearly all door, a strip run into another, a slit beside a pier, an end on a hatch line.
-- **On the final readings the check asks 0 times in reading 1 and once in reading 2:** one room larger than printed. No wall was
+- **On the final readings the check asked 0 times in reading 1 and once in reading 2:** one room larger than printed. No wall was
   missed there; one traced wall stood about 0.1 m off.
+- **Open spaces (W1.235) add the same 4 questions on both readings, and move no area.** Two are real spaces no room holds: the
+  large room (46 m2), and the space past the corridor's end doors (10 to 11 m2). Two are no missed room (7 m2 and 0.7 m2):
+  strips at the right edge, where the plan cuts the building next door off (P275).
 - **Not in the totals:** the lobby floor beside the stair (P274), linings, the screens themselves (P272), 7 ceilings (6 with nothing
   printed, 1 stepped).
 
@@ -415,7 +427,7 @@ two linings in an inside and an outside corner; a nib; a room across two parts; 
 blocked doorway under a lining.
 Existing tests that add an inside wall with no height or status gain both (done, W1.228). Built: the tests of step 1's
 checks and of `partitions_by_type`; in `tests/test_bim_rooms.py`, the room checks, the regions, floor and ceiling areas and the
-floor check (W1.232, W1.233). Each room check, and each that runs again at the close, was switched off once, and a test then failed.
+floor check (W1.232, W1.233, W1.235). Each room check, and each that runs again at the close, was switched off once, and a test then failed.
 
 ## Code map
 
@@ -426,7 +438,7 @@ Built (W1.228): `WallTypeIn`, `WallType`, `add_wall_type`, the wall's new fields
 |---|---|
 | `bim/bimmodel/elements.py`, `bimmodel.py` | `RoomIn`, `Edge`, `Room`, `add_room`, the order of its checks |
 | `bim/bimmodel/room_rules.py` | the room checks, one function each |
-| `bim/bimmodel/regions.py` | the empty regions between wall bodies, free wall ends; standard library only |
+| `bim/bimmodel/regions.py` | the empty regions between wall bodies, free wall ends, open spaces; standard library only |
 | `bim/bimmodel/floor_check.py` | the floor check |
 | `bim/bimmodel/quantities.py` | `floor_area`, `rooms_by_storey` |
 | `tests/test_bim_rooms.py` | their tests |
