@@ -84,7 +84,9 @@ def splits(regions: Sequence[Region], outlines: Sequence[Sequence[Sequence[Edge]
     given = [printed(r).area for r in regions]
     beside: dict[str, set[int]] = {}
     for i, e in ((i, e) for i, loops in enumerate(outlines) for loop in loops for e in loop if e.kind == "open"):
-        beside.setdefault(e.id or "", set()).add(i)
+        if not e.id:
+            raise ValueError("an open line needs its own id: it is asked about by it")
+        beside.setdefault(e.id, set()).add(i)
     unsure = {i for i, loops in enumerate(outlines) for loop in loops for e in loop if e.kind == "assumed" or (
         e.kind == "open" and _across(e, regions) is None) or (
             e.kind in ("wall", "end") and basis[e.id or ""] is Basis.ASSUMED)}

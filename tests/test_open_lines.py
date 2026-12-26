@@ -12,17 +12,19 @@ from bim.reader.job.open_lines import Printed, Split, along_walls, open_lines, s
 SRC = Source("made up", 1, "drawn by code")
 
 
-def held(*boxes):
-    """A BIM model with these walls held: x0, x1, y0, y1, each running along its longer side."""
+def held(*boxes, assumed=()):
+    """A BIM model with these walls held: x0, x1, y0, y1, each running along its longer side; `assumed`: places of those
+    nobody drew."""
     model = BimModel()
     q = model.ask("not printed", "00", ("00",)).id
     none = Value(None, Basis.MISSING, q)
     model.add_storey(StoreyIn("00", none, none, SRC))
-    for x0, x1, y0, y1 in boxes:
+    for n, (x0, x1, y0, y1) in enumerate(boxes):
         a, b = (((x0, y0), (x1, y0)), ((x0, y1), (x1, y1))) if x1 - x0 > y1 - y0 else (
             ((x0, y0), (x0, y1)), ((x1, y0), (x1, y1)))
         r = model.add_wall(WallIn(storey="00", face_a=a, face_b=b, external=False, status="existing", height=none,
-                                  basis=Basis.SCALED, source=SRC))
+                                  basis=Basis.ASSUMED if n in assumed else Basis.SCALED,
+                                  question=q if n in assumed else None, source=SRC))
         assert r.accepted, r.message
     return model, q
 
@@ -211,6 +213,17 @@ def test_printed_areas_on_both_sides_leave_nothing_to_mark():
 def test_a_printed_area_that_disagrees_leaves_nothing_sure():
     model, _ = held(*ring(3, 3), NIB)
     assert split_up(model, opened(model), print_at((2, 0.5, 12.0))) == (Split("G1", (0, 1), (1,), (0, 1), None),)
+
+
+def test_beside_a_wall_that_is_assumed_nothing_is_sure():
+    model, _ = held(*ring(3, 3), NIB, assumed=(1,))
+    assert split_up(model, opened(model), print_at()) == (Split("G1", (0, 1), (0, 1), (0, 1), None),)
+
+
+def test_an_open_line_with_no_id_is_refused():
+    model, _ = held(*ring(3, 3), NIB)
+    with pytest.raises(ValueError, match="its own id"):
+        split_up(model, [ClosingLine((1.0, 1.55), (3, 1.55), "open")], print_at())
 
 
 def test_with_another_edge_assumed_nothing_is_sure_not_even_together():
