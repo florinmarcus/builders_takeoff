@@ -129,7 +129,7 @@ def test_a_gap_said_to_be_anything_else_stays_open(word):
     assert done.walls == tuple(read) and done.ran == () and done.left == ()
 
 
-@pytest.mark.parametrize("word, why", [("glazed screen", []), ("open between rooms", []), (None, ["no word for this end"])])
+@pytest.mark.parametrize("word, why", [("glazed screen", []), ("open between rooms", []), (None, ["no word for an end"])])
 def test_at_a_tee_one_word_decides_and_nothing_is_said_to_disagree(word, why):
     read = [*DRAWN, upright("T5", 0.03, 3, 2, 2.1)]
     done = run(read, says(T5_0=word))
@@ -147,11 +147,11 @@ def test_no_word_for_the_end_is_asked_about():
     read = [*DRAWN[:3], upright("T4", 0.03, 3, 4, 4.1)]
     done = run(read, says())
     assert done.walls == tuple(read)
-    assert [(s.wall, s.to, s.why, round(s.gap, 6)) for s in done.left] == [("T4", "T1", "no word for this end", 0.03)]
+    assert [(s.wall, s.to, s.why, round(s.gap, 6)) for s in done.left] == [("T4", "T1", "no word for an end", 0.03)]
 
 
 @pytest.mark.parametrize("word, back, why", [("open between rooms", "T1", "the two ends' words disagree"), ("glazed screen", "T1", "the two ends' words disagree"),
-                                             (CLOSED, "T1", None), (None, "T1", None), ("open between rooms", "T9", None)])
+                                             (CLOSED, "T1", None), (None, "T1", "no word for an end"), ("open between rooms", "T9", None), (None, "T9", None)])
 def test_two_words_on_one_slit_must_agree_and_a_word_on_another_gap_is_none(word, back, why):
     # one wall read as two, end to end, 0.03 m apart
     read = [across("T1", 0, 2, 0, 0.1), across("T2", 2.03, 4, 0, 0.1)]

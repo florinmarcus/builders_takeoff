@@ -376,7 +376,7 @@ flowchart TD
     near -- "no" --> stays["the end stays: a gap like any other"]
     near -- "yes: the nearest one" --> word{"the AI's word for the gap at this end,<br/>and at the other wall's end if that stands free<br/>there and its gap leads back to this wall"}
     word -- "all 'already closed'" --> way{"is the way clear: no third wall in it,<br/>and the wall it meets spans the whole end?"}
-    word -- "this end's missing, or they disagree" --> ask["the end stays: a question"]
+    word -- "one missing, or they disagree" --> ask["the end stays: a question"]
     word -- "a door, a screen, open" --> stays
     way -- "no" --> ask
     way -- "yes" --> run["both faces run on, each on its own line,<br/>to the side of that wall; how far is listed"]
@@ -391,7 +391,7 @@ flowchart TD
 - **Only the end moves.** Each face stays on its drawn line, so no thickness and no face position changes. At a slope one face runs further than the other, and may run further than
   50 mm: then it must land on the other wall, not in the open beside it.
 - **The words of two ends.** At a T one end is free, and its word alone decides. At a corner the end of the other wall may stand free too. That end's word was given for the gap straight ahead of
-  *it*. Where that gap leads back to this wall, it is the same slit: both words count, and two that disagree are asked about. Where it leads elsewhere, to a wall far away or to none, it is no word on this
+  *it*. Where that gap leads back to this wall, it is the same slit: both words count, and where they disagree, or one is missing, it is a question. Where it leads elsewhere, to a wall far away or to none, it is no word on this
   slit, and the first end's word decides, as at a T (W1.248).
 - **Nothing goes in silence.** Each end moved is listed with its wall, the wall it meets, where it was, where it is now and how far (`ends_run_on`), with the total length added. The wall's source
   says it too. Each end asked about is listed with the reason, and is a question.
