@@ -1,0 +1,131 @@
+{
+  "tree": "4c204480f9a2a7b6b697db3178ed46d4eefd44f3",
+  "head": "f6784e282553b2f282754454cff3462363d6f247",
+  "base": "16995337328edc1885014f4bbd7653391461263f",
+  "branch": "claude/takeoff-w1.226",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T10:28:23Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.226.md",
+    "requirements/briefs/W1.222.md",
+    "requirements/briefs/W1.221.md",
+    "requirements/briefs/W1.219.md",
+    "requirements/briefs/W1.218.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/draft-list.md",
+      "problem": "The \"Where am I\" line links to [take-off](takeoff.md), but architecture/design/takeoff.md does not exist. A reader of this new design page is sent to a parent design that is not there.",
+      "fix": "Remove the takeoff.md step, so the path reads architecture \u2192 review file \u2192 this page, or point it at a page that exists."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/rules.py",
+        "evals/answer_key.py",
+        "tests/test_answer_key.py",
+        "tests/test_bim_model.py",
+        "tests/test_proto_w1206_draftlist.py",
+        "tests/test_proto_w1206_modelopen.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 32.5,
+      "tokens": {
+        "input": 227436,
+        "output": 4629
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 43.5,
+      "tokens": {
+        "input": 239933,
+        "output": 6551
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/data-map.md",
+        "architecture/design/draft-list.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "decisions/0111-a-calibrated-take-off-changes-only-through-a-red-team.md",
+        "decisions/0112-both-pilot-firms-first.md",
+        "production/README.md",
+        "proto/w1206/README.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/draft-list.md",
+          "problem": "The \"Where am I\" line links to [take-off](takeoff.md), but architecture/design/takeoff.md does not exist. A reader of this new design page is sent to a parent design that is not there.",
+          "fix": "Remove the takeoff.md step, so the path reads architecture \u2192 review file \u2192 this page, or point it at a page that exists."
+        }
+      ],
+      "seconds": 45.9,
+      "tokens": {
+        "input": 336978,
+        "output": 6769
+      },
+      "turns": 19
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1206/draftlist.py",
+        "proto/w1206/openfind.py",
+        "proto/w1206/replay9.py",
+        "requirements/briefs/W1.218.md",
+        "requirements/briefs/W1.219.md",
+        "requirements/briefs/W1.221.md",
+        "requirements/briefs/W1.222.md",
+        "requirements/briefs/W1.226.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.0,
+      "tokens": {
+        "input": 88889,
+        "output": 3712
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 148.0,
+  "tokens": {
+    "input": 893236,
+    "output": 21661
+  }
+}
