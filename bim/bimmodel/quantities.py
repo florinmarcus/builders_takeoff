@@ -1,5 +1,5 @@
 """Quantities read from the BIM model: plain code, read only (design: architecture/design/bim-model.md, "Storeys
-and wall heights" and "Openings in walls").
+and wall heights" and "Openings in walls"; bim-model-inside.md, "The quantities").
 
 Each answer is a `Value`: `calculated` from answered numbers; `assumed` (with the question) when an input is assumed;
 `missing` (no number, with the question) when an input is missing. Metres and m2.
@@ -156,7 +156,76 @@ def opening_totals(model: BimModel, wall_ids: Iterable[str] | None = None) -> Op
     return OpeningTotals(count, area, perimeter, _unique([o.source for o in held]))
 
 
+# ---- partitions by type (W1.228) ----------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class LeftOut:
+    """An element a total does not hold, and why."""
+    id: str
+    why: str
+    question: str | None
+
+
+@dataclass(frozen=True)
+class Covered:
+    """A total that says what it covers. While anything is left out it is printed as "at least", never as the total;
+    with nothing covered it is missing, never 0."""
+    total: Value
+    covered: tuple[str, ...]
+    left_out: tuple[LeftOut, ...]
+
+    @property
+    def is_whole(self) -> bool:
+        return not self.left_out
+
+
+@dataclass(frozen=True)
+class PartitionTotals:
+    """The inside walls of one storey, type and status. `gross` is one side, on the mean face, openings left in."""
+    storey: str
+    type: str | None                    # None: type not given; never spread over the other types
+    status: str | None                  # None: not said
+    walls: tuple[str, ...]
+    length: Covered                     # along the axis
+    gross: Covered
+    sources: tuple[Source, ...]
+
+
+def partitions_by_type(model: BimModel) -> tuple[PartitionTotals, ...]:
+    """Length and gross area of the inside walls by storey, type and status, in the order first held. An outside
+    wall is no partition."""
+    groups: dict[tuple[str, str | None, str | None], list[str]] = {}
+    walls = model.walls
+    for w in walls.values():
+        if not w.external:
+            groups.setdefault((w.storey, w.type, w.status), []).append(w.id)
+    return tuple(PartitionTotals(
+        storey, type_, status, tuple(ids),
+        _cover([(i, _of(_faces(walls[i]), lambda i=i: walls[i].length), "length") for i in ids]),
+        _cover([(i, *_gross(model, i)) for i in ids]),
+        _unique([walls[i].source for i in ids])) for (storey, type_, status), ids in groups.items())
+
+
 # ---- helpers ------------------------------------------------------------------------------------------------
+
+def _faces(w) -> list[Value]:
+    return [Value(0.0, w.basis, w.question)]
+
+
+def _gross(model: BimModel, wid: str) -> tuple[Value, str]:
+    """The wall's gross area on its mean face, and what is missing when it has none."""
+    if model.walls[wid].spans == "gable":
+        return Value(None, Basis.MISSING), "a gable: no rectangle"
+    return _mean(face_areas(model, wid)), "height missing"
+
+
+def _cover(each: list[tuple[str, Value, str]]) -> Covered:
+    """The sum over the elements with a number; the others are named with why."""
+    known = [(i, v) for i, v, _ in each if v.number is not None]
+    out = tuple(LeftOut(i, why, v.question) for i, v, why in each if v.number is None)
+    total = _sum([v for _, v in known]) if known else _of([v for _, v, _ in each], lambda: 0.0)
+    return Covered(total, tuple(i for i, _ in known), out)
+
 
 def _walls_basis(model: BimModel, loop) -> list[Value]:
     walls = model.walls
@@ -264,5 +333,6 @@ def _outer(loop, thick: dict[str, float]) -> list[Pt]:
     return pts
 
 
-__all__ = ["AreaTotals", "OpeningTotals", "WallAreas", "centre_line", "face_areas", "face_height", "opening_area",
-           "opening_perimeter", "opening_totals", "outer_girth", "total_wall_areas", "wall_areas", "wall_height"]
+__all__ = ["AreaTotals", "Covered", "LeftOut", "OpeningTotals", "PartitionTotals", "WallAreas", "centre_line", "face_areas", "face_height", "opening_area",
+           "opening_perimeter", "opening_totals", "outer_girth", "partitions_by_type", "total_wall_areas", "wall_areas",
+           "wall_height"]

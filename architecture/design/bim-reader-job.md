@@ -118,6 +118,8 @@ The drawing expert answers every step in one shape. Code checks it before anythi
 | R | a schedule row | named only inside a pick | 6 |
 | E | a box on an elevation | rectangle, arched | 6 |
 
+- **Inside the building (W1.227) adds to these sets** and replaces the one C label "existing wall" by a pair, kind and
+  status: [what the AI labels there](bim-model-inside.md#what-the-ai-labels-what-code-measures).
 - **Code's check, for every kind:** valid JSON; every id known and of the right kind; every label from that kind's
   set; every id of the step answered once; a slot holds an id of the kind it allows, or `none here`; the ids in one
   PS pick are of one drawing; no digit anywhere outside an id or a tile id. A refused answer is asked again, at most 2 times, as today.
