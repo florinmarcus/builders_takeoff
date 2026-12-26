@@ -1,0 +1,85 @@
+{
+  "tree": "25658ef7f564d4adbc5d27d5e41724f65a88f61c",
+  "head": "7890077cea8133d76e3dd483488dfb386ce16e4e",
+  "base": "db224080883d9f00b27565748932b8731357e50c",
+  "branch": "claude/bim-w1.247",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T21:23:32Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.247.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/corners.py",
+      "problem": "In `_joined`, an end that meets exactly one wall, where that wall's end is met by two or more, hits `if (w.id, k) in done or len(met[o.id, j]) != 1: continue`. It gets no corner and is not put in `loose`. This contradicts the `corners` and `Loose` docstrings and the design (an end at no corner is listed). `build.py` then leaves that wall out of the 'outside walls do not close' question. Example: T1 = across(0.3..10, 0..0.3), T3 = upright(y 0..7.7, x 0..0.3), T5 = across(-3..0, 0..0.3). T3's bottom end meets both T1 and T5 and is listed. The T1 and T5 ends each meet only T3 and are silently dropped.",
+      "fix": "Split the condition. Keep `continue` for ends already in `done`. When `len(met[o.id, j]) != 1`, append `Loose((w.id, k), middle, <reason such as 'the wall it meets is met by more than one'>, o.id)` before continuing. Add a test with the butted-the-other-way garden-wall case above, asserting that the ends of T1, T3 and T5 at that corner are all in `loose`."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "The page says \"A scrap is only ever a found strip\", and its diagram asks only about \"a found strip\". The code does not do this. `corners()` treats every outside wall with `not s.kept` as a possible scrap, and only new walls are kept (`strips_of` in `ends.py`). So a wall the AI traced can also be taken as a scrap. `proto/w1232/build.py` then does not offer it. The new W1.247 row in `rules-register.md` also says \"a found strip\".",
+      "fix": "Say in the Outside corners text, its diagram and the W1.247 row of `rules-register.md` that any outside wall that is not new, found or traced, can be left out as a scrap. The brief's \"found scrap or short jamb\" allows this. If only found strips are meant, change `corners()` and `build.py` to exclude traced walls, add a test, and rebuild the result numbers."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/corners.py",
+        "tests/test_outside_corners.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/corners.py",
+          "problem": "In `_joined`, an end that meets exactly one wall, where that wall's end is met by two or more, hits `if (w.id, k) in done or len(met[o.id, j]) != 1: continue`. It gets no corner and is not put in `loose`. This contradicts the `corners` and `Loose` docstrings and the design (an end at no corner is listed). `build.py` then leaves that wall out of the 'outside walls do not close' question. Example: T1 = across(0.3..10, 0..0.3), T3 = upright(y 0..7.7, x 0..0.3), T5 = across(-3..0, 0..0.3). T3's bottom end meets both T1 and T5 and is listed. The T1 and T5 ends each meet only T3 and are silently dropped.",
+          "fix": "Split the condition. Keep `continue` for ends already in `done`. When `len(met[o.id, j]) != 1`, append `Loose((w.id, k), middle, <reason such as 'the wall it meets is met by more than one'>, o.id)` before continuing. Add a test with the butted-the-other-way garden-wall case above, asserting that the ends of T1, T3 and T5 at that corner are all in `loose`."
+        }
+      ],
+      "seconds": 36.2,
+      "tokens": {
+        "input": 84214,
+        "output": 5308
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/build.py",
+        "requirements/briefs/W1.247.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "The page says \"A scrap is only ever a found strip\", and its diagram asks only about \"a found strip\". The code does not do this. `corners()` treats every outside wall with `not s.kept` as a possible scrap, and only new walls are kept (`strips_of` in `ends.py`). So a wall the AI traced can also be taken as a scrap. `proto/w1232/build.py` then does not offer it. The new W1.247 row in `rules-register.md` also says \"a found strip\".",
+          "fix": "Say in the Outside corners text, its diagram and the W1.247 row of `rules-register.md` that any outside wall that is not new, found or traced, can be left out as a scrap. The brief's \"found scrap or short jamb\" allows this. If only found strips are meant, change `corners()` and `build.py` to exclude traced walls, add a test, and rebuild the result numbers."
+        }
+      ],
+      "seconds": 27.4,
+      "tokens": {
+        "input": 165664,
+        "output": 3692
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 63.7,
+  "tokens": {
+    "input": 249878,
+    "output": 9000
+  }
+}
