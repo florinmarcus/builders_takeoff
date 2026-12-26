@@ -36,6 +36,7 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, free_ends
+from bim.reader.job.corners import corners
 from bim.reader.job.ends import run_on, strips_of
 from bim.reader.job.faces import faces, moved_out
 from bim.reader.job.open_lines import Printed, along_walls, open_lines, splits
@@ -254,12 +255,19 @@ def main(config: Path, run: Path) -> None:
     gaps, gap_of = gaps_of(first.walls)
     said_of = {(own[w], at): word_at(words["G"], i, gaps[int(i[1:]) - 1]["start"]).get("what") for (w, at), i in gap_of.items()}
     ends = run_on(strips_of(first.walls, own), lambda w, at: said_of.get((w, at)))
-    longer = {s.id: s for s in ends.walls if s.id in {r.wall for r in ends.ran}}
-    for s in settled:
+    # W1.247: outside walls run to where their middle lines cross; a scrap a longer one covers is not offered
+    outer = {s.id for s in ends.walls if not s.kept and how[stem(s.id)][2]}
+    ring = corners([s for s in ends.walls if s.id in outer], [s for s in ends.walls if s.id not in outer])
+    scraps = dict(ring.covered)
+    longer = {s.id: s for s in (*(s for s in ends.walls if s.id in {r.wall for r in ends.ran}), *(
+        s for s in ring.walls if s.id in {i for c in ring.corners for i, _ in c.ends}))}
+    for s in (s for s in settled if s.id not in scraps):
         s = longer.get(s.id, s)
         kind, said, outside, note = how[stem(s.id)]
         moved = sum(r.by for r in ends.ran if r.wall == s.id)
         said += f"; an end run on {moved * 1000:.0f} mm to the wall it meets" if moved else ""
+        at_corner = [by for c in ring.corners for (i, _), by in zip(c.ends, c.by, strict=True) if i == s.id]
+        said += f"; run to the outside corner: {sum(at_corner) * 1000:+.0f} mm" if at_corner else ""
         r = offer(s.id, kind, said, external=outside, status="existing", height=Value(None, Basis.MISSING, ask(
             "existing wall's height not printed", s.id)), face_a=s.face_a, face_b=s.face_b)
         if kind == "traced":
@@ -351,6 +359,9 @@ def main(config: Path, run: Path) -> None:
                     f"outline {r.area:.2f} m2, the sheet gives {area.number:g} m2 ({area_from[rid]})", rid)))
         if r_.accepted:
             rooms[r_.id] = rid
+    closed = model.close_storey(st)                           # after the rooms: a closed storey takes no more
+    if not closed.accepted:
+        ask("the outside walls do not close: " + closed.message, *(x.end[0] for x in ring.loose) or (st,))
     check = floor_check(model, st, names_read=[(n.name, up(n.at)) for n in names], piers=piers,
                         refused=refused)
     before = len(model.questions)
@@ -381,6 +392,8 @@ def main(config: Path, run: Path) -> None:
            "open_stretches_gone": opened.gone,
            "ends_run_on": {"added_m": sum(r.by for r in ends.ran), "ran": [vars(r) for r in ends.ran],
                            "asked": [vars(x) for x in ends.left]},
+           "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),
+                       "corners": [vars(c) for c in ring.corners], "covered": ring.covered, "loose": [vars(x) for x in ring.loose]},
            "refusals_by_rule": dict(Counter(x["answer"] for x in log if not re.fullmatch(r"[WR]\d+", x["answer"]))),
            "settled": [{"id": a, "by": b} for a, b in done.gave_way], "log": log, "questions_from_check": len(model.questions) - before,
            "questions": [{"id": x.id, "cause": x.cause, "elements": x.elements} for x in model.questions.values()],
@@ -414,6 +427,7 @@ def main(config: Path, run: Path) -> None:
     for a in check.asks:
         print("ask:", a.kind, a.names, a.cause)
     print("ends run on", len(ends.ran), f"{sum(r.by for r in ends.ran):.3f} m;", "left and asked", len(ends.left))
+    print("outside walls", "close" if closed.accepted else f"do not close: {closed.message}", len(ring.corners), "corners", len(ring.loose), "ends at none")
     print("gaps", [(x["id"], x["from"], x["to"], round(x["length_m"], 2) if x["length_m"] else None) for x in gaps])
 
 

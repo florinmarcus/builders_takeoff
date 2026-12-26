@@ -302,7 +302,7 @@ list says. Wall finish and skirting do need them, so that part of step 4 waits.
 | 2 | Doors and openings in those partitions; the door schedule's sizes | door count by size; partition net area, both faces | the count equals the count by eye; every partition with a door has a net area, or its missing number is named |
 | 3 | Linings on the same plan | lining area by type, gross and net | as step 1 |
 | **4** (floors and ceilings: done, W1.232) | Rooms, on the same plan: needs its existing walls too; the [floor check](#the-floor-check) | floors, ceilings, wall finish, skirting | 80% of named rooms held with an outline not assumed; the outline's own area, before any printed one is used, within 10% of the printed |
-| 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237, W1.239, [W1.242](#result-of-two-looks), [W1.244](#result-of-the-open-lines), [W1.245](#result-of-the-marks), [W1.246](#result-of-ends-run-on)) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
+| 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237, W1.239, [W1.242](#result-of-two-looks), [W1.244](#result-of-the-open-lines), [W1.245](#result-of-the-marks), [W1.246](#result-of-ends-run-on), outside corners [W1.247](#result-of-outside-corners)) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
 | 6 | The drawing reader replaces step 1's rough reading: all finders, labels by id | nothing new; repeatable | the same walls, wall by wall |
 
 **How step 1 reads the plan.** No inside wall has ever been offered from a real plan, and the finders still lose many
@@ -853,6 +853,37 @@ Reading 1 / reading 2. "Found" is sure and assumed together:
   the gap ahead of its own end, which leads elsewhere (P288). Tried apart, with a second word counted only where its gap is this one, they are held (one of them as assumed) and no wrong area appears.
 - **The longest run is 63 mm,** at a sloped corner on B-004's ground floor (both readings): the slit is under 50 mm, the middle of the end has further to go. Every other is under 40 mm.
 - **What is left of P279** is what no slit explains: a wall refused because of a scrap of found strip, a pier and a block not held, and a cupboard front that is no wall.
+
+<a id="result-of-outside-corners"></a>
+### Result of running outside walls to their corners (W1.247, 26 Dec 2026)
+
+One change: [two outside walls that meet at a corner end where their middle lines cross, and a scrap a longer one covers is not offered](bim-reader-job.md#outside-corners). After its rooms, the
+storey is closed. The same 18 readings, built again from the saved answers. Nothing in `bim/bimmodel` changed. **No blind test:** the tester knew these readings and their outside walls first.
+
+- **Rooms do not move.** Found, reading 1 / 2: new jobs 45 / 45 of 48, six floors 112 / 116 of 124, as before. Sure: 33 / 33 and 100 / 99, as before. No room lost, no wrong area without a flag.
+- **The outside ring closes in 3 of 18 readings,** on 2 of 9 plans, the first ever to close from a drawing: F-012 ground (both readings) and F-012 first (reading 2). Before: none.
+- 218 corners were made and 38 scraps left out, over the 18 readings. 258 ends stay open.
+
+**The first double check,** where the ring closes:
+
+| | Inside the ring | Rooms | Inside walls | Not held | Rooms with a printed area: outline against printed |
+|---|---|---|---|---|---|
+| F-012 ground, both readings | 244.73 m2 | 229.48 m2 | 15.24 m2 | 0.01 m2, 0.0% | 9 of 11: 198.59 against 200.90 m2, 1.1% under |
+| F-012 first, reading 2 | 141.89 m2 | 135.05 m2 | 6.84 m2 | 0.00 m2, 0.0% | 11 of 12: 132.67 against 132.88 m2, 0.2% under |
+
+"Not held" near 0 proves that no space inside the ring was left out. It does not prove the walls are right: rooms are the empty space between the walls held, so the sum fits by the way it is made.
+The last column is the independent one: areas the architect printed.
+
+**Why the other 15 stay open.** `walls-close` did not change, and this is the case for the manager:
+
+- **Steps, 145 of the 258 open ends.** An outside wall gets thicker, often with one face straight on. Its middle line then jogs by half the change (31, 55 and 57 mm seen) and the ends are more than 10 mm apart,
+  though the drawing is right and nothing is missing. No reading can pass such a floor as the check stands.
+- **What the check protects:** a wall missing, or read too short; one read twice; a garage or a key plan as a second ring; a wall read on the wrong line.
+- **Smallest change:** two ends also count as met where the walls run the same way (0.5 degrees), their ends touch, and one face runs straight on (both within 10 mm). The ring steps across the thickness there.
+- **What it would lose:** a wall read too thick or too thin on one side, next to one read right, would no longer keep the ring open. The step would be listed instead. A wall missing, short, or read twice is still refused.
+- **What it would bring, tried apart on these readings:** one more, B-004 middle, reading 1. With any step allowed, also one where neither face runs on, F-009 reading 2 closes too (one step of 224 mm); that gives up far more.
+- **So steps are not the only cause.** The rest: a glass screen or a door frame marked outside that stops inside a thicker jamb, two leaves of one wall held apart, short lengths of wall with nothing held between them,
+  an outside wall that carries on as an inside one.
 
 ## What the documents in git cannot tell us
 

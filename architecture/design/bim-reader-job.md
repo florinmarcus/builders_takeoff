@@ -2,16 +2,17 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for seven pieces: the level finders
+openings. **Designed, not built, but for eight pieces: the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
-([as built](#pieces-and-traces-settled), W1.237), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
+([as built](#pieces-and-traces-settled), W1.237), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
+their corners** ([as built](#outside-corners), W1.247), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
 and **the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240). It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `settle.py`, `ends.py`, `open_lines.py` and `room_names.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py` and `room_names.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -392,6 +393,39 @@ flowchart TD
 - **A new wall held with its type keeps its end:** it is asked about. Drawn cases only: none of the 18 saved readings holds one.
 - **No check and no tolerance changed.** Every wall is still offered and may be refused.
 - **Limits.** A corner where each wall misses the other's line, by a slit both ways, is met by neither end and stays open. A pier no wall holds is not run on to.
+
+<a id="outside-corners"></a>
+### Outside corners (built, W1.247)
+
+The BIM model judges whether a floor's outside walls close by their middle lines: at every corner two of them must end at one point (`walls-close`). A drawing is read another way: one wall runs
+through the corner and the other stops at its side, so their middle lines end half a thickness apart. This step runs both to one point. Used today by the rough
+[rooms reading](bim-model-inside.md#result-of-outside-corners), after the ends are run on and before the walls are offered.
+
+```mermaid
+flowchart TD
+    walls["outside walls, their ends run on"] --> scrap{"a found strip in the thickness of a longer<br/>outside wall, and covered by the walls<br/>once their corners are made?"}
+    scrap -- "yes" --> out["not offered; listed with the wall that covers it"]
+    scrap -- "no" --> meet{"how does each end meet<br/>the other outside walls?"}
+    meet -- "one wall's end, 30 degrees or more off" --> guard{"would the BIM model then refuse a wall<br/>for lying on an inside wall?"}
+    guard -- "no" --> run["outer faces run to where they cross, inner faces too:<br/>both middle lines end at one point; how far is listed"]
+    guard -- "yes" --> loose
+    meet -- "one wall's end, in line" --> line["nothing moves; a middle line that steps<br/>by more than 10 mm is listed"]
+    meet -- "none, two or more, or the wall runs on past it" --> loose["nothing moves; listed with the reason"]
+    run --> offer["offered; after the rooms the storey is closed"]
+    line --> offer
+    loose --> offer
+    offer --> closes{"walls-close"}
+    closes -- "refused" --> ask["a question, naming the open ends"]
+    closes -- "accepted" --> check["the first double check of the floor:<br/>inside of the ring against rooms and inside walls"]
+```
+
+- **No face leaves its line.** Only ends move, so no thickness and no face position changes, and what two walls cover together at a square corner stays the same.
+- **No length or area is added over what is drawn.** The wall read through the corner gives up half the other's thickness; the one that stopped gains half of its. The tests draw a box, a box with walls of two
+  thicknesses and an L, work out the middle line and both face lengths by hand, and find the same from the walls held: length, face area and gross area.
+- **The BIM model's own rule says when an inside wall is in the way** (`no-crossing`, asked as it is). Seen on F-009: an outside wall that carries on as an inside one of the same thickness.
+- **The 30 degrees** is the number of [ends run on](#ends-run-on): nearer than that in direction, where two lines cross moves far for a small error in either.
+- **A scrap** is only ever a found strip. "In the thickness" is within 10 mm of it (`JOIN_M`) and within the BIM model's 5 degrees for walls that run beside each other. A short wall in line with a longer one that nothing covers stays.
+- **Nothing here closes a ring by force.** A nib past a corner, a garden wall at one, a step, a missing wall: the ends stay as read, and the BIM model refuses to close the storey.
 
 <a id="open-lines"></a>
 ### Open lines and edges along a wall (built, W1.244, W1.245)
@@ -922,7 +956,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders, `faces.py`, `settle.py`, `ends.py`, `open_lines.py` and `room_names.py`)
+## Code map (planned, not built, but for the level finders, `faces.py`, `settle.py`, `ends.py`, `corners.py`, `open_lines.py` and `room_names.py`)
 
 | Planned | What |
 |---|---|
@@ -932,6 +966,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
 | `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246); tests in `tests/test_wall_ends.py` |
+| `bim/reader/job/corners.py` | step 3: outside walls run to where their middle lines cross, and scraps a longer one covers left out, **built** (W1.247); tests in `tests/test_outside_corners.py` |
 | `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245); tests in `tests/test_open_lines.py` |
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
