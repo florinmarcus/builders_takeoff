@@ -1,0 +1,68 @@
+{
+  "tree": "7f0ec47dfe4ef48415cec8bc9859d751dee20cb1",
+  "head": "6fb583350bfea650070c08aae2b03faaa2287667",
+  "base": "f3de98aec5fe17fb59ae739c89c25facd70fd183",
+  "branch": "claude/bim-w1.250",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T23:54:11Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.250.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/left_open.py",
+        "bim/reader/job/open_lines.py",
+        "bim/reader/job/screens.py",
+        "tests/test_left_open.py",
+        "tests/test_rooms_merged.py",
+        "tests/test_screens.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.8,
+      "tokens": {
+        "input": 189282,
+        "output": 4362
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/build.py",
+        "proto/w1236/merged.py",
+        "proto/w1236/score.py",
+        "requirements/briefs/W1.250.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 38.6,
+      "tokens": {
+        "input": 219709,
+        "output": 5682
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 70.4,
+  "tokens": {
+    "input": 408991,
+    "output": 10044
+  }
+}
