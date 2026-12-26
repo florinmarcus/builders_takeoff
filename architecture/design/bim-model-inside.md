@@ -905,7 +905,46 @@ Two changes, scored one after the other on the same 18 readings, built again fro
 <a id="result-of-the-fresh-run"></a>
 ### Result of the fresh run on floors nobody has looked at (W1.249, 26 Dec 2026)
 
-Prompts and code are frozen ([hashes](../../requirements/briefs/W1.249.md)); the readings follow.
+Four floors nobody had read or tuned on, chosen by a rule written first: B-004's basement and fifth floor, the first floors of F-008 and F-011. Prompts and code were frozen in a commit before the first reading
+([hashes](../../requirements/briefs/W1.249.md)); two readings each, none run again, nothing changed after. The jobs themselves were known: other floors of all three had been used before. The tester had read totals by plan in earlier work, and saw the four pages once, small, to set the plan box.
+
+| Unseen floors, reading 1 / 2 | B-004 basement | B-004 fifth | F-008 first | F-011 first | All |
+|---|---|---|---|---|---|
+| rooms counted | 14 | 27 | 33 | 11 | 85 |
+| found | 14 / 14 | 27 / 27 | 31 / 33 | 10 / 10 | **82 / 84** (96% / 99%) |
+| sure | 12 / 12 | 23 / 24 | 17 / 16 | 8 / 8 | **60 / 60** (71% / 71%; mark 80%) |
+| sure in both / in either | 12 / 12 | 23 / 24 | 15 / 18 | 8 / 8 | 58 / 62 |
+| sure and checked against a printed area | 7 / 7 | 23 / 24 | 10 / 10 | none printed | 40 / 41 |
+| wrong area with no flag (mark: 0) | 0 / 0 | 0 / 0 | **1 / 0** | 0 / 0 | **1 / 0: not met** |
+| outside ring closed | no / no | no / no | no / no | no / no | **0 of 8** |
+
+- **Areas.** Of all rooms found with a printed area (51 / 52), 40 / 42 are within 5% and 44 / 45 within 10%. That every *sure* room fits its printed area proves little: a room that does not fit is not called sure. The other 20 / 19 sure rooms have nothing printed; they
+  were looked at by eye only.
+- **The wrong area with no flag** was found by eye, not by the scorer, which lists the room as "not held". A bathroom on F-008 runs into the hall beside it through a gap of 174 mm. The AI said "already closed", code runs a wall on over 50 mm at most, left the gap
+  open and asked nobody (P290). The same check on the 18 saved readings of W1.248 finds no such room.
+- **Glass gave nothing on the unseen floors, and did no harm.** No screen is drawn in the spaces code looked at: 25 / 30 lines asked, all "not a screen", right by eye.
+
+| Known floors, reading 1 / 2, for the glass | F-009 ground | F-005 ground |
+|---|---|---|
+| rooms counted | 18 | 14 |
+| found, without the glass answers, then with | 16 / 16, then **18 / 18** | 11 / 11, then **13 / 13** |
+| sure, without, then with | 15 / 15, then 15 / 15 | 7 / 7, then **9 / 9** |
+| outside ring closed | no / no | no / no |
+
+Nothing is printed to check on either. F-009's two new rooms also rest on an open line, so they are held as assumed.
+
+**Why a room of the unseen floors is not sure** (25 / 25):
+
+| Cause | Reading 1 / 2 |
+|---|---|
+| an "open between rooms" line beside it (P280) | 12 / 13 |
+| does not fit its printed area; on F-008 three bedrooms fit within 5% once the cupboard inside is added, so the sheet seems to count it (P286) | 10 / 8 |
+| a side that code drew, where no wall was held | 1 / 4 |
+| a slit or a refused wall | 2 / 0 |
+
+- **False edges by eye:** of the open lines and the sides code drew, 14 of 16 and 15 of 20 stand where nothing parts two rooms, most of them across one open-plan room or office. Each room beside one is marked, so no area is called sure because of it. They are the largest cause left.
+- **The outside ring closes on none of the 12 readings** (6 to 30 loose ends each), so the floor's own sum is not checked anywhere here (P279, P289).
+- **Cost:** unseen floors 26 / 24 AI calls, 26 / 23 minutes of AI, 57 / 51 minutes in all for four floors; known floors 12 / 12 calls, 8 / 8 minutes. One answer was refused and asked once more.
 
 ## What the documents in git cannot tell us
 
