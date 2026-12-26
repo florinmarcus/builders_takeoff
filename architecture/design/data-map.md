@@ -20,6 +20,7 @@ flowchart LR
     subgraph s3["s3://builders-estimate-jobs-090536882862/takeoff/"]
         drw[("drawings/{job}/<br/>the firms' drawings")]
         firm[("the firms' own take-offs<br/>(answer-key builder only)")]
+        ideal[("bt-cloud/ideal-tagged-v2/<br/>the ideal set (builder only)")]
         cards[("bt-cloud/job-cards/")]
         drawn[("bt-cloud/drawn-set-v2/<br/>drawings-only lists")]
         cal[("bt-cloud/calibrated/{job}/<br/>+ expected-set.json, HISTORY.md<br/>the one place, the latest")]
@@ -29,9 +30,8 @@ flowchart LR
         rr[("bt-cloud/real-run-*")]
         old[("bt-cloud/old/ and the older<br/>top-level sets: history,<br/>nothing reads them")]
     end
-    firm --> ds["evals/drawn_set.py"] --> drawn
+    firm -->|"by hand, fixed rules (laptop)"| ideal --> ds["evals/drawn.py,<br/>evals/drawn_set.py"] --> drawn
     drw & cards & drawn --> team["evals/team.py,<br/>evals/expected_set.py<br/>(estimator team sessions)"] --> cal
-    firm --> team
     drawn -.->|"builder only: staleness"| req
     ptr -.-> cal
     cal --> req["evals.expected_set.require<br/>default: s3paths.CALIBRATED"] --> pj["evals.expected_judge<br/>(plain judge)"]
@@ -54,7 +54,7 @@ flowchart LR
 | `bt-cloud/old/` | older versions of the take-offs, copied there; history that nothing reads, **never scored**. No new copy goes here: the bucket's object versions are the history now | the manager, with Florin's yes | nobody, unless tracing history | none |
 | `drawings/<job>/` | the firms' drawings (PDF) | the firm, through its upload | the drawing reader runs, the estimator team, the prototype | `tools/real_run.py` (a job list names the files) |
 | `bt-cloud/ideal-tagged-v2/` | the ideal set: the firm's take-off cleaned by fixed rules | the manager, from the laptop | the answer-key builder only | `evals/drawn.py`, `evals/drawn_set.py` (`--golden`) |
-| `answer-key/` | the place for the firms' own take-offs (where they sit today is not recorded in git) | the firm, Florin | the answer-key builder only | `evals/drawn_set.py`, `evals/expected_set.py`, `evals/team.py` |
+| `answer-key/` | the place for the firms' own take-offs (where they sit today is not recorded in git) | the firm, Florin | the answer-key builder only (a scope check against the firm's rows, ADR 0111; the ideal set's cleaning) | none (read by hand) |
 | `jobs/` (beside `takeoff/`, not under it) | the second firm's past jobs: quotes and drawing packs (ADR 0051); shared with the estimate product | the estimate product | the answer-key builder only | none |
 
 Also under `bt-cloud/`, from earlier work and named in other design pages: `survey-w1.162/`,
