@@ -64,10 +64,16 @@ walls, windows and outside doors: 50 of 170 are the firm's. A miss on such a lin
 2. Rooms, inside doors and finishes on B-002, steps 2 to 4 of [inside the building](../architecture/design/bim-model-inside.md#build-order),
    with the floor check: outside walls fix the space, the rooms check them.
 3. An estimator at each firm sees the rough lists: nobody has yet. The red team calls this the biggest risk.
-4. A wall table made blind by hand from printed numbers only (F-007, two separate AI estimators, in flight), compared
-   with our BIM model wall by wall. Florin's idea (26 Dec: an expected BIM model from the drawings), cut down by the red
-   team: lengths are a real second opinion, heights and opening sizes are the same printed numbers; a clash is a
-   question, not our miss. One job; stop if it finds nothing.
+4. **Wall tables, blind, by hand, from printed numbers only** (W1.231; Florin's idea of an expected BIM model, cut down by
+   the red team: lengths are a real second opinion, heights and opening sizes are the same printed numbers, and a clash is
+   a question, not our miss). About 3 minutes a job. Compared on totals only: the prototype saved no upper walls one by one.
+   - F-007: no new miss. First floor 48.1 m, ours 48.2; net area 197 and 201 m2, ours 197.
+   - F-012: ground 81.6 m. The prototype's **length scores were taken from 76.2 m**, which leaves out one wall code could
+     not measure; the BIM model holds 81.7 m. Read from the BIM model, two lines go from -6.7% and -8.2% to +0.2% and -1.5%.
+     First floor 64.1 m, ours 64.5. Net area 305 m2, ours 308. Its wall height is 2.702 (to the plate) or 2.337
+     (to the soffit): 23 m2 of difference, which one we measure is not settled.
+   - Rules from it: every length is read from the BIM model, like every area (principle 2); every run saves its walls one by one.
+   - Not done: jobs that print few dimensions (F-008, F-009), where our areas are furthest out.
 5. The firm's numbers in our calibrated take-offs are presumed right until something is obviously wrong
    ([ADR 0114](../decisions/0114-firm-numbers-presumed-right.md)): a miss over 10% on such a line is measured afresh first.
 
