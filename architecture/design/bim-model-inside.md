@@ -49,8 +49,8 @@ Every add also has a `Source`. "V" is a `Value`: a number, its basis, its questi
 | `WallTypeIn` (new; id `T1` ...) | `mark` (as printed; a legend row with no mark, only a hatch, gets "row 1", "row 2" from code); `use`: partition, lining; `frame`: metal stud, timber stud, twin frame, shaft wall, block or brick, glazed, board on wall, not said; `thickness` V or none (overall, boards included) | one row of the drawing's wall legend or type schedule. Layers and fire rating can wait |
 | `WallIn` (built, + 5 fields) | `type`: a T id or none; `type_question`; `status`: new, existing or none; `status_question`; `own_wall`: yes when a wall close beside another was looked at twice and is no lining | none means "not said". Outside walls added as today say neither and are listed as "not said" |
 | `LiningIn` (new; id `L1` ...) | `wall`: a W id; `face`: a or b; `start` V, `length` V (along the wall's axis, as an opening's `offset`); `height` V (from the floor); `depth` V (host's face to the lining's room face, any gap included); `type`, `type_question` | always new work. `start` and `length` are on the host's face, so at a corner each lining is as long as the face it covers. An old lining is part of the existing wall. The host may be an inside or an outside wall |
-| `OpeningIn` (built, + 5 fields) | `kind` gains `opening` (no door in it); `mark` or none; `leaf`: single, pair, sliding, not said; `leaf_size`: width V and height V (a pair: both leaves together), or none; `fire`: the printed rating, none, or not said; `status` as a wall's | `width` and `height` stay the hole in the wall, used for areas. A schedule may print the leaf: that goes in `leaf_size` ([the hole from the leaf](#the-hole-from-the-leaf)) |
-| `RoomIn` (new; id `R1` ...) | `storey`, `with_parts` (the other parts' storeys on that floor, as in `close_storey`); `names` (one, or more when open plan); `label_at` (where the name is printed); `loops` (the outline; a second loop round anything standing free inside); `outline_basis`, `outline_question`; `height` V (floor to ceiling); `ceiling`: flat, sloping or stepped, none (a stair or a void), not said; `printed_area` V or none | each loop is a ring of edges |
+| `OpeningIn` (built, + 6 fields) | `kind` gains `opening` (no door in it); `mark` or none; `leaf`: single, pair, sliding, not said; `leaf_size`: width V and height V (a pair: both leaves together), or none; `fire`: the printed rating, none, or not said; `status` and `status_question` as a wall's | `width` and `height` stay the hole in the wall, used for areas. A schedule may print the leaf: that goes in `leaf_size` ([the hole from the leaf](#the-hole-from-the-leaf)) |
+| `RoomIn` (new; id `R1` ...) | `storey`, `with_parts` (the other parts' storeys on that floor, as in `close_storey`); `names` (one, or more when open plan; none when not read) and `names_question`; `label_at` (where the name is printed); `loops` (the outline; a second loop round anything standing free inside); `outline_basis`, `outline_question`; `height` V (floor to ceiling); `ceiling`: flat, sloping or stepped, none (a stair or a void), not said; `printed_area` V or none | each loop is a ring of edges |
 | edge of a loop | two points, and what is there: `wall` (W id and face), `lining` (L id), `end` (the end of a wall or lining: its id), `other` (a pier or column drawn but not held: its candidate id), `open` (rooms run into each other), `assumed` (a line code drew across a gap) | `open` and `assumed` edges carry no finish and no skirting; the rest do |
 
 **Choices**
@@ -159,7 +159,7 @@ flowchart TD
 - **Rooms do not wait for `close_storey`.** On real plans many
   storeys do not close (the finders' last run: 0 of 5 jobs; the prototype: 3 of 5), and
   a fit-out may show only part of a floor. A room needs only the walls round it.
-- **Order of adds on a storey:** types, walls, linings and openings, rooms, then the close where there is one. A wall
+- **Order of adds on a storey:** types, existing and outside walls, new walls, linings and openings, rooms, then the close where there is one. A wall
   found after the rooms means the whole job is rebuilt, as the job design says.
 
 ## The checks
@@ -179,7 +179,7 @@ the [rules register](rules-register.md) when built. All fits are within 10 mm un
 | `wall-taller` (built) | wall | as today | a 3.4 m partition in a 3.0 m storey |
 | `lining-on-wall` | lining | start and length lie on the named face; height above 0 and not over the host's head | a 5 m lining on a 4 m face |
 | `lining-depth` | lining | 5 to 400 mm | a 0.9 m "lining": a wall with a space behind it |
-| `lining-is-wall` | wall | a new inside wall does not run beside a wall that is existing, outside or not said, along more than half its length, with a gap of 150 mm or less. Over 10 mm it passes with `own_wall` | the 120 mm lining offered as a wall, above; a stud lining 40 mm off the wall, no `own_wall` |
+| `lining-is-wall` | wall | a new inside wall does not run beside a wall that is existing, outside or not said, along more than half its length, with a gap of 150 mm or less. Over 10 mm it passes with `own_wall`. Runs both ways: also when such a wall is added beside a new inside wall already held | the 120 mm lining offered as a wall, above; a stud lining 40 mm off the wall, no `own_wall`; the same two walls added in the other order |
 | `linings-overlap` | lining | no overlap along the same face | one lining read from two drawings |
 | `opening-in-wall`, `-height`, `openings-overlap` (built) | opening | as today | as today |
 | `leaf-size` | opening, not `sliding` | the leaf is not wider or taller than the hole, within 10 mm, or 25 mm where the hole is `scaled` | a 926 mm leaf in an 826 mm hole |
@@ -188,7 +188,7 @@ the [rules register](rules-register.md) when built. All fits are within 10 mm un
 | `room-edge` | room | an edge lies on the face, room face or end it names; it may run past a lining's end only to the next lining's room face; where a lining covers the face, the edge names the lining | an edge 50 mm off its wall; an edge naming the wall behind a lining |
 | `room-assumed` | room | any `assumed` edge, or no outline, makes the outline `assumed` or `missing`, with a question | an assumed edge on an outline marked `calculated` |
 | `room-hides-wall` | room | no held wall or lining body lies inside the outline without an edge naming it | two rooms offered as one across a partition |
-| `room-label` | room | `label_at` lies inside the outline; the label is in no other room; two names or none carry a question | a WC's name in the corridor's outline |
+| `room-label` | room | `label_at` lies inside the outline; the label is in no other room; two names or none carry `names_question` | a WC's name in the corridor's outline |
 | `rooms-overlap` | room | two outlines share under 0.01 m2 | the same room twice |
 | `room-area` | room, when printed | outline and printed area within 5%, unless the outline is `assumed` (then the printed area is the floor's) | 11.8 m2 measured, 15.6 printed: a wall missed |
 | `room-height` | room | 1.8 to 6.0 m, not over its storey's height | a 24.0 m ceiling (a scale or unit slip) |
