@@ -163,12 +163,14 @@ def test_a_trace_that_ends_inside_the_wall_it_meets_stops_at_its_face(end):
     assert [box(x) for x in done.traces] == [(2, 2.1, 0.1, 3)] and done.pieces == tuple(pieces)
     refused, walls = offered(*done.pieces, *done.traces)
     assert refused == [] and len(free_ends(walls)) == 3
+    assert done.gave_way == (("T1", "H1"),)
 
 
 def test_at_a_corner_one_trace_stops_at_the_other():
     done = settle([], [across("T1", 0, 4, 0, 0.1), upright("T2", 0, 3, 0, 0.1)])
     assert offered(*done.pieces, *done.traces)[0] == []
     assert sorted(box(t) for t in done.traces) == [(0, 0.1, 0, 3), (0.1, 4, 0, 0.1)]
+    assert done.gave_way == (("T1", "T2"),)
 
 
 def test_a_trace_that_runs_well_past_a_wall_is_left_to_the_bim_model():
@@ -179,7 +181,8 @@ def test_a_trace_that_runs_well_past_a_wall_is_left_to_the_bim_model():
 
 def test_a_trace_that_already_stops_at_the_face_is_not_touched():
     t = upright("T1", 0.1, 3, 2, 2.1)
-    assert settle([across("H1", 0, 6, 0, 0.1)], [t]).traces == (t,)
+    done = settle([across("H1", 0, 6, 0, 0.1)], [t])
+    assert done.traces == (t,) and done.gave_way == ()
 
 
 # ---- the edges of each rule ----

@@ -24,7 +24,7 @@ class Strip:
 
 @dataclass(frozen=True)
 class Settled:
-    """`gave_way`: (the strip, the one that stands there now), for each strip shortened, cut or left out."""
+    """`gave_way`: (the strip, the one that stands there now), for each strip shortened, cut or left out, once a pair."""
     pieces: tuple[Strip, ...]
     traces: tuple[Strip, ...]
     gave_way: tuple[tuple[str, str], ...]
@@ -58,10 +58,11 @@ def settle(pieces: Sequence[Strip], traces: Sequence[Strip]) -> Settled:
         out += _without(t, [s for _, s in stay], [p for p, _ in stay]) if stay else [t]
     for i, t in enumerate(out):
         for o in (*left, *out):
-            if o is not t:
-                t = _stopped(t, o)
+            if o is not t and (stopped := _stopped(t, o)) is not t:
+                t = stopped
+                gave.append((t.id, o.id))
         out[i] = t
-    return Settled(tuple(left), tuple(out), tuple(gave))
+    return Settled(tuple(left), tuple(out), tuple(dict.fromkeys(gave)))
 
 
 def _on(t: Strip, p: Strip) -> _Seen | None:
