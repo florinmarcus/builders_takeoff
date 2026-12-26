@@ -24,6 +24,7 @@ GRID = 10_000                # points are snapped to 1 / GRID m
 REACH_M = 0.0003             # an end run on to the body beside it goes this far in, more than the grid
 AHEAD_M = 50.0               # free_ends looks this far ahead for the next wall
 
+ROUND = "round"              # open_spaces: the id of the line pulled round everything held
 FIRST = {"wall": 0, "end": 1}        # two bodies on one side of a piece: the edge names a wall's face before its end
 
 XPt = tuple[Fraction, Fraction]
@@ -85,9 +86,73 @@ def empty_regions(walls: Iterable[Wall], lines: Sequence[ClosingLine] = (), pier
     is a slit 10 mm wide or less, which is a join."""
     walls = list(walls)
     solids = [body_of(w) for w in walls] + [list(p.corners) for p in piers]
-    halves = _halves([_body(w, walls) for w in walls] + [
-        _turned([_snap(p) for p in x.corners], [("other", x.id, None)] * len(x.corners)) for x in piers],
-        [_line(c, solids) for c in lines])
+    return _regions(_bodies(walls, piers), [_line(c, solids) for c in lines], lines)
+
+
+def open_spaces(walls: Iterable[Wall], piers: Sequence[Pier] = ()) -> list[Region]:
+    """The spaces that would be closed but for one or a few gaps, inside the building or not. Code draws the tightest line
+    round everything held, as a string pulled round it: what it closes off is open. Each such space is then cut at the
+    shortest straight line that leaves most of it on one side, so a strip outside the walls falls away; what is cut off
+    is a space too, and is looked at the same way. Each gap is an `open` edge. One space may be several rooms."""
+    bodies = _bodies(list(walls), piers)
+    ring = _pulled_round([p for pts, _ in bodies for p in pts])
+    segments = list(zip(ring, ring[1:] + ring[:1], strict=True))
+    lines = [ClosingLine(_float(a), _float(b), "open", ROUND) for a, b in segments]
+    done: set[tuple[Pt, Pt]] = set()
+    while True:
+        found = [r for r in _regions(bodies, segments, lines) if any(e.kind == "open" for e in r.loops[0])]
+        cuts = {c for r in found if (c := _cut(r))} - done
+        if not cuts:
+            return found
+        done |= cuts
+        for p, q in sorted(cuts):                          # from corner to corner, and just into the body at each
+            for a, b in ((_on(q, p, REACH_M), p), (p, q), (q, _on(p, q, REACH_M))):
+                segments.append((_snap(a), _snap(b)))
+                lines.append(ClosingLine(a, b, "open"))
+
+
+def _bodies(walls: Sequence[Wall], piers: Sequence[Pier]) -> list[tuple[list[XPt], list[Tag]]]:
+    return [_body(w, walls) for w in walls] + [
+        _turned([_snap(p) for p in x.corners], [("other", x.id, None)] * len(x.corners)) for x in piers]
+
+
+def _pulled_round(points: Iterable[XPt]) -> list[XPt]:
+    """The corners of the smallest shape with no corner turned inwards that holds every point."""
+    pts = sorted(set(points))
+    out: list[XPt] = []
+    for run in (pts, pts[::-1]):
+        part: list[XPt] = []
+        for p in run:
+            while len(part) > 1 and _cross(_sub(part[-1], part[-2]), _sub(p, part[-2])) <= 0:
+                part.pop()
+            part.append(p)
+        out += part[:-1]
+    return out
+
+
+def _cut(r: Region) -> tuple[Pt, Pt] | None:
+    """The shortest line between two corners that keeps most of the space (half or more) away from its widest gap on the
+    line pulled round; none when no line is shorter than that gap."""
+    loop = r.loops[0]
+    round_ = [i for i, e in enumerate(loop) if e.id == ROUND]
+    if not round_:
+        return None
+    k = max(round_, key=lambda i: math.dist(loop[i].start, loop[i].end))
+    pts = [e.start for e in loop[k + 1:] + loop[:k + 1]]  # the way round from the gap's one end to the other
+    sides, whole = list(pairwise(pts)), g.shoelace_area(pts)
+    best, cut = math.dist(pts[0], pts[-1]), None
+    for i, p in enumerate(pts):
+        for j in range(i + 2, len(pts)):
+            q = pts[j]
+            if math.dist(p, q) < best and 2 * g.shoelace_area(pts[i:j + 1]) >= whole and g.point_in(
+                    g.midpoint(p, q), [pts]) and all(
+                    {i, j} & {n, n + 1} or g.crossing_point((p, q), s) is None for n, s in enumerate(sides)):
+                best, cut = math.dist(p, q), (p, q)
+    return cut
+
+
+def _regions(bodies, segments: Sequence[tuple[XPt, XPt]], lines: Sequence[ClosingLine]) -> list[Region]:
+    halves = _halves(bodies, segments)
     while True:
         loops, loop_of = _trace(halves)
         outer = [i for i, loop in enumerate(loops) if _twice_area(loop) > 0]
@@ -341,4 +406,5 @@ def _runs_on(before, piece) -> bool:
     return before[2] == piece[2] and _cross(_sub(before[1], before[0]), _sub(piece[1], piece[0])) == 0
 
 
-__all__ = ["ClosingLine", "FreeEnd", "Pier", "Region", "body_of", "empty_regions", "free_ends", "region_at"]
+__all__ = ["ClosingLine", "FreeEnd", "Pier", "Region", "body_of", "empty_regions", "free_ends", "open_spaces",
+           "region_at"]

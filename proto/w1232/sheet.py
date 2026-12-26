@@ -78,7 +78,8 @@ def main(config: Path, run: Path, out: Path) -> None:
         ["Floor check", ("Asks nothing: no name runs out between the walls, no room holds two names, no area is more "
                          "than 5% off its printed one."), ""]]
     table(ws, 4, ["From", "Question", "Rooms and walls"], asks + [
-        ["Reading", x["cause"], ", ".join(x["elements"])] for x in a["questions"]])
+        ["Reading", x["cause"], ", ".join(x["elements"])] for x in a["questions"]
+        if x["cause"] not in {y["cause"] for y in f["asks"]}])
     widths(ws, [16, 100, 60])
 
     ws = wb.create_sheet("Walls")

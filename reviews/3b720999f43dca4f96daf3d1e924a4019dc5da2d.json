@@ -1,0 +1,64 @@
+{
+  "tree": "3b720999f43dca4f96daf3d1e924a4019dc5da2d",
+  "head": "0d637100096256c1db6c9a18140d0e61dec46540",
+  "base": "a96d9a596827dbb8cab9c8aaf7a0850226c4d173",
+  "branch": "claude/bim-w1.235",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T12:27:37Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.235.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/floor_check.py",
+        "bim/bimmodel/geometry.py",
+        "bim/bimmodel/regions.py",
+        "tests/test_bim_rooms.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 55.7,
+      "tokens": {
+        "input": 383125,
+        "output": 7377
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/build.py",
+        "proto/w1232/sheet.py",
+        "requirements/briefs/W1.235.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.3,
+      "tokens": {
+        "input": 161844,
+        "output": 2802
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 76.0,
+  "tokens": {
+    "input": 544969,
+    "output": 10179
+  }
+}

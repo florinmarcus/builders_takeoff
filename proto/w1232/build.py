@@ -180,15 +180,17 @@ def main(config: Path, run: Path) -> None:
     q = ask("storey height and floor level not printed on the plan", st)
     model.add_storey(StoreyIn(st, Value(None, Basis.MISSING, q), Value(None, Basis.MISSING, q),
                               Source(src, 1, "the plan's title")))
-    held, not_held, log = {}, [], []
+    held, not_held, log, refused = {}, [], [], []
 
     def offer(wid, how, more, **w):
-        r = model.add_wall(WallIn(storey=st, basis=Basis.SCALED, source=Source(src, 1, more), **w))
+        wall = WallIn(storey=st, basis=Basis.SCALED, source=Source(src, 1, more), **w)
+        r = model.add_wall(wall)
         log.append({"id": wid, "answer": r.id if r.accepted else r.rule})
         if r.accepted:
             held[r.id] = {"id": wid, "how_found": how}
         else:
             not_held.append({"id": wid, "what": "wall", "rule": r.rule, "message": r.message})
+            refused.append((wid, wall))
         return r
 
     # 1. the new walls W1.228 found and held; 2. the hatched strips the AI calls walls; 3. the traced ones
@@ -292,7 +294,8 @@ def main(config: Path, run: Path) -> None:
                     f"outline {r.area:.2f} m2, printed {room['printed_area'].number} m2", rid)))
         if r_.accepted:
             rooms[r_.id] = rid
-    check = floor_check(model, st, names_read=[(n["name"], up(n["at"])) for n in names], piers=piers)
+    check = floor_check(model, st, names_read=[(n["name"], up(n["at"])) for n in names], piers=piers,
+                        refused=refused)
     before = len(model.questions)
     for a in check.asks:
         ask(a.cause, *a.ids)
@@ -313,8 +316,8 @@ def main(config: Path, run: Path) -> None:
            "refusals_by_rule": dict(Counter(x["answer"] for x in log if not re.fullmatch(r"[WR]\d+", x["answer"]))),
            "log": log, "questions_from_check": len(model.questions) - before,
            "questions": [{"id": x.id, "cause": x.cause, "elements": x.elements} for x in model.questions.values()],
-           "floor_check": {**{f: getattr(check, f) for f in ("space_checked", "why_not", "space", "rooms", "bodies", "held",
-                                                             "with_area", "with_name", "with_dimension", "names_read")},
+           "floor_check": {**{f: getattr(check, f) for f in ("space_checked", "open_checked", "why_not", "space",
+                                                             "rooms", "bodies", "held", "with_area", "with_name", "with_dimension", "names_read")},
                            "asks": [vars(a) for a in check.asks]},
            "totals": [{"storey": t.storey, "rooms": t.rooms, **{n: {
                "m2": getattr(t, n).total.number, "whole": getattr(t, n).is_whole, "covers": getattr(t, n).covered,
