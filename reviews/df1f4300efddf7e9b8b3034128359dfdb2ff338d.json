@@ -1,0 +1,69 @@
+{
+  "tree": "df1f4300efddf7e9b8b3034128359dfdb2ff338d",
+  "head": "938477adfad01bd0c2f730a603f5e1f9f63880df",
+  "base": "58239fd0946310d5dd3872626fa84f5955d8142c",
+  "branch": "claude/bim-w1.241",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T16:41:27Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.241.md",
+    "requirements/briefs/W1.240.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/floor_check.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/room_words.json",
+        "tests/test_bim_rooms.py",
+        "tests/test_room_names.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 54.0,
+      "tokens": {
+        "input": 318049,
+        "output": 7475
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/build.py",
+        "proto/w1232/sheet.py",
+        "proto/w1236/score.py",
+        "requirements/briefs/W1.240.md",
+        "requirements/briefs/W1.241.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 38.6,
+      "tokens": {
+        "input": 333305,
+        "output": 5402
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 92.7,
+  "tokens": {
+    "input": 651354,
+    "output": 12877
+  }
+}
