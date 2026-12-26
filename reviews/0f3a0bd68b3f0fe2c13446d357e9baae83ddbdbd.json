@@ -1,0 +1,55 @@
+{
+  "tree": "0f3a0bd68b3f0fe2c13446d357e9baae83ddbdbd",
+  "head": "2d4714429494b1782987b7b30df6ac28273d5cc0",
+  "base": "038b3ec892cf6a17077bf76bd7cb9c6b568b763b",
+  "branch": "claude/bim-w1.243",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T18:13:48Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.243.md",
+    "requirements/briefs/W1.242.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/README.md",
+        "proto/w1232/cases.py",
+        "proto/w1232/find.py",
+        "proto/w1232/label.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/prompts/look_again.v1.md",
+        "proto/w1232/prompts/trace_walls.v1.md",
+        "proto/w1232/prompts/trace_walls.v2.md",
+        "proto/w1232/trace_walls.py",
+        "requirements/briefs/W1.242.md",
+        "requirements/briefs/W1.243.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.4,
+      "tokens": {
+        "input": 103688,
+        "output": 5527
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 35.5,
+  "tokens": {
+    "input": 103688,
+    "output": 5527
+  }
+}

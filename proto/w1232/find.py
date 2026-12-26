@@ -29,6 +29,7 @@ LONG_M = 2.0                    # a hatched strip shorter than this is left to t
 TILE = (96.0, 74.0)             # paper mm in one picture
 STEP = (78.0, 58.0)
 PX_MM = 15
+SHADES = ((0.9, 0.2, 0.7), (0.1, 0.6, 0.9), (1, 0.6, 0.1))
 
 
 def main(config: Path, out: Path) -> None:
@@ -64,18 +65,33 @@ def main(config: Path, out: Path) -> None:
     tags = [(((s["face_a"][0][0] + s["face_b"][1][0]) / 2, (s["face_a"][0][1] + s["face_b"][1][1]) / 2), s["id"])
             for s in strips]
     tiles(plan, cfg["plan_box_mm"], tags, pics)
+    # W1.242: the same tiles, each strip shaded from end to end, so its reach is seen; colours in turn, as leaves lie close
+    seen = out / "pictures1"
+    seen.mkdir(exist_ok=True)
+    tiles(plan, cfg["plan_box_mm"], tags, seen, shades=[(around(s["face_a"], s["face_b"]), SHADES[i % len(SHADES)])
+                                                       for i, s in enumerate(strips)])
     pymupdf.open(cfg["ceilings"])[0].get_pixmap(dpi=200).save(pics / "ceilings.png")
     print(f"scale {how}; {len(found)} candidates; strips {[s['id'] for s in strips]}; {len(lines)} texts")
 
 
-def tiles(plan: Path, box, tags, dest: Path, prefix="plan", drawings=()) -> None:
-    """The plan in overlapping pictures, a faint blue grid every 10 mm of paper with its numbers, ids in purple."""
+def around(a, b) -> list:
+    """The four corners round two faces, whichever way each runs."""
+    same = (a[1][0] - a[0][0]) * (b[1][0] - b[0][0]) + (a[1][1] - a[0][1]) * (b[1][1] - b[0][1]) >= 0
+    return [a[0], a[1], *((b[1], b[0]) if same else b)]
+
+
+def tiles(plan: Path, box, tags, dest: Path, prefix="plan", drawings=(), shades=(), places=()) -> None:
+    """The plan in overlapping pictures, a faint blue grid every 10 mm of paper with its numbers, ids in purple. `shades`:
+    areas filled so the drawing shows through; `places`: ids in a yellow box."""
     page = pymupdf.open(plan)[0]
     un = page.derotation_matrix
-    for (x, y), t in tags:
+    for pts, colour in shades:
+        page.draw_polyline([pymupdf.Point(p[0] / MM, p[1] / MM) * un for p in pts], color=colour, fill=colour, width=0.4,
+                           fill_opacity=0.3, closePath=True)
+    for (x, y), t in [*tags, *places]:
         p = pymupdf.Point(x / MM, y / MM)
         page.draw_rect(pymupdf.Rect(p.x - 2, p.y - 9, p.x + 6.5 * len(t), p.y + 3) * un, color=(0.6, 0, 0.6),
-                       fill=(1, 1, 1), width=0.6)
+                       fill=(1, 0.95, 0.2) if ((x, y), t) in places else (1, 1, 1), width=0.6)
         page.insert_text(p * un, t, fontsize=9, color=(0.6, 0, 0.6), rotate=page.rotation, fontname="hebo")
     for pts, colour in drawings:
         page.draw_polyline([pymupdf.Point(p[0] / MM, p[1] / MM) * un for p in pts], color=colour, width=1.2)
