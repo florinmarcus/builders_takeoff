@@ -1825,11 +1825,15 @@ ANSWER_KEY_FILES = tuple(m.replace(".", "/") + ".py" for m in ANSWER_KEY_MODULES
 # A guarded folder as a path: answer-key/..., or .../answer-key at the end; prose ("the answer-key builder") and
 # file names (drawn-set.json) pass. The same folder names guard a local copy. Also the drawings-only prefix by its
 # name in evals/s3paths.py. One pattern, written so that Python re and git grep -E both read it.
-_DIRS = r"(answer-key|drawn-set(-v[0-9*?]*)?|ideal-tagged(-v[0-9*?]*)?)"
+_DIRS = r"(answer-key|drawn-set|ideal-tagged)(-v[0-9*?]*)?[*?]*"
 FIRM_RAW_ERE = (r"(^|[^A-Za-z0-9_-])" + _DIRS + r"/|/" + _DIRS + r"([^A-Za-z0-9_.-]|$)"
                 r"|s3://[^/ '\"]+/jobs([^A-Za-z0-9_.-]|$)|--(key|prefix)[ =]['\"]?jobs(/|$)"
                 r"|(uri\(|PREFIXES\[) *['\"]drawn_set['\"]")
 FIRM_RAW_RE = re.compile(FIRM_RAW_ERE, re.IGNORECASE | re.MULTILINE)
+# the folder named bare, with no slash: a whole word of a command (cd answer-key, --golden=answer-key), or a whole
+# string in code (Path("answer-key"))
+FIRM_RAW_BARE_RE = re.compile(r"(^|[=:])" + _DIRS + r"$", re.IGNORECASE)
+FIRM_RAW_CODE_ERE = FIRM_RAW_ERE + r"|['\"]" + _DIRS + r"['\"]"
 # a folder above the guarded ones: the bucket, takeoff/ or takeoff/bt-cloud/ itself
 FIRM_RAW_ABOVE_RE = re.compile(r"s3://[^/\s'\"]+(/(takeoff(/(bt-cloud/?)?)?)?)?(?=$|[\s'\";|&)])", re.IGNORECASE)
 COPY_ALL_RE = re.compile(r"\bsync\b|\b(cp|mv)\b.*--recursive\b|--recursive\b.*\b(cp|mv)\b|\bpython[0-9.]*\b", re.DOTALL)
@@ -1861,7 +1865,7 @@ def answer_key_command(cmd: str) -> bool:
         if w == "uv" and argv[1:2] == ["run"]:
             argv = [a for a in argv[2:] if a not in ("--locked", "--frozen", "--no-sync")]
             w = _cmd_name(argv[0]) if argv else ""
-        if w == "cd" and len(argv) <= 2 and not FIRM_RAW_RE.search(" ".join(argv)):
+        if w == "cd" and len(argv) <= 2 and not any(FIRM_RAW_RE.search("/" + a) for a in argv[1:]):
             continue                                         # a cd into the folder would outlive this call
         if w.startswith("python") and len(argv) >= 3 and argv[1] == "-m" and argv[2] in ANSWER_KEY_MODULES:
             continue
@@ -1873,25 +1877,98 @@ def answer_key_command(cmd: str) -> bool:
     return True
 
 
+SEARCHERS = {"grep", "egrep", "fgrep", "rg", "ag", "ack"}
+SEARCH_VALUE_OPTS = {"-A", "-B", "-C", "-m", "-g", "-t", "-T", "-d", "-D", "--include", "--exclude", "--exclude-dir",
+                     "--glob", "--type"}
+
+
+def _search_paths(args: list[str]) -> list[str]:
+    """The arguments of a grep or rg call, less its search pattern (the pattern is text, not a path)."""
+    out, k = [], 0
+    given = any(a in ("--files", "--regexp", "--file") or a.startswith(("--regexp=", "--file="))
+                or re.fullmatch(r"-[A-Za-z]*[ef]", a) for a in args)    # then every plain word is a path
+    while k < len(args):
+        a = args[k]
+        if a == "--regexp" or re.fullmatch(r"-[A-Za-z]*e", a):
+            k += 2
+            continue
+        if a.startswith("-") and a != "-":
+            out.append(a)
+            if a in SEARCH_VALUE_OPTS:
+                out += args[k + 1:k + 2]
+                k += 1
+        elif not given:
+            given = True                                    # the first plain word is the pattern
+        else:
+            out.append(a)
+        k += 1
+    return out
+
+
+def firm_raw_bare_word(cmd: str, _depth: int = 0) -> bool:
+    """A guarded folder named bare and relative (cd answer-key, cp -r answer-key x) as a word of any command. Words
+    that are text, not paths, pass: a search pattern, echo and printf (unless xargs reads them), a git message or
+    --grep value, a where.py topic."""
+    if _depth > 8:
+        raise Block("command nests too deep to check")
+    cmds = split_commands(cmd)
+    piped = any(_cmd_name(w) in ("xargs", "parallel") for c in cmds for w in c.argv)
+    for c in cmds:
+        argv = _unwrap(c.argv)
+        lead = c.argv[:len(c.argv) - len(argv)]             # VAR=value and wrappers (env -C DIR ...)
+        name, args = (_cmd_name(argv[0]), argv[1:]) if argv else ("", [])
+        if name in SHELLS or name == "eval":
+            if any(firm_raw_bare_word(a, _depth + 1) for a in args if not a.startswith("-")):
+                return True
+        if name in ("echo", "printf") and not piped:
+            args = []
+        elif name in SEARCHERS:
+            args = _search_paths(args)
+        elif name == "git" and "grep" in args:
+            k = args.index("grep")
+            args = args[:k] + _search_paths(args[k + 1:])
+        elif name == "git":
+            args = [a for k, a in enumerate(args) if not a.startswith(("--grep=", "--message=")) and
+                    not (k and args[k - 1] in ("-m", "--message", "--grep", "-S", "-G"))]
+        elif any(re.search(r"(^|[/\\])where\.py$", a) for a in args):
+            args = []
+        if any(FIRM_RAW_BARE_RE.search(w) for w in [*lead, *args, *c.redirects]):
+            return True
+    return False
+
+
 def firm_raw_bash_problem(cmd: str) -> str | None:
-    above = FIRM_RAW_ABOVE_RE.search(cmd) and COPY_ALL_RE.search(cmd)
-    if (above or FIRM_RAW_RE.search(cmd)) and not answer_key_command(cmd):
+    named = (FIRM_RAW_ABOVE_RE.search(cmd) and COPY_ALL_RE.search(cmd)) or FIRM_RAW_RE.search(cmd)
+    if (named or firm_raw_bare_word(cmd)) and not answer_key_command(cmd):
         return "this command " + FIRM_RAW_MSG
     return None
 
 
-def firm_raw_path_problem(tool_input: dict) -> str | None:
-    """Read, Grep, Glob, Edit, Write, NotebookEdit: no path or pattern into the answer-key folders."""
+def firm_raw_powershell_problem(cmd: str) -> str | None:
+    """PowerShell: the same names, with either slash, or bare. The build commands run through Bash only."""
+    words = [w for w in re.split(r"[\s'\",;|(){}]+", cmd) if w]
+    bare = any(FIRM_RAW_BARE_RE.search(w) and not (k and words[k - 1].lower() == "-pattern") for k, w in enumerate(words))
+    if bare or FIRM_RAW_RE.search(cmd.replace("\\", "/")):
+        return "this PowerShell command " + FIRM_RAW_MSG
+    return None
+
+
+def firm_raw_path_problem(tool_input: dict, tool: str = "") -> str | None:
+    """Read, Grep, Glob, Edit, Write, NotebookEdit: no path or pattern into the answer-key folders. A path may name
+    the folder with no slash; so may a Glob pattern. A Grep pattern is text."""
     for k in ("file_path", "notebook_path", "path", "pattern", "glob"):
         v = tool_input.get(k)
-        if isinstance(v, str) and FIRM_RAW_RE.search(v.replace("\\", "/")):
+        if not isinstance(v, str):
+            continue
+        is_path = k != "pattern" or tool == "Glob"
+        if FIRM_RAW_RE.search(("/" if is_path else "") + v.replace("\\", "/")):
             return f"{k} {v!r} " + FIRM_RAW_MSG
     return None
 
 
 def firm_raw_code_problems(head: str) -> list[str]:
     """Code at head outside the answer-key build modules that names the answer-key prefixes or folder."""
-    r = subprocess.run(["git", "grep", "-n", "-I", "-i", "-E", FIRM_RAW_ERE, head, "--", *FIRM_RAW_CODE_EXT],
+    r = subprocess.run(["git", "grep", "-n", "-I", "-i", "-E", FIRM_RAW_CODE_ERE, head, "--", *FIRM_RAW_CODE_EXT],
                        cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
     if r.returncode not in (0, 1):
         return [f"firm take-off gate fails closed: git grep: {r.stderr.strip()[:200]}"]
@@ -1927,14 +2004,12 @@ def hook(stdin: str) -> int:
         elif tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
             problems = [r] if (r := firm_raw_path_problem(ti)) else edit_gate(ti, sid)
         elif tool in ("Read", "Grep", "Glob"):
-            problems = [r] if (r := firm_raw_path_problem(ti)) else []
+            problems = [r] if (r := firm_raw_path_problem(ti, tool)) else []
         elif tool == "PowerShell":
             cmd = ti.get("command")
             if not isinstance(cmd, str):
                 raise ValueError("no command")
-            r = ("this PowerShell command " + FIRM_RAW_MSG if FIRM_RAW_RE.search(cmd.replace("\\", "/"))
-                 else powershell_problem(cmd))        # the build commands run through Bash only
-            problems = [r] if r else []
+            problems = [r] if (r := firm_raw_powershell_problem(cmd) or powershell_problem(cmd)) else []
         else:
             return 0
     except Block as e:

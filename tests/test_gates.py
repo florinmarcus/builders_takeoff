@@ -1872,6 +1872,54 @@ def test_must_refuse_code_naming_todays_folders_outside_the_build_modules(repo):
         "bim/d.py", "tools/a.py", "tools/b.py", "tools/c.py"]
 
 
+def test_must_refuse_a_guarded_folder_named_bare_and_relative():
+    for name in (AK, "drawn-set-v2", "ideal-tagged-v2", "drawn-set*"):
+        for cmd in (f"cd {name}", f"pushd {name}", f"ls {name}", f"ls -la '{name}'", f"cp -r {name} /tmp/x",
+                    f"mv {name} x", f"tar cf x.tar {name}", f"tar -C {name} -cf x.tar .", f"find {name} -type f",
+                    f"grep -r wall {name}", f"grep -A 3 wall {name}", f"grep -rne wall {name}", f"rg wall {name}",
+                    f"rg --files {name}", f"git grep --no-index wall {name}", f"git add {name}",
+                    f"cd ~/bt && cd {name}; ls", f"D={name}; ls $D", f"for d in {name}; do ls $d; done",
+                    f"bash -c 'cd {name}; ls'", f"env -C {name} ls", f"echo {name} | xargs ls",
+                    f"python -m evals.judge_flow --golden {name} --runs r",
+                    f"python -m evals.judge_flow --golden={name} --runs r",
+                    f"cd {name} && python -m evals.expected_set sum --golden . --out e --job F-002"):
+            assert gates.firm_raw_bash_problem(cmd), cmd
+            assert hook(cmd) == 2, cmd
+        for tool, ti in (("Grep", {"pattern": "x", "path": name}), ("Glob", {"pattern": "**/*", "path": name}),
+                         ("Glob", {"pattern": name}), ("Grep", {"pattern": "x", "glob": name}),
+                         ("Read", {"file_path": name}), ("Write", {"file_path": name, "content": "x"}),
+                         ("NotebookEdit", {"notebook_path": name})):
+            assert hook(tool_name=tool, tool_input=ti) == 2, (tool, ti)
+        for cmd in (f"Get-ChildItem {name}", f"Get-ChildItem -Path '{name}'"):
+            assert gates.firm_raw_powershell_problem(cmd), cmd
+            assert hook(tool_name="PowerShell", tool_input={"command": cmd}) == 2, cmd
+
+
+def test_the_names_as_text_pass():
+    for cmd in (f"grep -rn {AK} architecture", f"grep -rn -e {AK} architecture", f"rg -A 3 {AK} tools",
+                f"git grep {AK}", f"git log --grep {AK}", f"echo {AK}", f"python tools/where.py {AK}",
+                "python -m evals.drawn_set --golden drawn-set-v2 --out o --jobs F-002"):    # the builder, bare name
+        assert gates.firm_raw_bash_problem(cmd) is None, cmd
+    assert gates.firm_raw_path_problem({"pattern": AK, "path": "architecture"}, "Grep") is None
+    assert gates.firm_raw_powershell_problem(f"Select-String -Pattern {AK} -Path AGENTS.md") is None
+
+
+def test_the_push_gate_and_ci_run_the_firm_take_off_code_scan(repo, monkeypatch, capsys):
+    """A non-builder file naming a guarded folder stops the push and fails CI; without it both pass."""
+    monkeypatch.setattr(gates, "run_review", fake_review(["ship", "ship"]))
+    base = g(repo, "rev-parse", "HEAD")
+    change(repo)
+    assert push(repo) == []
+    assert gates.ci(f"{base}..HEAD", "claude/builder-w1.5") == 0
+    capsys.readouterr()
+    for name, text in (("sneak.py", f"D = '{MOVED[0]}/'\n"), ("sneak.py", f"D = Path('{AK}')\n")):
+        change(repo, name=name, text=text, msg="W1.5: sneak")
+        probs = push(repo)
+        assert len(probs) == 1 and probs[0].startswith("sneak.py: 1:"), probs
+        assert gates.ci(f"{base}..HEAD", "claude/builder-w1.5") == 1
+        assert "sneak.py: 1:" in capsys.readouterr().err
+
+
 def test_the_guard_covers_the_s3_map():
     """The guarded folders are the ones evals/s3paths.py and data-map.md name today."""
     from evals import s3paths as S
