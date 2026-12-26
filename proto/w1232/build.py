@@ -36,11 +36,13 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, free_ends
+from bim.bimmodel.room_rules import AREA_PCT
 from bim.reader.job.corners import corners
 from bim.reader.job.ends import run_on, strips_of
 from bim.reader.job.faces import faces, moved_out
 from bim.reader.job.open_lines import Printed, along_walls, open_lines, splits
 from bim.reader.job.room_names import Text, area_to_check, room_names, rooms_among
+from bim.reader.job.screens import one_side_unnamed
 from bim.reader.job.settle import Strip, settle
 from bim.reader.sheet_vectors import read_vectors
 
@@ -292,6 +294,13 @@ def main(config: Path, run: Path) -> None:
             closing.append(ClosingLine(gap["start"], gap["end"], kind, gap["id"] if kind in ("open", "other") else None))
             shut[gap["id"]] = word
 
+    # W1.249: a thin glass screen is an edge between two rooms, never a wall: it has no thickness here
+    glass = json.loads((run / "glass.json").read_text()) if (run / "glass.json").exists() else []
+    closing += [ClosingLine(tuple(x["start"]), tuple(x["end"]), "other", x["id"]) for x in glass if x["what"] == "glass screen"]
+    for x in glass:
+        if x["what"] == "not sure":
+            ask(f"{x['id']}, a line drawn from wall to wall across {x['space']}: is it a glass screen between two rooms?", x["id"])
+
     printed = room_names(page_texts(cfg["plan"]), tuple(cfg["plan_box_mm"]))
     names = printed.names
     for n in names:
@@ -323,6 +332,11 @@ def main(config: Path, run: Path) -> None:
                     "No area is sure: another side is open or assumed too, or a printed area disagrees"), *(f"RG{i + 1}" for i in s.sides))
         for i in s.marked:
             unproven.setdefault(i, q)
+    named = [len(read_in(r)[1]) > 0 for r in regions]
+    for i, s in one_side_unnamed(regions, named, {x["id"] for x in glass}).items():
+        area = area_to_check(read_in(regions[i])[1])
+        if i not in unproven and not (area and abs(regions[i].area - area[0]) <= area[0] * AREA_PCT / 100):
+            unproven[i] = ask(f"{s}, a glass screen: no room is named on one side of it, and no printed area says so. Does it stand inside a room?", f"RG{i + 1}")
     rooms, rg, area_from = {}, [], {}
     for i, r in enumerate(regions):
         rid = f"RG{i + 1}"
@@ -393,7 +407,7 @@ def main(config: Path, run: Path) -> None:
            "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
-           "open_stretches_gone": opened.gone,
+           "open_stretches_gone": opened.gone, "glass": glass,
            "ends_run_on": {"added_m": sum(r.by for r in ends.ran), "ran": [vars(r) for r in ends.ran],
                            "asked": [vars(x) for x in ends.left]},
            "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),
