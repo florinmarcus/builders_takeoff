@@ -1,0 +1,131 @@
+{
+  "tree": "a603f3459157fd12c38000a496162e44abdb4b9d",
+  "head": "26b09384d4f9b70deda191ad0de2f6e2f47a493f",
+  "base": "16995337328edc1885014f4bbd7653391461263f",
+  "branch": "claude/takeoff-w1.226",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T10:31:12Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.226.md",
+    "requirements/briefs/W1.222.md",
+    "requirements/briefs/W1.221.md",
+    "requirements/briefs/W1.219.md",
+    "requirements/briefs/W1.218.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/bimmodel/bimmodel.py",
+      "problem": "The `wall-foot` rule depends on the order of adds, so it can be bypassed. It is checked only in `add_wall`, against the storeys held at that moment. `add_storey` checks only stacking and never looks at walls. Add storey 01 (floor 2.7), then a wall on it with `foot_below` 0.15 (accepted, as nothing lies below yet), then storey 00 (floor 0.0, height 2.7), which is also accepted. The BIM model now holds what the design and `wall-foot` forbid: a foot below the floor where a storey of the same part lies below. `face_areas` then counts that 0.15 m strip on 01 as well as on the wall below it. The new test covers only the lower-storey-first order.",
+      "fix": "In `add_storey`, refuse with `wall-foot` (rule in `rules.py`) a storey that would lie below a storey of its part that already holds a wall with `foot_below` above 0. Decide the same for a wall with a missing foot whose openings were accepted below the floor at the 1.0 m depth. Add a test that adds the upper storey and its wall first, then the lower storey, and note the check in bim-model.md."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/rules.py",
+        "evals/answer_key.py",
+        "tests/test_answer_key.py",
+        "tests/test_bim_model.py",
+        "tests/test_proto_w1206_draftlist.py",
+        "tests/test_proto_w1206_modelopen.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/bimmodel/bimmodel.py",
+          "problem": "The `wall-foot` rule depends on the order of adds, so it can be bypassed. It is checked only in `add_wall`, against the storeys held at that moment. `add_storey` checks only stacking and never looks at walls. Add storey 01 (floor 2.7), then a wall on it with `foot_below` 0.15 (accepted, as nothing lies below yet), then storey 00 (floor 0.0, height 2.7), which is also accepted. The BIM model now holds what the design and `wall-foot` forbid: a foot below the floor where a storey of the same part lies below. `face_areas` then counts that 0.15 m strip on 01 as well as on the wall below it. The new test covers only the lower-storey-first order.",
+          "fix": "In `add_storey`, refuse with `wall-foot` (rule in `rules.py`) a storey that would lie below a storey of its part that already holds a wall with `foot_below` above 0. Decide the same for a wall with a missing foot whose openings were accepted below the floor at the 1.0 m depth. Add a test that adds the upper storey and its wall first, then the lower storey, and note the check in bim-model.md."
+        }
+      ],
+      "seconds": 29.4,
+      "tokens": {
+        "input": 166674,
+        "output": 3994
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim-reader-job.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 36.6,
+      "tokens": {
+        "input": 226580,
+        "output": 5297
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/data-map.md",
+        "architecture/design/draft-list.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "decisions/0111-a-calibrated-take-off-changes-only-through-a-red-team.md",
+        "decisions/0112-both-pilot-firms-first.md",
+        "production/README.md",
+        "proto/w1206/README.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 42.1,
+      "tokens": {
+        "input": 191907,
+        "output": 6198
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1206/draftlist.py",
+        "proto/w1206/openfind.py",
+        "proto/w1206/replay9.py",
+        "requirements/briefs/W1.218.md",
+        "requirements/briefs/W1.219.md",
+        "requirements/briefs/W1.221.md",
+        "requirements/briefs/W1.222.md",
+        "requirements/briefs/W1.226.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 35.1,
+      "tokens": {
+        "input": 232618,
+        "output": 5081
+      },
+      "turns": 15
+    }
+  ],
+  "seconds": 143.4,
+  "tokens": {
+    "input": 817779,
+    "output": 20570
+  }
+}
