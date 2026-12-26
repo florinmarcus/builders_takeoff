@@ -302,7 +302,7 @@ list says. Wall finish and skirting do need them, so that part of step 4 waits.
 | 2 | Doors and openings in those partitions; the door schedule's sizes | door count by size; partition net area, both faces | the count equals the count by eye; every partition with a door has a net area, or its missing number is named |
 | 3 | Linings on the same plan | lining area by type, gross and net | as step 1 |
 | **4** (floors and ceilings: done, W1.232) | Rooms, on the same plan: needs its existing walls too; the [floor check](#the-floor-check) | floors, ceilings, wall finish, skirting | 80% of named rooms held with an outline not assumed; the outline's own area, before any printed one is used, within 10% of the printed |
-| 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237, W1.239, [W1.242](#result-of-two-looks), [W1.244](#result-of-the-open-lines), [W1.245](#result-of-the-marks)) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
+| 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237, W1.239, [W1.242](#result-of-two-looks), [W1.244](#result-of-the-open-lines), [W1.245](#result-of-the-marks), [W1.246](#result-of-ends-run-on)) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
 | 6 | The drawing reader replaces step 1's rough reading: all finders, labels by id | nothing new; repeatable | the same walls, wall by wall |
 
 **How step 1 reads the plan.** No inside wall has ever been offered from a real plan, and the finders still lose many
@@ -822,6 +822,37 @@ answers. Nothing in `bim/bimmodel` changed.
 - **It falls on sheets that print no areas:** F-005 and F-007 most. The question then gives the area of the joined rooms together, sure, so the floor's total does not hang on the split.
 - **The share held as sure on the new jobs is now 30 / 33 of 48.** The marks of [step 5](#build-order) are for rooms not assumed, so they fall with it.
 - The causes left are those of [W1.244](#result-of-the-open-lines), plus these rooms.
+
+<a id="result-of-ends-run-on"></a>
+### Result of running wall ends on over a slit (W1.246, 26 Dec 2026)
+
+One change: [a wall's end that stops under 50 mm short of the wall it meets is run on to it](bim-reader-job.md#ends-run-on), where the AI had said the gap is already closed. The same 18 readings,
+built again from the saved answers. Nothing in `bim/bimmodel` changed. One round.
+
+**This is no blind test.** The tester had looked at these 18 readings first, room by room, and knew which slits cost rooms before the rule was written. It shows what the rule repairs, not
+what it does on a floor nobody has looked at.
+
+Reading 1 / reading 2. "Found" is sure and assumed together:
+
+| | Found, before | **Found, after** | Sure, before | **Sure, after** | Ends run on | Length added, m |
+|---|---|---|---|---|---|---|
+| F-005 (14), new job | 11 / 11 | 11 / 11 | 7 / 7 | **7 / 7** | 2 / 2 | 0.054 / 0.054 |
+| F-008 (20), new job | 19 / 20 | 20 / 20 | 12 / 12 | **13 / 12** | 1 / 1 | 0.014 / 0.014 |
+| F-011 (14), new job | 12 / 14 | 14 / 14 | 11 / 14 | **13 / 14** | 1 / 0 | 0.011 / 0 |
+| **new jobs (48)** | 42 / 45 | **45 / 45** | 30 / 33 | **33 / 33** | 4 / 3 | 0.079 / 0.068 |
+| B-004 middle (39) | 35 / 33 | 37 / 39 | 28 / 26 | **33 / 31** | 4 / 6 | 0.051 / 0.074 |
+| B-004 ground (31) | 23 / 25 | 26 / 28 | 19 / 20 | **22 / 23** | 5 / 5 | 0.124 / 0.128 |
+| F-012 ground (13) | 10 / 10 | 10 / 10 | 10 / 10 | **10 / 10** | 0 / 0 | 0 / 0 |
+| F-007 (11) | 11 / 10 | 11 / 11 | 9 / 8 | **9 / 9** | 0 / 1 | 0 / 0.025 |
+| F-009 (18) | 16 / 16 | 16 / 16 | 15 / 15 | **15 / 15** | 1 / 0 | 0.038 / 0 |
+| F-012 first (12) | 12 / 10 | 12 / 12 | 11 / 9 | **11 / 11** | 0 / 2 | 0 / 0.024 |
+| **six floors (124)** | 107 / 104 | **112 / 116** | 92 / 88 | **100 / 99** | 10 / 14 | 0.213 / 0.251 |
+
+- **No room was lost, and no wrong area is held without a flag** (0 / 0 before and after).
+- **The rule that both ends must agree costs 6 / 6 rooms held as sure, and 3 / 0 found, all on B-004.** Five and four ends were asked about, all because two words disagree; none for a missing word. In each, the second word was given for
+  the gap ahead of its own end, which leads elsewhere (P288). Tried apart, with a second word counted only where its gap is this one, they are held (one of them as assumed) and no wrong area appears.
+- **The longest run is 63 mm,** at a sloped corner on B-004's ground floor (both readings): the slit is under 50 mm, the middle of the end has further to go. Every other is under 40 mm.
+- **What is left of P279** is what no slit explains: a wall refused because of a scrap of found strip, a pier and a block not held, and a cupboard front that is no wall.
 
 ## What the documents in git cannot tell us
 
