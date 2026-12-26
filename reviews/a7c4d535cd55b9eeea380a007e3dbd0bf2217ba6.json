@@ -1,0 +1,65 @@
+{
+  "tree": "a7c4d535cd55b9eeea380a007e3dbd0bf2217ba6",
+  "head": "b8b7c281123e1f6636987d8edfe303951ad44d29",
+  "base": "038b3ec892cf6a17077bf76bd7cb9c6b568b763b",
+  "branch": "claude/bim-w1.242",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T18:10:54Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.242.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-model-inside.md",
+      "problem": "The result of W1.242 says rooms cut by an \"open\" line are \"now the largest cause on the six floors\" and uses this to pick P280 as next. The cause table beside it does not support that for reading 2. \"wall not traced\" (P279) is 16 against 13 for the \"open\" line split, and all P279 rows together are 20 against 16 for all P280 rows. It holds only in reading 1 (13 against 10; P280 18 against P279 15). The P280 row in requirements/parking-lot.md repeats the claim (\"now the largest cause\", \"first cause now\").",
+      "fix": "Say what the table shows, for example: \"P280 is the largest cause in reading 1 (18 rooms against 15 for P279) but not in reading 2 (16 against 20). Next: P280, because it also holds a wrong area with no flag.\" Make the same correction in the P280 row of requirements/parking-lot.md."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/README.md",
+        "proto/w1232/cases.py",
+        "proto/w1232/find.py",
+        "proto/w1232/label.py",
+        "proto/w1232/look_again.py",
+        "proto/w1232/prompts/look_again.v1.md",
+        "proto/w1232/prompts/trace_walls.v1.md",
+        "proto/w1232/prompts/trace_walls.v2.md",
+        "proto/w1232/trace_walls.py",
+        "requirements/briefs/W1.242.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-model-inside.md",
+          "problem": "The result of W1.242 says rooms cut by an \"open\" line are \"now the largest cause on the six floors\" and uses this to pick P280 as next. The cause table beside it does not support that for reading 2. \"wall not traced\" (P279) is 16 against 13 for the \"open\" line split, and all P279 rows together are 20 against 16 for all P280 rows. It holds only in reading 1 (13 against 10; P280 18 against P279 15). The P280 row in requirements/parking-lot.md repeats the claim (\"now the largest cause\", \"first cause now\").",
+          "fix": "Say what the table shows, for example: \"P280 is the largest cause in reading 1 (18 rooms against 15 for P279) but not in reading 2 (16 against 20). Next: P280, because it also holds a wrong area with no flag.\" Make the same correction in the P280 row of requirements/parking-lot.md."
+        }
+      ],
+      "seconds": 31.8,
+      "tokens": {
+        "input": 143680,
+        "output": 4784
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 31.8,
+  "tokens": {
+    "input": 143680,
+    "output": 4784
+  }
+}
