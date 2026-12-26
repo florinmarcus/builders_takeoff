@@ -79,7 +79,7 @@ flowchart LR
 ## What it holds
 
 This shows the BIM model's elements and how they link, and where each is kept: built ones say "built", the rest are
-not built yet (levels, rooms, questions, the IFC file from the BIM model, evidence, traces). A door and a window are
+not built yet (levels, questions, the IFC file from the BIM model, evidence, traces). A door and a window are
 one element, an opening, with its kind (built, W1.216).
 Every number will carry its own basis and, when assumed or missing, a question ([bim model, part B](bim-model.md#part-b-additions-designed-not-built)).
 
@@ -120,7 +120,10 @@ erDiagram
         string shape "built: rectangle or arched"
     }
     ROOM {
-        float area "not built"
+        string id "built: R1, R2 ..."
+        rings outline "built: each edge names a wall's face"
+        float area "built: inside the outline (W1.232)"
+        float height "built: floor to ceiling"
     }
     LEVEL {
         string kind "not built: storey, eaves, ridge"
@@ -146,19 +149,20 @@ erDiagram
 
 | Kept in | What | Built |
 |---|---|---|
-| the BIM model (memory) | storeys, walls, openings (windows and doors), dimension strings, each with its source | yes ([bim model](bim-model.md)) |
+| the BIM model (memory) | storeys, walls, openings (windows and doors), rooms (W1.232), dimension strings, each with its source | yes ([bim model](bim-model.md)) |
 | IFC file | each element as its IFC entity: storey `IfcBuildingStorey`, wall `IfcWall`, door `IfcDoor`, window `IfcWindow`, room `IfcSpace` | the drawing reader writes walls itself (`bim/reader/write.py`); from the BIM model: no (P221) |
 | SQLite evidence and traces | page, mark, crop, how measured; each offer, its answer and round | no (ADR 0094 decision 3) |
 
 ## Next elements, in the order builders price (not built)
 
 This shows the elements after walls and levels, a to f in the order builders price, each tied to the route step
-that reads it; one line each ([work plan](../../requirements/workplan.md)). b and c, and the inside doors of a, are designed, not built: [inside the building](bim-model-inside.md) (W1.227).
+that reads it; one line each ([work plan](../../requirements/workplan.md)). Of b, rooms with their floor and ceiling area are built (W1.232); of c, type and status of inside walls (W1.228). The rest of b and c, wall finish and
+skirting above all, and the inside doors of a are designed, not built: [inside the building](bim-model-inside.md) (W1.227).
 
 ```mermaid
 flowchart LR
     s3["3. Drawing"] -.-> open["a. openings: plan places, schedule<br/>sizes by mark; validator: mark in the<br/>schedule, width fits the gap;<br/>host wall, rooms either side"]
-    s5["5. Quantities"] -.-> fin["b. room finishes: floor and<br/>perimeter first (no height); then<br/>wall faces gross and net, a shared<br/>opening deducted in both rooms"]
+    s5["5. Quantities"] -.-> fin["b. room finishes: floor and ceiling<br/>area built (W1.232); then perimeter,<br/>wall faces gross and net, a shared<br/>opening deducted in both rooms"]
     s3 -.-> wt["c. wall type and status:<br/>external, loadbearing, partition;<br/>new, existing, demolish, not known<br/>(not known: one grouped question)"]
     s3 -.-> roof["d. roofs: slopes with printed pitch,<br/>plan and true area; edges by type<br/>with true length; inferred edge:<br/>a question; rainwater goods later"]
     s1["1. Job"] -.-> scope["e. drawing scope: one drawing per<br/>storey and kind (latest revision),<br/>the rest logged not in scope;<br/>no plan: the job fails early"]
@@ -262,7 +266,8 @@ What is built, by element (22 Dec):
 | External wall | part B | part B | part B | built (part A) | built: checks 1 to 7 (part A) | built (part A) | not built | not built |
 | Internal wall | part B | part B | part B | built | built: element checks 2, 3, 4, 6 (1 and 5 look at external walls only) | built | not built | not built |
 | Door, window | not built | not built | not built | built: `add_opening` (W1.216); the drawing reader does not offer openings yet | built: `opening-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap` | built | not built | not built |
-| Room, roof | not built | not built | not built | not built | not built | not built | not built | not built |
+| Room | not built | not built | not built | built: `add_room` (W1.232); no reader offers rooms yet | built: the room rules | built | not built | not built |
+| Roof | not built | not built | not built | not built | not built | not built | not built | not built |
 
 The drawing reader already finds and measures walls by code ([drawing reader](bim-reader.md), increments 1 and 2), but it does
 not label them, does not record a source, and does not offer them to the BIM model validator. Making it do so is part B.
@@ -392,7 +397,9 @@ black wall shape".
 - Built (W1.216): openings (a window or a door in a wall) and wall areas net of them: [bim model, openings in
   walls](bim-model.md#openings-in-walls-w1216).
 - Built (W1.228): inside walls with a type, a status and their own height, and their length and gross area by type.
-- Designed, not built: linings, inside doors and rooms ([inside the building](bim-model-inside.md), W1.227).
+- Built (W1.232): rooms between the walls held, their checks, floor and ceiling area by room, and the floor check
+  ([inside the building](bim-model-inside.md#rooms-found-by-code-from-what-the-bim-model-holds)); not yet fed by the drawing reader.
+- Designed, not built: linings and inside doors ([inside the building](bim-model-inside.md), W1.227).
 - Not built yet, no design doc: the NRM quantities from the BIM model (W1.160).
 - The decisions: [ADR 0094](../../decisions/0094-route-builds-a-bim-model.md) (decision 10 above all).
 

@@ -142,6 +142,47 @@ class OpeningIn:
     shape_question: str | None = None     # the question an arched head raises
 
 
+EDGE_KINDS = ("wall", "lining", "end", "other", "open", "assumed")
+CEILINGS = ("flat", "sloping or stepped", "none", "not said")     # none: a stair or a void, no floor and no ceiling
+
+
+@dataclass(frozen=True)
+class Edge:
+    """One straight side of a room's outline and what is there (W1.232; bim-model-inside.md). `wall`: the face `a` or
+    `b` of the wall `id`; `end`: the end of the wall `id`; `other`: a pier or column drawn, not held (`id`: its
+    candidate id); `open`: rooms run into each other; `assumed`: a line code drew across a gap. `lining` waits for
+    linings (not built): it is refused."""
+    start: Pt
+    end: Pt
+    kind: str
+    id: str | None = None
+    face: str | None = None
+
+
+@dataclass(frozen=True)
+class RoomIn:
+    """A room as code finds it between the walls held (W1.232). `loops`: the outline first, then one loop round
+    anything standing free inside; none when no outline was found (then `outline_basis` is missing and the printed area
+    is all that is known). `label_at`: every place a name of this room is printed, inside the outline; one name may be
+    printed twice."""
+    storey: str
+    source: Source
+    loops: tuple[tuple[Edge, ...], ...]
+    outline_basis: Basis
+    height: Value                                # floor to ceiling
+    names: tuple[str, ...] = ()                  # none: not read; two or more: open plan
+    label_at: tuple[Pt, ...] = ()
+    names_question: str | None = None            # the question two names or none raise
+    outline_question: str | None = None
+    ceiling: str = "not said"                    # one of CEILINGS
+    printed_area: Value | None = None            # m2, as printed by the name
+    with_parts: tuple[str, ...] = ()             # the other parts' storeys on this floor, as in close_storey
+
+    @property
+    def storeys(self) -> tuple[str, ...]:
+        return (self.storey, *self.with_parts)
+
+
 @dataclass(frozen=True)
 class DimensionString:
     """One printed overall dimension and the chain of parts printed beside it."""
@@ -196,6 +237,18 @@ class Opening:
     size_judged: bool = False
     shape: str = "rectangle"
     shape_question: str | None = None
+
+
+@dataclass(frozen=True)
+class Room(RoomIn):
+    """An accepted room: what was offered, its id and the area inside its outline (none when it has no outline)."""
+    id: str = ""
+    outline_area: float | None = None
+
+    @property
+    def points(self) -> list[list[Pt]]:
+        """The outline's corners, loop by loop."""
+        return [[e.start for e in loop] for loop in self.loops]
 
 
 @dataclass(frozen=True)

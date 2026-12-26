@@ -1,0 +1,151 @@
+{
+  "tree": "db4b92b7896a347c8ae2ae2f366792dc7b394e87",
+  "head": "5868eba5083b95b802eb5e4f51ce54039f79e62e",
+  "base": "11eb6ccc376614a61365c592a02ebd9c04b00562",
+  "branch": "claude/bim-w1.232",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T12:02:18Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.232.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/bimmodel/quantities.py",
+      "problem": "`rooms_by_storey` gives a total of 0.0 m2, basis calculated, for a storey whose held rooms all have ceiling 'none' (for example only a stair or a void). `has` is empty, so `_cover([])` reaches `_of([])`, which returns a calculated 0 for both floor and ceiling. The design (bim-model-inside.md, 'The quantities') says that with nothing in it the total is missing, never 0.",
+      "fix": "When there is nothing to cover, return a missing total for floor and ceiling (for example `Covered(Value(None, Basis.MISSING), (), ())`, in `rooms_by_storey` or `_cover`). Add a test with a storey that holds only a room with ceiling='none', asserting that `floor.total.number` and `ceiling.total.number` are None."
+    },
+    {
+      "file": "bim/bimmodel/floor_check.py",
+      "problem": "`_unheld` counts a read name as held whenever its point lies inside any room outline, even if that room holds neither the name nor that place. Example: a room held as 'Office', with `names_read` also giving 'Store' at another point inside it, produces no ask. That is the missed inside wall the floor check exists to catch. `_by_print` only looks at `r.names`, so nothing else catches it, although `_unheld` says it asks about names read that no room holds.",
+      "fix": "Count a read name as held only when a room holds it: a matching `label_at` place (within 10 mm), or that name among the names of the room whose outline contains the point. Otherwise raise an ask that names that room and its walls (two names in one room: an inside wall missed?). Add a test with one held room and a second, unheld name read inside its outline."
+    },
+    {
+      "file": "tests/test_bim_rooms.py",
+      "problem": "No test covers the room-label check at close, `labels_apart` inside `rooms_across` (bim/bimmodel/room_rules.py). The close tests cover only room-edge, room-hides-wall and rooms-overlap. Rooms on different parts are never compared on add, so if this check were removed, one part could hold a room whose printed name lies inside another part's room, the floor would close, and no test would fail.",
+      "fix": "Add a must-refuse test. Take `m = mitred_parts()` and hold `block_half()`. On storey 00w, hold a room with no outline: `loops=()`, `basis=Basis.MISSING`, an outline question, a printed area, a different name and `label=((1, 3),)`. Then `refuse(m, lambda m: m.close_storey('00', ('00w',)), 'room-label')`."
+    },
+    {
+      "file": "tests/test_bim_rooms.py",
+      "problem": "The floor check's 'smaller than printed' ask (`_by_print` in bim/bimmodel/floor_check.py) has no test. Only 'larger than printed' is asserted, so losing the ask for a room smaller than its printed area would go unnoticed.",
+      "fix": "Add a test: in `split()`, hold `room(printed=15.6, basis=Basis.ASSUMED, outline_question=q)`, then assert that the asks for R1 from `floor_check(m, '00')` have kind `['smaller than printed']` and a negative `area`."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/floor_check.py",
+        "bim/bimmodel/geometry.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/regions.py",
+        "bim/bimmodel/room_rules.py",
+        "bim/bimmodel/rules.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/bimmodel/quantities.py",
+          "problem": "`rooms_by_storey` gives a total of 0.0 m2, basis calculated, for a storey whose held rooms all have ceiling 'none' (for example only a stair or a void). `has` is empty, so `_cover([])` reaches `_of([])`, which returns a calculated 0 for both floor and ceiling. The design (bim-model-inside.md, 'The quantities') says that with nothing in it the total is missing, never 0.",
+          "fix": "When there is nothing to cover, return a missing total for floor and ceiling (for example `Covered(Value(None, Basis.MISSING), (), ())`, in `rooms_by_storey` or `_cover`). Add a test with a storey that holds only a room with ceiling='none', asserting that `floor.total.number` and `ceiling.total.number` are None."
+        },
+        {
+          "file": "bim/bimmodel/floor_check.py",
+          "problem": "`_unheld` counts a read name as held whenever its point lies inside any room outline, even if that room holds neither the name nor that place. Example: a room held as 'Office', with `names_read` also giving 'Store' at another point inside it, produces no ask. That is the missed inside wall the floor check exists to catch. `_by_print` only looks at `r.names`, so nothing else catches it, although `_unheld` says it asks about names read that no room holds.",
+          "fix": "Count a read name as held only when a room holds it: a matching `label_at` place (within 10 mm), or that name among the names of the room whose outline contains the point. Otherwise raise an ask that names that room and its walls (two names in one room: an inside wall missed?). Add a test with one held room and a second, unheld name read inside its outline."
+        }
+      ],
+      "seconds": 66.2,
+      "tokens": {
+        "input": 320791,
+        "output": 9515
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_rooms.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tests/test_bim_rooms.py",
+          "problem": "No test covers the room-label check at close, `labels_apart` inside `rooms_across` (bim/bimmodel/room_rules.py). The close tests cover only room-edge, room-hides-wall and rooms-overlap. Rooms on different parts are never compared on add, so if this check were removed, one part could hold a room whose printed name lies inside another part's room, the floor would close, and no test would fail.",
+          "fix": "Add a must-refuse test. Take `m = mitred_parts()` and hold `block_half()`. On storey 00w, hold a room with no outline: `loops=()`, `basis=Basis.MISSING`, an outline question, a printed area, a different name and `label=((1, 3),)`. Then `refuse(m, lambda m: m.close_storey('00', ('00w',)), 'room-label')`."
+        },
+        {
+          "file": "tests/test_bim_rooms.py",
+          "problem": "The floor check's 'smaller than printed' ask (`_by_print` in bim/bimmodel/floor_check.py) has no test. Only 'larger than printed' is asserted, so losing the ask for a room smaller than its printed area would go unnoticed.",
+          "fix": "Add a test: in `split()`, hold `room(printed=15.6, basis=Basis.ASSUMED, outline_question=q)`, then assert that the asks for R1 from `floor_check(m, '00')` have kind `['smaller than printed']` and a negative `area`."
+        }
+      ],
+      "seconds": 21.8,
+      "tokens": {
+        "input": 133934,
+        "output": 3172
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1232/cases.py",
+        "proto/w1232/compare.py",
+        "proto/w1232/find.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 27.5,
+      "tokens": {
+        "input": 246009,
+        "output": 4154
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1232/label.py",
+        "proto/w1232/sheet.py",
+        "proto/w1232/trace_walls.py",
+        "requirements/briefs/W1.232.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 22.5,
+      "tokens": {
+        "input": 119215,
+        "output": 3167
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 138.1,
+  "tokens": {
+    "input": 819949,
+    "output": 20008
+  }
+}

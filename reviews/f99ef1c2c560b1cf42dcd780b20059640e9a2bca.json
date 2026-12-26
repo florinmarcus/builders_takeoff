@@ -1,0 +1,110 @@
+{
+  "tree": "f99ef1c2c560b1cf42dcd780b20059640e9a2bca",
+  "head": "f1b3ac0ea88391ed69960d4e64301c0866684a4a",
+  "base": "11eb6ccc376614a61365c592a02ebd9c04b00562",
+  "branch": "claude/bim-w1.233",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T12:09:09Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.233.md",
+    "requirements/briefs/W1.232.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/floor_check.py",
+        "bim/bimmodel/geometry.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/regions.py",
+        "bim/bimmodel/room_rules.py",
+        "bim/bimmodel/rules.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 36.9,
+      "tokens": {
+        "input": 239860,
+        "output": 5505
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_rooms.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 13.3,
+      "tokens": {
+        "input": 96133,
+        "output": 1785
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1232/cases.py",
+        "proto/w1232/compare.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 36.1,
+      "tokens": {
+        "input": 207040,
+        "output": 5621
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1232/find.py",
+        "proto/w1232/label.py",
+        "proto/w1232/sheet.py",
+        "proto/w1232/trace_walls.py",
+        "requirements/briefs/W1.232.md",
+        "requirements/briefs/W1.233.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 24.2,
+      "tokens": {
+        "input": 168563,
+        "output": 3523
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 110.7,
+  "tokens": {
+    "input": 711596,
+    "output": 16434
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "tree": "3861a263de38c7cef4d35ae84fb0d83525e0d1ee",
+  "head": "8bcf9626af614ec4b16e711778972985cbe3491e",
+  "base": "11eb6ccc376614a61365c592a02ebd9c04b00562",
+  "branch": "claude/bim-w1.232",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T11:58:15Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.232.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/bimmodel/room_rules.py",
+      "problem": "`room_edge` lets an `open`, `assumed` or `other` edge run along a wall's end. It calls `_runs_along` only for `w.face_a` and `w.face_b`. The design says such an edge that runs along a wall held is refused. For example, the end of a nib or a free-standing wall offered as `open` is accepted, and that length silently loses its finish.",
+      "fix": "In the open/assumed/other branch, also test both end segments, `(face_a[0], face_b[0])` and `(face_a[1], face_b[1])`, with `_runs_along`. Add a must-refuse test with an `open` edge lying on a wall end."
+    },
+    {
+      "file": "bim/bimmodel/floor_check.py",
+      "problem": "When parts of a floor were closed together (`close_storey(\"00\", (\"00w\",))`), `floor_check(model, \"00\")` without `with_parts` still sets `space_checked=True`. `model.loop` is the whole floor's ring, but walls and rooms come from storey 00 only. The other part's rooms and walls are never looked at, so `space`, `rooms` and `bodies` are wrong and the check can ask nothing. An unknown storey name is also accepted and returns a result with no asks. No test runs the floor check across parts.",
+      "fix": "Raise on a storey in `group` that the model does not hold. When the storey is closed, raise if `model.loop(storey)` names a wall outside `group`, or derive the group from the loop. Add floor-check tests on jointly closed parts, with and without `with_parts`, and one for an unknown storey."
+    },
+    {
+      "file": "architecture/design/bim.md",
+      "problem": "This change records rooms with floor and ceiling area as built (W1.232), but other parts of this page still say they are not. In 'What it holds', the ER diagram has `ROOM { float area \"not built\" }`, under text that says built elements are marked 'built'. In 'Next elements', the text says b (room finishes, which starts with floor area) is 'designed, not built'. The diagrams and text now contradict the element table and the 'Built (W1.232)' bullet on the same page.",
+      "fix": "In the ER diagram, mark ROOM and its area as built (W1.232), for example `float area \"built: outline area (W1.232)\"`. Add rooms to the 'BIM model (memory)' row of the 'Kept in' table. In 'Next elements', say that b's rooms with floor and ceiling area are built (W1.232), and that wall finish and perimeter/skirting are designed, not built. Update the b node label to match."
+    },
+    {
+      "file": "proto/w1232/sheet.py",
+      "problem": "The \"Named rooms\" floor total sums floor_m2 over every room with a name, including rooms in totals[0].no_floor (ceiling \"none\": a named stair, lift, shaft or void). The same sheet shows those rooms as \"none (stair or shaft)\", and the \"All rooms\" total leaves them out (bim/bimmodel/quantities.py, rooms_by_storey). The estimator can therefore get a named-rooms floor area that counts stair or void area, and it can even exceed the all-rooms total.",
+      "fix": "Build `named` from a[\"rooms\"].items(), keeping only rooms that have a name and whose id is not in t[\"no_floor\"]. Use that list for both the sum and the room count."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/__init__.py",
+        "bim/bimmodel/bimmodel.py",
+        "bim/bimmodel/elements.py",
+        "bim/bimmodel/floor_check.py",
+        "bim/bimmodel/geometry.py",
+        "bim/bimmodel/quantities.py",
+        "bim/bimmodel/regions.py",
+        "bim/bimmodel/room_rules.py",
+        "bim/bimmodel/rules.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/bimmodel/room_rules.py",
+          "problem": "`room_edge` lets an `open`, `assumed` or `other` edge run along a wall's end. It calls `_runs_along` only for `w.face_a` and `w.face_b`. The design says such an edge that runs along a wall held is refused. For example, the end of a nib or a free-standing wall offered as `open` is accepted, and that length silently loses its finish.",
+          "fix": "In the open/assumed/other branch, also test both end segments, `(face_a[0], face_b[0])` and `(face_a[1], face_b[1])`, with `_runs_along`. Add a must-refuse test with an `open` edge lying on a wall end."
+        },
+        {
+          "file": "bim/bimmodel/floor_check.py",
+          "problem": "When parts of a floor were closed together (`close_storey(\"00\", (\"00w\",))`), `floor_check(model, \"00\")` without `with_parts` still sets `space_checked=True`. `model.loop` is the whole floor's ring, but walls and rooms come from storey 00 only. The other part's rooms and walls are never looked at, so `space`, `rooms` and `bodies` are wrong and the check can ask nothing. An unknown storey name is also accepted and returns a result with no asks. No test runs the floor check across parts.",
+          "fix": "Raise on a storey in `group` that the model does not hold. When the storey is closed, raise if `model.loop(storey)` names a wall outside `group`, or derive the group from the loop. Add floor-check tests on jointly closed parts, with and without `with_parts`, and one for an unknown storey."
+        }
+      ],
+      "seconds": 58.1,
+      "tokens": {
+        "input": 203219,
+        "output": 8423
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_bim_rooms.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 11.7,
+      "tokens": {
+        "input": 128537,
+        "output": 1629
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-model.md",
+        "architecture/design/bim.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1232/cases.py",
+        "proto/w1232/compare.py",
+        "proto/w1232/find.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim.md",
+          "problem": "This change records rooms with floor and ceiling area as built (W1.232), but other parts of this page still say they are not. In 'What it holds', the ER diagram has `ROOM { float area \"not built\" }`, under text that says built elements are marked 'built'. In 'Next elements', the text says b (room finishes, which starts with floor area) is 'designed, not built'. The diagrams and text now contradict the element table and the 'Built (W1.232)' bullet on the same page.",
+          "fix": "In the ER diagram, mark ROOM and its area as built (W1.232), for example `float area \"built: outline area (W1.232)\"`. Add rooms to the 'BIM model (memory)' row of the 'Kept in' table. In 'Next elements', say that b's rooms with floor and ceiling area are built (W1.232), and that wall finish and perimeter/skirting are designed, not built. Update the b node label to match."
+        }
+      ],
+      "seconds": 39.4,
+      "tokens": {
+        "input": 288588,
+        "output": 6180
+      },
+      "turns": 13
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "proto/w1232/label.py",
+        "proto/w1232/sheet.py",
+        "proto/w1232/trace_walls.py",
+        "requirements/briefs/W1.232.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "proto/w1232/sheet.py",
+          "problem": "The \"Named rooms\" floor total sums floor_m2 over every room with a name, including rooms in totals[0].no_floor (ceiling \"none\": a named stair, lift, shaft or void). The same sheet shows those rooms as \"none (stair or shaft)\", and the \"All rooms\" total leaves them out (bim/bimmodel/quantities.py, rooms_by_storey). The estimator can therefore get a named-rooms floor area that counts stair or void area, and it can even exceed the all-rooms total.",
+          "fix": "Build `named` from a[\"rooms\"].items(), keeping only rooms that have a name and whose id is not in t[\"no_floor\"]. Use that list for both the sum and the room count."
+        }
+      ],
+      "seconds": 21.8,
+      "tokens": {
+        "input": 150997,
+        "output": 3294
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 131.1,
+  "tokens": {
+    "input": 771341,
+    "output": 19526
+  }
+}

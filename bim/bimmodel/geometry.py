@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable, Sequence
+from itertools import pairwise
 
 from bim.bimmodel.elements import Line, Pt
 
@@ -75,3 +77,80 @@ def shoelace_area(poly: list[Pt]) -> float:
         b = poly[(i + 1) % len(poly)]
         s += a[0] * b[1] - b[0] * a[1]
     return abs(s) / 2
+
+
+Shape = Sequence[Sequence[Pt]]      # one or more loops of corners; a point is inside when an odd number go round it
+
+
+def point_in(p: Pt, shape: Shape) -> bool:
+    inside = False
+    for loop in shape:
+        for i, a in enumerate(loop):
+            b = loop[(i + 1) % len(loop)]
+            if (a[1] > p[1]) != (b[1] > p[1]) and p[0] < a[0] + (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]):
+                inside = not inside
+    return inside
+
+
+def area_where(shapes: Sequence[Shape], wanted: Callable[[tuple[bool, ...]], bool]) -> tuple[float, Pt | None]:
+    """The area of the plane where `wanted` says yes, given for each shape whether the place is inside it; and a point
+    in the widest part of it (none when there is no such area). Cut into strips at every corner and every crossing:
+    between two cuts no two sides cross, so each piece is a trapezoid measured at the strip's middle."""
+    sides = [(k, loop[i], loop[(i + 1) % len(loop)]) for k, shape in enumerate(shapes) for loop in shape
+             for i in range(len(loop))]
+    cuts = {p[1] for _, a, b in sides for p in (a, b)}
+    for i, (_, a, b) in enumerate(sides):
+        for _, c, d in sides[:i]:
+            if min(a[0], b[0]) <= max(c[0], d[0]) and min(c[0], d[0]) <= max(a[0], b[0]) and \
+                    min(a[1], b[1]) <= max(c[1], d[1]) and min(c[1], d[1]) <= max(a[1], b[1]):
+                p = crossing_point((a, b), (c, d))
+                if p is not None:
+                    cuts.add(p[1])
+    ys = sorted(cuts)
+    total, best, at = 0.0, 0.0, None
+    for y0, y1 in pairwise(ys):
+        y = (y0 + y1) / 2
+        if not y0 < y < y1:
+            continue
+        hits = sorted((a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]), k) for k, a, b in sides
+                      if (a[1] > y) != (b[1] > y))
+        state = [False] * len(shapes)
+        for (x0, k), (x1, _) in pairwise(hits):
+            state[k] = not state[k]
+            if x1 > x0 and wanted(tuple(state)):
+                total += (x1 - x0) * (y1 - y0)
+                if min(x1 - x0, y1 - y0) > best:
+                    best, at = min(x1 - x0, y1 - y0), ((x0 + x1) / 2, y)
+    return total, at
+
+
+def shared_area(a: Shape, b: Shape) -> float:
+    return area_where([a, b], all)[0]
+
+
+def drawn_in(poly: Sequence[Pt], by: float) -> list[Pt]:
+    """A convex polygon with every side moved in by `by`; empty when nothing is left."""
+    s = sum(cross(a, poly[(i + 1) % len(poly)]) for i, a in enumerate(poly))
+    pts = list(poly) if s > 0 else list(reversed(poly))
+    out = list(pts)
+    for i, a in enumerate(pts):
+        b = pts[(i + 1) % len(pts)]
+        d, n = sub(b, a), math.dist(a, b)
+        if n < 1e-9:
+            continue
+
+        def depth(p: Pt, a: Pt = a, d: Pt = d, n: float = n) -> float:
+            return cross(d, sub(p, a)) / n - by
+        kept: list[Pt] = []
+        for j, p in enumerate(out):
+            q = out[(j + 1) % len(out)]
+            dp, dq = depth(p), depth(q)
+            if dp >= 0:
+                kept.append(p)
+            if (dp >= 0) != (dq >= 0):
+                t = dp / (dp - dq)
+                kept.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+        out = kept
+        if len(out) < 3:
+            return []
+    return out

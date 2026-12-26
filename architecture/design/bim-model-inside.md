@@ -2,8 +2,9 @@
 
 **What this page is for:** what the BIM model must hold so that code can read partition and lining areas by type,
 door counts by size, and floor, ceiling, wall finish and skirting quantities by room. **Built (W1.228): step 1's part**
-(wall types; type, status and own height on inside walls; their checks; length and gross area by type). **The rest is
-designed, not built**: linings, inside doors and rooms. Both pilot firms need it ([ADR 0112](../../decisions/0112-both-pilot-firms-first.md)): the first
+(wall types; type, status and own height on inside walls; their checks; length and gross area by type). **Built
+(W1.232): rooms** between walls, their checks, floor and ceiling area by room, the empty regions and the
+[floor check](#the-floor-check). **The rest is designed, not built**: linings, inside doors, wall finish and skirting. Both pilot firms need it ([ADR 0112](../../decisions/0112-both-pilot-firms-first.md)): the first
 prices whole buildings, the second prices dry lining, partitions and decoration inside existing ones.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [bim model](bim-model.md) → **this page**.
@@ -23,9 +24,10 @@ flowchart LR
     wall --> open["opening (built)<br/>+ mark, leaf, status"] --> qd["door count by size"]
     open --> qa
     open --> ql
-    wall --> room["room: outline whose<br/>edges name wall faces<br/>and linings"]
+    wall --> room["room (built, no linings yet):<br/>outline whose edges name<br/>wall faces and linings"]
     lin --> room
-    room --> qr["floor, ceiling, wall<br/>finish area; skirting length"]
+    room --> qf["floor and ceiling<br/>area (built)"]
+    room --> qr["wall finish area;<br/>skirting length"]
     open --> qr
 ```
 
@@ -52,7 +54,7 @@ Every add also has a `Source`. "V" is a `Value`: a number, its basis, its questi
 | `WallIn` (built, with its 5 new fields) | `type`: a T id or none; `type_question`; `status`: new, existing or none; `status_question`; `own_wall`: yes when a wall close beside another was looked at twice and is no lining | none means "not said". Outside walls added as today say neither and are listed as "not said" |
 | `LiningIn` (new; id `L1` ...) | `wall`: a W id; `face`: a or b; `start` V, `length` V (along the wall's axis, as an opening's `offset`); `height` V (from the floor); `depth` V (host's face to the lining's room face, any gap included); `type`, `type_question` | always new work. `start` and `length` are on the host's face, so at a corner each lining is as long as the face it covers. An old lining is part of the existing wall. The host may be an inside or an outside wall |
 | `OpeningIn` (built, + 6 fields) | `kind` gains `opening` (no door in it); `mark` or none; `leaf`: single, pair, sliding, not said; `leaf_size`: width V and height V (a pair: both leaves together), or none; `fire`: the printed rating, none, or not said; `status` and `status_question` as a wall's | `width` and `height` stay the hole in the wall, used for areas. A schedule may print the leaf: that goes in `leaf_size` ([the hole from the leaf](#the-hole-from-the-leaf)) |
-| `RoomIn` (new; id `R1` ...) | `storey`, `with_parts` (the other parts' storeys on that floor, as in `close_storey`); `names` (one, or more when open plan; none when not read) and `names_question`; `label_at` (where the name is printed); `loops` (the outline; a second loop round anything standing free inside); `outline_basis`, `outline_question`; `height` V (floor to ceiling); `ceiling`: flat, sloping or stepped, none (a stair or a void), not said; `printed_area` V or none | each loop is a ring of edges |
+| `RoomIn` (built, W1.232; id `R1` ...) | `storey`, `with_parts` (the other parts' storeys on that floor, as in `close_storey`); `names` (one, or more when open plan; none when not read) and `names_question`; `label_at` (where the name is printed: one place or more, as a plan may print one name twice); `loops` (the outline; a second loop round anything standing free inside); `outline_basis`, `outline_question`; `height` V (floor to ceiling); `ceiling`: flat, sloping or stepped, none (a stair or a void), not said; `printed_area` V or none | each loop is a ring of edges |
 | edge of a loop | two points, and what is there: `wall` (W id and face), `lining` (L id), `end` (the end of a wall or lining: its id), `other` (a pier or column drawn but not held: its candidate id), `open` (rooms run into each other), `assumed` (a line code drew across a gap) | `open` and `assumed` edges carry no finish and no skirting; the rest do |
 
 **Choices**
@@ -80,9 +82,9 @@ moves by 0.03 m2. With no height printed at all it is missing.
 
 ## The quantities
 
-Plain code, read only, in `bim/bimmodel/quantities.py`. Built: `partitions_by_type`, length and gross area by storey, type and status; the other
-rows are not. Each total is a `Covered`: the sum over the elements with
-every number, plus the ids left out and why. It is printed as "at least", never as the total, while anything is left out; with nothing in it the total is missing, never 0.
+Plain code, read only, in `bim/bimmodel/quantities.py`. Built: `partitions_by_type`, length and gross area by storey, type and status (W1.228); `floor_area` and
+`rooms_by_storey`, floor and ceiling area (W1.232); the other rows are not. Each total is a `Covered`: the sum over the elements with
+every number, plus the ids left out and why. It is printed as "at least", never as the total, while anything is left out; with nothing in it (a storey that holds only a stair) the total is missing, never 0, and not whole.
 
 | Quantity | How | Later used for (our item; NRM 1; NRM 2) |
 |---|---|---|
@@ -137,6 +139,9 @@ more than 25 mm from its type's.
 
 This shows how a room gets its outline, and where each failure goes.
 
+Built (W1.232) in `bim/bimmodel/regions.py`: the empty regions, the free wall ends (each G) and the lines that close a
+gap. Which line closes which gap is the caller's: the AI's word by id.
+
 ```mermaid
 flowchart TD
     held["walls (doors do not break them)<br/>and linings of one floor,<br/>all its parts"] --> empty["code: the empty regions<br/>between the wall bodies"]
@@ -162,11 +167,17 @@ flowchart TD
 - **Rooms do not wait for `close_storey`.** On real plans many
   storeys do not close (the finders' last run: 0 of 5 jobs; the prototype: 3 of 5), and
   a fit-out may show only part of a floor. A room needs only the walls round it.
+- **What a region is.** Code lays every wall body on a 0.1 mm grid, cuts all their sides where they meet, and walks
+  round each empty space. A gap of 10 mm or less between two walls is a join; a slit that narrow is no room. Each edge
+  names the wall and the face, or the end, it lies on.
+- **A pier or a thin glazed screen is not a wall held.** A screen under 50 mm thick would be refused as a wall, so it is
+  a line of kind `other`, with its id, and so is a pier's side. An `other`, `open` or `assumed` edge that runs along a face or an end of a wall held is
+  refused (`room-edge`).
 - **Order of adds on a storey:** types, existing and outside walls, new walls, linings and openings, rooms, then the close where there is one. A wall
   found after the rooms means the whole job is rebuilt, as the job design says.
 
 <a id="the-floor-check"></a>
-### The floor check: the rooms check the walls (designed, not built)
+### The floor check: the rooms check the walls (built, W1.232)
 
 The outside walls fix the space, and the rooms must fill it ([ADR 0115](../../decisions/0115-rooms-next-inside-the-outside-walls.md)).
 This shows what each kind of misfit says about the walls.
@@ -177,7 +188,9 @@ flowchart TD
     rooms["rooms held on that floor"] --> cmp
     cmp -- "a region leaks out" --> leak["an outside wall is<br/>missed or short"]
     cmp -- "a patch is no room" --> patch["a room or a shaft not held:<br/>listed with its area and place"]
-    cmp -- "a room holds two names,<br/>or is larger than printed" --> miss["an inside wall is missed"]
+    cmp -- "two names are printed in a room,<br/>or it is larger than printed" --> miss["an inside wall is missed"]
+    cmp -- "a room is smaller<br/>than printed" --> less["a wall that is none,<br/>or in the wrong place"]
+    cmp -- "a room lies outside<br/>the outside walls" --> out["another building's room, or an<br/>outside wall in the wrong place"]
     cmp -- "rooms along one side all differ<br/>from their printed size the same way" --> off["that outside wall<br/>is in the wrong place"]
     cmp -- "yes" --> ok["the floor's walls and rooms agree"]
 ```
@@ -188,13 +201,24 @@ flowchart TD
   had one: "9 of 12 rooms checked against a printed area", never just "agrees".
 - **Where the outside walls do not close**, or the plan shows part of a floor, there is no space to fill: the check is
   "not run", said in the list, and the rooms stand on their own checks.
-- It runs with step 4 of the build order.
+  Built so: only the space comparison is "not run"; names, areas and sides are still checked, since they need no ring.
+- **What it cannot see without a ring:** a space with no printed name that runs out between the walls. Nothing says a room
+  is there (P273).
+- **A closed floor is looked at whole:** all the parts it was closed with, named or not.
+- **Every name the reading found is accounted for:** a room holds it, or the check asks. A name inside a held room that
+  does not hold it is "two names", or "name left out" when the room is held with none. The result says how many
+  names it was given: with 0, no leak and no left-out name can be seen (W1.233).
+- Built in `bim/bimmodel/floor_check.py`, read only. It answers `Ask`s (leak, patch, two names, name left out, outside,
+  larger or smaller than printed, wall out of place); the caller raises them with `ask`. A patch, or a part of a room
+  outside the ring, is asked about from 0.1 m2; a patch with a name in it, however small. A wall is asked about when
+  two or more rooms along it are off by 25 mm or more the same way.
 
 ## The checks
 
 Contract checks first, as today, on every new object. Numbers are first values with no run behind them; each goes into
 the [rules register](rules-register.md) when built. All fits are within 10 mm unless said. Built (W1.228): the first
-nine rows down to `wall-taller`, and `lining-is-wall`.
+nine rows down to `wall-taller`, and `lining-is-wall`. Built (W1.232): the last nine rows, `rooms-held` to `room-height`, for walls; an
+edge that names a lining is refused until linings are built.
 
 | Id | On | Rule | Must refuse |
 |---|---|---|---|
@@ -232,6 +256,12 @@ pieces counts as one, its pieces added up; `own_wall` may stand on either of the
 On add it looks at the wall's own storey; when parts of a floor close together it runs again over all their walls
 (W1.229, [any order of adds](bim-model.md#any-order-of-adds)).
 
+How the room checks are built, where the rows leave it open (W1.232). They measure the room against the walls held and do
+not use the region finder, so they can catch its slips. `room-closed` also refuses edges that touch: two spaces that meet
+in a point are two rooms. `room-hides-wall` lets a body be 10 mm inside. `room-label`: no two rooms use one printed name,
+whichever comes first. When parts of a floor close together, `room-hides-wall`, `room-label`, `rooms-overlap`
+and "an `open`, `assumed` or `other` edge runs along no wall" run again over all their rooms and walls.
+
 ## What is held as a question
 
 One per cause and storey, as built:
@@ -244,18 +274,23 @@ One per cause and storey, as built:
 
 Listed in the run report and in no total: walls to be removed, rooms not closed, linings refused, window reveals.
 
+<a id="build-order"></a>
 ## Build order
 
 **A real job from step 1; no sheet generator first.** Must-refuse tests are tiny walls written in code, as in
 `tests/test_bim_model.py`. A drawn sheet is added only for a slip seen on a real plan. Every step ends with a list an
 estimator can read, and stops and reports at its first failed mark.
 
+**Step 4 was taken before steps 2 and 3** (W1.232, [ADR 0115](../../decisions/0115-rooms-next-inside-the-outside-walls.md)). Floors and ceilings need rooms, and rooms
+need neither doors nor linings: a door does not break a wall, and a lining moves a wall's face by about 0.1 m, which the
+list says. Wall finish and skirting do need them, so that part of step 4 waits.
+
 | Step | What | What a firm gets | Mark, fixed before the run |
 |---|---|---|---|
 | **1** | **New partitions by type on one plan of B-002.** BIM model: `WallTypeIn`; type, status and height on inside walls; the `thickness`, `type-*`, `status-*`, `inside-height`, `lining-is-wall` checks; length and gross area by type. Reading: see below | **second firm: partition length and gross area by type**, each wall with its source; length alone where no height is printed | 80% of the partition runs counted by eye beforehand are held, and no lining among them; length by type within 10% of the length measured by hand on that count. Area is compared with our calibrated take-off and reported, not a mark: height is not known to be there |
 | 2 | Doors and openings in those partitions; the door schedule's sizes | door count by size; partition net area, both faces | the count equals the count by eye; every partition with a door has a net area, or its missing number is named |
 | 3 | Linings on the same plan | lining area by type, gross and net | as step 1 |
-| 4 | Rooms, on the same plan: needs its existing walls too; the [floor check](#the-floor-check) | floors, ceilings, wall finish, skirting | 80% of named rooms held with an outline not assumed; the outline's own area, before any printed one is used, within 10% of the printed |
+| **4** (floors and ceilings: done, W1.232) | Rooms, on the same plan: needs its existing walls too; the [floor check](#the-floor-check) | floors, ceilings, wall finish, skirting | 80% of named rooms held with an outline not assumed; the outline's own area, before any printed one is used, within 10% of the printed |
 | 5 | The same on one storey of B-004 and one work job of the first firm | both firms' lists | as above |
 | 6 | The drawing reader replaces step 1's rough reading: all finders, labels by id | nothing new; repeatable | the same walls, wall by wall |
 
@@ -305,6 +340,53 @@ the plan), frozen first; a first count was set aside unread because its prompt l
   it takes the stud layer for the wall (P256). **What this design needs:** one mark can mean two build-ups on two
   drawings of one job, which `type-twice` would refuse (P257).
 
+<a id="result-of-step-4"></a>
+### Result of step 4, rooms (W1.232, 26 Dec 2026)
+
+The same plan as step 1. It prints a name and an area in 9 rooms, and no room dimensions. Both marks passed. The count is an
+AI count (a fresh session that saw only the plan's picture), frozen with a hash before any reading by code.
+
+**Read this with the pass:**
+
+- **The floor check did not run on the whole floor.** The outside walls do not close on this plan, so nobody compared the
+  rooms with the space inside them. Only names, areas and sides were checked.
+- **The floor check was silent about a large room that is not held.** Its thin outside wall was refused (`faces-parallel`,
+  0.68 degrees), the plan prints no name in it, and nothing asked (P273).
+- **Both fix rounds used the printed areas.** The code was mended while they were in view, on this one plan. So 9 of 9 is
+  not a blind result and says nothing yet about another drawing.
+- **The repeat reading held 8 of 9**, not 9.
+
+| | Reading 1 (the list) | Reading 2 (a repeat, same code) |
+|---|---|---|
+| named rooms held, outline not assumed (mark: 80%) | 9 of 9 | 8 of 9; the ninth refused by `room-area`, then held as assumed |
+| outline against printed area (mark: within 10%) | all 9 within 3.6%; 8 within 2.0% | 8 of 8 within 2.0%; the ninth is 5.8% off |
+| rooms held with no name (corridor, cupboards, shafts, stair) | 8 | 9 |
+| floor area, stair and shafts left out | 154.4 m2 | not used |
+| ceiling area, flat ceilings only | "at least" 87.8 m2, 7 of 14 rooms | not used |
+
+This shows how the walls round the rooms were read (54 walls, 143.7 m).
+
+```mermaid
+flowchart LR
+    new["17 new walls, 23.4 m<br/>found in step 1"] --> held["54 walls held"]
+    hatch["4 outside walls, 39.3 m<br/>found: hatched strips"] --> held
+    ai["33 existing walls, 81.0 m (56%)<br/>+ 16 piers: traced by the AI,<br/>measured on drawn lines"] --> held
+    held --> rooms["code: 17 empty spaces<br/>closed, 17 rooms held"]
+    gaps["3 glazed screens and<br/>1 open side, named by the AI"] --> rooms
+```
+
+- **The floor check led both fix rounds.** The first pass held 4 of the 9 named rooms. The check named 6 places where a name ran out
+  between the walls and one empty patch. The causes were three walls refused or not measured, and four gaps not yet
+  named. Every slip became a small failing case first (`proto/w1232/cases.py`): a face
+  drawn in pieces, a wall that is nearly all door, a strip run into another, a slit beside a pier, an end on a hatch line.
+- **On the final readings the check asks 0 times in reading 1 and once in reading 2:** one room larger than printed. No wall was
+  missed there; one traced wall stood about 0.1 m off.
+- **Not in the totals:** the lobby floor beside the stair (P274), linings, the screens themselves (P272), 7 ceilings (6 with nothing
+  printed, 1 stepped).
+
+What the next plan needs: found walls in place of traced ones (P255, P256). Reading 2 shows that a traced wall can move by 0.1 m from one
+session to the next.
+
 ## What the documents in git cannot tell us
 
 The drawing survey covers the first firm's jobs only, one plan each; for the second firm git holds only
@@ -332,16 +414,27 @@ that stops short of a window deducts nothing for it; one wall with no height lea
 two linings in an inside and an outside corner; a nib; a room across two parts; a low lining under a high ceiling; a
 blocked doorway under a lining.
 Existing tests that add an inside wall with no height or status gain both (done, W1.228). Built: the tests of step 1's
-checks and of `partitions_by_type`.
+checks and of `partitions_by_type`; in `tests/test_bim_rooms.py`, the room checks, the regions, floor and ceiling areas and the
+floor check (W1.232, W1.233). Each room check, and each that runs again at the close, was switched off once, and a test then failed.
 
 ## Code map
 
 Built (W1.228): `WallTypeIn`, `WallType`, `add_wall_type`, the wall's new fields and step 1's checks; `Covered`,
-`partitions_by_type`. Planned, not built:
+`partitions_by_type`. Built (W1.232):
+
+| File | What |
+|---|---|
+| `bim/bimmodel/elements.py`, `bimmodel.py` | `RoomIn`, `Edge`, `Room`, `add_room`, the order of its checks |
+| `bim/bimmodel/room_rules.py` | the room checks, one function each |
+| `bim/bimmodel/regions.py` | the empty regions between wall bodies, free wall ends; standard library only |
+| `bim/bimmodel/floor_check.py` | the floor check |
+| `bim/bimmodel/quantities.py` | `floor_area`, `rooms_by_storey` |
+| `tests/test_bim_rooms.py` | their tests |
+
+Planned, not built:
 
 | Planned | What |
 |---|---|
-| `bim/bimmodel/elements.py`, `bimmodel.py`, `rules.py` | `add_lining`, `add_room`, the opening's new fields, their checks |
-| `bim/bimmodel/quantities.py` | net areas, linings, doors, rooms |
-| `bim/bimmodel/regions.py` | step 4: the empty regions between wall bodies, standard library only. The checks do not reuse it, so they can catch its slips |
+| `bim/bimmodel/elements.py`, `bimmodel.py`, `rules.py` | `add_lining`, the opening's new fields, their checks |
+| `bim/bimmodel/quantities.py` | net areas, linings, doors, wall finish and skirting |
 | `bim/reader/labels.py` | step 6: the closed sets above; one thickness range shared with the BIM model, not its own copy |
