@@ -2,16 +2,16 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for five pieces: the level finders
+openings. **Designed, not built, but for six pieces: the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
-([as built](#pieces-and-traces-settled), W1.237), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
+([as built](#pieces-and-traces-settled), W1.237), **how far an open line goes** ([as built](#open-lines), W1.244), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
 and **the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240). It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `settle.py` and `room_names.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `settle.py`, `open_lines.py` and `room_names.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -357,6 +357,33 @@ flowchart TD
 - **Limits.** Two found pieces that lie on each other are not settled (seen: two leaves of one wall that lap once each is moved out
   to its plaster line). A leaf gives way before the whole wall is offered; if that is then refused for crossing another wall, neither is held
   (P282).
+
+<a id="open-lines"></a>
+### Open lines and edges along a wall (built, W1.244)
+
+Where the AI says a gap is "open between rooms", code draws a line from the wall's end straight ahead to the next wall. Where the gap is only a nib inside one
+room, that line cuts the room in two, and one half has no name. This shows how code decides. Used today by the rough
+[rooms reading](bim-model-inside.md#result-of-the-open-lines).
+
+```mermaid
+flowchart TD
+    line["an open line, cut where the space<br/>on either side of it changes"] --> named{"a space with no printed name on one side,<br/>a named room with a printed area on the other?"}
+    named -- "no" --> stays["the line stays"]
+    named -- "yes" --> alone{"does the named room fit<br/>its printed area alone?"}
+    alone -- "yes" --> stays
+    alone -- "no" --> both{"do the two together fit it,<br/>and is that so for one room only?"}
+    both -- "yes" --> gone["that stretch of the line goes:<br/>one room"]
+    both -- "no" --> doubt["the line stays; the space with no name is<br/>held as assumed, with a question"]
+```
+
+- **"Fits" is `room-area`'s own 5%,** read from the BIM model's checks. No check and no tolerance changed, and every room is still offered and may be refused.
+- **Only the printed area can take a line away.** Beside a room with nothing printed the line stays, right or wrong. A line between two named rooms stays,
+  also where both areas say it is in the wrong place: `room-area` then marks both rooms.
+- **So the printed area is used up there.** A room made whole this way fits its print because the print chose it. A wrong pair could fit by chance.
+- **An edge that lies along a held wall names that wall.** An open line, an assumed line or a pier's side may run along a wall's face or end, within the 10 mm of
+  `room-edge`. That stretch is offered as the wall's face or end, the rest as it was. The outline keeps its shape.
+- **Nothing goes in silence.** The stretches taken away are listed in the run (`open_stretches_gone`).
+- **Limits.** Only a room and one nameless space are tried at a time: where neither of two nameless spaces makes the room whole by itself, it stays cut, and marked.
 
 <a id="two-looks"></a>
 ### The AI is asked for whole walls, then looks again once (W1.242)
@@ -851,7 +878,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders, `faces.py`, `settle.py` and `room_names.py`)
+## Code map (planned, not built, but for the level finders, `faces.py`, `settle.py`, `open_lines.py` and `room_names.py`)
 
 | Planned | What |
 |---|---|
@@ -860,6 +887,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
+| `bim/reader/job/open_lines.py` | step 3: how far an open line goes, and the wall an edge lies along, **built** (W1.244); tests in `tests/test_open_lines.py` |
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
 | `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |

@@ -35,8 +35,9 @@ from bim.bimmodel import (
 from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
-from bim.bimmodel.regions import ClosingLine, Pier, body_of, empty_regions, free_ends
+from bim.bimmodel.regions import ClosingLine, Pier, body_of, free_ends
 from bim.reader.job.faces import faces, moved_out
+from bim.reader.job.open_lines import Printed, along_walls, open_lines
 from bim.reader.job.room_names import Text, area_to_check, room_names, rooms_among
 from bim.reader.job.settle import Strip, settle
 from bim.reader.sheet_vectors import read_vectors
@@ -269,7 +270,6 @@ def main(config: Path, run: Path) -> None:
             kind = KINDS[word]
             closing.append(ClosingLine(gap["start"], gap["end"], kind, gap["id"] if kind == "other" else None))
             shut[gap["id"]] = word
-    regions = empty_regions(walls.values(), closing, piers)
 
     printed = room_names(page_texts(cfg["plan"]), tuple(cfg["plan_box_mm"]))
     names = printed.names
@@ -281,11 +281,21 @@ def main(config: Path, run: Path) -> None:
     on_plan = [(i, t) for i, t in printed.lone_areas if inside(t.box, cfg["plan_box_mm"])]
     if on_plan:
         ask("area read, no name: which room is each? " + "; ".join(f"{i} {t.text}" for i, t in on_plan), st)
+
+    def read_in(r):                                           # the names printed inside a space, and the rooms they name
+        mine = [n for n in names if g.point_in(up(n.at), r.points)]
+        return mine, rooms_among(mine)
+
+    def says(r):
+        who = read_in(r)[1]
+        area = area_to_check(who)
+        return Printed(len(who), area[0] if area else None)
+    opened = open_lines(list(walls.values()), closing, piers, says)          # W1.244: a line cuts no room the sheet says is whole
+    regions = opened.regions
     rooms, rg, area_from = {}, [], {}
     for i, r in enumerate(regions):
         rid = f"RG{i + 1}"
-        mine = [n for n in names if g.point_in(up(n.at), r.points)]
-        who = rooms_among(mine)
+        mine, who = read_in(r)
         labels, check_m2 = [n.name for n in who], area_to_check(who)
         area = Value(check_m2[0], PRINTED[check_m2[1].split(":")[0]]) if check_m2 else None
         area_from[rid] = check_m2[1] if check_m2 else None
@@ -297,10 +307,13 @@ def main(config: Path, run: Path) -> None:
         v = words.get("heights_mm", {}).get(word.get("height"))
         qn = None if len(labels) == 1 else ask("room with no name, or with two: cupboard, shaft, open plan, or a wall "
                                                "missed?", rid)
-        assumed = any(e.kind == "assumed" for loop in r.loops for e in loop)
+        loops = along_walls(r.loops, list(walls.values()))
+        assumed = any(e.kind == "assumed" for loop in loops for e in loop)
         qo = ask("a side of the outline is a line code drew: what stands there?", rid) if assumed else None
+        if not assumed and i in opened.doubted:
+            assumed, qo = True, ask("a space with no name, open to a room that does not fit its printed area: part of that room?", rid)
         room = dict(  # noqa: C408
-                    storey=st, loops=r.loops, names=tuple(labels), label_at=tuple(up(n.at) for n in mine),
+                    storey=st, loops=loops, names=tuple(labels), label_at=tuple(up(n.at) for n in mine),
                     names_question=qn, ceiling=ceiling if ceiling != "cannot tell" else "not said",
                     height=Value(v / 1000, Basis.DIMENSIONED) if v else Value(None, Basis.MISSING, ask(
                         "ceiling height not printed or not told for this room", rid)),
@@ -346,6 +359,7 @@ def main(config: Path, run: Path) -> None:
            "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
+           "open_stretches_gone": opened.gone,
            "refusals_by_rule": dict(Counter(x["answer"] for x in log if not re.fullmatch(r"[WR]\d+", x["answer"]))),
            "settled": [{"id": a, "by": b} for a, b in done.gave_way], "log": log, "questions_from_check": len(model.questions) - before,
            "questions": [{"id": x.id, "cause": x.cause, "elements": x.elements} for x in model.questions.values()],
