@@ -6,6 +6,7 @@ wall: the west room is 3.0 x 4.0, the east room 2.9 x 4.0. Every refusal leaves 
 """
 from __future__ import annotations
 
+import math
 from dataclasses import replace
 
 import pytest
@@ -852,6 +853,15 @@ def test_floor_check_a_wall_refused_on_another_storey_is_not_named():
     up = replace(shell()[2], storey="01")
     [ask] = spaces(floor_check(open_east(), "00", refused=(("H5", up),)))
     assert "H5" not in ask.ids and "is a wall missed there?" in ask.cause
+
+
+@pytest.mark.parametrize("x", [20.0, math.nan, math.inf])
+def test_floor_check_a_wall_refused_for_a_bad_face_does_not_stop_the_check(x):
+    """A face with no length, or no place, is refused by the contract; the other questions still come."""
+    bad = WallIn("00", ((x, 0), (x, 0)), ((x, 0.3), (x, 0.3)), True, SRC, Basis.SCALED)
+    assert not new().add_wall(bad).accepted
+    [ask] = spaces(floor_check(open_east(), "00", refused=(("H7", bad),)))
+    assert "H7" not in ask.ids
 
 
 def test_floor_check_with_no_outside_wall_says_the_open_spaces_did_not_run():

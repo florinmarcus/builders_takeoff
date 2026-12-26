@@ -44,6 +44,8 @@ def distance_to_line(p: Pt, line: Line) -> float:
 def distance_to_segment(p: Pt, seg: Line) -> float:
     a, b = seg
     d = sub(b, a)
+    if dot(d, d) == 0:                                     # no length: a point
+        return math.dist(p, a)
     t = max(0.0, min(1.0, dot(sub(p, a), d) / dot(d, d)))
     return math.dist(p, (a[0] + d[0] * t, a[1] + d[1] * t))
 
