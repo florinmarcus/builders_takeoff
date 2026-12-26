@@ -5,23 +5,26 @@ import pytest
 
 from bim.bimmodel import Basis, BimModel, RoomIn, Source, StoreyIn, Value, WallIn
 from bim.bimmodel import geometry as g
+from bim.bimmodel.quantities import floor_area
 from bim.bimmodel.regions import ClosingLine, Pier, empty_regions, free_ends, region_at
-from bim.reader.job.open_lines import Printed, along_walls, open_lines
+from bim.reader.job.open_lines import Printed, Split, along_walls, open_lines, splits
 
 SRC = Source("made up", 1, "drawn by code")
 
 
-def held(*boxes):
-    """A BIM model with these walls held: x0, x1, y0, y1, each running along its longer side."""
+def held(*boxes, assumed=()):
+    """A BIM model with these walls held: x0, x1, y0, y1, each running along its longer side; `assumed`: places of those
+    nobody drew."""
     model = BimModel()
     q = model.ask("not printed", "00", ("00",)).id
     none = Value(None, Basis.MISSING, q)
     model.add_storey(StoreyIn("00", none, none, SRC))
-    for x0, x1, y0, y1 in boxes:
+    for n, (x0, x1, y0, y1) in enumerate(boxes):
         a, b = (((x0, y0), (x1, y0)), ((x0, y1), (x1, y1))) if x1 - x0 > y1 - y0 else (
             ((x0, y0), (x0, y1)), ((x1, y0), (x1, y1)))
         r = model.add_wall(WallIn(storey="00", face_a=a, face_b=b, external=False, status="existing", height=none,
-                                  basis=Basis.SCALED, source=SRC))
+                                  basis=Basis.ASSUMED if n in assumed else Basis.SCALED,
+                                  question=q if n in assumed else None, source=SRC))
         assert r.accepted, r.message
     return model, q
 
@@ -32,7 +35,8 @@ def ring(x, y):
 
 
 def opened(model):
-    return [ClosingLine(e.start, e.end, "open") for e in free_ends(model.walls.values()) if e.end]
+    ends = [e for e in free_ends(model.walls.values()) if e.end]
+    return [ClosingLine(e.start, e.end, "open", f"G{n}") for n, e in enumerate(ends, 1)]
 
 
 def print_at(*names):
@@ -62,7 +66,7 @@ def test_a_nib_in_an_en_suite_cuts_nothing_when_the_print_says_one_room():
     walls, lines = list(model.walls.values()), opened(model)
     assert [round(r.area, 2) for r in empty_regions(walls, lines)] == [4.6, 4.3]            # what P280 is about
     done = open_lines(walls, lines, (), print_at((2, 0.5, 8.9)))
-    assert areas(done) == [8.9] and done.doubted == () and len(done.gone) == 1
+    assert areas(done) == [8.9] and len(done.gone) == 1
 
 
 def test_two_named_rooms_keep_the_line_between_them():
@@ -70,25 +74,25 @@ def test_two_named_rooms_keep_the_line_between_them():
     done = open_lines(list(model.walls.values()), opened(model), (), print_at((2, 0.5, 4.6), (2, 2.5, 4.2)))
     assert areas(done) == [4.6, 4.3] and done.gone == ()
     done = open_lines(list(model.walls.values()), opened(model), (), print_at((2, 0.5, 6.0), (2, 2.5, 2.9)))
-    assert areas(done) == [4.6, 4.3] and done.gone == () and done.doubted == ()
+    assert areas(done) == [4.6, 4.3] and done.gone == ()
 
 
 def test_a_room_that_fits_its_print_alone_keeps_its_line():
     model, _ = held(*ring(3, 3), NIB)
     done = open_lines(list(model.walls.values()), opened(model), (), print_at((2, 0.5, 4.6)))
-    assert areas(done) == [4.6, 4.3] and done.gone == () and done.doubted == ()
+    assert areas(done) == [4.6, 4.3] and done.gone == ()
 
 
 def test_nothing_printed_proves_nothing():
     model, _ = held(*ring(3, 3), NIB)
     done = open_lines(list(model.walls.values()), opened(model), (), print_at((2, 0.5, None)))
-    assert areas(done) == [4.6, 4.3] and done.gone == () and done.doubted == ()
+    assert areas(done) == [4.6, 4.3] and done.gone == ()
 
 
-def test_a_nameless_space_beside_a_room_that_fits_neither_way_is_in_doubt():
+def test_a_space_that_does_not_make_the_room_whole_stays_apart():
     model, _ = held(*ring(3, 3), NIB)
     done = open_lines(list(model.walls.values()), opened(model), (), print_at((2, 0.5, 6.5)))
-    assert areas(done) == [4.6, 4.3] and done.gone == () and done.doubted == (1,)
+    assert areas(done) == [4.6, 4.3] and done.gone == ()
 
 
 def test_a_space_that_would_make_two_rooms_whole_goes_to_neither():
@@ -97,15 +101,15 @@ def test_a_space_that_would_make_two_rooms_whole_goes_to_neither():
     walls = list(model.walls.values())
     assert [round(r.area, 2) for r in empty_regions(walls, lines)] == [6.1, 5.6, 6.1]
     both = open_lines(walls, lines, (), print_at((2, 0.5, 11.6), (2, 5.5, 11.6)))
-    assert areas(both) == [6.1, 5.6, 6.1] and both.doubted == (1,)
+    assert areas(both) == [6.1, 5.6, 6.1]
     one = open_lines(walls, lines, (), print_at((2, 0.5, 11.6), (2, 5.5, 6.2)))
-    assert areas(one) == [11.7, 6.1] and one.doubted == ()
+    assert areas(one) == [11.7, 6.1]
 
 
 def test_a_room_that_two_spaces_would_make_whole_gets_neither():
     model, _ = held(*ring(3, 6), (0, 1.0, 2, 2.1), (0, 1.0, 3.9, 4))
     done = open_lines(list(model.walls.values()), opened(model), (), print_at((2, 3, 11.6)))
-    assert areas(done) == [6.1, 5.6, 6.1] and done.gone == () and done.doubted == (0, 2)
+    assert areas(done) == [6.1, 5.6, 6.1] and done.gone == ()
 
 
 def test_a_bay_with_a_line_at_each_end_of_it_loses_both():
@@ -170,3 +174,86 @@ def test_edges_that_lie_along_no_wall_are_left_as_they_are():
     walls = list(model.walls.values())
     for r in empty_regions(walls, opened(model)):
         assert along_walls(r.loops, walls) == r.loops
+
+
+def split_up(model, lines, says):
+    walls = list(model.walls.values())
+    regions = open_lines(walls, lines, (), says).regions
+    return splits(regions, [along_walls(r.loops, walls) for r in regions], walls, says)
+
+
+def rounded(found):
+    return [Split(s.line, s.sides, s.marked, s.whole, s.area and round(s.area, 2)) for s in found]
+
+
+def test_two_rooms_and_one_line_with_nothing_printed_are_both_marked_and_sure_together():
+    model, _ = held(*ring(3, 3), NIB)
+    assert rounded(split_up(model, opened(model), print_at((2, 0.5, None), (2, 2.5, None)))) == [
+        Split("G1", (0, 1), (0, 1), (0, 1), 8.9)]
+
+
+def test_three_rooms_and_two_lines_are_two_questions_and_only_the_three_are_sure():
+    model, _ = held(*ring(3, 6), (0, 1.0, 2, 2.1), (0, 1.0, 3.9, 4))
+    assert rounded(split_up(model, opened(model), print_at((2, 0.5, None), (2, 3, None), (2, 5.5, None)))) == [
+        Split("G1", (0, 1), (0, 1), (0, 1, 2), 17.8), Split("G2", (1, 2), (1, 2), (0, 1, 2), 17.8)]
+
+
+def test_a_printed_area_that_agrees_clears_its_own_side_only():
+    """The line may still be 5% of the first room out, which can be much more of the second."""
+    model, _ = held(*ring(3, 3), NIB)
+    assert rounded(split_up(model, opened(model), print_at((2, 0.5, 4.6), (2, 2.5, None)))) == [
+        Split("G1", (0, 1), (1,), (0, 1), 8.9)]
+
+
+def test_printed_areas_on_both_sides_leave_nothing_to_mark():
+    model, _ = held(*ring(3, 3), NIB)
+    assert split_up(model, opened(model), print_at((2, 0.5, 4.6), (2, 2.5, 4.3))) == ()
+
+
+def test_a_printed_area_that_disagrees_leaves_nothing_sure():
+    model, _ = held(*ring(3, 3), NIB)
+    assert split_up(model, opened(model), print_at((2, 0.5, 12.0))) == (Split("G1", (0, 1), (1,), (0, 1), None),)
+
+
+def test_beside_a_wall_that_is_assumed_nothing_is_sure():
+    model, _ = held(*ring(3, 3), NIB, assumed=(1,))
+    assert split_up(model, opened(model), print_at()) == (Split("G1", (0, 1), (0, 1), (0, 1), None),)
+
+
+def test_an_open_line_with_no_id_is_refused():
+    model, _ = held(*ring(3, 3), NIB)
+    with pytest.raises(ValueError, match="its own id"):
+        split_up(model, [ClosingLine((1.0, 1.55), (3, 1.55), "open")], print_at())
+
+
+def test_with_another_edge_assumed_nothing_is_sure_not_even_together():
+    model, _ = held((-0.1, 3.1, -0.1, 0), (-0.1, 0, 0, 3), (3, 3.1, 0, 3), NIB)
+    lines = [ClosingLine((1.0, 1.55), (3, 1.55), "open", "G1"), ClosingLine((0, 3), (3, 3), "assumed")]
+    assert split_up(model, lines, print_at()) == (Split("G1", (0, 1), (0, 1), (0, 1), None),)
+
+
+def test_an_open_line_with_no_closed_space_behind_it_marks_the_one_room():
+    model, _ = held((-0.1, 3.1, -0.1, 0), (-0.1, 0, 0, 3), (3, 3.1, 0, 3))
+    assert split_up(model, [ClosingLine((0, 3), (3, 3), "open", "G1")], print_at((1, 1, None))) == (Split("G1", (0,), (0,), (0,), None),)
+
+
+def test_each_line_is_one_question_whatever_it_borders():
+    """Two lines between the same two rooms; then one line with two rooms on its far side."""
+    model, _ = held(*ring(3, 3), (1.0, 2.0, 1.5, 1.6))
+    assert sorted(rounded(split_up(model, opened(model), print_at())), key=lambda s: s.line) == [
+        Split("G1", (0, 1), (0, 1), (0, 1), 8.9), Split("G2", (0, 1), (0, 1), (0, 1), 8.9)]
+    model, _ = held(*ring(3, 3), (1.4, 1.5, 1.55, 3.0))
+    line = ClosingLine((0, 1.55), (3, 1.55), "open", "G1")
+    assert rounded(split_up(model, [line], print_at())) == [Split("G1", (0, 1, 2), (0, 1, 2), (0, 1, 2), 8.86)]
+
+
+def test_rooms_held_as_assumed_by_the_bim_model_give_an_assumed_floor():
+    model, _ = held(*ring(3, 3), NIB)
+    r = empty_regions(list(model.walls.values()), opened(model))[0]
+    q = model.ask("where does the one end?", "00", ("RG1", "RG2")).id
+    none = Value(None, Basis.MISSING, q)
+    answer = model.add_room(RoomIn(storey="00", loops=r.loops, names=("A",), label_at=((0.5, 0.5),), ceiling="flat",
+                                   height=none, source=SRC, outline_basis=Basis.ASSUMED, outline_question=q))
+    assert answer.accepted, answer.message
+    floor = floor_area(model, answer.id)
+    assert (floor.basis, floor.question, round(floor.number, 2)) == (Basis.ASSUMED, q, round(r.area, 2))

@@ -5,7 +5,7 @@ schedule) into the BIM model: the outside walls of every storey, the parts of th
 openings. **Designed, not built, but for six pieces: the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
-([as built](#pieces-and-traces-settled), W1.237), **how far an open line goes** ([as built](#open-lines), W1.244), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
+([as built](#pieces-and-traces-settled), W1.237), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
 and **the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240). It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
@@ -359,7 +359,7 @@ flowchart TD
   (P282).
 
 <a id="open-lines"></a>
-### Open lines and edges along a wall (built, W1.244)
+### Open lines and edges along a wall (built, W1.244, W1.245)
 
 Where the AI says a gap is "open between rooms", code draws a line from the wall's end straight ahead to the next wall. Where the gap is only a nib inside one
 room, that line cuts the room in two, and one half has no name. This shows how code decides. Used today by the rough
@@ -373,15 +373,22 @@ flowchart TD
     alone -- "yes" --> stays
     alone -- "no" --> both{"do the two together fit it,<br/>and has neither another<br/>it would fit with?"}
     both -- "yes" --> gone["that stretch of the line goes:<br/>one room"]
-    both -- "no" --> doubt["the line stays; the space with no name is<br/>held as assumed, with a question"]
+    both -- "no" --> stays
+    stays --> check{"each room beside it: is an area or size<br/>printed for it?"}
+    check -- "yes" --> area["the BIM model's room-area check:<br/>agrees: held as sure;<br/>disagrees: held as assumed"]
+    check -- "no" --> mark["held as assumed (W1.245);<br/>one question for each line"]
 ```
 
 - **"Fits" is `room-area`'s own 5%,** read from the BIM model's checks. No check and no tolerance changed, and every room is still offered and may be refused.
 - **Only the printed area can take a line away.** Beside a room with nothing printed the line stays, right or wrong. A line between two named rooms stays,
   also where both areas say it is in the wrong place: `room-area` then marks both rooms.
-- **One room, one space.** Where a space would make two rooms whole, or two spaces would each make the same room whole, nobody knows which: every line stays and each such
-  space is held as assumed, with its question.
+- **One room, one space.** Where a space would make two rooms whole, or two spaces would each make the same room whole, nobody knows which: every line stays.
 - **So the printed area is used up there.** A room made whole this way fits its print because the print chose it. A wrong pair could fit by chance.
+- **A room that rests on an open line, with nothing printed to check it, is held as assumed (W1.245).** Where the line stands is a judgement, not a drawn wall. A printed area that
+  agrees clears its own room only: 5% of a large room can be much of the small one beside it. An open line that lies along a held wall all the way marks nothing.
+- **One question for each open line,** naming every room beside it. It also says what is sure: the area of all the rooms joined by open lines, together, where
+  every other edge of theirs is held and none is assumed. No area is called sure where another side is open to no closed space, or where one of these rooms does not fit its printed area. The
+  BIM model's own assumed basis and questions are used; a room with two such lines points to one of the questions, and both name the room.
 - **An edge that lies along a held wall names that wall.** An open line, an assumed line or a pier's side may run along a wall's face or end, within the 10 mm of
   `room-edge`. That stretch is offered as the wall's face or end, the rest as it was. The outline keeps its shape.
 - **Nothing goes in silence.** The stretches taken away are listed in the run (`open_stretches_gone`).
@@ -889,7 +896,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
-| `bim/reader/job/open_lines.py` | step 3: how far an open line goes, and the wall an edge lies along, **built** (W1.244); tests in `tests/test_open_lines.py` |
+| `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245); tests in `tests/test_open_lines.py` |
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
 | `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |

@@ -302,7 +302,7 @@ list says. Wall finish and skirting do need them, so that part of step 4 waits.
 | 2 | Doors and openings in those partitions; the door schedule's sizes | door count by size; partition net area, both faces | the count equals the count by eye; every partition with a door has a net area, or its missing number is named |
 | 3 | Linings on the same plan | lining area by type, gross and net | as step 1 |
 | **4** (floors and ceilings: done, W1.232) | Rooms, on the same plan: needs its existing walls too; the [floor check](#the-floor-check) | floors, ceilings, wall finish, skirting | 80% of named rooms held with an outline not assumed; the outline's own area, before any printed one is used, within 10% of the printed |
-| 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237, W1.239, [W1.242](#result-of-two-looks), [W1.244](#result-of-the-open-lines)) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
+| 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237, W1.239, [W1.242](#result-of-two-looks), [W1.244](#result-of-the-open-lines), [W1.245](#result-of-the-marks)) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
 | 6 | The drawing reader replaces step 1's rough reading: all finders, labels by id | nothing new; repeatable | the same walls, wall by wall |
 
 **How step 1 reads the plan.** No inside wall has ever been offered from a real plan, and the finders still lose many
@@ -794,8 +794,34 @@ On the six floors 88 rooms are held in both readings and 97 in either (before: 8
 
 The first row is up by 4 / 2: rooms counted under P280 before, whose missing wall now shows.
 
-**Counted apart, not in this change (P287):** hold every room beside an open line as assumed when nothing is printed to check it. The manager said yes on 26 Dec, as the next item. It costs
-6 / 6 rooms held as sure on the new jobs (36 / 39 to 30 / 33) and 2 / 3 on the six floors (94 / 91 to 92 / 88), and fixes no wrong area that is known.
+**Then W1.245** marked the rooms that rest on an open line: the next result.
+
+<a id="result-of-the-marks"></a>
+### Result of marking the rooms that rest on an open line (W1.245, 26 Dec 2026)
+
+One change: [a room beside an open line, with nothing printed to check it, is held as assumed](bim-reader-job.md#open-lines), not as sure. The same 18 readings, built again from the saved
+answers. Nothing in `bim/bimmodel` changed.
+
+**No room was lost: "found" is the same for every floor and reading.** What moved is from sure to assumed. Reading 1 / reading 2:
+
+| | Found (sure + assumed) | Sure, before | **Sure, after** | Assumed, before | Assumed, after | Questions for open lines |
+|---|---|---|---|---|---|---|
+| F-005 (14), new job | 11 / 11 | 11 / 11 | **7 / 7** | 0 / 0 | 4 / 4 | 7 / 7 |
+| F-008 (20), new job | 19 / 20 | 14 / 14 | **12 / 12** | 5 / 6 | 7 / 8 | 4 / 4 |
+| F-011 (14), new job | 12 / 14 | 11 / 14 | **11 / 14** | 1 / 0 | 1 / 0 | 0 / 0 |
+| **new jobs (48)** | 42 / 45 | 36 / 39 | **30 / 33** | 6 / 6 | 12 / 12 | 11 / 11 |
+| B-004 middle (39) | 35 / 33 | 28 / 26 | **28 / 26** | 7 / 7 | 7 / 7 | 1 / 1 |
+| F-012 ground (13) | 10 / 10 | 10 / 10 | **10 / 10** | 0 / 0 | 0 / 0 | 0 / 0 |
+| F-007 (11) | 11 / 10 | 11 / 10 | **9 / 8** | 0 / 0 | 2 / 2 | 2 / 2 |
+| F-009 (18) | 16 / 16 | 15 / 15 | **15 / 15** | 1 / 1 | 1 / 1 | 1 / 1 |
+| B-004 ground (31) | 23 / 25 | 19 / 21 | **19 / 20** | 4 / 4 | 4 / 5 | 3 / 1 |
+| F-012 first (12) | 12 / 10 | 11 / 9 | **11 / 9** | 1 / 1 | 1 / 1 | 0 / 0 |
+| **six floors (124)** | 107 / 104 | 94 / 91 | **92 / 88** | 13 / 13 | 15 / 16 | 7 / 5 |
+
+- **It fixes no wrong area that is known.** It says of 6 / 6 and 2 / 3 rooms that nobody checked where they end.
+- **It falls on sheets that print no areas:** F-005 and F-007 most. The question then gives the area of the joined rooms together, sure, so the floor's total does not hang on the split.
+- **The share held as sure on the new jobs is now 30 / 33 of 48.** The marks of [step 5](#build-order) are for rooms not assumed, so they fall with it.
+- The causes left are those of [W1.244](#result-of-the-open-lines), plus these rooms.
 
 ## What the documents in git cannot tell us
 

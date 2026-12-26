@@ -37,7 +37,7 @@ from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, free_ends
 from bim.reader.job.faces import faces, moved_out
-from bim.reader.job.open_lines import Printed, along_walls, open_lines
+from bim.reader.job.open_lines import Printed, along_walls, open_lines, splits
 from bim.reader.job.room_names import Text, area_to_check, room_names, rooms_among
 from bim.reader.job.settle import Strip, settle
 from bim.reader.sheet_vectors import read_vectors
@@ -268,7 +268,7 @@ def main(config: Path, run: Path) -> None:
         word = word_at(words["G"], gap["id"], gap["start"]).get("what")
         if gap["end"] and word in KINDS:
             kind = KINDS[word]
-            closing.append(ClosingLine(gap["start"], gap["end"], kind, gap["id"] if kind == "other" else None))
+            closing.append(ClosingLine(gap["start"], gap["end"], kind, gap["id"] if kind in ("open", "other") else None))
             shut[gap["id"]] = word
 
     printed = room_names(page_texts(cfg["plan"]), tuple(cfg["plan_box_mm"]))
@@ -292,6 +292,16 @@ def main(config: Path, run: Path) -> None:
         return Printed(len(who), area[0] if area else None)
     opened = open_lines(list(walls.values()), closing, piers, says)          # W1.244: a line cuts no room the sheet says is whole
     regions = opened.regions
+    outlines = [along_walls(r.loops, list(walls.values())) for r in regions]
+    unproven = {}                                             # W1.245: a room that rests on an open line, and its first question
+    for s in splits(regions, outlines, list(walls.values()), says):
+        who = {i: f"RG{i + 1} ({', '.join(n.name for n in read_in(regions[i])[1]) or 'no name'})" for i in s.whole}
+        q = ask(f"{s.line}, an open line: where does it stand? Nothing printed checks {' or '.join(who[i] for i in s.marked)}. Beside it: "
+                f"{', '.join(who[i] for i in s.sides)}. " + (
+                    f"Sure: {', '.join(who.values())} together, {s.area:.2f} m2; only the split is assumed" if s.area else
+                    "No area is sure: another side is open or assumed too, or a printed area disagrees"), *(f"RG{i + 1}" for i in s.sides))
+        for i in s.marked:
+            unproven.setdefault(i, q)
     rooms, rg, area_from = {}, [], {}
     for i, r in enumerate(regions):
         rid = f"RG{i + 1}"
@@ -307,11 +317,11 @@ def main(config: Path, run: Path) -> None:
         v = words.get("heights_mm", {}).get(word.get("height"))
         qn = None if len(labels) == 1 else ask("room with no name, or with two: cupboard, shaft, open plan, or a wall "
                                                "missed?", rid)
-        loops = along_walls(r.loops, list(walls.values()))
+        loops = outlines[i]
         assumed = any(e.kind == "assumed" for loop in loops for e in loop)
         qo = ask("a side of the outline is a line code drew: what stands there?", rid) if assumed else None
-        if not assumed and i in opened.doubted:
-            assumed, qo = True, ask("a space with no name, open to a room that does not fit its printed area: part of that room?", rid)
+        if not assumed and i in unproven:
+            assumed, qo = True, unproven[i]
         room = dict(  # noqa: C408
                     storey=st, loops=loops, names=tuple(labels), label_at=tuple(up(n.at) for n in mine),
                     names_question=qn, ceiling=ceiling if ceiling != "cannot tell" else "not said",
