@@ -1,0 +1,87 @@
+{
+  "tree": "bb47ab833b23ed5d232ae29e015178e502ec9c97",
+  "head": "f8c4d8b657d57935fa0ba1bd9d77e67117d4c111",
+  "base": "6eb818eca377054d6a79698b3662788e274ed40d",
+  "branch": "claude/gates-w1.223",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T09:34:52Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.223.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/data-map.md",
+      "problem": "The `bt-cloud/drawn-set-v2/` row says it is read by \"the answer-key builder only (ADR 0104): the estimator team, the take-off builders\". \"Take-off builder\" is a named everyday worker role (ADR 0005: builds the draft take-off skill and runs it on test jobs). The row therefore says that role may read the firm's lines. This contradicts AGENTS.md rule 5, evals.md \"Who reads what\" and ADR 0104, which allow only the answer-key build commands.",
+      "fix": "In that row's \"Who reads it\" cell, delete \"the take-off builders\". For example: \"the answer-key builder only (ADR 0104), including the estimator team's `evals/team.py`; the pair judge headline and the ledger read it too, so they are answer-key level (P238)\"."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/expected_judge.py",
+        "evals/expected_set.py",
+        "tests/test_answer_key.py",
+        "tests/test_gates.py",
+        "tests/test_s3paths.py",
+        "tests/test_tech_golden_w186.py",
+        "tools/aws/answer-key-policy.json",
+        "tools/aws/answer-key-trust.json",
+        "tools/aws/bucket-policy-statement.json",
+        "tools/aws/everyday-policy.json",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 41.7,
+      "tokens": {
+        "input": 165965,
+        "output": 6213
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        "AGENTS.md",
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "architecture/design/loop.md",
+        "architecture/flows.md",
+        "decisions/0104-firm-take-offs-read-only-by-the-answer-key-builder.md",
+        "requirements/briefs/W1.223.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/data-map.md",
+          "problem": "The `bt-cloud/drawn-set-v2/` row says it is read by \"the answer-key builder only (ADR 0104): the estimator team, the take-off builders\". \"Take-off builder\" is a named everyday worker role (ADR 0005: builds the draft take-off skill and runs it on test jobs). The row therefore says that role may read the firm's lines. This contradicts AGENTS.md rule 5, evals.md \"Who reads what\" and ADR 0104, which allow only the answer-key build commands.",
+          "fix": "In that row's \"Who reads it\" cell, delete \"the take-off builders\". For example: \"the answer-key builder only (ADR 0104), including the estimator team's `evals/team.py`; the pair judge headline and the ledger read it too, so they are answer-key level (P238)\"."
+        }
+      ],
+      "seconds": 49.8,
+      "tokens": {
+        "input": 243548,
+        "output": 7585
+      },
+      "turns": 17
+    }
+  ],
+  "seconds": 91.6,
+  "tokens": {
+    "input": 409513,
+    "output": 13798
+  }
+}
