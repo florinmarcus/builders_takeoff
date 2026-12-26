@@ -7,7 +7,8 @@ client. Public repo, open source under MIT ([ADR 0037](decisions/0037-open-sourc
 
 ```mermaid
 flowchart LR
-    pdf["PDF drawings"] --> reader["drawing reader<br/>bim/reader<br/>code first: walls of one storey"] --> ifc[("IFC file<br/>walls.json + walls.ifc<br/>bim/reader/write.py")]
+    pdf["PDF drawings"] --> vecf["page as lines:<br/>vector finders"] --> reader["drawing reader<br/>bim/reader<br/>code first: walls of one storey"] --> ifc[("IFC file<br/>walls.json + walls.ifc<br/>bim/reader/write.py")]
+    pdf --> pixf["page as a picture (scan):<br/>pixel finder, tested on<br/>code-made pictures only"] --> reader
     ai["the drawing expert (the AI)<br/>labels every candidate;<br/>code measures (W1.172)"] -.-> reader
     reader -.-> bim[("BIM model, always valid:<br/>the BIM model validator checks<br/>every add, refuses with a reason. add contract +<br/>wall checks 1-7 built (bim/bimmodel);<br/>fed by the drawing reader on<br/>generated firm-style sheets")]
     bim -.-> ifc
@@ -17,10 +18,14 @@ flowchart LR
     class ai,bim,qty,draft todo
 ```
 
-Solid: built and tested. Dashed: **not built yet** (what is next: the [work plan](requirements/workplan.md)). Today
+Solid: built and tested. Dashed: **not built yet** (what is next: the [work plan](requirements/workplan.md)). A page is
+lines (vector) or a picture (scan, image): two ways in, one flow, joined at the resolver
+([bim-reader.md](architecture/design/bim-reader.md#vector-pages-and-picture-pages-scans-image-pdfs-one-flow), [drawing survey](architecture/design/drawing-survey.md)). Today
 the drawing reader writes the IFC file itself; the BIM model's add contract and wall checks 1 to 7 are built
 ([bim model](architecture/design/bim-model.md)) and the drawing reader feeds them external walls from generated firm-style sheets
-(`bim/reader/offer.py`), not yet from real drawings; the quantities have no code and no design doc.
+(`bim/reader/offer.py`), not yet from real drawings. Storeys, wall heights and plain wall quantities (face areas, centre line, outer girth)
+are built ([bim model](architecture/design/bim-model.md#storeys-and-wall-heights-w1207)); NRM quantities have no code
+and no design doc.
 
 Code goes first at every level: job, page, drawing, BIM model. Words: **BIM model** (the building we build),
 **IFC file** (its saved format), **drawing reader** (code that finds and measures elements on a drawing), **BIM
@@ -29,6 +34,7 @@ model validator** (the only way into the BIM model: accepts or refuses each add,
 
 ## Read first
 
+0. [requirements/handover.md](requirements/handover.md): where the last manager stopped, what is in flight, open asks.
 1. `python tools/where.py <topic>` before any code (a hook blocks your first edit until you do; logged in
    `.git/bt-where.log`). Read its **Start here** files, then the **Flow docs** of the code you touch.
 2. [architecture/ARCHITECTURE.md](architecture/ARCHITECTURE.md): the whole system on one page, then zoom in to each
@@ -52,7 +58,7 @@ model validator** (the only way into the BIM model: accepts or refuses each add,
 4. **Never invent a quantity.** Every quantity has a source: drawing, page, how it was measured. A missing scale or
    dimension is a question, not a guess; a guess is marked as a guess.
 5. **No model on our server.** Plain code only on any server; our code calls no model API. Claude sessions (cloud
-   or the firm's) may read firm drawings, our outputs and approved expected sets from the `takeoff/` prefix in S3,
+   or the firm's) may read firm drawings, our outputs and our calibrated take-offs from the `takeoff/` prefix in S3,
    never the firm's take-offs: only the answer-key build reads those (ADR 0042, 0104).
 6. **No personal data** in git or stored records. 7. **Secrets never printed**: keys live in AWS Parameter Store.
 8. **Plain English**, short sentences, diagrams first (Mermaid). **Replies to Florin: caveman style** (tiny words,
@@ -64,7 +70,12 @@ model validator** (the only way into the BIM model: accepts or refuses each add,
 
 ## Scoring ([evals](architecture/design/evals.md))
 
-Only on the drawings-only golden set (ADR 0073): firm lines of class DRAWN or IMPLIED (ADR 0079). The split is fixed
+Only on the drawings-only golden set (ADR 0073): firm lines of class DRAWN or IMPLIED (ADR 0079), and, in the plain
+judge on a v4 answer key only, our own lines ([ADR 0105](decisions/0105-answer-key-holds-firm-and-our-lines.md));
+every line with a number is scored, no holes ([ADR 0110](decisions/0110-no-holes-every-line-with-a-number-is-scored.md));
+the pair judge headline is unchanged. A
+job with no firm quantities (B-004) is scored on our full take-off, its scope from the job card
+([ADR 0108](decisions/0108-no-firm-quantities-scored-on-our-full-take-off.md), proposed). The split is fixed
 (seed 20261203): work F-002 F-005 F-007 F-008 F-009 F-011 F-012 F-013, holdout F-003 F-006 F-010 (never tune on it). Second
 firm ([ADR 0101](decisions/0101-second-firm-split.md)): work B-002 B-004, holdout B-001 B-003.
 Scores are bands, by number only (ADR 0074): within 10%, 25%, 50%; >50%, unit mismatch, not found. Target: 100%
@@ -86,8 +97,10 @@ report `BLOCKED: <reason>`.
 
 Firm files live in `s3://builders-estimate-jobs-090536882862/takeoff/` (ADR 0041, 0042). A cloud session logs in
 with `aws login --remote --region eu-west-2`. Read only unless Florin says. Never the firm's raw take-offs, ideal or
-drawings-only sets: only the answer-key build reads them; score against the approved expected set
+drawings-only sets: only the answer-key build reads them; score against our calibrated take-offs
 ([evals](architecture/design/evals.md), "Who reads what"; the hook blocks it).
+What each prefix holds, who writes and reads it, and the code that reads it: [data map](architecture/design/data-map.md)
+(`evals/s3paths.py`).
 
 ## Branches
 
@@ -106,7 +119,8 @@ python tools/parking.py [--stale]         # the ship list; --stale: later rows u
 python tools/gates.py install             # git commit-msg hook for clones outside Claude Code
 python tools/gates.py ci BASE..HEAD       # CI checks
 python tools/review.py [--model sonnet]   # headless review of your unpushed change
-python -m evals.drawn_set ...             # the drawings-only golden set (laptop)
+/grill-me                                 # a relentless interview: one round of numbered questions with recommended answers
+python -m evals.drawn_set ...             # the drawings-only golden set (laptop or cloud)
 python -m evals.expected_set ...          # the expected set (laptop or cloud)
 python -m evals.expected_judge ...        # plain judge: our lines against the approved expected set
 python -m evals.judge_flow ...            # pair judge, count once: the headline

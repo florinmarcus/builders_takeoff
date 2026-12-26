@@ -1,0 +1,71 @@
+{
+  "tree": "7f9e0a3a32464d757eabe441fb7e88fc5f41a818",
+  "head": "4c1d48bbc311742c03bc8e215b2c86bb2a8d11e3",
+  "base": "b20f17107321e9099294419d6af452e5ef48c1db",
+  "branch": "claude/evals-w1.203",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T08:20:24Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "decisions/0110-no-holes-every-line-with-a-number-is-scored.md",
+      "problem": "The header says it supersedes \"ADR 0106 rule 4 (an unagreed line is a gap, not a number)\". That is false. ADR 0106 rule 4 defines the two-part score: quantities, plus gap hits, false confidence and noise. The \"a gap, not a number\" wording is in ADR 0105 rule 4. As written, this accepted ADR would retire the gap-scoring rule, which the design still plans (\"(b) gaps: hits, false confidence, noise\"). The ADR cannot be edited after merge.",
+      "fix": "Change the header to supersede only the scoring parts of ADR 0105 rule 4 (2+ agreeing methods, \"item\" never scored, \"a gap, not a number\"), and say that ADR 0106 rule 4 (gap scoring) stands. Correct the same \"0106 rule 4\" citation in the comment above SCORE_ALL in evals/answer_key.py."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/answer_key.py",
+        "evals/expected_judge.py",
+        "tests/test_answer_key.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 33.9,
+      "tokens": {
+        "input": 128339,
+        "output": 4601
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "decisions/0110-no-holes-every-line-with-a-number-is-scored.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "decisions/0110-no-holes-every-line-with-a-number-is-scored.md",
+          "problem": "The header says it supersedes \"ADR 0106 rule 4 (an unagreed line is a gap, not a number)\". That is false. ADR 0106 rule 4 defines the two-part score: quantities, plus gap hits, false confidence and noise. The \"a gap, not a number\" wording is in ADR 0105 rule 4. As written, this accepted ADR would retire the gap-scoring rule, which the design still plans (\"(b) gaps: hits, false confidence, noise\"). The ADR cannot be edited after merge.",
+          "fix": "Change the header to supersede only the scoring parts of ADR 0105 rule 4 (2+ agreeing methods, \"item\" never scored, \"a gap, not a number\"), and say that ADR 0106 rule 4 (gap scoring) stands. Correct the same \"0106 rule 4\" citation in the comment above SCORE_ALL in evals/answer_key.py."
+        }
+      ],
+      "seconds": 35.0,
+      "tokens": {
+        "input": 175896,
+        "output": 5444
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 69.0,
+  "tokens": {
+    "input": 304235,
+    "output": 10045
+  }
+}

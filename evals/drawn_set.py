@@ -1,4 +1,4 @@
-"""The drawings-only golden set (Florin, 15 Dec 2026, ADR 0073). Laptop only: a new folder beside the ideal set.
+"""The drawings-only golden set (Florin, 15 Dec 2026, ADR 0073). Laptop or cloud: a new folder beside the ideal set.
 
 We score only against what a drawing could show. The firm's take-offs were written at the end of delivery, not at
 the time of selling, so they hold work no drawing shows. A firm line no drawing shows is not our miss: it is not in

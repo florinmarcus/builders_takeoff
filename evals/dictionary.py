@@ -33,6 +33,16 @@ def load(path: Path | None = None) -> dict:
     return json.loads((path or DICTIONARY).read_text(encoding="utf-8"))
 
 
+def as_of(dic: dict, version: str) -> dict:
+    """The item list as it stood at `version`: nodes marked `since` a later version are left out (W1.204). A record
+    made with an older list (a prompt-bench record) replays against exactly the nodes it saw."""
+    def key(v: str) -> tuple:
+        return tuple(int(x) for x in str(v).split("."))
+    groups = [g | {"elements": [e | {"nodes": [n for n in e["nodes"] if key(n.get("since", "0")) <= key(version)]}
+                                for e in g["elements"]]} for g in dic["groups"]]
+    return dic | {"groups": groups, "version": version}
+
+
 def common_words(path: Path | None = None) -> set[str]:
     return set(json.loads((path or COMMON).read_text(encoding="utf-8"))["words"])
 
@@ -104,6 +114,8 @@ def check_schema(dic: dict) -> list[str]:
                 types.add(json.dumps(t, sort_keys=True))
             if types != {json.dumps(t, sort_keys=True) for t in e.get("types") or []}:
                 out.append(f"element {e['nrm']}: types list is not the node types")
+    live = {n["id"] for g in dic["groups"] for e in g["elements"] for n in e["nodes"]}
+    out += [f"merged alias {k} is also a live node" for k in dic.get("merged") or {} if k in live]
     return out + check_marks(dic)
 
 

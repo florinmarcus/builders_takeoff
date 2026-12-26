@@ -6,17 +6,24 @@ a line, nearest first. D17 numbers in brackets.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
+from itertools import pairwise
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import (
+    OPENING_KINDS,
+    OPENING_SHAPES,
+    SPANS,
     UNANSWERED,
     Basis,
     DimensionString,
     Line,
+    Opening,
+    OpeningIn,
     Pt,
     Refused,
     Source,
+    StoreyIn,
     Value,
     Wall,
     WallIn,
@@ -32,6 +39,12 @@ CLEAR_M = 0.001              # rule 4: bodies overlap when closer than half the 
 OVERLAP_M = 0.010            # rule 4: along more than this
 CHAIN_PER_PART_M = 0.001     # rule 7
 AREA_M2 = (10.0, 2000.0)     # rule 5
+STOREY_H_M = (2.0, 6.0)      # storey-height: floor to floor (bim-model.md, "Storeys and wall heights")
+STACK_M = 0.010              # storeys-stack: a floor this far into the storey below still stacks
+WALL_H_M = (0.0, 15.0)       # wall-height: above 0, at most 15 m
+TALLER_M = 0.010             # wall-taller: a wall this much taller than its storey still fits
+FOOT_BELOW_M = 1.0           # wall-foot: a wall's foot is at most this far below its storey's floor level
+OPENING_FIT_M = 0.010        # opening-in-wall, opening-in-height, openings-overlap: this much over still fits
 EPS = 1e-9                   # float noise on every tolerance
 
 Near = Callable[[Pt | Line], tuple[str, ...]]
@@ -76,10 +89,15 @@ def bad_wall_geometry(w: WallIn) -> Refused | None:
     if w.basis is Basis.MISSING:
         return _bad("A wall's faces cannot be missing: a wall offered has points.", {},
                     "Offer the wall when its faces are measured; raise a question for a wall not drawn.")
-    if w.printed_length is not None:
-        bad_value = _value_shape("printed length", w.printed_length)
-        if bad_value:
-            return bad_value
+    for name, v in (("printed length", w.printed_length), ("wall's height", w.height), ("wall's foot", w.foot_below),
+                    ("wall's thickness", w.thickness)):
+        if v is not None:
+            bad_value = _value_shape(name, v)
+            if bad_value:
+                return bad_value
+    if w.spans is not None and (w.spans not in SPANS or w.height is None):
+        return _bad(f"The wall spans '{w.spans}' needs a height and is 'storeys' or 'gable'.", {},
+                    "Say spans only for a wall taller than its storey, and give the wall's height.")
     values = [c for line in (w.face_a, w.face_b) for p in line for c in p]
     bad = [v for v in values if not math.isfinite(v)]
     if bad:
@@ -112,6 +130,162 @@ def bad_dimension_geometry(d: DimensionString) -> Refused | None:
     if low:
         return _bad("A dimension is not above 0.", {"value": low[0]}, "Read the dimension string again.")
     return None
+
+
+def bad_storey_geometry(s: StoreyIn) -> Refused | None:
+    if not s.name.strip():
+        return _bad("A storey needs a name.", {}, "Name the storey as the drawings do (00, 01, Ground floor).")
+    if s.part is not None and not s.part.strip():
+        return _bad("A storey's part has a blank name.", {},
+                    "Name the part as the drawings do (main block, wing), or give none.")
+    return _value_shape("floor level", s.floor_level) or _value_shape("storey height", s.height)
+
+
+def storey_unknown(storey: str, storeys: Collection[str]) -> Refused | None:
+    if storey in storeys:
+        return None
+    return Refused("storey-unknown", f"Storey {storey} is not in the BIM model; add it first.", {}, (),
+                   "Add the storey (BimModel.add_storey: name, floor level, height), then its elements.")
+
+
+def storey_twice(name: str, storeys: Collection[str]) -> Refused | None:
+    if name not in storeys:
+        return None
+    return Refused("storey-twice", f"Storey {name} is already in the BIM model.", {}, (),
+                   "Each storey is added once: check its name, or that it was read twice.")
+
+
+def storey_height(height: float | None) -> Refused | None:
+    """A storey is 2.0 to 6.0 m floor to floor (bim-model.md gives why)."""
+    lo, hi = STOREY_H_M
+    if height is None or lo - EPS <= height <= hi + EPS:
+        return None
+    return Refused("storey-height", f"The storey is {height:.3f} m floor to floor (2.0 to 6.0 m).",
+                   {"height": height, "min": lo, "max": hi}, (),
+                   "Check the level marks and the scale: a ceiling void, a mm-for-m slip, or two storeys read as one.")
+
+
+def storeys_stack(new: StoreyIn, storeys: Sequence[StoreyIn]) -> Refused | None:
+    """Within one part of the building: sorted by floor level, each floor is at or above the floor below plus that
+    storey's height, within 10 mm. Each part has its own stack, so storeys of other parts are not looked at.
+    Storeys whose level or height is missing wait."""
+    known = [s for s in (*storeys, new) if s.part == new.part
+             and s.floor_level.number is not None and s.height.number is not None]
+    if not any(s is new for s in known):
+        return None
+    known.sort(key=lambda s: s.floor_level.number)
+    for below, above in pairwise(known):
+        top = below.floor_level.number + below.height.number
+        overlap = top - above.floor_level.number
+        if overlap > STACK_M + EPS and (new is below or new is above):
+            other = above if new is below else below
+            return Refused("storeys-stack", f"Storey {above.name}'s floor at {above.floor_level.number:.3f} m is "
+                           f"{overlap * 1000:.0f} mm inside storey {below.name} (top {top:.3f} m).",
+                           {"floor_level": above.floor_level.number, "below_top": top, "overlap": overlap}, (other.name,),
+                           "Check both storeys' floor levels and heights on the elevations and sections.")
+    return None
+
+
+def thickness_judged(w: WallIn) -> Refused | None:
+    """A thickness the AI judged (not printed, not measured) is assumed, with a question; never scaled."""
+    if not w.thickness_judged:
+        return None
+    if w.thickness is not None and w.thickness.basis is Basis.ASSUMED:
+        return None
+    got = "no thickness" if w.thickness is None else f"basis {w.thickness.basis.value}"
+    return Refused("thickness-judged", f"A thickness the AI judged is assumed, with a question; this one has {got}.",
+                   {}, (), "Give the judged thickness as assumed and ask its question; scaled means measured.")
+
+
+def wall_height(height: float | None, axis: Line, near: Near) -> Refused | None:
+    """A wall's own height is above 0 and at most 15 m."""
+    lo, hi = WALL_H_M
+    if height is None or lo + EPS < height <= hi + EPS:
+        return None
+    return Refused("wall-height", f"The wall is {height:.3f} m high (above 0, at most 15 m).",
+                   {"height": height, "min": lo, "max": hi}, near(axis),
+                   "Check the level marks and the scale on the elevation or section.")
+
+
+def wall_taller(height: float | None, storey_h: float | None, spans: str | None, axis: Line, near: Near
+                ) -> Refused | None:
+    """A wall is not taller than its storey, unless it spans storeys or is a gable."""
+    if height is None or storey_h is None or spans is not None or height <= storey_h + TALLER_M + EPS:
+        return None
+    return Refused("wall-taller", f"The wall is {height:.3f} m high; its storey is {storey_h:.3f} m.",
+                   {"height": height, "storey_height": storey_h}, near(axis),
+                   "Say spans 'storeys' or 'gable' if it is taller; else check the height and the storey.")
+
+
+def storeys_under(storey: StoreyIn, storeys: Sequence[StoreyIn]) -> list[str]:
+    """The storeys of the same part with a known floor level below this storey's (by more than 10 mm)."""
+    level = storey.floor_level.number
+    return [s.name for s in storeys if s.part == storey.part and s.name != storey.name and level is not None
+            and s.floor_level.number is not None and s.floor_level.number < level - STACK_M - EPS]
+
+
+def deepest_foot(storey: StoreyIn, storeys: Sequence[StoreyIn]) -> float:
+    """The deepest foot `wall-foot` allows a wall on this storey: 0 where a storey of its part lies below, else
+    1.0 m. A foot not read yet is taken at this depth by `opening-in-height`."""
+    return 0.0 if storeys_under(storey, storeys) else FOOT_BELOW_M
+
+
+def wall_foot(foot: float | None, storey: StoreyIn, storeys: Sequence[StoreyIn], axis: Line, near: Near
+              ) -> Refused | None:
+    """A wall's foot is at its storey's floor level or up to 1.0 m below it (a garage door's threshold, a step down
+    at an outside door), and only where no storey of its part lies below: there the strip is that storey's wall."""
+    if foot is None:
+        return None
+    if foot < -EPS or foot > FOOT_BELOW_M + EPS:
+        return Refused("wall-foot", f"The wall's foot is {foot:.3f} m below its storey's floor level (0 to 1.0 m).",
+                       {"foot_below": foot, "min": 0.0, "max": FOOT_BELOW_M}, near(axis),
+                       "Give how far the foot is below the floor level, 0 or more; a deeper wall is a wall of the "
+                       "storey below or a wall below ground, not this one.")
+    under = storeys_under(storey, storeys)
+    if foot > EPS and under:
+        return Refused("wall-foot", f"The wall's foot is {foot:.3f} m below the floor of storey {storey.name}, but "
+                       f"storey {under[0]} lies below it: that strip is a wall of the storey below.",
+                       {"foot_below": foot}, near(axis),
+                       "Give a foot below the floor level only on the lowest storey of its part.")
+    return None
+
+
+def parts_apart(group: Sequence[StoreyIn]) -> Refused | None:
+    """Storeys that close together are one floor of the building: each named once, each of another part."""
+    names = [s.name for s in group]
+    twice = next((n for n in names if names.count(n) > 1), None)
+    if twice is not None:
+        return Refused("parts-apart", f"Storey {twice} is named twice in one close.", {}, (),
+                       "Name each storey of the floor once.")
+    seen: dict[str | None, str] = {}
+    for s in group:
+        if s.part in seen:
+            part = "the unnamed part" if s.part is None else f"part '{s.part}'"
+            return Refused("parts-apart", f"Storeys {seen[s.part]} and {s.name} are both of {part}; one floor has "
+                           "one storey of each part.", {}, (seen[s.part], s.name),
+                           "Two storeys of one part stack; they close apart. Check each storey's part.")
+        seen[s.part] = s.name
+    return None
+
+
+def floor_levels(group: Sequence[StoreyIn]) -> Refused | None:
+    """Storeys that close together sit on one floor level, within 10 mm. A level that is missing waits (it carries
+    its own question)."""
+    known = [s for s in group if s.floor_level.number is not None]
+    if len(known) < 2:
+        return None
+    low = min(known, key=lambda s: s.floor_level.number)
+    high = max(known, key=lambda s: s.floor_level.number)
+    diff = high.floor_level.number - low.floor_level.number
+    if diff <= STACK_M + EPS:
+        return None
+    return Refused("floor-levels", f"Storey {high.name}'s floor at {high.floor_level.number:.3f} m is "
+                   f"{diff * 1000:.0f} mm above storey {low.name}'s ({low.floor_level.number:.3f} m); storeys that "
+                   "close together sit on one floor level.",
+                   {"low": low.floor_level.number, "high": high.floor_level.number, "diff": diff},
+                   (low.name, high.name),
+                   "Check both floor levels on the sections. A part on another level is another floor of its part; "
+                   "a stepped floor is not held yet.")
 
 
 def storey_closed(storey: str, closed: frozenset[str] | set[str]) -> Refused | None:
@@ -207,9 +381,9 @@ def bad_question(cause: str, storey: str, elements: Sequence[str]) -> Refused | 
                    "Name the cause in words, the storey, and the ids it covers.")
 
 
-def walls_close(storey: str, walls: Sequence[Wall], near: Near) -> Refused | list[Pt]:
+def walls_close(storey: str, walls: Sequence[Wall], near: Near) -> Refused | list[tuple[Pt, Wall]]:
     """(1) The external walls make one loop: 3 or more, each end meets exactly one other end, one loop.
-    Returns the loop's corners when they do."""
+    Returns the loop when they do: each corner, in order, with the wall that runs from it to the next corner."""
     if len(walls) < 3:
         return Refused("walls-close", f"Storey {storey} has {len(walls)} external walls; a loop needs 3 or more.",
                        {"walls": float(len(walls))}, (), "Add every external wall of the storey, then close it.")
@@ -238,13 +412,25 @@ def walls_close(storey: str, walls: Sequence[Wall], near: Near) -> Refused | lis
         while i not in seen:
             seen.add(i)
             if loops == 1:
-                corners.append((walls[i].start, walls[i].end)[k])
+                corners.append(((walls[i].start, walls[i].end)[k], walls[i]))
             i, k = met[(i, 1 - k)]
     if loops > 1:
         return Refused("walls-close", f"Storey {storey}'s external walls make {loops} loops; one is expected.",
                        {"loops": float(loops), "walls": float(len(walls))}, (),
                        "Check which loop is the building: another may be a garage, a scale bar or a key plan.")
     return corners
+
+
+def each_part_in_loop(group: Sequence[str], loop: Sequence[tuple[Pt, Wall]]) -> Refused | None:
+    """(1) Every storey named in one close has an external wall in the floor's loop: a part that adds no wall to
+    the loop is not part of that floor's outline, and must not close on another part's walls."""
+    owners = {w.storey for _, w in loop}
+    for name in group:
+        if name not in owners:
+            return Refused("walls-close", f"Storey {name} has no external wall in the loop of {' + '.join(group)}.",
+                           {"walls": float(len(loop))}, (),
+                           "Add the part's external walls first, or close the floor without this storey.")
+    return None
 
 
 def footprint_area(storey: str, area: float, near: Near, corner: Pt) -> Refused | None:
@@ -255,3 +441,175 @@ def footprint_area(storey: str, area: float, near: Near, corner: Pt) -> Refused 
     return Refused("footprint-area", f"Storey {storey}'s footprint is {area:.1f} m2 (10 to 2,000 m2).",
                    {"area": area, "min": lo, "max": hi}, near(corner),
                    "Check the scale first; then that the loop is the building, not a detail.")
+
+
+# ---- openings in walls (W1.216; bim-model.md, "Openings in walls") -------------------------------------------
+
+def wall_unknown(wall: str, walls: Collection[str]) -> Refused | None:
+    if wall in walls:
+        return None
+    return Refused("wall-unknown", f"Wall {wall} is not in the BIM model; an opening sits in a wall held.", {}, (),
+                   "Add the wall first and give its id; an opening whose wall was refused is a question.")
+
+
+def bad_opening_geometry(o: OpeningIn) -> Refused | None:
+    if o.kind not in OPENING_KINDS:
+        return _bad(f"An opening is a window or a door, not '{o.kind}'.", {}, "Say window or door.")
+    if o.shape not in OPENING_SHAPES:
+        return _bad(f"An opening's shape is rectangle or arched, not '{o.shape}'.", {},
+                    "Say arched for an arched head; any other shape is a question.")
+    for name, v in opening_values(o):
+        bad_value = _value_shape(name, v)
+        if bad_value:
+            return bad_value
+    return None
+
+
+def opening_values(o: OpeningIn | Opening) -> list[tuple[str, Value]]:
+    return [("opening's offset", o.offset), ("opening's sill", o.sill), ("opening's width", o.width),
+            ("opening's height", o.height)]
+
+
+def size_judged(o: OpeningIn) -> Refused | None:
+    """A size the AI judged from a picture (not printed, not measured) is assumed, with a question."""
+    if not o.size_judged:
+        return None
+    for name, v in (("width", o.width), ("height", o.height)):
+        if v.basis is not Basis.ASSUMED:
+            return Refused("size-judged", f"An opening size the AI judged is assumed, with a question; the {name} "
+                           f"has basis {v.basis.value}.", {}, (o.wall,),
+                           "Give the judged width and height as assumed and ask their question; scaled means "
+                           "measured.")
+    return None
+
+
+def arched_head(o: OpeningIn, questions: set[str] | frozenset[str]) -> Refused | None:
+    """An arched opening is held as its rectangle to the crown, so it carries a question the BIM model holds."""
+    if o.shape != "arched" or (o.shape_question is not None and o.shape_question in questions):
+        return None
+    known = "no question" if o.shape_question is None else f"question {o.shape_question}, which is not asked"
+    return Refused("arched-head", f"An arched opening is held as a rectangle to its crown, with a question; this "
+                   f"one has {known}.", {}, (o.wall,),
+                   "Ask the question first (BimModel.ask: arched head, the storey, ids), then give its id.")
+
+
+def opening_size(o: OpeningIn) -> Refused | None:
+    """Width and height are above 0."""
+    for name, v in (("width", o.width), ("height", o.height)):
+        if v.number is not None and v.number <= EPS:
+            return Refused("opening-size", f"The opening's {name} is {v.number:.3f} m; it must be above 0.",
+                           {name: v.number}, (o.wall,), "Read the size again, on the schedule or the elevation.")
+    return None
+
+
+def wall_runs(w: Wall) -> list[tuple[float, float]]:
+    """Where an opening may lie along the wall, metres from `Wall.start` along its axis: the axis itself, then each
+    face as measured. A face that runs past the axis at an outside corner starts below 0 or ends past the length."""
+    runs = [(0.0, w.length)]
+    ux, uy = (w.end[0] - w.start[0]) / w.length, (w.end[1] - w.start[1]) / w.length
+    for face in (w.face_a, w.face_b):
+        if face is not None:
+            s = sorted((p[0] - w.start[0]) * ux + (p[1] - w.start[1]) * uy for p in face)
+            runs.append((s[0], s[1]))
+    return runs
+
+
+def opening_in_wall(o: OpeningIn, w: Wall) -> Refused | None:
+    """The opening lies within the wall's axis or within one of its two faces, within 10 mm (W1.219): the offset is
+    along the axis from the wall's start, so an opening on a face that runs past the axis at an outside corner
+    starts below 0 or ends past the wall's length. It lies within one of the three whole; one as long as its wall
+    or its face fits. Each number that is there is checked on its own: an offset outside every face or a width
+    longer than the longest of them is refused even while the other is missing."""
+    start, width = o.offset.number, o.width.number
+    end = None if start is None or width is None else start + width
+    runs = wall_runs(w)
+    lo, hi = min(a for a, _ in runs), max(b for _, b in runs)
+    longest = max(b - a for a, b in runs)
+    fit = OPENING_FIT_M + EPS
+    numbers = {k: v for k, v in (("offset", start), ("width", width), ("end", end)) if v is not None}
+    numbers.update({"wall_length": w.length, "reach_from": lo, "reach_to": hi})
+    reach = f"the wall's faces reach from {lo:.3f} to {hi:.3f} m"
+    if start is not None and start < lo - fit:
+        where = f"starts at {start:.3f} m; {reach}"
+    elif start is not None and start > hi + fit:
+        where = f"starts at {start:.3f} m; {reach}"
+    elif width is not None and width > longest + fit:
+        where = f"is {width:.3f} m wide; the wall's longest face is {longest:.3f} m"
+    elif end is not None and not any(a - fit <= start and end <= b + fit for a, b in runs):
+        where = f"runs from {start:.3f} to {end:.3f} m, within neither the axis nor one face; {reach}"
+    else:
+        return None
+    return Refused("opening-in-wall", f"The opening is not within wall {w.id}: it {where}.", numbers, (w.id,),
+                   "Check which wall it sits in, and the offset along the axis from the wall's start; an opening "
+                   "across two walls is two openings or a question.")
+
+
+def opening_in_height(o: OpeningIn, wall_h: float | None, w: Wall, deepest: float = FOOT_BELOW_M
+                      ) -> Refused | None:
+    """The sill is at or above the wall's foot and the head at or below the wall's head, within 10 mm. Sill and head
+    are above the storey's floor level; the wall's foot is at it, or `foot_below` it (W1.219), so a sill may be
+    below 0 down to the foot. Each number that is there is checked on its own: a sill above the wall's head or a
+    height taller than the wall's face is refused even while the other is missing. A wall height that is missing
+    waits. A foot that is missing is taken at `deepest`, the deepest `wall-foot` allows on the wall's storey
+    (`deepest_foot`: 1.0 m, or 0 where a storey of its part lies below), so what could fit waits and what cannot fit
+    any allowed foot is refused."""
+    sill, height = o.sill.number, o.height.number
+    foot = 0.0 if w.foot_below is None else w.foot_below.number
+    if foot is None:
+        foot = deepest               # a foot not read yet: nothing may sit below the deepest foot `wall-foot` allows
+    if sill is not None and sill < -foot - OPENING_FIT_M - EPS:
+        numbers = {"sill": sill} if w.foot_below is None else {"sill": sill, "wall_foot": -foot}
+        return Refused("opening-in-height", f"The opening's sill is {-foot - sill:.3f} m below the foot of wall "
+                       f"{w.id}.", numbers, (w.id,),
+                       "Check the sill level and the storey: the opening may sit on the storey below, or the wall's "
+                       "foot may be below the floor level (give it on the wall).")
+    if wall_h is None:
+        return None
+    head = None if sill is None or height is None else sill + height
+    fit = wall_h + OPENING_FIT_M + EPS
+    numbers = {k: v for k, v in (("sill", sill), ("height", height), ("head", head)) if v is not None}
+    numbers["wall_height"] = wall_h
+    if w.foot_below is not None:
+        numbers["wall_foot"] = -foot
+    if sill is not None and sill > fit:
+        what = f"sill at {sill:.3f} m is"
+    elif height is not None and height > fit + foot:
+        what = f"height of {height:.3f} m is"
+    elif head is not None and head > fit:
+        what = f"head at {head:.3f} m is"
+    else:
+        return None
+    return Refused("opening-in-height", f"The opening's {what} above the head of wall {w.id} ({wall_h:.3f} m).",
+                   numbers, (w.id,), "Check the sill and the height, the drawing's scale, and the wall's height.")
+
+
+def openings_overlap(o: OpeningIn, others: Sequence[Opening]) -> Refused | None:
+    """Two openings in one wall do not overlap (by more than 10 mm each way). When a number up the wall is not
+    there, overlap along the wall alone refuses: the same opening read twice is the common slip."""
+    a = _span(o.offset, o.width)
+    if a is None:
+        return None
+    for p in others:
+        b = _span(p.offset, p.width)
+        if b is None:
+            continue
+        along = min(a[1], b[1]) - max(a[0], b[0])
+        if along <= OPENING_FIT_M + EPS:
+            continue
+        va, vb = _span(o.sill, o.height), _span(p.sill, p.height)
+        up = None if va is None or vb is None else min(va[1], vb[1]) - max(va[0], vb[0])
+        if up is not None and up <= OPENING_FIT_M + EPS:
+            continue
+        numbers = {"overlap_along": along}
+        if up is not None:
+            numbers["overlap_up"] = up
+        return Refused("openings-overlap", f"The opening overlaps {p.id} in wall {o.wall} along {along:.3f} m.",
+                       numbers, (p.id, o.wall), "One opening read twice, or a wrong offset: keep one, or measure "
+                       "the offsets again.")
+    return None
+
+
+def _span(start: Value, size: Value) -> tuple[float, float] | None:
+    if start.number is None or size.number is None:
+        return None
+    return start.number, start.number + size.number

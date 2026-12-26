@@ -4,19 +4,31 @@
     {
       "Sid": "ListEverydayAndAnswerKeyPrefixes",
       "Effect": "Allow",
-      "Action": ["s3:ListBucket"],
+      "Action": [
+        "s3:ListBucket"
+      ],
       "Resource": "arn:aws:s3:::builders-estimate-jobs-090536882862",
       "Condition": {
         "StringLike": {
-          "s3:prefix": ["", "takeoff/", "takeoff/drawings/*", "takeoff/bt-cloud/*", "takeoff/expected/*",
-                        "takeoff/logs/*", "takeoff/answer-key/*", "jobs/*"]
+          "s3:prefix": [
+            "",
+            "takeoff/",
+            "takeoff/drawings/*",
+            "takeoff/bt-cloud/*",
+            "takeoff/expected/*",
+            "takeoff/logs/*",
+            "takeoff/answer-key/*",
+            "jobs/*"
+          ]
         }
       }
     },
     {
       "Sid": "ReadEverydayAndTheFirmTakeOffs",
       "Effect": "Allow",
-      "Action": ["s3:GetObject"],
+      "Action": [
+        "s3:GetObject"
+      ],
       "Resource": [
         "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/drawings/*",
         "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/bt-cloud/*",
@@ -29,10 +41,12 @@
     {
       "Sid": "WriteBuiltSetsAndExpectedSets",
       "Effect": "Allow",
-      "Action": ["s3:PutObject"],
+      "Action": [
+        "s3:PutObject"
+      ],
       "Resource": [
         "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/answer-key/*",
-        "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/expected/*",
+        "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/bt-cloud/*",
         "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/logs/*"
       ]
     }

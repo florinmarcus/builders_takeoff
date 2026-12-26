@@ -818,6 +818,19 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "standard foundations to DPC, type not given, one sum"
+      },
+      {
+       "id": "fnd.steel_encasement_m3",
+       "type": {
+        "material": "any"
+       },
+       "layer": "whole",
+       "unit": "m3",
+       "faces": "foundation",
+       "measured_at": "building",
+       "line_at": "building",
+       "what": "concrete casing around steel members below ground, to a set cover, volume",
+       "since": "2.8"
       }
      ]
     },
@@ -4545,6 +4558,19 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "insulation strip lining opening reveals against cold bridging, by length"
+      },
+      {
+       "id": "ext_wall.dressing_paint_m",
+       "type": {
+        "material": "any"
+       },
+       "layer": "paint",
+       "unit": "m",
+       "faces": "wall_trim",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "paint to plant-on external dressings such as cornices, bands and pediments, by length",
+       "since": "2.8"
       }
      ]
     },
@@ -5173,6 +5199,20 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "external windows, type not given, one sum"
+      },
+      {
+       "id": "ext_window.decoration_nr",
+       "type": {
+        "material": "any",
+        "fire": "any"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "opening",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "prepare, make good and paint a window frame and sashes, both faces, per window",
+       "since": "2.8"
       }
      ]
     },
@@ -5818,6 +5858,45 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "specialist screened wall blocking radio signals, area"
+      },
+      {
+       "id": "int_wall.niche_nr",
+       "type": {
+        "material": "any"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "form a recessed niche in a new wall, lined and finished, per niche",
+       "since": "2.8"
+      },
+      {
+       "id": "int_wall.false_chimney_breast_nr",
+       "type": {
+        "material": "any"
+       },
+       "layer": "whole",
+       "unit": "nr",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "framed and boarded false chimney breast to house an inset fire, per breast",
+       "since": "2.8"
+      },
+      {
+       "id": "int_wall.fair_end_m",
+       "type": {
+        "material": "any"
+       },
+       "layer": "whole",
+       "unit": "m",
+       "faces": "int_wall",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "finished free end of a partition, by length of the end",
+       "since": "2.9"
       }
      ]
     },
@@ -6327,6 +6406,23 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "plaster skim over sliding door wall cavity frame, area"
+      },
+      {
+       "id": "int_door.trim_m",
+       "type": {
+        "location": "any",
+        "fire": "any"
+       },
+       "layer": "whole",
+       "unit": "m",
+       "faces": "wall_trim",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "architraves and trim around door openings, by length",
+       "also_units": [
+        "m"
+       ],
+       "since": "2.9"
       }
      ]
     }
@@ -6793,6 +6889,19 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "lining and finish around a wall opening, type not given, per opening"
+      },
+      {
+       "id": "int_trim.paint_m",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "paint",
+       "unit": "m",
+       "faces": "wall_trim",
+       "measured_at": "room",
+       "line_at": "building",
+       "what": "paint system to general internal joinery and trims (architraves, linings, rails), by length",
+       "since": "2.8"
       }
      ]
     }
@@ -7339,6 +7448,22 @@
        "measured_at": "room",
        "line_at": "storey",
        "what": "timber framed floor steps lined with plywood boarding, area"
+      },
+      {
+       "id": "floor_finish.skirting_paint_m",
+       "type": {
+        "material": "paint"
+       },
+       "layer": "paint",
+       "unit": "m",
+       "faces": "skirting",
+       "measured_at": "room",
+       "line_at": "storey",
+       "what": "paint system to skirtings, by length, girth stated",
+       "also_units": [
+        "m"
+       ],
+       "since": "2.9"
       }
      ]
     }
@@ -8060,6 +8185,32 @@
        "measured_at": "storey",
        "line_at": "building",
        "what": "general fittings, type not given, counted"
+      },
+      {
+       "id": "fittings.wardrobe_m",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "built-in wardrobes and storage joinery, by run length along the wall",
+       "since": "2.8"
+      },
+      {
+       "id": "fittings.media_wall_m",
+       "type": {
+        "material": "unspecified"
+       },
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "built-in media wall joinery unit, by run length along the wall",
+       "since": "2.8"
       }
      ]
     },
@@ -8130,6 +8281,28 @@
        "measured_at": "job",
        "line_at": "job",
        "what": "kitchen units and appliances, type not given, one sum"
+      },
+      {
+       "id": "kitchen.units_m",
+       "type": {},
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "fitted kitchen base and wall units with worktop, by run length",
+       "since": "2.8"
+      },
+      {
+       "id": "kitchen.utility_units_m",
+       "type": {},
+       "layer": "whole",
+       "unit": "m",
+       "faces": "none",
+       "measured_at": "storey",
+       "line_at": "building",
+       "what": "fitted utility room units with worktop, by run length",
+       "since": "2.8"
       }
      ]
     }
@@ -16022,7 +16195,7 @@
    "not_takeoff": []
   }
  },
- "version": "2.7",
+ "version": "2.9",
  "merged": {
   "fnd.backfill_item": "fnd.backfill_m3",
   "fnd.earthwork_support_m2": "fnd.earthwork_support_m",
@@ -16171,7 +16344,6 @@
   "int_wall.pattress_item": "int_wall.pattress_nr",
   "int_wall.shaft_wall_m": "int_wall.shaft_wall",
   "int_balustrade.metal_item": "int_balustrade.metal_m",
-  "int_door.trim_m": "int_door.trim_nr",
   "int_door.ironmongery_item": "int_door.ironmongery_nr",
   "int_door.decoration_m2": "int_door.decoration_nr",
   "int_door.decoration_m": "int_door.decoration_nr",
@@ -16199,7 +16371,6 @@
   "floor_finish.resin_finish_item": "floor_finish.resin_finish",
   "floor_finish.threshold_strip_item": "floor_finish.threshold_strip_nr",
   "floor_finish.timber_skirting_item": "floor_finish.timber_skirting_m",
-  "floor_finish.skirting_paint_m": "floor_finish.skirting_paint_m2",
   "floor_finish.movement_joint_item": "floor_finish.movement_joint_nr",
   "floor_finish.adhesive_bed_m3": "floor_finish.adhesive_bed",
   "ceiling.plasterboard_board_nr": "ceiling.plasterboard_board",

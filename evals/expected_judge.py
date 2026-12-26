@@ -14,10 +14,13 @@ summed over storeys into one row (storey `all`); else one row per storey. A row'
 `from` refs; each gets the row's band. Ours in another unit than the expected line: unit_mismatch. The run's
 buildings must be the expected set's (ids, `site` aside), else the job is refused.
 
-    python -m evals.expected_judge --expected EXP --run RUN --job F-007 [--job F-012] [--out DIR] [--golden DRAWN]
+    python -m evals.expected_judge [--expected EXP] --run RUN --job F-007 [--job F-012] [--out DIR] [--golden DRAWN]
+    (no --expected: the calibrated take-offs in S3, evals.s3paths.CALIBRATED)
 
-Everyday sessions leave out --golden: they hold only the approved expected set, never the drawings-only set (W1.196,
-design evals.md "Who reads what"). The answer-key builder may pass it to also check the set is not stale.
+Everyday sessions leave out --golden: they hold only the approved calibrated take-offs, never the drawings-only set
+(W1.196, design evals.md "Who reads what"). With --golden the set is also checked against the drawings-only take-off it
+was built from (stale: refused); without it the report says that check was not made. A scope-basis job (ADR 0108)
+always needs --golden.
 """
 from __future__ import annotations
 
@@ -27,8 +30,10 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+from evals import answer_key as AK
 from evals import expected_set as E
 from evals import judge_flow as F
+from evals import s3paths
 
 OUT_JSON, OUT_MD = "expected-score.json", "expected-score.md"
 SCHEMA = "expected-score.v2"            # v2 (W1.156): stages keyset, measured, draft
@@ -39,6 +44,11 @@ INV = ("found", "not_found")
 class JudgeError(ValueError):
     """The inputs cannot be judged; the message says why."""
 
+
+
+def _count_unit(u: str) -> str:
+    """ADR 0110: an `item` line with a number scores as a count, so `item` and `nr` compare as one unit."""
+    return "nr" if u in ("item", "nr") else u
 
 def _read(p: Path):
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
@@ -150,7 +160,7 @@ def join(exp: dict, ours: list[dict]) -> dict:
                                       "unit": c["q"][0]["unit"]})
                 continue
             u = c["x"][0]["unit"]
-            mine = [q for q in c["q"] if q["unit"] == u]
+            mine = [q for q in c["q"] if _count_unit(q["unit"]) == _count_unit(u)]
             ours = round(sum(q["value"] for q in mine), 3)
             want = round(sum(x["quantity"] for x in c["x"]), 3)
             if mine:
@@ -183,21 +193,28 @@ def check_buildings(exp: dict, ks: dict | None, job: str) -> None:
 
 def score_job(exp_root: Path, golden: Path | None, run: Path, job: str) -> dict:
     try:
-        exp = E.require(exp_root, golden, job)
+        key = E.require(exp_root, golden, job)
     except E.NotExpectedSet as e:
         raise JudgeError(str(e)) from e
     plain = run / job / "plain"
     ks, hs = _read(plain / "keyset.json"), _read(plain / "house.json")
     dr = _read(plain / "draft.json") or _read(run / job / "draft.json")
-    check_buildings(exp, ks, job)
-    return {"job": job, "expected_lines": len(exp["lines"]), "not_scored": len(exp.get("not_scored") or []),
-            "keyset": keyset_found(exp, ks) if ks is not None else None,
-            "measured": join(exp, measured_lines(hs, ks or {})) if hs is not None else None,
-            "draft": join(exp, draft_lines(dr)) if dr is not None else None}
+
+    def one(exp: dict) -> dict:
+        check_buildings(exp, ks, job)
+        return {"job": job, "expected_lines": len(exp["lines"]), "not_scored": len(exp.get("not_scored") or []),
+                "keyset": keyset_found(exp, ks) if ks is not None else None,
+                "measured": join(exp, measured_lines(hs, ks or {})) if hs is not None else None,
+                "draft": join(exp, draft_lines(dr)) if dr is not None else None}
+    res = one(AK.scored(key))                            # W1.199: unagreed our lines are gaps, not scored
+    if key.get("schema") == AK.SCHEMA:                   # W1.200: every score also shown on the firm's lines alone
+        res["firm_only"] = one(AK.scored(key, ours=False))
+    return res
 
 
 def score(exp_root: Path, golden: Path | None, run: Path, jobs: list[str]) -> dict:
     return {"schema": SCHEMA, "adr": E.ADR, "run": run.name, "expected": Path(exp_root).name,
+            "stale_checked": golden is not None,             # W1.196: only with the drawings-only set
             "jobs": {j: score_job(exp_root, golden, run, j) for j in sorted(jobs)}}
 
 
@@ -205,32 +222,38 @@ def to_markdown(res: dict) -> str:
     out = [f"# Expected-set score: {res['run']} (ADR 0085, plain join)", "",
            "| Job | Stage | Rows | Within 10% | Within 25% | Within 50% | Over 50% | Unit mismatch | Not found | "
            "Ours only |", "|---|---|---|---|---|---|---|---|---|---|"]
-    for j, s in res["jobs"].items():
-        inv = s.get("keyset")
-        if inv:
-            out.append(f"| {j} | keyset | {inv['rows_n']} | found {inv['counts']['found']}/{inv['rows_n']} | | | | "
-                       f"| {inv['counts']['not_found']} | {len(inv['ours_only'])} |")
-        for st in ("measured", "draft"):
-            v = s.get(st)
-            if not v:
-                continue
-            n, c, cum = v["rows_n"], v["counts"], v["cum"]
-            pct = lambda k: f"{cum[k]}/{n} = {round(100 * cum[k] / n)}%" if n else "-"
-            out.append(f"| {j} | {st} | {n} | {pct('le10')} | {pct('le25')} | {pct('le50')} | {c['over50']} | "
-                       f"{c['unit_mismatch']} | {c['not_found']} | {len(v['ours_only'])} |")
+    for j, s0 in res["jobs"].items():
+        # W1.200: on a v4 key every score is shown twice: the firm's lines plus ours, and the firm's lines alone
+        for label, s in ((j, s0),) + (((f"{j} firm only", s0["firm_only"]),) if s0.get("firm_only") else ()):
+            inv = s.get("keyset")
+            if inv:
+                out.append(f"| {label} | keyset | {inv['rows_n']} | found {inv['counts']['found']}/{inv['rows_n']} "
+                           f"| | | | | {inv['counts']['not_found']} | {len(inv['ours_only'])} |")
+            for st in ("measured", "draft"):
+                v = s.get(st)
+                if not v:
+                    continue
+                n, c, cum = v["rows_n"], v["counts"], v["cum"]
+                pct = lambda k: f"{cum[k]}/{n} = {round(100 * cum[k] / n)}%" if n else "-"
+                out.append(f"| {label} | {st} | {n} | {pct('le10')} | {pct('le25')} | {pct('le50')} | {c['over50']} | "
+                           f"{c['unit_mismatch']} | {c['not_found']} | {len(v['ours_only'])} |")
+    if not res.get("stale_checked", True):
+        out += ["", "Not checked: whether the drawings-only take-off changed since these were built (no --golden)."]
     return "\n".join(out) + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="python -m evals.expected_judge", description=__doc__.split("\n")[0])
     ap.add_argument("--golden", type=Path, help="answer-key builder only: the drawings-only set, for the staleness check")
-    ap.add_argument("--expected", required=True, type=Path, help="the expected set folder")
+    ap.add_argument("--expected", default=None,
+                    help="the expected set folder: local or s3://; default: the calibrated take-offs "
+                         "(evals.s3paths.CALIBRATED, data-map.md)")
     ap.add_argument("--run", required=True, type=Path)
     ap.add_argument("--job", action="append", required=True)
     ap.add_argument("--out", type=Path, help="folder for expected-score.json and .md (default: the run)")
     a = ap.parse_args(argv)
     try:
-        res = score(a.expected, a.golden, a.run, a.job)
+        res = score(s3paths.local_dir(a.expected), a.golden, a.run, a.job)   # copied once, then local
     except JudgeError as e:
         print(f"REFUSED: {e}", file=sys.stderr)
         return 2

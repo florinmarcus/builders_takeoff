@@ -1,0 +1,251 @@
+{
+ "version": "nrm2-map.v1",
+ "note": "Our nodes for trade-package take-offs mapped to NRM 2 work sections, by section number only, in our own words (AGENTS.md rule 2; ADR 0107). height_banded: the item is measured in height bands; the band edges are taken from NRM 2 in the private repo builders_takeoff_nrm and are not written here. width_banded / girth_banded: measured in width or girth bands (band edges, like height edges, are in the private repo). nrm2_unit + use: NRM 2 measures the item in another unit; use the named node. nrm2_item none + nearest: NRM 2 has no item for it; the nearest work is named.",
+ "sections": {
+  "20": "proprietary linings and partitions",
+  "22": "general joinery",
+  "24": "doors",
+  "28": "floor, wall and ceiling finishings",
+  "29": "decoration",
+  "30": "suspended ceilings"
+ },
+ "nodes": {
+  "alter.make_good_junction_nr": {
+   "section": "28",
+   "item": "making good at a junction",
+   "height_banded": false,
+   "nrm2_item": "none",
+   "nearest": "section 28 finishings: making good is part of the finish item next to it"
+  },
+  "alter.make_good_wall_m2": {
+   "section": "28",
+   "item": "making good a wall finish",
+   "height_banded": false
+  },
+  "ceiling.fibrous_plaster_m": {
+   "section": "28",
+   "item": "cornice or coving",
+   "height_banded": false
+  },
+  "ceiling.moisture_plasterboard_extra_over": {
+   "section": "20",
+   "item": "extra over a ceiling lining for a moisture board",
+   "height_banded": false
+  },
+  "ceiling.paint_extra_over_m": {
+   "section": "29",
+   "item": "extra over ceiling paint, by length",
+   "height_banded": false
+  },
+  "ceiling.paint_paint": {
+   "section": "29",
+   "item": "paint to ceilings",
+   "height_banded": false
+  },
+  "ceiling.plasterboard_board": {
+   "section": "20",
+   "item": "plasterboard ceiling lining fixed to joists",
+   "height_banded": false
+  },
+  "ceiling.suspended_plasterboard_board": {
+   "section": "30",
+   "item": "suspended plasterboard ceiling on a metal frame",
+   "height_banded": false
+  },
+  "ext_window.paint_m": {
+   "section": "29",
+   "item": "paint to a window frame or board, by length",
+   "height_banded": false
+  },
+  "false_ceiling.access_panel_nr": {
+   "section": "30",
+   "item": "access panel in a ceiling",
+   "height_banded": false
+  },
+  "false_ceiling.metal_grid": {
+   "section": "30",
+   "item": "suspended grid ceiling with tiles",
+   "height_banded": false
+  },
+  "false_ceiling.plasterboard": {
+   "section": "30",
+   "item": "suspended plasterboard ceiling",
+   "height_banded": false
+  },
+  "floor_finish.timber_skirting_m": {
+   "section": "22",
+   "item": "timber skirting",
+   "height_banded": false
+  },
+  "int_door.decoration_nr": {
+   "section": "29",
+   "item": "decoration to a door, per door",
+   "height_banded": false
+  },
+  "int_door.general_nr": {
+   "section": "24",
+   "item": "internal door set",
+   "height_banded": false
+  },
+  "int_door.trim_nr": {
+   "section": "22",
+   "item": "architraves to a door, per door",
+   "height_banded": false,
+   "nrm2_unit": "m",
+   "use": "int_door.trim_m"
+  },
+  "int_wall.boxing_m": {
+   "section": "20",
+   "item": "boxing or casing, by girth",
+   "height_banded": false
+  },
+  "int_wall.door_opening_nr": {
+   "section": "20",
+   "item": "opening formed in a partition",
+   "height_banded": false
+  },
+  "int_wall.fair_end_nr": {
+   "section": "20",
+   "item": "fair end to a partition",
+   "height_banded": false,
+   "nrm2_unit": "m",
+   "use": "int_wall.fair_end_m"
+  },
+  "int_wall.metal_stud_partition": {
+   "section": "20",
+   "item": "metal stud partition, lined both faces",
+   "height_banded": true
+  },
+  "int_wall.shaft_wall": {
+   "section": "20",
+   "item": "shaft wall",
+   "height_banded": true
+  },
+  "int_wall.stud_partition": {
+   "section": "20",
+   "item": "stud partition, lined both faces",
+   "height_banded": true
+  },
+  "int_wall.twin_frame_wall": {
+   "section": "20",
+   "item": "twin-frame separating wall",
+   "height_banded": true
+  },
+  "wall_finish.paint_paint": {
+   "section": "29",
+   "item": "paint to walls",
+   "height_banded": false
+  },
+  "wall_finish.plaster_skim": {
+   "section": "28",
+   "item": "skim coat to a wall",
+   "height_banded": false
+  },
+  "wall_finish.plasterboard_board": {
+   "section": "20",
+   "item": "plasterboard lining fixed to a wall (NRM 2 section 20 item 11: banded by width on face)",
+   "height_banded": false,
+   "width_banded": true
+  },
+  "wall_finish.plasterboard_extra_over": {
+   "section": "20",
+   "item": "extra over a lining for a special board",
+   "height_banded": false
+  },
+  "wall_finish.stud_lining_finish": {
+   "section": "20",
+   "item": "independent stud lining to a wall (NRM 2 section 20 item 11: banded by width on face)",
+   "height_banded": false,
+   "width_banded": true
+  },
+  "wall_finish.wall_covering_finish": {
+   "section": "28",
+   "item": "wall covering",
+   "height_banded": false
+  },
+  "fittings.wardrobe_m": {
+   "section": "22",
+   "item": "fitted wardrobe, by length",
+   "height_banded": false
+  },
+  "fittings.media_wall_m": {
+   "section": "22",
+   "item": "media wall joinery, by length",
+   "height_banded": false
+  },
+  "ext_window.decoration_nr": {
+   "section": "29",
+   "item": "decoration to a window, per window",
+   "height_banded": false
+  },
+  "ext_wall.dressing_paint_m": {
+   "section": "29",
+   "item": "paint to external dressings, by length",
+   "height_banded": false
+  },
+  "int_trim.paint_m": {
+   "section": "29",
+   "item": "paint to internal trim, by length",
+   "height_banded": false
+  },
+  "int_wall.niche_nr": {
+   "section": "20",
+   "item": "forming a niche in a partition, per niche",
+   "height_banded": false,
+   "nrm2_item": "none",
+   "nearest": "section 20 linings: forming the niche is part of the lining work around it"
+  },
+  "int_wall.false_chimney_breast_nr": {
+   "section": "20",
+   "item": "false chimney breast in linings, per breast",
+   "height_banded": false,
+   "nrm2_item": "none",
+   "nearest": "section 20 linings and partitions measured as the parts that make the breast"
+  },
+  "int_wall.fair_end_m": {
+   "section": "20",
+   "item": "fair end to a partition, by length (NRM 2 section 20 item 10)",
+   "height_banded": false
+  },
+  "int_door.trim_m": {
+   "section": "22",
+   "item": "architraves and trim, by length (NRM 2 section 22 item 2)",
+   "height_banded": false
+  },
+  "floor_finish.skirting_paint_m": {
+   "section": "29",
+   "item": "painting a general surface in the narrow girth band: skirtings (NRM 2 section 29 item 1)",
+   "height_banded": false,
+   "girth_banded": true
+  },
+  "false_ceiling.paint_paint_m": {
+   "section": "29",
+   "item": "painting a narrow ceiling surface such as a bulkhead face, by length (NRM 2 section 29 item 1)",
+   "height_banded": false,
+   "girth_banded": true
+  },
+  "false_ceiling.upstand_m": {
+   "section": "20",
+   "item": "lining to a bulkhead, by length, girth banded (NRM 2 section 20 items 14-16)",
+   "height_banded": false,
+   "girth_banded": true
+  },
+  "floor_finish.skirting_paint_m2": {
+   "section": "29",
+   "item": "paint to skirtings measured by area",
+   "height_banded": false,
+   "nrm2_unit": "m",
+   "use": "floor_finish.skirting_paint_m"
+  },
+  "int_door.decoration_item": {
+   "section": "29",
+   "item": "decoration to doors and frames as one sum; NRM 2 measures frames by girth band (section 29 item 1, notes 2-3)",
+   "height_banded": false
+  },
+  "int_wall.stud_partition_extra_over": {
+   "section": "20",
+   "item": "extra over a partition for a different lining or finish (NRM 2 section 20 item 4)",
+   "height_banded": false
+  }
+ }
+}

@@ -35,6 +35,7 @@ flowchart LR
 | `bim/bimmodel/` | `architecture/design/bim-model.md` |
 | `bim/` | `architecture/design/bim.md` |
 | `ai/` | `architecture/design/model-calls.md` |
+| `evals/s3paths.py` | `architecture/design/data-map.md` |
 | `evals/` | `architecture/design/evals.md` |
 | `method/` | `architecture/design/evals.md` |
 | `tools/aws/` | `architecture/design/evals.md` |

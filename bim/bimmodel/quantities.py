@@ -1,0 +1,268 @@
+"""Quantities read from the BIM model: plain code, read only (design: architecture/design/bim-model.md, "Storeys
+and wall heights" and "Openings in walls").
+
+Each answer is a `Value`: `calculated` from answered numbers; `assumed` (with the question) when an input is assumed;
+`missing` (no number, with the question) when an input is missing. Metres and m2.
+"""
+from __future__ import annotations
+
+import math
+from collections.abc import Iterable
+from dataclasses import dataclass
+
+from bim.bimmodel import geometry as g
+from bim.bimmodel import rules
+from bim.bimmodel.bimmodel import BimModel
+from bim.bimmodel.elements import OPENING_KINDS, Basis, Pt, Source, Value
+
+
+def wall_height(model: BimModel, wid: str) -> Value:
+    """The wall's own height, else its storey's floor-to-floor height."""
+    w = model.walls[wid]
+    return w.height if w.height is not None else model.storeys[w.storey].height
+
+
+def face_height(model: BimModel, wid: str) -> Value:
+    """The height of the wall's face, foot to head: the wall's height, plus how far its foot is below its storey's
+    floor level (W1.219). With no foot given it is the wall's height, the same `Value`."""
+    w = model.walls[wid]
+    h = wall_height(model, wid)
+    if w.foot_below is None:
+        return h
+    return _of([h, w.foot_below], lambda: h.number + w.foot_below.number)
+
+
+def face_areas(model: BimModel, wid: str) -> tuple[Value, Value]:
+    """Face a's and face b's area: the face's length as measured x the face's height, foot to head. A gable is not
+    a rectangle: its area waits for roofs (eaves and ridge levels), so it raises ValueError rather than overstate
+    it."""
+    w = model.walls[wid]
+    if w.spans == "gable":
+        raise ValueError(f"{wid} is a gable: its face is not a rectangle; its area needs the eaves and ridge (roofs)")
+    h = face_height(model, wid)
+    faces_basis = Value(0.0, w.basis, w.question)
+
+    def area(face) -> Value:
+        return _of([faces_basis, h], lambda: g.length(face) * h.number)
+    return area(w.face_a), area(w.face_b)
+
+
+def centre_line(model: BimModel, storey: str) -> Value:
+    """The perimeter of the closed storey's loop of external wall axes."""
+    loop = model.loop(storey)
+    corners = [c for c, _ in loop]
+    return _of(_walls_basis(model, loop), lambda: _perimeter(corners))
+
+
+def outer_girth(model: BimModel, storey: str) -> Value:
+    """The perimeter of the loop moved out by each wall's half thickness; the moved lines meet at the corners."""
+    loop = model.loop(storey)
+    walls = model.walls
+    inputs = _walls_basis(model, loop) + [walls[i].thickness_value for _, i in loop]
+    return _of(inputs, lambda: _perimeter(_outer(loop, {i: walls[i].thickness_value.number for _, i in loop})))
+
+
+# ---- openings and net wall areas (W1.216) ------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class WallAreas:
+    """One wall. `gross`, `deducted` and `net` are pairs: face a, face b. `openings` is the whole area of the
+    wall's openings; `deducted` is the part of it that lies on each face."""
+    gross: tuple[Value, Value]
+    openings: Value
+    deducted: tuple[Value, Value]
+    net: tuple[Value, Value]
+    count: int                          # openings in the wall
+    sources: tuple[Source, ...]         # the wall's source, then each opening's
+
+
+@dataclass(frozen=True)
+class AreaTotals:
+    """Several walls, each on its mean face (the mean of its two faces: its axis length x its height)."""
+    gross: Value
+    openings: Value                     # the whole area of the walls' openings
+    deducted: Value                     # the part taken off, on the mean face
+    net: Value                          # gross less deducted
+    sources: tuple[Source, ...]
+
+
+@dataclass(frozen=True)
+class OpeningTotals:
+    count: dict[str, int]               # by kind: window, door
+    area: dict[str, Value]              # by kind, m2
+    perimeter: Value                    # all round every opening, m
+    sources: tuple[Source, ...]
+
+
+def opening_area(model: BimModel, oid: str) -> Value:
+    """Width x height. An arched opening is its rectangle to the crown: assumed, with the arch's question."""
+    o = model.openings[oid]
+    return _of([o.width, o.height, *_shape(o)], lambda: o.width.number * o.height.number)
+
+
+def opening_perimeter(model: BimModel, oid: str) -> Value:
+    """All round the opening: twice its width plus twice its height. Arched: of its rectangle, assumed."""
+    o = model.openings[oid]
+    return _of([o.width, o.height, *_shape(o)], lambda: 2 * (o.width.number + o.height.number))
+
+
+def wall_areas(model: BimModel, wid: str) -> WallAreas:
+    """The wall's gross face areas, its openings' area, and each face's deduction and net area. An opening is taken
+    off a face only where it lies on that face, between the wall's foot and head: a face mitred short at a corner
+    is shorter than the wall's axis, so an opening as long as the wall takes less off it. Where two openings share the 10 mm `openings-overlap` allows,
+    the shared strip comes off once. So a net area is never below 0. A gable raises ValueError, as `face_areas`
+    does."""
+    w = model.walls[wid]
+    gross = face_areas(model, wid)
+    h = wall_height(model, wid)
+    foot = w.foot_below if w.foot_below is not None else Value(0.0, Basis.CALCULATED)
+    held = [o for o in model.openings.values() if o.wall == wid]
+    openings = _sum([opening_area(model, o.id) for o in held])
+    deducted, net = [], []
+    for face, g_area in zip((w.face_a, w.face_b), gross, strict=True):
+        lo, hi = _along(w, face)
+        inputs = [v for o in held for v in (o.offset, o.sill, o.width, o.height, *_shape(o))]
+        d = _of([*inputs, h, foot] if held else [], lambda lo=lo, hi=hi: _covered(
+            [(_clip(o.offset.number, o.width.number, lo, hi),
+              _clip(o.sill.number, o.height.number, -foot.number, h.number)) for o in held]))
+        n = _of([g_area, d], lambda g_area=g_area, d=d: max(0.0, g_area.number - d.number))   # float noise only
+        deducted.append(d)
+        net.append(n)
+    return WallAreas(gross, openings, (deducted[0], deducted[1]), (net[0], net[1]), len(held),
+                     _unique([w.source, *(o.source for o in held)]))
+
+
+def total_wall_areas(model: BimModel, wall_ids: Iterable[str] | None = None) -> AreaTotals:
+    """Gross, openings, deducted and net over the walls named (all walls when none are), each wall on its mean
+    face. Which face of a wall is the outside one is not held yet, so there is no outer-face total (bim-model.md).
+    A wall id not held raises KeyError."""
+    ids = _held_walls(model, wall_ids)
+    each = [wall_areas(model, i) for i in ids]
+    gross = _sum([_mean(a.gross) for a in each])
+    openings = _sum([a.openings for a in each])
+    deducted = _sum([_mean(a.deducted) for a in each])
+    net = _of([gross, deducted], lambda: gross.number - deducted.number)
+    return AreaTotals(gross, openings, deducted, net, _unique([s for a in each for s in a.sources]))
+
+
+def opening_totals(model: BimModel, wall_ids: Iterable[str] | None = None) -> OpeningTotals:
+    """Count and area of openings by kind, and the length round all of them, in the walls named (all when none).
+    A wall id not held raises KeyError."""
+    ids = set(_held_walls(model, wall_ids))
+    held = [o for o in model.openings.values() if o.wall in ids]
+    count = {k: sum(1 for o in held if o.kind == k) for k in OPENING_KINDS}
+    area = {k: _sum([opening_area(model, o.id) for o in held if o.kind == k]) for k in OPENING_KINDS}
+    perimeter = _sum([opening_perimeter(model, o.id) for o in held])
+    return OpeningTotals(count, area, perimeter, _unique([o.source for o in held]))
+
+
+# ---- helpers ------------------------------------------------------------------------------------------------
+
+def _walls_basis(model: BimModel, loop) -> list[Value]:
+    walls = model.walls
+    return [Value(0.0, walls[i].basis, walls[i].question) for _, i in loop]
+
+
+def _of(inputs: list[Value], number) -> Value:
+    """The answer's basis from its inputs: missing wins, then assumed; else calculated."""
+    for basis in (Basis.MISSING, Basis.ASSUMED):
+        hit = [v for v in inputs if v.basis is basis]
+        if hit:
+            q = next((v.question for v in hit if v.question is not None), None)
+            return Value(None if basis is Basis.MISSING else number(), basis, q)
+    return Value(number(), Basis.CALCULATED)
+
+
+def _sum(values: list[Value]) -> Value:
+    """The sum of the values, with the basis `_of` gives; nothing to add is a calculated 0."""
+    return _of(values, lambda: sum(v.number for v in values))
+
+
+def _mean(pair: tuple[Value, Value]) -> Value:
+    return _of(list(pair), lambda: (pair[0].number + pair[1].number) / 2)
+
+
+def _held_walls(model: BimModel, wall_ids: Iterable[str] | None) -> list[str]:
+    """The wall ids named, each once, in order (all when none); one not held raises KeyError, never a made-up
+    zero."""
+    walls = model.walls
+    if wall_ids is None:
+        return list(walls)
+    if isinstance(wall_ids, str):
+        raise KeyError(f"wall ids come as a list, not the one string {wall_ids!r}")
+    ids = list(dict.fromkeys(wall_ids))
+    for i in ids:
+        if i not in walls:
+            raise KeyError(f"wall {i} is not in the BIM model")
+    return ids
+
+
+def _along(w, face) -> tuple[float, float]:
+    """Where the face lies along the wall's axis, metres from the wall's start (the axis when no face is kept)."""
+    if face is None:
+        return 0.0, w.length
+    ux, uy = (w.end[0] - w.start[0]) / w.length, (w.end[1] - w.start[1]) / w.length
+    s = sorted((p[0] - w.start[0]) * ux + (p[1] - w.start[1]) * uy for p in face)
+    return s[0], s[1]
+
+
+def _clip(start: float, size: float, lo: float, hi: float) -> tuple[float, float]:
+    """The part of the run from `start`, `size` long, that lies between `lo` and `hi` (empty: both ends equal)."""
+    a, b = max(start, lo), min(start + size, hi)
+    return (a, max(a, b))
+
+
+def _covered(rects: list[tuple[tuple[float, float], tuple[float, float]]]) -> float:
+    """The area the rectangles cover together, m2: a strip two of them share counts once."""
+    xs = sorted({x for (x0, x1), _ in rects for x in (x0, x1)})
+    area = 0.0
+    for x0, x1 in zip(xs, xs[1:], strict=False):
+        spans = sorted(y for (a, b), y in rects if a <= x0 and b >= x1 and y[1] > y[0])
+        up, top = 0.0, -math.inf
+        for y0, y1 in spans:
+            up += max(0.0, y1 - max(y0, top))
+            top = max(top, y1)
+        area += (x1 - x0) * up
+    return area
+
+
+def _shape(o) -> list[Value]:
+    return [Value(0.0, Basis.ASSUMED, o.shape_question)] if o.shape == "arched" else []
+
+
+def _unique(sources: list[Source]) -> tuple[Source, ...]:
+    return tuple(dict.fromkeys(sources))
+
+
+def _perimeter(poly: list[Pt]) -> float:
+    return sum(math.dist(a, poly[(i + 1) % len(poly)]) for i, a in enumerate(poly))
+
+
+def _outer(loop, thick: dict[str, float]) -> list[Pt]:
+    """The loop's corners moved out: edge i (corner i to i + 1) moves out by its wall's half thickness."""
+    corners = [c for c, _ in loop]
+    n = len(corners)
+    s = sum(g.cross(corners[i], corners[(i + 1) % n]) for i in range(n))
+    edges = []
+    for i, (p, wid) in enumerate(loop):
+        q = corners[(i + 1) % n]
+        dx, dy = g.sub(q, p)
+        length = math.hypot(dx, dy)
+        out = (dy / length, -dx / length) if s > 0 else (-dy / length, dx / length)
+        h = thick[wid] / 2
+        edges.append(((p[0] + out[0] * h, p[1] + out[1] * h), (dx, dy), out, h))
+    pts: list[Pt] = []
+    for i in range(n):
+        (a, da, oa, ha), (b, db, ob, hb) = edges[i - 1], edges[i]
+        c = corners[i]
+        # a straight run (parallel within rule 4's 0.5 degrees): a step if the thicknesses differ, never a far corner
+        if g.angle_between_deg(((0.0, 0.0), da), ((0.0, 0.0), db)) <= rules.PARALLEL_DEG + rules.EPS:
+            pts += [(c[0] + oa[0] * ha, c[1] + oa[1] * ha), (c[0] + ob[0] * hb, c[1] + ob[1] * hb)]
+            continue
+        t = g.cross(g.sub(b, a), db) / g.cross(da, db)
+        pts.append((a[0] + da[0] * t, a[1] + da[1] * t))
+    return pts
+
+
+__all__ = ["AreaTotals", "OpeningTotals", "WallAreas", "centre_line", "face_areas", "face_height", "opening_area",
+           "opening_perimeter", "opening_totals", "outer_girth", "total_wall_areas", "wall_areas", "wall_height"]

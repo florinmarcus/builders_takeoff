@@ -165,6 +165,15 @@ def test_everyday_sessions_read_the_approved_key_without_the_drawings_only_set(e
         E.require(out, None, B.JOB)
 
 
+def test_the_plain_judge_says_when_the_drawings_only_check_was_not_made(monkeypatch):
+    """W1.196: the everyday judge has no drawings-only set; its report must say the staleness check was not made."""
+    from pathlib import Path
+    monkeypatch.setattr(J, "score_job", lambda *a: {})
+    for golden, said in ((None, True), (Path("d"), False)):
+        res = J.score(Path("e"), golden, Path("r"), [B.JOB])
+        assert res["stale_checked"] is not said and ("Not checked" in J.to_markdown(res)) is said
+
+
 # ------------------------------------------------------------------------------------------------ the judge
 def _exp():
     return _expected()[1]

@@ -1,0 +1,40 @@
+{
+  "tree": "3430e4bffe35cc95e41ee2057c54236abf072ba3",
+  "head": "7f0814af4c192fb1532ac5d69b89d1c15ef75c27",
+  "base": "6f8ff85e19015e5c96a9e7dd38b6c7738d87d5ed",
+  "branch": "claude/evals-w1.201",
+  "reviewer": "review.py v2",
+  "created": "2026-12-21T23:01:02Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/evals.md",
+        "decisions/0105-answer-key-holds-firm-and-our-lines.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 23.6,
+      "tokens": {
+        "input": 104375,
+        "output": 3159
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 23.7,
+  "tokens": {
+    "input": 104375,
+    "output": 3159
+  }
+}

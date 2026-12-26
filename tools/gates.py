@@ -39,9 +39,11 @@ What blocks (exit 2, reason on stderr):
               a range changing core with no added or changed test under tests/ that builds Band objects by hand
               (no drawing, no PDF). Absent paths pass.
   firm take-offs (W1.196; design evals.md "Who reads what"): a Bash or PowerShell call, or a Read, Grep, Glob, Edit, Write or
-              NotebookEdit path or pattern, that names the answer-key prefixes (S3 takeoff/answer-key/, s3://<bucket>/jobs/)
-              or a local answer-key folder, unless every command in the call is python -m evals.expected_set |
-              evals.drawn_set | evals.drawn (also behind uv run), aws s3 cp|sync|ls --profile bt-answer-key, or cd.
+              NotebookEdit path or pattern, that names a folder of firm take-off lines (ANSWER_KEY_S3: S3
+              takeoff/answer-key/, takeoff/bt-cloud/drawn-set-v2/, takeoff/bt-cloud/ideal-tagged-v2/, s3://<bucket>/jobs/),
+              a local folder of the same name, or copies a whole S3 folder above them, unless every command in the
+              call is python -m ANSWER_KEY_MODULES (also behind uv run), aws s3 cp|sync|ls --profile bt-answer-key,
+              or a cd to another folder.
               Push gate and CI (firm_raw_code_problems): code (*.py *.sh *.ps1 *.js *.ts *.mjs) at head naming them,
               outside those modules and the gate's own files. AWS is the real lock (tools/aws/, Florin applies it).
   PowerShell  anything but a short allowlist of reads (Get-ChildItem, Get-Content, Select-String, git log/
@@ -1813,21 +1815,31 @@ def powershell_problem(cmd: str) -> str | None:
 # runtime never read them: they score against the approved expected set (evals.expected_set.require). One named
 # path may: the answer-key build commands below. AWS is the real lock (tools/aws/*.json, Florin applies it);
 # these checks stop a session naming the prefixes by accident.
-ANSWER_KEY_S3 = ("takeoff/answer-key/", "jobs/")            # under the bucket; tools/aws/ policies deny them
-ANSWER_KEY_DIR = "answer-key"                               # the local folder name the builder keeps them in
+# Layout: architecture/design/data-map.md. The drawings-only and ideal sets sit inside our own outputs folder
+# (takeoff/bt-cloud/), so a copy of a whole folder above them is refused too.
+ANSWER_KEY_S3 = ("takeoff/answer-key/", "takeoff/bt-cloud/drawn-set-v2/", "takeoff/bt-cloud/ideal-tagged-v2/",
+                 "jobs/")                                    # under the bucket; tools/aws/ policies deny them
 ANSWER_KEY_PROFILE = "bt-answer-key"                        # the AWS profile of the answer-key builder role
-ANSWER_KEY_MODULES = ("evals.expected_set", "evals.drawn_set", "evals.drawn")
+ANSWER_KEY_MODULES = ("evals.expected_set", "evals.drawn_set", "evals.drawn", "evals.answer_key", "evals.team")
 ANSWER_KEY_FILES = tuple(m.replace(".", "/") + ".py" for m in ANSWER_KEY_MODULES)
-# the folder as a path: answer-key/..., or .../answer-key at the end; prose ("the answer-key builder") passes
-FIRM_RAW_RE = re.compile(r"(?<![A-Za-z0-9_-])answer-key/|/answer-key($|[\s'\"])|s3://[^/\s'\"]+/jobs(/|$|[\s'\"])",
-                         re.IGNORECASE)
-FIRM_RAW_ERE = r"(^|[^A-Za-z0-9_-])answer-key/|/answer-key($|[[:space:]'\"])|s3://[^/[:space:]'\"]+/jobs(/|$|[[:space:]'\"])"
-FIRM_RAW_CODE_OK = ANSWER_KEY_FILES + ("tools/gates.py", "tests/test_gates.py")
+# A guarded folder as a path: answer-key/..., or .../answer-key at the end; prose ("the answer-key builder") and
+# file names (drawn-set.json) pass. The same folder names guard a local copy. Also the drawings-only prefix by its
+# name in evals/s3paths.py. One pattern, written so that Python re and git grep -E both read it.
+_DIRS = r"(answer-key|drawn-set(-v[0-9*?]*)?|ideal-tagged(-v[0-9*?]*)?)"
+FIRM_RAW_ERE = (r"(^|[^A-Za-z0-9_-])" + _DIRS + r"/|/" + _DIRS + r"([^A-Za-z0-9_.-]|$)"
+                r"|s3://[^/ '\"]+/jobs([^A-Za-z0-9_.-]|$)|--(key|prefix)[ =]['\"]?jobs(/|$)"
+                r"|(uri\(|PREFIXES\[) *['\"]drawn_set['\"]")
+FIRM_RAW_RE = re.compile(FIRM_RAW_ERE, re.IGNORECASE | re.MULTILINE)
+# a folder above the guarded ones: the bucket, takeoff/ or takeoff/bt-cloud/ itself
+FIRM_RAW_ABOVE_RE = re.compile(r"s3://[^/\s'\"]+(/(takeoff(/(bt-cloud/?)?)?)?)?(?=$|[\s'\";|&)])", re.IGNORECASE)
+COPY_ALL_RE = re.compile(r"\bsync\b|\b(cp|mv)\b.*--recursive\b|--recursive\b.*\b(cp|mv)\b|\bpython[0-9.]*\b", re.DOTALL)
+FIRM_RAW_CODE_OK = ANSWER_KEY_FILES + ("evals/s3paths.py", "tools/gates.py", "tests/test_gates.py")
 FIRM_RAW_CODE_EXT = ("*.py", "*.sh", "*.ps1", "*.js", "*.ts", "*.mjs")
-FIRM_RAW_MSG = ("names the firm's raw take-offs (S3 takeoff/answer-key/ or jobs/, or a local answer-key folder): only "
-                "the answer-key builder reads them, through python -m " + " | ".join(ANSWER_KEY_MODULES) +
-                " or aws s3 with --profile " + ANSWER_KEY_PROFILE + ". Everyday work scores against the approved "
-                "expected set (evals.expected_set.require). Design: architecture/design/evals.md, Who reads what")
+FIRM_RAW_MSG = ("names the firm's own take-off lines (S3 " + ", ".join(ANSWER_KEY_S3) + ", a folder above them copied "
+                "whole, or a local folder of the same name): only the answer-key builder reads them, through python -m " +
+                " | ".join(ANSWER_KEY_MODULES) + " or aws s3 with --profile " + ANSWER_KEY_PROFILE + ". Everyday work "
+                "scores against our calibrated take-offs (evals.expected_judge without --golden). Design: "
+                "architecture/design/evals.md, Who reads what")
 
 
 def answer_key_command(cmd: str) -> bool:
@@ -1849,8 +1861,8 @@ def answer_key_command(cmd: str) -> bool:
         if w == "uv" and argv[1:2] == ["run"]:
             argv = [a for a in argv[2:] if a not in ("--locked", "--frozen", "--no-sync")]
             w = _cmd_name(argv[0]) if argv else ""
-        if w == "cd" and len(argv) <= 2:
-            continue
+        if w == "cd" and len(argv) <= 2 and not FIRM_RAW_RE.search(" ".join(argv)):
+            continue                                         # a cd into the folder would outlive this call
         if w.startswith("python") and len(argv) >= 3 and argv[1] == "-m" and argv[2] in ANSWER_KEY_MODULES:
             continue
         if (w == "aws" and argv[1:2] == ["s3"] and argv[2:3] and argv[2] in ("cp", "sync", "ls")
@@ -1862,7 +1874,8 @@ def answer_key_command(cmd: str) -> bool:
 
 
 def firm_raw_bash_problem(cmd: str) -> str | None:
-    if FIRM_RAW_RE.search(cmd) and not answer_key_command(cmd):
+    above = FIRM_RAW_ABOVE_RE.search(cmd) and COPY_ALL_RE.search(cmd)
+    if (above or FIRM_RAW_RE.search(cmd)) and not answer_key_command(cmd):
         return "this command " + FIRM_RAW_MSG
     return None
 

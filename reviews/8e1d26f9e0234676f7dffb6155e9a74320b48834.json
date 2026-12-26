@@ -1,0 +1,59 @@
+{
+  "tree": "8e1d26f9e0234676f7dffb6155e9a74320b48834",
+  "head": "7c1da827823f02e649a08a4e7a5759568d67086f",
+  "base": "b20f17107321e9099294419d6af452e5ef48c1db",
+  "branch": "claude/evals-w1.203",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T08:22:15Z",
+  "verdict": "ship",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/answer_key.py",
+        "evals/expected_judge.py",
+        "tests/test_answer_key.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 30.3,
+      "tokens": {
+        "input": 127057,
+        "output": 4169
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/evals.md",
+        "decisions/0110-no-holes-every-line-with-a-number-is-scored.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 32.2,
+      "tokens": {
+        "input": 265505,
+        "output": 4648
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 62.6,
+  "tokens": {
+    "input": 392562,
+    "output": 8817
+  }
+}

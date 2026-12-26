@@ -4,38 +4,56 @@
     {
       "Sid": "ListEverydayPrefixes",
       "Effect": "Allow",
-      "Action": ["s3:ListBucket"],
+      "Action": [
+        "s3:ListBucket"
+      ],
       "Resource": "arn:aws:s3:::builders-estimate-jobs-090536882862",
       "Condition": {
         "StringLike": {
-          "s3:prefix": ["takeoff/drawings/*", "takeoff/bt-cloud/*", "takeoff/expected/*", "takeoff/logs/*"]
+          "s3:prefix": [
+            "takeoff/drawings/*",
+            "takeoff/bt-cloud/?*",
+            "takeoff/logs/*"
+          ]
         }
       }
     },
     {
       "Sid": "ListTopFoldersOnlyNotKeys",
       "Effect": "Allow",
-      "Action": ["s3:ListBucket"],
+      "Action": [
+        "s3:ListBucket"
+      ],
       "Resource": "arn:aws:s3:::builders-estimate-jobs-090536882862",
       "Condition": {
-        "StringEquals": {"s3:prefix": ["", "takeoff/"], "s3:delimiter": "/"}
+        "StringEquals": {
+          "s3:prefix": [
+            "",
+            "takeoff/",
+            "takeoff/bt-cloud/"
+          ],
+          "s3:delimiter": "/"
+        }
       }
     },
     {
       "Sid": "ReadDrawingsOutputsAndApprovedKeys",
       "Effect": "Allow",
-      "Action": ["s3:GetObject"],
+      "Action": [
+        "s3:GetObject"
+      ],
       "Resource": [
         "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/drawings/*",
         "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/bt-cloud/*",
-        "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/expected/*",
         "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/logs/*"
       ]
     },
     {
       "Sid": "WriteOutputsAndLogs",
       "Effect": "Allow",
-      "Action": ["s3:PutObject"],
+      "Action": [
+        "s3:PutObject"
+      ],
       "Resource": [
         "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/bt-cloud/*",
         "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/logs/*"
@@ -44,20 +62,38 @@
     {
       "Sid": "NeverTheFirmTakeOffs",
       "Effect": "Deny",
-      "Action": ["s3:GetObject", "s3:GetObjectVersion", "s3:GetObjectAttributes", "s3:PutObject",
-                 "s3:DeleteObject", "s3:RestoreObject"],
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectVersion",
+        "s3:GetObjectAttributes",
+        "s3:PutObject",
+        "s3:DeleteObject",
+        "s3:RestoreObject"
+      ],
       "Resource": [
         "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/answer-key/*",
+        "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/bt-cloud/drawn-set*",
+        "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/bt-cloud/ideal*",
         "arn:aws:s3:::builders-estimate-jobs-090536882862/jobs/*"
       ]
     },
     {
       "Sid": "NeverListTheFirmTakeOffs",
       "Effect": "Deny",
-      "Action": ["s3:ListBucket", "s3:ListBucketVersions"],
+      "Action": [
+        "s3:ListBucket",
+        "s3:ListBucketVersions"
+      ],
       "Resource": "arn:aws:s3:::builders-estimate-jobs-090536882862",
       "Condition": {
-        "StringLike": {"s3:prefix": ["takeoff/answer-key*", "jobs*"]}
+        "StringLike": {
+          "s3:prefix": [
+            "takeoff/answer-key*",
+            "takeoff/bt-cloud/drawn-set*",
+            "takeoff/bt-cloud/ideal*",
+            "jobs*"
+          ]
+        }
       }
     }
   ]

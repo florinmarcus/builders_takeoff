@@ -73,9 +73,13 @@ def test_every_number_has_a_basis_and_a_source(read):
         assert w.source.page == 1 and "1:50" in w.source.how and w.source.drawing
 
 
-def test_no_questions_on_a_clean_sheet(read):
+def test_only_the_storey_height_is_asked_on_a_clean_sheet(read):
+    # a plan gives no level marks: the storey is added with its floor level and height missing, under one question
+    # (bim-model.md, "Storeys and wall heights"); nothing else is asked
     result, _ = read
-    assert result.model.questions == {}
+    assert [(q.cause, q.elements) for q in result.model.questions.values()] == [("storey height not read", (STOREY,))]
+    s = result.model.storeys[STOREY]
+    assert s.height.number is None and s.height.basis.value == "missing"
 
 
 def test_the_trace_has_every_step(read):

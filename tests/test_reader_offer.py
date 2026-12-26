@@ -9,6 +9,15 @@ import pytest
 from bim.bimmodel import Basis, BimModel, Source, Value, WallIn
 from bim.reader.offer import Trace, close_storey, offer_wall
 
+
+def with_storey(name="00"):
+    """A BIM model holding one storey of printed numbers, so walls can go on it (bim-model.md, W1.207)."""
+    from bim.bimmodel import Basis, Source, StoreyIn, Value
+    m = BimModel()
+    src = Source("A-100", 1, "storey from the level marks")
+    m.add_storey(StoreyIn(name, Value(0.0, Basis.DIMENSIONED), Value(2.7, Basis.DIMENSIONED), src))
+    return m
+
 SRC = Source(drawing="GROUND FLOOR PLAN", page=1, how="made up in a test")
 
 
@@ -33,7 +42,7 @@ def always(w):
 
 
 def test_accepted_in_round_1():
-    m, tr = BimModel(), Trace("run-1")
+    m, tr = with_storey(), Trace("run-1")
     out = offer_wall(m, "C1", always(box()[0]), tr)
     assert out.id == "W1" and out.rounds == 1 and out.question is None
     offers = [x for x in tr.lines if x["step"] == "offer"]
@@ -41,7 +50,7 @@ def test_accepted_in_round_1():
 
 
 def test_refused_three_times_then_unresolved_with_a_question():
-    m, tr = BimModel(), Trace("run-1")
+    m, tr = with_storey(), Trace("run-1")
     out = offer_wall(m, "C1", always(wall((0, 0), (10, 0), t=0.05)), tr)
     assert out.id is None and out.rounds == 3 and out.question == "Q1"
     assert m.questions["Q1"].cause == "wall not resolved after 3 rounds"
@@ -60,20 +69,20 @@ def test_the_refusal_reaches_the_look_again_function():
         seen.append((rnd, None if refused is None else refused.rule))
         return wall((0, 0), (10, 0), printed=12.0) if rnd == 1 else wall((0, 0), (10, 0))
 
-    m, tr = BimModel(), Trace("run-1")
+    m, tr = with_storey(), Trace("run-1")
     out = offer_wall(m, "C1", look, tr)
     assert seen == [(1, None), (2, "printed-length")]
     assert out.id == "W1" and out.rounds == 2
 
 
 def test_no_other_way_to_look_ends_early_with_a_question():
-    m, tr = BimModel(), Trace("run-1")
+    m, tr = with_storey(), Trace("run-1")
     out = offer_wall(m, "C1", lambda rnd, refused: wall((0, 0), (10, 0), t=0.05) if rnd == 1 else None, tr)
     assert out.id is None and out.rounds == 1 and out.question == "Q1"
 
 
 def test_two_unresolved_walls_share_one_question():
-    m, tr = BimModel(), Trace("run-1")
+    m, tr = with_storey(), Trace("run-1")
     a = offer_wall(m, "C1", always(wall((0, 0), (10, 0), t=0.05)), tr)
     b = offer_wall(m, "C2", always(wall((0, 3), (10, 3), t=0.05)), tr)
     assert a.question == b.question == "Q1"
@@ -81,7 +90,7 @@ def test_two_unresolved_walls_share_one_question():
 
 
 def test_close_accepted_is_traced():
-    m, tr = BimModel(), Trace("run-1")
+    m, tr = with_storey(), Trace("run-1")
     for i, w in enumerate(box()):
         offer_wall(m, f"C{i + 1}", always(w), tr)
     r = close_storey(m, "00", ("C1", "C2", "C3", "C4"), tr)
@@ -90,7 +99,7 @@ def test_close_accepted_is_traced():
 
 
 def test_close_refused_raises_its_question():
-    m, tr = BimModel(), Trace("run-1")
+    m, tr = with_storey(), Trace("run-1")
     for i, w in enumerate(box()[:3]):
         offer_wall(m, f"C{i + 1}", always(w), tr)
     r = close_storey(m, "00", ("C1", "C2", "C3"), tr)
@@ -103,7 +112,7 @@ def test_close_refused_raises_its_question():
 
 
 def test_trace_is_one_json_line_per_step(tmp_path):
-    m, tr = BimModel(), Trace("run-7")
+    m, tr = with_storey(), Trace("run-7")
     offer_wall(m, "C1", always(box()[0]), tr)
     offer_wall(m, "C2", always(wall((0, 3), (10, 3), t=0.05)), tr)
     path = tmp_path / "trace.jsonl"

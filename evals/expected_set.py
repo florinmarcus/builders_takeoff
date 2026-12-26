@@ -1095,14 +1095,16 @@ def approve(out: Path, job: str, by: str) -> dict:
     return m
 
 
-def require(out: Path, golden: Path | None, job: str) -> dict:
+def require(out: Path | str | None, golden: Path | None, job: str) -> dict:
     """The approved expected set of this job, or NotExpectedSet. Refuses an unapproved job, an expected.json
-    changed since its approval, and one built from a drawings-only take-off that has changed.
+    changed since its approval, and one built from a drawings-only take-off that has changed. `out`: a local folder,
+    an s3:// folder (copied first), or None: the calibrated take-offs (evals.s3paths.CALIBRATED, data-map.md).
 
     golden None: the everyday level (W1.196, design evals.md "Who reads what"). An everyday session has no
-    drawings-only set (it holds firm lines), so the drawn take-off's hash is not checked here; the approval hash
-    still binds expected.json. The answer-key builder passes the drawings-only set and gets the staleness check."""
-    out = Path(out)
+    drawings-only set (it holds firm lines), so only the check against it (staleness) is not made; approval, the
+    hash and the key's own checks still are. A scope-basis key (ADR 0108) cannot be proven without it: refused."""
+    from evals import s3paths
+    out = s3paths.local_dir(out)
     m = _read(out / MARKER)
     if not m:
         raise NotExpectedSet(f"{out.name}: not an expected set (no {MARKER}); build it (python -m evals.expected_set)")
@@ -1116,15 +1118,40 @@ def require(out: Path, golden: Path | None, job: str) -> dict:
     p = out / job / EXPECTED
     if not p.exists() or _sha(p) != j["expected_sha256"]:
         raise NotExpectedSet(f"{job}: expected.json changed since it was approved; build and approve it again")
-    if golden is None:
-        return _read(p)
-    try:
-        DS.require(golden, job)
-    except DS.NotDrawnSet as e:
-        raise NotExpectedSet(str(e)) from e
-    if drawn_sha(golden, job) != j.get("drawn_takeoff_sha256"):
-        raise NotExpectedSet(f"{job}: the drawings-only take-off changed since the expected set was built; rewrite again")
-    return _read(p)
+    key = _read(p)
+    if j.get("basis") == "scope":                   # ADR 0108: no firm quantities; our full take-off, scope approved
+        from evals import answer_key as AK
+        if golden is None:
+            raise NotExpectedSet(f"{job}: give the drawings-only set: a scope-basis key is checked against it, to "
+                                 f"prove the job has no firm quantities (ADR 0108); answer-key builder only")
+        dm = _read(Path(golden) / DS.MARKER)
+        if dm and (not dm.get("jobs") or not dm.get("approved")
+                   or dm["approved"].get("logs_sha256") != DS._logs_sha(Path(golden), dm)):
+            raise NotExpectedSet(f"{job}: {Path(golden).name} is not an approved drawings-only set with jobs")
+        if not dm:
+            raise NotExpectedSet(f"{job}: give the drawings-only set ({Path(golden).name} has no {DS.MARKER}): a "
+                                 f"scope-basis key is checked against it, to prove the job has no firm quantities")
+        if job in (dm.get("jobs") or {}):
+            raise NotExpectedSet(f"{job}: has firm quantities in {Path(golden).name}; a scope-basis key is only for "
+                                 f"a job with none (ADR 0108)")
+        problems = AK.check(key) + AK.check_scope(key, j)
+        if problems:
+            raise NotExpectedSet(f"{job}: answer key refused: {'; '.join(problems)}")
+        return key
+    if golden is not None:
+        try:
+            DS.require(golden, job)
+        except DS.NotDrawnSet as e:
+            raise NotExpectedSet(str(e)) from e
+        if drawn_sha(golden, job) != j.get("drawn_takeoff_sha256"):
+            raise NotExpectedSet(f"{job}: the drawings-only take-off changed since the expected set was built; "
+                                 f"rewrite again")
+    if key.get("schema") == "expected.v4":                  # W1.199 (ADR 0105, 0106): sources, evidence, gaps
+        from evals import answer_key as AK
+        problems = AK.check(key)
+        if problems:
+            raise NotExpectedSet(f"{job}: answer key refused: {'; '.join(problems)}")
+    return key
 
 
 # ----------------------------------------------------------------------------------------------------------- CLI
