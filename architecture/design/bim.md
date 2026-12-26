@@ -8,6 +8,12 @@ detail pages. Both route pictures draw code, the AI and the BIM model in separat
 > objects that know what they are; **IFC file** = the format it is saved in ([domain model](domain-model.md),
 > glossary); **the AI** = Claude reading drawings; **the BIM model validator** = the BIM model's add API and its checks.
 
+**Vector pages and picture pages.** A PDF page is drawn as lines (vector), is a picture (a scan, an image PDF), or
+both. The route does not fork: vector finders read the lines, the pixel finder reads the pictures, every finder runs on
+every page, and all candidates meet at the resolver before the drawing expert (the AI) labels and code measures
+(stage 4 in [variation, stage by stage](#variation-stage-by-stage)). The picture, what is built, and where the
+outside-wall prototype stands against it: [bim-reader.md, vector pages and picture pages](bim-reader.md#vector-pages-and-picture-pages-scans-image-pdfs-one-flow).
+
 ## The route: who does what
 
 This diagram is ADR 0094's diagram, drawn with lanes: code makes every number, the AI only names, and the BIM model
@@ -376,6 +382,9 @@ black wall shape".
 
 - [bim model](bim-model.md): the BIM model validator, stages 4 to 6. What goes in, what comes back, every rule and its tolerance.
 - [drawing reader](bim-reader.md): stages 1 to 3, for walls today.
+- [drawing reader, a whole job](bim-reader-job.md): designed, not built (W1.222): the drawing list of a job, the
+  walls of every storey, parts of a building, heights from elevations and sections, openings; what a picture page
+  changes in each step.
 - [drawing survey](drawing-survey.md): what the firms' drawings look like, so the drawn plans (box 2) copy them.
 - Below on this page: the test bed, box 2 of the full circle (plans and sheets drawn from a BIM model).
 - Built (W1.207): storeys, wall heights and plain wall quantities read from the BIM model: [bim model, storeys and wall
