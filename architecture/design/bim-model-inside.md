@@ -300,7 +300,7 @@ list says. Wall finish and skirting do need them, so that part of step 4 waits.
 | 2 | Doors and openings in those partitions; the door schedule's sizes | door count by size; partition net area, both faces | the count equals the count by eye; every partition with a door has a net area, or its missing number is named |
 | 3 | Linings on the same plan | lining area by type, gross and net | as step 1 |
 | **4** (floors and ceilings: done, W1.232) | Rooms, on the same plan: needs its existing walls too; the [floor check](#the-floor-check) | floors, ceilings, wall finish, skirting | 80% of named rooms held with an outline not assumed; the outline's own area, before any printed one is used, within 10% of the printed |
-| 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
+| 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237, W1.239) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
 | 6 | The drawing reader replaces step 1's rough reading: all finders, labels by id | nothing new; repeatable | the same walls, wall by wall |
 
 **How step 1 reads the plan.** No inside wall has ever been offered from a real plan, and the finders still lose many
@@ -531,6 +531,81 @@ settles what lies on one another; round 2 also stops a trace's end at the face o
   found" rose while the total fell.
 - **What is left of `no-crossing`:** on F-007 two found leaves lie on each other, once each is moved out to its plaster line (3 rooms in every
   reading, P283). On B-004 a trace is refused at a corner after the pieces under it gave way, so neither is held (P282).
+
+<a id="result-of-one-line-faces"></a>
+### Result of measuring each face on one drawn line (W1.239, 26 Dec 2026)
+
+One change: [each face is measured on one drawn line](bim-reader-job.md#faces-on-one-drawn-line), and a wall is cut where a face steps. No check,
+tolerance or prompt changed. Same scorer, same frozen counts. The code was frozen before the fresh readings and the unseen floors.
+
+**Read this with the numbers:**
+
+- **The unseen floors are the same two jobs**, by the same architects. They are no proof on another job.
+- **The gain is one job's.** Nearly all of it is on B-004, where the fault was found. F-012 and F-007 stand where they stood.
+- **The mark (80%) is met on 2 of 12 readings:** one of F-009, one of the unseen floor of B-004. The two readings of one floor differ by up to twofold.
+- **A wrong area can stand with no flag.** 3 rooms of 15 and 5 of 28 on the unseen floors are held, not assumed, and are 11% to 52% off the printed
+  area. The reading took no name and no area off those sheets (P281), so there was nothing to check them against.
+- **The outside walls close on none of the readings.**
+
+**Unseen floors**, chosen by rule after the freeze: the ground floor of B-004 (the next number of rooms below its middle plan) and the first
+floor of F-012. Two readings each, nothing changed after. Each cell is reading 1 / reading 2.
+
+| | B-004 ground (31) | F-012 first (12) | Both (43) |
+|---|---|---|---|
+| held, not assumed | 13 / 26 | 2 / 2 | 15 / 28 |
+| mark 1 (80%) | 42% / 84% | 17% / 17% | 35% / 65% |
+| held, assumed | 5 / 0 | 0 / 0 | 5 / 0 |
+| held rooms within 10% of the printed area | 11 of 13 / 21 of 25 | 0 of 1 / 0 of 1 | 11 of 14 / 21 of 26 |
+
+- **F-012, first floor: one cause for all 10 rooms not held.** The outside wall is held as its outer leaf and its insulation. The inner block leaf is
+  neither found nor traced, so every partition stops short of a wall (P279).
+- **B-004, ground floor:** in reading 1 one wall between two flats and the lobbies was not read, and the back wall is broken at one place; in
+  reading 2 both were.
+
+**Before and after, from the 18 saved readings** (no new AI call). Three rounds: two as briefed, the third allowed by the manager for the B-002
+loss only.
+
+| | B-004 (39) | F-012 (13) | F-007 (11) | F-009 (18) | All (81) | B-002 (9) |
+|---|---|---|---|---|---|---|
+| readings of W1.236, before | 14 / 14 | 8 / 2 | 2 / 2 | 12 / 15 | 36 / 33 | 9 / 8 |
+| round 1: cuts at steps up to 120 mm | 18 / 18 | 8 / 2 | 2 / 2 | 12 / 15 | 40 / 37 | 4 / 4 |
+| round 2: steps of 5 to 25 mm only | 22 / 25 | 9 / 3 | 2 / 2 | 12 / 15 | 45 / 45 | 4 / 4 |
+| **round 3: plaster drawn in pieces (kept)** | **22 / 25** | **9 / 3** | **2 / 2** | **12 / 15** | **45 / 45** | **9 / 8** |
+| fresh readings of W1.237, before | 15 / 13 | 5 / 2 | 2 / 1 | 16 / 15 | 38 / 31 | |
+| rounds 2 and 3 on them | 25 / 24 | 5 / 2 | 2 / 1 | 16 / 15 | 48 / 42 | |
+
+- **`faces-parallel` refusals in the 16 readings: 48 before, 0 after.** Every B-004 room held is within 5% of its printed area.
+- **Rooms lost: 5, all on B-004.** Four in replay only: `r20` (two readings), `r22` and `r24`. In each, the doorway now starts at a wall that was
+  refused before, so the AI's saved word for the old gap does not fit and the two rooms run together. One, `r26`: a pier stands along a wall
+  that is now held, and `room-edge` refuses the outline (P280).
+
+**Two fresh readings of the four sheets**, new AI sessions, same prompts.
+
+| | B-004 (39) | F-012 (13) | F-007 (11) | F-009 (18) | All (81) |
+|---|---|---|---|---|---|
+| held, not assumed | 25 / 20 | 2 / 1 | 2 / 2 | 18 / 13 | 47 / 36 |
+| mark 1 (80%) | 64% / 51% | 15% / 8% | 18% / 18% | 100% / 72% | 58% / 44% |
+| held, assumed | 4 / 3 | 0 / 0 | 1 / 1 | 0 / 5 | 5 / 9 |
+| held rooms within 10% of the printed area | 25 of 25 / 20 of 20 | 1 of 1 / 1 of 1 | none printed | none printed | |
+
+The fresh readings of W1.237 held 38 / 31. F-012 fell from 5 / 2 to 2 / 1: its replay did not move, so that is the reading, not the change.
+
+**The causes left**, by one tester by eye, reading 1 / reading 2. Rooms held but more than 10% out are counted here too.
+
+| Cause | Fresh, four sheets | Unseen floors |
+|---|---|---|
+| wall not found, or read short (P279) | **23 / 29** | **25 / 12** |
+| wrong split (P280) | 3 / 5 | 3 / 5 |
+| wall refused by `no-crossing` (P282, P283) | 4 / 3 | 0 / 0 |
+| a pier or an end along a held wall, refused by `room-edge` (P280) | 2 / 2 | 3 / 3 |
+| the AI's word for a doorway makes the outline assumed | 0 / 5 | 0 / 0 |
+| other | 2 / 1 | 0 / 0 |
+| wall refused by `faces-parallel` (P278) | 0 / 0 | 0 / 0 |
+| all | 34 / 45 | 31 / 20 |
+
+- **Two traces were still refused by `faces-parallel`**, in 12 new readings: one side of a bay (F-007) and a door drawn across a skew front
+  (B-004, ground). No room hangs on either (P278, narrowed).
+- **Next: P279.** It is over half of what is left, on both the known and the unseen floors.
 
 ## What the documents in git cannot tell us
 

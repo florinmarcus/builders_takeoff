@@ -2,14 +2,15 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for two pieces: the level finders
-of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **found pieces and traces settled into one set**
+openings. **Designed, not built, but for three pieces: the level finders
+of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
+([as built](#faces-on-one-drawn-line), W1.239) and **found pieces and traces settled into one set**
 ([as built](#pieces-and-traces-settled), W1.237). It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders and `settle.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py` and `settle.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -283,6 +284,41 @@ flowchart LR
 - **Not offered is not forgotten.** A gap labelled `open side` or `not sure`, or refused for thickness, is listed in
   the run report with its length.
 - A tile where the expert sees a wall that code did not propose stays a question ("missed here"), as designed.
+
+<a id="faces-on-one-drawn-line"></a>
+### Faces on one drawn line (built, W1.239)
+
+A rough face (traced by the AI, or a found strip's) says which wall is meant. Code then measures it on the page's lines. Until W1.239 it
+fitted one line through everything drawn near the face. A door-frame stub, a line crossing the wall, or an 80 mm and a 100 mm partition
+end to end pulled that fit, so the two faces came out leaning and `faces-parallel` refused the wall. None of the walls looked at tapers.
+
+This shows how a face is measured.
+
+```mermaid
+flowchart TD
+    rough["a rough face"] --> lines["the lines drawn along it,<br/>each put together from its pieces;<br/>a line that crosses it is left out"]
+    lines --> pick["the nearest line that covers at least<br/>half as much as the best one beside it:<br/>so a stub does not win"]
+    pick --> step{"does it stop for good, and another<br/>start there, 5 to 25 mm to the side?"}
+    step -- "no" --> one["one wall, each face on<br/>one drawn line"]
+    step -- "yes, on either face" --> cut["cut there: two walls, end to end,<br/>each with its own thickness"]
+    one --> settle["settled, then offered"]
+    cut --> settle
+```
+
+- **No check moved.** `faces-parallel` and every tolerance of the BIM model are as they were. A wall drawn tapering is still refused.
+- **A window or a door is no step.** The line that stops goes on past it, so the wall stays one.
+- **A step over 25 mm** (`TYPE_THICK_M`) is a pier, a lining or another wall, not a step of this one: no cut.
+- **A short line takes the direction of the longest line of the same face**, when that moves its own ends by no more than 0.02 mm on paper. Run
+  on over a long wall, a short line's rounding would lean.
+- **The plaster of a found strip** (`moved_out`): the strip's face moves out to a line drawn along it within 0.7 mm on paper, when the plaster
+  covers at least 40% of the face. On a surveyed plan that line is drawn in pieces, some 2 mm apart, and no one piece covers 40%. So pieces within
+  5 mm count as one place, and the face goes on the longest of them.
+- **Why 5 mm is right for that.** 5 mm is `STEADY_M`: how far the BIM model lets a wall's thickness run and still calls it one thickness.
+  The only thing the plaster line decides is where the wall's face is, so its thickness. Two pieces within 5 mm give thicknesses the BIM model
+  calls the same, so they are one face to it. More than 5 mm apart, they would be two thicknesses, and must not be added up. The face
+  still lies on one drawn line, never on an average.
+- **Limits.** Too few or wrong lines still give no answer: a face with no line near it is `not measured`. The ends of a wall are still found by the
+  scratch reading. The BIM model holds no curved wall.
 
 <a id="pieces-and-traces-settled"></a>
 ### Pieces and traces settled (built, W1.237)
@@ -745,6 +781,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/drawing_list.py` | step 1: boxes, the crop, the list's checks; title-block readers as plug-ins beside it |
 | `bim/reader/job/scale_check.py` | step 2 |
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
+| `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
 | `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |
