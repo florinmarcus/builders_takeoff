@@ -35,6 +35,10 @@ and ideal sets sit inside `takeoff/bt-cloud/`, beside our own outputs.
 4. AWS is the lock (`tools/aws/`); the repo is a guard rail: the hook blocks commands and paths naming those
    folders outside the build commands, and the push gate and CI fail on code naming them outside the build modules.
 5. This narrows ADR 0042: a cloud session reads firm drawings and our outputs, not firm take-offs.
+6. **Changing a calibrated take-off after a red-team pass** (ADR 0111): the manager still decides, writes
+   `takeoff/bt-cloud/calibrated/` and tells Florin after. The build step reads the drawings-only set, so it runs only
+   in a session Florin has logged in with the builder profile. This narrows how Florin's standing yes of 22 Dec is
+   carried out: no longer without him, since he does that login.
 
 ## Florin's steps (not applied, and not tried, by any session)
 
@@ -124,5 +128,5 @@ and `bt-answer-key-s3`. Sessions then log in as you again. No file is moved or d
 - Our calibrated take-offs stay readable, with the firm's refs and figures in them and the firm's wording in `team/`.
 - The repo guard works by name (P239); the AWS policies close what it misses once applied, and only for sessions
   logged in as `bt-session`.
-- A new answer key, a scope check against the firm's rows (ADR 0111) or a drawings-only build needs Florin's login
+- A new answer key, a change to one after a red-team pass, a scope check against the firm's rows (ADR 0111) or a drawings-only build needs Florin's login
   with the builder profile.

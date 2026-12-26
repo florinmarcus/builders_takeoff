@@ -54,7 +54,7 @@ covers only the other jobs.
 
 The second firm's jobs (B-001 to B-004) have their own split: [second-firm split](second-firm-split.md).
 
-1. **Ideal set** (laptop only, no module builds it; `evals/run.py` `firm_takeoff` reads it): the firm's take-off cleaned by fixed, logged rules (notes, zero lines, items NRM 1 counts inside
+1. **Ideal set** (by hand from Florin's own terminal with the `bt-answer-key` profile, no module builds it; `evals/run.py` `firm_takeoff` reads it): the firm's take-off cleaned by fixed, logged rules (notes, zero lines, items NRM 1 counts inside
    an element's rate). Wording, splits and quantities stay as written. Every removal is shown to Florin.
 2. **Drawings-only set** (`evals/drawn_set.py`, ADR 0073): only the firm lines of class DRAWN or IMPLIED (ADR 0079);
    NOT SHOWN lines leave, logged and approved. Every scorer refuses any other golden folder (a job with no firm
@@ -65,16 +65,17 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    in W1.152; a new job's scan runs from a scratch worktree of commit `d404357`, outside git, and its files stay in
    S3 under `takeoff/bt-cloud/extract-root/ks-F-0xx/`. Building into an approved set clears its approval (all jobs),
    so a cloud build never writes over the live set (`takeoff/bt-cloud/drawn-set-v2/`). S3 is read only unless
-   Florin says (AGENTS.md): every upload below waits for his OK, asked by the manager:
+   Florin says (AGENTS.md): every upload below waits for his OK, asked by the manager. Every step runs with the answer-key builder's login
+   (profile `bt-answer-key`), never in an everyday session:
    1. copy the whole live set to scratch, and the job's ideal folder from `takeoff/bt-cloud/ideal-tagged-v2/F-0xx/`
-      (the ideal set's S3 copy; a job not there is not built in the cloud until the manager uploads it from the
-      laptop); run `evals.drawn` on the scratch ideal copy, then
+      (the ideal set's S3 copy; a job not there is not built in the cloud until it is uploaded from
+      Florin's own terminal); run `evals.drawn` on the scratch ideal copy, then
       `evals.drawn_set --out` the scratch copy, for new jobs only (a job already in the live set is never rebuilt
       this way: that needs its own brief);
    2. upload only the new job folders `drawn-set-v2/F-0xx/` (absent before, so nothing live changes: no scorer reads
       a job the live marker does not list) and the scratch marker as `drawn-set-v2/drawn-set.pending.json`;
-   3. Florin reads the new removal logs; the manager runs `approve --out` on the scratch copy (or a fresh copy with
-      the pending marker as `drawn-set.json`) and replaces `drawn-set.json` with the approved marker.
+   3. Florin reads the new removal logs; the builder session runs `approve --out` on the scratch copy (or a fresh
+      copy with the pending marker as `drawn-set.json`) and replaces `drawn-set.json` with the approved marker.
 3. **Expected set** (`evals/expected_set.py`, ADR 0085, 0086, 0088): the drawings-only lines rewritten once in our
    terms (node, building, storey, unit, quantity), checked twice by the AI and by plain code, approved by Florin, then
    static: the answer key. `evals/expected_judge.py` joins our lines to it on node + building + storey, no model,
@@ -150,6 +151,8 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
       `replaces` the firm line (the firm's figure stays beside it as `firm_quantity`); a label that was too narrow
       is fixed by splitting the line onto the right nodes, never by wording (the judge joins on node, building,
       storey). `build`, `check`, then `expected_set approve` with an approval text that names the red-team pass.
+      The manager decides and writes; **the build step runs only in a session Florin has logged in with the
+      builder profile**, because `answer_key build` reads the drawings-only set (ADR 0104).
       Florin is told, not asked: that covers the change and its write into `calibrated/` (point 6).
    5. **A gap that must change** carries the red-team record (the `gap_changes` fields above); `check` refuses a
       change made after scores were seen without a pass. The cap of 8 gaps stands: name the changed line in an
@@ -168,7 +171,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    flowchart LR
        sus["a line looks wrong<br/>(geometry check, a run, a sweep)"] --> ms["fresh measure<br/>(separate sources)"] --> scp["scope check:<br/>spec + the firm's rows"]
        scp --> rt{"red team<br/>defends the current number"}
-       rt -- pass --> ap["manager: edits, build,<br/>check, approve"] -- "write, then<br/>tell Florin" --> cal[("calibrated/<br/>the one place, the latest")]
+       rt -- pass --> ap["manager: edits, check, approve;<br/>build in a session with<br/>the builder login"] -- "write, then<br/>tell Florin" --> cal[("calibrated/<br/>the one place, the latest")]
        rt -- "fail or not proven" --> st["line stands"]
        ap --> hi["HISTORY.md entry;<br/>old files stay as S3 versions"]
    ```
