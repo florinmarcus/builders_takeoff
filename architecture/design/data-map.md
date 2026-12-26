@@ -27,6 +27,7 @@ flowchart LR
         ptr["bt-cloud/expected-CURRENT.md<br/>pointer: calibrated/"]
         out[("bt-cloud/outlines/{job}.json")]
         proto[("bt-cloud/proto-w1.206/")]
+        lists[("bt-cloud/proto-w1.226/,<br/>proto-w1.228/<br/>first rough lists")]
         rr[("bt-cloud/real-run-*")]
         old[("bt-cloud/old/ and the older<br/>top-level sets: history,<br/>nothing reads them")]
     end
@@ -38,6 +39,7 @@ flowchart LR
     drawn --> hj["evals.judge_flow, evals.ledger<br/>(pair judge headline; Florin's<br/>terminal only, until P238)"]
     drw --> rd["tools/real_run.py,<br/>tools/expert_run.py"] --> rr
     drw & cards & out --> pr["prototype sessions<br/>(scratch branch)"] --> proto
+    pr -- "the manager,<br/>with Florin's yes" --> lists
 ```
 
 | Prefix (under `takeoff/`) | What is in it | Who writes it | Who reads it | Code in git that reads it |

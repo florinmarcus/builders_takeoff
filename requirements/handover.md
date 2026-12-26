@@ -104,5 +104,5 @@ walls, windows and outside doors: 50 of 170 are the firm's. A miss on such a lin
 2. Merge the W4.3b PR when it is ready.
 3. The AWS steps of the lock (ADR 0104): untested; the manager walks him through them.
 4. An estimator at each firm for half an hour with the rough lists; what score is good enough to ship.
-5. Accept, or change, the proposed ADRs 0098, 0099, 0101, 0105 to 0109, 0111, and the proposed points of 0112 and 0113.
+5. Accept, or change, the proposed ADRs 0098, 0099, 0101, 0104 to 0109, 0111, and the proposed points of 0112 and 0113.
 6. The full NRM 1 text, if the client has it, into builders_takeoff_nrm (P245).
