@@ -1,6 +1,6 @@
 # Parking lot
 
-Shortcuts and open gaps. Next free: P263 (`python tools/next_id.py p`). IDs are never reused. Remove a row when it
+Shortcuts and open gaps. Next free: P264 (`python tools/next_id.py p`). IDs are never reused. Remove a row when it
 is done; move it to Dropped when it is stale, superseded or no longer wanted.
 
 Every open row has a priority ([ADR 0069](../decisions/0069-parking-lot-priority-and-cap.md); the commit gate checks):
@@ -98,6 +98,7 @@ Each session starts with its brief, else the top `ship` row (`python tools/parki
 | P153 | later | evals | A job's two judges run one after the other because they share flow-memo.json (d2 reuses d1's answers for a group whose shortlist is word for word the same). Run at once, the 6-job rung dry run drops from 86.5 to 79.3 min, but d2 would ask afresh where it now remembers: a change to the judge, not to speed only (13 Dec). | A judge change with its own rung (ADR 0036), if the 7 min matter | only 7 min a rung |
 | P154 | later | loop | The full suite takes 26.5 min with 4 workers on the loaded laptop (13 Dec, 1,479 tests). 28 of the slowest 30 are test_gates.py and test_sync.py (24 to 61 s each): each builds real git repos, pushes and review runs, and the setup of several is 30 to 52 s. test_hook_watchdog_kills_children_and_blocks fails under load (its child's beat file not written in time) and passes alone (55 s); a run of it in another worktree leaked two endless child processes (killed). | A gates-branch item: one shared bare repo per session (fixture scope), marks to run gate tests apart, and the watchdog test waiting on its beat instead of a fixed time | test suite speed; gates-branch item |
 | P166 | later | gates | W1.40's transition rule (`parking_judged`) skips a commit whose first parent has no parking-lot file at all, so a lot created from nothing is not judged at that commit (push review, 14 Dec). The tip and later commits are still judged. | Judge a commit whose parent has no lot as new format. | edge case: the lot always exists; the tip is judged |
+| P263 | later | gates | `where.py` calls and page reads are noted by hooks that run before the call, so one that the permission prompt then refuses still counts as done. Seen live for `where.py` in the W4.2 trial; for a page read it follows from the code. | Note them after the call has worked (PostToolUse), with a must-refuse test | small: a refused read is rare, and the gate proves only an open anyway |
 
 ## Dropped
 
