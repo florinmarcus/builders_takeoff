@@ -1,0 +1,76 @@
+{
+  "tree": "cf752b09138ccbe577818993e6f43ecce5105df0",
+  "head": "f4d22845b965ead7cefda4a9b4ad1653406cd02f",
+  "base": "75bdd2f8fbc33ccf56fcfa9ba9d63ef2a519e21a",
+  "branch": "claude/bim-w1.237",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T13:32:02Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.237.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/settle.py",
+      "problem": "`_stopped` uses exact float equality, `(a, b) == _same_way(t, u)`, to decide whether an end moved. A trace that already stops at the near face can be reported as stopped short. For example, `settle([across(\"H1\",0,6,0,0.1)], [upright(\"T1\",3,0.1,2,2.1)])`: `_meet` returns y = 3 + (0.1 - 3) = 0.10000000000000009, not 0.1. So the trace is replaced and `gave_way` gets (\"T1\",\"H1\") although nothing was shortened. This contradicts the `Settled` docstring and puts false entries in the replay's \"settled\" list. Sloped walls are exposed to the same rounding. The existing 'already stops at the face' test only draws the trace in the direction where the arithmetic is exact.",
+      "fix": "In `_stopped`, take a moved end only when it differs from the old end by more than a small tolerance, and return `t` itself otherwise. In tests/test_settle_walls.py, add the reversed-direction case (`upright(\"T1\", 3, 0.1, 2, 2.1)`) and a sloped one, asserting that `gave_way == ()` and the trace is unchanged."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/settle.py",
+        "tests/test_settle_walls.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/settle.py",
+          "problem": "`_stopped` uses exact float equality, `(a, b) == _same_way(t, u)`, to decide whether an end moved. A trace that already stops at the near face can be reported as stopped short. For example, `settle([across(\"H1\",0,6,0,0.1)], [upright(\"T1\",3,0.1,2,2.1)])`: `_meet` returns y = 3 + (0.1 - 3) = 0.10000000000000009, not 0.1. So the trace is replaced and `gave_way` gets (\"T1\",\"H1\") although nothing was shortened. This contradicts the `Settled` docstring and puts false entries in the replay's \"settled\" list. Sloped walls are exposed to the same rounding. The existing 'already stops at the face' test only draws the trace in the direction where the arithmetic is exact.",
+          "fix": "In `_stopped`, take a moved end only when it differs from the old end by more than a small tolerance, and return `t` itself otherwise. In tests/test_settle_walls.py, add the reversed-direction case (`upright(\"T1\", 3, 0.1, 2, 2.1)`) and a sloped one, asserting that `gave_way == ()` and the trace is unchanged."
+        }
+      ],
+      "seconds": 47.6,
+      "tokens": {
+        "input": 103489,
+        "output": 6663
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1237/replay.py",
+        "requirements/briefs/W1.237.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 23.4,
+      "tokens": {
+        "input": 78239,
+        "output": 3319
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 71.1,
+  "tokens": {
+    "input": 181728,
+    "output": 9982
+  }
+}
