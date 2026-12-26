@@ -1,6 +1,7 @@
 # 0104. Firm take-offs are read only by the answer-key builder
 
-Date: 2026-12-21, brought to the 22 Dec S3 layout on 2026-12-26. Status: **proposed** (Florin accepts). Brief W1.196. Design:
+Date: 2026-12-21, brought to the 22 Dec S3 layout on 2026-12-26. Status: **proposed** (Florin accepts). Briefs W1.196, W1.223,
+W1.224. Design:
 [evals](../architecture/design/evals.md), "Who reads what". Builds on ADR 0042 (cloud sessions read firm files in S3),
 0073 (drawings-only set), 0085 (the expected set is the answer key).
 
@@ -20,14 +21,15 @@ and ideal sets sit inside `takeoff/bt-cloud/`, beside our own outputs.
 
 ## Decision
 
-1. Two access levels. **Everyday** (every session and the runtime): drawings, our outputs, our calibrated take-offs,
+1. Two access levels. **Everyday** (every other session and the runtime): drawings, our outputs, our calibrated take-offs,
    logs. **Answer-key builder**: also the firm's raw take-offs, the ideal set and the drawings-only set, which all
    hold firm lines.
 2. Guarded folders, where they are today: `takeoff/bt-cloud/drawn-set-v2/`, `takeoff/bt-cloud/ideal-tagged-v2/`,
    `jobs/` (the second firm's raw jobs), and `takeoff/answer-key/` for raw take-offs. Local copies under the same
    folder names count too.
 3. Only the build commands read them: `python -m evals.expected_set`, `evals.answer_key`, `evals.team`,
-   `evals.drawn_set` and `evals.drawn`, with the AWS profile `bt-answer-key`. Everything else reads our calibrated
+   `evals.drawn_set` and `evals.drawn`, with the AWS profile `bt-answer-key`; or by hand from Florin's own terminal
+   with that profile (cleaning the ideal set; a scope check, ADR 0111). Everything else reads our calibrated
    take-offs through `evals.expected_set.require`, which now works without the drawings-only set (approval, file
    hash and the key's own checks stay; a scope-basis job is refused without it).
 4. AWS is the lock (`tools/aws/`); the repo is a guard rail: the hook blocks commands and paths naming those

@@ -60,7 +60,7 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
    NOT SHOWN lines leave, logged and approved. Every scorer refuses any other golden folder (a job with no firm
    quantities has no drawings-only set: its scope-basis key is refused if the approved set lists it, step 7). The class of each line:
    the line check (`evals/drawn.py`, `evals/drawn_check.py`, `evals/miss_buckets.py`), run when a job is added.
-   Laptop or cloud (W1.202). The line check reads the job's scan: `transcripts/`, `scrapbook.json`, `specs.json`.
+   Laptop or cloud (W1.202), by the answer-key builder only ("Who reads what", below). The line check reads the job's scan: `transcripts/`, `scrapbook.json`, `specs.json`.
    The scan code (`extract.pages --render`, `extract.scrapbook`, `extract.transcribe`, `extract.specs`) left main
    in W1.152; a new job's scan runs from a scratch worktree of commit `d404357`, outside git, and its files stay in
    S3 under `takeoff/bt-cloud/extract-root/ks-F-0xx/`. Building into an approved set clears its approval (all jobs),
@@ -141,7 +141,8 @@ The second firm's jobs (B-001 to B-004) have their own split: [second-firm split
       sources: shared dimensions, one schedule reading, or one worker's file count as one measure.
    2. **A scope check before calling a firm's figure wrong:** read the specification for the same build-up
       elsewhere in the building, and the firm's rows behind the line. Is our label narrower or wider than the
-      rows? Only the calibration side (the estimator team's role) reads the firm's rows, and only for this; the
+      rows? Only the calibration side (the estimator team's role, with the answer-key
+      builder's login) reads the firm's rows, and only for this; the
       runtime, the drawing reader and the prototype never do.
    3. **A red team** (a fresh reviewer session) tries to defend the current number. Only its **pass** changes the
       line. A fail or "not proven" leaves the line, with the one check that would settle it.
@@ -341,7 +342,7 @@ flowchart LR
 | Level | May read | Never reads | How it gets there |
 |---|---|---|---|
 | everyday | drawings (`takeoff/drawings/`), our outputs (`takeoff/bt-cloud/`, our calibrated take-offs in it), logs | the ideal set and the drawings-only set (inside `takeoff/bt-cloud/`), raw firm take-offs (`takeoff/answer-key/`), raw second-firm jobs (`jobs/`), and any other folder under `takeoff/` | AWS user `bt-session` (`tools/aws/everyday-policy.json`); `expected_judge` without `--golden` |
-| answer-key builder | the above, plus the four guarded folders | - | AWS profile `bt-answer-key` (`tools/aws/answer-key-policy.json`, only Florin's login may use it); only `python -m evals.expected_set`, `evals.answer_key`, `evals.team`, `evals.drawn_set`, `evals.drawn` |
+| answer-key builder | the above, plus the four guarded folders | - | AWS profile `bt-answer-key` (`tools/aws/answer-key-policy.json`, only Florin's login may use it); only `python -m evals.expected_set`, `evals.answer_key`, `evals.team`, `evals.drawn_set`, `evals.drawn`, or by hand from Florin's own terminal with that profile (cleaning the ideal set; a scope check, ADR 0111) |
 
 The firm's raw take-off, the ideal set and the drawings-only set all hold firm lines: they are one level. The folders
 stay where the [data map](data-map.md) has them; nothing moves. The builder keeps local copies under the same folder

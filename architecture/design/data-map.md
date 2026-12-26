@@ -5,7 +5,7 @@ so a new session finds every file through this page and `evals/s3paths.py`, neve
 
 > Where am I: [architecture](../ARCHITECTURE.md) → **this page** (level 2: data, not a part).
 > Code: `evals/s3paths.py` (the bucket, region and every prefix, as one constant). Rules: no firm's files in git
-> (AGENTS.md rule 1); cloud sessions read only under `takeoff/` (ADR 0042); writes need Florin's own words (one standing yes, 22 Dec 2026: a red-team-passed change into `bt-cloud/calibrated/`, told to him after).
+> (AGENTS.md rule 1); cloud sessions read only under `takeoff/`, never the firm's own lines there (ADR 0042, 0104); writes need Florin's own words (one standing yes, 22 Dec 2026: a red-team-passed change into `bt-cloud/calibrated/`, told to him after).
 
 Bucket `builders-estimate-jobs-090536882862`, region `eu-west-2`. A session logs in with
 `aws login --remote --region eu-west-2`. Read only unless Florin says. No firm names here: a job's folder is its id
@@ -35,7 +35,7 @@ flowchart LR
     drawn -.->|"builder only: staleness"| req
     ptr -.-> cal
     cal --> req["evals.expected_set.require<br/>default: s3paths.CALIBRATED"] --> pj["evals.expected_judge<br/>(plain judge)"]
-    drawn --> hj["evals.judge_flow, evals.ledger<br/>(pair judge headline)"]
+    drawn --> hj["evals.judge_flow, evals.ledger<br/>(pair judge headline; Florin's<br/>terminal only, until P238)"]
     drw --> rd["tools/real_run.py,<br/>tools/expert_run.py"] --> rr
     drw & cards & out --> pr["prototype sessions<br/>(scratch branch)"] --> proto
 ```
@@ -46,7 +46,7 @@ flowchart LR
 | `bt-cloud/calibrated/expected-set.json` | the marker: each job's approval and the hash of its `expected.json` | `evals/expected_set.py approve` | `require`, which refuses a job not approved or changed since | `evals.expected_set.require` |
 | `bt-cloud/calibrated/HISTORY.md` | the history of the calibrated take-offs, newest first: date, item, jobs changed, line counts, why, who approved, and the S3 version ids of the replaced files | the manager's session that applies a change (the same write, under the same standing yes) | people and sessions tracing a score back to its reference | none (read by hand) |
 | `bt-cloud/expected-CURRENT.md` | the pointer: names the folder scorers use (`calibrated/`) | the manager | people and sessions, before scoring | none (read by hand); `s3paths.POINTER` names it |
-| `bt-cloud/drawn-set-v2/` | the drawings-only lists: firm lines the drawings show (9 jobs) | `evals/drawn_set.py` | the answer-key builder only (ADR 0104): the estimator team, the take-off builders; the pair judge headline and the ledger read it too, so they are answer-key level (P238) | `evals.drawn_set.require`, `evals.run.firm_takeoff` and `evals.judge` (under `evals.judge_flow` and `evals.ledger`), `evals.expected_set`, `evals.expected_judge` and `evals/team.py` (`--golden`) |
+| `bt-cloud/drawn-set-v2/` | the drawings-only lists: firm lines the drawings show (9 jobs) | `evals/drawn_set.py` | the answer-key builder only (ADR 0104), including the estimator team's `evals/team.py`; the pair judge headline and the ledger read it too, so they are answer-key level (P238) | `evals.drawn_set.require`, `evals.run.firm_takeoff` and `evals.judge` (under `evals.judge_flow` and `evals.ledger`), `evals.expected_set`, `evals.expected_judge` and `evals/team.py` (`--golden`) |
 | `bt-cloud/job-cards/` | one job card per job: kind, scope, buildings | manager and team sessions | the estimator team, the prototype | none in product code |
 | `bt-cloud/outlines/<job>.json` | hand outlines of a building (one job so far) | a session, by hand | the prototype | none in product code |
 | `bt-cloud/proto-w1.206/` | the outside-wall prototype: runs, scores, BIM model add files, and the 100-run noise baseline (`w193-noise/`) | prototype sessions (scratch code on a branch, no PR) | the next manager | none in product code |
@@ -55,7 +55,7 @@ flowchart LR
 | `drawings/<job>/` | the firms' drawings (PDF) | the firm, through its upload | the drawing reader runs, the estimator team, the prototype | `tools/real_run.py` (a job list names the files) |
 | `bt-cloud/ideal-tagged-v2/` | the ideal set: the firm's take-off cleaned by fixed rules | the manager, from the laptop | the answer-key builder only | `evals/drawn.py`, `evals/drawn_set.py` (`--golden`) |
 | `answer-key/` | the place for the firms' own take-offs (where they sit today is not recorded in git) | the firm, Florin | the answer-key builder only (a scope check against the firm's rows, ADR 0111; the ideal set's cleaning) | none (read by hand) |
-| `jobs/` (beside `takeoff/`, not under it) | the second firm's past jobs: quotes and drawing packs (ADR 0051); shared with the estimate product | the estimate product | the answer-key builder only | none |
+| `jobs/` (beside `takeoff/`, not under it) | the second firm's past jobs: quotes and drawing packs (ADR 0051); shared with the estimate product | the estimate product | the estimate product; of our sessions, the answer-key builder only | none |
 
 Also under `bt-cloud/`, from earlier work and named in other design pages: `survey-w1.162/`,
 `profile-w1.169/`, `ifc-target/`, `market/`, `extract-root/`. The older top-level take-off folders
@@ -67,10 +67,10 @@ of them.
 ## Rules
 
 - **The firm's own lines are locked** (ADR 0104, [evals](evals.md) "Who reads what"): `bt-cloud/drawn-set-v2/`,
-  `bt-cloud/ideal-tagged-v2/`, `answer-key/` and `jobs/` are read only by the answer-key builder. The list is
+  `bt-cloud/ideal-tagged-v2/`, `answer-key/` and `jobs/` are read, of our sessions, only by the answer-key builder. The list is
   `ANSWER_KEY_S3` in `tools/gates.py`; a test holds it, this table and `evals/s3paths.py` together.
 - **One constant.** Bucket, region and prefix names live in `evals/s3paths.py`; no other code holds the bucket name.
-  `tests/test_s3paths.py` checks the constant matches this table. The plain judge's expected set (`--expected`) and `expected_set.require` copy through `s3paths.local_dir`; the pair judge, the ledger and every `--golden` take a local folder, so copy it from S3 first;
+  `tests/test_s3paths.py` checks the constant matches this table. The plain judge's expected set (`--expected`) and `expected_set.require` copy through `s3paths.local_dir`; the pair judge, the ledger and every `--golden` take a local folder, which only the answer-key builder may copy from S3 (profile `bt-answer-key`);
   `tools/real_run.py` (also used by `tools/expert_run.py`) copies the files its job list names with its own
   `aws s3 cp`, and refuses any address outside `takeoff/` (`s3paths.in_bucket`), as `local_dir` does.
 - **Copies are fresh and stay outside the repo.** `s3paths.local_dir` copies an `s3://` folder into a new, empty temp
