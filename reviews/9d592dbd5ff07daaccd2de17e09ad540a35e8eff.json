@@ -1,0 +1,85 @@
+{
+  "tree": "9d592dbd5ff07daaccd2de17e09ad540a35e8eff",
+  "head": "5fc4a591046a2f9177954c7ea9e55385060b8855",
+  "base": "e6cf8feaeac224779aca6b0e9486770359049766",
+  "branch": "claude/bim-w1.244",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T18:35:17Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.244.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/open_lines.py",
+      "problem": "When two different nameless spaces can each make the same room whole, the first one in region order is merged without proof. The room then fits its print, so the other space is not doubted, and a possibly wrong outline is held as sure with no question. For example, take the `ring(3, 6)` two-nib plan (spaces 6.1, 5.6, 6.1) with only the middle space named, printed 11.6 m2. The bottom space is merged and the top one is silently left alone. This goes against Principle 4 in the brief (a line nobody can prove gives an assumed outline with a question) and the goal of no wrong area without a flag.",
+      "fix": "In each pass, collect all (nameless space, room) matches before cutting. Cut only when the room is matched by exactly one nameless space and that space matches exactly one room. Otherwise leave the lines and add every competing nameless space to `doubted`. Add the drawn case above as a test, and state the rule in the design page."
+    },
+    {
+      "file": "bim/reader/job/open_lines.py",
+      "problem": "A leftover piece made by `_without` can end on a crossing open line rather than on a wall. `empty_regions` extends a line end only to walls and piers, never to another line, and then snaps it to the 0.1 mm grid. Where the lines lean, the float cut point can snap just short of the crossing line. The piece that should stay then leaks or is dropped as dividing nothing, and two spaces merge. `test_only_the_stretch_beside_that_room_goes` uses only axis-aligned lines, so it cannot catch this.",
+      "fix": "In `_without`, run each leftover end made by a cut slightly past the cut point, by more than the grid (for example 0.3 mm, like `REACH_M`). The tiny stub divides nothing and is ignored. Add a test with slightly leaning crossing lines, checking that the stretch past the crossing still separates its two rooms."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/open_lines.py",
+        "tests/test_open_lines.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/open_lines.py",
+          "problem": "When two different nameless spaces can each make the same room whole, the first one in region order is merged without proof. The room then fits its print, so the other space is not doubted, and a possibly wrong outline is held as sure with no question. For example, take the `ring(3, 6)` two-nib plan (spaces 6.1, 5.6, 6.1) with only the middle space named, printed 11.6 m2. The bottom space is merged and the top one is silently left alone. This goes against Principle 4 in the brief (a line nobody can prove gives an assumed outline with a question) and the goal of no wrong area without a flag.",
+          "fix": "In each pass, collect all (nameless space, room) matches before cutting. Cut only when the room is matched by exactly one nameless space and that space matches exactly one room. Otherwise leave the lines and add every competing nameless space to `doubted`. Add the drawn case above as a test, and state the rule in the design page."
+        },
+        {
+          "file": "bim/reader/job/open_lines.py",
+          "problem": "A leftover piece made by `_without` can end on a crossing open line rather than on a wall. `empty_regions` extends a line end only to walls and piers, never to another line, and then snaps it to the 0.1 mm grid. Where the lines lean, the float cut point can snap just short of the crossing line. The piece that should stay then leaks or is dropped as dividing nothing, and two spaces merge. `test_only_the_stretch_beside_that_room_goes` uses only axis-aligned lines, so it cannot catch this.",
+          "fix": "In `_without`, run each leftover end made by a cut slightly past the cut point, by more than the grid (for example 0.3 mm, like `REACH_M`). The tiny stub divides nothing and is ignored. Add a test with slightly leaning crossing lines, checking that the stretch past the crossing still separates its two rooms."
+        }
+      ],
+      "seconds": 47.2,
+      "tokens": {
+        "input": 130481,
+        "output": 6839
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "requirements/briefs/W1.244.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.3,
+      "tokens": {
+        "input": 137608,
+        "output": 2843
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 67.5,
+  "tokens": {
+    "input": 268089,
+    "output": 9682
+  }
+}
