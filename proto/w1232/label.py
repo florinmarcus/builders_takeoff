@@ -1,14 +1,16 @@
 """Scratch (W1.232): a fresh AI session names what code cannot: what stands in a gap, a room's ceiling.
 
-    python proto/w1232/label.py CONFIG.json RUN_DIR gaps|rooms [--model opus]
+    python proto/w1232/label.py CONFIG.json RUN_DIR gaps|rooms [--model opus] [--before RUN_DIR]
 
 `gaps` first, then build.py again, then `rooms`, then build.py. Ids and words only, never a number. words.json keeps,
-beside each word, the place it was given for: build.py refuses a word whose id has moved.
+beside each word, the place it was given for: build.py refuses a word whose id has moved. `--before`: after a look again
+(W1.242), a gap or a space that has not moved keeps the word it had, and only the others are asked about.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -68,35 +70,62 @@ def heights(ceilings: str) -> list[dict]:
     return out
 
 
+SAME_M = 0.05
+
+
+def kept(run: Path | None, now: list[dict], what: str) -> dict:
+    """The words of the round before for what has not moved: a gap with both its ends, a space with its middle and area."""
+    if run is None:
+        return {}
+    old, words = [json.loads((run / f"{n}.json").read_text()) for n in ("gaps", "words")]
+
+    def near(p, q):
+        return p == q if p is None or q is None else math.dist(p, q) <= SAME_M
+
+    def same(x, y):
+        if what == "gaps":
+            return near(x["start"], y["start"]) and near(x["end"], y["end"])
+        return near(x["at"], y["at"]) and abs(x["area_m2"] - y["area_m2"]) <= 0.01 * y["area_m2"]
+    said = words["G" if what == "gaps" else "RG"]
+    return {x["id"]: said[y["id"]] for x in now for y in old[what] if same(x, y) and y["id"] in said}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("config", type=Path)
     ap.add_argument("run", type=Path)
     ap.add_argument("what", choices=["gaps", "rooms"])
     ap.add_argument("--model", default="opus")
+    ap.add_argument("--before", type=Path)
     a = ap.parse_args()
     left = json.loads((a.run / "gaps.json").read_text())
     k = json.loads((a.run / "found.json").read_text())["scale"] / 1000
     path = a.run / "words.json"
     words = json.loads(path.read_text()) if path.exists() else {"G": {}, "RG": {}}
+    had = kept(a.before, left["gaps" if a.what == "gaps" else "regions"], "gaps" if a.what == "gaps" else "regions")
     if a.what == "gaps":
+        new = [x for x in left["gaps"] if x["id"] not in had]
         listed = "\n".join(f"- {x['id']}: from {units(x['start'], k)} to " + (
-            units(x["end"], k) if x["end"] else "nothing ahead") for x in left["gaps"])
-        got = ask(a.run, GAPS + "\n" + listed, a.model, "gap_words")["G"]
-        if set(got) != {x["id"] for x in left["gaps"]}:
+            units(x["end"], k) if x["end"] else "nothing ahead") for x in new)
+        got = ask(a.run, GAPS + "\n" + listed, a.model, "gap_words")["G"] if new else {}
+        if set(got) != {x["id"] for x in new}:
             raise SystemExit("gap ids missing or unknown")
+        got |= had
         words["G"] = {x["id"]: {**got[x["id"]], "at": x["start"]} for x in left["gaps"]}
     else:
+        new = [x for x in left["regions"] if x["id"] not in had]
         vs = heights(json.loads(a.config.read_text())["ceilings"])
-        listed = "Spaces: " + ", ".join(f"{x['id']} at {units(x['at'], k)}" for x in left["regions"]) + \
+        listed = "Spaces: " + ", ".join(f"{x['id']} at {units(x['at'], k)}" for x in new) + \
             "\nHeights on ceilings.png (place in % of the sheet from its top left): " + ", ".join(
                 f"{v['id']} +{v['mm']} at {v['at_percent']}" for v in vs)
-        got = ask(a.run, ROOMS + listed, a.model, "room_words")["RG"]
-        if set(got) != {x["id"] for x in left["regions"]}:
+        got = ask(a.run, ROOMS + listed, a.model, "room_words")["RG"] if new else {}
+        if set(got) != {x["id"] for x in new}:
             raise SystemExit("space ids missing or unknown")
+        got |= had
         words["RG"] = {x["id"]: {**got[x["id"]], "at": x["at"]} for x in left["regions"]}
         words["heights_mm"] = {v["id"]: v["mm"] for v in vs}
     path.write_text(json.dumps(words, indent=1))
+    print(f"{len(had)} kept from the round before, {len(new)} asked")
     print(json.dumps(got, indent=0))
 
 
