@@ -6,11 +6,12 @@ only items for the BIM-model route, the scoring and the gates stay here.
 
 ## Roadmap to the pilots ([ADR 0112](../decisions/0112-both-pilot-firms-first.md))
 
-Both pilot firms, in this order. Each step ends with an estimator looking at the list.
+Both pilot firms, in this order. The lists stay with us until there is something functional; only then does an estimator at a
+firm look (Florin, 26 Dec).
 
 | Step | What a firm gets | For | State |
 |---|---|---|---|
-| 1 | a rough list: outside walls and their openings, one job (W1.226) | first firm | done on F-013 (26 Dec), by the prototype; not yet seen by an estimator |
+| 1 | a rough list: outside walls and their openings, one job (W1.226) | first firm | done on F-013 (26 Dec), by the prototype |
 | 2 | inside walls, rooms, inside doors, wall type and status (W1.227) | both | **next** after W1.230 ([ADR 0115](../decisions/0115-rooms-next-inside-the-outside-walls.md)); designed; partitions by type (W1.228) and rooms (W1.232) built |
 | 3 | wall, floor and ceiling finishes, from the rooms | both | not designed |
 | 4 | floors, roof, foundations and the rest | first firm | not designed |
@@ -21,7 +22,7 @@ Both pilot firms, in this order. Each step ends with an estimator looking at the
 | ID | Item | Who | State |
 |---|---|---|---|
 | W1.226 | First rough list from the BIM model, F-013: outside walls, windows, outside doors (prototype, off `main`) | worker | done (26 Dec): 6 of 8 lines within 10%, not blind; list, readings and code in S3 `takeoff/bt-cloud/proto-w1.226/` |
-| W1.228 | Step 1 of that design: new partitions by type on one plan of B-002, a rough list for the second firm; the BIM model's part is product code, the reading stays scratch | worker | built (26 Dec), both marks passed: [result](../architecture/design/bim-model-inside.md#result-of-step-1); on `main`; not yet seen by an estimator |
+| W1.228 | Step 1 of that design: new partitions by type on one plan of B-002, a rough list for the second firm; the BIM model's part is product code, the reading stays scratch | worker | built (26 Dec), both marks passed: [result](../architecture/design/bim-model-inside.md#result-of-step-1); on `main` |
 | W1.232 | Step 4 of that design, before 2 and 3: rooms between the walls, their checks, floor and ceiling area, the floor check (product code); one plan of B-002 read by scratch code, a rough list for the second firm | worker | built (26 Dec), both marks passed on one plan: [result](../architecture/design/bim-model-inside.md#result-of-step-4) |
 | W1.230 | Heights found by code: level finders for elevations and sections ([whole job, heights](../architecture/design/bim-reader-job.md#5-heights)), on drawn sheets, then on 5 work jobs | worker | in progress (26 Dec) |
 | W1.231 | Wall tables of the outside, made blind by hand from printed numbers only, against our BIM model: F-007 twice, F-012 once | estimator sessions, manager compares | done on totals (26 Dec, [handover](handover.md#next)): one real slip found, in how lengths were scored. Next use: the first run that saves its walls one by one |
