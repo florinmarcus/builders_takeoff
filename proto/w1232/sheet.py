@@ -54,7 +54,7 @@ def main(config: Path, run: Path, out: Path) -> None:
         body.append([i, ", ".join(r["names"]) or f"no name printed ({r['is'] or 'not said'}?)",
                      "none (stair or shaft)" if nofloor else round(r["floor_m2"], 2),
                      round(c, 2) if isinstance(c, float) else c,
-                     r["height_m"] or "not printed", r["printed_m2"] or "not printed",
+                     r["height_m"] or "not printed", r["printed_m2"] or "NOT CHECKED: nothing printed",
                      f"{100 * (r['outline_m2'] / r['printed_m2'] - 1):+.1f}%" if r["printed_m2"] else "",
                      r["floor_basis"], f"{cfg['plan_number']}, page 1: area inside the walls, scaled at 1:50."
                      + (f" Ceiling: {cfg['ceilings_number']}." if r["ceiling"] in ("flat", "sloping or stepped") else "")])
@@ -71,8 +71,9 @@ def main(config: Path, run: Path, out: Path) -> None:
     ws = wb.create_sheet("Questions")
     f = a["floor_check"]
     title(ws, "What the floor check asks, and what to settle", (
-        f"The floor check compares rooms with walls. {f['held']} rooms held: {f['with_area']} have a printed area of their "
-        f"own, {f['with_name']} a printed name, {f['with_dimension']} a printed room size. "
+        f"The floor check compares rooms with walls. {f['held']} rooms held: {f['with_area']} were checked against a "
+        f"printed area, {len(f['not_checked'])} NOT CHECKED (nothing printed for them); "
+        f"{f['with_name']} have a printed name, {f['with_dimension']} a printed room size. "
         + ("The whole floor was compared." if f["space_checked"] else f"Whole floor not compared: {f['why_not']}.")), 3, 34)
     asks = [["Floor check", x["cause"], ", ".join(x["ids"])] for x in f["asks"]] or [
         ["Floor check", ("Asks nothing: no name runs out between the walls, no room holds two names, no area is more "

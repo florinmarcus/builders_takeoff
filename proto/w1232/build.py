@@ -20,7 +20,7 @@ import pymupdf
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "proto" / "w1228"), str(ROOT / "proto" / "w1232")]
 from find import tiles
-from measure import displayed
+from measure import MM, displayed
 
 from bim.bimmodel import (
     Basis,
@@ -37,6 +37,7 @@ from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, empty_regions, free_ends
 from bim.reader.job.faces import faces, moved_out
+from bim.reader.job.room_names import Text, room_names, rooms_among
 from bim.reader.job.settle import Strip, settle
 from bim.reader.sheet_vectors import read_vectors
 
@@ -268,13 +269,19 @@ def main(config: Path, run: Path) -> None:
             shut[gap["id"]] = word
     regions = empty_regions(walls.values(), closing, piers)
 
-    names = named(found["texts"])
+    printed = room_names(page_texts(cfg["plan"]), tuple(cfg["plan_box_mm"]))
+    names = printed.names
+    for n in names:
+        if n.listed is not None:
+            ask(f"{n.number or n.name}: the plan prints {n.area} m2 and the room list {n.listed} m2: which is right?", n.name)
+    if printed.unsure:
+        ask("which of these printed texts is a room's name? " + "; ".join(f"{i} {t.text}" for i, t in printed.unsure), st)
     rooms, rg = {}, []
     for i, r in enumerate(regions):
         rid = f"RG{i + 1}"
-        mine = [n for n in names if g.point_in(up(n["at"]), r.points)]
-        labels = list(dict.fromkeys(n["name"] for n in mine))
-        printed = {n["area"] for n in mine if n["area"]}
+        mine = [n for n in names if g.point_in(up(n.at), r.points)]
+        who = rooms_among(mine)
+        labels, area = [n.name for n in who], area_printed(who)
         middle = g.area_where([r.points], all)[1]
         word = word_at(words["RG"], rid, middle)
         rg.append({"id": rid, "names": labels, "area_m2": r.area, "at": middle, "is": word.get("is"),
@@ -286,11 +293,11 @@ def main(config: Path, run: Path) -> None:
         assumed = any(e.kind == "assumed" for loop in r.loops for e in loop)
         qo = ask("a side of the outline is a line code drew: what stands there?", rid) if assumed else None
         room = dict(  # noqa: C408
-                    storey=st, loops=r.loops, names=tuple(labels), label_at=tuple(up(n["at"]) for n in mine),
+                    storey=st, loops=r.loops, names=tuple(labels), label_at=tuple(up(n.at) for n in mine),
                     names_question=qn, ceiling=ceiling if ceiling != "cannot tell" else "not said",
                     height=Value(v / 1000, Basis.DIMENSIONED) if v else Value(None, Basis.MISSING, ask(
                         "ceiling height not printed or not told for this room", rid)),
-                    printed_area=Value(printed.pop(), Basis.DIMENSIONED) if len(printed) == 1 else None,
+                    printed_area=area,
                     source=Source(src, 1, f"empty space {rid} between the walls held, found by code"
                                   + (f"; ceiling from {cfg['ceilings_number']}" if word else "")))
         r_ = model.add_room(RoomIn(**room, outline_basis=Basis.ASSUMED if assumed else Basis.CALCULATED,
@@ -298,13 +305,13 @@ def main(config: Path, run: Path) -> None:
         log.append({"id": rid, "answer": r_.id if r_.accepted else r_.rule})
         if not r_.accepted:
             not_held.append({"id": rid, "what": "room", "names": labels, "rule": r_.rule, "message": r_.message,
-                             "outline_m2": r.area, "printed_m2": sorted({n["area"] for n in mine if n["area"]})})
+                             "outline_m2": r.area, "printed_m2": area.number if area else None})
             if r_.rule == "room-area":                        # the third look changes nothing here: held, marked
                 r_ = model.add_room(RoomIn(**room, outline_basis=Basis.ASSUMED, outline_question=ask(
                     f"outline {r.area:.2f} m2, printed {room['printed_area'].number} m2", rid)))
         if r_.accepted:
             rooms[r_.id] = rid
-    check = floor_check(model, st, names_read=[(n["name"], up(n["at"])) for n in names], piers=piers,
+    check = floor_check(model, st, names_read=[(n.name, up(n.at)) for n in names], piers=piers,
                         refused=refused)
     before = len(model.questions)
     for a in check.asks:
@@ -322,12 +329,14 @@ def main(config: Path, run: Path) -> None:
                          "ceiling": r.ceiling, "height_m": r.height.number, "loops": [[
                              {"from": e.start, "to": e.end, "kind": e.kind, "id": e.id, "face": e.face} for e in loop]
                              for loop in r.loops], "source": r.source.how} for i, r in model.rooms.items()},
-           "names_read": names, "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
+           "names_read": [vars(n) for n in names], "room_list": [vars(x) for x in printed.room_list],
+           "unsure_texts": [{"id": i, "text": t.text, "box": t.box} for i, t in printed.unsure], "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
            "refusals_by_rule": dict(Counter(x["answer"] for x in log if not re.fullmatch(r"[WR]\d+", x["answer"]))),
            "settled": [{"id": a, "by": b} for a, b in done.gave_way], "log": log, "questions_from_check": len(model.questions) - before,
            "questions": [{"id": x.id, "cause": x.cause, "elements": x.elements} for x in model.questions.values()],
            "floor_check": {**{f: getattr(check, f) for f in ("space_checked", "open_checked", "why_not", "space",
-                                                             "rooms", "bodies", "held", "with_area", "with_name", "with_dimension", "names_read")},
+                                                             "rooms", "bodies", "held", "with_area", "with_name", "with_dimension", "names_read",
+                                                             "not_checked")},
                            "asks": [vars(a) for a in check.asks]},
            "totals": [{"storey": t.storey, "rooms": t.rooms, **{n: {
                "m2": getattr(t, n).total.number, "whole": getattr(t, n).is_whole, "covers": getattr(t, n).covered,
@@ -402,20 +411,31 @@ def boxed(box, lines: Lines, bodies):
     return ((at[0], at[2]), (at[1], at[2]), (at[1], at[3]), (at[0], at[3]))
 
 
-def named(texts):
-    """Room names: the line printed straight above an area in m2. The area is the page's own text."""
+def page_texts(plan: str) -> list[Text]:
+    """The page's text lines with their places, and the font, height and colour each is written in."""
+    page = pymupdf.open(plan)[0]
+    m = page.rotation_matrix
     out = []
-    for t in texts:
-        m = re.fullmatch(r"(\d+(?:\.\d+)?)\s*m(?:²|2)", t["text"])
-        if not m:
-            continue
-        mid = (t["box"][0] + t["box"][2]) / 2
-        above = [o for o in texts if o is not t and abs((o["box"][0] + o["box"][2]) / 2 - mid) < 2
-                 and -1 < t["box"][1] - o["box"][3] < 2]
-        if above:
-            o = max(above, key=lambda o: o["box"][3])
-            out.append({"name": o["text"], "area": float(m[1]), "at": [mid, (o["box"][1] + o["box"][3]) / 2]})
+    for block in page.get_text("dict")["blocks"]:
+        for ln in block.get("lines", []):
+            text = "".join(s["text"] for s in ln["spans"]).strip()
+            if text:
+                r = pymupdf.Rect(ln["bbox"]) * m
+                r.normalize()
+                most = max(ln["spans"], key=lambda s: len(s["text"].strip()))
+                way = pymupdf.Point(ln["dir"]) * pymupdf.Matrix(m.a, m.b, m.c, m.d, 0, 0)
+                out.append(Text(text, (r.x0 * MM, r.y0 * MM, r.x1 * MM, r.y1 * MM), (
+                    most["font"], round(most["size"] * 2) / 2, most["color"]), abs(way.y) > abs(way.x)))
     return out
+
+
+def area_printed(who) -> Value | None:
+    """What the sheet prints to check a space against: its room's area, or width x length; for rooms open to each other, all of
+    them added up. None when one of them has nothing printed."""
+    areas = [n.area if n.area is not None else n.size[0] * n.size[1] if n.size else None for n in who]
+    if not areas or None in areas:
+        return None
+    return Value(sum(areas), Basis.DIMENSIONED if len(who) == 1 and who[0].area is not None else Basis.CALCULATED)
 
 
 if __name__ == "__main__":

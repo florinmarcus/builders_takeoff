@@ -55,6 +55,14 @@ def together(rooms: list[dict]) -> dict[str, set]:
     return group
 
 
+def silent(a: dict, k: float) -> list[str]:
+    """Names code read that no held room holds and no question names."""
+    asked = {n for x in a["floor_check"]["asks"] for n in x["names"]}
+    return [n["name"] for n in a["names_read"] if n["name"] not in asked and not any(
+        n["name"] in r["names"] and g.point_in((n["at"][0] * k, -n["at"][1] * k), [[e["from"] for e in lp] for lp in r["loops"]])
+        for r in a["rooms"].values())]
+
+
 def closes(a: dict, st: str) -> dict:
     m = BimModel()
     src = Source("held walls", 1, "offered again as held")
@@ -119,7 +127,11 @@ def main(config: Path, run: Path, counts: Path, plan_id: str) -> None:
            "printed_area_known": sum(r["printed_m2"] is not None for r in mine),
            "plain_rectangles": {"asked": len(plain), "off_percent": {r["id"]: round(r["off_sizes_percent"], 1)
                                                                      for r in rows if "off_sizes_percent" in r}},
-           "names_read_by_code": len(a["names_read"]), "names_on_their_room": sum(r.get("name_read", False) for r in held),
+           "held_checked": sum(r["room"] not in a["floor_check"]["not_checked"] for r in held),
+           "held_not_checked": sum(r["room"] in a["floor_check"]["not_checked"] for r in held),
+           "held_out_with_no_flag": [r["id"] for r in rows if r["result"] == "held, more than 10% out"],
+           "names_no_room_holds_and_nobody_asks": silent(a, k), "names_read_by_code": len(a["names_read"]),
+           "names_on_their_room": sum(r.get("name_read", False) for r in held),
            "apart": Counter(f"{r['kind'] if r['name'] else 'no name'}: {r['result'].split(',')[0]}" for r in rows if not r["scored"]),
            "rooms_in_model": len(a["rooms"]), "rooms_in_model_with_no_counted_point": sorted(
                set(a["rooms"]) - {h for hs in home.values() for h in hs}),
@@ -127,6 +139,7 @@ def main(config: Path, run: Path, counts: Path, plan_id: str) -> None:
            "not_held_by_rule": Counter(f"{x['what']}: {x['rule']}" for x in a["not_held"]),
            "close": closes(a, cfg["storey"]), "floor_check": {
                **{n: a["floor_check"][n] for n in ("space_checked", "with_area", "with_name", "names_read")},
+               "not_checked": len(a["floor_check"]["not_checked"]),
                "asks": [x["kind"] for x in a["floor_check"]["asks"]]}, "rows": rows}
     (run / "score.json").write_text(json.dumps(out, indent=1))
     print(json.dumps({n: v for n, v in out.items() if n != "rows"}, indent=1))

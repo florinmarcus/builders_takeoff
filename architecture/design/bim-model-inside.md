@@ -217,6 +217,8 @@ flowchart TD
 - **Every name the reading found is accounted for:** a room holds it, or the check asks. A name inside a held room that
   does not hold it is "two names", or "name left out" when the room is held with none. The result says how many
   names it was given: with 0, no leak and no left-out name can be seen (W1.233).
+- **A room with nothing printed to compare it with is "not checked" (W1.240).** It is held, and the result names it (`not_checked`): it agrees
+  with nothing. Every list and score says how many rooms were checked and how many were not.
 - Built in `bim/bimmodel/floor_check.py`, read only. It answers `Ask`s (leak, patch, open space, two names, name left out, outside,
   larger or smaller than printed, wall out of place); the caller raises them with `ask`. A patch, an open space, or a part of a room
   outside the ring, is asked about from 0.1 m2; a patch with a name in it, however small. A wall is asked about when
@@ -611,6 +613,43 @@ The fresh readings of W1.237 held 38 / 31. F-012 fell from 5 / 2 to 2 / 1: its r
   (B-004, ground). No room hangs on either (P278, narrowed).
 - **Next: P279.** It is over half of what is left, on both the known and the unseen floors.
 
+<a id="result-of-room-names"></a>
+### Result of reading the names and areas a sheet prints (W1.240, 26 Dec 2026)
+
+One change: [names, areas, sizes and the room list](bim-reader-job.md#room-names) are read from the page's text, and a held room with nothing
+printed to check it is listed as "not checked". No check, tolerance or prompt changed. All 30 saved readings were built again; no new AI call. Two rounds:
+the second mended a list row that gave a bare count as a room's number.
+
+**Read this with the numbers:**
+
+- **Fewer rooms are held, and that is right.** 18 room results went from held to assumed, each with its question: 12 were 11% to 52% out, 6 were
+  6% to 8% out.
+- **About two in five held rooms are still not checked:** 103 of 288. F-007 and F-009 print no area at all. They are listed so.
+- **One tiny riser is still more than 10% from its print**, in both readings of one floor: 0.08 m2 against a printed 0.1, which is rounding. Its label
+  stands outside it, so it is listed as not checked and its name is asked about. It is a shaft, so it is in no score.
+
+| Mark | Result |
+|---|---|
+| names read, the seven plans of the 30 readings, 95% | **154 of 161 (95.7%)**: met, with little to spare |
+| numbers read wrong, 0 | **0** of 116 areas the count also holds |
+| rooms scored, held, not flagged, more than 10% from a printed area, 0 | **0** (12 before) |
+
+Held, not assumed, before and after; then checked and not checked. Each row adds up its readings.
+
+| Saved readings | Before | After | Checked | Not checked |
+|---|---|---|---|---|
+| W1.236, 8 readings (162) | 90 | 87 | 56 | 31 |
+| W1.237, 8 readings (162) | 90 | 87 | 53 | 34 |
+| W1.239, 8 readings (162) | 83 | 83 | 48 | 35 |
+| unseen floors, 4 readings (86) | 43 | 31 | 28 | 3 |
+| all (572) | 306 | 288 | 185 | 103 |
+| B-002, 2 readings (18) | 17 | 17 | 17 | 0 |
+
+- **The names missed:** three lifts whose text runs on into a product's name or size; three printed only on outside dimension strings; one in a note's style.
+- **The other 27 counted plans, looked at once, after the last change** (names only, no rooms built, nothing changed for them): 421 of 465 names
+  on the 24 with readable text (**91%, under the mark**), 0 of 286 areas wrong. 13 of the 44 misses are on one sheet, where the note
+  "10.4N" was taken for a room number and set the wrong style; most others are short forms (P284). Three sheets have no readable text: 0 of 93.
+
 ## What the documents in git cannot tell us
 
 The drawing survey covers the first firm's jobs only, one plan each; for the second firm git holds only
@@ -637,6 +676,7 @@ the refusal. The worked example is one test, every number. Also: a door shared b
 that stops short of a window deducts nothing for it; one wall with no height leaves the total as "at least" and is named;
 two linings in an inside and an outside corner; a nib; a room across two parts; a low lining under a high ceiling; a
 blocked doorway under a lining.
+`tests/test_room_names.py` draws each text layout and the texts that must not be taken (W1.240).
 Existing tests that add an inside wall with no height or status gain both (done, W1.228). Built: the tests of step 1's
 checks and of `partitions_by_type`; in `tests/test_bim_rooms.py`, the room checks, the regions, floor and ceiling areas and the
 floor check (W1.232, W1.233, W1.235). Each room check, and each that runs again at the close, was switched off once, and a test then failed.
