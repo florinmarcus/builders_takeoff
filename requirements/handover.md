@@ -1,81 +1,69 @@
-# Handover: manager state, 22 Dec 2026
+# Handover: manager state, 26 Dec 2026
 
-For the next manager session (a new account). Read AGENTS.md first, then this file, then the work plan and the
-parking lot. This file is overwritten at each handover; git keeps the old ones.
+For the next manager session. Open [ARCHITECTURE.md](../architecture/ARCHITECTURE.md) (the 8 principles),
+[bim.md](../architecture/design/bim.md) and [bim-model.md](../architecture/design/bim-model.md) first: the gates block
+edits, commits and starting a worker until you have. Then this file, the work plan and the parking lot. This file is
+overwritten at each handover; git keeps the old ones.
 
 ## Where we are, in one picture
 
 ```mermaid
 flowchart LR
-    drw["PDF drawings<br/>(S3 takeoff/)"] --> rd["drawing reader<br/>+ the AI finds the outline<br/>(prototype W1.206)"]
-    rd --> bim[("BIM model<br/>add API, checks 1-7,<br/>storeys + wall heights (W1.207)")]
-    bim --> qty["quantities<br/>face areas, centre line,<br/>outer girth (built)"]
-    qty -.-> cmp["compare with our<br/>calibrated take-offs<br/>(10 jobs, approved)"]
+    drw["PDF drawings<br/>(S3 takeoff/)"] --> rd["designed drawing reader:<br/>code finds, the AI labels, code measures"]
+    drw --> pr["prototype: the AI points at the walls,<br/>code measures (scratch)"]
+    rd -. "outside walls closed on<br/>0 of 5 real jobs" .-> bim
+    pr --> bim[("BIM model, always valid<br/>outside walls, storeys, heights, parts,<br/>openings, partitions by type")]
+    bim --> qty["quantities by code"] --> list["2 rough lists, 1 for each<br/>pilot firm (26 Dec)"]
+    list -.-> cal["our calibrated take-offs<br/>10 jobs, 1,211 lines"]
     classDef proto stroke-dasharray: 5 5
-    class rd,cmp proto
+    class pr,list proto
 ```
 
-Dashed: done only in the scratch prototype (W1.206), not product code. No draft take-off is written yet.
+Dashed boxes: scratch, not product code.
 
-Vector pages and picture pages (22 Dec): a page is lines (vector) or a picture (a scan, an image PDF). The design is
-one flow with two ways in, joined at the resolver ([drawing reader](../architecture/design/bim-reader.md#vector-pages-and-picture-pages-scans-image-pdfs-one-flow)).
-The pixel finder is built and tested on code-made pictures only, never on a real scan. The outside-wall prototype reads
-vector pages only and does not use the finders or the resolver: the gap, step by step, is in
-[the same page](../architecture/design/bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
-What the prototype does that the reader had no design for (walls on every storey, parts, heights, openings) is
-designed, not built, with a build order and 6 questions for Florin:
-[drawing reader, a whole job](../architecture/design/bim-reader-job.md) (W1.222).
+## How far the BIM model gets us (26 Dec, counted on the calibrated take-offs)
 
-## Done (merged or saved)
+All 1,211 lines of the 10 work jobs, grouped by element. A count of lines, not of money.
 
-1. **Calibrated take-offs, all 10 work jobs**, approved "Manager for Florin 22 Dec 2026": F-002, F-005, F-007,
-   F-008, F-009, F-011, F-012, F-013, B-002, B-004. All 1,203 of 1,214 lines scored (ADR 0110, no holes); 11
-   holes, each explained (9 wait on NRM 1 text, P245; 2 rows name a room but no work); 60 gaps, each with a
-   default. Built by the estimator team (evals/team.py: a lead, 2 blind estimators, a 3rd and 4th method, a
-   geometry check). Where they live: see "S3" below.
-2. **Rules this stretch** (read the ADRs). Status: 0110 is accepted. 0098, 0099, 0101 and 0105 to 0109 are
-   **proposed, waiting for Florin to accept**: the work follows them, but ask him before treating them as settled.
-   0102 is proposed too, but Florin agreed the layering on 18 Dec and its status says the manager accepts it: that
-   one is the manager's to accept, not an ask for Florin.
-   - NRM 1 for whole buildings, NRM 2 for trade packages, by job kind from the job card (ADR 0107).
-   - A job with no firm quantities is scored on our full take-off (ADR 0108; B-004).
-   - Job discovery is the first stage, run later by its own manager and team (ADR 0109, proposed; P244).
-   - No holes: every kept line is scored; confidence is a tag, not an exclusion (ADR 0110).
-   - Geometry check before freeze, also on our biggest lines with no firm figure; a fail keeps the firm's figure
-     where one exists, else ours as a low default (evals.md).
-   - Fill gaps only inside the firm's scope from the job card; whole missing elements are a gap "by others".
-   - Sign rule: firm deductions keep their sign.
-3. **Item list** method/dictionary.v2.json at 2.9, checked against NRM 2 (fair ends and door trims in m;
-   linings banded by width; skirting paint by length, girth band). Old prompt benches replay "as of" the version
-   they saw.
-4. **NRM text**, private repo builders_takeoff_nrm: NRM 2 and NRM 3 PDFs and text (supplied by a client firm with
-   its agreement), 284 checked NRM 2 quotes in quotes/nrm2/. Full NRM 1 text is still missing (15 sections only).
-5. **BIM model** (bim/bimmodel): add API with checks 1-7, storeys (floor level, height), wall height with a
-   per-wall override, judged thickness must be ASSUMED with a question, and quantities.py (face areas, centre
-   line, outer girth). 60 new tests, 28 of them must-refuse.
+| Part of the job | Lines | In the BIM model today |
+|---|---|---|
+| Outside walls, windows, outside doors | 170 | partly |
+| Inside walls | 45 | started: partitions by type, one plan read |
+| Rooms: floor, wall and ceiling finishes, inside doors | 323 | designed only ([inside the building](../architecture/design/bim-model-inside.md)) |
+| Floors, foundations, frame, stairs | 157 | no |
+| Roofs | 124 | no |
+| Fittings and services | 264 | no |
+| Drainage, demolition, alterations, outside works | 128 | no |
 
-## In flight (the next manager picks these up)
+**The calibrated take-offs are not all our own measure:** 664 of the 1,211 lines still carry the firm's number (what the
+line is was checked, the quantity was not measured again); 547 are ours, 431 of them by 2 or more methods. For outside
+walls, windows and outside doors: 50 of 170 are the firm's. A miss on such a line may be the firm's slip.
 
-1. **Outside-wall prototype (W1.206)**, scratch, not product. The AI reads the outline and storey heights from the
-   job card and plans, code measures, walls go through the BIM model add API, quantities come from the BIM model.
-   Last result, 5 jobs (F-007, F-008, F-009, F-012, F-013), 13 lines, 2 runs each, before wall heights:
-   4 within 10%, 2 within 25%, 4 within 50%, 3 over 50%; noise between runs at most 1.9%. Walls close on 3 of 5
-   (F-007, F-012, F-013). F-012 centre line 0.15% from ours once it went through the BIM model.
-   Causes of the misses: one height per building (wings overstated 30-40%); F-008 is two blocks and a unit on one
-   plan; which leaf or face a line counts (F-013 block both leaves); net of openings not yet measured.
-   **Next step:** rerun with storeys and a height per wall (now possible), F-009 piers measured from their own
-   faces, F-008's unmeasured spot left as a question. Then, one change each: openings from the elevations; a leaf
-   rule per item; blocks measured apart. Stop rule: if per-wall heights don't move F-009 and F-012 close, stop and
-   look at the reading, not the BIM model.
-   State of the prototype: code on branch claude/proto-w1.206c (head b51a78e, pushed, scratch,
-   no PR); results in S3
-   takeoff/bt-cloud/proto-w1.206/ (W1.206 runs, scores, bim_add files, and the W1.193 100-run noise baseline under
-   w193-noise/).
-2. **Inside walls, rooms and doors** come after outside walls. They are what the second firm's jobs (B-002, B-004:
-   dry lining, partitions, decoration in existing buildings) need. The BIM model must then hold existing walls with
-   new linings ("wall type and status", not built).
-3. **Gate PRs for Florin to merge:** #121 (bim/reader core) and the W1.224 PR, in place of #122 (lock away the firms' own take-offs, ADR 0104,
-   plus the AWS lock steps).
+## Done on 26 Dec
+
+1. **Both pilot firms are the pilot** ([ADR 0112](../decisions/0112-both-pilot-firms-first.md)).
+2. **First rough lists**, every quantity read from the BIM model:
+   - B-002, new partitions by type, one plan (W1.228): 17 of 17 runs held, length by type within 3% of an AI count. An
+     easy plan (each type in its own colour); a height for 3 of 17 runs only.
+   - F-013, outside walls, windows, outside doors (W1.226, prototype): 6 of 8 lines within 10%, but 4 of the 6 rest on
+     one wall area, and it was not a blind test. All areas assumed: no height checked by code.
+3. **BIM model**: wall types, status and own height on inside walls; valid whatever the order of the adds (W1.229). Next
+   gap: parts of one floor closed apart are never compared (P264).
+4. **Gates**: big picture first (W4.2, [ADR 0113](../decisions/0113-big-picture-first.md)); the lock on the firms' own
+   take-offs in the repo (W1.224).
+
+## In flight
+
+1. **Gates, W4.3b**: a helper agent's push from its worktree is not reviewed (P262). Florin merges its PR. Until then a
+   helper runs the push gate by hand, or the manager pushes from the main checkout.
+2. **The prototype** (W1.226b) is not on GitHub: its change is over the review's size limit. It is in S3 (below).
+
+## Next, put to Florin on 26 Dec, waiting for his yes
+
+1. Finish outside walls on all 8 whole-building jobs: heights found by code, gables, walls below ground, the layers of a
+   cavity wall; the designed reader in place of the prototype. Ring found by code or outline given is not settled (P258).
+2. Before that, measure the 50 lines of outside walls, windows and doors that carry the firm's number.
+3. Then rooms.
 
 ## S3 (eu-west-2, bucket builders-estimate-jobs-090536882862, prefix takeoff/)
 
@@ -86,8 +74,10 @@ designed, not built, with a build order and 6 questions for Florin:
   approved, and reads calibrated/ by default. Every prefix, who writes and reads it, and the code that reads it:
   [data map](../architecture/design/data-map.md) (`evals/s3paths.py`).
 - Drawings-only lists: `takeoff/bt-cloud/drawn-set-v2/` (9 jobs). Job cards: `takeoff/bt-cloud/job-cards/`.
+- The first two rough lists with their raw readings (26 Dec, Florin's yes): `takeoff/bt-cloud/proto-w1.226/` (F-013; the
+  prototype's code is there too, `code/`, a git bundle to put on `main` at 64b4a7d) and `takeoff/bt-cloud/proto-w1.228/` (B-002).
 - Firm drawings: `takeoff/drawings/<job>/`.
-- The firms' own take-offs: ADR 0104. With the W1.224 PR (in place of #122) merged, the repo guard is in place: only the answer-key builder
+- The firms' own take-offs: ADR 0104. The repo guard is in place (merged 26 Dec): only the answer-key builder
   (`evals/drawn.py`, `evals/drawn_set.py`, `evals/expected_set.py`, `evals/answer_key.py`, `evals/team.py`) may name
   the drawings-only set, the ideal set or the raw take-offs. The AWS lock is in place only once Florin has done the
   steps in ADR 0104. The plain judge (`evals.expected_judge`, no `--golden`) uses our calibrated take-offs. The pair
@@ -110,6 +100,9 @@ designed, not built, with a build order and 6 questions for Florin:
 
 ## Open asks for Florin
 
-1. Merge gate PR #121 and the W1.224 PR, in place of #122 (it brings ADR 0104 and the lock).
-2. Accept, or change, the proposed ADRs 0098, 0099, 0101, 0105, 0106, 0107, 0108, 0109 (not 0102: the manager's).
-3. The full NRM 1 text, if the client has it, into builders_takeoff_nrm (unblocks P245's NRM 1 codes).
+1. The order above: outside walls finished before rooms, the 50 lines measured first.
+2. Merge the W4.3b PR when it is ready.
+3. The AWS steps of the lock (ADR 0104): untested; the manager walks him through them.
+4. An estimator at each firm for half an hour with the rough lists; what score is good enough to ship.
+5. Accept, or change, the proposed ADRs 0098, 0099, 0101, 0105 to 0109, 0111, and the proposed points of 0112 and 0113.
+6. The full NRM 1 text, if the client has it, into builders_takeoff_nrm (P245).
