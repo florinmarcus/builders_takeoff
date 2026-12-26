@@ -302,7 +302,7 @@ list says. Wall finish and skirting do need them, so that part of step 4 waits.
 | 2 | Doors and openings in those partitions; the door schedule's sizes | door count by size; partition net area, both faces | the count equals the count by eye; every partition with a door has a net area, or its missing number is named |
 | 3 | Linings on the same plan | lining area by type, gross and net | as step 1 |
 | **4** (floors and ceilings: done, W1.232) | Rooms, on the same plan: needs its existing walls too; the [floor check](#the-floor-check) | floors, ceilings, wall finish, skirting | 80% of named rooms held with an outline not assumed; the outline's own area, before any printed one is used, within 10% of the printed |
-| 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237, W1.239, [W1.242](#result-of-two-looks)) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
+| 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237, W1.239, [W1.242](#result-of-two-looks), [W1.244](#result-of-the-open-lines)) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
 | 6 | The drawing reader replaces step 1's rough reading: all finders, labels by id | nothing new; repeatable | the same walls, wall by wall |
 
 **How step 1 reads the plan.** No inside wall has ever been offered from a real plan, and the finders still lose many
@@ -738,6 +738,64 @@ The en-suite above is counted as held on the F-012 first floor, and left out of 
 - **Walls not found were 48 / 41 rooms on the six floors before, now 15 / 20** with the glass and curved ones. Most of a cavity wall's second leaf is gone from the list.
 - **P279 and P280 are now about level.** On the six floors P280 is 18 rooms against 15 in reading 1, and 16 against 20 in reading 2; on the new jobs P279 is 6 / 3 and P280 none.
   **Next, proposed: P280,** because it also holds a wrong area with no flag. The manager decides.
+
+<a id="result-of-the-open-lines"></a>
+### Result of ending open lines at the rooms the sheet prints (W1.244, 26 Dec 2026)
+
+One change: [open lines and edges along a wall](bim-reader-job.md#open-lines). The 18 readings above were built again from the AI's saved answers: no new look at a drawing,
+and nothing in `bim/bimmodel` changed. One round.
+
+**Read this with the numbers:**
+
+- **The mark "no wrong area without a flag" is met on these 18 readings,** for the counted rooms with a printed area. Rooms with nothing printed prove nothing: the plans of F-005,
+  F-007, F-009 and F-011 print no area.
+- **The rule was written with these readings known.** The tester had listed the open lines, the names and the printed areas on them before writing it. So this is no blind test, and
+  the three new jobs show no gain.
+- **Where a line was taken away, the printed area chose it.** It is not a second opinion on those spaces any more: 4 / 2 on the B-004 middle floor, 1 / 1 on its ground floor,
+  2 / 2 on the F-012 first floor. All fit within 2.3%.
+
+Held, not assumed, reading 1 / reading 2:
+
+| | Before | After | Won | Lost |
+|---|---|---|---|---|
+| F-005 (14), new job | 11 / 11 | 11 / 11 | 0 / 0 | 0 / 0 |
+| F-008 (20), new job | 14 / 14 | 14 / 14 | 0 / 0 | 0 / 0 |
+| F-011 (14), new job | 11 / 14 | 11 / 14 | 0 / 0 | 0 / 0 |
+| **new jobs (48)** | **36 / 39** | **36 / 39** | 0 / 0 | 0 / 0 |
+| B-004 middle (39) | 27 / 26 | 28 / 26 | 1 / 0 | 0 / 0 |
+| F-012 ground (13) | 10 / 10 | 10 / 10 | 0 / 0 | 0 / 0 |
+| F-007 (11) | 11 / 10 | 11 / 10 | 0 / 0 | 0 / 0 |
+| F-009 (18) | 15 / 15 | 15 / 15 | 0 / 0 | 0 / 0 |
+| B-004 ground (31) | 17 / 18 | 19 / 21 | 2 / 3 | 0 / 0 |
+| F-012 first (12) | 10 / 8 | 11 / 9 | 1 / 1 | 0 / 0 |
+| **six floors (124)** | **90 / 87** | **94 / 91** | 4 / 4 | 0 / 0 |
+| held, over 10% off its printed area, no flag (mark: 0) | 1 / 1 | **0 / 0** | | |
+
+On the six floors 88 rooms are held in both readings and 97 in either (before: 83 and 92). Held as assumed: 13 / 13 (before 12 / 14); on the new jobs 6 / 6, as before.
+
+- **The en-suite is one room again,** 9.0 m2 against 9.2 printed, in both readings. It was in the "before" count with its wrong area, so it is not in "won".
+- **`room-edge` refuses no room any more** (it refused 5 / 3 on the six floors). 2 / 2 of them are won; the others are held as assumed, since their open line is in the wrong place.
+- **A line taken away can show another fault.** On the B-004 middle floor 2 / 1 spaces now hold two rooms each, with a question about the two names: a wall between them was never held.
+- **A space with no name beside a room that does not fit is now marked:** one on B-004's middle floor and one on F-008 in both readings, one on B-004's ground floor in reading 1.
+
+**The causes left,** reading 1 / reading 2, counted as before:
+
+| Cause | New jobs | Six floors |
+|---|---|---|
+| wall not traced, or a corner or an end left open (P279) | 3 / 0 | 14 / 18 |
+| an open line in the wrong place, most between two named rooms (P280) | 0 / 0 | **9 / 9** |
+| an edge along a held wall, refused by `room-edge` | 0 / 0 | **0 / 0** |
+| glass screen nobody holds (P279) | 2 / 2 | 4 / 3 |
+| curved wall (P279) | 1 / 1 | 1 / 1 |
+| walls right by eye; the printed area takes in more than the room, or is a slip (P286) | 5 / 5 | 1 / 1 |
+| wall refused by `no-crossing` | 1 / 0 | 0 / 0 |
+| other | 0 / 1 | 1 / 1 |
+| all | 12 / 9 | 30 / 33 |
+
+The first row is up by 4 / 2: rooms counted under P280 before, whose missing wall now shows.
+
+**Counted apart, not in this change (P287):** hold every room beside an open line as assumed when nothing is printed to check it. The manager said yes on 26 Dec, as the next item. It costs
+6 / 6 rooms held as sure on the new jobs (36 / 39 to 30 / 33) and 2 / 3 on the six floors (94 / 91 to 92 / 88), and fixes no wrong area that is known.
 
 ## What the documents in git cannot tell us
 
