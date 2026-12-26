@@ -1,0 +1,75 @@
+{
+  "tree": "e6e40453fdb7f9f215a9bd0909a6d993b673c1d8",
+  "head": "0dca774f26459d045b463a45a769620608b054dd",
+  "base": "92e8b6e4732ce50b680db5545c6b2249852c2a48",
+  "branch": "claude/bim-w1.230",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T11:31:49Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.230.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/__init__.py",
+        "bim/reader/job/level_finders/__init__.py",
+        "bim/reader/job/level_finders/dimensions.py",
+        "bim/reader/job/level_finders/lines.py",
+        "bim/reader/job/level_finders/marks.py",
+        "bim/reader/job/level_finders/names.py",
+        "bim/reader/job/level_finders/numbers.py",
+        "bim/reader/job/level_finders/runs.py",
+        "bim/reader/job/level_sheet.py",
+        "bim/reader/job/levels.py",
+        "bim/reader/tolerances.json",
+        "bim/upright_sheet.py",
+        "tests/test_level_finders.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 29.8,
+      "tokens": {
+        "input": 105664,
+        "output": 4045
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "requirements/briefs/W1.230.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.7,
+      "tokens": {
+        "input": 98223,
+        "output": 2655
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 48.6,
+  "tokens": {
+    "input": 203887,
+    "output": 6700
+  }
+}
