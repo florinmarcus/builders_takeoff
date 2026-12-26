@@ -314,7 +314,7 @@ def main(config: Path, run: Path) -> None:
            "log": log, "questions_from_check": len(model.questions) - before,
            "questions": [{"id": x.id, "cause": x.cause, "elements": x.elements} for x in model.questions.values()],
            "floor_check": {**{f: getattr(check, f) for f in ("space_checked", "why_not", "space", "rooms", "bodies", "held",
-                                                             "with_area", "with_name", "with_dimension")},
+                                                             "with_area", "with_name", "with_dimension", "names_read")},
                            "asks": [vars(a) for a in check.asks]},
            "totals": [{"storey": t.storey, "rooms": t.rooms, **{n: {
                "m2": getattr(t, n).total.number, "whole": getattr(t, n).is_whole, "covers": getattr(t, n).covered,

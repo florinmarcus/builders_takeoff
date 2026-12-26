@@ -62,8 +62,8 @@ def main(config: Path, run: Path, out: Path) -> None:
                         "Area printed on the plan, m2", "Ours against printed", "Basis", "Source"], body,
                 (None, None, "0.00", "0.00", "0.00", "0.0"))
     table(ws, row, ["Total", "", "Floor, m2", "Ceiling, m2", "What it covers"], [[
-        "All rooms", "", ("" if floor["whole"] else "at least ") + f"{floor['m2']:.2f}",
-        ("" if ceil["whole"] else "at least ") + f"{ceil['m2']:.2f}",
+        "All rooms", "", said(floor),
+        said(ceil),
         f"Floor: {len(floor['covers'])} rooms. Ceiling: {len(ceil['covers'])} rooms, flat ceilings only."], [
         "Named rooms", "", f"{sum(r['floor_m2'] for r in named):.2f}", "", f"{len(named)} rooms"]])
     widths(ws, [16, 34, 20, 30, 16, 18, 14, 13, 66])
@@ -104,6 +104,12 @@ def main(config: Path, run: Path, out: Path) -> None:
     widths(ws, [14] * 12)
     wb.save(out / "rooms-floor-and-ceiling.xlsx")
     print("saved", out)
+
+
+def said(total) -> str:
+    if total["m2"] is None:
+        return "not measured"
+    return ("" if total["whole"] else "at least ") + f"{total['m2']:.2f}"
 
 
 def picture(cfg, a, k, out: Path) -> None:

@@ -168,6 +168,10 @@ def test_room_closed_refuses_an_inner_loop_outside_or_across_the_first():
     assert m.rooms["R1"].outline_area == pytest.approx(11.5)
 
 
+def test_room_closed_refuses_an_edge_with_no_length():
+    refuse(split(), add(room(WEST[:1] + (Edge((3, 0), (3, 0), "open"),) + WEST[1:])), "room-closed")
+
+
 def test_room_with_neither_outline_nor_printed_area_is_not_held():
     m = split()
     q = m.ask("room found, not closed", "00", ("Office",)).id
@@ -267,6 +271,16 @@ def test_room_hides_wall_refuses_a_wall_standing_free_unless_a_loop_goes_round_i
                     ((2.1, 1.0), "end", "W5", None))
     held(m, room(loops=(BOTH, round_it)))
     assert m.rooms["R1"].outline_area == pytest.approx(23.8)
+
+
+@pytest.mark.parametrize("into,refused", [(0.008, False), (0.012, True)])
+def test_room_hides_wall_lets_a_body_be_10_mm_inside(into, refused):
+    """The end of a stub that no edge names comes out of the south wall's face by `into`."""
+    m = new(*shell(), PARTITION, body(1.0, -0.1, 1.1, into))
+    if refused:
+        refuse(m, add(room()), "room-hides-wall")
+    else:
+        held(m, room())
 
 
 # ---- room-label ----------------------------------------------------------------------------------------------
@@ -384,6 +398,13 @@ def test_room_with_parts_refuses_two_floors_as_one():
     refuse(m, add(room(with_parts=("07",))), "storey-unknown")
 
 
+def test_room_with_parts_refuses_floors_on_two_levels():
+    m = BimModel()
+    for name, level, part in (("00", 0.0, None), ("00w", 0.15, "wing")):
+        assert m.add_storey(StoreyIn(name, Value(level, Basis.DIMENSIONED), Value(2.7, Basis.DIMENSIONED), SRC, part)).accepted
+    refuse(m, add(room(ACROSS, with_parts=("00w",))), "floor-levels")
+
+
 def mitred_parts():
     """As `parts`, with corners that close as one loop: the axes meet."""
     m = BimModel()
@@ -422,6 +443,16 @@ def test_close_judges_rooms_of_two_parts_against_each_other():
                 ((2, 3), "other", "C1", None))
     held(m, room(over, storey="00w", names=("Wing",), label=((4, 2),)))
     refuse(m, lambda m: m.close_storey("00", ("00w",)), "rooms-overlap")
+
+
+def test_close_refuses_a_name_printed_in_the_other_parts_room():
+    """The wing's room has no outline, so only its name's place tells that it is the block's room, or in it."""
+    m = mitred_parts()
+    held(m, block_half())
+    q = m.ask("no outline", "00w", ("Wing",)).id
+    held(m, room(storey="00w", names=("Wing",), label=((1, 3),), loops=(), basis=Basis.MISSING, outline_question=q,
+                 printed=5.0))
+    refuse(m, lambda m: m.close_storey("00", ("00w",)), "room-label")
 
 
 def test_close_refuses_an_open_edge_along_a_wall_of_the_other_part():
@@ -554,6 +585,14 @@ def test_quantity_a_stair_has_neither_and_a_sloping_ceiling_is_named():
     assert t.ceiling.total.number is None and [o.id for o in t.ceiling.left_out] == ["R2"]
 
 
+def test_quantity_a_storey_with_only_a_stair_has_no_total_and_never_0():
+    [t] = qty.rooms_by_storey(held(split(), room(ceiling="none")))
+    assert t.no_floor == ("R1",)
+    for total in (t.floor, t.ceiling):
+        assert total.total == Value(None, Basis.MISSING) and total.covered == ()
+        assert not total.is_whole
+
+
 def test_quantity_an_assumed_outline_with_nothing_printed_is_an_assumed_area():
     m = nib_model()
     q = m.ask("edge assumed", "00", ("Office",)).id
@@ -673,6 +712,55 @@ def test_floor_check_two_names_in_one_room_ask_for_a_missed_wall():
     [one] = empty_regions(m.walls.values())
     held(m, as_room(one, names=("Office", "Store"), label=((1, 1), (5, 1)), names_question=q))
     assert [a.kind for a in floor_check(m, "00").asks] == ["two names"]
+
+
+def test_floor_check_a_second_name_read_inside_a_held_room_asks():
+    m = held(split(), room(), room(EAST, names=("Store",), label=((5, 1),)))
+    read = (("Office", (1, 1)), ("Office", (1, 3)), ("Store", (5, 1)))          # one name printed twice is one name
+    assert floor_check(m, "00", names_read=read).asks == ()
+    [ask] = floor_check(m, "00", names_read=(*read, ("Post", (2, 2)))).asks
+    assert ask.kind == "two names" and ask.names == ("Post",) and ask.at == (2, 2)
+    assert ask.ids[0] == "R1" and "W5" in ask.ids
+
+
+def test_floor_check_a_name_read_inside_a_room_held_with_no_name_asks():
+    m = split()
+    q = m.ask("no name", "00", ("RG1",)).id
+    held(m, room(names=(), label=(), names_question=q), room(EAST, names=("Store",), label=((5, 1),)))
+    [ask] = floor_check(m, "00", names_read=(("Office", (1, 1)), ("Store", (5, 1)))).asks
+    assert ask.kind == "name left out" and ask.ids[0] == "R1" and ask.names == ("Office",)
+
+
+def test_floor_check_a_name_in_a_small_patch_asks_however_small():
+    m = held(new(*shell(), PARTITION, body(3.1, 0.3, 6.0, 0.4), body(3.3, 0.0, 3.4, 0.3)), room())
+    small = (3.2, 0.1)                                    # 0.2 x 0.3 m: under a patch's 0.1 m2
+    assert not [a for a in floor_check(m, "00").asks if a.area < 0.1]
+    [ask] = [a for a in floor_check(m, "00", names_read=(("Duct", small),)).asks if a.area < 0.1]
+    assert ask.kind == "patch" and ask.names == ("Duct",)
+
+
+def test_floor_check_a_room_outside_the_outside_walls_asks():
+    m = fill(closed(PARTITION), {}, Office=(1, 1), Store=(5, 1))
+    yard = ring(((8, 0), "other", "C1", None), ((10, 0), "other", "C1", None), ((10, 2), "other", "C1", None),
+                ((8, 2), "other", "C1", None))
+    held(m, room(yard, names=("Yard",), label=((9, 1),)))
+    assert m.close_storey("00").accepted
+    [ask] = floor_check(m, "00").asks
+    assert ask.kind == "outside" and ask.ids == ("R3",) and ask.area == pytest.approx(4.0)
+
+
+def test_floor_check_says_how_many_names_it_was_given():
+    m = held(split(), room())
+    assert floor_check(m, "00").names_read == 0
+    assert floor_check(m, "00", names_read=(("Office", (1, 1)),)).names_read == 1
+
+
+def test_floor_check_a_room_smaller_than_printed_asks_the_other_way():
+    m = split()
+    q = m.ask("outline 12.0 m2, printed 15.6 m2", "00", ("Office",)).id
+    held(m, room(printed=15.6, basis=Basis.ASSUMED, outline_question=q))
+    [ask] = [a for a in floor_check(m, "00").asks if a.ids[0] == "R1"]
+    assert ask.kind == "smaller than printed" and ask.area == pytest.approx(-3.6)
 
 
 def test_floor_check_a_room_larger_than_printed_asks_for_a_missed_wall():

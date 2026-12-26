@@ -14,22 +14,24 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel.bimmodel import BimModel
 from bim.bimmodel.elements import Pt, Room, Wall
 from bim.bimmodel.regions import Pier, body_of, empty_regions, free_ends, region_at
-from bim.bimmodel.room_rules import AREA_PCT, OVERLAP_M2
+from bim.bimmodel.room_rules import AREA_PCT, FIT_M
 
 # wall out of place: the rooms along it are all off by this or more, the same way (one drawn line at 1:100)
 SHIFT_M = 0.025
+PATCH_M2 = 0.1               # a smaller patch, or part of a room outside the walls, is not asked about
 NEAR_MAX = 5
 
 
 @dataclass(frozen=True)
 class Ask:
-    """One misfit. `kind`: leak, patch, two names, larger than printed, smaller than printed, wall out of place."""
+    """One misfit. `kind`: leak, patch, two names, name left out, outside, larger than printed, smaller than printed,
+    wall out of place."""
     kind: str
     cause: str                          # the question's cause, one for each misfit
     ids: tuple[str, ...]                # the rooms and walls it is about
     at: Pt | None = None
-    area: float | None = None           # m2: a patch's, or outline less printed
-    names: tuple[str, ...] = ()         # names read there that no room holds
+    area: float | None = None           # m2: a patch's, a room's part outside, or outline less printed
+    names: tuple[str, ...] = ()         # names read there that the room, or any room, does not hold
 
 
 @dataclass(frozen=True)
@@ -44,6 +46,7 @@ class FloorCheck:
     with_area: int                      # rooms whose outline was compared with a printed area
     with_name: int                      # rooms with exactly one printed name
     with_dimension: int                 # rooms with an edge along a wall that has a printed length
+    names_read: int                     # names given by the reading; 0: no name that leaks or is left out can be seen
     asks: tuple[Ask, ...]
 
 
@@ -58,16 +61,20 @@ def floor_check(model: BimModel, storey: str, with_parts: Sequence[str] = (),
     rooms = [r for r in model.rooms.values() if set(r.storeys) & set(group)]
     outlines = [r.points for r in rooms if r.loops]
     space = covered = bodies = why_not = None
+    outside: list[Ask] = []
     if model.is_closed(storey):
         space, covered, bodies = _fill(model, storey, walls, outlines, piers)
+        outside = _outside(model, storey, rooms)
     else:
         why_not = "the outside walls are not closed: there is no space to fill"
-    asks = _unheld(walls, outlines, rooms, names_read, piers) + _by_print(rooms) + _by_side(walls, rooms)
+    asks = (outside + _unheld(walls, outlines, rooms, names_read, piers) + _left_out(rooms, names_read)
+            + _by_print(rooms) + _by_side(walls, rooms))
     printed = [r for r in rooms if r.outline_area is not None and _printed(r) is not None]
     measured = {w.id for w in walls if w.printed_length is not None and w.printed_length.number is not None}
     return FloorCheck(group, why_not is None, why_not, space, covered, bodies, len(rooms), len(printed),
                       sum(len(r.names) == 1 for r in rooms),
-                      sum(any(e.id in measured for loop in r.loops for e in loop) for r in rooms), tuple(asks))
+                      sum(any(e.id in measured for loop in r.loops for e in loop) for r in rooms),
+                      len(names_read), tuple(asks))
 
 
 def _floor(model: BimModel, storey: str, with_parts: Sequence[str]) -> tuple[str, ...]:
@@ -99,18 +106,52 @@ def _fill(model: BimModel, storey: str, walls: Sequence[Wall], outlines, piers: 
     return space, covered, bodies
 
 
+def _outside(model: BimModel, storey: str, rooms: Sequence[Room]) -> list[Ask]:
+    """Rooms, or parts of them, outside the ring of the outside walls. (In a wall's body: `room-hides-wall`.)"""
+    ring = [[c for c, _ in model.loop(storey)]]
+    asks = []
+    for r in (r for r in rooms if r.loops):
+        area, at = g.area_where([r.points, ring], lambda s: s[0] and not s[1])
+        if area >= PATCH_M2:
+            asks.append(Ask("outside", f"{area:.2f} m2 of {r.id} lies outside the outside walls: a room of another "
+                            "building, or an outside wall in the wrong place?", (r.id, *_walls_of(r)), at, area))
+    return asks
+
+
+def _held_at(r: Room, name: str, p: Pt) -> bool:
+    """The room holds this printed name: its place, or a second place of a name it has inside its outline."""
+    return any(math.dist(p, q) <= FIT_M for q in r.label_at) or (name in r.names and g.point_in(p, r.points))
+
+
+def _left_out(rooms: Sequence[Room], names_read) -> list[Ask]:
+    """Names read inside a held room's outline that no room holds."""
+    asks = []
+    for n, p in names_read:
+        home = next((r for r in rooms if g.point_in(p, r.points)), None)
+        if home is None or any(_held_at(r, n, p) for r in rooms):
+            continue
+        two = bool(home.names)
+        asks.append(Ask("two names" if two else "name left out", f"a name is printed at ({p[0]:.2f}, {p[1]:.2f}) inside "
+                        f"{home.id}, which {'has another name' if two else 'is held with no name'}: "
+                        f"{'an inside wall missed, or open plan?' if two else 'is it the name of the room?'}",
+                        (home.id, *_walls_of(home)), p, None, (n,)))
+    return asks
+
+
 def _unheld(walls: Sequence[Wall], outlines, rooms: Sequence[Room], names_read, piers: Sequence[Pier]
             ) -> list[Ask]:
-    """Empty regions no room covers, and names read that no room holds."""
+    """Empty regions no room covers, and names read outside every room's outline that no room holds. A patch with such a
+    name in it is asked about however small it is."""
     regions = empty_regions(walls, piers=piers)
     lost = [(n, p) for n, p in names_read if not any(g.point_in(p, o) for o in outlines)
-            and not any(math.dist(p, q) <= 0.01 for r in rooms for q in r.label_at)]
+            and not any(_held_at(r, n, p) for r in rooms)]
     asks = []
     for r in regions:
         area, at = g.area_where([r.points, *outlines], lambda s: s[0] and not any(s[1:]))
-        if area < OVERLAP_M2 * 10:
-            continue
         names = tuple(dict.fromkeys(n for n, p in lost if g.point_in(p, r.points)))
+        if area < PATCH_M2 and not names:
+            continue
+        at = at or next(p for n, p in lost if g.point_in(p, r.points))
         ids = tuple(dict.fromkeys(e.id for loop in r.loops for e in loop if e.id))
         asks.append(Ask("patch", f"an empty space of {area:.2f} m2 at ({at[0]:.2f}, {at[1]:.2f}) is no room: a room or a "
                         "shaft not held?", ids, at, area, names))

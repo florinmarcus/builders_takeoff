@@ -176,7 +176,7 @@ class Covered:
 
     @property
     def is_whole(self) -> bool:
-        return not self.left_out
+        return bool(self.covered) and not self.left_out
 
 
 @dataclass(frozen=True)
@@ -264,7 +264,9 @@ def _gross(model: BimModel, wid: str) -> tuple[Value, str]:
 
 
 def _cover(each: list[tuple[str, Value, str]]) -> Covered:
-    """The sum over the elements with a number; the others are named with why."""
+    """The sum over the elements with a number; the others are named with why. Nothing to sum is missing, never 0."""
+    if not each:
+        return Covered(Value(None, Basis.MISSING), (), ())
     known = [(i, v) for i, v, _ in each if v.number is not None]
     out = tuple(LeftOut(i, why, v.question) for i, v, why in each if v.number is None)
     total = _sum([v for _, v in known]) if known else _of([v for _, v, _ in each], lambda: 0.0)
