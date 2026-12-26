@@ -523,6 +523,8 @@ flowchart TD
 - **What code calls a line across:** it starts and ends within 50 mm of a side (the slit of [ends run on](#ends-run-on)). A hole in it is no wider than 2 m, two door leaves. Lines within 150 mm of the next are one screen; a band wider than 200 mm
   is a floor pattern. A line within 300 mm of the wall beside it all along cuts off no space, and one shorter than 0.5 m closes no way through.
 - **The AI gives only the word.** Code has the place and the length.
+- **Known bug, left in on purpose (P291).** Pieces of one drawn line are grouped by rounded angle and place, and that look-up can miss: a nearly level screen with a door in it may fall into two pieces, and neither is asked about. Found by review after the
+  fresh run, whose code is frozen by its brief; it is fixed as the next change. In that run it hid nothing: a full grouping finds the same lines in all 12 readings.
 - **Limits.** A curved screen, one that turns a corner, and one that ends on nothing are not found. Glass between a room and the open outside is not looked for: that space is no room yet. A screen's length and area are in no quantity (P272).
 
 <a id="room-names"></a>
