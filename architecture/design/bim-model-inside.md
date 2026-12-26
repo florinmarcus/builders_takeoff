@@ -204,6 +204,8 @@ counted before the 5% is trusted.
 How `lining-is-wall` is built, where the row above leaves it open (W1.228): "beside" is within 5 degrees, since a traced
 wall is seldom exactly parallel; the gap is measured body to body, halfway along the shared run; an existing wall read in
 pieces counts as one, its pieces added up; `own_wall` may stand on either of the two walls. It runs after `no-crossing`.
+On add it looks at the wall's own storey; when parts of a floor close together it runs again over all their walls
+(W1.229, [any order of adds](bim-model.md#any-order-of-adds)).
 
 ## What is held as a question
 

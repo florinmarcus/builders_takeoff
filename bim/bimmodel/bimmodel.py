@@ -95,7 +95,9 @@ class BimModel:
                    or rules.basis_unanswered([("floor level", s.floor_level.basis, s.floor_level.question),
                                               ("storey height", s.height.basis, s.height.question)],
                                              set(self._questions))
-                   or rules.storey_height(s.height.number) or rules.storeys_stack(s, list(self._storeys.values())))
+                   or rules.storey_height(s.height.number) or rules.storeys_stack(s, list(self._storeys.values()))
+                   or rules.storey_under_feet(s, self._storeys, list(self._walls.values()),
+                                              list(self._openings.values())))
         if refused:
             return refused
         self._storeys[s.name] = s
@@ -218,6 +220,9 @@ class BimModel:
             refused = rules.no_crossing((w.start, w.end), w.thickness, others, near)
             if refused:
                 return refused
+        refused = rules.lining_is_wall_across(walls)       # the same: on add it ran per storey
+        if refused:
+            return refused
         label = " + ".join(group)
         loop = rules.walls_close(label, [w for w in walls if w.external], near)
         if isinstance(loop, Refused):

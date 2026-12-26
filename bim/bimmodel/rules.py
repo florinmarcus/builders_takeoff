@@ -265,6 +265,39 @@ def wall_foot(foot: float | None, storey: StoreyIn, storeys: Sequence[StoreyIn],
     return None
 
 
+def storey_under_feet(new: StoreyIn, storeys: dict[str, StoreyIn], walls: Sequence[Wall],
+                      openings: Sequence[Opening]) -> Refused | None:
+    """`wall-foot` for a storey added after the walls above it (W1.229): it does not lie below a storey of its part
+    that holds a wall whose foot is below its floor. A foot not read yet waits, unless an opening in the wall fits
+    only a foot below the floor (`opening-in-height`, with no foot allowed): then that foot is certain."""
+    for w in walls:
+        above = storeys[w.storey]
+        if w.foot_below is None or not storeys_under(above, [new]):
+            continue
+        numbers, ids = {}, ()
+        if w.foot_below.number is None:
+            wall_h = (w.height if w.height is not None else above.height).number
+            for o in openings:
+                lower = opening_in_height(o, wall_h, w, 0.0) if o.wall == w.id else None
+                if lower:
+                    numbers, ids = lower.numbers, (w.id, o.id)
+                    what = f"opening {o.id} in wall {w.id} needs a foot"
+                    break
+        elif w.foot_below.number > EPS:
+            low = [x for x in walls if x.storey == w.storey and x.foot_below is not None
+                   and x.foot_below.number is not None and x.foot_below.number > EPS]
+            numbers, ids = {"foot_below": w.foot_below.number}, tuple(x.id for x in low[:5])
+            what = f"wall {w.id}'s foot is {w.foot_below.number:.3f} m"
+        if ids:
+            return Refused("wall-foot", f"Storey {new.name} lies below storey {above.name}, where {what} below the "
+                           "floor: that strip would be a wall of both storeys.",
+                           {**numbers, "floor_level": new.floor_level.number,
+                            "level_above": above.floor_level.number}, ids,
+                           "Check both floor levels and the storeys' part. Add the storeys lowest first: a wall "
+                           "above another storey stands on its own floor.")
+    return None
+
+
 def parts_apart(group: Sequence[StoreyIn]) -> Refused | None:
     """Storeys that close together are one floor of the building: each named once, each of another part."""
     names = [s.name for s in group]
@@ -408,39 +441,56 @@ def _run_beside(partition: Line, pt: float, host: Line, ht: float) -> tuple[floa
     return (gap, (lo, hi)) if gap <= BESIDE_GAP_M + EPS else None
 
 
+def _reads_as_lining(partition: WallIn | Wall, p_axis: Line, pt: float, hosts, held: Wall | None) -> Refused | None:
+    """The refusal when the partition runs beside the hosts (each a wall, its axis, its thickness) along more than
+    half its length; `held` is the partition when it is in the BIM model already: the refusal then names it."""
+    runs = []
+    for h, h_axis, ht in hosts:
+        run = _run_beside(p_axis, pt, h_axis, ht)
+        if run and (run[0] <= OWN_WALL_GAP_M + EPS or not (partition.own_wall or h.own_wall)):
+            runs.append((run[0], run[1], getattr(h, "id", None)))
+    along, top = 0.0, -math.inf
+    for lo, hi in sorted(r[1] for r in runs):
+        along += max(0.0, hi - max(lo, top))
+        top = max(top, hi)
+    length = g.length(p_axis)
+    if along <= length * BESIDE_SHARE + EPS:
+        return None
+    gap = min(r[0] for r in runs)
+    beside = [r[2] for r in sorted(runs, key=lambda r: r[0])]                # None: the wall being offered
+    ids = ([] if held is None else [held.id]) + [i for i in beside if i is not None]
+    return Refused("lining-is-wall", f"{'A new inside wall' if held is None else f'New inside wall {held.id}'} runs "
+                   f"beside {', '.join(i or 'the wall offered' for i in beside[:5])} along {along:.3f} m of its "
+                   f"{length:.3f} m, {gap * 1000:.0f} mm off: it reads as a lining.",
+                   {"gap": gap, "along": along, "length": length}, tuple(ids[:5]),
+                   "Offer it as a lining of that wall. If it is a wall of its own with a space behind it, look "
+                   "at it twice and say own_wall.")
+
+
 def lining_is_wall(w: WallIn, axis: Line, t: float, others: Sequence[Wall]) -> Refused | None:
     """A new inside wall does not run beside an existing, outside or not-said wall along more than half its length
     with a gap of 150 mm or less: it is that wall's lining. Over 10 mm it passes when either of the two says
     `own_wall`. Both orders: also when such a wall comes after the new one. A host read in pieces counts as one."""
-    def judge(partition: WallIn | Wall, p_axis: Line, pt: float, hosts, added: Wall | None) -> Refused | None:
-        runs = []
-        for h, h_axis, ht in hosts:
-            run = _run_beside(p_axis, pt, h_axis, ht)
-            if run and (run[0] <= OWN_WALL_GAP_M + EPS or not (partition.own_wall or h.own_wall)):
-                runs.append((run[0], run[1], getattr(h, "id", None)))
-        along, top = 0.0, -math.inf
-        for lo, hi in sorted(r[1] for r in runs):
-            along += max(0.0, hi - max(lo, top))
-            top = max(top, hi)
-        length = g.length(p_axis)
-        if along <= length * BESIDE_SHARE + EPS:
-            return None
-        gap = min(r[0] for r in runs)
-        ids = (added.id,) if added is not None else tuple(r[2] for r in sorted(runs, key=lambda r: r[0]))
-        return Refused("lining-is-wall", f"A new inside wall runs beside {', '.join(ids[:5])} along {along:.3f} m of "
-                       f"its {length:.3f} m, {gap * 1000:.0f} mm off: it reads as a lining.",
-                       {"gap": gap, "along": along, "length": length}, ids[:5],
-                       "Offer it as a lining of that wall. If it is a wall of its own with a space behind it, look "
-                       "at it twice and say own_wall.")
     held = [(o, (o.start, o.end), o.thickness) for o in others]
     if _is_new_inside(w):
-        return judge(w, axis, t, [h for h in held if _is_lining_host(h[0])], None)
+        return _reads_as_lining(w, axis, t, [h for h in held if _is_lining_host(h[0])], None)
     if not _is_lining_host(w):
         return None
     for o, o_axis, ot in held:                       # the wall offered may be the last piece of a held wall's host
         if not _is_new_inside(o) or _run_beside(o_axis, ot, axis, t) is None:
             continue
-        refused = judge(o, o_axis, ot, [h for h in held if _is_lining_host(h[0])] + [(w, axis, t)], o)
+        refused = _reads_as_lining(o, o_axis, ot, [h for h in held if _is_lining_host(h[0])] + [(w, axis, t)], o)
+        if refused:
+            return refused
+    return None
+
+
+def lining_is_wall_across(walls: Sequence[Wall]) -> Refused | None:
+    """`lining-is-wall` over the storeys that close together (W1.229): on add each wall was judged on its own storey
+    only, so a new partition of one part beside a wall of another part is judged when the parts meet."""
+    hosts = [(h, (h.start, h.end), h.thickness) for h in walls if _is_lining_host(h)]
+    for p in walls:
+        refused = _reads_as_lining(p, (p.start, p.end), p.thickness, hosts, p) if _is_new_inside(p) else None
         if refused:
             return refused
     return None
@@ -697,7 +747,7 @@ def opening_in_wall(o: OpeningIn, w: Wall) -> Refused | None:
                    "across two walls is two openings or a question.")
 
 
-def opening_in_height(o: OpeningIn, wall_h: float | None, w: Wall, deepest: float = FOOT_BELOW_M
+def opening_in_height(o: OpeningIn | Opening, wall_h: float | None, w: Wall, deepest: float = FOOT_BELOW_M
                       ) -> Refused | None:
     """The sill is at or above the wall's foot and the head at or below the wall's head, within 10 mm. Sill and head
     are above the storey's floor level; the wall's foot is at it, or `foot_below` it (W1.219), so a sill may be
