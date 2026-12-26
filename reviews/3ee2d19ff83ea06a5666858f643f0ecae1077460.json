@@ -1,0 +1,107 @@
+{
+  "tree": "3ee2d19ff83ea06a5666858f643f0ecae1077460",
+  "head": "4cfc7b94511dd22e033464fab4b64ae7de4dc71e",
+  "base": "01c39157bbfb2a843c28bcd6c52c8541c71f1469",
+  "branch": "claude/bim-w1.239",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T14:58:33Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.239.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/faces.py",
+      "problem": "In `faces()`, a step position is never limited to the first face's run. The second face's cuts are projected into run A and can fall before 0, past `runs[0].n`, or within END_MM of either end. This happens when the two rough faces differ in length, for example an outer face that runs on round a corner. With A from x=0 to 50 and B from x=-4 to 50, and B stepping at x=-2, `stops` becomes [0, -2, 50]. The first wall then runs backwards from 0 to -2 and the second overlaps it. Both can be offered to the BIM model as real walls.",
+      "fix": "Before merging the cuts, keep only those with `END_MM < c < runs[0].n - END_MM`. Add a case to tests/test_faces.py where face B is longer than face A and steps beyond A's end, expecting no backward or sliver wall."
+    },
+    {
+      "file": "bim/reader/job/faces.py",
+      "problem": "`_lines` drops pieces with `s1 - s0 <= 0` before rounding to 4 decimals. A near-zero segment along the face (for example 0.00001 mm long) passes that test and rounds to s0 == s1. If no other line lies within ONE_LINE_MM of it, `_fit` has total weight `w == 0` and raises ZeroDivisionError, so one degenerate stroke on a page stops the reading.",
+      "fix": "Skip pieces shorter than the rounding grain (apply the length test to the rounded values, or require `s1 - s0 > 1e-3`). Add a test with such a segment near a face."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "\"Faces on one drawn line\" says a rough face, \"traced by the AI, or a found strip's\", is measured by the flow in the diagram, including the cut at a 5 to 25 mm step. The code does not do that for found strips. `proto/w1232/build.py` calls `faces()` only for AI traces (inside `traced`). Found strips only go through `moved_out`, so they are never re-picked onto one line or cut at a step. A fresh session would assume found walls are already cut at steps.",
+      "fix": "Say that the flow and diagram (line pick, step cut) apply to AI-traced walls only. Say that a found strip keeps the finder's faces and is only moved out to its plaster line (`moved_out`), with no step cut."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "The plaster bullets say pieces within 5 mm count as one place, and that pieces more than 5 mm apart \"must not be added up\". `moved_out` in `bim/reader/job/faces.py` builds each place as every line within 5 mm of one chosen line, on both sides of it. So pieces up to 10 mm apart are added together towards the 40% cover. The stated guarantee is false.",
+      "fix": "State the real rule: a place is all the pieces within 5 mm of one of its pieces, so it can be up to 10 mm across. Drop or correct the \"must not be added up\" argument, and the matching \"plaster pieces within 5 mm are one place\" wording in `rules-register.md`. If 5 mm between any two pieces is what is meant, change `moved_out` to that, with a drawn test case."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/faces.py",
+        "tests/test_faces.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/faces.py",
+          "problem": "In `faces()`, a step position is never limited to the first face's run. The second face's cuts are projected into run A and can fall before 0, past `runs[0].n`, or within END_MM of either end. This happens when the two rough faces differ in length, for example an outer face that runs on round a corner. With A from x=0 to 50 and B from x=-4 to 50, and B stepping at x=-2, `stops` becomes [0, -2, 50]. The first wall then runs backwards from 0 to -2 and the second overlaps it. Both can be offered to the BIM model as real walls.",
+          "fix": "Before merging the cuts, keep only those with `END_MM < c < runs[0].n - END_MM`. Add a case to tests/test_faces.py where face B is longer than face A and steps beyond A's end, expecting no backward or sliver wall."
+        },
+        {
+          "file": "bim/reader/job/faces.py",
+          "problem": "`_lines` drops pieces with `s1 - s0 <= 0` before rounding to 4 decimals. A near-zero segment along the face (for example 0.00001 mm long) passes that test and rounds to s0 == s1. If no other line lies within ONE_LINE_MM of it, `_fit` has total weight `w == 0` and raises ZeroDivisionError, so one degenerate stroke on a page stops the reading.",
+          "fix": "Skip pieces shorter than the rounding grain (apply the length test to the rounded values, or require `s1 - s0 > 1e-3`). Add a test with such a segment near a face."
+        }
+      ],
+      "seconds": 29.1,
+      "tokens": {
+        "input": 70248,
+        "output": 4089
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1232/cases.py",
+        "requirements/briefs/W1.239.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "\"Faces on one drawn line\" says a rough face, \"traced by the AI, or a found strip's\", is measured by the flow in the diagram, including the cut at a 5 to 25 mm step. The code does not do that for found strips. `proto/w1232/build.py` calls `faces()` only for AI traces (inside `traced`). Found strips only go through `moved_out`, so they are never re-picked onto one line or cut at a step. A fresh session would assume found walls are already cut at steps.",
+          "fix": "Say that the flow and diagram (line pick, step cut) apply to AI-traced walls only. Say that a found strip keeps the finder's faces and is only moved out to its plaster line (`moved_out`), with no step cut."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "The plaster bullets say pieces within 5 mm count as one place, and that pieces more than 5 mm apart \"must not be added up\". `moved_out` in `bim/reader/job/faces.py` builds each place as every line within 5 mm of one chosen line, on both sides of it. So pieces up to 10 mm apart are added together towards the 40% cover. The stated guarantee is false.",
+          "fix": "State the real rule: a place is all the pieces within 5 mm of one of its pieces, so it can be up to 10 mm across. Drop or correct the \"must not be added up\" argument, and the matching \"plaster pieces within 5 mm are one place\" wording in `rules-register.md`. If 5 mm between any two pieces is what is meant, change `moved_out` to that, with a drawn test case."
+        }
+      ],
+      "seconds": 41.2,
+      "tokens": {
+        "input": 244651,
+        "output": 6040
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 70.4,
+  "tokens": {
+    "input": 314899,
+    "output": 10129
+  }
+}
