@@ -1,0 +1,81 @@
+{
+  "tree": "8ea73feb114754da3d31025e69e2238b5408ec97",
+  "head": "82511acee5a3913489faf42dacab40b63bb39bff",
+  "base": "c093aa10f0d739296dcf4c24849fccc6086ef85f",
+  "branch": "claude/gates-w1.196",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T09:24:57Z",
+  "verdict": "fix first",
+  "briefs": [],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/data-map.md",
+      "problem": "The new `answer-key/` row says the code that reads this prefix is `evals/drawn_set.py`, `evals/expected_set.py` and `evals/team.py`. This is false. None of them names or reads `answer-key/`: `drawn_set` takes the ideal set (`--golden`), and `expected_set` and `team` take the drawings-only set. The diagram's `firm --> ds` and `firm --> team` arrows from the \"firms' own take-offs\" node say the same wrong thing. A reader would think build code already reads the raw take-offs there.",
+      "fix": "In the `answer-key/` row, set \"Code in git that reads it\" to `none`. In the diagram, remove the `firm --> ds` and `firm --> team` arrows. Show the real inputs instead: an ideal-set node (`bt-cloud/ideal-tagged-v2/`) into `evals/drawn_set.py`, and the drawings-only set into the team and expected-set sessions (that arrow already exists)."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/expected_judge.py",
+        "evals/expected_set.py",
+        "tests/test_answer_key.py",
+        "tests/test_gates.py",
+        "tests/test_s3paths.py",
+        "tests/test_tech_golden_w186.py",
+        "tools/aws/answer-key-policy.json",
+        "tools/aws/bucket-policy-statement.json",
+        "tools/aws/everyday-policy.json",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 29.2,
+      "tokens": {
+        "input": 139042,
+        "output": 4272
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "architecture/design/loop.md",
+        "decisions/0104-firm-take-offs-read-only-by-the-answer-key-builder.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/data-map.md",
+          "problem": "The new `answer-key/` row says the code that reads this prefix is `evals/drawn_set.py`, `evals/expected_set.py` and `evals/team.py`. This is false. None of them names or reads `answer-key/`: `drawn_set` takes the ideal set (`--golden`), and `expected_set` and `team` take the drawings-only set. The diagram's `firm --> ds` and `firm --> team` arrows from the \"firms' own take-offs\" node say the same wrong thing. A reader would think build code already reads the raw take-offs there.",
+          "fix": "In the `answer-key/` row, set \"Code in git that reads it\" to `none`. In the diagram, remove the `firm --> ds` and `firm --> team` arrows. Show the real inputs instead: an ideal-set node (`bt-cloud/ideal-tagged-v2/`) into `evals/drawn_set.py`, and the drawings-only set into the team and expected-set sessions (that arrow already exists)."
+        }
+      ],
+      "seconds": 58.9,
+      "tokens": {
+        "input": 351876,
+        "output": 8832
+      },
+      "turns": 24
+    }
+  ],
+  "seconds": 88.2,
+  "tokens": {
+    "input": 490918,
+    "output": 13104
+  }
+}
