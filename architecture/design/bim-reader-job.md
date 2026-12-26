@@ -2,12 +2,13 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Every section here is designed, not built.** It is written from what the outside-wall prototype proved on
+openings. **Designed, not built, but for one piece: the level finders
+of step 5** ([as built](#level-finders-as-built-w1230), W1.230). It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: none yet (planned: `bim/reader/job/`). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -427,6 +428,72 @@ flowchart LR
   lowest storey carries `WallIn.foot_below`, picked the same way and with the same basis rules
   ([bim model](bim-model.md#storeys-and-wall-heights-w1207), built by W1.219).
 
+### Level finders as built (W1.230)
+
+**What it does:** takes one elevation or section, its page, its box and its scale, all given by hand, and gives every
+printed level, vertical dimension and long level line on it, each with an id. No AI, no picks, no parts, and nothing
+goes into the BIM model yet.
+
+```mermaid
+flowchart LR
+    pdf["one page, one box,<br/>its scale (by hand)"] --> sheet["level_sheet.py<br/>lines, small filled shapes,<br/>text items, page upright"]
+    sheet --> L["marks.py: L<br/>a text that prints a level,<br/>on its line"]
+    sheet --> V["dimensions.py: V<br/>a line up the drawing, two ends,<br/>a number beside it"]
+    sheet --> H["lines.py: H<br/>a long level line,<br/>no number"]
+    L --> ids["levels.py find_levels<br/>ids L1, V1, H1 from the top down"]
+    V --> ids
+    H --> ids
+    L --> diff["levels.py differences<br/>L less L, one drawing only: calculated;<br/>marked where the paper distance disagrees"]
+    ids -.-> pick["the expert picks by id<br/>(not built)"]
+    diff -.-> pick
+    classDef todo stroke-dasharray: 5 5
+    class pick todo
+```
+
+| Candidate | Found by | Its number |
+|---|---|---|
+| L, level mark | a text that says it is a level (a sign, or a word such as FFL, SSL, datum, or "Level 2:"), or a bare decimal, on, under or at the end of a level line; or a level's name above a line and a bare whole number under it | the text's own, `dimensioned` |
+| V, vertical dimension | a line up the drawing with a tick, arrow head or dot at each end of a part, and a number beside that part. A number printed past a part too small for it counts only where the part measures what it says. A number nearer a mark that runs across is a width | the text's own, `dimensioned` |
+| H, level line | a level line at least 0.4 of the box wide; evenly spaced patterns (cladding, brick courses) are left out | none: nothing is printed |
+
+- **A bare whole number is never a level by itself.** Only a level's name above it, on the same line, makes it one.
+- **A new marking style** is a new pattern in `numbers.py`, a value in `tolerances.json`, or a finder in the registry
+  (`level_finders/__init__.py`). The one-sheet core is not touched.
+- **A page with no text items** gives H lines only. That is a page code cannot read, not a page with no heights.
+
+**Tested on drawings made by code** (`bim/upright_sheet.py`): the Duplex as an elevation and a section in 6 marking
+styles, with texts that must not be taken (a width, a U-value, a date, a length on the slope). Every drawn level and
+vertical dimension found, none invented, numbers exact. The drawing survey read floor plans only, so the first 4
+styles are our guess at common ones; the last 2 are copied in shape from work jobs.
+
+**Tested on real drawings** (2 elevations and 1 section a job; the count is an AI's, from the page pictures alone,
+frozen before the first run; it is not a person's count):
+
+| Job | Printed levels: found of counted | Vertical dimensions: found of counted | False |
+|---|---|---|---|
+| F-007 | 12 of 12 | 48 of 49 | 0 |
+| F-008 | 13 of 13 | 90 of 90 | 0 |
+| F-009 (elevations are pictures with nothing printed) | none printed | 7 of 7 | 0 |
+| F-012 | none printed | 39 of 48 | 0 |
+| **Readable pages** | **25 of 25** | **184 of 194** | **0** |
+| F-013 (lettering drawn as outlines, no text items) | 0 of 13 | 0 of 36 | 0 |
+
+- The first run found 0 of 25 levels and 173 of 194 dimensions, with 3 false. Two rounds of fixes followed, each with a
+  failing drawn case first, so **these pages were tuned on**.
+- **8 other drawings of F-007, F-008 and F-012, first run after the last fix, nothing changed since:** 29 of 37
+  levels (78%), 103 of 110 dimensions (94%), 0 false. Of the 8 misses, 1 is a level mark with a word before "Level"
+  and the other 7 are head-room marks (1.0, 1.5, 2.0 m above a floor) that the AI counted as levels.
+- **Not found yet** (parking lot P269, P270): a level mark with a word before "Level"; a small dimension whose number is pulled aside on
+  a leader; pages with lettering as outlines
+  (P271).
+
+**Against the prototype's heights:** of the 35 heights the AI read in the two W1.206 runs (17 or 18 a run), code finds
+the same number printed, to the millimetre, or as a difference of two printed levels, for 14: F-007 2 of 4, F-008 8
+of 12, F-009 0 of 6, F-012 4 of 7, F-013 0 of 6. The AI itself called 14 of the 35 scaled, so 14 of its 21 printed ones
+are confirmed. The same number on the job's sheets is not proof it is the right wall's height: that is the pick's job, not
+built. A difference can match by chance: seen once (a scaled height equal to a difference across two buildings),
+not counted.
+
 ## 6. Openings
 
 **Purpose:** every window and outside door on its wall, with its size, through the BIM model validator
@@ -543,7 +610,7 @@ step below names what the generator must gain before that step can be tested. Th
 | 1 | walls of two storeys: a hand-given drawing list, fixed labels, no heights (every height `missing`, with its question); the frame; which wall stands on which | a second storey's plan of the same building, in its own box, shifted on its page | both storeys offered and closed; the upper plan placed; a set-back stretch found; an upper plan that cannot be placed ends as a question |
 | 2 | parts from the rings; storey names; fixed names | a block with a one-storey wing; an oversail | the patches; every wall's part; a wall cut at a junction |
 | 3 | the run report | nothing new | every list above filled by a made-up job with a pier, a party wall, a missing height |
-| 4 | heights from level marks and level lines, fixed picks; the datum; disagreeing drawings; the one split | an elevation and a section of the building: outline, level lines, level marks | storeys with heights per part; a wing taller than the block's ground storey accepted after one split; two printed heights that disagree end as missing |
+| 4 (the finders built ahead, W1.230) | heights from level marks and level lines, fixed picks; the datum; disagreeing drawings; the one split | an elevation and a section of the building: outline, level lines, level marks | storeys with heights per part; a wing taller than the block's ground storey accepted after one split; two printed heights that disagree end as missing |
 | 5 | openings: plan gaps and schedule rows, fixed labels | window and door symbols in the walls, tags, a schedule table; boxes on the elevation | every opening on its wall with its size; the "found but not held" cases |
 | 6 | gap candidates | a wall that is all sliding door; an open car port side | the gap wall offered with assumed faces and its opening; the open side listed |
 | 7 | the drawing list by code: boxes, title blocks, the crop | title blocks; two drawings on one sheet; a later revision | the list equals the hand-given one of step 1 |
@@ -628,11 +695,12 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **A roof storey's height.** The BIM model's 2.0 to 6.0 m range was written for full storeys. A top storey with a
   low wall head goes in with its height missing. A better rule belongs to the BIM model and has no evidence yet.
 - **The leaves of a cavity wall in the BIM model.** Out of scope above; no evidence yet on how to hold them.
-- **Text in pictures and lettering drawn as outlines.** No OCR is designed.
+- **Text in pictures and lettering drawn as outlines.** No OCR is designed. All 3 F-013 sheets read for W1.230 have no
+  text item at all, so every level and dimension on them is out of reach until it is.
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built)
+## Code map (planned, not built, but for the level finders)
 
 | Planned | What |
 |---|---|
@@ -640,7 +708,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/scale_check.py` | step 2 |
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
-| `bim/reader/job/levels.py`, level finders as plug-ins | step 5 |
+| `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |
 | `bim/reader/job/openings.py`, opening finders and the schedule reader as plug-ins | step 6 |
 | `bim/reader/job/offer.py` | the adds in order, the rebuild per round, the run report |
 | `bim/reader/labels.py` (changed) | the id kinds, their closed sets and the `picks` block, as data |

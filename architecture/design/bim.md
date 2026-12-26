@@ -381,7 +381,8 @@ black wall shape".
 
 - [bim model](bim-model.md): the BIM model validator, stages 4 to 6. What goes in, what comes back, every rule and its tolerance.
 - [drawing reader](bim-reader.md): stages 1 to 3, for walls today.
-- [drawing reader, a whole job](bim-reader-job.md): designed, not built (W1.222): the drawing list of a job, the
+- [drawing reader, a whole job](bim-reader-job.md): designed, not built (W1.222) but for its level finders (W1.230, tested on
+  elevations and sections drawn from the Duplex by `bim/upright_sheet.py`): the drawing list of a job, the
   walls of every storey, parts of a building, heights from elevations and sections, openings; what a picture page
   changes in each step.
 - [drawing survey](drawing-survey.md): what the firms' drawings look like, so the drawn plans (box 2) copy them.

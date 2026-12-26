@@ -25,6 +25,7 @@ flowchart LR
 | Code path | Flow doc |
 |---|---|
 | `bim/reader/` | `architecture/design/bim-reader.md` |
+| `bim/reader/job/` | `architecture/design/bim-reader-job.md` |
 | `tools/real_run.py` | `architecture/design/bim-reader.md` |
 | `tools/expert_run.py` | `architecture/design/bim-reader.md` |
 | `ai/prompts/drawing_expert*` | `architecture/design/bim-reader.md` |
