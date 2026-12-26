@@ -312,7 +312,8 @@ flowchart TD
   strip whose own shape the BIM model refuses takes no part, and is offered as it is, to be refused and listed.
 - **No number comes from the AI.** A trace's faces are measured on drawn lines before this step. Here they are only cut at a piece's
   end, or moved on to the piece's line.
-- **Nothing goes in silence.** Each piece or trace that gave way, or was cut or stopped short, is listed with the one that stands there.
+- **Nothing goes in silence.** Each piece or trace that gave way, or was cut or stopped short, is listed with the one it gave way to
+  (which may itself give way to another: then it has its own entry). Rounding (`EPS`, 1e-9 m) is no move and is not listed (W1.238).
 - **A new wall held with its type never gives way.**
 - **A trace that runs right through a wall** and out on the far side by more than a join (10 mm) is not touched: the BIM model refuses it.
 - **Limits.** Two found pieces that lie on each other are not settled (seen: two leaves of one wall that lap once each is moved out

@@ -8,7 +8,14 @@ from dataclasses import dataclass, replace
 
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Line, Pt
-from bim.bimmodel.rules import BESIDE_DEG, JOIN_M, MIN_FACE_M, OVERLAP_M, TYPE_THICK_M
+from bim.bimmodel.rules import (
+    BESIDE_DEG,
+    EPS,
+    JOIN_M,
+    MIN_FACE_M,
+    OVERLAP_M,
+    TYPE_THICK_M,
+)
 
 SHARE = 0.5                   # one wall: the two share more than this part of the thinner one's thickness
 
@@ -24,7 +31,8 @@ class Strip:
 
 @dataclass(frozen=True)
 class Settled:
-    """`gave_way`: (the strip, the one that stands there now), for each strip shortened, cut or left out, once a pair."""
+    """`gave_way`: (the strip, the one it gave way to), for each strip shortened, cut or left out, once a pair.
+    The second may itself give way to a later one: it then has its own entry."""
     pieces: tuple[Strip, ...]
     traces: tuple[Strip, ...]
     gave_way: tuple[tuple[str, str], ...]
@@ -93,7 +101,8 @@ def _stopped(t: Strip, o: Strip) -> Strip:
         inside = g.distance_to_line(end, wall[0]) <= _thick(o) + JOIN_M and g.distance_to_line(end, wall[1]) <= _thick(o)
         if inside and g.crossing_point((start, end), wall[0]) and g.dot(g.sub(side[0][1], side[0][0]), u) > MIN_FACE_M:
             a, b = side
-    return t if (a, b) == _same_way(t, u) else replace(t, face_a=a, face_b=b)
+    moved = max(g.length((p, q)) for f, was in zip((a, b), _same_way(t, u), strict=True) for p, q in zip(f, was, strict=True))
+    return replace(t, face_a=a, face_b=b) if moved > EPS else t
 
 
 def _meet(f: Line, h: Line) -> Pt:

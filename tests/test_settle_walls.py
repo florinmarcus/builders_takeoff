@@ -179,9 +179,17 @@ def test_a_trace_that_runs_well_past_a_wall_is_left_to_the_bim_model():
     assert done.traces == (t,) and offered(*done.pieces, *done.traces)[0] == ["no-crossing"]
 
 
-def test_a_trace_that_already_stops_at_the_face_is_not_touched():
-    t = upright("T1", 0.1, 3, 2, 2.1)
-    done = settle([across("H1", 0, 6, 0, 0.1)], [t])
+def turned(s, deg):
+    c, d = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    return Strip(s.id, *(tuple((x * c - y * d, x * d + y * c) for x, y in f) for f in (s.face_a, s.face_b)))
+
+
+@pytest.mark.parametrize("deg", [0, 17, 33.3, 71])
+@pytest.mark.parametrize("ends", [(0.1, 3), (3, 0.1)])
+def test_a_trace_that_already_stops_at_the_face_is_not_touched(ends, deg):
+    """Drawn either way round, and sloped: rounding is no move, so nothing is listed."""
+    t = turned(upright("T1", *ends, 2, 2.1), deg)
+    done = settle([turned(across("H1", 0, 6, 0, 0.1), deg)], [t])
     assert done.traces == (t,) and done.gave_way == ()
 
 
