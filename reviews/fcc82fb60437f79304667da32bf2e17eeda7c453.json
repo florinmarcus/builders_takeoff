@@ -1,0 +1,89 @@
+{
+  "tree": "fcc82fb60437f79304667da32bf2e17eeda7c453",
+  "head": "0337010a478cb120dfcd2dd98265a814362a083c",
+  "base": "6eb818eca377054d6a79698b3662788e274ed40d",
+  "branch": "claude/gates-w1.224",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T09:38:44Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.224.md",
+    "requirements/briefs/W1.223.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/data-map.md",
+      "problem": "The `bt-cloud/ideal-tagged-v2/` row still says it is written by \"the manager, from the laptop\". The manager is an everyday session role. ADR 0104, the evals.md \"Who reads what\" table and the AWS policies allow reading or writing the ideal set only with the builder profile: by the build commands, or by hand from Florin's own terminal. This is the role-name slip W1.224 item 2 asks to fix, and it tells a manager session to do something the lock forbids.",
+      "fix": "Change the row's \"Written by\" cell to \"by hand from Florin's own terminal with the `bt-answer-key` profile (cleaning by fixed rules)\", matching evals.md and ADR 0104."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/expected_judge.py",
+        "evals/expected_set.py",
+        "tests/test_answer_key.py",
+        "tests/test_gates.py",
+        "tests/test_s3paths.py",
+        "tests/test_tech_golden_w186.py",
+        "tools/aws/answer-key-policy.json",
+        "tools/aws/answer-key-trust.json",
+        "tools/aws/bucket-policy-statement.json",
+        "tools/aws/everyday-policy.json",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 21.7,
+      "tokens": {
+        "input": 51856,
+        "output": 3004
+      },
+      "turns": 5
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        "AGENTS.md",
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "architecture/design/loop.md",
+        "architecture/flows.md",
+        "decisions/0104-firm-take-offs-read-only-by-the-answer-key-builder.md",
+        "requirements/briefs/W1.223.md",
+        "requirements/briefs/W1.224.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/data-map.md",
+          "problem": "The `bt-cloud/ideal-tagged-v2/` row still says it is written by \"the manager, from the laptop\". The manager is an everyday session role. ADR 0104, the evals.md \"Who reads what\" table and the AWS policies allow reading or writing the ideal set only with the builder profile: by the build commands, or by hand from Florin's own terminal. This is the role-name slip W1.224 item 2 asks to fix, and it tells a manager session to do something the lock forbids.",
+          "fix": "Change the row's \"Written by\" cell to \"by hand from Florin's own terminal with the `bt-answer-key` profile (cleaning by fixed rules)\", matching evals.md and ADR 0104."
+        }
+      ],
+      "seconds": 34.7,
+      "tokens": {
+        "input": 137960,
+        "output": 5247
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 56.6,
+  "tokens": {
+    "input": 189816,
+    "output": 8251
+  }
+}
