@@ -687,6 +687,7 @@ the F-012 ground floor, then prompts and code were frozen with hashes and commit
 | held, assumed | 0 / 0 | 5 / 6 | 1 / 0 | 6 / 6 |
 | of the rooms held, with a printed area to check against | **0** / **0** | 4 / 4 | **0** / **0** | **4 of 36 / 4 of 39** |
 | held, over 10% off its printed area, no flag (mark: 0) | none to compare | 0 / 0 | none to compare | 0 / 0 |
+| two counted rooms held as one, no flag (added in W1.250, [corrected](#result-of-no-silent-gap)) | 0 / 0 | 0 / 2 | 1 / 0 | **1 / 2** |
 
 So 8 of the 75 rooms held here were checked against a printed area; the other 67 were not. The tester had seen these three pages before the prompt was written.
 
@@ -703,6 +704,7 @@ So 8 of the 75 rooms held here were checked against a printed area; the other 67
 | after the look again | 25; 28 | 10; 10 | 10; 11 | 15; 15 | 16; 19 | 7; 9 | 83; 92 |
 | held, assumed, after the look again | 6 / 6 | 0 / 0 | 0 / 0 | 1 / 1 | 3 / 5 | 2 / 2 | 12 / 14 |
 | held, over 10% off its printed area, no flag (mark: 0) | 0 / 0 | 0 / 0 | none printed | none printed | 0 / 0 | **1 / 1** | **1 / 1: not met** |
+| two counted rooms held as one, no flag (added in W1.250, [corrected](#result-of-no-silent-gap)) | 0 / 0 | 1 / 1 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | **1 / 1** |
 
 **F-009 went down in reading 1, from 18 to 15** (13 to 15 in reading 2). **Both B-004 floors stand on first looks our own new check had refused;** it was skipped for them.
 The en-suite above is counted as held on the F-012 first floor, and left out of its "in both" and "in either".
@@ -747,7 +749,7 @@ and nothing in `bim/bimmodel` changed. One round.
 
 **Read this with the numbers:**
 
-- **The mark "no wrong area without a flag" is met on these 18 readings,** for the counted rooms with a printed area. Rooms with nothing printed prove nothing: the plans of F-005,
+- **The mark "no wrong area without a flag" was called met here. It is not** ([corrected](#result-of-no-silent-gap)): 2 / 2 spaces hold two counted rooms as one, with no flag. No counted room with a printed area is over 10% off it. Rooms with nothing printed prove nothing: the plans of F-005,
   F-007, F-009 and F-011 print no area.
 - **The rule was written with these readings known.** The tester had listed the open lines, the names and the printed areas on them before writing it. So this is no blind test, and
   the three new jobs show no gain.
@@ -770,6 +772,7 @@ Held, not assumed, reading 1 / reading 2:
 | F-012 first (12) | 10 / 8 | 11 / 9 | 1 / 1 | 0 / 0 |
 | **six floors (124)** | **90 / 87** | **94 / 91** | 4 / 4 | 0 / 0 |
 | held, over 10% off its printed area, no flag (mark: 0) | 1 / 1 | **0 / 0** | | |
+| two counted rooms held as one, no flag, all 18 readings (added in W1.250) | 2 / 3 | **2 / 2** | | |
 
 On the six floors 88 rooms are held in both readings and 97 in either (before: 83 and 92). Held as assumed: 13 / 13 (before 12 / 14); on the new jobs 6 / 6, as before.
 
@@ -848,7 +851,7 @@ Reading 1 / reading 2. "Found" is sure and assumed together:
 | F-012 first (12) | 12 / 10 | 12 / 12 | 11 / 9 | **11 / 11** | 0 / 2 | 0 / 0.024 |
 | **six floors (124)** | 107 / 104 | **112 / 116** | 92 / 88 | **100 / 99** | 10 / 14 | 0.213 / 0.251 |
 
-- **No room was lost, and no wrong area is held without a flag** (0 / 0 before and after).
+- **No room was lost. Wrong areas with no flag: 2 / 2 before, 1 / 1 after** ([corrected](#result-of-no-silent-gap): it said 0 / 0).
 - **The rule that both ends must agree costs 6 / 6 rooms held as sure, and 3 / 0 found, all on B-004.** Five and four ends were asked about, all because two words disagree; none for a missing word. In each, the second word was given for
   the gap ahead of its own end, which leads elsewhere (P288). Tried apart, with a second word counted only where its gap is this one, they are held (one of them as assumed) and no wrong area appears. So decided, and built: [W1.248](#result-of-one-word-one-slit).
 - **The longest run is 63 mm,** at a sloped corner on B-004's ground floor (both readings): the slit is under 50 mm, the middle of the end has further to go. Every other is under 40 mm.
@@ -860,7 +863,7 @@ Reading 1 / reading 2. "Found" is sure and assumed together:
 One change: [two outside walls that meet at a corner end where their middle lines cross, and a scrap a longer one covers is not offered](bim-reader-job.md#outside-corners). After its rooms, the
 storey is closed. The same 18 readings, built again from the saved answers. Nothing in `bim/bimmodel` changed. **No blind test:** the tester knew these readings and their outside walls first.
 
-- **Rooms do not move.** Found, reading 1 / 2: new jobs 45 / 45 of 48, six floors 112 / 116 of 124, as before. Sure: 33 / 33 and 100 / 99, as before. No room lost, no wrong area without a flag.
+- **Rooms do not move.** Found, reading 1 / 2: new jobs 45 / 45 of 48, six floors 112 / 116 of 124, as before. Sure: 33 / 33 and 100 / 99, as before. No room lost. Wrong areas with no flag 1 / 1, as before ([corrected](#result-of-no-silent-gap): it said none).
 - **The outside ring closes in 3 of 18 readings,** on 2 of 9 plans, the first ever to close from a drawing: F-012 ground (both readings) and F-012 first (reading 2). Before: none.
 - 218 corners were made and 38 scraps left out (37 found strips, one traced jamb), over the 18 readings. 268 ends stay open.
 
@@ -899,7 +902,7 @@ Two changes, scored one after the other on the same 18 readings, built again fro
 | then [a scrap in a corner gives way](bim-reader-job.md#pieces-and-traces-settled): new jobs | 45 / 45 | 33 / 33 | 0 / 0 |
 | the same: six floors | 116 / 116 | **107 / 105** | 1 / 0 |
 
-- All of the gain is on B-004's two floors. No room lost, no wrong area without a flag, before or after. Length added by the words on the six floors 0.213 / 0.251 m to 0.346 / 0.353 m.
+- All of the gain is on B-004's two floors. No room lost. Wrong areas with no flag 1 / 1, before and after ([corrected](#result-of-no-silent-gap): it said none). Length added by the words on the six floors 0.213 / 0.251 m to 0.346 / 0.353 m.
 - The scrap rule wins one room, in one reading: the wall that was refused whole is held. It takes scraps away in 7 of the 18 readings, on 4 plans.
 
 <a id="result-of-the-fresh-run"></a>
@@ -921,7 +924,7 @@ Four floors nobody had read or tuned on, chosen by a rule written first: B-004's
 - **Areas.** Of all rooms found with a printed area (51 / 52), 40 / 42 are within 5% and 44 / 45 within 10%. That every *sure* room fits its printed area proves little: a room that does not fit is not called sure. The other 20 / 19 sure rooms have nothing printed; they
   were looked at by eye only.
 - **The wrong area with no flag** was found by eye, not by the scorer, which lists the room as "not held". A bathroom on F-008 runs into the hall beside it through a gap of 174 mm. The AI said "already closed", code runs a wall on over 50 mm at most, left the gap
-  open and asked nobody (P290). The same check on the 18 saved readings of W1.248 finds no such room.
+  open and asked nobody (P290). On the 18 saved readings of W1.248 the same check finds one space of F-012 in both, [corrected](#result-of-no-silent-gap) since.
 - **Glass gave nothing on the unseen floors, and did no harm.** No screen is drawn in the spaces code looked at: 25 / 30 lines asked, all "not a screen", right by eye.
 
 | Known floors, reading 1 / 2, for the glass | F-009 ground | F-005 ground |
@@ -945,6 +948,23 @@ Nothing is printed to check on either. F-009's two new rooms also rest on an ope
 - **False edges by eye:** of the open lines and the sides code drew, 14 of 16 and 15 of 20 stand where nothing parts two rooms, most of them across one open-plan room or office. Each room beside one is marked, so no area is called sure because of it. They are the largest cause left.
 - **The outside ring closes on none of the 12 readings** (6 to 30 loose ends each), so the floor's own sum is not checked anywhere here (P279, P289).
 - **Cost:** unseen floors 26 / 24 AI calls, 26 / 23 minutes of AI, 57 / 51 minutes in all for four floors; known floors 12 / 12 calls, 8 / 8 minutes. One answer was refused and asked once more.
+
+<a id="result-of-no-silent-gap"></a>
+### Result of the scorer that sees merged rooms, and of gaps left open (W1.250, 26 Dec 2026)
+
+**The scorer.** Two counted rooms in one space were only "not held", even when the space was held as sure under one name. Nobody was told, so that is a wrong area with no flag, and it is now counted as one
+(`proto/w1236/merged.py`). A space with no name or two names is always a question, and an assumed one is marked: those are not counted. On the four unseen floors of W1.249, as they were run, it says **1 / 0**, as found by eye.
+
+**Published counts corrected,** all 18 readings, wrong areas with no flag, reading 1 / 2:
+
+| | Said | Now | What |
+|---|---|---|---|
+| W1.242, after the look again | 1 / 1 | **3 / 4** | F-012 ground 1 / 1, F-011 1 / 0, F-008 0 / 2, F-012 first 1 / 1 (known then) |
+| W1.244 and W1.245 | 0 / 0 | **2 / 2** | F-012 ground 1 / 1, F-011 1 / 0, F-008 0 / 1 |
+| W1.246, W1.247, W1.248 | 0 / 0 | **1 / 1** | F-012 ground 1 / 1 |
+
+In the older runs of W1.240 it finds 3 more in 30 readings (F-012 twice, F-009 once), where none was said. **The F-012 one** is a room and the cupboard in it, whose front nobody traced (P279). The two together are 4% under the area
+printed for the room, so the sheet may count the cupboard in; the frozen count parts them, and the count decides.
 
 ## What the documents in git cannot tell us
 
