@@ -25,7 +25,8 @@ NUMBER = re.compile(r"[A-Z]{0,2}\d{1,3}(?:\.[A-Z0-9]{1,3}){1,3}")
 SHORT = re.compile(r"[A-Z]{0,3}[.\-]?\d{1,4}[A-Z]?(?:[.\-][A-Z0-9]{1,3})*")      # a room's number in a list; on the plan only if listed
 AREA = re.compile(r"(?<![\w.,/+\-])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(?:m\s?²|m\s?2(?!\d)|sq\.?\s?m(?:et(?:er|re)s?)?\b\.?|sqm\b)",
                   re.IGNORECASE)
-AREA_SAID = re.compile(r"\b(?:floor\s+area|area|approx\.?|approximately|gia|nia)\b|[:=()\[\]~]", re.IGNORECASE)
+AREA_SAID = re.compile(r"\bfloor\s+area\b|\barea\s*[:=]|^\W*area\W*$|\b(?:approx\.?|approximately|gia|nia)\b|[:=()\[\]~]",
+                       re.IGNORECASE)                # words that label the number; "area" alone may be the name's: Dining Area
 IMPERIAL = re.compile(r"[\d.,]+\s*(?:sq\.?\s?ft|ft²|ft2|sqft)\b\.?", re.IGNORECASE)
 SIZE = re.compile(r"(?<![\w.,])(\d+(?:\.\d+)?)\s*(mm|m)?\s*[x×X]\s*(\d+(?:\.\d+)?)\s*(mm|m)?(?![\w.,])")
 
@@ -71,15 +72,17 @@ def room_names(texts: Iterable[Text], plan: tuple[float, float, float, float]) -
     listed = room_list([t for t in texts if not _inside(t, plan)])
     known = {r.number for r in listed if r.number}
     parts = [p for p in (_part(t, known) for t in texts if _inside(t, plan)) if p]
-    labels = _labels(parts)
+    odd = [p.text for p in parts if p.odd]
+    labels = _labels([p for p in parts if not p.odd])
     sure = {p.text.style for label in labels if _anchored(label) for p in label if p.name}
     if not sure:                                  # no area and no number on the plan: the style most room words are written in
         votes = Counter(p.text.style for label in labels for p in label if p.name and _is_room(p.name))
         sure = {max(votes, key=lambda s: (votes[s], str(s)))} if votes else set()
-    names, unsure = [], []
+    names, unsure = [], odd
     for label in labels:
         said = [p for p in label if p.name]
-        if not said:
+        if not said:                              # an area with no name; a number alone is any tag
+            unsure += [p.text for p in label if p.area is not None]
             continue
         name = " ".join(p.name for p in said)
         if _anchored(label) or (said[0].text.style in sure and _is_room(name)):
@@ -110,6 +113,7 @@ class _Part:
     number: str | None = None
     area: float | None = None
     size: tuple[float, float] | None = None
+    odd: bool = False                   # a name with no room word on one line with an area: a room, or some other thing
 
 
 def _part(t: Text, known: Collection[str] = ()) -> _Part | None:
@@ -130,11 +134,13 @@ def _part(t: Text, known: Collection[str] = ()) -> _Part | None:
             number = words.pop(i)
     name = " ".join(words).strip(" -–,;") or None
     if name and (len(words) > LONGEST or not (re.search(r"[^\W\d]{2}", name) or _is_room(name)) or _blocked(name) or re.search(r"[²³%°]", name)
-                 or ((areas or sizes) and not _is_room(name))
+                 or (sizes and not _is_room(name))
                  or (not _is_room(name) and re.search(r"\d{2}|\d[^\W\d]|[^\W\d]\d|_", name))):
         return None
     if not (name or number or areas or sizes):
         return None
+    if name and areas and not _is_room(name):
+        return _Part(t, odd=True)
     return _Part(t, name, number, next(iter(areas), None), sizes[0] if sizes else None)
 
 
@@ -164,25 +170,30 @@ def _labels(parts: list[_Part]) -> list[list[_Part]]:
                 and parts[i].text.turned == parts[j].text.turned and _follows(parts[i], parts[j], frames[i], frames[j])]
         if near:
             under[i] = min(near)[1]
-    labels = []
+    chains = []
     for i in order:
         if i in under.values():
             continue
         chain = [i]
         while chain[-1] in under:
             chain.append(under[chain[-1]])
-        labels += _split([parts[k] for k in chain])
-    return labels
+        chains.append([parts[k] for k in chain])
+    first = [next(bool(p.number) for p in c if p.name or p.number) for c in chains if any(p.number for p in c)]
+    number_first = 2 * sum(first) >= len(first)              # how this sheet writes its labels
+    return [label for c in chains for label in _split(c, number_first)]
 
 
-def _split(chain: list[_Part]) -> list[list[_Part]]:
-    """One label for each room: a second number, or a name after the area, starts the next."""
+def _split(chain: list[_Part], number_first: bool) -> list[list[_Part]]:
+    """One label for each room: a second number, or a name after the area, starts the next; and where the sheet writes the
+    number first, so does a number after a name."""
     out: list[list[_Part]] = [[]]
     for p in chain:
         now = out[-1]
-        if now and ((p.number and any(q.number or q.name for q in now))
-                    or (p.name and any(q.area is not None or q.size for q in now))
-                    or (p.area is not None and any(q.area is not None for q in now))):
+        numbered, named = any(q.number for q in now), any(q.name for q in now)
+        measured = any(q.area is not None or q.size for q in now)
+        if ((p.number and (numbered or (named and number_first)))
+                or (p.name and (measured or (named and numbered and not number_first)))
+                or (p.area is not None and any(q.area is not None for q in now))):
             out.append([])
         out[-1].append(p)
     return out

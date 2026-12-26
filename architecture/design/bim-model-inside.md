@@ -645,6 +645,8 @@ Held, not assumed, before and after; then checked and not checked. Each row adds
 | all (572) | 306 | 288 | 185 | 103 |
 | B-002, 2 readings (18) | 17 | 17 | 17 | 0 |
 
+- **The first review of the push found three layouts not drawn before**: the number under the name, "area" as a word of the name, and an odd name on one line
+  with its area. Repaired after the runs; the repaired code reads the very same names, areas and list off all seven plans, so no room result moves.
 - **The names missed:** three lifts whose text runs on into a product's name or size; three printed only on outside dimension strings; one in a note's style.
 - **The other 27 counted plans, looked at once, after the last change** (names only, no rooms built, nothing changed for them): 421 of 465 names
   on the 24 with readable text (**91%, under the mark**), 0 of 286 areas wrong. 13 of the 44 misses are on one sheet, where the note

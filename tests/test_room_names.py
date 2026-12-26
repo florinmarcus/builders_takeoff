@@ -54,6 +54,40 @@ def test_two_labels_one_over_the_other_are_two_rooms():
     assert got == [("1.04", "Riser", 1.0, None), ("1.05", "Store", 2.0, None)]
 
 
+def test_the_number_under_the_name():
+    assert read(line("Kitchen", 50, 47), line("0.01", 50, 50), line("12.5 m²", 50, 53, SMALL)) == [("0.01", "Kitchen", 12.5, None)]
+
+
+def test_two_labels_with_the_number_under_the_name():
+    got = read(line("Kitchen", 50, 47), line("0.01", 50, 50), line("12.5 m²", 50, 53, SMALL), line("Store", 50, 56), line("0.02", 50, 59),
+               line("2.0 m²", 50, 62, SMALL))
+    assert got == [("0.01", "Kitchen", 12.5, None), ("0.02", "Store", 2.0, None)]
+
+
+def test_a_name_with_no_number_over_a_label_keeps_out_of_it():
+    """The other labels say that this sheet prints the number first."""
+    others = [t for k in (0, 1) for t in (line(f"2.0{k}", 150 + 50 * k, 47), line("Office", 150 + 50 * k, 50))]
+    got = read(line("Hall", 50, 47), line("1.05", 50, 50), line("Store", 50, 53), line("2.0 m²", 50, 56, SMALL), *others)
+    assert [n[:3] for n in got] == [(None, "Hall", None), ("1.05", "Store", 2.0), ("2.00", "Office", None), ("2.01", "Office", None)]
+
+
+def test_area_as_a_word_of_the_name():
+    for text, name, area in (("Dining Area 12.5 m²", "Dining Area", 12.5), ("Seating Area 12 m²", "Seating Area", 12.0),
+                             ("BEDROOM 3 Area: 18.9m²", "BEDROOM 3", 18.9), ("Kitchen floor area 9.5 m²", "Kitchen", 9.5)):
+        assert read(line(text, 80, 50)) == [(None, name, area, None)]
+
+
+def test_an_odd_name_on_one_line_with_its_area_is_unsure_never_dropped():
+    got = room_names([line("Hall", 50, 50), line("Quiet Working 12.7 m²", 150, 50), line("Window 1.2 m²", 150, 80)], PLAN)
+    assert [n.name for n in got.names] == ["Hall"]
+    assert [t.text for _, t in got.unsure] == ["Quiet Working 12.7 m²"]
+
+
+def test_an_area_with_no_name_is_unsure_never_dropped():
+    got = room_names([line("Hall", 50, 50), line("12.7 m²", 150, 50)], PLAN)
+    assert [t.text for _, t in got.unsure] == ["12.7 m²"]
+
+
 def test_a_printed_width_by_length():
     assert read(line("Bedroom 1", 50, 50), line("3.20 x 4.15m", 50, 53.4)) == [(None, "Bedroom 1", None, (3.2, 4.15))]
     assert read(line("Bedroom 1", 50, 50), line("3200 x 4150", 50, 53.4)) == [(None, "Bedroom 1", None, (3.2, 4.15))]

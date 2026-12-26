@@ -382,8 +382,10 @@ flowchart TD
 - **Every number is the page's own text.** Width x length is multiplied by code, so it is marked calculated.
 - **The style does the work.** A sheet writes its room names in one font, height and colour. The same words on an outside dimension
   string or in a note are written in another. With no area and no number on the plan, the style is the one most room words are written in.
-- **A size under a lift, a shower or a stair is the product's**, not the room's. An area on one line with a name that is no room's (a window, a total) is not
-  taken.
+- **A size under a lift, a shower or a stair is the product's**, not the room's.
+- **An area is never dropped in silence.** On one line with a name that has no room word, or with no name at all, it is unsure: listed with an id.
+  Only the area of a thing that is no room (a window, a total) is not taken.
+- **Number over the name, or under it:** what most of the sheet's labels with a number start with, the number or the name, is how this sheet writes.
 - **The plan and the list disagree:** the plan's number stands, and the difference is a question.
 - **Two rooms open into each other** are checked against both areas added up; with one of them not printed, the space is not checked.
 - **The words are data** (`room_words.json`): a new word is a new entry, no code.
