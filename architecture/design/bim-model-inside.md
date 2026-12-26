@@ -302,7 +302,7 @@ list says. Wall finish and skirting do need them, so that part of step 4 waits.
 | 2 | Doors and openings in those partitions; the door schedule's sizes | door count by size; partition net area, both faces | the count equals the count by eye; every partition with a door has a net area, or its missing number is named |
 | 3 | Linings on the same plan | lining area by type, gross and net | as step 1 |
 | **4** (floors and ceilings: done, W1.232) | Rooms, on the same plan: needs its existing walls too; the [floor check](#the-floor-check) | floors, ceilings, wall finish, skirting | 80% of named rooms held with an outline not assumed; the outline's own area, before any printed one is used, within 10% of the printed |
-| 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237, W1.239) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
+| 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237, W1.239, [W1.242](#result-of-two-looks)) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
 | 6 | The drawing reader replaces step 1's rough reading: all finders, labels by id | nothing new; repeatable | the same walls, wall by wall |
 
 **How step 1 reads the plan.** No inside wall has ever been offered from a real plan, and the finders still lose many
@@ -655,6 +655,82 @@ Held, not assumed, before and after; then checked and not checked. Each row adds
 - **W1.241 settled the second review:** no line with an area vanishes, each area names its source, a strength is no room number. The 30 readings
   were built again: every room result and every number above is the same. In them 18 areas on the seven sheets are tied to no name, none of them on a
   plan: seven subtotals and totals each on the two sheets with a room list, and four storey areas on another.
+
+<a id="result-of-two-looks"></a>
+### Result of asking for whole walls, then looking again once (W1.242, 26 Dec 2026)
+
+One change: [how the AI is asked](bim-reader-job.md#two-looks). No check, tolerance, finder or measuring code changed. Written on two trial readings of
+the F-012 ground floor, then prompts and code were frozen with hashes and committed before any reading below. Two fresh readings a floor.
+
+**Read this with the numbers:**
+
+- **The new jobs are three jobs of the first firm, vector sheets at 1:50.** They say nothing of picture pages or other scales. The tester saw
+  the three pages, small, to set the plan box before the prompt was written.
+- **"Held" is a room in its place, not a proven area.** F-005 and F-011 print no areas, so nothing on them is checked: of the 75 rooms held on the new jobs
+  8 have a printed area to agree with, all within 2%.
+- **The mark for wrong areas (0) is broken by one room, in both readings:** an en-suite on the F-012 first floor is held at 5.2 m2, printed 9.2. An
+  "open" line cuts it in two (P280). Code tied the name to the other half, so this half has no name and is listed only as "not checked".
+  It was not held at all before, so the fault did not show.
+- **The outside walls still close on none of the 18 readings.**
+- **One new check of ours failed after the freeze.** It refused a first look that left strip ids out. On the two B-004 floors 34 to 49 of 108 and 123 ids lie
+  hidden under each other (P285), so it refused all four readings twice. The first answer of each was then used as given, a strip with no label counted as no wall, as in
+  every earlier run. The check now lists them instead. No prompt, measuring or scoring changed.
+
+**New jobs, ground floors, never run before.** Each cell is reading 1 / reading 2.
+
+| | F-005 (14) | F-008 (20) | F-011 (14) | All (48) |
+|---|---|---|---|---|
+| held, not assumed, after the first look | 11 / 11 | 13 / 13 | 12 / 14 | 36 / 38 |
+| **after the look again** | **11 / 11** | **14 / 14** | **11 / 14** | **36 / 39** |
+| mark 1 (80%) | 79% / 79% | 70% / 70% | 79% / 100% | 75% / 81% |
+| held in both readings; in either | 11; 11 | 13; 15 | 11; 14 | 35; 40 |
+| held, assumed | 0 / 0 | 5 / 6 | 1 / 0 | 6 / 6 |
+
+**The six floors run before.** "Before" is the last fresh and unseen readings with today's code.
+
+| | B-004 middle (39) | F-012 ground (13) | F-007 (11) | F-009 (18) | B-004 ground (31) | F-012 first (12) | All (124) |
+|---|---|---|---|---|---|---|---|
+| before | 25 / 20 | 2 / 1 | 2 / 2 | 18 / 13 | 9 / 20 | 1 / 1 | 57 / 57 |
+| after the first look | 24 / 24 | 10 / 10 | 7 / 11 | 15 / 15 | 15 / 15 | 10 / 8 | 81 / 83 |
+| **after the look again** | **27 / 26** | **10 / 10** | **11 / 10** | **15 / 15** | **17 / 18** | **10 / 8** | **90 / 87** |
+| mark 1 (80%) | 69% / 67% | 77% / 77% | 100% / 91% | 83% / 83% | 55% / 58% | 83% / 67% | 73% / 70% |
+| held in both; in either, before | 19; 26 | 1; 2 | 2; 2 | 13; 18 | 8; 21 | 1; 1 | 44; 70 |
+| after the first look | 22; 26 | 10; 10 | 7; 11 | 15; 15 | 14; 16 | 7; 9 | 75; 87 |
+| after the look again | 25; 28 | 10; 10 | 10; 11 | 15; 15 | 16; 19 | 7; 9 | 83; 92 |
+| held, assumed, after the look again | 6 / 6 | 0 / 0 | 0 / 0 | 1 / 1 | 3 / 5 | 2 / 2 | 12 / 14 |
+
+The en-suite above is counted as held on the F-012 first floor, and left out of its "in both" and "in either".
+
+- **The first look does most of it, and the readings agree more.** Rooms held in one reading and not in the other: 26 before, 12 after the first look, 9 after
+  the look again. The F-012 ground floor is the trial floor; without it the six go from 55 / 56 to 80 / 77 of 111.
+- **The look again gains 17 rooms and loses 3,** over all 18 readings. It gains where a wall was refused or missed (B-004, F-007, F-008) and gains
+  nothing on five floors. Lost: an entrance wall traced again and refused by `no-crossing`; a label rightly changed that opened a corner; a room that now runs into
+  its neighbours (B-004 ground).
+- **It answers "open by design" or "nothing there" where that is so.** 6 of the 18 looks traced no wall; none was seen to add a wall just to close a space.
+- **False walls, looked at on the picture of each of the 18 final readings:** no traced wall stands where none is drawn. Two found strips are held wrongly: a neighbour's
+  wall below the plan (both B-004 ground readings, new) and a stretch across an open fireplace (F-007 reading 1; there before too). The thin front of the lift is held as a
+  wall on the F-012 first floor.
+- **What it costs:** 84 answers used in 18 readings, 4.7 a reading against 3 before; with the 5 refused ones 89 calls and 97 minutes of the AI. A reading takes 3 to 29 minutes, code
+  included.
+- **Something was lost.** F-009 held 18 of 18 in one reading before. The glass screen between its hall and dining room used to be traced; the new wording says not to trace
+  thin glass screens, for any drawing, and the gap question then cannot name it. Two rooms run together in both readings. The same on F-005.
+
+**The causes left,** after the look again, by one tester, by eye and from what code said of each space, reading 1 / reading 2. A room held but more than 10% out is counted here too.
+
+| Cause | New jobs | Six floors |
+|---|---|---|
+| wall not traced, or a corner or an end left open (P279) | 3 / 0 | 10 / 16 |
+| split by an "open" line, or open plan cut in the wrong place (P280) | 0 / 0 | **13 / 13** |
+| a pier or an end along a held wall, refused by `room-edge` (P280) | 0 / 0 | 5 / 3 |
+| glass screen nobody holds (P279) | 2 / 2 | 4 / 3 |
+| curved wall (P279) | 1 / 1 | 1 / 1 |
+| walls right by eye; the printed area takes in more than the room, or is a slip (P286) | **5 / 5** | 1 / 1 |
+| wall refused by `no-crossing` | 1 / 0 | 0 / 0 |
+| other: an assumed edge, a small room over 5% off | 0 / 1 | 1 / 1 |
+| all | 12 / 9 | 35 / 38 |
+
+- **Walls not found were 48 / 41 rooms on the six floors before, now 15 / 20** with the glass and curved ones. Most of a cavity wall's second leaf is gone from the list.
+- **Next: P280.** Where rooms are cut by an "open" line is now the largest cause on the six floors, and it is what holds a wrong area with no flag.
 
 ## What the documents in git cannot tell us
 

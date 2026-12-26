@@ -35,7 +35,10 @@ if __name__ == "__main__":
     ap.add_argument("--prompt", default=NOW)
     a = ap.parse_args()
     got = ask(a.run, (PROMPTS / f"trace_walls.{a.prompt}.md").read_text(), a.model, "trace")
-    strips = {s["id"] for s in json.loads((a.run / "found.json").read_text())["strips"]}
-    if set(got["H"]) != strips or not set(got["H"].values()) <= LABELS:
-        raise SystemExit("strip ids missing or unknown, or a label outside the set")
+    strips = [s["id"] for s in json.loads((a.run / "found.json").read_text())["strips"]]
+    if not set(got["H"]) <= set(strips) or not set(got["H"].values()) <= LABELS:
+        raise SystemExit("a strip id unknown, or a label outside the set")
+    unsaid = [i for i in strips if i not in got["H"]]     # on a dense sheet ids hide under one another: no wall until said
+    (a.run / "strips_not_labelled.json").write_text(json.dumps(unsaid))
+    print(f"{len(unsaid)} of {len(strips)} strips not labelled, so not offered: {unsaid}")
     print(f"{got['H']}; {len(got['walls'])} walls and {len(got['piers'])} piers traced; doubts {len(got['doubts'])}")
