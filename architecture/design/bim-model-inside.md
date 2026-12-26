@@ -730,7 +730,8 @@ The en-suite above is counted as held on the F-012 first floor, and left out of 
 | all | 12 / 9 | 35 / 38 |
 
 - **Walls not found were 48 / 41 rooms on the six floors before, now 15 / 20** with the glass and curved ones. Most of a cavity wall's second leaf is gone from the list.
-- **Next: P280.** Where rooms are cut by an "open" line is now the largest cause on the six floors, and it is what holds a wrong area with no flag.
+- **P279 and P280 are now about level.** On the six floors P280 is 18 rooms against 15 in reading 1, and 16 against 20 in reading 2; on the new jobs P279 is 6 / 3 and P280 none.
+  **Next, proposed: P280,** because it also holds a wrong area with no flag. The manager decides.
 
 ## What the documents in git cannot tell us
 
