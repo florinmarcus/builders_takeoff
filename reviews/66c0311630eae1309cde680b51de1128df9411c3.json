@@ -1,0 +1,76 @@
+{
+  "tree": "66c0311630eae1309cde680b51de1128df9411c3",
+  "head": "2953c0c78440837c09feb8d9d4fb70893e6f5351",
+  "base": "7c5e30c75d953354d9e17a1b0379f48e878895c6",
+  "branch": "claude/bim-w1.248",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T22:01:36Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.248.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/ends.py",
+      "problem": "A missing word on the same slit now closes it. When the other wall's open end has a gap that leads back to this wall but got no word, `theirs` is None, `theirs in (CLOSED, None)` passes, and the end is run on. Before this change the slit was left and asked about (\"no word for an end\").\n\nThe brief only drops a word given for a gap that leads elsewhere, and keeps the question otherwise. This lets a wall close on missing input. The changed case `(None, \"T1\", None)` in tests/test_wall_ends.py locks that in. The two ends can carry separate gap ids, because `gaps_of` merges only matching start/end pairs, so one can be labelled and the other not.",
+      "fix": "Use `back = other is not None and leads(to, other) == i` and `theirs = word(to, other) if back else mine`. Keep `mine == CLOSED and theirs == CLOSED` as the only run-on condition. Leave and ask when a same-slit word is missing (`{mine, theirs} <= {CLOSED, None}`, \"no word for an end\"). Change the `(None, \"T1\", ...)` test case to expect that question. Make the docstring, the flowchart and text in architecture/design/bim-reader-job.md (\"Ends run on\"), and the rules register say the same."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/ends.py",
+        "bim/reader/job/settle.py",
+        "tests/test_settle_walls.py",
+        "tests/test_wall_ends.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/ends.py",
+          "problem": "A missing word on the same slit now closes it. When the other wall's open end has a gap that leads back to this wall but got no word, `theirs` is None, `theirs in (CLOSED, None)` passes, and the end is run on. Before this change the slit was left and asked about (\"no word for an end\").\n\nThe brief only drops a word given for a gap that leads elsewhere, and keeps the question otherwise. This lets a wall close on missing input. The changed case `(None, \"T1\", None)` in tests/test_wall_ends.py locks that in. The two ends can carry separate gap ids, because `gaps_of` merges only matching start/end pairs, so one can be labelled and the other not.",
+          "fix": "Use `back = other is not None and leads(to, other) == i` and `theirs = word(to, other) if back else mine`. Keep `mine == CLOSED and theirs == CLOSED` as the only run-on condition. Leave and ask when a same-slit word is missing (`{mine, theirs} <= {CLOSED, None}`, \"no word for an end\"). Change the `(None, \"T1\", ...)` test case to expect that question. Make the docstring, the flowchart and text in architecture/design/bim-reader-job.md (\"Ends run on\"), and the rules register say the same."
+        }
+      ],
+      "seconds": 50.3,
+      "tokens": {
+        "input": 256379,
+        "output": 7046
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/build.py",
+        "requirements/briefs/W1.248.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 21.8,
+      "tokens": {
+        "input": 158491,
+        "output": 2861
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 72.2,
+  "tokens": {
+    "input": 414870,
+    "output": 9907
+  }
+}
