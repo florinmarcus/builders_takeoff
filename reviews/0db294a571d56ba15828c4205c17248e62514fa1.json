@@ -1,0 +1,62 @@
+{
+  "tree": "0db294a571d56ba15828c4205c17248e62514fa1",
+  "head": "edd30444ae73114b12e921767ff00fa440dcff16",
+  "base": "6d67d159ebfe82bae9882d14f0a33d0796bdf509",
+  "branch": "claude/evals-w1.218",
+  "reviewer": "review.py v2",
+  "created": "2026-12-22T16:26:40Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.218.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/answer_key.py",
+        "tests/test_answer_key.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 10.0,
+      "tokens": {
+        "input": 67689,
+        "output": 1260
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "architecture/design/rules-register.md",
+        "decisions/0111-a-calibrated-take-off-changes-only-through-a-red-team.md",
+        "requirements/briefs/W1.218.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 43.5,
+      "tokens": {
+        "input": 185671,
+        "output": 6266
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 53.6,
+  "tokens": {
+    "input": 253360,
+    "output": 7526
+  }
+}

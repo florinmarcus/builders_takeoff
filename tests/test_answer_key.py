@@ -157,6 +157,60 @@ def test_gaps_are_frozen_capped_and_changed_only_by_a_dated_record():
         AK.build(_base(), _edits(gaps=many))
 
 
+def _frozen_change(**kw):
+    """A gap change made after scores were seen (evals.md step 4): the old gap, the new gaps, and the change record."""
+    old = [_gap()]
+    new = [_gap(question="Is the partition figure net of door openings?")]
+    change = {"date": "2026-12-22", "why": "the firm's figure failed the check against the drawings",
+              "runs_unseen": False, "sha256_before": AK.gaps_sha(old), "sha256_after": AK.gaps_sha(new),
+              "red_team": {"verdict": "pass", "report": "red-team report 2026-12-22, T-AK01", "lines": ["X1"]}} | kw
+    return _edits(gaps=new, gaps_frozen={"date": "2026-12-21", "sha256": AK.gaps_sha(old)}, gap_changes=[change])
+
+
+def test_a_gap_changes_after_scores_were_seen_only_with_a_red_team_pass():
+    key = AK.build(_base(), _frozen_change())                                    # the second honest route
+    assert key["gap_changes"][0]["runs_unseen"] is False and AK.check(key) == []
+    AK.build(_base(), _frozen_change(red_team={"verdict": "pass", "report": "sha256:ab12", "lines": ["R4"]}))  # a firm ref
+    for bad in ({"red_team": None}, {"red_team": {}}, {"red_team": "pass"}):
+        with pytest.raises(AK.NotAnswerKey, match="runs_unseen: false with a red-team pass"):
+            AK.build(_base(), _frozen_change(**bad))
+    for verdict in ("fail", "not proven", "PASS, with conditions", "", None):
+        with pytest.raises(AK.NotAnswerKey, match="only a pass changes a gap"):
+            AK.build(_base(), _frozen_change(red_team={"verdict": verdict, "report": "r1", "lines": ["X1"]}))
+    for report in ("", "  ", None):
+        with pytest.raises(AK.NotAnswerKey, match="needs the report it rests on"):
+            AK.build(_base(), _frozen_change(red_team={"verdict": "pass", "report": report, "lines": ["X1"]}))
+    for lines in ([], None, "X1", [""]):
+        with pytest.raises(AK.NotAnswerKey, match="needs the lines it covers"):
+            AK.build(_base(), _frozen_change(red_team={"verdict": "pass", "report": "r1", "lines": lines}))
+    with pytest.raises(AK.NotAnswerKey, match="names X99, not a line or firm ref of this key"):
+        AK.build(_base(), _frozen_change(red_team={"verdict": "pass", "report": "r1", "lines": ["X1", "X99"]}))
+
+
+def test_a_gap_change_must_say_truthfully_whether_scores_were_seen():
+    for unseen in (None, "False", "true", 0, 1):                                 # only the two booleans are an answer
+        with pytest.raises(AK.NotAnswerKey, match="runs_unseen"):
+            AK.build(_base(), _frozen_change(runs_unseen=unseen))
+    with pytest.raises(AK.NotAnswerKey, match="needs date, why"):
+        AK.build(_base(), _frozen_change(why=" "))
+    with pytest.raises(AK.NotAnswerKey, match="needs date, why"):
+        AK.build(_base(), _frozen_change(date=""))
+    with pytest.raises(AK.NotAnswerKey, match="does not follow the frozen gaps"):  # the hash chain still holds
+        AK.build(_base(), _frozen_change(sha256_before="0" * 64))
+    AK.build(_base(), _frozen_change(runs_unseen=True, red_team=None))           # the first route needs no red team
+
+
+def test_a_red_team_pass_does_not_lift_the_gap_cap():
+    old = [_gap()]
+    many = [_gap(id=f"G{i}") for i in range(AK.GAP_CAP + 1)]
+    change = {"date": "2026-12-22", "why": "one more question", "runs_unseen": False,
+              "sha256_before": AK.gaps_sha(old), "sha256_after": AK.gaps_sha(many),
+              "red_team": {"verdict": "pass", "report": "r1", "lines": ["X1"]}}
+    with pytest.raises(AK.NotAnswerKey, match="more than the cap"):
+        AK.build(_base(), _edits(gaps=many, gaps_frozen={"date": "2026-12-21", "sha256": AK.gaps_sha(old)},
+                                 gap_changes=[change]))
+
+
 def test_freeze_cli_records_the_hash_once_and_build_cli_refuses_with_exit_2(tmp_path, capsys):
     import json
     p = tmp_path / "edits.json"

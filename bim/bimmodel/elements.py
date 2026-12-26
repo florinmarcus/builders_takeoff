@@ -82,6 +82,7 @@ class WallIn:
     spans: str | None = None              # "storeys" or "gable": the wall may be taller than its storey
     thickness: Value | None = None        # a thickness given apart from the faces (printed, or judged)
     thickness_judged: bool = False        # the AI judged the thickness: basis assumed, with a question
+    foot_below: Value | None = None       # metres the wall's foot is below its storey's floor level; None: at it
 
 
 OPENING_KINDS = ("window", "door")
@@ -91,9 +92,11 @@ OPENING_SHAPES = ("rectangle", "arched")
 @dataclass(frozen=True)
 class OpeningIn:
     """An opening in a wall (W1.216): a window or a door. Every number is a `Value`, metres. `offset` runs along the
-    wall's axis from `Wall.start` to the opening's near edge; `sill` is the opening's foot above the wall's foot
-    (its storey's floor; 0 for a door). `shape` `arched`: `width` and `height` are the rectangle to the crown of
-    the arch, held with `shape_question`."""
+    wall's axis from `Wall.start` to the opening's near edge; it is below 0 where the opening starts on a face that
+    runs past the axis at an outside corner (W1.219). `sill` is the opening's foot above its storey's floor level
+    (0 for a door at floor level; below 0 for a door that stands below the floor, in a wall whose foot is below it).
+    `shape` `arched`: `width` and `height` are the rectangle to the crown of the arch, held with
+    `shape_question`."""
     wall: str                             # the id of the wall it sits in (W1 ...)
     kind: str                             # "window" or "door"
     offset: Value
@@ -133,6 +136,7 @@ class Wall:
     height: Value | None = None           # the wall's own height; None: its storey's (quantities.wall_height)
     spans: str | None = None
     thickness_value: Value | None = None  # the given thickness, else the measured one with the faces' basis
+    foot_below: Value | None = None       # metres its foot is below its storey's floor level; None: at it (W1.219)
 
     @property
     def length(self) -> float:

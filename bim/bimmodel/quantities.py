@@ -22,13 +22,24 @@ def wall_height(model: BimModel, wid: str) -> Value:
     return w.height if w.height is not None else model.storeys[w.storey].height
 
 
+def face_height(model: BimModel, wid: str) -> Value:
+    """The height of the wall's face, foot to head: the wall's height, plus how far its foot is below its storey's
+    floor level (W1.219). With no foot given it is the wall's height, the same `Value`."""
+    w = model.walls[wid]
+    h = wall_height(model, wid)
+    if w.foot_below is None:
+        return h
+    return _of([h, w.foot_below], lambda: h.number + w.foot_below.number)
+
+
 def face_areas(model: BimModel, wid: str) -> tuple[Value, Value]:
-    """Face a's and face b's area: the face's length as measured x the wall's height. A gable is not a rectangle:
-    its area waits for roofs (eaves and ridge levels), so it raises ValueError rather than overstate it."""
+    """Face a's and face b's area: the face's length as measured x the face's height, foot to head. A gable is not
+    a rectangle: its area waits for roofs (eaves and ridge levels), so it raises ValueError rather than overstate
+    it."""
     w = model.walls[wid]
     if w.spans == "gable":
         raise ValueError(f"{wid} is a gable: its face is not a rectangle; its area needs the eaves and ridge (roofs)")
-    h = wall_height(model, wid)
+    h = face_height(model, wid)
     faces_basis = Value(0.0, w.basis, w.question)
 
     def area(face) -> Value:
@@ -97,22 +108,23 @@ def opening_perimeter(model: BimModel, oid: str) -> Value:
 
 def wall_areas(model: BimModel, wid: str) -> WallAreas:
     """The wall's gross face areas, its openings' area, and each face's deduction and net area. An opening is taken
-    off a face only where it lies on that face: a face mitred short at a corner is shorter than the wall's axis, so
-    an opening as long as the wall takes less off it. Where two openings share the 10 mm `openings-overlap` allows,
+    off a face only where it lies on that face, between the wall's foot and head: a face mitred short at a corner
+    is shorter than the wall's axis, so an opening as long as the wall takes less off it. Where two openings share the 10 mm `openings-overlap` allows,
     the shared strip comes off once. So a net area is never below 0. A gable raises ValueError, as `face_areas`
     does."""
     w = model.walls[wid]
     gross = face_areas(model, wid)
     h = wall_height(model, wid)
+    foot = w.foot_below if w.foot_below is not None else Value(0.0, Basis.CALCULATED)
     held = [o for o in model.openings.values() if o.wall == wid]
     openings = _sum([opening_area(model, o.id) for o in held])
     deducted, net = [], []
     for face, g_area in zip((w.face_a, w.face_b), gross, strict=True):
         lo, hi = _along(w, face)
         inputs = [v for o in held for v in (o.offset, o.sill, o.width, o.height, *_shape(o))]
-        d = _of([*inputs, h] if held else [], lambda lo=lo, hi=hi: _covered(
-            [(_clip(o.offset.number, o.width.number, lo, hi), _clip(o.sill.number, o.height.number, 0.0, h.number))
-             for o in held]))
+        d = _of([*inputs, h, foot] if held else [], lambda lo=lo, hi=hi: _covered(
+            [(_clip(o.offset.number, o.width.number, lo, hi),
+              _clip(o.sill.number, o.height.number, -foot.number, h.number)) for o in held]))
         n = _of([g_area, d], lambda g_area=g_area, d=d: max(0.0, g_area.number - d.number))   # float noise only
         deducted.append(d)
         net.append(n)
@@ -252,5 +264,5 @@ def _outer(loop, thick: dict[str, float]) -> list[Pt]:
     return pts
 
 
-__all__ = ["AreaTotals", "OpeningTotals", "WallAreas", "centre_line", "face_areas", "opening_area",
+__all__ = ["AreaTotals", "OpeningTotals", "WallAreas", "centre_line", "face_areas", "face_height", "opening_area",
            "opening_perimeter", "opening_totals", "outer_girth", "total_wall_areas", "wall_areas", "wall_height"]

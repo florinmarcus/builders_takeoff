@@ -45,6 +45,7 @@ classDiagram
         spans: storeys, gable or None
         thickness: Value or None
         thickness_judged: bool
+        foot_below: Value or None
     }
     class OpeningIn {
         wall: wall id
@@ -98,6 +99,7 @@ classDiagram
         height: Value or None
         spans: str or None
         thickness_value: Value
+        foot_below: Value or None
         length() float
     }
     class Accepted {
@@ -135,8 +137,8 @@ together (one floor, several parts) share one origin and one pair of axes.
 |---|---|---|
 | `StoreyIn` | `name`, `floor_level` (a `Value`: metres above the job's datum), `height` (a `Value`: floor to floor, metres), `source` | added before any wall, dimension string or close on it ([storeys](#storeys-and-wall-heights-w1207)) |
 | `Source` | `drawing` (its number or name), `page` (1-based), `how` (how it was measured, in words) | required on every add (rule 4: every quantity has a source) |
-| `WallIn` | `storey`, `face_a` and `face_b` (each a line: two points), `external` (yes/no), `source`, `basis` and `question` (of the face points), `printed_length` (a `Value` in metres, or none), `height` (a `Value`, or none: the storey's), `spans` (`storeys`, `gable` or none), `thickness` (a `Value`, or none: measured from the faces), `thickness_judged` (yes when the AI judged the thickness) | the two face lines, as a drawing reader sees them on a plan. Faces may run either way; code turns `face_b` to run as `face_a` does. The eight face coordinates are one measurement, so they share one basis |
-| `OpeningIn` | `wall` (the id of a wall held), `kind` (`window` or `door`), `offset`, `sill`, `width`, `height` (each a `Value`, metres), `source`, `size_judged` (yes when the AI judged the size from a picture), `shape` (`rectangle` or `arched`), `shape_question` (id or none) | a window or a door in a wall ([openings in walls](#openings-in-walls-w1216)). `offset` runs along the wall's axis from `Wall.start` to the opening's near edge; `sill` is the opening's foot above the wall's foot (its storey's floor; 0 for a door) |
+| `WallIn` | `storey`, `face_a` and `face_b` (each a line: two points), `external` (yes/no), `source`, `basis` and `question` (of the face points), `printed_length` (a `Value` in metres, or none), `height` (a `Value`, or none: the storey's), `spans` (`storeys`, `gable` or none), `thickness` (a `Value`, or none: measured from the faces), `thickness_judged` (yes when the AI judged the thickness), `foot_below` (a `Value`: metres the wall's foot is below its storey's floor level, or none: at it) | the two face lines, as a drawing reader sees them on a plan. Faces may run either way; code turns `face_b` to run as `face_a` does. The eight face coordinates are one measurement, so they share one basis |
+| `OpeningIn` | `wall` (the id of a wall held), `kind` (`window` or `door`), `offset`, `sill`, `width`, `height` (each a `Value`, metres), `source`, `size_judged` (yes when the AI judged the size from a picture), `shape` (`rectangle` or `arched`), `shape_question` (id or none) | a window or a door in a wall ([openings in walls](#openings-in-walls-w1216)). `offset` runs along the wall's axis from `Wall.start` to the opening's near edge (below 0 on a face that runs past the axis at an outside corner); `sill` is the opening's foot above its storey's floor level (0 for a door at floor level; below 0 down to the wall's foot) |
 | `DimensionString` | `storey`, `overall` (a `Value`, metres), `chain` (the parts, `Value`s in metres, in order), `source` | one printed overall dimension and the chain of parts printed beside it |
 | `Value` | `number` (or none), `basis`, `question` (id or none) | every number the drawing reader offers (ADR 0097). `missing` has no number; every other basis has a finite one |
 | `ask(cause, storey, ids)` | a cause in words, the storey, the element or candidate ids | one question per cause and storey: asking again answers the same `Q<n>` and adds the new ids, in order, once each |
@@ -232,7 +234,7 @@ This shows how a wall gets its height and what code reads from it.
 ```mermaid
 flowchart LR
     storey["StoreyIn<br/>name, floor_level, height<br/>(each number a Value)<br/>part: main block, wing, or none"] -- "add_storey:<br/>storey-height,<br/>storeys-stack (in its part)" --> held[("storeys, by name;<br/>one stack for each part")]
-    wall["WallIn<br/>faces, storey,<br/>height or none, spans"] -- "add_wall:<br/>storey-unknown ...<br/>wall-height, wall-taller" --> walls[("walls")]
+    wall["WallIn<br/>faces, storey,<br/>height or none, spans,<br/>foot_below or none"] -- "add_wall:<br/>storey-unknown ...<br/>wall-height, wall-taller,<br/>wall-foot" --> walls[("walls")]
     held --> h{"wall's own<br/>height?"}
     walls --> h
     h -- "none" --> sh["the storey's height<br/>(its Value, its basis)"]
@@ -262,6 +264,19 @@ flowchart LR
   main building, a parapet, a gable. It is above 0 and at most 15 m (`wall-height`; 15 m: three storeys of 5 m, or a
   tall gable). It is not taller than its storey within 10 mm (`wall-taller`) unless `spans` says `storeys` (a wall
   that runs up two storeys, as in a double-height hall) or `gable` (the triangle above the eaves).
+- **A wall's foot** (W1.219): none means the wall stands on its storey's floor level, as before. A wall may give
+  `foot_below`, a `Value` in metres: how far its foot is below that floor level (a garage door's threshold, a step
+  down at an outside door; on 2 of 5 real jobs such doors stood 30 to 150 mm below the floor and were refused). It
+  has a basis like every number, so an assumed or missing foot carries a question; its source is the wall's.
+  - It is 0 to 1.0 m (`wall-foot`). Deeper is a wall of the storey below or a wall below ground, not this wall.
+  - It is given only on the lowest storey of its part (`wall-foot`): where a storey of the part lies below, that
+    strip is the lower storey's wall, and giving it twice would count it twice.
+  - **The wall's `height` does not change meaning:** it is still floor level to head, so `wall-taller` and
+    `storeys-stack` are as before. The wall's **face** runs from foot to head: `face_height` is the height plus
+    `foot_below`, and `face_areas` uses it. The strip below the floor is real wall, so it counts in that wall's
+    face area, on its own storey. With no foot given every result is as before.
+  - Limit: a lower storey added after the wall is not looked at again, so that strip could then be held
+    twice. Storeys are added lowest first today. Parking lot P251.
 - **A thickness the AI judged** (not printed, not measured off the faces) is `assumed`, with a question, never
   `scaled` (`thickness-judged`). A thickness given apart from the faces is kept as `Wall.thickness_value` and checked
   against 100 to 600 mm (check 2); without one, `thickness_value` is the faces' measured thickness, with the faces'
@@ -327,7 +342,7 @@ Quantities, `bim/bimmodel/quantities.py`: plain code, read only, each answer a `
 | Quantity | How | Basis of the answer |
 |---|---|---|
 | `wall_height(model, id)` | the wall's own height, else its storey's | as given |
-| `face_areas(model, id)` | for face a and face b: the face's length (as measured, mitred ends) x the wall's height, m2. A gable (`spans` `gable`) is not a rectangle: its area waits for roofs (eaves and ridge), so it raises `ValueError`, never a rectangle that overstates it | `calculated`; `assumed` with the question when an input is assumed; `missing` (no number) with the question when an input is missing |
+| `face_areas(model, id)` | for face a and face b: the face's length (as measured, mitred ends) x the face's height, foot to head (`face_height`: the wall's height plus its `foot_below`; with no foot, the wall's height), m2. A gable (`spans` `gable`) is not a rectangle: its area waits for roofs (eaves and ridge), so it raises `ValueError`, never a rectangle that overstates it | `calculated`; `assumed` with the question when an input is assumed; `missing` (no number) with the question when an input is missing |
 | `centre_line(model, storey)` | the perimeter of the closed loop of external wall axes, m | as above, from the walls' face basis |
 | `outer_girth(model, storey)` | the perimeter of the loop moved out by each wall's half thickness (offset lines meet at the corners; where two walls run on in line, parallel within 0.5 degrees as check 4, a step between their thicknesses), m. A 10 x 8 m box of 300 mm walls: centre line 36.0 m, outer girth 37.2 m | as above, from the walls' face basis and thickness |
 
@@ -355,7 +370,7 @@ flowchart LR
     c --> f{"fits its wall:<br/>opening-size,<br/>opening-in-wall,<br/>opening-in-height,<br/>openings-overlap"}
     f -- "fails" --> r
     f -- "passes" --> held[("openings,<br/>ids O1 ...")]
-    walls[("walls<br/>(length, height)")] --> f
+    walls[("walls<br/>(axis, two faces,<br/>foot, height)")] --> f
     held --> q["quantities.py (plain code)<br/>opening_area, opening_perimeter<br/>wall_areas: gross, openings, net<br/>total_wall_areas, opening_totals"]
     walls --> q
 ```
@@ -365,8 +380,11 @@ flowchart LR
   deduction from nothing. The opening is on its wall's storey; a closed storey takes no more (`storey-closed`), so
   openings go in before the close.
 - **Where it is, on the wall.** `offset` is metres along the wall's axis from `Wall.start` to the opening's near
-  edge; `sill` is the opening's foot above the wall's foot, which is its storey's floor. A door's sill is 0. The
-  wall's head is its own height, else its storey's.
+  edge. The axis is the one reference; a face is placed on it by its two ends (`rules.wall_runs`). At an outside
+  corner a face runs past the axis, so an opening on that face may start below 0 or end past the wall's length
+  (W1.219). `sill` is the opening's foot above its storey's floor level: 0 for a door at floor level, below 0 for a
+  door that stands below the floor in a wall whose foot is below it. The wall's head is its own height above the
+  floor level, else its storey's.
 - **Every number is a `Value`** with its own basis: a size from a schedule is `schedule`, a printed size
   `dimensioned`, a place measured off the plan `scaled`. A number not read is `missing` with a question; the checks
   on it wait, and so do the quantities.
@@ -374,13 +392,21 @@ flowchart LR
   `scaled` (`size-judged`, as `thickness-judged` for a wall).
 - **It fits its wall**, each within 10 mm (the tolerance of an end that meets):
   - `opening-size`: width and height above 0.
-  - `opening-in-wall`: offset at or after the wall's start, offset plus width at or before its end. An opening
-    exactly as long as its wall is accepted (a wall that is all sliding door).
-  - `opening-in-height`: sill at or above the wall's foot, sill plus height at or below the wall's head. A wall
-    height that is missing waits; the foot is always known.
-  - **Each number that is there is checked on its own.** With the offset missing, a width longer than the wall is
-    still refused; with the width missing, an offset past the wall's end is; the same for a height taller than
-    the wall and a sill above its head. Why: a missing number must not let a number that cannot fit go in and be
+  - `opening-in-wall`: the opening lies whole within the wall's axis, or whole within one of its two faces
+    (W1.219). An opening exactly as long as its wall, or as its longer face, is accepted (a wall that is all
+    sliding door; a window that fills a bay face). One that needs two of them to hold it is refused: it starts
+    on one face's overhang and ends on the other's.
+    - Why not the axis alone: at an outside corner the axis is shorter than the outer face by half the
+      neighbour's thickness. On 4 of 5 real jobs (W1.217) 8 openings a run, 21 to 24 m2, fitted the face they
+      were drawn on and were refused. The 10 mm is not loosened.
+  - `opening-in-height`: sill at or above the wall's foot, sill plus height at or below the wall's head. The foot
+    is the floor level, or `foot_below` it. A wall height that is missing waits. A foot that is missing is
+    taken at the deepest `wall-foot` allows on that storey (1.0 m; 0 where a storey of the wall's part lies
+    below): what could still fit waits, and what fits no allowed foot (a
+    sill 7 m below the floor, a door taller than the wall plus 1.0 m) is refused.
+  - **Each number that is there is checked on its own.** With the offset missing, a width longer than the wall's
+    longest face is still refused; with the width missing, an offset outside every face is; the same for a height
+    taller than the wall's face (foot to head) and a sill above its head. Why: a missing number must not let a number that cannot fit go in and be
     taken off in full.
   - `openings-overlap`: it overlaps no other opening in that wall by more than 10 mm both along the wall and up it.
     A fanlight above a door passes; two doors with touching jambs pass. When a sill or a height is missing, overlap
@@ -408,8 +434,9 @@ rule above (`missing` wins, then `assumed`).
 |---|---|---|
 | `opening_area(model, id)` | width x height, m2 | arched: of the rectangle, `assumed` with the arch's question |
 | `opening_perimeter(model, id)` | twice the width plus twice the height, m | all four sides; an item measured on three sides (jambs and head) is for the NRM quantities (W1.160) |
-| `wall_areas(model, wall id)` | `gross`: the two face areas of `face_areas`, unchanged; `openings`: the sum of the wall's opening areas (0 when it has none); `deducted`: for each face, the part of the openings that lies on that face; `net`: each face's gross less its `deducted`; `count`; `sources`: the wall's, then each opening's | an opening goes through the wall, so it comes off both faces. A face mitred short at a corner is shorter than the wall's axis: an opening as long as the wall takes off only what lies on that face (a 3.0 m door in a wall whose inner face is 2.7 m takes 2.7 m off it), so a net area is never below 0. Two openings may share up to 10 mm (`openings-overlap`): the shared strip comes off once, so `deducted` is the area the openings cover together on the face. Every BIM model whose adds were accepted gets an answer. A gable raises `ValueError`, as `face_areas` does (a caller's slip, not a state the answer cannot hold) |
-| `total_wall_areas(model, wall ids or all)` | `gross`, `openings` (whole), `deducted` and `net` over the walls named, each wall on its **mean face**: the mean of its two faces, which is its axis length x its height | the BIM model does not hold which face is the outside one, so there is no outer-face total yet (P249). A wall id not held raises `KeyError`, never a zero; one named twice counts once |
+| `face_height(model, wall id)` | the wall's height plus its `foot_below` (W1.219); with no foot, the wall's height, the same `Value` | the face runs from foot to head |
+| `wall_areas(model, wall id)` | `gross`: the two face areas of `face_areas`; `openings`: the sum of the wall's opening areas (0 when it has none); `deducted`: for each face, the part of the openings that lies on that face; `net`: each face's gross less its `deducted`; `count`; `sources`: the wall's, then each opening's | an opening goes through the wall, so it comes off both faces. A face mitred short at a corner is shorter than the wall's axis: an opening as long as the wall takes off only what lies on that face (a 3.0 m door in a wall whose inner face is 2.7 m takes 2.7 m off it), so a net area is never below 0. An opening on the longer face past the axis comes off that face in full and off the shorter face only where it lies on it. Up the wall it comes off between the wall's foot and head. Two openings may share up to 10 mm (`openings-overlap`): the shared strip comes off once, so `deducted` is the area the openings cover together on the face. Every BIM model whose adds were accepted gets an answer. A gable raises `ValueError`, as `face_areas` does (a caller's slip, not a state the answer cannot hold) |
+| `total_wall_areas(model, wall ids or all)` | `gross`, `openings` (whole), `deducted` and `net` over the walls named, each wall on its **mean face**: the mean of its two faces, which is its axis length x its face height (foot to head) | the BIM model does not hold which face is the outside one, so there is no outer-face total yet (P249). A wall id not held raises `KeyError`, never a zero; one named twice counts once |
 | `opening_totals(model, wall ids or all)` | count by kind, area by kind, and the length round every opening | the count needs no size, so it is whole even when an area is missing. A wall id not held raises `KeyError` |
 
 **The deduction rule, in our words:** a wall's net area is its gross face area less the area of every window and
@@ -522,12 +549,13 @@ reason at a time, D9).
 | `no-crossing` | 4 | add wall | the new wall's axis crosses no other wall's axis on the storey, and the new wall does not lie on another (parallel, their bodies overlap) | a point within 10 mm of a wall's end is a join, not a crossing (corner and T joins pass); parallel is within 0.5 degrees; bodies overlap when the axes are closer than half the two thicknesses added, less 1 mm, along more than 10 mm | `x`, `y` (the crossing), or `gap`, `overlap` |
 | `wall-height` | - | add wall, when its `height` has a number | above 0 and at most 15 m | - | `height`, `min`, `max` |
 | `wall-taller` | - | add wall, when its `height` and the storey's height have numbers | the wall is not taller than its storey, unless `spans` says it spans storeys or is a gable | 10 mm | `height`, `storey_height` |
+| `wall-foot` | - | add wall, when its `foot_below` has a number | the foot is 0 to 1.0 m below the storey's floor level, ends included; above 0 only where no storey of the wall's part with a known floor level lies below | - | `foot_below`, and `min`, `max` when out of range |
 | `wall-unknown` | - | add opening | the wall named is held in the BIM model | - | - |
 | `size-judged` | - | add opening, when `size_judged` | a width and a height judged by the AI from a picture each have basis `assumed` (so a question, `basis-unanswered`) | - | - (nearby: the wall) |
 | `arched-head` | - | add opening, when `shape` is `arched` | it carries `shape_question`, a question the BIM model holds | - | - (nearby: the wall) |
 | `opening-size` | - | add opening, for the numbers given | width above 0, height above 0 | - | `width` or `height` |
-| `opening-in-wall` | - | add opening, for each of offset and width that has a number | the offset is at or after the wall's start and not past its end; the width is not longer than the wall; offset plus width is at or before the wall's end (its axis length) | 10 mm | `wall_length`, and those of `offset`, `width`, `end` that have numbers |
-| `opening-in-height` | - | add opening, for each of sill and height that has a number | the sill is at or above the wall's foot and not above its head; the height is not taller than the wall; sill plus height is at or below the wall's head (its own height, else its storey's; a missing wall height waits, the foot does not) | 10 mm | `sill` (below the foot); or `wall_height` and those of `sill`, `height`, `head` that have numbers |
+| `opening-in-wall` | - | add opening, for each of offset and width that has a number | the offset is not before the first face's start nor past the last face's end; the width is not longer than the longest of the axis and the two faces; offset to offset plus width lies whole within the axis or within one face | 10 mm | `wall_length`, `reach_from`, `reach_to` (where the faces start and end along the axis), and those of `offset`, `width`, `end` that have numbers |
+| `opening-in-height` | - | add opening, for each of sill and height that has a number | the sill is at or above the wall's foot (the floor level, or `foot_below` it) and not above its head; the height is not taller than the wall's face, foot to head; sill plus height is at or below the wall's head (its own height, else its storey's; a missing wall height waits; a missing foot is taken at the deepest `wall-foot` allows on that storey: 1.0 m, or 0 where a storey of the wall's part lies below) | 10 mm | `sill` (below the foot), with `wall_foot` when the wall gives a foot; or `wall_height`, `wall_foot` when given, and those of `sill`, `height`, `head` that have numbers |
 | `openings-overlap` | - | add opening, when offset and width have numbers | it does not overlap another opening in the same wall along the wall and up it; when a sill or height is missing, overlap along the wall alone refuses | more than 10 mm each way | `overlap_along`, `overlap_up` (nearby: the other opening, the wall) |
 | `chain-sum` | 7 | add dimension string, when every number is there | the chain's parts add up to the overall dimension | 1 mm per part (each part printed to the mm) | `chain_sum`, `overall`, `diff` |
 | `parts-apart` | - | close storey | the storeys named in one close are each named once, and each is of another part | - | - (nearby: the two storeys of one part) |
@@ -544,7 +572,7 @@ rules 1 and 5 look at external walls only.
 Order on `add_storey`: `source-missing`, `bad-geometry`, `storey-twice`, `basis-unanswered`, `storey-height`,
 `storeys-stack`. Order on `add_wall`: `source-missing`, `storey-unknown`, `storey-closed`, `bad-geometry`,
 `thickness-judged`, `basis-unanswered`, `faces-parallel`, `thickness` (on the given thickness too), `printed-length`,
-`no-crossing`, `wall-height`, `wall-taller`. Order on `add_opening`: `source-missing`, `wall-unknown`,
+`no-crossing`, `wall-height`, `wall-taller`, `wall-foot`. Order on `add_opening`: `source-missing`, `wall-unknown`,
 `storey-closed`, `bad-geometry` (kind, shape, each number's shape), `size-judged`, `basis-unanswered`, `arched-head`,
 `opening-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap`. Order on `close_storey`: `storey-unknown` and `storey-closed` (each
 storey named), `parts-apart`, `floor-levels`, `no-crossing` (across parts), `walls-close`, `footprint-area`.
@@ -609,17 +637,18 @@ every refusal, and stable ids.
 | `footprint-area` (5) | `test_check5_` |
 | `storey-unknown`, `storey-twice`, `storey-height`, `storeys-stack` | `test_storey_` |
 | `wall-height`, `wall-taller`, a wall's height | `test_height_` |
+| `wall-foot`, a wall's foot below the floor level, a garage door below the floor (a made-up 6 m garage wall), the face from foot to head | `test_foot_` |
 | `thickness-judged` | `test_judged_` |
 | quantities: face areas, centre line, outer girth | `test_quantity_` |
 | parts of a building: `parts-apart`, `floor-levels`, a stack for each part, one floor closed across parts (a 10 x 8 m two-storey block with a 4 x 3 m wing 3.1 m high) | `test_parts_` |
-| openings: `wall-unknown`, `size-judged`, `arched-head`, `opening-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap`; net wall areas and opening totals by hand on the block and wing, openings on both storeys | `test_opening_` |
+| openings: `wall-unknown`, `size-judged`, `arched-head`, `opening-size`, `opening-in-wall`, `opening-in-height`, `openings-overlap`; net wall areas and opening totals by hand on the block and wing, openings on both storeys; an opening on a face longer than the axis (a made-up bay face, a door near a corner, a wall cut the same way at both ends) | `test_opening_` |
 
 ## Code map
 
 | Box | File |
 |---|---|
 | inputs and answers: `Source`, `Basis`, `Value`, `Question`, `StoreyIn`, `WallIn`, `OpeningIn`, `DimensionString`, `Wall`, `Opening`, `Accepted`, `Refused` | `bim/bimmodel/elements.py` |
-| quantities read from the BIM model: wall height, face areas, centre line, outer girth; opening area and perimeter, a wall's gross, openings and net areas, totals | `bim/bimmodel/quantities.py` |
+| quantities read from the BIM model: wall height, face height, face areas, centre line, outer girth; opening area and perimeter, a wall's gross, openings and net areas, totals | `bim/bimmodel/quantities.py` |
 | `BimModel`: add calls, `ask`, contract order, ids, snapshot | `bim/bimmodel/bimmodel.py` |
 | the checks, one function per rule id | `bim/bimmodel/rules.py` |
 | plain geometry: distances, angles, crossings | `bim/bimmodel/geometry.py` |

@@ -8,6 +8,9 @@ EXP_V3/F-0xx/expected.json  (built by evals.expected_set: the firm's drawings-on
       ours     our measured lines: node, building, storey, unit, quantity, confidence, evidence {pages, how},
                replaces (the firm refs it stands for), default (a stated default, always with its gap)
       gaps     the questions to the estimator: id, question, why, evidence, lines it affects, default answer
+      gap_changes  each change to the gaps after the freeze: date, why, and truthfully whether run results had been
+               seen: runs_unseen true, or false with a red_team pass record (evals.md step 4, "Changing an approved
+               calibrated take-off")
   ─► build    firm lines: source firm, confidence from the two runs (agreed high, verified medium), evidence = firm refs;
               a firm line whose refs are all removed or replaced leaves the key; half removed is refused
   ─► check    every rule below; a key with a problem is refused, never repaired
@@ -132,17 +135,47 @@ def scored(key: dict, ours: bool = True) -> dict:
     return key | {"lines": [ln for ln in key["lines"] if ln.get("source") != "ours" or (ours and ln.get("headline"))]}
 
 
+RED_TEAM_PASS = "pass"
+
+
+def _check_red_team(rt, known: set) -> list[str]:
+    """A gap change made after scores were seen rests on a red team that tried to defend the current number and
+    could not (evals.md step 4, "Changing an approved calibrated take-off"). Only a pass counts."""
+    if not isinstance(rt, dict) or not rt:
+        return ["a gap change needs date, why and either runs_unseen: true, or runs_unseen: false with a red-team "
+                "pass record (red_team: verdict, report, lines)"]
+    out = []
+    if rt.get("verdict") != RED_TEAM_PASS:
+        out.append(f"a red-team record with verdict {rt.get('verdict')!r}: only a pass changes a gap")
+    if not (isinstance(rt.get("report"), str) and rt["report"].strip()):
+        out.append("a red-team record needs the report it rests on (a reference or its hash)")
+    lines = rt.get("lines")
+    if not (isinstance(lines, list) and lines and all(isinstance(x, str) and x.strip() for x in lines)):
+        out.append("a red-team record needs the lines it covers (line ids or firm refs)")
+    elif set(lines) - known:
+        out.append(f"a red-team record names {', '.join(sorted(set(lines) - known))}, not a line or firm ref of this key")
+    return out
+
+
 def _check_freeze(key: dict, gaps: list[dict]) -> list[str]:
-    """Gaps are frozen before any run (ADR 0106 rule 6): the frozen hash, then each dated change in order."""
+    """Gaps are frozen before any run (ADR 0106 rule 6): the frozen hash, then each dated change in order. A change
+    says truthfully whether run results had been seen: not seen (`runs_unseen: true`), or seen and passed by a red
+    team (`runs_unseen: false` with a `red_team` pass record; evals.md step 4). Anything else is refused."""
     fr = key.get("gaps_frozen") or {}
     if not gaps and not fr and not key.get("gap_changes"):
         return []
     if not fr.get("sha256") or not fr.get("date"):
         return ["gaps are not frozen (gaps_frozen needs date and sha256)"]
+    known = {x for ln in key.get("lines") or [] for x in [ln.get("id"), *(ln.get("from") or [])] if x}
+    known |= {x for coll, k in (("not_scored", "ref"), ("removed", "ref")) for n in key.get(coll) or [] if (x := n.get(k))}
     out, at = [], fr["sha256"]
     for c in key.get("gap_changes") or []:
-        if not c.get("date") or not str(c.get("why") or "").strip() or c.get("runs_unseen") is not True:
-            out.append("a gap change needs date, why and runs_unseen: true")
+        if not c.get("date") or not str(c.get("why") or "").strip():
+            out.append("a gap change needs date, why and runs_unseen: true, or a red-team pass record")
+        elif c.get("runs_unseen") is False:
+            out += _check_red_team(c.get("red_team"), known)
+        elif c.get("runs_unseen") is not True:
+            out.append("a gap change must say runs_unseen: true or false (false needs a red-team pass record)")
         if c.get("sha256_before") != at:
             out.append("a gap change does not follow the frozen gaps")
         at = c.get("sha256_after")

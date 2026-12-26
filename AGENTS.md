@@ -7,7 +7,8 @@ client. Public repo, open source under MIT ([ADR 0037](decisions/0037-open-sourc
 
 ```mermaid
 flowchart LR
-    pdf["PDF drawings"] --> reader["drawing reader<br/>bim/reader<br/>code first: walls of one storey"] --> ifc[("IFC file<br/>walls.json + walls.ifc<br/>bim/reader/write.py")]
+    pdf["PDF drawings"] --> vecf["page as lines:<br/>vector finders"] --> reader["drawing reader<br/>bim/reader<br/>code first: walls of one storey"] --> ifc[("IFC file<br/>walls.json + walls.ifc<br/>bim/reader/write.py")]
+    pdf --> pixf["page as a picture (scan):<br/>pixel finder, tested on<br/>code-made pictures only"] --> reader
     ai["the drawing expert (the AI)<br/>labels every candidate;<br/>code measures (W1.172)"] -.-> reader
     reader -.-> bim[("BIM model, always valid:<br/>the BIM model validator checks<br/>every add, refuses with a reason. add contract +<br/>wall checks 1-7 built (bim/bimmodel);<br/>fed by the drawing reader on<br/>generated firm-style sheets")]
     bim -.-> ifc
@@ -17,7 +18,9 @@ flowchart LR
     class ai,bim,qty,draft todo
 ```
 
-Solid: built and tested. Dashed: **not built yet** (what is next: the [work plan](requirements/workplan.md)). Today
+Solid: built and tested. Dashed: **not built yet** (what is next: the [work plan](requirements/workplan.md)). A page is
+lines (vector) or a picture (scan, image): two ways in, one flow, joined at the resolver
+([bim-reader.md](architecture/design/bim-reader.md#vector-pages-and-picture-pages-scans-image-pdfs-one-flow), [drawing survey](architecture/design/drawing-survey.md)). Today
 the drawing reader writes the IFC file itself; the BIM model's add contract and wall checks 1 to 7 are built
 ([bim model](architecture/design/bim-model.md)) and the drawing reader feeds them external walls from generated firm-style sheets
 (`bim/reader/offer.py`), not yet from real drawings. Storeys, wall heights and plain wall quantities (face areas, centre line, outer girth)

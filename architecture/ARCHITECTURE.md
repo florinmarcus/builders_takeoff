@@ -56,7 +56,10 @@ draft, so the BIM model and the quantities know no measuring standard ([ADR 0097
 
 ```mermaid
 flowchart LR
-    pdf[("PDF drawings")] --> reader["drawing reader<br/>bim/reader/"]
+    pdf[("PDF drawings")] --> vecf["a page drawn as lines:<br/>vector finders read its lines"]
+    pdf --> pixf["a page that is a picture (a scan,<br/>an image): the pixel finder reads its pixels<br/>(tested on code-made pictures only)"]
+    vecf --> reader["drawing reader, bim/reader/<br/>all candidates meet at the resolver;<br/>the AI labels, code measures"]
+    pixf --> reader
     habits["reader layers: core/ closed;<br/>finders/ and habits/ open:<br/>one habit piece each, on evidence"] --> reader
     learn["later: learns new drawing and<br/>take-off styles as habit pieces;<br/>the AI may propose one, the same<br/>gates accept or refuse it"] -.-> habits
     reader -- "add calls, generated<br/>sheets only so far" --> gate["BIM model validator<br/>bim/bimmodel/"]
@@ -74,6 +77,13 @@ flowchart LR
     classDef todo stroke-dasharray: 5 5
     class qty,nrm,ifc,learn todo
 ```
+
+**Vector page or picture page.** A PDF page is drawn as lines (vector), is a picture (a scan, an image PDF), or both.
+One flow, two ways in: the vector finders read the lines, the pixel finder reads the pictures, every finder runs on
+every page, and all candidates meet at the resolver before the AI labels and code measures:
+[bim-reader.md, vector pages and picture pages](design/bim-reader.md#vector-pages-and-picture-pages-scans-image-pdfs-one-flow)
+(what is built, and where the outside-wall prototype stands against it); which jobs hold picture pages:
+[drawing survey](design/drawing-survey.md).
 
 How each stage takes many drawing styles without an if-else per style: [bim.md, variation stage by stage](design/bim.md#variation-stage-by-stage)
 ([ADR 0099](../decisions/0099-design-for-variation.md), proposed). How a fix for one drawing habit stays away from
@@ -117,6 +127,7 @@ flowchart TD
     arch["ARCHITECTURE.md"] --> bim["design/bim.md<br/>the route"]
     bim --> reader["design/bim-reader.md"]
     reader --> rext["design/reader-extend.md<br/>add a habit or a finder"]
+    reader --> rjob["design/bim-reader-job.md<br/>a whole job: storeys, parts,<br/>heights, openings (designed, not built)"]
     bim --> bm["design/bim-model.md"]
     bim --> survey["design/drawing-survey.md"]
     arch --> calls["design/model-calls.md"]
@@ -138,6 +149,7 @@ flowchart TD
 |---|---|
 | [design/data-map.md](design/data-map.md) | where the firms' files live in S3: each prefix, who writes and reads it, the code that reads it (`evals/s3paths.py`) |
 | [design/reader-extend.md](design/reader-extend.md) | the recipe: add a drawing habit or a wall style finder; never touch the core |
+| [design/bim-reader-job.md](design/bim-reader-job.md) | designed, not built (W1.222): reading a whole job's outside walls into the BIM model: the drawing list, walls on every storey, parts, heights, openings; written from the outside-wall prototype |
 | [design/drawing-survey.md](design/drawing-survey.md) | the drawings of the 8 work-set jobs: kinds, scales, style |
 | [design/second-firm-split.md](design/second-firm-split.md) | the second firm's 4 jobs: profile and the 2 work / 2 holdout rule |
 | [design/code-guidelines.md](design/code-guidelines.md), [design/domain-model.md](design/domain-model.md) | layers, names, one job, early checks; contexts and words |

@@ -4,10 +4,24 @@ Item IDs: `W<area>.<n>`. The manager edits this file. Finished items are removed
 `python tools/next_id.py w`. Since the clean slate ([ADR 0095](../decisions/0095-clean-slate-for-the-bim-model-route.md))
 only items for the BIM-model route, the scoring and the gates stay here.
 
+## Roadmap to the pilots ([ADR 0112](../decisions/0112-both-pilot-firms-first.md))
+
+Both pilot firms, in this order. Each step ends with an estimator looking at the list.
+
+| Step | What a firm gets | For | State |
+|---|---|---|---|
+| 1 | a rough list: outside walls and their openings, one job (W1.226) | first firm | next |
+| 2 | inside walls, rooms, inside doors, wall type and status (W1.227) | both | not designed |
+| 3 | wall, floor and ceiling finishes, from the rooms | both | not designed |
+| 4 | floors, roof, foundations and the rest | first firm | not designed |
+| 5 | one live tender with each firm | both | after the holdout score |
+
 ## Area 1: the BIM-model route and its scoring
 
 | ID | Item | Who | State |
 |---|---|---|---|
+| W1.226 | Rough draft list for one work job: the prototype's saved walls and openings (branch `claude/proto-w1.220`) through the BIM model, quantities by code, written in the take-off format (`takeoff/`); every assumed number marked with its question | worker | next |
+| W1.227 | Design: inside walls, rooms, inside doors, wall type and status in the BIM model, for whole buildings and for lining work in existing ones | worker | next |
 | W1.151 | Drawing reader: PDF drawings to a BIM model, saved as an IFC file ([ADR 0094](../decisions/0094-route-builds-a-bim-model.md), [drawing reader](../architecture/design/bim-reader.md)) | worker | in progress (increment 2: walls on the generated Duplex plans) |
 | W1.152 | Clean slate: remove the old route, the old plugin and the night run; docs, ADRs and lists cleaned ([ADR 0095](../decisions/0095-clean-slate-for-the-bim-model-route.md)) | principal engineer | in progress (17 Dec) |
 | W1.159 | Always-valid BIM model: one add API; every add checked by plain code and refused with a reason (a door in a wall and narrower than it, wall ends join, rooms close and match the printed area, a storey's room areas sum to its floor area) ([ADR 0094](../decisions/0094-route-builds-a-bim-model.md) decision 5) | worker | next: add contract and wall checks 1 to 7 built (W1.161 part A, [bim model](../architecture/design/bim-model.md)); doors, windows, rooms not yet |
