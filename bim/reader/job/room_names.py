@@ -1,6 +1,6 @@
 """Room names, areas and sizes as a sheet prints them, and its own room list. Plain text and places in paper mm, no drawing file
 and no AI (design: architecture/design/bim-reader-job.md, "Room names, areas and sizes").
-Every number is the page's own text. What code cannot place is given back as unsure, with an id: never dropped in silence.
+Every number is the page's own text. An area code cannot tie to a name or to a row of the room list is given back with an id.
 """
 from __future__ import annotations
 
@@ -27,6 +27,9 @@ AREA = re.compile(r"(?<![\w.,/+\-])(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\
                   re.IGNORECASE)
 AREA_SAID = re.compile(r"\bfloor\s+area\b|\barea\s*[:=]|^\W*area\W*$|\b(?:approx\.?|approximately|gia|nia)\b|[:=()\[\]~]",
                        re.IGNORECASE)                # words that label the number; "area" alone may be the name's: Dining Area
+AREA_SEEN = re.compile(r"\d\s*(?:m\s?²|m\s?2(?!\d)|sq\.?\s?m(?:et(?:er|re)s?)?\b|sqm\b)", re.IGNORECASE)     # an area, read or not
+STRENGTH = re.compile(r"\d+\.\d+N")        # 10.4N, a block's strength
+SCALE = re.compile(r"(?<![\d:])1\s*:\s*\d{1,4}(?!\d)|\bscale\b|\bnts\b", re.IGNORECASE)
 IMPERIAL = re.compile(r"[\d.,]+\s*(?:sq\.?\s?ft|ft²|ft2|sqft)\b\.?", re.IGNORECASE)
 SIZE = re.compile(r"(?<![\w.,])(\d+(?:\.\d+)?)\s*(mm|m)?\s*[x×X]\s*(\d+(?:\.\d+)?)\s*(mm|m)?(?![\w.,])")
 
@@ -64,32 +67,47 @@ class Printed:
     names: tuple[RoomName, ...]
     room_list: tuple[Listed, ...]
     unsure: tuple[tuple[str, Text], ...]         # T1 ...: may be a room's name; not taken
+    lone_areas: tuple[tuple[str, Text], ...]     # A1 ...: area read, no name: anywhere on the sheet
 
 
 def room_names(texts: Iterable[Text], plan: tuple[float, float, float, float]) -> Printed:
     """The names printed inside the box `plan`, and the room list printed anywhere on the sheet."""
     texts = list(dict.fromkeys(texts))
-    listed = room_list([t for t in texts if not _inside(t, plan)])
+    rows = _rows([t for t in texts if not _inside(t, plan)])
+    listed = [row for _, row in rows]
     known = {r.number for r in listed if r.number}
     parts = [p for p in (_part(t, known) for t in texts if _inside(t, plan)) if p]
-    odd = [p.text for p in parts if p.odd]
-    labels = _labels([p for p in parts if not p.odd])
+    scales = [t for t in texts if SCALE.search(t.text)]
+    labels = _labels([p for p in parts if not (p.name and _ends_in_plan(p.name) and any(_beside(p.text, t) for t in scales))])
     sure = {p.text.style for label in labels if _anchored(label) for p in label if p.name}
     if not sure:                                  # no area and no number on the plan: the style most room words are written in
         votes = Counter(p.text.style for label in labels for p in label if p.name and _is_room(p.name))
         sure = {max(votes, key=lambda s: (votes[s], str(s)))} if votes else set()
-    names, unsure = [], odd
+    names, unsure, tied = [], [], {t for t, _ in rows}
     for label in labels:
         said = [p for p in label if p.name]
-        if not said:                              # an area with no name; a number alone is any tag
-            unsure += [p.text for p in label if p.area is not None]
+        if not said:
             continue
         name = " ".join(p.name for p in said)
         if _anchored(label) or (said[0].text.style in sure and _is_room(name)):
             names.append(_named(label, name, said))
+            tied |= {p.text for p in label if p.area is not None}
         elif said[0].text.style in sure or _is_room(name):
             unsure += [p.text for p in said]
-    return Printed(tuple(_with_list(names, listed)), tuple(listed), tuple((f"T{i}", t) for i, t in enumerate(unsure, 1)))
+    lone = [t for t in texts if AREA_SEEN.search(t.text) and t not in tied]
+    return Printed(tuple(_with_list(names, listed)), tuple(listed), tuple((f"T{i}", t) for i, t in enumerate(unsure, 1)),
+                   tuple((f"A{i}", t) for i, t in enumerate(lone, 1)))
+
+
+def area_to_check(who: Sequence[RoomName]) -> tuple[float, str] | None:
+    """The area the sheet gives for a space that holds these rooms, m2, and where it comes from. None when one of them has none."""
+    own = [(n.area, "printed at the name" if n.area_from == "plan" else "from the sheet's room list") if n.area is not None
+           else (n.size[0] * n.size[1], "calculated from the printed sizes") if n.size else None for n in who]
+    if not own or None in own:
+        return None
+    if len(own) == 1:
+        return own[0]
+    return sum(a for a, _ in own), "summed: " + " + ".join(f"{a:g} ({how})" for a, how in own)
 
 
 def rooms_among(names: Sequence[RoomName]) -> list[RoomName]:
@@ -113,7 +131,6 @@ class _Part:
     number: str | None = None
     area: float | None = None
     size: tuple[float, float] | None = None
-    odd: bool = False                   # a name with no room word on one line with an area: a room, or some other thing
 
 
 def _part(t: Text, known: Collection[str] = ()) -> _Part | None:
@@ -122,26 +139,26 @@ def _part(t: Text, known: Collection[str] = ()) -> _Part | None:
     left = IMPERIAL.sub(" ", " ".join(t.text.split()))
     areas = {float(m[1].replace(",", "")) for m in AREA.finditer(left)}
     sizes = [_size(m) for m in SIZE.finditer(left)]
-    if len(areas) > 1 or len(sizes) > 1 or None in sizes:
+    if len(areas) > 1 or len(AREA_SEEN.findall(left)) > len(AREA.findall(left)):       # which one, or a number code cannot read
         return None
+    if re.fullmatch(r"(?:floor )?area\s*[:=]", left, re.IGNORECASE):                # "Area:" on a line of its own: it only holds the label together
+        return _Part(t)
     rest = SIZE.sub(" ", AREA.sub(" ", left))
     if areas:
         rest = AREA_SAID.sub(" ", rest)
     words = rest.strip(" -–/,;.").split()
     number = None
     for i in (0, -1):
-        if words and number is None and (NUMBER.fullmatch(words[i]) or (i == 0 and words[i] in known)):
+        if words and number is None and (
+                (NUMBER.fullmatch(words[i]) and not STRENGTH.fullmatch(words[i])) or (i == 0 and words[i] in known)):
             number = words.pop(i)
     name = " ".join(words).strip(" -–,;") or None
     if name and (len(words) > LONGEST or not (re.search(r"[^\W\d]{2}", name) or _is_room(name)) or _blocked(name) or re.search(r"[²³%°]", name)
-                 or (sizes and not _is_room(name))
+                 or ((areas or sizes) and not _is_room(name))
                  or (not _is_room(name) and re.search(r"\d{2}|\d[^\W\d]|[^\W\d]\d|_", name))):
         return None
-    if not (name or number or areas or sizes):
-        return None
-    if name and areas and not _is_room(name):
-        return _Part(t, odd=True)
-    return _Part(t, name, number, next(iter(areas), None), sizes[0] if sizes else None)
+    size = sizes[0] if len(sizes) == 1 else None
+    return _Part(t, name, number, next(iter(areas), None), size) if name or number or areas or size else None
 
 
 def _size(m: re.Match) -> tuple[float, float] | None:
@@ -230,6 +247,11 @@ def _named(label: list[_Part], name: str, said: list[_Part]) -> RoomName:
 
 def room_list(texts: Sequence[Text]) -> list[Listed]:
     """The rows of the sheet's room list: a number or a name, or both, and an area at the end of the same row."""
+    return [row for _, row in _rows(texts)]
+
+
+def _rows(texts: Sequence[Text]) -> list[tuple[Text, Listed]]:
+    """Each row of the room list with the text its area stands in."""
     parts = [(t, _part(t), _cell(t)) for t in texts if not t.turned]
     rows = []
     for t, p, _ in parts:
@@ -242,8 +264,8 @@ def room_list(texts: Sequence[Text]) -> list[Listed]:
         numbered = beside[0] if beside and beside[0][1][0] else None
         row = Listed(numbered and numbered[1][0], named and named[1][1], p.area)
         if (row.name and not _blocked(row.name)) or (not row.name and row.number and NUMBER.fullmatch(row.number)):
-            rows.append((t.box[2], (named or numbered)[0], row))
-    return [r for a, b, r in rows if min(_in_column(a, [x[0] for x in rows]), _in_column(b, [x[1] for x in rows])) >= LIST_ROWS]
+            rows.append((t.box[2], (named or numbered)[0], t, row))
+    return [(t, r) for a, b, t, r in rows if min(_in_column(a, [x[0] for x in rows]), _in_column(b, [x[1] for x in rows])) >= LIST_ROWS]
 
 
 def _in_column(x: float, others: list[float]) -> int:
@@ -289,7 +311,20 @@ def _is_room(name: str) -> bool:
 
 
 def _blocked(name: str) -> bool:
-    return bool({*_words(name)} & {*WORDS["not_room"]})
+    words = {*_words(name)}
+    return bool(words & {*WORDS["not_room"]}) or (_ends_in_plan(name) and bool(words & {*WORDS["title"]}))
+
+
+def _ends_in_plan(name: str) -> bool:
+    """How a drawing's title ends. "Open plan" is how a room is laid out."""
+    last = SCALE.sub(" ", name.lower()).split()[-2:]
+    return bool(last) and last[-1] in ("plan", "plans") and last[0] != "open"
+
+
+def _beside(a: Text, b: Text) -> bool:
+    """The same line, or the next one above or below it, or straight after it."""
+    high = max(a.box[3] - a.box[1], b.box[3] - b.box[1])
+    return all(max(a.box[k], b.box[k]) - min(a.box[k + 2], b.box[k + 2]) <= high for k in (0, 1))
 
 
 def _key(name: str) -> str:
@@ -301,4 +336,4 @@ def _inside(t: Text, box) -> bool:
     return box[0] <= x <= box[2] and box[1] <= y <= box[3]
 
 
-__all__ = ["Listed", "Printed", "RoomName", "Text", "room_list", "room_names", "rooms_among"]
+__all__ = ["Listed", "Printed", "RoomName", "Text", "area_to_check", "room_list", "room_names", "rooms_among"]

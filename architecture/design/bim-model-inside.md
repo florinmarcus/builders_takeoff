@@ -622,6 +622,10 @@ the second mended a list row that gave a bare count as a room's number.
 
 **Read this with the numbers:**
 
+- **The fairer number is 91%.** On 24 counted plans with readable text that were not used to build it, code read 421 of 465 names, under the 95% mark, and
+  0 of 286 areas wrong. Looked at once; nothing was tuned on them. W1.241 then mended two faults that also occur there (a strength read as a
+  room number, "open plan" refused): 434 of 465 (93%), which is no longer a blind number. Most misses left are short forms (P284). Three
+  more plans have no readable text: 0 of 93.
 - **Fewer rooms are held, and that is right.** 18 room results went from held to assumed, each with its question: 12 were 11% to 52% out, 6 were
   6% to 8% out.
 - **About two in five held rooms are still not checked:** 103 of 288. F-007 and F-009 print no area at all. They are listed so.
@@ -648,9 +652,9 @@ Held, not assumed, before and after; then checked and not checked. Each row adds
 - **The first review of the push found three layouts not drawn before**: the number under the name, "area" as a word of the name, and an odd name on one line
   with its area. Repaired after the runs; the repaired code reads the very same names, areas and list off all seven plans, so no room result moves.
 - **The names missed:** three lifts whose text runs on into a product's name or size; three printed only on outside dimension strings; one in a note's style.
-- **The other 27 counted plans, looked at once, after the last change** (names only, no rooms built, nothing changed for them): 421 of 465 names
-  on the 24 with readable text (**91%, under the mark**), 0 of 286 areas wrong. 13 of the 44 misses are on one sheet, where the note
-  "10.4N" was taken for a room number and set the wrong style; most others are short forms (P284). Three sheets have no readable text: 0 of 93.
+- **W1.241 settled the second review:** no line with an area vanishes, each area names its source, a strength is no room number. The 30 readings
+  were built again: every room result and every number above is the same. In them 18 areas on the seven sheets are tied to no name, none of them on a
+  plan: seven subtotals and totals each on the two sheets with a room list, and four storey areas on another.
 
 ## What the documents in git cannot tell us
 

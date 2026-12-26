@@ -358,7 +358,7 @@ flowchart TD
   (P282).
 
 <a id="room-names"></a>
-### Room names, areas and sizes (built, W1.240)
+### Room names, areas and sizes (built, W1.240, W1.241)
 
 The sheet's own numbers are the only second opinion on a room. Before W1.240 code read a name only straight above a bare area, so on most sheets
 nothing checked a room. Used today by the rough [rooms reading](bim-model-inside.md#result-of-room-names).
@@ -374,23 +374,34 @@ flowchart TD
     anch -- "yes" --> name["a room's name; its style is<br/>the sheet's style for names"]
     anch -- "no" --> style{"a room word, written in<br/>the sheet's style for names?"}
     style -- "yes" --> name
-    style -- "one of the two" --> unsure["unsure: listed with an id, asked about;<br/>the AI may say which id is a name"]
+    style -- "one of the two" --> unsure["unsure: listed with an id, asked about"]
+    unsure -.-> ai["not built: the AI says<br/>which id is a room's name"]
     table["the sheet's room list:<br/>rows that end in an area"] -- "by number, or by a name printed<br/>once in both" --> name
-    name --> check["area, or width x length, to the<br/>BIM model validator: room-area"]
+    label -- "an area, tied to no name" --> lone["area read, no name:<br/>listed with an id and its place"]
+    name --> check["the area to check against, with its source,<br/>to the BIM model validator: room-area"]
+    classDef todo stroke-dasharray: 5 5
+    class ai todo
 ```
 
-- **Every number is the page's own text.** Width x length is multiplied by code, so it is marked calculated.
+- **Every number is the page's own text, and carries its source:** printed at the name; from the sheet's room list; calculated from printed sizes
+  (width x length, multiplied by code); or summed, naming each part.
 - **The style does the work.** A sheet writes its room names in one font, height and colour. The same words on an outside dimension
   string or in a note are written in another. With no area and no number on the plan, the style is the one most room words are written in.
 - **A size under a lift, a shower or a stair is the product's**, not the room's.
-- **An area is never dropped in silence.** On one line with a name that has no room word, or with no name at all, it is unsure: listed with an id.
-  Only the area of a thing that is no room (a window, a total) is not taken.
+- **Every line that holds an area is in one of three places:** tied to a name, a row of the room list, or listed as "area read, no name" (`A1` ...) with
+  its text and place. That goes for the whole sheet, and also for totals, windows, a line with two areas, and an area code sees but cannot read ("12,5 m2").
+  Those on the plan are asked about. An area is seen by its unit: a digit, then m2, m², sq m or sqm. One in square feet only, or with no unit, is not seen.
+- **Names have no such rule.** A line with a room word that is a note, a title, or over six words is not listed when it holds no area.
+- **A size code cannot read** ("3 x 4", with no unit) is left out; the name and the area beside it stay.
 - **Number over the name, or under it:** what most of the sheet's labels with a number start with, the number or the name, is how this sheet writes.
-- **The plan and the list disagree:** the plan's number stands, and the difference is a question.
-- **Two rooms open into each other** are checked against both areas added up; with one of them not printed, the space is not checked.
+- **A strength is no room number:** 10.4N, unless the sheet's own room list has it.
+- **A drawing's title is no room:** it stands off the plan, or its last word is "plan" beside a storey word or a scale. "Open plan" is a way to lay out a room.
+- **The name and the list disagree:** the number at the name stands, and the difference is a question.
+- **Two rooms open into each other** are checked against both areas added up; with one of them not given, the space is not checked.
 - **The words are data** (`room_words.json`): a new word is a new entry, no code.
-- **Limits.** Text inside a picture is not read. An odd word or a short form with no area and no number stays unsure or unread (P284). The step
-  that asks the AI about the ids is not built. Width x length is proved on cases drawn by code only: no counted plan prints one for a room.
+- **Limits.** A row of the room list that no name on the plan matches is kept in the output, not asked about; one number with two areas in the list
+  leaves its room not checked. A bare decimal printed with a name, such as a level, reads as the room's number. Text inside a picture is not read. An odd word or a short form with no area and no number stays unsure or unread (P284). Width x length is
+  proved on cases drawn by code only: no counted plan prints one for a room.
 
 ## 4. Parts of a building
 
@@ -819,7 +830,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
-| `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240); tests in `tests/test_room_names.py` |
+| `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
 | `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |
 | `bim/reader/job/openings.py`, opening finders and the schedule reader as plug-ins | step 6 |

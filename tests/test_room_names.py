@@ -1,7 +1,14 @@
 """Room names, areas and sizes as sheets print them (W1.240), each case drawn by code: text lines with their places in paper mm."""
 from __future__ import annotations
 
-from bim.reader.job.room_names import RoomName, Text, room_list, room_names, rooms_among
+from bim.reader.job.room_names import (
+    RoomName,
+    Text,
+    area_to_check,
+    room_list,
+    room_names,
+    rooms_among,
+)
 
 PLAN = (0.0, 0.0, 300.0, 200.0)
 ROOM, SMALL, TAG = ("Sans-Bold", 8.0, 0), ("Sans", 5.0, 0), ("Sans", 7.0, 0)
@@ -77,15 +84,71 @@ def test_area_as_a_word_of_the_name():
         assert read(line(text, 80, 50)) == [(None, name, area, None)]
 
 
-def test_an_odd_name_on_one_line_with_its_area_is_unsure_never_dropped():
-    got = room_names([line("Hall", 50, 50), line("Quiet Working 12.7 m²", 150, 50), line("Window 1.2 m²", 150, 80)], PLAN)
-    assert [n.name for n in got.names] == ["Hall"]
-    assert [t.text for _, t in got.unsure] == ["Quiet Working 12.7 m²"]
+def test_the_word_area_on_a_line_of_its_own_is_no_part_of_the_name():
+    got = read(line("BEDROOM 3", 50, 47), line("Area:", 50, 50), line("18.9 m²", 50, 53, SMALL))
+    assert got == [(None, "BEDROOM 3", 18.9, None)]
+    assert read(line("DRESSING", 50, 47), line("AREA", 50, 50)) == [(None, "DRESSING AREA", None, None)]        # no colon: a name's word
 
 
-def test_an_area_with_no_name_is_unsure_never_dropped():
-    got = room_names([line("Hall", 50, 50), line("12.7 m²", 150, 50)], PLAN)
-    assert [t.text for _, t in got.unsure] == ["12.7 m²"]
+def lone(*texts, plan=PLAN):
+    return [t.text for _, t in room_names(texts, plan).lone_areas]
+
+
+def test_every_line_with_an_area_tied_to_no_name_is_listed():
+    """An odd name, no name, two areas, a name over six words, a digit pair, a thing that is no room, a number code cannot read."""
+    lines_ = ["Quiet Working 12.7 m²", "12.7 m²", "Kitchen 12.5 m² 14.0 m²", "Kitchen dining and family living room area 40 m²",
+              "Unit 12 45.0 m2", "Window 1.2 m²", "Total 31.7 m²", "Kitchen 12,5 m2", "Slab +5 m²"]
+    for text in lines_:
+        got = room_names([line("Hall", 50, 50), line(text, 150, 100)], PLAN)
+        assert [n.name for n in got.names] == ["Hall"], text
+        assert [(i, t.text) for i, t in got.lone_areas] == [("A1", text)]
+
+
+def test_an_area_tied_to_a_name_or_to_a_row_of_the_list_is_not_lone():
+    assert lone(line("Hall", 50, 50), line("9.1 m²", 50, 53.4, SMALL), *listed(ROWS)) == ["31.7 m²", "31.7 m²"]     # the two totals
+
+
+def test_an_area_off_the_plan_is_listed_too():
+    assert lone(line("Hall", 50, 50), line("439.9 sqm", 400, 100)) == ["439.9 sqm"]
+
+
+def test_no_area_beside_a_load_is_seen():
+    assert lone(line("5.0 kN/m²", 50, 50), line("0.18 W/m²K", 50, 90)) == []
+
+
+def test_a_size_code_cannot_read_costs_only_the_size():
+    assert read(line("Kitchen 12.5 m² 3 x 4", 80, 50)) == [(None, "Kitchen", 12.5, None)]
+
+
+def test_open_plan_is_a_rooms_name():
+    assert read(line("Open Plan Kitchen 30 m²", 80, 50)) == [(None, "Open Plan Kitchen", 30.0, None)]
+    assert read(line("Open Plan Kitchen", 80, 50), line("30 m²", 80, 53.4)) == [(None, "Open Plan Kitchen", 30.0, None)]
+    assert read(line("Kitchen Open Plan", 80, 50)) == [(None, "Kitchen Open Plan", None, None)]
+
+
+def test_a_drawing_title_on_the_plan_is_no_room():
+    """"Plan" as the last word, beside a storey or a scale: on the line, or on the line under it."""
+    hall = line("Hall", 50, 50)
+    for title in (["Basement Plan"], ["Proposed Kitchen Plan"], ["Kitchen Plan 1:20"], ["Kitchen Plan", "1 : 20"], ["Kitchen Plan", "Scale 1:20"]):
+        got = read(hall, *[line(t, 150, 100 + 3.4 * k) for k, t in enumerate(title)])
+        assert got == [(None, "Hall", None, None)], title
+
+
+def test_a_strength_is_no_room_number():
+    """10.4N was read as a room's number, so the notes' style became the style of the names (found on a real sheet, P284)."""
+    got = read(line("10.4N BLOCKWORK PIER", 150, 50, TAG), line("Store", 50, 50), line("Hall", 50, 90))
+    assert got == [(None, "Store", None, None), (None, "Hall", None, None)]
+    assert read(line("00.2.N", 50, 47), line("Store", 50, 50)) == [("00.2.N", "Store", None, None)]
+
+
+def test_what_an_outline_is_checked_against_and_where_that_comes_from():
+    plan, row = RoomName("Hall", (0, 0), area=9.0, area_from="plan"), RoomName("Store", (0, 0), area=2.0, area_from="list")
+    sized, bare = RoomName("Snug", (0, 0), size=(3.0, 4.0)), RoomName("Den", (0, 0))
+    assert area_to_check([plan]) == (9.0, "printed at the name")
+    assert area_to_check([row]) == (2.0, "from the sheet's room list")
+    assert area_to_check([sized]) == (12.0, "calculated from the printed sizes")
+    assert area_to_check([plan, row]) == (11.0, "summed: 9 (printed at the name) + 2 (from the sheet's room list)")
+    assert area_to_check([plan, bare]) is None and area_to_check([]) is None
 
 
 def test_a_printed_width_by_length():

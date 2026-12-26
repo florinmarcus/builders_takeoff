@@ -37,13 +37,15 @@ from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, empty_regions, free_ends
 from bim.reader.job.faces import faces, moved_out
-from bim.reader.job.room_names import Text, room_names, rooms_among
+from bim.reader.job.room_names import Text, area_to_check, room_names, rooms_among
 from bim.reader.job.settle import Strip, settle
 from bim.reader.sheet_vectors import read_vectors
 
 FACE_MM = 1.2                   # a pier's side snaps to a drawn line this close on paper
 END_MM = 1.6                    # a traced end snaps to a line drawn across it this close
 BESIDE_MM = 0.4
+PRINTED = {"printed at the name": Basis.DIMENSIONED, "from the sheet's room list": Basis.SCHEDULE,
+           "calculated from the printed sizes": Basis.CALCULATED, "summed": Basis.CALCULATED}
 # what the AI may say stands in a gap, and the edge it makes; anything else closes nothing
 KINDS = {"open between rooms": "open", "glazed screen": "other", "not sure": "assumed",
          "wall line through an opening": "assumed"}
@@ -273,15 +275,20 @@ def main(config: Path, run: Path) -> None:
     names = printed.names
     for n in names:
         if n.listed is not None:
-            ask(f"{n.number or n.name}: the plan prints {n.area} m2 and the room list {n.listed} m2: which is right?", n.name)
+            ask(f"{n.number or n.name}: the name prints {n.area} m2 and the room list {n.listed} m2: which is right?", n.name)
     if printed.unsure:
         ask("which of these printed texts is a room's name? " + "; ".join(f"{i} {t.text}" for i, t in printed.unsure), st)
-    rooms, rg = {}, []
+    on_plan = [(i, t) for i, t in printed.lone_areas if inside(t.box, cfg["plan_box_mm"])]
+    if on_plan:
+        ask("area read, no name: which room is each? " + "; ".join(f"{i} {t.text}" for i, t in on_plan), st)
+    rooms, rg, area_from = {}, [], {}
     for i, r in enumerate(regions):
         rid = f"RG{i + 1}"
         mine = [n for n in names if g.point_in(up(n.at), r.points)]
         who = rooms_among(mine)
-        labels, area = [n.name for n in who], area_printed(who)
+        labels, check_m2 = [n.name for n in who], area_to_check(who)
+        area = Value(check_m2[0], PRINTED[check_m2[1].split(":")[0]]) if check_m2 else None
+        area_from[rid] = check_m2[1] if check_m2 else None
         middle = g.area_where([r.points], all)[1]
         word = word_at(words["RG"], rid, middle)
         rg.append({"id": rid, "names": labels, "area_m2": r.area, "at": middle, "is": word.get("is"),
@@ -305,10 +312,11 @@ def main(config: Path, run: Path) -> None:
         log.append({"id": rid, "answer": r_.id if r_.accepted else r_.rule})
         if not r_.accepted:
             not_held.append({"id": rid, "what": "room", "names": labels, "rule": r_.rule, "message": r_.message,
-                             "outline_m2": r.area, "printed_m2": area.number if area else None})
+                             "outline_m2": r.area, "printed_m2": area.number if area else None,
+                             "printed_from": area_from[rid]})
             if r_.rule == "room-area":                        # the third look changes nothing here: held, marked
                 r_ = model.add_room(RoomIn(**room, outline_basis=Basis.ASSUMED, outline_question=ask(
-                    f"outline {r.area:.2f} m2, printed {room['printed_area'].number} m2", rid)))
+                    f"outline {r.area:.2f} m2, the sheet gives {area.number:g} m2 ({area_from[rid]})", rid)))
         if r_.accepted:
             rooms[r_.id] = rid
     check = floor_check(model, st, names_read=[(n.name, up(n.at)) for n in names], piers=piers,
@@ -325,12 +333,19 @@ def main(config: Path, run: Path) -> None:
            "rooms": {i: {"region": rooms[i], "is": words["RG"].get(rooms[i], {}).get("is"), "names": r.names, "outline_m2": r.outline_area,
                          "outline_basis": r.outline_basis.value,
                          "printed_m2": r.printed_area.number if r.printed_area else None,
+                         "printed_from": area_from[rooms[i]],
                          "floor_m2": qty.floor_area(model, i).number, "floor_basis": qty.floor_area(model, i).basis.value,
+                         "floor_from": f"no safe outline, so the area the sheet gives: {area_from[rooms[i]]}"
+                         if r.printed_area is not None and qty.floor_area(model, i) is r.printed_area else
+                         f"area inside the walls, scaled at 1:{found['scale']}",
                          "ceiling": r.ceiling, "height_m": r.height.number, "loops": [[
                              {"from": e.start, "to": e.end, "kind": e.kind, "id": e.id, "face": e.face} for e in loop]
                              for loop in r.loops], "source": r.source.how} for i, r in model.rooms.items()},
            "names_read": [vars(n) for n in names], "room_list": [vars(x) for x in printed.room_list],
-           "unsure_texts": [{"id": i, "text": t.text, "box": t.box} for i, t in printed.unsure], "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
+           "unsure_texts": [{"id": i, "text": t.text, "box": t.box} for i, t in printed.unsure],
+           "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": inside(t.box, cfg["plan_box_mm"])}
+                                 for i, t in printed.lone_areas],
+           "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
            "refusals_by_rule": dict(Counter(x["answer"] for x in log if not re.fullmatch(r"[WR]\d+", x["answer"]))),
            "settled": [{"id": a, "by": b} for a, b in done.gave_way], "log": log, "questions_from_check": len(model.questions) - before,
            "questions": [{"id": x.id, "cause": x.cause, "elements": x.elements} for x in model.questions.values()],
@@ -411,6 +426,10 @@ def boxed(box, lines: Lines, bodies):
     return ((at[0], at[2]), (at[1], at[2]), (at[1], at[3]), (at[0], at[3]))
 
 
+def inside(box, plan) -> bool:
+    return plan[0] <= (box[0] + box[2]) / 2 <= plan[2] and plan[1] <= (box[1] + box[3]) / 2 <= plan[3]
+
+
 def page_texts(plan: str) -> list[Text]:
     """The page's text lines with their places, and the font, height and colour each is written in."""
     page = pymupdf.open(plan)[0]
@@ -427,15 +446,6 @@ def page_texts(plan: str) -> list[Text]:
                 out.append(Text(text, (r.x0 * MM, r.y0 * MM, r.x1 * MM, r.y1 * MM), (
                     most["font"], round(most["size"] * 2) / 2, most["color"]), abs(way.y) > abs(way.x)))
     return out
-
-
-def area_printed(who) -> Value | None:
-    """What the sheet prints to check a space against: its room's area, or width x length; for rooms open to each other, all of
-    them added up. None when one of them has nothing printed."""
-    areas = [n.area if n.area is not None else n.size[0] * n.size[1] if n.size else None for n in who]
-    if not areas or None in areas:
-        return None
-    return Value(sum(areas), Basis.DIMENSIONED if len(who) == 1 and who[0].area is not None else Basis.CALCULATED)
 
 
 if __name__ == "__main__":
