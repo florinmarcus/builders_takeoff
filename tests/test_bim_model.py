@@ -1622,6 +1622,89 @@ def test_foot_a_missing_foot_on_a_storey_with_one_below_allows_nothing_below_the
     assert isinstance(m.add_opening(door("W1", 1.0, 2.4, 2.1)), Accepted)
 
 
+# ---- a storey added below walls already held, and checks across parts: any order of adds (W1.229) -----------
+
+def upper(foot, *openings, level=2.7):
+    """Storey 01 alone, with one 6 m wall (W1, foot as given) and its openings; the storey below is not added yet."""
+    m = BimModel()
+    assert m.ask("threshold level not read", "01", ("C1",)) == Accepted("Q1")
+    assert isinstance(m.add_storey(storey("01", level)), Accepted)
+    assert m.add_wall(wall((0, 0), (6, 0), storey="01", foot=foot)) == Accepted("W1")
+    for o in openings:
+        assert isinstance(m.add_opening(o), Accepted)
+    return m
+
+
+FOOT = Value(0.15, Basis.DIMENSIONED)
+NOT_READ = Value(None, Basis.MISSING, "Q1")
+LOW_DOOR = door("W1", 1.0, 2.4, 2.1, sill_value=Value(-0.5, Basis.SCALED))     # its sill is 0.5 m below the floor
+TALL_DOOR = door("W1", 1.0, 2.4, 2.9, sill_value=NOT_READ)                      # taller than the 2.7 m wall
+
+
+def test_foot_refuses_a_storey_added_below_a_wall_with_its_foot_below_the_floor():
+    m = upper(FOOT)
+    r = refuse(m, lambda m: m.add_storey(storey("00", 0.0)), "wall-foot")
+    assert r.numbers == {"foot_below": 0.15, "floor_level": 0.0, "level_above": 2.7}
+    assert r.nearby == ("W1",) and "01" in r.message
+    m = BimModel()                                           # the other order: the wall is refused, same rule
+    m.add_storey(storey("00", 0.0)), m.add_storey(storey("01", 2.7))
+    refuse(m, add(wall((0, 0), (6, 0), storey="01", foot=FOOT)), "wall-foot")
+
+
+def test_foot_refuses_a_storey_below_an_assumed_foot_and_below_a_closed_storey():
+    refuse(upper(Value(0.15, Basis.ASSUMED, "Q1")), lambda m: m.add_storey(storey("00", 0.0)), "wall-foot")
+    m = BimModel()
+    m.add_storey(storey("01", 2.7))
+    for w in box():
+        m.add_wall(WallIn(**{**w.__dict__, "storey": "01", "foot_below": FOOT}))
+    assert isinstance(m.close_storey("01"), Accepted)
+    assert refuse(m, lambda m: m.add_storey(storey("00", 0.0)), "wall-foot").nearby == ("W1", "W2", "W3", "W4")
+
+
+@pytest.mark.parametrize("o,numbers", [
+    (LOW_DOOR, {"sill": -0.5, "wall_foot": 0.0}),
+    (TALL_DOOR, {"height": 2.9, "wall_height": 2.7, "wall_foot": 0.0})])
+def test_foot_refuses_a_storey_below_a_missing_foot_whose_opening_needs_one(o, numbers):
+    m = upper(NOT_READ, o)                                   # accepted while the foot could be 1.0 m down
+    r = refuse(m, lambda m: m.add_storey(storey("00", 0.0)), "wall-foot")
+    assert r.numbers == {**numbers, "floor_level": 0.0, "level_above": 2.7} and r.nearby == ("W1", "O1")
+    m = upper(NOT_READ)                                      # the other order: the opening is refused
+    assert isinstance(m.add_storey(storey("00", 0.0)), Accepted)
+    refuse(m, put(o), "opening-in-height")
+
+
+@pytest.mark.parametrize("foot", [None, Value(0.0, Basis.DIMENSIONED), NOT_READ])
+def test_foot_a_storey_below_walls_that_can_stand_on_their_floor_is_accepted(foot):
+    m = upper(foot, door("W1", 1.0, 2.4, 2.1))
+    assert isinstance(m.add_storey(storey("00", 0.0)), Accepted)
+
+
+def test_foot_a_storey_that_is_not_below_in_the_same_part_is_accepted():
+    m = upper(FOOT)
+    assert isinstance(m.add_storey(storey("02", 5.4)), Accepted)             # above
+    assert isinstance(m.add_storey(wing_storey()), Accepted)                 # below, but of another part
+    gone = Value(None, Basis.MISSING, "Q1")
+    assert isinstance(m.add_storey(StoreyIn("00", gone, gone, SRC)), Accepted)       # its level is not read: waits
+
+
+@pytest.mark.parametrize("host_storey,new_storey", [("wing 00", "00"), ("00", "wing 00")])
+@pytest.mark.parametrize("host_first", [True, False])
+@pytest.mark.parametrize("own", [False, True])
+def test_lining_is_wall_is_judged_across_parts_when_they_close(host_storey, new_storey, host_first, own):
+    m = block_and_wing()                                     # the block's old outside wall now stands inside
+    q = m.ask("type not told", "00", ("C1",)).id
+    host = inside((10, 2.2), (10, 4.8), T, storey=host_storey)
+    lining = inside((9.76, 2.3), (9.76, 4.7), status="new", type_question=q, storey=new_storey, own=own)
+    for w in (host, lining) if host_first else (lining, host):
+        assert isinstance(m.add_wall(w), Accepted)           # on add each is judged on its own storey only
+    if own:
+        assert isinstance(m.close_storey("00", ("wing 00",)), Accepted)
+        return
+    r = refuse(m, lambda m: m.close_storey("00", ("wing 00",)), "lining-is-wall")
+    assert r.numbers == pytest.approx({"gap": 0.04, "along": 2.4, "length": 2.4})
+    assert r.nearby == (("W10", "W9") if host_first else ("W9", "W10"))      # the lining, then the wall it is on
+
+
 # ---- inside the building: wall types, status, own height (W1.228; architecture/design/bim-model-inside.md) ------
 
 def wall_type(mark="P1", use="partition", frame="metal stud", thickness=0.1, source=SRC):
