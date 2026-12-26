@@ -205,10 +205,38 @@ def test_an_edit_in_a_worktree_has_the_page_of_its_own_path(repo, worktree, caps
     assert "edit bim/plans.py" in err and BIM in err
 
 
-def test_a_commit_in_a_folder_the_gate_cannot_name_is_refused(repo, capsys):
+@pytest.mark.parametrize("cmd", [
+    "(cd {o} && ls) && git commit -m 'W1.5: x'", "bash -c 'cd {o} && ls'; git commit -m 'W1.5: x'",
+    "pushd {o} && popd && git commit -m 'W1.5: x'", "cd {o}; cd -; git commit -m 'W1.5: x'",
+    "echo $(cd {o}; ls); git commit -m 'W1.5: x'", "cd {o} && cd {r} && git commit -m 'W1.5: x'",
+    "cd {o} && git -C {r} commit -m 'W1.5: x'", "cd {o} && env -C {r} git commit -m 'W1.5: x'",
+    "cd bim && (cd {o}); cd .. && git commit -m 'W1.5: x'"])
+def test_a_cd_that_ends_with_its_shell_does_not_hide_the_commit(repo, tmp_path, cmd, capsys):
+    git_init(tmp_path / "other")
+    put(repo, "bim/plans.py", "x = 2\n")
     read(repo, ARCH)
-    assert bash(repo, "cd $X && git commit -m 'W1.5: x'") == 2
+    cmd = cmd.format(o=(tmp_path / "other").as_posix(), r=repo.as_posix())
+    assert bash(repo, cmd) == 2
+    assert f"{BIM} (for bim/plans.py)" in capsys.readouterr().err
+    read(repo, BIM)
+    assert bash(repo, cmd) == 0
+
+
+@pytest.mark.parametrize("cmd", ["cd $X && git commit -m 'W1.5: x'", "(cd $X); git commit -m 'W1.5: x'",
+                                 "git --git-dir=/x/.git commit -m 'W1.5: x'", "GIT_DIR=/x/.git git commit -m 'W1.5: x'",
+                                 "export GIT_WORK_TREE=/x; git commit -m 'W1.5: x'"])
+def test_a_commit_in_a_folder_the_gate_cannot_name_is_refused(repo, cmd, capsys):
+    read(repo, ARCH)
+    assert bash(repo, cmd) == 2
     assert "Write the folder out" in capsys.readouterr().err
+    assert bash(repo, cmd.replace("commit -m 'W1.5: x'", "status")) == 0       # only a commit is judged
+
+
+def test_a_page_read_in_a_blocked_call_does_not_count(repo):
+    put(repo, "bim/plans.py", "x = 2\n")
+    cmd = f"cat {ARCH} && cat {BIM} && git commit -am 'W1.5: x'"
+    assert bash(repo, cmd) == 2
+    assert bash(repo, cmd) == 2                                       # the first call never ran
 
 
 def test_a_commit_in_another_repo_is_not_checked(repo, tmp_path):
@@ -266,6 +294,11 @@ def test_a_code_commit_without_principles_in_its_brief_is_refused(repo, brief, w
     commit(repo, "W1.5: x", **{"bim__plans.py": "x = 2\n"}, **({"requirements__briefs__W1.5.md": brief} if brief else {}))
     (p,) = problems(repo)
     assert why in p and "Principle 4: <how" in p
+
+
+def test_a_code_file_with_an_accent_in_its_name_is_code(repo):
+    commit(repo, "W1.5: x", **{"bim__caf\u00e9.py": "x = 2\n"})          # git quotes such a name unless asked not to
+    assert "has no brief" in problems(repo)[0]
 
 
 def test_a_code_commit_with_principles_in_its_brief_passes(repo):

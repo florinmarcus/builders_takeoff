@@ -257,8 +257,9 @@ flowchart LR
   checkout of this repo counts. Taking the note never blocks, even when it crashes: nobody is locked out of reading.
 - **Edits and commits** (`big_picture`): the design page is the one of the longest matching row in
   [flows.md](../flows.md). No row, or a page not written yet: ARCHITECTURE.md only. A commit is judged in the checkout
-  it runs in (`cd`, `git -C`, else the folder the hook input names), on every changed or untracked file there, so an
-  edit made by the shell is caught too. A merge leaves out what it takes unchanged from the other side.
+  it runs in, on every changed or untracked file there, so an edit made by the shell is caught too. The folder is the
+  one the hook input names; with a `cd` in the call (`git -C`, `env -C`), every folder the call passes through is judged,
+  since a `cd` in `( )` or `bash -c` ends with its shell. A folder plain code cannot name (`cd $X`, `GIT_DIR=`): refused. A merge leaves out what it takes unchanged from the other side.
 - **Workers**: the Agent, Task and Workflow tools and any `create_session`. Free: the read-only helpers `Explore`,
   `web-fetch`, `claude-code-guide`, `statusline-setup`.
 - **Brief** (`brief_problem`; git commit-msg hook, push gate, CI): a commit that changes `bim/`, `ai/`, `takeoff/`,

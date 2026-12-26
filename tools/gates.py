@@ -586,6 +586,14 @@ def _cmd_name(word: str) -> str:
     return w[:-4] if w.endswith(".exe") else w
 
 
+def moved_by(argv: list[str], lead: list[str]) -> list[str]:
+    """The folders a command is moved to without a cd: env -C DIR, env --chdir=DIR (in its wrappers, `lead`), and
+    GIT_DIR or GIT_WORK_TREE set anywhere, which plain code does not follow ("$..." is a folder it cannot name)."""
+    out = [lead[k + 1] for k, a in enumerate(lead[:-1]) if a in ("-C", "--chdir")]
+    out += [a.split("=", 1)[1] for a in lead if a.startswith("--chdir=")]
+    return out + ["$" + a for a in argv if re.match(r"GIT_(DIR|WORK_TREE)=", a)]
+
+
 def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
     """(calls, problems) for a whole Bash command string."""
     calls: list[Call] = []
@@ -595,6 +603,7 @@ def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
         argv = _unwrap(c.argv)
         for t in c.redirects:
             calls.append(Call("write", [t]))
+        calls += [Call("cd", [f]) for f in moved_by(c.argv, c.argv[:len(c.argv) - len(argv)])]
         if not argv:
             continue
         w = _cmd_name(argv[0])
@@ -640,8 +649,12 @@ def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
                 if a in GIT_VALUE_OPTS:
                     if a in ("-c", "-C") and i + 1 < len(rest):
                         (cfg if a == "-c" else at).append(rest[i + 1])
+                    elif a in ("--git-dir", "--work-tree"):
+                        at.append("$" + a)               # another repo than the folder's: not followed
                     i += 2
                 elif a.startswith("-"):
+                    if a.startswith(("--git-dir=", "--work-tree=")):
+                        at.append("$" + a)
                     i += 1
                 else:
                     break
@@ -657,6 +670,7 @@ def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
                 if val is None:
                     break
                 if val.startswith("!"):
+                    calls += [Call("cd", [f]) for f in at]
                     sub_calls, sub_probs = find_calls(val[1:] + " " + " ".join(shlex.quote(a) for a in args),
                                                       _depth + 1)
                     calls += sub_calls
@@ -956,7 +970,8 @@ def brief_problems(commits: list[str]) -> list[str]:
     for c in commits:
         if len(_git("log", "-1", "--format=%P", c).split()) > 1:
             continue
-        paths = _git("diff-tree", "-r", "--root", "--no-renames", "--no-commit-id", "--name-only", c).splitlines()
+        paths = _git("diff-tree", "-r", "--root", "--no-renames", "--no-commit-id", "--name-only", "-z", c,
+                     check=True).split("\0")
         if (r := brief_problem(_git("log", "-1", "--format=%s", c).strip(), paths, commits[-1])):
             probs.append(f"{c[:9]}: {r}")
     return probs
@@ -2009,14 +2024,12 @@ def big_picture(tool: str, tool_input: dict, data: dict) -> list[str]:
     if tool != "Bash":
         return []
     cmd, need = tool_input["command"], {}
-    folder: Path | None = at
-    for c in find_calls(cmd)[0]:
-        if c.kind == "cd":
-            folder = step(folder, c.args[0]) if c.args else Path.home()
-        elif c.kind == "read" and folder and "|" not in cmd:
-            note_opened([a for a in c.args if not a.startswith("-")], folder, sid, agent)
-        elif c.kind == "git:commit":
-            where = folder
+    calls = find_calls(cmd)[0]
+    folders = folders_of(calls, at)
+    for c in calls:
+        if c.kind != "git:commit":
+            continue
+        for where in folders:
             for f in c.at:
                 where = step(where, f)
             if where is None:
@@ -2025,7 +2038,28 @@ def big_picture(tool: str, tool_input: dict, data: dict) -> list[str]:
             for f in commit_files(hit[0], "--amend" in c.args) if hit else []:
                 for page in design_pages(hit[0], f):
                     need.setdefault(page, f)
-    return unopened("git commit", need, sid, agent) if need else []
+    if need and (r := unopened("git commit", need, sid, agent)):
+        return r                                            # the call does not run, so its reads do not count
+    for c in calls:
+        if c.kind == "read" and "|" not in cmd:
+            for where in folders:
+                if where:
+                    note_opened([a for a in c.args if not a.startswith("-")], where, sid, agent)
+    return []
+
+
+def folders_of(calls: list[Call], at: Path) -> list[Path | None]:
+    """Every folder a command in this Bash call may run in: the one it starts in, and each cd from any of them. A cd in
+    ( ), $( ) or bash -c ends with its shell, and popd or cd - goes back to a folder already here, so a commit is judged
+    in all of them, never only in the last. None: a folder plain code cannot name."""
+    folders: list[Path | None] = [at]
+    for c in calls:
+        if c.kind == "cd" and c.args != ["-"]:
+            new = [step(f, c.args[0]) for f in folders] if c.args else [Path.home()]
+            folders += [f for f in dict.fromkeys(new) if f not in folders]
+            if len(folders) > 50:
+                raise Block("too many cd in one command to follow: split it")
+    return folders
 
 
 def opened(stdin: str) -> int:
@@ -2433,7 +2467,7 @@ def main(argv: list[str]) -> int:
         msg = "\n".join(ln for ln in msg.splitlines() if not ln.startswith("#"))
         r = message_ok(msg)
         if not r and not _git("rev-parse", "-q", "--verify", "MERGE_HEAD").strip():   # a merge is judged by its parts
-            staged = [p for _, p in changed_files(staged_only=True)]
+            staged = _git("diff", "--cached", "--name-only", "--no-renames", "-z", check=True).split("\0")
             if (r := brief_problem(msg.strip().splitlines()[0], staged, "")):
                 r = f"this commit {r}"
         if r:
