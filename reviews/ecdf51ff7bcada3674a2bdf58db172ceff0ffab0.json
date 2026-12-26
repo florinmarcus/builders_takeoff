@@ -1,0 +1,73 @@
+{
+  "tree": "ecdf51ff7bcada3674a2bdf58db172ceff0ffab0",
+  "head": "278bd61f68055caf45958e01eca98fb02510a01c",
+  "base": "639533aa28a3a0dd505199fe6434e440582bd420",
+  "branch": "claude/gates-w4.3",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T10:43:24Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W4.3.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/gates.py",
+      "problem": "The gate now lets through interpreter writes to gate files that it refused before (fails open; the brief says \"Only tighten\"). In `find_calls`, the bare gate path `g` is replaced by whatever text sits before it in the code. `python3 -c \"open(d+'/tools/gates.py','w')\"` yields `/tools/gates.py`, which is outside every checkout and so not protected. `open(f'{d}/tools/gates.py','w')` yields `{d}/tools/gates.py`, which does not start with a gate path. Both are allowed on a non-gates branch, and the same applies to `reviews/`.",
+      "fix": "Use the prefixed match only when it is a literal full path (no `{`, `$` or `%`) that lies inside a checkout. In every other case that is not a plain relative path to a checkout file, also record the bare `g`, so it is refused as before. Add must-refuse tests to tests/test_worktree_gates.py for `d+'/tools/gates.py'`, `f'{d}/tools/gates.py'` and `d+'/reviews/x.json'`, from both the main checkout and the worktree."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_big_picture.py",
+        "tests/test_gates.py",
+        "tests/test_worktree_gates.py",
+        "tools/gates.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "problem": "The gate now lets through interpreter writes to gate files that it refused before (fails open; the brief says \"Only tighten\"). In `find_calls`, the bare gate path `g` is replaced by whatever text sits before it in the code. `python3 -c \"open(d+'/tools/gates.py','w')\"` yields `/tools/gates.py`, which is outside every checkout and so not protected. `open(f'{d}/tools/gates.py','w')` yields `{d}/tools/gates.py`, which does not start with a gate path. Both are allowed on a non-gates branch, and the same applies to `reviews/`.",
+          "fix": "Use the prefixed match only when it is a literal full path (no `{`, `$` or `%`) that lies inside a checkout. In every other case that is not a plain relative path to a checkout file, also record the bare `g`, so it is refused as before. Add must-refuse tests to tests/test_worktree_gates.py for `d+'/tools/gates.py'`, `f'{d}/tools/gates.py'` and `d+'/reviews/x.json'`, from both the main checkout and the worktree."
+        }
+      ],
+      "seconds": 57.9,
+      "tokens": {
+        "input": 191623,
+        "output": 8213
+      },
+      "turns": 14
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md",
+        "requirements/briefs/W4.3.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 22.2,
+      "tokens": {
+        "input": 327666,
+        "output": 3009
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 80.1,
+  "tokens": {
+    "input": 519289,
+    "output": 11222
+  }
+}
