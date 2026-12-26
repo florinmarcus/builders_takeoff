@@ -1,0 +1,81 @@
+{
+  "tree": "698290855c5467764ddf2a13b607bf72564b5b66",
+  "head": "257e38a37b60f241d5323dfb79c6d6d4ec60c7c0",
+  "base": "5b7404fffcbdd9167b696dec4865f4c924cdfd20",
+  "branch": "claude/bim-w1.249",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T23:06:54Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.249.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/screens.py",
+      "problem": "`_runs` can split one drawn line into several runs. Each piece then fails `_reaches`, so a screen that has a door in it is missed without any message.\n\n(1) `_off` picks its sign from the drawn direction. A near-horizontal piece with dy = -1e-5 gets offset +2 from the corner, while its exactly horizontal neighbour gets -2. Both get angle bucket 0, so their keys never match.\n\n(2) When a different line already holds bucket (a, o), the new run is stored under o + 100000. The neighbour search never looks there, so later pieces of that line cannot join it.\n\nThe tests only draw screens with a door vertically and with exact coordinates.",
+      "fix": "Drop the bucket keys, or make the lookup complete. For example, add each piece to the first existing run whose longest piece is `_on_one` with it, and start a new run otherwise.\n\nIn tests/test_screens.py, add a horizontal screen with a doorway where one piece tilts by -1e-5 m. Add a case where another line within 1 degree has the same offset from the space's first corner, and the screen's pieces must still join.\n\nThe brief's recorded run used the frozen file (80075b2c...). Do not rerun it. Say in the result that this fix came after the run."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/open_lines.py",
+        "bim/reader/job/screens.py",
+        "tests/test_screens.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/screens.py",
+          "problem": "`_runs` can split one drawn line into several runs. Each piece then fails `_reaches`, so a screen that has a door in it is missed without any message.\n\n(1) `_off` picks its sign from the drawn direction. A near-horizontal piece with dy = -1e-5 gets offset +2 from the corner, while its exactly horizontal neighbour gets -2. Both get angle bucket 0, so their keys never match.\n\n(2) When a different line already holds bucket (a, o), the new run is stored under o + 100000. The neighbour search never looks there, so later pieces of that line cannot join it.\n\nThe tests only draw screens with a door vertically and with exact coordinates.",
+          "fix": "Drop the bucket keys, or make the lookup complete. For example, add each piece to the first existing run whose longest piece is `_on_one` with it, and start a new run otherwise.\n\nIn tests/test_screens.py, add a horizontal screen with a doorway where one piece tilts by -1e-5 m. Add a case where another line within 1 degree has the same offset from the space's first corner, and the screen's pieces must still join.\n\nThe brief's recorded run used the frozen file (80075b2c...). Do not rerun it. Say in the result that this fix came after the run."
+        }
+      ],
+      "seconds": 41.2,
+      "tokens": {
+        "input": 115194,
+        "output": 5856
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/label.py",
+        "proto/w1232/prompts/gaps.v1.md",
+        "proto/w1232/prompts/gaps.v2.md",
+        "proto/w1232/prompts/screens.v1.md",
+        "requirements/briefs/W1.249.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 23.5,
+      "tokens": {
+        "input": 125726,
+        "output": 3308
+      },
+      "turns": 8
+    }
+  ],
+  "seconds": 64.8,
+  "tokens": {
+    "input": 240920,
+    "output": 9164
+  }
+}
