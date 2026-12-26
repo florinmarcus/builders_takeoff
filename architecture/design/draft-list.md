@@ -4,7 +4,7 @@
 what the list must say about itself. **Status: prototype.** The code is scratch (`proto/w1206/draftlist.py`), run on
 one work job; the product step "quantities to draft take-off" is not built. Rows by NRM rules are not built either.
 
-> Where am I: [architecture](../ARCHITECTURE.md) → [take-off](takeoff.md) → [review file](review-file.md) → **this
+> Where am I: [architecture](../ARCHITECTURE.md) → [review file](review-file.md) → **this
 > page**. Quantities come from: [bim model](bim-model.md).
 
 This shows where each part of the list comes from: numbers only from the BIM model, words and questions beside them.
