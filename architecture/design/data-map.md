@@ -40,6 +40,7 @@ flowchart LR
     drw --> rd["tools/real_run.py,<br/>tools/expert_run.py"] --> rr
     drw & cards & out --> pr["prototype sessions<br/>(scratch branch)"] --> proto
     pr -- "the manager,<br/>with Florin's yes" --> lists
+    drw --> est["estimator sessions,<br/>blind, printed numbers only"] -- "the manager,<br/>with Florin's yes" --> wt[("bt-cloud/wall-tables/{job}/")]
 ```
 
 | Prefix (under `takeoff/`) | What is in it | Who writes it | Who reads it | Code in git that reads it |
@@ -53,6 +54,7 @@ flowchart LR
 | `bt-cloud/outlines/<job>.json` | hand outlines of a building (one job so far) | a session, by hand | the prototype | none in product code |
 | `bt-cloud/proto-w1.206/` | the outside-wall prototype: runs, scores, BIM model add files, and the 100-run noise baseline (`w193-noise/`) | prototype sessions (scratch code on a branch, no PR) | the next manager | none in product code |
 | `bt-cloud/proto-w1.226/`, `bt-cloud/proto-w1.228/` | the first two rough lists (F-013, B-002) with their raw readings, scores and, for the first, the prototype's code as a git bundle | the manager, with Florin's yes (26 Dec 2026) | the next manager | none in product code |
+| `bt-cloud/wall-tables/<job>/` | wall tables of the outside of a building, made blind by an estimator session from printed numbers only (F-007 two, F-012 one): each wall's length and height with its source, each opening's size. A second opinion, not a reference | the manager, with Florin's yes (26 Dec 2026) | the manager, against our BIM model | none in product code |
 | `bt-cloud/real-run-*` | drawing reader runs on real plans: traces and summaries | `tools/real_run.py --upload`, `tools/expert_run.py` | the manager | `tools/real_run.py` (`s3paths.uri("real_run")`) |
 | `bt-cloud/old/` | older versions of the take-offs, copied there; history that nothing reads, **never scored**. No new copy goes here: the bucket's object versions are the history now | the manager, with Florin's yes | nobody, unless tracing history | none |
 | `drawings/<job>/` | the firms' drawings (PDF) | the firm, through its upload | the drawing reader runs, the estimator team, the prototype | `tools/real_run.py` (a job list names the files) |
