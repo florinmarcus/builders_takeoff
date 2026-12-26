@@ -64,8 +64,8 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
                 continue
             beside = {k: e for e in sum(r.loops, ()) if e.kind == "open"
                       and (k := across(e, regions)) is not None and k != i
-                      and said[k].names and said[k].area is not None and not _fits(regions[k].area, said[k].area)}
-            whole += [(i, k) for k in beside if _fits(regions[k].area + r.area, said[k].area)]
+                      and said[k].names and said[k].area is not None and not fits(regions[k].area, said[k].area)}
+            whole += [(i, k) for k in beside if fits(regions[k].area + r.area, said[k].area)]
         sure = next(((i, k) for i, k in whole if sum(i == a or k == b for a, b in whole) == 1), None)
         if sure is None:
             return Opened(tuple(regions), tuple(gone))
@@ -90,7 +90,7 @@ def splits(regions: Sequence[Region], outlines: Sequence[Sequence[Sequence[Edge]
     unsure = {i for i, loops in enumerate(outlines) for loop in loops for e in loop if e.kind == "assumed" or (
         e.kind == "open" and across(e, regions) is None) or (
             e.kind in ("wall", "end") and basis[e.id or ""] is Basis.ASSUMED)}
-    unsure |= {i for i, a in enumerate(given) if a is not None and not _fits(regions[i].area, a)}
+    unsure |= {i for i, a in enumerate(given) if a is not None and not fits(regions[i].area, a)}
     out = []
     for line, at in beside.items():
         sides = tuple(sorted(at))
@@ -105,8 +105,9 @@ def splits(regions: Sequence[Region], outlines: Sequence[Sequence[Sequence[Edge]
     return tuple(out)
 
 
-def _fits(area: float, printed: float) -> bool:
-    return abs(area - printed) <= printed * AREA_PCT / 100
+def fits(area: float, printed: float | None) -> bool:
+    """The printed area says the space is the whole room."""
+    return printed is not None and abs(area - printed) <= printed * AREA_PCT / 100
 
 
 def across(e: Edge, regions: Sequence[Region]) -> int | None:

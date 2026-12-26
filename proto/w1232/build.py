@@ -36,11 +36,17 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, free_ends
-from bim.bimmodel.room_rules import AREA_PCT
 from bim.reader.job.corners import corners
-from bim.reader.job.ends import run_on, strips_of
+from bim.reader.job.ends import CLOSED, run_on, strips_of
 from bim.reader.job.faces import faces, moved_out
-from bim.reader.job.open_lines import Printed, along_walls, open_lines, splits
+from bim.reader.job.left_open import left_open
+from bim.reader.job.open_lines import (
+    Printed,
+    along_walls,
+    fits,
+    open_lines,
+    splits,
+)
 from bim.reader.job.room_names import Text, area_to_check, room_names, rooms_among
 from bim.reader.job.screens import one_side_unnamed
 from bim.reader.job.settle import Strip, settle
@@ -334,9 +340,23 @@ def main(config: Path, run: Path) -> None:
             unproven.setdefault(i, q)
     named = [len(read_in(r)[1]) > 0 for r in regions]
     for i, s in one_side_unnamed(regions, named, {x["id"] for x in glass}).items():
-        area = area_to_check(read_in(regions[i])[1])
-        if i not in unproven and not (area and abs(regions[i].area - area[0]) <= area[0] * AREA_PCT / 100):
+        if i not in unproven and not fits(regions[i].area, says(regions[i]).area):
             unproven[i] = ask(f"{s}, a glass screen: no room is named on one side of it, and no printed area says so. Does it stand inside a room?", f"RG{i + 1}")
+    # W1.250: "already closed", said of a gap that still stands open: asked by its id, and no room it touches is sure
+    still_open, solids = {}, [*(body_of(w) for w in walls.values()), *(p.corners for p in piers)]
+    for gap in gaps:
+        if gap["id"] in shut or word_at(words["G"], gap["id"], gap["start"]).get("what") != CLOSED:
+            continue
+        there = left_open((gap["start"], gap["end"]), regions, solids)
+        if there is None:
+            continue
+        still_open[gap["id"]] = [f"RG{i + 1}" for i in there]
+        wide = f"{gap['length_m'] * 1000:.0f} mm to the next wall" if gap["end"] else "no wall ahead"
+        q = ask(f"{gap['id']}, a wall's end that stands open, {wide}: the AI calls it already closed, and nothing held closes it. What stands there?",
+                gap["id"], *still_open[gap["id"]])
+        for i in there:
+            if not fits(regions[i].area, says(regions[i]).area):
+                unproven.setdefault(i, q)
     rooms, rg, area_from = {}, [], {}
     for i, r in enumerate(regions):
         rid = f"RG{i + 1}"
@@ -407,7 +427,7 @@ def main(config: Path, run: Path) -> None:
            "area_read_no_name": [{"id": i, "text": t.text, "box": t.box, "on_plan": inside(t.box, cfg["plan_box_mm"])}
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
-           "open_stretches_gone": opened.gone, "glass": glass,
+           "open_stretches_gone": opened.gone, "said_closed_still_open": still_open, "glass": glass,
            "ends_run_on": {"added_m": sum(r.by for r in ends.ran), "ran": [vars(r) for r in ends.ran],
                            "asked": [vars(x) for x in ends.left]},
            "outside": {"closed": closed.accepted, "why_not": None if closed.accepted else vars(closed),

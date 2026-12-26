@@ -2,12 +2,12 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for nine pieces: the level finders
+openings. **Designed, not built, but for ten pieces: the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
 ([as built](#pieces-and-traces-settled), W1.237), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **outside walls run to
 their corners** ([as built](#outside-corners), W1.247), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
-**thin glass screens as edges** ([as built](#glass-screens), W1.249)
+**a gap said closed that is not, asked about** ([as built](#gaps-left-open), W1.250), **thin glass screens as edges** ([as built](#glass-screens), W1.249)
 and **the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240). It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
@@ -399,6 +399,28 @@ flowchart TD
 - **A new wall held with its type keeps its end:** it is asked about. Drawn cases only: none of the 18 saved readings holds one.
 - **No check and no tolerance changed.** Every wall is still offered and may be refused.
 - **Limits.** A corner where each wall misses the other's line, by a slit both ways, is met by neither end and stays open. A pier no wall holds is not run on to.
+
+<a id="gaps-left-open"></a>
+### Gaps left open (built, W1.250)
+
+The AI may call a gap "already closed" that no code step closes: it is wider than the 50 mm a wall may be run on, or no wall stands ahead. Such a gap once joined a bathroom and a hall with nobody told. This step asks. Used today by the rough
+[rooms reading](bim-model-inside.md#result-of-no-silent-gap), once the walls, piers and edges are held.
+
+```mermaid
+flowchart TD
+    said["a gap the AI calls 'already closed',<br/>not run on to a wall"] --> shut{"does something held close it:<br/>a wall or a pier fills it,<br/>or an edge runs along it?"}
+    shut -- "yes" --> none["nothing"]
+    shut -- "no" --> ask["a question, by the gap's id"]
+    ask --> fits{"each space it runs through:<br/>does its printed area fit within 5%?"}
+    fits -- "yes" --> sure["the room stays sure"]
+    fits -- "no, or none printed" --> marked["the room is held as assumed"]
+```
+
+- **Open means:** a stretch of the gap's line longer than a join (10 mm) with the same space on both sides. A pier with a way past it leaves the gap open. Where no wall stands ahead, the space at the wall's end is the one it touches.
+- **Nothing is closed here,** and the 50 mm does not move. The AI's word is kept in the question.
+- **The 5%** is the number of the BIM model's `room-area`, not a new one.
+- **Outside every space** the gap is still asked about; it marks no room.
+- **Limit.** A gap with no word at all is asked about only where a wall stands within 50 mm ahead.
 
 <a id="outside-corners"></a>
 ### Outside corners (built, W1.247)
@@ -1003,6 +1025,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246); tests in `tests/test_wall_ends.py` |
 | `bim/reader/job/corners.py` | step 3: outside walls run to where their middle lines cross, and scraps a longer one covers left out, **built** (W1.247); tests in `tests/test_outside_corners.py` |
 | `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245); tests in `tests/test_open_lines.py` |
+| `bim/reader/job/left_open.py` | step 3: a gap the AI calls "already closed" that still stands open, and the spaces it runs through, **built** (W1.250); tests in `tests/test_left_open.py` |
 | `bim/reader/job/screens.py` | step 3: lines that could be a thin glass screen, and the rooms not sure beside one, **built** (W1.249); tests in `tests/test_screens.py` |
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |

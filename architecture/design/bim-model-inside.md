@@ -966,6 +966,19 @@ Nothing is printed to check on either. F-009's two new rooms also rest on an ope
 In the older runs of W1.240 it finds 3 more in 30 readings (F-012 twice, F-009 once), where none was said. **The F-012 one** is a room and the cupboard in it, whose front nobody traced (P279). The two together are 4% under the area
 printed for the room, so the sheet may count the cupboard in; the frozen count parts them, and the count decides.
 
+**Gaps said "already closed" that stand open** are [asked about by id](bim-reader-job.md#gaps-left-open), and a room they touch is assumed unless its printed area fits. All 30 saved readings built again, **all of them known floors now**:
+
+| Reading 1 / 2 | Found, before and after | Sure, before and after | Rooms lost | Wrong with no flag, before | **After** |
+|---|---|---|---|---|---|
+| new jobs of W1.242 (48) | 45 / 45 | 33 / 33 | 0 / 0 | 0 / 0 | 0 / 0 |
+| six floors (124) | 116 / 116 | 107 / 105 | 0 / 0 | 1 / 1 | **1 / 1** (F-012) |
+| four floors of W1.249 (85) | 82 / 84 | 60 / 60 | 0 / 0 | 1 / 0 | **0 / 0** |
+| F-009 and F-005 with the glass (32) | 31 / 31 | 24 / 24 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+- **94 gaps were called "already closed" and closed by no code step.** 37 are filled from end to end by a held wall or pier. **57 stand open and are asked about now,** in 16 of 30 readings: 36 outside every room, 21 inside one.
+- **One room moved from sure to assumed: the F-008 bathroom.** The other rooms touched fit their printed area, or were assumed already.
+- **The F-012 one is not of this kind.** No gap was seen there, so there is no word to doubt.
+
 ## What the documents in git cannot tell us
 
 The drawing survey covers the first firm's jobs only, one plan each; for the second firm git holds only
