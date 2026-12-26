@@ -18,7 +18,7 @@ import prog, pdflog
 
 REPLAY = os.environ["W206_REPLAY"]; CFG = json.load(open(os.environ["W1210_CFG"]))
 P = open(f"{HERE}/prompt_openings_v1.txt").read(); prog.PROMPT_ID = "openings-v1 (walls, parts, heights fixed: W1.209 replay)"
-TILE, LAPPX, PX_M = 2000, 250, 43.3        # picture size limit, overlap of two pictures, pixels per metre aimed at
+TILE, LAPPX, PX_M = 2000, 250, float(os.environ.get("W1210_PX_M", 43.3))  # picture size limit, overlap of two pictures, pixels per metre aimed at (W1.226: raised where a sheet is drawn at 1:50)
 
 
 def call(run, job, fl, step, prompt, cwd, files, resume=None):

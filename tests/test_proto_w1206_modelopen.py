@@ -112,10 +112,9 @@ def test_a_wall_with_no_height_has_no_area_and_is_counted():
     assert back["walls_without_area"] == 3 and back["outer_gross"] == r["gross"]
 
 
-def test_an_opening_that_fits_the_outer_face_but_not_the_axis_is_refused_and_said():
+def test_an_opening_that_fits_the_outer_face_but_not_the_axis_is_held():
     # the wing's 3 m end wall: its outer face is 3.0 m, its axis 2.7 m (it stops at the middle of the side walls)
     r = build([(op("O1", 1.5, 0.0, 2.9, 2.1, kind="door"), 0, 3)])
     a = r["extra"][0]
     w = r["model"].walls[a["wall"]]
-    assert math.isclose(w.length, 2.7) and a["rule"] == "opening-in-wall"
-    assert a["miss"]["along_axis"] > 0 and a["miss"]["along_outer_face"] == 0
+    assert math.isclose(w.length, 2.7) and a["accepted"]          # refused before W1.219: the longer face now counts

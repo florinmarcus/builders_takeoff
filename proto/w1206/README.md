@@ -836,6 +836,20 @@ check was against widths printed on the drawings, not against a calibrated numbe
 Rerun: `planfind.py` (the AI calls), then `replay8.py` (plain code); their docstrings give the environment. The
 fresh calibrated files are written first by a few lines that call `evals.expected_set.require` per job.
 
+## The first draft list (W1.226, 26 Dec): one job, read again, as a list for an estimator
+
+`replay9.py` puts the saved readings of one job into the BIM model (the steps of `replay8.py`, no scoring) and
+`draftlist.py` writes the list. Rules, first run and score: [draft list](../../architecture/design/draft-list.md).
+
+- F-013 was read again from its drawings: parts, first floor walls, openings, heights, opening places, 2 runs. The
+  ground floor walls are the first run's saved answers, as in W1.220. No prompt was changed.
+- One code change: `openfind.py` takes its picture resolution from `W1210_PX_M` (default as before). These elevations
+  were set up at their true 1:50, and the fixed number would have halved the picture.
+- An older planning-stage section was left out of the heights reading: the later building regulations sheets replace it.
+- Net (a) is used here, from the BIM model alone. W1.220 scored net (b).
+- `replay3.py` to `replay8.py` open the score file of the step before on import. `replay9.py` writes empty ones, and
+  stops if a real one is there.
+
 ## Next step (as written at the first wrap-up)
 
 
