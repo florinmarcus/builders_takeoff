@@ -318,6 +318,9 @@ Measured on real jobs; the product's own take-off must be checked against each.
   overcounted returns and the full height of tall single-storey parts. Hence the geometry check in step 5.
   22 Dec: that geometry figure used a wall height of about 8 m; printed levels give 9.2 to 11.0 m, and a red team
   then passed a change of the brick and render lines. A geometry figure is itself a measure: check its inputs.
+- **The firm's number is presumed right** (Florin, 26 Dec; 664 of 1,211 lines carry it) until something is obviously
+  wrong: when we are more than 10% from such a line, it is measured afresh before anything of ours is changed to match
+  it, and it changes only by step 4. A report of misses says how many are on such lines.
 - **The firm's figure taken on trust** (22 Dec sweep, 10 jobs): 660 of 1,203 lines carried the firm's figure with
   no measure of ours. Of about 50 suspect lines measured, the causes were: our label narrower than the firm's rows
   (outside-wall block that also held inside cavity walls), a firm measuring gross where our rule is net, a firm

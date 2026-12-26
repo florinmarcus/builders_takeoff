@@ -50,19 +50,20 @@ walls, windows and outside doors: 50 of 170 are the firm's. A miss on such a lin
 3. **BIM model**: wall types, status and own height on inside walls; valid whatever the order of the adds (W1.229). Next
    gap: parts of one floor closed apart are never compared (P264).
 4. **Gates**: big picture first (W4.2, [ADR 0113](../decisions/0113-big-picture-first.md)); the lock on the firms' own
-   take-offs in the repo (W1.224).
+   take-offs in the repo (W1.224); every gate judges the folder a command acts on, a helper's worktree too (W4.3).
 
 ## In flight
 
-1. **Gates, W4.3b**: a helper agent's push from its worktree is not reviewed (P262). Florin merges its PR. Until then a
-   helper runs the push gate by hand, or the manager pushes from the main checkout.
+1. **Heights found by code** (W1.230): the level finders for elevations and sections, then 5 real jobs.
 2. **The prototype** (W1.226b) is not on GitHub: its change is over the review's size limit. It is in S3 (below).
 
-## Next, put to Florin on 26 Dec, waiting for his yes
+## Next
 
-1. Finish outside walls on all 8 whole-building jobs: heights found by code, gables, walls below ground, the layers of a
-   cavity wall; the designed reader in place of the prototype. Ring found by code or outline given is not settled (P258).
-2. Before that, measure the 50 lines of outside walls, windows and doors that carry the firm's number.
+1. Finish outside walls on all 8 whole-building jobs: heights found by code first (W1.230, in flight), then gables, walls
+   below ground, the layers of a cavity wall; the designed reader in place of the prototype. Ring found by code or
+   outline given is not settled (P258).
+2. The firm's numbers in our calibrated take-offs are presumed right until something is obviously wrong
+   ([ADR 0114](../decisions/0114-firm-numbers-presumed-right.md)): a miss over 10% on such a line is measured afresh first.
 3. Then rooms.
 
 ## S3 (eu-west-2, bucket builders-estimate-jobs-090536882862, prefix takeoff/)
@@ -100,9 +101,7 @@ walls, windows and outside doors: 50 of 170 are the firm's. A miss on such a lin
 
 ## Open asks for Florin
 
-1. The order above: outside walls finished before rooms, the 50 lines measured first.
-2. Merge the W4.3b PR when it is ready.
-3. The AWS steps of the lock (ADR 0104): untested; the manager walks him through them.
-4. An estimator at each firm for half an hour with the rough lists; what score is good enough to ship.
-5. Accept, or change, the proposed ADRs 0098, 0099, 0101, 0104 to 0109, 0111, and the proposed points of 0112 and 0113.
-6. The full NRM 1 text, if the client has it, into builders_takeoff_nrm (P245).
+1. The AWS steps of the lock (ADR 0104): untested; the manager walks him through them.
+2. An estimator at each firm for half an hour with the rough lists; what score is good enough to ship.
+3. Accept, or change, the proposed ADRs 0098, 0099, 0101, 0104 to 0109, 0111, and the proposed points of 0112 and 0113.
+4. The full NRM 1 text, if the client has it, into builders_takeoff_nrm (P245).
