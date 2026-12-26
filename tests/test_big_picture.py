@@ -144,7 +144,7 @@ def test_a_helper_agent_does_not_inherit_its_parents_reading(repo, capsys):
 @pytest.mark.parametrize("stdin", ["not json", "[]", "{}", '{"session_id": "s", "tool_input": {"file_path": 3}}'])
 def test_reading_is_never_blocked(repo, stdin, monkeypatch):
     assert gates.opened(stdin) == 0
-    monkeypatch.setattr(gates, "git_dir", lambda: 1 / 0)              # a gate that crashes still lets reads through
+    monkeypatch.setattr(gates, "opened_pages", lambda *a: 1 / 0)      # notes that crash still let reads through
     read(repo, ARCH)
     assert bash(repo, f"cat {ARCH}") == 0
 

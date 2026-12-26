@@ -1,0 +1,64 @@
+{
+  "tree": "289355dcfd70f1dbaf6504989362a3a1a53c4b07",
+  "head": "90e11444dab9fe68c5f2feb1b8364d3eefacb072",
+  "base": "1a5e7dab7ea7e64eb539eb3c55045bfaef7ba5c3",
+  "branch": "claude/gates-w4.3b",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T10:51:51Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.3b.md",
+    "requirements/briefs/W4.3.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_big_picture.py",
+        "tests/test_gates.py",
+        "tests/test_packaging.py",
+        "tests/test_worktree_gates.py",
+        "tools/gates.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 54.8,
+      "tokens": {
+        "input": 195413,
+        "output": 7644
+      },
+      "turns": 15
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/loop.md",
+        "requirements/briefs/W4.3.md",
+        "requirements/briefs/W4.3b.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.1,
+      "tokens": {
+        "input": 133119,
+        "output": 2955
+      },
+      "turns": 12
+    }
+  ],
+  "seconds": 75.0,
+  "tokens": {
+    "input": 328532,
+    "output": 10599
+  }
+}

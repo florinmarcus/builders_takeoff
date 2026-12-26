@@ -19,8 +19,9 @@ What blocks (exit 2, reason on stderr):
               through git aliases. A -F message file is read; if it is not there yet, the git commit-msg hook
               (installed by session-start) must be.
   git push    a push sharing its Bash call with anything but read-only commands (git log/status/diff/show,
-              tail, head, a cd to the repo root): the hook checks HEAD before the call runs, so a commit or
-              merge in the same call would go out unreviewed (309bc5a). Also git -C/--git-dir with a push;
+              tail, head) and one leading `cd /full/path`: the hook checks HEAD before the call runs, so a commit
+              or merge in the same call would go out unreviewed (309bc5a). It is judged in the checkout it runs
+              in, a helper agent's worktree too (W4.3). Also any other change of folder or repo with a push;
               anything other than HEAD to the current branch (other refspecs, --all, --tags, --delete,
               force); a branch refused by the failed-review cap; any pushed commit failing the commit checks;
               the sync gate (also in CI, sync_problems): a picture in architecture/img/ whose .src.sha256 is
@@ -108,6 +109,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -226,6 +228,30 @@ def _git(*args: str, cwd: Path | None = None, check: bool = False, env: dict | N
     return r.stdout
 
 
+@contextmanager
+def judging(top: Path):
+    """Inside it every check reads the checkout `top` (W4.3): ROOT is the checkout being judged, not always the one this
+    file is in. A helper agent works in a worktree, while its live hook runs from the main checkout."""
+    global ROOT
+    before, ROOT = ROOT, top
+    try:
+        yield
+    finally:
+        ROOT = before
+
+
+def checkout(folder: Path) -> Path | None:
+    """The checkout of this repo that git works on in `folder` (inside .git: the folder itself, its HEAD counts). None:
+    no folder, no repo or another repo."""
+    try:
+        common = _git("rev-parse", "--git-common-dir", cwd=folder).strip()
+        if not common or (folder / common).resolve() != git_dir():
+            return None
+        return Path(_git("rev-parse", "--show-toplevel", cwd=folder).strip() or folder).resolve()
+    except OSError:
+        return None
+
+
 def _rc(*args: str) -> int:
     """The exit code of a git command (fail closed: a timeout counts as failure)."""
     try:
@@ -263,7 +289,7 @@ def changed_files(staged_only: bool) -> list[tuple[str, str]]:
 def files_check(staged_only: bool, branch: str | None = None) -> list[str]:
     problems = []
     branch = branch if branch is not None else current_branch()
-    merging = (git_dir() / "MERGE_HEAD").exists()
+    merging = bool(_git("rev-parse", "-q", "--verify", "MERGE_HEAD").strip())      # this checkout's own merge
     for status, f in changed_files(staged_only):
         if f.startswith(RECORDS) and not (merging and status == "A"):
             problems.append(f"{f}: reviews/ is written only by the push gate")
@@ -536,7 +562,7 @@ def _unwrap(argv: list[str]) -> list[str]:
         elif w in ("sudo", "doas", "nice", "stdbuf", "ionice", "chroot", "setsid"):
             k = 0
             while k < len(rest) and rest[k].startswith("-"):
-                k += 2 if rest[k] in ("-u", "-g", "-n", "-c", "-C", "-p", "-U", "-h") else 1
+                k += 2 if rest[k] in ("-u", "-g", "-n", "-c", "-C", "-D", "-p", "-U", "-h") else 1
             argv = rest[k:]
         elif w == "timeout":
             k = 0
@@ -653,7 +679,9 @@ def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
                                                                  code):
                         problems.append(f"run git directly in Bash, not from inside {w} {a}: the gates must see it")
                     if any(g in code for g in GATE_PATHS + (RECORDS,)):
-                        calls.append(Call("write", [g for g in GATE_PATHS + (RECORDS,) if g in code]))
+                        # each name, and each time it stands in the code with the folder written before it
+                        calls.append(Call("code", [m for g in GATE_PATHS + (RECORDS,) if g in code
+                                                   for m in (g, *re.findall(r"[^\s'\"()]*" + re.escape(g), code))]))
         elif w == "git":
             i, cfg = 0, []
             while i < len(rest):
@@ -1023,7 +1051,8 @@ def commit_record(rec: dict, branch: str) -> str:
 PYTEST_CMD = ["uv", "run", "--locked", "pytest", "-q", "-x", "-p", "no:cacheprovider", "-n", "auto"]   # ADR 0014; -n: xdist (P117)
 # The gate's own tests (marker gate_suite, ~120 tests at up to 70 s each) run at push only when the push changes a
 # gate file or those tests; CI runs everything on every push (12 Dec 2026: full suite 766 s in a fresh worktree).
-GATE_SUITE_FILES = ("tests/test_gates.py", "tests/test_big_picture.py", "tests/test_sync.py", "pyproject.toml")
+GATE_SUITE_FILES = ("tests/test_gates.py", "tests/test_big_picture.py", "tests/test_sync.py",
+                    "tests/test_worktree_gates.py", "pyproject.toml")     # tests/test_packaging.py: none is forgotten
 
 
 def not_gate_suite(root: Path = ROOT) -> list[str]:
@@ -1132,10 +1161,14 @@ def run_pytest(cwd: Path, timeout: float, gate_suite: bool = True) -> str | None
     return None
 
 
+REVIEWER = Path(__file__).resolve().parent / "review.py"
+
+
 def run_review(cwd: Path, branch: str, base: str, timeout: float) -> dict:
-    """tools/review.py in the worktree, as a child process with a hard timeout. Any failure is 'unavailable'."""
+    """The review.py beside the running gate, on the worktree cwd, as a child process with a hard timeout: a branch in
+    another checkout does not bring its own reviewer. Any failure is 'unavailable'."""
     try:
-        r = run_bounded([sys.executable, str(ROOT / "tools" / "review.py"), "--repo", str(cwd), "--branch",
+        r = run_bounded([sys.executable, str(REVIEWER), "--repo", str(cwd), "--branch",
                          branch, "--base", base, "--time-limit", str(max(int(timeout) - 15, 1)), "--no-save"],
                         ROOT, timeout)
     except subprocess.TimeoutExpired:
@@ -1762,6 +1795,17 @@ def protected_problem(paths: list[str], branch: str, what: str) -> str | None:
     return None
 
 
+def writes_problem(paths: list[str], froms: list[Path], tops: list[Path]) -> str | None:
+    """protected_problem for a shell write, each path judged by the checkout it is in, as seen from each of `froms`."""
+    for p in paths:
+        for at in froms:
+            top, rel = locate(p, at, tops) or (ROOT, p)
+            with judging(top):
+                if protected_problem([rel], "", "") and (r := protected_problem([rel], current_branch(), "write to")):
+                    return r                                # the first look asks no branch: rm of many files stays fast
+    return None
+
+
 PUSH_SIDE_OK = {"tail", "head", "cat", "echo", "printf", "true", "grep", "wc", "sort", "uniq", "less"}
 PUSH_SIDE_GIT = {"log", "status", "show", "diff", "rev-parse"}
 
@@ -1769,12 +1813,13 @@ PUSH_SIDE_GIT = {"log", "status", "show", "diff", "rev-parse"}
 def push_alone_problem(cmd: str) -> str | None:
     """The hook runs before the command, so it gates the HEAD it sees now. Anything else in the same Bash call that
     can run first (a commit, a merge, a script) could change HEAD unseen: 309bc5a went out unreviewed that way. So a
-    push shares its Bash call only with read-only commands (git log/status, tail...) and a cd to the repo root."""
+    push shares its Bash call only with read-only commands (git log/status, tail...); bash_gates takes off one leading
+    cd /full/path, and any other change of folder is refused."""
     pushes = 0
     for c in split_commands(cmd):
-        if any(re.match(r"^GIT_(DIR|WORK_TREE|COMMON_DIR|INDEX_FILE|NAMESPACE)=", a) for a in c.argv):
-            return "GIT_DIR, GIT_WORK_TREE and the like are not allowed beside a push: push from the repo itself"
         argv = _unwrap(c.argv)
+        if moves(c.argv, argv):
+            return PUSH_ALONE
         if not argv:
             continue
         w = _cmd_name(argv[0])
@@ -1784,7 +1829,7 @@ def push_alone_problem(cmd: str) -> str | None:
             k, rest = 0, argv[1:]
             while k < len(rest) and rest[k].startswith("-"):
                 if rest[k] in ("-C", "--git-dir", "--work-tree") or rest[k].startswith(("--git-dir=", "--work-tree=")):
-                    return f"git {rest[k]} with a push is not allowed: push from {ROOT} itself"
+                    return PUSH_ALONE
                 k += 2 if rest[k] in GIT_VALUE_OPTS else 1
             sub = rest[k] if k < len(rest) else None
             if sub == "push":
@@ -1794,8 +1839,6 @@ def push_alone_problem(cmd: str) -> str | None:
                 continue
         elif w in PUSH_SIDE_OK:
             continue
-        elif w == "cd" and len(argv) == 2 and Path(argv[1]).resolve() == ROOT.resolve():
-            continue
         return (f"git push must have its own Bash call (only read-only commands like git log or tail beside it): "
                 f"'{' '.join(argv)[:60]}' could change HEAD after the push gate has checked it. Run it first, "
                 f"then push alone")
@@ -1804,18 +1847,48 @@ def push_alone_problem(cmd: str) -> str | None:
     return None
 
 
-def bash_gate(cmd: str, t0: float) -> list[str]:
+PUSH_ALONE = ("git push: push in its own call, from the checkout of the branch. This call also changes folder or repo (cd, "
+              "git -C, env -C, GIT_DIR=), and the gate does not follow that. Allowed: one 'cd /full/path &&' at the very "
+              "start, with the push right after it when that is another checkout")
+
+
+def bash_gates(cmd: str, at: Path, t0: float) -> list[str]:
+    """bash_gate in the checkout the call starts in, and in the one a leading cd /full/path goes to. The push gate runs in
+    one only, as it commits the record: the last, and then the push must be sure to run there (cd ... && git push)."""
+    here = checkout(at) or ROOT.resolve()
+    folder, rest = leading_cd(cmd)
+    to = step(at, folder) if folder else None
+    there = checkout(to) if to else here
+    if any(c.kind == "git:push" for c in find_calls(rest)[0]):
+        first = shlex.join(next((c.argv for c in split_commands(rest)), []))
+        sure = (cmd[:len(cmd) - len(rest)].rstrip().endswith("&&")
+                and any(c.kind == "git:push" for c in find_calls(first)[0]))
+        if there is None or (there != here and not sure):
+            return [PUSH_ALONE]
+    there = there or here
+    froms, problems = list(dict.fromkeys([at, to or at, here, there])), []
+    if there != here:
+        with judging(here):
+            problems = bash_gate(cmd, rest, froms, t0, push=False)
+    with judging(there):
+        return problems or bash_gate(cmd, rest, froms, t0)
+
+
+def bash_gate(cmd: str, rest: str, froms: list[Path], t0: float, push: bool = True) -> list[str]:
+    """Every check of one Bash call, on ROOT; rest: the call without its leading cd; froms: where its paths start."""
     calls, problems = find_calls(cmd)
     if problems:
         return problems
-    if any(c.kind == "git:push" for c in calls) and (r := push_alone_problem(cmd)):
+    if any(c.kind == "git:push" for c in calls) and (r := push_alone_problem(rest)):
         return [r]
-    branch = None
+    tops = checkouts() if any(c.kind in ("write", "code") or c.kind.startswith("git:") for c in calls) else []
+    if any(c.kind == "move" for c in find_calls(rest)[0]):
+        froms = [*froms, *tops]                             # which folder, plain code cannot tell: any checkout counts
     merges: list[Call] = []
     for c in calls:
-        if c.kind == "write" or (c.kind.startswith("git:") and c.kind[4:] in GIT_WRITE_SUBS):
-            branch = branch or current_branch()
-            if (r := protected_problem([a for a in c.args if not a.startswith("-")], branch, "write to")):
+        if c.kind in ("write", "code") or (c.kind.startswith("git:") and c.kind[4:] in GIT_WRITE_SUBS):
+            at = [*froms, tops[0]] if c.kind == "code" else froms       # code can build any folder: the main checkout too
+            if (r := writes_problem([a for a in c.args if not a.startswith("-")], at, tops)):
                 problems.append(r)
         elif c.kind == "gh":
             if is_merge_request(c.args):
@@ -1841,7 +1914,7 @@ def bash_gate(cmd: str, t0: float) -> list[str]:
     if problems:
         return problems
     for c in calls:
-        if c.kind == "git:push":
+        if c.kind == "git:push" and push:
             problems += push_gate(c, t0)
             break
     return problems
@@ -1921,10 +1994,13 @@ def step(at: Path, path: str) -> Path | None:
         return None
     if os.name == "nt" and (m := re.match(r"^/([A-Za-z])(/|$)", path)):
         path = f"{m.group(1)}:/{path[3:]}"                  # Git Bash writes C:/x as /c/x
-    return at / Path(path).expanduser()                     # a full path replaces `at`
+    try:
+        return at / Path(path).expanduser()                 # a full path replaces `at`
+    except RuntimeError:                                    # ~name of a user that does not exist
+        return None
 
 
-def locate(path: str, at: Path) -> tuple[Path, str] | None:
+def locate(path: str, at: Path, tops: list[Path] | None = None) -> tuple[Path, str] | None:
     """(checkout, path in it) of a path, or None outside this repo. The innermost checkout wins: worktrees lie inside
     the main one."""
     p = step(at, path)
@@ -1932,7 +2008,7 @@ def locate(path: str, at: Path) -> tuple[Path, str] | None:
         return None
     full = os.path.normcase(os.path.realpath(p))
     best = None
-    for top in checkouts():
+    for top in checkouts() if tops is None else tops:
         root = os.path.normcase(os.path.realpath(top)).rstrip(os.sep)
         if (full == root or full.startswith(root + os.sep)) and (best is None or len(root) > len(best[2])):
             best = (top, full[len(root) + 1:].replace(os.sep, "/"), root)
@@ -2013,6 +2089,11 @@ def unopened(what: str, need: dict[str, str], sid: str, agent: str) -> list[str]
               "(architecture/design/loop.md, Big picture first)."]
 
 
+def cwd_of(data: dict) -> Path:
+    """The folder the hook input says the call starts in; without one, the checkout this file is in."""
+    return Path(data["cwd"]) if isinstance(data.get("cwd"), str) and data["cwd"] else ROOT
+
+
 def big_picture(tool: str, tool_input: dict, data: dict) -> list[str]:
     """Big picture first (W4.2). An edit or a commit waits until ARCHITECTURE.md and the file's design page have been
     opened, a worker until WORKER_PAGES have. Hook input without a session_id (not Claude Code) is not checked, as in
@@ -2020,7 +2101,7 @@ def big_picture(tool: str, tool_input: dict, data: dict) -> list[str]:
     sid, agent = data.get("session_id"), str(data.get("agent_id") or "")
     if not isinstance(sid, str) or not sid:
         return []
-    at = Path(data["cwd"]) if isinstance(data.get("cwd"), str) and data["cwd"] else ROOT
+    at = cwd_of(data)
     if WORKER_TOOL.fullmatch(tool):
         if tool in ("Agent", "Task") and tool_input.get("subagent_type") in READ_ONLY_HELPERS:
             return []
@@ -2316,14 +2397,18 @@ def hook(stdin: str) -> int:
             cmd = ti.get("command")
             if not isinstance(cmd, str):
                 raise ValueError("no command")
-            problems = [r] if (r := firm_raw_bash_problem(cmd)) else bash_gate(cmd, t0)
+            problems = [r] if (r := firm_raw_bash_problem(cmd)) else bash_gates(cmd, cwd_of(data), t0)
             if not problems and sid and WHERE_CALL.search(cmd):
                 st = _load_state(sid)
                 if not st.get("where"):
                     st["where"] = True
                     _save_state(sid, st)
         elif tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
-            problems = [r] if (r := firm_raw_path_problem(ti)) else edit_gate(ti, sid)
+            path = ti.get("file_path") or ti.get("notebook_path")
+            hit = locate(path, cwd_of(data)) if isinstance(path, str) and path else None
+            with judging(hit[0] if hit else ROOT):          # the checkout the file is in, whatever the cwd
+                problems = ([r] if (r := firm_raw_path_problem(ti)) else
+                            edit_gate({"file_path": hit[1] if hit else path}, sid))
         elif tool in ("Read", "Grep", "Glob"):
             problems = [r] if (r := firm_raw_path_problem(ti, tool)) else []
         elif tool == "PowerShell":
@@ -2493,7 +2578,10 @@ def _stop(stdin: str) -> int:
         _save_state(sid, st)
         return 0
     else:
-        reasons = stop_reasons(st)
+        reasons = []
+        for top in dict.fromkeys((ROOT.resolve(), checkout(cwd_of(data)) or ROOT.resolve())):
+            with judging(top):
+                reasons += stop_reasons(st)
     if not reasons:
         st["stop_blocks"] = 0
         _save_state(sid, st)

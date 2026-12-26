@@ -72,3 +72,11 @@ def test_push_gate_runs_tests_with_uv(monkeypatch, tmp_path):
     assert " -x" in c and " -n auto" in c       # stop at the first failure; parallel, or the gate runs out of time (P117)
     monkeypatch.setattr(gates.shutil, "which", lambda name: None)
     assert "uv is not installed" in gates.run_pytest(tmp_path, 10)
+
+
+def test_every_gate_suite_test_file_is_in_the_push_gates_list():
+    """W4.3b: a push that changes only a marked file must run it. This test is not marked, so every push runs it."""
+    marked = [p.relative_to(ROOT).as_posix() for p in sorted((ROOT / "tests").rglob("*.py"))
+              if re.search(r"\bmark\.gate_suite\b", p.read_text(encoding="utf-8"))]
+    assert "tests/test_gates.py" in marked                             # the search still finds the marker
+    assert [p for p in marked if not gates.touches_gate([p])] == []
