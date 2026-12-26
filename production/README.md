@@ -15,4 +15,6 @@ flowchart LR
     class q,d,ship todo
 ```
 
-Open question for Florin: what score on the holdout is good enough to ship, and to whom first?
+To whom first: both pilot firms, and what both need is built first
+([ADR 0112](../decisions/0112-both-pilot-firms-first.md)). Open question for Florin: what score on the holdout is
+good enough to ship?
