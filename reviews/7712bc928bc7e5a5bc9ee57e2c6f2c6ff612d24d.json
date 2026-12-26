@@ -1,0 +1,69 @@
+{
+  "tree": "7712bc928bc7e5a5bc9ee57e2c6f2c6ff612d24d",
+  "head": "bda6339ec55bdf211b53886050d7dbd9134bc683",
+  "base": "5b7404fffcbdd9167b696dec4865f4c924cdfd20",
+  "branch": "claude/bim-w1.249",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T23:09:15Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.249.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/open_lines.py",
+        "bim/reader/job/screens.py",
+        "tests/test_screens.py"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 21.9,
+      "tokens": {
+        "input": 102861,
+        "output": 3219
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1232/glass.py",
+        "proto/w1232/label.py",
+        "proto/w1232/prompts/gaps.v1.md",
+        "proto/w1232/prompts/gaps.v2.md",
+        "proto/w1232/prompts/screens.v1.md",
+        "requirements/briefs/W1.249.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 31.1,
+      "tokens": {
+        "input": 257461,
+        "output": 4540
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 53.0,
+  "tokens": {
+    "input": 360322,
+    "output": 7759
+  }
+}
