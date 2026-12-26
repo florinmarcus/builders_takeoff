@@ -300,7 +300,7 @@ list says. Wall finish and skirting do need them, so that part of step 4 waits.
 | 2 | Doors and openings in those partitions; the door schedule's sizes | door count by size; partition net area, both faces | the count equals the count by eye; every partition with a door has a net area, or its missing number is named |
 | 3 | Linings on the same plan | lining area by type, gross and net | as step 1 |
 | **4** (floors and ceilings: done, W1.232) | Rooms, on the same plan: needs its existing walls too; the [floor check](#the-floor-check) | floors, ceilings, wall finish, skirting | 80% of named rooms held with an outline not assumed; the outline's own area, before any printed one is used, within 10% of the printed |
-| 5 | The same on one storey of B-004 and one work job of the first firm | both firms' lists | as above |
+| 5 (rooms run, both marks failed: W1.236) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
 | 6 | The drawing reader replaces step 1's rough reading: all finders, labels by id | nothing new; repeatable | the same walls, wall by wall |
 
 **How step 1 reads the plan.** No inside wall has ever been offered from a real plan, and the finders still lose many
@@ -398,6 +398,78 @@ flowchart LR
 
 What the next plan needs: found walls in place of traced ones (P255, P256). Reading 2 shows that a traced wall can move by 0.1 m from one
 session to the next.
+
+<a id="result-of-step-5"></a>
+### Result of the rooms on four jobs not seen before (W1.236, 26 Dec 2026)
+
+The rooms reading of W1.232, code, prompts and tolerances unchanged (commit a96d9a5, before W1.235), on one plan of each of four jobs.
+Both marks failed on every job, in both readings. It works on the plan it was built on, and not yet on others.
+
+**Read this with the numbers:**
+
+- **The count is an AI count** (W1.234), frozen before. The reading sessions did not see it. The tester had read its totals by plan,
+  to choose the sheet.
+- **A room counts as held by its place:** the count's point lies in one held room and no other counted room's does. On F-007 and
+  F-009 nothing printed checks the shape, so "held" there is flattered: at least one room of each has a wrong outline by eye.
+- **The outside walls closed on none of the four**, so the floor check never compared rooms with the whole floor. The reading's script
+  never asks for the close either; the scorer did, and was refused.
+- **The causes were judged by one tester, by eye.** Where a room has more than one fault, the first wall that lets it out was taken.
+- **Two inputs were empty:** no plan has a wall legend that code can read, and there is no ceiling plan. The prompt still speaks of
+  the B-002 plan's coloured walls and screens. No code was changed.
+
+Each cell is reading 1 / reading 2, the same plan read by fresh sessions. Rooms are the named inside rooms; stairs, shafts and
+outside spaces are apart.
+
+| | B-004 | F-012 | F-007 | F-009 |
+|---|---|---|---|---|
+| named rooms scored | 39 | 13 | 11 | 18 |
+| held, outline not assumed | 10 / 9 | 1 / 1 | 1 / 1 | 3 / 12 |
+| mark 1 (80%) | 26% / 23% | 8% / 8% | 9% / 9% | 17% / 67% |
+| held, assumed | 5 / 3 | 1 / 1 | 1 / 2 | 6 / 1 |
+| not held | 24 / 27 | 11 / 11 | 9 / 8 | 9 / 5 |
+| held rooms within 10% of the printed area (mark 2: all) | 7 of 10 / 8 of 9 | 1 of 1 / 1 of 1 | no area printed | no area printed |
+| the rest of them | 2 within 25%, 1 worse / 1 worse | - | - | - |
+| second way: plain rectangles held, of those asked | - | - | 0 of 6 / 1 of 6 | 2 of 6 / 6 of 6 |
+| wall length found by code, the rest traced | 60% / 60% | 59% / 54% | 84% / 83% | 39% / 30% |
+| walls refused | 38 / 33 | 12 / 5 | 8 / 9 | 16 / 10 |
+| room names code could read | 48 of 48 | 0 of 17 | 0 of 13 | 0 of 22 |
+| questions from the floor check | 30 / 25 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+- **Areas are good where a room is right:** all 7 / 8 within 10% on B-004 are within 5%, and the one on F-012. All plain
+  rectangles that were held are within 1.5% of the printed sizes.
+- **Noise is large.** Held in both readings: 4 rooms on B-004, 1 on F-012, 0 on F-007, 1 on F-009. Held in either: 15, 1, 2, 14.
+- **Cost:** 3 AI calls a reading, none repeated; 2.6 to 6.8 minutes a reading.
+
+**The causes.** Every named room not held, held as assumed, or more than 10% out has one cause.
+
+| Cause | B-004 | F-012 | F-007 | F-009 | All |
+|---|---|---|---|---|---|
+| wall refused by `no-crossing` (P277) | 11 / 9 | 9 / 0 | 7 / 9 | 13 / 3 | **40 / 21** |
+| wall refused by `faces-parallel` (P278) | 12 / 12 | 0 / 0 | 0 / 0 | 0 / 0 | **12 / 12** |
+| wall not found, or read short (P279) | 5 / 5 | 1 / 10 | 2 / 0 | 1 / 3 | **9 / 18** |
+| wrong split: an open line across one room (P280) | 3 / 0 | 1 / 1 | 1 / 1 | 0 / 0 | **5 / 2** |
+| other: 4 rooms refused by `room-edge` (P280), a wall held out of place | 1 / 5 | 0 / 0 | 0 / 0 | 0 / 0 | **1 / 5** |
+| wall refused by `thickness` (P272) | 0 / 0 | 1 / 1 | 0 / 0 | 0 / 0 | **1 / 1** |
+| a gap's label wrong | 0 / 0 | 0 / 0 | 0 / 0 | 1 / 0 | **1 / 0** |
+| all | 32 / 31 | 12 / 12 | 10 / 10 | 15 / 6 | **69 / 59** |
+
+None was put down to the scale, to a gap left without a label, or to the count.
+
+This shows how the biggest cause works.
+
+```mermaid
+flowchart LR
+    strip["code finds a piece of a wall:<br/>one leaf, or up to a door"] --> first["the piece is<br/>held first"]
+    trace["the AI traces the whole wall,<br/>through its doors"] --> refused["refused: no-crossing,<br/>it lies on the piece"]
+    first --> refused --> open["the doors, corners and other leaf<br/>stay open: the room runs out"]
+```
+
+- **It also explains most of the noise.** On F-009 the first session traced whole walls and 11 were refused; the second traced only
+  the missing pieces, none was refused for lying on a piece, and 12 of 18 rooms were held. On F-012 the second session did the same, but left
+  the other leaf of the cavity walls out: the same rooms ran out with no refusal.
+- **The floor check asks well, when it has names.** On B-004, by eye, 27 of 30 and 24 of 25 questions point at something wrong. The false
+  ones: two open-plan spaces, and one wall blamed in each reading for rooms that were merged. On the other three it was silent with most
+  rooms missing, since code read no names (P281).
 
 ## What the documents in git cannot tell us
 
