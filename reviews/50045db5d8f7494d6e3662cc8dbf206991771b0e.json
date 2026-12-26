@@ -1,0 +1,70 @@
+{
+  "tree": "50045db5d8f7494d6e3662cc8dbf206991771b0e",
+  "head": "67eb3fff05052afc1de490dcba279deb9ee4dcc6",
+  "base": "618f4a27728046fa74747c80833d277016674dab",
+  "branch": "claude/gates-w4.2b",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T10:16:05Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W4.2b.md",
+    "requirements/briefs/W4.2.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_big_picture.py",
+        "tests/test_gates.py",
+        "tools/gates.py",
+        "tools/review/code.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 56.5,
+      "tokens": {
+        "input": 351832,
+        "output": 8009
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "decisions/0113-big-picture-first.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W4.2.md",
+        "requirements/briefs/W4.2b.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 28.7,
+      "tokens": {
+        "input": 352641,
+        "output": 4195
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 85.2,
+  "tokens": {
+    "input": 704473,
+    "output": 12204
+  }
+}
