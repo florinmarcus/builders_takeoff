@@ -1,0 +1,85 @@
+{
+  "tree": "b4060e008404100561579666e8c8e7fdad7dc1a1",
+  "head": "003737a4ad1f4169ce88a28cbd59faab1a651804",
+  "base": "c5979e84cadd482604a998413c1e0827eaac9cbd",
+  "branch": "claude/bim-w1.245",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T19:29:38Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.245.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/open_lines.py",
+      "problem": "Rule 7, silent default. `splits` groups open edges with `beside.setdefault(e.id or \"\", set())`, although its docstring says each open line needs its own id. `ClosingLine` can be built without an id. All such lines then merge silently under \"\", giving one question for several lines, with wrong `sides`, `marked` and `whole`.",
+      "fix": "Raise on an open edge whose `e.id` is None (for example `ValueError(\"an open line needs its own id\")`) instead of defaulting to \"\". Add a test in tests/test_open_lines.py that an id-less open line raises."
+    },
+    {
+      "file": "tests/test_open_lines.py",
+      "problem": "Untested rule. `splits` calls no area sure when a room's `wall` or `end` edge belongs to a wall with `Basis.ASSUMED`, but no test holds such a wall. The assumed-edge test only uses an `assumed` closing line, so the wall-basis branch could be deleted and every test would still pass. A wrong \"Sure: ... m2\" would then appear in the question.",
+      "fix": "Add a drawn case with two rooms and one open line where one bounding wall has basis assumed (with its question), and assert that the `Split` has `area` None."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/open_lines.py",
+        "tests/test_open_lines.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/open_lines.py",
+          "problem": "Rule 7, silent default. `splits` groups open edges with `beside.setdefault(e.id or \"\", set())`, although its docstring says each open line needs its own id. `ClosingLine` can be built without an id. All such lines then merge silently under \"\", giving one question for several lines, with wrong `sides`, `marked` and `whole`.",
+          "fix": "Raise on an open edge whose `e.id` is None (for example `ValueError(\"an open line needs its own id\")`) instead of defaulting to \"\". Add a test in tests/test_open_lines.py that an id-less open line raises."
+        },
+        {
+          "file": "tests/test_open_lines.py",
+          "problem": "Untested rule. `splits` calls no area sure when a room's `wall` or `end` edge belongs to a wall with `Basis.ASSUMED`, but no test holds such a wall. The assumed-edge test only uses an `assumed` closing line, so the wall-basis branch could be deleted and every test would still pass. A wrong \"Sure: ... m2\" would then appear in the question.",
+          "fix": "Add a drawn case with two rooms and one open line where one bounding wall has basis assumed (with its question), and assert that the `Split` has `area` None."
+        }
+      ],
+      "seconds": 30.3,
+      "tokens": {
+        "input": 76121,
+        "output": 4130
+      },
+      "turns": 8
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "requirements/briefs/W1.245.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 28.0,
+      "tokens": {
+        "input": 117924,
+        "output": 3778
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 58.4,
+  "tokens": {
+    "input": 194045,
+    "output": 7908
+  }
+}
