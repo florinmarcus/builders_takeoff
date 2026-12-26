@@ -21,6 +21,26 @@
             "timeout": 1800
           }
         ]
+      },
+      {
+        "matcher": "^(Agent|Task|Workflow|mcp__.+__create_session)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "P=python3; $P -c '' 2>/dev/null || P=python; $P \"$CLAUDE_PROJECT_DIR/tools/gates_boot.py\" hook || exit 2",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "P=python3; $P -c '' 2>/dev/null || P=python; $P \"$CLAUDE_PROJECT_DIR/tools/gates_boot.py\" opened || exit 0",
+            "timeout": 30
+          }
+        ]
       }
     ],
     "Stop": [

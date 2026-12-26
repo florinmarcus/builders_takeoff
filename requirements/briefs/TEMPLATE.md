@@ -16,6 +16,11 @@ One or two sentences: what changes for the user or for us.
 ## Read first
 The files you need, in order. Usually AGENTS.md, then 2-4 named files.
 
+## Principles that apply
+Name by number the ones this task must keep, and say in a sentence how ([the list](../../architecture/ARCHITECTURE.md#principles)).
+The worker checks and completes this before any code; a code commit without it is refused, and the review checks it is true.
+- Principle <number>: <how this task keeps it>.
+
 ## Inputs
 What you get and where it is (repo paths; private paths only "as given in your first message").
 

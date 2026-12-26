@@ -38,9 +38,9 @@ branch. After the merge, CI deletes the head branch.
 
 ```mermaid
 flowchart LR
-    b["Brief<br/>(item ID)"] --> d["1 diagram, doc"]
+    b["Brief<br/>(item ID, principles<br/>that apply)"] --> d["1 diagram, doc"]
     d --> c["2 skill or code<br/>3 tests"]
-    c --> cm{"git commit gate:<br/>item ID, blocked files,<br/>secrets, gate files,<br/>parking-lot priority"}
+    c --> cm{"git commit gate:<br/>item ID, blocked files,<br/>secrets, gate files,<br/>parking-lot priority,<br/>pages opened,<br/>principles in the brief"}
     cm -- no --> x1["blocked, reason"]
     cm -- yes --> p{"git push gate:<br/>push alone in its call,<br/>HEAD only, cap,<br/>commit checks,<br/>sync: pictures, docs"}
     p -- no --> x2["blocked, reason"]
@@ -65,7 +65,9 @@ git options that run a command or write a file (`--output`, `--open-files-in-pag
 
 | Hook (`.claude/settings.json`) | What it does |
 |---|---|
-| SessionStart | Prints the brief for the branch's item ID, the branch and a rules digest. Saves the start HEAD in `.git/bt-session-<id>`. Installs the git commit hooks. |
+| SessionStart | Prints the brief for the branch's item ID, the branch, the route in one line with the [principles](../ARCHITECTURE.md#principles) (read from the page, W4.2) and a rules digest. Saves the start HEAD in `.git/bt-session-<id>`. Installs the git commit hooks. |
+| PreToolUse: Read | Takes a note of each page under `architecture/` that is opened. Never blocks (its command ends in `exit 0`). |
+| PreToolUse: Agent, Task, Workflow, create_session; Edit, Write; `git commit` | **Big picture first** (W4.2): blocked until the pages that matter have been opened ([below](#big-picture-first-w42)). |
 | PreToolUse: Bash | Finds `git` anywhere a command can start (`bash -c`, `$( )`, quotes, `/usr/bin/git`, `--no-pager`, aliases). Commit gate, push gate (never while on `main`), no `git notes` writes, no plumbing that writes commits, no `gh api` writes to contents, refs or merges, except the one gated merge of a green PR into `main`. |
 | PreToolUse: PowerShell | The gate reads bash only, so PowerShell gets an allowlist of reads (`Get-ChildItem`, `Get-Content`, `Select-String`, `git log/status/diff/show`...) and nothing else, on every branch: no `Set-Location` (PowerShell keeps its folder between calls), no `>`, no `&` or `.`. Use the Bash tool. |
 | PreToolUse: Edit, Write | Gate files (`.claude/settings*.json`, `tools/gates.py`, `tools/gates_boot.py`, `tools/review.py`, `tools/review/`) change only on `claude/gates-*`. `reviews/` is written only by the push gate. **Where first** (W1.34): no Edit or Write to a file in the repo until this session has asked `tools/where.py` once (below). |
@@ -225,6 +227,50 @@ flowchart LR
   ADRs for the topic: read those, then edit. ..."
 - **Topics resolve through headings.** where.py matches doc headings, so a decision gets a heading with its words
   (BIM model, reader, bands, pair judge, expected set). `tests/test_where_topics.py` checks today's topics resolve.
+
+## Big picture first (W4.2)
+
+A session, or a helper agent, cannot change or hand out work before it has opened the design. Before W4.2 one
+`where.py` query opened every edit, and shell edits and hiring were not covered. Why:
+[ADR 0113](../../decisions/0113-big-picture-first.md).
+
+```mermaid
+flowchart LR
+    s(["session starts"]) --> pr["prints the route<br/>and the principles<br/>(ARCHITECTURE.md)"]
+    rd["Read, or a plain cat,<br/>sed, head of a page<br/>under architecture/"] --> log[(".git/bt-opened.log<br/>session, agent, page")]
+    e["edit of a repo file"] --> g{"opened: ARCHITECTURE.md<br/>+ the page flows.md<br/>maps to the file?"}
+    c["git commit"] -- "every file in it" --> g
+    w["start a worker"] --> h{"opened: ARCHITECTURE.md,<br/>bim.md, bim-model.md?"}
+    log --> g
+    log --> h
+    g -- no --> x["blocked: names<br/>the pages to open"]
+    h -- no --> x
+    g -- yes --> ok["goes through"]
+    h -- yes --> ok
+    c --> b{"code changed: does the item's<br/>brief name a principle by number<br/>and how the task keeps it?"}
+    b -- no --> y["blocked: names<br/>the line to add"]
+    b -- yes --> ok
+```
+
+- **Opened** (`note_opened`): the Read tool, or `cat`, `sed`, `head`, `tail`, `less` of a page with no pipe and no
+  redirect. A helper agent has its own `agent_id` in the hook input, so it opens the pages itself. The copy in any
+  checkout of this repo counts. Taking the note never blocks, even when it crashes: nobody is locked out of reading.
+- **Edits and commits** (`big_picture`): the design page is the one of the longest matching row in
+  [flows.md](../flows.md). No row, or a page not written yet: ARCHITECTURE.md only. A commit is judged in the checkout
+  it runs in (`cd`, `git -C`, else the folder the hook input names), on every changed or untracked file there, so an
+  edit made by the shell is caught too. A merge leaves out what it takes unchanged from the other side.
+- **Workers**: the Agent, Task and Workflow tools and any `create_session`. Free: the read-only helpers `Explore`,
+  `web-fetch`, `claude-code-guide`, `statusline-setup`.
+- **Brief** (`brief_problem`; git commit-msg hook, push gate, CI): a commit that changes `bim/`, `ai/`, `takeoff/`,
+  `tools/`, `tests/` or `evals/` (not the score ledgers) needs a brief for its item with `## Principles that apply` and
+  a line `- Principle 4: <how the task keeps it>`. Briefs are read as they are at the end of the push, so a brief put
+  right later is right. Exempt: briefs on `main` before the merge that brought ADR 0113; merges; `git revert`; CI on
+  `main`. The review checks that the lines are true of the diff (code rubric, rule 8).
+- **Not checked**: hook input with no `session_id` (not Claude Code), files outside the repo. The headless review runs
+  with hooks off; the prototype's `claude -p` calls have no tools, so they only see the SessionStart text.
+- **What it cannot do**: it proves a page was opened, not that it was read to the end or understood. It does not see a
+  worker started by a scheduled task or by `claude -p` in the shell (P256), nor a commit made by `git merge`,
+  `cherry-pick` or `rebase` (the push gate still judges those briefs).
 
 ## Parking lot: priority, ship cap, weekly sweep (W1.37, ADR 0069)
 

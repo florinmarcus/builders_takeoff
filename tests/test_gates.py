@@ -1244,6 +1244,7 @@ def where_env(tmp_path, monkeypatch):
     monkeypatch.setenv("BT_WHERE_LOG", str(log))
     monkeypatch.setattr(gates, "_session_file", lambda sid: tmp_path / f"bt-session-{sid}")
     monkeypatch.setattr(gates, "_log", lambda msg: None)
+    monkeypatch.setattr(gates, "unopened", lambda *a: [])          # big picture first: tests/test_big_picture.py
     return log
 
 

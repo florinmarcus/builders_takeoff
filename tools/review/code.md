@@ -14,5 +14,7 @@ Give "fix first" only for these:
    another stage's state in its own code; a rule with no test; a silent default (`x or "default"`) where an unknown
    value should raise; domain code that reads files or calls a model. Old code the change did not touch is never a
    reason.
+8. Says one thing, does another: a line under the brief's "Principles that apply" that the diff does not bear out
+   (the principles: architecture/ARCHITECTURE.md, "Principles").
 
 Not reasons for "fix first": naming taste beyond rule 7, formatting, comments, small refactors, ideas for later.
