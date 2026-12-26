@@ -1,0 +1,76 @@
+{
+  "tree": "28d0050046c89f9402c889e412ea164e6e09ad1a",
+  "head": "aed359ec47434427c802cbb9face907912fc7c5c",
+  "base": "75bdd2f8fbc33ccf56fcfa9ba9d63ef2a519e21a",
+  "branch": "claude/bim-w1.237",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T13:26:51Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.237.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/settle.py",
+      "problem": "A trace that `_stopped` shortens at the face of a wall it meets is never added to `gave_way`. The loop over `out` replaces `out[i]` and `gave` is left unchanged, so `answers.json` \"settled\" omits it. This contradicts the `Settled` docstring (\"for each strip shortened, cut or left out\"), the design page (\"Each piece or trace that gave way is listed\") and the brief's Principle 4 line (never dropped in silence). No test checks it.",
+      "fix": "When `_stopped(t, o)` returns a changed strip, append `(t.id, o.id)` to `gave`, once for each pair. Add an assertion on `done.gave_way` to `test_a_trace_that_ends_inside_the_wall_it_meets_stops_at_its_face`, and to the corner case."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/settle.py",
+        "tests/test_settle_walls.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/settle.py",
+          "problem": "A trace that `_stopped` shortens at the face of a wall it meets is never added to `gave_way`. The loop over `out` replaces `out[i]` and `gave` is left unchanged, so `answers.json` \"settled\" omits it. This contradicts the `Settled` docstring (\"for each strip shortened, cut or left out\"), the design page (\"Each piece or trace that gave way is listed\") and the brief's Principle 4 line (never dropped in silence). No test checks it.",
+          "fix": "When `_stopped(t, o)` returns a changed strip, append `(t.id, o.id)` to `gave`, once for each pair. Add an assertion on `done.gave_way` to `test_a_trace_that_ends_inside_the_wall_it_meets_stops_at_its_face`, and to the corner case."
+        }
+      ],
+      "seconds": 37.7,
+      "tokens": {
+        "input": 123520,
+        "output": 5392
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/README.md",
+        "proto/w1232/build.py",
+        "proto/w1237/replay.py",
+        "requirements/briefs/W1.237.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 28.7,
+      "tokens": {
+        "input": 75780,
+        "output": 4148
+      },
+      "turns": 7
+    }
+  ],
+  "seconds": 66.5,
+  "tokens": {
+    "input": 199300,
+    "output": 9540
+  }
+}
