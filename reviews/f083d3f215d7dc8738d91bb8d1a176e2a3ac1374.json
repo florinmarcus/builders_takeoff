@@ -1,0 +1,80 @@
+{
+  "tree": "f083d3f215d7dc8738d91bb8d1a176e2a3ac1374",
+  "head": "9be520a85ff05b4914c94dcb22d82c659c137f63",
+  "base": "2971f559744ce4ebccfecd11d0962bcde26b665b",
+  "branch": "claude/gates-w4.2",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T10:09:27Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W4.2.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/gates.py",
+      "problem": "`big_picture` calls `folders_of` on every Bash command, even one with no commit and no page read. Each relative `cd` doubles the folder list, because `..` is not collapsed and each folder gets a new child. Six relative `cd`s give 64 folders, over the limit of 50, so `Block` is raised. An ordinary command such as `cd bim && ls && cd .. && cd takeoff && ls && cd .. && cd tools && cd ..` is refused with 'too many cd'. This breaks the brief's 'Reading is never blocked by this gate', and loop.md does not describe the limit. No test covers it.",
+      "fix": "Call `folders_of` only when `calls` holds a `git:commit` or a `read`. When there is no commit, the limit must never block: skip the page note instead. Also collapse each stepped path (for example with `os.path.normpath`) so that `cd x && cd ..` does not multiply entries. Add tests in tests/test_big_picture.py: a read-only command with many relative `cd`s passes, and a commit that goes over the limit is refused."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "tests/test_big_picture.py",
+        "tests/test_gates.py",
+        "tools/gates.py",
+        "tools/review/code.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "problem": "`big_picture` calls `folders_of` on every Bash command, even one with no commit and no page read. Each relative `cd` doubles the folder list, because `..` is not collapsed and each folder gets a new child. Six relative `cd`s give 64 folders, over the limit of 50, so `Block` is raised. An ordinary command such as `cd bim && ls && cd .. && cd takeoff && ls && cd .. && cd tools && cd ..` is refused with 'too many cd'. This breaks the brief's 'Reading is never blocked by this gate', and loop.md does not describe the limit. No test covers it.",
+          "fix": "Call `folders_of` only when `calls` holds a `git:commit` or a `read`. When there is no commit, the limit must never block: skip the page note instead. Also collapse each stepped path (for example with `os.path.normpath`) so that `cd x && cd ..` does not multiply entries. Add tests in tests/test_big_picture.py: a read-only command with many relative `cd`s passes, and a commit that goes over the limit is refused."
+        }
+      ],
+      "seconds": 62.6,
+      "tokens": {
+        "input": 329372,
+        "output": 8835
+      },
+      "turns": 16
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        "AGENTS.md",
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/loop.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "decisions/0113-big-picture-first.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W4.2.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 26.6,
+      "tokens": {
+        "input": 142165,
+        "output": 3916
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 89.3,
+  "tokens": {
+    "input": 471537,
+    "output": 12751
+  }
+}
