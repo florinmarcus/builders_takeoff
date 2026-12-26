@@ -5,7 +5,7 @@ import pytest
 
 from bim.bimmodel import Basis, BimModel, RoomIn, Source, StoreyIn, Value, WallIn
 from bim.bimmodel import geometry as g
-from bim.bimmodel.regions import ClosingLine, Pier, empty_regions, free_ends
+from bim.bimmodel.regions import ClosingLine, Pier, empty_regions, free_ends, region_at
 from bim.reader.job.open_lines import Printed, along_walls, open_lines
 
 SRC = Source("made up", 1, "drawn by code")
@@ -102,6 +102,12 @@ def test_a_space_that_would_make_two_rooms_whole_goes_to_neither():
     assert areas(one) == [11.7, 6.1] and one.doubted == ()
 
 
+def test_a_room_that_two_spaces_would_make_whole_gets_neither():
+    model, _ = held(*ring(3, 6), (0, 1.0, 2, 2.1), (0, 1.0, 3.9, 4))
+    done = open_lines(list(model.walls.values()), opened(model), (), print_at((2, 3, 11.6)))
+    assert areas(done) == [6.1, 5.6, 6.1] and done.gone == () and done.doubted == (0, 2)
+
+
 def test_a_bay_with_a_line_at_each_end_of_it_loses_both():
     model, _ = held(*ring(3, 3), (0, 1.0, 1.5, 1.6), (2.0, 3.0, 1.5, 1.6))
     lines = opened(model)
@@ -119,6 +125,17 @@ def test_only_the_stretch_beside_that_room_goes():
     assert [round(r.area, 2) for r in empty_regions(walls, lines)] == [4.6, 4.65, 4.3, 4.35]
     done = open_lines(walls, lines, (), names)
     assert sorted(areas(done)) == [4.35, 4.65, 8.9]
+
+
+@pytest.mark.parametrize("lean", [n / 700 for n in range(1, 60)])
+def test_a_stretch_that_stays_still_parts_its_rooms_where_the_lines_lean(lean):
+    model, _ = held(*ring(6, 3), (0, 1.0, 1.5, 1.6))
+    walls = list(model.walls.values())
+    lines = [ClosingLine((1.0, 1.55), (6, 1.55 + lean), "open"), ClosingLine((3 + lean, 0), (3 - lean / 3, 3), "open")]
+    before = empty_regions(walls, lines)
+    whole = sum(region_at(before, p).area for p in ((2, 0.5), (2, 2.7)))
+    done = open_lines(walls, lines, (), print_at((2, 0.5, whole), (5, 0.5, 1.0), (5, 2.7, 1.0)))
+    assert len(done.gone) == 1 and len(done.regions) == 3
 
 
 @pytest.mark.parametrize("off", [0.0, 0.004, 0.009])

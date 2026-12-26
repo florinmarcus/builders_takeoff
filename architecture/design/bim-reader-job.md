@@ -371,7 +371,7 @@ flowchart TD
     named -- "no" --> stays["the line stays"]
     named -- "yes" --> alone{"does the named room fit<br/>its printed area alone?"}
     alone -- "yes" --> stays
-    alone -- "no" --> both{"do the two together fit it,<br/>and is that so for one room only?"}
+    alone -- "no" --> both{"do the two together fit it,<br/>and has neither another<br/>it would fit with?"}
     both -- "yes" --> gone["that stretch of the line goes:<br/>one room"]
     both -- "no" --> doubt["the line stays; the space with no name is<br/>held as assumed, with a question"]
 ```
@@ -379,6 +379,8 @@ flowchart TD
 - **"Fits" is `room-area`'s own 5%,** read from the BIM model's checks. No check and no tolerance changed, and every room is still offered and may be refused.
 - **Only the printed area can take a line away.** Beside a room with nothing printed the line stays, right or wrong. A line between two named rooms stays,
   also where both areas say it is in the wrong place: `room-area` then marks both rooms.
+- **One room, one space.** Where a space would make two rooms whole, or two spaces would each make the same room whole, nobody knows which: every line stays and each such
+  space is held as assumed, with its question.
 - **So the printed area is used up there.** A room made whole this way fits its print because the print chose it. A wrong pair could fit by chance.
 - **An edge that lies along a held wall names that wall.** An open line, an assumed line or a pier's side may run along a wall's face or end, within the 10 mm of
   `room-edge`. That stretch is offered as the wall's face or end, the rest as it was. The outline keeps its shape.

@@ -10,6 +10,7 @@ from dataclasses import dataclass, replace
 from bim.bimmodel import geometry as g
 from bim.bimmodel.elements import Edge, Line, Pt, Wall
 from bim.bimmodel.regions import (
+    REACH_M,
     ClosingLine,
     Pier,
     Region,
@@ -40,13 +41,13 @@ class Opened:
 def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Sequence[Pier],
                printed: Callable[[Region], Printed]) -> Opened:
     """The spaces between the walls, once each open line that cuts a nameless piece off a room the sheet gives an area for
-    is taken away there. Only the printed area can say so: the room alone does not fit it, the two together do, and that
-    is true of one room only."""
+    is taken away there. Only the printed area can say so: the room alone does not fit it, the two together do, and neither
+    the room nor the piece has another it would fit with."""
     lines, gone = list(lines), []
     while True:
         regions = empty_regions(walls, lines, piers)
         said = [printed(r) for r in regions]
-        doubted, cut = [], None
+        doubted, whole = [], []
         for i, r in enumerate(regions):
             if said[i].names:
                 continue
@@ -56,12 +57,12 @@ def open_lines(walls: Sequence[Wall], lines: Sequence[ClosingLine], piers: Seque
             if not beside:
                 continue
             doubted.append(i)
-            whole = [k for k in beside if _fits(regions[k].area + r.area, said[k].area)]
-            if len(whole) == 1 and cut is None:
-                cut = [(e.start, e.end) for loop in r.loops for e in loop
-                       if e.kind == "open" and _across(e, regions) == whole[0]]
-        if cut is None:
+            whole += [(i, k) for k in beside if _fits(regions[k].area + r.area, said[k].area)]
+        sure = next(((i, k) for i, k in whole if sum(i == a or k == b for a, b in whole) == 1), None)
+        if sure is None:
             return Opened(tuple(regions), tuple(doubted), tuple(gone))
+        cut = [(e.start, e.end) for loop in regions[sure[0]].loops for e in loop
+               if e.kind == "open" and _across(e, regions) == sure[1]]
         gone += cut
         lines = [piece for c in lines for piece in _without(c, cut)]
 
@@ -79,7 +80,8 @@ def _across(e: Edge, regions: Sequence[Region]) -> int | None:
 
 
 def _without(c: ClosingLine, cut: Sequence[Line]) -> list[ClosingLine]:
-    """What is left of an open line without the stretches of it that go."""
+    """What is left of an open line without the stretches of it that go. An end made by a cut runs on a little, past the line
+    or the body it ends on: rounded to the grid it could fall short of it."""
     if c.kind != "open":
         return [c]
     n, on = math.dist(c.start, c.end), []
@@ -93,7 +95,8 @@ def _without(c: ClosingLine, cut: Sequence[Line]) -> list[ClosingLine]:
     left, at = [], 0.0
     for t0, t1 in [*sorted(on), (n, n)]:
         if t0 - at > FIT_M:
-            left.append(replace(c, start=_point((c.start, c.end), at), end=_point((c.start, c.end), min(t0, n))))
+            left.append(replace(c, start=_point((c.start, c.end), max(at - REACH_M, 0.0)),
+                                end=_point((c.start, c.end), min(t0 + REACH_M, n))))
         at = max(at, t1)
     return left
 
