@@ -1,0 +1,97 @@
+{
+  "tree": "ecaaf1e5df5beca0eb9b0f4ba1bcfe9543aafab7",
+  "head": "ecb83a39ebbb13c9527b7264bed705eeafd1423f",
+  "base": "92e8b6e4732ce50b680db5545c6b2249852c2a48",
+  "branch": "claude/bim-w1.230",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T11:29:26Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.230.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/levels.py",
+      "problem": "The brief's principle 6 says a page whose text code cannot read \"gives no number, and says so\". The code never says so. With no text items, `find_levels` returns only H candidates, or an empty list. A readable drawing with no printed heights gives the same result, so a caller cannot tell the two apart.",
+      "fix": "Make the unreadable case explicit in the output, for example a function or result field that reports a sheet box with no text items as \"text not readable\". Add a hand-made-sheet test: no texts reports unreadable, and a sheet with text but no levels does not. Name it under \"Level finders as built\" in architecture/design/bim-reader-job.md."
+    },
+    {
+      "file": "bim/reader/job/level_sheet.py",
+      "problem": "`read_level_sheet` promises that a turned page is turned back and that lines, texts and filled shapes are cut to the drawing's box. No test covers either. The hand-made tests build `LevelSheet` directly, and the mark A sheets are never rotated and have nothing near the box edge that would change the result. Broken rotation or clipping would pass the tests.",
+      "fix": "Add a `bim`-marked test that prints a drawn sheet, sets the PDF page rotation (with the content turned so it still shows upright) and asserts the same levels and dimensions. In it or a second test, put a level mark and a line outside or across the box, and assert that nothing outside is found and the crossing line is cut at the box edge."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/__init__.py",
+        "bim/reader/job/level_finders/__init__.py",
+        "bim/reader/job/level_finders/dimensions.py",
+        "bim/reader/job/level_finders/lines.py",
+        "bim/reader/job/level_finders/marks.py",
+        "bim/reader/job/level_finders/names.py",
+        "bim/reader/job/level_finders/numbers.py",
+        "bim/reader/job/level_finders/runs.py",
+        "bim/reader/job/level_sheet.py",
+        "bim/reader/job/levels.py",
+        "bim/reader/tolerances.json",
+        "bim/upright_sheet.py",
+        "tests/test_level_finders.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/levels.py",
+          "problem": "The brief's principle 6 says a page whose text code cannot read \"gives no number, and says so\". The code never says so. With no text items, `find_levels` returns only H candidates, or an empty list. A readable drawing with no printed heights gives the same result, so a caller cannot tell the two apart.",
+          "fix": "Make the unreadable case explicit in the output, for example a function or result field that reports a sheet box with no text items as \"text not readable\". Add a hand-made-sheet test: no texts reports unreadable, and a sheet with text but no levels does not. Name it under \"Level finders as built\" in architecture/design/bim-reader-job.md."
+        },
+        {
+          "file": "bim/reader/job/level_sheet.py",
+          "problem": "`read_level_sheet` promises that a turned page is turned back and that lines, texts and filled shapes are cut to the drawing's box. No test covers either. The hand-made tests build `LevelSheet` directly, and the mark A sheets are never rotated and have nothing near the box edge that would change the result. Broken rotation or clipping would pass the tests.",
+          "fix": "Add a `bim`-marked test that prints a drawn sheet, sets the PDF page rotation (with the content turned so it still shows upright) and asserts the same levels and dimensions. In it or a second test, put a level mark and a line outside or across the box, and assert that nothing outside is found and the crossing line is cut at the box edge."
+        }
+      ],
+      "seconds": 38.2,
+      "tokens": {
+        "input": 216068,
+        "output": 5288
+      },
+      "turns": 11
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/ARCHITECTURE.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/bim-reader.md",
+        "architecture/design/bim.md",
+        "architecture/design/rules-register.md",
+        "architecture/flows.md",
+        "requirements/briefs/W1.230.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 18.7,
+      "tokens": {
+        "input": 105121,
+        "output": 2766
+      },
+      "turns": 13
+    }
+  ],
+  "seconds": 57.0,
+  "tokens": {
+    "input": 321189,
+    "output": 8054
+  }
+}
