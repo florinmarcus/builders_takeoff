@@ -1,0 +1,99 @@
+{
+  "tree": "b27fbce871b30fc2b537e5137bb22c280a9ddd86",
+  "head": "245e994c8d900f93099996e9c2ffe96d1204ae1c",
+  "base": "58239fd0946310d5dd3872626fa84f5955d8142c",
+  "branch": "claude/bim-w1.240",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T15:55:14Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.240.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/room_names.py",
+      "problem": "A room number printed under the name loses the area. For the lines 'Kitchen' / '0.01' / '12.5 m\u00b2', `_split` starts a new label at the number because the current one already has a name. The result is ['Kitchen'] and [0.01, 12.5 m\u00b2]. The second has no name, so `room_names` skips it, and the number and area vanish with no unsure entry. In stacked name/number/area labels, every area is lost this way. The tests only cover the number printed above the name.",
+      "fix": "In `_split`, start a new label at a number only if the current one already has a number, an area or a size, or if the next line shows the number opens another label (for example, a name follows it). A number directly after a name with no number yet must stay with that name. Add failing-first tests for name / number / area, both as a single label and as two stacked labels, and keep the number-first test passing."
+    },
+    {
+      "file": "bim/reader/job/room_names.py",
+      "problem": "`AREA_SAID` removes the word 'area' from the room's own name when the name and area share a line. 'Dining Area 12.5 m\u00b2' is read as 'Dining', so the name is not as printed. 'Seating Area 12 m\u00b2' becomes 'Seating', which is no room word, so `_part` returns None and both the name and the area are lost.",
+      "fix": "Strip 'area' or 'floor area' only when it labels the number: next to it, with ':' or '=', or as the only words left on the line. Keep it when it is part of a name such as 'Dining Area'. Add tests for 'Dining Area 12.5 m\u00b2', 'Seating Area 12 m\u00b2' and 'Area: 18.9 m\u00b2' on one line with a name."
+    },
+    {
+      "file": "bim/reader/job/room_names.py",
+      "problem": "The module says what code cannot place is returned as unsure and never dropped silently. But `_part` returns None for a name with no listed room word that shares a line with its area or size. 'Quiet Working 12.7 m\u00b2' disappears completely, with no name, area or unsure id. The same text on two lines is read as a room.",
+      "fix": "For a name that is not blocked and has no room word, printed on one line with an area or size, keep the line and either take it as anchored or return it in `unsure` with an id. Keep blocked names (window, total and so on) not taken. Add a test for 'Quiet Working 12.7 m\u00b2' on one line, and update the matching sentence in bim-reader-job.md if the behaviour described there changes."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/floor_check.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/room_words.json",
+        "tests/test_bim_rooms.py",
+        "tests/test_room_names.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/room_names.py",
+          "problem": "A room number printed under the name loses the area. For the lines 'Kitchen' / '0.01' / '12.5 m\u00b2', `_split` starts a new label at the number because the current one already has a name. The result is ['Kitchen'] and [0.01, 12.5 m\u00b2]. The second has no name, so `room_names` skips it, and the number and area vanish with no unsure entry. In stacked name/number/area labels, every area is lost this way. The tests only cover the number printed above the name.",
+          "fix": "In `_split`, start a new label at a number only if the current one already has a number, an area or a size, or if the next line shows the number opens another label (for example, a name follows it). A number directly after a name with no number yet must stay with that name. Add failing-first tests for name / number / area, both as a single label and as two stacked labels, and keep the number-first test passing."
+        },
+        {
+          "file": "bim/reader/job/room_names.py",
+          "problem": "`AREA_SAID` removes the word 'area' from the room's own name when the name and area share a line. 'Dining Area 12.5 m\u00b2' is read as 'Dining', so the name is not as printed. 'Seating Area 12 m\u00b2' becomes 'Seating', which is no room word, so `_part` returns None and both the name and the area are lost.",
+          "fix": "Strip 'area' or 'floor area' only when it labels the number: next to it, with ':' or '=', or as the only words left on the line. Keep it when it is part of a name such as 'Dining Area'. Add tests for 'Dining Area 12.5 m\u00b2', 'Seating Area 12 m\u00b2' and 'Area: 18.9 m\u00b2' on one line with a name."
+        },
+        {
+          "file": "bim/reader/job/room_names.py",
+          "problem": "The module says what code cannot place is returned as unsure and never dropped silently. But `_part` returns None for a name with no listed room word that shares a line with its area or size. 'Quiet Working 12.7 m\u00b2' disappears completely, with no name, area or unsure id. The same text on two lines is read as a room.",
+          "fix": "For a name that is not blocked and has no room word, printed on one line with an area or size, keep the line and either take it as anchored or return it in `unsure` with an id. Keep blocked names (window, total and so on) not taken. Add a test for 'Quiet Working 12.7 m\u00b2' on one line, and update the matching sentence in bim-reader-job.md if the behaviour described there changes."
+        }
+      ],
+      "seconds": 45.7,
+      "tokens": {
+        "input": 79943,
+        "output": 6206
+      },
+      "turns": 7
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/build.py",
+        "proto/w1232/sheet.py",
+        "proto/w1236/score.py",
+        "requirements/briefs/W1.240.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 40.8,
+      "tokens": {
+        "input": 337208,
+        "output": 5668
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 86.6,
+  "tokens": {
+    "input": 417151,
+    "output": 11874
+  }
+}

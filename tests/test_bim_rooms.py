@@ -657,6 +657,8 @@ def test_floor_check_rooms_and_walls_fill_the_space():
     assert c.space_checked and c.asks == ()
     assert c.space == pytest.approx(24.0) and c.rooms == pytest.approx(23.6) and c.bodies == pytest.approx(0.4)
     assert (c.held, c.with_area, c.with_name) == (2, 1, 2)
+    store = next(i for i, r in m.rooms.items() if r.names == ("Store",))
+    assert c.not_checked == (store,)                       # nothing printed for it: it agrees with nothing
     assert m.snapshot() == before
 
 

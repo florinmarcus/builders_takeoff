@@ -38,13 +38,13 @@ def main(config: Path, run: Path, out: Path) -> None:
     m = {n: sum(w["length_m"] for w in a["walls"].values() if w["how_found"] == n) for n in ("found", "traced")}
     share = f"{100 * m['traced'] / sum(m.values()):.0f}%"
     banner = (f"ROUGH DRAFT for an estimator to check. Not a price. One plan only: {cfg['plan_number']}. Areas run to the "
-              f"faces of the walls. LININGS ARE LEFT OUT: a lining moves a wall's face by about 0.1 m, so a lined room is a "
+              f"faces of the walls, but where a side is assumed the sheet's own area stands (see Source). LININGS ARE LEFT OUT: a lining moves a wall's face by about 0.1 m, so a lined room is a "
               f"little smaller than shown. Floor under fitted units is included. {share} of the wall length round these "
               "rooms was traced by AI and measured by our program on the drawing's lines; the rest our program found.")
     wb = Workbook()
     ws = wb.active
     ws.title = "Rooms"
-    title(ws, "Floor and ceiling area by room", banner, 9, 62)
+    title(ws, "Floor and ceiling area by room", banner, 10, 62)
     why = {x["id"]: x["why"] for x in ceil["left_out"]}
     body = []
     for i, r in a["rooms"].items():
@@ -54,32 +54,36 @@ def main(config: Path, run: Path, out: Path) -> None:
         body.append([i, ", ".join(r["names"]) or f"no name printed ({r['is'] or 'not said'}?)",
                      "none (stair or shaft)" if nofloor else round(r["floor_m2"], 2),
                      round(c, 2) if isinstance(c, float) else c,
-                     r["height_m"] or "not printed", r["printed_m2"] or "not printed",
+                     r["height_m"] or "not printed", round(r["printed_m2"], 2) if r["printed_m2"] else "NOT CHECKED: nothing to check against",
+                     r["printed_from"] or "",
                      f"{100 * (r['outline_m2'] / r['printed_m2'] - 1):+.1f}%" if r["printed_m2"] else "",
-                     r["floor_basis"], f"{cfg['plan_number']}, page 1: area inside the walls, scaled at 1:50."
+                     r["floor_basis"], f"{cfg['plan_number']}, page 1: {r['floor_from']}."
                      + (f" Ceiling: {cfg['ceilings_number']}." if r["ceiling"] in ("flat", "sloping or stepped") else "")])
     row = table(ws, 4, ["Room (see Plan)", "Name as printed", "Floor, m2", "Ceiling, m2", "Ceiling height, m",
-                        "Area printed on the plan, m2", "Ours against printed", "Basis", "Source"], body,
+                        "Area the sheet gives, m2", "Where that area comes from", "Ours against it", "Basis", "Source"], body,
                 (None, None, "0.00", "0.00", "0.00", "0.0"))
     table(ws, row, ["Total", "", "Floor, m2", "Ceiling, m2", "What it covers"], [[
         "All rooms", "", said(floor),
         said(ceil),
         f"Floor: {len(floor['covers'])} rooms. Ceiling: {len(ceil['covers'])} rooms, flat ceilings only."], [
         "Named rooms", "", f"{sum(r['floor_m2'] for r in named):.2f}", "", f"{len(named)} rooms"]])
-    widths(ws, [16, 34, 20, 30, 16, 18, 14, 13, 66])
+    widths(ws, [16, 34, 20, 30, 16, 18, 30, 14, 13, 66])
 
     ws = wb.create_sheet("Questions")
     f = a["floor_check"]
     title(ws, "What the floor check asks, and what to settle", (
-        f"The floor check compares rooms with walls. {f['held']} rooms held: {f['with_area']} have a printed area of their "
-        f"own, {f['with_name']} a printed name, {f['with_dimension']} a printed room size. "
+        f"The floor check compares rooms with walls. {f['held']} rooms held: {f['with_area']} were checked against "
+        f"an area the sheet gives, {len(f['not_checked'])} NOT CHECKED (the sheet gives none for them); "
+        f"{f['with_name']} have a printed name, {f['with_dimension']} a printed room size. "
         + ("The whole floor was compared." if f["space_checked"] else f"Whole floor not compared: {f['why_not']}.")), 3, 34)
     asks = [["Floor check", x["cause"], ", ".join(x["ids"])] for x in f["asks"]] or [
         ["Floor check", ("Asks nothing: no name runs out between the walls, no room holds two names, no area is more "
-                         "than 5% off its printed one."), ""]]
+                         "than 5% off the one the sheet gives."), ""]]
     table(ws, 4, ["From", "Question", "Rooms and walls"], asks + [
         ["Reading", x["cause"], ", ".join(x["elements"])] for x in a["questions"]
-        if x["cause"] not in {y["cause"] for y in f["asks"]}])
+        if x["cause"] not in {y["cause"] for y in f["asks"]}] + [
+        ["Area read, no name", f"{x['id']}  {x['text']}", "{} the plan, at {:.0f}, {:.0f} mm on the sheet".format(
+            "on" if x["on_plan"] else "off", *x["box"][:2])] for x in a["area_read_no_name"]])
     widths(ws, [16, 100, 60])
 
     ws = wb.create_sheet("Walls")

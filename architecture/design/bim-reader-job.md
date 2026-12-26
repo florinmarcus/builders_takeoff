@@ -2,15 +2,15 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for three pieces: the level finders
+openings. **Designed, not built, but for four pieces: the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
-([as built](#faces-on-one-drawn-line), W1.239) and **found pieces and traces settled into one set**
-([as built](#pieces-and-traces-settled), W1.237). It is written from what the outside-wall prototype proved on
+([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
+([as built](#pieces-and-traces-settled), W1.237) and **the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240). It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py` and `settle.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `settle.py` and `room_names.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -356,6 +356,52 @@ flowchart TD
 - **Limits.** Two found pieces that lie on each other are not settled (seen: two leaves of one wall that lap once each is moved out
   to its plaster line). A leaf gives way before the whole wall is offered; if that is then refused for crossing another wall, neither is held
   (P282).
+
+<a id="room-names"></a>
+### Room names, areas and sizes (built, W1.240, W1.241)
+
+The sheet's own numbers are the only second opinion on a room. Before W1.240 code read a name only straight above a bare area, so on most sheets
+nothing checked a room. Used today by the rough [rooms reading](bim-model-inside.md#result-of-room-names).
+
+This shows how a line of text becomes a room's name, and where its number comes from.
+
+```mermaid
+flowchart TD
+    lines["the page's text lines: words, place,<br/>font, height, colour"] --> say{"what does the line say?"}
+    say -- "a tag, a level, a dimension,<br/>a load, a note" --> out["not taken"]
+    say -- "a name, a room number,<br/>an area, a width x length" --> label["lines printed under each other<br/>are one label"]
+    label --> anch{"does a number, an area or<br/>a size stand with the name?"}
+    anch -- "yes" --> name["a room's name; its style is<br/>the sheet's style for names"]
+    anch -- "no" --> style{"a room word, written in<br/>the sheet's style for names?"}
+    style -- "yes" --> name
+    style -- "one of the two" --> unsure["unsure: listed with an id, asked about"]
+    unsure -.-> ai["not built: the AI says<br/>which id is a room's name"]
+    table["the sheet's room list:<br/>rows that end in an area"] -- "by number, or by a name printed<br/>once in both" --> name
+    label -- "an area, tied to no name" --> lone["area read, no name:<br/>listed with an id and its place"]
+    name --> check["the area to check against, with its source,<br/>to the BIM model validator: room-area"]
+    classDef todo stroke-dasharray: 5 5
+    class ai todo
+```
+
+- **Every number is the page's own text, and carries its source:** printed at the name; from the sheet's room list; calculated from printed sizes
+  (width x length, multiplied by code); or summed, naming each part.
+- **The style does the work.** A sheet writes its room names in one font, height and colour. The same words on an outside dimension
+  string or in a note are written in another. With no area and no number on the plan, the style is the one most room words are written in.
+- **A size under a lift, a shower or a stair is the product's**, not the room's.
+- **Every line that holds an area is in one of three places:** tied to a name, a row of the room list, or listed as "area read, no name" (`A1` ...) with
+  its text and place. That goes for the whole sheet, and also for totals, windows, a line with two areas, and an area code sees but cannot read ("12,5 m2").
+  Those on the plan are asked about. An area is seen by its unit: a digit, then m2, m², sq m or sqm. One in square feet only, or with no unit, is not seen.
+- **Names have no such rule.** A line with a room word that is a note, a title, or over six words is not listed when it holds no area.
+- **A size code cannot read** ("3 x 4", with no unit) is left out; the name and the area beside it stay.
+- **Number over the name, or under it:** what most of the sheet's labels with a number start with, the number or the name, is how this sheet writes.
+- **A strength is no room number:** 10.4N, unless the sheet's own room list has it.
+- **A drawing's title is no room:** it stands off the plan, or its last word is "plan" beside a storey word or a scale. "Open plan" is a way to lay out a room.
+- **The name and the list disagree:** the number at the name stands, and the difference is a question.
+- **Two rooms open into each other** are checked against both areas added up; with one of them not given, the space is not checked.
+- **The words are data** (`room_words.json`): a new word is a new entry, no code.
+- **Limits.** A row of the room list that no name on the plan matches is kept in the output, not asked about; one number with two areas in the list
+  leaves its room not checked. A bare decimal printed with a name, such as a level, reads as the room's number. Text inside a picture is not read. An odd word or a short form with no area and no number stays unsure or unread (P284). Width x length is
+  proved on cases drawn by code only: no counted plan prints one for a room.
 
 ## 4. Parts of a building
 
@@ -775,7 +821,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders and `settle.py`)
+## Code map (planned, not built, but for the level finders, `faces.py`, `settle.py` and `room_names.py`)
 
 | Planned | What |
 |---|---|
@@ -784,6 +830,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
+| `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
 | `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |
 | `bim/reader/job/openings.py`, opening finders and the schedule reader as plug-ins | step 6 |

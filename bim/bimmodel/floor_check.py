@@ -58,6 +58,7 @@ class FloorCheck:
     with_name: int                      # rooms with exactly one printed name
     with_dimension: int                 # rooms with an edge along a wall that has a printed length
     names_read: int                     # names given by the reading; 0: no name that leaks or is left out can be seen
+    not_checked: tuple[str, ...]        # rooms held with nothing printed to compare their outline with: they agree with nothing
     asks: tuple[Ask, ...]
 
 
@@ -93,7 +94,7 @@ def floor_check(model: BimModel, storey: str, with_parts: Sequence[str] = (),
     return FloorCheck(group, why_not is None, fenced, why_not, space, covered, bodies, len(rooms), len(printed),
                       sum(len(r.names) == 1 for r in rooms),
                       sum(any(e.id in measured for loop in r.loops for e in loop) for r in rooms),
-                      len(names_read), tuple(asks))
+                      len(names_read), tuple(r.id for r in rooms if r not in printed), tuple(asks))
 
 
 def _floor(model: BimModel, storey: str, with_parts: Sequence[str]) -> tuple[str, ...]:

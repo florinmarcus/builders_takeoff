@@ -1,0 +1,120 @@
+{
+  "tree": "8def344852f7922ef57567f1e137021c973a4816",
+  "head": "34da63a0aed06d544df1b46d779abbad57e299b0",
+  "base": "58239fd0946310d5dd3872626fa84f5955d8142c",
+  "branch": "claude/bim-w1.240",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T15:58:43Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.240.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/reader/job/room_names.py",
+      "problem": "An area can still vanish with no name and no unsure id, although the module docstring and the design page say this never happens. `_part` returns None for the whole line in three cases. (1) The line has two different areas. (2) It has a size code cannot read: in 'Kitchen 12.5 m\u00b2 3 x 4', `_size` gives None and the name and area are both lost. (3) The name on it is longer than LONGEST: 'Kitchen dining and family living room area 40 m\u00b2' is seven words. None of these is the area of a non-room thing, which is the only stated exception.",
+      "fix": "When a line has an area and its name is not blocked, never return None. Return it as an `odd` part so it lands in `unsure` with an id. Alternatively, for an unreadable size, ignore only the size and keep the name and area. Add failing-first tests for all three lines."
+    },
+    {
+      "file": "bim/reader/job/room_words.json",
+      "problem": "`plan` is in `not_room`, so `_blocked` rejects ordinary room labels such as 'Open Plan Kitchen' or 'Open Plan Living'. On one line with its area ('Open Plan Kitchen 30 m\u00b2'), the name and the area are both dropped with no unsure id. On two lines, the name is lost and only the bare area is listed as unsure.",
+      "fix": "Treat 'open plan' as part of a room's name: for example, remove that phrase before the `not_room` check, while a plan title such as 'Ground Floor Plan' stays blocked. Add a test for 'Open Plan Kitchen' with its area on the same line and on the line below."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "The page says \"An area is never dropped in silence\" and that only the area of a thing that is no room is not taken. The code does not do this. In `bim/reader/job/room_names.py`, `_part` returns None, so the line is neither a name nor unsure, in these cases among others: two different areas on one line; a name with no room word that has two digits (for example \"Unit 12 45.0 m2\"); a name of more than six words; a line whose width x length is out of range. A session relying on the page would think every unread area has an id.",
+      "fix": "Either make `_part` return an unsure (odd) part for any rejected line that holds an area, except the not_room ones, with a drawn case for each of these first. Or rewrite the bullet to list the cases where a line with an area is still dropped, and park the gap with a new P ID."
+    },
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "The diagram in the section marked built shows \"the AI may say which id is a name\" as a working step. The Limits bullet below says that step is not built, and no code does it.",
+      "fix": "Remove that clause from the diagram node, or draw it as a separate dashed node labelled not built."
+    },
+    {
+      "file": "proto/w1232/sheet.py",
+      "problem": "The draft's column is still headed \"Area printed on the plan, m2\". `printed_m2` can now come from the sheet's room list, or be width x length multiplied by code, or be several rooms' areas added up. An estimator would read a calculated or off-plan number as one printed on the plan.",
+      "fix": "Rename the column to say what it holds, for example \"Area to check against, from the sheet, m2\". Also write the area's basis and source (plan, room list, calculated) from `build.py` into answers.json and show it in the row."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/floor_check.py",
+        "bim/reader/job/room_names.py",
+        "bim/reader/job/room_words.json",
+        "tests/test_bim_rooms.py",
+        "tests/test_room_names.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/reader/job/room_names.py",
+          "problem": "An area can still vanish with no name and no unsure id, although the module docstring and the design page say this never happens. `_part` returns None for the whole line in three cases. (1) The line has two different areas. (2) It has a size code cannot read: in 'Kitchen 12.5 m\u00b2 3 x 4', `_size` gives None and the name and area are both lost. (3) The name on it is longer than LONGEST: 'Kitchen dining and family living room area 40 m\u00b2' is seven words. None of these is the area of a non-room thing, which is the only stated exception.",
+          "fix": "When a line has an area and its name is not blocked, never return None. Return it as an `odd` part so it lands in `unsure` with an id. Alternatively, for an unreadable size, ignore only the size and keep the name and area. Add failing-first tests for all three lines."
+        },
+        {
+          "file": "bim/reader/job/room_words.json",
+          "problem": "`plan` is in `not_room`, so `_blocked` rejects ordinary room labels such as 'Open Plan Kitchen' or 'Open Plan Living'. On one line with its area ('Open Plan Kitchen 30 m\u00b2'), the name and the area are both dropped with no unsure id. On two lines, the name is lost and only the bare area is listed as unsure.",
+          "fix": "Treat 'open plan' as part of a room's name: for example, remove that phrase before the `not_room` check, while a plan title such as 'Ground Floor Plan' stays blocked. Add a test for 'Open Plan Kitchen' with its area on the same line and on the line below."
+        }
+      ],
+      "seconds": 42.8,
+      "tokens": {
+        "input": 164895,
+        "output": 5684
+      },
+      "turns": 10
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/build.py",
+        "proto/w1232/sheet.py",
+        "proto/w1236/score.py",
+        "requirements/briefs/W1.240.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "The page says \"An area is never dropped in silence\" and that only the area of a thing that is no room is not taken. The code does not do this. In `bim/reader/job/room_names.py`, `_part` returns None, so the line is neither a name nor unsure, in these cases among others: two different areas on one line; a name with no room word that has two digits (for example \"Unit 12 45.0 m2\"); a name of more than six words; a line whose width x length is out of range. A session relying on the page would think every unread area has an id.",
+          "fix": "Either make `_part` return an unsure (odd) part for any rejected line that holds an area, except the not_room ones, with a drawn case for each of these first. Or rewrite the bullet to list the cases where a line with an area is still dropped, and park the gap with a new P ID."
+        },
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "The diagram in the section marked built shows \"the AI may say which id is a name\" as a working step. The Limits bullet below says that step is not built, and no code does it.",
+          "fix": "Remove that clause from the diagram node, or draw it as a separate dashed node labelled not built."
+        },
+        {
+          "file": "proto/w1232/sheet.py",
+          "problem": "The draft's column is still headed \"Area printed on the plan, m2\". `printed_m2` can now come from the sheet's room list, or be width x length multiplied by code, or be several rooms' areas added up. An estimator would read a calculated or off-plan number as one printed on the plan.",
+          "fix": "Rename the column to say what it holds, for example \"Area to check against, from the sheet, m2\". Also write the area's basis and source (plan, room list, calculated) from `build.py` into answers.json and show it in the row."
+        }
+      ],
+      "seconds": 46.1,
+      "tokens": {
+        "input": 194330,
+        "output": 6500
+      },
+      "turns": 16
+    }
+  ],
+  "seconds": 89.0,
+  "tokens": {
+    "input": 359225,
+    "output": 12184
+  }
+}
