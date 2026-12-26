@@ -70,6 +70,11 @@ def settle(pieces: Sequence[Strip], traces: Sequence[Strip]) -> Settled:
                 t = stopped
                 gave.append((t.id, o.id))
         out[i] = t
+    for p in [p for p in left if not p.kept]:                 # a scrap: what is left of a leaf in the corner of two walls
+        t = next((t for t in out if _stands_in(p, t)), None)
+        if t:
+            left.remove(p)
+            gave.append((p.id, t.id))
     return Settled(tuple(left), tuple(out), tuple(dict.fromkeys(gave)))
 
 
@@ -103,6 +108,15 @@ def _stopped(t: Strip, o: Strip) -> Strip:
             a, b = side
     moved = max(g.length((p, q)) for f, was in zip((a, b), _same_way(t, u), strict=True) for p, q in zip(f, was, strict=True))
     return replace(t, face_a=a, face_b=b) if moved > EPS else t
+
+
+def _stands_in(p: Strip, t: Strip) -> bool:
+    """All of the piece is in the thickness of a longer trace that runs another way, but for a join."""
+    if g.length(p.face_a) >= g.length(t.face_a) or g.angle_between_deg(p.face_a, t.face_a) <= BESIDE_DEG:
+        return False
+    body = [*t.face_a, *reversed(_same_way(t, _frame(t)[1])[1])]
+    return all(g.point_in(q, [body]) or min(g.distance_to_segment(q, (a, body[(i + 1) % 4])) for i, a in enumerate(body)) <= JOIN_M
+               for q in (*p.face_a, *p.face_b))
 
 
 def _meet(f: Line, h: Line) -> Pt:

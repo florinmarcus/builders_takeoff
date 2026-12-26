@@ -302,7 +302,7 @@ list says. Wall finish and skirting do need them, so that part of step 4 waits.
 | 2 | Doors and openings in those partitions; the door schedule's sizes | door count by size; partition net area, both faces | the count equals the count by eye; every partition with a door has a net area, or its missing number is named |
 | 3 | Linings on the same plan | lining area by type, gross and net | as step 1 |
 | **4** (floors and ceilings: done, W1.232) | Rooms, on the same plan: needs its existing walls too; the [floor check](#the-floor-check) | floors, ceilings, wall finish, skirting | 80% of named rooms held with an outline not assumed; the outline's own area, before any printed one is used, within 10% of the printed |
-| 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237, W1.239, [W1.242](#result-of-two-looks), [W1.244](#result-of-the-open-lines), [W1.245](#result-of-the-marks), [W1.246](#result-of-ends-run-on), outside corners [W1.247](#result-of-outside-corners)) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
+| 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237, W1.239, [W1.242](#result-of-two-looks), [W1.244](#result-of-the-open-lines), [W1.245](#result-of-the-marks), [W1.246](#result-of-ends-run-on), outside corners [W1.247](#result-of-outside-corners), [W1.248](#result-of-one-word-one-slit)) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
 | 6 | The drawing reader replaces step 1's rough reading: all finders, labels by id | nothing new; repeatable | the same walls, wall by wall |
 
 **How step 1 reads the plan.** No inside wall has ever been offered from a real plan, and the finders still lose many
@@ -850,7 +850,7 @@ Reading 1 / reading 2. "Found" is sure and assumed together:
 
 - **No room was lost, and no wrong area is held without a flag** (0 / 0 before and after).
 - **The rule that both ends must agree costs 6 / 6 rooms held as sure, and 3 / 0 found, all on B-004.** Five and four ends were asked about, all because two words disagree; none for a missing word. In each, the second word was given for
-  the gap ahead of its own end, which leads elsewhere (P288). Tried apart, with a second word counted only where its gap is this one, they are held (one of them as assumed) and no wrong area appears.
+  the gap ahead of its own end, which leads elsewhere (P288). Tried apart, with a second word counted only where its gap is this one, they are held (one of them as assumed) and no wrong area appears. So decided, and built: [W1.248](#result-of-one-word-one-slit).
 - **The longest run is 63 mm,** at a sloped corner on B-004's ground floor (both readings): the slit is under 50 mm, the middle of the end has further to go. Every other is under 40 mm.
 - **What is left of P279** is what no slit explains: a wall refused because of a scrap of found strip, a pier and a block not held, and a cupboard front that is no wall.
 
@@ -884,6 +884,23 @@ The last column is the independent one: areas the architect printed.
 - **What it would bring, tried apart on these readings:** one more, B-004 middle, reading 1. With any step allowed, also one where neither face runs on, F-009 reading 2 closes too (one step of 224 mm); that gives up far more.
 - **So steps are not the only cause.** The rest: a glass screen or a door frame marked outside that stops inside a thicker jamb, two leaves of one wall held apart, short lengths of wall with nothing held between them,
   an outside wall that carries on as an inside one.
+
+<a id="result-of-one-word-one-slit"></a>
+### Result of a word counting only on its own slit, and of scraps in a corner (W1.248, 26 Dec 2026)
+
+Two changes, scored one after the other on the same 18 readings, built again from the saved answers. **No blind test:** both were chosen from these readings. Reading 1 / 2:
+
+| | Found | Sure | Ends asked about |
+|---|---|---|---|
+| before (W1.247): new jobs (48) | 45 / 45 | 33 / 33 | 0 / 0 |
+| before: six floors (124) | 112 / 116 | 100 / 99 | 5 / 4 |
+| [a word counts only on its own slit](bim-reader-job.md#ends-run-on): new jobs | 45 / 45 | 33 / 33 | 0 / 0 |
+| the same: six floors | 115 / 116 | **106 / 105** | 0 / 0 |
+| then [a scrap in a corner gives way](bim-reader-job.md#pieces-and-traces-settled): new jobs | 45 / 45 | 33 / 33 | 0 / 0 |
+| the same: six floors | 116 / 116 | **107 / 105** | 1 / 0 |
+
+- All of the gain is on B-004's two floors. No room lost, no wrong area without a flag, before or after. Length added by the words on the six floors 0.213 / 0.251 m to 0.346 / 0.353 m.
+- The scrap rule wins one room, in one reading: the wall that was refused whole is held. It takes scraps away in 7 of the 18 readings, on 4 plans.
 
 ## What the documents in git cannot tell us
 

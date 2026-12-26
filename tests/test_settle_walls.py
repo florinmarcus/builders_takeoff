@@ -222,3 +222,33 @@ def test_a_trace_with_next_to_nothing_outside_another_wall_is_left_as_it_is(top)
 def test_between_two_pieces_the_longer_one_sets_the_line():
     done = settle([across("H1", 0, 1, 0, 0.1), across("H2", 2, 6, 0.02, 0.12)], [across("T1", 0, 6, 0, 0.1)])
     assert [box(t) for t in done.traces] == [(1, 2, 0.02, 0.12)]
+
+
+# two outside walls 0.5 m thick that meet at a corner; code found one leaf of the upright one, and it runs on through the corner
+CORNER = [across("T1", 0, 6, 0, 0.5), upright("T2", 0.5, 4, 0, 0.5)]
+
+
+def test_what_is_left_of_a_leaf_in_the_corner_does_not_cost_the_whole_wall():
+    leaf = upright("H1", 0.1, 4, 0.36, 0.5)
+    before, _ = offered(upright("H1", 0.1, 0.5, 0.36, 0.5), *CORNER)
+    assert before == ["no-crossing"]                                     # the scrap is held, and T1 is refused whole
+    done = settle([leaf], CORNER)
+    assert done.pieces == () and [t.id for t in done.traces] == ["T1", "T2"]
+    assert done.gave_way == (("H1", "T2"), ("H1", "T1"))
+    refused, walls = offered(*done.pieces, *done.traces)
+    assert refused == [] and [w.length for w in walls] == pytest.approx([6, 3.5])
+
+
+def test_a_strip_that_comes_out_of_the_wall_is_no_scrap():
+    # a nib 0.3 m past the far face, and a short wall that starts at the near face
+    nib, short = upright("H1", -0.3, 0.5, 2, 2.14), upright("H2", 0.5, 0.8, 3, 3.14)
+    done = settle([nib, short], CORNER)
+    assert done.pieces == (nib, short) and done.gave_way == ()
+
+
+def test_a_new_wall_and_a_piece_longer_than_the_trace_are_no_scrap():
+    kept = Strip("W1", ((2, 0.1), (2, 0.4)), ((2.1, 0.1), (2.1, 0.4)), kept=True)
+    assert settle([kept], CORNER).pieces == (kept,)
+    stub = across("T1", 0, 0.3, 0, 0.5)                                 # a stub of a trace, thicker than it is long
+    piece = upright("H1", 0.05, 0.45, 0.1, 0.2)
+    assert settle([piece], [stub]).pieces == (piece,)
