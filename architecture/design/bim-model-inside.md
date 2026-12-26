@@ -165,6 +165,31 @@ flowchart TD
 - **Order of adds on a storey:** types, existing and outside walls, new walls, linings and openings, rooms, then the close where there is one. A wall
   found after the rooms means the whole job is rebuilt, as the job design says.
 
+<a id="the-floor-check"></a>
+### The floor check: the rooms check the walls (designed, not built)
+
+The outside walls fix the space, and the rooms must fill it ([ADR 0115](../../decisions/0115-rooms-next-inside-the-outside-walls.md)).
+This shows what each kind of misfit says about the walls.
+
+```mermaid
+flowchart TD
+    ring["the floor's outside walls,<br/>closed: the space inside them"] --> cmp{"code: rooms + wall and<br/>lining bodies fill it?"}
+    rooms["rooms held on that floor"] --> cmp
+    cmp -- "a region leaks out" --> leak["an outside wall is<br/>missed or short"]
+    cmp -- "a patch is no room" --> patch["a room or a shaft not held:<br/>listed with its area and place"]
+    cmp -- "a room holds two names,<br/>or is larger than printed" --> miss["an inside wall is missed"]
+    cmp -- "rooms along one side all differ<br/>from their printed size the same way" --> off["that outside wall<br/>is in the wrong place"]
+    cmp -- "yes" --> ok["the floor's walls and rooms agree"]
+```
+
+- **It asks, it never fixes.** Each misfit is a question naming the walls and the rooms; nothing is moved to make it fit.
+- **What makes it a real second check.** Rooms are found from the walls, so their shapes always fit them. Only what the
+  drawing prints by itself is a second opinion: room names, room areas, room dimensions. The result says how many rooms
+  had one: "9 of 12 rooms checked against a printed area", never just "agrees".
+- **Where the outside walls do not close**, or the plan shows part of a floor, there is no space to fill: the check is
+  "not run", said in the list, and the rooms stand on their own checks.
+- It runs with step 4 of the build order.
+
 ## The checks
 
 Contract checks first, as today, on every new object. Numbers are first values with no run behind them; each goes into
@@ -230,7 +255,7 @@ estimator can read, and stops and reports at its first failed mark.
 | **1** | **New partitions by type on one plan of B-002.** BIM model: `WallTypeIn`; type, status and height on inside walls; the `thickness`, `type-*`, `status-*`, `inside-height`, `lining-is-wall` checks; length and gross area by type. Reading: see below | **second firm: partition length and gross area by type**, each wall with its source; length alone where no height is printed | 80% of the partition runs counted by eye beforehand are held, and no lining among them; length by type within 10% of the length measured by hand on that count. Area is compared with our calibrated take-off and reported, not a mark: height is not known to be there |
 | 2 | Doors and openings in those partitions; the door schedule's sizes | door count by size; partition net area, both faces | the count equals the count by eye; every partition with a door has a net area, or its missing number is named |
 | 3 | Linings on the same plan | lining area by type, gross and net | as step 1 |
-| 4 | Rooms, on the same plan: needs its existing walls too | floors, ceilings, wall finish, skirting | 80% of named rooms held with an outline not assumed; the outline's own area, before any printed one is used, within 10% of the printed |
+| 4 | Rooms, on the same plan: needs its existing walls too; the [floor check](#the-floor-check) | floors, ceilings, wall finish, skirting | 80% of named rooms held with an outline not assumed; the outline's own area, before any printed one is used, within 10% of the printed |
 | 5 | The same on one storey of B-004 and one work job of the first firm | both firms' lists | as above |
 | 6 | The drawing reader replaces step 1's rough reading: all finders, labels by id | nothing new; repeatable | the same walls, wall by wall |
 

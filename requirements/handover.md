@@ -59,12 +59,17 @@ walls, windows and outside doors: 50 of 170 are the firm's. A miss on such a lin
 
 ## Next
 
-1. Finish outside walls on all 8 whole-building jobs: heights found by code first (W1.230, in flight), then gables, walls
-   below ground, the layers of a cavity wall; the designed reader in place of the prototype. Ring found by code or
-   outline given is not settled (P258).
-2. The firm's numbers in our calibrated take-offs are presumed right until something is obviously wrong
+1. Heights found by code (W1.230, in flight). Then outside walls pause: gables, walls below ground and cavity layers wait
+   ([ADR 0115](../decisions/0115-rooms-next-inside-the-outside-walls.md), after a red team on 26 Dec).
+2. Rooms, inside doors and finishes on B-002, steps 2 to 4 of [inside the building](../architecture/design/bim-model-inside.md#build-order),
+   with the floor check: outside walls fix the space, the rooms check them.
+3. An estimator at each firm sees the rough lists: nobody has yet. The red team calls this the biggest risk.
+4. A wall table made blind by hand from printed numbers only (F-007, two separate AI estimators, in flight), compared
+   with our BIM model wall by wall. Florin's idea (26 Dec: an expected BIM model from the drawings), cut down by the red
+   team: lengths are a real second opinion, heights and opening sizes are the same printed numbers; a clash is a
+   question, not our miss. One job; stop if it finds nothing.
+5. The firm's numbers in our calibrated take-offs are presumed right until something is obviously wrong
    ([ADR 0114](../decisions/0114-firm-numbers-presumed-right.md)): a miss over 10% on such a line is measured afresh first.
-3. Then rooms.
 
 ## S3 (eu-west-2, bucket builders-estimate-jobs-090536882862, prefix takeoff/)
 
@@ -103,5 +108,5 @@ walls, windows and outside doors: 50 of 170 are the firm's. A miss on such a lin
 
 1. The AWS steps of the lock (ADR 0104): untested; the manager walks him through them.
 2. An estimator at each firm for half an hour with the rough lists; what score is good enough to ship.
-3. Accept, or change, the proposed ADRs 0098, 0099, 0101, 0104 to 0109, 0111, and the proposed points of 0112 and 0113.
+3. Accept, or change, the proposed ADRs 0098, 0099, 0101, 0104 to 0109, 0111, and the proposed points of 0113.
 4. The full NRM 1 text, if the client has it, into builders_takeoff_nrm (P245).

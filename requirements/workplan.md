@@ -11,7 +11,7 @@ Both pilot firms, in this order. Each step ends with an estimator looking at the
 | Step | What a firm gets | For | State |
 |---|---|---|---|
 | 1 | a rough list: outside walls and their openings, one job (W1.226) | first firm | done on F-013 (26 Dec), by the prototype; not yet seen by an estimator |
-| 2 | inside walls, rooms, inside doors, wall type and status (W1.227) | both | designed; partitions by type built (W1.228) |
+| 2 | inside walls, rooms, inside doors, wall type and status (W1.227) | both | **next** after W1.230 ([ADR 0115](../decisions/0115-rooms-next-inside-the-outside-walls.md)); designed; partitions by type built (W1.228) |
 | 3 | wall, floor and ceiling finishes, from the rooms | both | not designed |
 | 4 | floors, roof, foundations and the rest | first firm | not designed |
 | 5 | one live tender with each firm | both | after the holdout score |
@@ -23,6 +23,7 @@ Both pilot firms, in this order. Each step ends with an estimator looking at the
 | W1.226 | First rough list from the BIM model, F-013: outside walls, windows, outside doors (prototype, off `main`) | worker | done (26 Dec): 6 of 8 lines within 10%, not blind; list, readings and code in S3 `takeoff/bt-cloud/proto-w1.226/` |
 | W1.228 | Step 1 of that design: new partitions by type on one plan of B-002, a rough list for the second firm; the BIM model's part is product code, the reading stays scratch | worker | built (26 Dec), both marks passed: [result](../architecture/design/bim-model-inside.md#result-of-step-1); on `main`; not yet seen by an estimator |
 | W1.230 | Heights found by code: level finders for elevations and sections ([whole job, heights](../architecture/design/bim-reader-job.md#5-heights)), on drawn sheets, then on 5 work jobs | worker | in progress (26 Dec) |
+| W1.231 | A wall table of the outside of F-007, made blind by hand from printed numbers only, twice; then compared with our BIM model wall by wall. One job, stop if it finds nothing | two estimator sessions, manager compares | in progress (26 Dec) |
 | W1.151 | Drawing reader: PDF drawings to a BIM model, saved as an IFC file ([ADR 0094](../decisions/0094-route-builds-a-bim-model.md), [drawing reader](../architecture/design/bim-reader.md)) | worker | in progress (increment 2: walls on the generated Duplex plans) |
 | W1.152 | Clean slate: remove the old route, the old plugin and the night run; docs, ADRs and lists cleaned ([ADR 0095](../decisions/0095-clean-slate-for-the-bim-model-route.md)) | principal engineer | in progress (17 Dec) |
 | W1.159 | Always-valid BIM model: one add API; every add checked by plain code and refused with a reason (a door in a wall and narrower than it, wall ends join, rooms close and match the printed area, a storey's room areas sum to its floor area) ([ADR 0094](../decisions/0094-route-builds-a-bim-model.md) decision 5) | worker | next: add contract and wall checks 1 to 7 built (W1.161 part A, [bim model](../architecture/design/bim-model.md)); doors, windows, rooms not yet |
