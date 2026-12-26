@@ -668,7 +668,7 @@ the F-012 ground floor, then prompts and code were frozen with hashes and commit
   the three pages, small, to set the plan box before the prompt was written.
 - **"Held" is a room in its place, not a proven area.** F-005 and F-011 print no areas, so nothing on them is checked: of the 75 rooms held on the new jobs
   8 have a printed area to agree with, all within 2%.
-- **The mark for wrong areas (0) is broken by one room, in both readings:** an en-suite on the F-012 first floor is held at 5.2 m2, printed 9.2. An
+- **The mark "no wrong area without a flag" is NOT met.** One room breaks it, in both readings: an en-suite on the F-012 first floor is held at 5.2 m2, printed 9.2. An
   "open" line cuts it in two (P280). Code tied the name to the other half, so this half has no name and is listed only as "not checked".
   It was not held at all before, so the fault did not show.
 - **The outside walls still close on none of the 18 readings.**
@@ -685,6 +685,10 @@ the F-012 ground floor, then prompts and code were frozen with hashes and commit
 | mark 1 (80%) | 79% / 79% | 70% / 70% | 79% / 100% | 75% / 81% |
 | held in both readings; in either | 11; 11 | 13; 15 | 11; 14 | 35; 40 |
 | held, assumed | 0 / 0 | 5 / 6 | 1 / 0 | 6 / 6 |
+| of the rooms held, with a printed area to check against | **0** / **0** | 4 / 4 | **0** / **0** | **4 of 36 / 4 of 39** |
+| held, over 10% off its printed area, no flag (mark: 0) | none to compare | 0 / 0 | none to compare | 0 / 0 |
+
+So 8 of the 75 rooms held here were checked against a printed area; the other 67 were not. The tester had seen these three pages before the prompt was written.
 
 **The six floors run before.** "Before" is the last fresh and unseen readings with today's code.
 
@@ -698,7 +702,9 @@ the F-012 ground floor, then prompts and code were frozen with hashes and commit
 | after the first look | 22; 26 | 10; 10 | 7; 11 | 15; 15 | 14; 16 | 7; 9 | 75; 87 |
 | after the look again | 25; 28 | 10; 10 | 10; 11 | 15; 15 | 16; 19 | 7; 9 | 83; 92 |
 | held, assumed, after the look again | 6 / 6 | 0 / 0 | 0 / 0 | 1 / 1 | 3 / 5 | 2 / 2 | 12 / 14 |
+| held, over 10% off its printed area, no flag (mark: 0) | 0 / 0 | 0 / 0 | none printed | none printed | 0 / 0 | **1 / 1** | **1 / 1: not met** |
 
+**F-009 went down in reading 1, from 18 to 15** (13 to 15 in reading 2). **Both B-004 floors stand on first looks our own new check had refused;** it was skipped for them.
 The en-suite above is counted as held on the F-012 first floor, and left out of its "in both" and "in either".
 
 - **The first look does most of it, and the readings agree more.** Rooms held in one reading and not in the other: 26 before, 12 after the first look, 9 after

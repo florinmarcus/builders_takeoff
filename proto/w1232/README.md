@@ -10,7 +10,9 @@ Step 4 of [inside the building](../../architecture/design/bim-model-inside.md#bu
    rooms, runs the floor check. Writes every wall and room one by one (`answers.json`).
 4. `label.py`: a fresh AI session names each gap, then each room's ceiling, by id. `build.py` runs again after each.
 5. `look_again.py` (W1.242): once, after the last build. Shows what is still open by id; the answer goes into `RUN/again`, where
-   `build.py` and `label.py ... --before RUN` run as before, on a new BIM model.
+   `build.py` and `label.py ... --before RUN` run as before, on a new BIM model. Run it once a reading.
 6. `compare.py`: the rooms against the frozen count. `sheet.py`: the list and the coloured plan.
 
 `cases.py`: one small made-up case for each slip met on the real plan.
+
+A step that asks the AI stops when the answer is refused. Run that step once more, unchanged; refused again, stop and report the reading as not made.

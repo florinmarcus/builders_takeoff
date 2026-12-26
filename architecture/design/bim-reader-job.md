@@ -2,7 +2,7 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for four pieces: the level finders
+openings. **Designed, not built, but for five pieces: the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
 ([as built](#pieces-and-traces-settled), W1.237), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
@@ -374,14 +374,15 @@ flowchart TD
 ```
 
 - **The rule is [look again](#look-again-the-whole-job-is-rebuilt)'s:** the same candidates, labels changed or walls repaired, a new BIM model. It uses
-  one round of the three. Round 1 stays on disk beside it, with what was shown and what was answered.
+  one round of the three: whoever runs it runs it once; no code counts the rounds. Round 1 stays on disk beside it, with what was shown and what was answered.
 - **What the AI is shown:** the plan, the walls held, the rooms held (shaded), the open places, and for each wall not held the rule that refused it. The
   names listed are the ones code read. It is shown no count and no number of rooms to expect.
 - **The AI gives no number that is used.** A trace is a position to look near: code finds the drawn lines
   ([faces](#faces-on-one-drawn-line)), settles ([pieces and traces](#pieces-and-traces-settled)) and checks as before. Nothing in those changed.
-- **An answer is refused** when it names an unknown id or a word outside the set, or leaves out an open place. It is asked once more, unchanged. A found strip the first
+- **An answer is refused** when it names an unknown id or a word outside the set, or leaves out an open place: the script stops with the reason. No code in the
+  repo asks again. In W1.242's runs the tester's own driver, not in git, ran a refused step once more, unchanged. A found strip the first
   look does not label is not offered, and the run lists it (P285).
-- **Gaps and spaces that did not move keep their word;** only the others are asked about again.
+- **Gaps and spaces that did not move keep their word** when `label.py` is given `--before`; only the others are asked about again.
 - **The prompts** are files with a version: `proto/w1232/prompts/`. The first look is v2; v1 is the wording used up to W1.241.
 
 Result on nine floors, three of them jobs never run before: [rooms](bim-model-inside.md#result-of-two-looks).
