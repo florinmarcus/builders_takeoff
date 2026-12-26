@@ -1,0 +1,97 @@
+{
+  "tree": "cb258cf28d751c445ca9b248518e8d25060a5384",
+  "head": "1e1d8b2c34834536310421357f2b7d3605302684",
+  "base": "6eb818eca377054d6a79698b3662788e274ed40d",
+  "branch": "claude/gates-w1.223",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T09:31:02Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.223.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "tools/gates.py",
+      "problem": "The lock lets a guarded local folder through when it is named bare and relative. FIRM_RAW_ERE needs a slash after the name or before it. So `cd drawn-set-v2` (after which `cat F-002/takeoff.csv` also passes), `cp -r drawn-set-v2 /tmp/x`, `ls answer-key`, and Grep or Glob with `path: \"answer-key\"` are all allowed. This contradicts the docstring (\"a local folder of the same name\") and the rule that a cd into the folder is refused.",
+      "fix": "In firm_raw_path_problem, treat file_path, notebook_path and path values as paths even with no slash (for example, search \"/\" + value). In firm_raw_bash_problem, also refuse a split command whose path argument is exactly a guarded folder name (cd, pushd, ls, cat, cp, mv, tar, find, and the path arguments of grep or rg). Prose and search patterns such as `grep -rn drawn-set-v2 architecture` must still pass. Add must-refuse tests for these cases."
+    },
+    {
+      "file": "tests/test_gates.py",
+      "problem": "Nothing tests that the push gate or CI actually run firm_raw_code_problems. The tests only call the function directly, so deleting either `probs +=` / `problems +=` line in tools/gates.py would leave every test green and silently drop that check.",
+      "fix": "Add tests that commit a non-builder code file naming a guarded prefix in a temp repo, then assert that push_gate refuses it and that `ci` fails on the range."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "evals/expected_judge.py",
+        "evals/expected_set.py",
+        "tests/test_answer_key.py",
+        "tests/test_gates.py",
+        "tests/test_s3paths.py",
+        "tests/test_tech_golden_w186.py",
+        "tools/aws/answer-key-policy.json",
+        "tools/aws/answer-key-trust.json",
+        "tools/aws/bucket-policy-statement.json",
+        "tools/aws/everyday-policy.json",
+        "tools/gates.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "tools/gates.py",
+          "problem": "The lock lets a guarded local folder through when it is named bare and relative. FIRM_RAW_ERE needs a slash after the name or before it. So `cd drawn-set-v2` (after which `cat F-002/takeoff.csv` also passes), `cp -r drawn-set-v2 /tmp/x`, `ls answer-key`, and Grep or Glob with `path: \"answer-key\"` are all allowed. This contradicts the docstring (\"a local folder of the same name\") and the rule that a cd into the folder is refused.",
+          "fix": "In firm_raw_path_problem, treat file_path, notebook_path and path values as paths even with no slash (for example, search \"/\" + value). In firm_raw_bash_problem, also refuse a split command whose path argument is exactly a guarded folder name (cd, pushd, ls, cat, cp, mv, tar, find, and the path arguments of grep or rg). Prose and search patterns such as `grep -rn drawn-set-v2 architecture` must still pass. Add must-refuse tests for these cases."
+        },
+        {
+          "file": "tests/test_gates.py",
+          "problem": "Nothing tests that the push gate or CI actually run firm_raw_code_problems. The tests only call the function directly, so deleting either `probs +=` / `problems +=` line in tools/gates.py would leave every test green and silently drop that check.",
+          "fix": "Add tests that commit a non-builder code file naming a guarded prefix in a temp repo, then assert that push_gate refuses it and that `ci` fails on the range."
+        }
+      ],
+      "seconds": 49.6,
+      "tokens": {
+        "input": 92479,
+        "output": 7265
+      },
+      "turns": 9
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        ".claude/settings.json",
+        "AGENTS.md",
+        "architecture/design/data-map.md",
+        "architecture/design/evals.md",
+        "architecture/design/loop.md",
+        "architecture/flows.md",
+        "decisions/0104-firm-take-offs-read-only-by-the-answer-key-builder.md",
+        "requirements/briefs/W1.223.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 32.7,
+      "tokens": {
+        "input": 117214,
+        "output": 4869
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 82.4,
+  "tokens": {
+    "input": 209693,
+    "output": 12134
+  }
+}
