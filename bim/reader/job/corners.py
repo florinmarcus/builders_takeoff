@@ -1,5 +1,5 @@
 """Outside walls that meet at a corner, both run to where their middle lines cross, so that the BIM model can judge whether they
-close; and scraps of found strip that a longer outside wall covers left out. Plain geometry in metres, no drawing and no AI
+close; and scraps, found or traced, that a longer outside wall covers left out. Plain geometry in metres, no drawing and no AI
 (design: architecture/design/bim-reader-job.md, "Outside corners").
 """
 from __future__ import annotations
@@ -92,7 +92,10 @@ def _joined(walls: list[Strip], others: Sequence[Strip]) -> Outside:
             if math.dist(middle, _axis(o)[j]) > JOIN_M:
                 loose.append(Loose((w.id, k), middle, "the middle line steps to the next wall", o.id))
             continue
-        if (w.id, k) in done or len(met[o.id, j]) != 1:
+        if (w.id, k) in done:
+            continue
+        if len(met[o.id, j]) != 1:
+            loose.append(Loose((w.id, k), middle, "the wall it meets there meets another too", o.id))
             continue
         done |= {(w.id, k), (o.id, j)}
         a, b = _mitred(now[w.id], k, now[o.id], j)

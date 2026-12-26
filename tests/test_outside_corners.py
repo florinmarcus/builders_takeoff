@@ -139,6 +139,15 @@ def test_an_end_that_meets_two_walls_is_left_and_listed():
     assert model_of(done.walls).close_storey("00").rule == "walls-close"
 
 
+def test_every_end_at_a_corner_of_three_is_listed():
+    # the same garden wall, but T3 runs through the corner: T1 and T5 each meet T3 only, and T3 meets both
+    read = [across("T1", 0.3, 10, 0, 0.3), BOX[1], upright("T3", 0, 7.7, 0, 0.3), BOX[3], across("T5", -3, 0, 0, 0.3)]
+    done = corners(read)
+    assert {x.end: x.why for x in done.loose} == {("T1", 0): "the wall it meets there meets another too", ("T3", 0): "2 walls meet it",
+                                                  ("T5", 0): "it meets no outside wall", ("T5", 1): "the wall it meets there meets another too"}
+    assert len(done.corners) == 3 and {c for x in done.corners for c in x.ends}.isdisjoint({x.end for x in done.loose})
+
+
 def test_a_new_wall_held_with_its_type_is_never_moved_or_left_out():
     kept = across("W1", 0, 10, 0, 0.3, kept=True)
     done = corners([kept, *BOX[1:]])

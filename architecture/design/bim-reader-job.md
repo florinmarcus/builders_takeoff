@@ -403,7 +403,7 @@ through the corner and the other stops at its side, so their middle lines end ha
 
 ```mermaid
 flowchart TD
-    walls["outside walls, their ends run on"] --> scrap{"a found strip in the thickness of a longer<br/>outside wall, and covered by the walls<br/>once their corners are made?"}
+    walls["outside walls, their ends run on"] --> scrap{"a wall, found or traced, in the thickness of a longer<br/>outside wall, and covered by the walls<br/>once their corners are made?"}
     scrap -- "yes" --> out["not offered; listed with the wall that covers it"]
     scrap -- "no" --> meet{"how does each end meet<br/>the other outside walls?"}
     meet -- "one wall's end, 30 degrees or more off" --> guard{"would the BIM model then refuse a wall<br/>for lying on an inside wall?"}
@@ -424,7 +424,7 @@ flowchart TD
   thicknesses and an L, work out the middle line and both face lengths by hand, and find the same from the walls held: length, face area and gross area.
 - **The BIM model's own rule says when an inside wall is in the way** (`no-crossing`, asked as it is). Seen on F-009: an outside wall that carries on as an inside one of the same thickness.
 - **The 30 degrees** is the number of [ends run on](#ends-run-on): nearer than that in direction, where two lines cross moves far for a small error in either.
-- **A scrap** is only ever a found strip. "In the thickness" is within 10 mm of it (`JOIN_M`) and within the BIM model's 5 degrees for walls that run beside each other. A short wall in line with a longer one that nothing covers stays.
+- **A scrap** is any outside wall that is not new, found or traced: a strip found inside a wall, or a short jamb traced where a longer trace covers it. "In the thickness" is within 10 mm of it (`JOIN_M`) and within the BIM model's 5 degrees for walls that run beside each other. A short wall in line with a longer one that nothing covers stays.
 - **Nothing here closes a ring by force.** A nib past a corner, a garden wall at one, a step, a missing wall: the ends stay as read, and the BIM model refuses to close the storey.
 
 <a id="open-lines"></a>

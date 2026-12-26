@@ -862,7 +862,7 @@ storey is closed. The same 18 readings, built again from the saved answers. Noth
 
 - **Rooms do not move.** Found, reading 1 / 2: new jobs 45 / 45 of 48, six floors 112 / 116 of 124, as before. Sure: 33 / 33 and 100 / 99, as before. No room lost, no wrong area without a flag.
 - **The outside ring closes in 3 of 18 readings,** on 2 of 9 plans, the first ever to close from a drawing: F-012 ground (both readings) and F-012 first (reading 2). Before: none.
-- 218 corners were made and 38 scraps left out, over the 18 readings. 258 ends stay open.
+- 218 corners were made and 38 scraps left out (37 found strips, one traced jamb), over the 18 readings. 268 ends stay open.
 
 **The first double check,** where the ring closes:
 
@@ -876,7 +876,7 @@ The last column is the independent one: areas the architect printed.
 
 **Why the other 15 stay open.** `walls-close` did not change, and this is the case for the manager:
 
-- **Steps, 145 of the 258 open ends.** An outside wall gets thicker, often with one face straight on. Its middle line then jogs by half the change (31, 55 and 57 mm seen) and the ends are more than 10 mm apart,
+- **Steps, 145 of the 268 open ends.** An outside wall gets thicker, often with one face straight on. Its middle line then jogs by half the change (31, 55 and 57 mm seen) and the ends are more than 10 mm apart,
   though the drawing is right and nothing is missing. No reading can pass such a floor as the check stands.
 - **What the check protects:** a wall missing, or read too short; one read twice; a garage or a key plan as a second ring; a wall read on the wrong line.
 - **Smallest change:** two ends also count as met where the walls run the same way (0.5 degrees), their ends touch, and one face runs straight on (both within 10 mm). The ring steps across the thickness there.
