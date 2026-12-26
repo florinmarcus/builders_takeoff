@@ -1,7 +1,7 @@
 """Gates (W1.1, W1.8; ADR 0005 s3). Plain code, no model. Every gate fails closed: a crash, bad input or a
 timeout exits 2 with a reason, and Claude Code blocks only on exit 2.
 
-  python tools/gates.py hook            # PreToolUse hook (Bash, PowerShell, Edit, Write, MultiEdit, NotebookEdit), JSON on stdin
+  python tools/gates.py hook            # PreToolUse hook (Bash, PowerShell, Edit, Write, MultiEdit, NotebookEdit, Read, Grep, Glob), JSON on stdin
   python tools/gates.py session-start   # SessionStart hook: brief, branch, rules; saves the start HEAD
   python tools/gates.py stop            # Stop hook: own commits unpushed or unreviewed keep the turn going
   python tools/gates.py ci BASE..HEAD   # CI: the plain-code checks on every commit, plus a review record
@@ -38,6 +38,14 @@ What blocks (exit 2, reason on stderr):
               commit changing core without a line 'Core change: <reason>', or changing core and habits together;
               a range changing core with no added or changed test under tests/ that builds Band objects by hand
               (no drawing, no PDF). Absent paths pass.
+  firm take-offs (W1.196; design evals.md "Who reads what"): a Bash or PowerShell call, or a Read, Grep, Glob, Edit, Write or
+              NotebookEdit path or pattern, that names a folder of firm take-off lines (ANSWER_KEY_S3: S3
+              takeoff/answer-key/, takeoff/bt-cloud/drawn-set-v2/, takeoff/bt-cloud/ideal-tagged-v2/, s3://<bucket>/jobs/),
+              a local folder of the same name, or copies a whole S3 folder above them, unless every command in the
+              call is python -m ANSWER_KEY_MODULES (also behind uv run), aws s3 cp|sync|ls --profile bt-answer-key,
+              or a cd to another folder.
+              Push gate and CI (firm_raw_code_problems): code (*.py *.sh *.ps1 *.js *.ts *.mjs) at head naming them,
+              outside those modules and the gate's own files. AWS is the real lock (tools/aws/, Florin applies it).
   PowerShell  anything but a short allowlist of reads (Get-ChildItem, Get-Content, Select-String, git log/
               status/diff/show...): the gate reads bash only, so the rest goes through the Bash tool (P117).
               Set-Location too: PowerShell keeps its folder between calls. No >, no & or . call operators.
@@ -1314,6 +1322,7 @@ def push_gate(call: Call, t0: float) -> list[str]:
     commits = _git("rev-list", "--reverse", "HEAD" if base == review.EMPTY_TREE else f"{base}..HEAD",
                    *not_on_main(branch)).split()
     probs = range_problems(commits, branch) + sync_problems(base, "HEAD", commits) + layer_problems(commits, "HEAD")
+    probs += firm_raw_code_problems("HEAD")
     if probs:
         return probs
     tree = review.review_tree(ROOT)
@@ -1801,6 +1810,176 @@ def powershell_problem(cmd: str) -> str | None:
     return None
 
 
+# ---------- firm take-offs: the answer-key builder only (W1.196, design evals.md "Who reads what") ----------
+# The firm's raw take-offs, the ideal set and the drawings-only set hold firm lines. Everyday sessions and the
+# runtime never read them: they score against the approved expected set (evals.expected_set.require). One named
+# path may: the answer-key build commands below. AWS is the real lock (tools/aws/*.json, Florin applies it);
+# these checks stop a session naming the prefixes by accident.
+# Layout: architecture/design/data-map.md. The drawings-only and ideal sets sit inside our own outputs folder
+# (takeoff/bt-cloud/), so a copy of a whole folder above them is refused too.
+ANSWER_KEY_S3 = ("takeoff/answer-key/", "takeoff/bt-cloud/drawn-set-v2/", "takeoff/bt-cloud/ideal-tagged-v2/",
+                 "jobs/")                                    # under the bucket; tools/aws/ policies deny them
+ANSWER_KEY_PROFILE = "bt-answer-key"                        # the AWS profile of the answer-key builder role
+ANSWER_KEY_MODULES = ("evals.expected_set", "evals.drawn_set", "evals.drawn", "evals.answer_key", "evals.team")
+ANSWER_KEY_FILES = tuple(m.replace(".", "/") + ".py" for m in ANSWER_KEY_MODULES)
+# A guarded folder as a path: answer-key/..., or .../answer-key at the end; prose ("the answer-key builder") and
+# file names (drawn-set.json) pass. The same folder names guard a local copy. Also the drawings-only prefix by its
+# name in evals/s3paths.py. One pattern, written so that Python re and git grep -E both read it.
+_DIRS = r"(answer-key|drawn-set|ideal-tagged)(-v[0-9*?]*)?[*?]*"
+FIRM_RAW_ERE = (r"(^|[^A-Za-z0-9_-])" + _DIRS + r"/|/" + _DIRS + r"([^A-Za-z0-9_.-]|$)"
+                r"|s3://[^/ '\"]+/jobs([^A-Za-z0-9_.-]|$)|--(key|prefix)[ =]['\"]?jobs(/|$)"
+                r"|(uri\(|PREFIXES\[) *['\"]drawn_set['\"]")
+FIRM_RAW_RE = re.compile(FIRM_RAW_ERE, re.IGNORECASE | re.MULTILINE)
+# the folder named bare, with no slash: a whole word of a command (cd answer-key, --golden=answer-key), or a whole
+# string in code (Path("answer-key"))
+FIRM_RAW_BARE_RE = re.compile(r"(^|[=:])" + _DIRS + r"$", re.IGNORECASE)
+FIRM_RAW_CODE_ERE = FIRM_RAW_ERE + r"|['\"]" + _DIRS + r"['\"]"
+# a folder above the guarded ones: the bucket, takeoff/ or takeoff/bt-cloud/ itself
+FIRM_RAW_ABOVE_RE = re.compile(r"s3://[^/\s'\"]+(/(takeoff(/(bt-cloud/?)?)?)?)?(?=$|[\s'\";|&)])", re.IGNORECASE)
+COPY_ALL_RE = re.compile(r"\bsync\b|\b(cp|mv)\b.*--recursive\b|--recursive\b.*\b(cp|mv)\b|\bpython[0-9.]*\b", re.DOTALL)
+FIRM_RAW_CODE_OK = ANSWER_KEY_FILES + ("evals/s3paths.py", "tools/gates.py", "tests/test_gates.py")
+FIRM_RAW_CODE_EXT = ("*.py", "*.sh", "*.ps1", "*.js", "*.ts", "*.mjs")
+FIRM_RAW_MSG = ("names the firm's own take-off lines (S3 " + ", ".join(ANSWER_KEY_S3) + ", a folder above them copied "
+                "whole, or a local folder of the same name): only the answer-key builder reads them, through python -m " +
+                " | ".join(ANSWER_KEY_MODULES) + " or aws s3 with --profile " + ANSWER_KEY_PROFILE + ". Everyday work "
+                "scores against our calibrated take-offs (evals.expected_judge without --golden). Design: "
+                "architecture/design/evals.md, Who reads what")
+
+
+def answer_key_command(cmd: str) -> bool:
+    """True when every command in the Bash call is an answer-key build: python -m <answer-key module>, the same
+    behind uv run, aws s3 cp|sync|ls with --profile bt-answer-key, or a cd. No redirects."""
+    try:
+        cmds = split_commands(cmd)
+    except Block:
+        return False
+    if not cmds:
+        return False
+    for c in cmds:
+        if c.redirects:
+            return False
+        argv = _unwrap(c.argv)
+        if not argv:
+            continue
+        w = _cmd_name(argv[0])
+        if w == "uv" and argv[1:2] == ["run"]:
+            argv = [a for a in argv[2:] if a not in ("--locked", "--frozen", "--no-sync")]
+            w = _cmd_name(argv[0]) if argv else ""
+        if w == "cd" and len(argv) <= 2 and not any(FIRM_RAW_RE.search("/" + a) for a in argv[1:]):
+            continue                                         # a cd into the folder would outlive this call
+        if w.startswith("python") and len(argv) >= 3 and argv[1] == "-m" and argv[2] in ANSWER_KEY_MODULES:
+            continue
+        if (w == "aws" and argv[1:2] == ["s3"] and argv[2:3] and argv[2] in ("cp", "sync", "ls")
+                and any(a == f"--profile={ANSWER_KEY_PROFILE}" or (a == "--profile" and argv[k + 1:k + 2] ==
+                        [ANSWER_KEY_PROFILE]) for k, a in enumerate(argv))):
+            continue
+        return False
+    return True
+
+
+SEARCHERS = {"grep", "egrep", "fgrep", "rg", "ag", "ack"}
+SEARCH_VALUE_OPTS = {"-A", "-B", "-C", "-m", "-g", "-t", "-T", "-d", "-D", "--include", "--exclude", "--exclude-dir",
+                     "--glob", "--type"}
+
+
+def _search_paths(args: list[str]) -> list[str]:
+    """The arguments of a grep or rg call, less its search pattern (the pattern is text, not a path)."""
+    out, k = [], 0
+    given = any(a in ("--files", "--regexp", "--file") or a.startswith(("--regexp=", "--file="))
+                or re.fullmatch(r"-[A-Za-z]*[ef]", a) for a in args)    # then every plain word is a path
+    while k < len(args):
+        a = args[k]
+        if a == "--regexp" or re.fullmatch(r"-[A-Za-z]*e", a):
+            k += 2
+            continue
+        if a.startswith("-") and a != "-":
+            out.append(a)
+            if a in SEARCH_VALUE_OPTS:
+                out += args[k + 1:k + 2]
+                k += 1
+        elif not given:
+            given = True                                    # the first plain word is the pattern
+        else:
+            out.append(a)
+        k += 1
+    return out
+
+
+def firm_raw_bare_word(cmd: str, _depth: int = 0) -> bool:
+    """A guarded folder named bare and relative (cd answer-key, cp -r answer-key x) as a word of any command. Words
+    that are text, not paths, pass: a search pattern, echo and printf (unless xargs reads them), a git message or
+    --grep value, a where.py topic."""
+    if _depth > 8:
+        raise Block("command nests too deep to check")
+    cmds = split_commands(cmd)
+    piped = any(_cmd_name(w) in ("xargs", "parallel") for c in cmds for w in c.argv)
+    for c in cmds:
+        argv = _unwrap(c.argv)
+        lead = c.argv[:len(c.argv) - len(argv)]             # VAR=value and wrappers (env -C DIR ...)
+        name, args = (_cmd_name(argv[0]), argv[1:]) if argv else ("", [])
+        if name in SHELLS or name == "eval":
+            if any(firm_raw_bare_word(a, _depth + 1) for a in args if not a.startswith("-")):
+                return True
+        if name in ("echo", "printf") and not piped:
+            args = []
+        elif name in SEARCHERS:
+            args = _search_paths(args)
+        elif name == "git" and "grep" in args:
+            k = args.index("grep")
+            args = args[:k] + _search_paths(args[k + 1:])
+        elif name == "git":
+            args = [a for k, a in enumerate(args) if not a.startswith(("--grep=", "--message=")) and
+                    not (k and args[k - 1] in ("-m", "--message", "--grep", "-S", "-G"))]
+        elif any(re.search(r"(^|[/\\])where\.py$", a) for a in args):
+            args = []
+        if any(FIRM_RAW_BARE_RE.search(w) for w in [*lead, *args, *c.redirects]):
+            return True
+    return False
+
+
+def firm_raw_bash_problem(cmd: str) -> str | None:
+    named = (FIRM_RAW_ABOVE_RE.search(cmd) and COPY_ALL_RE.search(cmd)) or FIRM_RAW_RE.search(cmd)
+    if (named or firm_raw_bare_word(cmd)) and not answer_key_command(cmd):
+        return "this command " + FIRM_RAW_MSG
+    return None
+
+
+def firm_raw_powershell_problem(cmd: str) -> str | None:
+    """PowerShell: the same names, with either slash, or bare. The build commands run through Bash only."""
+    words = [w for w in re.split(r"[\s'\",;|(){}]+", cmd) if w]
+    bare = any(FIRM_RAW_BARE_RE.search(w) and not (k and words[k - 1].lower() == "-pattern") for k, w in enumerate(words))
+    if bare or FIRM_RAW_RE.search(cmd.replace("\\", "/")):
+        return "this PowerShell command " + FIRM_RAW_MSG
+    return None
+
+
+def firm_raw_path_problem(tool_input: dict, tool: str = "") -> str | None:
+    """Read, Grep, Glob, Edit, Write, NotebookEdit: no path or pattern into the answer-key folders. A path may name
+    the folder with no slash; so may a Glob pattern. A Grep pattern is text."""
+    for k in ("file_path", "notebook_path", "path", "pattern", "glob"):
+        v = tool_input.get(k)
+        if not isinstance(v, str):
+            continue
+        is_path = k != "pattern" or tool == "Glob"
+        if FIRM_RAW_RE.search(("/" if is_path else "") + v.replace("\\", "/")):
+            return f"{k} {v!r} " + FIRM_RAW_MSG
+    return None
+
+
+def firm_raw_code_problems(head: str) -> list[str]:
+    """Code at head outside the answer-key build modules that names the answer-key prefixes or folder."""
+    r = subprocess.run(["git", "grep", "-n", "-I", "-i", "-E", FIRM_RAW_CODE_ERE, head, "--", *FIRM_RAW_CODE_EXT],
+                       cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120)
+    if r.returncode not in (0, 1):
+        return [f"firm take-off gate fails closed: git grep: {r.stderr.strip()[:200]}"]
+    probs = []
+    for line in r.stdout.splitlines():
+        path = line.split(":", 2)[1] if line.count(":") >= 2 else line
+        if path not in FIRM_RAW_CODE_OK:
+            probs.append(f"{path}: {line.split(':', 3)[2] if line.count(':') >= 3 else '?'}: code {FIRM_RAW_MSG}")
+    return probs
+
+
 def hook(stdin: str) -> int:
     t0 = time.monotonic()
     try:
@@ -1816,19 +1995,21 @@ def hook(stdin: str) -> int:
             cmd = ti.get("command")
             if not isinstance(cmd, str):
                 raise ValueError("no command")
-            problems = bash_gate(cmd, t0)
+            problems = [r] if (r := firm_raw_bash_problem(cmd)) else bash_gate(cmd, t0)
             if not problems and sid and WHERE_CALL.search(cmd):
                 st = _load_state(sid)
                 if not st.get("where"):
                     st["where"] = True
                     _save_state(sid, st)
         elif tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
-            problems = edit_gate(ti, sid)
+            problems = [r] if (r := firm_raw_path_problem(ti)) else edit_gate(ti, sid)
+        elif tool in ("Read", "Grep", "Glob"):
+            problems = [r] if (r := firm_raw_path_problem(ti, tool)) else []
         elif tool == "PowerShell":
             cmd = ti.get("command")
             if not isinstance(cmd, str):
                 raise ValueError("no command")
-            problems = [r] if (r := powershell_problem(cmd)) else []
+            problems = [r] if (r := firm_raw_powershell_problem(cmd) or powershell_problem(cmd)) else []
         else:
             return 0
     except Block as e:
@@ -2067,6 +2248,7 @@ def ci(rng: str, branch: str) -> int:
     first = _git("log", "-1", "--format=%P", commits[0]).split() if commits else []
     problems += sync_problems(base or (first[0] if first else EMPTY_TREE), head, commits)
     problems += layer_problems(commits, head)
+    problems += firm_raw_code_problems(head)
     warnings: list[str] = []
     if branch != "main":
         tree = review.review_tree(ROOT, head)

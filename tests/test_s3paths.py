@@ -106,4 +106,5 @@ def test_the_plain_judge_without_expected_reads_the_calibrated_take_offs(monkeyp
     monkeypatch.setattr(S, "_sync", lambda address, into: seen.append(address))
     code = J.main(["--golden", str(tmp_path), "--run", str(tmp_path), "--job", "F-002"])
     assert seen == [S.CALIBRATED]
+    assert J.main(["--run", str(tmp_path), "--job", "F-002"]) == 2 and seen == [S.CALIBRATED] * 2   # W1.196: no --golden
     assert code == 2                          # the empty copy has no approved set: refused

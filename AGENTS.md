@@ -58,7 +58,8 @@ model validator** (the only way into the BIM model: accepts or refuses each add,
 4. **Never invent a quantity.** Every quantity has a source: drawing, page, how it was measured. A missing scale or
    dimension is a question, not a guess; a guess is marked as a guess.
 5. **No model on our server.** Plain code only on any server; our code calls no model API. Claude sessions (cloud
-   or the firm's) may read firm files from the `takeoff/` prefix in S3 (ADR 0042).
+   or the firm's) may read firm drawings, our outputs and our calibrated take-offs from the `takeoff/` prefix in S3,
+   never the firm's take-offs: only the answer-key build reads those (ADR 0042, 0104).
 6. **No personal data** in git or stored records. 7. **Secrets never printed**: keys live in AWS Parameter Store.
 8. **Plain English**, short sentences, diagrams first (Mermaid). **Replies to Florin: caveman style** (tiny words,
    facts, numbers and asks first; never drop a fact, risk or ask). Code, commits and docs stay plain English.
@@ -79,8 +80,12 @@ job with no firm quantities (B-004) is scored on our full take-off, its scope fr
 firm ([ADR 0101](decisions/0101-second-firm-split.md)): work B-002 B-004, holdout B-001 B-003.
 Scores are bands, by number only (ADR 0074): within 10%, 25%, 50%; >50%, unit mismatch, not found. Target: 100%
 within 10% (ADR 0083). The expected set is the static answer key (ADR 0085). One change at a time, two runs a side,
-`evals.compare` (ADR 0033, 0036). Every bug a golden run finds gets a technical golden case first (ADR 0066).
+`evals.compare` (ADR 0033, 0036; from Florin's terminal, below). Every bug a golden run finds gets a technical golden case first (ADR 0066).
 Never quote a full-set number. After each ledger run, upload `evals/scores.csv` to Florin's page "Take-off scores".
+**What a Claude session can run** (ADR 0104): `evals.expected_judge` without `--golden`, against our approved calibrated
+take-offs; B-004 has no such score yet (P252). The scorers that take `--golden` (`judge_flow`, `compare`, `ledger`,
+`totals` and the rest) read the firm's lines: the hook refuses them, and they run only from Florin's own terminal until
+P238 moves them. So a before-and-after verdict (`compare`) and a new ledger row wait for him.
 
 ## Done means
 
@@ -95,7 +100,9 @@ report `BLOCKED: <reason>`.
 ## Cloud sessions and S3
 
 Firm files live in `s3://builders-estimate-jobs-090536882862/takeoff/` (ADR 0041, 0042). A cloud session logs in
-with `aws login --remote --region eu-west-2`. Read only unless Florin says.
+with `aws login --remote --region eu-west-2`. Read only unless Florin says. Never the firm's raw take-offs, ideal or
+drawings-only sets: only the answer-key build reads them; score against our calibrated take-offs
+([evals](architecture/design/evals.md), "Who reads what"; the hook blocks it).
 What each prefix holds, who writes and reads it, and the code that reads it: [data map](architecture/design/data-map.md)
 (`evals/s3paths.py`).
 
@@ -117,9 +124,10 @@ python tools/gates.py install             # git commit-msg hook for clones outsi
 python tools/gates.py ci BASE..HEAD       # CI checks
 python tools/review.py [--model sonnet]   # headless review of your unpushed change
 /grill-me                                 # a relentless interview: one round of numbered questions with recommended answers
-python -m evals.drawn_set ...             # the drawings-only golden set (laptop or cloud)
-python -m evals.expected_set ...          # the expected set (laptop or cloud)
-python -m evals.expected_judge ...        # plain judge: our lines against the approved expected set
+python -m evals.drawn_set ...             # the drawings-only golden set (answer-key builder only)
+python -m evals.expected_set ...          # the expected set (answer-key builder only)
+python -m evals.expected_judge ...        # plain judge, on our calibrated take-offs: the one a Claude session runs
+# from Florin's own terminal only, until P238 (they read the firm's lines):
 python -m evals.judge_flow ...            # pair judge, count once: the headline
 python -m evals.compare --golden IDEAL --a RUN [RUN ...] --b RUN [RUN ...]
 python -m evals.ledger [--label TEXT] [--set work|holdout]

@@ -38,6 +38,7 @@ flowchart LR
 | `evals/s3paths.py` | `architecture/design/data-map.md` |
 | `evals/` | `architecture/design/evals.md` |
 | `method/` | `architecture/design/evals.md` |
+| `tools/aws/` | `architecture/design/evals.md` |
 | `takeoff/` | `architecture/design/review-file.md` |
 | `tools/gates.py` | `architecture/design/loop.md` |
 | `tools/gates_boot.py` | `architecture/design/loop.md` |

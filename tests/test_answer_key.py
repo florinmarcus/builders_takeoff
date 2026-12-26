@@ -343,6 +343,22 @@ def test_an_item_line_replacing_firm_item_lines_is_kept_without_the_10_percent_c
     assert o2["firm_quantity"] == 3.0 and o2["headline"] is False and not any("O2" in g["lines"] for g in key["gaps"])
 
 
+def test_the_everyday_read_still_refuses_a_v4_key_with_problems(tmp_path):
+    """W1.196: without the drawings-only set only the staleness check is left out, never the key's own checks."""
+    from evals import expected_set as E
+    key = AK.build(_base(), _edits())
+    for bad in (False, True):
+        k = key | ({"gaps_frozen": None} if bad else {})
+        E._write(tmp_path / "T-AK01" / E.EXPECTED, k)
+        sha = E._sha(tmp_path / "T-AK01" / E.EXPECTED)
+        E._write(tmp_path / E.MARKER, {"jobs": {"T-AK01": {"expected_sha256": sha, "approved": {"expected_sha256": sha}}}})
+        if bad:
+            with pytest.raises(E.NotExpectedSet, match="answer key refused"):
+                E.require(tmp_path, None, "T-AK01")
+        else:
+            assert E.require(tmp_path, None, "T-AK01")["schema"] == "expected.v4"
+
+
 SCOPE = {"package": "dry lining", "outside_walls": "inside face only", "by_others": ["outer walls", "structure"],
          "buildings": ["B1", "site"]}
 
@@ -362,6 +378,8 @@ def test_a_job_with_no_firm_quantities_is_scored_on_our_take_off_and_its_scope(t
     E.approve(tmp_path, "T-AK02", "test")
     with pytest.raises(E.NotExpectedSet, match="give the drawings-only set"):      # no drawn set: refused
         E.require(tmp_path, tmp_path / "no-drawn-set", "T-AK02")
+    with pytest.raises(E.NotExpectedSet, match="give the drawings-only set"):      # W1.196: everyday, refused too
+        E.require(tmp_path, None, "T-AK02")
     E._write(tmp_path / "drawn" / E.DS.MARKER, {"jobs": {"F-001": {"log_sha256": "x"}}})
     with pytest.raises(E.NotExpectedSet, match="not an approved drawings-only set"):   # unapproved set: refused
         E.require(tmp_path, tmp_path / "drawn", "T-AK02")

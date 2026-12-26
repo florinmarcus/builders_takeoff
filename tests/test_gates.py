@@ -1,5 +1,6 @@
 """Gates (W1.1, W1.8): fail closed, commit gate bypass shapes, blocked files, gate files, push gate, Stop, CI."""
 import base64
+import fnmatch
 import json
 import os
 import re
@@ -1687,3 +1688,286 @@ def test_merge_refused_when_pr_touches_core_or_the_layers_file(gh):
         assert hook(MERGE) == 2, f
     gh["files"] = ["tools/x.py", f"{HABITS}/duplex.py", f"{FINDERS}/hatch.py", "bim/reader/corex.py"]
     assert hook(MERGE) == 0                                    # habits and finders: the manager merges
+
+
+# ---------- firm take-offs: the answer-key builder only (W1.196) ----------
+
+BKT = "s3://builders-estimate-jobs-090536882862"
+AK = "answer-key"                                              # the guarded folder, spelled once here
+
+
+def test_must_refuse_bash_naming_the_raw_take_offs():
+    for cmd in (f"aws s3 ls {BKT}/takeoff/{AK}/",
+                f"aws s3 cp {BKT}/takeoff/{AK}/F-002/takeoff.xlsx /tmp/x",
+                f"aws s3 cp {BKT}/takeoff/{AK}/F-002/ /tmp/x --recursive --profile default",
+                f"aws s3 ls {BKT}/jobs/",
+                f"aws s3 ls {BKT}/jobs",
+                f"cat ~/bt/{AK}/F-002/takeoff.csv",
+                f"ls /home/x/{AK}",
+                f"python -m evals.judge_flow --golden ~/bt/{AK}/drawn --runs r",
+                f"python -m evals.expected_set sum --golden ~/bt/{AK}/drawn --out e --job F-002 > /tmp/leak",
+                f"python -m evals.expected_set sum --golden ~/bt/{AK}/d --out e --job F-002; cat ~/bt/{AK}/d/x",
+                f"aws s3 cp {BKT}/takeoff/{AK}/x /tmp/x --profile bt-answer-key && cat /tmp/x",
+                f"bash -c 'cat ~/bt/{AK}/x'",
+                f"echo $(cat ~/bt/{AK.upper()}/x)"):
+        assert hook(cmd) == 2, cmd
+        assert gates.firm_raw_bash_problem(cmd), cmd
+
+
+def test_the_answer_key_build_commands_may_name_them():
+    for cmd in ((f"python -m evals.expected_set rewrite --golden ~/bt/{AK}/drawn --keyset k.json --out e "
+                 f"--job F-002 --run 1"),
+                f"uv run python -m evals.drawn_set --golden ~/bt/{AK}/ideal --out ~/bt/{AK}/drawn --jobs F-002",
+                f"cd ~/bt && python3 -m evals.drawn --golden {AK}/ideal --extract x --jobs F-002",
+                f"aws s3 sync {BKT}/takeoff/{AK}/ ~/bt/{AK}/ --profile bt-answer-key",
+                f"aws s3 ls {BKT}/jobs/ --profile=bt-answer-key"):
+        assert gates.firm_raw_bash_problem(cmd) is None, cmd
+
+
+def test_everyday_commands_and_words_pass():
+    for cmd in (f"aws s3 ls {BKT}/takeoff/drawings/F-002/", f"aws s3 ls {BKT}/takeoff/expected/",
+                "python -m evals.expected_judge --expected ~/bt/expected --run r --job F-002",
+                "git log --grep 'answer key builder'", "echo the answer-key builder", "ls jobs/", "echo answer-keys", "cat my-answer-key/x"):
+        assert gates.firm_raw_bash_problem(cmd) is None, cmd
+
+
+def test_must_refuse_read_grep_glob_and_edit_paths_into_them():
+    for tool, ti in (("Read", {"file_path": f"/home/x/bt/{AK}/F-002/takeoff.csv"}),
+                     ("Grep", {"pattern": "x", "path": f"/home/x/bt/{AK}"}),
+                     ("Glob", {"pattern": f"**/{AK}/**"}),
+                     ("Read", {"file_path": f"C:\\bt\\{AK}\\F-002\\t.csv"}),
+                     ("Write", {"file_path": f"/home/x/bt/{AK}/F-002/new.csv", "content": "1"}),
+                     ("Edit", {"file_path": f"/home/x/bt/{AK}/x.json", "old_string": "a", "new_string": "b"})):
+        assert hook(tool_name=tool, tool_input=ti) == 2, (tool, ti)
+    for cmd in (f"Get-Content C:\\bt\\{AK}\\F-002\\t.csv", f"Get-ChildItem ~/bt/{AK}",
+                f"Select-String -Path ~/bt/{AK}/*.csv -Pattern x"):
+        assert hook(tool_name="PowerShell", tool_input={"command": cmd}) == 2, cmd
+    assert hook(tool_name="Read", tool_input={"file_path": str(ROOT / "AGENTS.md")}) == 0
+    assert hook(tool_name="Grep", tool_input={"pattern": "require", "path": str(ROOT / "evals")}) == 0
+
+
+def test_settings_send_read_grep_and_glob_to_the_hook():
+    s = json.loads((ROOT / ".claude" / "settings.json").read_text())
+    m = s["hooks"]["PreToolUse"][0]["matcher"].split("|")
+    assert {"Read", "Grep", "Glob", "Bash", "PowerShell", "Edit", "Write", "MultiEdit", "NotebookEdit"} <= set(m)
+
+
+def test_must_refuse_code_naming_them_outside_the_build_modules(repo):
+    put(repo, {"evals/expected_set.py": f"SRC = '{BKT}/takeoff/{AK}/'\n",
+               "evals/drawn_set.py": f"D = '~/bt/{AK}/ideal'\n", "tools/ok.py": "X = 'takeoff/drawings/'\n"},
+        "W1.196: build modules may")
+    assert gates.firm_raw_code_problems("HEAD") == []
+    put(repo, {"tools/sneak.py": f"P = '{BKT}/jobs/B-001/'\n"}, "W1.196: sneak")
+    probs = gates.firm_raw_code_problems("HEAD")
+    assert len(probs) == 1 and probs[0].startswith("tools/sneak.py: 1:"), probs
+    put(repo, {"tools/sneak.py": "x = 1\n", "evals/score2.sh": f"aws s3 ls {BKT}/takeoff/{AK}/\n"},
+        "W1.196: sneak 2")
+    assert [p.split(":")[0] for p in gates.firm_raw_code_problems("HEAD")] == ["evals/score2.sh"]
+
+
+def test_the_repo_names_them_only_in_the_build_modules():
+    assert gates.firm_raw_code_problems("HEAD") == []
+
+
+def test_the_aws_policies_lock_the_same_prefixes_the_gate_names():
+    """tools/aws/: everyday allows only its list and denies the answer-key prefixes; the builder role reads them."""
+    every = json.loads((ROOT / "tools" / "aws" / "everyday-policy.json").read_text())
+    key = json.loads((ROOT / "tools" / "aws" / "answer-key-policy.json").read_text())
+    bucket = "arn:aws:s3:::builders-estimate-jobs-090536882862"
+    deny = [s for s in every["Statement"] if s["Effect"] == "Deny"]
+    denied = {r for s in deny for r in ([s["Resource"]] if isinstance(s["Resource"], str) else s["Resource"])}
+    for p in gates.ANSWER_KEY_S3:
+        assert any(fnmatch.fnmatchcase(f"{bucket}/{p}F-002/takeoff.csv", r) for r in denied), p
+    allowed = {r for s in every["Statement"] if s["Effect"] == "Allow" and "s3:GetObject" in s["Action"]
+               for r in s["Resource"]}
+    assert allowed and all(not r.startswith(f"{bucket}/{p}") for r in allowed for p in gates.ANSWER_KEY_S3)
+    for s in every["Statement"]:                               # a bare list shows every key name: folders only
+        pre = s.get("Condition", {}).get("StringLike", {}).get("s3:prefix", []) + \
+            s.get("Condition", {}).get("StringEquals", {}).get("s3:prefix", [])
+        if s["Effect"] == "Allow" and ("" in pre or "takeoff/" in pre):
+            assert s["Condition"]["StringEquals"].get("s3:delimiter") == "/", s["Sid"]
+            assert "StringLike" not in s["Condition"], s["Sid"]
+    got = {r for s in key["Statement"] if s["Effect"] == "Allow" and "s3:GetObject" in s["Action"]
+           for r in s["Resource"]}
+    assert all(any(fnmatch.fnmatchcase(f"{bucket}/{p}F-002/takeoff.csv", r) for r in got) for p in gates.ANSWER_KEY_S3)
+
+
+# The layout moved (data-map.md, W1.208): the drawings-only and ideal sets sit inside our outputs folder.
+MOVED = ("takeoff/bt-cloud/drawn-set-v2", "takeoff/bt-cloud/ideal-tagged-v2")
+
+
+def test_must_refuse_the_firm_lines_where_they_sit_today():
+    for d in MOVED:
+        name = d.rsplit("/", 1)[1]
+        for cmd in (f"aws s3 ls {BKT}/{d}/", f"aws s3 ls {BKT}/{d}", f"aws s3 sync {BKT}/{d}/ /tmp/x",
+                    f"aws s3 cp {BKT}/{d}/F-002/takeoff.csv - --profile default",
+                    f"aws s3api get-object --bucket b --key {d}/F-002/takeoff.csv /tmp/x",
+                    f"cat ~/bt/{name}/F-002/takeoff.csv", f"cat {name}/F-002/takeoff.csv", f"ls ~/bt/{name};ls",
+                    f"cat ~/bt/{name[:-1]}*/F-002/takeoff.csv", f"cat ~/bt/{name[:-3]}/F-002/takeoff.csv",
+                    f"python -m evals.judge_flow --golden ~/bt/{name} --runs r",
+                    f"python -m evals.expected_judge --golden ~/bt/{name} --run r --job F-002",
+                    f"python -m evals.expected_judge --expected {BKT}/{d}/ --run r --job F-002"):
+            assert hook(cmd) == 2, cmd
+        assert hook(tool_name="Read", tool_input={"file_path": f"/home/x/bt/{name}/F-002/takeoff.csv"}) == 2
+        assert hook(tool_name="Grep", tool_input={"pattern": "x", "path": f"/home/x/bt/{name}"}) == 2
+        assert hook(tool_name="Glob", tool_input={"pattern": f"**/{name}/**"}) == 2
+        assert hook(tool_name="PowerShell", tool_input={"command": f"Get-Content C:\\bt\\{name}\\t.csv"}) == 2
+
+
+def test_must_refuse_the_drawings_only_prefix_by_its_name_in_s3paths():
+    for cmd in ("""python -c "from evals import s3paths as S; print(S.local_dir(S.uri('drawn_set')))" """,
+                """python -c 'from evals import s3paths as S; print(S.PREFIXES["drawn_set"])' """):
+        assert hook(cmd) == 2, cmd
+
+
+def test_must_refuse_a_copy_of_a_whole_folder_above_them():
+    for above in ("", "/", "/takeoff", "/takeoff/", "/takeoff/bt-cloud", "/takeoff/bt-cloud/"):
+        for cmd in (f"aws s3 sync {BKT}{above} /tmp/x", f"aws s3 cp {BKT}{above} /tmp/x --recursive",
+                    f"aws s3 cp --recursive '{BKT}{above}' /tmp/x", f"aws s3 mv {BKT}{above} /tmp/x --recursive",
+                    f"python -m evals.expected_judge --expected {BKT}{above} --run r --job F-002"):
+            assert hook(cmd) == 2, cmd
+        assert gates.firm_raw_bash_problem(f"aws s3 sync {BKT}{above} /tmp/x --profile bt-answer-key") is None
+
+
+def test_must_refuse_the_second_firms_jobs_by_key():
+    for cmd in ("aws s3api get-object --bucket b --key jobs/B-001/q.xlsx /tmp/x",
+                "aws s3api list-objects-v2 --bucket b --prefix jobs/"):
+        assert hook(cmd) == 2, cmd
+
+
+def test_must_refuse_a_cd_into_the_folder_because_it_outlives_the_call():
+    for name in (AK, "drawn-set-v2", "ideal-tagged-v2"):
+        assert hook(f"cd ~/bt/{name}") == 2
+        assert hook(f"cd ~/bt/{name} && python -m evals.expected_set sum --golden . --out e --job F-002") == 2
+
+
+def test_the_newer_answer_key_builders_may_name_them():
+    for cmd in (f"python -m evals.team prepare --golden ~/bt/drawn-set-v2 --base e --job F-002 --refs R1 --scope s --out t",
+                f"uv run python -m evals.answer_key build --base e --edits x --golden ~/bt/{AK}/d --out o --job F-002",
+                f"aws s3 sync {BKT}/takeoff/bt-cloud/drawn-set-v2/ ~/bt/drawn-set-v2/ --profile bt-answer-key"):
+        assert gates.firm_raw_bash_problem(cmd) is None, cmd
+    for m in gates.ANSWER_KEY_FILES:                           # a renamed or removed builder must leave the list
+        assert (ROOT / m).exists(), m
+
+
+def test_everyday_commands_on_todays_layout_pass():
+    for cmd in ("python -m evals.expected_judge --run ~/bt/run --job F-002 --job F-007",
+                f"aws s3 sync {BKT}/takeoff/bt-cloud/calibrated/ /tmp/c", f"aws s3 ls {BKT}/takeoff/bt-cloud/",
+                f"aws s3 cp {BKT}/takeoff/bt-cloud/job-cards/ /tmp/c --recursive", f"aws s3 ls {BKT}/takeoff/",
+                f"aws s3 sync /tmp/r {BKT}/takeoff/bt-cloud/real-run-x/", "cat ~/bt/calibrated/expected-set.json",
+                "python tools/where.py drawn_set", "uv run pytest -q tests/test_drawn_set.py",
+                "git log -- evals/drawn_set.py", "grep -rn drawn-set-v2 architecture", "cat x/drawn-set.json",
+                "python tools/real_run.py --upload x"):
+        assert gates.firm_raw_bash_problem(cmd) is None, cmd
+
+
+def test_must_refuse_code_naming_todays_folders_outside_the_build_modules(repo):
+    put(repo, {"evals/team.py": f"D = '{MOVED[0]}/'\n", "evals/answer_key.py": f"D = '{MOVED[1]}/'\n",
+               "evals/s3paths.py": "P = 'drawn-set-v2/'\n", "evals/drawn_set.py": "M = 'drawn-set.json'\n",
+               "tools/ok.py": "M = 'drawn-set.json'\nfrom evals import drawn_set\n"}, "W1.196: builders may")
+    assert gates.firm_raw_code_problems("HEAD") == []
+    put(repo, {"tools/a.py": f"D = '{MOVED[0]}/'\n", "tools/b.py": "D = S.uri('drawn_set')\n",
+               "tools/c.py": f"D = '{MOVED[1]}'\n", "bim/d.py": 'D = S.PREFIXES["drawn_set"]\n'}, "W1.196: sneak")
+    assert sorted(p.split(":")[0] for p in gates.firm_raw_code_problems("HEAD")) == [
+        "bim/d.py", "tools/a.py", "tools/b.py", "tools/c.py"]
+
+
+def test_must_refuse_a_guarded_folder_named_bare_and_relative():
+    for name in (AK, "drawn-set-v2", "ideal-tagged-v2", "drawn-set*"):
+        for cmd in (f"cd {name}", f"pushd {name}", f"ls {name}", f"ls -la '{name}'", f"cp -r {name} /tmp/x",
+                    f"mv {name} x", f"tar cf x.tar {name}", f"tar -C {name} -cf x.tar .", f"find {name} -type f",
+                    f"grep -r wall {name}", f"grep -A 3 wall {name}", f"grep -rne wall {name}", f"rg wall {name}",
+                    f"rg --files {name}", f"git grep --no-index wall {name}", f"git add {name}",
+                    f"cd ~/bt && cd {name}; ls", f"D={name}; ls $D", f"for d in {name}; do ls $d; done",
+                    f"bash -c 'cd {name}; ls'", f"env -C {name} ls", f"echo {name} | xargs ls",
+                    f"python -m evals.judge_flow --golden {name} --runs r",
+                    f"python -m evals.judge_flow --golden={name} --runs r",
+                    f"cd {name} && python -m evals.expected_set sum --golden . --out e --job F-002"):
+            assert gates.firm_raw_bash_problem(cmd), cmd
+            assert hook(cmd) == 2, cmd
+        for tool, ti in (("Grep", {"pattern": "x", "path": name}), ("Glob", {"pattern": "**/*", "path": name}),
+                         ("Glob", {"pattern": name}), ("Grep", {"pattern": "x", "glob": name}),
+                         ("Read", {"file_path": name}), ("Write", {"file_path": name, "content": "x"}),
+                         ("NotebookEdit", {"notebook_path": name})):
+            assert hook(tool_name=tool, tool_input=ti) == 2, (tool, ti)
+        for cmd in (f"Get-ChildItem {name}", f"Get-ChildItem -Path '{name}'"):
+            assert gates.firm_raw_powershell_problem(cmd), cmd
+            assert hook(tool_name="PowerShell", tool_input={"command": cmd}) == 2, cmd
+
+
+def test_the_names_as_text_pass():
+    for cmd in (f"grep -rn {AK} architecture", f"grep -rn -e {AK} architecture", f"rg -A 3 {AK} tools",
+                f"git grep {AK}", f"git log --grep {AK}", f"echo {AK}", f"python tools/where.py {AK}",
+                "python -m evals.drawn_set --golden drawn-set-v2 --out o --jobs F-002"):    # the builder, bare name
+        assert gates.firm_raw_bash_problem(cmd) is None, cmd
+    assert gates.firm_raw_path_problem({"pattern": AK, "path": "architecture"}, "Grep") is None
+    assert gates.firm_raw_powershell_problem(f"Select-String -Pattern {AK} -Path AGENTS.md") is None
+
+
+def test_the_push_gate_and_ci_run_the_firm_take_off_code_scan(repo, monkeypatch, capsys):
+    """A non-builder file naming a guarded folder stops the push and fails CI; without it both pass."""
+    monkeypatch.setattr(gates, "run_review", fake_review(["ship", "ship"]))
+    base = g(repo, "rev-parse", "HEAD")
+    change(repo)
+    assert push(repo) == []
+    assert gates.ci(f"{base}..HEAD", "claude/builder-w1.5") == 0
+    capsys.readouterr()
+    for name, text in (("sneak.py", f"D = '{MOVED[0]}/'\n"), ("sneak.py", f"D = Path('{AK}')\n")):
+        change(repo, name=name, text=text, msg="W1.5: sneak")
+        probs = push(repo)
+        assert len(probs) == 1 and probs[0].startswith("sneak.py: 1:"), probs
+        assert gates.ci(f"{base}..HEAD", "claude/builder-w1.5") == 1
+        assert "sneak.py: 1:" in capsys.readouterr().err
+
+
+def test_the_guard_covers_the_s3_map():
+    """The guarded folders are the ones evals/s3paths.py and data-map.md name today."""
+    from evals import s3paths as S
+    assert S.PREFIXES["drawn_set"] in gates.ANSWER_KEY_S3
+    text = (ROOT / "architecture" / "design" / "data-map.md").read_text()
+    for p in gates.ANSWER_KEY_S3:
+        assert f"`{p.removeprefix(S.ROOT)}`" in text, p
+        if p != "jobs/":                                       # jobs/ needs the s3:// or --key in front
+            assert gates.FIRM_RAW_RE.search(p), p
+    for name, p in S.PREFIXES.items():
+        assert bool(gates.FIRM_RAW_RE.search(p)) == (name == "drawn_set"), name
+
+
+def _allows(policy: dict, action: str, key: str = "", delimiter: str = "") -> bool:
+    """A small IAM reader for our own policies: an explicit deny wins, else any allow. key is the object, or the
+    prefix of a listing."""
+    bucket, hit = "arn:aws:s3:::builders-estimate-jobs-090536882862", set()
+    for s in policy["Statement"]:
+        res = [s["Resource"]] if isinstance(s["Resource"], str) else s["Resource"]
+        listing = action.startswith("s3:List")
+        ok = action in s["Action"] and any(fnmatch.fnmatchcase(bucket if listing else f"{bucket}/{key}", r) for r in res)
+        for op, cond in s.get("Condition", {}).items():
+            for k, vals in cond.items():
+                vals = [vals] if isinstance(vals, str) else vals
+                have = {"s3:prefix": key, "s3:delimiter": delimiter}[k]
+                ok = ok and any(have == v if op == "StringEquals" else fnmatch.fnmatchcase(have, v) for v in vals)
+        if ok:
+            hit.add(s["Effect"])
+    return hit == {"Allow"}
+
+
+def test_the_aws_policies_on_todays_layout():
+    from evals import s3paths as S
+    every, key = (json.loads((ROOT / "tools" / "aws" / f"{n}-policy.json").read_text()) for n in ("everyday", "answer-key"))
+    for p in gates.ANSWER_KEY_S3 + ("takeoff/bt-cloud/drawn-set-v3/",):
+        for act in ("s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:GetObjectVersion"):
+            assert not _allows(every, act, p + "F-002/takeoff.csv"), (act, p)
+        assert not _allows(every, "s3:ListBucket", p), p
+        assert _allows(key, "s3:GetObject", p + "F-002/takeoff.csv") and _allows(key, "s3:ListBucket", p), p
+    for name, p in S.PREFIXES.items():
+        if name != "drawn_set":                                # what works on main today still works
+            assert _allows(every, "s3:GetObject", p + "F-002/x.json") and _allows(every, "s3:ListBucket", p), name
+    assert _allows(every, "s3:PutObject", S.PREFIXES["real_run"] + "x/t.json")
+    # a folder nobody listed (the firm's own take-offs' prefix is not recorded in git) is closed, not open
+    assert not _allows(every, "s3:GetObject", "takeoff/some-other-folder/takeoff.xlsx")
+    for top in ("", "takeoff/", "takeoff/bt-cloud/"):          # folder names only, never every key below
+        assert _allows(every, "s3:ListBucket", top, "/") and not _allows(every, "s3:ListBucket", top), top
+    stmt = json.loads((ROOT / "tools" / "aws" / "bucket-policy-statement.json").read_text())
+    for p in gates.ANSWER_KEY_S3[:-1]:                         # jobs/ is shared with the estimate product
+        assert any(fnmatch.fnmatchcase(f"arn:aws:s3:::{S.BUCKET}/{p}x", r) for r in stmt["Resource"]), p
+    assert not any("jobs/" in r or r.endswith(("takeoff/*", "bt-cloud/*")) for r in stmt["Resource"])

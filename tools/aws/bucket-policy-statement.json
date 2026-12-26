@@ -1,0 +1,25 @@
+{
+  "Sid": "AnswerKeyOnlyThroughTheBuilderRole",
+  "Effect": "Deny",
+  "Principal": "*",
+  "Action": [
+    "s3:GetObject",
+    "s3:GetObjectVersion",
+    "s3:GetObjectAttributes",
+    "s3:PutObject",
+    "s3:DeleteObject"
+  ],
+  "Resource": [
+    "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/answer-key/*",
+    "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/bt-cloud/drawn-set*",
+    "arn:aws:s3:::builders-estimate-jobs-090536882862/takeoff/bt-cloud/ideal*"
+  ],
+  "Condition": {
+    "ArnNotLike": {
+      "aws:PrincipalArn": [
+        "arn:aws:iam::090536882862:role/bt-answer-key",
+        "arn:aws:iam::090536882862:root"
+      ]
+    }
+  }
+}
