@@ -1,0 +1,43 @@
+{
+  "tree": "efe104f7c0792420df34a4f84aaedf536b410883",
+  "head": "bc1290ca52a1a10f48fd26c77fe6265cccabff20",
+  "base": "a046d60564cd2636453cae8c9cfdb16440a73196",
+  "branch": "claude/laughing-hopper-htlgpq",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T11:13:34Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.227.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "decisions/0115-rooms-next-inside-the-outside-walls.md",
+        "requirements/handover.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 22.1,
+      "tokens": {
+        "input": 103982,
+        "output": 3140
+      },
+      "turns": 11
+    }
+  ],
+  "seconds": 22.1,
+  "tokens": {
+    "input": 103982,
+    "output": 3140
+  }
+}
