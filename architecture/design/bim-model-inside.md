@@ -979,6 +979,9 @@ printed for the room, so the sheet may count the cupboard in; the frozen count p
 - **One room moved from sure to assumed: the F-008 bathroom.** The other rooms touched fit their printed area, or were assumed already.
 - **The F-012 one is not of this kind.** No gap was seen there, so there is no word to doubt.
 
+**Lines that may be a glass screen, joined with no rounded keys** (P291, found by the review of W1.249). No line is lost on the 30 readings. The 12 of W1.249 ask about the very same lines, so their answers stand. On B-004's middle floor one more line is found, in both
+readings; those 18 readings never had the glass question, so no AI was asked about it. Built again, every number in the table above is the same.
+
 ## What the documents in git cannot tell us
 
 The drawing survey covers the first firm's jobs only, one plan each; for the second firm git holds only

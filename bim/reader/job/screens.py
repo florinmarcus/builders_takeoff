@@ -62,38 +62,21 @@ def one_side_unnamed(regions: Sequence[Region], named: Sequence[bool], screens: 
 
 
 def _runs(space, drawn: Sequence[Line]) -> list[tuple[Line, list[Line]]]:
-    """The pieces drawn in the space, those on one line together."""
-    lines: dict[tuple[int, int], list[Line]] = {}
-    at = space[0][0]
-    for s in drawn:
-        if not g.point_in(g.midpoint(*s), space) or g.length(s) <= SAME_LINE_M:
-            continue
-        turn = math.degrees(math.atan2(s[1][1] - s[0][1], s[1][0] - s[0][0])) % 180
-        off = _off(at, s)
-        a, o = round(turn / SAME_LINE_DEG) % 180, round(off / SAME_LINE_M)
-        key = next((k for da in (0, -1, 1) for do in (0, -1, 1) if (k := ((a + da) % 180, o + do)) in lines
-                    and _on_one(lines[k][0], s)), None)
-        if key is None:
-            key = (a, o)
-            while key in lines:                               # another line has the place: a key of its own
-                key = (key[0], key[1] + 100000)
-        lines.setdefault(key, []).append(s)
-        if g.length(s) > g.length(lines[key][0]):             # the longest piece says where the line runs
-            lines[key].insert(0, lines[key].pop())
-    return [(pieces[0], pieces) for pieces in lines.values()]
+    """The pieces drawn in the space, those on one line together. Longest first: the longest piece says where the line runs, and
+    each other joins the first line it lies on."""
+    runs: list[list[Line]] = []
+    for s in sorted((s for s in drawn if g.length(s) > SAME_LINE_M and g.point_in(g.midpoint(*s), space)), key=g.length, reverse=True):
+        home = next((r for r in runs if _on_one(r[0], s)), None)
+        if home is None:
+            runs.append([s])
+        else:
+            home.append(s)
+    return [(r[0], r) for r in runs]
 
 
 def _on_one(line: Line, s: Line) -> bool:
-    long, short = (line, s) if g.length(line) >= g.length(s) else (s, line)
-    return all(g.distance_to_line(p, long) <= SAME_LINE_M for p in short)
-
-
-def _off(p: Pt, s: Line) -> float:
-    """How far the point is from the line, the same sign whichever way it was drawn."""
-    d = g.sub(s[1], s[0])
-    if (d[1], d[0]) < (0, 0):
-        d = (-d[0], -d[1])
-    return g.cross(d, g.sub(p, s[0])) / math.hypot(*d)
+    """`s`, no longer than the line, lies on it: both ends beside it, and running its way."""
+    return all(g.distance_to_line(p, line) <= SAME_LINE_M for p in s) and g.angle_between_deg(line, s) <= SAME_LINE_DEG
 
 
 def _chords(line: Line, space, sides) -> list[Line]:
