@@ -81,6 +81,13 @@ def test_a_bare_number_under_a_line_with_no_level_name_above_it_is_no_level():
         assert printed(find_levels(sheet(texts, [line(20, 100, 150, 100)])), "L") == []
 
 
+def test_a_drawing_with_no_text_item_says_code_cannot_read_it_and_one_with_text_and_no_level_does_not():
+    lines = [line(20, 100, 350, 100)]
+    unread, plain = sheet([], lines), sheet([text(1, "Kitchen", 100, 150)], lines)
+    assert not unread.text_readable and plain.text_readable
+    assert [c.kind for c in find_levels(unread)] == [c.kind for c in find_levels(plain)] == ["H"]
+
+
 # ---- vertical dimensions ----
 
 def chain(ends="tick"):
@@ -181,3 +188,46 @@ def test_mark_a_every_drawn_level_and_height_is_found_and_none_invented(built, t
     storeys = {round(b - a, 3) for a, b in zip(levels, levels[1:])}
     assert storeys <= {d.value.number for d in differences(found, drawn.scale) if d.agrees}
     assert all(d.agrees for d in differences(found, drawn.scale))
+
+
+# ---- the page as it is shown, cut to its box ----
+
+def small_page(path, turn=0):
+    """A 200 x 150 mm page: a level on a line, a chain part of 2100, and a level outside the box (120 to 200 across).
+    `turn`: the same picture kept on a page that is turned, as CAD prints a landscape sheet on portrait paper."""
+    import pymupdf
+    mm = 72 / 25.4
+    doc = pymupdf.open()
+    pg = doc.new_page(width=200 * mm, height=150 * mm)
+    for a, b in (((5, 50), (180, 50)), ((30, 60), (30, 102)), ((29, 61), (31, 59)), ((29, 103), (31, 101)),
+                 ((125, 80), (180, 80))):
+        pg.draw_line(pymupdf.Point(*a) * mm, pymupdf.Point(*b) * mm, width=0.4)
+    pg.insert_text(pymupdf.Point(60, 49) * mm, "FFL +2.700", fontsize=7)
+    pg.insert_text(pymupdf.Point(140, 79) * mm, "FFL +5.400", fontsize=7)
+    pg.insert_text(pymupdf.Point(29, 84) * mm, "2100", fontsize=7, rotate=90)
+    if turn:
+        flat, doc = doc, pymupdf.open()
+        across = turn in (90, 270)
+        pg = doc.new_page(width=(150 if across else 200) * mm, height=(200 if across else 150) * mm)
+        pg.show_pdf_page(pg.rect, flat, 0, rotate=turn)
+        pg.set_rotation(turn)
+    doc.save(path)
+    return path
+
+
+@pytest.mark.bim
+@pytest.mark.parametrize("turn", [0, 90, 180, 270])
+def test_a_turned_page_is_read_as_it_is_shown_and_only_inside_its_box(tmp_path, turn):
+    from bim.reader.job.level_sheet import read_level_sheet
+    pdf = small_page(tmp_path / "page.pdf", turn)
+    whole = find_levels(read_level_sheet(pdf, 0, None, 50, "D1"))
+    assert printed(whole, "L") == [("FFL +2.700", 2.7), ("FFL +5.400", 5.4)]
+    boxed = read_level_sheet(pdf, 0, (10.0, 10.0, 120.0, 140.0), 50, "D1")
+    found = find_levels(boxed)
+    assert printed(found, "L") == [("FFL +2.700", 2.7)] and printed(found, "V") == [("2100", 2.1)]
+    level, height = (next(c for c in found if c.kind == k) for k in "LV")
+    assert level.y == pytest.approx(50, abs=0.1)
+    assert (height.y, height.y_low) == (pytest.approx(60, abs=0.1), pytest.approx(102, abs=0.1))
+    across = [s for s in boxed.segments if abs(s.a[1] - 50) < 0.1 and abs(s.b[1] - 50) < 0.1]
+    assert [sorted((round(s.a[0], 1), round(s.b[0], 1))) for s in across] == [[10.0, 120.0]]
+    assert all(9.9 <= p[0] <= 120.1 for s in boxed.segments for p in (s.a, s.b))

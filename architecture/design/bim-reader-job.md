@@ -459,7 +459,8 @@ flowchart LR
 - **A bare whole number is never a level by itself.** Only a level's name above it, on the same line, makes it one.
 - **A new marking style** is a new pattern in `numbers.py`, a value in `tolerances.json`, or a finder in the registry
   (`level_finders/__init__.py`). The one-sheet core is not touched.
-- **A page with no text items** gives H lines only. That is a page code cannot read, not a page with no heights.
+- **A drawing with no text items** gives H lines only, and says so: `LevelSheet.text_readable` is False. That is a
+  drawing code cannot read, not one with no heights printed. A drawing with text and no heights says True.
 
 **Tested on drawings made by code** (`bim/upright_sheet.py`): the Duplex as an elevation and a section in 6 marking
 styles, with texts that must not be taken (a width, a U-value, a date, a length on the slope). Every drawn level and

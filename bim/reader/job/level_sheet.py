@@ -50,6 +50,12 @@ class LevelSheet:
     segments: tuple[Segment, ...]
     blobs: tuple[Blob, ...] = ()
 
+    @property
+    def text_readable(self) -> bool:
+        """False: not one text item in the box (a picture, or lettering drawn as outlines). No printed height found
+        there means "code cannot read it", never "nothing is printed"."""
+        return bool(self.texts)
+
 
 def _inside(p: Pt, box: Box) -> bool:
     return box[0] <= p[0] <= box[2] and box[1] <= p[1] <= box[3]
