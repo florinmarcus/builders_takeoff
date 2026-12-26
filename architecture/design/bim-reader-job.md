@@ -2,16 +2,16 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for six pieces: the level finders
+openings. **Designed, not built, but for seven pieces: the level finders
 of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **a wall's faces measured on one drawn line each**
 ([as built](#faces-on-one-drawn-line), W1.239), **found pieces and traces settled into one set**
-([as built](#pieces-and-traces-settled), W1.237), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
+([as built](#pieces-and-traces-settled), W1.237), **a wall's end run on over a slit** ([as built](#ends-run-on), W1.246), **how far an open line goes** ([as built](#open-lines), W1.244, W1.245), **the two looks of the AI** ([as built](#two-looks), W1.242, prototype)
 and **the room names, areas and sizes a sheet prints** ([as built](#room-names), W1.240). It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders, `faces.py`, `settle.py`, `open_lines.py` and `room_names.py` only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders, `faces.py`, `settle.py`, `ends.py`, `open_lines.py` and `room_names.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -357,6 +357,41 @@ flowchart TD
 - **Limits.** Two found pieces that lie on each other are not settled (seen: two leaves of one wall that lap once each is moved out
   to its plaster line). A leaf gives way before the whole wall is offered; if that is then refused for crossing another wall, neither is held
   (P282).
+
+<a id="ends-run-on"></a>
+### Ends run on (built, W1.246)
+
+The AI traces two walls that meet, and code measures each on its own drawn lines. The end of one can then stop a slit short of the other: more than the 10 mm the BIM
+model calls a join. Two rooms run together through that slit, though the drawing shows a corner. The AI is already asked what stands in the gap at every free wall
+end, and it says "already closed". This shows what code does with that word. Used today by the rough [rooms reading](bim-model-inside.md#result-of-ends-run-on).
+
+```mermaid
+flowchart TD
+    free["a wall end that touches nothing"] --> near{"another wall within 50 mm,<br/>straight on along its own faces?"}
+    near -- "no" --> stays["the end stays: a gap like any other"]
+    near -- "yes: the nearest one" --> word{"the AI's word for the gap at this end,<br/>and at the other wall's end<br/>if that stands free there too"}
+    word -- "all 'already closed'" --> way{"is the way clear: no third wall in it,<br/>and the wall it meets spans the whole end?"}
+    word -- "one missing, or they disagree" --> ask["the end stays: a question"]
+    word -- "a door, a screen, open" --> stays
+    way -- "no" --> ask
+    way -- "yes" --> run["both faces run on, each on its own line,<br/>to the side of that wall; how far is listed"]
+    run --> offer["offered to the BIM model validator"]
+```
+
+- **Why 50 mm.** It is the thinnest wall the BIM model holds (`THICK_EXISTING_M`, `THICK_INSIDE_M`), not a new number. In a narrower gap no wall can have been missed, so nothing is
+  covered up by closing it. No opening is that narrow either: a door, a hatch, a duct slot or a riser is wider than the thinnest wall. A movement joint is often narrower, some
+  10 to 25 mm, and is filled: the wall is measured through it, and no room runs through it. A gap of 50 mm or more may be any of these, so it stays open whatever the word.
+- **What our measuring leaves is smaller at the common scales:** half a millimetre on paper is 25 mm at 1:50 and 50 mm at 1:100. At 1:200 it is 100 mm: such a slit is not closed.
+- **The AI gives only the word.** Code finds the wall, its side and the distance.
+- **Only the end moves.** Each face stays on its drawn line, so no thickness and no face position changes. At a slope one face runs further than the other, and may run further than
+  50 mm: then it must land on the other wall, not in the open beside it.
+- **The words of two ends.** At a T one end is free, and its word alone decides. At a corner the end of the other wall may stand free too. Its word counts as well. That word was given for the gap straight ahead of *that* end, which may lead to
+  a wall far away; the two then "disagree" though both may be right (P288). They are asked about.
+- **Nothing goes in silence.** Each end moved is listed with its wall, the wall it meets, where it was, where it is now and how far (`ends_run_on`), with the total length added. The wall's source
+  says it too. Each end asked about is listed with the reason, and is a question.
+- **A new wall held with its type keeps its end:** it is asked about. Drawn cases only: none of the 18 saved readings holds one.
+- **No check and no tolerance changed.** Every wall is still offered and may be refused.
+- **Limits.** A corner where each wall misses the other's line, by a slit both ways, is met by neither end and stays open. A pier no wall holds is not run on to.
 
 <a id="open-lines"></a>
 ### Open lines and edges along a wall (built, W1.244, W1.245)
@@ -887,7 +922,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders, `faces.py`, `settle.py`, `open_lines.py` and `room_names.py`)
+## Code map (planned, not built, but for the level finders, `faces.py`, `settle.py`, `ends.py`, `open_lines.py` and `room_names.py`)
 
 | Planned | What |
 |---|---|
@@ -896,6 +931,7 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
 | `bim/reader/job/faces.py` | step 3: a rough wall's faces, each on one drawn line, cut where a face steps, **built** (W1.239); tests in `tests/test_faces.py` |
 | `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
+| `bim/reader/job/ends.py` | step 3: a wall's end run on over a slit to the wall it meets, **built** (W1.246); tests in `tests/test_wall_ends.py` |
 | `bim/reader/job/open_lines.py` | step 3: how far an open line goes, the wall an edge lies along, and which rooms rest on an open line, **built** (W1.244, W1.245); tests in `tests/test_open_lines.py` |
 | `bim/reader/job/room_names.py`, `room_words.json` | room names, areas, sizes and the room list, from the page's text, **built** (W1.240, W1.241); tests in `tests/test_room_names.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |

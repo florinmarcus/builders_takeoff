@@ -1,0 +1,94 @@
+{
+  "tree": "87252f92fa99fa31ff2691de30fd232b461c0b73",
+  "head": "9121a0b188f3ee149b7de0853a8be53a6bc5ffb0",
+  "base": "70d6c8b837a89ca4ee1fc75ed85eebdbfe1cf0ee",
+  "branch": "claude/bim-w1.246",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T20:29:30Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.246.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "proto/w1232/build.py",
+      "problem": "A new wall's end is not protected from being run on. `new_walls` holds BIM model ids (`p.id` of pieces built from `model.walls`, e.g. W1). The call to `run_on` passes `kept=own[i] in new_walls`, where `own[i]` is the source id from `held[i][\"id\"]` (e.g. C5 or E1). The two never match, so every new wall gets `kept=False`. Its end can be 'run on' and listed in `ends_run_on`, with its length counted and its gap marked 'run on to the wall it meets'. The wall held in the model never moves, because new walls are not offered again. The question 'a new wall, held with its type' is never asked.",
+      "fix": "Use `kept=i in new_walls` (the BIM model id). Add a test that fails on the old line, for example by moving the Strip building into a small function and testing that a held new wall comes out `kept`. Then build the saved readings again and correct the W1.246 result numbers if they change."
+    },
+    {
+      "file": "bim/reader/job/ends.py",
+      "problem": "Where no other end stands open at the slit (a T), `theirs` is set to CLOSED. If the AI's word for this end is 'open between rooms', 'glazed screen', 'wall line through an opening' or 'not sure', the slit is then listed as \"the two ends' words disagree\" and raised as a question. There is only one word, so the reason is false. The design flowchart also says such a gap just stays. The existing test misses this because both of its cases have a second free end.",
+      "fix": "When `other is None`, set `theirs = mine`, so only this end's word counts: CLOSED runs on, None gives 'no word for an end', and any other word stays with nothing listed. In tests/test_wall_ends.py add a T case (for example T5 short of T1 with says(T5_0=\"glazed screen\")) asserting `done.ran == ()` and `done.left == ()`."
+    },
+    {
+      "file": "tests/test_wall_ends.py",
+      "problem": "The brief's Outputs item 2 lists a doorway among the drawn cases, and there is none. The only real-gap case is the 60 mm one, and the 'wall line through an opening' case is a 30 mm slit.",
+      "fix": "Add a drawn case with a doorway-width gap (about 0.9 m) and every word 'already closed', asserting that nothing moves and nothing is listed."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/reader/job/ends.py",
+        "tests/test_wall_ends.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "proto/w1232/build.py",
+          "problem": "A new wall's end is not protected from being run on. `new_walls` holds BIM model ids (`p.id` of pieces built from `model.walls`, e.g. W1). The call to `run_on` passes `kept=own[i] in new_walls`, where `own[i]` is the source id from `held[i][\"id\"]` (e.g. C5 or E1). The two never match, so every new wall gets `kept=False`. Its end can be 'run on' and listed in `ends_run_on`, with its length counted and its gap marked 'run on to the wall it meets'. The wall held in the model never moves, because new walls are not offered again. The question 'a new wall, held with its type' is never asked.",
+          "fix": "Use `kept=i in new_walls` (the BIM model id). Add a test that fails on the old line, for example by moving the Strip building into a small function and testing that a held new wall comes out `kept`. Then build the saved readings again and correct the W1.246 result numbers if they change."
+        },
+        {
+          "file": "bim/reader/job/ends.py",
+          "problem": "Where no other end stands open at the slit (a T), `theirs` is set to CLOSED. If the AI's word for this end is 'open between rooms', 'glazed screen', 'wall line through an opening' or 'not sure', the slit is then listed as \"the two ends' words disagree\" and raised as a question. There is only one word, so the reason is false. The design flowchart also says such a gap just stays. The existing test misses this because both of its cases have a second free end.",
+          "fix": "When `other is None`, set `theirs = mine`, so only this end's word counts: CLOSED runs on, None gives 'no word for an end', and any other word stays with nothing listed. In tests/test_wall_ends.py add a T case (for example T5 short of T1 with says(T5_0=\"glazed screen\")) asserting `done.ran == ()` and `done.left == ()`."
+        },
+        {
+          "file": "tests/test_wall_ends.py",
+          "problem": "The brief's Outputs item 2 lists a doorway among the drawn cases, and there is none. The only real-gap case is the 60 mm one, and the 'wall line through an opening' case is a 30 mm slit.",
+          "fix": "Add a drawn case with a doorway-width gap (about 0.9 m) and every word 'already closed', asserting that nothing moves and nothing is listed."
+        }
+      ],
+      "seconds": 52.1,
+      "tokens": {
+        "input": 212930,
+        "output": 7320
+      },
+      "turns": 12
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/bim-reader-job.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/build.py",
+        "requirements/briefs/W1.246.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 45.0,
+      "tokens": {
+        "input": 302301,
+        "output": 6205
+      },
+      "turns": 14
+    }
+  ],
+  "seconds": 97.1,
+  "tokens": {
+    "input": 515231,
+    "output": 13525
+  }
+}

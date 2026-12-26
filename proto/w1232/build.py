@@ -36,6 +36,7 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, free_ends
+from bim.reader.job.ends import run_on, strips_of
 from bim.reader.job.faces import faces, moved_out
 from bim.reader.job.open_lines import Printed, along_walls, open_lines, splits
 from bim.reader.job.room_names import Text, area_to_check, room_names, rooms_among
@@ -218,7 +219,7 @@ def main(config: Path, run: Path) -> None:
     def tried(on, a, b, outside):
         q = on.ask("existing wall's height not printed", st, ("a wall tried",)).id
         return on.add_wall(WallIn(storey=st, basis=Basis.SCALED, source=Source(src, 1, "tried on a copy"), external=outside,
-                                  status="existing", height=Value(None, Basis.MISSING, q), face_a=a, face_b=b)).accepted
+                                  status="existing", height=Value(None, Basis.MISSING, q), face_a=a, face_b=b))
     how, pieces, traces, alone = {}, [Strip(w.id, w.face_a, w.face_b, kept=True) for w in model.walls.values()], [], []
     new_walls = {p.id for p in pieces}
     for s, a, b, outside in strips:
@@ -227,7 +228,7 @@ def main(config: Path, run: Path) -> None:
         how[strip.id] = ("found", (f"strip found by the drawing reader's {s['finder']} finder ({s['finder_id']}), its faces on "
                          f"the plaster lines; scaled at 1:{found['scale']}"), outside, "")
         tried(trial, strip.face_a, strip.face_b, outside)
-        (pieces if tried(deepcopy(empty), strip.face_a, strip.face_b, outside) else alone).append(strip)
+        (pieces if tried(deepcopy(empty), strip.face_a, strip.face_b, outside).accepted else alone).append(strip)
     for t in trace["walls"]:
         now = settle(pieces, traces)
         measured, note = traced(t, lines, [list(map(down, body_of(w))) for w in (*now.pieces, *now.traces)], found["scale"])
@@ -238,12 +239,27 @@ def main(config: Path, run: Path) -> None:
                          + (f"; {note}" if note else ""), t["side"] == "outside", note)
         for n, wall in enumerate(measured, 1):                # a wall cut at a step: T3.1, T3.2
             strip = Strip(t["id"] + (f".{n}" if len(measured) > 1 else ""), *(tuple(map(up, f)) for f in wall))
-            (traces if tried(deepcopy(empty), strip.face_a, strip.face_b, t["side"] == "outside") else alone).append(strip)
+            (traces if tried(deepcopy(empty), strip.face_a, strip.face_b, t["side"] == "outside").accepted else alone).append(strip)
     done = settle(pieces, traces)
     where = {t["id"]: t["where"] for t in trace["walls"]}
-    for s in sorted((x for x in (*done.pieces, *alone) if x.id not in new_walls and how[stem(x.id)][0] == "found"),
-                    key=lambda x: -g.length(x.face_a)) + [*done.traces, *(x for x in alone if how[stem(x.id)][0] == "traced")]:
+    settled = sorted((x for x in (*done.pieces, *alone) if x.id not in new_walls and how[stem(x.id)][0] == "found"),
+                     key=lambda x: -g.length(x.face_a)) + [*done.traces, *(x for x in alone if how[stem(x.id)][0] == "traced")]
+    # the gaps: each free wall end and what stands ahead, one for each pair. Seen on a copy first: an end the AI says is already
+    # closed is run on over a slit to the wall it stops short of, and only then is the wall offered (W1.246)
+    first = deepcopy(model)
+    own = {i: held[i]["id"] for i in first.walls}
+    for s in settled:
+        if (r := tried(first, s.face_a, s.face_b, how[stem(s.id)][2])).accepted:
+            own[r.id] = s.id
+    gaps, gap_of = gaps_of(first.walls)
+    said_of = {(own[w], at): word_at(words["G"], i, gaps[int(i[1:]) - 1]["start"]).get("what") for (w, at), i in gap_of.items()}
+    ends = run_on(strips_of(first.walls, own), lambda w, at: said_of.get((w, at)))
+    longer = {s.id: s for s in ends.walls if s.id in {r.wall for r in ends.ran}}
+    for s in settled:
+        s = longer.get(s.id, s)
         kind, said, outside, note = how[stem(s.id)]
+        moved = sum(r.by for r in ends.ran if r.wall == s.id)
+        said += f"; an end run on {moved * 1000:.0f} mm to the wall it meets" if moved else ""
         r = offer(s.id, kind, said, external=outside, status="existing", height=Value(None, Basis.MISSING, ask(
             "existing wall's height not printed", s.id)), face_a=s.face_a, face_b=s.face_b)
         if kind == "traced":
@@ -253,17 +269,10 @@ def main(config: Path, run: Path) -> None:
     walls = model.walls
     bodies = [list(map(down, body_of(w))) for w in walls.values()]
     piers = [Pier(p["id"], tuple(map(up, boxed([v / 10 for v in p["box"]], lines, bodies)))) for p in trace["piers"]]
-    # the gaps: each free wall end and what stands ahead, one for each pair
-    gaps, seen = [], set()
-    for e in free_ends(walls.values()):
-        key = (e.wall, *sorted((round(e.start[0] + e.end[0], 2), round(e.start[1] + e.end[1], 2)))) if e.end else (
-            e.wall, *e.start)
-        if key[1:] in seen:
-            continue
-        seen.add(key[1:])
-        gaps.append({"id": f"G{len(gaps) + 1}", "from": e.wall, "to": e.ahead, "start": e.start, "end": e.end,
-                     "length_m": e.length})
-    closing, shut = [], {}
+    for x in ends.left:
+        ask(f"a wall's end stops {x.gap * 1000:.0f} mm short of the next wall ({x.why}): do they meet?", x.wall, x.to)
+    ran = {(r.wall, r.at) for r in ends.ran}
+    closing, shut = [], {i: "run on to the wall it meets" for (w, at), i in gap_of.items() if (own[w], at) in ran}
     for gap in gaps:
         word = word_at(words["G"], gap["id"], gap["start"]).get("what")
         if gap["end"] and word in KINDS:
@@ -370,6 +379,8 @@ def main(config: Path, run: Path) -> None:
                                  for i, t in printed.lone_areas],
            "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
            "open_stretches_gone": opened.gone,
+           "ends_run_on": {"added_m": sum(r.by for r in ends.ran), "ran": [vars(r) for r in ends.ran],
+                           "asked": [vars(x) for x in ends.left]},
            "refusals_by_rule": dict(Counter(x["answer"] for x in log if not re.fullmatch(r"[WR]\d+", x["answer"]))),
            "settled": [{"id": a, "by": b} for a, b in done.gave_way], "log": log, "questions_from_check": len(model.questions) - before,
            "questions": [{"id": x.id, "cause": x.cause, "elements": x.elements} for x in model.questions.values()],
@@ -402,7 +413,25 @@ def main(config: Path, run: Path) -> None:
               "sides", Counter(e["kind"] for loop in r["loops"] for e in loop))
     for a in check.asks:
         print("ask:", a.kind, a.names, a.cause)
+    print("ends run on", len(ends.ran), f"{sum(r.by for r in ends.ran):.3f} m;", "left and asked", len(ends.left))
     print("gaps", [(x["id"], x["from"], x["to"], round(x["length_m"], 2) if x["length_m"] else None) for x in gaps])
+
+
+def ends_of(w, at):
+    return w.face_a[at], w.face_b[at]
+
+
+def gaps_of(walls):
+    """The gaps at the free wall ends, one for each pair of ends; and for each end (wall, 0 or 1) the gap it is at."""
+    gaps, seen, at = [], {}, {}
+    for e in free_ends(walls.values()):
+        key = tuple(sorted((round(e.start[0] + e.end[0], 2), round(e.start[1] + e.end[1], 2)))) if e.end else tuple(e.start)
+        if key not in seen:
+            seen[key] = f"G{len(gaps) + 1}"
+            gaps.append({"id": seen[key], "from": e.wall, "to": e.ahead, "start": e.start, "end": e.end, "length_m": e.length})
+        w = walls[e.wall]
+        at[e.wall, min((0, 1), key=lambda k: math.dist(e.start, g.midpoint(*ends_of(w, k))))] = seen[key]
+    return gaps, at
 
 
 def word_at(words, i, at):
