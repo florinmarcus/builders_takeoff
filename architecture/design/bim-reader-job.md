@@ -344,7 +344,8 @@ flowchart TD
     fill --> stop
     whole --> stop
     own --> stop
-    stop --> add["each wall offered once to<br/>the BIM model validator"]
+    stop --> scrap["a found piece that is wholly in the thickness of<br/>a longer trace, across it, gives way"]
+    scrap --> add["each wall offered once to<br/>the BIM model validator"]
 ```
 
 - **It decides nothing the BIM model checks.** Every wall is still offered and may be refused; no check and no tolerance changed. A
@@ -353,6 +354,9 @@ flowchart TD
   end, or moved on to the piece's line.
 - **Nothing goes in silence.** Each piece or trace that gave way, or was cut or stopped short, is listed with the one it gave way to
   (which may itself give way to another: then it has its own entry). Rounding (`EPS`, 1e-9 m) is no move and is not listed (W1.238).
+- **A scrap in a corner costs no wall** (W1.248). A found leaf often runs on through the corner of its wall. Once the leaf gives way to the whole wall, what sticks out is left, across the wall that runs through the
+  corner; the BIM model then refuses that wall whole (`no-crossing`). So a found piece all of which is in the thickness of a longer trace that runs another way, but for a join (10 mm), gives way to it and is listed. A piece that comes out of the
+  wall by more stays.
 - **A new wall held with its type never gives way.**
 - **A trace that runs right through a wall** and out on the far side by more than a join (10 mm) is not touched: the BIM model refuses it.
 - **Limits.** Two found pieces that lie on each other are not settled (seen: two leaves of one wall that lap once each is moved out

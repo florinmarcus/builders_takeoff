@@ -896,8 +896,11 @@ Two changes, scored one after the other on the same 18 readings, built again fro
 | before: six floors (124) | 112 / 116 | 100 / 99 | 5 / 4 |
 | [a word counts only on its own slit](bim-reader-job.md#ends-run-on): new jobs | 45 / 45 | 33 / 33 | 0 / 0 |
 | the same: six floors | 115 / 116 | **106 / 105** | 0 / 0 |
+| then [a scrap in a corner gives way](bim-reader-job.md#pieces-and-traces-settled): new jobs | 45 / 45 | 33 / 33 | 0 / 0 |
+| the same: six floors | 116 / 116 | **107 / 105** | 1 / 0 |
 
-- All of the gain is on B-004's two floors. No room lost, no wrong area without a flag, before or after. Length added on the six floors 0.213 / 0.251 m to 0.346 / 0.353 m.
+- All of the gain is on B-004's two floors. No room lost, no wrong area without a flag, before or after. Length added by the words on the six floors 0.213 / 0.251 m to 0.346 / 0.353 m.
+- The scrap rule wins one room, in one reading: the wall that was refused whole is held. It takes scraps away in 7 of the 18 readings, on 4 plans.
 
 ## What the documents in git cannot tell us
 
