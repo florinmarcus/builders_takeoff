@@ -1,0 +1,75 @@
+{
+  "tree": "acb6c2fcb9ed265631806f2b9d786fddb7f83d0d",
+  "head": "380ef21704b0fdb1d3e0740c635ae5c3c5fbb69e",
+  "base": "0fa65aee35985ed79143601e274f6bfd5fe5470c",
+  "branch": "claude/bim-w1.235",
+  "reviewer": "review.py v2",
+  "created": "2026-12-26T12:25:04Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.235.md"
+  ],
+  "rubric": [
+    "code",
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "bim/bimmodel/floor_check.py",
+      "problem": "`floor_check` can crash on a refused wall. `BimModel.add_wall` refuses a face shorter than 10 mm (`bim/bimmodel/rules.py`), and `proto/w1232/build.py` passes every refused wall in `refused`. In `_open`, a zero-length face goes to `g.segment_distance(f, e)`, which calls `distance_to_segment(e[0], f)` and divides by `dot(d, d) == 0`. The result is a ZeroDivisionError, so the whole floor check is lost and no question is asked. This happens when the face's midpoint is not inside the open space being tested.",
+      "fix": "Make the nearness test in `_open` safe for a face with no length, for example by using the point-to-segment distance from the face point to each side `e` when the two face points coincide. Alternatively, make `g.segment_distance` and `distance_to_segment` handle a zero-length segment. Add a test in `tests/test_bim_rooms.py` that passes `open_east()` a refused wall with a zero-length face away from the open space, such as face_a ((20, 0), (20, 0)). It should assert that the open-space ask is still returned and does not name that wall."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "code",
+      "model": "sonnet",
+      "files": [
+        "bim/bimmodel/floor_check.py",
+        "bim/bimmodel/regions.py",
+        "tests/test_bim_rooms.py"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "bim/bimmodel/floor_check.py",
+          "problem": "`floor_check` can crash on a refused wall. `BimModel.add_wall` refuses a face shorter than 10 mm (`bim/bimmodel/rules.py`), and `proto/w1232/build.py` passes every refused wall in `refused`. In `_open`, a zero-length face goes to `g.segment_distance(f, e)`, which calls `distance_to_segment(e[0], f)` and divides by `dot(d, d) == 0`. The result is a ZeroDivisionError, so the whole floor check is lost and no question is asked. This happens when the face's midpoint is not inside the open space being tested.",
+          "fix": "Make the nearness test in `_open` safe for a face with no length, for example by using the point-to-segment distance from the face point to each side `e` when the two face points coincide. Alternatively, make `g.segment_distance` and `distance_to_segment` handle a zero-length segment. Add a test in `tests/test_bim_rooms.py` that passes `open_east()` a refused wall with a zero-length face away from the open space, such as face_a ((20, 0), (20, 0)). It should assert that the open-space ask is still returned and does not name that wall."
+        }
+      ],
+      "seconds": 57.0,
+      "tokens": {
+        "input": 305684,
+        "output": 7886
+      },
+      "turns": 17
+    },
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-model-inside.md",
+        "architecture/design/rules-register.md",
+        "proto/w1232/build.py",
+        "proto/w1232/sheet.py",
+        "requirements/briefs/W1.235.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 19.4,
+      "tokens": {
+        "input": 82648,
+        "output": 2663
+      },
+      "turns": 9
+    }
+  ],
+  "seconds": 76.4,
+  "tokens": {
+    "input": 388332,
+    "output": 10549
+  }
+}
