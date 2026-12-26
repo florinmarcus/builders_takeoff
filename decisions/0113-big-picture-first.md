@@ -1,7 +1,7 @@
 # 0113. Big picture first: the design is opened before an edit, a commit or a worker
 
 Date: 2026-12-26. Status: **accepted for the proposal below** (Florin, 26 Dec 2026, to the manager: "Perfect, let's do
-that"); the details under "Details" are **proposed**, for Florin to accept with the pull request. Brief W4.2.
+that"); the details under "Details" are **proposed**, for Florin to accept with the pull request. Briefs W4.2, W4.2b.
 Design: [loop](../architecture/design/loop.md#big-picture-first-w42).
 
 What Florin said yes to: "Every session starts with the big picture and these principles in front of it. Edits and
@@ -26,6 +26,7 @@ starting workers were not covered at all.
    the design it comes from. SessionStart prints it with the route in one line.
 2. An edit or a commit needs ARCHITECTURE.md and the page `flows.md` maps to each file. Starting a worker needs
    ARCHITECTURE.md, `bim.md` and `bim-model.md`; read-only helpers are free. A helper agent opens the pages itself.
+   A commit goes in its own call: beside a change of folder it is refused, since a `cd` cannot be followed safely.
 3. Taking the note of a page opened never blocks, so nobody is locked out of reading.
 4. A code commit needs its item's brief to name a principle by number and how the task keeps it. Briefs on `main`
    before this lands are exempt. The push review checks that the statement is true of the diff.
@@ -45,4 +46,4 @@ starting workers were not covered at all.
   lines, the push review and the manager's reading of the diff are what test understanding.
 - Work on a parking-lot item (`P..`) that changes code needs a brief too.
 - Open branches whose briefs are not on `main` when this lands must add the section once they take `main` in.
-- Not covered: a worker started by a scheduled task or by `claude -p` in the shell (P256).
+- Not covered: a worker started by a scheduled task or by `claude -p` in the shell (P261).

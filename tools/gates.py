@@ -68,7 +68,8 @@ What blocks (exit 2, reason on stderr):
   big picture first (W4.2; big_picture) until this session, or this helper agent by its own agent_id, has opened the
               pages (Read, or a plain cat, sed, head; noted in .git/bt-opened.log by the `opened` hook, which never
               blocks): an edit of a repo file waits for architecture/ARCHITECTURE.md and the design page of its row in
-              architecture/flows.md; a git commit, for the pages of every file in it, in the checkout it runs in;
+              architecture/flows.md; a git commit, for the pages of every file in it, in the checkout it runs in
+              (refused beside any change of folder but one leading `cd /full/path`: commit in its own call);
               starting a worker (Agent, Task, Workflow, create_session), for ARCHITECTURE.md, design/bim.md and
               design/bim-model.md, except the read-only helpers Explore, web-fetch, claude-code-guide,
               statusline-setup. It proves a page was opened, not that it was understood.
@@ -550,10 +551,10 @@ def _git_aliases() -> dict[str, str]:
 
 
 class Call:
-    """One git, gh or file-writing call found in a Bash command; also a cd, and a plain read (cat, sed, head of a
-    file), so the page gate knows the folder a commit runs in and the pages a session opened (W4.2)."""
-    def __init__(self, kind: str, args: list[str], cfg: list[str] | None = None, at: list[str] | None = None) -> None:
-        self.kind, self.args, self.cfg, self.at = kind, args, cfg or [], at or []    # at: git -C folders, in order
+    """One git, gh or file-writing call found in a Bash command. For the page gate (W4.2) also a plain read (cat, sed,
+    head of a file) and a "move": anything that makes a command run in another folder or repo."""
+    def __init__(self, kind: str, args: list[str], cfg: list[str] | None = None) -> None:
+        self.kind, self.args, self.cfg = kind, args, cfg or []
 
 
 READERS = {"cat", "sed", "head", "tail", "less", "more", "nl"}
@@ -586,12 +587,14 @@ def _cmd_name(word: str) -> str:
     return w[:-4] if w.endswith(".exe") else w
 
 
-def moved_by(argv: list[str], lead: list[str]) -> list[str]:
-    """The folders a command is moved to without a cd: env -C DIR, env --chdir=DIR (in its wrappers, `lead`), and
-    GIT_DIR or GIT_WORK_TREE set anywhere, which plain code does not follow ("$..." is a folder it cannot name)."""
-    out = [lead[k + 1] for k, a in enumerate(lead[:-1]) if a in ("-C", "--chdir")]
-    out += [a.split("=", 1)[1] for a in lead if a.startswith("--chdir=")]
-    return out + ["$" + a for a in argv if re.match(r"GIT_(DIR|WORK_TREE)=", a)]
+def moves(words: list[str], argv: list[str]) -> bool:
+    """Does this command (all its words; argv: without its wrappers) change folder or repo: cd, pushd, popd, a wrapper's
+    -C, -D or --chdir (env, sudo), or GIT_DIR and its like set in any word? Yes or no only: nothing is followed. git's
+    own -C, --git-dir and --work-tree are seen where find_calls reads git's options."""
+    lead = words[:len(words) - len(argv)]
+    return (any(re.match(r"GIT_(DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|NAMESPACE)=", a) for a in words)
+            or any(a.startswith(("-C", "-D", "--chdir")) for a in lead)
+            or bool(argv) and _cmd_name(argv[0]) in ("cd", "pushd", "popd"))
 
 
 def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
@@ -603,7 +606,8 @@ def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
         argv = _unwrap(c.argv)
         for t in c.redirects:
             calls.append(Call("write", [t]))
-        calls += [Call("cd", [f]) for f in moved_by(c.argv, c.argv[:len(c.argv) - len(argv)])]
+        if moves(c.argv, argv):
+            calls.append(Call("move", []))
         if not argv:
             continue
         w = _cmd_name(argv[0])
@@ -643,18 +647,16 @@ def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
                     if any(g in code for g in GATE_PATHS + (RECORDS,)):
                         calls.append(Call("write", [g for g in GATE_PATHS + (RECORDS,) if g in code]))
         elif w == "git":
-            i, cfg, at = 0, [], []
+            i, cfg = 0, []
             while i < len(rest):
                 a = rest[i]
+                if a.startswith(("-C", "--git-dir", "--work-tree")):
+                    calls.append(Call("move", []))
                 if a in GIT_VALUE_OPTS:
-                    if a in ("-c", "-C") and i + 1 < len(rest):
-                        (cfg if a == "-c" else at).append(rest[i + 1])
-                    elif a in ("--git-dir", "--work-tree"):
-                        at.append("$" + a)               # another repo than the folder's: not followed
+                    if a == "-c" and i + 1 < len(rest):
+                        cfg.append(rest[i + 1])
                     i += 2
                 elif a.startswith("-"):
-                    if a.startswith(("--git-dir=", "--work-tree=")):
-                        at.append("$" + a)
                     i += 1
                 else:
                     break
@@ -670,7 +672,6 @@ def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
                 if val is None:
                     break
                 if val.startswith("!"):
-                    calls += [Call("cd", [f]) for f in at]
                     sub_calls, sub_probs = find_calls(val[1:] + " " + " ".join(shlex.quote(a) for a in args),
                                                       _depth + 1)
                     calls += sub_calls
@@ -684,9 +685,7 @@ def find_calls(cmd: str, _depth: int = 0) -> tuple[list[Call], list[str]]:
             if sub and (bad := git_risky_option(sub, args)):
                 problems.append(f"git {sub} {bad[:40]}: runs a command or writes a file the gate cannot see")
             if sub:
-                calls.append(Call("git:" + sub, args, cfg, at))
-        elif w in ("cd", "pushd"):
-            calls.append(Call("cd", [a for a in rest if a == "-" or not a.startswith("-")]))
+                calls.append(Call("git:" + sub, args, cfg))
         elif w == "gh":
             calls.append(Call("gh", rest))
         elif w in WRITERS:
@@ -1907,14 +1906,13 @@ def checkouts() -> list[Path]:
     return [Path(ln[9:]) for ln in out.splitlines() if ln.startswith("worktree ")] or [ROOT]
 
 
-def step(at: Path | None, folder: str) -> Path | None:
-    """The folder after cd `folder` from `at`; None when plain code cannot tell (a variable, cd -)."""
-    if folder == "-" or re.search(r"[$`]", folder):
+def step(at: Path, path: str) -> Path | None:
+    """`path` as seen from the folder `at`; None when plain code cannot tell (a variable in it)."""
+    if re.search(r"[$`]", path):
         return None
-    if os.name == "nt" and (m := re.match(r"^/([A-Za-z])(/|$)", folder)):
-        folder = f"{m.group(1)}:/{folder[3:]}"              # Git Bash writes C:/x as /c/x
-    p = Path(folder).expanduser()
-    return p if p.is_absolute() else at / p if at else None
+    if os.name == "nt" and (m := re.match(r"^/([A-Za-z])(/|$)", path)):
+        path = f"{m.group(1)}:/{path[3:]}"                  # Git Bash writes C:/x as /c/x
+    return at / Path(path).expanduser()                     # a full path replaces `at`
 
 
 def locate(path: str, at: Path) -> tuple[Path, str] | None:
@@ -2023,43 +2021,50 @@ def big_picture(tool: str, tool_input: dict, data: dict) -> list[str]:
         return unopened(f"edit {hit[1]}", dict.fromkeys(design_pages(*hit), ""), sid, agent) if hit else []
     if tool != "Bash":
         return []
-    cmd, need = tool_input["command"], {}
-    calls = find_calls(cmd)[0]
-    folders = folders_of(calls, at)
-    for c in calls:
-        if c.kind != "git:commit":
-            continue
-        for where in folders:
-            for f in c.at:
-                where = step(where, f)
-            if where is None:
-                return ["git commit: the gate cannot tell which folder it runs in. Write the folder out in cd or git -C"]
-            hit = locate(str(where), ROOT)
-            for f in commit_files(hit[0], "--amend" in c.args) if hit else []:
+    return bash_pages(tool_input["command"], at, sid, agent)
+
+
+FULL_PATH = re.compile(r"/|[A-Za-z]:[/\\]")
+LEADING_CD = re.compile(r"""\s*cd\s+("[^"$`\\]+"|'[^']+'|[^\s"'$`\\;&|()<>*?\[{]+)\s*(?:&&|;|\n)""")
+COMMIT_ALONE = ("git commit: commit in its own call, from the folder. This call also changes folder (cd, pushd, git -C, "
+                "--git-dir, env -C, GIT_DIR=, also in ( ) or bash -c), and the gate does not follow that. Allowed: one "
+                "'cd /full/path &&' at the very start")
+
+
+def leading_cd(cmd: str) -> tuple[str | None, str]:
+    """(folder, the rest) when the call starts with a cd to a full path with no .. in it, else (None, cmd)."""
+    m = LEADING_CD.match(cmd)
+    folder = m.group(1).strip("'\"") if m else ""
+    return (folder, cmd[m.end():]) if FULL_PATH.match(folder) and ".." not in folder else (None, cmd)
+
+
+def bash_pages(cmd: str, at: Path, sid: str, agent: str) -> list[str]:
+    """The Bash half of big_picture. No cd is followed through a shell line (two tries at that failed review): a commit
+    is judged in the folder the call starts in, and also in the folder of one leading cd to a full path, so it does not
+    matter which of the two it runs in; any other change of folder beside a commit is refused. Without a commit this
+    never blocks, and it notes the pages read whose path is plain from there."""
+    folder, rest = leading_cd(cmd)
+    calls = find_calls(rest)[0]
+    moved = any(c.kind == "move" for c in calls)
+    commits = [c for c in calls if c.kind == "git:commit"]
+    if commits:
+        if moved:
+            return [COMMIT_ALONE]
+        amend = any(a.startswith("--am") for c in commits for a in c.args)      # git takes --am for --amend
+        need: dict[str, str] = {}
+        for where in [str(at)] + ([folder] if folder else []):
+            hit = locate(where, at)
+            for f in commit_files(hit[0], amend) if hit else []:
                 for page in design_pages(hit[0], f):
                     need.setdefault(page, f)
-    if need and (r := unopened("git commit", need, sid, agent)):
-        return r                                            # the call does not run, so its reads do not count
-    for c in calls:
-        if c.kind == "read" and "|" not in cmd:
-            for where in folders:
-                if where:
-                    note_opened([a for a in c.args if not a.startswith("-")], where, sid, agent)
+        if (r := unopened("git commit", need, sid, agent)):
+            return r                                        # the call does not run, so its reads do not count
+    if "|" not in cmd:
+        paths = [a for c in calls if c.kind == "read" for a in c.args if not a.startswith("-")]
+        if moved:
+            paths = [p for p in paths if FULL_PATH.match(p)]    # from which folder, plain code cannot tell
+        note_opened(paths, step(at, folder) if folder else at, sid, agent)
     return []
-
-
-def folders_of(calls: list[Call], at: Path) -> list[Path | None]:
-    """Every folder a command in this Bash call may run in: the one it starts in, and each cd from any of them. A cd in
-    ( ), $( ) or bash -c ends with its shell, and popd or cd - goes back to a folder already here, so a commit is judged
-    in all of them, never only in the last. None: a folder plain code cannot name."""
-    folders: list[Path | None] = [at]
-    for c in calls:
-        if c.kind == "cd" and c.args != ["-"]:
-            new = [step(f, c.args[0]) for f in folders] if c.args else [Path.home()]
-            folders += [f for f in dict.fromkeys(new) if f not in folders]
-            if len(folders) > 50:
-                raise Block("too many cd in one command to follow: split it")
-    return folders
 
 
 def opened(stdin: str) -> int:

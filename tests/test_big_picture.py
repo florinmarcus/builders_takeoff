@@ -120,11 +120,13 @@ def test_where_first_still_comes_first(repo, monkeypatch, capsys):
 # ---------- what counts as opened ----------
 
 @pytest.mark.parametrize("cmd,counts", [
-    (f"cat {ARCH}", True), (f"cd architecture && sed -n 1,20p ARCHITECTURE.md", True), (f"head -50 ./{ARCH}", True),
+    (f"cat {ARCH}", True), (f"cat {{r}}/{ARCH}", True), (f"head -50 ./{ARCH}", True),
+    (f"cd {{r}} && sed -n 1,20p {ARCH}", True), (f"cd bim && cat {{r}}/{ARCH}", True), (f"cat $PWD/{ARCH}", False),
+    ("cd architecture && cat ARCHITECTURE.md", False), (f"cd /tmp && cat {ARCH}", False),
     (f"cat {ARCH} | wc -l", False), (f"cat {ARCH} > /dev/null", False), (f"sed -i s/a/a/ {ARCH}", False),
     (f"ls {ARCH}", False), (f"grep x {ARCH}", False), ("cat architecture/NOPE.md", False), (f"echo {ARCH}", False)])
 def test_a_plain_cat_counts_as_opened(repo, cmd, counts):
-    assert bash(repo, cmd) == 0
+    assert bash(repo, cmd.replace("{r}", repo.as_posix())) == 0
     assert edit(repo, "README.md") == (0 if counts else 2)
 
 
@@ -176,6 +178,7 @@ def test_an_amend_counts_the_files_of_the_last_commit(repo):
     commit(repo, "W1.5: x", bim__plans="x = 3\n")
     read(repo, ARCH)
     assert bash(repo, "git commit --amend -m 'W1.5: y'") == 2
+    assert bash(repo, "git commit --am -m 'W1.5: y'") == 2             # git takes a short form
     read(repo, BIM)
     assert bash(repo, "git commit --amend -m 'W1.5: y'") == 0
 
@@ -189,14 +192,24 @@ def worktree(repo):
     return wt
 
 
-@pytest.mark.parametrize("cmd", ["git commit -m 'W1.6: x'", "cd {wt} && git commit -m 'W1.6: x'",
-                                 "git -C {wt} commit -m 'W1.6: x'", "bash -c \"cd {wt}; git commit -m 'W1.6: x'\""])
+HEREDOC = "git add -A && git commit -m \"$(cat <<'EOF'\nW1.6: x (y)\n\ncd /tmp && git -C /x push; it's fine\nEOF\n)\""
+
+
+@pytest.mark.parametrize("cmd", [
+    "git commit -m 'W1.6: x'", "git add -A && git commit -m 'W1.6: cd /tmp && git -C /x'", HEREDOC,
+    "git add -A && git commit -qF /tmp/msg && git log --oneline -1", "git commit -C HEAD",
+    "cd {wt} && git commit -m 'W1.6: x'", "cd {wt} && " + HEREDOC, "cd '{wt}'\ngit commit -m 'W1.6: x'",
+    "cd /no/such/folder; git commit -m 'W1.6: x'", "cd /tmp && ls & git commit -m 'W1.6: x'"])
 def test_a_commit_is_judged_in_the_checkout_it_runs_in(repo, worktree, cmd, capsys):
+    """The normal ways to commit, from the hook input's folder or after one leading cd. A leading cd that did not
+    take hold (no such folder, a background list) leaves the commit in the first folder: both are judged."""
+    (repo / ".git" / "hooks" / "commit-msg").write_text("gates.py")
     cwd = repo if "{wt}" in cmd else worktree
-    assert bash(repo, cmd.format(wt=worktree.as_posix()), cwd=cwd, agent="a1") == 2
+    cmd = cmd.replace("{wt}", worktree.as_posix())
+    assert bash(repo, cmd, cwd=cwd, agent="a1") == 2
     assert f"{BIM} (for bim/plans.py)" in capsys.readouterr().err
     read(worktree, ARCH, BIM, agent="a1")                             # the worktree's own copy counts
-    assert bash(repo, cmd.format(wt=worktree.as_posix()), cwd=cwd, agent="a1") == 0
+    assert bash(repo, cmd, cwd=cwd, agent="a1") == 0
 
 
 def test_an_edit_in_a_worktree_has_the_page_of_its_own_path(repo, worktree, capsys):
@@ -206,30 +219,23 @@ def test_an_edit_in_a_worktree_has_the_page_of_its_own_path(repo, worktree, caps
 
 
 @pytest.mark.parametrize("cmd", [
-    "(cd {o} && ls) && git commit -m 'W1.5: x'", "bash -c 'cd {o} && ls'; git commit -m 'W1.5: x'",
-    "pushd {o} && popd && git commit -m 'W1.5: x'", "cd {o}; cd -; git commit -m 'W1.5: x'",
-    "echo $(cd {o}; ls); git commit -m 'W1.5: x'", "cd {o} && cd {r} && git commit -m 'W1.5: x'",
-    "cd {o} && git -C {r} commit -m 'W1.5: x'", "cd {o} && env -C {r} git commit -m 'W1.5: x'",
-    "cd bim && (cd {o}); cd .. && git commit -m 'W1.5: x'"])
-def test_a_cd_that_ends_with_its_shell_does_not_hide_the_commit(repo, tmp_path, cmd, capsys):
-    git_init(tmp_path / "other")
-    put(repo, "bim/plans.py", "x = 2\n")
-    read(repo, ARCH)
-    cmd = cmd.format(o=(tmp_path / "other").as_posix(), r=repo.as_posix())
+    "(cd {o} && ls) && {c}", "bash -c 'cd {o} && ls'; {c}", "pushd {o} && popd && {c}", "cd {o}; cd -; {c}",
+    "echo $(cd {o}; ls); {c}", "cd {o} && cd {r} && {c}", "cd $X && {c}", "cd bim && {c}", "cd {r}/bim/.. && {c}",
+    "ls && cd {o} && {c}", "cd {o} || {c}", "git -C {o} commit -m 'W1.5: x'", "git -C {o} status; {c}",
+    "bash -c \"cd {o}; {c}\"", "env -C {o} {c}", "env --chdir={o} {c}", "GIT_DIR=/x/.git {c}",
+    "export GIT_WORK_TREE=/x; {c}", "git --git-dir=/x/.git commit -m 'W1.5: x'",
+    "git --work-tree /x commit -m 'W1.5: x'"])
+def test_a_commit_beside_any_other_change_of_folder_is_refused(repo, tmp_path, cmd, capsys):
+    read(repo, ARCH, BIM, MODEL, READER)                              # refused for its shape, whatever was opened
+    cmd = cmd.format(o=(tmp_path / "other").as_posix(), r=repo.as_posix(), c="git commit -m 'W1.5: x'")
     assert bash(repo, cmd) == 2
-    assert f"{BIM} (for bim/plans.py)" in capsys.readouterr().err
-    read(repo, BIM)
-    assert bash(repo, cmd) == 0
+    assert "in its own call" in capsys.readouterr().err
+    assert bash(repo, cmd.replace("commit -m 'W1.5: x'", "status")) == 0       # with no commit: never blocked
 
 
-@pytest.mark.parametrize("cmd", ["cd $X && git commit -m 'W1.5: x'", "(cd $X); git commit -m 'W1.5: x'",
-                                 "git --git-dir=/x/.git commit -m 'W1.5: x'", "GIT_DIR=/x/.git git commit -m 'W1.5: x'",
-                                 "export GIT_WORK_TREE=/x; git commit -m 'W1.5: x'"])
-def test_a_commit_in_a_folder_the_gate_cannot_name_is_refused(repo, cmd, capsys):
-    read(repo, ARCH)
-    assert bash(repo, cmd) == 2
-    assert "Write the folder out" in capsys.readouterr().err
-    assert bash(repo, cmd.replace("commit -m 'W1.5: x'", "status")) == 0       # only a commit is judged
+def test_a_call_with_no_commit_is_never_blocked_by_its_folders(repo):
+    assert bash(repo, "cd bim && ls && cd .. && cd evals && ls && cd .. && cd architecture && cd .. && cat $X") == 0
+    assert bash(repo, "; ".join(["cd bim", "cd .."] * 40)) == 0
 
 
 def test_a_page_read_in_a_blocked_call_does_not_count(repo):

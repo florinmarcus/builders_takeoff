@@ -253,13 +253,15 @@ flowchart LR
 ```
 
 - **Opened** (`note_opened`): the Read tool, or `cat`, `sed`, `head`, `tail`, `less` of a page with no pipe and no
-  redirect. A helper agent has its own `agent_id` in the hook input, so it opens the pages itself. The copy in any
+  redirect, by a path that is plain from the call's folder (or full, when the call changes folder). A helper agent has its own `agent_id` in the hook input, so it opens the pages itself. The copy in any
   checkout of this repo counts. Taking the note never blocks, even when it crashes: nobody is locked out of reading.
 - **Edits and commits** (`big_picture`): the design page is the one of the longest matching row in
   [flows.md](../flows.md). No row, or a page not written yet: ARCHITECTURE.md only. A commit is judged in the checkout
-  it runs in, on every changed or untracked file there, so an edit made by the shell is caught too. The folder is the
-  one the hook input names; with a `cd` in the call (`git -C`, `env -C`), every folder the call passes through is judged,
-  since a `cd` in `( )` or `bash -c` ends with its shell. A folder plain code cannot name (`cd $X`, `GIT_DIR=`): refused. A merge leaves out what it takes unchanged from the other side.
+  it runs in, on every changed or untracked file there, so an edit made by the shell is caught too. That checkout is the
+  one of the folder the hook input names. One `cd /full/path &&` may start the call: then both folders are judged. Any
+  other change of folder beside a commit (`cd`, `git -C`, `env -C`, `GIT_DIR=`, also in `( )` or `bash -c`) is refused:
+  commit in its own call. The gate does not follow a `cd` through a shell line; a call with no commit is never blocked.
+  A merge leaves out what it takes unchanged from the other side.
 - **Workers**: the Agent, Task and Workflow tools and any `create_session`. Free: the read-only helpers `Explore`,
   `web-fetch`, `claude-code-guide`, `statusline-setup`.
 - **Brief** (`brief_problem`; git commit-msg hook, push gate, CI): a commit that changes `bim/`, `ai/`, `takeoff/`,
@@ -270,8 +272,10 @@ flowchart LR
 - **Not checked**: hook input with no `session_id` (not Claude Code), files outside the repo. The headless review runs
   with hooks off; the prototype's `claude -p` calls have no tools, so they only see the SessionStart text.
 - **What it cannot do**: it proves a page was opened, not that it was read to the end or understood. It does not see a
-  worker started by a scheduled task or by `claude -p` in the shell (P256), nor a commit made by `git merge`,
-  `cherry-pick` or `rebase` (the push gate still judges those briefs).
+  worker started by a scheduled task or by `claude -p` in the shell (P261), nor a commit made by `git merge`,
+  `cherry-pick` or `rebase` (the push gate still judges those briefs), nor one inside a script it cannot find.
+  The live hook is the main checkout's `gates.py`, so the gate is on once that checkout holds it; the page check follows
+  a helper agent into its worktree, the push gate does not (P262).
 
 ## Parking lot: priority, ship cap, weekly sweep (W1.37, ADR 0069)
 
