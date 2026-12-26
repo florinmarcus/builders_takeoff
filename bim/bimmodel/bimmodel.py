@@ -1,7 +1,7 @@
 """The BIM model: one add API, every add checked (design: architecture/design/bim-model.md).
 
 The one owner of this state (design: code-guidelines.md, one validator per state): code outside adds through
-`add_storey`, `add_wall`, `add_opening`, `add_dimensions` and `close_storey` only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
+`add_storey`, `add_wall_type`, `add_wall`, `add_opening`, `add_dimensions` and `close_storey` only. Each returns `Accepted` or `Refused`; after a refusal the BIM model is exactly as it was.
 """
 from __future__ import annotations
 
@@ -22,6 +22,8 @@ from bim.bimmodel.elements import (
     Value,
     Wall,
     WallIn,
+    WallType,
+    WallTypeIn,
 )
 
 NEAR_M = 1.0
@@ -31,6 +33,7 @@ NEAR_MAX = 5
 class BimModel:
     def __init__(self) -> None:
         self._storeys: dict[str, StoreyIn] = {}
+        self._wall_types: dict[str, WallType] = {}
         self._walls: dict[str, Wall] = {}
         self._dimensions: dict[str, DimensionString] = {}
         self._openings: dict[str, Opening] = {}
@@ -38,12 +41,16 @@ class BimModel:
         self._areas: dict[str, float] = {}
         self._loops: dict[str, tuple[tuple[Pt, str], ...]] = {}
         self._questions: dict[str, Question] = {}
-        self._next = {"W": 1, "D": 1, "Q": 1, "O": 1}
+        self._next = {"W": 1, "D": 1, "Q": 1, "O": 1, "T": 1}
 
     # ---- reads ----------------------------------------------------------------------------------------------
     @property
     def storeys(self) -> dict[str, StoreyIn]:
         return dict(self._storeys)
+
+    @property
+    def wall_types(self) -> dict[str, WallType]:
+        return dict(self._wall_types)
 
     @property
     def walls(self) -> dict[str, Wall]:
@@ -78,7 +85,7 @@ class BimModel:
         """The whole state as a value: equal snapshots, equal BIM models."""
         return (tuple(self._storeys.items()), tuple(self._walls.items()), tuple(self._dimensions.items()),
                 tuple(self._openings.items()), tuple(sorted(self._closed)), tuple(sorted(self._areas.items())), tuple(sorted(self._loops.items())),
-                tuple(self._questions.items()), tuple(sorted(self._next.items())))
+                tuple(self._questions.items()), tuple(self._wall_types.items()), tuple(sorted(self._next.items())))
 
     # ---- adds -----------------------------------------------------------------------------------------------
     def add_storey(self, s: StoreyIn) -> Result:
@@ -94,10 +101,25 @@ class BimModel:
         self._storeys[s.name] = s
         return Accepted(s.name)
 
+    def add_wall_type(self, t: WallTypeIn) -> Result:
+        """A row of the wall legend, before the walls drawn as it (bim-model-inside.md)."""
+        thick = [] if t.thickness is None else [("type's thickness", t.thickness.basis, t.thickness.question)]
+        refused = (rules.source_missing(t.source) or rules.bad_wall_type(t)
+                   or rules.basis_unanswered(thick, set(self._questions))
+                   or rules.type_twice(t, list(self._wall_types.values())))
+        if refused:
+            return refused
+        tid = self._take("T")
+        self._wall_types[tid] = WallType(tid, t.mark, t.use, t.frame, t.source, t.thickness)
+        return Accepted(tid)
+
     def add_wall(self, w: WallIn) -> Result:
+        questions = set(self._questions)
         refused = (rules.source_missing(w.source) or rules.storey_unknown(w.storey, self._storeys)
                    or rules.storey_closed(w.storey, self._closed) or rules.bad_wall_geometry(w)
-                   or rules.thickness_judged(w) or rules.basis_unanswered(_measured_wall(w), set(self._questions)))
+                   or rules.thickness_judged(w) or rules.basis_unanswered(_measured_wall(w), questions)
+                   or rules.status_unanswered(w, questions) or rules.type_unknown(w, self._wall_types)
+                   or rules.type_unanswered(w, questions) or rules.inside_height(w))
         if refused:
             return refused
         face_a, face_b = w.face_a, _run_as(w.face_b, w.face_a)
@@ -108,10 +130,14 @@ class BimModel:
             return Refused("bad-geometry", "The wall's axis is shorter than 10 mm.", {"length": g.length(axis)},
                            near(axis), "Measure the wall's ends again.")
         given_t = _number(w.thickness)
-        refused = (rules.faces_parallel(face_a, face_b, near) or rules.thickness(t, axis, near)
-                   or (given_t is not None and rules.thickness(given_t, axis, near))
+        limits = rules.thickness_range(w)
+        type_t = _number(self._wall_types[w.type].thickness) if w.type is not None else None
+        refused = (rules.faces_parallel(face_a, face_b, near) or rules.thickness(t, limits, axis, near)
+                   or (given_t is not None and rules.thickness(given_t, limits, axis, near))
+                   or rules.type_thickness(t, type_t, axis, near) or rules.type_thickness(given_t, type_t, axis, near)
                    or rules.printed_length(g.length(axis), _number(w.printed_length), axis, near)
                    or rules.no_crossing(axis, t, self._on(w.storey), near)
+                   or rules.lining_is_wall(w, axis, t, self._on(w.storey))
                    or rules.wall_height(_number(w.height), axis, near)
                    or rules.wall_taller(_number(w.height), self._storeys[w.storey].height.number, w.spans, axis,
                                         near)
@@ -122,7 +148,8 @@ class BimModel:
         wid = self._take("W")
         tv = w.thickness if w.thickness is not None else Value(t, w.basis, w.question)
         self._walls[wid] = Wall(wid, w.storey, axis[0], axis[1], t, w.external, w.source, w.basis,
-                                 w.printed_length, w.question, face_a, face_b, w.height, w.spans, tv, w.foot_below)
+                                 w.printed_length, w.question, face_a, face_b, w.height, w.spans, tv, w.foot_below, w.type,
+                                 w.type_question, w.status, w.status_question, w.own_wall)
         return Accepted(wid)
 
     def add_opening(self, o: OpeningIn) -> Result:
