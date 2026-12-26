@@ -2,13 +2,14 @@
 
 **What this page is for:** the design for reading one job's drawings (every floor plan, elevation, section and
 schedule) into the BIM model: the outside walls of every storey, the parts of the building, the heights and the
-openings. **Designed, not built, but for one piece: the level finders
-of step 5** ([as built](#level-finders-as-built-w1230), W1.230). It is written from what the outside-wall prototype proved on
+openings. **Designed, not built, but for two pieces: the level finders
+of step 5** ([as built](#level-finders-as-built-w1230), W1.230) and, in step 3, **found pieces and traces settled into one set**
+([as built](#pieces-and-traces-settled), W1.237). It is written from what the outside-wall prototype proved on
 5 work jobs (W1.206 to W1.217), and it fits the designed flow, not the prototype's shortcuts. Two red teams read the
 first version; their fixes are in.
 
 > Where am I: [architecture](../ARCHITECTURE.md) → [bim](bim.md) → [drawing reader](bim-reader.md) → **this page**.
-> Code: `bim/reader/job/` (the level finders only; the rest is planned there). The one-sheet flow this page builds on:
+> Code: `bim/reader/job/` (the level finders and `settle.py` only; the rest is planned there). The one-sheet flow this page builds on:
 > [finders and the resolver](bim-reader.md#design-for-variation-finders-and-the-resolver-w1170),
 > [the drawing expert labels every candidate](bim-reader.md#the-drawing-expert-labels-every-candidate-w1172-replaces-a-labeller-only-on-a-tie).
 > What it answers: [where the prototype stands against the design](bim-reader.md#where-the-outside-wall-prototype-w1206-to-w1220-stands-against-this-design).
@@ -282,6 +283,41 @@ flowchart LR
 - **Not offered is not forgotten.** A gap labelled `open side` or `not sure`, or refused for thickness, is listed in
   the run report with its length.
 - A tile where the expert sees a wall that code did not propose stays a question ("missed here"), as designed.
+
+<a id="pieces-and-traces-settled"></a>
+### Pieces and traces settled (built, W1.237)
+
+Where the AI traces a wall that code found in part, the two are one wall read twice. Offered one after the other, the second is
+refused (`no-crossing`), and the doors and corners it would have filled stay open. So plain code settles them first. Used today by the
+rough [rooms reading](bim-model-inside.md#result-of-the-settling); the drawing reader proper has no traces, but its leaves need the same step.
+
+This shows where the step sits and what it decides.
+
+```mermaid
+flowchart TD
+    found["pieces code found,<br/>measured on drawn lines"] --> same{"same direction, and more than half<br/>of the thinner one's thickness shared?"}
+    trace["walls the AI traced, each face<br/>measured by code on drawn lines"] --> same
+    same -- "no: side by side, end to end,<br/>or at an angle" --> two["two walls: both stay"]
+    same -- "yes, as thick as each other" --> fill["the piece keeps its measure; the trace<br/>fills the rest, on the piece's lines"]
+    same -- "yes, the piece is thinner<br/>and inside: a leaf" --> whole["the whole wall stands,<br/>on its own two faces"]
+    same -- "yes, anything else" --> own["the piece stays; the trace fills<br/>what it does not cover"]
+    two --> stop["a trace that ends inside a wall<br/>it meets stops at its near face"]
+    fill --> stop
+    whole --> stop
+    own --> stop
+    stop --> add["each wall offered once to<br/>the BIM model validator"]
+```
+
+- **It decides nothing the BIM model checks.** Every wall is still offered and may be refused; no check and no tolerance changed. A
+  strip whose own shape the BIM model refuses takes no part, and is offered as it is, to be refused and listed.
+- **No number comes from the AI.** A trace's faces are measured on drawn lines before this step. Here they are only cut at a piece's
+  end, or moved on to the piece's line.
+- **Nothing goes in silence.** Each piece or trace that gave way is listed with what stands in its place.
+- **A new wall held with its type never gives way.**
+- **A trace that runs right through a wall** and out on the far side by more than a join (10 mm) is not touched: the BIM model refuses it.
+- **Limits.** Two found pieces that lie on each other are not settled (seen: two leaves of one wall that lap once each is moved out
+  to its plaster line). A leaf gives way before the whole wall is offered; if that is then refused for crossing another wall, neither is held
+  (P282).
 
 ## 4. Parts of a building
 
@@ -701,13 +737,14 @@ Only choices that are an owner's. Each has both sides where the reviewers disagr
 - **Every tolerance on this page** (50 mm, 60%, 10 percentage points, 0.5 m, 1.0 m, 2%) is a first value with no run
   behind it.
 
-## Code map (planned, not built, but for the level finders)
+## Code map (planned, not built, but for the level finders and `settle.py`)
 
 | Planned | What |
 |---|---|
 | `bim/reader/job/drawing_list.py` | step 1: boxes, the crop, the list's checks; title-block readers as plug-ins beside it |
 | `bim/reader/job/scale_check.py` | step 2 |
 | `bim/reader/job/storeys.py` | step 3: one floor plan each through the one-sheet reader; the frame; gap candidates |
+| `bim/reader/job/settle.py` | step 3: found pieces and traced walls settled into one set, **built** (W1.237); tests in `tests/test_settle_walls.py` |
 | `bim/reader/job/parts.py` | step 4: the overlay, the patches, storey names |
 | `bim/reader/job/level_sheet.py`, `levels.py`, `level_finders/` | step 5: the level finders, **built** (W1.230); the picks, the datum and the agreement of drawings are not |
 | `bim/reader/job/openings.py`, opening finders and the schedule reader as plug-ins | step 6 |

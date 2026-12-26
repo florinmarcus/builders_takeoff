@@ -27,7 +27,7 @@ Updated after every run. `yes`: run, result in the row's page. `-`: not run. `n/
 | Outside walls, windows, outside doors (prototype) | - | - | yes | yes | yes | - | yes | yes | n/a | n/a |
 | Heights found by code (W1.230) | - | - | yes | yes | prints few | - | yes | no readable text | - | - |
 | Partitions by type (W1.228) | - | - | - | - | - | - | - | - | one floor | - |
-| Rooms (W1.232, W1.233; run blind in W1.236); floor and ceiling on B-002 only | - | - | yes, 9% held | - | yes, 17% held | - | yes, 8% held | - | one floor, tuned on | one floor, 26% held |
+| Rooms (W1.232, W1.233; run blind in W1.236; first cause fixed in W1.237, held in its two fresh readings); floor and ceiling on B-002 only | - | - | yes, 18% / 9% | - | yes, 89% / 83% | - | yes, 38% / 15% | - | one floor, tuned on | one floor, 38% / 33% |
 | Inside doors | - | - | - | - | - | - | - | - | - | - |
 | Finishes from rooms | - | - | - | - | - | - | - | - | - | - |
 
@@ -47,6 +47,7 @@ rooms on B-004, then on the first firm's jobs, code unchanged; the causes counte
 | W1.234 | A blind count of every practice job, frozen: rooms, printed areas and sizes, inside doors, floor by floor | worker | in progress (26 Dec) |
 | W1.235 | The floor check asks about a space open where an outside wall is missing or refused, named or not | worker | built (26 Dec): on B-002 it asks about the large room and the refused wall; 4 new questions, 2 of them no missed room (P275); no area moved |
 | W1.236 | The rooms reading run, code unchanged, on one plan each of B-004, F-012, F-007, F-009; every miss given one cause | tester | done (26 Dec): both marks failed on all four; 53 of 69 misses are a wall refused by the BIM model, 40 of them by `no-crossing` (P277): [result](../architecture/design/bim-model-inside.md#result-of-step-5) |
+| W1.237 | Found pieces and traced walls settled into one set before any is offered (P277): `bim/reader/job/settle.py` | worker | done (26 Dec): rooms held on the same saved readings 15 / 23 before, 36 / 33 after, of 81; fresh readings 38 / 31; next causes: `faces-parallel` (P278), walls not found (P279): [result](../architecture/design/bim-model-inside.md#result-of-the-settling) |
 | W1.151 | Drawing reader: PDF drawings to a BIM model, saved as an IFC file ([ADR 0094](../decisions/0094-route-builds-a-bim-model.md), [drawing reader](../architecture/design/bim-reader.md)) | worker | in progress (increment 2: walls on the generated Duplex plans) |
 | W1.152 | Clean slate: remove the old route, the old plugin and the night run; docs, ADRs and lists cleaned ([ADR 0095](../decisions/0095-clean-slate-for-the-bim-model-route.md)) | principal engineer | in progress (17 Dec) |
 | W1.159 | Always-valid BIM model: one add API; every add checked by plain code and refused with a reason (a door in a wall and narrower than it, wall ends join, rooms close and match the printed area, a storey's room areas sum to its floor area) ([ADR 0094](../decisions/0094-route-builds-a-bim-model.md) decision 5) | worker | next: add contract and wall checks 1 to 7 built (W1.161 part A, [bim model](../architecture/design/bim-model.md)); doors, windows, rooms not yet |

@@ -12,6 +12,7 @@ import math
 import re
 import sys
 from collections import Counter
+from copy import deepcopy
 from pathlib import Path
 
 import pymupdf
@@ -35,6 +36,7 @@ from bim.bimmodel import geometry as g
 from bim.bimmodel import quantities as qty
 from bim.bimmodel.floor_check import floor_check
 from bim.bimmodel.regions import ClosingLine, Pier, body_of, empty_regions, free_ends
+from bim.reader.job.settle import Strip, settle
 from bim.reader.sheet_vectors import read_vectors
 
 FACE_MM = 1.2                   # a traced face snaps to a drawn line this close on paper
@@ -215,26 +217,45 @@ def main(config: Path, run: Path) -> None:
             a, b = widened(a, b, lines), widened(b, a, lines)
             strips.append((s, a, b, trace["H"][s["id"]] == "outside wall"))
     strips.sort(key=lambda s: -math.dist(*s[1]))
+    # pieces and traces that are one wall become one set before any of them is offered (W1.237); a strip whose own shape
+    # the BIM model refuses takes no part, and is offered as it is, to be refused and listed
+    trial, empty = deepcopy(model), BimModel()
+    empty.add_storey(StoreyIn(st, *[Value(None, Basis.MISSING, empty.ask("not printed", st, (st,)).id)] * 2,
+                              Source(src, 1, "tried on a copy")))
+
+    def tried(on, a, b, outside):
+        q = on.ask("existing wall's height not printed", st, ("a wall tried",)).id
+        return on.add_wall(WallIn(storey=st, basis=Basis.SCALED, source=Source(src, 1, "tried on a copy"), external=outside,
+                                  status="existing", height=Value(None, Basis.MISSING, q), face_a=a, face_b=b)).accepted
+    how, pieces, traces, alone = {}, [Strip(w.id, w.face_a, w.face_b, kept=True) for w in model.walls.values()], [], []
+    new_walls = {p.id for p in pieces}
     for s, a, b, outside in strips:
-        a, b = square_cut(a, b, [list(map(down, body_of(w))) for w in model.walls.values()])
-        offer(s["id"], "found", f"strip found by the drawing reader's {s['finder']} finder ({s['finder_id']}), its faces "
-              f"on the plaster lines; scaled at 1:{found['scale']}", external=outside, status="existing",
-              height=Value(None, Basis.MISSING, ask("existing wall's height not printed", s["id"])),
-              face_a=tuple(map(up, a)), face_b=tuple(map(up, b)))
+        a, b = square_cut(a, b, [list(map(down, body_of(w))) for w in trial.walls.values()])
+        strip = Strip(s["id"], tuple(map(up, a)), tuple(map(up, b)))
+        how[strip.id] = ("found", (f"strip found by the drawing reader's {s['finder']} finder ({s['finder_id']}), its faces on "
+                         f"the plaster lines; scaled at 1:{found['scale']}"), outside, "")
+        tried(trial, strip.face_a, strip.face_b, outside)
+        (pieces if tried(deepcopy(empty), strip.face_a, strip.face_b, outside) else alone).append(strip)
     for t in trace["walls"]:
-        bodies = [list(map(down, body_of(w))) for w in model.walls.values()]
-        faces, note = traced(t, lines, bodies)
+        now = settle(pieces, traces)
+        faces, note = traced(t, lines, [list(map(down, body_of(w))) for w in (*now.pieces, *now.traces)])
         if faces is None:
             not_held.append({"id": t["id"], "what": "wall", "rule": "not measured", "message": note, "where": t["where"]})
             continue
-        r = offer(t["id"], "traced", f"traced by the AI, both faces measured on drawn lines at 1:{found['scale']}"
-                  + (f"; {note}" if note else ""), external=t["side"] == "outside", status="existing",
-                  height=Value(None, Basis.MISSING, ask("existing wall's height not printed", t["id"])),
-                  face_a=tuple(map(up, faces[0])), face_b=tuple(map(up, faces[1])))
-        if r.accepted:
-            held[r.id]["note"] = note
-        else:
-            not_held[-1]["where"] = t["where"]
+        strip = Strip(t["id"], *(tuple(map(up, f)) for f in faces))
+        how[strip.id] = ("traced", f"traced by the AI, both faces measured on drawn lines at 1:{found['scale']}"
+                         + (f"; {note}" if note else ""), t["side"] == "outside", note)
+        (traces if tried(deepcopy(empty), strip.face_a, strip.face_b, t["side"] == "outside") else alone).append(strip)
+    done = settle(pieces, traces)
+    where = {t["id"]: t["where"] for t in trace["walls"]}
+    for s in sorted((x for x in (*done.pieces, *alone) if x.id not in new_walls and how[x.id.split("/")[0]][0] == "found"),
+                    key=lambda x: -g.length(x.face_a)) + [*done.traces, *(x for x in alone if how[x.id][0] == "traced")]:
+        kind, said, outside, note = how[s.id.split("/")[0]]
+        r = offer(s.id, kind, said, external=outside, status="existing", height=Value(None, Basis.MISSING, ask(
+            "existing wall's height not printed", s.id)), face_a=s.face_a, face_b=s.face_b)
+        if kind == "traced":
+            (held[r.id] if r.accepted else not_held[-1]).update(
+                {"note": note} if r.accepted else {"where": where[s.id.split("/")[0]]})
 
     walls = model.walls
     bodies = [list(map(down, body_of(w))) for w in walls.values()]
@@ -314,7 +335,7 @@ def main(config: Path, run: Path) -> None:
                              for loop in r.loops], "source": r.source.how} for i, r in model.rooms.items()},
            "names_read": names, "not_held": not_held, "gaps": [{**x, "closed_as": shut.get(x["id"])} for x in gaps],
            "refusals_by_rule": dict(Counter(x["answer"] for x in log if not re.fullmatch(r"[WR]\d+", x["answer"]))),
-           "log": log, "questions_from_check": len(model.questions) - before,
+           "settled": [{"id": a, "by": b} for a, b in done.gave_way], "log": log, "questions_from_check": len(model.questions) - before,
            "questions": [{"id": x.id, "cause": x.cause, "elements": x.elements} for x in model.questions.values()],
            "floor_check": {**{f: getattr(check, f) for f in ("space_checked", "open_checked", "why_not", "space",
                                                              "rooms", "bodies", "held", "with_area", "with_name", "with_dimension", "names_read")},

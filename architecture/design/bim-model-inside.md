@@ -300,7 +300,7 @@ list says. Wall finish and skirting do need them, so that part of step 4 waits.
 | 2 | Doors and openings in those partitions; the door schedule's sizes | door count by size; partition net area, both faces | the count equals the count by eye; every partition with a door has a net area, or its missing number is named |
 | 3 | Linings on the same plan | lining area by type, gross and net | as step 1 |
 | **4** (floors and ceilings: done, W1.232) | Rooms, on the same plan: needs its existing walls too; the [floor check](#the-floor-check) | floors, ceilings, wall finish, skirting | 80% of named rooms held with an outline not assumed; the outline's own area, before any printed one is used, within 10% of the printed |
-| 5 (rooms run, both marks failed: W1.236) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
+| 5 (rooms run, both marks failed: W1.236; better, not passed: W1.237) | The same on one storey of B-004 and one work job of the first firm; rooms were run on three ([result](#result-of-step-5)) | both firms' lists | as above |
 | 6 | The drawing reader replaces step 1's rough reading: all finders, labels by id | nothing new; repeatable | the same walls, wall by wall |
 
 **How step 1 reads the plan.** No inside wall has ever been offered from a real plan, and the finders still lose many
@@ -444,7 +444,7 @@ outside spaces are apart.
 
 | Cause | B-004 | F-012 | F-007 | F-009 | All |
 |---|---|---|---|---|---|
-| wall refused by `no-crossing` (P277) | 11 / 9 | 9 / 0 | 7 / 9 | 13 / 3 | **40 / 21** |
+| wall refused by `no-crossing` (P277, since settled: [W1.237](#result-of-the-settling)) | 11 / 9 | 9 / 0 | 7 / 9 | 13 / 3 | **40 / 21** |
 | wall refused by `faces-parallel` (P278) | 12 / 12 | 0 / 0 | 0 / 0 | 0 / 0 | **12 / 12** |
 | wall not found, or read short (P279) | 5 / 5 | 1 / 10 | 2 / 0 | 1 / 3 | **9 / 18** |
 | wrong split: an open line across one room (P280) | 3 / 0 | 1 / 1 | 1 / 1 | 0 / 0 | **5 / 2** |
@@ -470,6 +470,67 @@ flowchart LR
 - **The floor check asks well, when it has names.** On B-004, by eye, 27 of 30 and 24 of 25 questions point at something wrong. The false
   ones: two open-plan spaces, and one wall blamed in each reading for rooms that were merged. On the other three it was silent with most
   rooms missing, since code read no names (P281).
+
+<a id="result-of-the-settling"></a>
+### Result of settling pieces and traces first (W1.237, 26 Dec 2026)
+
+One change: a found piece and a trace that are one wall are [settled into one set](bim-reader-job.md#pieces-and-traces-settled) before any
+wall is offered. No check, tolerance or prompt changed. Same scorer and same frozen counts as above.
+
+**Read this with the numbers:**
+
+- **The fix was shaped on these four plans**, in two rounds. So the gain is not a blind result; the next plan is.
+- **The mark (80%) is met on one job of four**, F-009, in both fresh readings and one of the two replayed. It prints no areas, so a room there is held by its place;
+  the 6 plain rectangles with printed sizes are all within 1.3%.
+- **The outside walls still close on none of the four.**
+- **B-002 did not move:** 9 of 9 and 8 of 9 from its two saved readings.
+
+**Before and after, from the saved readings** (no new AI call): named rooms held with an outline not assumed, reading 1 / reading 2. Round 1
+settles what lies on one another; round 2 also stops a trace's end at the face of the wall it runs into.
+
+| | B-004 (39) | F-012 (13) | F-007 (11) | F-009 (18) | All (81) |
+|---|---|---|---|---|---|
+| before (W1.236) | 10 / 9 | 1 / 1 | 1 / 1 | 3 / 12 | 15 / 23 |
+| round 1 | 11 / 9 | 2 / 1 | 1 / 2 | 9 / 12 | 23 / 24 |
+| **round 2 (kept)** | **14 / 14** | **8 / 2** | **2 / 2** | **12 / 15** | **36 / 33** |
+| held rooms within 10% of the printed area | 14 of 14 / 14 of 14 | 6 of 8 / 2 of 2 | none printed | none printed | |
+| gaps with no word in the replay, of all gaps | 13 of 39 / 4 of 39 | 0 of 2 / 0 of 11 | 4 of 22 / 5 of 18 | 2 of 6 / 0 of 6 | 19 of 69 / 9 of 74 |
+| wall length found by code, the rest traced | 25% / 35% | 16% / 54% | 79% / 78% | 30% / 30% | |
+
+- **Rooms lost:** one, on F-009 in reading 1. Before, it was held with a badly wrong outline; now it runs into the room beside it, since the
+  glazed partition between them is not traced.
+- **A gap with no word closes nothing.** The AI's word for an old gap was used only where the same gap is still there. At least 3 missed rooms
+  wait on such a gap.
+- **Less length counts as "found".** A found leaf gives way to the whole wall, and that wall is a trace.
+
+**Two fresh readings of each job**, new AI sessions, same prompts, reported apart since the noise is large.
+
+| | B-004 (39) | F-012 (13) | F-007 (11) | F-009 (18) | All (81) |
+|---|---|---|---|---|---|
+| held, not assumed | 15 / 13 | 5 / 2 | 2 / 1 | 16 / 15 | 38 / 31 |
+| mark 1 (80%) | 38% / 33% | 38% / 15% | 18% / 9% | 89% / 83% | 47% / 38% |
+| held, assumed | 3 / 9 | 1 / 1 | 1 / 0 | 2 / 1 | 7 / 11 |
+| not held | 21 / 17 | 7 / 10 | 8 / 10 | 0 / 2 | 36 / 39 |
+| held rooms within 10% of the printed area | 15 of 15 / 13 of 13 | 3 of 5 / 2 of 2 | none printed | none printed | |
+
+**The causes left**, judged as before, by one tester by eye. Each cell is reading 1 / reading 2.
+
+| Cause | Before | Replay | Fresh |
+|---|---|---|---|
+| wall refused by `no-crossing` | 40 / 21 | 5 / 4 | 9 / 4 |
+| wall refused by `faces-parallel` (P278; all B-004) | 12 / 12 | 18 / 12 | **14 / 17** |
+| wall not found, or read short (P279) | 9 / 18 | 12 / 24 | **13 / 24** |
+| wrong split (P280) | 5 / 2 | 4 / 2 | 4 / 2 |
+| other | 1 / 5 | 2 / 5 | 2 / 2 |
+| wall refused by `thickness` (P272) | 1 / 1 | 1 / 1 | 1 / 1 |
+| label wrong | 1 / 0 | 2 / 0 | 2 / 0 |
+| gap with no word (replay only) | - | 3 / 0 | - |
+| all | 69 / 59 | 47 / 48 | 45 / 50 |
+
+- **The biggest cause has fallen; the next two stand behind it.** A room with two faults now shows its second one, so `faces-parallel` and "not
+  found" rose while the total fell.
+- **What is left of `no-crossing`:** on F-007 two found leaves lie on each other, once each is moved out to its plaster line (3 rooms in every
+  reading, P283). On B-004 a trace is refused at a corner after the pieces under it gave way, so neither is held (P282).
 
 ## What the documents in git cannot tell us
 
