@@ -1,0 +1,44 @@
+{
+  "tree": "bb6042d070a701f0aacdbdf9a79f0d1dcc93fb4f",
+  "head": "8275d0f042eaafcb9dd945d4ce259faedafa413b",
+  "base": "156735dc96decd22be14a0aa816e3658cf43881c",
+  "branch": "claude/evals-w1.269",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T13:01:50Z",
+  "verdict": "ship",
+  "briefs": [
+    "requirements/briefs/W1.269.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "AGENTS.md",
+        "decisions/0118-a-reader-change-is-compared-by-job.md",
+        "requirements/briefs/TEMPLATE.md",
+        "requirements/briefs/W1.269.md"
+      ],
+      "verdict": "ship",
+      "findings": [],
+      "seconds": 20.6,
+      "tokens": {
+        "input": 86325,
+        "output": 2877
+      },
+      "turns": 10
+    }
+  ],
+  "seconds": 20.6,
+  "tokens": {
+    "input": 86325,
+    "output": 2877
+  }
+}

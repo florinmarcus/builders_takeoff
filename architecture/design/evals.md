@@ -1,6 +1,6 @@
 # Evals: scoring a draft take-off
 
-> Where am I: [architecture](../ARCHITECTURE.md) → **this page**. Decisions: scores on the drawings-only golden set
+> Where am I: [architecture](../ARCHITECTURE.md) → **this page**. How a change is proved: [evals standard](evals-standard.md). Decisions: scores on the drawings-only golden set
 > ([ADR 0073](../../decisions/0073-score-on-the-drawings-only-golden-set.md); a job with no firm quantities on our
 > full take-off, [ADR 0108](../../decisions/0108-no-firm-quantities-scored-on-our-full-take-off.md)), bands by number only
 > ([ADR 0074](../../decisions/0074-scores-are-bands.md)), target 100% within 10%
@@ -408,12 +408,106 @@ on the firm lines says better (pooled p < 0.05, no job significantly worse), or 
 nothing. Say "not yet better", not "dropped". Every bug a run finds gets a case in the technical golden set first
 ([tech golden](tech-golden.md), ADR 0066).
 
+This is for a draft take-off. A change to the drawing reader goes by the [evals standard](evals-standard.md), and is compared as below.
+
+<a id="reader-compare"></a>
+## Comparing two versions of the drawing reader (W1.269)
+
+Purpose: say whether a change to what the reader finds is better, worse, or not proven. It is step 4 of the
+[evals standard](evals-standard.md), which says when to run it. A Claude session can: it reads our reader's scores against our own
+counts, never a firm's lines. Why: [ADR 0118](../../decisions/0118-a-reader-change-is-compared-by-job.md).
+
+```mermaid
+flowchart LR
+    b[("before: 2 readings")] & a[("after: the same 2")] --> ad["adapter<br/>evals/reader_scores.py<br/>ids, passed or not,<br/>wrong with no flag"]
+    ad --> pr{"paired by id:<br/>same items on<br/>both sides?"}
+    pr -- no --> stop["stops, names the ids"]
+    pr -- yes --> st["b, c, McNemar p<br/>gain and margin: whole<br/>jobs, then floors<br/>evals/paired.py"]
+    st --> v{"verdict<br/>evals/reader_compare.py"}
+    v --> w["worse"]
+    v --> bt["better on known floors:<br/>helps us decide, not proof"]
+    v --> n["not proven: the reason"]
+```
+
+```
+python -m evals.reader_compare --before 'BEFORE/*/r1' 'BEFORE/*/r2' --after 'AFTER/*/r1' 'AFTER/*/r2' --change "in a few words"
+```
+
+**Input.** One argument is one reading of every floor: a folder, a quoted pattern of folders, or a `.json` file of records
+(`piece`, `job`, `floor`, `item`, `passed`, `wrong`). In a folder it takes every `score.json` (rooms, `proto/w1236/score.py`) and
+`door_score.json` (inside doors, `proto/w1254/score.py`), at any depth. The door file does not name its plan: it is taken from the
+rooms' `score.json` in a folder above it, or from a folder named by the plan id. Reading 1 before is held against reading 1
+after. Ids and numbers only: room names stand in the files and are never copied.
+A result, a size or a question the adapter does not know stops the run; so does a room score made before merged rooms were seen (W1.250).
+
+| Piece | A pass (default) | Other questions | Wrong with no flag |
+|---|---|---|---|
+| Rooms | `sure`: held, not assumed, and not more than 10% off its printed area (the scorer's own "held, not assumed" count includes the last kind) | `--rooms found`: held at all | an area more than 10% out; each counted room in a space that merges rooms (the scorer counts the space once) |
+| Inside doors | `found`: in the right wall | `--doors sure`; `--doors width`: printed width within 10%, off a schedule | a wrong size or tag with no doubt; a floor's false doors with no doubt, as one count |
+
+Rooms and doors that the scorer sets apart (stairs, shafts) are not scored, but are still watched for "wrong with no flag".
+
+**What is counted**
+
+- **Paired by id.** An item, floor or reading on one side only stops the run. A floor read once where others were read twice
+  counts on the reading made, and is said.
+- **b, c and flips** (ADR 0036). An item passes on a side only when every reading passes it, fails only when every reading fails it.
+  b: failed before, passes after. c: the other way. One that flips between readings is noise and in neither.
+- **Gain:** the change in the pass rate, each item counted by its share of readings passed.
+- **Margin:** 2,000 redraws, seed 20261227: whole jobs with replacement, then whole floors within each job drawn.
+- **By floor and by job, for information:** how many win more than they lose, and the sign test.
+
+**The verdict,** for each piece and for all together (worse for one piece is worse for the whole):
+
+| Verdict | When |
+|---|---|
+| **worse**, any one is enough | any item newly wrong with no flag; McNemar p < 0.05 against; the whole margin below 0 |
+| **better**, all are needed | McNemar p < 0.05 for; the whole margin above 0; items won on at least two jobs; not worse |
+| **not proven** | all else, with each reason: one job only, too few jobs, p, the margin holds 0, nothing won, nothing moved |
+
+On known floors "better" is printed as "better on known floors: helps us decide, not proof". Plain "better" needs `--unseen`, given only
+when no version of the reader has read these jobs before. "Not proven" may be kept when it fixes a known, named fault and harms nothing
+(ADR 0033, point 3), and is labelled so in the tool's words: "not proven; not proved on more than n floors of m jobs".
+
+**Few jobs.** The sign test by job can give no p under 2 / 2^n when n jobs move: 0.016 for 7, 0.0078 for 8, and under 0.05 only from 6
+jobs, all the same way. The margin is easier: 4 of 8 jobs gaining already takes it off 0, at p = 0.125 by job. The tool prints a warning
+whenever the margin leaves 0 and the sign test by job does not reach 0.05.
+
+**Example, W1.267's counts:** rooms sure 248 / 248 to 255 / 255 on 19 floors of 8 jobs. b = 6, c = 0, p = 0.031, all on one floor. The
+margin starts at 0. Verdict: "not proven: one job only; the margin holds 0".
+
+<a id="reader-compare-weak-points"></a>
+**Weak points we know of**
+
+1. **"Worse" is said too easily.** On made-up changes that do nothing on average, with clumps of up to 7 rooms a floor and 4 or 8 jobs, the
+   tool said "worse" in 15% to 18% of 1,200 runs each and "better" in 1% to 3%. With single rooms moving: "worse" 1% to 3%, "better" 0.3% to 1.2%. McNemar
+   takes rooms on one floor as independent; "better" is held back by the margin and the two jobs, "worse" is not.
+2. **Few jobs can be enough for "better":** 2 of 2, or 3 of 4 to 6, each winning 4 rooms of 10 on one floor, though by job p is 0.5 or 0.25.
+   2 of 3 to 8, and 3 of 8, are not proven. The warning is printed; the verdict stands.
+3. **"Won on two jobs" needs one item on the second job**, even if that job loses more than it wins. A job may get worse inside a
+   "better": it is listed under "where it got worse", not judged.
+4. **One reading a side is allowed**, with a warning. Noise is then not measured, and flips look like gains.
+5. **An item that only becomes shaky** (both readings pass, then one) is in neither b nor c. It shows in the flips and the gain.
+6. **Large jobs weigh more** in the gain: B-004 holds 153 of the 347 rooms above. A floor nobody can read (F-002) thins the gain.
+7. **The count is an AI's and unchecked** ([standard](evals-standard.md#what-fools-us)). A change that copies its mistakes scores as better.
+8. **"Wrong with no flag" sees only what the scorer sees:** an area is checked only where the sheet prints one. A false door gone and
+   another new on the same floor is not seen.
+9. **Nothing checks what is typed:** `--unseen`, the question asked (`--rooms`, `--doors`), or how many times it was run. Choose before the
+   run: of 20 changes that do nothing, about one reaches p < 0.05.
+10. **Rooms and doors on one floor are taken together** in the last table, though a lost wall costs both.
+11. **Walls, windows and partitions cannot be compared yet** (P308).
+
+**Tests:** `tests/test_reader_compare.py`, each number worked out by hand beside it. **Code:** `evals/paired.py` (the statistics,
+reads no file; `evals.compare` takes `binom_p` from it), `evals/reader_scores.py` (the adapter), `evals/reader_compare.py` (pairing,
+verdict, report, command). Written rule only: no gate checks that it was run.
+
 ## Commands
 
 ```
 python -m evals.drawn_set ...                                 # build the drawings-only set (answer-key builder only)
 python -m evals.expected_set rewrite|verify|measure|count ...  # build the expected set (answer-key builder only)
 python -m evals.expected_judge ...                            # our lines against our calibrated take-offs: the one a session runs
+python -m evals.reader_compare --before READING ... --after READING ...  # two versions of the drawing reader (a session runs it)
 python -m evals.answer_key build --base EXP --edits E.json --golden DRAWN --out EXP5 --job F-0xx  # answer key v4 (builder only)
 # the rest read the firm's lines: from Florin's own terminal only, until P238
 python -m evals.judge_flow ...                                # pair judge, count once: the headline
