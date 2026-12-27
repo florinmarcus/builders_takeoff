@@ -930,6 +930,65 @@ flowchart LR
 - **What is held** (`door_offer.py`). A sure size is the schedule's. A doubted one is `assumed` with its question, so no count by size takes it for sure. None printed: the drawn width, `scaled`, and a question. Status, the foot on the floor and heights are one question each for the storey.
 - **Not found this way:** a door drawn closed with no swing (P292); one in a wall we do not hold; a swing whose hinge or open leaf stands by another wall that suits it better (P299); a pocket door (P298). A tag with no door is listed, never dropped.
 
+<a id="three-things-agree"></a>
+#### Rejected: sure when leaf, hole and plan agree (W1.263)
+
+**The idea.** A door is sure, whatever its other columns hold, when three things fit each other: the leaf read whole, the hole read whole, and the width drawn on the plan. It came after seeing that the strict rule left 8 / 8 of 118 doors sure, so the doors it wins back prove nothing. It was tried outside the repo and **not built**:
+
+- **It reopens the silent second size.** At today's limit (printed within 15% of drawn) a note that the leaf is now another size, a second size under a door, type or supplier column, a size in a code, or a changed hole all pass as sure and wrong. The strict rule makes each a question.
+- **The three are hardly three.** Leaf and hole come from one row, by one reader, through one tag. Only the plan is a separate witness, and a loose one. Every other row of the same schedule was laid on each drawn door: at 15% the row fits in 2,483 of 4,171 tries on B-004, 758 of them with another leaf width; on F-007 in 92 of 162, 70 of them with another.
+- **A limit of 3% helps, not enough.** 99 of 100 doors read are within it, and 16 and 0 wrong widths fit. But that number comes from the doors it would be judged on, and a changed hole, a door marked as omitted, or a plan older than the note still pass.
+- **All its gain is on a job we built on.** All three stand on 100 / 100 of the 100 / 100 tagged doors of the five floors built on, and on **0 of 81** of the other eight. It would add 84 / 83 sure doors, every one on B-004.
+- It cannot see heights, a fire rating it does not know, or a pair drawn wrong.
+
+<a id="one-question-per-schedule-column"></a>
+#### One question per schedule column (designed, not built; W1.263, P276)
+
+The columns we cannot read are the same on every row of a schedule. So the estimator can be asked once per column, not once per door. The strict rule stays; an answer accounts for one column of one schedule.
+
+```mermaid
+flowchart LR
+    files["schedule files read,<br/>no door placed yet"] --> row{"would the row be free of doubt<br/>if its columns we cannot read,<br/>and that name no size,<br/>did not matter?"}
+    row -- no --> strict["stays a question,<br/>door by door"]
+    row -- "yes: it waits" --> ask["ask once a column:<br/>does it ever change<br/>the door's size?<br/>shows how many rows wait,<br/>and every form of its cells"]
+    ask -- "yes, or<br/>no answer" --> strict
+    ask -- no --> kept[("kept: date, the file's hash,<br/>the column's heading,<br/>the answer")]
+    kept --> cell{"does the cell's form stand on<br/>two rows or more, with no<br/>number beside a word of<br/>leaf, hole or size?"}
+    cell -- no --> strict
+    cell -- yes --> done["column accounted for;<br/>doors placed as today;<br/>sure by an answer,<br/>counted apart"]
+    classDef todo stroke-dasharray: 5 5
+    class files,row,ask,strict,kept,cell,done todo
+```
+
+- **When to ask.** Once the schedule files are read, before any door is placed. It holds nothing up: with no answer the doors are questions, as today; an answer that comes later is used at the next run.
+- **Which rows wait.** Those that would have no doubt left from the schedule itself if the columns asked about did not matter. A row that also waits on a column that names a size, or that prints no size, does not wait on an answer. A column no row waits on is not asked about, so nobody answers in vain. The plan may still raise doubts of its own later.
+- **What is asked.** One question for a column, with its heading, how many schedule rows wait on it, and each form its cells take with one cell as an example, the rarest first. A form is the cell with every run of digits taken as one sign; its words and letters stay as they are, so a cell with another word is another form. No size is asked for, and none is taken: the size stays the one code read.
+- **What is never asked.** A column that names a leaf, a hole, a width, a height or a size. There the question is what it means, not whether it matters (P297). Nor a column with no heading, or one whose heading stands twice in the file: the answer could not say which it is for.
+- **How far an answer goes.** One column, one schedule file of one job, as that file stood (its hash). A new issue of the file is asked again. Never another job, not even with the same heading. Files of one job with the same heading may be asked in one question, which lists them; the answer is kept once for each file.
+- **What is kept.** Four things, with the job, in the firm's storage, never in git: the date, the schedule file's hash, the column's heading, the answer. **Nothing about who answered,** in any form. The forms shown need no keeping: the same file gives the same forms.
+- **A cell is still a question after a "no"** when any of these holds:
+  - its form stands on one row only of the column: a sentence among codes, "omitted" with a date. The answer was about the column, not about this odd cell;
+  - it holds a number and a word of leaf, hole, opening, width or size, or a number written as a size, whatever its form;
+  - it holds another number sign than plain digits (a half, a circled figure).
+
+  All other doubts stay as they are: title, tag, rooms, a line with no mark, a number in a heading, two rows for one mark, a printed size that does not fit the plan.
+- **What it still cannot see.** A second size written as a plain code, in a form that two rows or more share; or "omitted" with a date on two rows. The estimator saw the form in the question; if the "no" is wrong, the doors are wrong with it. A word with no number ("omitted") is no question under the strict rule either. So the door's source names the answer, and doors sure by an answer are counted apart from doors sure by the drawings, always (P276).
+
+**What-if, the schedules of the 13 known floors. This is not a result:** nobody was asked, and it says what would follow if every answer were "no".
+
+| Job | Schedule files | Rows read | Rows that wait | Questions, one a heading | Doors on our floors sure today, reading 1 / 2 | Sure by the drawings or by a "no" to all |
+|---|---|---|---|---|---|---|
+| B-004 | 3 | 144 | 136 | **6** | 0 / 0 | 84 / 83 |
+| F-007 | 1 | 25 | 0 | 0 | 8 / 8 | 8 / 8 |
+| F-005 | 1 | 33 | 0 | 0 | 0 / 0 | 0 / 0 |
+| F-008 | 2 | 65 | 0 | 0 | 0 / 0 | 0 / 0 |
+| F-011 | 1 | 29 | 0 | 0 | 0 / 0 | 0 / 0 |
+| F-012 | 1 | 29 | 0 | 0 | 0 / 0 | 0 / 0 |
+| F-009 | none | - | - | - | 0 / 0 | 0 / 0 |
+
+- **Six questions, all on B-004,** in place of 91 door by door; kept as 18 answers, one a heading and file. The other jobs are asked nothing: every row with a column we cannot read there also waits on a column that names a size. On F-008 the leaf's size is still to follow; on F-005, F-011 and F-012 the heading of a size is not understood.
+- **The six questions show 39 forms with a number,** over the three files. No waiting row has a cell that fails a test above. So the tests cost nothing there, and are not proven by it: they need made-up tables first, as the reader had.
+
 <a id="unseen-tables"></a>
 
 **Tables the reader was not made for (W1.256).** Three lists of made-up headings and tables, each read with the door's drawn width and without it. They are drawn cases (`UNSEEN` in the test file).

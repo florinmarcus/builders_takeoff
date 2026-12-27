@@ -1,0 +1,54 @@
+{
+  "tree": "1c14a57e322f0136deacaa9bdfa4e569fb0d268e",
+  "head": "fc859f9ef9e7fdb85926e7b622dd205fa23b89df",
+  "base": "3ff9694a38fdc5bf0f66a75624c9137a859ee4f8",
+  "branch": "claude/docs-w1.261",
+  "reviewer": "review.py v2",
+  "created": "2026-12-27T07:57:46Z",
+  "verdict": "fix first",
+  "briefs": [
+    "requirements/briefs/W1.261.md"
+  ],
+  "rubric": [
+    "context"
+  ],
+  "model": [
+    "sonnet"
+  ],
+  "findings": [
+    {
+      "file": "architecture/design/bim-reader-job.md",
+      "problem": "In \"One question per schedule column\", a form takes every run of letters as one sign, and the estimator is shown only one example cell per form. So in a column of single words, one cell saying \"omitted\" (or another changing word) has a form already shown. It holds no leaf, hole or size word, so after a \"no\" the door becomes sure, although the estimator never saw that cell. \"What it still cannot see\" names only a second size written as a plain code on every row. That is false, and it is the omitted-door failure the same page uses to reject \"three things agree\".",
+      "fix": "Close the gap in the design. For example, keep words as themselves in a form (collapse only digits), or show every distinct wording and keep any cell with a word the estimator was not shown as a question. Make the diagram's cell test match. If the gap is accepted instead, state under \"What it still cannot see\" that a single odd word or code with a shown form, such as \"omitted\", passes unseen."
+    }
+  ],
+  "parts": [
+    {
+      "rubric": "context",
+      "model": "sonnet",
+      "files": [
+        "architecture/design/bim-reader-job.md",
+        "requirements/briefs/W1.261.md"
+      ],
+      "verdict": "fix first",
+      "findings": [
+        {
+          "file": "architecture/design/bim-reader-job.md",
+          "problem": "In \"One question per schedule column\", a form takes every run of letters as one sign, and the estimator is shown only one example cell per form. So in a column of single words, one cell saying \"omitted\" (or another changing word) has a form already shown. It holds no leaf, hole or size word, so after a \"no\" the door becomes sure, although the estimator never saw that cell. \"What it still cannot see\" names only a second size written as a plain code on every row. That is false, and it is the omitted-door failure the same page uses to reject \"three things agree\".",
+          "fix": "Close the gap in the design. For example, keep words as themselves in a form (collapse only digits), or show every distinct wording and keep any cell with a word the estimator was not shown as a question. Make the diagram's cell test match. If the gap is accepted instead, state under \"What it still cannot see\" that a single odd word or code with a shown form, such as \"omitted\", passes unseen."
+        }
+      ],
+      "seconds": 22.2,
+      "tokens": {
+        "input": 53636,
+        "output": 3058
+      },
+      "turns": 6
+    }
+  ],
+  "seconds": 22.2,
+  "tokens": {
+    "input": 53636,
+    "output": 3058
+  }
+}
