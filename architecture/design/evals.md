@@ -439,6 +439,7 @@ python -m evals.reader_compare --before 'BEFORE/*/r1' 'BEFORE/*/r2' --after 'AFT
 `door_score.json` (inside doors, `proto/w1254/score.py`), at any depth. The door file does not name its plan: it is taken from the
 rooms' `score.json` in a folder above it, or from a folder named by the plan id. Reading 1 before is held against reading 1
 after. Ids and numbers only: room names stand in the files and are never copied.
+A result, a size or a question the adapter does not know stops the run; so does a room score made before merged rooms were seen (W1.250).
 
 | Piece | A pass (default) | Other questions | Wrong with no flag |
 |---|---|---|---|

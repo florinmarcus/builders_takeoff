@@ -213,7 +213,7 @@ def result(piece: str, items: Sequence[Item]) -> Result:
         moved = Counter((i.before[n], i.after[n]) for i in items if i.scored)
         by_reading.append((moved[True, False], moved[False, True]))
     return Result(piece, everything, by_job, units(items, lambda i: (i.job, i.floor)), jobs, tuple(by_reading),
-                  len({i.floor for i in items if None in i.before and i.scored}), *judge(everything, by_job, jobs))
+                  len({(i.job, i.floor) for i in items if None in i.before}), *judge(everything, by_job, jobs))
 
 
 def compare(before: Sequence[Sequence[Record]], after: Sequence[Sequence[Record]]) -> list[Result]:

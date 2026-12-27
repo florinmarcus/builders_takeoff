@@ -67,6 +67,8 @@ def test_bootstrap_seed_is_fixed():
 
 def test_bootstrap_needs_two_units():
     assert paired.bootstrap([(10, 5, 9)]) is None and paired.bootstrap([]) is None
+    with pytest.raises(ValueError, match="no item"):
+        paired.bootstrap([(10, 5, 9), (0, 0, 0)])
 
 
 # ---- the verdict
@@ -155,7 +157,7 @@ def test_two_readings_a_flip_is_noise_and_not_won_or_lost():
     # Before: items 0-4 pass, then 0-6: items 5 and 6 flip. After: 0-7 in both. Only item 7 is won.
     r = one([floor("F-100", "g", 5, 10), floor("F-100", "g", 7, 10)], [floor("F-100", "g", 8, 10)] * 2)
     assert (r.all.lost, r.all.won, r.all.noise_before, r.all.noise_after) == (0, 1, 2, 0)
-    assert r.by_reading == ((0, 3), (0, 1))
+    assert r.by_reading == ((0, 3), (0, 1)) and "lost / won: 1: 0 / 3, 2: 0 / 1." in C.to_text([r])
 
 
 def test_a_job_is_worse_only_beyond_its_own_noise():
@@ -192,6 +194,43 @@ def test_a_floor_read_once_of_two_counts_on_the_reading_made():
     assert r.part_read == 1 and r.all.items == 20 and "1 floor not read in every reading" in C.to_text([r])
 
 
+def test_floors_read_once_are_counted_by_job_and_floor():
+    # A file of records may call a floor "g" in every job.
+    def g(job):
+        return [Record("walls", job, "g", "W1", True)]
+    r = one(*[[g("F-100") + g("F-101") + g("F-102"), g("F-102")]] * 2)
+    assert r.part_read == 2 and r.floors.count == 3
+
+
+def test_an_item_scored_in_one_reading_only_stops():
+    def g(passed):
+        return [Record("walls", "F-100", "g", "W1", passed)]
+    with pytest.raises(BadScores, match="walls F-100 g W1: scored in one reading and not in another"):
+        C.compare([g(True)], [g(None)])
+
+
+def test_nothing_to_compare_stops():
+    with pytest.raises(BadScores, match="no item"):
+        C.compare([[]], [[]])
+    with pytest.raises(BadScores, match="0 readings before"):
+        C.compare([], [])
+
+
+def test_a_piece_with_nothing_scored_and_one_job_print_without_a_range():
+    watched = [Record("doors", "F-100", "g", "false-doors", None, 1)]
+    r = one([watched], [watched])
+    assert (r.all.items, r.jobs.count, r.verdict) == (0, 0, C.UNCLEAR) and r.all.wrong_after == 1
+    assert "No range: it needs two jobs or more." in C.to_text([r])
+
+
+def test_no_words_for_keeping_a_change_that_loses_as_much_as_it_wins():
+    ten = [r.item for r in floor("F-100", "g", 5, 10)]
+    before = [Record("rooms", "F-100", "g", i, n < 5) for n, i in enumerate(ten)]
+    after = [Record("rooms", "F-100", "g", i, 0 < n < 6) for n, i in enumerate(ten)]
+    r = one([before], [after])
+    assert (r.all.lost, r.all.won) == (1, 1) and C.kept_words(r) is None
+
+
 def test_pieces_apart_then_together_and_one_worse_makes_it_worse():
     rooms = [jobs([k] * 8) for k in (5, 9)]
     doors = [[Record("doors", r.job, r.floor, r.item, r.passed, w) for r in jobs([5] * 8)] for w in (0, 1)]
@@ -199,6 +238,15 @@ def test_pieces_apart_then_together_and_one_worse_makes_it_worse():
     assert got == {"doors": C.UNCLEAR, "rooms": C.BETTER, "together": C.BETTER}
     got = {r.piece: r.verdict for r in C.compare([rooms[0] + doors[0]], [rooms[1] + doors[1]])}
     assert got == {"doors": C.WORSE, "rooms": C.BETTER, "together": C.WORSE}
+
+
+def test_a_piece_that_is_worse_is_not_hidden_by_another_that_gains():
+    # Doors lose 6 (p = 2 / 64), rooms win 6 in the same job: together 6 to 6, p = 1.
+    def side(rooms, doors):
+        return [floor("F-100", "g", rooms, 10) + floor("F-100", "g", doors, 10, "doors")]
+    doors, rooms, whole = C.compare(side(2, 8), side(8, 2))
+    assert (doors.verdict, rooms.verdict, whole.all.p) == (C.WORSE, C.TOO_FEW, 1)
+    assert whole.verdict == C.WORSE and whole.why == "worse for doors"
 
 
 # ---- the adapter
@@ -239,6 +287,42 @@ def test_doors_adapter():
         ("false-doors", None, 2), ("D0", True, 0), ("D1", True, 1), ("D2", True, 0), ("D3", True, 1), ("D4", False, 0)]
     assert [r.passed for r in S.door_records(score, "F-100_ground", "width")] == [None, True, False, False, None, False]
     assert [r.passed for r in S.door_records(score, "F-100_ground", "sure")][1:] == [True, False, False, False, False]
+
+
+def test_a_question_or_a_result_the_adapter_does_not_know_is_refused():
+    rooms, doors = room_score("F-100_ground", [("held", True)]), {"false_no_flag": 0, "rows": [door(0)]}
+    with pytest.raises(BadScores, match="must be one of: sure, found"):
+        S.room_records(rooms, "shure")
+    with pytest.raises(BadScores, match="must be one of: found, sure, width"):
+        S.door_records(doors, "F-100_ground", "place")
+    with pytest.raises(BadScores, match="R0: a room result"):
+        S.room_records(room_score("F-100_ground", [("nearly", True)]))
+    with pytest.raises(BadScores, match="D0: a door size result"):
+        S.door_records({"false_no_flag": 0, "rows": [door(0, size="nearly")]}, "F-100_ground")
+    with pytest.raises(BadScores, match="plan id"):
+        S.room_records(room_score("ground", [("held", True)]))
+
+
+def test_the_plan_of_a_door_file_with_no_rooms_beside_it(tmp_path):
+    text = json.dumps({"false_no_flag": 0, "rows": [door(0)]})
+    named, lost = tmp_path / "F-100_ground" / "r1", tmp_path / "somewhere"
+    for folder in (named, lost):
+        folder.mkdir(parents=True)
+        (folder / "door_score.json").write_text(text)
+    assert {(r.job, r.floor) for r in S.read(str(named))} == {("F-100", "F-100_ground")}
+    with pytest.raises(BadScores, match="which plan"):
+        S.read(str(lost))
+    (tmp_path / "somewhere" / "doors").mkdir()                              # the rooms' score.json above it names the plan
+    (lost / "door_score.json").rename(lost / "doors" / "door_score.json")
+    (lost / "score.json").write_text(json.dumps(room_score("F-101_ground", [("held", True)])))
+    assert {(r.piece, r.floor) for r in S.read(str(lost))} == {("rooms", "F-101_ground"), ("doors", "F-101_ground")}
+
+
+def test_a_file_not_in_the_scorers_form_is_refused(tmp_path):
+    for text in ("{}", "[]", "not json"):
+        (tmp_path / "score.json").write_text(text)
+        with pytest.raises(BadScores, match="not in the form"):
+            S.read(str(tmp_path))
 
 
 def test_a_door_not_held_has_no_doubts_in_the_file():

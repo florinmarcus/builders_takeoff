@@ -48,8 +48,14 @@ class Record:
         object.__setattr__(self, "wrong", int(self.wrong))
 
 
+def _known(question: str, questions: tuple[str, ...]) -> None:
+    if question not in questions:
+        raise BadScores(f"what counts as a pass must be one of: {', '.join(questions)}")
+
+
 def room_records(score: Mapping, question: str = "sure") -> list[Record]:
     """sure: held, not assumed, and not more than 10% out. found: held at all."""
+    _known(question, ROOM_QUESTIONS)
     plan = score["plan"]
     if "merged_with_no_flag" not in score:
         raise BadScores(f"{plan}: scored before the scorer saw merged rooms (W1.250); score it again")
@@ -66,6 +72,7 @@ def room_records(score: Mapping, question: str = "sure") -> list[Record]:
 def door_records(score: Mapping, plan: str, question: str = "found") -> list[Record]:
     """found: in the right wall. sure: found, no doubt, size off a schedule. width: a printed width read within 10%.
     A false door has no counted id, so a floor's false doors with no flag are one count, on an item of their own."""
+    _known(question, DOOR_QUESTIONS)
     out = [Record("doors", job_of(plan), plan, "false-doors", None, score["false_no_flag"])]
     for r in score["rows"]:
         if r["size"] not in SIZES:
