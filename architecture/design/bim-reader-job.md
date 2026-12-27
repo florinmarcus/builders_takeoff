@@ -897,7 +897,21 @@ flowchart LR
 - **The schedule** (`door_schedule.py`). Two rules, one for a column and one for a table (W1.256):
   - **A column counts only for what its own heading says.** Hole, frame, clear way, leaf, fire, room or mark: it counts only when every word of the heading is known for that kind (words in `door_words.json`). A count (number of leaves, quantity) or a thickness is no size, no mark, and no word about a width. A heading that names a leaf or a hole and more than we know is a question.
   - **A table is a door schedule only if** its headings give a mark and at least one size of a door, its leaf or its hole, or its own title says door schedule. Else it gives no rows, so no tags. A title line that speaks of doors, windows or a schedule is read like a heading: a word we do not know makes the rows questions, and so does a table where nothing says door. A bare "No" may be a row's number: a question. A schedule for windows too counts only with a leaf column.
-  - **No door is sure on its hole alone while a leaf may be printed and unread (W1.258).** A size under a heading we do not understand, words where a leaf or hole size should be ("to follow"), or, with no leaf read, a number the size of a door in any cell that does not say what it measures: a question.
+  - **A door's size is sure only when every cell of its schedule row is accounted for (W1.259).** Each cell is one of three: empty or a "nothing" word ("n/a", "-"); fully read as what its own heading says; or free text with no number in it. Anything else, in any column, makes the door a question that names the column.
+    - No list of the ways a number may be written decides this. The forms that count as read are few, matched whole, and only under a heading understood for that kind:
+
+      | Heading understood as | Read when the whole cell is |
+      |---|---|
+      | hole, leaf | the size its heading names; words there ("to follow") are a question too |
+      | frame, clear way | the size its heading names |
+      | mark | one code: letters and numbers joined by a dot, a dash, a stroke or an underscore; or a letter or two and a number |
+      | room | names, and a number of one or two digits right after a room word (`room_words`), with a room word or nothing after it |
+      | fire | 20, 30, 60, 90, 120 or 240, with FD or E before it, S or minutes after it |
+      | thickness | one number under 300, with or without mm |
+      | count | one number of one or two digits |
+
+    - A line with a number and no mark of its own belongs to no door we can name: the row above it is a question.
+    - The price is known: a column we do not understand that prints any number makes every door in it a question. Teaching the column its word is the way out, never a softer rule.
   - **Every page of a file is read, in order (W1.258).** A page's first table goes on from the last table of the page before only when its columns stand at the same places and no other line is printed above it; then those headings hold. Overleaf, a mark written in another form than those before makes it and the rows after it questions.
   - A line between the rows with a word we do not know may be another table's title: the rows after it are questions. A floor's name is not, nor a row with only its mark filled.
   - Not trusted: a second heading row that speaks of sizes, a mark with two different rows (over all schedules of the job), two columns that differ, a size wider than high.
