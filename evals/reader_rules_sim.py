@@ -1,4 +1,4 @@
-"""How often two verdict rules are fooled, on made-up changes to the drawing reader (W1.271; design: architecture/design/evals.md,
+"""How often two verdict rules are fooled, on made-up changes to the drawing reader (W1.273; design: architecture/design/evals.md,
 "Comparing two versions of the drawing reader"). It decides nothing: which rule we use is Florin's.
 
     python -m evals.reader_rules_sim [--runs N]

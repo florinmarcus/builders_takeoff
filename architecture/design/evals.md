@@ -411,7 +411,7 @@ nothing. Say "not yet better", not "dropped". Every bug a run finds gets a case 
 This is for a draft take-off. A change to the drawing reader goes by the [evals standard](evals-standard.md), and is compared as below.
 
 <a id="reader-compare"></a>
-## Comparing two versions of the drawing reader (W1.269, W1.271)
+## Comparing two versions of the drawing reader (W1.269, W1.273)
 
 Purpose: say whether a change to what the reader finds is better, worse, or not proven. It is step 4 of the
 [evals standard](evals-standard.md), which says when to run it. A Claude session can: it reads our reader's scores against our own
@@ -499,7 +499,7 @@ margin starts at 0. Verdict: "not proven: one job only; the margin holds 0".
 7. **Large jobs weigh more** in the gain: B-004 holds 153 of the 355 rooms.
 8. **The count is an AI's and unchecked** ([standard](evals-standard.md#what-fools-us)). A change that copies its mistakes scores as better.
 9. **"Wrong with no flag" sees only what the scorer sees.** A false door gone and another new on the same floor is not seen.
-10. **Some things typed are not checked:** the try number, the reason for a missing floor, the question asked (`--rooms`, `--doors`). Choose before the
+10. **Some things typed are not checked:** the try number, the reason for a missing floor, the question asked (`--rooms`, `--doors`), and `--unseen` for a job read but never scored (B-002). Choose before the
    run: of 20 changes that do nothing, about one reaches p < 0.05.
 11. **Walls, windows and partitions cannot be compared yet** (P308).
 

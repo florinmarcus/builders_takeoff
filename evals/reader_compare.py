@@ -1,4 +1,4 @@
-"""Is a change to the drawing reader better, worse, or not told apart from noise? (W1.269, W1.271; design:
+"""Is a change to the drawing reader better, worse, or not told apart from noise? (W1.269, W1.273; design:
 architecture/design/evals.md, "Comparing two versions of the drawing reader"; the standard: evals-standard.md; why: ADR 0118,
 ADR 0120.)
 
@@ -337,6 +337,11 @@ def known_floors() -> dict[str, dict[str, list[int]]]:
     return {piece: data[piece] for piece in ("rooms", "doors")}
 
 
+def floor_name(job: str, floor: str) -> str:
+    """A plan id names its job. A file of records may call a floor "g" in every job."""
+    return floor if floor.startswith(job) else f"{job} {floor}"
+
+
 def missing(r: Result, known: Known) -> tuple[dict[str, list[int]], list[str]]:
     """(the listed floors that are not here, as item counts by job; the floors here that are not listed). The list has no floor
     names, so floors are matched within their job by how many items they hold: a floor short of an item is not the listed one."""
@@ -348,7 +353,7 @@ def missing(r: Result, known: Known) -> tuple[dict[str, list[int]], list[str]]:
         if left.get(job, Counter())[t.counted] > 0:
             left[job][t.counted] -= 1
         else:
-            odd.append(f"{floor} {t.counted} items")
+            odd.append(f"{floor_name(job, floor)} {t.counted} items")
     return {job: sorted(c.elements()) for job, c in left.items() if +c}, odd
 
 
@@ -430,7 +435,7 @@ def floors_text(results: Sequence[Result], known: Known | None, because: str = "
     list does not hold."""
     out, here = ["## Floors compared", ""], {r.piece: r for r in results}
     for r in results:
-        floors = {floor: t.counted for (_, floor), t in r.by_floor.items() if t.counted}
+        floors = {floor_name(*where): t.counted for where, t in r.by_floor.items() if t.counted}
         listed = [n for counts in (known or {}).get(r.piece, {}).values() for n in counts]
         items, lack, odd = sum(floors.values()), *(missing(r, known) if listed else ({}, []))
         fit = f"{len(floors) - len(odd)} of {len(listed)} listed floors, {sum(listed) - sum(map(sum, lack.values()))} of {sum(listed)} items" if listed else (
@@ -478,7 +483,7 @@ def look_line(r: Result) -> list[str]:
 
 def sure_lines(r: Result) -> list[str]:
     """A line of its own when fewer are sure on any floor, whatever counts as a pass."""
-    fell = [(floor, t) for (_, floor), t in r.by_floor.items() if t.sure_falls]
+    fell = [(floor_name(*where), t) for where, t in r.by_floor.items() if t.sure_falls]
     if not fell:
         return []
     return ["- **Sure falls:** " + "; ".join(f"{floor} {_slash(t.before.sure)} to {_slash(t.after.sure)}" for floor, t in fell)
@@ -490,7 +495,7 @@ def states_table(r: Result) -> list[str]:
     if r.all.before.sure is None or r.all.after.sure is None:
         return ["Sure, questions and found: not in these records."]
     out = ["| Floor | Counted | Sure before | Sure after | Questions before | Questions after | Found before | Found after |", "|" + "---|" * 8]
-    for name, t in [*((floor, t) for (_, floor), t in r.by_floor.items() if t.counted), ("all", r.all)]:
+    for name, t in [*((floor_name(*where), t) for where, t in r.by_floor.items() if t.counted), ("all", r.all)]:
         cells = [_slash(x) for x in (t.before.sure, t.after.sure, t.before.asked, t.after.asked, t.before.found, t.after.found)]
         out.append(f"| {name} | {t.counted} | " + " | ".join(cells) + " |")
     return out

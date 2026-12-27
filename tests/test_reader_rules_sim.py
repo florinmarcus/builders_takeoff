@@ -1,4 +1,4 @@
-"""W1.271: the simulation of two verdict rules. The rule by count of jobs is worked out by hand; the numbers it prints are not tested, only
+"""W1.273: the simulation of two verdict rules. The rule by count of jobs is worked out by hand; the numbers it prints are not tested, only
 that they come out the same each time."""
 import random
 

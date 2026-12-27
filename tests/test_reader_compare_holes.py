@@ -1,4 +1,4 @@
-"""W1.271: the holes a red team found in evals/reader_compare.py, one group a point of the brief. Every value is made up, but for the
+"""W1.273: the holes a red team found in evals/reader_compare.py, one group a point of the brief. Every value is made up, but for the
 committed list of known floors, which is checked against the totals published in architecture/design/bim-model-inside.md."""
 import json
 
@@ -158,6 +158,17 @@ def test_missing_doors_stop_better_for_rooms_too():
     assert one(*rooms, known=known, because="rooms only: no door code changed").verdict == C.BETTER
 
 
+def test_two_jobs_with_a_floor_of_the_same_name_are_two_floors():
+    def side(sure):
+        return [Record("rooms", job, "g", f"R{n}", True, 0, n < sure, True, 0) for job, rooms in (("F-100", 4), ("F-101", 3)) for n in range(rooms)]
+    r = C.compare([side(3)], [side(2)])
+    assert "- rooms: 2 of 2 listed floors, 7 of 7 items. F-100 g 4, F-101 g 3." in C.floors_text(r, {"rooms": {"F-100": [4], "F-101": [3]}})
+    assert "- rooms: 2 floors, 7 items. F-100 g 4, F-101 g 3." in C.floors_text(r, None)
+    assert "Not in the list, rooms: F-101 g 3 items." in C.floors_text(r, {"rooms": {"F-100": [4]}})
+    text = C.to_text(r)
+    assert "- **Sure falls:** F-100 g 3 to 2; F-101 g 3 to 2." in text and "| F-100 g | 4 |" in text and "| F-101 g | 3 |" in text
+
+
 def test_items_missing_from_a_floor_on_both_sides_are_said():
     short = [r for r in three(2) if (r.job, r.item) != ("F-101", "R9")]
     r = C.compare([short], [short], known=KNOWN)
@@ -238,10 +249,10 @@ def test_a_wrong_one_is_not_sure_so_a_cure_is_no_fall():
     before = [Record("doors", "F-100", "g", "D0", True, 1, sure=True, found=True)]
     after = [Record("doors", "F-100", "g", "D0", True, 0, sure=False, found=True)]
     text = C.to_text([one([before], [after])])
-    assert "Sure falls" not in text and "| g | 1 | 0 | 0 | 0 | 1 | 1 | 1 |" in text
+    assert "Sure falls" not in text and "| F-100 g | 1 | 0 | 0 | 0 | 1 | 1 | 1 |" in text
     # Found, 11% out, nobody told: neither sure nor a question.
     silent = [[Record("rooms", "F-100", "g", "R0", False, 1, sure=False, found=True)]]
-    assert "| g | 1 | 0 | 0 | 0 | 0 | 1 | 1 |" in C.to_text([one(silent, silent)])
+    assert "| F-100 g | 1 | 0 | 0 | 0 | 0 | 1 | 1 |" in C.to_text([one(silent, silent)])
 
 
 def test_records_with_no_sure_or_found_say_so():

@@ -126,7 +126,7 @@ marked `bim` are left out by default too: `uv run pytest -m bim` (they fetch a p
 
   | Step | What |
   |---|---|
-  | 1 | count who has the problem: jobs and floors. Only one job: stop, unless the fault is serious |
+  | 1 | count who has the problem: jobs and floors. One job only: allowed, labelled "helps one job only" |
   | 2 | made-up drawings |
   | 3 | three floors from three jobs: one with the problem, two without |
   | 4 | all known floors, `python -m evals.reader_compare`, two readings a side |

@@ -3,7 +3,7 @@
 Date: 2026-12-27. Status: **the manager's decision**, from a red team's findings, not yet seen by Florin, who can change any point. It changes parts of steps 1, 3 and 5, which he had accepted. Changes parts of
 [ADR 0118](0118-a-reader-change-is-compared-by-job.md), which stands for the rest. The tool:
 [evals.md](../architecture/design/evals.md#reader-compare). The standard: [evals-standard.md](../architecture/design/evals-standard.md).
-Brief: [W1.271](../requirements/briefs/W1.271.md).
+Briefs: [W1.271](../requirements/briefs/W1.271.md), [W1.273](../requirements/briefs/W1.273.md).
 
 ## Context
 
@@ -36,4 +36,4 @@ Two readings of a side that share a file, or have the same content, stop the run
 - **Not decided: the verdict rule.** McNemar and the margin stay. On made-up changes a count of jobs (3 or more up, none down) says "worse" of a change that does nothing in
   0 to 5% against today's 13 to 27%, and finds more good changes that touch few jobs, but catches 24 to 55% of the bad ones against 49 to 96%.
   [The table](../architecture/design/evals.md#two-verdict-rules). It waits for Florin (P309).
-- AGENTS.md still says "any new item wrong with no flag means worse". The manager changes it, or not.
+- The same two rules are changed where they are repeated: AGENTS.md, loop.md and the rules register.
